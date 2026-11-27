@@ -5,6 +5,9 @@ import { buildTestGame, copyOf, serve } from './test-game.ts'
 type Automata = {
   ready: boolean
   state(): { tick: number; outcome: string | null; game: { score: number; ticksLeft: number } }
+  hash(): string
+  loaded: string | null
+  gain(bus: string): number
   stats(): { ticks: number }
   feed(inputs: unknown): void
   feedRuns(runs: unknown): void
@@ -95,3 +98,119 @@ export async function pause(page: Page): Promise<void> {
 /** Holds a finger on a point of the game, so the white square walks to it. */
 export const walkTo = (page: Page, x: number, y: number): Promise<void> =>
   page.evaluate(([px, py]) => window['__automata'].feed([{ down: ['pointer'], sticks: { pointer: [px, py] } }]), [x, y])
+
+/** On the saves screen, loads the newest save: the main button, first in the list. */
+export async function continueNewest(page: Page): Promise<void> {
+  await choose(page, 'Continue')
+  await screenIs(page, 'saves')
+  const newest = page.locator('button.item.save.primary')
+  const touch = await page.evaluate(() => 'ontouchstart' in window)
+  if (touch) return newest.tap()
+  await newest.focus()
+  await page.keyboard.press('Enter')
+}
+
+/** How a journey drives the game: by touch alone, by a pad alone (the stand-in below) or by keys alone. */
+export type Way = 'touch' | 'pad' | 'keys'
+
+/**
+ * Puts a stand-in pad in the page before the game starts: `navigator.getGamepads()` answers with it, and the test
+ * presses its buttons through `window.__pad`. The standard layout: A is 0, B is 1, Start is 9, the d-pad 12 to 15.
+ */
+export async function padStandIn(page: Page, connected = true): Promise<void> {
+  await page.addInitScript((on) => {
+    const pad = {
+      id: 'stand-in pad',
+      index: 0,
+      connected: on,
+      mapping: 'standard',
+      timestamp: 0,
+      axes: [0, 0, 0, 0],
+      buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })),
+    }
+    Object.assign(window, { __pad: pad })
+    Object.defineProperty(navigator, 'getGamepads', { value: () => [pad.connected ? pad : null, null, null, null] })
+  }, connected)
+}
+
+/** Waits until the page has drawn `frames` more frames, so a pad's state has been read. */
+export const frames = (page: Page, frames = 3): Promise<void> =>
+  page.evaluate(
+    (n) =>
+      new Promise<void>((done) => {
+        let left = n
+        const next = (): void => (--left <= 0 ? done() : void requestAnimationFrame(next))
+        requestAnimationFrame(next)
+      }),
+    frames,
+  )
+
+/** Holds (or lets go of) one of the stand-in pad's buttons. */
+export async function padHold(page: Page, button: number, down: boolean): Promise<void> {
+  await page.evaluate(
+    ([b, d]) => {
+      const pad = (window as unknown as { __pad: { buttons: { pressed: boolean; value: number }[] } }).__pad
+      const one = pad.buttons[b as number]
+      if (one) Object.assign(one, { pressed: d, value: d ? 1 : 0 })
+    },
+    [button, down] as const,
+  )
+  await frames(page)
+}
+
+/** Presses and lets go of one of the stand-in pad's buttons. */
+export async function padPress(page: Page, button: number): Promise<void> {
+  await padHold(page, button, true)
+  await padHold(page, button, false)
+}
+
+/** What a person reads as the name of the part that has focus: its own label, else its words. */
+const focusedName = (page: Page): Promise<string> =>
+  page.evaluate(() => {
+    const e = document.activeElement
+    return (e?.getAttribute('aria-label') ?? e?.textContent ?? '').replace(/\s+/g, ' ').trim()
+  })
+
+/**
+ * Presses the part whose name starts with `name` the way `way` does: a tap; or the d-pad down until it has focus and
+ * then A; or the down arrow until it has focus and then Enter.
+ */
+export async function pressBy(page: Page, way: Way, name: string | RegExp): Promise<void> {
+  if (way === 'touch') {
+    const all = page.locator('.automata-shell button, .automata-shell [role=button]')
+    const names = await all.evaluateAll((parts) =>
+      parts.map((e) => (e.getAttribute('aria-label') ?? e.textContent ?? '').replace(/\s+/g, ' ').trim()),
+    )
+    const at = names.findIndex((text) => named(text, name))
+    if (at < 0) throw new Error(`Nothing to tap is called "${String(name)}". There is: ${names.join(' | ')}`)
+    return all.nth(at).tap()
+  }
+  await focusBy(page, way, name)
+  return way === 'pad' ? padPress(page, 0) : page.keyboard.press('Enter')
+}
+
+const named = (text: string, name: string | RegExp): boolean =>
+  typeof name === 'string' ? text === name || text.startsWith(`${name} `) || text === `‹ ${name}` : name.test(text)
+
+/** Moves the focus to the part whose name starts with `name`: the d-pad down, or the down arrow, until it is there. */
+export async function focusBy(page: Page, way: 'pad' | 'keys', name: string | RegExp): Promise<void> {
+  for (let tries = 0; tries < 16; tries += 1) {
+    // oxlint-disable-next-line no-await-in-loop -- one step at a time, looking after each
+    if (named(await focusedName(page), name)) return
+    // oxlint-disable-next-line no-await-in-loop
+    await (way === 'pad' ? padPress(page, 13) : page.keyboard.press('ArrowDown'))
+  }
+  throw new Error(`"${String(name)}" could not be reached by ${way}; the focus was on "${await focusedName(page)}".`)
+}
+
+/** Goes back a screen the way `way` does: the Back button, B, or Esc. */
+export async function backBy(page: Page, way: Way): Promise<void> {
+  if (way === 'touch') return pressBy(page, way, 'Back')
+  return way === 'pad' ? padPress(page, 1) : page.keyboard.press('Escape')
+}
+
+/** The settings as the game keeps them in the browser. */
+export const keptSettings = (page: Page): Promise<Record<string, unknown>> =>
+  page.evaluate(
+    () => JSON.parse(localStorage.getItem('automata:test-game:settings') ?? '{}') as Record<string, unknown>,
+  )

@@ -350,6 +350,23 @@
   .automata-shell :global(.splash:focus-visible) {
     outline: none;
   }
+  /* A slider's ring is its row's; the parts with no shape of their own get a plain ring in the focus colour. */
+  .automata-shell :global(.slider:has(input:focus-visible) > .shape .ring) {
+    stroke: var(--focus);
+    stroke-width: 3;
+  }
+  .automata-shell :global(button.back:focus-visible) {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+  .automata-shell :global(.splash:focus-visible) {
+    outline: 3px solid var(--focus);
+    outline-offset: -8px;
+  }
+  .automata-shell :global(input[type='range']:focus-visible) {
+    outline: none;
+  }
 
   /* --- parts --- */
   .automata-shell :global(.item) {
@@ -762,14 +779,27 @@
   .automata-shell.text-3 :global(:is(.stepper, .sw)) {
     margin-left: 0;
   }
+  .automata-shell.text-3 :global(button.item.nav:has(.val)) {
+    padding-right: 2.4em;
+  }
+  .automata-shell.text-3 :global(button.item.nav:has(.val) .chev) {
+    position: absolute;
+    right: 1.1em;
+    top: 50%;
+    transform: translateY(-50%);
+  }
 
   /* --- the panel that moves the on-screen controls: a small card at the top, the game in view below it --- */
   .view.panel {
     align-items: flex-start;
     pointer-events: none;
   }
+  .automata-shell :global(.screen.panel h1) {
+    font-size: min(1.3em, 7cqw);
+  }
   .automata-shell :global(.screen.panel) {
-    max-height: 62%;
+    max-height: 66%;
+    padding-top: 1em;
     pointer-events: auto;
     animation-name: card;
   }

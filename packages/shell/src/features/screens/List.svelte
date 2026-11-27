@@ -10,7 +10,7 @@
 
   let { item }: { item: Extract<Item, { type: 'list' }> } = $props()
   const host = getContext<Host>('host')
-  const { t, settings, savesChanged, controls, capturing, tapping, touchControls, touchPick } = host
+  const { t, settings, savesChanged, controls, usingPad, capturing, tapping, touchControls, touchPick } = host
   const sizeWords = ['sizeSmall', 'sizeNormal', 'sizeBig', 'sizeBiggest']
 
   const details = $derived(item.details ?? [])
@@ -61,10 +61,10 @@
       {:else}
         <button
           class="key"
-          aria-label="{$t(row.label)}: {$capturing === row.id ? $t('pressKey') : row.key}"
+          aria-label="{$t(row.label)}: {$capturing === row.id ? $t('pressKey') : $usingPad ? row.pad : row.key}"
           use:shape={{ corner: host.look.corners.small }}
           onclick={() => host.capture($capturing === row.id ? null : row.id)}
-          >{$capturing === row.id ? $t('pressKey') : row.key}</button
+          >{$capturing === row.id ? $t('pressKey') : $usingPad ? row.pad : row.key}</button
         >
       {/if}
     </div>

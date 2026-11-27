@@ -289,7 +289,12 @@ async function begin<G>(
   // Shown at first on a touch screen; hidden by keys or a pad, shown again by a touch.
   const touchShown = writable(globalThis.matchMedia?.('(pointer: coarse)').matches === true)
   window.addEventListener('pointerdown', (e) => e.pointerType === 'touch' && touchShown.set(true), { capture: true })
-  window.addEventListener('keydown', () => touchShown.set(false))
+  // The key caps show the pad's buttons once a pad is used on the screens, and the keys again once a key is pressed.
+  const usingPad = writable(false)
+  window.addEventListener('keydown', () => {
+    touchShown.set(false)
+    usingPad.set(false)
+  })
   const tappable = actions.some((action) => action.canTap === true)
 
   const host: Host = {
@@ -320,11 +325,13 @@ async function begin<G>(
           id: action.id,
           label: action.label,
           kind: action.kind,
-          key: key ? keyName(key) : pad ? padName(pad) : '–',
+          key: key ? keyName(key) : '–',
+          pad: pad ? padName(pad) : '–',
           canTap: action.canTap === true,
         }
       }),
     ),
+    usingPad,
     capturing,
     capture: (action) => capturing.set(action),
     tapping: derived(settingsStore, (all) => tappable && (all.bindings[0]?.tap.length ?? 0) > 0),
@@ -502,7 +509,10 @@ async function begin<G>(
       if (button !== 1) settings.set('bindings', bindPad(settings.get('bindings'), 0, action, `button:${button}`))
       capturing.set(null)
     } else for (const command of commands) shell.padPress(command)
-    if (commands.length > 0) touchShown.set(false)
+    if (commands.length > 0) {
+      touchShown.set(false)
+      usingPad.set(true)
+    }
     if (!playing || !reader) return
     if (reader.lastUsed() === 'pad') touchShown.set(false)
     const missing = reader.padsMissing()

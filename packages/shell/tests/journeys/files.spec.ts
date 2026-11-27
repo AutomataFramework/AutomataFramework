@@ -4,7 +4,7 @@
 // page does not run on in the background.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { choose, expect, open, ownCopy, screenIs, test } from '../lib/fixture.ts'
+import { choose, continueNewest, expect, open, ownCopy, screenIs, test } from '../lib/fixture.ts'
 import { readIn } from '../lib/test-game.ts'
 
 /** Changes one content file in a copy of the built game. */
@@ -113,7 +113,7 @@ test('when the game fails in its own code the menus, settings and Continue still
   await page.evaluate(() => window['__automata'].send('pause'))
   await choose(page, 'Main menu')
   await choose(page, 'Go to main menu')
-  await choose(page, 'Continue')
+  await continueNewest(page)
   await screenIs(page, 'play')
   // The shell shows its own "Something went wrong" card instead of a blank page, and the menu is one press away.
   await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible({ timeout: 15_000 })

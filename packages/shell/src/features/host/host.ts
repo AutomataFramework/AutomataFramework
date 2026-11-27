@@ -5,7 +5,7 @@ import type { SettingName, Settings, TouchPlace } from '../settings/settings.ts'
 import type { SaveRow } from '../saves-screen/saves-screen.ts'
 
 /** One row of the controls list: what it does, and the key that does it now. */
-type ControlRow = { id: string; label: string; kind: 'button' | 'stick'; key: string; canTap: boolean }
+type ControlRow = { id: string; label: string; kind: 'button' | 'stick'; key: string; pad: string; canTap: boolean }
 /** One on-screen control: the action it does, and where it sits. */
 type TouchControl = { action: string; label: string; kind: 'button' | 'stick'; place: TouchPlace }
 
@@ -31,6 +31,8 @@ export type Host = {
   /** The four save slots, each with what the saved game holds at `paths`. */
   saves(paths: string[]): SaveRow[]
   controls: Readable<ControlRow[]>
+  /** True once a pad has been used on the screens (and until a key is pressed): the key caps show pad buttons. */
+  usingPad: Readable<boolean>
   /** The action waiting for its new key ("Press a key…"), or null. */
   capturing: Readable<string | null>
   capture(action: string | null): void

@@ -24,7 +24,14 @@
     max="100"
     step="5"
     {value}
+    aria-label={$t(item.label)}
     style:--p="{value}%"
+    onpointerdown={(e) => {
+      // A tap on the track sets the value there (the 28 px thumb's middle runs from 14 px in to 14 px from the end), in every browser (Safari's own slider only moves by its thumb).
+      if (e.pointerType !== 'touch') return
+      const r = e.currentTarget.getBoundingClientRect()
+      onchange(Math.round(Math.min(1, Math.max(0, (e.clientX - r.left - 14) / (r.width - 28))) * 20) * 5)
+    }}
     oninput={(e) => onchange(Number(e.currentTarget.value))}
   />
 </label>

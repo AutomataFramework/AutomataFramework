@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
-import { createSettings } from '../../../src/features/settings/settings.ts'
+import { type Asks, createSettings, levelStyle } from '../../../src/features/settings/settings.ts'
+import { settingNames } from '../../../src/features/formats/formats.ts'
 
 const memory = (start: Record<string, string> = {}) => {
   const data = new Map(Object.entries(start))
@@ -10,26 +11,61 @@ const memory = (start: Record<string, string> = {}) => {
     data,
   }
 }
+const asks = (more: Partial<Asks> = {}): Asks => ({
+  languages: [],
+  lessMotion: false,
+  moreContrast: false,
+  fontPx: 16,
+  ...more,
+})
+const one = [{ keys: { jump: ['Space'] }, pad: { jump: ['button:0'] }, tap: [] }]
 
 test('a first visit takes the browser language when the game has it, else the game first language', () => {
-  expect(createSettings(memory(), 'g', ['en', 'es'], ['es-MX']).get('language')).toBe('es')
-  expect(createSettings(memory(), 'g', ['en', 'es'], ['fr-FR']).get('language')).toBe('en')
+  expect(createSettings(memory(), 'g', ['en', 'es'], asks({ languages: ['es-MX'] })).get('language')).toBe('es')
+  expect(createSettings(memory(), 'g', ['en', 'es'], asks({ languages: ['fr-FR'] })).get('language')).toBe('en')
+})
+
+test('a first visit follows the device: less motion is level 2, more contrast level 1, a big font Bigger text', () => {
+  const plain = createSettings(memory(), 'g', ['en'], asks()).all()
+  expect([plain.motion, plain.contrast, plain.textSize]).toEqual([0, 0, 0])
+  expect(createSettings(memory(), 'g', ['en'], asks({ lessMotion: true })).get('motion')).toBe(2)
+  expect(createSettings(memory(), 'g', ['en'], asks({ moreContrast: true })).get('contrast')).toBe(1)
+  expect(createSettings(memory(), 'g', ['en'], asks({ fontPx: 18 })).get('textSize')).toBe(1)
+  expect(createSettings(memory(), 'g', ['en'], asks({ fontPx: 24 })).get('textSize')).toBe(2)
+  // What the player chose wins over the device on a later visit.
+  const store = memory()
+  createSettings(store, 'g', ['en'], asks({ lessMotion: true })).set('motion', 0)
+  expect(createSettings(store, 'g', ['en'], asks({ lessMotion: true })).get('motion')).toBe(0)
 })
 
 test('a change is kept under the game id and comes back next visit', () => {
   const store = memory()
-  createSettings(store, 'g', ['en'], []).set('textSize', 2)
+  createSettings(store, 'g', ['en'], asks()).set('textSize', 2)
   expect(store.data.has('automata:g:settings')).toBe(true)
-  expect(createSettings(store, 'g', ['en'], []).get('textSize')).toBe(2)
+  expect(createSettings(store, 'g', ['en'], asks()).get('textSize')).toBe(2)
 })
 
-test('a value of the wrong kind, a language the game lacks or broken text is thrown away', () => {
-  const wrong = memory({ 'automata:g:settings': JSON.stringify({ textSize: 'big', language: 'xx', mute: true }) })
-  const settings = createSettings(wrong, 'g', ['en'], [])
+test('a value of the wrong kind, a level out of range, a language the game lacks or broken text is thrown away', () => {
+  const wrong = memory({
+    'automata:g:settings': JSON.stringify({ textSize: 'big', contrast: 7, language: 'xx', mute: true, touch: [{}] }),
+  })
+  const settings = createSettings(wrong, 'g', ['en'], asks())
   expect(settings.get('textSize')).toBe(0)
+  expect(settings.get('contrast')).toBe(0)
   expect(settings.get('language')).toBe('en')
   expect(settings.get('mute')).toBe(true)
-  expect(createSettings(memory({ 'automata:g:settings': '{nope' }), 'g', ['en'], []).get('master')).toBe(80)
+  expect(settings.get('touch')).toEqual([])
+  expect(createSettings(memory({ 'automata:g:settings': '{nope' }), 'g', ['en'], asks()).get('master')).toBe(80)
+})
+
+test('bindings start as the controls file says, keep a remap, and are thrown away when the players changed', () => {
+  const store = memory()
+  const first = createSettings(store, 'g', ['en'], asks(), one)
+  expect(first.get('bindings')).toEqual(one)
+  first.set('bindings', [{ ...one[0]!, keys: { jump: ['KeyJ'] } }])
+  expect(createSettings(store, 'g', ['en'], asks(), one).get('bindings')[0]?.keys.jump).toEqual(['KeyJ'])
+  expect(createSettings(store, 'g', ['en'], asks(), [...one, ...one]).get('bindings')).toHaveLength(2)
+  expect(createSettings(store, 'g', ['en'], asks(), [...one, ...one]).get('bindings')[0]?.keys.jump).toEqual(['Space'])
 })
 
 test('listeners hear changes, and a browser that will not keep them still holds them for the visit', () => {
@@ -40,10 +76,28 @@ test('listeners hear changes, and a browser that will not keep them still holds 
       throw new Error('full')
     },
   }
-  const settings = createSettings(store, 'g', ['en'], [])
+  const settings = createSettings(store, 'g', ['en'], asks())
   const heard: number[] = []
   settings.subscribe((s) => heard.push(s.master))
   settings.set('master', 10)
   expect(heard).toEqual([80, 10])
   expect(settings.get('master')).toBe(10)
+})
+
+test('each level is one class and one number on the shell root; the top text and contrast levels use the plain font', () => {
+  expect(levelStyle({ textSize: 0, contrast: 0, motion: 0 })).toEqual({
+    classes: 'text-0 contrast-0 motion-0',
+    vars: '--ts:1;--mo:1',
+  })
+  expect(levelStyle({ textSize: 2, contrast: 1, motion: 1 }).vars).toBe('--ts:1.3;--mo:0.4')
+  expect(levelStyle({ textSize: 3, contrast: 0, motion: 2 })).toEqual({
+    classes: 'text-3 contrast-0 motion-2 plain',
+    vars: '--ts:1.5;--mo:0',
+  })
+  expect(levelStyle({ textSize: 0, contrast: 2, motion: 0 }).classes).toContain('plain')
+})
+
+test('every setting a screen file may name is a key of Settings', () => {
+  const keys = Object.keys(createSettings(memory(), 'g', ['en'], asks()).all())
+  for (const name of settingNames) expect(keys).toContain(name)
 })

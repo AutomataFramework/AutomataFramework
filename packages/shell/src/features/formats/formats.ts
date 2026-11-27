@@ -7,7 +7,7 @@ const word = z.string().min(1)
 const event = z.string().regex(/^[a-z][a-z0-9-]*$/, 'use small letters, numbers and dashes, starting with a letter')
 
 /** The settings a slider, steps or switch may change. Each is a key of `Settings`. */
-const settingNames = [
+export const settingNames = [
   'language',
   'master',
   'music',
@@ -46,7 +46,15 @@ const steps = z.object({
   levels: z.array(word).min(2),
 })
 const switchItem = z.object({ type: z.literal('switch'), id, label: word, setting })
-const list = z.object({ type: z.literal('list'), from: z.enum(['saves', 'languages', 'controls', 'credits']) })
+/** One part of a save's small line: a word, then what the saved game holds at a path into its state. */
+const detail = z.object({ label: word, shows: z.string().min(1) })
+const list = z.object({
+  type: z.literal('list'),
+  /** `touch` is the panel that moves and resizes the on-screen controls. */
+  from: z.enum(['saves', 'languages', 'controls', 'credits', 'touch']),
+  /** For `saves`: what each save's small line says before its time, such as the room and the stars. */
+  details: z.array(detail).optional(),
+})
 const item = z.discriminatedUnion('type', [button, text, image, slider, steps, switchItem, list])
 
 /** The `screen` content kind. Formats may change. */
@@ -57,8 +65,11 @@ export const screenSchema = z.looseObject({
   title: word.optional(),
   /** A small line over the title, such as the game's name. */
   above: word.optional(),
-  /** `card` slides up as a sheet or sits in the middle; `splash` fills the screen and skips on any key or tap. */
-  layout: z.enum(['card', 'splash']).optional(),
+  /**
+   * `card` slides up as a sheet or sits in the middle; `splash` fills the screen and skips on any key or tap; `panel` is
+   * a small card at the top with no dimming, so the game and its on-screen controls stay in view below it.
+   */
+  layout: z.enum(['card', 'splash', 'panel']).optional(),
   /** Shows a "Back" button under the items. */
   back: z.boolean().optional(),
   items: z.array(item),

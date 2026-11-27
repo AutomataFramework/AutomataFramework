@@ -2,29 +2,44 @@ import { clear, drawCircle, drawRect, drawText } from '@automataframework/2d'
 import { type Game, content, isDown, stick, win, lose } from '@automataframework/core'
 
 type Level = { stars: [number, number][]; seconds: number }
-type Mine = { x: number; y: number; stars: [number, number][]; score: number; ticksLeft: number; seconds: number }
+/** One player's square. `jumping` counts the ticks Jump was held. */
+type Body = { x: number; y: number; jumping: number }
+type Mine = { bodies: Body[]; stars: [number, number][]; score: number; ticksLeft: number; seconds: number }
 
-/** Catch every star before the time runs out. Arrow keys move; so does holding a finger or the mouse on the picture. */
+/**
+ * Catch every star before the time runs out. Each player moves their own square with their own keys; the first player
+ * can also hold a finger or the mouse on the picture. Player 1 is a square, player 2 a circle, so they differ by shape.
+ */
 export const game: Game<Mine> = {
-  init() {
+  init(start) {
     const level = content<Level>('level')
-    return { x: 40, y: 170, stars: level.stars, score: 0, ticksLeft: level.seconds * 60, seconds: level.seconds }
+    return {
+      bodies: Array.from({ length: start.players }, (_, n) => ({ x: 40, y: 170 + n * 60, jumping: 0 })),
+      stars: level.stars,
+      score: 0,
+      ticksLeft: level.seconds * 60,
+      seconds: level.seconds,
+    }
   },
   update(state) {
     const me = state.game
-    const [dx, dy] = isDown('pointer')
-      ? [stick('pointer')[0] - me.x - 8, stick('pointer')[1] - me.y - 8]
-      : stick('move')
-    const length = Math.hypot(dx, dy)
-    if (length > 0) {
-      me.x += (dx / Math.max(1, length)) * 3
-      me.y += (dy / Math.max(1, length)) * 3
+    for (const [player, body] of me.bodies.entries()) {
+      const pointing = player === 0 && isDown('pointer')
+      const [dx, dy] = pointing
+        ? [stick('pointer')[0] - body.x - 8, stick('pointer')[1] - body.y - 8]
+        : stick('move', player)
+      const length = Math.hypot(dx, dy)
+      if (length > 0) {
+        body.x += (dx / Math.max(1, length)) * 3
+        body.y += (dy / Math.max(1, length)) * 3
+      }
+      if (isDown('jump', player)) body.jumping += 1
+      me.stars = me.stars.filter(([sx, sy]) => {
+        const caught = Math.hypot(sx - body.x - 8, sy - body.y - 8) < 14
+        if (caught) me.score += 1
+        return !caught
+      })
     }
-    me.stars = me.stars.filter(([sx, sy]) => {
-      const caught = Math.hypot(sx - me.x - 8, sy - me.y - 8) < 14
-      if (caught) me.score += 1
-      return !caught
-    })
     me.ticksLeft -= 1
     // Used by the tests: the game's own code failing, so the screens around it must carry on.
     if ((globalThis as { throwAt?: number }).throwAt === state.tick + 1)
@@ -38,7 +53,11 @@ export const game: Game<Mine> = {
     clear('#1c2b3a')
     drawRect(0, 330, 640, 30, '#2f4a3a')
     for (const [sx, sy] of me.stars) drawCircle(sx, sy, 9, '#ffd23f')
-    drawRect(me.x, me.y, 16, 16, '#ffffff')
+    for (const [player, body] of me.bodies.entries()) {
+      if (player === 0) drawRect(body.x, body.y, 16, 16, '#ffffff')
+      else drawCircle(body.x + 8, body.y + 8, 8, '#ffffff')
+      drawText(`${player + 1}`, body.x + 4, body.y - 14, { size: 12, color: '#ffffff' })
+    }
     drawText(`${me.score}`, 12, 340, { size: 14, color: '#ffffff' })
   },
 }

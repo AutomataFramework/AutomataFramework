@@ -4,7 +4,11 @@
   import type { Hud as HudFile } from '../formats/formats.ts'
   import Hud from '../hud/Hud.svelte'
   import { cssVars } from '../theme/css.ts'
+  import { levelStyle } from '../settings/settings.ts'
+  import type { PadCommand } from '../remap/pad.ts'
   import type { Host, View } from '../host/host.ts'
+  import TouchControls from '../touch-controls/TouchControls.svelte'
+  import FrameCounter from '../frame-counter/FrameCounter.svelte'
   import Screen from './Screen.svelte'
   import type { Screen as ScreenFile } from '../formats/formats.ts'
 
@@ -14,6 +18,9 @@
     hud,
     hudValues,
     asking,
+    players,
+    touchShown,
+    stats,
   }: {
     host: Host
     view: Readable<View>
@@ -21,6 +28,11 @@
     hudValues: Readable<string[]>
     /** The built-in question: a screen made from the words of the question the flow asks. */
     asking: (word: string) => ScreenFile
+    /** How many players play now. */
+    players: Readable<number>
+    /** True while the on-screen controls show in play: after a touch, and not after keys or a pad. */
+    touchShown: Readable<boolean>
+    stats: () => { fps: number; lowest: number }
   } = $props()
   // The host never changes for the life of the page, so reading it once is right.
   // svelte-ignore state_referenced_locally
@@ -29,6 +41,9 @@
   const vars = Object.entries(cssVars(host.look))
     .map(([name, value]) => `${name}:${value}`)
     .join(';')
+  // svelte-ignore state_referenced_locally
+  const { settings, capturing } = host
+  const levels = $derived(levelStyle($settings))
 
   // The stage's width, for the sheet-or-card choice in the shapes.
   let width = $state(0)
@@ -36,12 +51,31 @@
 
   let root: HTMLElement | undefined = $state()
   const focusable = (): HTMLElement[] =>
-    root ? [...root.querySelectorAll<HTMLElement>('button:not([disabled]), input, [role=button][tabindex]')] : []
+    root
+      ? [
+          ...root.querySelectorAll<HTMLElement>(
+            '.view button:not([disabled]), .view input, .view [role=button][tabindex], .touch.editing button',
+          ),
+        ]
+      : []
+  const focus = (part: HTMLElement | undefined): void =>
+    part?.focus({ preventScroll: false, focusVisible: true } as FocusOptions)
+
+  /** Moves the focus one part along the screen, round from the end to the start. */
+  function moveFocus(step: 1 | -1): void {
+    const all = focusable()
+    if (all.length === 0) return
+    const now = all.indexOf(document.activeElement as HTMLElement)
+    focus(all[now < 0 ? (step > 0 ? 0 : all.length - 1) : (now + step + all.length) % all.length])
+  }
+  const onSplash = (): boolean => $view.kind === 'screen' && $view.screen.layout === 'splash'
 
   function keydown(event: KeyboardEvent): void {
     host.noteKeyboard()
+    // While an action waits for its new key, the next key is its key; Escape leaves it as it was.
+    if ($capturing !== null && $view.kind !== 'play') return
     // On the splash any key skips it, wherever the focus is.
-    if ($view.kind === 'screen' && $view.screen.layout === 'splash') {
+    if (onSplash()) {
       if (event.key !== 'Tab') host.send('skip')
       return
     }
@@ -54,44 +88,67 @@
     const onRange = target instanceof HTMLInputElement && target.type === 'range'
     // A slider keeps left and right for its value; every other arrow moves focus along the list.
     if (onRange && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) return
-    const all = focusable()
-    if (all.length === 0) return
     event.preventDefault()
-    const now = all.indexOf(document.activeElement as HTMLElement)
-    const step = event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? -1 : 1
-    const next = now < 0 ? (step > 0 ? 0 : all.length - 1) : (now + step + all.length) % all.length
-    all[next]?.focus()
+    moveFocus(event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? -1 : 1)
   }
+
+  /** A pad press on a screen: the d-pad moves the focus, A presses, B goes back, Start pauses or goes on. */
+  export function padPress(command: PadCommand): void {
+    host.noteKeyboard()
+    if ($view.kind === 'play') {
+      if (command === 'start') host.send('pause')
+      return
+    }
+    if (onSplash()) return host.send('skip')
+    if (command === 'back') return host.send('back')
+    if (command === 'start') return host.send('resume')
+    const active = document.activeElement
+    const range = active instanceof HTMLInputElement && active.type === 'range' ? active : undefined
+    if (range && (command === 'left' || command === 'right')) {
+      if (command === 'left') range.stepDown()
+      else range.stepUp()
+      range.dispatchEvent(new Event('input', { bubbles: true }))
+      return
+    }
+    if (command === 'press') {
+      if (focusable().includes(active as HTMLElement)) (active as HTMLElement).click()
+      else moveFocus(1)
+      return
+    }
+    moveFocus(command === 'up' || command === 'left' ? -1 : 1)
+  }
+  const editing = $derived(
+    $view.kind === 'screen' && $view.screen.items.some((item) => item.type === 'list' && item.from === 'touch'),
+  )
 </script>
 
 <svelte:window onkeydown={keydown} onpointerdown={() => host.noteKeyboard(false)} />
 
-<div class="automata-shell" style={vars} bind:this={root} bind:clientWidth={width}>
+<div class="automata-shell {levels.classes}" style="{vars};{levels.vars}" bind:this={root} bind:clientWidth={width}>
   <div class="layer">
-    {#if $view.kind === 'play' && hud}
-      <Hud {hud} values={hudValues} />
+    {#if $view.kind === 'play'}
+      {#if hud}<Hud {hud} values={hudValues} players={$players} />{/if}
+      {#if $touchShown}<TouchControls />{/if}
     {:else if $view.kind === 'screen' || $view.kind === 'ask'}
       {@const screen = $view.kind === 'screen' ? $view.screen : asking($view.word)}
-      <div class="view" class:splashing={screen.layout === 'splash'}>
-        {#if screen.layout !== 'splash'}<div class="scrim"></div>{/if}
+      {#if editing}<TouchControls editing />{/if}
+      <div class="view" class:splashing={screen.layout === 'splash'} class:panel={screen.layout === 'panel'}>
+        {#if screen.layout !== 'splash' && screen.layout !== 'panel'}<div class="scrim"></div>{/if}
         {#key $view.kind === 'screen' ? screen.id : $view.word}
           <Screen {screen} />
         {/key}
       </div>
     {/if}
+    {#if $settings.frameCounter}<FrameCounter {stats} />{/if}
   </div>
 </div>
 
 <style>
   /* The shell root is a size container laid over the canvas: every rule follows the game's stage, not the window. */
   .automata-shell {
-    --ts: 1;
-    --mo: 1;
     position: absolute;
     inset: 0;
     container-type: size;
-    font-family: var(--f-main);
-    color: var(--words);
     line-height: 1.3;
     user-select: none;
     -webkit-user-select: none;
@@ -105,7 +162,10 @@
   .layer {
     position: absolute;
     inset: 0;
+    font-family: var(--f-main);
+    color: var(--words);
     font-size: calc(17px * var(--ts));
+    --scrim: rgba(8, 12, 18, 0.55);
   }
   @container (min-width: 900px) {
     .layer {
@@ -143,7 +203,7 @@
   .scrim {
     position: absolute;
     inset: 0;
-    background: rgba(8, 12, 18, 0.55);
+    background: var(--scrim);
     animation: fade calc(240ms * var(--mo)) both;
   }
   @keyframes fade {
@@ -562,7 +622,8 @@
   /* --- the HUD --- */
   .automata-shell :global(.hud) {
     position: absolute;
-    inset: 0;
+    inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+      env(safe-area-inset-left, 0px);
     pointer-events: none;
     padding: 0.7em;
   }
@@ -647,5 +708,155 @@
     height: 16px;
     background: currentColor;
     margin: 0 2.5px;
+  }
+
+  /* --- the levels: each is a class on the shell root, read by every part; no part has a branch of its own --- */
+  .automata-shell.plain > .layer {
+    --f-title: var(--f-plain);
+    --f-main: var(--f-plain);
+  }
+  .automata-shell.contrast-1 > .layer {
+    --muted: var(--words);
+    --line: #6b7682;
+    --scrim: rgba(8, 12, 18, 0.8);
+  }
+  .automata-shell.contrast-2 > .layer {
+    --page: #000;
+    --words: #fff;
+    --muted: #fff;
+    --button: #fff;
+    --button-words: #000;
+    --primary: #ffea00;
+    --primary-words: #000;
+    --focus: #ffea00;
+    --line: #6b7682;
+    --outline: 2px;
+    --scrim: rgba(8, 12, 18, 0.8);
+  }
+  .automata-shell.contrast-1 :global(:is(.item, .step, .key) > .shape .body) {
+    stroke: var(--words);
+    stroke-width: 2px;
+  }
+  .automata-shell.contrast-2 :global(.chip > .shape .body) {
+    stroke: var(--words);
+    stroke-width: 2px;
+  }
+  .automata-shell.contrast-2 :global(.item.primary > .shape .body) {
+    stroke: none;
+  }
+  .automata-shell.motion-1 :global(:is(.screen, .splash .logo)) {
+    animation-name: fade !important;
+  }
+  .automata-shell.motion-2 :global(*),
+  .automata-shell.motion-2 :global(*::before),
+  .automata-shell.motion-2 :global(*::after) {
+    animation: none !important;
+    transition: none !important;
+  }
+  .automata-shell.text-3 :global(:is(.item.steps, .item.nudge, .item.bind, button.item.switch, button.item.radio)),
+  .automata-shell.text-3 :global(button.item.nav:has(.val)) {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+  }
+  .automata-shell.text-3 :global(:is(.stepper, .sw)) {
+    margin-left: 0;
+  }
+
+  /* --- the panel that moves the on-screen controls: a small card at the top, the game in view below it --- */
+  .view.panel {
+    align-items: flex-start;
+    pointer-events: none;
+  }
+  .automata-shell :global(.screen.panel) {
+    max-height: 62%;
+    pointer-events: auto;
+    animation-name: card;
+  }
+  @container (min-width: 600px) {
+    .view.panel {
+      align-items: flex-start;
+      padding-top: 0.7em;
+    }
+  }
+  .automata-shell :global(.notice) {
+    margin: 0;
+    text-align: center;
+    font-weight: 600;
+  }
+
+  /* --- on-screen controls: light, half see-through, the only round parts, kept clear of the notch and home bar --- */
+  .automata-shell :global(.touch) {
+    position: absolute;
+    inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+      env(safe-area-inset-left, 0px);
+    pointer-events: none;
+  }
+  .automata-shell :global(button.pad) {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    pointer-events: auto;
+    touch-action: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .automata-shell :global(button.pad.stick) {
+    background: rgba(0, 0, 0, 0.32);
+    border: 2px solid rgba(255, 255, 255, 0.55);
+  }
+  .automata-shell :global(button.pad.stick b) {
+    display: block;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.85);
+  }
+  .automata-shell :global(button.pad.button) {
+    background: rgba(255, 255, 255, 0.85);
+    color: #111;
+    font-weight: 700;
+    font-size: 1.3em;
+    border: 2px solid rgba(0, 0, 0, 0.5);
+  }
+  .automata-shell :global(button.pad.picked),
+  .automata-shell :global(button.pad:focus-visible) {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+  }
+  .automata-shell :global(.pad .size) {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    padding: 0.2em 0.6em;
+    font-size: 0.8em;
+    font-weight: 600;
+    color: var(--words);
+    background: var(--page);
+    border-radius: 6px;
+  }
+  .automata-shell :global(.mark) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+  }
+  .automata-shell :global(.mark svg) {
+    fill: currentColor;
+  }
+  .automata-shell :global(.fps) {
+    position: absolute;
+    left: calc(0.7em + env(safe-area-inset-left, 0px));
+    top: calc(3.4em + env(safe-area-inset-top, 0px));
+    font:
+      600 12px ui-monospace,
+      Menlo,
+      monospace;
+    background: #000;
+    color: #fff;
+    padding: 2px 6px;
+    pointer-events: none;
   }
 </style>

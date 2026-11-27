@@ -6,16 +6,23 @@
 /** @typedef {{}} Askmainmenuyes3Inputs */
 /** @typedef {{}} AutosaveInputs */
 /** @typedef {{}} BackInputs */
+/** @typedef {{}} BiggerInputs */
 /** @typedef {{}} _ContinueInputs */
 /** @typedef {{}} ContrastInputs */
 /** @typedef {{}} Contrastmore1Inputs */
 /** @typedef {{}} Contrastmost1Inputs */
 /** @typedef {{}} Contrastnormal1Inputs */
 /** @typedef {{}} ControlsInputs */
+/** @typedef {{}} Copysaved1Inputs */
 /** @typedef {{}} CreditsInputs */
+/** @typedef {{}} DoneInputs */
 /** @typedef {{}} EffectsInputs */
 /** @typedef {{}} EmptyInputs */
+/** @typedef {{}} Exportsave1Inputs */
 /** @typedef {{}} Framecounter1Inputs */
+/** @typedef {{ fps: NonNullable<unknown>, lowest: NonNullable<unknown> }} Framesnow1Inputs */
+/** @typedef {{}} Holdtap1Inputs */
+/** @typedef {{}} Importsave1Inputs */
 /** @typedef {{}} LanguageInputs */
 /** @typedef {{}} LessInputs */
 /** @typedef {{}} LoseInputs */
@@ -26,20 +33,39 @@
 /** @typedef {{}} Motionless1Inputs */
 /** @typedef {{}} Motionnone1Inputs */
 /** @typedef {{}} Motionnormal1Inputs */
+/** @typedef {{}} Movebuttons1Inputs */
+/** @typedef {{}} Movedown1Inputs */
+/** @typedef {{}} Moveit1Inputs */
+/** @typedef {{}} Moveleft1Inputs */
+/** @typedef {{}} Moveright1Inputs */
+/** @typedef {{}} Moveup1Inputs */
 /** @typedef {{}} MusicInputs */
 /** @typedef {{}} MuteInputs */
 /** @typedef {{}} Newgame1Inputs */
+/** @typedef {{}} Nextcontrol1Inputs */
+/** @typedef {{}} Nothingsaved1Inputs */
 /** @typedef {{}} OffInputs */
 /** @typedef {{}} OnInputs */
 /** @typedef {{}} OopsInputs */
 /** @typedef {{}} Oopsbody1Inputs */
+/** @typedef {{ player: NonNullable<unknown> }} Padgone1Inputs */
 /** @typedef {{}} PausedInputs */
 /** @typedef {{}} Playagain1Inputs */
+/** @typedef {{ number: NonNullable<unknown> }} PlayerInputs */
+/** @typedef {{}} Presskey1Inputs */
+/** @typedef {{}} Putback1Inputs */
 /** @typedef {{}} ResumeInputs */
+/** @typedef {{}} Savebroughtin2Inputs */
+/** @typedef {{}} Savenotread2Inputs */
 /** @typedef {{}} SavesInputs */
 /** @typedef {{}} SettingsInputs */
+/** @typedef {{}} Sizebig1Inputs */
+/** @typedef {{}} Sizebiggest1Inputs */
+/** @typedef {{}} Sizenormal1Inputs */
+/** @typedef {{}} Sizesmall1Inputs */
 /** @typedef {{}} SkipInputs */
 /** @typedef {{ number: NonNullable<unknown> }} SlotInputs */
+/** @typedef {{}} SmallerInputs */
 /** @typedef {{}} SoundInputs */
 /** @typedef {{}} StayInputs */
 /** @typedef {{}} Textbig1Inputs */
@@ -47,6 +73,7 @@
 /** @typedef {{}} Textbiggest1Inputs */
 /** @typedef {{}} Textnormal1Inputs */
 /** @typedef {{}} Textsize1Inputs */
+/** @typedef {{}} TodayInputs */
 /** @typedef {{}} Tryagain1Inputs */
 /** @typedef {{}} WinInputs */
 /** @typedef {{}} YesInputs */
@@ -76,6 +103,10 @@ export const back = /** @type {(inputs: BackInputs) => LocalizedString} */ () =>
 	return /** @type {LocalizedString} */ (`Volver`)
 };
 
+export const bigger = /** @type {(inputs: BiggerInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Más grande`)
+};
+
 export const _continue = /** @type {(inputs: _ContinueInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Continuar`)
 };
@@ -100,8 +131,16 @@ export const controls = /** @type {(inputs: ControlsInputs) => LocalizedString} 
 	return /** @type {LocalizedString} */ (`Controles`)
 };
 
+export const copysaved1 = /** @type {(inputs: Copysaved1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ya hay una copia en este dispositivo.`)
+};
+
 export const credits = /** @type {(inputs: CreditsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Créditos`)
+};
+
+export const done = /** @type {(inputs: DoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Listo`)
 };
 
 export const effects = /** @type {(inputs: EffectsInputs) => LocalizedString} */ () => {
@@ -112,8 +151,24 @@ export const empty = /** @type {(inputs: EmptyInputs) => LocalizedString} */ () 
 	return /** @type {LocalizedString} */ (`Vacía`)
 };
 
+export const exportsave1 = /** @type {(inputs: Exportsave1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Guardar una copia en este dispositivo`)
+};
+
 export const framecounter1 = /** @type {(inputs: Framecounter1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Mostrar cuadros por segundo`)
+};
+
+export const framesnow1 = /** @type {(inputs: Framesnow1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.fps} cuadros por segundo · mínimo ${i?.lowest}`)
+};
+
+export const holdtap1 = /** @type {(inputs: Holdtap1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tocar en vez de mantener`)
+};
+
+export const importsave1 = /** @type {(inputs: Importsave1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Traer una partida`)
 };
 
 export const language = /** @type {(inputs: LanguageInputs) => LocalizedString} */ () => {
@@ -156,6 +211,30 @@ export const motionnormal1 = /** @type {(inputs: Motionnormal1Inputs) => Localiz
 	return /** @type {LocalizedString} */ (`Normal`)
 };
 
+export const movebuttons1 = /** @type {(inputs: Movebuttons1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Mover los botones en pantalla`)
+};
+
+export const movedown1 = /** @type {(inputs: Movedown1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Abajo`)
+};
+
+export const moveit1 = /** @type {(inputs: Moveit1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Moverlo`)
+};
+
+export const moveleft1 = /** @type {(inputs: Moveleft1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Izquierda`)
+};
+
+export const moveright1 = /** @type {(inputs: Moveright1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Derecha`)
+};
+
+export const moveup1 = /** @type {(inputs: Moveup1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Arriba`)
+};
+
 export const music = /** @type {(inputs: MusicInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Música`)
 };
@@ -166,6 +245,14 @@ export const mute = /** @type {(inputs: MuteInputs) => LocalizedString} */ () =>
 
 export const newgame1 = /** @type {(inputs: Newgame1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Juego nuevo`)
+};
+
+export const nextcontrol1 = /** @type {(inputs: Nextcontrol1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Siguiente botón`)
+};
+
+export const nothingsaved1 = /** @type {(inputs: Nothingsaved1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Todavía no hay nada guardado.`)
 };
 
 export const off = /** @type {(inputs: OffInputs) => LocalizedString} */ () => {
@@ -184,6 +271,10 @@ export const oopsbody1 = /** @type {(inputs: Oopsbody1Inputs) => LocalizedString
 	return /** @type {LocalizedString} */ (`El juego tuvo un problema. Tus partidas están a salvo.`)
 };
 
+export const padgone1 = /** @type {(inputs: Padgone1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.player}: el mando se desconectó. Vuelve a conectarlo, o juega con toques o teclas.`)
+};
+
 export const paused = /** @type {(inputs: PausedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`En pausa`)
 };
@@ -192,8 +283,28 @@ export const playagain1 = /** @type {(inputs: Playagain1Inputs) => LocalizedStri
 	return /** @type {LocalizedString} */ (`Jugar otra vez`)
 };
 
+export const player = /** @type {(inputs: PlayerInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Jugador ${i?.number}`)
+};
+
+export const presskey1 = /** @type {(inputs: Presskey1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pulsa una tecla…`)
+};
+
+export const putback1 = /** @type {(inputs: Putback1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Volver a como estaban`)
+};
+
 export const resume = /** @type {(inputs: ResumeInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Seguir jugando`)
+};
+
+export const savebroughtin2 = /** @type {(inputs: Savebroughtin2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tu partida ya está aquí.`)
+};
+
+export const savenotread2 = /** @type {(inputs: Savenotread2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ese archivo no es una partida que este juego pueda usar. Tus partidas siguen igual.`)
 };
 
 export const saves = /** @type {(inputs: SavesInputs) => LocalizedString} */ () => {
@@ -204,12 +315,32 @@ export const settings = /** @type {(inputs: SettingsInputs) => LocalizedString} 
 	return /** @type {LocalizedString} */ (`Ajustes`)
 };
 
+export const sizebig1 = /** @type {(inputs: Sizebig1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Grande`)
+};
+
+export const sizebiggest1 = /** @type {(inputs: Sizebiggest1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Enorme`)
+};
+
+export const sizenormal1 = /** @type {(inputs: Sizenormal1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Normal`)
+};
+
+export const sizesmall1 = /** @type {(inputs: Sizesmall1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pequeño`)
+};
+
 export const skip = /** @type {(inputs: SkipInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Toca para saltar`)
 };
 
 export const slot = /** @type {(inputs: SlotInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Partida ${i?.number}`)
+};
+
+export const smaller = /** @type {(inputs: SmallerInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Más pequeño`)
 };
 
 export const sound = /** @type {(inputs: SoundInputs) => LocalizedString} */ () => {
@@ -238,6 +369,10 @@ export const textnormal1 = /** @type {(inputs: Textnormal1Inputs) => LocalizedSt
 
 export const textsize1 = /** @type {(inputs: Textsize1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Texto más grande`)
+};
+
+export const today = /** @type {(inputs: TodayInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Hoy`)
 };
 
 export const tryagain1 = /** @type {(inputs: Tryagain1Inputs) => LocalizedString} */ () => {

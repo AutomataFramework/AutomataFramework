@@ -26,6 +26,7 @@ const ticks = (page: Page, n: number): Promise<void> =>
     .then((from) => page.waitForFunction(([f, m]) => window['__automata'].state().tick >= f + m, [from, n] as const))
     .then(() => undefined)
 
+// oxlint-disable consistent-function-scoping -- these helpers run inside the page, so they must be written inside it
 /** Every part a person can press on the screen now, as the browser computes it, with its focus ring when focused. */
 const parts = (page: Page) =>
   page.evaluate(() => {
@@ -51,7 +52,8 @@ const parts = (page: Page) =>
     return all.map((e) => {
       const box = (e.closest('.slider') ?? e).getBoundingClientRect()
       const label =
-        e.getAttribute('aria-label') ?? (e.labels?.[0]?.textContent ?? e.textContent ?? '').replace(/\s+/g, ' ').trim()
+        e.getAttribute('aria-label') ??
+        ((e as HTMLInputElement).labels?.[0]?.textContent ?? e.textContent ?? '').replace(/\s+/g, ' ').trim()
       e.focus({ focusVisible: true } as FocusOptions)
       const ring = (e.closest('.slider') ?? e).querySelector(':scope > .shape .ring')
       const s = ring ? getComputedStyle(ring) : getComputedStyle(e)
@@ -151,6 +153,7 @@ test('criterion 2: every button on every screen is 44 by 44 or more, named, labe
 
 test('criterion 4: the sound sliders set the volumes, and Mute sets everything to 0', async ({ page, game }) => {
   await open(page, game)
+  // oxlint-disable-next-line no-await-in-loop -- one screen after another
   for (const e of ['skip', 'settings', 'sound']) await send(page, e)
   await page.getByRole('slider', { name: 'Music' }).focus()
   await page.keyboard.press('ArrowLeft')
@@ -166,6 +169,7 @@ test('criterion 5: Jump remapped to J still works after a reload, and set to tap
   game,
 }) => {
   await open(page, game)
+  // oxlint-disable-next-line no-await-in-loop -- one screen after another
   for (const e of ['skip', 'settings', 'controls']) await send(page, e)
   await page.getByRole('button', { name: 'Jump: Space' }).click()
   await page.keyboard.press('KeyJ')
@@ -392,7 +396,8 @@ test('review focus 3: a pad that goes away pauses the game and says whose it was
   await padPress(page, 0)
   await screenIs(page, 'play')
   await page.evaluate(() => {
-    ;(window as unknown as { __pad: { connected: boolean } }).__pad.connected = false
+    const pad = (window as unknown as Record<string, { connected: boolean }>)['__pad']
+    if (pad) pad.connected = false
   })
   await screenIs(page, 'pause')
   await expect(page.getByRole('alert')).toContainText('Player 1')

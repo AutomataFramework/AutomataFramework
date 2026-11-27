@@ -134,7 +134,7 @@ export async function padStandIn(page: Page, connected = true): Promise<void> {
 }
 
 /** Waits until the page has drawn `frames` more frames, so a pad's state has been read. */
-export const frames = (page: Page, frames = 3): Promise<void> =>
+export const frames = (page: Page, count = 3): Promise<void> =>
   page.evaluate(
     (n) =>
       new Promise<void>((done) => {
@@ -142,14 +142,15 @@ export const frames = (page: Page, frames = 3): Promise<void> =>
         const next = (): void => (--left <= 0 ? done() : void requestAnimationFrame(next))
         requestAnimationFrame(next)
       }),
-    frames,
+    count,
   )
 
 /** Holds (or lets go of) one of the stand-in pad's buttons. */
 export async function padHold(page: Page, button: number, down: boolean): Promise<void> {
   await page.evaluate(
     ([b, d]) => {
-      const pad = (window as unknown as { __pad: { buttons: { pressed: boolean; value: number }[] } }).__pad
+      const pad = (window as unknown as Record<string, { buttons: { pressed: boolean; value: number }[] }>)['__pad']
+      if (!pad) return
       const one = pad.buttons[b as number]
       if (one) Object.assign(one, { pressed: d, value: d ? 1 : 0 })
     },

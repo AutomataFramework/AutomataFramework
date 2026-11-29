@@ -36,6 +36,9 @@ get one fresh review after the build.
   @inlang/plugin-message-format 4.4.4, zod 4.6.6, @modelcontextprotocol/sdk, unfake.js. Build tools already in the
   kit's stack: Vite, Playwright, `@sveltejs/vite-plugin-svelte` (Svelte's own Vite plugin). Anything else needs the
   Owner. So: no axe, no property-test library, no PNG library, no fal SDK (plain `fetch`).
+- The Owner's November 29 amendment adds the full-stack integration milestone E2c. Its checklist names the
+  approved tools and the evidence needed before E3. The implementation plans verify and pin exact versions
+  for their target runtimes.
 - Every version is 0.x. Every doc and `AGENTS.md` says "formats may change". Screen, HUD and flow formats are marked
   "may change" until slice 2 closes.
 - Content files are JSON with a `format` number and an `id`, listed in `automata.json`, checked by a zod schema that
@@ -82,8 +85,9 @@ The detailed checkboxes below track implementation and verification. The unit ta
 | E2 | First four examples merged. Six remain. [Examples #18](https://github.com/AutomataFramework/AutomataFrameworkExamples/pull/18) |
 | Stack alignment | WebGPU-first rendering and the updated CLI are in an open pull request with green checks. [Framework #23](https://github.com/AutomataFramework/AutomataFramework/pull/23) |
 
-The next product unit is **P5**, settings, on-screen controls, and saves screens. P5 unlocks the first sample room
-(E3) and the remaining examples (E2). P7 and the real newcomer run still have dependencies listed under Owner steps.
+The next product unit is **P5**, settings, on-screen controls, and saves screens. Finish the remaining examples
+(E2), then integrate and verify the full stack (E2c), then build the sample room (E3). P7 and the real newcomer
+run still have dependencies listed under Owner steps.
 The slice-end checklist remains open.
 
 ## Things I checked before planning (2026-11-27), and what they change
@@ -154,7 +158,8 @@ unit starts by pinning the newest preview version of the packages.
 | A1 Art | Framework | 2 | U0, Owner step O2 | `packages/art` | `/art` and its command | one image through fal.ai, unfake.js and the palette, with its sidecar |
 | E1 Harness and the newcomer check (the product pull request, then E1w `newcomer.yml` alone, lane 3) | Examples | 2, and 3 for E1w | P1, U2, O1; E1w and the real link wait on the test-repo card (O7), and until then `newcomer.ts` runs against the stand-in from a session | `harness/`, `package.json`, `pnpm-workspace.yaml`; E1w `.github/workflows/newcomer.yml` | the harness, with one case, running on a pod | criterion 20; one pod run with the harness in it, its minutes and dollars measured |
 | E2 Small examples | Examples | 2 | E1; P2 for the first four, P5 for the rest | `examples/` | ten one-file examples | criterion 14, each run in CI |
-| E3 The 2D sample's first room | Examples | 2 | E1, P5, A1 | `games/2d-sample/` | the sample | criteria 1, 10, 17 |
+| E2c Full-stack integration | Framework and Examples | 2 for code, 3 for workflow or deployment changes | E2, Framework #23 | Runtime, shell, tooling, and small integration fixtures | The E2c checklist passes against exact package and platform versions |
+| E3 The 2D sample's first room | Examples | 2 | E1, P5, A1, E2c | `games/2d-sample/` | the sample | criteria 1, 10, 17 |
 | E4 The harness's cases | Examples | 2 | E3, P6 | `harness/cases/1a/` | every every-slice check | criteria 1 to 11, 24, 27, 27a, 29, 30 |
 | E5 The fresh-agent check (E5a Framework judge; E5w-F Framework workflow alone; E5-1, E5-2, E5-3 in Examples, split as U2 is) | Framework and Examples | 2 for E5a; 3 for E5w-F, E5-1, E5-2; 1 for E5-3 | P7, E4 | Framework `fresh-agent/slice1a.txt`, `scripts/fresh-agent-judge.ts`, `scripts/fresh-agent-month.ts`, `.github/workflows/fresh-agent.yml`; Examples `scripts/gpu/config.ts`, `harness/fresh-agent-smooth.ts`, `.github/workflows/fresh-agent-smooth.yml`, `tests/workflows/` | 5 runs on each agent, judged | criterion 16, inside $10 a month for each agent |
 | E6 The site bundle (the product pull request, then E6w `pages.yml` alone, lane 3) | Examples | 2, and 3 for E6w | E1, E2, E3, O3 | `harness/site-bundle/`; E6w `.github/workflows/pages.yml` | examples and sample on Examples' Pages, with a manifest that names its commit | the manifest lists every example with its source |
@@ -162,16 +167,16 @@ unit starts by pinning the newest preview version of the packages.
 | Z The slice end | all | 1 | everything | `docs/superpowers/audits/`, the screens page, the report | walk, look rounds, Owner's play, report, clip, retrospective | criteria 18, 21, 22, 28, 29 (people), 31 |
 
 **Side by side:** after P1 merges, P2, P3 and A1 run together, with E1 as soon as O1 is done. Then P4 with P6. Then
-P5 with E2's first four. Then P7 with E3 and the rest of E2. Examples units fill free writer places, and none starts
-before E1 has merged.
+P5 with E2's first four. Finish the rest of E2 after P5, then complete E2c before E3. P7 can run alongside that
+sequence once its own dependencies are met.
 
 **Workflows land just before their user, never earlier.** `newcomer.yml` with E1, the fresh-agent workflow changes
 with P7 and E5, `pages.yml` with E6. U1 and U2 hold only what P1 and E1 use: `browser`, `budgets`, `games`, the
 build job and the harness step.
 
 **Lane 3 pull requests, counted:** U1a, U2-1, U2-2, E1w, P7w, E5w-F, E5-1, E5-2, E6w. Nine, each with its own
-implementation audit, so about nine audits beyond the product reviews. That is inside the 12 days only if each is
-small; it is an estimate, and the first three will show the real time. **Marked hard (high effort, with the reason):** P2 (the redesign decision
+implementation audit in the original plan. E2c adds its own estimate, including any workflow or deployment
+changes, before implementation. The original 12-day estimate predates E2c. **Marked hard (high effort, with the reason):** P2 (the redesign decision
 rests on it), P5 (remapping, touch controls and three access settings interact), P7 (the door has never been run).
 
 ### Owner steps, all of them, as one list
@@ -721,12 +726,50 @@ that opens it and reads one fact from its state or screen:
 - [x] First four examples, with a browser harness case for each. [Examples #18](https://github.com/AutomataFramework/AutomataFrameworkExamples/pull/18)
 - [ ] Remaining six examples, with lane 2 review.
 
+## E2c: Full-stack integration
+
+Once E2 is complete and the renderer and CLI changes have merged, build and verify a small integration fixture
+and publish the Framework preview that E3 will pin. Split implementation into reviewable pull requests by area.
+Keep simulation runnable in Node and put browser, server and native dependencies in the packages that use them.
+Use the fixture to validate the full stack. The playable sample room, the 1c online product work, and release
+distribution retain their own acceptance checks.
+
+- [ ] **Verify versions and targets.** In each implementation plan, check the exact packages and versions exist,
+      match the supported runtimes and peers, and can build together. Record the pins, service prerequisites,
+      proof commands, CI jobs, and revised estimate before implementation. Reuse working pins. Record any
+      Fly.io, Cloudflare, or native build access needed to run the proofs.
+- [ ] **Rendering and 2D camera.** Use PixiJS with WebGPU first and WebGL fallback. Put the world under
+      `pixi-viewport` and keep the HUD and shell in screen space. Verify a fixed scene and a moving camera at two
+      view sizes on both backends. The camera stays outside simulation state and replay hashes. npm lists
+      [pixi-viewport 7.0.3](https://www.npmjs.com/package/pixi-viewport/v/7.0.3) with a PixiJS peer of `>=8`,
+      which includes the current `8.23.0` pin. Browser compatibility is part of this check.
+- [ ] **State, events, ECS and physics.** Use Nano Stores for shared observable state, mitt for events at
+      the feature boundary, Koota for entities, and deterministic Rapier for physics. Keep the fixed-tick input
+      and replay contract. Run the same inputs from the same starting state in Node and a browser and compare
+      hashes, including a physics collision.
+- [ ] **Content, localization and UI.** Parse a TOML fixture with smol-toml, validate TOML and JSON with Zod 4,
+      and render a localized screen with Paraglide and Svelte 5. Use Tailwind CSS for styling and GSAP for
+      motion in that screen. Verify a language switch, visible keyboard focus, and reduced motion. Keep the
+      existing JSON content format and check that earlier examples still build and run.
+- [ ] **Multiplayer and persistence.** Connect two fixture clients to a Colyseus room on Fly.io. The game server
+      calls a small Cloudflare Worker, where Prisma uses the D1 adapter to read and write SQLite data in D1.
+      Verify a persisted value survives a reconnect and a server restart. Use test data in an authorized test
+      deployment. Keep game-server persistence on D1.
+- [ ] **Debug and packaging.** Add an opt-in imgui-js view of the running scene. Build and launch the fixture
+      through Tauri on a supported desktop target and Capacitor on a supported mobile target. Verify each shell
+      loads the game and accepts input. Keep debug UI out of the normal player startup.
+- [ ] **CLI, goldens and preview.** Exercise Commander, `@clack/prompts`, fs-extra and picocolors through the
+      scaffolded game's normal interactive and noninteractive paths. Use the harness in CI for simulation,
+      visual and replay goldens and an end-to-end starter run. Publish the verified Framework preview, pin it
+      in Examples, and run E2 against it. Record the build and test evidence before starting E3.
+
 ## E3: The 2D sample's first room
 
 **Files:** `games/2d-sample/{src/game.ts,automata.json,content/,messages/,plays/}`.
 
 One room: the hero runs and jumps, collects three stars before a clock runs out. Three stars wins; the clock at zero
-loses. Box collisions and the clock are in `game.ts`. Art from `/art`, each with its sidecar. Fusion Pixel Font in
+loses. Use the E2c runtime for the room's entities, collisions and 2D camera. The clock stays in the game's
+fixed-tick update. Art from `/art`, each with its sidecar. Fusion Pixel Font in
 `content/fonts/` with its licence. Two players on one screen with their own keys and pads. The HUD file shows the
 star count and the clock.
 

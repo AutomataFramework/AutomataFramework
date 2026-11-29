@@ -32,7 +32,11 @@ real phone, an iPad and a computer.
    redesigned before anything is built on it. It passes only with a number from the Owner's real phone. The floor
    device is a 2020 iPhone SE **(proposed)**; if the Owner's phone is faster, the pod's slowed run stands in for the
    floor.
-3. Then the rest of 1a.
+3. Finish the small examples (E2), then integrate and verify the full stack (E2c), then build the 2D sample's
+   first room (E3). The [E2c checklist](2026-11-27-shell-plan.md#e2c-full-stack-integration) records the November 29
+   amendment, including `pixi-viewport` for the 2D camera. This permits deterministic physics for the sample
+   and multiplayer, persistence, and native packaging checks in the integration fixture. The later online
+   product and release milestones keep their own scope. The boundaries below apply to the rest of Slice 1a.
 
 The one-day baseline (Claude Code with Phaser's skills making a menu, settings, saves, touch controls and Spanish,
 timed and played on a phone) runs in slice 0, and its note goes in the 1a plan.

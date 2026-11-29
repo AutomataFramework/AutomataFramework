@@ -68,13 +68,31 @@ get one fresh review after the build.
   tests wait for the game to be ready, never for a fixed time. Never commit test output folders. Keep CI under its
   measured capacity.
 
+## Progress as of November 29, 2026
+
+The detailed checkboxes below track implementation and verification. The unit table records the original dependencies.
+
+| Unit | Status and evidence |
+|---|---|
+| U0, U1 | Plan, CI jobs, and CI tests merged. [Framework #7](https://github.com/AutomataFramework/AutomataFramework/pull/7), [#5](https://github.com/AutomataFramework/AutomataFramework/pull/5), [#11](https://github.com/AutomataFramework/AutomataFramework/pull/11) |
+| U2 | Pod settings, workflows, and workflow tests merged. [Examples #9](https://github.com/AutomataFramework/AutomataFrameworkExamples/pull/9), [#11](https://github.com/AutomataFramework/AutomataFrameworkExamples/pull/11), [#12](https://github.com/AutomataFramework/AutomataFrameworkExamples/pull/12) |
+| P1–P4, P6 | Starter, drawing, core, file-driven shell, and CLI/MCP merged. [Framework #8](https://github.com/AutomataFramework/AutomataFramework/pull/8), [#17](https://github.com/AutomataFramework/AutomataFramework/pull/17), [#14](https://github.com/AutomataFramework/AutomataFramework/pull/14), [#22](https://github.com/AutomataFramework/AutomataFramework/pull/22), [#20](https://github.com/AutomataFramework/AutomataFramework/pull/20) |
+| A1 | Art package merged. [Framework #15](https://github.com/AutomataFramework/AutomataFramework/pull/15) |
+| E1 | Bun setup, harness, and newcomer stand-in merged. The first GPU run passed. The real public link and E1w are open. [Examples #16](https://github.com/AutomataFramework/AutomataFrameworkExamples/pull/16), [#17](https://github.com/AutomataFramework/AutomataFrameworkExamples/pull/17), [GPU run](https://github.com/AutomataFramework/AutomataFrameworkExamples/actions/runs/46025795168) |
+| E2 | First four examples merged. Six remain. [Examples #18](https://github.com/AutomataFramework/AutomataFrameworkExamples/pull/18) |
+| Stack alignment | WebGPU-first rendering and the updated CLI are in an open pull request with green checks. [Framework #23](https://github.com/AutomataFramework/AutomataFramework/pull/23) |
+
+The next product unit is **P5**, settings, on-screen controls, and saves screens. P5 unlocks the first sample room
+(E3) and the remaining examples (E2). P7 and the real newcomer run still have dependencies listed under Owner steps.
+The slice-end checklist remains open.
+
 ## Things I checked before planning (2026-11-27), and what they change
 
 | Fact | Evidence | What the plan does |
 |---|---|---|
 | The pinned packages exist on npm at the spec's versions | `npm view`: pixi.js 8.23.0, paraglide-js 2.25.4, plugin-message-format 4.4.4, zod 4.6.6 all answer; MCP SDK is 1.32.2, Svelte 5.59.2, Vite 8.4.0, Playwright 1.65.1, TypeScript 7.0.2 | Pin those exact versions |
 | **unfake.js is not on npm** | `npm view unfake.js` is a 404; `unfake` on npm is a stranger's unrelated package | Unit A1 copies the pinned MIT file into `packages/art/vendor/`, with its licence and commit, and its first step proves it runs. Never `npm install unfake` |
-| The five new `@automataframework/*` packages have never been published | `npm view @automataframework/core` is a 404; `publish.yml` leaves out a package npm has never seen | Owner step O1: first publish and trusted publisher for each, before unit P1 can be used by Examples |
+| The five new `@automataframework/*` packages were unpublished at planning time | `npm view @automataframework/core` is a 404; `publish.yml` leaves out a package npm has never seen | Owner step O1: first publish and trusted publisher for each, before unit P1 can be used by Examples. Completed by November 29. |
 | `bun lint` does not exist in Bun 1.4.4 | the Framework repo's `history.md` | Lint stays `oxlint`; the spec's "bun lint" line is read that way |
 | The Framework repo's tests import from `bun:test` | its `this-repo` skill | New tests do the same; the spec's "keep their vitest imports" is read as "bun runs the tests" |
 | Slice 0 is on `main` in Framework (1f0e5bd) and Examples (be2e8b1); `create-automata` has a `preview` tag on npm (`0.0.1-preview.3.sha-1f0e5bd`) | `git log origin/main`, `npm view create-automata dist-tags`, 08:05 UTC | The build can start. Line counts "on `main` when 1a starts" are measured by unit U0, not typed here |
@@ -160,27 +178,29 @@ rests on it), P5 (remapping, touch controls and three access settings interact),
 
 Each is one batch a session writes and runs through the Owner's Mac session; the Owner only signs in or pastes a key.
 
-- **O1, before E1:** first publish of `@automataframework/core`, `/2d`, `/shell`, `/tools` and `/art` at `0.0.1`, as
+- **O1, before E1 (complete):** first publish of `@automataframework/core`, `/2d`, `/shell`, `/tools` and `/art` at `0.0.1`, as
   real placeholders that say "not ready yet", the way `create-automata` was (npm gives a first version `latest`
   whatever the tag), and `npm trust github <name> --repo AutomataFramework/AutomataFramework --file publish.yml
-  --allow-publish` for each.
+  --allow-publish` for each. On November 29, npm served all five packages with
+  `preview` at `0.0.1-preview.17.sha-d17daef`.
 - **O2, before A1:** a fal.ai key, set as `FAL_KEY` in the cloud environment only. Sessions make the art; CI never
   calls fal.ai.
-- **O3, before E6:** turn on Pages for Examples (`build_type=workflow`).
-- **O4, during P2:** open the spike's link on the real phone and read the number off the screen.
+- **O3, before E6 (open):** turn on Pages for Examples (`build_type=workflow`). GitHub reports Pages disabled.
+- **O4, during P2 (complete):** the Owner measured a low of 60 FPS on their phone. [Framework #17](https://github.com/AutomataFramework/AutomataFramework/pull/17)
 - **O5, at the slice end:** play the sample on phone and iPad and note the lowest frame count; type the non-coder
   check's sentences in a fresh chat and save it; look at the screens page; say yes or no to the clip's post.
-- **O6, a card now (it gates the door, so P1's `link` and P7 need it):** a GitHub sign-in app, "Automata", owned by
+- **O6, open (required for P7 and first-time sign-in in `link`):** a GitHub sign-in app, "Automata", owned by
   the organisation: **an OAuth app** (not a GitHub App, whose tokens reach only repos it is installed on) with the
   device flow turned on. `link` asks for the scopes `public_repo` and `workflow`; GitHub refuses a push that adds
   the game's workflow file without the second. `link` uses it to sign a person in by showing a short code to
   type on github.com. Its client id is public and is not a key. Without it, `link` works only where git is already
   signed in to GitHub, which a non-coder's computer is not, and criterion 21 could pass only on the Owner's own
   machine. Recommended: yes.
-- **O7, a card when E1 starts and not before:** a public test repo `AutomataFramework/newcomer-check`, so the
+- **O7, test repo exists and app access remains unverified:** a public test repo `AutomataFramework/newcomer-check`, so the
   newcomer check can put a game on a real link (the roadmap says no new repo without a card), and its credential:
-  Examples' own GitHub App also installed on that one repo, with contents, pages and administration write. Until it
-  is answered, criterion 20 is checked against a stand-in for GitHub, and it is not called met.
+  Examples' own GitHub App also installed on that one repo, with contents, pages and administration write. The
+  public repository exists. App access and the real publish-and-play run are unverified. Criterion 20 has stand-in
+  coverage and remains open.
 - **Possible later card, only with numbers:** if E5's first measured run shows that five runs of a whole game do not
   fit in $10 a month for an agent, the card gives the measured cost and asks for the month's number.
 
@@ -194,13 +214,13 @@ repo's `history.md` before it relies on it.
   `main`. Examples has about 14 pull requests in 1a that are not docs-only (U2's three, E1's two, E2's two, E3, E4,
   E5's three, E6's two). At about 4 pushes each, that is 14 × (4 + 1 + 1) = 84 runs, plus about 20 for slice-end
   fixes and 3 for the fresh-agent smoothness batches: **about 107 runs.**
-- **Cost a run:** the smoke picture alone measured about $0.02. With the harness, a guess of 10 minutes on one pod at
-  $0.89 an hour is about $0.15. `config.ts` books a pod with no known price at $3 an hour, which would make the
-  same run $0.50 in the ledger.
-- **The month:** 107 × $0.15 is about **$16** against $25. At the $3 booking it would be $53, over the cap.
-- **So:** E1 measures the first real run and writes minutes and dollars in its pull request. E4 measures again with
-  every case in, and projects: dollars spent so far, plus runs left × the measured cost. **A card goes to the Owner
-  before the ledger reaches $20, not at $25,** because at the cap `gpu` turns red and every Examples merge stops.
+- **Measured in E1:** the first harness run used about 2.3 pod minutes and booked $0.03 on an RTX 4090.
+  [Examples #17](https://github.com/AutomataFramework/AutomataFrameworkExamples/pull/17)
+- **The month:** at the one-case rate, 107 runs cost about **$3.20**, plus $2.28 already booked when measured.
+  The full harness may cost more. The ledger books an unknown price at $3 an hour.
+- **Next measurement:** E4 measures again with every case in and projects dollars spent so far plus runs left
+  times the measured cost. **Bring the estimate to the Owner before the ledger reaches $20.** At the $25 cap,
+  `gpu` turns red and every Examples merge stops.
 
 ### Line budgets (source, without tests)
 
@@ -235,15 +255,15 @@ quietly edit its own check." So **U1a** changes `.github/workflows/ci.yml` and n
 implementation audit), and **U1b** changes `tests/workflows/ci.test.ts` and nothing else (lane 1). U1a goes first:
 the test on `main` only asks that `gate` knows every job, which U1a keeps true.
 
-- [ ] U1a: `plan` sets `browser=true` when `playwright.config.ts` exists and `budgets=true` when
+- [x] U1a: `plan` sets `browser=true` when `playwright.config.ts` exists and `budgets=true` when
       `scripts/check-line-budgets.ts` exists; otherwise the job is left out and `gate` passes without it. This is
       how the workflow lands before P1, its first user, which is the next unit.
-- [ ] U1a: `browser` runs `pnpm test:browser` in the Playwright image, pinned by digest, with `--user 1001
+- [x] U1a: `browser` runs `pnpm test:browser` in the Playwright image, pinned by digest, with `--user 1001
       --ipc=host`. It runs in 1 piece: Settings allows up to 6, and Framework's browser tests are few; Examples
       holds the large set. `budgets` runs `bun scripts/check-line-budgets.ts`.
-- [ ] U1a's done check, on a throwaway branch that is closed after: a planted `playwright.config.ts` with one
+- [x] U1a's done check, on a throwaway branch that is closed after: a planted `playwright.config.ts` with one
       failing `*.spec.ts` fails `gate`; without them `gate` passes.
-- [ ] U1b: `ci.test.ts` asserts `gate` needs `browser` and `budgets`, every action in both is pinned to a commit,
+- [x] U1b: `ci.test.ts` asserts `gate` needs `browser` and `budgets`, every action in both is pinned to a commit,
       and `browser` uses the image by digest with those two flags.
 
 ## U2: Examples CI (three pull requests)
@@ -260,21 +280,20 @@ scripts run from the trusted base, so a settings change must be on `main` before
 - **U2-2 (lane 3: workflows alone):** `.github/workflows/ci.yml` and `gpu.yml`.
 - **U2-3 (lane 1: tests alone):** `tests/workflows/*` tightened to the new shape only.
 
-- [ ] U2-2, `ci.yml`: a `games` job on a GitHub runner, left out by `plan` until `harness/run.ts` exists:
+- [x] U2-2, `ci.yml`: a `games` job on a GitHub runner, left out by `plan` until `harness/run.ts` exists:
       `pnpm install --frozen-lockfile`, `pnpm check:games` (each game's and example's `check`), `pnpm test`.
-- [ ] U2-2, `gpu.yml`: a new job, `build-games`, on a GitHub runner with no secret, builds the games and examples
+- [x] U2-2, `gpu.yml`: a new job, `build-games`, on a GitHub runner with no secret, builds the games and examples
       and uploads the built folders, kept 1 day. `gpu-smoke` `needs` it and downloads **that same run's** artifact,
       so no token and no run id reaches the pod. After the smoke picture, the same pod runs `pnpm harness` on those
       folders: everything drawn (the journeys, the frame guard, loading, smoothness, the pictures, the replays).
-      `plan` leaves both out until `harness/run.ts` exists.
-- [ ] One pod a run. If the job passes its time limit, the harness is split into pieces on separate pods, 3 at most
-      (the pod limit), from a list in `harness/pieces.ts` with a test that every case sits in exactly one piece.
-      That split is its own later trio of pull requests, made only when a measured run needs it.
-- [ ] The software-renderer guard stays. WebKit and Firefox replays log a warning and block nothing.
-- [ ] U2-3's tests: every action pinned, no fork reaches a pod or a secret, every upload has a retention, `gate`
+      The `plan` job skips `games`, and `build-games` skips its build steps until `harness/run.ts` exists.
+- [x] One pod per run. If the harness outgrows the time limit, use `harness/pieces.ts` to split the cases across
+      up to three pods, with each case assigned once. That split gets its own pull requests if measured runs need it.
+- [x] The software-renderer guard stays. The WebKit and Firefox replay warnings are tracked in E4.
+- [x] U2-3's tests: every action pinned, no fork reaches a pod or a secret, every upload has a retention, `gate`
       knows every job, the pod's job reads no secret.
-- [ ] Done check: every check already on `main` stays green at each of the three merges, and a pull request made
-      after them still gets its smoke picture. The harness's first real run is E1's done check, not this unit's.
+- [x] Done check: the workflow changes and tests merged, and the later E1 GPU run produced the smoke picture and
+      passed the harness case. [GPU run](https://github.com/AutomataFramework/AutomataFrameworkExamples/actions/runs/46025795168)
 
 ---
 
@@ -362,7 +381,7 @@ plain sentence and what to do.
 - [x] `scripts/check-line-budgets.ts` with its test (a planted package over its number fails).
 - [x] Implement, run the journey green, run it once more by hand like a person (the `verify` skill, which this unit
       writes for the repo: how to start the template game and reach its first screen).
-- [ ] Commit, pull request, lane 2 review.
+- [x] Commit, pull request, lane 2 review. [Framework #8](https://github.com/AutomataFramework/AutomataFramework/pull/8)
 
 ## P2: The drawing spike, then `/2d`
 
@@ -401,7 +420,7 @@ is scaled to fit, by whole numbers when the theme asks for pixel art.
 - [x] Tests: `sprites.spec.ts` (2,000 calls make 2,000 pooled sprites and no growth on frame 2);
       `shapes.spec.ts`, `text.spec.ts`, `frame-count.spec.ts`; `packages/2d/tests/move-a-shape.test.ts` counts the lines of the
       "move a shape" fixture (under 15, criterion 14).
-- [ ] Commit, pull request, lane 2 review. The pull request names the phone's number, the phone and the commit.
+- [x] Commit, pull request, lane 2 review. The pull request names the phone's number, the phone and the commit. [Framework #17](https://github.com/AutomataFramework/AutomataFramework/pull/17)
 
 ## P3: Core: input, saves, plays, sound, the upgrader
 
@@ -509,7 +528,7 @@ screen of its own but "Something went wrong. Try again".
       shown and fails on any that is the same in both languages and not on a short allow list.
 - [x] **Review focus 2:** hiding the page pauses the loop; on return, at most 5 ticks run.
 - [x] **Review focus 5:** a missing Spanish word shows the English one.
-- [ ] Implement, run like a person, commit, pull request, lane 2 review.
+- [x] Implement, run like a person, commit, pull request, lane 2 review. [Framework #22](https://github.com/AutomataFramework/AutomataFramework/pull/22)
 
 ## P5: Shell: settings, on-screen controls, saves screens
 
@@ -578,7 +597,7 @@ otherwise the tool installs Playwright's Chromium once, saying so.
       the template game passes; a forced software renderer gives "not measured". The pass and fail cases run only
       where there is a graphics chip (Examples' pods, in E4); the software case runs in Framework's CI.
 - [x] `play`, `record`, `replay` tests on the template game: a recorded play replays to the same hash (criterion 27).
-- [ ] Implement, commit, pull request, lane 2 review.
+- [x] Implement, commit, pull request, lane 2 review. [Framework #20](https://github.com/AutomataFramework/AutomataFramework/pull/20)
 
 ## P7: The agent kit and the two doors
 
@@ -661,7 +680,7 @@ maps it to the DUEL palette (256 colours, held as a list of hex values in code),
       sidecar is written and complete; a stand-in fal.ai answers in tests, so CI spends nothing. The spend counter
       outlives a session: every call, kept or thrown away, adds a line to a committed ledger
       (`games/art-ledger.json` in Examples), and `make-art` refuses a call when the month's lines reach $50.
-- [ ] Commit, pull request, lane 2 review.
+- [x] Commit, pull request, lane 2 review. [Framework #15](https://github.com/AutomataFramework/AutomataFramework/pull/15)
 
 ---
 
@@ -673,19 +692,20 @@ maps it to the DUEL palette (256 colours, held as a list of hex values in code),
 - `profiles.ts`: small phone (375 by 667, touch), tablet (820 by 1180, touch), computer (1440 by 900). `ready.ts`
   waits on `window.__automata.ready`. A case is `{ id, slice, check, run(page | node) }`; later slices only add
   files under `harness/cases/<slice>/`.
-- [ ] Bring bun, oxlint and knip at Framework's pins; move the existing tests to `bun:test` by changing imports
+- [x] Bring bun, oxlint and knip at Framework's pins; move the existing tests to `bun:test` by changing imports
       only, and remove `tests/expect.ts`. Every existing test still passes, and one is broken on purpose to show it
       can fail, then put back.
-- [ ] **Done check, the first real pod run:** with one case in the harness, a pull request's `gpu` run builds the
+- [x] **Done check, the first real pod run:** with one case in the harness, a pull request's `gpu` run builds the
       games, hands them to the pod and runs the case green. Its pod minutes and ledger dollars go in the pull
       request, and the sum under "Pod spend" is redone with them. If the month no longer fits, a card.
 - [ ] **E1w, after the product pull request (lane 3, the workflow alone):** `newcomer.yml`, by hand and at the slice
       end, runs `harness/newcomer.ts` on a GitHub runner with a token for `newcomer-check` only, minted from
       Examples' App (O7).
-- [ ] `newcomer.ts` (criterion 20): in a temp folder outside the repo, `npm create automata@preview`, check, build,
-      and `npm run link` into the test repo; then open the link in the phone profile and reach the win screen. With
-      no test repo, it stops at the stand-in and says so in its output.
-- [ ] Commit, pull request, lane 2 review.
+- [x] `newcomer.ts` proved create, check, build, link against the stand-in, and a win on the phone profile.
+      [Examples #17](https://github.com/AutomataFramework/AutomataFrameworkExamples/pull/17)
+- [ ] Run the same journey against the real GitHub test repo, open its published link, and reach the win screen.
+      This closes criterion 20.
+- [x] Commit, pull request, lane 2 review. [Examples #17](https://github.com/AutomataFramework/AutomataFrameworkExamples/pull/17)
 
 ## E2: Small examples
 
@@ -698,7 +718,8 @@ that opens it and reads one fact from its state or screen:
 - [ ] `tools/make-sounds.ts` makes a click, a blip and a short loop as WAV files from code, into
       `examples/audio/content/` under a `CONTENT-LICENSE.md`.
 - [ ] `input/move-by-keys` is under 15 lines; `shell/splash-and-menu` is under 40 (criterion 14).
-- [ ] Commit in two pull requests (the first four, then the rest), lane 2 review each.
+- [x] First four examples, with a browser harness case for each. [Examples #18](https://github.com/AutomataFramework/AutomataFrameworkExamples/pull/18)
+- [ ] Remaining six examples, with lane 2 review.
 
 ## E3: The 2D sample's first room
 

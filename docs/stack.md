@@ -8,7 +8,7 @@ The owner chose this stack on November 29, 2026. When a slice plans a piece that
 | Shared state | Nano Stores |
 | Events | mitt |
 | Entity component system | Koota (pmndrs) |
-| Camera | Klipp (pmndrs) |
+| 2D camera | pixi-viewport |
 | Deterministic physics | Rapier |
 | Multiplayer | Colyseus |
 | Game-server persistence | Cloudflare D1 (SQLite), accessed through Prisma and its D1 adapter in a small Cloudflare Worker. Game servers on Fly.io call the Worker. This replaces Neon for game-server persistence. |
@@ -24,4 +24,8 @@ The owner chose this stack on November 29, 2026. When a slice plans a piece that
 
 Use the existing PixiJS pin to select the renderer. Exercise WebGPU and the WebGL fallback in the browser. Keep the shared command registry and input schemas as the source of truth for CLI and MCP behavior. Use Commander for argument parsing and help, Clack for the interactive scaffolder, picocolors for terminal output, and fs-extra for copying the template. Run the existing build, command, replay, and browser checks.
 
-Existing JSON content, shell styling, and animation stay in service. Adopt Tailwind CSS and GSAP in the next shell work that changes styling or motion, with the same accessibility and reduced-motion requirements. Introduce TOML when a content plan calls for it. Future slices bring in the other tools as their respective features need them.
+E2c integrates and verifies the full stack after the small examples (E2) and before the sample room (E3).
+The [Slice 1a plan](superpowers/specs/2026-11-27-shell-plan.md#e2c-full-stack-integration) defines the
+proofs and version checks. Use pixi-viewport for the 2D camera. Prove the rest of the stack alongside it,
+including Tailwind CSS, GSAP, TOML, hosted room persistence, debugging, and desktop and mobile packaging.
+The fixture complements the existing JSON content, keyboard accessibility, and reduced-motion checks.

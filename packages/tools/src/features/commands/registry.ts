@@ -1,4 +1,5 @@
 import type { Problem, Result } from '@automataframework/core'
+import { Command as CliCommand, CommanderError } from 'commander'
 import { z } from 'zod'
 import { check } from './check.ts'
 import { content } from './content.ts'
@@ -48,21 +49,6 @@ export const commands: Command[] = [
 export const sayProblem = (p: Problem): string =>
   [p.file && `${p.file}, line ${p.line}:`, p.message, p.fix].filter(Boolean).join(' ')
 
-/** `--ticks 120 --fix` as `{ ticks: '120', fix: true }`. Each command's input turns the words into numbers. */
-function readFlags(args: string[]): Record<string, string | boolean> {
-  const flags: Record<string, string | boolean> = {}
-  for (let i = 0; i < args.length; i += 1) {
-    const name = args[i]?.replace(/^--/, '') ?? ''
-    const next = args[i + 1]
-    if (next === undefined || next.startsWith('--')) flags[name] = true
-    else {
-      flags[name] = next
-      i += 1
-    }
-  }
-  return flags
-}
-
 /** Runs one command for a person or a tool. A wrong input is a plain sentence, never a stack trace. */
 export async function runCommand(c: Command, raw: unknown, io: Io): Promise<Result<unknown>> {
   const input = c.input.safeParse(raw)
@@ -83,22 +69,39 @@ export async function runCommand(c: Command, raw: unknown, io: Io): Promise<Resu
 
 /** The `automata` command line. Exit code 0 when the command found nothing wrong. */
 export async function main(args: string[], io: Io): Promise<number> {
-  if (args[0] === 'mcp') {
+  let code = 0
+  const write = (text: string) => io.say(text.trimEnd())
+  const program = new CliCommand()
+    .name('automata')
+    .description('Check, play, and share an Automata game.')
+    .configureOutput({ writeOut: write, writeErr: write })
+    .exitOverride()
+  for (const c of commands) {
+    const sub = program.command(c.name).description(c.summary)
+    for (const [name, field] of Object.entries(c.input.shape)) {
+      const value = field instanceof z.ZodOptional ? field.unwrap() : field
+      sub.option(value instanceof z.ZodBoolean ? `--${name}` : `--${name} <value>`, field.description ?? '')
+    }
+    sub.action(async (options: Record<string, unknown>) => {
+      const result = await runCommand(c, options, io)
+      if (result.ok) return
+      for (const problem of result.problems) io.say(sayProblem(problem))
+      code = 1
+    })
+  }
+  program.command('mcp', { hidden: true }).action(async () => {
     const { serve } = await import('./mcp.ts')
     await serve(commands)
+  })
+  if (!args.length) {
+    program.outputHelp()
     return 0
   }
-  const c = commands.find((one) => one.name === args[0])
-  const rest = args.slice(1)
-  if (!c || rest.includes('--help')) {
-    const list = c ? [c] : commands
-    io.say(['What would you like to do?', ...list.map((one) => `  ${one.name}: ${one.summary}`)].join('\n'))
-    if (c)
-      for (const [name, field] of Object.entries(c.input.shape)) io.say(`    --${name}: ${field.description ?? ''}`)
-    return args.length === 0 || c ? 0 : 1
+  try {
+    await program.parseAsync(args, { from: 'user' })
+    return code
+  } catch (error) {
+    if (error instanceof CommanderError) return error.exitCode
+    throw error
   }
-  const result = await runCommand(c, readFlags(rest), io)
-  if (result.ok) return 0
-  for (const p of result.problems) io.say(sayProblem(p))
-  return 1
 }

@@ -16,10 +16,11 @@ both the command line and the MCP server.
 
 **Tech stack:** Node 24, pnpm 10 workspaces, TypeScript 7, bun 1.4.4 (tests, format, typecheck), oxlint, knip, Vite,
 Playwright 1.65.1, pixi.js 8.23.0, Svelte 5, @inlang/paraglide-js 2.25.4, @inlang/plugin-message-format 4.4.4,
-zod 4.6.6, @modelcontextprotocol/sdk.
+zod 4.6.6, @modelcontextprotocol/sdk. The November 29 amendment adds Commander 15.1.0,
+@clack/prompts 1.9.0, fs-extra 11.4.1, @types/fs-extra 11.0.4, and picocolors 1.1.1.
 
 **Status:** plan audit passed in round 2 (`shell-plan-audit.md`: `f9b41c60a0e4 PASS`, 0 red). This copy folds in
-that round's nine notes and changes nothing else. Last changed 2026-11-27 08:23 UTC.
+that round's nine notes. The [November 29 stack decision](../../stack.md) supersedes its original renderer and CLI choices.
 
 **Spec:** `/mnt/project-files/specs/2026-11-27-shell-design.md` (it moves to
 `AutomataFramework/docs/superpowers/specs/` in unit U0, and this plan moves with it). The frozen roadmap,
@@ -33,7 +34,7 @@ get one fresh review after the build.
 ## Global constraints
 
 - Dependencies are the spec's list and no more: pixi.js 8.23.0 (pinned), Svelte 5, @inlang/paraglide-js 2.25.4,
-  @inlang/plugin-message-format 4.4.4, zod 4.6.6, @modelcontextprotocol/sdk, unfake.js. Build tools already in the
+  @inlang/plugin-message-format 4.4.4, zod 4.6.6, @modelcontextprotocol/sdk, unfake.js, and the pinned CLI dependencies above. Build tools already in the
   kit's stack: Vite, Playwright, `@sveltejs/vite-plugin-svelte` (Svelte's own Vite plugin). Anything else needs the
   Owner. So: no axe, no property-test library, no PNG library, no fal SDK (plain `fetch`).
 - Every version is 0.x. Every doc and `AGENTS.md` says "formats may change". Screen, HUD and flow formats are marked

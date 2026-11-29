@@ -95,3 +95,9 @@ test('a game whose code is missing gets a plain sentence', async () => {
     'src/game.ts, line 1: It does not share a game with `init` and `update`. Put the game in src/game.ts, as `export const game = { init, update, draw }`.',
   )
 })
+
+test('play: command line: a value joined to its option sets the tick limit', async () => {
+  const result = await cli(templateGame(), ['play', '--ticks=2'])
+  expect(result.code).toBe(0)
+  expect(result.said).toStartWith('It is still going at tick 2.')
+})

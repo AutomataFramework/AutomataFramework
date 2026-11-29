@@ -1,5 +1,6 @@
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
+import fs from 'fs-extra'
 
 /** A folder name made into a game id: small letters, numbers and dashes. */
 export const gameId = (folder: string): string =>
@@ -20,7 +21,7 @@ export function create(folder: string, template: string, version: string): strin
   if (existsSync(folder) && readdirSync(folder).length > 0)
     throw new Error(`The folder ${basename(folder)} already has things in it. Pick a new name.`)
   mkdirSync(folder, { recursive: true })
-  cpSync(template, folder, { recursive: true })
+  fs.copySync(template, folder)
   for (const [from, to] of Object.entries(renames)) {
     if (!existsSync(join(folder, from))) continue
     mkdirSync(join(folder, to, '..'), { recursive: true })

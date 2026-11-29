@@ -36,7 +36,7 @@ export async function startRenderer(options: {
     resolution: 1,
     antialias: false,
     autoStart: false,
-    preference: 'webgl',
+    preference: ['webgpu', 'webgl'],
   })
   live = { app, width: options.width, height: options.height, pool: [], used: 0, top: 0, drawStart: 0, frame: 0 }
 }

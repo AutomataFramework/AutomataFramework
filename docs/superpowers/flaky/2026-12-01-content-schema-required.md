@@ -21,4 +21,5 @@ holds only the kinds that game defines.
   and `isolation-b.test.ts` each register a kind and fail if they see the other's, so a run without isolation fails
   every time instead of now and then.
 - Never retried to green.
-- Closed: 2026-12-01, by PR #49 (`pnpm test` runs `bun test --isolate`; the isolation pair fails any run that shares modules).
+
+Closed: 2026-12-01, by PR #49 (`pnpm test` runs `bun test --isolate`; the isolation pair fails any run that shares modules).

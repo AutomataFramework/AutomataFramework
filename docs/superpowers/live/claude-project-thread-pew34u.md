@@ -1,0 +1,4 @@
+- Current task: sibling-repo hook gap and env prefix (lane 3), spec and plan written
+- Last commit: 112002a (2026-12-01 18:46 UTC)
+- Next step: plan audit by a fresh thread (Opus 5.5, medium); spec PR opens when Framework is under 3 open PRs
+- Open decisions: none

@@ -1,8 +1,8 @@
 // Built games for the browser tests. The tools themselves run in the test, through `cli` and `mcp`.
-import { execFileSync } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
+import { bundle } from '../../../../tests/lib/bundle.ts'
 import { isSoftware } from '../../src/features/browser/open.ts'
 import { templateGame } from './tools.ts'
 
@@ -38,15 +38,15 @@ export function handBuiltGame(): string {
   return dir
 }
 
-/** The template game with `files` written over it, built into `dist/` with bun's bundler. */
-export function builtTemplate(files: Record<string, string | Uint8Array> = {}): string {
+/** The template game with `files` written over it, built into `dist/`. */
+export async function builtTemplate(files: Record<string, string | Uint8Array> = {}): Promise<string> {
   const dir = templateGame()
   for (const [file, text] of Object.entries(files)) {
     mkdirSync(join(dir, file, '..'), { recursive: true })
     writeFileSync(join(dir, file), text)
   }
-  execFileSync('bun', ['build', 'src/main.ts', '--outdir', 'dist', '--target', 'browser'], { cwd: dir, stdio: 'pipe' })
-  execFileSync('cp', ['-R', 'public/.', 'dist/'], { cwd: dir })
+  await bundle(join(dir, 'src', 'main.ts'), join(dir, 'dist'))
+  cpSync(join(dir, 'public'), join(dir, 'dist'), { recursive: true })
   writeFileSync(
     join(dir, 'dist', 'index.html'),
     '<!doctype html><meta charset="utf-8"><title>My game</title><body><script type="module" src="./main.js"></script>',

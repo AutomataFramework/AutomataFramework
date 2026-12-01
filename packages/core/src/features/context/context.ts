@@ -1,0 +1,70 @@
+import { type World, createWorld } from 'koota'
+
+/** One player's input for one tick. */
+export type PlayerInput = { down: string[]; sticks: Record<string, [number, number]> }
+/** One per player, in the same order as `state.players`. */
+export type Inputs = PlayerInput[]
+
+/**
+ * Everything one running game owns (Service Locator): this tick's inputs and the last (Double Buffer, for
+ * `wasPressed`), its ECS world, and what other packages keep per game, such as a renderer. The plain calls a game
+ * makes (`isDown`, `addSprite`) read the context that is provided, so two games on one page never share any of it.
+ */
+export type Context = {
+  now: Inputs
+  before: Inputs
+  /** Made on first use: Koota allows only 16 worlds at once, so a context that never needs one never takes one. */
+  readonly world: World
+  /** What a package keeps per game, under a key it owns. */
+  readonly parts: Map<symbol, unknown>
+}
+
+// What each context's world is, if it has made one; kept apart so `release` can give it back.
+const worlds = new WeakMap<Context, { made(): World | undefined; drop(): void }>()
+
+export function createContext(): Context {
+  let world: World | undefined
+  const made: Context = {
+    now: [],
+    before: [],
+    get world() {
+      world ??= createWorld()
+      return world
+    },
+    parts: new Map(),
+  }
+  worlds.set(made, { made: () => world, drop: () => (world = undefined) })
+  return made
+}
+
+// The context a game with no `provide` around it uses: one game on a page, a test, `tools play`.
+let current: Context = createContext()
+
+/** The context the plain calls read right now. */
+export const context = (): Context => current
+
+/** Runs `work` with `next` as the context, then puts the last one back, even if `work` throws. */
+export function provide<T>(next: Context, work: () => T): T {
+  const last = current
+  current = next
+  try {
+    return work()
+  } finally {
+    current = last
+  }
+}
+
+/** Starts the context over: no inputs, and an empty world. Every new game does this. */
+export function reset(target: Context = current): void {
+  target.now = []
+  target.before = []
+  worlds.get(target)?.made()?.reset()
+}
+
+/** Gives the context's world back to Koota. Call it when a game that made its own context is done. */
+export function release(target: Context): void {
+  const own = worlds.get(target)
+  own?.made()?.destroy()
+  own?.drop()
+  target.parts.clear()
+}

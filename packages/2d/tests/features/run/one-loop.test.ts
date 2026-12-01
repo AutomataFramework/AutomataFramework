@@ -1,0 +1,16 @@
+// Criterion 3: a game with no shell steps through core's one loop; 2d has no loop of its own.
+import { expect, test } from 'bun:test'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+const src = join(import.meta.dir, '../../../src')
+const files = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory() ? files(join(dir, entry.name)) : [join(dir, entry.name)],
+  )
+
+test('2d calls requestAnimationFrame nowhere, and run steps through startLoop', () => {
+  const calling = files(src).filter((file) => readFileSync(file, 'utf8').includes('requestAnimationFrame'))
+  expect(calling).toEqual([])
+  expect(readFileSync(join(src, 'features/run/run.ts'), 'utf8')).toContain('startLoop({')
+})

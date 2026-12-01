@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
+import tailwindcss from '@tailwindcss/vite'
 import { build } from 'vite'
 
 const packages = fileURLToPath(new URL('../../../', import.meta.url))
@@ -29,7 +30,7 @@ export async function buildTestGame(): Promise<string> {
     root: gameDir,
     configFile: join(gameDir, 'vite.config.ts'),
     logLevel: 'silent',
-    plugins: [svelte()],
+    plugins: [tailwindcss(), svelte()],
     resolve: {
       alias: [
         { find: /^@automataframework\/core\/browser$/, replacement: at('core/src/browser.ts') },

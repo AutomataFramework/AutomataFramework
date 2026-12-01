@@ -1,4 +1,6 @@
 import { expect, test } from 'bun:test'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { type Asks, createSettings, levelStyle } from '../../../src/features/settings/settings.ts'
 import { settingNames } from '../../../src/features/formats/formats.ts'
 
@@ -100,4 +102,28 @@ test('each level is one class and one number on the shell root; the top text and
 test('every setting a screen file may name is a key of Settings', () => {
   const keys = Object.keys(createSettings(memory(), 'g', ['en'], asks()).all())
   for (const name of settingNames) expect(keys).toContain(name)
+})
+
+test('settings written by the shell before Nano Stores (main ea60b9d) read back the same, under the same key', () => {
+  // Written by main's createSettings, which kept its own listeners and wrote the whole object as JSON.
+  const fromMain =
+    '{"language":"es","master":80,"music":60,"effects":80,"mute":true,"textSize":2,"contrast":0,"motion":1,"bindings":[{"keys":{"jump":["KeyJ"]},"pad":{"jump":["button:3"]},"tap":["jump"]}],"touch":[{"x":0.2,"y":0.8,"size":1.25}],"frameCounter":false}'
+  const store = memory({ 'automata:g:settings': fromMain })
+  const settings = createSettings(store, 'g', ['en', 'es'], asks(), one)
+  expect(settings.all()).toEqual(JSON.parse(fromMain))
+  settings.set('master', 50)
+  expect(JSON.parse(store.data.get('automata:g:settings') ?? '')).toEqual({ ...JSON.parse(fromMain), master: 50 })
+})
+
+const files = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)],
+  )
+
+test('no package source file imports svelte/store', () => {
+  const root = join(import.meta.dir, '../../../..')
+  const using = ['core', '2d', 'shell', 'tools', 'art', 'create-automata']
+    .flatMap((name) => files(join(root, name, 'src')))
+    .filter((file) => readFileSync(file, 'utf8').includes('svelte/store'))
+  expect(using).toEqual([])
 })

@@ -70,6 +70,13 @@ export const smooth = {
     // The floor phone: a small screen, and its main chip about 4 times slower than a computer's.
     const opened = await openGame(io.cwd, io.env, io.say, { size: 'phone', slowCpu: 4 })
     try {
+      // Which of the game's renderers drew it: WebGPU where the browser has it, else WebGL.
+      const drawsWith = await opened.page.evaluate(
+        () =>
+          (window as unknown as Record<string, { stats?(): { renderer?: unknown } }>)['__automata']?.stats?.().renderer,
+      )
+      if (drawsWith === 'webgpu' || drawsWith === 'webgl')
+        io.say(`It draws with ${drawsWith === 'webgpu' ? 'WebGPU' : 'WebGL'}.`)
       if (isSoftware(opened.renderer))
         return fail([
           {
@@ -114,7 +121,7 @@ export const smooth = {
         ])
       }
       io.say(`Smooth: at least ${lowest} frames a second on a slow phone. The most time goes to ${cost}.`)
-      return ok({ lowest, renderer: opened.renderer })
+      return ok({ lowest, renderer: opened.renderer, drawsWith })
     } finally {
       await opened.close()
     }

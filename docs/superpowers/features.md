@@ -13,6 +13,8 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A newcomer makes a game with one line, plays it and puts it on a link | `packages/tools/tests/journeys/newcomer.spec.ts` | "a newcomer makes a game with one line, plays it, and puts it on a link" |
 | A new game gets its name and the packages at their own version | `packages/create-automata/tests/create.test.ts` | "it makes a game with its name and the packages at its own version" |
 | Making a game never writes over a folder with things in it | `packages/create-automata/tests/create.test.ts` | "it never writes over a folder that has things in it" |
+| With no name, making a game asks for one, and with no terminal says how at once | `packages/create-automata/tests/cli.test.ts` | "with no name and no terminal it fails at once in plain words, and asks nothing" |
+| automata --help lists every command with what it does | `packages/tools/tests/features/commands/registry.test.ts` | "automata --help lists every command in the registry with its summary" |
 | Every command works the same on the command line and as an MCP tool | `packages/tools/tests/features/commands/registry.test.ts` | "every command has a command-line test and an MCP test" |
 | check: a game's mistakes (contrast, keys, words, skills) are named in plain words | `packages/tools/tests/features/check/check.test.ts` | "check: command line: a theme at 4.4 to 1 fails naming both colours, and 4.5 passes" |
 | play: inputs and ticks play the game with no screen | `packages/tools/tests/features/commands/plays.test.ts` | "play: command line: inputs and ticks play the game with no screen and say where it ended" |
@@ -20,6 +22,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | content: lists each content file with its kind | `packages/tools/tests/features/commands/plays.test.ts` | "content: command line: each content file with its kind" |
 | shot: a picture of the built game on a phone | `packages/tools/tests/features/commands/shot.spec.ts` | "shot: command line: a picture of the built game on a phone, once it reaches the tick" |
 | smooth: a forced software renderer is "not measured", never a pass | `packages/tools/tests/features/commands/smooth.spec.ts` | "smooth: command line: a forced software renderer is "not measured", never a pass" |
+| smooth: says which renderer it measured | `packages/tools/tests/features/commands/smooth.spec.ts` | "smooth says which renderer it measured: WebGL where the browser has no WebGPU" |
 | link: a game with a mistake is refused before anything is made | `packages/tools/tests/features/commands/link.test.ts` | "link: command line: a game with a mistake is refused in plain words" |
 | link: a file that looks like a key is refused, and the key is not printed | `packages/tools/tests/features/commands/link.test.ts` | "a file that looks like a key is refused, and the key is not printed" |
 
@@ -43,6 +46,8 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | The on-screen controls hide for keys, come back on a touch, and move by dragging | `packages/shell/tests/journeys/access.spec.ts` | "the on-screen controls hide when keys are used, come back on a touch, and move by dragging" |
 | The language the player picks survives a reload | `packages/shell/tests/journeys/files.spec.ts` | "the language the player picks survives a reload, and every screen speaks it" |
 | A hidden page pauses play and comes back with no burst of ticks | `packages/shell/tests/journeys/files.spec.ts` | "a hidden page stops the game, pauses play, and comes back with no burst of missed ticks" |
+| A frame that comes 2 seconds late runs at most the core cap of steps | `packages/shell/tests/journeys/loop.spec.ts` | "in a shell game, a 2-second gap runs at most the core cap of steps" |
+| A game hears pause, resume, win, lose and a lost pad on the shell events, in order | `packages/shell/tests/journeys/events.spec.ts` | "a game hears pause, resume, win, lose and a lost pad on the shell events, in order" |
 | When the game fails in its own code, the menus still work | `packages/shell/tests/journeys/files.spec.ts` | "when the game fails in its own code the menus, settings and Continue still work" |
 
 ## Changing a game's files (`shell`, `core`)
@@ -54,6 +59,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A mistake in a screen file is written on the page with its file, line and a fix | `packages/shell/tests/journeys/files.spec.ts` | "a mistake in a screen file is written on the page with its file, line and a fix, and no game starts" |
 | A flow that points at a missing screen says which | `packages/shell/tests/journeys/files.spec.ts` | "a flow that points at a screen it does not have says which, and no game starts" |
 | A mistake in a listed file names the file, the line and the fix | `packages/core/tests/features/content/load.test.ts` | "a mistake in a listed file names the file, the line and the fix" |
+| A content file can be TOML, and its mistakes name the file and line too | `packages/core/tests/features/content/load.test.ts` | "a mistake in a .toml file names the file, the line and the fix, as a JSON mistake does" |
 | An old file is upgraded to the current format, and a newer one is refused | `packages/core/tests/features/upgrade/upgrade.test.ts` | "a file from a newer version is refused" |
 
 ## The look (`shell`)
@@ -65,6 +71,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Bigger text grows the type by its step | `packages/shell/tests/journeys/look.spec.ts` | "Bigger text ${textSize}: the base size grows by its step, and the top step uses the plain font" |
 | More contrast changes the colours, and every words pair is 4.5 to 1 | `packages/shell/tests/journeys/look.spec.ts` | "More contrast ${contrast}: the colours change as the look says, and every words pair is 4.5 to 1" |
 | Less motion shortens or removes the moves | `packages/shell/tests/journeys/look.spec.ts` | "Less motion ${motion}: moves take" |
+| The splash logo grows in, only fades at Less motion 1, and stays still at 2 | `packages/shell/tests/journeys/moves.spec.ts` | "Less motion 0: the splash logo grows in and fades in, then is left as the CSS has it" |
 | A device that asks for less motion or more contrast starts with it | `packages/shell/tests/journeys/look.spec.ts` | "a fresh profile that asks for less motion starts at level 2, and one that asks for more contrast at level 1" |
 | The game canvas is sharp on a sharp screen | `packages/shell/tests/journeys/look.spec.ts` | "the game canvas is drawn at the size it is shown, so it is not blurry on a sharp screen" |
 
@@ -82,6 +89,10 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A missing picture is drawn as a magenta square | `packages/2d/tests/features/sprites/sprites.spec.ts` | "a picture that is not there is drawn as a magenta square, and nothing throws" |
 | Words are drawn where and in the colour asked for | `packages/2d/tests/features/text/text.spec.ts` | "draws the words in the colour asked for, at the place asked for" |
 | The frame counter counts each kind of draw call | `packages/2d/tests/features/frame-count/frame-count.spec.ts` | "calls counts each kind of draw call of the last finished frame" |
+| With no shell, a pad moves the shape, and touch beats the pad | `packages/2d/tests/features/run/run.spec.ts` | "with no shell, a pad moves the shape, and touch beats the pad in the same tick" |
+| Two games on one page each move and draw only their own shape | `packages/2d/tests/features/run/run.spec.ts` | "two games on one page: each moves and draws only its own shape" |
+| A game draws with WebGPU where the browser has it, else WebGL | `packages/2d/tests/features/run/webgpu.spec.ts` | "with WebGPU on, the game draws with WebGPU, and keeps drawing its shape" |
+| A game keeps its things in an ECS world, and replays and saves keep them | `packages/core/tests/features/world/world.test.ts` | "property: a game with 200 entities, added and removed as it plays, replays to the same hash ten times" |
 
 ## Making art (`art`)
 

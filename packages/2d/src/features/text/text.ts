@@ -1,10 +1,20 @@
+import { context } from '@automataframework/core'
 import { CanvasSource, Texture } from 'pixi.js'
 import { frameCounter } from '../frame-count/frame-count.ts'
 import { frameNumber, nextSprite, resolution } from '../renderer/renderer.ts'
 
 type Picture = { texture: Texture; width: number; ink: number; frame: number }
-// Oldest use first: a picture used again moves to the end.
-const pictures = new Map<string, Picture>()
+// Each game's own pictures of words, oldest use first: a picture used again moves to the end.
+const textKey = Symbol('2d text')
+const picturesOf = (): Map<string, Picture> => {
+  const parts = context().parts
+  let found = parts.get(textKey) as Map<string, Picture> | undefined
+  if (!found) {
+    found = new Map()
+    parts.set(textKey, found)
+  }
+  return found
+}
 const cacheLimit = 128
 const pad = 1
 let paper: CanvasRenderingContext2D | undefined
@@ -35,6 +45,7 @@ function makePicture(text: string, size: number, color: string, scale: number): 
 
 /** Makes room for one more: throws away the pictures not used for the longest time, never one this frame still needs. */
 function trim(frame: number): void {
+  const pictures = picturesOf()
   for (const [key, picture] of pictures) {
     if (pictures.size < cacheLimit || picture.frame === frame) return
     pictures.delete(key)
@@ -46,7 +57,7 @@ function trim(frame: number): void {
  * How many pictures of words are kept.
  * @public Read by the browser tests, which reach it through the page.
  */
-export const textCacheSize = (): number => pictures.size
+export const textCacheSize = (): number => picturesOf().size
 
 /** Draws words. x is the left end, the middle or the right end of them, as `align` says; y is their top. */
 export function drawText(
@@ -61,6 +72,7 @@ export function drawText(
   const scale = resolution()
   const key = `${scale}|${size}|${color}|${text}`
   const frame = frameNumber()
+  const pictures = picturesOf()
   let picture = pictures.get(key)
   if (!picture) {
     trim(frame)

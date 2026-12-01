@@ -1,8 +1,9 @@
 // Criterion 26: every MCP tool is also a plain command, and each is covered by a test.
 import { expect, test } from 'bun:test'
-import { readFileSync, readdirSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { commands } from '../../../src/features/commands/registry.ts'
+import { commands, main } from '../../../src/features/commands/registry.ts'
 import { toolNames } from '../../lib/tools.ts'
 
 const tests = join(import.meta.dir, '..', '..')
@@ -34,4 +35,41 @@ test('every command has a command-line test and an MCP test', () => {
     [`${c.name}: command line`, `${c.name}: MCP`].filter((title) => !text.includes(`'${title}`)),
   )
   expect(missing).toEqual([])
+})
+
+// Stage 1a criterion 14: the command line is built from the registry, so its help is the registry.
+const said = async (args: string[]): Promise<{ code: number; lines: string }> => {
+  const lines: string[] = []
+  const code = await main(args, { cwd: process.cwd(), env: {}, say: (line) => lines.push(line) })
+  return { code, lines: lines.join('\n') }
+}
+
+test('automata --help lists every command in the registry with its summary', async () => {
+  const help = await said(['--help'])
+  expect(help.code).toBe(0)
+  for (const c of commands) expect(help.lines).toContain(c.summary)
+  expect((await said([])).lines).toBe(help.lines)
+})
+
+test("each command's --help names its flags, and a command that is not there is named in plain words", async () => {
+  const play = await said(['play', '--help'])
+  expect(play.code).toBe(0)
+  expect(play.lines).toContain('--ticks')
+  expect(play.lines).toContain('How many ticks to play.')
+  const wrong = await said(['jump'])
+  expect(wrong.code).toBe(1)
+  expect(wrong.lines).toContain('There is no command called "jump".')
+  expect(wrong.lines).toContain('check')
+})
+
+test('a problem is red on a terminal that shows colour, and plain everywhere else', async () => {
+  const empty = mkdtempSync(join(tmpdir(), 'no-game-'))
+  const lines = (colour: boolean): Promise<string[]> => {
+    const all: string[] = []
+    return main(['content'], { cwd: empty, env: {}, say: (line) => all.push(line), colour }).then(() => all)
+  }
+  const [red, plain] = [await lines(true), await lines(false)]
+  expect(red.length).toBeGreaterThan(0)
+  expect(red.every((line) => line.startsWith('\u001B[31m'))).toBe(true)
+  expect(plain.some((line) => line.includes('\u001B['))).toBe(false)
 })

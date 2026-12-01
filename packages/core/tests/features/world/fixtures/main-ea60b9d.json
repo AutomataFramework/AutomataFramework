@@ -1,0 +1,828 @@
+{
+  "play": {
+    "format": 1,
+    "id": "play-42",
+    "game": "fixture",
+    "build": "main-ea60b9d",
+    "seed": 42,
+    "players": 1,
+    "runs": [
+      [
+        1,
+        [
+          {
+            "down": [],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right", "jump"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": [],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right", "jump"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": [],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right", "jump"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": [],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right", "jump"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": [],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right", "jump"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": [],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right", "jump"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": [],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right", "jump"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": [],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right", "jump"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": [],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right", "jump"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": [],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right", "jump"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": [],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right", "jump"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": [],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right", "jump"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": [],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right", "jump"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": [],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right", "jump"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": [],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right", "jump"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": [],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right", "jump"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": [],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right", "jump"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": [],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right", "jump"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": [],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right", "jump"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": [],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right", "jump"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": [],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right", "jump"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": [],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right", "jump"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": [],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right", "jump"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": [],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right", "jump"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": [],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right", "jump"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": [],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right", "jump"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": [],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right", "jump"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": [],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right", "jump"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": [],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right", "jump"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": [],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right"],
+            "sticks": {}
+          }
+        ]
+      ],
+      [
+        1,
+        [
+          {
+            "down": ["right", "jump"],
+            "sticks": {}
+          }
+        ]
+      ]
+    ],
+    "end": {
+      "tick": 90,
+      "hash": "ebfa39b0f185ce7a"
+    }
+  },
+  "save": "{\"format\":1,\"id\":\"fixture-1\",\"game\":\"fixture\",\"savedAt\":1700000000000,\"tick\":90,\"state\":{\"tick\":90,\"seed\":-887600416,\"players\":[{\"id\":0}],\"outcome\":null,\"physics\":null,\"game\":{\"x\":60,\"dice\":[60,44,85,66,17,52,27,62,86,47,24,88,74,30,19,50,68,61,0,47,83,5,59,3,26,6,18,78,53,2]}}}",
+  "saveHash": "ebfa39b0f185ce7a"
+}

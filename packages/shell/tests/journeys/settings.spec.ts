@@ -14,6 +14,32 @@ import {
   test,
 } from '../lib/fixture.ts'
 
+// A key pressed the moment a screen opens, before the page draws its next frame, must count. The shell used to put the
+// focus on the new screen a frame late, which undid an arrow pressed in that gap: the settings and pause journeys
+// failed now and then when the keys came quickly.
+test('an arrow pressed the moment a screen opens is kept', async ({ page, game }) => {
+  await open(page, game)
+  await screenIs(page, 'splash')
+  await page.keyboard.press('Enter')
+  await screenIs(page, 'menu')
+  await focusBy(page, 'keys', 'Settings')
+  const focused = await page.evaluate(async () => {
+    // Enter on a button presses it; then the down arrow comes as soon as the new screen is in the page.
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+    ;(document.activeElement as HTMLElement).click()
+    for (let n = 0; n < 20 && document.querySelector('h1')?.textContent !== 'Settings'; n += 1)
+      // oxlint-disable-next-line no-await-in-loop -- only microtasks pass, never a frame
+      await Promise.resolve()
+    if (document.querySelector('h1')?.textContent !== 'Settings') return 'the settings screen never came'
+    document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+    // Two frames later, the arrow's move must still stand.
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+    const e = document.activeElement
+    return (e?.getAttribute('aria-label') ?? e?.textContent ?? '').replace(/\s+/g, ' ').trim()
+  })
+  expect(focused).toMatch(/^Sound/)
+})
+
 for (const way of ['touch', 'pad', 'keys'] as const) {
   test(`every setting by ${way} alone, kept after a reload`, async ({ page, game }) => {
     await padStandIn(page)

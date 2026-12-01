@@ -24,6 +24,8 @@ export type Host = {
   setStageWidth(width: number): void
   /** Keys or a pad were used (or, with `false`, a finger or mouse): a screen takes focus only for those. */
   noteKeyboard(on?: boolean): void
+  /** Gives a screen just opened the focus it is still waiting for, so a key that comes first counts from there. */
+  settleFocus(): void
   /** One plain sentence about what just happened (a save brought in, a controller gone), or empty. */
   notice: Readable<string>
   /** Changes whenever a save is written or brought in, so the saves list draws again. */

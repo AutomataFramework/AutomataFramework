@@ -6,11 +6,11 @@ The work list, in roadmap order. The coordinator reads it on every wake and star
 |---|---|---|---|
 | Kit v8 setup: rules, hooks, CI gate, previews | 2 | nothing | merged |
 | Flake: `publish` read-back times out though npm took the upload | 1 | nothing | waiting |
-| Flake: `shell.spec.ts` journey stays on pause after "Go to main menu" (keys, computer profile) | 1 | nothing | waiting |
+| Flake: `shell.spec.ts` journey stays on pause after "Go to main menu" (keys, computer profile); same cause as the `settings.spec.ts` flake | 2 | nothing | merged (#30) |
 | Stage 1a: a design-patterns audit of the framework's own code (owner, 16:39 UTC), then move the built code onto the stack, then the splat pipeline spike | 2 | Stage 0 spike (Examples) | waiting |
 | P5 on iPad and iPhone Safari, measured by the owner on the preview | 1 | Stage 1a | waiting |
 | Art package: name the exact GPL source for its wasm before its first npm publish | 1 | nothing | waiting |
-| Flake: `settings.spec.ts` "every setting by keys alone" lands on the wrong screen (keys) | 1 | nothing | waiting |
+| Flake: `settings.spec.ts` "every setting by keys alone" lands on the wrong screen (keys) | 1 | nothing | merged (#30, same fix as `shell.spec.ts`) |
 | Hooks: the launcher fails closed on a hook crash; a `gh api graphql` merge through a variable is gated (Graphify, #27; owner card 16:34 UTC), in all four repos | 3 | nothing | waiting |
 | Permissions: allow rules for `gh pr merge`, `gh api` (narrowed to this org where sensible), `gh secret set`, `gh variable set`, `gh repo edit` in `.claude/settings.json` of all four repos (owner card 16:53 UTC) | 3 | a writer place, and the hooks fail-closed fix merged (it also edits `.claude/`) | waiting |
 | Hooks: also gate `createCommitOnBranch`, `mergeBranch`, `updatePullRequestBranch` (GraphQL) and REST contents `PUT` (hooks plan audit, finding 8) | 3 | the hooks fail-closed fix merged | waiting |

@@ -44,6 +44,12 @@ importers:
 
   packages/core:
     dependencies:
+      koota:
+        specifier: 0.6.6
+        version: 0.6.6
+      smol-toml:
+        specifier: 1.9.1
+        version: 1.9.1
       zod:
         specifier: 4.6.6
         version: 4.6.6
@@ -1351,6 +1357,17 @@ packages:
     resolution: {integrity: sha512-v+Gfp6uiOeXaaj+Khk2Z7/fTTZYWLnDwxZapQUyy8WoQFLYXiUHXqRdFJTwRnrKNA1gPXTPi5NGTKKLXyImVrg==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
+
+  koota@0.6.6:
+    resolution: {integrity: sha512-Fn8lSooH3u9TIP+eAMugFrOju40Ec70+sB7x1eZBB3H0Lki2hyIbFAodk3NDB/RIRzoMs54O4422BVN6SbtWfw==}
+    peerDependencies:
+      '@types/react': '>=18.0.0'
+      react: '>=18.0.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+      react:
+        optional: true
 
   kysely@0.28.20:
     resolution: {integrity: sha512-D7rXCs0Psxq2hqjg15PGzk/k2bsWY1ohT9o/Xzl8SzgWExT6GiHCz4Z0NP1z5uOE3WBG7gJ46kYdgLYCOlaLoA==}
@@ -2719,6 +2736,8 @@ snapshots:
       tinyglobby: 0.2.17
       unbash: 6.0.5
       yaml: 2.9.1
+
+  koota@0.6.6: {}
 
   kysely@0.28.20: {}
 

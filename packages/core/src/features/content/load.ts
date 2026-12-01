@@ -1,6 +1,7 @@
 import { type Problem, type Result, fail, ok } from '../../lib/result.ts'
 import { kindSchema } from './kinds.ts'
 import { parseJson } from './locate.ts'
+import { parseToml } from './toml.ts'
 import { type Manifest, envelopeSchema, manifestSchema } from './manifest.ts'
 import { fromZod, problem } from './problems.ts'
 
@@ -9,7 +10,7 @@ export type Content = { manifest: Manifest; files: Record<string, unknown> }
 
 let loaded: Content | undefined
 
-/** Reads and checks one JSON file. */
+/** Reads and checks one JSON or TOML file. */
 async function readJson(
   read: Read,
   file: string,
@@ -28,7 +29,7 @@ async function readJson(
       ),
     ])
   }
-  const parsed = parseJson(text)
+  const parsed = file.endsWith('.toml') ? parseToml(text) : parseJson(text)
   if (!parsed.ok) return fail([problem(file, parsed.line, `${parsed.message}.`, `Fix line ${parsed.line} of ${file}.`)])
   return ok(parsed)
 }

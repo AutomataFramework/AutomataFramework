@@ -1,0 +1,4 @@
+- Task: Stage 1a build (spec 2026-12-01-stack-move-design.md), units U0 to U6
+- Last commit: (this commit)
+- Next: U2 2d on startLoop and readInputs, WebGPU first
+- Open decisions: none

@@ -11,14 +11,16 @@ const memory = (): KeyValue & { data: Map<string, string> } => {
     remove: (key) => void data.delete(key),
   }
 }
-const state = (game: unknown, tick = 3): State<unknown> => ({
-  tick,
-  seed: 7,
-  players: [{ id: 0 }],
-  outcome: null,
-  physics: null,
-  game,
-})
+// A hand-made state, as a save holds it: its world is the running game's, which a read fills.
+const state = (game: unknown, tick = 3): State<unknown> =>
+  ({
+    tick,
+    seed: 7,
+    players: [{ id: 0 }],
+    outcome: null,
+    physics: null,
+    game,
+  }) as unknown as State<unknown>
 const clock = () => 1_700_000_000_000
 
 test('the four slots are auto, 1, 2 and 3', () => {

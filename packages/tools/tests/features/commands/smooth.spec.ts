@@ -13,6 +13,12 @@ test('smooth: command line: a forced software renderer is "not measured", never 
   expect(result.said).toContain(notMeasured)
 })
 
+// Stage 1a criterion 10: it says which renderer the game drew with, even when the number is not measured.
+test('smooth says which renderer it measured: WebGL where the browser has no WebGPU', async () => {
+  const result = await cli(builtTemplate(), ['smooth', '--seconds', '3'], software)
+  expect(result.said).toContain('It draws with WebGL.')
+})
+
 test('smooth: MCP: the same, as a tool', async () => {
   const result = await mcp(handBuiltGame(), 'check_smoothness', { seconds: 3 }, software)
   expect(result.error).toBe(true)

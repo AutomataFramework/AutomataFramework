@@ -13,6 +13,8 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A newcomer makes a game with one line, plays it and puts it on a link | `packages/tools/tests/journeys/newcomer.spec.ts` | "a newcomer makes a game with one line, plays it, and puts it on a link" |
 | A new game gets its name and the packages at their own version | `packages/create-automata/tests/create.test.ts` | "it makes a game with its name and the packages at its own version" |
 | Making a game never writes over a folder with things in it | `packages/create-automata/tests/create.test.ts` | "it never writes over a folder that has things in it" |
+| With no name, making a game asks for one, and with no terminal says how at once | `packages/create-automata/tests/cli.test.ts` | "with no name and no terminal it fails at once in plain words, and asks nothing" |
+| automata --help lists every command with what it does | `packages/tools/tests/features/commands/registry.test.ts` | "automata --help lists every command in the registry with its summary" |
 | Every command works the same on the command line and as an MCP tool | `packages/tools/tests/features/commands/registry.test.ts` | "every command has a command-line test and an MCP test" |
 | check: a game's mistakes (contrast, keys, words, skills) are named in plain words | `packages/tools/tests/features/check/check.test.ts` | "check: command line: a theme at 4.4 to 1 fails naming both colours, and 4.5 passes" |
 | play: inputs and ticks play the game with no screen | `packages/tools/tests/features/commands/plays.test.ts` | "play: command line: inputs and ticks play the game with no screen and say where it ended" |
@@ -20,6 +22,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | content: lists each content file with its kind | `packages/tools/tests/features/commands/plays.test.ts` | "content: command line: each content file with its kind" |
 | shot: a picture of the built game on a phone | `packages/tools/tests/features/commands/shot.spec.ts` | "shot: command line: a picture of the built game on a phone, once it reaches the tick" |
 | smooth: a forced software renderer is "not measured", never a pass | `packages/tools/tests/features/commands/smooth.spec.ts` | "smooth: command line: a forced software renderer is "not measured", never a pass" |
+| smooth: says which renderer it measured | `packages/tools/tests/features/commands/smooth.spec.ts` | "smooth says which renderer it measured: WebGL where the browser has no WebGPU" |
 | link: a game with a mistake is refused before anything is made | `packages/tools/tests/features/commands/link.test.ts` | "link: command line: a game with a mistake is refused in plain words" |
 | link: a file that looks like a key is refused, and the key is not printed | `packages/tools/tests/features/commands/link.test.ts` | "a file that looks like a key is refused, and the key is not printed" |
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { randomInt } from 'node:crypto'
+import { Command, CommanderError } from 'commander'
 import { clean } from './features/clean/clean.ts'
 import { makeArt, reviewArt } from './features/make/make.ts'
 
@@ -10,13 +11,42 @@ The brief is a JSON file: { "name": "hero", "prompt": "a small knight, pixel art
 The spend list keeps every call's cost; a month stops at $50.
 The fal.ai key goes in FAL_KEY.`
 
+type Asked = { picture?: string | undefined; brief?: string | undefined; ledger?: string | undefined }
+
+/** Reads the words with commander: `make-art <brief>` or `make-art review <picture>`, each with `--ledger <file>`. */
+async function read(args: string[], say: (line: string) => void): Promise<Asked | number> {
+  let asked: Asked | undefined
+  const program = new Command('make-art')
+    .exitOverride()
+    .configureOutput({ writeOut: (text) => say(text.trimEnd()), writeErr: () => {} })
+    .configureHelp({ formatHelp: () => HELP })
+    .argument('[brief]')
+    .option('--ledger <file>')
+    .action((brief: string | undefined, flags: { ledger?: string }) => void (asked = { brief, ledger: flags.ledger }))
+  program
+    .command('review')
+    .argument('[picture]')
+    .option('--ledger <file>')
+    .configureHelp({ formatHelp: () => HELP })
+    .action(
+      (picture: string | undefined, flags: { ledger?: string }) => void (asked = { picture, ledger: flags.ledger }),
+    )
+  try {
+    await program.parseAsync(args, { from: 'user' })
+  } catch (error) {
+    if (error instanceof CommanderError && error.exitCode === 0) return 0
+    if (!(error instanceof CommanderError)) throw error
+  }
+  return asked ?? 1
+}
+
 /** Runs the command and gives back its exit code. */
 export async function main(args: string[], env: NodeJS.ProcessEnv, say: (line: string) => void): Promise<number> {
-  const at = args.indexOf('--ledger')
-  const ledger = at >= 0 ? args[at + 1] : undefined
-  const rest = at >= 0 ? args.filter((_, i) => i !== at && i !== at + 1) : args
-  const [first, second] = rest
-  if (!first || !ledger || (first === 'review' && !second)) {
+  const asked = await read(args, say)
+  if (asked === 0) return 0
+  const target = typeof asked === 'number' ? undefined : (asked.picture ?? asked.brief)
+  const ledger = typeof asked === 'number' ? undefined : asked.ledger
+  if (typeof asked === 'number' || !target || !ledger) {
     say(HELP)
     return 1
   }
@@ -27,7 +57,7 @@ export async function main(args: string[], env: NodeJS.ProcessEnv, say: (line: s
   }
   const deps = { fetch, key, ledger, now: () => new Date(), seed: () => randomInt(2 ** 31), clean }
   try {
-    const path = first === 'review' ? await reviewArt(second ?? '', deps) : await makeArt(first, deps)
+    const path = asked.picture === undefined ? await makeArt(target, deps) : await reviewArt(target, deps)
     say(`Made ${path}`)
     return 0
   } catch (error) {

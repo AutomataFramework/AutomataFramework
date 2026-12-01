@@ -7,7 +7,7 @@ import {
   provide,
   serialize,
 } from '@automataframework/core'
-import { frameStats } from '@automataframework/2d'
+import { frameStats, rendererName } from '@automataframework/2d'
 import type { Events } from '../bus/bus.ts'
 
 /**
@@ -21,7 +21,11 @@ export function createApi<G>(own: Context, feed: ReturnType<typeof createFeed>, 
   const api = {
     ready: false,
     state: () => (state ? serialize(state) : state) as State<G>,
-    stats: () => ({ ticks: state?.tick ?? 0, ...provide(own, frameStats) }),
+    stats: () => ({
+      ticks: state?.tick ?? 0,
+      ...provide(own, frameStats),
+      renderer: api.ready ? provide(own, rendererName) : null,
+    }),
     feed: (inputs: Inputs | null) => feed.hold(inputs),
     feedRuns: (runs: [number, Inputs][]) => feed.runs(runs),
     /** Does what a button does: `send('new-game')`. An event the screen does not handle changes nothing. */

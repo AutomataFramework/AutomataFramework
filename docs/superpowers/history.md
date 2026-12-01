@@ -21,12 +21,3 @@ Closed milestones and standing permissions. Carried forward from
 
 - 2026-12-01 15:44 UTC: kit v8 installed (claude-md-kit tag `v8`, commit 38d7c37, Base 8, Apps 8). The setup check results follow
   in the setup pull request.
-
-## Decisions still in force
-
-- `@automataframework/art` is GPL-3.0-or-later (it copies unfake.js 1.4.0, which includes `imagequant`); every other
-  package is MIT. Owner, 2026-11-27 14:22 UTC, PR #15.
-- The shell's fonts come from `@fontsource-variable/bricolage-grotesque` 5.3.0 and `@fontsource-variable/figtree`
-  5.3.0, as `devDependencies` of `/shell`. Owner, 2026-11-27 15:26 UTC.
-- `/shell` keeps `typescript` 6.0.3 and `vite` 8.4.0 as `devDependencies` for the Svelte tools only; remove them once
-  the Svelte tools load TypeScript 7. Owner, 2026-11-27 16:47 UTC, PR #22.

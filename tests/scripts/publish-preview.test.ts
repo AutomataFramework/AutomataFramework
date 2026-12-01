@@ -4,14 +4,18 @@ import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import {
+  earlierToCheck,
+  finish,
   listed,
   onNpm,
   pack,
   plan,
+  previewTag,
   previewVersion,
   promisedFiles,
   publishOrder,
   publishable,
+  readBack,
   tarballProblems,
   templateMismatches,
   upload,
@@ -303,20 +307,35 @@ describe('waitForAll', () => {
     expect(clock).toBe(20_000)
   })
 
-  test('fails after the budget, naming what is missing and saying to re-run', async () => {
+  test('returns what npm does not serve yet after the budget, without throwing', async () => {
     let clock = 0
     const wait = (ms: number) => {
       clock += ms
       return Promise.resolve()
     }
-    const run = waitForAll([{ name: 'a', version: '1.0.0' }], {
-      get: npm([]),
-      now: () => clock,
-      wait,
-      budgetMs: 30_000,
-    })
-    await expect(run).rejects.toThrow('npm does not serve a@1.0.0 yet. Re-run this run')
+    const left = await waitForAll(
+      [
+        { name: 'a', version: '1.0.0' },
+        { name: 'b', version: '2.0.0' },
+      ],
+      { get: npm(['1.0.0']), now: () => clock, wait, budgetMs: 30_000 },
+    )
+    expect(left).toEqual([{ name: 'b', version: '2.0.0' }])
     expect(clock).toBe(30_000)
+  })
+
+  test('returns an empty list as soon as all are served', async () => {
+    let clock = 0
+    const left = await waitForAll([{ name: 'a', version: '1.0.0' }], {
+      get: npm(['1.0.0']),
+      now: () => clock,
+      wait: (ms) => {
+        clock += ms
+        return Promise.resolve()
+      },
+    })
+    expect(left).toEqual([])
+    expect(clock).toBe(0)
   })
 })
 
@@ -384,4 +403,94 @@ describe('upload', () => {
     const other = 'You cannot publish over the previously published versions: 1.0.0-preview.10.'
     expect(() => upload('/t/a.tgz', '1.0.0-preview.1', npmSays(1, other))).toThrow('failed')
   })
+})
+
+const distTags =
+  (status: number, body: unknown, asked: { url: string; init?: RequestInit | undefined }[] = []) =>
+  (url: string, init?: RequestInit) => {
+    asked.push({ url, init })
+    return Promise.resolve({ status, json: () => Promise.resolve(body) })
+  }
+
+describe('previewTag', () => {
+  test('reads the preview tag past any cache, with the scope slash written as %2f', async () => {
+    const asked: { url: string; init?: RequestInit | undefined }[] = []
+    const get = distTags(200, { latest: '0.0.1', preview: '0.0.1-preview.30.sha-95027b9' }, asked)
+    expect(await previewTag('@automataframework/core', get)).toBe('0.0.1-preview.30.sha-95027b9')
+    expect(asked[0]?.url).toBe('https://registry.npmjs.org/-/package/@automataframework%2fcore/dist-tags')
+    expect(asked[0]?.init?.headers).toEqual({ 'cache-control': 'no-cache' })
+  })
+
+  test('is undefined for a package with no preview tag', async () => {
+    expect(await previewTag('create-automata', distTags(200, { latest: '0.0.1' }))).toBeUndefined()
+  })
+
+  test('stops on any answer but 200, naming the package and the status', async () => {
+    await expect(previewTag('create-automata', distTags(503, {}))).rejects.toThrow(
+      'npm answered 503 for create-automata',
+    )
+  })
+})
+
+describe('earlierToCheck', () => {
+  const current = [
+    { name: 'a', version: '1.0.0-preview.31.sha-bbbbbbb' },
+    { name: 'b', version: '1.0.0-preview.31.sha-bbbbbbb' },
+    { name: 'c', version: '1.0.0-preview.31.sha-bbbbbbb' },
+  ]
+
+  test('keeps an older preview, drops a package with no tag and a tag naming this run', () => {
+    const tags = [
+      { name: 'a', version: '1.0.0-preview.30.sha-aaaaaaa' },
+      { name: 'b', version: undefined },
+      { name: 'c', version: '1.0.0-preview.31.sha-bbbbbbb' },
+    ]
+    expect(earlierToCheck(tags, current)).toEqual([{ name: 'a', version: '1.0.0-preview.30.sha-aaaaaaa' }])
+  })
+})
+
+describe('readBack', () => {
+  const current = [{ name: 'a', version: '2.0.0' }]
+  const earlier = [{ name: 'b', version: '1.0.0' }]
+
+  test('nothing left: no red and no warnings', () => {
+    expect(readBack(current, earlier, [])).toEqual({ red: [], warnings: [] })
+  })
+
+  test('an earlier version still left is red; a current one is a warning', () => {
+    expect(readBack(current, earlier, [...current, ...earlier])).toEqual({
+      red: ['npm took b@1.0.0 in an earlier run and still does not serve it.'],
+      warnings: ['npm took a@2.0.0 but does not serve it yet; the next run checks it again.'],
+    })
+  })
+
+  test('a version that is both earlier and current is judged as current', () => {
+    expect(readBack(current, current, current)).toEqual({
+      red: [],
+      warnings: ['npm took a@2.0.0 but does not serve it yet; the next run checks it again.'],
+    })
+  })
+})
+
+describe('finish', () => {
+  test('nothing to say exits 0', () => {
+    expect(finish({ red: [], warnings: [] })).toEqual({ warnings: [], red: [], code: 0 })
+  })
+
+  test('warnings only are GitHub warning lines and exit 0', () => {
+    expect(finish({ red: [], warnings: ['slow'] })).toEqual({ warnings: ['::warning::slow'], red: [], code: 0 })
+  })
+
+  test('any red line exits 1, with the warnings still printed', () => {
+    expect(finish({ red: ['lost'], warnings: ['slow'] })).toEqual({
+      warnings: ['::warning::slow'],
+      red: ['lost'],
+      code: 1,
+    })
+  })
+})
+
+test('the publish script never tells anyone to re-run', () => {
+  const text = readFileSync(join(import.meta.dir, '../../scripts/publish-preview.ts'), 'utf8')
+  expect(text).not.toMatch(/re-?run/i)
 })

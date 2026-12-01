@@ -60,7 +60,8 @@ tests' `config()`); AC13 holds with this repo's real `rules.json` modes:
   refused; `gh api -X PUT repos/o/r/pulls/5/merge -f merge_method=merge` and
   `gh api -X PUT repos/o/r/pulls/5/ccr/auto_merge -f merge_method=merge` are refused with no PASS on the head and let
   through with one; `-f merge_method=squash` (or none, or a variable) is refused; `gh api -X POST
-  repos/o/r/pulls/5/ccr/ready_for_review` is refused with no PASS and let through with one.
+  repos/o/r/pulls/5/ccr/ready_for_review` is refused with no PASS and let through with one;
+  `U=repos/o/r/pulls/5/merge; gh api -X PUT "$U" -f merge_method=merge` is refused even with a PASS.
 
 Everywhere:
 - AC12. `rules.mjs`, `launch.mjs` and `rules.test.ts` stay byte-identical across the four repos; each repo's hook
@@ -131,8 +132,9 @@ hand with a merge commit.
       the literal `merge` (else `mergeMethod`), then `gateChecks(here, n, <o>/<r>, true, refuse)`, the same gate as
       `gh pr merge`. `POST …/pulls/<n>/ccr/ready_for_review`: `gateChecks(…, false, …)`. `{owner}/{repo}`
       placeholders use the origin remote. A dynamic method on these paths counts as the write.
-    - Any other REST write to `pulls|merges|git/refs`: `bypassFlags`, as today. A write whose endpoint is dynamic:
-      `bypassFlags` ("write the endpoint out").
+    - Any other REST write to `pulls|merges|git/refs`: `bypassFlags`, as today. A write whose endpoint is dynamic
+      (or missing) could be a merge the hooks cannot see, so it refuses under `prFlow`, like an unreadable GraphQL
+      query ("write the endpoint out") (audit 2).
 - Messages stay plain and say what to do.
 
 ### U3 Copy

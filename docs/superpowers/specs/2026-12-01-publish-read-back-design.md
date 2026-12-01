@@ -22,7 +22,8 @@ and the one review (Fable 5.2, medium) are fresh threads. The owner's word cover
 
 A run goes red only for something wrong: a tarball that fails its check, an upload npm refuses, or a preview npm took
 in an earlier run and still does not serve. npm being slow to serve what it took in this run never turns `main` red;
-that version is checked again by the next run, which by then has given it at least one more full budget.
+that version is checked again by the next run, which waits for it a full budget of its own, so it is judged at least
+one full budget after its upload.
 
 Pattern: deferred work, like the Event Queue in Game Programming Patterns: "npm took it" and "npm serves it" are
 decoupled in time, and the check for the second moves to the next run instead of blocking this one.
@@ -44,10 +45,17 @@ says otherwise.
     `npm took <name>@<version> but does not serve it yet; the next run checks it again.`
   - a version that is both earlier and current (the same version) is judged as current.
   - nothing left gives no red and no warnings.
-- AC4. **The run.** `main` reads every to-be-published package's preview tag before uploading, waits once for the
-  earlier versions npm does not list yet together with this run's versions, then prints each warning as a GitHub
-  `::warning::` line and exits 0, or prints every red line and exits 1. Checked by reading the diff and by AC1-AC3;
-  `main` is not unit-tested today and this change does not start.
+- AC4a. **Which earlier versions.** A pure `earlierToCheck(tags, current)` takes each package's preview tag
+  (`{ name, version: string | undefined }[]`) and this run's versions, drops a package with no tag, and keeps a tag
+  that names a version other than this run's version of that package. Tests: no tag, a tag equal to this run's version,
+  a tag for an older version.
+- AC4b. **The exit.** A pure `finish({ red, warnings })` returns the lines to print and the exit code: one
+  `::warning::<text>` line per warning, each red line as it is, and exit code 1 when there is any red line, else 0.
+  Tests: nothing left (no lines, 0), warnings only (`::warning::` lines, 0), red with warnings (both, 1).
+- AC4c. **The run.** `main` reads every to-be-published package's preview tag before uploading, passes them to
+  `earlierToCheck`, waits once for those together with this run's versions, passes what is left to `readBack` and its
+  result to `finish`, prints its lines (warnings to stdout, red to stderr) and sets `process.exitCode`. `main` holds no
+  decision of its own: every branch is in AC1-AC4b.
 - AC5. **No re-run advice.** No message in `scripts/publish-preview.ts` tells anyone to re-run (test: the file's text
   has no `re-run` or `rerun`, any case). The comment on `upload` keeps its reason for "cannot publish over" (an earlier
   try of the same run, which a cancelled job can still leave), without advising re-runs.
@@ -57,25 +65,37 @@ says otherwise.
   other tests in the file pass unchanged. `pnpm lint`, `pnpm typecheck` and `pnpm test` pass.
 - AC8. **Live npm, read-only.** `previewTag` and `listed` answer for `@automataframework/core` against the real
   registry from a script run in the build session (logged in the pull request; not a CI test, CI does not call npm).
-- AC9. **Flake record.** `docs/superpowers/flaky/2026-11-27-publish-read-back.md` says what changed and stays open
-  until the first `publish` run on `main` after the merge is green; the session that merges reads that run and closes
-  the record in a lane 1 follow-up.
+- AC9. **Flake record.** `docs/superpowers/flaky/2026-11-27-publish-read-back.md` says
+  `Cause: network dependency (npm serves a taken version late)`, names `waitForAll` (not `waitForNpm`) and says what
+  changed. It stays open until a `publish` run on `main` after the merge shows the deferred check really ran: it exits
+  0 and its log has an `npm serves` line for an earlier preview it read from the tag, or it went red for a real reason
+  (an earlier preview npm still did not serve). A green run alone does not close it, since a slow npm now only warns.
+  The session that merges reads that run and, in a lane 1 follow-up, ends the record with a `Closed:` line naming it.
 
 ## Boundaries
 
 - No new dependency, workflow, secret or npm setting. No change to `publish.yml` or its `timeout-minutes` (20).
 - A real loss (npm took a version and never serves it) is still caught, one run later. If no merge follows, it waits
   until the next merge; previews are superseded by each merge, so nothing installs the lost one meanwhile.
-- The preview dist-tag can only lag behind the newest upload, never run ahead of it, so reading an older preview tag
-  can only name a version npm already serves: it cannot cause a false red.
+- No false red from timing: an earlier version read from the tag waits this run's full budget, which starts after its
+  upload, so no version is judged red sooner than 10 minutes after it was taken, as today. Overlapping runs (27 and 28
+  started 6 minutes apart) keep that, since each run's budget starts after it reads the tag.
+- `publish.yml`'s header comment (lines 16 to 19, a run "that timed out waiting for npm") goes stale. This change keeps
+  the workflow file out (CI-file rule in `build`); the pull request body notes it and asks the coordinator to queue a
+  lane 3 comment-only follow-up.
+
+## Audit
+
+Plan audit 1 (`90811b5 FAIL: 2 important`): findings 1 and 2 answered by AC4a-AC4c and AC9; nits 3 and 4 by the
+Outcome and Boundaries rewording; 5 folded into AC9.
 
 ## Plan
 
 | # | Unit | Waits on | Files | Output | Check |
 |---|---|---|---|---|---|
-| 1 | Failing tests for AC1, AC2, AC3, AC5, AC6 | the plan audit | `tests/scripts/publish-preview.test.ts` | new tests, red | `bun test tests/scripts/publish-preview.test.ts` fails on them only |
-| 2 | `waitForAll` returns what is left; `previewTag`; `readBack` | 1 | `scripts/publish-preview.ts` | code | unit 1's tests green |
-| 3 | `main` wiring (AC4) and messages (AC5) | 2 | `scripts/publish-preview.ts` | code | AC5 test, diff read |
+| 1 | Failing tests for AC1, AC2, AC3, AC4a, AC4b, AC5, AC6 | the plan audit | `tests/scripts/publish-preview.test.ts` | new tests, red | `bun test tests/scripts/publish-preview.test.ts` fails on them only |
+| 2 | `waitForAll` returns what is left; `previewTag`; `readBack`; `earlierToCheck`; `finish` | 1 | `scripts/publish-preview.ts` | code | unit 1's tests green |
+| 3 | `main` wiring (AC4c) and messages (AC5) | 2 | `scripts/publish-preview.ts` | code | AC4a, AC4b and AC5 tests green |
 | 4 | Live read-only check (AC8), flake record (AC9) | 3 | flaky record; PR body | log in PR | AC8 output pasted |
 | 5 | `pnpm lint`, `pnpm typecheck`, `pnpm test`; draft PR; review | 4 | none | PR | all green |
 

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import type { Page } from '@playwright/test'
 
 /** What `run` gives back for each game. */
-export type Api = {
+type Api = {
   ready: boolean
   state(): { tick: number; game: { x: number; y: number } }
   stats(): { ticks: number; renderer: string | null; calls: Record<string, number> }

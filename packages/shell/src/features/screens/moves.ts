@@ -9,7 +9,7 @@ export type Move = 'fade' | 'logo'
 const seconds: Record<Move, number> = { fade: 0.3, logo: 0.6 }
 
 /** A CSS easing (`cubic-bezier(...)`, `steps(n)` or `ease`) as GSAP's own, so a theme's ease means the same here. */
-export function easeOf(css: string): string | gsap.EaseFunction {
+function easeOf(css: string): string | gsap.EaseFunction {
   const text = css.trim()
   const steps = /^steps\((\d+)\)$/.exec(text)
   if (steps) return `steps(${steps[1]})`

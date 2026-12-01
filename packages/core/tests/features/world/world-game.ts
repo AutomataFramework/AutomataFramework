@@ -4,8 +4,8 @@ import { type Game, type Inputs, isDown, random, relation, trait } from '../../.
 
 export const position = trait('position', { x: 0, y: 0 })
 export const health = trait('health', { hp: 10 })
-export const enemy = trait('enemy')
-export const follows = relation('follows', { exclusive: true })
+const enemy = trait('enemy')
+const follows = relation('follows', { exclusive: true })
 
 export type G = { spawned: number }
 export const worldGame: Game<G> = {

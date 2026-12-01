@@ -5,7 +5,7 @@ import { readInputs } from '@automataframework/core/browser'
  * A game with no controls file gets today's: `move` from the arrow keys (or a pad's left stick or its cross), and
  * `pointer`, where the canvas is held, both as a stick and as an action that is down while it is held.
  */
-export const defaultControls: Controls = {
+const defaultControls: Controls = {
   format: 1,
   id: 'controls',
   actions: [

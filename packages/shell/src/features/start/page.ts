@@ -2,7 +2,7 @@ import { type Manifest, type Problem, loadGame } from '@automataframework/core'
 import { type Flow, type Hud, type Screen, defineShellKinds } from '../formats/formats.ts'
 import { flowProblems } from '../flow/flow.ts'
 
-export const readText = (path: string): Promise<string> =>
+const readText = (path: string): Promise<string> =>
   fetch(path).then((r) => (r.ok ? r.text() : Promise.reject(new Error(`${path} is not there.`))))
 export const readBlob = (path: string): Promise<Blob> =>
   fetch(path).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`${path} is not there.`))))

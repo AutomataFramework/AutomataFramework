@@ -53,36 +53,41 @@ the plain words, so no check learns pflag on its own.
 
 ## Design
 
-**The parser.** `expandShort(words, dynamic, table)` returns `{ words, dynamic }` with each single-dash word of two or
-more letters (`-ab…`, not `-`, not `--…`) split as pflag splits it, or `null` when one cannot be read. For each letter
-after the dash, in order:
-- a letter in `table.takes`: it ends the group. The rest of the word is its value, after one leading `=` when more
-  follows it (`-X=PUT` is `PUT`; `-X=` is `=`, as pflag gives); with nothing left, the next word is its value and is
-  copied as it is.
-- a letter in `table.bools`: emitted as `-<letter>`. Followed by `=` and more, it is a bool given a value: `null`.
-- any other letter: `null`.
+**The parser.** `expandShort(words, dynamic, table)` returns `{ words, dynamic }` with the words spelled out as pflag
+reads them, or `null` when one cannot be read. It walks left to right (plan audit 1, F3):
+- a word after a bare `--`: positional to gh, copied as it is, with every word after it.
+- a long flag (`--name` or `--name=v`): a name in `table.longBools` given `=v` is `null` (pflag reads `--undo=false`
+  as off, and `has()` would read it as on; F2); a name in `table.longTakes` written without `=` takes the next word,
+  which is copied as it is, whatever it looks like (`--jq -iXGET` is a jq query; F3). Otherwise copied.
+- a single-dash word (`-a…`, not `-` alone), letter by letter after the dash:
+  - a letter in `table.takes`: emitted as `-<letter>`, and it ends the word. The rest of the word is its value, after
+    one leading `=` when more follows it (`-X=PUT` is `PUT`; `-X=` is `=`, as pflag gives). With nothing left, the next
+    word is its value and is copied as it is (`-q -iXPUT` is a jq query `-iXPUT`; F3).
+  - a letter in `table.bools`: emitted as `-<letter>`. Followed by `=` and more, it is a bool given a value: `null`.
+  - any other letter: `null` (gh refuses an unknown flag).
+- any other word: copied.
 
-Each emitted word keeps the dynamic mark of the word it came from. A single-letter word (`-X`) passes through as today.
-Words after a bare `--` are positional to gh and are left alone.
+Each emitted word keeps the dynamic mark of the word it came from.
 
-**The tables** (from `gh <cmd> --help`, gh 2.89.0; `-h` is cobra's help, which sends nothing):
+**The tables** (from `gh <cmd> --help`, gh 2.89.0; `-h`/`--help` is cobra's help, which sends nothing):
 
-| Command | Stand alone | Take a value |
-|---|---|---|
-| `gh api` | `i h` | `f F X H q t p` |
-| `gh pr merge` | `d m r s h` | `A b F t R` |
-| `gh pr ready` | `h` | `R` |
+| Command | `bools` | `takes` | `longBools` | `longTakes` |
+|---|---|---|---|---|
+| `gh api` | `i h` | `f F X H q t p` | `--include --paginate --silent --slurp --verbose --help` | `--method --field --raw-field --header --input --jq --template --cache --preview --hostname` |
+| `gh pr merge` | `d m r s h` | `A b F t R` | `--admin --auto --delete-branch --disable-auto --merge --rebase --squash --help` | `--author-email --body --body-file --match-head-commit --subject --repo` |
+| `gh pr ready` | `h` | `R` | `--undo --help` | `--repo` |
 
 **Where it runs.**
-- `apiChecks`: the args are expanded first; `null` refuses as unreadable (`prFlow`, the existing message). The short
-  regex goes, and `API_VALUE_FLAGS` keeps `-X`, `-f` and the rest as today, now meeting them as plain words.
-- `bashChecks`, `gh pr merge` and `gh pr ready` (the gated subcommands): the words after `pr` are expanded before `-R`
-  is read and `withoutRepo` runs, so `-dRo/sib` names `o/sib` and is handed to that repo's hooks; `null` refuses
-  (`prFlow`). The subcommand is the first word that is not a flag and does not follow a bare `-R`/`--repo`, as today.
-  Other `gh pr` subcommands (`create`, `edit`) keep today's reading: their body checks are the same in every repo, and
-  their tables are bigger; see "Not in scope".
-- `gh pr merge`'s method: after expansion, `--merge=…`, `--squash=…` and `--rebase=…` (a long bool given a value) are
-  refused (`mergeMethod`, "write --merge plainly"), so `--merge=false` no longer counts as a merge.
+- `apiChecks`: the args are expanded first; `null` refuses as unreadable (`prFlow`). The short regex goes, and
+  `API_VALUE_FLAGS` meets `-X`, `-f` and the rest as plain words.
+- `bashChecks`, `gh pr`: the subcommand is the first word that is not a flag and does not follow a bare `-R`/`--repo`.
+  cobra hands flags written before the subcommand to the subcommand (`gh pr -dm merge 5` is a merge; plan audit 1,
+  F1), so when any word of the call is `merge` or `ready`, every word before the subcommand must be `-R <v>`,
+  `-R<v>`, `--repo <v>` or `--repo=<v>`; any other flag word there refuses the call as unreadable (`prFlow`). For
+  `merge` and `ready`, the words after the subcommand are then expanded with its table before `-R` is read and
+  `withoutRepo` runs, so `-dRo/sib` names `o/sib` and is handed to that repo's hooks; `null` refuses (`prFlow`). So
+  `--merge=false`, `--disable-auto=false` and `--undo=false` no longer read as on. Other `gh pr` subcommands
+  (`create`, `edit`) keep today's reading: their body checks are the same in every repo; see "Not in scope".
 - `git commit`'s `-n` (`--no-verify`, `bypassFlags`): git groups short flags too, and a letter that takes a value
   (`m F c C t`, and `S u` whose value is optional and only attached) takes the rest of the word. So `-n` counts when it
   comes before the first of those letters in a single-dash word (`-anm` and `-na` count; `-mn`, a message "n", and
@@ -96,18 +101,23 @@ Words after a bare `--` are positional to gh and are left alone.
   `--author`), `git commit --mess=two --amen` amended with subject "two", `git push --mirr origin` ran as `--mirror`
   (exit 0), and `git merge --squa HEAD` ran as `--squash`. `git push --forc` was refused by git itself ("ambiguous
   option: forc").
-  Second Adapter, same shape as the gh one: `expandLong(words, names)` rewrites each `--x` or `--x=v` word, where `x` is
-  a proper prefix of one or more of the guarded names in the table and not itself a whole option name there, to the
-  first such name (`--auth=Bob` becomes `--author=Bob`, `--mirr` becomes `--mirror`). Matching more than one guarded
-  name only happens where git finds the prefix ambiguous and refuses to run, so taking the first refuses nothing git
-  would run. Only words shaped `--[a-z][a-z-]*(=…)?` are touched (a message with a space is not), and nothing after a
-  bare `--`. The tables are the long names a check reads today:
+  Second Adapter, same shape as the gh one: `expandLong(words, table)` walks left to right and rewrites each `--x` or
+  `--x=v` word, where `x` is a proper prefix of one or more of the table's guarded names and not itself a whole guarded
+  name, to the first such name (`--auth=Bob` becomes `--author=Bob`, `--mirr` becomes `--mirror`). A prefix the table
+  cannot settle to one name is a prefix git refuses too ("ambiguous option"), since every guarded name is a real
+  option of that command, so taking the first refuses nothing git would run; a later table edit keeps that reason.
+  Only words shaped `--[a-z][a-z-]*(=…)?` are touched, and nothing after a bare `--`. As in the gh parser, the word a
+  value option takes is copied untouched (plan audit 1, F4): the word after one of the table's `takes` (an exact word
+  such as `-m` or `--message`, after its own rewrite) or after a single-dash group that ends in one of its value
+  letters with no letter before it that takes a value (`-am`, not `-Sm`), so `git commit -m --auth=x` reads `--auth=x`
+  as the message. The tables are the long names a check reads today, and what takes a value:
 
-  | Command | Guarded long names |
-  |---|---|
-  | `git commit` | `--no-verify`, `--author`, `--message`, `--file`, `--amend`, `--all` |
-  | `git push` | `--force`, `--force-with-lease`, `--force-if-includes`, `--mirror`, `--all`, `--no-verify` |
-  | `git merge`, `git pull` | `--squash` |
+  | Command | Guarded long names | `takes` (next word is a value) | value letters |
+  |---|---|---|---|
+  | `git commit` | `--no-verify --author --message --file --amend --all` | `-m -F -c -C -t --message --file --author --template --reuse-message --reedit-message --date --fixup --squash --cleanup --trailer` | `m F c C t` (`S u` take only an attached value) |
+  | `git push` | `--force --force-with-lease --force-if-includes --mirror --all --no-verify` | `-o --repo --receive-pack --exec --push-option` | `o` |
+  | `git merge` | `--squash` | `-m -F -s -X --message --file --strategy --strategy-option --into-name --cleanup` | `m F s X` |
+  | `git pull` | `--squash` | `-s -X --strategy --strategy-option --upload-pack --depth --shallow-since --shallow-exclude` | `s X` |
 
   `bashChecks` runs it on the words after the git subcommand, before `commitChecks`, `pushChecks` or the squash test.
   The same words then also go through the git short-flag reading above.
@@ -123,7 +133,10 @@ head, `none` no verdict, as the existing tests use them.
   `gh api repos/o/r/pulls/5/merge -X GET -X=PUT -f merge_method=squash` (pass), `gh api -XPUT
   repos/o/r/pulls/5/merge -ifmerge_method=squash` (pass), `gh api -X GET repos/o/r/pulls/5/ccr/auto_merge -iXPUT -f
   merge_method=merge` (none), `gh api -X GET repos/o/r/pulls/5/merge -XGET -iXPUT -f merge_method=squash` (pass, the
-  last `-X` wins), `gh api -X GET repos/o/r/pulls/5/ccr/ready_for_review -iXPOST` (none).
+  last `-X` wins), `gh api -X GET repos/o/r/pulls/5/ccr/ready_for_review -iXPOST` (none). The word a value flag takes is
+  never read as flags (F3): refused `gh api repos/o/r/pulls/5/merge -X PUT -f merge_method=squash --jq -iXGET` (pass)
+  and `gh api repos/o/r/pulls/5/merge -XPUT -f merge_method=squash -q -iXGET` (pass); let through
+  `gh api repos/o/r/pulls/5 -X GET -q -iXPUT` (none).
 - AC2. `gh api` groups the hooks cannot read, refused: `gh api repos/o/r/pulls/5/merge -iZXPUT -f
   merge_method=merge` (pass; `Z` is no gh api flag) and `gh api repos/o/r/pulls/5/merge -i=true -X PUT -f
   merge_method=merge` (pass; a bool given a value). Let through: `gh api -iXPUT repos/o/r/pulls/5/merge -f
@@ -137,6 +150,11 @@ head, `none` no verdict, as the existing tests use them.
   with a PASS on 5: `gh pr merge 5 --merge=false -s=true` (let through today), `gh pr merge 5 -ds=true`,
   `gh pr merge 5 --merge --squash=false`, `gh pr merge 5 -mZ` (`Z` is no gh pr merge flag). Let through, with the
   PASS: `gh pr merge 5 -dm`, `gh pr merge 5 -m -tTitle`, `gh pr merge 5 --merge -Ro/r` (this repo's own slug).
+- AC4a. `gh pr` flags before the subcommand and long bools given a value (F1, F2), refused with no PASS on 5 (all let
+  through on `main`): `gh pr -dm merge 5`, `gh pr --squash=true merge 5`, `gh pr -s=true merge 5`,
+  `gh pr -h=false ready 5`, `gh pr merge 5 --squash --disable-auto=false`, `gh pr ready 5 --undo=false`; refused with
+  a PASS on this repo's 7: `gh pr -dRo/missing merge 7 --merge` (unreadable, so it never reaches the handoff). Let
+  through: `gh pr -R o/r merge 5 --merge` and `gh pr --repo=o/r ready 5`, with the PASS on 5.
 - AC4b. `git commit` (with `bypassFlags` enforced, as the test config sets every mode): refused `git commit -anm
   "x\n\nChecked: lint"` and `git commit -na -m "x\n\nChecked: lint"` (both let through today); let through
   `git commit -am "x\n\nChecked: lint"` and `git commit -Sn -m "x\n\nChecked: lint"` (`n` is the key id), all as Ann.
@@ -144,7 +162,8 @@ head, `none` no verdict, as the existing tests use them.
   "x\n\nChecked: lint"` (as Ann), `git commit --auth="Bob <bob@example.com>" -m "x\n\nChecked: lint"` (as Ann; the
   identity check), `git push --mirr origin`, `git push --force-w origin feature`, `git merge --squa main`,
   `git pull --squ origin main`; all are let through on `main`. Let through: `git push origin feature`,
-  `git merge --no-ff main`, `git commit -m "--auth is a word\n\nChecked: lint"` as Ann (a message, not an option),
+  `git merge --no-ff main`, `git commit -m "--auth is a word\n\nChecked: lint"` and `git commit -m "--auth=x\n\nChecked: lint"` as Ann
+  (messages, not options; F4),
   and `git commit --mess="x\n\nChecked: lint"` as Ann (refused on `main`, where the hooks find no message to read).
 - AC5. Every test that passes on `main` passes unchanged (`bun test ./.claude/hooks/`), `rules.mjs --check` exits 0,
   and `rules.mjs` and `rules.test.ts` are byte-identical in all four repos (sha256 in each PR body).

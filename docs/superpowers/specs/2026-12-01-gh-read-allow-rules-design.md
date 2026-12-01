@@ -5,7 +5,8 @@ sibling-repo hook gap" thread: add `Bash(gh api "repos/AutomataFramework/*)`, `B
 `Bash(gh api -X GET *)` to the allow rules in all four repos, keep the ask rules overriding, check that `-X GET` cannot
 carry a write (narrow it if it can, and say so), and add one guidance line on how to write commands.
 Spec and plan by the builder thread (Opus 5.5, medium). Plan audit (Opus 5.5, medium) and review (Fable 5.2, medium)
-are fresh threads.
+are fresh threads. Revised after plan audit 1 (FAIL, 2 important: full-URL and `=@` guards; AC6 drives the real
+matcher).
 
 ## Outcome
 
@@ -19,18 +20,23 @@ Measured with `gh` 2.89.0 and `--verbose` on a harmless route (`zen`):
 
 - `gh api -X GET zen -X PUT` is sent as `PUT`: the last `-X` wins.
 - `gh api -X GET zen -iXPUT` is sent as `PUT`: `-i` is a boolean, so `X` can ride in the same group.
-- `--method PUT` / `--method=PUT` do the same; a `X-HTTP-Method-Override` header may; `--hostname` sends the call to
-  another host; `graphql` takes a mutation.
-- Fields are safe under GET: `gh` puts `-f`/`-F` into the query string, not a body. `--input` already asks.
+- `--method PUT` / `--method=PUT` do the same; `--hostname` or a full URL endpoint (`https://host/...`) sends the call
+  to another host; `graphql` takes a mutation. GitHub ignores `X-HTTP-Method-Override` (audit 1, measured: a GET with
+  it set to DELETE returned the README), so that guard is a belt only.
+- Fields go to the query string under GET, not a body, but `-F key=@file` reads a local file into it, which with a
+  full URL leaves GitHub. `--input` already asks.
 
-So `Bash(gh api -X GET *)` is allowed only with these asks beside it (ask beats allow, so each forces a prompt):
+So `Bash(gh api -X GET *)` is allowed only with these thirteen asks beside it (ask beats allow, so each forces a prompt):
 
 ```
 "Bash(gh api -X GET *-X*)",          second -X, any spelling with a dash
 "Bash(gh api -X GET *iX*)",          -iX, -iiX: X inside a short-flag group
 "Bash(gh api -X GET *--method*)",
-"Bash(gh api -X GET *verride*)",     X-HTTP-Method-Override, any case of the first letter
+"Bash(gh api -X GET *verride*)",     X-HTTP-Method-Override (ignored by GitHub; a belt)
+"Bash(gh api -X GET *VERRIDE*)",
 "Bash(gh api -X GET *--hostname*)",
+"Bash(gh api -X GET *://*)",         a full URL endpoint: another host
+"Bash(gh api -X GET *=@*)",          -F key=@file: a local file's contents
 "Bash(gh api -X GET *graphql*)",
 "Bash(gh api -X GET *-\"*)",         -"X"PUT: a flag split by quotes
 "Bash(gh api -X GET *-'*)",
@@ -60,14 +66,15 @@ merge gate today, through the existing org allow rule. Reported to the coordinat
 "Bash(gh api -X GET *)"
 ```
 
-Both org spellings, as the unquoted rules have. `ask` gains the ten entries above, after the existing ones. Nothing
+Both org spellings, as the unquoted rules have. `ask` gains the thirteen entries above, after the existing ones. Nothing
 else in `settings.json` changes. The block stays byte-identical in the four repos.
 
 ## Guidance line
 
 One dated line in each repo's `docs/superpowers/owner-rules.md` (the coordinator's file; the implementer writes it for
 it and says so in the commit): one command per Bash call (no `;`, `&&` or loops), `gh api` with the endpoint first and
-flags after, endpoint unquoted, merges through `gh pr merge N --merge --auto`. Not in `CLAUDE.md` (rules-length limit,
+flags after, endpoint unquoted, a read with fields written `gh api -X GET <endpoint> -f …` (fields alone make it a
+POST), merges through `gh pr merge N --merge --auto`. Not in `CLAUDE.md` (rules-length limit,
 and the owner-rules file is what every session loads for owner instructions).
 
 ## Cloud threads
@@ -82,19 +89,24 @@ before 20:12 UTC still holds the two retired merge asks; harmless (they only ask
   `.claude/hooks/permissions.test.ts` (identical in all four repos), updated first and seen failing on `main`.
 - AC2. A behaviour test in the same file runs a small matcher of the rules (deny, then ask, then allow; `*` is any
   text) over named commands: allowed with no prompt: `gh api "repos/AutomataFramework/AutomataFramework/pulls"`,
-  `gh api search/issues -f q=repo:x`, `gh api -X GET user/repos`, `gh api -X GET orgs/x/repos -f per_page=100`,
-  `gh api repos/AutomataFramework/x/pulls -X POST -f title=t`. Asks: each sneak above (`-X GET zen -X PUT`,
-  `-iXPUT`, `-iX PUT`, `--method=PUT`, `-H X-HTTP-Method-Override:PUT`, `--hostname evil.example`, `-X GET graphql`,
-  `-"X"PUT`, `-\XPUT`, `-$'X'PUT`), a quoted org call with `-X DELETE`, `gh api search/../user`, and a
-  flags-first call on another verb (`gh api -X POST user/repos`).
+  `gh api search/issues?q=repo:x`, `gh api -X GET search/issues -f q=repo:x`, `gh api -X GET user/repos`,
+  `gh api -X GET orgs/x/repos -f per_page=100`, `gh api repos/AutomataFramework/x/pulls -X POST -f title=t`.
+  Asks: each sneak above (`-X GET zen -X PUT`, `-iXPUT`, `-iX PUT`, `--method=PUT`,
+  `-H X-HTTP-Method-Override:PUT`, `-H X-HTTP-METHOD-OVERRIDE:PUT`, `--hostname evil.example`,
+  `-X GET https://example.com/`, `-X GET zen -F a=@f`, `-X GET graphql`, `-"X"PUT`, `-\XPUT`, `-$'X'PUT`), a quoted
+  org call with `-X DELETE`, `gh api search/../user`, and a flags-first call on another verb
+  (`gh api -X POST user/repos`). This matcher is a model, kept as the fast unit test; AC6 drives the real one.
 - AC3. No allow rule broader than listed: no bare `Bash(gh api *)`, `Bash(gh *)`, `Bash(*)`; every `gh api` allow is
   one of the named eight; `deny` is empty.
 - AC4. The four `settings.json` files are byte-identical (sha256 measured on each head, in the PR body); all existing
   hook tests and `node .claude/hooks/rules.mjs --check` pass in each repo.
 - AC5. `owner-rules.md` in each repo carries the guidance line.
-- AC6. Verify: a fresh cloud thread's `~/.claude/settings.json` holds the new entries (read back), and it runs
-  `gh api -X GET repos/AutomataFramework/AutomataFramework` with no prompt. A real prompt on a sneak is not driven
-  (it would need a person to answer it): recorded as not run.
+- AC6. Verify with the real matcher (audit 1, I2): `claude -p --settings .claude/settings.json --setting-sources
+  project --permission-mode default` on Haiku 5.5, with a stub `gh` on `PATH` that only logs its arguments, over the
+  AC2 commands. The commands in `permission_denials` equal AC2's asks and the stub log equals AC2's allows; output in
+  the PR body. Run once on the Framework head (the four files are byte-identical), about half a cent a run, inside the
+  fresh-agent check budget (owner, 15:46 UTC). After merge, a fresh cloud thread's `~/.claude/settings.json` holds the
+  new entries (read back).
 
 ## Plan
 

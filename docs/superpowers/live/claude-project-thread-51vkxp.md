@@ -1,0 +1,4 @@
+- Task: swap the shell splash moves from GSAP to anime.js (queue row "Swap GSAP for anime.js").
+- Last commit: 7c74fdd (main, before this branch).
+- Next step: push, open the draft pull request, ask for its one review (Fable 5.2 medium).
+- Open decisions: none.

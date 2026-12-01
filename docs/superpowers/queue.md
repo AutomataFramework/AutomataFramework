@@ -9,7 +9,8 @@ The work list, in roadmap order. The coordinator reads it on every wake and star
 | Flake: `publish` read-back times out though npm took the upload | 1 | nothing | merged (spec #43, fix #47, flaky record closed #52) |
 | Flake: `shell.spec.ts` journey stays on pause after "Go to main menu" (keys, computer profile); same cause as the `settings.spec.ts` flake | 2 | nothing | merged (#30) |
 | Stage 1a spec: the design-patterns audit (owner, 16:39 UTC) and the stack move's plan (`2026-12-01-stack-move-design.md`) | 1 | nothing | merged (#58) |
-| Stage 1a build: move core, 2d, shell and the CLIs onto the stack (spec #58), one pull request; builder Opus 5.5 medium, one review Fable 5.2 medium | 2 | #58 merged | in progress |
+| Stage 1a build: move core, 2d, shell and the CLIs onto the stack (spec #58), one pull request; builder Opus 5.5 medium, one review Fable 5.2 medium | 2 | #58 merged | merged (#59) |
+| Swap GSAP for anime.js (owner 2026-12-01): the shell's splash moves (`moves.ts`), size measured against GSAP, stack line; builder Opus 5.5 medium, one review Fable 5.2 medium | 2 | the Stage 1a build merged | in review |
 | Stage 1a splat pipeline spike: a sector blockout and a simple animating character as gaussian splats in PixiJS (own spec) | 2 | the Stage 1a build merged | waiting |
 | P5 and the Ruken test game, walked on the owner's iPad on the preview (no iPhone, owner 19:31 UTC) | 1 | the Stage 1a build merged | waiting |
 | Art package: name the exact GPL source for its wasm before its first npm publish | 1 | nothing | waiting |

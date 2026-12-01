@@ -74,6 +74,7 @@
     host.noteKeyboard()
     // While an action waits for its new key, the next key is its key; Escape leaves it as it was.
     if ($capturing !== null && $view.kind !== 'play') return
+    host.settleFocus()
     // On the splash any key skips it, wherever the focus is.
     if (onSplash()) {
       if (event.key !== 'Tab') host.send('skip')
@@ -95,6 +96,7 @@
   /** A pad press on a screen: the d-pad moves the focus, A presses, B goes back, Start pauses or goes on. */
   export function padPress(command: PadCommand): void {
     host.noteKeyboard()
+    host.settleFocus()
     if ($view.kind === 'play') {
       if (command === 'start') host.send('pause')
       return

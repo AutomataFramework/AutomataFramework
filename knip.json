@@ -11,5 +11,6 @@
       "ignore": ["tests/fixtures/**"],
       "ignoreDependencies": ["@fontsource-variable/*", "@inlang/plugin-message-format"]
     }
-  }
+  },
+  "ignore": [".claude/**"]
 }

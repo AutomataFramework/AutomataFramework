@@ -54,7 +54,17 @@ condition for pasting it, and changes nothing on the Mac.
     "Bash(gh api *protection*)",
     "Bash(gh repo edit *--default-branch*)",
     "Bash(gh repo edit *--visibility*)",
-    "Bash(gh pr merge *--admin*)"
+    "Bash(gh pr merge *--admin*)",
+    "Bash(gh api *pulls/*/merge*)",
+    "Bash(gh api *auto_merge*)",
+    "Bash(gh api *--input*)",
+    "Bash(gh api *visibility*)",
+    "Bash(gh api *private*)",
+    "Bash(gh api */transfer*)",
+    "Bash(gh api *releases*)",
+    "Bash(gh api *tags*)",
+    "Bash(gh api *force*)",
+    "Bash(gh api *..*)"
   ]
 }
 ```
@@ -69,6 +79,12 @@ condition for pasting it, and changes nothing on the Mac.
   `~DEFAULT_BRANCH`, off `main`). Any ruleset or branch-protection call, reads included (they are rare). A visibility
   change (an owner call, 16:47 UTC). `gh pr merge --admin` (`bypassFlags` is observe, card 16:04 UTC). Ask, not
   deny, so the owner can still say yes.
+- **Added after implementation audit 1.** A `gh api` merge or auto-merge on any repo asks: from one repo's folder
+  the hooks do not gate another repo's `pulls/N/merge` or `ccr/auto_merge` (only `gh pr merge -R` is), so until the
+  queued cross-repo hook item lands, the `gh api` merge routes ask everywhere and `gh pr merge` stays promptless. Once
+  that hook gate merges, the two entries can go. Also asking: `--input` (a body the rules cannot read), `visibility`
+  and `private` (a visibility change through fields), `/transfer`, `releases` and `tags` (a release or tag is asked by
+  name, CLAUDE.md), `force` (`-F force=true` ref moves) and `..` paths.
 - **Not narrowed, bounded by the token.** `gh pr merge`, `gh secret set`, `gh variable set` and `gh repo edit` take
   `-R other/repo`; the token's reach (this org on the cloud token, the owner's account on the Mac) bounds them.
 - **Unchanged.** Everything else in `settings.json` (env, hooks) stays byte for byte. Purchases, card entry and sign-ins

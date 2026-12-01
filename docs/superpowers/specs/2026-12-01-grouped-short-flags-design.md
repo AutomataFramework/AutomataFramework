@@ -40,7 +40,8 @@ which `shortFlag(args, 's')` misses, and `has(args, '--merge')` counts `--merge=
 ## Outcome
 
 The hooks read every short-flag word of `gh api`, `gh pr merge` and `gh pr ready` the way pflag does, so a method, a
-field, a merge method or a repo hidden in a group is judged like the same flag written apart. A group the hooks cannot
+field, a merge method or a repo hidden in a group is judged like the same flag written apart; and `git commit`'s `-n`
+counts inside a group too. A group the hooks cannot
 read (a letter gh does not have for that command, or a bool given `=value`) is refused as unreadable: gh itself fails
 on an unknown letter, and nobody writes `-s=true` by hand, so nothing real is lost (fail closed, as #32 set).
 
@@ -81,6 +82,12 @@ Words after a bare `--` are positional to gh and are left alone.
   their tables are bigger; see "Not in scope".
 - `gh pr merge`'s method: after expansion, `--merge=…`, `--squash=…` and `--rebase=…` (a long bool given a value) are
   refused (`mergeMethod`, "write --merge plainly"), so `--merge=false` no longer counts as a merge.
+- `git commit`'s `-n` (`--no-verify`, `bypassFlags`): git groups short flags too, and a letter that takes a value
+  (`m F c C t`, and `S u` whose value is optional and only attached) takes the rest of the word. So `-n` counts when it
+  comes before the first of those letters in a single-dash word (`-anm` and `-na` count; `-mn`, a message "n", and
+  `-Sn`, a key id "n", do not). Today `commitChecks` only finds a bare `-n`. Measured with git 2.43.0 and a pre-commit
+  hook that always fails: `git commit -qam x` was stopped, `git commit -qanm x` committed. `bypassFlags` is in observe
+  mode in `rules.json`, so this shows as an observe note today and refuses once that check is enforced.
 
 ## Acceptance criteria
 
@@ -107,6 +114,9 @@ head, `none` no verdict, as the existing tests use them.
   with a PASS on 5: `gh pr merge 5 --merge=false -s=true` (let through today), `gh pr merge 5 -ds=true`,
   `gh pr merge 5 --merge --squash=false`, `gh pr merge 5 -mZ` (`Z` is no gh pr merge flag). Let through, with the
   PASS: `gh pr merge 5 -dm`, `gh pr merge 5 -m -tTitle`, `gh pr merge 5 --merge -Ro/r` (this repo's own slug).
+- AC4b. `git commit` (with `bypassFlags` enforced, as the test config sets every mode): refused `git commit -anm
+  "x\n\nChecked: lint"` and `git commit -na -m "x\n\nChecked: lint"` (both let through today); let through
+  `git commit -am "x\n\nChecked: lint"` and `git commit -Sn -m "x\n\nChecked: lint"` (`n` is the key id), all as Ann.
 - AC5. Every test that passes on `main` passes unchanged (`bun test ./.claude/hooks/`), `rules.mjs --check` exits 0,
   and `rules.mjs` and `rules.test.ts` are byte-identical in all four repos (sha256 in each PR body).
 - AC6. Verify, like a person, in this cloud container from `/home/user/automataframework`: the real hook, fed (not
@@ -119,8 +129,8 @@ head, `none` no verdict, as the existing tests use them.
 
 | # | Unit | Waits on | Files | Output | Check |
 |---|---|---|---|---|---|
-| 1 | Tests first | plan audit PASS, spec merged | `rules.test.ts` (Framework) | failing tests | AC1-AC4 fail on `main` where noted |
-| 2 | Parser and its three uses | 1 | `rules.mjs` (Framework) | the change | AC1-AC5 pass, AC6 run |
+| 1 | Tests first | plan audit PASS, spec merged | `rules.test.ts` (Framework) | failing tests | AC1-AC4b fail on `main` where noted |
+| 2 | Parser, its uses and the commit `-n` | 1 | `rules.mjs` (Framework) | the change | AC1-AC5 pass, AC6 run |
 | 3 | Copy to Examples, Editors, Site | 2 | the same two files | byte-identical copies | AC5 in each, CI green |
 | 4 | Review | 3 | none | one review over all four PRs | PASS |
 | 5 | Merge | 4, CI green | none | merged, read back | `main` green |
@@ -137,7 +147,7 @@ the coordinator when 6b merges.
 
 Graphify (Framework, index `1899fb5`): `apiChecks` has one caller, `bashChecks`; `rules.mjs` has no importers but
 `rules.test.ts` (weak link, name stem); it runs as the hook command in `.claude/settings.json` and from `launch.mjs`.
-Changed: `apiChecks`, the `gh pr` branch of `bashChecks`, one new exported function. Every Bash call of every session in
+Changed: `apiChecks`, the `gh pr` branch of `bashChecks`, the `-n` test in `commitChecks`, one new exported function. Every Bash call of every session in
 all four repos passes through it. No product code, journeys or screens.
 
 ## Not in scope
@@ -145,7 +155,9 @@ all four repos passes through it. No product code, journeys or screens.
 - The two settings items the coordinator offered to bundle: `--hostname` asking only behind `-X GET`, and `%2e%2e` not
   matching the `..` ask (read-allow-rules implementation audit 1, findings 2 and 3). They live in
   `.claude/settings.json` and `permissions.test.ts`, not in `rules.mjs`, so they stay their own item.
-- Found on the way, reported, not fixed (git, not gh): `git commit -anm "…"` carries `-n` (`--no-verify`) in a group,
-  and `commitChecks` only looks for a bare `-n`. Queued for the coordinator.
+- Found on the way, reported, not fixed (a different cause: git accepts any unambiguous prefix of a long option, gh
+  does not): `git commit --no-veri` skipped the failing pre-commit hook, and `git push --mirr origin` was taken as
+  `--mirror` (exit 0), while `has()` matches only the full names. Measured with git 2.43.0 in a throwaway repo.
+  Reported to the coordinator as its own item.
 - Grouped flags in `gh pr create`/`gh pr edit` (their body checks are the same in every repo), the extra GraphQL
   mutations, the self-PASS item, `bash -c`, `xargs`, and the other queued parser gaps.

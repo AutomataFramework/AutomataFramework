@@ -1,4 +1,4 @@
 - Current task: spec and plan for GitHub allow rules in all four repos (lane 3).
-- Last commit: 60a02f8 (2026-12-01 18:16 UTC)
-- Next step: open the spec as a draft pull request and get a fresh plan audit.
+- Last commit: 1821865 (2026-12-01 18:21 UTC)
+- Next step: plan audit 1 recheck of the fix diff.
 - Open decisions: none.

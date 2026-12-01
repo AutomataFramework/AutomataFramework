@@ -455,3 +455,20 @@ test('the on-screen controls hide when keys are used, come back on a touch, and 
     expect(size?.height).toBeGreaterThanOrEqual(44)
   }
 })
+
+test('with keys, the controls screen starts on its first key cap, and the move panel on its first step', async ({
+  page,
+  game,
+}) => {
+  await open(page, game)
+  test.skip(await page.evaluate(() => 'ontouchstart' in window), 'keys only')
+  await page.keyboard.press('Space')
+  await screenIs(page, 'menu')
+  await choose(page, 'Settings')
+  await choose(page, 'Controls')
+  await screenIs(page, 'controls')
+  await expect(page.getByRole('button', { name: 'Jump: Space' })).toBeFocused()
+  await choose(page, 'Move the on-screen buttons')
+  await screenIs(page, 'move-controls')
+  await expect(page.getByRole('button', { name: 'Move: Smaller' })).toBeFocused()
+})

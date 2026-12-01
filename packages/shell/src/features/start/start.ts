@@ -410,10 +410,12 @@ async function begin<G>(
           timer = setTimeout(() => sendEvent('timeout'), here.after)
       }
     }
-    // A screen takes focus for a keyboard, never for a finger.
+    // A screen takes focus for a keyboard, never for a finger: its first button, key cap or step, in order.
     if (keyboard && !playing)
       requestAnimationFrame(() =>
-        root.querySelector<HTMLElement>('button.item, .splash')?.focus({ preventScroll: true }),
+        root
+          .querySelector<HTMLElement>('button.item, button.key, button.step:not([disabled]), .splash')
+          ?.focus({ preventScroll: true }),
       )
   }
 

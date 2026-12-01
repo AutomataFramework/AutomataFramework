@@ -325,16 +325,21 @@ function bashChecks(ctx, command, refuse) {
         gateChecks(here, pr, repo, true, refuse);
       }
     }
-    if (w[1] === 'api') apiChecks(args, d.slice(2), cwd, heredoc, heredocDynamic, refuse);
+    if (w[1] === 'api') apiChecks(here, cwd, args, d.slice(2), heredoc, heredocDynamic, refuse);
   }
 }
 
 // gh api around gh pr and git push. Fail closed: a query, a field key or an endpoint the hooks cannot read (a shell
-// variable, a command or a missing file) is refused, never let through.
+// variable, a command, stdin that is not a heredoc, a missing file) is refused, never let through. Merges and
+// mark-ready meet the same enforced checks as gh pr, since bypassFlags may only observe.
 const API_VALUE_FLAGS = /^(-X|--method|-f|-F|--field|--raw-field|-H|--header|--input|-q|--jq|-t|--template|--cache|-p|--preview|--hostname)$/;
-const PR_MUTATIONS = /\b(mergePullRequest|enablePullRequestAutoMerge|markPullRequestReadyForReview|createPullRequest|updatePullRequest|createRef|updateRef|deleteRef)\b/;
+const GATED_MUTATIONS = /\b(mergePullRequest|enablePullRequestAutoMerge|markPullRequestReadyForReview)\b/;
+const PR_MUTATIONS = /\b(createPullRequest|updatePullRequest|createRef|updateRef|deleteRef)\b/;
+const GATED_REST = /^(?:\/?repos\/)?([^/]+)\/([^/]+)\/pulls\/(\d+)\/(merge|ccr\/auto_merge|ccr\/ready_for_review)\/?$/;
 const AROUND = 'Use gh pr and git push for pull requests, merges and branches, so the hooks can check them.';
-function apiChecks(args, dynamic, cwd, heredoc, heredocDynamic, refuse) {
+const UNSEEN = 'so they cannot check the review a merge needs. Write it out in the command, or use gh pr merge --merge.';
+
+function apiChecks(ctx, cwd, args, dynamic, heredoc, heredocDynamic, refuse) {
   let endpoint = null; let endpointDyn = false; let method = null; let methodDyn = false; let stray = false;
   const fields = []; const inputs = [];
   for (let i = 0; i < args.length; i++) {
@@ -346,26 +351,42 @@ function apiChecks(args, dynamic, cwd, heredoc, heredocDynamic, refuse) {
     else if (endpoint === null) { endpoint = a; endpointDyn = dynamic[i]; continue; }
     else { stray ||= dynamic[i]; continue; }
     const dyn = !!dynamic[i];
-    if (/^(-f|-F|--field|--raw-field)$/.test(flag)) fields.push({ raw: flag === '-f' || flag === '--raw-field', value, dyn });
+    if (/^(-f|-F|--field|--raw-field)$/.test(flag)) {
+      const [key, ...rest] = value.split('=');
+      fields.push({ key, value: rest.join('='), raw: flag === '-f' || flag === '--raw-field', dyn });
+    }
     if (flag === '-X' || flag === '--method') { method = value; methodDyn = dyn; }
     if (flag === '--input') inputs.push({ value, dyn });
   }
   const writes = methodDyn || (method ? method.toUpperCase() !== 'GET' : fields.length + inputs.length > 0);
+  // Stdin is readable only as a heredoc on this same command; a pipe or a redirect leaves it unseen.
+  const read = (path, dyn) => (dyn ? null : path === '-' ? (heredoc && !heredocDynamic ? heredoc : null) : readText(resolve(cwd, path)));
   if (endpoint === 'graphql' || /\/graphql$/.test(endpoint ?? '')) {
-    const read = (path, dyn) => (dyn ? null : path === '-' ? (heredocDynamic ? null : heredoc) : readText(resolve(cwd, path)));
-    let unreadable = stray; const texts = [];
-    for (const f of fields) {
-      const [key, ...rest] = f.value.split('='); const value = rest.join('=');
-      if (f.dyn && EXPANDS.test(key)) unreadable = true;
-      else if (key === 'query') texts.push(f.dyn ? null : !f.raw && value.startsWith('@') ? read(value.slice(1), false) : value);
-    }
-    for (const input of inputs) texts.push(read(input.value, input.dyn));
-    if (unreadable || texts.includes(null))
-      refuse('bypassFlags', 'The hooks cannot read this GraphQL query (a shell variable, a command or a missing file). Write it out in the command so the hooks can check it.');
-    else if (PR_MUTATIONS.test(texts.join('\n'))) refuse('bypassFlags', AROUND);
-  } else if (writes && (endpointDyn || endpoint === null))
-    refuse('bypassFlags', 'The hooks cannot read where this gh api call writes (a shell variable or a command). Write the endpoint out in full.');
-  else if (writes && /(^|\/)(pulls|merges|git\/refs)(\/|$)/.test(endpoint)) refuse('bypassFlags', AROUND);
+    let unreadable = stray || fields.some((f) => f.dyn && EXPANDS.test(f.key)); const texts = [];
+    for (const f of fields.filter((f) => f.key === 'query')) texts.push(f.dyn ? null : !f.raw && f.value.startsWith('@') ? read(f.value.slice(1), false) : f.value);
+    // --input is a JSON body, and GitHub reads its \u escapes as letters, so the hooks read the decoded query.
+    for (const input of inputs) { try { const q = JSON.parse(read(input.value, input.dyn)).query; texts.push(typeof q === 'string' ? q : null); } catch { unreadable = true; } }
+    const text = texts.join('\n');
+    if (unreadable || texts.includes(null)) refuse('prFlow', `The hooks cannot read this GraphQL query (a shell variable, a command, a pipe or a missing file), ${UNSEEN}`);
+    else if (GATED_MUTATIONS.test(text)) refuse('prFlow', 'A GraphQL merge or mark-ready names no pull request number, so the hooks cannot check its review. Use gh pr merge --merge or gh pr ready.');
+    else if (PR_MUTATIONS.test(text)) refuse('bypassFlags', AROUND);
+    return;
+  }
+  if (!writes) return;
+  if (endpointDyn || endpoint === null) return refuse('prFlow', `The hooks cannot read where this gh api call writes (a shell variable or a command), ${UNSEEN}`);
+  const gated = GATED_REST.exec(endpoint);
+  if (!gated) {
+    if (/(^|\/)(pulls|merges|git\/refs)(\/|$)/.test(endpoint)) refuse('bypassFlags', AROUND);
+    return;
+  }
+  const [, owner, name, number, action] = gated;
+  const slug = owner === '{owner}' || name === '{repo}' ? undefined : `${owner}/${name}`;
+  const merging = action !== 'ccr/ready_for_review';
+  if (merging) {
+    const way = fields.filter((f) => f.key === 'merge_method').at(-1);
+    if (!way || way.dyn || way.value !== 'merge') refuse('mergeMethod', 'Merge with a merge commit: give -f merge_method=merge.');
+  }
+  gateChecks(ctx, number, slug, merging, refuse);
 }
 
 function mcpChecks(ctx, tool, input, refuse) {

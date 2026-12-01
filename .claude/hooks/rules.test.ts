@@ -161,6 +161,15 @@ describe('pull requests', () => {
     expect(refused(bash(`gh api -f query='${MERGE}' graphql`))).toBe(true);
     expect(refused(bash('gh api -X PUT "$URL"'))).toBe(true);
     expect(refused(bash('gh api "$URL" -f a=b'))).toBe(true);
+    // stdin from a pipe or a redirect is not a heredoc the hooks can read.
+    write('merge.json', JSON.stringify({ query: MERGE }));
+    expect(refused(bash('cat merge.json | gh api graphql --input -'))).toBe(true);
+    expect(refused(bash('gh api graphql --input - < merge.json'))).toBe(true);
+    expect(refused(bash(`printf '%s' "$Q" | gh api graphql -F query=@-`))).toBe(true);
+    // --input is JSON: GitHub reads \u escapes as letters, so the hooks do too.
+    const escaped = JSON.stringify({ query: MERGE }).replace('mergePullRequest', '\\u006dergePullRequest');
+    expect(refused(bash(`gh api graphql --input - <<'EOF'\n${escaped}\nEOF`))).toBe(true);
+    expect(refused(bash(`gh api graphql --input - <<'EOF'\nnot json\nEOF`))).toBe(true);
     expect(refused(bash('gh api graphql -F query=@read.graphql'))).toBe(false);
     expect(refused(bash(`gh api graphql --input - <<'EOF'\n${JSON.stringify({ query: READ })}\nEOF`))).toBe(false);
     expect(refused(bash(`gh api graphql -f query='query($o: String!) { repositoryOwner(login: $o) { id } }' -F o="$OWNER"`))).toBe(false);
@@ -191,6 +200,26 @@ describe('ready and merge', () => {
     expect(refused(bash('gh pr ready 5', view(a, [`**${a.slice(0, 7)} PASS**`])))).toBe(false);
     expect(refused(bash('gh pr ready 5', view(a, [`${a.slice(0, 7)} PASS`, `${a.slice(0, 7)} FAIL: 1 important`])))).toBe(true);
     expect(refused(bash('gh pr ready 5', view(a, ['Looks good, PASS'])))).toBe(true);
+  });
+  test('gh api merges and mark-ready meet the same checks as gh pr, with this repo\'s real modes', () => {
+    const rules = JSON.parse(readFileSync(`${HOOKS}/rules.json`, 'utf8'));
+    write('.claude/hooks/rules.json', JSON.stringify({ ...rules, prFlow: { ...rules.prFlow, reviewers: ['ann'] } }));
+    const a = commit('src/a.ts', 'a');
+    const pass = view(a, [`${a.slice(0, 7)} PASS`]); const none = view(a, []);
+    for (const name of ['mergePullRequest', 'enablePullRequestAutoMerge', 'markPullRequestReadyForReview'])
+      expect(refused(bash(`gh api graphql -f query='mutation { ${name}(input:{pullRequestId:"X"}) { clientMutationId } }'`, pass))).toBe(true);
+    expect(refused(bash('gh api graphql -f query="$Q"', pass))).toBe(true);
+    for (const path of ['merge', 'ccr/auto_merge']) {
+      const put = (fields: string, gh: object) => refused(bash(`gh api -X PUT repos/o/r/pulls/5/${path} ${fields}`, gh));
+      expect(put('-f merge_method=merge', none)).toBe(true);
+      expect(put('-f merge_method=merge', pass)).toBe(false);
+      expect(put('-f merge_method=squash', pass)).toBe(true);
+      expect(put('', pass)).toBe(true);
+      expect(put('-f merge_method="$M"', pass)).toBe(true);
+    }
+    expect(refused(bash('gh api -X POST repos/o/r/pulls/5/ccr/ready_for_review', none))).toBe(true);
+    expect(refused(bash('gh api -X POST repos/o/r/pulls/5/ccr/ready_for_review', pass))).toBe(false);
+    expect(refused(bash('U=repos/o/r/pulls/5/merge; gh api -X PUT "$U" -f merge_method=merge', pass))).toBe(true);
   });
   test('prFlow: a PASS carries through notes-only commits and clean merges of main, not code', () => {
     const a = commit('src/a.ts', 'a');
@@ -428,6 +457,13 @@ describe('setup', () => {
       expect(crashed.status).toBe(2);
       expect(crashed.stderr).toContain(repo);
       expect(crashed.stderr).toContain('could not run');
+      expect(crashed.stderr).toContain('refused');
+      // After the tool ran nothing can be refused, so the message does not claim it.
+      const after = run('process.exit(1)', { ...clean, hook_event_name: 'PostToolUse' });
+      expect(after.status).toBe(2);
+      expect(after.stderr).not.toContain('refused');
+      // A throw in the launcher itself (here a cwd that is not a path) ends in 2 too, never 1.
+      expect(run('process.exit(0)', { ...clean, cwd: 5 }).status).toBe(2);
       expect(run('throw new Error("broken")', clean).status).toBe(2);
       expect(run('process.kill(process.pid, "SIGKILL")', clean).status).toBe(2);
       expect(run('setInterval(() => {}, 1000)', clean, '500').status).toBe(2);

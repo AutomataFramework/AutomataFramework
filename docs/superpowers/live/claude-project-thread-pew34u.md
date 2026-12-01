@@ -1,4 +1,0 @@
-- Current task: sibling-repo hook gap and env prefix (lane 3), spec and plan written
-- Last commit: 1650e41 (2026-12-01 18:53 UTC)
-- Next step: plan audit 1 recheck by the same auditor
-- Open decisions: none

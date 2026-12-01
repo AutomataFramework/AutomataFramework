@@ -1,7 +1,10 @@
 import { z } from 'zod'
 import { type Problem, type Result, fail, ok } from '../../lib/result.ts'
 import { problem } from '../content/problems.ts'
-import type { State } from '../game/game.ts'
+import { type State, withWorld } from '../game/game.ts'
+import { serialize } from '../game/serialize.ts'
+import { context } from '../context/context.ts'
+import { type Entities, restore } from '../world/snapshot.ts'
 import { upgrade } from '../upgrade/upgrade.ts'
 
 /** Where saves go. The browser's version is `browserStore` in `@automataframework/core/browser`. */
@@ -19,6 +22,7 @@ const stateSchema = z.looseObject({
   players: z.array(z.looseObject({ id: z.number() })),
   outcome: z.union([z.literal('win'), z.literal('lose'), z.null()]),
   game: z.unknown(),
+  entities: z.array(z.record(z.string(), z.unknown())).optional(),
 })
 const fileSchema = z.looseObject({
   format: z.literal(1),
@@ -44,6 +48,23 @@ const label = (slot: string): string => `save slot ${slot}`
 
 const noSlot = (slot: string): Result<never> =>
   fail([problem(label(slot), 1, `There is no save slot "${slot}".`, `Use one of: ${slots.join(', ')}.`)])
+
+/** A saved state back into a running one: its entities go into the running game's world (`restore`). */
+function rebuild(slot: string, saved: Record<string, unknown>): Result<State<unknown>> {
+  const { entities, ...rest } = saved
+  const world = context().world
+  const back = restore(world, (entities ?? []) as Entities)
+  if (!back.ok)
+    return fail([
+      problem(
+        label(slot),
+        1,
+        `This save has a "${back.missing}" this game no longer has.`,
+        'Pick another save, or start a new game.',
+      ),
+    ])
+  return ok(withWorld(rest, world) as unknown as State<unknown>)
+}
 
 export function createSaves(store: KeyValue, gameId: string, now: () => number) {
   const keyOf = (slot: string): string => `automata:${gameId}:save:${slot}`
@@ -99,7 +120,14 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number) 
     },
     write(slot: string, state: State<unknown>): Result<true> {
       if (!known(slot)) return noSlot(slot)
-      return put(slot, { format: 1, id: `${gameId}-${slot}`, game: gameId, savedAt: now(), tick: state.tick, state })
+      return put(slot, {
+        format: 1,
+        id: `${gameId}-${slot}`,
+        game: gameId,
+        savedAt: now(),
+        tick: state.tick,
+        state: serialize(state),
+      })
     },
     read(slot: string): Result<State<unknown>> {
       if (!known(slot)) return noSlot(slot)
@@ -107,7 +135,7 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number) 
       if (text === null)
         return fail([problem(label(slot), 1, 'Nothing is saved here yet.', 'Pick a slot that has a save.')])
       const file = parse(slot, text)
-      return file.ok ? ok(file.value.state as State<unknown>) : file
+      return file.ok ? rebuild(slot, file.value.state) : file
     },
     /** The slot's save as plain JSON text, for a person to keep; empty when the slot holds nothing. */
     exportSlot(slot: string): string {

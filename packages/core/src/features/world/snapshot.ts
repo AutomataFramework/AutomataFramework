@@ -1,0 +1,80 @@
+import { $internal, type Entity, IsExcluded, type World, unpackEntity } from 'koota'
+import { nameOf, namedTraits } from './traits.ts'
+
+/** A world's entities as plain JSON: one object per entity, its trait values keyed by the trait's name. */
+export type Entities = Record<string, unknown>[]
+
+const localId = (entity: Entity): number => unpackEntity(entity).entityId
+const worldEntity = (world: World): Entity | null =>
+  (world as unknown as Record<symbol, { worldEntity: Entity | null }>)[$internal]?.worldEntity ?? null
+
+function unnamed(world: World): void {
+  for (const made of world.traits) {
+    if (made === IsExcluded || nameOf(made) !== undefined) continue
+    throw new Error(
+      "The game's world has a trait made without a name, so saves and replays cannot keep it. Make it with `trait('name', { ... })` from @automataframework/core.",
+    )
+  }
+  const own = worldEntity(world)
+  if (own !== null && namedTraits().some((named) => own.has(named.trait)))
+    throw new Error('A trait was added to the world itself, which saves cannot keep. Add it to an entity instead.')
+}
+
+/** The game's entities, numbered 0, 1, 2 in the order Koota made them, whatever world slot the world is in. */
+export function entitiesOf(world: World): Entity[] {
+  const own = worldEntity(world)
+  return world.entities.filter((entity) => entity !== own).toSorted((a, b) => localId(a) - localId(b))
+}
+
+/**
+ * The world as plain JSON (Memento): the same world always gives the same text, in any world slot, whatever order the
+ * game defined its traits in. Raw Koota ids are never written; references use the 0, 1, 2 numbering.
+ */
+export function snapshot(world: World): Entities {
+  unnamed(world)
+  const list = entitiesOf(world)
+  const number = new Map(list.map((entity, index) => [entity, index]))
+  const named = namedTraits()
+  return list.map((entity) => {
+    const record: Record<string, unknown> = {}
+    for (const { name, trait, relation } of named) {
+      if (relation) {
+        const targets = entity.targetsFor(relation).map((target) => number.get(target) ?? -1)
+        if (targets.length > 0) record[name] = targets.toSorted((a, b) => a - b)
+      } else if (entity.has(trait)) {
+        const value = entity.get(trait)
+        record[name] = value === undefined ? true : structuredClone(value)
+      }
+    }
+    return record
+  })
+}
+
+/**
+ * Empties `world` and rebuilds it from `entities`, so its snapshot is the same bytes again. A trait name the game no
+ * longer has is a problem with the file, given back as a sentence.
+ */
+export function restore(world: World, entities: Entities): { ok: true } | { ok: false; missing: string } {
+  const named = new Map(namedTraits().map((entry) => [entry.name, entry]))
+  for (const record of entities) {
+    const missing = Object.keys(record).find((name) => !named.has(name))
+    if (missing !== undefined) return { ok: false, missing }
+  }
+  world.reset()
+  const made = entities.map(() => world.spawn())
+  entities.forEach((record, index) => {
+    const entity = made[index] as Entity
+    for (const [name, value] of Object.entries(record)) {
+      const entry = named.get(name)
+      if (!entry) continue
+      if (entry.relation) {
+        for (const target of value as number[]) {
+          const other = made[target]
+          if (other !== undefined) entity.add(entry.relation(other))
+        }
+      } else if (value === true && entry.schema === '{}') entity.add(entry.trait)
+      else entity.add(entry.trait(structuredClone(value) as never))
+    }
+  })
+  return { ok: true }
+}

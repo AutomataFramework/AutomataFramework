@@ -1,0 +1,91 @@
+format = 1
+id = "flow"
+kind = "flow"
+start = "splash"
+
+[screens.splash]
+screen = "splash"
+after = 2800
+
+[screens.splash.on]
+skip = "menu"
+timeout = "menu"
+
+[screens.menu]
+screen = "menu"
+
+[screens.menu.on]
+new-game = "play"
+settings = "settings"
+continue = "saves"
+
+[screens.play]
+hud = "hud"
+
+[screens.play.on]
+pause = "pause"
+win = "win"
+lose = "lose"
+
+[screens.pause]
+screen = "pause"
+
+[screens.pause.on]
+resume = "play"
+back = "play"
+settings = "settings"
+
+[screens.pause.on.main-menu]
+ask = "askMainMenu"
+yes = "menu"
+
+[screens.settings]
+screen = "settings"
+
+[screens.settings.on]
+language = "language"
+sound = "sound"
+controls = "controls"
+
+[screens.language]
+screen = "language"
+
+[screens.language.on]
+[screens.sound]
+screen = "sound"
+
+[screens.sound.on]
+[screens.controls]
+screen = "controls-screen"
+
+[screens.controls.on]
+move-controls = "move-controls"
+
+[screens.win]
+screen = "win"
+
+[screens.win.on]
+new-game = "play"
+credits = "credits"
+main-menu = "menu"
+
+[screens.lose]
+screen = "lose"
+
+[screens.lose.on]
+retry = "play"
+main-menu = "menu"
+
+[screens.credits]
+screen = "credits-screen"
+
+[screens.credits.on]
+[screens.saves]
+screen = "saves"
+
+[screens.saves.on]
+[screens.move-controls]
+screen = "move-controls"
+
+[screens.move-controls.on]
+done = "controls"

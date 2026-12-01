@@ -1,3 +1,7 @@
+import type { World } from 'koota'
+import { type Inputs, context, reset } from '../context/context.ts'
+
+export type { Inputs, PlayerInput } from '../context/context.ts'
 export type Player = { id: number }
 export type State<G> = {
   tick: number
@@ -7,28 +11,41 @@ export type State<G> = {
   /** The named place for the physics world's saved form (slice 3). Always null in 1a. */
   physics: unknown
   game: G
+  /**
+   * The game's ECS world (Koota), for games with many things of a kind. It is not part of the state's JSON: the hash
+   * and saves see it only through `snapshot`. It belongs to the running game, so `newState` empties it.
+   */
+  readonly world: World
 }
-export type PlayerInput = { down: string[]; sticks: Record<string, [number, number]> }
-/** One per player, in the same order as `state.players`. */
-export type Inputs = PlayerInput[]
 export type Start = { players: number; seed: number }
 export type Game<G> = {
-  init(start: Start): G
+  /** `world` is the game's ECS world, empty, for a game that starts with entities in it. */
+  init(start: Start, world: World): G
   /** May change the state and return it. Runs in plain Node: no drawing, no clock, no `Math.random`. */
   update(state: State<G>, inputs: Inputs): State<G>
   draw?(state: State<G>): void
 }
 
+/** Puts the running game's world on `state`, out of its JSON, and gives `state` back. */
+export function withWorld<S extends object>(state: S, world: World = context().world): S & { readonly world: World } {
+  Object.defineProperty(state, 'world', { value: world, enumerable: false, configurable: true, writable: false })
+  return state as S & { readonly world: World }
+}
+
 export function newState<G>(game: Game<G>, start: Start): State<G> {
-  resetInputs()
-  return {
-    tick: 0,
-    seed: start.seed | 0,
-    players: Array.from({ length: start.players }, (_, id) => ({ id })),
-    outcome: null,
-    physics: null,
-    game: game.init(start),
-  }
+  reset()
+  const world = context().world
+  return withWorld(
+    {
+      tick: 0,
+      seed: start.seed | 0,
+      players: Array.from({ length: start.players }, (_, id) => ({ id })),
+      outcome: null,
+      physics: null,
+      game: game.init(start, world),
+    },
+    world,
+  )
 }
 
 export const win = (state: State<unknown>): void => {
@@ -38,22 +55,16 @@ export const lose = (state: State<unknown>): void => {
   state.outcome ??= 'lose'
 }
 
-// Input is held here, not in the state, so `update` reads it with plain calls like `isDown('left')`.
-let now: Inputs = []
-let before: Inputs = []
-
-function resetInputs(): void {
-  now = []
-  before = []
-}
-/** Used by `step`: makes `inputs` the ones the game's functions read. */
+/** Used by `step`: makes `inputs` the ones the game's functions read, and keeps the last for `wasPressed`. */
 export function setInputs(inputs: Inputs): void {
-  before = now
-  now = inputs
+  const own = context()
+  own.before = own.now
+  own.now = inputs
 }
 
-export const isDown = (action: string, player = 0): boolean => now[player]?.down.includes(action) ?? false
+// Input lives in the context, not the state, so `update` reads it with plain calls like `isDown('left')`.
+export const isDown = (action: string, player = 0): boolean => context().now[player]?.down.includes(action) ?? false
 /** True for the one tick where the action went down. */
 export const wasPressed = (action: string, player = 0): boolean =>
-  isDown(action, player) && !(before[player]?.down.includes(action) ?? false)
-export const stick = (action: string, player = 0): [number, number] => now[player]?.sticks[action] ?? [0, 0]
+  isDown(action, player) && !(context().before[player]?.down.includes(action) ?? false)
+export const stick = (action: string, player = 0): [number, number] => context().now[player]?.sticks[action] ?? [0, 0]

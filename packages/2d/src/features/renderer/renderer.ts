@@ -1,3 +1,4 @@
+import { type Context, context } from '@automataframework/core'
 import { Application, Sprite } from 'pixi.js'
 import { frameCounter } from '../frame-count/frame-count.ts'
 
@@ -12,21 +13,26 @@ type Live = {
   top: number
   drawStart: number
   frame: number
+  /** Which of PixiJS's renderers runs: WebGPU where the browser has it, else WebGL. */
+  name: 'webgpu' | 'webgl'
 }
-let live: Live | undefined
+// Each running game has its own renderer and pool, kept in its context, so two games on one page draw apart.
+const key = Symbol('2d renderer')
 
 const started = (): Live => {
+  const live = context().parts.get(key) as Live | undefined
   if (!live) throw new Error('Drawing has not started. Games start it with run(game).')
   return live
 }
 
-/** Starts PixiJS on `canvas`, which is `width` by `height` of the game's own pixels; showing it bigger is CSS's job. */
-export async function startRenderer(options: {
-  canvas: HTMLCanvasElement
-  width: number
-  height: number
-  background?: string
-}): Promise<void> {
+/**
+ * Starts PixiJS on `canvas`, which is `width` by `height` of the game's own pixels; showing it bigger is CSS's job.
+ * It belongs to `own`, the context that is provided when it is called unless another is named.
+ */
+export async function startRenderer(
+  options: { canvas: HTMLCanvasElement; width: number; height: number; background?: string },
+  own: Context = context(),
+): Promise<void> {
   const app = new Application()
   await app.init({
     canvas: options.canvas,
@@ -36,10 +42,24 @@ export async function startRenderer(options: {
     resolution: 1,
     antialias: false,
     autoStart: false,
-    preference: 'webgl',
+    preference: 'webgpu',
   })
-  live = { app, width: options.width, height: options.height, pool: [], used: 0, top: 0, drawStart: 0, frame: 0 }
+  const name = app.renderer.name === 'webgpu' ? 'webgpu' : 'webgl'
+  own.parts.set(key, {
+    app,
+    width: options.width,
+    height: options.height,
+    pool: [],
+    used: 0,
+    top: 0,
+    drawStart: 0,
+    frame: 0,
+    name,
+  })
 }
+
+/** `webgpu` or `webgl`: which renderer this game draws with. */
+export const rendererName = (): 'webgpu' | 'webgl' => started().name
 
 /**
  * How many real screen pixels the canvas draws for each of the game's own. A game shown bigger than its own size, or

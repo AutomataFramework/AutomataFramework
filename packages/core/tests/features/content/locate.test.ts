@@ -1,3 +1,4 @@
+import { parseToml } from '../../../src/features/content/toml.ts'
 import { expect, test } from 'bun:test'
 import { parseJson } from '../../../src/features/content/locate.ts'
 
@@ -22,4 +23,16 @@ test('a broken file says which line', () => {
   expect(parsed).toMatchObject({ ok: false, line: 4 })
   expect(parseJson('{"a": 1,}')).toMatchObject({ ok: false, line: 1 })
   expect(parseJson('{"a": 1} x')).toMatchObject({ ok: false })
+})
+
+test('TOML: a value deep in tables and lists of tables is found on its own line', () => {
+  const toml =
+    'format = 1\n\n[screens.splash]\nscreen = "splash"\n\n[screens.menu]\nscreen = "menu"\n\n[[items]]\nid = "a"\n\n[[items]]\nid = "b"\n'
+  const parsed = parseToml(toml)
+  if (!parsed.ok) throw new Error('should parse')
+  expect(parsed.lineOf(['screens', 'menu', 'screen'])).toBe(7)
+  expect(parsed.lineOf(['screens', 'splash', 'screen'])).toBe(4)
+  expect(parsed.lineOf(['items', 1, 'id'])).toBe(13)
+  expect(parsed.lineOf(['format'])).toBe(1)
+  expect(parsed.lineOf(['nothing', 'here'])).toBe(1)
 })

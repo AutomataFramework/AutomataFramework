@@ -32,6 +32,8 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {
+    "koota": "0.6.6",
+    "smol-toml": "1.9.1",
     "zod": "4.6.6"
   },
   "engines": {

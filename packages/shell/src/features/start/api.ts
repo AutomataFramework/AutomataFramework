@@ -1,0 +1,45 @@
+import {
+  type Context,
+  type Inputs,
+  type State,
+  type createFeed,
+  hashState,
+  provide,
+  serialize,
+} from '@automataframework/core'
+import { frameStats, rendererName } from '@automataframework/2d'
+import type { Events } from '../bus/bus.ts'
+
+/**
+ * What the tools and the tests drive a game with: `window.__automata` (Facade over the game's context, feed and bus).
+ * `setState` is the shell's own way in; the rest is the api.
+ */
+export function createApi<G>(own: Context, feed: ReturnType<typeof createFeed>, events: Events) {
+  let state: State<G> | undefined
+  let place = 'loading'
+  events.on('screen', ({ name }) => (place = name))
+  const api = {
+    ready: false,
+    state: () => (state ? serialize(state) : state) as State<G>,
+    stats: () => ({
+      ticks: state?.tick ?? 0,
+      ...provide(own, frameStats),
+      renderer: api.ready ? provide(own, rendererName) : null,
+    }),
+    feed: (inputs: Inputs | null) => feed.hold(inputs),
+    feedRuns: (runs: [number, Inputs][]) => feed.runs(runs),
+    /** Does what a button does: `send('new-game')`. An event the screen does not handle changes nothing. */
+    send: (event: string) => events.emit('send', event),
+    /** The name of the flow state the player is in. */
+    screen: () => place,
+    /** The game's state as a hash: the same state always gives the same text. */
+    hash: () => (state ? hashState(state as State<unknown>) : ''),
+    /** The hash of the state when a save was last loaded, or null. */
+    loaded: null as string | null,
+    /** The volume a sound bus is set to, between 0 and 1 (the master reads 0 while muted). */
+    gain: (_bus: string): number => 0,
+  }
+  return { api, setState: (next: State<G>) => void (state = next) }
+}
+
+export type Api = ReturnType<typeof createApi>['api']

@@ -1,0 +1,32 @@
+/*
+ * The shell's whole look, in one <style> that startGame adds (imported with `?inline`, so the build has no .css file).
+ * Tailwind gives its theme and utilities only: no preflight, so nothing outside `.automata-shell` changes. Each token
+ * points at the run-time variable the theme file sets (cssVars), never at a fixed value. The shell's own rules come
+ * after, unlayered, so they win over a utility where both set the same thing.
+ */
+@layer theme, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@import './base.css';
+@import './card.css';
+@import './parts.css';
+@import './splash-hud.css';
+@import './levels.css';
+
+/* Only the files that use utilities on purpose are read, so a word like `fixed` in another file's class is never one. */
+@source '../Shell.svelte';
+
+@theme inline {
+  --color-page: var(--page);
+  --color-words: var(--words);
+  --color-muted: var(--muted);
+  --color-button: var(--button);
+  --color-button-words: var(--button-words);
+  --color-primary: var(--primary);
+  --color-primary-words: var(--primary-words);
+  --color-line: var(--line);
+  --color-focus: var(--focus);
+  --font-title: var(--f-title);
+  --font-main: var(--f-main);
+  --font-plain: var(--f-plain);
+}

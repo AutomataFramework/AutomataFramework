@@ -63,3 +63,28 @@ test('a wrong automata.json says what is missing', async () => {
   if (result.ok) throw new Error('should fail')
   expect(result.problems.map((p) => p.message).join(' ')).toContain('"name" is missing')
 })
+
+const tomlGame = (text: string) =>
+  reader({
+    'automata.json': manifest({ content: [{ id: 'level', kind: 'level', path: 'content/level.toml' }] }),
+    'content/level.toml': text,
+  })
+
+test('a .toml file loads the same as its JSON twin', async () => {
+  const result = await loadGame(tomlGame('format = 1\nid = "level"\nkind = "level"\ngoal = [10, 10]\n'))
+  expect(result.ok).toBe(true)
+  expect(content<{ goal: number[] }>('level')).toEqual(JSON.parse(level))
+})
+
+test('a mistake in a .toml file names the file, the line and the fix, as a JSON mistake does', async () => {
+  const result = await loadGame(tomlGame('format = 1\nid = "level"\n\nkind = "level"\ngoal = [10, "far"]\n'))
+  if (result.ok) throw new Error('should fail')
+  expect(result.problems[0]).toMatchObject({ file: 'content/level.toml', line: 5 })
+  expect(result.problems[0]?.fix).toContain('content/level.toml')
+})
+
+test('a broken .toml file gives the line where it broke', async () => {
+  const result = await loadGame(tomlGame('format = 1\nid = "level"\nkind = = "level"\n'))
+  expect(result).toMatchObject({ ok: false, problems: [{ file: 'content/level.toml', line: 3 }] })
+  if (!result.ok) expect(result.problems[0]?.fix).toBe('Fix line 3 of content/level.toml.')
+})

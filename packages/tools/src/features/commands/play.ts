@@ -10,6 +10,7 @@ import {
   hashState,
   loadGame,
   newState,
+  serialize,
   step,
 } from '@automataframework/core'
 import { z } from 'zod'
@@ -104,6 +105,6 @@ export const play = {
         : `It ended in a ${state.outcome} at tick ${state.tick}.`
     io.say(ended)
     io.say(JSON.stringify(state.game))
-    return ok({ tick: state.tick, outcome: state.outcome, hash: hashState(state), state })
+    return ok({ tick: state.tick, outcome: state.outcome, hash: hashState(state), state: serialize(state) })
   },
 }

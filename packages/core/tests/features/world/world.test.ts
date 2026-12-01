@@ -1,0 +1,182 @@
+import { expect, test } from 'bun:test'
+import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { createWorld, trait as rawTrait } from 'koota'
+import {
+  type Game,
+  createContext,
+  createSaves,
+  hashState,
+  isDown,
+  newState,
+  provide,
+  random,
+  recordPlay,
+  release,
+  replayPlay,
+  serialize,
+  snapshot,
+  step,
+  trait,
+} from '../../../src/index.ts'
+import { forAll } from '../../lib/property.ts'
+import { type G, health, jump, none, position, right, worldGame } from './world-game.ts'
+
+const memory = () => {
+  const data = new Map<string, string>()
+  return {
+    get: (k: string) => data.get(k) ?? null,
+    set: (k: string, v: string) => void data.set(k, v),
+    remove: (k: string) => void data.delete(k),
+  }
+}
+
+function recorded(seed: number, length: number, pick: (n: number) => typeof none) {
+  const rec = recordPlay(worldGame, { players: 1, seed })
+  for (let n = 0; n < length; n += 1) rec.push(pick(n))
+  return rec.finish()
+}
+
+test('property: a game with 200 entities, added and removed as it plays, replays to the same hash ten times', () => {
+  forAll((dice) => {
+    const play = recorded(dice.int(1_000_000), 20 + dice.int(60), () => dice.pick([none, right, jump]))
+    for (let n = 0; n < 10; n += 1) {
+      const replayed = replayPlay(worldGame, JSON.parse(JSON.stringify(play)))
+      expect(replayed.same).toBe(true)
+      expect(replayed.hash).toBe(play.end.hash)
+    }
+  }, 40)
+})
+
+test('the world is in the hash: one entity more or less changes it, and its JSON never holds raw Koota ids', () => {
+  const state = newState(worldGame, { players: 1, seed: 1 })
+  const before = hashState(state)
+  const made = state.world.spawn(position({ x: 1, y: 1 }))
+  expect(hashState(state)).not.toBe(before)
+  made.destroy()
+  expect(hashState(state)).toBe(before)
+  state.world.query(position)[0]?.destroy()
+  expect(hashState(state)).not.toBe(before)
+  expect(JSON.stringify(state)).not.toContain('entities')
+  expect(serialize(state).entities).toHaveLength(199)
+})
+
+test('a save of a world game reads back, through restore, to the same hash and the same snapshot bytes', () => {
+  const play = recorded(9, 50, (n) => [none, right, jump][n % 3] ?? none)
+  const { state } = replayPlay(worldGame, play)
+  const bytes = JSON.stringify(snapshot(state.world))
+  const saves = createSaves(memory(), 'world', () => 1)
+  expect(saves.write('1', state).ok).toBe(true)
+  newState(worldGame, { players: 1, seed: 2 })
+  const back = saves.read('1')
+  if (!back.ok) throw new Error('the save did not read')
+  expect(hashState(back.value)).toBe(play.end.hash)
+  expect(JSON.stringify(snapshot(back.value.world))).toBe(bytes)
+})
+
+test('a save naming a trait the game no longer has is a plain problem', () => {
+  const saves = createSaves(memory(), 'world', () => 1)
+  const state = newState(worldGame, { players: 1, seed: 2 })
+  const text = JSON.stringify({
+    format: 1,
+    id: 'world-1',
+    game: 'world',
+    savedAt: 1,
+    tick: 0,
+    state: { ...serialize(state), entities: [{ wings: true }] },
+  })
+  expect(saves.importInto('1', text).ok).toBe(true)
+  const back = saves.read('1')
+  expect(back.ok).toBe(false)
+  if (!back.ok) expect(back.problems[0]?.message).toContain('"wings"')
+})
+
+test('the same play in a world in another slot gives the same hash', () => {
+  const play = recorded(77, 60, (n) => [jump, right, none][n % 3] ?? none)
+  const taken = [createWorld(), createWorld(), createWorld()]
+  const own = createContext()
+  try {
+    const replayed = provide(own, () => replayPlay(worldGame, play))
+    expect(replayed.same).toBe(true)
+    expect(own.world.id).not.toBe(0)
+  } finally {
+    release(own)
+    for (const world of taken) world.destroy()
+  }
+})
+
+test('1,000 newState and replay cycles run without a throw', () => {
+  const play = recorded(5, 5, () => jump)
+  for (let n = 0; n < 1000; n += 1) {
+    newState(worldGame, { players: 1, seed: n })
+    expect(replayPlay(worldGame, play).same).toBe(true)
+  }
+}, 60_000)
+
+test('1,000 contexts made and released do not run out of Koota worlds', () => {
+  for (let n = 0; n < 1000; n += 1) {
+    const own = createContext()
+    provide(own, () => newState(worldGame, { players: 1, seed: n }))
+    release(own)
+  }
+})
+
+test('a play and a save recorded on main before worlds existed load and give the same hash', () => {
+  const fixture = JSON.parse(readFileSync(`${import.meta.dir}/fixtures/main-ea60b9d.json`, 'utf8'))
+  const game: Game<{ x: number; dice: number[] }> = {
+    init: () => ({ x: 0, dice: [] }),
+    update(state) {
+      if (isDown('right')) state.game.x += 1
+      if (isDown('jump')) state.game.dice.push(Math.floor(random(state) * 100))
+      return state
+    },
+  }
+  expect(replayPlay(game, fixture.play).same).toBe(true)
+  const store = memory()
+  const saves = createSaves(store, 'fixture', () => 1)
+  expect(saves.importInto('1', fixture.save).ok).toBe(true)
+  const back = saves.read('1')
+  if (!back.ok) throw new Error('the old save did not read')
+  expect(hashState(back.value)).toBe(fixture.saveHash)
+})
+
+test('step puts the world back on a state the game copied with a spread', () => {
+  const copying: Game<G> = { ...worldGame, update: (state) => ({ ...worldGame.update(state, none) }) }
+  const state = newState(copying, { players: 1, seed: 3 })
+  const next = step(copying, state, none)
+  expect(next).not.toBe(state)
+  expect(next.world).toBe(state.world)
+  expect(hashState(next)).not.toBe(hashState({ ...next } as never))
+})
+
+test('a trait made outside core, without a name, is refused by the snapshot in plain words', () => {
+  const state = newState(worldGame, { players: 1, seed: 3 })
+  state.world.spawn(rawTrait({ secret: 1 })({ secret: 2 }))
+  expect(() => hashState(state)).toThrow(/without a name/)
+})
+
+test('two traits with one name and different fields are refused; the same fields give the same trait', () => {
+  expect(trait('position', { x: 0, y: 0 })).toBe(position)
+  expect(() => trait('health', { hp: 1, mp: 2 })).toThrow(/two traits named "health"/)
+  expect(health).toBeDefined()
+})
+
+const runOrder = (order: string): string =>
+  execFileSync(
+    'bun',
+    [
+      '-e',
+      `
+      const core = await import(${JSON.stringify(`${import.meta.dir}/../../../src/index.ts`)})
+      const made = {}
+      for (const name of ${order}) made[name] = core.trait(name, { v: 0 })
+      const state = core.newState({ init: (_s, w) => { for (let n = 0; n < 5; n += 1) w.spawn(made.a({ v: n }), made.b({ v: n * 2 }), made.c({ v: 9 })); return {} }, update: (s) => s }, { players: 1, seed: 1 })
+      console.log(JSON.stringify(core.snapshot(state.world)) + ' ' + core.hashState(state))
+    `,
+    ],
+    { encoding: 'utf8' },
+  ).trim()
+
+test('the trait definition order does not change the snapshot', () => {
+  expect(runOrder(`['a', 'b', 'c']`)).toBe(runOrder(`['c', 'a', 'b']`))
+})

@@ -1,4 +1,6 @@
 import type { Bindings, KeyValue } from '@automataframework/core'
+import { type PersistentStore, persistentAtom, setPersistentEngine } from '@nanostores/persistent'
+import type { ReadableAtom } from 'nanostores'
 
 /** Where one on-screen control sits: its middle as a share of the stage (0 to 1 across, 0 to 1 down), and its size. */
 export type TouchPlace = { x: number; y: number; size: number }
@@ -102,40 +104,74 @@ export function createSettings(
     touch: [],
     frameCounter: false,
   }
-  let current: Settings = { ...base }
-  try {
-    const raw = store.get(key)
-    const saved = raw === null ? {} : (JSON.parse(raw) as Record<string, unknown>)
-    for (const name of Object.keys(base) as SettingName[]) {
-      if (fits[name](saved[name])) (current as Record<string, unknown>)[name] = saved[name]
-    }
-    if (!languages.includes(current.language)) current.language = base.language
-    // Bindings from another version of the controls file are only kept when there is one for each player.
-    if (current.bindings.length !== base.bindings.length) current.bindings = base.bindings
-  } catch {
-    current = { ...base }
-  }
-  const listeners = new Set<(settings: Settings) => void>()
-  return {
-    all: (): Settings => current,
-    get: <K extends SettingName>(name: K): Settings[K] => current[name],
-    set<K extends SettingName>(name: K, value: Settings[K]): void {
-      current = { ...current, [name]: value }
-      try {
-        store.set(key, JSON.stringify(current))
-      } catch {
-        // The browser would not keep it (private mode, storage full): the choice still holds for this visit.
+  /** Stored text back to settings: every value is checked, and anything that does not fit is the base's own. */
+  const decode = (raw: string): Settings => {
+    const current: Settings = { ...base }
+    try {
+      const saved = JSON.parse(raw) as Record<string, unknown>
+      for (const name of Object.keys(base) as SettingName[]) {
+        if (fits[name](saved[name])) (current as Record<string, unknown>)[name] = saved[name]
       }
-      for (const listener of listeners) listener(current)
+      if (!languages.includes(current.language)) current.language = base.language
+      // Bindings from another version of the controls file are only kept when there is one for each player.
+      if (current.bindings.length !== base.bindings.length) current.bindings = base.bindings
+      return current
+    } catch {
+      return { ...base }
+    }
+  }
+  // The store is Nano Stores' persistent atom, over this game's key-value store: the same key and the same JSON as
+  // before, so settings a player made earlier read back. Other tabs are not followed, as before.
+  setPersistentEngine(engineOver(store), quiet)
+  const current = persistentAtom<Settings>(key, base, { encode: JSON.stringify, decode, listen: false })
+  return {
+    /** The settings as a store (Observer): Svelte reads it with `$`, and anything else with `subscribe`. */
+    store: current as ReadableAtom<Settings>,
+    all: (): Settings => current.get(),
+    get: <K extends SettingName>(name: K): Settings[K] => current.get()[name],
+    set<K extends SettingName>(name: K, value: Settings[K]): void {
+      current.set({ ...current.get(), [name]: value })
     },
     /** The controls file's own bindings again. */
     defaultBindings: (): Bindings[] => structuredClone(base.bindings),
-    subscribe(listener: (settings: Settings) => void): () => void {
-      listeners.add(listener)
-      listener(current)
-      return () => void listeners.delete(listener)
-    },
+    subscribe: (listener: (settings: Settings) => void): (() => void) => current.subscribe(listener),
   }
+}
+
+// No other tab is listened to.
+const quiet = { addEventListener: (): void => {}, removeEventListener: (): void => {} }
+
+/** A game's key-value store as the storage Nano Stores writes to. A store that will not keep a value (private mode, a
+ * full disk) leaves the choice standing for this visit, as before. */
+function engineOver(store: KeyValue): PersistentStore {
+  const read = (name: string | symbol): string | undefined => {
+    if (typeof name !== 'string') return undefined
+    try {
+      return store.get(name) ?? undefined
+    } catch {
+      return undefined
+    }
+  }
+  return new Proxy({} as PersistentStore, {
+    get: (_, name) => read(name),
+    has: (_, name) => read(name) !== undefined,
+    set(_, name, value: string) {
+      try {
+        store.set(String(name), value)
+      } catch {
+        // The choice still holds for this visit.
+      }
+      return true
+    },
+    deleteProperty(_, name) {
+      try {
+        store.remove(String(name))
+      } catch {
+        // Nothing to take away.
+      }
+      return true
+    },
+  })
 }
 
 /** The classes and numbers the levels put on the shell root. Every part reads these; none has a branch of its own. */

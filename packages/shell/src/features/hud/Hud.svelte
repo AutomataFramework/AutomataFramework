@@ -1,6 +1,6 @@
 <script lang="ts">
   import { getContext } from 'svelte'
-  import type { Readable } from 'svelte/store'
+  import type { ReadableAtom as Readable } from 'nanostores'
   import { shape } from '../theme/shape.ts'
   import type { Hud } from '../formats/formats.ts'
   import type { Host } from '../host/host.ts'

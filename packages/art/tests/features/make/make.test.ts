@@ -119,3 +119,11 @@ test('the command explains itself, and asks for the key before spending', async 
   expect(await main(['hero.json', '--ledger', 'l.json'], {}, (l) => lines.push(l))).toBe(1)
   expect(lines.at(-1)).toBe('There is no fal.ai key. Put it in FAL_KEY and try again.')
 })
+
+test('--help shows how to use it and is not a mistake; a review with no picture says how', async () => {
+  const lines: string[] = []
+  expect(await main(['--help'], {}, (l) => lines.push(l))).toBe(0)
+  expect(lines.join('\n')).toContain('make-art review <picture.png> --ledger')
+  expect(await main(['review', '--ledger', 'l.json'], {}, (l) => lines.push(l))).toBe(1)
+  expect(lines.at(-1)).toContain('make-art <brief.json> --ledger')
+})

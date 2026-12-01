@@ -1,4 +1,0 @@
-- Task: spec and plan for the publish read-back flake (lane 3), `docs/superpowers/specs/2026-12-01-publish-read-back-design.md`.
-- Last commit: 9129f29 (2026-12-01T19:20:55Z).
-- Next: plan audit recheck by the same auditor; then merge the spec, then build from main.
-- Open decisions: none.

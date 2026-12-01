@@ -361,7 +361,7 @@ function apiChecks(ctx, cwd, args, dynamic, heredoc, heredocDynamic, refuse) {
   const writes = methodDyn || (method ? method.toUpperCase() !== 'GET' : fields.length + inputs.length > 0);
   // Stdin is readable only as a heredoc on this same command; a pipe or a redirect leaves it unseen.
   const read = (path, dyn) => (dyn ? null : path === '-' ? (heredoc && !heredocDynamic ? heredoc : null) : readText(resolve(cwd, path)));
-  if (endpoint === 'graphql' || /\/graphql$/.test(endpoint ?? '')) {
+  if (endpoint === 'graphql' || (endpoint ?? '').endsWith('/graphql')) {
     let unreadable = stray || fields.some((f) => f.dyn && EXPANDS.test(f.key)); const texts = [];
     for (const f of fields.filter((f) => f.key === 'query')) texts.push(f.dyn ? null : !f.raw && f.value.startsWith('@') ? read(f.value.slice(1), false) : f.value);
     // --input is a JSON body, and GitHub reads its \u escapes as letters, so the hooks read the decoded query.

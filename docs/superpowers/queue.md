@@ -18,3 +18,4 @@ The work list, in roadmap order. The coordinator reads it on every wake and star
 | Hooks: `env VAR=x gh …` and `env VAR=x git …` skip the command parser | 3 | the hooks fail-closed fix merged | waiting |
 | Test: a gamepad press as a screen opens is not undone (same focus race #30 fixed for keys; #30 review note) | 1 | nothing | building |
 | Docs: the feature map `docs/superpowers/features.md` is missing on `main` (#30 review note) | 1 | nothing | building |
+| Hooks: any session posting as `mcthaydt` can write its own "<sha> PASS" comment, and `mcthaydt` is the only reviewer login `prFlow` accepts, so a builder could approve itself (allow-rules plan audit, finding 10) | 3 | the hooks fail-closed fix merged | waiting |

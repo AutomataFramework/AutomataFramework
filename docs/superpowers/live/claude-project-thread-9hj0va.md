@@ -1,4 +1,0 @@
-- Task: fix the flaky content schema test (bun test --isolate), PR open as draft
-- Last commit: c525927 (2026-12-01 20:11 UTC)
-- Next: open draft PR, ask coordinator for the lane 2 review, then merge
-- Open decisions: none

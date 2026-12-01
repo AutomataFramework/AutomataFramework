@@ -1,7 +1,7 @@
 // Opens a page where `window.runGame(canvas?)` starts the move-a-shape game with `run`, at https so WebGPU may start.
-import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import type { Page } from '@playwright/test'
+import { bundle } from '../../../../../tests/lib/bundle.ts'
 
 /** What `run` gives back for each game. */
 type Api = {
@@ -19,12 +19,8 @@ declare global {
 }
 
 const entry = fileURLToPath(new URL('./page.ts', import.meta.url))
-let bundle: string | undefined
-const code = (): string =>
-  (bundle ??= execFileSync('bun', ['build', entry, '--target=browser', '--format=esm'], {
-    encoding: 'utf8',
-    maxBuffer: 1 << 28,
-  }))
+let built: Promise<string> | undefined
+const code = (): Promise<string> => (built ??= bundle(entry))
 
 const manifest = JSON.stringify({
   format: 1,
@@ -38,9 +34,9 @@ const manifest = JSON.stringify({
 })
 
 export async function openRunPage(page: Page, body = ''): Promise<void> {
-  await page.route('https://run.test/**', (route) => {
+  await page.route('https://run.test/**', async (route) => {
     const path = new URL(route.request().url()).pathname
-    if (path === '/page.js') return route.fulfill({ contentType: 'text/javascript', body: code() })
+    if (path === '/page.js') return route.fulfill({ contentType: 'text/javascript', body: await code() })
     if (path === '/automata.json') return route.fulfill({ contentType: 'application/json', body: manifest })
     return route.fulfill({
       contentType: 'text/html',

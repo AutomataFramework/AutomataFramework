@@ -1,11 +1,11 @@
 // Opens a page that can import `/src/...` straight from the package's source, with no bundler: each file is served
 // with its types taken out (Node's own `stripTypeScriptTypes`), and `pixi.js` is Pixi's own single-file build.
-import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { stripTypeScriptTypes } from 'node:module'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Page } from '@playwright/test'
+import { bundle } from '../../../../tests/lib/bundle.ts'
 
 const src = fileURLToPath(new URL('../../src', import.meta.url))
 // `pixi.js` resolves to its `lib/` folder; the one-file build sits beside it in `dist/`.
@@ -13,12 +13,8 @@ const pixi = fileURLToPath(new URL('../dist/pixi.min.mjs', import.meta.resolve('
 const home = `<!doctype html><title>2d</title><script type="importmap">{"imports":{"pixi.js":"/vendor/pixi.mjs","@automataframework/core":"/vendor/core.js"}}</script><body style="margin:0"></body>`
 // Core, with its own packages, as one file the page can import by name.
 const coreEntry = fileURLToPath(new URL('../../../core/src/index.ts', import.meta.url))
-let core: string | undefined
-const coreBundle = (): string =>
-  (core ??= execFileSync('bun', ['build', coreEntry, '--target=browser', '--format=esm'], {
-    encoding: 'utf8',
-    maxBuffer: 1 << 26,
-  }))
+let core: Promise<string> | undefined
+const coreBundle = (): Promise<string> => (core ??= bundle(coreEntry))
 
 /** Everything a test reaches by name, on `window.two`, with one renderer started at `width` by `height`. */
 type Two = {
@@ -45,7 +41,7 @@ export async function openTwoDPage(page: Page, width = 200, height = 120): Promi
     const path = new URL(route.request().url()).pathname
     if (path === '/') return route.fulfill({ contentType: 'text/html', body: home })
     if (path === '/vendor/pixi.mjs') return route.fulfill({ contentType: 'text/javascript', body: readFileSync(pixi) })
-    if (path === '/vendor/core.js') return route.fulfill({ contentType: 'text/javascript', body: coreBundle() })
+    if (path === '/vendor/core.js') return route.fulfill({ contentType: 'text/javascript', body: await coreBundle() })
     const file = join(src, path.replace(/^\/src\//, ''))
     if (!path.startsWith('/src/') || !file.endsWith('.ts') || !existsSync(file)) return route.fulfill({ status: 404 })
     return route.fulfill({ contentType: 'text/javascript', body: stripTypeScriptTypes(readFileSync(file, 'utf8')) })

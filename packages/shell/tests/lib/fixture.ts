@@ -146,7 +146,7 @@ export const frames = (page: Page, count = 3): Promise<void> =>
   )
 
 /** Holds (or lets go of) one of the stand-in pad's buttons. */
-export async function padHold(page: Page, button: number, down: boolean): Promise<void> {
+async function padHold(page: Page, button: number, down: boolean): Promise<void> {
   await page.evaluate(
     ([b, d]) => {
       const pad = (window as unknown as Record<string, { buttons: { pressed: boolean; value: number }[] }>)['__pad']

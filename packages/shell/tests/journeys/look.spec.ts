@@ -253,3 +253,215 @@ test('the game canvas is drawn at the size it is shown, so it is not blurry on a
   const wanted = Math.min(m.shown * m.ratio, 3 * 640)
   expect(m.backing).toBeGreaterThanOrEqual(wanted * 0.9)
 })
+
+/** Opens the game with these settings already kept, as a returning player would have them. */
+async function withSettings(page: Page, settings: Record<string, unknown>): Promise<void> {
+  await page.addInitScript((kept) => {
+    localStorage.setItem('automata:test-game:settings', JSON.stringify(kept))
+  }, settings)
+}
+const settle = (page: Page): Promise<unknown> =>
+  page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+const go = async (page: Page, ...events: string[]): Promise<void> => {
+  for (const event of events)
+    // oxlint-disable-next-line no-await-in-loop -- one screen after another
+    await page.evaluate((e) => window['__automata'].send(e), event)
+  await settle(page)
+}
+
+/** What the settings screen computes to at one set of levels. */
+const levels = (page: Page) =>
+  page.evaluate(() => {
+    const css = (s: string, p: string): string => {
+      const e = document.querySelector(s)
+      return e ? getComputedStyle(e).getPropertyValue(p) : ''
+    }
+    return {
+      base: Number.parseFloat(css('.layer', 'font-size')),
+      titleFont: css('h1', 'font-family'),
+      labelFont: css('.item .lbl', 'font-family'),
+      stepsDirection: css('.item.steps', 'flex-direction'),
+      card: css('.screen > .shape .body', 'fill'),
+      cardStroke: css('.screen > .shape .body', 'stroke'),
+      cardStrokeWidth: css('.screen > .shape .body', 'stroke-width'),
+      words: css('.screen', 'color'),
+      muted: css('.back', 'color'),
+      button: css('button.item:not(.primary) > .shape .body', 'fill'),
+      buttonWords: css('button.item:not(.primary)', 'color'),
+      buttonStrokeWidth: css('button.item:not(.primary) > .shape .body', 'stroke-width'),
+      line: css('.pips i:not(.on)', 'background-color'),
+      scrim: css('.scrim', 'background-color'),
+      knob: css('.knob', 'transition-duration'),
+      cardAnimation: css('.screen', 'animation-name'),
+      cardDuration: css('.screen', 'animation-duration'),
+      moving: [...document.querySelectorAll('.automata-shell *')].filter((e) => {
+        const s = getComputedStyle(e)
+        return (
+          (s.animationName !== 'none' && Number.parseFloat(s.animationDuration) > 0) ||
+          s.transitionDuration.split(',').some((t) => Number.parseFloat(t) > 0)
+        )
+      }).length,
+    }
+  })
+
+for (const textSize of [0, 1, 2, 3] as const) {
+  test(`Bigger text ${textSize}: the base size grows by its step, and the top step uses the plain font`, async ({
+    page,
+    game,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 667 })
+    await withSettings(page, { textSize })
+    await open(page, game)
+    await go(page, 'skip', 'settings')
+    const m = await levels(page)
+    expect(m.base).toBeCloseTo(17 * ([1, 1.15, 1.3, 1.5][textSize] ?? 0), 1)
+    if (textSize === 3) {
+      expect(m.titleFont).toMatch(/^system-ui/)
+      expect(m.labelFont).toMatch(/^system-ui/)
+      expect(m.stepsDirection).toBe('column')
+    } else {
+      expect(m.titleFont).toContain('Bricolage Grotesque Variable')
+      expect(m.stepsDirection).toBe('row')
+    }
+  })
+}
+
+for (const contrast of [0, 1, 2] as const) {
+  test(`More contrast ${contrast}: the colours change as the look says, and every words pair is 4.5 to 1`, async ({
+    page,
+    game,
+  }) => {
+    await withSettings(page, { contrast })
+    await open(page, game)
+    await go(page, 'skip', 'settings')
+    const m = await levels(page)
+    for (const [words, on] of [
+      [m.words, m.card],
+      [m.muted, m.card],
+      [m.buttonWords, m.button],
+    ] as const)
+      expect(ratio(toRgb(words), toRgb(on))).toBeGreaterThanOrEqual(4.5)
+    if (contrast === 0) {
+      expect(toRgb(m.muted)).toEqual(hexRgb('#4c5866'))
+      expect(toRgb(m.line)).toEqual(hexRgb('#c9d1d9'))
+      expect(m.scrim).toContain('0.55')
+      expect(m.buttonStrokeWidth).not.toBe('2px')
+    }
+    if (contrast === 1) {
+      expect(toRgb(m.muted)).toEqual(toRgb(m.words))
+      expect(toRgb(m.line)).toEqual(hexRgb('#6b7682'))
+      expect(m.scrim).toContain('0.8')
+      expect(m.buttonStrokeWidth).toBe('2px')
+    }
+    if (contrast === 2) {
+      expect(toRgb(m.card)).toEqual([0, 0, 0])
+      expect(toRgb(m.words)).toEqual([255, 255, 255])
+      expect(toRgb(m.button)).toEqual([255, 255, 255])
+      expect(toRgb(m.buttonWords)).toEqual([0, 0, 0])
+      expect(toRgb(m.cardStroke)).toEqual([255, 255, 255])
+      expect(m.cardStrokeWidth).toBe('2px')
+      expect(m.titleFont).toMatch(/^system-ui/)
+      // The main button and the focus ring are yellow.
+      await go(page, 'back')
+      const main = await page.evaluate(
+        () => getComputedStyle(document.querySelector('.item.primary > .shape .body') as Element).fill,
+      )
+      expect(toRgb(main)).toEqual(hexRgb('#ffea00'))
+      await page.keyboard.press('ArrowDown')
+      const ring = await page.evaluate(
+        () => getComputedStyle(document.querySelector(':focus-visible > .shape .ring') as Element).stroke,
+      )
+      expect(toRgb(ring)).toEqual(hexRgb('#ffea00'))
+    }
+  })
+}
+
+for (const motion of [0, 1, 2] as const) {
+  test(`Less motion ${motion}: moves take ${['their time', '0.4 of it, as fades', 'no time at all'][motion]}`, async ({
+    page,
+    game,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 667 })
+    await withSettings(page, { motion })
+    await open(page, game)
+    await go(page, 'skip', 'settings')
+    const m = await levels(page)
+    if (motion === 0) {
+      expect(m.knob).toBe('0.16s')
+      expect(m.cardAnimation).toMatch(/sheet$/)
+      expect(m.cardDuration).toBe('0.46s')
+    }
+    if (motion === 1) {
+      expect(Number.parseFloat(m.knob)).toBeCloseTo(0.064, 3)
+      expect(m.cardAnimation).toMatch(/fade$/)
+      expect(Number.parseFloat(m.cardDuration)).toBeCloseTo(0.184, 3)
+    }
+    if (motion === 2) {
+      expect(m.cardAnimation).toBe('none')
+      expect(m.moving).toBe(0)
+    }
+  })
+}
+
+test('a fresh profile that asks for less motion starts at level 2, and one that asks for more contrast at level 1', async ({
+  page,
+  game,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce', contrast: 'more' })
+  await open(page, game)
+  await expect(page.locator('.automata-shell')).toHaveClass(/contrast-1 motion-2/)
+  await go(page, 'skip', 'settings')
+  expect((await levels(page)).moving).toBe(0)
+})
+
+for (const language of ['en', 'es'] as const) {
+  test(`the settings and saves screens at the smallest size, at each Bigger text level, in ${language}`, async ({
+    page,
+    game,
+  }, info) => {
+    await page.setViewportSize({ width: 375, height: 667 })
+    for (const textSize of [0, 1, 2, 3]) {
+      // oxlint-disable no-await-in-loop -- one level after another, each shot after the last
+      await page.evaluate(() => localStorage.clear()).catch(() => undefined)
+      await withSettings(page, { textSize, language })
+      await open(page, game)
+      await go(page, 'skip', 'new-game')
+      await page.waitForTimeout(0)
+      await go(page, 'pause', 'main-menu', 'ask-yes', 'continue')
+      const shoot = async (name: string): Promise<void> => {
+        await settle(page)
+        await page.screenshot({ path: info.outputPath(`p5-${language}-text${textSize}-${name}.png`) })
+      }
+      await shoot('saves')
+      await go(page, 'back', 'settings')
+      await shoot('settings')
+      await go(page, 'language')
+      await shoot('language')
+      await go(page, 'back', 'sound')
+      await shoot('sound')
+      await go(page, 'back', 'controls')
+      await shoot('controls')
+      await go(page, 'move-controls')
+      await shoot('move-controls')
+      // oxlint-enable no-await-in-loop
+    }
+  })
+}
+
+test('contrast and theme shots of the settings screen, beside the round 2 pictures', async ({ page, game }, info) => {
+  await page.setViewportSize({ width: 375, height: 667 })
+  for (const contrast of [1, 2]) {
+    // oxlint-disable-next-line no-await-in-loop -- one level after another
+    await withSettings(page, { contrast })
+    // oxlint-disable-next-line no-await-in-loop
+    await open(page, game)
+    // oxlint-disable-next-line no-await-in-loop
+    await go(page, 'skip', 'settings')
+    // oxlint-disable-next-line no-await-in-loop
+    await page.screenshot({ path: info.outputPath(`p5-contrast${contrast}-settings.png`) })
+  }
+  await withSettings(page, { contrast: 0 })
+  await open(page, game)
+  await go(page, 'skip', 'new-game')
+  await page.screenshot({ path: info.outputPath('p5-play-touch.png') })
+})

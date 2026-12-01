@@ -1,26 +1,30 @@
 # Queue
 
-The work list, in roadmap order. The coordinator reads it on every wake and starts the next item whose wait is met whenever a writer place is free. One line per item: what it is, its lane, what it waits on, and where it stands (waiting, building, in review, merged).
+The work list, in roadmap order. The coordinator reads it on every wake and starts the next item whose wait is met whenever a writer place is free. One line per item: what it is, its lane, what it waits on, and where it stands (waiting, ready, building, in review, merged).
 
 | Item | Lane | Waits on | Status |
 |---|---|---|---|
-| Hooks, top priority (security; kit bug, goes upstream too): the rule hooks miss gh's grouped short flags. A `gh api` call with a group like `-iXPUT` passes `rules.mjs` (exit 0 at main 752be1f) while gh sends PUT, so a squash merge can skip the merge gate with no prompt. Cause: the `apiChecks` short-flag regex `^(-[fFXHqtp])` only matches when the value flag leads the group. Fix: parse grouped short flags (bool flags, then one value flag) and add a `rules.test.ts` case | 3 | nothing | waiting |
+| Hooks, top priority (security; kit bug, goes upstream too): the rule hooks miss gh's grouped short flags. A `gh api` call with a group like `-iXPUT` passes `rules.mjs` (exit 0 at main 752be1f) while gh sends PUT, so a squash merge can skip the merge gate with no prompt. Cause: the `apiChecks` short-flag regex `^(-[fFXHqtp])` only matches when the value flag leads the group. Fix: parse grouped short flags (bool flags, then one value flag) and add a `rules.test.ts` case | 3 | nothing | in review (spec #54; build thread running) |
 | Kit v8 setup: rules, hooks, CI gate, previews | 2 | nothing | merged |
-| Flake: `publish` read-back times out though npm took the upload | 1 | nothing | waiting |
+| Flake: `publish` read-back times out though npm took the upload | 1 | nothing | merged (spec #43, fix #47, flaky record closed #52) |
 | Flake: `shell.spec.ts` journey stays on pause after "Go to main menu" (keys, computer profile); same cause as the `settings.spec.ts` flake | 2 | nothing | merged (#30) |
 | Stage 1a: a design-patterns audit of the framework's own code (owner, 16:39 UTC), then move the built code onto the stack, then the splat pipeline spike | 2 | Stage 0 spike (Examples) | waiting |
 | P5 on iPad and iPhone Safari, measured by the owner on the preview | 1 | Stage 1a | waiting |
 | Art package: name the exact GPL source for its wasm before its first npm publish | 1 | nothing | waiting |
 | Flake: `settings.spec.ts` "every setting by keys alone" lands on the wrong screen (keys) | 1 | nothing | merged (#30, same fix as `shell.spec.ts`) |
 | Hooks: the launcher fails closed on a hook crash; a `gh api graphql` merge through a variable is gated (Graphify, #27; owner card 16:34 UTC), in all four repos | 3 | nothing | merged (Framework #32, Examples #24, Site #140, Editors #9) |
-| Permissions: allow rules for `gh pr merge`, `gh api` (narrowed to this org where sensible), `gh secret set`, `gh variable set`, `gh repo edit` in `.claude/settings.json` of all four repos (owner card 16:53 UTC) | 3 | a writer place, and the hooks fail-closed fix merged (it also edits `.claude/`) | building |
-| Hooks: also gate `createCommitOnBranch`, `mergeBranch`, `updatePullRequestBranch` (GraphQL) and REST contents `PUT` (hooks plan audit, finding 8) | 3 | the hooks fail-closed fix merged | waiting |
-| Hooks: a command in one repo that names a sibling repo (`gh api repos/<other>/...`, `git -C ../other`, the GitHub tools) is judged by no hook; only `gh pr -R` is gated across repos | 3 | the hooks fail-closed fix merged | waiting |
-| Hooks: `env VAR=x gh …` and `env VAR=x git …` skip the command parser | 3 | the hooks fail-closed fix merged | waiting |
+| Permissions: allow rules for `gh pr merge`, `gh api` (narrowed to this org where sensible), `gh secret set`, `gh variable set`, `gh repo edit` in `.claude/settings.json` of all four repos (owner card 16:53 UTC) | 3 | a writer place, and the hooks fail-closed fix merged (it also edits `.claude/`) | merged (spec #35; Framework #38, Examples #33, Editors #15, Site #142) |
+| Hooks: also gate `createCommitOnBranch`, `mergeBranch`, `updatePullRequestBranch` (GraphQL) and REST contents `PUT` (hooks plan audit, finding 8); not covered on `main` 8a6e90c: `PR_MUTATIONS` lists none of them, and `\bupdatePullRequest\b` does not match `updatePullRequestBranch` | 3 | nothing (fail-closed fix merged, #32) | ready |
+| Hooks: a command in one repo that names a sibling repo (`gh api repos/<other>/...`, `git -C ../other`, the GitHub tools) is judged by no hook; only `gh pr -R` is gated across repos | 3 | nothing | merged (spec #42, Framework #44, Examples #37, Editors #17, Site #143; upstream Website #115, kit #10) |
+| Hooks: `env VAR=x gh …` and `env VAR=x git …` skip the command parser | 3 | nothing | merged (folded into the sibling-repo fix #44; `rules.test.ts` has `env X=1 git push -f` cases) |
 | Test: a gamepad press as a screen opens is not undone (same focus race #30 fixed for keys; #30 review note) | 1 | nothing | merged (#36) |
 | Docs: the feature map `docs/superpowers/features.md` is missing on `main` (#30 review note) | 1 | nothing | merged (#36) |
-| Hooks: any session posting as `mcthaydt` can write its own "<sha> PASS" comment, and `mcthaydt` is the only reviewer login `prFlow` accepts, so a builder could approve itself (allow-rules plan audit, finding 10) | 3 | the hooks fail-closed fix merged | waiting |
+| Hooks: any session posting as `mcthaydt` can write its own "<sha> PASS" comment, and `mcthaydt` is the only reviewer login `prFlow` accepts, so a builder could approve itself (allow-rules plan audit, finding 10); not covered on `main` 8a6e90c | 3 | nothing (fail-closed fix merged, #32) | ready |
 | Hooks: the pull-request-body hook refuses the "Generated by Claude Code" footer the proxy re-adds on every write, while CI `commit-authors` strips it (owner's 2026-11-17 choice); the hook and that choice disagree | 3 | nothing | waiting |
-| Hooks: pre-existing gaps the command parser misses: `pushd`, `export GH_REPO=…`, `/usr/bin/env`, and routes by numeric repo id (`repositories/<id>/…`) (sibling-repo hooks implementation audit 1; goes upstream too) | 3 | the hooks fail-closed fix merged | waiting |
+| Hooks: pre-existing gaps the command parser misses: `pushd`, `export GH_REPO=…`, `/usr/bin/env`, and routes by numeric repo id (`repositories/<id>/…`) (sibling-repo hooks implementation audit 1; goes upstream too) | 3 | nothing (fail-closed fix merged, #32) | ready |
 | CI: `.github/workflows/publish.yml` lines 16-19 still say "timed out waiting for npm", which the publish read-back fix (#47) made stale; comment-only edit | 3 | nothing | waiting |
 | Flake: `plays.test.ts` "content: MCP" schema `required` gets `goal` (shared `schemas` registry, test order); `docs/superpowers/flaky/2026-12-01-content-schema-required.md` | 2 | nothing | merged (#49) |
+| Permissions: read-only `gh api` allow rules (quoted org, search, guarded `-X GET`), in all four repos | 3 | nothing | in review (spec #51 merged; Framework #53 open; merged in Examples #40, Editors #19, Site #145) |
+| Open question: does npm move the `preview` dist-tag before it serves the new version? The publish read-back (#47) assumes not; the first run that warns settles it | 1 | the first publish run that warns | waiting |
+| Allow rules: gaps found in review: `--hostname` only asks behind `-X GET`; a `%2e%2e` path may not be caught by the `..` check (unverified); a mixed-case method-override header is let through (GitHub ignores it, so low risk) | 3 | the read-only allow rules (#53) merged | waiting |
+| Hooks: the `git commit` value-flag list omits `--pathspec-from-file` (nit in the grouped short flags plan audit, #54) | 3 | the grouped short flags fix merged | waiting |

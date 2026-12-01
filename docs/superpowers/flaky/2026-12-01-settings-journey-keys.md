@@ -12,7 +12,7 @@ Cause: not found yet. Both failures are in the keys run only; touch and pad pass
 - Seen again: merge queue run 46695538686 (`gh-readonly-queue/main/pr-29-2a1944d`), job 142814468624, 2026-12-01:
   `[computer]`, line 37, the "Idioma" heading never showed after pressing "Español" by keys. 128 passed, 1 failed.
   That queue entry was a docs-only pull request (#29). The queue entry for #28 (run 46693255934) also failed its
-  browser job.
+  browser job on the same journey (`[small-phone]`, job 142806251740).
 - A guess, not proven: a key press lands while a screen swap is still under way (the same shape as
   `2026-12-01-shell-journey-main-menu.md`): Enter on "Sound" is taken by the leaving language screen, and one
   ArrowRight is lost.

@@ -11,10 +11,10 @@ The work list, in roadmap order. The coordinator reads it on every wake and star
 | P5 on iPad and iPhone Safari, measured by the owner on the preview | 1 | Stage 1a | waiting |
 | Art package: name the exact GPL source for its wasm before its first npm publish | 1 | nothing | waiting |
 | Flake: `settings.spec.ts` "every setting by keys alone" lands on the wrong screen (keys) | 1 | nothing | merged (#30, same fix as `shell.spec.ts`) |
-| Hooks: the launcher fails closed on a hook crash; a `gh api graphql` merge through a variable is gated (Graphify, #27; owner card 16:34 UTC), in all four repos | 3 | nothing | merged in Examples #24 and Site #140; Framework #32 open; Editors #9 waits on Editors #11 (merge queue trigger) |
-| Permissions: allow rules for `gh pr merge`, `gh api` (narrowed to this org where sensible), `gh secret set`, `gh variable set`, `gh repo edit` in `.claude/settings.json` of all four repos (owner card 16:53 UTC) | 3 | a writer place, and the hooks fail-closed fix merged (it also edits `.claude/`) | waiting |
+| Hooks: the launcher fails closed on a hook crash; a `gh api graphql` merge through a variable is gated (Graphify, #27; owner card 16:34 UTC), in all four repos | 3 | nothing | merged in Framework #32, Examples #24 and Site #140; Editors #9 waits on Editors #11 (merge queue trigger) |
+| Permissions: allow rules for `gh pr merge`, `gh api` (narrowed to this org where sensible), `gh secret set`, `gh variable set`, `gh repo edit` in `.claude/settings.json` of all four repos (owner card 16:53 UTC) | 3 | a writer place, and the hooks fail-closed fix merged (it also edits `.claude/`) | building |
 | Hooks: also gate `createCommitOnBranch`, `mergeBranch`, `updatePullRequestBranch` (GraphQL) and REST contents `PUT` (hooks plan audit, finding 8) | 3 | the hooks fail-closed fix merged | waiting |
 | Hooks: a command in one repo that names a sibling repo (`gh api repos/<other>/...`, `git -C ../other`, the GitHub tools) is judged by no hook; only `gh pr -R` is gated across repos | 3 | the hooks fail-closed fix merged | waiting |
 | Hooks: `env VAR=x gh …` and `env VAR=x git …` skip the command parser | 3 | the hooks fail-closed fix merged | waiting |
-| Test: a gamepad press as a screen opens is not undone (same focus race #30 fixed for keys; #30 review note) | 1 | nothing | waiting |
-| Docs: the feature map `docs/superpowers/features.md` is missing on `main` (#30 review note) | 1 | nothing | waiting |
+| Test: a gamepad press as a screen opens is not undone (same focus race #30 fixed for keys; #30 review note) | 1 | nothing | building |
+| Docs: the feature map `docs/superpowers/features.md` is missing on `main` (#30 review note) | 1 | nothing | building |

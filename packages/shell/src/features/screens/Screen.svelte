@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getContext } from 'svelte'
   import { shape } from '../theme/shape.ts'
+  import { enter } from './moves.ts'
   import type { Curved } from '../theme/corner.ts'
   import type { Item, Screen } from '../formats/formats.ts'
   import type { Host } from '../host/host.ts'
@@ -52,6 +53,7 @@
   <!-- svelte-ignore a11y_click_events_have_key_events -- any key skips the splash: the shell listens for keys on the window -->
   <div
     class="splash"
+    use:enter={'fade'}
     role="button"
     tabindex="0"
     aria-label={[
@@ -60,7 +62,7 @@
     ].join('. ')}
     onclick={() => host.send('skip')}
   >
-    <div class="logo">
+    <div class="logo" use:enter={'logo'}>
       {#each screen.items as item, i (i)}{#if item.type === 'image'}<Image {item} />{/if}{/each}
       {#if screen.title}<div class="name">{$t(screen.title)}</div>{/if}
     </div>

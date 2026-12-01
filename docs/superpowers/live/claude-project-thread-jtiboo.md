@@ -1,4 +1,4 @@
 - Current task: Stage 1a build (spec 2026-12-01-stack-move-design.md), units U0 to U6
-- Last commit: f1f14e3 (U2), U3 in this commit (22:42Z)
-- Next step: U4, Tailwind and GSAP in the shell, Shell.svelte styles split into CSS files; main's screens are shot
+- Last commit: e2847dc (U3), U4 in this commit (22:51Z)
+- Next step: U5, the CLIs on commander, clack and picocolors (fs-extra would remove no code, so it is not added)
 - Open decisions: none (look.spec pins the card and knob moves as CSS, so GSAP takes only the unpinned splash moves)

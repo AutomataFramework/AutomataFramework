@@ -67,6 +67,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Bigger text grows the type by its step | `packages/shell/tests/journeys/look.spec.ts` | "Bigger text ${textSize}: the base size grows by its step, and the top step uses the plain font" |
 | More contrast changes the colours, and every words pair is 4.5 to 1 | `packages/shell/tests/journeys/look.spec.ts` | "More contrast ${contrast}: the colours change as the look says, and every words pair is 4.5 to 1" |
 | Less motion shortens or removes the moves | `packages/shell/tests/journeys/look.spec.ts` | "Less motion ${motion}: moves take" |
+| The splash logo grows in, only fades at Less motion 1, and stays still at 2 | `packages/shell/tests/journeys/moves.spec.ts` | "Less motion 0: the splash logo grows in and fades in, then is left as the CSS has it" |
 | A device that asks for less motion or more contrast starts with it | `packages/shell/tests/journeys/look.spec.ts` | "a fresh profile that asks for less motion starts at level 2, and one that asks for more contrast at level 1" |
 | The game canvas is sharp on a sharp screen | `packages/shell/tests/journeys/look.spec.ts` | "the game canvas is drawn at the size it is shown, so it is not blurry on a sharp screen" |
 

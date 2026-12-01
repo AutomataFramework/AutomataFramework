@@ -25,6 +25,7 @@ import { createSession } from '../play/session.ts'
 import { createCapture } from '../remap/capture.ts'
 import { createPadReader } from '../remap/pad.ts'
 import { createSaveFiles } from '../saves-screen/files.ts'
+import { addLook } from '../screens/look.ts'
 import Shell from '../screens/Shell.svelte'
 import { browserAsks, createSettings } from '../settings/settings.ts'
 import { connectSound } from '../sound/sound.ts'
@@ -172,6 +173,7 @@ async function begin<G>(
     credits: () => ofKind<Credits>('credits')[0],
     assetUrl: (id) => manifest.assets.find((asset) => asset.id === id)?.path,
   })
+  addLook()
   const shell = mount(Shell, {
     target: box,
     props: {

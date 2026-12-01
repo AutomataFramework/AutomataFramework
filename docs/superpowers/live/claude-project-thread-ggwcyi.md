@@ -1,4 +1,4 @@
 - Current task: spec and plan for making the rule hooks fail closed (launcher and gh api), plus the second flaky record.
-- Last commit: (first commit)
-- Next step: plan audit by a fresh thread, then build U1 (launcher).
+- Last commit: ae5fd52 (audit 1 picked onto the branch)
+- Next step: plan recheck of the spec diff; meanwhile build U2 changes locally.
 - Open decisions: none.

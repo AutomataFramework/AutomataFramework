@@ -30,3 +30,4 @@ Every instruction the owner gives, one dated line each, written in the turn it i
 - 2026-12-01 16:49 UTC: "Yes to both" (Stage 0 spike card): one test room server on the owner's Fly.io account, smallest machine, stopped when idle, stop and report past $5 a month; one test game on the owner's Ruken maker account, test play only, never sent live, with the room host as its one website.
 - 2026-12-01 16:53 UTC: Add permission allow rules for merges and GitHub commands (`gh pr merge`, `gh api`, `gh secret set`, `gh variable set`, `gh repo edit`) in all four repos and on the owner's Mac (card). Purchases, card entry and sign-ins stay with the owner.
 - 2026-12-01 17:21 UTC: "You don't need to ask me permission to merge things": no merge cards. Merge once the review passes and CI is green, then report.
+- 2026-12-01 (project chat): Hook fixes (kit bugs) must also go upstream: `mcthaydt/claude-md-kit` and the kit pages on `mcthaydt/McThayDT-Website`.

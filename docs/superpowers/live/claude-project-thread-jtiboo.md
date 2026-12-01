@@ -1,4 +1,4 @@
 - Current task: Stage 1a build (spec 2026-12-01-stack-move-design.md), units U0 to U6
-- Last commit: e8c3ed0 (U0 and U1), U2 in this commit (22:24Z)
-- Next step: U3, shell state on Nano Stores and the mitt bus, start.ts split
-- Open decisions: none
+- Last commit: f1f14e3 (U2), U3 in this commit (22:42Z)
+- Next step: U4, Tailwind and GSAP in the shell, Shell.svelte styles split into CSS files; main's screens are shot
+- Open decisions: none (look.spec pins the card and knob moves as CSS, so GSAP takes only the unpinned splash moves)

@@ -1,0 +1,49 @@
+import type { Action } from '@automataframework/core'
+import { type ReadableAtom, atom, computed } from 'nanostores'
+import type { Settings, TouchPlace } from '../settings/settings.ts'
+import { moved, placesFor, resized, touchActions } from './layout.ts'
+
+type TouchSetting = {
+  store: ReadableAtom<Settings>
+  get(name: 'touch'): TouchPlace[]
+  set(name: 'touch', value: TouchPlace[]): void
+}
+
+/** The on-screen controls: which actions get one, where they sit, and when they show. */
+export function createTouchState(actions: Action[], settings: TouchSetting) {
+  const onTouch = touchActions(actions)
+  const places = (): TouchPlace[] => placesFor(onTouch, settings.get('touch'))
+  const change = (index: number, how: (place: TouchPlace) => TouchPlace): void => {
+    const all = [...places()]
+    const place = all[index]
+    if (!place) return
+    all[index] = how(place)
+    settings.set('touch', all)
+  }
+  // Shown at first on a touch screen; hidden by keys or a pad, shown again by a touch.
+  const shown = atom(globalThis.matchMedia?.('(pointer: coarse)').matches === true)
+  window.addEventListener('pointerdown', (e) => e.pointerType === 'touch' && shown.set(true), { capture: true })
+  // The key caps show the pad's buttons once a pad is used on the screens, and the keys again once a key is pressed.
+  const usingPad = atom(false)
+  window.addEventListener('keydown', () => {
+    shown.set(false)
+    usingPad.set(false)
+  })
+  return {
+    shown,
+    usingPad,
+    pick: atom(0),
+    controls: computed(settings.store, (all) => {
+      const at = placesFor(onTouch, all.touch)
+      return onTouch.map((action, index) => ({
+        action: action.id,
+        label: action.label,
+        kind: action.kind,
+        place: at[index] ?? { x: 0.5, y: 0.5, size: 1 },
+      }))
+    }),
+    move: (index: number, x: number, y: number): void => change(index, (place) => moved(place, x, y)),
+    resize: (index: number, by: number): void => change(index, (place) => resized(place, by)),
+    reset: (): void => settings.set('touch', []),
+  }
+}

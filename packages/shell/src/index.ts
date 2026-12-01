@@ -5,3 +5,5 @@ export { creditsSchema, flowSchema, hudSchema, screenSchema, themeSchema } from 
 export type { Credits, Flow, Hud, Screen, Theme } from './features/formats/formats.ts'
 export { softLook } from './features/theme/default.ts'
 export type { Settings } from './features/settings/settings.ts'
+export { events } from './features/bus/bus.ts'
+export type { Events, ShellEvents } from './features/bus/bus.ts'

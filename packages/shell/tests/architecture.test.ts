@@ -1,12 +1,13 @@
 import { expect, test } from 'bun:test'
 import { layerProblems } from '../../../tests/lib/layers.ts'
 
-test('shell: every import goes down the layers: formats, theme, words, settings, remap, saves-screen, flow, error, host, hud, touch-controls, frame-counter, screens, start', () => {
+test('shell: every import goes down the layers: formats, theme, words, bus, settings, remap, saves-screen, flow, error, host, hud, play, sound, touch-controls, frame-counter, screens, navigate, start', () => {
   expect(
     layerProblems(`${import.meta.dir}/../src`, [
       'formats',
       'theme',
       'words',
+      'bus',
       'settings',
       'remap',
       'saves-screen',
@@ -14,9 +15,12 @@ test('shell: every import goes down the layers: formats, theme, words, settings,
       'error',
       'host',
       'hud',
+      'play',
+      'sound',
       'touch-controls',
       'frame-counter',
       'screens',
+      'navigate',
       'start',
     ]),
   ).toEqual([])

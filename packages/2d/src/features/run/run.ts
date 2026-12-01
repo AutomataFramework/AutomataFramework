@@ -9,6 +9,7 @@ import {
   loadGame,
   newState,
   provide,
+  serialize,
   step,
 } from '@automataframework/core'
 import { startLoop } from '@automataframework/core/browser'
@@ -41,7 +42,8 @@ export function run<G>(game: Game<G>, options: { canvas?: HTMLCanvasElement } = 
   const feed = createFeed()
   const api = {
     ready: false,
-    state: () => state as State<G>,
+    /** The state as the tools and a save see it (`serialize`), not the live one. */
+    state: () => (state === undefined ? undefined : serialize(state)),
     stats: () =>
       provide(own, () => ({ ticks: state?.tick ?? 0, ...frameStats(), renderer: api.ready ? rendererName() : null })),
     /** Holds these inputs for every tick, so the tools can drive the game. `null` lets go. */

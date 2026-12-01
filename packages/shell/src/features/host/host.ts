@@ -1,4 +1,4 @@
-import type { Readable, Writable } from 'svelte/store'
+import type { ReadableAtom, WritableAtom } from 'nanostores'
 import type { Credits, Screen } from '../formats/formats.ts'
 import type { Look } from '../theme/default.ts'
 import type { SettingName, Settings, TouchPlace } from '../settings/settings.ts'
@@ -9,42 +9,45 @@ type ControlRow = { id: string; label: string; kind: 'button' | 'stick'; key: st
 /** One on-screen control: the action it does, and where it sits. */
 type TouchControl = { action: string; label: string; kind: 'button' | 'stick'; place: TouchPlace }
 
-/** Everything a screen's parts need from the game around them. Handed down with Svelte's context under `host`. */
+/**
+ * Everything a screen's parts need from the game around them (a Facade over the shell's parts). Handed down with
+ * Svelte's context under `host`. Its stores are Nano Stores, which Svelte reads with `$`.
+ */
 export type Host = {
   /** A word by its message name, in the language now chosen. A new function whenever the language changes. */
-  t: Readable<(name: string, inputs?: Record<string, unknown>) => string>
-  settings: Readable<Settings>
+  t: ReadableAtom<(name: string, inputs?: Record<string, unknown>) => string>
+  settings: ReadableAtom<Settings>
   set<K extends SettingName>(name: K, value: Settings[K]): void
   send(event: string): void
-  hasSave: Readable<boolean>
+  hasSave: ReadableAtom<boolean>
   languages: string[]
   look: Look
   /** The width of the stage, in px: under 600 the card is a sheet. */
-  stageWidth: Readable<number>
+  stageWidth: ReadableAtom<number>
   setStageWidth(width: number): void
   /** Keys or a pad were used (or, with `false`, a finger or mouse): a screen takes focus only for those. */
   noteKeyboard(on?: boolean): void
   /** Gives a screen just opened the focus it is still waiting for, so a key that comes first counts from there. */
   settleFocus(): void
   /** One plain sentence about what just happened (a save brought in, a controller gone), or empty. */
-  notice: Readable<string>
+  notice: ReadableAtom<string>
   /** Changes whenever a save is written or brought in, so the saves list draws again. */
-  savesChanged: Readable<number>
+  savesChanged: ReadableAtom<number>
   /** The four save slots, each with what the saved game holds at `paths`. */
   saves(paths: string[]): SaveRow[]
-  controls: Readable<ControlRow[]>
+  controls: ReadableAtom<ControlRow[]>
   /** True once a pad has been used on the screens (and until a key is pressed): the key caps show pad buttons. */
-  usingPad: Readable<boolean>
+  usingPad: ReadableAtom<boolean>
   /** The action waiting for its new key ("Press a key…"), or null. */
-  capturing: Readable<string | null>
+  capturing: ReadableAtom<string | null>
   capture(action: string | null): void
   /** True when the actions that may be tapped instead of held are set to tap. */
-  tapping: Readable<boolean>
+  tapping: ReadableAtom<boolean>
   setTapping(on: boolean): void
   /** The on-screen controls, where they sit now. */
-  touchControls: Readable<TouchControl[]>
+  touchControls: ReadableAtom<TouchControl[]>
   /** Which on-screen control the move-and-resize panel works on. */
-  touchPick: Writable<number>
+  touchPick: WritableAtom<number>
   moveTouch(index: number, x: number, y: number): void
   resizeTouch(index: number, by: number): void
   resetTouch(): void

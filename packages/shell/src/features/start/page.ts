@@ -1,0 +1,67 @@
+import { type Manifest, type Problem, loadGame } from '@automataframework/core'
+import { type Flow, type Hud, type Screen, defineShellKinds } from '../formats/formats.ts'
+import { flowProblems } from '../flow/flow.ts'
+
+export const readText = (path: string): Promise<string> =>
+  fetch(path).then((r) => (r.ok ? r.text() : Promise.reject(new Error(`${path} is not there.`))))
+export const readBlob = (path: string): Promise<Blob> =>
+  fetch(path).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`${path} is not there.`))))
+
+const lineOf = (text: string, name: string): number => {
+  const at = text.split('\n').findIndex((line) => line.includes(`"${name}"`))
+  return at < 0 ? 1 : at + 1
+}
+
+/** Mistakes in a game's files, written on the page for a person. No game starts. */
+export function say(root: HTMLElement, problems: Problem[]): void {
+  const box = document.createElement('div')
+  box.setAttribute('role', 'alert')
+  box.style.cssText =
+    'position:absolute;inset:0;overflow:auto;padding:1em;background:#000;color:#fff;font:17px/1.4 system-ui,sans-serif;white-space:pre-wrap'
+  box.textContent = problems.map((p) => `${p.file}, line ${p.line}: ${p.message} ${p.fix}`).join('\n')
+  root.replaceChildren(box)
+}
+
+export type Files = {
+  manifest: Manifest
+  ofKind<T>(kind: string): T[]
+  flow: Flow
+  screens: Map<string, Screen>
+  huds: Map<string, Hud>
+}
+
+/** Loads and checks the game's files: every file, then the flow's links. The mistakes, or what the shell needs. */
+export async function loadFiles(): Promise<{ ok: true; value: Files } | { ok: false; problems: Problem[] }> {
+  defineShellKinds()
+  const loaded = await loadGame(readText)
+  if (!loaded.ok) return loaded
+  const { manifest, files } = loaded.value
+  const ofKind = <T>(kind: string): T[] => manifest.content.filter((c) => c.kind === kind).map((c) => files[c.id] as T)
+  const flow = ofKind<Flow>('flow')[0]
+  const screens = new Map(ofKind<Screen>('screen').map((s) => [s.id, s]))
+  const huds = new Map(ofKind<Hud>('hud').map((h) => [h.id, h]))
+  if (!flow) {
+    const fix = 'List a flow file that says which screen comes first.'
+    return { ok: false, problems: [{ file: 'automata.json', line: 1, message: 'No "flow" file is listed.', fix }] }
+  }
+  const flowPath = manifest.content.find((c) => c.kind === 'flow')?.path ?? 'flow'
+  const links = flowProblems(flow, new Set(screens.keys()), new Set(huds.keys()))
+  if (links.length > 0) {
+    const text = await readText(flowPath).catch(() => '')
+    const problems = links.map((p) => ({ file: flowPath, line: lineOf(text, p.name), message: p.message, fix: p.fix }))
+    return { ok: false, problems }
+  }
+  return { ok: true, value: { manifest, ofKind, flow, screens, huds } }
+}
+
+/** The box the canvas and the shell sit in, filling `root` (the whole page by default). */
+export function openBox(root: HTMLElement): HTMLElement {
+  if (root === document.body) {
+    document.body.style.cssText = 'margin:0;background:#000'
+    document.documentElement.style.cssText = 'background:#000'
+  }
+  const box = document.createElement('div')
+  box.style.cssText = `position:${root === document.body ? 'fixed' : 'absolute'};inset:0;overflow:hidden;background:#000;display:flex;align-items:center;justify-content:center`
+  root.replaceChildren(box)
+  return box
+}

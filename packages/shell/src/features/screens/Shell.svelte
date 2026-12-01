@@ -1,6 +1,6 @@
 <script lang="ts">
   import { setContext } from 'svelte'
-  import type { Readable } from 'svelte/store'
+  import type { ReadableAtom as Readable } from 'nanostores'
   import type { Hud as HudFile } from '../formats/formats.ts'
   import Hud from '../hud/Hud.svelte'
   import { cssVars } from '../theme/css.ts'

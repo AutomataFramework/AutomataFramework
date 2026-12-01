@@ -114,7 +114,7 @@ Each emitted word keeps the dynamic mark of the word it came from.
 
   | Command | Guarded long names | `takes` (next word is a value) | value letters |
   |---|---|---|---|
-  | `git commit` | `--no-verify --author --message --file --amend --all` | `-m -F -c -C -t --message --file --author --template --reuse-message --reedit-message --date --fixup --squash --cleanup --trailer` | `m F c C t` (`S u` take only an attached value) |
+  | `git commit` | `--no-verify --author --message --file --amend --all` | `-m -F -c -C -t --message --file --author --template --reuse-message --reedit-message --date --fixup --squash --cleanup --trailer --pathspec-from-file` | `m F c C t` (`S u` take only an attached value) |
   | `git push` | `--force --force-with-lease --force-if-includes --mirror --all --no-verify` | `-o --repo --receive-pack --exec --push-option` | `o` |
   | `git merge` | `--squash` | `-m -F -s -X --message --file --strategy --strategy-option --into-name --cleanup` | `m F s X` |
   | `git pull` | `--squash` | `-s -X --strategy --strategy-option --upload-pack --depth --shallow-since --shallow-exclude` | `s X` |

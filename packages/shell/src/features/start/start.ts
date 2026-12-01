@@ -1,4 +1,6 @@
 import {
+  type Bindings,
+  type Controls,
   type Game,
   type Inputs,
   type Problem,
@@ -6,14 +8,15 @@ import {
   createFeed,
   createSaves,
   defaultBindings,
+  hashState,
   loadGame,
   newState,
   step,
 } from '@automataframework/core'
-import { browserStore, readInputs, startLoop } from '@automataframework/core/browser'
+import { browserStore, createAudio, readInputs, startLoop } from '@automataframework/core/browser'
 import { frameStats, openStage } from '@automataframework/2d'
 import { mount } from 'svelte'
-import { get, writable } from 'svelte/store'
+import { derived, get, writable } from 'svelte/store'
 import * as shellMessages from '../../../compiled/messages.js'
 import { questionScreen, somethingWentWrong } from '../error/error.ts'
 import { type Credits, type Flow, type Hud, type Screen, type Theme, defineShellKinds } from '../formats/formats.ts'
@@ -21,7 +24,11 @@ import { createFlow, flowProblems } from '../flow/flow.ts'
 import { type Host, type View } from '../host/host.ts'
 import Shell from '../screens/Shell.svelte'
 import { readPath } from '../hud/read-path.ts'
-import { createSettings } from '../settings/settings.ts'
+import { type TouchPlace, browserAsks, createSettings } from '../settings/settings.ts'
+import { bindKey, bindPad, canTake, keyName, padName, setTap } from '../remap/remap.ts'
+import { createPadReader } from '../remap/pad.ts'
+import { exportName, importSlot } from '../saves-screen/saves-screen.ts'
+import { moved, placesFor, resized, touchActions } from '../touch-controls/layout.ts'
 import { registerFonts } from '../theme/css.ts'
 import { lookOf } from '../theme/default.ts'
 import { type Messages, createWords } from '../words/words.ts'
@@ -76,6 +83,12 @@ export function startGame<G>(game: Game<G>, options: StartOptions = {}): void {
     send: (event: string) => send(event),
     /** The name of the flow state the player is in. */
     screen: () => place,
+    /** The game's state as a hash: the same state always gives the same text. */
+    hash: () => (state ? hashState(state as State<unknown>) : ''),
+    /** The hash of the state when a save was last loaded, or null. */
+    loaded: null as string | null,
+    /** The volume a sound bus is set to, between 0 and 1 (the master reads 0 while muted). */
+    gain: (_bus: string): number => 0,
   }
   Object.assign(window, { __automata: api })
   begin(
@@ -104,7 +117,7 @@ async function begin<G>(
   root: HTMLElement,
   options: StartOptions,
   feed: ReturnType<typeof createFeed>,
-  api: { ready: boolean },
+  api: { ready: boolean; loaded: string | null; gain(bus: string): number },
   setState: (state: State<G>) => State<G>,
   setSend: (send: (event: string) => void) => void,
   setPlace: (name: string) => void,
@@ -139,7 +152,15 @@ async function begin<G>(
   const look = lookOf(ofKind<Theme>('theme')[0])
   const store = browserStore()
   const saves = createSaves(store, manifest.id, () => Date.now())
-  const settings = createSettings(store, manifest.id, manifest.languages, navigator.languages)
+  const controls = ofKind<Controls>('controls')[0]
+  const actions = controls?.actions ?? []
+  const settings = createSettings(
+    store,
+    manifest.id,
+    manifest.languages,
+    browserAsks(),
+    controls ? defaultBindings(controls) : [],
+  )
   const words = createWords({ game: options.messages, shell: shellMessages, plain: { gameName: manifest.name } }, () =>
     settings.get('language'),
   )
@@ -161,8 +182,10 @@ async function begin<G>(
   fit()
 
   // --- the game ---
-  const controls = ofKind<import('@automataframework/core').Controls>('controls')[0]
-  const reader = controls ? readInputs(controls, defaultBindings(controls)) : undefined
+  // The reader keeps this one list; a remap changes what is in it, so the next tick already reads the new keys.
+  const bindings: Bindings[] = structuredClone(settings.get('bindings'))
+  const reader = controls ? readInputs(controls, bindings) : undefined
+  const players = writable(Math.max(1, bindings.length))
   let pointer: [number, number] | null = null
   stage.canvas.addEventListener('pointerdown', (e) => (pointer = stage.pointAt(e.clientX, e.clientY)))
   stage.canvas.addEventListener('pointermove', (e) => pointer && (pointer = stage.pointAt(e.clientX, e.clientY)))
@@ -177,16 +200,36 @@ async function begin<G>(
     return inputs
   }
 
-  let current = setState(newState(game, { players: 1, seed: 1 }))
+  const playerCount = (): number => Math.max(1, bindings.length)
+  let current = setState(newState(game, { players: playerCount(), seed: 1 }))
   let playing = false
   let slot = '1'
   const newGame = (): void => {
     const empty = (['1', '2', '3'] as const).find((s) => !saves.list().some((row) => row.slot === s))
     slot = empty ?? '1'
-    current = setState(newState(game, { players: 1, seed: Date.now() & 0x7fffffff || 1 }))
+    current = setState(newState(game, { players: playerCount(), seed: Date.now() & 0x7fffffff || 1 }))
   }
   const hasSave = writable(saves.list().length > 0)
-  const refreshSaves = (): void => hasSave.set(saves.list().length > 0)
+  const savesChanged = writable(0)
+  const refreshSaves = (): void => {
+    hasSave.set(saves.list().length > 0)
+    savesChanged.update((n) => n + 1)
+  }
+  const notice = writable('')
+
+  // --- sound: the Sound screen's sliders and Mute set the buses ---
+  try {
+    const audio = createAudio()
+    api.gain = (bus) => audio.gain(bus)
+    settings.subscribe((all) => {
+      audio.setGain('master', all.master / 100)
+      audio.setGain('music', all.music / 100)
+      audio.setGain('effects', all.effects / 100)
+      audio.mute(all.mute)
+    })
+  } catch {
+    // A browser with no Web Audio plays the game without sound.
+  }
 
   // --- what is on the screen ---
   const view = writable<View>({ kind: 'none' })
@@ -197,6 +240,7 @@ async function begin<G>(
   const t = writable(words.word)
   settings.subscribe((all) => {
     settingsStore.set(all)
+    bindings.splice(0, bindings.length, ...structuredClone(all.bindings))
     if (all.language !== get(language)) {
       language.set(all.language)
       document.documentElement.lang = all.language
@@ -209,6 +253,50 @@ async function begin<G>(
   let hud: Hud | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
 
+  // --- remapping, and the on-screen controls ---
+  const capturing = writable<string | null>(null)
+  window.addEventListener(
+    'keydown',
+    (event) => {
+      const action = get(capturing)
+      if (action === null) return
+      event.preventDefault()
+      event.stopPropagation()
+      if (event.code !== 'Escape' && canTake(event.code))
+        settings.set('bindings', bindKey(settings.get('bindings'), 0, action, event.code))
+      capturing.set(null)
+    },
+    { capture: true },
+  )
+  const onTouch = touchActions(actions)
+  const places = () => placesFor(onTouch, settings.get('touch'))
+  const touchControls = derived(settingsStore, (all) => {
+    const at = placesFor(onTouch, all.touch)
+    return onTouch.map((action, index) => ({
+      action: action.id,
+      label: action.label,
+      kind: action.kind,
+      place: at[index] ?? { x: 0.5, y: 0.5, size: 1 },
+    }))
+  })
+  const changePlace = (index: number, change: (place: TouchPlace) => TouchPlace): void => {
+    const all = [...places()]
+    const place = all[index]
+    if (!place) return
+    all[index] = change(place)
+    settings.set('touch', all)
+  }
+  // Shown at first on a touch screen; hidden by keys or a pad, shown again by a touch.
+  const touchShown = writable(globalThis.matchMedia?.('(pointer: coarse)').matches === true)
+  window.addEventListener('pointerdown', (e) => e.pointerType === 'touch' && touchShown.set(true), { capture: true })
+  // The key caps show the pad's buttons once a pad is used on the screens, and the keys again once a key is pressed.
+  const usingPad = writable(false)
+  window.addEventListener('keydown', () => {
+    touchShown.set(false)
+    usingPad.set(false)
+  })
+  const tappable = actions.some((action) => action.canTap === true)
+
   const host: Host = {
     t,
     settings: settingsStore,
@@ -220,21 +308,44 @@ async function begin<G>(
     stageWidth: width,
     setStageWidth: (w) => width.set(w),
     noteKeyboard: (on = true) => void (keyboard = on),
-    saves: () =>
+    notice,
+    savesChanged,
+    saves: (paths) =>
       (['auto', '1', '2', '3'] as const).map((s) => {
         const found = saves.list().find((row) => row.slot === s)
-        return { slot: s, empty: !found, savedAt: found?.savedAt ?? 0 }
+        const read = found ? saves.read(s) : undefined
+        const values = read?.ok ? paths.map((path) => readPath(read.value, path)) : []
+        return { slot: s, empty: !found, savedAt: found?.savedAt ?? 0, values }
       }),
-    controls: () =>
-      (controls?.actions ?? []).map((action) => ({
-        id: action.id,
-        label: action.label,
-        key: action.kind === 'stick' ? 'arrows' : (action.keys[0] ?? '').replace(/^Key/, '').replace(/^Digit/, ''),
-      })),
+    controls: derived(settingsStore, (all) =>
+      actions.map((action) => {
+        const key = all.bindings[0]?.keys[action.id]?.[0]
+        const pad = all.bindings[0]?.pad[action.id]?.[0]
+        return {
+          id: action.id,
+          label: action.label,
+          kind: action.kind,
+          key: key ? keyName(key) : '–',
+          pad: pad ? padName(pad) : '–',
+          canTap: action.canTap === true,
+        }
+      }),
+    ),
+    usingPad,
+    capturing,
+    capture: (action) => capturing.set(action),
+    tapping: derived(settingsStore, (all) => tappable && (all.bindings[0]?.tap.length ?? 0) > 0),
+    setTapping: (on) => settings.set('bindings', setTap(settings.get('bindings'), actions, on)),
+    touchControls,
+    touchPick: writable(0),
+    moveTouch: (index, x, y) => changePlace(index, (place) => moved(place, x, y)),
+    resizeTouch: (index, by) => changePlace(index, (place) => resized(place, by)),
+    resetTouch: () => settings.set('touch', []),
+    touchInput: (action, value) => reader?.touch(action, value),
     credits: () => ofKind<Credits>('credits')[0],
     assetUrl: (id) => manifest.assets.find((asset) => asset.id === id)?.path,
   }
-  mount(Shell, {
+  const shell = mount(Shell, {
     target: box,
     props: {
       host,
@@ -244,11 +355,43 @@ async function begin<G>(
       },
       hudValues,
       asking: (word: string) => questionScreen(word, words.has),
+      players,
+      touchShown,
+      stats: frameStats,
     },
   })
 
+  // A save file the player brings in from the device.
+  const picker = document.createElement('input')
+  picker.type = 'file'
+  picker.accept = 'application/json,.json'
+  picker.hidden = true
+  box.append(picker)
+  picker.addEventListener('change', async () => {
+    const file = picker.files?.[0]
+    picker.value = ''
+    if (!file) return
+    const into = importSlot(host.saves([]))
+    const done = saves.importInto(into, await file.text())
+    refreshSaves()
+    notice.set(words.word(done.ok ? 'saveBroughtIn' : 'saveNotRead'))
+  })
+  /** Saves a copy of the newest save to the device, as a plain JSON file. */
+  function exportNewest(): void {
+    const newest = saves.list().toSorted((a, b) => b.savedAt - a.savedAt)[0]
+    if (!newest) return notice.set(words.word('nothingSaved'))
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(new Blob([saves.exportSlot(newest.slot)], { type: 'application/json' }))
+    link.download = exportName(manifest.id, newest.slot, newest.savedAt)
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
+    notice.set(words.word('copySaved'))
+  }
+
   function show(): void {
     clearTimeout(timer)
+    notice.set('')
+    capturing.set(null)
     if (failed) {
       setPlace('error')
       view.set({ kind: 'screen', screen: somethingWentWrong })
@@ -267,15 +410,21 @@ async function begin<G>(
           timer = setTimeout(() => sendEvent('timeout'), here.after)
       }
     }
-    // A screen takes focus for a keyboard, never for a finger.
+    // A screen takes focus for a keyboard, never for a finger: its first button, key cap or step, in order.
     if (keyboard && !playing)
       requestAnimationFrame(() =>
-        root.querySelector<HTMLElement>('button.item, .splash')?.focus({ preventScroll: true }),
+        root
+          .querySelector<HTMLElement>('button.item, button.key, button.step:not([disabled]), .splash')
+          ?.focus({ preventScroll: true }),
       )
   }
 
+  // The autosave slot is written with the player's own slot on pause (a hidden page pauses), never after a win or lose.
   const saveHere = (): void => {
-    if (current.outcome === null) saves.write(slot, current as State<unknown>)
+    if (current.outcome === null) {
+      saves.write(slot, current as State<unknown>)
+      if (slot !== 'auto') saves.write('auto', current as State<unknown>)
+    }
     refreshSaves()
   }
   const loadSlot = (which: string): boolean => {
@@ -283,6 +432,7 @@ async function begin<G>(
     if (!read.ok) return false
     slot = which
     current = setState(read.value as State<G>)
+    api.loaded = hashState(current as State<unknown>)
     flowMachine.play()
     return true
   }
@@ -301,6 +451,8 @@ async function begin<G>(
       } else return
       return show()
     }
+    if (event === 'export-save') return exportNewest()
+    if (event === 'import-save') return picker.click()
     if (event.startsWith('slot-')) {
       const which = event.slice(5)
       if (!loadSlot(which)) {
@@ -336,6 +488,7 @@ async function begin<G>(
     },
     draw(): void {
       stage.draw(game, current)
+      padFrame()
       if (playing) {
         const next = (hud?.items ?? []).map((item) => readPath(current, item.shows))
         if (next.join('\u0000') !== get(hudValues).join('\u0000')) hudValues.set(next)
@@ -348,6 +501,31 @@ async function begin<G>(
       show()
     },
   })
+  // --- the pad on the screens, and a pad that goes away in play ---
+  const pads = createPadReader(() => Array.from(navigator.getGamepads?.() ?? []))
+  const gone = new Set<number>()
+  function padFrame(): void {
+    const { commands, button } = pads.poll()
+    const action = get(capturing)
+    if (action !== null && button !== undefined && button !== 9) {
+      if (button !== 1) settings.set('bindings', bindPad(settings.get('bindings'), 0, action, `button:${button}`))
+      capturing.set(null)
+    } else for (const command of commands) shell.padPress(command)
+    if (commands.length > 0) {
+      touchShown.set(false)
+      usingPad.set(true)
+    }
+    if (!playing || !reader) return
+    if (reader.lastUsed() === 'pad') touchShown.set(false)
+    const missing = reader.padsMissing()
+    for (const player of gone) if (!missing.includes(player)) gone.delete(player)
+    const fresh = missing.find((player) => !gone.has(player))
+    if (fresh === undefined) return
+    gone.add(fresh)
+    sendEvent('pause')
+    notice.set(words.word('padGone', { player: words.word('player', { number: fresh + 1 }) }))
+  }
+
   // A hidden page stops the loop and, in play, pauses the game; coming back never runs a burst of missed ticks.
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {

@@ -9,6 +9,13 @@
     {
       "type": "list",
       "from": "controls"
+    },
+    {
+      "type": "button",
+      "id": "move-controls",
+      "label": "moveButtons",
+      "does": "move-controls",
+      "opens": true
     }
   ]
 }

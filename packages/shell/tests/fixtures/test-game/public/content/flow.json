@@ -16,7 +16,8 @@
       "screen": "menu",
       "on": {
         "new-game": "play",
-        "settings": "settings"
+        "settings": "settings",
+        "continue": "saves"
       }
     },
     "play": {
@@ -57,7 +58,9 @@
     },
     "controls": {
       "screen": "controls-screen",
-      "on": {}
+      "on": {
+        "move-controls": "move-controls"
+      }
     },
     "win": {
       "screen": "win",
@@ -77,6 +80,16 @@
     "credits": {
       "screen": "credits-screen",
       "on": {}
+    },
+    "saves": {
+      "screen": "saves",
+      "on": {}
+    },
+    "move-controls": {
+      "screen": "move-controls",
+      "on": {
+        "done": "controls"
+      }
     }
   }
 }

@@ -4,13 +4,17 @@
   import { shape } from '../theme/shape.ts'
   import type { Hud } from '../formats/formats.ts'
   import type { Host } from '../host/host.ts'
+  import Mark from './Mark.svelte'
 
-  let { hud, values }: { hud: Hud; values: Readable<string[]> } = $props()
+  /** `players` is how many play now: an item for a player who is not there is left out. */
+  let { hud, values, players = 1 }: { hud: Hud; values: Readable<string[]>; players?: number } = $props()
   const host = getContext<Host>('host')
   const { t } = host
   const places = ['top-left', 'top', 'top-right', 'bottom-left', 'bottom', 'bottom-right'] as const
   const at = (where: string) =>
-    hud.items.map((item, index) => ({ item, index })).filter((one) => one.item.where === where)
+    hud.items
+      .map((item, index) => ({ item, index }))
+      .filter((one) => one.item.where === where && (one.item.player ?? 0) < players)
   const share = (value: string): number => Math.min(1, Math.max(0, Number(value) || 0))
 </script>
 
@@ -21,12 +25,20 @@
         <span
           class="chip {item.type}"
           role={item.type === 'bar' ? 'meter' : undefined}
-          aria-label={$t(item.label)}
+          aria-label={item.player === undefined
+            ? $t(item.label)
+            : `${$t('player', { number: item.player + 1 })}: ${$t(item.label)}`}
           aria-valuenow={item.type === 'bar' ? share($values[index] ?? '') : undefined}
           aria-valuemin={item.type === 'bar' ? 0 : undefined}
           aria-valuemax={item.type === 'bar' ? 1 : undefined}
           use:shape={{ corner: host.look.corners.small }}
         >
+          {#if item.player !== undefined}
+            <Mark
+              shape={host.look.playerMarks[item.player % host.look.playerMarks.length] ?? 'circle'}
+              label={$t('player', { number: item.player + 1 })}
+            />
+          {/if}
           {#if item.type === 'bar'}
             <span class="bar"><i style:width="{share($values[index] ?? '') * 100}%"></i></span>
           {:else if item.type === 'text'}

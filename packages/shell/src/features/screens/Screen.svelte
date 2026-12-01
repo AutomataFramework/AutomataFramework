@@ -14,14 +14,21 @@
 
   let { screen }: { screen: Screen } = $props()
   const host = getContext<Host>('host')
-  const { t, settings, hasSave, stageWidth } = host
+  const { t, settings, hasSave, stageWidth, notice } = host
 
   const shows = (item: Item, saved: boolean): boolean =>
     item.type !== 'button' || item.when === undefined || (item.when === 'has-save') === saved
   const items = $derived(screen.items.filter((item) => shows(item, $hasSave)))
   const mainIndex = $derived(items.findIndex((item) => item.type === 'button' && item.main === true))
   // Under 600 px the card is a sheet and only its top two corners are curved.
-  const curved: Curved = $derived($stageWidth < 600 ? [true, true, false, false] : [true, true, true, true])
+  // A panel sits at the top, so only its bottom corners are curved on a narrow stage.
+  const curved: Curved = $derived(
+    $stageWidth >= 600
+      ? [true, true, true, true]
+      : screen.layout === 'panel'
+        ? [false, false, true, true]
+        : [true, true, false, false],
+  )
 
   let more = $state(false)
   // The last 2.2em of the list fades while more is hidden below.
@@ -64,6 +71,7 @@
 {:else}
   <section
     class="screen"
+    class:panel={screen.layout === 'panel'}
     aria-label={screen.title ? $t(screen.title) : undefined}
     use:shape={{ corner: host.look.corners.card, curved }}
   >
@@ -73,6 +81,7 @@
         <h1>{$t(screen.title)}</h1>
       </header>
     {/if}
+    {#if $notice}<p class="notice" role="alert">{$notice}</p>{/if}
     <div class="items" class:more use:fade>
       {#each items as item, i (`${item.type}-${'id' in item ? item.id : i}`)}
         {#if item.type === 'button'}

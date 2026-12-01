@@ -5,10 +5,18 @@
   "actions": [
     {
       "id": "move",
-      "label": "Move",
+      "label": "move",
       "kind": "stick",
       "keys": ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"],
       "pad": ["stick:left", "dpad"]
+    },
+    {
+      "id": "jump",
+      "label": "jump",
+      "kind": "button",
+      "keys": ["Space"],
+      "pad": ["button:0"],
+      "canTap": true
     }
   ],
   "players": []

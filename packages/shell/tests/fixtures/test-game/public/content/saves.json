@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "id": "saves",
+  "kind": "screen",
+  "title": "saves",
+  "back": true,
+  "items": [
+    {
+      "type": "list",
+      "from": "saves",
+      "details": [
+        {
+          "label": "stars",
+          "shows": "game.score"
+        }
+      ]
+    },
+    {
+      "type": "button",
+      "id": "export",
+      "label": "exportSave",
+      "does": "export-save"
+    },
+    {
+      "type": "button",
+      "id": "import",
+      "label": "importSave",
+      "does": "import-save"
+    }
+  ]
+}

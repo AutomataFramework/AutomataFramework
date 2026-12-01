@@ -1,12 +1,13 @@
-import type { Readable } from 'svelte/store'
+import type { Readable, Writable } from 'svelte/store'
 import type { Credits, Screen } from '../formats/formats.ts'
 import type { Look } from '../theme/default.ts'
-import type { SettingName, Settings } from '../settings/settings.ts'
+import type { SettingName, Settings, TouchPlace } from '../settings/settings.ts'
+import type { SaveRow } from '../saves-screen/saves-screen.ts'
 
-/** One row of the saves list. */
-type SaveRow = { slot: string; empty: boolean; savedAt: number }
-/** One row of the controls list: what it does, and the key that does it. */
-type ControlRow = { id: string; label: string; key: string }
+/** One row of the controls list: what it does, and the key that does it now. */
+type ControlRow = { id: string; label: string; kind: 'button' | 'stick'; key: string; pad: string; canTap: boolean }
+/** One on-screen control: the action it does, and where it sits. */
+type TouchControl = { action: string; label: string; kind: 'button' | 'stick'; place: TouchPlace }
 
 /** Everything a screen's parts need from the game around them. Handed down with Svelte's context under `host`. */
 export type Host = {
@@ -21,10 +22,32 @@ export type Host = {
   /** The width of the stage, in px: under 600 the card is a sheet. */
   stageWidth: Readable<number>
   setStageWidth(width: number): void
-  /** Keys were used (or, with `false`, a finger or mouse): a screen takes focus only for the keys. */
+  /** Keys or a pad were used (or, with `false`, a finger or mouse): a screen takes focus only for those. */
   noteKeyboard(on?: boolean): void
-  saves(): SaveRow[]
-  controls(): ControlRow[]
+  /** One plain sentence about what just happened (a save brought in, a controller gone), or empty. */
+  notice: Readable<string>
+  /** Changes whenever a save is written or brought in, so the saves list draws again. */
+  savesChanged: Readable<number>
+  /** The four save slots, each with what the saved game holds at `paths`. */
+  saves(paths: string[]): SaveRow[]
+  controls: Readable<ControlRow[]>
+  /** True once a pad has been used on the screens (and until a key is pressed): the key caps show pad buttons. */
+  usingPad: Readable<boolean>
+  /** The action waiting for its new key ("Press a key…"), or null. */
+  capturing: Readable<string | null>
+  capture(action: string | null): void
+  /** True when the actions that may be tapped instead of held are set to tap. */
+  tapping: Readable<boolean>
+  setTapping(on: boolean): void
+  /** The on-screen controls, where they sit now. */
+  touchControls: Readable<TouchControl[]>
+  /** Which on-screen control the move-and-resize panel works on. */
+  touchPick: Writable<number>
+  moveTouch(index: number, x: number, y: number): void
+  resizeTouch(index: number, by: number): void
+  resetTouch(): void
+  /** Hands an on-screen control's push to the game: a button held or let go, a stick's direction. */
+  touchInput(action: string, value: boolean | [number, number]): void
   credits(): Credits | undefined
   assetUrl(id: string): string | undefined
 }

@@ -62,6 +62,16 @@
       "path": "content/controls-screen.json"
     },
     {
+      "id": "move-controls",
+      "kind": "screen",
+      "path": "content/move-controls.json"
+    },
+    {
+      "id": "saves",
+      "kind": "screen",
+      "path": "content/saves.json"
+    },
+    {
       "id": "win",
       "kind": "screen",
       "path": "content/win.json"

@@ -1,0 +1,117 @@
+// The settings journey: every setting walked by touch alone, by a pad alone (the test's stand-in pad) and by keys
+// alone, on each profile, then a reload that keeps every choice. Touch cannot press a key, so by touch the remap is left
+// to the other two ways; everything else is the same.
+import {
+  backBy,
+  expect,
+  focusBy,
+  keptSettings,
+  open,
+  padPress,
+  padStandIn,
+  pressBy,
+  screenIs,
+  test,
+} from '../lib/fixture.ts'
+
+for (const way of ['touch', 'pad', 'keys'] as const) {
+  test(`every setting by ${way} alone, kept after a reload`, async ({ page, game }) => {
+    await padStandIn(page)
+    await open(page, game)
+    const touch = await page.evaluate(() => 'ontouchstart' in window)
+    test.skip(way === 'touch' && !touch, 'this profile has no touch screen')
+
+    // The splash skips on a tap, A, or any key.
+    await screenIs(page, 'splash')
+    if (way === 'touch') await page.locator('.splash').tap()
+    else if (way === 'pad') await padPress(page, 0)
+    else await page.keyboard.press('Enter')
+    await screenIs(page, 'menu')
+    await pressBy(page, way, 'Settings')
+    await screenIs(page, 'settings')
+
+    // Language: Spanish, then back to English.
+    await pressBy(page, way, 'Language')
+    await screenIs(page, 'language')
+    await pressBy(page, way, 'Español')
+    await expect(page.getByRole('heading', { name: 'Idioma' })).toBeVisible()
+    await pressBy(page, way, 'English')
+    await expect(page.getByRole('heading', { name: 'Language' })).toBeVisible()
+    await backBy(page, way)
+    await screenIs(page, 'settings')
+
+    // Sound: the Everything slider moves, and Mute turns on.
+    await pressBy(page, way, 'Sound')
+    await screenIs(page, 'sound')
+    const master = page.getByRole('slider', { name: 'Everything' })
+    if (way === 'touch') {
+      const box = await master.boundingBox()
+      await master.tap({ position: { x: 14 + ((box?.width ?? 0) - 28) * 0.2, y: (box?.height ?? 0) / 2 } })
+    } else {
+      await focusBy(page, way, 'Everything')
+      for (let n = 0; n < 2; n += 1)
+        // oxlint-disable-next-line no-await-in-loop -- one step at a time
+        await (way === 'pad' ? padPress(page, 15) : page.keyboard.press('ArrowRight'))
+    }
+    await expect.poll(async () => (await keptSettings(page)).master).toBe(way === 'touch' ? 20 : 90)
+    await pressBy(page, way, 'Mute all sound')
+    await expect(page.getByRole('switch', { name: /Mute all sound/ })).toHaveAttribute('aria-checked', 'true')
+    await backBy(page, way)
+    await screenIs(page, 'settings')
+
+    // Controls: Jump gets a new key (or pad button), and Jump is set to tap instead of hold.
+    await pressBy(page, way, 'Controls')
+    await screenIs(page, 'controls')
+    if (way !== 'touch') {
+      await pressBy(page, way, 'Jump:')
+      await expect(page.getByRole('button', { name: 'Jump: Press a key…' })).toBeVisible()
+      if (way === 'pad') await padPress(page, 3)
+      else await page.keyboard.press('KeyJ')
+      await expect(page.getByRole('button', { name: way === 'pad' ? 'Jump: Pad 4' : 'Jump: J' })).toBeVisible()
+    }
+    await pressBy(page, way, 'Tap instead of hold')
+    await expect(page.getByRole('switch', { name: /Tap instead of hold/ })).toHaveAttribute('aria-checked', 'true')
+
+    // The on-screen controls: the stick one size bigger and one step to the right.
+    await pressBy(page, way, 'Move the on-screen buttons')
+    await screenIs(page, 'move-controls')
+    await pressBy(page, way, 'Move: Bigger')
+    await pressBy(page, way, 'Move: Right')
+    await expect(page.locator('button.pad.picked')).toContainText('Move · Big')
+    await pressBy(page, way, 'Done')
+    await screenIs(page, 'controls')
+    await backBy(page, way)
+    await screenIs(page, 'settings')
+
+    // The three steps go up one level each, and the frame count goes on.
+    await pressBy(page, way, 'Bigger text: More')
+    await pressBy(page, way, 'More contrast: More')
+    await pressBy(page, way, 'Less motion: More')
+    await pressBy(page, way, 'Show frame count')
+    await expect(page.locator('.fps')).toBeVisible()
+
+    const check = async (): Promise<void> => {
+      const kept = await keptSettings(page)
+      expect([kept.textSize, kept.contrast, kept.motion, kept.frameCounter, kept.mute]).toEqual([1, 1, 1, true, true])
+      expect(kept.master).toBe(way === 'touch' ? 20 : 90)
+      expect(kept.language).toBe('en')
+      const bindings = kept.bindings as {
+        keys: Record<string, string[]>
+        pad: Record<string, string[]>
+        tap: string[]
+      }[]
+      expect(bindings[0]?.tap).toEqual(['jump'])
+      if (way === 'keys') expect(bindings[0]?.keys.jump).toEqual(['KeyJ'])
+      if (way === 'pad') expect(bindings[0]?.pad.jump).toEqual(['button:3'])
+      const [stick] = kept.touch as { x: number; size: number }[]
+      expect(stick?.size).toBe(1.25)
+      expect(stick?.x).toBeGreaterThan(0.15)
+      await expect(page.locator('.automata-shell')).toHaveClass(/text-1 contrast-1 motion-1/)
+      await expect(page.locator('.fps')).toBeVisible()
+    }
+    await check()
+    await page.reload()
+    await page.waitForFunction(() => window['__automata']?.ready === true)
+    await check()
+  })
+}

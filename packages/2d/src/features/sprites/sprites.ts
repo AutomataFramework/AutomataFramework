@@ -1,20 +1,29 @@
+import { type Context, context } from '@automataframework/core'
 import { Rectangle, Texture } from 'pixi.js'
 import { frameCounter } from '../frame-count/frame-count.ts'
 import { nextSprite } from '../renderer/renderer.ts'
 
-const textures = new Map<string, Texture>()
-// The cells of a row of pictures, made the first time each is asked for.
-const cells = new Map<string, Texture[]>()
-const missing = new Set<string>()
+/** A game's own pictures by id, and the cells of each row of pictures, made the first time each is asked for. */
+type Pictures = { textures: Map<string, Texture>; cells: Map<string, Texture[]>; missing: Set<string> }
+const key = Symbol('2d pictures')
+const picturesOf = (own: Context = context()): Pictures => {
+  let found = own.parts.get(key) as Pictures | undefined
+  if (!found) {
+    found = { textures: new Map(), cells: new Map(), missing: new Set() }
+    own.parts.set(key, found)
+  }
+  return found
+}
 let placeholder: Texture | undefined
 
 /**
  * Makes `source` (a canvas, an image or a bitmap) the picture called `id`. Pictures stay sharp when made bigger.
  * @public Used by the browser tests, which reach it through the page.
  */
-export function addTexture(id: string, source: CanvasImageSource): void {
+export function addTexture(id: string, source: CanvasImageSource, own: Context = context()): void {
   const texture = Texture.from(source)
   texture.source.scaleMode = 'nearest'
+  const { textures, cells } = picturesOf(own)
   textures.set(id, texture)
   cells.delete(id)
 }
@@ -23,12 +32,14 @@ export function addTexture(id: string, source: CanvasImageSource): void {
 export async function loadTextures(
   assets: { id: string; path: string }[],
   read: (path: string) => Promise<Blob>,
+  own: Context = context(),
 ): Promise<void> {
-  await Promise.all(assets.map(async ({ id, path }) => addTexture(id, await createImageBitmap(await read(path)))))
+  await Promise.all(assets.map(async ({ id, path }) => addTexture(id, await createImageBitmap(await read(path)), own)))
 }
 
 /** A magenta square stands in for a picture that is not there, so the mistake can be seen and the game goes on. */
 function stand(id: string): Texture {
+  const { missing } = picturesOf()
   if (!missing.has(id)) {
     missing.add(id)
     console.warn(`There is no picture called "${id}". Add it to "assets" in automata.json.`)
@@ -48,6 +59,7 @@ function stand(id: string): Texture {
 function cell(id: string, whole: Texture, n: number): Texture {
   const size = whole.height
   const count = Math.max(1, Math.floor(whole.width / size))
+  const { cells } = picturesOf()
   const list = cells.get(id) ?? []
   cells.set(id, list)
   const index = ((Math.trunc(n) % count) + count) % count
@@ -62,7 +74,7 @@ export function drawSprite(
   y: number,
   options: { scale?: number; rotation?: number; flipX?: boolean; alpha?: number; frame?: number } = {},
 ): void {
-  const whole = textures.get(id) ?? stand(id)
+  const whole = picturesOf().textures.get(id) ?? stand(id)
   const texture = options.frame === undefined ? whole : cell(id, whole, options.frame)
   const scale = options.scale ?? 1
   const sprite = nextSprite()

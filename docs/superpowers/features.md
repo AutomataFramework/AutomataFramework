@@ -54,6 +54,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A mistake in a screen file is written on the page with its file, line and a fix | `packages/shell/tests/journeys/files.spec.ts` | "a mistake in a screen file is written on the page with its file, line and a fix, and no game starts" |
 | A flow that points at a missing screen says which | `packages/shell/tests/journeys/files.spec.ts` | "a flow that points at a screen it does not have says which, and no game starts" |
 | A mistake in a listed file names the file, the line and the fix | `packages/core/tests/features/content/load.test.ts` | "a mistake in a listed file names the file, the line and the fix" |
+| A content file can be TOML, and its mistakes name the file and line too | `packages/core/tests/features/content/load.test.ts` | "a mistake in a .toml file names the file, the line and the fix, as a JSON mistake does" |
 | An old file is upgraded to the current format, and a newer one is refused | `packages/core/tests/features/upgrade/upgrade.test.ts` | "a file from a newer version is refused" |
 
 ## The look (`shell`)
@@ -82,6 +83,10 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A missing picture is drawn as a magenta square | `packages/2d/tests/features/sprites/sprites.spec.ts` | "a picture that is not there is drawn as a magenta square, and nothing throws" |
 | Words are drawn where and in the colour asked for | `packages/2d/tests/features/text/text.spec.ts` | "draws the words in the colour asked for, at the place asked for" |
 | The frame counter counts each kind of draw call | `packages/2d/tests/features/frame-count/frame-count.spec.ts` | "calls counts each kind of draw call of the last finished frame" |
+| With no shell, a pad moves the shape, and touch beats the pad | `packages/2d/tests/features/run/run.spec.ts` | "with no shell, a pad moves the shape, and touch beats the pad in the same tick" |
+| Two games on one page each move and draw only their own shape | `packages/2d/tests/features/run/run.spec.ts` | "two games on one page: each moves and draws only its own shape" |
+| A game draws with WebGPU where the browser has it, else WebGL | `packages/2d/tests/features/run/webgpu.spec.ts` | "with WebGPU on, the game draws with WebGPU, and keeps drawing its shape" |
+| A game keeps its things in an ECS world, and replays and saves keep them | `packages/core/tests/features/world/world.test.ts` | "property: a game with 200 entities, added and removed as it plays, replays to the same hash ten times" |
 
 ## Making art (`art`)
 

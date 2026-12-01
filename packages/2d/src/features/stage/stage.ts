@@ -1,4 +1,4 @@
-import type { Game, Manifest, State } from '@automataframework/core'
+import { type Game, type Manifest, type State, context, provide } from '@automataframework/core'
 import { frameCounter } from '../frame-count/frame-count.ts'
 import { fitScale } from '../renderer/fit.ts'
 import { beginFrame, present, setResolution, startRenderer } from '../renderer/renderer.ts'
@@ -17,15 +17,18 @@ export async function openStage(options: {
   canvas?: HTMLCanvasElement
   read(path: string): Promise<Blob>
 }) {
+  // The game this stage is for: the context provided now, held on to across the waits below.
+  const own = context()
   const [width, height] = options.manifest.size
   const canvas = options.canvas ?? Object.assign(document.createElement('canvas'), { width, height })
   if (!options.canvas) options.parent.append(canvas)
   canvas.style.touchAction = 'none'
   canvas.style.imageRendering = options.pixelArt ? 'pixelated' : 'auto'
-  await startRenderer({ canvas, width, height })
+  await startRenderer({ canvas, width, height }, own)
   await loadTextures(
     options.manifest.assets.filter((asset) => asset.kind === 'image'),
     options.read,
+    own,
   )
   return {
     canvas,
@@ -36,13 +39,15 @@ export async function openStage(options: {
       canvas.style.height = `${height * scale}px`
       // Pixel art stays at its own size and is grown by whole numbers, which keeps it sharp. Anything else is drawn
       // at the size it is shown, on this screen's own pixel grid.
-      if (!options.pixelArt) setResolution(scale * (globalThis.devicePixelRatio || 1))
+      if (!options.pixelArt) provide(own, () => setResolution(scale * (globalThis.devicePixelRatio || 1)))
     },
     /** One frame: clears the draw calls, runs the game's `draw`, shows the picture. */
     draw<G>(game: Game<G>, state: State<G>): void {
-      beginFrame()
-      game.draw?.(state)
-      present()
+      provide(own, () => {
+        beginFrame()
+        game.draw?.(state)
+        present()
+      })
     },
     /** Where in the canvas, in the game's own pixels, a point on the page is. */
     pointAt(x: number, y: number): [number, number] {
@@ -50,6 +55,6 @@ export async function openStage(options: {
       return [((x - box.left) * width) / box.width, ((y - box.top) * height) / box.height]
     },
     /** Notes how long the game's update took this frame, for `frameStats()`. */
-    timeUpdate: (ms: number): void => frameCounter.time('updateMs', ms),
+    timeUpdate: (ms: number): void => provide(own, () => frameCounter.time('updateMs', ms)),
   }
 }

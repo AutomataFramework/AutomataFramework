@@ -116,3 +116,15 @@ exit 0). The allow rules make that promptless on the Mac. Not this plan's to fix
 The revised spec lists the new `ask` entries (1, 2, 3, and 7 if taken), drops the `*`-first `gh api` entries (4), makes the
 Mac paste conditional on the launcher (5), and replaces the scoping section with the environment unit (6). The recheck
 reads only that diff.
+
+## Recheck at 01d47b5 (fix diff b6745b0..1821865; 01d47b5 adds only this audit and the live-state line)
+
+**01d47b5 PASS**
+
+1. Fixed: `gh api *default_branch*` and `gh repo edit *--default-branch*` ask; AC2 asserts them.
+2. Fixed: `gh api *rulesets*` and `gh api *protection*` ask.
+3. Fixed: the three delete casings replace the four spellings; AC6 runs `-X DELETE`, `-X "DELETE"` and `-X delete`.
+4. Fixed: the `*`-first entries are gone; AC2 requires every `gh api` allow entry to start with the org path; writer threads are told to put the endpoint first.
+5. Fixed: the Mac paste is conditional on the user-level launcher, with the install command or a reduced block as fallback.
+6. Fixed: the scoping section is replaced by unit 7 (the environment's setup script through `update_environment`) and AC5; the coordinator line is gone.
+Nits 7, 8, 9 taken. Finding 10 is listed out of scope and queued. No new problems in the fix diff.

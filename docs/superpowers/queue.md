@@ -4,6 +4,8 @@ The work list, in roadmap order. The coordinator reads it on every wake and star
 
 | Item | Lane | Waits on | Status |
 |---|---|---|---|
-| [FIRST ITEM] | [LANE] | nothing | waiting |
-
-Kinds of first item a project often starts with: [OPEN FLAKES DOWN TO THE CAP], [APPROVED PICTURES FOR EVERY SCREEN], [ONE LIST OF SCREENS THAT EVERY WHOLE-SITE CHECK READS], [UPTIME CHECK AND ONE-COMMAND ROLLBACK].
+| Kit v8 setup: rules, hooks, CI gate, previews | 2 | nothing | building |
+| Flake: `publish` read-back times out though npm took the upload | 1 | kit v8 setup | waiting |
+| Stage 1a: move the built code onto the stack, then the splat pipeline spike | 2 | Stage 0 spike (Examples) | waiting |
+| P5 on iPad and iPhone Safari, measured by the owner on the preview | 1 | Stage 1a | waiting |
+| Art package: name the exact GPL source for its wasm before its first npm publish | 1 | kit v8 setup | waiting |

@@ -2,7 +2,7 @@
 # `commit-authors` checks the names and words of a pull request, and `private-names` keeps private names out. `gate` is the one check `main` requires: it passes
 # only when every job that applies ran and passed. Every action is pinned to a commit.
 #
-# The whole suite runs on every run, drafts included, because it takes seconds (Fast CI in the `this-repo` skill).
+# The whole suite runs on every run, drafts included, because it takes seconds (Fast CI in the `release` skill).
 name: ci
 
 on:
@@ -219,9 +219,6 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
 
-  # The one check `main` requires. It passes only when every job that applies ran and passed and every other was left
-  # out by `plan`, so a job skipped because something before it failed never counts as passed. A new job is added to
-  # `needs` and to APPLIES; the gate fails on a job it does not know.
   # The kit's rule hooks and rules files: the hook tests, the rules-length test and no blank left
   # (`release`, The hooks). It runs on every run, docs-only ones too, because the rules are docs.
   rules:
@@ -238,6 +235,9 @@ jobs:
       - run: node .claude/hooks/rules.mjs --check
       - run: bun test ./.claude/hooks/
 
+  # The one check `main` requires. It passes only when every job that applies ran and passed and every other was left
+  # out by `plan`, so a job skipped because something before it failed never counts as passed. A new job is added to
+  # `needs` and to APPLIES; the gate fails on a job it does not know.
   gate:
     needs: [rules, plan, lint, typecheck, test, build, browser, budgets, commit-authors, private-names]
     if: always()

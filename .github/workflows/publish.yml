@@ -14,7 +14,8 @@
 # There is no concurrency group: each merge's preview is its own version, so runs never clash, and a group would drop
 # a waiting run when a third merge came. A package npm has never seen is left out (its first version, and its trusted
 # publisher, are the owner's step), so CI never sets a package's `latest`. Re-running a publish reuses its run number:
-# versions npm already has are not uploaded again, so a run that timed out waiting for npm can be re-run to green.
+# versions npm already has are not uploaded again. A run that timed out waiting for npm is never re-run to green: it is
+# an open flake (`docs/superpowers/flaky/`).
 #
 # The install runs no package scripts, and this job uses no dependency cache, because it holds `id-token: write`.
 name: publish

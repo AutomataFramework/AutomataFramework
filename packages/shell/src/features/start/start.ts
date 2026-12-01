@@ -15,7 +15,7 @@ import {
 } from '@automataframework/core'
 import { browserStore, createAudio, readInputs, startLoop } from '@automataframework/core/browser'
 import { frameStats, openStage } from '@automataframework/2d'
-import { mount } from 'svelte'
+import { flushSync, mount } from 'svelte'
 import { derived, get, writable } from 'svelte/store'
 import * as shellMessages from '../../../compiled/messages.js'
 import { questionScreen, somethingWentWrong } from '../error/error.ts'
@@ -308,6 +308,7 @@ async function begin<G>(
     stageWidth: width,
     setStageWidth: (w) => width.set(w),
     noteKeyboard: (on = true) => void (keyboard = on),
+    settleFocus: () => void (focusDue !== 0 && focusScreen()),
     notice,
     savesChanged,
     saves: (paths) =>
@@ -410,13 +411,23 @@ async function begin<G>(
           timer = setTimeout(() => sendEvent('timeout'), here.after)
       }
     }
-    // A screen takes focus for a keyboard, never for a finger: its first button, key cap or step, in order.
-    if (keyboard && !playing)
-      requestAnimationFrame(() =>
-        root
-          .querySelector<HTMLElement>('button.item, button.key, button.step:not([disabled]), .splash')
-          ?.focus({ preventScroll: true }),
-      )
+    // A screen takes focus for a keyboard, never for a finger: its first button, key cap or step, in order. It is
+    // given on the next frame, not now: the key that opened the screen is still being handled, and focus moved now
+    // would let that same key press the new screen's first button too.
+    cancelAnimationFrame(focusDue)
+    focusDue = keyboard && !playing ? requestAnimationFrame(focusScreen) : 0
+  }
+
+  // The focus the newest screen still waits for (a dirty flag): the next key or pad press settles it before it acts,
+  // so a key that comes before that frame moves on from the screen's first part instead of being undone by it.
+  let focusDue = 0
+  function focusScreen(): void {
+    cancelAnimationFrame(focusDue)
+    focusDue = 0
+    flushSync()
+    root
+      .querySelector<HTMLElement>('button.item, button.key, button.step:not([disabled]), .splash')
+      ?.focus({ preventScroll: true })
   }
 
   // The autosave slot is written with the player's own slot on pause (a hidden page pauses), never after a win or lose.

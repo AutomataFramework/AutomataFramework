@@ -1,0 +1,32 @@
+# History
+
+Closed milestones and standing permissions. Carried forward from
+`docs/superpowers/archive/2026-11-29/carry-forward.md` at the kit v8 setup.
+
+## Standing permissions
+
+- Merging (the owner, decision card 2026-11-27 04:32 UTC, confirmed 2026-11-27 13:14 UTC): sessions may merge any
+  pull request in Framework, Examples, Editors and Site, lane 3 included, once its required reviews pass and CI is
+  green, and report after. Not covered: product choices, money, new accounts, releases and tags, credentials,
+  production data, and running fork code on RunPod pods. It never lowers a lane or removes a check.
+- The kit v8 setup (the owner, 2026-12-01 15:44 UTC): the owner's request is the standing permission for the setup check
+  (first-time setup is lane 2).
+
+## Budgets
+
+- None of this repo's own; CI on GitHub's runners (free, public repo). Fresh-agent runs use
+  `ANTHROPIC_API_KEY` and `OPENROUTER_API_KEY`; capped at $25 a month (owner, 2026-12-01).
+
+## Setup
+
+- 2026-12-01 15:44 UTC: kit v8 installed (claude-md-kit tag `v8`, commit 38d7c37, Base 8, Apps 8). The setup check results follow
+  in the setup pull request.
+
+## Decisions still in force
+
+- `@automataframework/art` is GPL-3.0-or-later (it copies unfake.js 1.4.0, which includes `imagequant`); every other
+  package is MIT. Owner, 2026-11-27 14:22 UTC, PR #15.
+- The shell's fonts come from `@fontsource-variable/bricolage-grotesque` 5.3.0 and `@fontsource-variable/figtree`
+  5.3.0, as `devDependencies` of `/shell`. Owner, 2026-11-27 15:26 UTC.
+- `/shell` keeps `typescript` 6.0.3 and `vite` 8.4.0 as `devDependencies` for the Svelte tools only; remove them once
+  the Svelte tools load TypeScript 7. Owner, 2026-11-27 16:47 UTC, PR #22.

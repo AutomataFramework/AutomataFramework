@@ -16,6 +16,6 @@ The work list, in roadmap order. The coordinator reads it on every wake and star
 | Hooks: also gate `createCommitOnBranch`, `mergeBranch`, `updatePullRequestBranch` (GraphQL) and REST contents `PUT` (hooks plan audit, finding 8) | 3 | the hooks fail-closed fix merged | waiting |
 | Hooks: a command in one repo that names a sibling repo (`gh api repos/<other>/...`, `git -C ../other`, the GitHub tools) is judged by no hook; only `gh pr -R` is gated across repos | 3 | the hooks fail-closed fix merged | waiting |
 | Hooks: `env VAR=x gh …` and `env VAR=x git …` skip the command parser | 3 | the hooks fail-closed fix merged | waiting |
-| Test: a gamepad press as a screen opens is not undone (same focus race #30 fixed for keys; #30 review note) | 1 | nothing | building |
-| Docs: the feature map `docs/superpowers/features.md` is missing on `main` (#30 review note) | 1 | nothing | building |
+| Test: a gamepad press as a screen opens is not undone (same focus race #30 fixed for keys; #30 review note) | 1 | nothing | merged (#36) |
+| Docs: the feature map `docs/superpowers/features.md` is missing on `main` (#30 review note) | 1 | nothing | merged (#36) |
 | Hooks: any session posting as `mcthaydt` can write its own "<sha> PASS" comment, and `mcthaydt` is the only reviewer login `prFlow` accepts, so a builder could approve itself (allow-rules plan audit, finding 10) | 3 | the hooks fail-closed fix merged | waiting |

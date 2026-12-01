@@ -1,4 +1,0 @@
-- Task: fix lost keys when the shell swaps screens (settings and shell journey flakes)
-- Last commit: 2a1944d (Tue Dec  1 16:58:00 UTC 2026)
-- Next: run checks, open the draft pull request, get its one review
-- Open decisions: none

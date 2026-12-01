@@ -147,6 +147,26 @@ describe('pull requests', () => {
     expect(refused(bash(`gh api graphql -f query='query { viewer { login } }'`))).toBe(false);
     expect(refused(hook({ hook_event_name: 'PreToolUse', tool_name: 'mcp__github__merge_pull_request', tool_input: { owner: 'o', repo: 'r', pullNumber: 5, merge_method: 'squash' } }, {}))).toBe(true);
   });
+  test('gh api: what the hooks cannot read, they refuse', () => {
+    const MERGE = 'mutation { mergePullRequest(input:{pullRequestId:"X"}) { clientMutationId } }';
+    const READ = 'query { viewer { login } }';
+    write('merge.graphql', MERGE); write('read.graphql', READ);
+    expect(refused(bash(`Q='${MERGE}'; gh api graphql -f query="$Q"`))).toBe(true);
+    expect(refused(bash('gh api graphql -f query="$(cat merge.graphql)"'))).toBe(true);
+    expect(refused(bash('gh api graphql -f query="`cat merge.graphql`"'))).toBe(true);
+    expect(refused(bash('gh api graphql -F query=@merge.graphql'))).toBe(true);
+    expect(refused(bash('gh api graphql -F query=@missing.graphql'))).toBe(true);
+    expect(refused(bash(`gh api graphql --input - <<'EOF'\n${JSON.stringify({ query: MERGE })}\nEOF`))).toBe(true);
+    expect(refused(bash('gh api graphql $ARGS'))).toBe(true);
+    expect(refused(bash(`gh api -f query='${MERGE}' graphql`))).toBe(true);
+    expect(refused(bash('gh api -X PUT "$URL"'))).toBe(true);
+    expect(refused(bash('gh api "$URL" -f a=b'))).toBe(true);
+    expect(refused(bash('gh api graphql -F query=@read.graphql'))).toBe(false);
+    expect(refused(bash(`gh api graphql --input - <<'EOF'\n${JSON.stringify({ query: READ })}\nEOF`))).toBe(false);
+    expect(refused(bash(`gh api graphql -f query='query($o: String!) { repositoryOwner(login: $o) { id } }' -F o="$OWNER"`))).toBe(false);
+    expect(refused(bash('gh api "$URL"'))).toBe(false);
+    expect(refused(bash('gh api -X POST repos/o/r/issues/5/comments -f body="$TEXT"'))).toBe(false);
+  });
   test('the GitHub tools get the same checks: a draft on create, a PASS before ready', () => {
     const mcp = (name: string, input: object, gh: Record<string, unknown> = {}) => hook({ hook_event_name: 'PreToolUse', tool_name: `mcp__github__${name}`, tool_input: { owner: 'o', repo: 'r', ...input } }, gh);
     expect(refused(mcp('create_pull_request', { body: GOOD_BODY, draft: false }, { 'pr list': [], 'repo view': 'false' }))).toBe(true);
@@ -395,6 +415,29 @@ describe('setup', () => {
       expect(launch(join(root, 'kit'), root, create)).toBe(0);
       expect(launch(tpl, root, create)).toBe(0);
       expect(launch(repo, root)).toBe(2);
+    });
+    test('a repo hook that cannot run refuses the call: fail closed, never open', () => {
+      const run = (hookBody: string, input: object = FORCE, timeout = '') => {
+        writeFileSync(join(repo, '.claude/hooks/rules.mjs'), hookBody);
+        const env = { ...process.env, CLAUDE_PROJECT_DIR: root, KIT_RULES_TIMEOUT_MS: timeout };
+        const r = spawnSync('node', [join(HOOKS, 'launch.mjs')], { cwd: root, input: JSON.stringify({ cwd: repo, ...input }), encoding: 'utf8', env });
+        return { status: r.status, stdout: r.stdout, stderr: r.stderr };
+      };
+      const clean = { ...FORCE, tool_input: { command: 'git status' } };
+      const crashed = run('process.exit(1)', clean);
+      expect(crashed.status).toBe(2);
+      expect(crashed.stderr).toContain(repo);
+      expect(crashed.stderr).toContain('could not run');
+      expect(run('throw new Error("broken")', clean).status).toBe(2);
+      expect(run('process.kill(process.pid, "SIGKILL")', clean).status).toBe(2);
+      expect(run('setInterval(() => {}, 1000)', clean, '500').status).toBe(2);
+      // A broken hook must not trap the session in a stop loop: once Claude Code says a Stop hook is already active,
+      // the launcher warns instead of refusing.
+      const stop = { hook_event_name: 'Stop' };
+      expect(run('process.exit(1)', stop).status).toBe(2);
+      const looping = run('process.exit(1)', { ...stop, stop_hook_active: true });
+      expect(looping.status).toBe(0);
+      expect(JSON.parse(looping.stdout).systemMessage).toContain('could not run');
     });
     test('it listens to every tool the repo settings check, and an older install is brought up to date', () => {
       const home = mkdtempSync(join(tmpdir(), 'kit-home-'));

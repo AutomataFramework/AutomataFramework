@@ -31,3 +31,4 @@ Every instruction the owner gives, one dated line each, written in the turn it i
 - 2026-12-01 16:53 UTC: Add permission allow rules for merges and GitHub commands (`gh pr merge`, `gh api`, `gh secret set`, `gh variable set`, `gh repo edit`) in all four repos and on the owner's Mac (card). Purchases, card entry and sign-ins stay with the owner.
 - 2026-12-01 17:21 UTC: "You don't need to ask me permission to merge things": no merge cards. Merge once the review passes and CI is green, then report.
 - 2026-12-01 (project chat): Hook fixes (kit bugs) must also go upstream: `mcthaydt/claude-md-kit` and the kit pages on `mcthaydt/McThayDT-Website`.
+- 2026-12-01 19:31 UTC: "assume they pass, but mark that we didn't actually do it; we also don't have iphone, just ipad": the owner has an iPad, not an iPhone, so Apple mobile checks use iPad Safari. A check the owner chooses to skip is written "assumed to pass, not tested", never as passed.

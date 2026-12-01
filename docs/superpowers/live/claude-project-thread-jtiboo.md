@@ -1,4 +1,0 @@
-- Current task: Stage 1a build (spec 2026-12-01-stack-move-design.md), units U0 to U6
-- Last commit: 5e34021 (U4), U5 in this commit (22:56Z)
-- Next step: U6, full checks, packed-tarball Examples check, gzip sizes, verify, then the draft pull request
-- Open decisions: none (look.spec pins the card and knob moves as CSS, so GSAP takes only the unpinned splash moves)

@@ -36,7 +36,7 @@ changes below before it is built.
 - REQUIREMENT: the spec's Outcome ("two holes … are closed in all four repos") and the P2 finding's expected result:
   "The hook blocks the mutation or applies the same review and merge checks as `gh pr merge`."
 - REASON: every new refusal goes through `refuse('bypassFlags', …)`, and `bypassFlags` is `observe` in the real
-  `rules.json` (line 17-19), which AC12 rightly keeps. In observe a refusal lets the call through
+  `rules.json` (lines 18-20), which AC12 rightly keeps. In observe a refusal lets the call through
   (`rules.mjs:365`). So with the shipped config, `Q='mutation { mergePullRequest … }'; gh api graphql -f query="$Q"`
   still merges with no review check, and so does a literal one, and so does a REST merge
   (`gh api -X PUT repos/o/r/pulls/5/merge`, or the cloud route `…/pulls/5/ccr/auto_merge`). The ACs pass only

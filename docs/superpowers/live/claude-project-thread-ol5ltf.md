@@ -1,0 +1,4 @@
+- Current task: grouped short flags hook fix (lane 3), spec written.
+- Last commit: b195ae7 (main), 2026-12-01T20:57Z.
+- Next step: plan audit of the spec (fresh thread, Opus 5.5 medium).
+- Open decisions: none.

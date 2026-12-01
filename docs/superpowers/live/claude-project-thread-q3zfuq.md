@@ -1,0 +1,4 @@
+- Task: gamepad focus-race journey and the feature map (queue items from #30's review), lane 1.
+- Last commit: 60a02f8 (main), 2026-12-01 18:19 UTC.
+- Next: open the draft pull request, watch CI, delete this file, mark ready, merge on green.
+- Open decisions: none.

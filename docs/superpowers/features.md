@@ -1,0 +1,94 @@
+# Feature map
+
+Every journey a person takes through the framework, one row each, with the test that proves it. A reviewer and a
+walk use this as their list of journeys (`review`). `tests/feature-map.test.ts` fails when a row has no test, or names a
+test that is not in its file. A new journey gets a row in the pull request that adds it.
+
+Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnpm test`.
+
+## Making a game (`create-automata`, `tools`)
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| A newcomer makes a game with one line, plays it and puts it on a link | `packages/tools/tests/journeys/newcomer.spec.ts` | "a newcomer makes a game with one line, plays it, and puts it on a link" |
+| A new game gets its name and the packages at their own version | `packages/create-automata/tests/create.test.ts` | "it makes a game with its name and the packages at its own version" |
+| Making a game never writes over a folder with things in it | `packages/create-automata/tests/create.test.ts` | "it never writes over a folder that has things in it" |
+| Every command works the same on the command line and as an MCP tool | `packages/tools/tests/features/commands/registry.test.ts` | "every command has a command-line test and an MCP test" |
+| check: a game's mistakes (contrast, keys, words, skills) are named in plain words | `packages/tools/tests/features/check/check.test.ts` | "check: command line: a theme at 4.4 to 1 fails naming both colours, and 4.5 passes" |
+| play: inputs and ticks play the game with no screen | `packages/tools/tests/features/commands/plays.test.ts` | "play: command line: inputs and ticks play the game with no screen and say where it ended" |
+| record and replay: a kept play replays to the same end, and a change that moves it is named | `packages/tools/tests/features/commands/plays.test.ts` | "replay: command line: a change that moves where a play ends names that play" |
+| content: lists each content file with its kind | `packages/tools/tests/features/commands/plays.test.ts` | "content: command line: each content file with its kind" |
+| shot: a picture of the built game on a phone | `packages/tools/tests/features/commands/shot.spec.ts` | "shot: command line: a picture of the built game on a phone, once it reaches the tick" |
+| smooth: a forced software renderer is "not measured", never a pass | `packages/tools/tests/features/commands/smooth.spec.ts` | "smooth: command line: a forced software renderer is "not measured", never a pass" |
+| link: a game with a mistake is refused before anything is made | `packages/tools/tests/features/commands/link.test.ts` | "link: command line: a game with a mistake is refused in plain words" |
+| link: a file that looks like a key is refused, and the key is not printed | `packages/tools/tests/features/commands/link.test.ts` | "a file that looks like a key is refused, and the key is not printed" |
+
+## Playing through the shell (`shell`)
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| Splash to menu to play to pause to menu, then a win and a lose | `packages/shell/tests/journeys/shell.spec.ts` | "splash to menu to play to pause to menu, then a win and a lose" |
+| Every setting by touch, pad or keys alone, kept after a reload | `packages/shell/tests/journeys/settings.spec.ts` | "every setting by ${way} alone, kept after a reload" |
+| An arrow pressed the moment a screen opens is kept | `packages/shell/tests/journeys/settings.spec.ts` | "an arrow pressed the moment a screen opens is kept" |
+| A pad press on the first frame after a screen opens is kept | `packages/shell/tests/journeys/settings.spec.ts` | "a pad press on the first frame after a screen opens is kept" |
+| On the splash any key skips it | `packages/shell/tests/journeys/files.spec.ts` | "on the splash any key skips it, even before anything has been focused" |
+| Every button is big enough, named, labelled and shows its focus | `packages/shell/tests/journeys/access.spec.ts` | "criterion 2: every button on every screen is 44 by 44 or more, named, labelled and shows its focus" |
+| The sound sliders set the volumes, and Mute sets everything to 0 | `packages/shell/tests/journeys/access.spec.ts` | "criterion 4: the sound sliders set the volumes, and Mute sets everything to 0" |
+| A remapped key still works after a reload, and tap holds an action | `packages/shell/tests/journeys/access.spec.ts` | "criterion 5: Jump remapped to J still works after a reload, and set to tap a single press holds it" |
+| With keys, the controls screen starts on its first key cap | `packages/shell/tests/journeys/access.spec.ts` | "with keys, the controls screen starts on its first key cap, and the move panel on its first step" |
+| A save comes back after a reload and through a file; a broken file is told plainly | `packages/shell/tests/journeys/access.spec.ts` | "criterion 7: a save comes back the same after a reload and through a file; a broken file is told plainly" |
+| The autosave is written on pause and when the page is hidden, never after a win or lose | `packages/shell/tests/journeys/access.spec.ts` | "the autosave is written on pause and when the page is hidden, never once the game is won or lost" |
+| Two players move with their own keys | `packages/shell/tests/journeys/access.spec.ts` | "criterion 10: two players move with their own keys and have different marks" |
+| A pad that goes away pauses the game and says whose it was | `packages/shell/tests/journeys/access.spec.ts` | "review focus 3: a pad that goes away pauses the game and says whose it was; keys take over at once" |
+| The on-screen controls hide for keys, come back on a touch, and move by dragging | `packages/shell/tests/journeys/access.spec.ts` | "the on-screen controls hide when keys are used, come back on a touch, and move by dragging" |
+| The language the player picks survives a reload | `packages/shell/tests/journeys/files.spec.ts` | "the language the player picks survives a reload, and every screen speaks it" |
+| A hidden page pauses play and comes back with no burst of ticks | `packages/shell/tests/journeys/files.spec.ts` | "a hidden page stops the game, pauses play, and comes back with no burst of missed ticks" |
+| When the game fails in its own code, the menus still work | `packages/shell/tests/journeys/files.spec.ts` | "when the game fails in its own code the menus, settings and Continue still work" |
+
+## Changing a game's files (`shell`, `core`)
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| Changing the menu or the hud file changes the game, with no build | `packages/shell/tests/journeys/files.spec.ts` | "changing the menu or the hud file changes the game, with no build" |
+| Changing the flow file changes where the player goes | `packages/shell/tests/journeys/files.spec.ts` | "changing the flow file changes where the player goes" |
+| A mistake in a screen file is written on the page with its file, line and a fix | `packages/shell/tests/journeys/files.spec.ts` | "a mistake in a screen file is written on the page with its file, line and a fix, and no game starts" |
+| A flow that points at a missing screen says which | `packages/shell/tests/journeys/files.spec.ts` | "a flow that points at a screen it does not have says which, and no game starts" |
+| A mistake in a listed file names the file, the line and the fix | `packages/core/tests/features/content/load.test.ts` | "a mistake in a listed file names the file, the line and the fix" |
+| An old file is upgraded to the current format, and a newer one is refused | `packages/core/tests/features/upgrade/upgrade.test.ts` | "a file from a newer version is refused" |
+
+## The look (`shell`)
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| The default look at each screen size | `packages/shell/tests/journeys/look.spec.ts` | "the default look at ${size.name}: card, type, parts, corners and focus" |
+| A theme file restyles the shell from tokens alone | `packages/shell/tests/journeys/look.spec.ts` | "a theme file restyles the shell from tokens alone: ${name}" |
+| Bigger text grows the type by its step | `packages/shell/tests/journeys/look.spec.ts` | "Bigger text ${textSize}: the base size grows by its step, and the top step uses the plain font" |
+| More contrast changes the colours, and every words pair is 4.5 to 1 | `packages/shell/tests/journeys/look.spec.ts` | "More contrast ${contrast}: the colours change as the look says, and every words pair is 4.5 to 1" |
+| Less motion shortens or removes the moves | `packages/shell/tests/journeys/look.spec.ts` | "Less motion ${motion}: moves take" |
+| A device that asks for less motion or more contrast starts with it | `packages/shell/tests/journeys/look.spec.ts` | "a fresh profile that asks for less motion starts at level 2, and one that asks for more contrast at level 1" |
+| The game canvas is sharp on a sharp screen | `packages/shell/tests/journeys/look.spec.ts` | "the game canvas is drawn at the size it is shown, so it is not blurry on a sharp screen" |
+
+## Running and drawing a game (`core`, `2d`)
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| Holding right moves the shape right and nothing else | `packages/2d/tests/move-a-shape.test.ts` | "holding right moves the shape right and nothing else" |
+| Touch beats pad beats keys in the same tick | `packages/core/tests/features/input/input.spec.ts` | "touch beats pad beats keys when two are used in the same tick" |
+| A pad that drops out is named, and comes back | `packages/core/tests/features/input/input.spec.ts` | "a pad that drops out is named, and comes back when it does" |
+| Replaying a recorded play gives the same hash | `packages/core/tests/features/plays/plays.test.ts` | "property: replaying a recorded play gives the same hash, ten times" |
+| A save reads back the same, and a broken file is a plain problem | `packages/core/tests/features/saves/saves.test.ts` | "a broken file gives a plain problem and every other slot still reads (criterion 7)" |
+| The sound buses and Mute set the volume | `packages/core/tests/features/audio/audio.spec.ts` | "mute(true) puts the master at 0 and mute(false) brings back the volume it had" |
+| Sprites draw from a pool that frame 2 does not grow | `packages/2d/tests/features/sprites/sprites.spec.ts` | "2,000 calls make 2,000 pooled sprites, and frame 2 makes no more" |
+| A missing picture is drawn as a magenta square | `packages/2d/tests/features/sprites/sprites.spec.ts` | "a picture that is not there is drawn as a magenta square, and nothing throws" |
+| Words are drawn where and in the colour asked for | `packages/2d/tests/features/text/text.spec.ts` | "draws the words in the colour asked for, at the place asked for" |
+| The frame counter counts each kind of draw call | `packages/2d/tests/features/frame-count/frame-count.spec.ts` | "calls counts each kind of draw call of the last finished frame" |
+
+## Making art (`art`)
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| A brief makes a PNG with its sidecar, and the call is in the ledger | `packages/art/tests/features/make/make.test.ts` | "a brief makes a PNG with a complete sidecar, and its call is in the ledger" |
+| At $50 in a month no art call is made | `packages/art/tests/features/make/make.test.ts` | "at $50 this month, no call is made; last month does not count" |
+| A bad brief is refused in plain words before any call | `packages/art/tests/features/make/make.test.ts` | "a brief without a good name or prompt is refused in plain words, before any call" |
+| The palette step leaves only palette colours | `packages/art/tests/features/palette/palette.test.ts` | "property: over 200 seeded pictures, the palette step leaves only DUEL colours, fully solid or fully clear" |
+| A blown-up picture shrinks back to its real pixels | `packages/art/tests/features/clean/clean.spec.ts` | "unfake.js, copied in, runs in Chromium and shrinks a blown-up picture back to its real pixels" |

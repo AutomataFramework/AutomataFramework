@@ -1,4 +1,0 @@
-- Current task: grouped short flags and git long-option prefixes in the rule hooks (lane 3, spec #54 merged).
-- Last commit: 2988bbe (main), 2026-12-01T21:25Z; tests first next.
-- Next step: commit failing tests, then rules.mjs, copy to Examples, Editors, Site.
-- Open decisions: none.

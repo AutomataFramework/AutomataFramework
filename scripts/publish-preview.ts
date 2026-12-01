@@ -198,6 +198,15 @@ export async function onNpm(name: string, get: Get = fetch): Promise<boolean> {
   return true
 }
 
+/** The version npm's `preview` dist-tag names, read from npm itself rather than a cache; `undefined` when there is none. */
+export async function previewTag(name: string, get: Get = fetch): Promise<string | undefined> {
+  const response = await get(`https://registry.npmjs.org/-/package/${name.replace('/', '%2f')}/dist-tags`, {
+    headers: { 'cache-control': 'no-cache' },
+  })
+  if (response.status !== 200 || !response.json) throw new Error(`npm answered ${response.status} for ${name}.`)
+  return ((await response.json()) as { preview?: string }).preview
+}
+
 /**
  * Whether npm lists this version yet. It asks past any cache (a fresh query each time and `no-cache`), first in the
  * package's own list of versions, which is what an install reads, then in the version's own page.
@@ -227,8 +236,9 @@ const runNpm: Run = (command, args) => {
 }
 
 /**
- * Uploads one tarball. npm's "cannot publish over" for this exact version means an earlier try uploaded it and npm
- * does not list it yet (a re-run while npm lags), so it counts as published and the read-back decides.
+ * Uploads one tarball. npm's "cannot publish over" for this exact version means an earlier try of this run uploaded it
+ * and npm does not list it yet (a job cancelled after the upload can leave that), so it counts as published and the
+ * read-back decides.
  */
 export function upload(tarball: string, version: string, run: Run = runNpm): 'published' | 'already' {
   const { status, stderr } = run('npm', ['publish', tarball, '--tag', 'preview', '--access', 'public', '--provenance'])
@@ -247,15 +257,16 @@ export function withVersion(text: string, version: string): string {
 
 const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms))
 
+type Version = { name: string; version: string }
+
 /**
- * Waits until npm lists every version, within one budget for the whole run. npm has taken more than five minutes to
- * serve a version it had taken (run 45966147542), so the budget is ten. A run that still times out can be re-run:
- * versions npm already lists are not uploaded again.
+ * Waits until npm lists every version, within one budget for the whole run, and returns the ones it still does not.
+ * npm has taken more than eight minutes to serve a version it had taken (run 18), so the budget is ten.
  */
 export async function waitForAll(
-  versions: { name: string; version: string }[],
+  versions: Version[],
   { budgetMs = 600_000, everyMs = 10_000, get = fetch as Get, wait = sleep, now = Date.now } = {},
-): Promise<void> {
+): Promise<Version[]> {
   const end = now() + budgetMs
   let left = versions
   for (;;) {
@@ -263,14 +274,49 @@ export async function waitForAll(
     const seen = await Promise.all(left.map(({ name, version }) => listed(name, version, get)))
     for (const [index, item] of left.entries()) if (seen[index]) console.log(`npm serves ${item.name}@${item.version}.`)
     left = left.filter((_, index) => !seen[index])
-    if (left.length === 0) return
-    if (now() >= end) {
-      const names = left.map(({ name, version }) => `${name}@${version}`).join(', ')
-      throw new Error(`npm does not serve ${names} yet. Re-run this run: it uploads nothing npm already has.`)
-    }
+    if (left.length === 0 || now() >= end) return left
     // oxlint-disable-next-line no-await-in-loop -- the pause between rounds
     await wait(everyMs)
   }
+}
+
+/** The previews earlier runs left under the `preview` tag, other than this run's own versions, to check again. */
+export function earlierToCheck(tags: { name: string; version: string | undefined }[], current: Version[]): Version[] {
+  const ours = new Set(current.map(({ name, version }) => `${name}@${version}`))
+  return tags.flatMap(({ name, version }) =>
+    version === undefined || ours.has(`${name}@${version}`) ? [] : [{ name, version }],
+  )
+}
+
+/**
+ * Judges what npm still does not serve at the end of the wait. npm being slow with this run's versions is only a
+ * warning, since the next run checks them again; an earlier run's version npm still does not serve is red.
+ */
+export function readBack(
+  current: Version[],
+  earlier: Version[],
+  left: Version[],
+): { red: string[]; warnings: string[] } {
+  const key = ({ name, version }: Version): string => `${name}@${version}`
+  const ours = new Set(current.map(key))
+  const before = new Set(earlier.map(key))
+  const red: string[] = []
+  const warnings: string[] = []
+  for (const item of left) {
+    if (ours.has(key(item)))
+      warnings.push(`npm took ${key(item)} but does not serve it yet; the next run checks it again.`)
+    else if (before.has(key(item))) red.push(`npm took ${key(item)} in an earlier run and still does not serve it.`)
+  }
+  return { red, warnings }
+}
+
+/** The lines to print and the exit code: GitHub warning lines, the red lines, and 1 when there is any red. */
+export function finish({ red, warnings }: { red: string[]; warnings: string[] }): {
+  warnings: string[]
+  red: string[]
+  code: number
+} {
+  return { warnings: warnings.map((line) => `::warning::${line}`), red, code: red.length > 0 ? 1 : 0 }
 }
 
 async function main(): Promise<void> {
@@ -299,6 +345,9 @@ async function main(): Promise<void> {
   }
   const into = mkdtempSync(join(tmpdir(), 'preview-'))
   const packed = publish.map(({ dir }) => pack(dir, into))
+  const current = packed.map(({ manifest }) => ({ name: manifest.name, version: manifest.version }))
+  const tags = await Promise.all(current.map(async ({ name }) => ({ name, version: await previewTag(name) })))
+  const earlier = earlierToCheck(tags, current)
   const problems = packed.flatMap(({ manifest, files }) => tarballProblems(manifest, files))
   if (problems.length > 0) throw new Error(`Nothing was published:\n${problems.join('\n')}`)
 
@@ -313,7 +362,13 @@ async function main(): Promise<void> {
       console.log(`npm already took ${manifest.name}@${manifest.version} and does not list it yet.`)
     }
   }
-  await waitForAll(packed.map(({ manifest }) => ({ name: manifest.name, version: manifest.version })))
+  for (const { name, version } of earlier)
+    console.log(`Checking again that npm serves ${name}@${version} from an earlier run.`)
+  const left = await waitForAll([...earlier, ...current])
+  const result = finish(readBack(current, earlier, left))
+  for (const line of result.warnings) console.log(line)
+  for (const line of result.red) console.error(line)
+  process.exitCode = result.code
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

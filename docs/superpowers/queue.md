@@ -4,6 +4,7 @@ The work list, in roadmap order. The coordinator reads it on every wake and star
 
 | Item | Lane | Waits on | Status |
 |---|---|---|---|
+| Hooks, top priority (security; kit bug, goes upstream too): the rule hooks miss gh's grouped short flags. A `gh api` call with a group like `-iXPUT` passes `rules.mjs` (exit 0 at main 752be1f) while gh sends PUT, so a squash merge can skip the merge gate with no prompt. Cause: the `apiChecks` short-flag regex `^(-[fFXHqtp])` only matches when the value flag leads the group. Fix: parse grouped short flags (bool flags, then one value flag) and add a `rules.test.ts` case | 3 | nothing | waiting |
 | Kit v8 setup: rules, hooks, CI gate, previews | 2 | nothing | merged |
 | Flake: `publish` read-back times out though npm took the upload | 1 | nothing | waiting |
 | Flake: `shell.spec.ts` journey stays on pause after "Go to main menu" (keys, computer profile); same cause as the `settings.spec.ts` flake | 2 | nothing | merged (#30) |

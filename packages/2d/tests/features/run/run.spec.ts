@@ -15,6 +15,8 @@ test('a 2-second gap runs at most the core cap of steps', async ({ page }) => {
   await page.evaluate(() => (window.games = [window.runGame()]))
   await page.clock.runFor(500)
   await page.waitForFunction(() => window.games[0]?.ready)
+  // The installed clock still runs in real time; paused, only the late frame below moves it.
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000)
   await page.clock.runFor(100)
   const before = await page.evaluate(() => window.games[0]?.state().tick ?? 0)
   // The next frame comes 2 seconds late, as after a hidden tab. Core's loop counts it as at most 100 ms: 6 steps.

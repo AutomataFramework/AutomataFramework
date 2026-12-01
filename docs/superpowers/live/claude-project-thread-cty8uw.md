@@ -1,4 +1,0 @@
-- Current task: more GitHub allow rules (quoted org endpoints, search, -X GET reads), spec 2026-12-01-gh-read-allow-rules-design.md
-- Last commit: 63da41a (spec), 2026-12-01 20:25 UTC
-- Next step: plan audit of the spec, then test first in all four repos
-- Open decisions: none

@@ -509,7 +509,7 @@ screen of its own but "Something went wrong. Try again".
       shown and fails on any that is the same in both languages and not on a short allow list.
 - [x] **Review focus 2:** hiding the page pauses the loop; on return, at most 5 ticks run.
 - [x] **Review focus 5:** a missing Spanish word shows the English one.
-- [ ] Implement, run like a person, commit, pull request, lane 2 review.
+- [x] Implement, run like a person, commit, pull request, lane 2 review.
 
 ## P5: Shell: settings, on-screen controls, saves screens
 
@@ -529,18 +529,18 @@ file may use is a key of `Settings`.
 - The frame counter is a switch on the Settings screen; it shows `frameStats()`'s frame rate and lowest seen.
 - Two players are told apart by `playerMarks` (a shape and a label), not colour alone.
 
-- [ ] **Journey first:** `settings.spec.ts` walks each setting on three profiles by touch alone, pad alone and keys
+- [x] **Journey first:** `settings.spec.ts` walks each setting on three profiles by touch alone, pad alone and keys
       alone (a pad is driven through the test's own pad stand-in), and reloads.
-- [ ] Criterion 2: every button on every screen is at least 44 by 44, has a focus ring that is visible (its outline
+- [x] Criterion 2: every button on every screen is at least 44 by 44, has a focus ring that is visible (its outline
       has width and a 3 to 1 contrast), one label and an accessible name.
-- [ ] Criterion 5: remap jump, play, reload, still remapped; a held button set to tap works as a tap.
-- [ ] Criterion 6: each level changes a measured thing (font size, contrast ratio, move time), and a fresh profile
+- [x] Criterion 5: remap jump, play, reload, still remapped; a held button set to tap works as a tap.
+- [x] Criterion 6: each level changes a measured thing (font size, contrast ratio, move time), and a fresh profile
       that asks for less motion starts at level 2.
-- [ ] Criterion 7: save to a slot, reload, Continue, same hash; export, import, same hash; a broken file gives the
+- [x] Criterion 7: save to a slot, reload, Continue, same hash; export, import, same hash; a broken file gives the
       plain message.
-- [ ] Criterion 10 on the test game: two players, separate keys, different marks.
-- [ ] **Review focus 3:** unplugging the stand-in pad pauses and names the player.
-- [ ] Implement, run like a person, commit, pull request, lane 2 review.
+- [x] Criterion 10 on the test game: two players, separate keys, different marks.
+- [x] **Review focus 3:** unplugging the stand-in pad pauses and names the player.
+- [x] Implement, run like a person, commit, pull request, lane 2 review.
 
 ## P6: Tools and the MCP server
 

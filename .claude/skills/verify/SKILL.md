@@ -48,7 +48,7 @@ import { buildTestGame, serve } from './packages/shell/tests/lib/test-game.ts'
 const s = await serve(await buildTestGame()); console.log(s.url); await new Promise(() => {})"
 ```
 
-Open the printed link twice: a computer 1280 by 720 where only keys are used (any key skips the splash, Enter presses, arrows move along the buttons, Esc pauses and goes back), and a phone 375 by 667 with touch only (tap the splash, New game, Paused, Settings, Language, Español: the words change on every screen). `window.__automata.screen()` names the screen on show. `pnpm test:browser` runs this as `shell.spec.ts` (three profiles), `files.spec.ts` and `look.spec.ts`. Last run by hand on this change: build and serve 0.8 seconds, keys journey play, pause, play again, touch journey to Spanish language.
+Open the printed link twice: a computer 1280 by 720 where only keys are used (any key skips the splash, Enter presses, arrows move along the buttons, Esc pauses and goes back), and a phone 375 by 667 with touch only (tap the splash, New game, Paused, Settings, Language, Español: the words change on every screen). `window.__automata.screen()` names the screen on show. Since P5 also: on the computer, Settings, Controls, Enter on the Jump key cap, press J, then New game and hold J (the body's `jumping` counts up); on the phone, Settings, Controls, Move the on-screen buttons, + (the chip under the stick says "Move · Big"), Done. `pnpm test:browser` runs this as `shell.spec.ts`, `settings.spec.ts` and `access.spec.ts` (three profiles), `files.spec.ts` and `look.spec.ts`. Last run by hand, on P5: build and serve 0.6 seconds, both journeys as above; it found that keys skipped the key caps on Controls, now fixed and checked.
 
 ## Stop it
 

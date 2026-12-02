@@ -63,25 +63,52 @@ export const playing = <GameState>(state: State<GameState>): boolean => state.ou
 /** Runs once the game is won or lost. For `draw` sets only: no fixed group runs after an outcome. */
 export const over = <GameState>(state: State<GameState>): boolean => state.outcome !== null
 
-/** What is wrong with one group's order, in one plain sentence each; empty when it can be run. */
-export function orderProblems(group: string, sets: readonly SystemSet<never>[]): string[] {
+/**
+ * One thing wrong with a group's order. `set` is the set to look at first; `nth` says which set of that name it is,
+ * from 1 in the order listed; `other` is the set that is not there.
+ */
+export type OrderProblem = {
+  kind: 'same-name' | 'missing' | 'loop'
+  set: string
+  nth: number
+  other?: string
+  message: string
+}
+
+/** What is wrong with one group's order, each with its kind, so a tool can give the fix that fits it. */
+export function orderProblemDetails(group: string, sets: readonly SystemSet<never>[]): OrderProblem[] {
   const names = new Set(sets.map((one) => one.name))
-  const problems: string[] = []
-  const seen = new Set<string>()
+  const problems: OrderProblem[] = []
+  const seen = new Map<string, number>()
   for (const one of sets) {
-    if (seen.has(one.name))
-      problems.push(`Two sets in the "${group}" group are called "${one.name}". Give one of them another name.`)
-    seen.add(one.name)
+    const nth = (seen.get(one.name) ?? 0) + 1
+    seen.set(one.name, nth)
+    if (nth > 1)
+      problems.push({
+        kind: 'same-name',
+        set: one.name,
+        nth,
+        message: `Two sets in the "${group}" group are called "${one.name}". Give one of them another name.`,
+      })
     for (const other of [...one.before, ...one.after])
       if (!names.has(other))
-        problems.push(
-          `The set "${one.name}" in the "${group}" group runs before or after "${other}", but there is no set called "${other}" in that group.`,
-        )
+        problems.push({
+          kind: 'missing',
+          set: one.name,
+          nth,
+          other,
+          message: `The set "${one.name}" in the "${group}" group runs before or after "${other}", but there is no set called "${other}" in that group.`,
+        })
   }
   if (problems.length > 0) return problems
   const loop = findLoop(sets)
-  if (loop) problems.push(loopSentence(group, loop))
+  if (loop) problems.push({ kind: 'loop', set: loop[0] ?? '', nth: 1, message: loopSentence(group, loop) })
   return problems
+}
+
+/** What is wrong with one group's order, in one plain sentence each; empty when it can be run. */
+export function orderProblems(group: string, sets: readonly SystemSet<never>[]): string[] {
+  return orderProblemDetails(group, sets).map((problem) => problem.message)
 }
 
 /** One sentence for a loop: a set alone waits for itself; two wait for each other; more each wait for another. */
@@ -162,11 +189,28 @@ function ordered<GameState>(group: string, sets: readonly SystemSet<GameState>[]
 const sortedLists = new WeakMap<readonly SystemSet<never>[], SystemSet<never>[]>()
 
 /** Times per group and per set (`?debug`), in milliseconds, kept only when a clock is given. */
-export type SystemTimes = { groups: Map<string, number>; sets: Map<string, number> }
+export type SystemTimes = { groups: Map<string, number>; sets: Map<string, number>; named: Map<string, number> }
 type Timing = { clock: (() => number) | undefined; times: SystemTimes }
 const timingKey = Symbol('system times')
 const timingOf = (own: Context): Timing =>
-  partOf<Timing>(timingKey, () => ({ clock: undefined, times: { groups: new Map(), sets: new Map() } }), own)
+  partOf<Timing>(
+    timingKey,
+    () => ({ clock: undefined, times: { groups: new Map(), sets: new Map(), named: new Map() } }),
+    own,
+  )
+
+/**
+ * Runs `work` and gives back what it gives. With `?debug` on, it also keeps how long it took under `name`, so a slow
+ * part of a system (finding a path, building a level) shows in the debug window next to the systems' times.
+ */
+export function timed<Result>(name: string, work: () => Result): Result {
+  const { clock, times } = timingOf(context())
+  if (!clock) return work()
+  const begun = clock()
+  const result = work()
+  times.named.set(name, clock() - begun)
+  return result
+}
 
 /**
  * Starts timing the game's groups and sets with `clock` (such as `performance.now`), for `?debug`. Core keeps no

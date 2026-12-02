@@ -1,6 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { type Game, type Problem, type SystemSet, orderProblems } from '@automataframework/core'
+import {
+  type Game,
+  type OrderProblem,
+  type Problem,
+  type SystemSet,
+  orderProblemDetails,
+} from '@automataframework/core'
 import { importFresh } from '../../lib/fresh-import.ts'
 
 const file = 'src/game.ts'
@@ -11,10 +17,14 @@ const lineWhere = (lines: readonly string[], matches: (line: string) => boolean)
 
 const quoted = (name: string): string[] => [`'${name}'`, `"${name}"`, `\`${name}\``]
 
-/** Where the set is made, `set('move', …)`, else where its name is first written, else line 1. */
-function lineOfSet(lines: readonly string[], name: string): number {
-  const made = lines.findIndex((line) => quoted(name).some((text) => line.includes(`set(${text}`)))
-  if (made >= 0) return made + 1
+/**
+ * Where the `nth` set of that name is made, `set('move', …)`; with fewer such lines (two on one line), the first; else
+ * where its name is first written, else line 1.
+ */
+function lineOfSet(lines: readonly string[], name: string, nth: number): number {
+  const made = lines.flatMap((line, at) => (quoted(name).some((text) => line.includes(`set(${text}`)) ? [at + 1] : []))
+  const found = made[nth - 1] ?? made[0]
+  if (found !== undefined) return found
   return lineWhere(lines, (line) => quoted(name).some((text) => line.includes(text)))
 }
 
@@ -35,9 +45,13 @@ function lineOfGroup(lines: readonly string[], group: string): number {
   return (found >= 0 ? found : 0) + systemsAt + 1
 }
 
-/** The first set of `names` a sentence quotes: the one the maker should look at first. */
-const firstSetIn = (message: string, names: ReadonlySet<string>): string | undefined =>
-  [...message.matchAll(/"([^"]*)"/g)].map((match) => match[1] ?? '').find((name) => names.has(name))
+/** The fix that fits each kind of problem (a Strategy per kind). */
+function fixFor(problem: OrderProblem, group: string): string {
+  if (problem.kind === 'same-name') return `Give one of the two sets called "${problem.set}" another name in ${file}.`
+  if (problem.kind === 'missing')
+    return `Make a set called "${problem.other}" in the "${group}" group, or take "${problem.other}" out of the "before" or "after" of "${problem.set}", in ${file}.`
+  return `Change the "before" or "after" of those sets in ${file}.`
+}
 
 /**
  * The game's systems as `src/game.ts` lists them: a group that is not a list, a set waiting on a set that is not there,
@@ -65,16 +79,11 @@ export async function systemProblems(cwd: string): Promise<Problem[]> {
           fix: `Put its sets in square brackets in ${file}, like ${group}: [set('move', [moveAll])].`,
         },
       ]
-    const listed = sets as readonly SystemSet<never>[]
-    const names = new Set(listed.map((one) => one.name))
-    return orderProblems(group, listed).map((message) => {
-      const name = firstSetIn(message, names)
-      return {
-        file,
-        line: name === undefined ? 1 : lineOfSet(lines, name),
-        message,
-        fix: `Change the "before" or "after" of those sets in ${file}.`,
-      }
-    })
+    return orderProblemDetails(group, sets as readonly SystemSet<never>[]).map((problem) => ({
+      file,
+      line: lineOfSet(lines, problem.set, problem.nth),
+      message: problem.message,
+      fix: fixFor(problem, group),
+    }))
   })
 }

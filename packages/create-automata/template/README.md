@@ -27,4 +27,5 @@ the store: read them as `state.game.reached`, and change them with `state.store.
 line to it to show a number, such as `{ "type": "text", "shows": "game.reached", "label": "reached", "where": "top" }`,
 and put the word `"reached": "Reached"` in `messages/en.json` so it shows in plain words.
 
-The game's own words go in `messages/`, one file for each language, such as `messages/en.json`.
+The game's own words go in `messages/`, one file for each language, such as `messages/en.json`. It already holds
+`howToPlay`, the line on the menu that says what to do: change it when the game changes.

@@ -12,6 +12,7 @@ import {
   entityCounts,
   hashState,
   provide,
+  recordChanges,
   timeSystems,
 } from '@automataframework/core'
 import { browserStore } from '@automataframework/core/browser'
@@ -235,6 +236,10 @@ async function begin<GameState>(
     loaded: (now) => void (setup.api.loaded = hashState(now as State<unknown>)),
     episodes,
   })
+  // With `?debug`, the game state's changes are kept once the game has begun.
+  const changes = wantsDebug(location.search)
+    ? provide(setup.own, () => recordChanges(() => session.state().tick))
+    : undefined
   const parts = createParts()
   const sound = connectSound({
     own: setup.own,
@@ -435,6 +440,7 @@ async function begin<GameState>(
         return {
           fps: stats.fps,
           lowest: stats.lowest,
+          worstMs: stats.worstMs,
           tick: session.state().tick,
           hash: hashState(session.state() as State<unknown>),
           screen: setup.api.screen(),
@@ -443,6 +449,7 @@ async function begin<GameState>(
           ...entityCounts(session.state().world),
           groups: [...(systemTimes?.().groups ?? [])],
           sets: [...(systemTimes?.().sets ?? [])],
+          timers: [...(systemTimes?.().named ?? [])],
         }
       },
       actions: {
@@ -451,6 +458,7 @@ async function begin<GameState>(
         send: (event) => setup.events.emit('send', event),
       },
       events: [...new Set(Object.values(flowFile.screens).flatMap((screen) => Object.keys(screen.on)))].toSorted(),
+      changes: () => changes?.() ?? [],
     })
     setup.api.debug = debug
   }

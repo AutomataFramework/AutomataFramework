@@ -74,7 +74,8 @@ export function createNavigator(options: {
         // A HUD is optional: with none, nothing is drawn over the game.
         hud = here.hud === undefined ? undefined : options.huds.get(here.hud)
         // A key tapped on a menu is the menu's: what came and went before play begins is dropped here, as play begins,
-        // so the game's first tick does not see it. A key pressed after this, or still held, is the game's.
+        // so the game's first tick does not see it. A key or pad button pressed on the menu and still held is a button
+        // only once let go and pressed again; a stick takes it at once, and a key held since play stays held.
         if (!playing) session.reader?.forget()
         playing = true
         view.set({ kind: 'play' })

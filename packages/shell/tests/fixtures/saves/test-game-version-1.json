@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "id": "test-game-1",
+  "game": "test-game",
+  "savedAt": 1796000000000,
+  "tick": 31,
+  "state": {
+    "tick": 31,
+    "seed": 1,
+    "players": [{ "id": 0 }],
+    "outcome": null,
+    "physics": null,
+    "game": {
+      "episode": "one",
+      "carried": 0,
+      "bodies": [{ "x": 40, "y": 170, "jumping": 0 }],
+      "stars": [
+        [300, 160],
+        [420, 250],
+        [520, 90]
+      ],
+      "score": 0,
+      "ticksLeft": 329,
+      "seconds": 6
+    }
+  },
+  "episode": "one"
+}

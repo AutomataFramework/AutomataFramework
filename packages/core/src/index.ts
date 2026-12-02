@@ -2,8 +2,18 @@ export type { Game, Inputs, Player, PlayerInput, Start, State } from './features
 export { isDown, lose, newState, stick, wasPressed, win } from './features/game/game.ts'
 export { random } from './features/game/random.ts'
 export { drawFrame, step } from './features/game/tick.ts'
-export { orderProblems, over, playing, set, timeSystems } from './features/game/systems.ts'
-export type { Condition, Group, System, SystemSet, SystemTimes, Systems } from './features/game/systems.ts'
+export { orderProblemDetails, orderProblems, over, playing, set, timed, timeSystems } from './features/game/systems.ts'
+export { recordChanges } from './features/game/changes.ts'
+export type { Change } from './features/game/changes.ts'
+export type {
+  Condition,
+  Group,
+  OrderProblem,
+  System,
+  SystemSet,
+  SystemTimes,
+  Systems,
+} from './features/game/systems.ts'
 export type { GameStore } from './features/game/store.ts'
 export { serialize } from './features/game/serialize.ts'
 export type { Serialized } from './features/game/serialize.ts'
@@ -25,6 +35,7 @@ export type { Action, Bindings, Controls } from './features/input/controls.ts'
 export { createSaves, slots } from './features/saves/saves.ts'
 export type { KeyValue } from './features/saves/saves.ts'
 export { addVersionStep } from './features/saves/version.ts'
+export type { SavedWorld } from './features/saves/version.ts'
 export { editionOf, episodesSchema, isOpen, nextAfter } from './features/episodes/episodes.ts'
 export type { Edition, Episode, Episodes } from './features/episodes/episodes.ts'
 export { hashState } from './features/plays/hash.ts'

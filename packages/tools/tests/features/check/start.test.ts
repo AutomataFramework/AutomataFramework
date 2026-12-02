@@ -12,13 +12,16 @@ const write = (dir: string, file: string, value: unknown): void => {
 const read = (dir: string, file: string): Record<string, unknown> =>
   JSON.parse(readFileSync(join(dir, file), 'utf8')) as Record<string, unknown>
 
-/** The starter with its own words in English and Spanish, as a game adds them. */
+/** The starter with its own words in English and Spanish, as a game adds them: its English words keep the starter's. */
 function twoLanguages(): string {
   const dir = templateGame()
   const manifest = read(dir, 'public/automata.json')
   write(dir, 'public/automata.json', { ...manifest, languages: ['en', 'es'] })
-  write(dir, 'messages/en.json', { reachedIt: 'You reached it!' })
-  write(dir, 'messages/es.json', { reachedIt: '¡Llegaste!' })
+  write(dir, 'messages/en.json', { ...read(dir, 'messages/en.json'), reachedIt: 'You reached it!' })
+  write(dir, 'messages/es.json', {
+    howToPlay: 'Lleva el cuadrado blanco hasta el amarillo, tres veces.',
+    reachedIt: '¡Llegaste!',
+  })
   return dir
 }
 
@@ -111,8 +114,9 @@ function onlyAreas(title: string): string {
   const dir = twoLanguages()
   rmSync(join(dir, 'messages/en.json'))
   rmSync(join(dir, 'messages/es.json'))
-  write(dir, 'messages/menus/en.json', { start: 'Start' })
-  write(dir, 'messages/menus/es.json', { start: 'Empezar' })
+  // The starter's menu names `howToPlay`, so the menus area holds it.
+  write(dir, 'messages/menus/en.json', { start: 'Start', howToPlay: 'Walk onto the yellow square.' })
+  write(dir, 'messages/menus/es.json', { start: 'Empezar', howToPlay: 'Camina hasta el cuadrado amarillo.' })
   write(dir, 'messages/level-1/en.json', { boss: 'The boss' })
   write(dir, 'messages/level-1/es.json', { boss: 'El jefe' })
   write(dir, 'public/screens/win.json', { ...read(dir, 'public/screens/win.json'), title })

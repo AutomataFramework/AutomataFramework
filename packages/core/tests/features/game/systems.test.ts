@@ -8,6 +8,7 @@ import {
   hashState,
   isDown,
   newState,
+  orderProblemDetails,
   orderProblems,
   over,
   playing,
@@ -116,6 +117,32 @@ test('a set that names a set the group does not have is refused in one sentence'
   const lost = set<Steps>('move', [], { after: 'read keys' })
   expect(orderProblems('input', [lost] as never)).toEqual([
     'The set "move" in the "input" group runs before or after "read keys", but there is no set called "read keys" in that group.',
+  ])
+})
+
+test('each problem says its kind, the set to look at first, which one of that name, and the missing set', () => {
+  const move = set<Steps>('move', [], { after: 'jump' })
+  const again = set<Steps>('move', [])
+  expect(orderProblemDetails('update', [move, again] as never)).toEqual([
+    {
+      kind: 'missing',
+      set: 'move',
+      nth: 1,
+      other: 'jump',
+      message:
+        'The set "move" in the "update" group runs before or after "jump", but there is no set called "jump" in that group.',
+    },
+    {
+      kind: 'same-name',
+      set: 'move',
+      nth: 2,
+      message: 'Two sets in the "update" group are called "move". Give one of them another name.',
+    },
+  ])
+  const ping = set<Steps>('ping', [], { before: 'pong' })
+  const pong = set<Steps>('pong', [], { before: 'ping' })
+  expect(orderProblemDetails('late', [ping, pong] as never)).toEqual([
+    { kind: 'loop', set: 'ping', nth: 1, message: orderProblems('late', [ping, pong] as never)[0] ?? '' },
   ])
 })
 

@@ -1,0 +1,4 @@
+- Task: Stage 1b part A, input and accessibility (one pull request): mouse and trackpad, remapping, presets, cues, narrated menus.
+- Last commit: 1cf8a8a (main taken in), 2026-12-02 00:56 UTC.
+- Next: open the draft pull request, ask for the plan audit and the one review, watch CI.
+- Open decisions: none.

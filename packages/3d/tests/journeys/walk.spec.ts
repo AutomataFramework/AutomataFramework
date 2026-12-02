@@ -57,7 +57,17 @@ function touchStick(page: Page): Push {
       return
     }
     const stick = await page.locator('button.pad.stick').boundingBox()
-    if (!stick) throw new Error('There is no on-screen stick.')
+    if (!stick) {
+      // The cutscene can start between walkEast's look at the camera and this push; it hides the stick, and walkEast
+      // then sees the cutscene's camera. Only a stick missing with no cutscene playing is a failure.
+      const playing = await page.evaluate(
+        () => ((window as unknown as BlockoutWindow)['__automata'].state().cutscene ?? null) !== null,
+      )
+      if (!playing) throw new Error('There is no on-screen stick.')
+      if (held) await page.mouse.up()
+      held = false
+      return
+    }
     const [middleX, middleY, reach] = [stick.x + stick.width / 2, stick.y + stick.height / 2, stick.width / 2]
     if (!held) {
       await page.mouse.move(middleX, middleY)

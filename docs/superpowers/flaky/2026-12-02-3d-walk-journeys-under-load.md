@@ -15,3 +15,9 @@ alone and in the next full run.
   frame; a slow frame can still drop or stretch a push.
 - Next: keep the failure output the next time (`--reporter line` with the error lines saved), then fix the cause or
   delete the check. Open until then.
+- Seen again: 2026-12-02 02:54 UTC, CI `browser 4 of 6`, profile `tablet` (WebKit), head d5888c3: "by touch …" failed
+  with `There is no on-screen stick.` at `walk.spec.ts:60`, called from the walk to the gate (`walkEast(…, 'cutscene')`).
+  Cause found for this one: the cutscene can start between `walkEast`'s look at the camera and the next push, and a
+  playing cutscene hides the stick. Fixed in the test's `touchStick`: a missing stick while a cutscene plays lets go and
+  returns; a missing stick with no cutscene still fails. The two earlier local failures had no output kept, so this
+  file stays open until a full run under load passes without them.

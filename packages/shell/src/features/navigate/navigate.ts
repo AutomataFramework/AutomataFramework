@@ -70,6 +70,9 @@ export function createNavigator(options: {
       events.emit('screen', { name: here.at })
       if (here.hud !== undefined) {
         hud = options.huds.get(here.hud)
+        // A key tapped on a menu is the menu's: what came and went before play begins is dropped here, as play begins,
+        // so the game's first tick does not see it. A key pressed after this, or still held, is the game's.
+        if (!playing) session.reader?.forget()
         playing = true
         view.set({ kind: 'play' })
       } else {

@@ -83,6 +83,31 @@ test('an arrow key tapped on the menu is the menu’s: the square does not move 
   expect(square(await seen(page))).toEqual({ x: 40, y: 170 })
 })
 
+test('a key pressed once play has begun, before its first tick, is the game’s; one tapped on the menu is not', async ({
+  page,
+  game,
+}, info) => {
+  test.skip(info.project.name !== 'computer', 'arrow keys and the debug window are a computer’s')
+  // Held still with the debug window, so no tick runs between the menu, play beginning and the press after it.
+  await open(page, game, '?things&debug')
+  await page.waitForFunction(() => (window['__automata'].debug?.lines().length ?? 0) > 0)
+  await send(page, 'skip')
+  await screenIs(page, 'menu')
+  const hold = await page.evaluate(() => window['__automata'].debug?.at('Hold still'))
+  await page.mouse.click(hold?.x ?? 0, hold?.y ?? 0)
+  await page.waitForFunction(() => window['__automata'].debug?.at('Go on') !== undefined)
+  await page.keyboard.press('ArrowRight')
+  await send(page, 'new-game')
+  await screenIs(page, 'play')
+  await page.keyboard.press('ArrowDown')
+  expect((await seen(page)).tick).toBe(0)
+  const step = await page.evaluate(() => window['__automata'].debug?.at('Step one tick'))
+  await page.mouse.click(step?.x ?? 0, step?.y ?? 0)
+  await page.waitForFunction(() => window['__automata'].state().tick === 1)
+  // Down, pressed in play, walks it 3 pixels; right, tapped on the menu, does not.
+  expect(square(await seen(page))).toEqual({ x: 40, y: 173 })
+})
+
 test('C4: the HUD shows each value the frame it changes, from setKey or in place, and is not set again for nothing', async ({
   page,
   game,
@@ -144,6 +169,8 @@ test('C6 and C16: ?debug shows the entity count, each group’s time and each se
   await choose(page, 'New game')
   await screenIs(page, 'play')
   await page.waitForFunction(() => window['__automata'].debug?.lines().includes('entities 4'))
+  // Every group has run once: the late group runs at the end of the first tick.
+  await page.waitForFunction(() => window['__automata'].debug?.lines().some((line) => line.startsWith('time late')))
   const lines = (await page.evaluate(() => window['__automata'].debug?.lines() ?? [])).join('\n')
   expect(lines).toContain('things player 1, position 4, shape 4, star 3')
   // One line a group, in the order they run, and one short line for each of its sets under it.

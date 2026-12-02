@@ -6,7 +6,7 @@ Every instruction the owner gives, one dated line each, written in the turn it i
 - 2026-12-01 (handoff): Short, plain updates. Decision cards only when needed. Speed matters, but look and scale matter more.
 - 2026-12-01 (handoff): The owner won't run commands. Use the owner's Mac (Remote Control, or the browser) for owner-side steps; never ask the owner to type secrets into a page.
 - 2026-12-01 (handoff): Tell the owner whenever you break a rule.
-- 2026-12-01 (handoff): Look work: "Fable designs, Opus plans, Sonnet builds", mockups first, owner picks.
+- 2026-12-01 (handoff): Look work: "Fable designs, Opus plans, Sonnet builds", mockups first, owner picks. Sonnet builds is replaced by the 2026-12-02 03:46 UTC line.
 - 2026-12-01 (handoff): Ask for product choices, money and new accounts. Everything else: do it and report.
 - 2026-12-01 (handoff): Never name private games in public repos.
 - 2026-12-01 (handoff): Input priority: touch first, then gamepad, then keyboard and mouse, with the Mac trackpad first class.
@@ -46,3 +46,4 @@ Every instruction the owner gives, one dated line each, written in the turn it i
 - 2026-12-02 02:58 UTC: "we were supposed to use software engineering patterns beyond just Game Programming Patterns"; 02:59 UTC: "and software architecture design patterns". The rule has three parts, each used wherever it fits: software design patterns (Gang of Four, dependency injection, Repository and the like); software architecture patterns (layered, ports and adapters, plugin or microkernel, event-driven, entity-component-system, event sourcing and the like); and game programming patterns, with gameprogrammingpatterns.com the reference only for game-specific ones. Each roadmap step names its patterns of all three kinds.
 - 2026-12-02 03:03 UTC: "see if we should refactor anything in core with that in mind" (the patterns rule): a read-only patterns audit of core and the shell, `audits/2026-12-02-core-patterns-audit.md`. 03:04 UTC: "do the same for 2D and 3D when we get there": a patterns audit is the first item of the 2D batch and of the 3D batch (queue rows Pre-11 and Pre-15).
 - 2026-12-02 03:08 UTC: "Yes, before step 2" (card): the core patterns audit's R1, finishing the per-game context, is one pull request after step 1 and before step 2 (queue row Pre-2).
+- 2026-12-02 03:46 UTC: "replace sonnet with opus for implementation": builders and fixers run on Opus 5.5, medium effort (high for a job marked hard or after a medium try fails), never Sonnet, as Settings in CLAUDE.md says. Look work is now "Fable designs, Opus plans, Opus builds". This replaces the Sonnet part of the 2026-12-01 Look work line.

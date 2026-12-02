@@ -20,4 +20,4 @@ export const right: Inputs = [{ down: ['right'], sticks: {} }]
 const jump: Inputs = [{ down: ['right', 'jump'], sticks: {} }]
 
 /** The inputs of the recorded play: tick `n` of 60. */
-export const inputAt = (n: number): Inputs => [none, right, jump][(n * 7) % 3] ?? none
+export const inputAt = (tick: number): Inputs => [none, right, jump][(tick * 7) % 3] ?? none

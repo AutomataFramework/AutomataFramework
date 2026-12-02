@@ -40,21 +40,29 @@ test('with things and systems, it shows the count per trait and each group and s
       ['player', 1],
       ['star', 3],
     ],
+    // In the order they first ran, as the timer gives them: shown in the order they run.
     groups: [
-      ['update', 0.123],
       ['draw', 1],
+      ['update', 0.123],
+      ['start', 0.5],
     ],
     sets: [
       ['update/move', 0.1],
       ['update/catch stars', 0.02],
       ['draw/draw things', 0.9],
+      ['start/spawn', 0.5],
     ],
   })
   expect(lines.slice(6)).toEqual([
     'entities 4',
     'things player 1, star 3',
-    'time update 0.12 ms (move 0.10, catch stars 0.02)',
-    'time draw 1.00 ms (draw things 0.90)',
+    'time start 0.50 ms',
+    '  spawn 0.50 ms',
+    'time update 0.12 ms',
+    '  move 0.10 ms',
+    '  catch stars 0.02 ms',
+    'time draw 1.00 ms',
+    '  draw things 0.90 ms',
   ])
 })
 

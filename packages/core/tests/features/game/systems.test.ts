@@ -27,9 +27,9 @@ const right: Inputs = [{ down: ['right'], sticks: {} }]
 const memory = () => {
   const data = new Map<string, string>()
   return {
-    get: (k: string) => data.get(k) ?? null,
-    set: (k: string, v: string) => void data.set(k, v),
-    remove: (k: string) => void data.delete(k),
+    get: (key: string) => data.get(key) ?? null,
+    set: (key: string, value: string) => void data.set(key, value),
+    remove: (key: string) => void data.delete(key),
   }
 }
 
@@ -38,11 +38,15 @@ const speed = trait('speed', { by: 1 })
 type Steps = { log: string[]; total: number }
 
 // Three sets whose order matters: each multiplies or adds, so running them in another order gives another total.
-const add = set<Steps>('add', [(s) => s.store.setKey('total', s.game.total + 3)])
-const double = set<Steps>('double', [(s) => s.store.setKey('total', s.game.total * 2)], { after: 'add' })
-const square = set<Steps>('square', [(s) => s.store.setKey('total', (s.game.total * s.game.total) % 10007)], {
-  after: 'double',
-})
+const add = set<Steps>('add', [(state) => state.store.setKey('total', state.game.total + 3)])
+const double = set<Steps>('double', [(state) => state.store.setKey('total', state.game.total * 2)], { after: 'add' })
+const square = set<Steps>(
+  'square',
+  [(state) => state.store.setKey('total', (state.game.total * state.game.total) % 10007)],
+  {
+    after: 'double',
+  },
+)
 const chained = (update: Game<Steps>['systems']): Game<Steps> => ({
   init: () => ({ log: [], total: 1 }),
   update: (state) => state,
@@ -51,7 +55,7 @@ const chained = (update: Game<Steps>['systems']): Game<Steps> => ({
 
 const playOf = (game: Game<Steps>): string => {
   const rec = recordPlay(game, { players: 1, seed: 3 })
-  for (let n = 0; n < 40; n += 1) rec.push(none)
+  for (let tick = 0; tick < 40; tick += 1) rec.push(none)
   return rec.finish().end.hash
 }
 
@@ -64,15 +68,15 @@ test('C14: three sets chained by after give the same replay hash on two runs and
   expect(playOf(shuffled)).toBe(hash)
   expect(playOf(reversed)).toBe(hash)
   const rec = recordPlay(shuffled, { players: 1, seed: 3 })
-  for (let n = 0; n < 40; n += 1) rec.push(none)
+  for (let tick = 0; tick < 40; tick += 1) rec.push(none)
   expect(replayPlay(listed, JSON.parse(JSON.stringify(rec.finish()))).same).toBe(true)
 })
 
-const plain = (name: string, does: (s: State<Steps>) => void) => set<Steps>(name, [does])
+const plain = (name: string, does: (state: State<Steps>) => void) => set<Steps>(name, [does])
 
 test('C14: sets with no order between them run in the order listed, so moving them may change the hash', () => {
-  const three = plain('three', (s) => s.store.setKey('total', s.game.total + 3))
-  const twice = plain('twice', (s) => s.store.setKey('total', s.game.total * 2))
+  const three = plain('three', (state) => state.store.setKey('total', state.game.total + 3))
+  const twice = plain('twice', (state) => state.store.setKey('total', state.game.total * 2))
   const one = chained({ update: [three, twice] })
   const other = chained({ update: [twice, three] })
   const first = newState(one, { players: 1, seed: 1 })
@@ -101,8 +105,8 @@ test('a set that names a set the group does not have is refused in one sentence'
 test('the groups run in order each tick: input, update, the game’s update, late; before and after hold', () => {
   const note =
     (word: string) =>
-    (s: State<Steps>): void =>
-      s.store.setKey('log', [...s.game.log, word])
+    (state: State<Steps>): void =>
+      state.store.setKey('log', [...state.game.log, word])
   const game: Game<Steps> = {
     init: () => ({ log: [], total: 0 }),
     update(state) {
@@ -133,19 +137,23 @@ const counting: Game<Count> = {
   systems: {
     start: [
       set('spawn', [
-        (s) => {
-          s.store.setKey('starts', s.game.starts + 1)
-          for (let n = 0; n < 5; n += 1)
-            s.world.spawn(position({ x: Math.floor(random(s) * 100), y: n }), speed({ by: n }))
+        (state) => {
+          state.store.setKey('starts', state.game.starts + 1)
+          for (let count = 0; count < 5; count += 1)
+            state.world.spawn(position({ x: Math.floor(random(state) * 100), y: count }), speed({ by: count }))
         },
       ]),
     ],
     update: [
-      set('move', [(s) => s.world.query(position, speed).updateEach(([p, v]) => void (p.x += v.by))]),
-      set('count', [(s) => s.store.setKey('ticks', s.game.ticks + 1)], { when: playing }),
-      set('boss', [(s) => s.store.setKey('bossTicks', s.game.bossTicks + 1)], { when: (s) => s.game.boss }),
+      set('move', [
+        (state) => state.world.query(position, speed).updateEach(([at, moving]) => void (at.x += moving.by)),
+      ]),
+      set('count', [(state) => state.store.setKey('ticks', state.game.ticks + 1)], { when: playing }),
+      set('boss', [(state) => state.store.setKey('bossTicks', state.game.bossTicks + 1)], {
+        when: (state) => state.game.boss,
+      }),
     ],
-    late: [set('end', [(s) => s.game.ticks >= 10 && win(s)])],
+    late: [set('end', [(state) => state.game.ticks >= 10 && win(state)])],
   },
 }
 
@@ -156,7 +164,7 @@ test('C15: the start group runs once, inside newState after init, for a new game
   const next = step(counting, state, none)
   expect(next.game.starts).toBe(1)
   const rec = recordPlay(counting, { players: 1, seed: 5 })
-  for (let n = 0; n < 4; n += 1) rec.push(none)
+  for (let tick = 0; tick < 4; tick += 1) rec.push(none)
   const replayed = replayPlay(counting, JSON.parse(JSON.stringify(rec.finish())))
   expect(replayed.same).toBe(true)
   expect(replayed.state.game.starts).toBe(1)
@@ -165,7 +173,7 @@ test('C15: the start group runs once, inside newState after init, for a new game
 
 test('C15: a load does not run the start group; the loaded game keeps the saved entity count and hash', () => {
   let state = newState(counting, { players: 1, seed: 5 })
-  for (let n = 0; n < 3; n += 1) state = step(counting, state, none)
+  for (let tick = 0; tick < 3; tick += 1) state = step(counting, state, none)
   state.world.spawn(position({ x: 1, y: 1 }))
   const hash = hashState(state)
   const saves = createSaves(memory(), 'counting', () => 1)
@@ -181,7 +189,7 @@ test('C15: a load does not run the start group; the loaded game keeps the saved 
 
 test('C15: a set with when playing stops on the tick the game gets an outcome', () => {
   let state = newState(counting, { players: 1, seed: 5 })
-  for (let n = 0; n < 20; n += 1) state = step(counting, state, none)
+  for (let tick = 0; tick < 20; tick += 1) state = step(counting, state, none)
   expect(state.outcome).toBe('win')
   expect(state.game.ticks).toBe(10)
   expect(state.tick).toBe(10)
@@ -189,7 +197,10 @@ test('C15: a set with when playing stops on the tick the game gets an outcome', 
   const quick: Game<Count> = {
     ...counting,
     systems: {
-      update: [set('end now', [(s) => win(s)]), set('count', [(s) => s.store.setKey('ticks', 1)], { when: playing })],
+      update: [
+        set('end now', [(now) => win(now)]),
+        set('count', [(now) => now.store.setKey('ticks', 1)], { when: playing }),
+      ],
     },
   }
   const ended = step(quick, newState(quick, { players: 1, seed: 1 }), none)
@@ -223,7 +234,7 @@ test('over runs a draw set once the game is won; the draw group is not in the ha
   let state = newState(game, { players: 1, seed: 5 })
   drawFrame(game, state)
   expect(drawn).toEqual([])
-  for (let n = 0; n < 12; n += 1) state = step(game, state, none)
+  for (let tick = 0; tick < 12; tick += 1) state = step(game, state, none)
   const hash = hashState(state)
   drawFrame(game, state)
   expect(drawn).toEqual(['banner'])
@@ -233,7 +244,7 @@ test('over runs a draw set once the game is won; the draw group is not in the ha
 test('a game with systems on another seed of the same play gives the same hash every time', () => {
   const hashes = Array.from({ length: 3 }, () => {
     const rec = recordPlay(counting, { players: 1, seed: 42 })
-    for (let n = 0; n < 15; n += 1) rec.push(n % 4 === 0 ? right : none)
+    for (let tick = 0; tick < 15; tick += 1) rec.push(tick % 4 === 0 ? right : none)
     return rec.finish().end.hash
   })
   expect(new Set(hashes).size).toBe(1)

@@ -38,13 +38,26 @@ export function debugLines(now: DebugRead): string[] {
     `sounds played ${now.sounds}`,
     `entities ${now.entities}`,
     ...(now.traits.length === 0 ? [] : [`things ${now.traits.map(([name, count]) => `${name} ${count}`).join(', ')}`]),
-    ...now.groups.map(([group, ms]) => {
-      const sets = now.sets
-        .filter(([key]) => key.startsWith(`${group}/`))
-        .map(([key, setMs]) => `${key.slice(group.length + 1)} ${setMs.toFixed(2)}`)
-      return `time ${group} ${ms.toFixed(2)} ms${sets.length === 0 ? '' : ` (${sets.join(', ')})`}`
-    }),
+    ...timeLines(now),
   ]
+}
+
+/** One line a group, in the order they run, and a short line under it for each of its sets, so none is cut off. */
+function timeLines(now: DebugRead): string[] {
+  const lines: string[] = []
+  for (const [group, ms] of now.groups.toSorted(([one], [other]) => runOrder(one) - runOrder(other))) {
+    lines.push(`time ${group} ${ms.toFixed(2)} ms`)
+    for (const [key, setMs] of now.sets)
+      if (key.startsWith(`${group}/`)) lines.push(`  ${key.slice(group.length + 1)} ${setMs.toFixed(2)} ms`)
+  }
+  return lines
+}
+
+/** The groups in the order the framework runs them; a name it does not know goes last. */
+const groupOrder = ['start', 'input', 'update', 'late', 'draw']
+const runOrder = (group: string): number => {
+  const place = groupOrder.indexOf(group)
+  return place === -1 ? groupOrder.length : place
 }
 
 /**

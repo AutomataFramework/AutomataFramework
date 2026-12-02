@@ -178,9 +178,17 @@ export function createSession<GameState>(options: {
       drawn(): void
       failed(error: unknown): void
     }) {
+      let wasPlaying = false
       return startLoop({
         step(): void {
-          if (!hooks.playing()) return
+          // A key tapped on a menu is the menu's: what came and went before play (re)starts is dropped, so the game's
+          // first tick does not see it. What is still held stays held.
+          if (!hooks.playing()) {
+            wasPlaying = false
+            return
+          }
+          if (!wasPlaying) reader?.forget()
+          wasPlaying = true
           const begun = performance.now()
           current = set(provide(own, () => step(game, current, feed.next(real))))
           stage.timeUpdate(performance.now() - begun)

@@ -3,26 +3,32 @@
 import { expect, test } from 'bun:test'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { systemProblems } from '../../../src/features/check/systems.ts'
 import { cli, mcp, templateGame } from '../../lib/tools.ts'
 
-const gameWith = (update: string): string => {
-  const dir = templateGame()
+const writeGame = (dir: string, update: string): void =>
   writeFileSync(
     join(dir, 'src', 'game.ts'),
     `import { type Game, set } from '@automataframework/core'
 
-export const game: Game<{ n: number }> = {
-  init: () => ({ n: 0 }),
+export const game: Game<{ count: number }> = {
+  init: () => ({ count: 0 }),
   update: (state) => state,
   systems: { update: [${update}] },
 }
 `,
   )
+
+const gameWith = (update: string): string => {
+  const dir = templateGame()
+  writeGame(dir, update)
   return dir
 }
 
+const loop = `set('move', [], { after: 'catch' }), set('catch', [], { after: 'move' })`
+
 test('check: a before/after loop is refused, naming both sets', async () => {
-  const dir = gameWith(`set('move', [], { after: 'catch' }), set('catch', [], { after: 'move' })`)
+  const dir = gameWith(loop)
   const result = await cli(dir, ['check'])
   expect(result.code).toBe(1)
   expect(result.said).toContain(
@@ -42,4 +48,11 @@ test('check: systems in a good order pass', async () => {
   const result = await cli(dir, ['check'])
   expect(result.said).toContain('All good.')
   expect(result.code).toBe(0)
+})
+
+test('check: in one long-lived process (as `automata mcp` is), a fixed loop is no longer refused', async () => {
+  const dir = gameWith(loop)
+  expect((await systemProblems(dir)).map((problem) => problem.message).join('\n')).toContain('each wait for the other')
+  writeGame(dir, `set('move', []), set('catch', [], { after: 'move' })`)
+  expect(await systemProblems(dir)).toEqual([])
 })

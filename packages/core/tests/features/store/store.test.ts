@@ -18,9 +18,9 @@ const memory = () => {
   const data = new Map<string, string>()
   return {
     data,
-    get: (k: string) => data.get(k) ?? null,
-    set: (k: string, v: string) => void data.set(k, v),
-    remove: (k: string) => void data.delete(k),
+    get: (key: string) => data.get(key) ?? null,
+    set: (key: string, value: string) => void data.set(key, value),
+    remove: (key: string) => void data.delete(key),
   }
 }
 
@@ -145,7 +145,7 @@ test('a new game in the same context keeps its store, so a listener stays on it,
 
 test('a replay of a game that writes through its store gives the same hash each time', () => {
   const rec = recordPlay(scoring, { players: 1, seed: 4 })
-  for (let n = 0; n < 30; n += 1) rec.push(n % 2 ? right : none)
+  for (let tick = 0; tick < 30; tick += 1) rec.push(tick % 2 ? right : none)
   const play = JSON.parse(JSON.stringify(rec.finish()))
-  for (let n = 0; n < 3; n += 1) expect(replayPlay(scoring, play).same).toBe(true)
+  for (let time = 0; time < 3; time += 1) expect(replayPlay(scoring, play).same).toBe(true)
 })

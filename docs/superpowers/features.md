@@ -60,6 +60,10 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A frame that comes 2 seconds late runs at most the core cap of steps | `packages/shell/tests/journeys/loop.spec.ts` | "in a shell game, a 2-second gap runs at most the core cap of steps" |
 | A game hears pause, resume, win, lose and a lost pad on the shell events, in order | `packages/shell/tests/journeys/events.spec.ts` | "a game hears pause, resume, win, lose and a lost pad on the shell events, in order" |
 | When the game fails in its own code, the menus still work | `packages/shell/tests/journeys/files.spec.ts` | "when the game fails in its own code the menus, settings and Continue still work" |
+| A game built with an ECS world and systems plays, saves on pause and loads to the same hash | `packages/shell/tests/journeys/things.spec.ts` | "C2: things move by a query, save on pause, and come back after a reload with the same hash" |
+| An arrow key tapped on a menu does not move the player when play starts | `packages/shell/tests/journeys/things.spec.ts` | "an arrow key tapped on the menu is the menu’s: the square does not move when play starts" |
+| The HUD shows each value from the game's store the frame it changes | `packages/shell/tests/journeys/things.spec.ts` | "C4: the HUD shows each value the frame it changes, from setKey or in place, and is not set again for nothing" |
+| ?debug shows the things in the world and the time of each group and set | `packages/shell/tests/journeys/things.spec.ts` | "C6 and C16: ?debug shows the entity count, each group’s time and each set’s time" |
 
 ## Changing a game's files (`shell`, `core`)
 
@@ -118,6 +122,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | With no shell, a pad moves the shape, and touch beats the pad | `packages/2d/tests/features/run/run.spec.ts` | "with no shell, a pad moves the shape, and touch beats the pad in the same tick" |
 | Two games on one page each move and draw only their own shape | `packages/2d/tests/features/run/run.spec.ts` | "two games on one page: each moves and draws only its own shape" |
 | A game draws with WebGPU where the browser has it, else WebGL | `packages/2d/tests/features/run/webgpu.spec.ts` | "with WebGPU on, the game draws with WebGPU, and keeps drawing its shape" |
+| Things with a shape, picture or words are drawn by the draw system, as by hand | `packages/2d/tests/features/draw/draw.spec.ts` | "things drawn by the draw system match the hand-drawn twin, pixel for pixel" |
 | A game keeps its things in an ECS world, and replays and saves keep them | `packages/core/tests/features/world/world.test.ts` | "property: a game with 200 entities, added and removed as it plays, replays to the same hash ten times" |
 
 ## Making art (`art`)

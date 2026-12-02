@@ -6,12 +6,18 @@ import { choose, continueNewest, expect, looksApart, open, pause, reopened, scre
 type Thing = { position?: { x: number; y: number }; player?: { number: number }; star?: true }
 type Seen = { tick: number; game: { score: number; seconds: number }; entities?: Thing[] }
 
-const send = (page: Page, event: string): Promise<void> => page.evaluate((e) => window['__automata'].send(e), event)
+const send = (page: Page, event: string): Promise<void> =>
+  page.evaluate((name) => window['__automata'].send(name), event)
 const seen = (page: Page): Promise<Seen> => page.evaluate(() => window['__automata'].state() as unknown as Seen)
-const ticks = (page: Page, n: number): Promise<void> =>
+const ticks = (page: Page, count: number): Promise<void> =>
   page
     .evaluate(() => window['__automata'].state().tick)
-    .then((from) => page.waitForFunction(([f, m]) => window['__automata'].state().tick >= f + m, [from, n] as const))
+    .then((from) =>
+      page.waitForFunction(([start, more]) => window['__automata'].state().tick >= start + more, [
+        from,
+        count,
+      ] as const),
+    )
     .then(() => undefined)
 const square = (state: Seen): { x: number; y: number } | undefined =>
   state.entities?.find((thing) => thing.player !== undefined)?.position
@@ -27,9 +33,7 @@ test('C2: things move by a query, save on pause, and come back after a reload wi
   await screenIs(page, 'play')
   const first = await seen(page)
   expect(stars(first)).toBe(3)
-  // Where `spawn` put it, less the 3 pixels a tick it may have walked before this read (a slow machine plays a tick).
-  const start = square(first) ?? { x: Number.NaN, y: Number.NaN }
-  expect(Math.hypot(start.x - 40, start.y - 170)).toBeLessThanOrEqual(3 * first.tick + 0.001)
+  expect(square(first)).toEqual({ x: 40, y: 170 })
 
   // Hold a finger on the first star: the square walks to it, and catching it takes the star out of the world.
   await page.evaluate(() => window['__automata'].feed([{ down: ['pointer'], sticks: { pointer: [300, 160] } }]))
@@ -61,6 +65,22 @@ test('C2: things move by a query, save on pause, and come back after a reload wi
   const after = await seen(page)
   expect(after.tick).toBeGreaterThan(kept.tick)
   expect(square(after)?.x).toBeGreaterThan(square(kept)?.x ?? 0)
+})
+
+test('an arrow key tapped on the menu is the menu’s: the square does not move when play starts', async ({
+  page,
+  game,
+}, info) => {
+  test.skip(info.project.name !== 'computer', 'arrow keys on a menu are a computer’s')
+  await open(page, game, '?things')
+  await send(page, 'skip')
+  await page.getByRole('button', { name: 'New game', exact: true }).waitFor()
+  // An arrow tapped on the menu (right, so it cannot cancel an up or down the menu itself takes), then New game.
+  await page.keyboard.press('ArrowRight')
+  await choose(page, 'New game')
+  await screenIs(page, 'play')
+  await ticks(page, 10)
+  expect(square(await seen(page))).toEqual({ x: 40, y: 170 })
 })
 
 test('C4: the HUD shows each value the frame it changes, from setKey or in place, and is not set again for nothing', async ({
@@ -126,10 +146,16 @@ test('C6 and C16: ?debug shows the entity count, each group’s time and each se
   await page.waitForFunction(() => window['__automata'].debug?.lines().includes('entities 4'))
   const lines = (await page.evaluate(() => window['__automata'].debug?.lines() ?? [])).join('\n')
   expect(lines).toContain('things player 1, position 4, shape 4, star 3')
-  expect(lines).toMatch(/^time start \d+\.\d\d ms \(spawn \d+\.\d\d\)$/m)
-  expect(lines).toMatch(/^time update \d+\.\d\d ms \(move \d+\.\d\d, catch stars \d+\.\d\d, clock \d+\.\d\d\)$/m)
-  expect(lines).toMatch(/^time late \d+\.\d\d ms \(end \d+\.\d\d\)$/m)
-  expect(lines).toMatch(/^time draw \d+\.\d\d ms \(draw things \d+\.\d\d\)$/m)
+  // One line a group, in the order they run, and one short line for each of its sets under it.
+  const time = String.raw`\d+\.\d\d ms`
+  const set = (name: string): string => `\n  ${name} ${time}`
+  expect(lines).toMatch(
+    new RegExp(
+      `^time start ${time}${set('spawn')}\ntime update ${time}${set('move')}${set('catch stars')}${set('clock')}` +
+        `\ntime late ${time}${set('end')}\ntime draw ${time}${set('draw things')}$`,
+      'm',
+    ),
+  )
   // Catching a star takes one entity out, and the count follows.
   await page.evaluate(() => window['__automata'].feed([{ down: ['pointer'], sticks: { pointer: [300, 160] } }]))
   await page.waitForFunction(() => window['__automata'].debug?.lines().includes('entities 3'))

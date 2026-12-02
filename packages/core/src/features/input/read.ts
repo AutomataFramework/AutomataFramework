@@ -155,6 +155,15 @@ export function readInputs(controls: Controls, bindings: Bindings[], given: Part
       mouse.next()
       return inputs
     },
+    /**
+     * Drops the presses that came and went since the last read, so a key tapped on a menu is not a game's press when
+     * play starts. What is still held stays held. Call it when play starts or comes back from a menu.
+     */
+    forget(): void {
+      keysPending.clear()
+      touchPending.clear()
+      mouse.next()
+    },
     /** Which kind of control was used last, so the game can show the right buttons. */
     lastUsed: (): 'touch' | 'pad' | 'keys' | 'mouse' => used,
     /** The players (0 is player 1) whose gamepad was there and is not any more. */

@@ -12,13 +12,13 @@ test('things drawn by the draw system match the hand-drawn twin, pixel for pixel
     const picture = document.createElement('canvas')
     picture.width = 16
     picture.height = 8
-    const g = picture.getContext('2d') as CanvasRenderingContext2D
-    g.fillStyle = '#ff0000'
-    g.fillRect(0, 0, 8, 8)
-    g.fillStyle = '#00ff00'
-    g.fillRect(8, 0, 8, 8)
-    g.fillStyle = '#0000ff'
-    g.fillRect(10, 2, 3, 3)
+    const pen = picture.getContext('2d') as CanvasRenderingContext2D
+    pen.fillStyle = '#ff0000'
+    pen.fillRect(0, 0, 8, 8)
+    pen.fillStyle = '#00ff00'
+    pen.fillRect(8, 0, 8, 8)
+    pen.fillStyle = '#0000ff'
+    pen.fillRect(10, 2, 3, 3)
     sprites.addTexture('cells', picture)
     const { position } = core
     const game = {
@@ -45,11 +45,11 @@ test('things drawn by the draw system match the hand-drawn twin, pixel for pixel
     const copy = document.createElement('canvas')
     copy.width = 200
     copy.height = 120
-    const c = copy.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D
+    const copier = copy.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D
     const read = (): number[] => {
-      c.clearRect(0, 0, 200, 120)
-      c.drawImage(canvas, 0, 0)
-      return Array.from(c.getImageData(0, 0, 200, 120).data)
+      copier.clearRect(0, 0, 200, 120)
+      copier.drawImage(canvas, 0, 0)
+      return Array.from(copier.getImageData(0, 0, 200, 120).data)
     }
     renderer.beginFrame()
     core.drawFrame(game, state)

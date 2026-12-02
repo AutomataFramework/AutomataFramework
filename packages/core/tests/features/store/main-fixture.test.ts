@@ -9,9 +9,9 @@ const memory = () => {
   const data = new Map<string, string>()
   return {
     data,
-    get: (k: string) => data.get(k) ?? null,
-    set: (k: string, v: string) => void data.set(k, v),
-    remove: (k: string) => void data.delete(k),
+    get: (key: string) => data.get(key) ?? null,
+    set: (key: string, value: string) => void data.set(key, value),
+    remove: (key: string) => void data.delete(key),
   }
 }
 
@@ -25,7 +25,7 @@ test('C1: a plain game with no entities plays to the replay hash and the save te
   expect(replayPlay(plainGame, fixture.play).same).toBe(true)
   const rec = recordPlay(plainGame, { players: 1, seed: 12345 }, { game: 'plain', build: 'main' })
   let state = rec.push(inputAt(0))
-  for (let n = 1; n < 60; n += 1) state = rec.push(inputAt(n))
+  for (let tick = 1; tick < 60; tick += 1) state = rec.push(inputAt(tick))
   expect(rec.finish()).toEqual(fixture.play)
   const kept = memory()
   createSaves(kept, 'plain', () => 1700000000000).write('1', state)

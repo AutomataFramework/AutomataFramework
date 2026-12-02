@@ -120,8 +120,8 @@ function findLoop(sets: readonly SystemSet<never>[]): [string, string] | undefin
     if (state.get(one.name) !== undefined) continue
     const found = visit(one.name)
     if (found) {
-      const order = sets.map((s) => s.name)
-      const [first, second] = found.toSorted((a, b) => order.indexOf(a) - order.indexOf(b))
+      const order = sets.map((entry) => entry.name)
+      const [first, second] = found.toSorted((left, right) => order.indexOf(left) - order.indexOf(right))
       return [first ?? '', second ?? first ?? '']
     }
   }

@@ -1,0 +1,4 @@
+- Task: finish full stack integration, its 6 leftover rows (plan `specs/2026-12-02-full-integration-leftovers-design.md`).
+- Last commit: 83752e5 (main), 2026-12-02T18:00Z.
+- Next: the plan's audit by a fresh session; code waits for the owner's go (owner 17:58 UTC: docs only for now).
+- Open decisions: none.

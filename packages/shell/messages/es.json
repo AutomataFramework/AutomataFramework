@@ -33,6 +33,7 @@
   "effects": "Efectos",
   "mute": "Silenciar todo",
   "arrows": "Flechas",
+  "stickKeys": "Izquierda {left}, derecha {right}, arriba {up}, abajo {down}",
   "saves": "Tus partidas",
   "autosave": "Guardado automático",
   "slot": "Partida {number}",

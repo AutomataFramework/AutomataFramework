@@ -20,39 +20,64 @@ export const padName = (id: string): string => (id.startsWith('button:') ? `Pad 
 export const canTake = (code: string): boolean => !kept.has(code)
 
 /**
- * One player's bindings with `action` on `code` alone. Another action of the same player that had `code` loses it, so
- * one key never does two things.
+ * `action` on `input` alone. Another action that had `input` gets `action`'s old one in the same place instead (a
+ * swap), so nothing is left without a way to do it. With no old one, a stick's place goes empty and a button loses it.
  */
-export function bindKey(all: Bindings[], player: number, action: string, code: string): Bindings[] {
+function swap(lists: Record<string, string[]>, action: string, input: string, isStick: (id: string) => boolean) {
+  const old = lists[action]?.find((one) => one !== '' && one !== input)
+  const swapped = (id: string, one: string): string[] => (one !== input ? [one] : old ? [old] : isStick(id) ? [''] : [])
+  return Object.fromEntries(
+    Object.entries(lists).map(([id, inputs]) => [
+      id,
+      id === action ? [input] : inputs.flatMap((one) => swapped(id, one)),
+    ]),
+  )
+}
+
+/**
+ * One player's bindings with `action` on the key `code`, swapped with any action that had it. A stick's four keys are
+ * places (left, right, up, down): a place whose own key no action has any more takes it back.
+ */
+export function bindKey(
+  all: Bindings[],
+  player: number,
+  action: string,
+  code: string,
+  game: { actions: Action[]; defaults: Bindings[] },
+): Bindings[] {
+  const sticks = game.actions.filter((one) => one.kind === 'stick').map((one) => one.id)
   return all.map((own, index) => {
     if (index !== player) return own
-    const keys = Object.fromEntries(
-      Object.entries(own.keys).map(([id, codes]) => [id, id === action ? [code] : codes.filter((c) => c !== code)]),
-    )
+    const keys = swap(own.keys, action, code, (id) => sticks.includes(id))
+    // Each give-back frees the key that held the place, which may be another place's own key: go until none moves.
+    for (let moved = true; moved;) {
+      moved = false
+      const used = new Set(Object.values(keys).flat())
+      for (const id of sticks) {
+        const base = game.defaults[player]?.keys[id] ?? []
+        keys[id] = (keys[id] ?? []).map((key, place) => {
+          const home = base[place]
+          if (!home || home === key || used.has(home)) return key
+          moved = true
+          used.add(home)
+          return home
+        })
+      }
+    }
     return { ...own, keys }
   })
 }
 
-/** One player's bindings with `action` on the pad input `input` alone, taken from any other action that had it. */
+/** One player's bindings with `action` on the pad input `input`, swapped with any other action that had it. */
 export function bindPad(all: Bindings[], player: number, action: string, input: string): Bindings[] {
-  return all.map((own, index) => {
-    if (index !== player) return own
-    const pad = Object.fromEntries(
-      Object.entries(own.pad).map(([id, inputs]) => [id, id === action ? [input] : inputs.filter((i) => i !== input)]),
-    )
-    return { ...own, pad }
-  })
+  return all.map((own, index) => (index === player ? { ...own, pad: swap(own.pad, action, input, () => false) } : own))
 }
 
-/** One player's bindings with `action` on the mouse input `input` alone, taken from any other action that had it. */
+/** One player's bindings with `action` on the mouse input `input`, swapped with any other action that had it. */
 export function bindMouse(all: Bindings[], player: number, action: string, input: string): Bindings[] {
-  return all.map((own, index) => {
-    if (index !== player) return own
-    const mouse = Object.fromEntries(
-      Object.entries(own.mouse ?? {}).map(([id, inputs]) => [id, inputs.filter((i) => i !== input)]),
-    )
-    return { ...own, mouse: { ...mouse, [action]: [input] } }
-  })
+  return all.map((own, index) =>
+    index === player ? { ...own, mouse: swap({ [action]: [], ...own.mouse }, action, input, () => false) } : own,
+  )
 }
 
 /** What a mouse press or a scroll gives, as a mouse input; nothing for a button the game cannot take. */

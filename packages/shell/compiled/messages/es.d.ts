@@ -119,6 +119,7 @@
 /** @typedef {{}} SoundInputs */
 /** @typedef {{}} Soundcues1Inputs */
 /** @typedef {{}} StayInputs */
+/** @typedef {{ left: NonNullable<unknown>, right: NonNullable<unknown>, up: NonNullable<unknown>, down: NonNullable<unknown> }} Stickkeys1Inputs */
 /** @typedef {{}} Taptotry2Inputs */
 /** @typedef {{}} Textbig1Inputs */
 /** @typedef {{}} Textbigger1Inputs */
@@ -250,6 +251,7 @@ export const smaller: (inputs: SmallerInputs) => LocalizedString;
 export const sound: (inputs: SoundInputs) => LocalizedString;
 export const soundcues1: (inputs: Soundcues1Inputs) => LocalizedString;
 export const stay: (inputs: StayInputs) => LocalizedString;
+export const stickkeys1: (inputs: Stickkeys1Inputs) => LocalizedString;
 export const taptotry2: (inputs: Taptotry2Inputs) => LocalizedString;
 export const textbig1: (inputs: Textbig1Inputs) => LocalizedString;
 export const textbigger1: (inputs: Textbigger1Inputs) => LocalizedString;
@@ -391,6 +393,12 @@ export type SmallerInputs = {};
 export type SoundInputs = {};
 export type Soundcues1Inputs = {};
 export type StayInputs = {};
+export type Stickkeys1Inputs = {
+    left: NonNullable<unknown>;
+    right: NonNullable<unknown>;
+    up: NonNullable<unknown>;
+    down: NonNullable<unknown>;
+};
 export type Taptotry2Inputs = {};
 export type Textbig1Inputs = {};
 export type Textbigger1Inputs = {};

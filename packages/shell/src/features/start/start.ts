@@ -258,7 +258,7 @@ async function begin<GameState>(
   setup.events.on('send', (event) => event === 'fullscreen' && fullscreen.toggle())
   // Under "Click to try" nothing is asked yet, the turn-sideways card included.
   const sideways = watchSideways(manifest.size, page.turnSideways !== false, page.pressToStart === true)
-  const capture = createCapture(settings)
+  const capture = createCapture(settings, actions)
   const touch = createTouchState(actions, settings)
   const flow = createFlow(flowFile, { startPlaying: manifest.start === 'play' })
   const files = createSaveFiles({

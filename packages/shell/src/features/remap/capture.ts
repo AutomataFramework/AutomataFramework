@@ -1,15 +1,19 @@
-import type { Bindings } from '@automataframework/core'
+import type { Action, Bindings } from '@automataframework/core'
 import { atom } from 'nanostores'
 import { bindKey, bindMouse, bindPad, canTake, mouseInput } from './remap.ts'
 
-type BindingsSetting = { get(name: 'bindings'): Bindings[]; set(name: 'bindings', value: Bindings[]): void }
+type BindingsSetting = {
+  get(name: 'bindings'): Bindings[]
+  set(name: 'bindings', value: Bindings[]): void
+  defaultBindings(): Bindings[]
+}
 
 /**
  * "Press a key…": the action waiting for its new key, pad button or mouse input. While one waits, the next key is its
  * key (Escape leaves it as it was), the next pad button is its button (B leaves it as it was), and the next mouse
  * click or scroll is its click or scroll (Command: the action stays the same, only what gives it changes).
  */
-export function createCapture(settings: BindingsSetting) {
+export function createCapture(settings: BindingsSetting, actions: Action[]) {
   const capturing = atom<string | null>(null)
   window.addEventListener(
     'keydown',
@@ -19,7 +23,10 @@ export function createCapture(settings: BindingsSetting) {
       event.preventDefault()
       event.stopPropagation()
       if (event.code !== 'Escape' && canTake(event.code))
-        settings.set('bindings', bindKey(settings.get('bindings'), 0, action, event.code))
+        settings.set(
+          'bindings',
+          bindKey(settings.get('bindings'), 0, action, event.code, { actions, defaults: settings.defaultBindings() }),
+        )
       capturing.set(null)
     },
     { capture: true },

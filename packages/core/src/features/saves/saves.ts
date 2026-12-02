@@ -6,7 +6,7 @@ import { serialize } from '../game/serialize.ts'
 import { context } from '../context/context.ts'
 import { type Entities, restore } from '../world/snapshot.ts'
 import { upgrade } from '../upgrade/upgrade.ts'
-import { moveForward } from './version.ts'
+import { moveForward, moveSaveForward } from './version.ts'
 
 /** Where saves go. The browser's version is `browserStore` in `@automataframework/core/browser`. */
 export type KeyValue = {
@@ -109,7 +109,8 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number, 
       return fail([problem(where, 1, 'This save is from another game.', 'Import a save made by this game.')])
     // A save from a newer version fails here, so `list`, `read` and `importInto` all leave it out alike.
     const was = checked.data.version ?? 1
-    const moved = moveForward(gameId, 'game', checked.data.state.game, was, version, where)
+    const { game: savedGame, entities } = checked.data.state
+    const moved = moveSaveForward(gameId, { game: savedGame, entities: entities ?? [] }, was, version, where)
     if (!moved.ok) return moved
     const carried =
       checked.data.carried === undefined
@@ -122,7 +123,11 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number, 
       ...rest,
       ...(version === 1 ? {} : { version }),
       ...(carried.value === undefined ? {} : { carried: carried.value }),
-      state: { ...checked.data.state, game: moved.value },
+      // A save at the running version keeps its entities as they were, absent when absent.
+      state:
+        was === version
+          ? checked.data.state
+          : { ...checked.data.state, game: moved.value.game, entities: moved.value.entities },
     })
   }
 

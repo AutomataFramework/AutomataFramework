@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { type KeyValue, type State, addVersionStep, createSaves } from '../../../src/index.ts'
+import { type KeyValue, type State, addVersionStep, createSaves, trait } from '../../../src/index.ts'
 
 const memory = (): KeyValue & { data: Map<string, string> } => {
   const data = new Map<string, string>()
@@ -85,4 +85,68 @@ test('a save from a newer version is left out of the list, like a damaged one', 
   const older = createSaves(store, 'version-test', clock, 2)
   expect(older.list()).toEqual([])
   expect(older.importInto('2', older.exportSlot('1')).ok).toBe(false)
+})
+
+// Version 2 of another made-up game keeps its coins as things in the world, where version 1 listed them in the store.
+const coin = trait('coin', { x: 0 })
+const order: string[] = []
+addVersionStep('world-test', 'world', 1, ({ game, entities }) => {
+  order.push('world 1')
+  const { coins = [], ...rest } = game as { coins?: number[] }
+  return { game: rest, entities: [...entities, ...coins.map((x) => ({ coin: { x } }))] }
+})
+const oldSave = (game: unknown, entities?: unknown[]) => ({
+  format: 1,
+  id: 'world-test-1',
+  game: 'world-test',
+  savedAt: 1,
+  tick: 3,
+  state: { ...state(game), ...(entities === undefined ? {} : { entities }) },
+})
+
+test('a world step moves a list from the store into the world, and the store no longer has it', () => {
+  const store = memory()
+  store.set('automata:world-test:save:1', JSON.stringify(oldSave({ coins: [4, 9], name: 'Ann' }, [{ coin: { x: 1 } }])))
+  const read = createSaves(store, 'world-test', clock, 2).read('1')
+  if (!read.ok) throw new Error(read.problems[0]?.message)
+  expect(read.value.game).toEqual({ name: 'Ann' })
+  expect(read.value.world.query(coin).map((one) => one.get(coin)?.x)).toEqual([1, 4, 9])
+})
+
+test('a save with no entities gives the world step an empty list', () => {
+  const seen: unknown[] = []
+  addVersionStep('world-empty', 'world', 1, (saved) => {
+    seen.push(saved.entities)
+    return saved
+  })
+  const store = memory()
+  store.set('automata:world-empty:save:1', JSON.stringify({ ...oldSave({}), game: 'world-empty' }))
+  expect(createSaves(store, 'world-empty', clock, 2).read('1').ok).toBe(true)
+  expect(seen).toEqual([[]])
+})
+
+test('over two versions the steps run game 1, world 1, game 2, world 2', () => {
+  const ran: string[] = []
+  for (const from of [1, 2]) {
+    addVersionStep('world-order', 'game', from, (old) => (ran.push(`game ${from}`), old))
+    addVersionStep('world-order', 'world', from, (saved) => (ran.push(`world ${from}`), saved))
+  }
+  const store = memory()
+  store.set('automata:world-order:save:1', JSON.stringify({ ...oldSave({}), game: 'world-order' }))
+  expect(createSaves(store, 'world-order', clock, 3).read('1').ok).toBe(true)
+  expect(ran).toEqual(['game 1', 'world 1', 'game 2', 'world 2'])
+})
+
+test('a save at the running version runs no step and keeps its file as it was', () => {
+  const store = memory()
+  const file = { ...oldSave({ coins: [4] }), version: 2 }
+  store.set('automata:world-test:save:1', JSON.stringify(file))
+  order.length = 0
+  const saves = createSaves(store, 'world-test', clock, 2)
+  const read = saves.read('1')
+  if (!read.ok) throw new Error(read.problems[0]?.message)
+  expect(order).toEqual([])
+  expect(read.value.game).toEqual({ coins: [4] })
+  expect(saves.importInto('2', JSON.stringify(file)).ok).toBe(true)
+  expect(JSON.parse(store.data.get('automata:world-test:save:2') ?? '{}').state).toEqual(file.state)
 })

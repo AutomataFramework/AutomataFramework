@@ -49,10 +49,20 @@ export function bindKey(
   return all.map((own, index) => {
     if (index !== player) return own
     const keys = swap(own.keys, action, code, (id) => sticks.includes(id))
-    const used = new Set(Object.values(keys).flat())
-    for (const id of sticks) {
-      const base = game.defaults[player]?.keys[id] ?? []
-      keys[id] = (keys[id] ?? []).map((key, place) => (base[place] && !used.has(base[place]) ? base[place] : key))
+    // Each give-back frees the key that held the place, which may be another place's own key: go until none moves.
+    for (let moved = true; moved;) {
+      moved = false
+      const used = new Set(Object.values(keys).flat())
+      for (const id of sticks) {
+        const base = game.defaults[player]?.keys[id] ?? []
+        keys[id] = (keys[id] ?? []).map((key, place) => {
+          const home = base[place]
+          if (!home || home === key || used.has(home)) return key
+          moved = true
+          used.add(home)
+          return home
+        })
+      }
     }
     return { ...own, keys }
   })

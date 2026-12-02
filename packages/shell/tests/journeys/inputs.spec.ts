@@ -243,7 +243,7 @@ test('Jump given the left arrow swaps with move: Space walks left, the right arr
   await expect(page.getByRole('button', { name: 'Jump: ←' })).toBeVisible()
   // The swap is shown: move now walks left on Space.
   const moveRow = page.locator('.item.bind').first()
-  await expect(moveRow).toContainText('Space → ↑ ↓')
+  await expect(moveRow).toContainText('Left Space, right →, up ↑, down ↓')
   await page.evaluate(() => {
     const a = window['__automata']
     while (a.screen() !== 'menu' && a.screen() !== 'splash') a.send('back')

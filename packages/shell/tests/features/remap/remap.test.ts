@@ -54,6 +54,10 @@ test("a button given a stick's arrow swaps: the stick gets the button's old key 
   const empty = bindKey(none, 0, 'change', 'ArrowUp', stickGame)
   expect(empty[0]?.keys.move).toEqual(['ArrowLeft', 'ArrowRight', '', 'ArrowDown'])
   expect(bindKey(empty, 0, 'change', 'KeyJ', stickGame)[0]?.keys.move).toEqual(arrows)
+  // Two swaps in a row, then a key nobody has: every arrow goes back, however the places were shuffled.
+  const twice = bindKey(swapped, 0, 'change', 'ArrowRight', stickGame)
+  expect(twice[0]?.keys.move).toEqual(['Space', 'ArrowLeft', 'ArrowUp', 'ArrowDown'])
+  expect(bindKey(twice, 0, 'change', 'KeyJ', stickGame)[0]?.keys.move).toEqual(arrows)
 })
 
 test('Escape and Tab stay the shell keys; key caps read as people say them', () => {

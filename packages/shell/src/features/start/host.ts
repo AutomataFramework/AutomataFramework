@@ -75,8 +75,9 @@ export function makeHost(parts: {
       actions.map((action) => {
         const keys = all.bindings[0]?.keys[action.id] ?? []
         const key = keys[0]
-        // A stick on the four arrows says "Arrows"; once a swap gives it another key, it shows its four keys in turn.
-        const stickKeys = keys.join() === arrowKeys ? '' : keys.map((one) => (one ? keyName(one) : '–')).join(' ')
+        // A stick on the four arrows says "Arrows"; once a swap gives it another key, it says which key goes which way.
+        const [left, right, up, down] = keys.map((one) => (one ? keyName(one) : '–'))
+        const stickKeys = keys.join() === arrowKeys ? '' : parts.words.word('stickKeys', { left, right, up, down })
         const pad = all.bindings[0]?.pad[action.id]?.[0]
         const mouse = all.bindings[0]?.mouse?.[action.id]?.[0]
         return {

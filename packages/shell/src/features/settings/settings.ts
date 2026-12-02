@@ -26,6 +26,8 @@ export type Settings = {
   languagePicked: boolean
   /** The player has seen the flashing-lights warning. */
   flashSeen: boolean
+  /** The player has been told this device has no graphics card the game can use: once is enough. */
+  gpuNoted: boolean
   /** Read menus aloud: each screen's title and each part as it takes the focus. */
   narrate: boolean
   /** Show sounds as words: a game's cues as a line of words on the screen. */
@@ -95,6 +97,7 @@ const fits: { [K in SettingName]: (value: unknown) => boolean } = {
   buzz: (v) => typeof v === 'boolean',
   languagePicked: (v) => typeof v === 'boolean',
   flashSeen: (v) => typeof v === 'boolean',
+  gpuNoted: (v) => typeof v === 'boolean',
   narrate: (v) => typeof v === 'boolean',
   captions: (v) => typeof v === 'boolean',
   soundCues: (v) => typeof v === 'boolean',
@@ -158,6 +161,7 @@ export function createSettings(
     buzz: true,
     languagePicked: false,
     flashSeen: false,
+    gpuNoted: false,
     narrate: false,
     captions: false,
     soundCues: false,

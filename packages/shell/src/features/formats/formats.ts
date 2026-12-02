@@ -68,7 +68,14 @@ const steps = z
         message: `${row.setting} has ${count} steps: list ${count} words, one for each`,
       })
   })
-const switchItem = z.object({ type: z.literal('switch'), id, label: word, setting })
+const switchItem = z.object({
+  type: z.literal('switch'),
+  id,
+  label: word,
+  setting,
+  /** Only on a device that can buzz: a phone or tablet whose browser lets a page vibrate it. */
+  when: z.literal('can-buzz').optional(),
+})
 /** One part of a save's small line: a word, then what the saved game holds at a path into its state. */
 const detail = z.object({ label: word, shows: z.string().min(1) })
 const list = z.object({

@@ -38,7 +38,8 @@
       "type": "switch",
       "id": "buzz",
       "label": "buzz",
-      "setting": "buzz"
+      "setting": "buzz",
+      "when": "can-buzz"
     },
     {
       "type": "button",

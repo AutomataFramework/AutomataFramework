@@ -23,6 +23,7 @@ const start: Settings = {
   buzz: true,
   languagePicked: true,
   flashSeen: true,
+  gpuNoted: false,
   narrate: false,
   captions: false,
   soundCues: false,

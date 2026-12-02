@@ -553,3 +553,45 @@ test('criterion 11: ?debug shows the debug window, its lines and buttons work; w
   await frames(page, 5)
   expect(await page.evaluate(() => window['__automata'].state().tick)).toBe(held + 1)
 })
+
+test('N9: the no-graphics-card note shows on the first visit only, not again after a reload', async ({
+  page,
+  game,
+}) => {
+  const software = async (): Promise<boolean> =>
+    page.evaluate(() => {
+      const gl = document.createElement('canvas').getContext('webgl')
+      const debugInfo = gl?.getExtension('WEBGL_debug_renderer_info')
+      const name: unknown = gl && debugInfo ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) : ''
+      return /swiftshader|llvmpipe|softpipe|basic render|software/i.test(String(name))
+    })
+  const note = page.locator('.automata-shell .popups')
+  await open(page, game, '', 'left')
+  test.skip(!(await software()), 'this browser draws with a graphics card, so the note never shows')
+  await upright(page)
+  await screenIs(page, 'pick-language')
+  await page.getByRole('button', { name: 'Go on', exact: true }).click()
+  await page
+    .getByRole('dialog', { name: en('flashingTitle') })
+    .getByRole('button')
+    .click()
+  await page.waitForFunction(() => window['__automata'].started)
+  await expect(note).toContainText(en('noGraphicsCard'))
+  await page.reload()
+  await page.waitForFunction(() => window['__automata']?.ready === true)
+  await upright(page)
+  await page.waitForFunction(() => window['__automata'].started)
+  await frames(page, 10)
+  expect(await shellText(page)).not.toContain(en('noGraphicsCard'))
+})
+
+test('N2: "Phone buzz" shows only where the device can buzz', async ({ page, game }) => {
+  await open(page, game)
+  const can = await page.evaluate(
+    () => typeof navigator.vibrate === 'function' && matchMedia('(pointer: coarse)').matches,
+  )
+  await send(page, 'skip')
+  await send(page, 'settings')
+  await screenIs(page, 'settings')
+  await expect(page.getByRole('switch', { name: new RegExp(en('buzz')) })).toHaveCount(can ? 1 : 0)
+})

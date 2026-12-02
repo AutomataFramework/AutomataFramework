@@ -1,0 +1,12 @@
+format = 1
+id = "flow"
+kind = "flow"
+start = "play"
+
+[screens.play]
+hud = "hud"
+on = { pause = "pause" }
+
+[screens.pause]
+screen = "pause"
+on = { resume = "play", back = "play" }

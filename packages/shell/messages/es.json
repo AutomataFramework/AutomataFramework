@@ -76,5 +76,6 @@
   "nextControl": "Siguiente botón",
   "putBack": "Volver a como estaban",
   "done": "Listo",
-  "framesNow": "{fps} cuadros por segundo · mínimo {lowest}"
+  "framesNow": "{fps} cuadros por segundo · mínimo {lowest}",
+  "skipScene": "Saltar"
 }

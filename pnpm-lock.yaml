@@ -41,6 +41,9 @@ importers:
 
   packages/3d:
     dependencies:
+      '@automataframework/2d':
+        specifier: workspace:*
+        version: link:../2d
       '@automataframework/core':
         specifier: workspace:*
         version: link:../core
@@ -50,6 +53,9 @@ importers:
       pixi.js:
         specifier: 8.23.0
         version: 8.23.0
+      zod:
+        specifier: 4.6.6
+        version: 4.6.6
 
   packages/art:
     dependencies:

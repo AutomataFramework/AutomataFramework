@@ -66,6 +66,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Sizenormal1Inputs */
 /** @typedef {{}} Sizesmall1Inputs */
 /** @typedef {{}} SkipInputs */
+/** @typedef {{}} Skipscene1Inputs */
 /** @typedef {{ number: NonNullable<unknown> }} SlotInputs */
 /** @typedef {{}} SmallerInputs */
 /** @typedef {{}} SoundInputs */
@@ -1014,6 +1015,21 @@ export const skip = /** @type {((inputs?: SkipInputs, options?: { locale?: "en" 
 	if (locale === "es") return __es.skip(inputs)
 	return __en.skip(inputs)
 });
+/**
+* | output |
+* | --- |
+* | "Skip" |
+*
+* @param {Skipscene1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const skipscene1 = /** @type {((inputs?: Skipscene1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Skipscene1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.skipscene1(inputs)
+	return __en.skipscene1(inputs)
+});
+export { skipscene1 as "skipScene" }
 /**
 * | output |
 * | --- |

@@ -546,6 +546,7 @@ export type Sizebiggest1Inputs = {};
 export type Sizenormal1Inputs = {};
 export type Sizesmall1Inputs = {};
 export type SkipInputs = {};
+export type Skipscene1Inputs = {};
 export type SlotInputs = {
     number: NonNullable<unknown>;
 };
@@ -1082,6 +1083,20 @@ declare const sizesmall1: ((inputs?: Sizesmall1Inputs, options?: {
 /**
 * | output |
 * | --- |
+* | "Skip" |
+*
+* @param {Skipscene1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const skipscene1: ((inputs?: Skipscene1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Skipscene1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
 * | "Big" |
 *
 * @param {Textbig1Inputs} inputs
@@ -1163,4 +1178,4 @@ declare const tryagain1: ((inputs?: Tryagain1Inputs, options?: {
 }) => LocalizedString) & import("../runtime.js").MessageMetadata<Tryagain1Inputs, {
     locale?: "en" | "es";
 }, {}>;
-export { askmainmenu2 as "askMainMenu", askmainmenubody3 as "askMainMenuBody", askmainmenuyes3 as "askMainMenuYes", _continue as "continue", contrastmore1 as "contrastMore", contrastmost1 as "contrastMost", contrastnormal1 as "contrastNormal", copysaved1 as "copySaved", exportsave1 as "exportSave", framecounter1 as "frameCounter", framesnow1 as "framesNow", holdtap1 as "holdTap", importsave1 as "importSave", mainmenu1 as "mainMenu", motionless1 as "motionLess", motionnone1 as "motionNone", motionnormal1 as "motionNormal", movebuttons1 as "moveButtons", movedown1 as "moveDown", moveit1 as "moveIt", moveleft1 as "moveLeft", moveright1 as "moveRight", moveup1 as "moveUp", newgame1 as "newGame", nextcontrol1 as "nextControl", nothingsaved1 as "nothingSaved", oopsbody1 as "oopsBody", padgone1 as "padGone", playagain1 as "playAgain", presskey1 as "pressKey", putback1 as "putBack", savebroughtin2 as "saveBroughtIn", savenotread2 as "saveNotRead", sizebig1 as "sizeBig", sizebiggest1 as "sizeBiggest", sizenormal1 as "sizeNormal", sizesmall1 as "sizeSmall", textbig1 as "textBig", textbigger1 as "textBigger", textbiggest1 as "textBiggest", textnormal1 as "textNormal", textsize1 as "textSize", tryagain1 as "tryAgain" };
+export { askmainmenu2 as "askMainMenu", askmainmenubody3 as "askMainMenuBody", askmainmenuyes3 as "askMainMenuYes", _continue as "continue", contrastmore1 as "contrastMore", contrastmost1 as "contrastMost", contrastnormal1 as "contrastNormal", copysaved1 as "copySaved", exportsave1 as "exportSave", framecounter1 as "frameCounter", framesnow1 as "framesNow", holdtap1 as "holdTap", importsave1 as "importSave", mainmenu1 as "mainMenu", motionless1 as "motionLess", motionnone1 as "motionNone", motionnormal1 as "motionNormal", movebuttons1 as "moveButtons", movedown1 as "moveDown", moveit1 as "moveIt", moveleft1 as "moveLeft", moveright1 as "moveRight", moveup1 as "moveUp", newgame1 as "newGame", nextcontrol1 as "nextControl", nothingsaved1 as "nothingSaved", oopsbody1 as "oopsBody", padgone1 as "padGone", playagain1 as "playAgain", presskey1 as "pressKey", putback1 as "putBack", savebroughtin2 as "saveBroughtIn", savenotread2 as "saveNotRead", sizebig1 as "sizeBig", sizebiggest1 as "sizeBiggest", sizenormal1 as "sizeNormal", sizesmall1 as "sizeSmall", skipscene1 as "skipScene", textbig1 as "textBig", textbigger1 as "textBigger", textbiggest1 as "textBiggest", textnormal1 as "textNormal", textsize1 as "textSize", tryagain1 as "tryAgain" };

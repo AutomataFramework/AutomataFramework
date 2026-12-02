@@ -28,9 +28,11 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {
+    "@automataframework/2d": "workspace:*",
     "@automataframework/core": "workspace:*",
     "@pmndrs/klipp": "0.19.0",
-    "pixi.js": "8.23.0"
+    "pixi.js": "8.23.0",
+    "zod": "4.6.6"
   },
   "engines": {
     "node": ">=24"

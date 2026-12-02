@@ -33,6 +33,7 @@ import { connectSound } from '../sound/sound.ts'
 import { registerFonts } from '../theme/css.ts'
 import { lookOf } from '../theme/default.ts'
 import { createTouchState } from '../touch-controls/state.ts'
+import { createScene } from '../cutscene/cutscene.ts'
 import { type Messages, createWords } from '../words/words.ts'
 import { type Api, createApi } from './api.ts'
 import { makeHost } from './host.ts'
@@ -139,6 +140,7 @@ async function begin<G>(
   })
 
   const capture = createCapture(settings)
+  const scene = createScene()
   const touch = createTouchState(actions, settings)
   const flow = createFlow(flowFile, { startPlaying: manifest.start === 'play' })
   const files = createSaveFiles({
@@ -162,7 +164,10 @@ async function begin<G>(
     touch,
     padGone: (player) => words.word('padGone', { player: words.word('player', { number: player + 1 }) }),
     setPlace: () => {},
-    drawn: () => void (setup.api.ready = true),
+    drawn: () => {
+      setup.api.ready = true
+      scene.read(session.state() as State<unknown>)
+    },
   })
   const host = makeHost({
     settings,
@@ -194,6 +199,7 @@ async function begin<G>(
       players,
       touchShown: touch.shown,
       stats: () => stage.stats() as { fps: number; lowest: number },
+      scene: scene.scene,
     },
   })
   navigator.setPadPress((command) => shell.padPress(command))

@@ -63,6 +63,7 @@
 /** @typedef {{}} Sizenormal1Inputs */
 /** @typedef {{}} Sizesmall1Inputs */
 /** @typedef {{}} SkipInputs */
+/** @typedef {{}} Skipscene1Inputs */
 /** @typedef {{ number: NonNullable<unknown> }} SlotInputs */
 /** @typedef {{}} SmallerInputs */
 /** @typedef {{}} SoundInputs */
@@ -140,6 +141,7 @@ export const sizebiggest1: (inputs: Sizebiggest1Inputs) => LocalizedString;
 export const sizenormal1: (inputs: Sizenormal1Inputs) => LocalizedString;
 export const sizesmall1: (inputs: Sizesmall1Inputs) => LocalizedString;
 export const skip: (inputs: SkipInputs) => LocalizedString;
+export const skipscene1: (inputs: Skipscene1Inputs) => LocalizedString;
 export const slot: (inputs: SlotInputs) => LocalizedString;
 export const smaller: (inputs: SmallerInputs) => LocalizedString;
 export const sound: (inputs: SoundInputs) => LocalizedString;
@@ -225,6 +227,7 @@ export type Sizebiggest1Inputs = {};
 export type Sizenormal1Inputs = {};
 export type Sizesmall1Inputs = {};
 export type SkipInputs = {};
+export type Skipscene1Inputs = {};
 export type SlotInputs = {
     number: NonNullable<unknown>;
 };

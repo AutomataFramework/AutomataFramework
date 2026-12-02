@@ -9,6 +9,8 @@
   import type { Host, View } from '../host/host.ts'
   import TouchControls from '../touch-controls/TouchControls.svelte'
   import FrameCounter from '../frame-counter/FrameCounter.svelte'
+  import Cutscene from '../cutscene/Cutscene.svelte'
+  import type { Scene } from '../cutscene/cutscene.ts'
   import Screen from './Screen.svelte'
   import type { Screen as ScreenFile } from '../formats/formats.ts'
 
@@ -21,6 +23,7 @@
     players,
     touchShown,
     stats,
+    scene,
   }: {
     host: Host
     view: Readable<View>
@@ -33,6 +36,8 @@
     /** True while the on-screen controls show in play: after a touch, and not after keys or a pad. */
     touchShown: Readable<boolean>
     stats: () => { fps: number; lowest: number }
+    /** A 3D game's cutscene and objective, shown over play and over the pause menu. */
+    scene: Readable<Scene>
   } = $props()
   // The host never changes for the life of the page, so reading it once is right.
   // svelte-ignore state_referenced_locally
@@ -131,6 +136,7 @@
     {#if $view.kind === 'play'}
       {#if hud}<Hud {hud} values={hudValues} players={$players} />{/if}
       {#if $touchShown}<TouchControls />{/if}
+      <Cutscene {scene} />
     {:else if $view.kind === 'screen' || $view.kind === 'ask'}
       {@const screen = $view.kind === 'screen' ? $view.screen : asking($view.word)}
       {#if editing}<TouchControls editing />{/if}
@@ -143,6 +149,7 @@
         {#key $view.kind === 'screen' ? screen.id : $view.word}
           <Screen {screen} />
         {/key}
+        {#if screen.items.some((item) => item.type === 'button' && item.does === 'resume')}<Cutscene {scene} paused />{/if}
       </div>
     {/if}
     {#if $settings.frameCounter}<FrameCounter {stats} />{/if}

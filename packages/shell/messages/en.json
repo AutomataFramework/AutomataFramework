@@ -76,5 +76,6 @@
   "nextControl": "Next button",
   "putBack": "Put them back",
   "done": "Done",
-  "framesNow": "{fps} frames a second · lowest {lowest}"
+  "framesNow": "{fps} frames a second · lowest {lowest}",
+  "skipScene": "Skip"
 }

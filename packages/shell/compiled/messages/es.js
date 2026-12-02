@@ -64,6 +64,7 @@
 /** @typedef {{}} Sizenormal1Inputs */
 /** @typedef {{}} Sizesmall1Inputs */
 /** @typedef {{}} SkipInputs */
+/** @typedef {{}} Skipscene1Inputs */
 /** @typedef {{ number: NonNullable<unknown> }} SlotInputs */
 /** @typedef {{}} SmallerInputs */
 /** @typedef {{}} SoundInputs */
@@ -333,6 +334,10 @@ export const sizesmall1 = /** @type {(inputs: Sizesmall1Inputs) => LocalizedStri
 
 export const skip = /** @type {(inputs: SkipInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Toca para saltar`)
+};
+
+export const skipscene1 = /** @type {(inputs: Skipscene1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Saltar`)
 };
 
 export const slot = /** @type {(inputs: SlotInputs) => LocalizedString} */ (i) => {

@@ -21,14 +21,21 @@ const types: Record<string, string> = {
   '.json': 'application/json',
   '.woff2': 'font/woff2',
   '.woff': 'font/woff',
+  '.glb': 'model/gltf-binary',
 }
 
-/** Builds the test game into a new folder and returns it. The packages are read from their source, not from `dist/`. */
-export async function buildTestGame(): Promise<string> {
+/**
+ * Builds a game (the test game unless another folder is named) into a new folder and returns it. The packages are
+ * read from their source, not from `dist/`. A game folder with no `vite.config.ts` is built with Vite's defaults.
+ */
+export async function buildTestGame(dir = gameDir): Promise<string> {
   const outDir = join(mkdtempSync(join(tmpdir(), 'shell-game-')), 'dist')
+  const config = join(dir, 'vite.config.ts')
+  const pages = ['index.html', 'bare.html'].filter((page) => existsSync(join(dir, page)))
   await build({
-    root: gameDir,
-    configFile: join(gameDir, 'vite.config.ts'),
+    root: dir,
+    configFile: existsSync(config) ? config : false,
+    base: './',
     logLevel: 'silent',
     plugins: [tailwindcss(), svelte()],
     resolve: {
@@ -36,10 +43,17 @@ export async function buildTestGame(): Promise<string> {
         { find: /^@automataframework\/core\/browser$/, replacement: at('core/src/browser.ts') },
         { find: /^@automataframework\/core$/, replacement: at('core/src/index.ts') },
         { find: /^@automataframework\/2d$/, replacement: at('2d/src/index.ts') },
+        { find: /^@automataframework\/3d$/, replacement: at('3d/src/index.ts') },
+        { find: /^@automataframework\/physics$/, replacement: at('physics/src/index.ts') },
         { find: /^@automataframework\/shell$/, replacement: at('shell/src/index.ts') },
       ],
     },
-    build: { outDir, emptyOutDir: true },
+    build: {
+      outDir,
+      emptyOutDir: true,
+      target: 'es2022',
+      rollupOptions: { input: Object.fromEntries(pages.map((page) => [page, join(dir, page)])) },
+    },
   })
   return outDir
 }

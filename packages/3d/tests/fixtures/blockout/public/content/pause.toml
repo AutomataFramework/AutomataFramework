@@ -1,0 +1,11 @@
+format = 1
+id = "pause"
+kind = "screen"
+title = "paused"
+
+[[items]]
+type = "button"
+id = "resume"
+label = "resume"
+does = "resume"
+main = true

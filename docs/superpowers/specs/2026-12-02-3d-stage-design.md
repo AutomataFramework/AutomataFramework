@@ -176,7 +176,7 @@ and broken ones), so no tool joins the dependencies.
 
 ## Boundaries
 
-- No character controller (an extension built when Pancake Palace needs it), no animation of skinned models, no
+- No character controller (an extension built when the first game needs it), no animation of skinned models, no
   Beautify effects, no editor, no online. The graphics setting that will pick the frame cap is 1b part B's.
 - Only the files above; 1b part A owns `input/`, `remap/`, `touch-controls/`, `settings/`, `access/`, and 1e owns
   `episodes/` and `saves/`. Shared single lines in `core/src/index.ts` and `screens/Shell.svelte`: the second to merge

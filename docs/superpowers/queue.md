@@ -38,3 +38,7 @@ The work list, in roadmap order. The coordinator reads it on every wake and star
 | Hooks: the `git commit` value-flag list omits `--pathspec-from-file` (nit in the grouped short flags plan audit, #54) | 3 | the grouped short flags fix merged | deprioritized: product first (owner) |
 | Previews: a Worker preview config for this repo, then fill the `verify` skill (start, drive, stop) against it; Stage 1a's verify ran locally because no preview exists (#59) | 2 | nothing | deprioritized: product first (owner) |
 | Hooks: with two checkouts of one repo in a container, the hook handoff refuses chained commands in the second ("The rule hooks of ... were not run for this call"), so single commands with `--dir` are needed (seen in the Stage 1a build, #59) | 3 | nothing | deprioritized: product first (owner) |
+| Permissions: ask on GitHub writes only, not on reads or PR text (owner card 2026-12-02 00:06 UTC), in all four repos | 3 | nothing | merging (Framework #64, Examples #45, Editors #21, Site #149) |
+| Write-only asks, gap from review: a percent-encoded guarded path (`rule%73ets`, `protectio%6E`) hides a ruleset or protection write from the ask rules | 3 | nothing | waiting |
+| Write-only asks, gap from review: repo archive and rename (`-X PATCH -F archived=true`, `-f name=`) run with no prompt; the old word rules did not ask either | 3 | nothing | waiting |
+| Write-only asks, gap from review: a manual run of the publish workflow (`actions/workflows/publish.yml/dispatches`) and webhook creation (`hooks -f`) run with no prompt | 3 | nothing | waiting |

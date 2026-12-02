@@ -22,3 +22,5 @@ cancelled job uploads no report, so which command stalled is not known.
   to stop the journey reaching the registry (a warm npm cache in CI), which is a CI workflow change of its own.
 
 Recorded: 2026-12-02T12:34:26Z.
+
+Closed: 2026-12-02, by #98 (merged as 0796f7e; `main` push run 46885766858 green).

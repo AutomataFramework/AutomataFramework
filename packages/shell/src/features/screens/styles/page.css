@@ -33,10 +33,18 @@
   align-items: center;
   gap: 0.6em;
   padding: 0.55em 0.5em 0.55em 1em;
-  color: var(--button-words);
+  color: var(--words);
   font-weight: 600;
   pointer-events: auto;
   animation: automata-card calc(260ms * var(--mo)) var(--ease-card) both;
+}
+.automata-shell .popup > .shape .body {
+  fill: var(--page);
+  stroke: var(--words);
+  stroke-width: var(--outline);
+}
+.automata-shell .popup > .shape {
+  filter: drop-shadow(0 0.4em 1em rgba(0, 0, 0, 0.35));
 }
 .automata-shell .popup .lbl {
   flex: 1 1 auto;

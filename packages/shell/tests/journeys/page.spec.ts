@@ -1,0 +1,417 @@
+// The page around the game: loading, the start-up questions, Spanish, a new version, the browser's own habits,
+// errors from anywhere, the sound mixer, the graphics levels, the page parts that are on by default, and `?debug`.
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import type { Page } from '@playwright/test'
+import { answerStartup, choose, expect, frames, open, ownCopy, pause, screenIs, test, walkTo } from '../lib/fixture.ts'
+
+const shellDir = fileURLToPath(new URL('../../', import.meta.url))
+const wordsOf = (file: string): Record<string, string> => {
+  const { $schema: _, ...words } = JSON.parse(readFileSync(file, 'utf8')) as Record<string, string>
+  return words
+}
+const shellEn = wordsOf(join(shellDir, 'messages/en.json'))
+const shellEs = wordsOf(join(shellDir, 'messages/es.json'))
+const gameEn = wordsOf(join(shellDir, 'tests/fixtures/test-game/messages/en.json'))
+const gameEs = wordsOf(join(shellDir, 'tests/fixtures/test-game/messages/es.json'))
+/** A shell word as a player reads it, in English or in Spanish. */
+const said = (words: Record<string, string>, name: string): string => {
+  const word = words[name]
+  if (word === undefined) throw new Error(`The shell has no word "${name}".`)
+  return word
+}
+const en = (name: string): string => said(shellEn, name)
+const es = (name: string): string => said(shellEs, name)
+
+/** A word on its own, not inside a longer one ("Most" is not in "Mostrar"). */
+const wholeWord = (word: string): RegExp =>
+  new RegExp(`(?<!\\p{L})${word.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)}(?!\\p{L})`, 'u')
+
+const send = (page: Page, event: string): Promise<void> => page.evaluate((e) => window['__automata'].send(e), event)
+const shellText = (page: Page): Promise<string> =>
+  page.evaluate(() => (document.querySelector('.automata-shell') as HTMLElement | null)?.innerText ?? '')
+
+/** On a phone held upright the turn-sideways prompt comes first: "Play upright anyway". */
+async function upright(page: Page): Promise<void> {
+  const prompt = page.getByRole('dialog', { name: en('turnSideways') })
+  if (await prompt.isVisible()) await prompt.getByRole('button').click()
+}
+
+/** Catches the three stars, one after another: a win. */
+async function catchAll(page: Page): Promise<void> {
+  for (const [score, [x, y]] of [
+    [1, [300, 160]],
+    [2, [420, 250]],
+    [3, [520, 90]],
+  ] as const) {
+    // oxlint-disable-next-line no-await-in-loop -- the stars are caught one after another
+    await walkTo(page, x, y)
+    // oxlint-disable-next-line no-await-in-loop
+    await page.waitForFunction((n) => window['__automata'].state().game.score >= n, score)
+  }
+  await screenIs(page, 'win')
+}
+
+/** A copy of the game with a `page` file that turns these parts off. */
+async function withPageFile(built: string, page: Record<string, boolean>) {
+  const copy = await ownCopy(built)
+  writeFileSync(join(copy.dir, 'content/page.json'), JSON.stringify({ format: 1, id: 'page', kind: 'page', ...page }))
+  const listPath = join(copy.dir, 'automata.json')
+  const list = JSON.parse(readFileSync(listPath, 'utf8')) as { content: unknown[] }
+  list.content.push({ id: 'page', kind: 'page', path: 'content/page.json' })
+  writeFileSync(listPath, JSON.stringify(list))
+  return copy
+}
+
+test('criterion 1: slow files show a loading bar that only rises, then the menu', async ({ page, game }) => {
+  await page.route('**/sounds/*', async (route) => {
+    await new Promise((done) => setTimeout(done, 1200))
+    await route.continue()
+  })
+  const seen: number[] = []
+  await page.goto(game)
+  const bar = page.getByRole('progressbar')
+  await expect(bar).toBeVisible()
+  for (let n = 0; n < 40 && seen.at(-1) !== 100; n += 1) {
+    // oxlint-disable-next-line no-await-in-loop -- one look at the bar each time
+    const value = await page.evaluate(() => document.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow'))
+    if (value === undefined || value === null) break
+    seen.push(Number(value))
+    // oxlint-disable-next-line no-await-in-loop
+    await page.waitForTimeout(100)
+  }
+  expect(seen.length).toBeGreaterThan(1)
+  expect(seen.toSorted((a, b) => a - b)).toEqual(seen)
+  expect(seen[0]).toBeLessThan(100)
+  await page.waitForFunction(() => window['__automata']?.ready === true)
+  await answerStartup(page)
+  await expect(bar).toBeHidden()
+})
+
+test('criterion 1: a file that cannot be read ends on the plain problem page, not a stuck bar', async ({
+  page,
+  game,
+}) => {
+  await page.route('**/content/menu.json', (route) => route.fulfill({ status: 404, body: '' }))
+  await page.goto(game)
+  await expect(page.locator('body')).toContainText('menu.json')
+  await expect(page.getByRole('progressbar')).toBeHidden()
+})
+
+test('criterion 2 and 3: a first visit asks the language; Spanish then shows on every screen, and a reload never asks again', async ({
+  page,
+  game,
+}) => {
+  await open(page, game, '', 'left')
+  await upright(page)
+  await screenIs(page, 'pick-language')
+  await expect(page.getByRole('heading', { name: en('pickLanguage') })).toBeVisible()
+  await page.getByRole('radio', { name: 'Español' }).click()
+  await page.getByRole('button', { name: es('goOn'), exact: true }).click()
+  // The flashing-lights warning, in Spanish now.
+  await expect(page.getByRole('dialog', { name: es('flashingTitle') })).toBeVisible()
+  await answerStartup(page)
+  expect(await page.evaluate(() => document.documentElement.lang)).toBe('es')
+
+  // Every word the English has and the Spanish says differently must be gone from each screen.
+  const english = Object.entries({ ...shellEn, ...gameEn })
+    .filter(([name, word]) => word.length > 3 && word !== ({ ...shellEs, ...gameEs } as Record<string, string>)[name])
+    .map(([, word]) => word)
+  const noEnglish = async (where: string): Promise<void> => {
+    const text = await shellText(page)
+    expect(
+      english.filter((word) => wholeWord(word).test(text)),
+      `English on ${where}: ${text}`,
+    ).toEqual([])
+  }
+  for (const events of [[], ['skip'], ['settings'], ['sound'], ['back', 'controls']]) {
+    // oxlint-disable-next-line no-await-in-loop -- one screen after another
+    for (const e of events) await send(page, e)
+    // oxlint-disable-next-line no-await-in-loop
+    await frames(page)
+    // oxlint-disable-next-line no-await-in-loop
+    await noEnglish(await page.evaluate(() => window['__automata'].screen()))
+  }
+  // The fonts carry every letter Spanish needs.
+  const covered = await page.evaluate(() => {
+    const letters = [...'áéíóúñ¿¡ü'].map((c) => c.codePointAt(0) ?? 0)
+    const ranges = [...document.fonts]
+      .filter((face) => face.status === 'loaded')
+      .flatMap((face) => face.unicodeRange.split(','))
+      .map((range) => range.trim().replace('U+', '').split('-'))
+      .map(([a = '0', b]) => [Number.parseInt(a, 16), Number.parseInt(b ?? a, 16)] as const)
+    return letters.every((c) => ranges.some(([a, b]) => c >= a && c <= b))
+  })
+  expect(covered).toBe(true)
+
+  await page.reload()
+  await page.waitForFunction(() => window['__automata']?.ready === true)
+  await page.waitForFunction(() => window['__automata'].started)
+  expect(await page.evaluate(() => window['__automata'].screen())).not.toBe('pick-language')
+  await expect(page.getByRole('dialog', { name: es('flashingTitle') })).toHaveCount(0)
+})
+
+test('criterion 4: a changed game on the server offers the new version when the page comes back, and Get it now reloads', async ({
+  page,
+  served,
+}) => {
+  const copy = await ownCopy(served.built)
+  try {
+    await open(page, copy.url)
+    const listPath = join(copy.dir, 'automata.json')
+    writeFileSync(listPath, readFileSync(listPath, 'utf8').replace('"Test Game"', '"Test Game 2"'))
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await expect(page.getByRole('status')).toContainText(en('newVersion'))
+    const reloaded = page.waitForEvent('load')
+    await page.getByRole('button', { name: en('getNewVersion') }).click()
+    await reloaded
+  } finally {
+    await copy.close()
+  }
+})
+
+test('criterion 5: the page does not scroll, select, zoom or open menus over the game', async ({ page, game }) => {
+  await open(page, game)
+  const got = await page.evaluate(() => {
+    const box = document.querySelector('canvas')?.parentElement as HTMLElement
+    return {
+      touch: getComputedStyle(box).touchAction,
+      overscroll: getComputedStyle(document.documentElement).overscrollBehavior,
+      select: getComputedStyle(box).userSelect,
+      menus: ['contextmenu', 'selectstart', 'dblclick', 'gesturestart'].map((type) => {
+        const event = new Event(type, { bubbles: true, cancelable: true })
+        document.querySelector('canvas')?.dispatchEvent(event)
+        return event.defaultPrevented
+      }),
+      scrolls: document.scrollingElement ? document.scrollingElement.scrollHeight > innerHeight : false,
+    }
+  })
+  expect(got).toEqual({
+    touch: 'none',
+    overscroll: 'none',
+    select: 'none',
+    menus: [true, true, true, true],
+    scrolls: false,
+  })
+})
+
+test('criterion 5: Full screen on Settings goes fullscreen and back', async ({ page, game }, info) => {
+  test.skip(info.project.name !== 'computer', 'a computer browser lets a page go fullscreen')
+  await open(page, game)
+  await send(page, 'skip')
+  await send(page, 'settings')
+  await page.getByRole('button', { name: /Full screen/ }).click()
+  await page.waitForFunction(() => document.fullscreenElement !== null)
+  await expect(page.getByRole('button', { name: /Full screen/ })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: /Full screen/ }).click()
+  await page.waitForFunction(() => document.fullscreenElement === null)
+})
+
+test('criterion 5: Full screen is not offered where the browser cannot do it', async ({ page, game }) => {
+  await page.addInitScript(() => {
+    for (const name of ['fullscreenEnabled', 'webkitFullscreenEnabled'])
+      Object.defineProperty(Document.prototype, name, { get: () => false })
+  })
+  await open(page, game)
+  await send(page, 'skip')
+  await send(page, 'settings')
+  await expect(page.getByRole('button', { name: 'Back' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Full screen/ })).toHaveCount(0)
+})
+
+test('criterion 6: an error outside the game loop shows the error screen, and Try again plays', async ({
+  page,
+  game,
+}) => {
+  const logged: string[] = []
+  page.on('console', (message) => logged.push(message.text()))
+  await open(page, game)
+  await send(page, 'skip')
+  await choose(page, 'New game')
+  await screenIs(page, 'play')
+  await page.evaluate(() => void setTimeout(() => void Promise.reject(new Error('broke away from the loop'))))
+  await expect(page.getByRole('heading', { name: en('oops') })).toBeVisible()
+  expect(logged.join(' ')).toContain('broke away from the loop')
+  await choose(page, 'Try again')
+  await screenIs(page, 'play')
+})
+
+test('criterion 8: music plays, quieter off play; a point plays an effect; Mute silences it all', async ({
+  page,
+  game,
+}) => {
+  await open(page, game)
+  await send(page, 'skip')
+  await choose(page, 'New game')
+  await screenIs(page, 'play')
+  await page.waitForFunction(() => window['__automata'].played() >= 1)
+  expect(await page.evaluate(() => window['__automata'].gain('music'))).toBeCloseTo(0.6)
+  await walkTo(page, 300, 160)
+  await page.waitForFunction(() => window['__automata'].state().game.score >= 1)
+  await page.waitForFunction(() => window['__automata'].played() >= 2)
+  await page.evaluate(() => window['__automata'].feed(null))
+  await pause(page)
+  await screenIs(page, 'pause')
+  expect(await page.evaluate(() => window['__automata'].gain('music'))).toBeCloseTo(0.6 * 0.3)
+  await send(page, 'settings')
+  await send(page, 'sound')
+  await page.getByRole('switch', { name: /Mute all sound/ }).click()
+  expect(await page.evaluate(() => window['__automata'].gain('master'))).toBe(0)
+})
+
+test('criterion 9: each graphics level draws the canvas at its pixel ratio', async ({ page, game }, info) => {
+  test.skip(info.project.name !== 'small-phone', 'the small phone has a sharp screen (2.75) to cap')
+  // Held sideways and a little bigger, so each level gives a different size: the renderer draws in quarter steps,
+  // never under the game's own size and never over 3 times it.
+  await page.setViewportSize({ width: 800, height: 450 })
+  await open(page, game)
+  expect(await page.evaluate(() => window['__automata'].graphics().level)).toBe(2)
+  for (const [level, cap] of [
+    [1, 1],
+    [2, 1.5],
+    [3, Infinity],
+  ] as const) {
+    // oxlint-disable-next-line no-await-in-loop -- one level after another, each kept and read back on a new visit
+    await page.evaluate((l) => {
+      const key = 'automata:test-game:settings'
+      localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key) ?? '{}'), graphics: l }))
+    }, level)
+    // oxlint-disable-next-line no-await-in-loop
+    await open(page, game)
+    // oxlint-disable-next-line no-await-in-loop
+    const m = await page.evaluate(() => ({
+      backing: document.querySelector('canvas')?.width ?? 0,
+      shown: document.querySelector('canvas')?.getBoundingClientRect().width ?? 0,
+      ratio: devicePixelRatio,
+      level: window['__automata'].graphics().level,
+    }))
+    expect(m.level).toBe(level)
+    const steps = Math.min(3, Math.max(1, Math.round((m.shown / 640) * Math.min(cap, m.ratio) * 4) / 4))
+    expect(m.backing, JSON.stringify(m)).toBe(640 * steps)
+  }
+})
+
+test('criterion 9: Auto starts at Medium on a phone and steps down once when frames are slow', async ({
+  page,
+  game,
+}, info) => {
+  test.skip(info.project.name !== 'small-phone', 'Auto starts at Medium where the pointer is coarse')
+  await page.addInitScript(() => {
+    const next = window.requestAnimationFrame.bind(window)
+    window.requestAnimationFrame = (run) =>
+      next((time) => {
+        const until = performance.now() + 50
+        while (performance.now() < until) {
+          // A slow device: each frame takes 50 ms.
+        }
+        run(time)
+      })
+  })
+  await open(page, game)
+  // Auto starts at Medium on a phone (the test above); only seconds of play count, so the menu leaves it there.
+  await page.waitForTimeout(4000)
+  expect(await page.evaluate(() => window['__automata'].graphics().level)).toBe(2)
+  // In play, slow frames step it down to Low, and it stays there.
+  await send(page, 'skip')
+  await send(page, 'new-game')
+  await screenIs(page, 'play')
+  await page.waitForFunction(() => window['__automata'].graphics().level === 1, undefined, { timeout: 15_000 })
+  expect(
+    await page.evaluate(() => JSON.parse(localStorage.getItem('automata:test-game:settings') ?? '{}').graphics),
+  ).toBe(0)
+})
+
+test('criterion 10: buzz, the no-graphics-card note, turn sideways and the flashing warning are on by default', async ({
+  page,
+  game,
+}, info) => {
+  await page.addInitScript(() => {
+    const buzzed: number[] = []
+    Object.assign(window, { buzzed })
+    Object.defineProperty(navigator, 'vibrate', { value: (ms: number) => buzzed.push(ms) > 0 })
+  })
+  await open(page, game, '', 'left')
+  // The test game is wide; a phone or tablet held upright is asked to turn, a computer never.
+  const sideways = page.getByRole('dialog', { name: en('turnSideways') })
+  if (info.project.name === 'computer') await expect(sideways).toHaveCount(0)
+  else await sideways.getByRole('button', { name: en('playUpright') }).click()
+  await screenIs(page, 'pick-language')
+  await page.getByRole('button', { name: 'Go on', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: en('flashingTitle') })).toBeVisible()
+  // The headless browser draws without a graphics card.
+  await expect(page.getByRole('status')).toContainText(en('noGraphicsCard'))
+  await answerStartup(page)
+  await send(page, 'skip')
+  await send(page, 'new-game')
+  await screenIs(page, 'play')
+  await catchAll(page)
+  expect(await page.evaluate(() => (window as unknown as { buzzed: number[] }).buzzed)).toEqual([80])
+})
+
+test('criterion 10: a page file turns each of them off', async ({ page, served }) => {
+  const copy = await withPageFile(served.built, {
+    buzz: false,
+    gpuWarning: false,
+    turnSideways: false,
+    flashingWarning: false,
+  })
+  try {
+    await page.addInitScript(() => {
+      const buzzed: number[] = []
+      Object.assign(window, { buzzed })
+      Object.defineProperty(navigator, 'vibrate', { value: (ms: number) => buzzed.push(ms) > 0 })
+    })
+    await open(page, copy.url, '', 'left')
+    await screenIs(page, 'pick-language')
+    await page.getByRole('button', { name: 'Go on', exact: true }).click()
+    await page.waitForFunction(() => window['__automata'].started)
+    await frames(page, 10)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.locator('.automata-shell .popup')).toHaveCount(0)
+    await send(page, 'skip')
+    await send(page, 'new-game')
+    await screenIs(page, 'play')
+    await catchAll(page)
+    expect(await page.evaluate(() => (window as unknown as { buzzed: number[] }).buzzed)).toEqual([])
+  } finally {
+    await copy.close()
+  }
+})
+
+test('criterion 11: ?debug shows the debug window, its lines and buttons work; without it the library never loads', async ({
+  page,
+  game,
+}, info) => {
+  test.skip(info.project.name !== 'computer', 'the debug window is for the person making the game, at a computer')
+  const asked: string[] = []
+  page.on('request', (request) => asked.push(request.url()))
+  await open(page, game)
+  expect(asked.filter((url) => /imgui|loader/i.test(url))).toEqual([])
+  expect(await page.evaluate(() => window['__automata'].debug)).toBeNull()
+
+  await open(page, game, '?debug')
+  await page.waitForFunction(() => (window['__automata'].debug?.lines().length ?? 0) > 0)
+  const lines = await page.evaluate(() => window['__automata'].debug?.lines() ?? [])
+  expect(lines.map((line) => line.split(' ')[0])).toEqual(['fps', 'tick', 'hash', 'screen', 'graphics', 'sounds'])
+  await expect(page.locator('canvas.automata-debug')).toBeVisible()
+  // Its event button sends the flow's event: skip leaves the splash.
+  const at = await page.evaluate(() => window['__automata'].debug?.at('skip'))
+  expect(at).toBeTruthy()
+  await page.mouse.click(at?.x ?? 0, at?.y ?? 0)
+  await screenIs(page, 'menu')
+  await page.waitForFunction(() => window['__automata'].debug?.lines().includes('screen menu'))
+  // Hold still stops the ticks; Step one tick moves exactly one.
+  await send(page, 'new-game')
+  await screenIs(page, 'play')
+  const hold = await page.evaluate(() => window['__automata'].debug?.at('Hold still'))
+  await page.mouse.click(hold?.x ?? 0, hold?.y ?? 0)
+  await frames(page, 5)
+  const held = await page.evaluate(() => window['__automata'].state().tick)
+  await frames(page, 10)
+  expect(await page.evaluate(() => window['__automata'].state().tick)).toBe(held)
+  const step = await page.evaluate(() => window['__automata'].debug?.at('Step one tick'))
+  await page.mouse.click(step?.x ?? 0, step?.y ?? 0)
+  await frames(page, 5)
+  expect(await page.evaluate(() => window['__automata'].state().tick)).toBe(held + 1)
+})

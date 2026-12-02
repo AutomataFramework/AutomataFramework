@@ -92,7 +92,7 @@ async function begin<G>(
     own: Context
     feed: ReturnType<typeof createFeed>
     events: Events
-    api: Pick<Api, 'ready' | 'started' | 'loaded' | 'gain' | 'played' | 'graphics' | 'debug'>
+    api: Pick<Api, 'ready' | 'started' | 'loaded' | 'gain' | 'played' | 'graphics' | 'debug' | 'screen'>
     setState(state: State<G>): void
   },
 ): Promise<void> {
@@ -155,7 +155,10 @@ async function begin<G>(
     coarse: globalThis.matchMedia?.('(pointer: coarse)').matches === true,
   })
   graphics.level.subscribe((level) => stage.limitPixelRatio(pixelRatioCap(level)))
-  setInterval(() => graphics.second(provide(setup.own, frameStats).fps), 1000)
+  // Only seconds of play count: loading and menus are no measure of how the game runs.
+  setInterval(() => {
+    if (navigator.view.get().kind === 'play' && !document.hidden) graphics.second(provide(setup.own, frameStats).fps)
+  }, 1000)
   setup.api.graphics = () => ({ level: graphics.level.get(), resolution: stage.canvas.width / manifest.size[0] })
 
   const bindings: Bindings[] = structuredClone(settings.get('bindings'))
@@ -329,8 +332,6 @@ async function begin<G>(
   setup.api.started = true
 
   if (wantsDebug(location.search)) {
-    let place = ''
-    setup.events.on('screen', ({ name }) => (place = name))
     const debug = await openDebug({
       box,
       read: () => {
@@ -340,7 +341,7 @@ async function begin<G>(
           lowest: stats.lowest,
           tick: session.state().tick,
           hash: hashState(session.state() as State<unknown>),
-          screen: place,
+          screen: setup.api.screen(),
           graphics: ['auto', 'low', 'medium', 'high'][graphics.level.get()] ?? '',
           sounds: sound.played(),
         }

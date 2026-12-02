@@ -615,6 +615,7 @@ export type ChosenInputs = {};
 export type Clickleft1Inputs = {};
 export type Clickmiddle1Inputs = {};
 export type Clickright1Inputs = {};
+export type Clicktotry2Inputs = {};
 export type CloseInputs = {};
 export type _ContinueInputs = {};
 export type ContrastInputs = {};
@@ -656,6 +657,7 @@ export type Helpseeingsays2Inputs = {};
 export type Holdtap1Inputs = {};
 export type Importsave1Inputs = {};
 export type LanguageInputs = {};
+export type Leavefullscreen1Inputs = {};
 export type LessInputs = {};
 export type LoadingInputs = {};
 export type LoseInputs = {};
@@ -674,6 +676,7 @@ export type Moveright1Inputs = {};
 export type Moveup1Inputs = {};
 export type MusicInputs = {};
 export type MuteInputs = {};
+export type Mutebutton1Inputs = {};
 export type NarrateInputs = {};
 export type Newgame1Inputs = {};
 export type Newversion1Inputs = {};
@@ -713,6 +716,7 @@ export type Scrollleft1Inputs = {};
 export type Scrollright1Inputs = {};
 export type Scrolltwofingers2Inputs = {};
 export type Scrollup1Inputs = {};
+export type Seethecode2Inputs = {};
 export type SettingsInputs = {};
 export type Sizebig1Inputs = {};
 export type Sizebiggest1Inputs = {};
@@ -726,6 +730,7 @@ export type SmallerInputs = {};
 export type SoundInputs = {};
 export type Soundcues1Inputs = {};
 export type StayInputs = {};
+export type Taptotry2Inputs = {};
 export type Textbig1Inputs = {};
 export type Textbigger1Inputs = {};
 export type Textnormal1Inputs = {};
@@ -818,6 +823,20 @@ declare const clickmiddle1: ((inputs?: Clickmiddle1Inputs, options?: {
 declare const clickright1: ((inputs?: Clickright1Inputs, options?: {
     locale?: "en" | "es";
 }) => LocalizedString) & import("../runtime.js").MessageMetadata<Clickright1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Click to try" |
+*
+* @param {Clicktotry2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const clicktotry2: ((inputs?: Clicktotry2Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Clicktotry2Inputs, {
     locale?: "en" | "es";
 }, {}>;
 /**
@@ -1215,6 +1234,20 @@ declare const importsave1: ((inputs?: Importsave1Inputs, options?: {
 /**
 * | output |
 * | --- |
+* | "Leave full screen" |
+*
+* @param {Leavefullscreen1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const leavefullscreen1: ((inputs?: Leavefullscreen1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Leavefullscreen1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
 * | "Main menu" |
 *
 * @param {Mainmenu1Inputs} inputs
@@ -1350,6 +1383,20 @@ declare const moveright1: ((inputs?: Moveright1Inputs, options?: {
 declare const moveup1: ((inputs?: Moveup1Inputs, options?: {
     locale?: "en" | "es";
 }) => LocalizedString) & import("../runtime.js").MessageMetadata<Moveup1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Mute" |
+*
+* @param {Mutebutton1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const mutebutton1: ((inputs?: Mutebutton1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Mutebutton1Inputs, {
     locale?: "en" | "es";
 }, {}>;
 /**
@@ -1733,6 +1780,20 @@ declare const scrollup1: ((inputs?: Scrollup1Inputs, options?: {
 /**
 * | output |
 * | --- |
+* | "See the code" |
+*
+* @param {Seethecode2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const seethecode2: ((inputs?: Seethecode2Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Seethecode2Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
 * | "Big" |
 *
 * @param {Sizebig1Inputs} inputs
@@ -1798,6 +1859,20 @@ declare const sizesmall1: ((inputs?: Sizesmall1Inputs, options?: {
 declare const soundcues1: ((inputs?: Soundcues1Inputs, options?: {
     locale?: "en" | "es";
 }) => LocalizedString) & import("../runtime.js").MessageMetadata<Soundcues1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Tap to try" |
+*
+* @param {Taptotry2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const taptotry2: ((inputs?: Taptotry2Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Taptotry2Inputs, {
     locale?: "en" | "es";
 }, {}>;
 /**
@@ -1898,4 +1973,4 @@ declare const turnsidewaysbody2: ((inputs?: Turnsidewaysbody2Inputs, options?: {
 }) => LocalizedString) & import("../runtime.js").MessageMetadata<Turnsidewaysbody2Inputs, {
     locale?: "en" | "es";
 }, {}>;
-export { askmainmenu2 as "askMainMenu", askmainmenubody3 as "askMainMenuBody", askmainmenuyes3 as "askMainMenuYes", clickleft1 as "clickLeft", clickmiddle1 as "clickMiddle", clickright1 as "clickRight", _continue as "continue", contrastmore1 as "contrastMore", contrastmost1 as "contrastMost", contrastnormal1 as "contrastNormal", copysaved1 as "copySaved", episodecomingsoon2 as "episodeComingSoon", episodedone1 as "episodeDone", episodenotinedition3 as "episodeNotInEdition", exportsave1 as "exportSave", flashingbody1 as "flashingBody", flashingok1 as "flashingOk", flashingtitle1 as "flashingTitle", framecounter1 as "frameCounter", framesnow1 as "framesNow", getnewversion2 as "getNewVersion", goon1 as "goOn", graphicsauto1 as "graphicsAuto", graphicshigh1 as "graphicsHigh", graphicslow1 as "graphicsLow", graphicsmedium1 as "graphicsMedium", helpbuttons1 as "helpButtons", helpbuttonssays2 as "helpButtonsSays", helphearing1 as "helpHearing", helphearingsays2 as "helpHearingSays", helpseeing1 as "helpSeeing", helpseeingsays2 as "helpSeeingSays", holdtap1 as "holdTap", importsave1 as "importSave", mainmenu1 as "mainMenu", motionless1 as "motionLess", motionnone1 as "motionNone", motionnormal1 as "motionNormal", movebuttons1 as "moveButtons", movedown1 as "moveDown", moveit1 as "moveIt", moveleft1 as "moveLeft", moveright1 as "moveRight", moveup1 as "moveUp", newgame1 as "newGame", newversion1 as "newVersion", nextcontrol1 as "nextControl", nextepisode1 as "nextEpisode", nextepisodeis2 as "nextEpisodeIs", nographicscard2 as "noGraphicsCard", nomoreepisodes2 as "noMoreEpisodes", nothingsaved1 as "nothingSaved", oopsbody1 as "oopsBody", padgone1 as "padGone", picklanguage1 as "pickLanguage", pinchin1 as "pinchIn", pinchout1 as "pinchOut", playagain1 as "playAgain", playnextepisode2 as "playNextEpisode", playupright1 as "playUpright", presskey1 as "pressKey", putback1 as "putBack", putcontrolsback2 as "putControlsBack", savebroughtin2 as "saveBroughtIn", savenotread2 as "saveNotRead", savetoonew2 as "saveTooNew", scrolldown1 as "scrollDown", scrollleft1 as "scrollLeft", scrollright1 as "scrollRight", scrolltwofingers2 as "scrollTwoFingers", scrollup1 as "scrollUp", sizebig1 as "sizeBig", sizebiggest1 as "sizeBiggest", sizenormal1 as "sizeNormal", sizesmall1 as "sizeSmall", soundcues1 as "soundCues", textbig1 as "textBig", textbigger1 as "textBigger", textnormal1 as "textNormal", textsize1 as "textSize", tryagain1 as "tryAgain", turnsideways1 as "turnSideways", turnsidewaysbody2 as "turnSidewaysBody" };
+export { askmainmenu2 as "askMainMenu", askmainmenubody3 as "askMainMenuBody", askmainmenuyes3 as "askMainMenuYes", clickleft1 as "clickLeft", clickmiddle1 as "clickMiddle", clickright1 as "clickRight", clicktotry2 as "clickToTry", _continue as "continue", contrastmore1 as "contrastMore", contrastmost1 as "contrastMost", contrastnormal1 as "contrastNormal", copysaved1 as "copySaved", episodecomingsoon2 as "episodeComingSoon", episodedone1 as "episodeDone", episodenotinedition3 as "episodeNotInEdition", exportsave1 as "exportSave", flashingbody1 as "flashingBody", flashingok1 as "flashingOk", flashingtitle1 as "flashingTitle", framecounter1 as "frameCounter", framesnow1 as "framesNow", getnewversion2 as "getNewVersion", goon1 as "goOn", graphicsauto1 as "graphicsAuto", graphicshigh1 as "graphicsHigh", graphicslow1 as "graphicsLow", graphicsmedium1 as "graphicsMedium", helpbuttons1 as "helpButtons", helpbuttonssays2 as "helpButtonsSays", helphearing1 as "helpHearing", helphearingsays2 as "helpHearingSays", helpseeing1 as "helpSeeing", helpseeingsays2 as "helpSeeingSays", holdtap1 as "holdTap", importsave1 as "importSave", leavefullscreen1 as "leaveFullscreen", mainmenu1 as "mainMenu", motionless1 as "motionLess", motionnone1 as "motionNone", motionnormal1 as "motionNormal", movebuttons1 as "moveButtons", movedown1 as "moveDown", moveit1 as "moveIt", moveleft1 as "moveLeft", moveright1 as "moveRight", moveup1 as "moveUp", mutebutton1 as "muteButton", newgame1 as "newGame", newversion1 as "newVersion", nextcontrol1 as "nextControl", nextepisode1 as "nextEpisode", nextepisodeis2 as "nextEpisodeIs", nographicscard2 as "noGraphicsCard", nomoreepisodes2 as "noMoreEpisodes", nothingsaved1 as "nothingSaved", oopsbody1 as "oopsBody", padgone1 as "padGone", picklanguage1 as "pickLanguage", pinchin1 as "pinchIn", pinchout1 as "pinchOut", playagain1 as "playAgain", playnextepisode2 as "playNextEpisode", playupright1 as "playUpright", presskey1 as "pressKey", putback1 as "putBack", putcontrolsback2 as "putControlsBack", savebroughtin2 as "saveBroughtIn", savenotread2 as "saveNotRead", savetoonew2 as "saveTooNew", scrolldown1 as "scrollDown", scrollleft1 as "scrollLeft", scrollright1 as "scrollRight", scrolltwofingers2 as "scrollTwoFingers", scrollup1 as "scrollUp", seethecode2 as "seeTheCode", sizebig1 as "sizeBig", sizebiggest1 as "sizeBiggest", sizenormal1 as "sizeNormal", sizesmall1 as "sizeSmall", soundcues1 as "soundCues", taptotry2 as "tapToTry", textbig1 as "textBig", textbigger1 as "textBigger", textnormal1 as "textNormal", textsize1 as "textSize", tryagain1 as "tryAgain", turnsideways1 as "turnSideways", turnsidewaysbody2 as "turnSidewaysBody" };

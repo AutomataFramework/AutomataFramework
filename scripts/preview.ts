@@ -37,7 +37,8 @@ export function bodyWithLink(body: string | null | undefined, link: string): str
   const eol = text.includes('\r\n') ? '\r\n' : '\n'
   const lines = text === '' ? [] : text.split(/\r?\n/)
   const ours = `${headline(link)} ${bodyMarker}`
-  const at = lines.findIndex((line) => line.includes(bodyMarker))
+  // Only a line that ends with the marker is ours: text that only mentions the marker is a person's.
+  const at = lines.findIndex((line) => line.trimEnd().endsWith(bodyMarker))
   if (at >= 0) {
     if (lines[at] === ours) return null
     lines[at] = ours

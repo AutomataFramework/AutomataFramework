@@ -77,6 +77,11 @@ describe('bodyWithLink', () => {
     expect(bodyWithLink(`${line}\n\ntext`, link)).toBeNull()
   })
 
+  test('leaves alone a line that only mentions the marker', () => {
+    const mention = `- the line ends with \`${bodyMarker}\` and the next push replaces it`
+    expect(bodyWithLink(`${mention}\n\ntext`, link)).toBe(`${line}\n\n${mention}\n\ntext`)
+  })
+
   test('leaves alone a body where a person already put the link', () => {
     expect(bodyWithLink(`Play it: ${link}\n\ntext`, link)).toBeNull()
   })

@@ -53,6 +53,8 @@ export type Host = {
   resetTouch(): void
   /** Hands an on-screen control's push to the game: a button held or let go, a stick's direction. */
   touchInput(action: string, value: boolean | [number, number]): void
+  /** Skips the cutscene playing: the game's next tick reads a new press of `skip`. */
+  skipScene(): void
   credits(): Credits | undefined
   assetUrl(id: string): string | undefined
 }

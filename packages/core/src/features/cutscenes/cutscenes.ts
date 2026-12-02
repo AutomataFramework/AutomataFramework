@@ -1,6 +1,6 @@
 import { context } from '../context/context.ts'
 import { content } from '../content/load.ts'
-import type { State } from '../game/game.ts'
+import { type State, wasPressed } from '../game/game.ts'
 import { setInterlude } from '../game/parts.ts'
 import { playSound } from '../audio/queue.ts'
 import type { Cutscene, Shot } from './kinds.ts'
@@ -50,7 +50,8 @@ function start(state: State<unknown>, line: Step): void {
   else if (line.sound) playSound(line.sound)
 }
 
-const skipping = (): boolean => context().now[0]?.down.includes('skip') ?? false
+// Skip on a new press only (Double Buffer: this tick's inputs against the last), so a held key never skips twice.
+const skipping = (): boolean => wasPressed('skip')
 
 /**
  * One tick of a cutscene in place of `update`. Skip jumps to its end at once: the tick becomes `endsAt` (the ticks it

@@ -29,6 +29,7 @@ export function makeHost(parts: {
   capture: { capturing: ReturnType<typeof atom<string | null>> }
   touch: ReturnType<typeof createTouchState>
   touchInput(action: string, value: boolean | [number, number]): void
+  skipScene(): void
   credits(): Credits | undefined
   assetUrl(id: string): string | undefined
 }): Host {
@@ -84,6 +85,7 @@ export function makeHost(parts: {
     resizeTouch: touch.resize,
     resetTouch: touch.reset,
     touchInput: parts.touchInput,
+    skipScene: parts.skipScene,
     credits: parts.credits,
     assetUrl: parts.assetUrl,
   }

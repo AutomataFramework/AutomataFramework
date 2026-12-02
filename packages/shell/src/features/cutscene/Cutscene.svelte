@@ -14,9 +14,7 @@
 
   function skip(): void {
     if (paused) host.send('resume')
-    host.touchInput('skip', true)
-    // Held long enough for the game's next tick to read it, then let go.
-    setTimeout(() => host.touchInput('skip', false), 120)
+    host.skipScene()
   }
 </script>
 

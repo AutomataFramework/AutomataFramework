@@ -182,6 +182,7 @@ async function begin<G>(
     capture,
     touch,
     touchInput: (action, value) => session.reader?.touch(action, value),
+    skipScene: () => session.skipScene(),
     credits: () => ofKind<Credits>('credits')[0],
     assetUrl: (id) => manifest.assets.find((asset) => asset.id === id)?.path,
   })

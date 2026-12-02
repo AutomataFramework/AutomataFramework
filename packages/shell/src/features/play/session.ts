@@ -51,6 +51,27 @@ export function createSession<G>(options: {
     return inputs
   }
 
+  // A key or button still held from a menu (Enter on Resume) is not a press in the game: what is down on the first
+  // tick after the game stood still is left out until it is let go. `skipScene` adds a new press of `skip` instead.
+  let stood = true
+  let stale = new Set<string>()
+  let skipNext = false
+  const fresh = (inputs: Inputs): Inputs => {
+    const named = (player: number, action: string): string => `${player}:${action}`
+    if (stood) stale = new Set(inputs.flatMap((one, player) => one.down.map((action) => named(player, action))))
+    stood = false
+    for (const key of stale) {
+      const [player, action] = key.split(/:(.*)/)
+      if (!inputs[Number(player)]?.down.includes(action as string)) stale.delete(key)
+    }
+    for (const [player, one] of inputs.entries())
+      one.down = one.down.filter((action) => !stale.has(named(player, action)))
+    const first = inputs[0]
+    if (skipNext && first) first.down = [...first.down, 'skip']
+    skipNext = false
+    return inputs
+  }
+
   const players = (): number => Math.max(1, bindings.length)
   const set = (next: State<G>): State<G> => {
     options.setState(next)
@@ -93,6 +114,8 @@ export function createSession<G>(options: {
       }
       refreshSaves()
     },
+    /** The game's next tick reads a new press of `skip`, even right after a menu. */
+    skipScene: (): void => void (skipNext = true),
     /** Loads a slot into the game (its world too); false when there is nothing there that can be read. */
     load(which: string): boolean {
       const read = provide(own, () => saves.read(which))
@@ -111,9 +134,12 @@ export function createSession<G>(options: {
     }) {
       return startLoop({
         step(): void {
-          if (!hooks.playing()) return
+          if (!hooks.playing()) {
+            stood = true
+            return
+          }
           const begun = performance.now()
-          current = set(provide(own, () => step(game, current, feed.next(real))))
+          current = set(provide(own, () => step(game, current, feed.next(() => fresh(real())))))
           stage.timeUpdate(performance.now() - begun)
           if (current.outcome !== null) hooks.ended(current.outcome)
         },

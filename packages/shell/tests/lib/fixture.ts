@@ -215,3 +215,41 @@ export const keptSettings = (page: Page): Promise<Record<string, unknown>> =>
   page.evaluate(
     () => JSON.parse(localStorage.getItem('automata:test-game:settings') ?? '{}') as Record<string, unknown>,
   )
+
+/** One look at the running game: when it was taken, the words of every hud chip, and the picture. */
+export type Look = { at: number; chips: Record<string, string>; shot: Buffer }
+
+/**
+ * Looks at the running game twice, in real time: `first` ms from now and again `apart` ms later, so anything that
+ * should change while it plays (a timer, a score, something moving) can be seen changing. One picture half a second in
+ * cannot tell a timer that counts down from one that is stuck (owner rule, 2026-12-02). Both pictures go on the test's
+ * report, named `<name>-1` and `<name>-2`. Never use with an installed clock that is paused: real time must pass.
+ */
+export async function looksApart(
+  page: Page,
+  name: string,
+  { first = 500, apart = 3000 }: { first?: number; apart?: number } = {},
+): Promise<[Look, Look]> {
+  const start = Date.now()
+  const look = async (wait: number, n: number): Promise<Look> => {
+    // oxlint-disable-next-line no-await-in-loop -- real time must pass; a timeout can wake a millisecond early
+    while (Date.now() - start < wait) await page.waitForTimeout(Math.max(1, wait - (Date.now() - start)))
+    const at = Date.now() - start
+    const chips = await page
+      .locator('.hud .chip[aria-label]')
+      .evaluateAll((all) =>
+        Object.fromEntries(
+          all.map((chip) => [
+            chip.getAttribute('aria-label') ?? '',
+            chip.querySelector('b')?.textContent?.trim() ?? '',
+          ]),
+        ),
+      )
+    const shot = await page.screenshot()
+    await base.info().attach(`${name}-${n}`, { body: shot, contentType: 'image/png' })
+    return { at, chips, shot }
+  }
+  const one = await look(first, 1)
+  const two = await look(one.at + apart, 2)
+  return [one, two]
+}

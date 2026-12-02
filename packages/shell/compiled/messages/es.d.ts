@@ -99,7 +99,6 @@
 /** @typedef {{}} StayInputs */
 /** @typedef {{}} Textbig1Inputs */
 /** @typedef {{}} Textbigger1Inputs */
-/** @typedef {{}} Textbiggest1Inputs */
 /** @typedef {{}} Textnormal1Inputs */
 /** @typedef {{}} Textsize1Inputs */
 /** @typedef {{}} TodayInputs */
@@ -206,7 +205,6 @@ export const soundcues1: (inputs: Soundcues1Inputs) => LocalizedString;
 export const stay: (inputs: StayInputs) => LocalizedString;
 export const textbig1: (inputs: Textbig1Inputs) => LocalizedString;
 export const textbigger1: (inputs: Textbigger1Inputs) => LocalizedString;
-export const textbiggest1: (inputs: Textbiggest1Inputs) => LocalizedString;
 export const textnormal1: (inputs: Textnormal1Inputs) => LocalizedString;
 export const textsize1: (inputs: Textsize1Inputs) => LocalizedString;
 export const today: (inputs: TodayInputs) => LocalizedString;
@@ -323,7 +321,6 @@ export type Soundcues1Inputs = {};
 export type StayInputs = {};
 export type Textbig1Inputs = {};
 export type Textbigger1Inputs = {};
-export type Textbiggest1Inputs = {};
 export type Textnormal1Inputs = {};
 export type Textsize1Inputs = {};
 export type TodayInputs = {};

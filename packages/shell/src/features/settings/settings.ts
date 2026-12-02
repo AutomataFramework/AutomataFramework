@@ -12,7 +12,7 @@ export type Settings = {
   music: number
   effects: number
   mute: boolean
-  textSize: 0 | 1 | 2 | 3
+  textSize: 0 | 1 | 2
   contrast: 0 | 1 | 2
   motion: 0 | 1 | 2
   bindings: Bindings[]
@@ -40,7 +40,7 @@ export type SettingName = keyof Settings
 export type Asks = { languages: readonly string[]; lessMotion: boolean; moreContrast: boolean; fontPx: number }
 
 /** Bigger text's levels multiply the base size by these. */
-const textScale = [1, 1.15, 1.3, 1.5] as const
+const textScale = [1, 1.15, 1.3] as const
 /** Less motion level 1 makes every move this much shorter. */
 const shorter = 0.4
 /** The on-screen controls' sizes, from the smallest. Level 1 is the size the controls file draws. */
@@ -77,7 +77,7 @@ const fits: { [K in SettingName]: (value: unknown) => boolean } = {
   music: (v) => typeof v === 'number' && v >= 0 && v <= 100,
   effects: (v) => typeof v === 'number' && v >= 0 && v <= 100,
   mute: (v) => typeof v === 'boolean',
-  textSize: (v) => levelOf(v, 3),
+  textSize: (v) => levelOf(v, 2),
   contrast: (v) => levelOf(v, 2),
   motion: (v) => levelOf(v, 2),
   bindings: (v) => Array.isArray(v) && v.every(isBindings),
@@ -153,6 +153,8 @@ export function createSettings(
     const current: Settings = { ...base }
     try {
       const saved = JSON.parse(raw) as Record<string, unknown>
+      // Bigger text had a fourth step, cut because it broke the layout; a player who chose it gets the biggest left.
+      if (saved.textSize === 3) saved.textSize = 2
       for (const name of Object.keys(base) as SettingName[]) {
         if (fits[name](saved[name])) (current as Record<string, unknown>)[name] = saved[name]
       }
@@ -230,7 +232,7 @@ export function levelStyle(settings: Pick<Settings, 'textSize' | 'contrast' | 'm
   vars: string
 } {
   const classes = [`text-${settings.textSize}`, `contrast-${settings.contrast}`, `motion-${settings.motion}`]
-  if (settings.textSize === 3 || settings.contrast === 2) classes.push('plain')
+  if (settings.contrast === 2) classes.push('plain')
   const mo = settings.motion === 0 ? 1 : settings.motion === 1 ? shorter : 0
   return { classes: classes.join(' '), vars: `--ts:${textScale[settings.textSize]};--mo:${mo}` }
 }

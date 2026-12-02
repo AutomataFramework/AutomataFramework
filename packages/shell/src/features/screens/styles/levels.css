@@ -46,24 +46,6 @@
   animation: none !important;
   transition: none !important;
 }
-.automata-shell.text-3 :is(.item.steps, .item.nudge, .item.bind, button.item.switch, button.item.radio),
-.automata-shell.text-3 button.item.nav:has(.val) {
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-}
-.automata-shell.text-3 :is(.stepper, .sw) {
-  margin-left: 0;
-}
-.automata-shell.text-3 button.item.nav:has(.val) {
-  padding-right: 2.4em;
-}
-.automata-shell.text-3 button.item.nav:has(.val) .chev {
-  position: absolute;
-  right: 1.1em;
-  top: 50%;
-  transform: translateY(-50%);
-}
 
 /* --- the panel that moves the on-screen controls: a small card at the top, the game in view below it --- */
 .automata-shell .view.panel {

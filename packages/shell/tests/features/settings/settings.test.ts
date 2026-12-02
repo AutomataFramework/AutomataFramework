@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { type Asks, createSettings, levelStyle } from '../../../src/features/settings/settings.ts'
+import { type Asks, createSettings, fitsSetting, levelStyle } from '../../../src/features/settings/settings.ts'
 import { settingNames } from '../../../src/features/formats/formats.ts'
 
 const memory = (start: Record<string, string> = {}) => {
@@ -58,6 +58,11 @@ test('a value of the wrong kind, a level out of range, a language the game lacks
   expect(settings.get('mute')).toBe(true)
   expect(settings.get('touch')).toEqual([])
   expect(createSettings(memory({ 'automata:g:settings': '{nope' }), 'g', ['en'], asks()).get('master')).toBe(80)
+  // The cut biggest text step, kept from before, comes back as the biggest step there is now.
+  expect(createSettings(memory({ 'automata:g:settings': '{"textSize":3}' }), 'g', ['en'], asks()).get('textSize')).toBe(
+    2,
+  )
+  expect(fitsSetting('textSize', 3)).toBe(false)
 })
 
 test('bindings start as the controls file says, keep a remap, and are thrown away when the players changed', () => {
@@ -86,15 +91,16 @@ test('listeners hear changes, and a browser that will not keep them still holds 
   expect(settings.get('master')).toBe(10)
 })
 
-test('each level is one class and one number on the shell root; the top text and contrast levels use the plain font', () => {
+test('each level is one class and one number on the shell root; the top contrast level uses the plain font', () => {
   expect(levelStyle({ textSize: 0, contrast: 0, motion: 0 })).toEqual({
     classes: 'text-0 contrast-0 motion-0',
     vars: '--ts:1;--mo:1',
   })
   expect(levelStyle({ textSize: 2, contrast: 1, motion: 1 }).vars).toBe('--ts:1.3;--mo:0.4')
-  expect(levelStyle({ textSize: 3, contrast: 0, motion: 2 })).toEqual({
-    classes: 'text-3 contrast-0 motion-2 plain',
-    vars: '--ts:1.5;--mo:0',
+  // Bigger text tops out at 2: its biggest step broke the layout, so it was cut, and text alone never switches font.
+  expect(levelStyle({ textSize: 2, contrast: 0, motion: 2 })).toEqual({
+    classes: 'text-2 contrast-0 motion-2',
+    vars: '--ts:1.3;--mo:0',
   })
   expect(levelStyle({ textSize: 0, contrast: 2, motion: 0 }).classes).toContain('plain')
 })

@@ -309,8 +309,8 @@ const levels = (page: Page) =>
     }
   })
 
-for (const textSize of [0, 1, 2, 3] as const) {
-  test(`Bigger text ${textSize}: the base size grows by its step, and the top step uses the plain font`, async ({
+for (const textSize of [0, 1, 2] as const) {
+  test(`Bigger text ${textSize}: the base size grows by its step, and the rows and font stay as they are`, async ({
     page,
     game,
   }) => {
@@ -319,19 +319,13 @@ for (const textSize of [0, 1, 2, 3] as const) {
     await open(page, game)
     await go(page, 'skip', 'settings', 'accessibility')
     const m = await levels(page)
-    expect(m.base).toBeCloseTo(17 * ([1, 1.15, 1.3, 1.5][textSize] ?? 0), 1)
-    if (textSize === 3) {
-      expect(m.titleFont).toMatch(/^system-ui/)
-      expect(m.labelFont).toMatch(/^system-ui/)
-      expect(m.stepsDirection).toBe('column')
-    } else {
-      expect(m.titleFont).toContain('Bricolage Grotesque Variable')
-      expect(m.stepsDirection).toBe('row')
-    }
+    expect(m.base).toBeCloseTo(17 * ([1, 1.15, 1.3][textSize] ?? 0), 1)
+    expect(m.titleFont).toContain('Bricolage Grotesque Variable')
+    expect(m.stepsDirection).toBe('row')
   })
 }
 
-for (const textSize of [2, 3] as const) {
+for (const textSize of [1, 2] as const) {
   test(`Bigger text ${textSize} on a small phone: no two chips of the play bar overlap`, async ({ page, game }) => {
     await page.setViewportSize({ width: 360, height: 640 })
     await withSettings(page, { textSize })
@@ -446,7 +440,7 @@ for (const language of ['en', 'es'] as const) {
     game,
   }, info) => {
     await page.setViewportSize({ width: 375, height: 667 })
-    for (const textSize of [0, 1, 2, 3]) {
+    for (const textSize of [0, 1, 2]) {
       // oxlint-disable no-await-in-loop -- one level after another, each shot after the last
       await page.evaluate(() => localStorage.clear()).catch(() => undefined)
       await withSettings(page, { textSize, language })

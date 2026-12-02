@@ -640,7 +640,6 @@ export type Soundcues1Inputs = {};
 export type StayInputs = {};
 export type Textbig1Inputs = {};
 export type Textbigger1Inputs = {};
-export type Textbiggest1Inputs = {};
 export type Textnormal1Inputs = {};
 export type Textsize1Inputs = {};
 export type TodayInputs = {};
@@ -1560,20 +1559,6 @@ declare const textbigger1: ((inputs?: Textbigger1Inputs, options?: {
 /**
 * | output |
 * | --- |
-* | "Biggest" |
-*
-* @param {Textbiggest1Inputs} inputs
-* @param {{ locale?: "en" | "es" }} options
-* @returns {LocalizedString}
-*/
-declare const textbiggest1: ((inputs?: Textbiggest1Inputs, options?: {
-    locale?: "en" | "es";
-}) => LocalizedString) & import("../runtime.js").MessageMetadata<Textbiggest1Inputs, {
-    locale?: "en" | "es";
-}, {}>;
-/**
-* | output |
-* | --- |
 * | "Normal" |
 *
 * @param {Textnormal1Inputs} inputs
@@ -1613,4 +1598,4 @@ declare const tryagain1: ((inputs?: Tryagain1Inputs, options?: {
 }) => LocalizedString) & import("../runtime.js").MessageMetadata<Tryagain1Inputs, {
     locale?: "en" | "es";
 }, {}>;
-export { askmainmenu2 as "askMainMenu", askmainmenubody3 as "askMainMenuBody", askmainmenuyes3 as "askMainMenuYes", clickleft1 as "clickLeft", clickmiddle1 as "clickMiddle", clickright1 as "clickRight", _continue as "continue", contrastmore1 as "contrastMore", contrastmost1 as "contrastMost", contrastnormal1 as "contrastNormal", copysaved1 as "copySaved", episodecomingsoon2 as "episodeComingSoon", episodedone1 as "episodeDone", episodenotinedition3 as "episodeNotInEdition", exportsave1 as "exportSave", framecounter1 as "frameCounter", framesnow1 as "framesNow", helpbuttons1 as "helpButtons", helpbuttonssays2 as "helpButtonsSays", helphearing1 as "helpHearing", helphearingsays2 as "helpHearingSays", helpseeing1 as "helpSeeing", helpseeingsays2 as "helpSeeingSays", holdtap1 as "holdTap", importsave1 as "importSave", mainmenu1 as "mainMenu", motionless1 as "motionLess", motionnone1 as "motionNone", motionnormal1 as "motionNormal", movebuttons1 as "moveButtons", movedown1 as "moveDown", moveit1 as "moveIt", moveleft1 as "moveLeft", moveright1 as "moveRight", moveup1 as "moveUp", newgame1 as "newGame", nextcontrol1 as "nextControl", nextepisode1 as "nextEpisode", nextepisodeis2 as "nextEpisodeIs", nomoreepisodes2 as "noMoreEpisodes", nothingsaved1 as "nothingSaved", oopsbody1 as "oopsBody", padgone1 as "padGone", pinchin1 as "pinchIn", pinchout1 as "pinchOut", playagain1 as "playAgain", playnextepisode2 as "playNextEpisode", presskey1 as "pressKey", putback1 as "putBack", putcontrolsback2 as "putControlsBack", savebroughtin2 as "saveBroughtIn", savenotread2 as "saveNotRead", savetoonew2 as "saveTooNew", scrolldown1 as "scrollDown", scrollleft1 as "scrollLeft", scrollright1 as "scrollRight", scrolltwofingers2 as "scrollTwoFingers", scrollup1 as "scrollUp", sizebig1 as "sizeBig", sizebiggest1 as "sizeBiggest", sizenormal1 as "sizeNormal", sizesmall1 as "sizeSmall", soundcues1 as "soundCues", textbig1 as "textBig", textbigger1 as "textBigger", textbiggest1 as "textBiggest", textnormal1 as "textNormal", textsize1 as "textSize", tryagain1 as "tryAgain" };
+export { askmainmenu2 as "askMainMenu", askmainmenubody3 as "askMainMenuBody", askmainmenuyes3 as "askMainMenuYes", clickleft1 as "clickLeft", clickmiddle1 as "clickMiddle", clickright1 as "clickRight", _continue as "continue", contrastmore1 as "contrastMore", contrastmost1 as "contrastMost", contrastnormal1 as "contrastNormal", copysaved1 as "copySaved", episodecomingsoon2 as "episodeComingSoon", episodedone1 as "episodeDone", episodenotinedition3 as "episodeNotInEdition", exportsave1 as "exportSave", framecounter1 as "frameCounter", framesnow1 as "framesNow", helpbuttons1 as "helpButtons", helpbuttonssays2 as "helpButtonsSays", helphearing1 as "helpHearing", helphearingsays2 as "helpHearingSays", helpseeing1 as "helpSeeing", helpseeingsays2 as "helpSeeingSays", holdtap1 as "holdTap", importsave1 as "importSave", mainmenu1 as "mainMenu", motionless1 as "motionLess", motionnone1 as "motionNone", motionnormal1 as "motionNormal", movebuttons1 as "moveButtons", movedown1 as "moveDown", moveit1 as "moveIt", moveleft1 as "moveLeft", moveright1 as "moveRight", moveup1 as "moveUp", newgame1 as "newGame", nextcontrol1 as "nextControl", nextepisode1 as "nextEpisode", nextepisodeis2 as "nextEpisodeIs", nomoreepisodes2 as "noMoreEpisodes", nothingsaved1 as "nothingSaved", oopsbody1 as "oopsBody", padgone1 as "padGone", pinchin1 as "pinchIn", pinchout1 as "pinchOut", playagain1 as "playAgain", playnextepisode2 as "playNextEpisode", presskey1 as "pressKey", putback1 as "putBack", putcontrolsback2 as "putControlsBack", savebroughtin2 as "saveBroughtIn", savenotread2 as "saveNotRead", savetoonew2 as "saveTooNew", scrolldown1 as "scrollDown", scrollleft1 as "scrollLeft", scrollright1 as "scrollRight", scrolltwofingers2 as "scrollTwoFingers", scrollup1 as "scrollUp", sizebig1 as "sizeBig", sizebiggest1 as "sizeBiggest", sizenormal1 as "sizeNormal", sizesmall1 as "sizeSmall", soundcues1 as "soundCues", textbig1 as "textBig", textbigger1 as "textBigger", textnormal1 as "textNormal", textsize1 as "textSize", tryagain1 as "tryAgain" };

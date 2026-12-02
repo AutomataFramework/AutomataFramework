@@ -91,7 +91,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | --- | --- | --- |
 | The default look at each screen size | `packages/shell/tests/journeys/look.spec.ts` | "the default look at ${size.name}: card, type, parts, corners and focus" |
 | A theme file restyles the shell from tokens alone | `packages/shell/tests/journeys/look.spec.ts` | "a theme file restyles the shell from tokens alone: ${name}" |
-| Bigger text grows the type by its step | `packages/shell/tests/journeys/look.spec.ts` | "Bigger text ${textSize}: the base size grows by its step, and the top step uses the plain font" |
+| Bigger text grows the type by its step | `packages/shell/tests/journeys/look.spec.ts` | "Bigger text ${textSize}: the base size grows by its step, and the rows and font stay as they are" |
 | More contrast changes the colours, and every words pair is 4.5 to 1 | `packages/shell/tests/journeys/look.spec.ts` | "More contrast ${contrast}: the colours change as the look says, and every words pair is 4.5 to 1" |
 | Less motion shortens or removes the moves | `packages/shell/tests/journeys/look.spec.ts` | "Less motion ${motion}: moves take" |
 | The splash logo grows in, only fades at Less motion 1, and stays still at 2 | `packages/shell/tests/journeys/moves.spec.ts` | "Less motion 0: the splash logo grows in and fades in, then is left as the CSS has it" |

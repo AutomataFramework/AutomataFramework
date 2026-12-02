@@ -102,7 +102,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} StayInputs */
 /** @typedef {{}} Textbig1Inputs */
 /** @typedef {{}} Textbigger1Inputs */
-/** @typedef {{}} Textbiggest1Inputs */
 /** @typedef {{}} Textnormal1Inputs */
 /** @typedef {{}} Textsize1Inputs */
 /** @typedef {{}} TodayInputs */
@@ -1576,21 +1575,6 @@ const textbigger1 = /** @type {((inputs?: Textbigger1Inputs, options?: { locale?
 	return __en.textbigger1(inputs)
 });
 export { textbigger1 as "textBigger" }
-/**
-* | output |
-* | --- |
-* | "Biggest" |
-*
-* @param {Textbiggest1Inputs} inputs
-* @param {{ locale?: "en" | "es" }} options
-* @returns {LocalizedString}
-*/
-const textbiggest1 = /** @type {((inputs?: Textbiggest1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Textbiggest1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "es") return __es.textbiggest1(inputs)
-	return __en.textbiggest1(inputs)
-});
-export { textbiggest1 as "textBiggest" }
 /**
 * | output |
 * | --- |

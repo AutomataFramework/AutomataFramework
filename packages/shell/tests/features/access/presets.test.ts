@@ -38,7 +38,7 @@ test('Help seeing: bigger text, more contrast, menus read aloud and sound cues; 
   const on = apply(start, 'seeing', true)
   expect([on.textSize, on.contrast, on.narrate, on.soundCues, on.presets]).toEqual([2, 1, true, true, ['seeing']])
   // It never makes a bigger choice smaller.
-  expect(apply({ ...start, textSize: 3 }, 'seeing', true).textSize).toBe(3)
+  expect(apply({ ...start, contrast: 2 }, 'seeing', true).contrast).toBe(2)
   const off = apply(on, 'seeing', false)
   expect(off).toEqual(start)
 })
@@ -66,9 +66,9 @@ test('a preset is a starting point: a setting changed after it stays changed, an
 })
 
 test('turned off, a preset puts back what it replaced, not how a first visit has it', () => {
-  const biggest = { ...start, textSize: 3 as const, contrast: 2 as const }
+  const biggest = { ...start, textSize: 1 as const, contrast: 2 as const }
   const off = apply(apply(biggest, 'seeing', true), 'seeing', false)
-  expect([off.textSize, off.contrast, off.narrate]).toEqual([3, 2, false])
+  expect([off.textSize, off.contrast, off.narrate]).toEqual([1, 2, false])
   const tapped = { ...start, bindings: [{ keys: {}, pad: {}, tap: ['jump'] }], touch: places }
   const back = apply(apply(tapped, 'buttons', true), 'buttons', false)
   expect(back.bindings[0]?.tap).toEqual(['jump'])

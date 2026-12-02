@@ -15,7 +15,7 @@
       "id": "text-size",
       "label": "textSize",
       "setting": "textSize",
-      "levels": ["textNormal", "textBig", "textBigger", "textBiggest"]
+      "levels": ["textNormal", "textBig", "textBigger"]
     },
     {
       "type": "steps",

@@ -100,7 +100,6 @@
 /** @typedef {{}} StayInputs */
 /** @typedef {{}} Textbig1Inputs */
 /** @typedef {{}} Textbigger1Inputs */
-/** @typedef {{}} Textbiggest1Inputs */
 /** @typedef {{}} Textnormal1Inputs */
 /** @typedef {{}} Textsize1Inputs */
 /** @typedef {{}} TodayInputs */
@@ -507,10 +506,6 @@ export const textbig1 = /** @type {(inputs: Textbig1Inputs) => LocalizedString} 
 
 export const textbigger1 = /** @type {(inputs: Textbigger1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Más grande`)
-};
-
-export const textbiggest1 = /** @type {(inputs: Textbiggest1Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Enorme`)
 };
 
 export const textnormal1 = /** @type {(inputs: Textnormal1Inputs) => LocalizedString} */ () => {

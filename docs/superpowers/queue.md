@@ -4,12 +4,12 @@ The work list, in roadmap order. The coordinator reads it on every wake and star
 
 ## The order (owner, 2026-12-02: one thing at a time; an example for every feature; core, then 2D, then 3D; test games last)
 
-Spec: `docs/superpowers/specs/2026-12-02-back-on-track-design.md`. One step runs at a time, with one thread per repo it touches. A step is done when its feature, its example (Examples), its readme, its row and page on the Site (the owner's mockup, preview builds only) and its feature-map rows are merged and green.
+Spec: `docs/superpowers/specs/2026-12-02-back-on-track-design.md`. One step runs at a time, with one thread per repo it touches. A step is done when its feature, its example (Examples), its readme, its row and page on the Site (the owner's mockup; preview builds while its batch is built) and its feature-map rows are merged and green.
 
 | Step | What | Lane | Waits on | Status |
 |---|---|---|---|---|
 | 1 | The page around the game (1b B, #68), then its example `core/page-around-the-game` | 2 | nothing | ready |
-| 2 | Game loop and state; example `core/open-a-window` gets its readme and its Site row; the Site's examples block from the owner's mockup (preview builds only) starts here | 1 | step 1 | waiting |
+| 2 | Game loop and state; example `core/open-a-window` gets its readme and its Site row; the Site's examples block from the owner's mockup starts here (preview builds until the core batch goes live) | 1 | step 1 | waiting |
 | 3 | Input example: `input/move-by-touch` and `input/move-by-gamepad` become one example for touch, pad, keys, mouse, trackpad and remapping | 1 | step 2 | waiting |
 | 4 | Accessibility and settings example | 1 | step 3 | waiting |
 | 5 | Saves example | 1 | step 4 | waiting |
@@ -17,18 +17,18 @@ Spec: `docs/superpowers/specs/2026-12-02-back-on-track-design.md`. One step runs
 | 7 | Languages example | 1 | step 6 | waiting |
 | 8 | Record and replay example | 1 | step 7 | waiting |
 | 9 | Content files example | 1 | step 8 | waiting |
-| 10 | Episodes and editions example, and damaged saves get their own words | 1 | step 9 | waiting |
+| 10 | Episodes and editions example, and damaged saves get their own words; then the core batch (steps 1 to 10) goes live on the site (owner 02:54 UTC), before step 11 starts | 1 | step 9 | waiting |
 | 11 | 2D shapes: `shapes/draw-shapes` gets its readme and its Site row | 1 | step 10 | waiting |
 | 12 | 2D sprites example | 1 | step 11 | waiting |
 | 13 | 2D text example | 1 | step 12 | waiting |
-| 14 | The 2D test game in Examples `games/`, made from the examples; the Ruken walk on the owner's iPad (run or "assumed to pass, not tested") | 1 | step 13 | waiting |
+| 14 | The 2D test game in Examples `games/`, made from the examples; the Ruken walk on the owner's iPad (run or "assumed to pass, not tested"); then the 2D batch goes live | 1 | step 13 | waiting |
 | 15 | 3D drawing, glTF and the stage as a Strategy, copied from #72's branch, with its example; own short spec first, starting from what the owner found messy | 2 | step 14 | waiting |
 | 16 | Physics from #72, with its example | 2 | step 15 | waiting |
 | 17 | Over-the-shoulder camera from #72, with its example | 2 | step 16 | waiting |
 | 18 | Orbit camera from #72, with its example | 2 | step 17 | waiting |
 | 19 | Fixed camera on a rail from #72, with its example | 2 | step 18 | waiting |
 | 20 | Cutscenes from #72, with its example | 2 | step 19 | waiting |
-| 21 | The 3D test game in Examples `games/` | 1 | step 20 | waiting |
+| 21 | The 3D test game in Examples `games/`; then the 3D batch goes live | 1 | step 20 | waiting |
 | 22 | Then online (1d), buying (1f), Beautify (1g), in the order the owner picks then | 1 | step 21 | waiting |
 
 ## Other work (infrastructure, only when it blocks the order)

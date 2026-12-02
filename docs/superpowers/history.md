@@ -5,6 +5,10 @@ Closed milestones and standing permissions. Carried forward from
 
 ## Standing permissions
 
+- Putting a finished batch's examples live on the Site (the owner, 2026-12-02 02:54 UTC: "we'll have them go live as
+  we complete the batch"): when the last step of a batch (core, 2D or 3D; spec `2026-12-02-back-on-track-design.md`)
+  is merged and green, its examples block and `/examples/<name>/` pages may be deployed to the live Site. Nothing else
+  on the live Site changes under this permission; it lowers no lane and skips no check.
 - Merging (the owner, decision card 2026-11-27 04:32 UTC, confirmed 2026-11-27 13:14 UTC): sessions may merge any
   pull request in Framework, Examples, Editors and Site, lane 3 included, once its required reviews pass and CI is
   green, and report after. Not covered: product choices, money, new accounts, releases and tags, credentials,

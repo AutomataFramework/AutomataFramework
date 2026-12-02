@@ -47,7 +47,11 @@ Each is a test or a measured number, and each journey gets its row in `docs/supe
    semi-fixed area, the camera cuts at each border, and in each area a touch drag on the right half turns the camera
    (orbit and over-the-shoulder) or does nothing (semi-fixed). The test reads `__automata.stats().camera` for the mode
    and the player's position from `__automata.state()`, and saves a picture per area.
-2. **Also by pad and by keys and mouse.** The same walk by a gamepad and by keys with the mouse turning the camera.
+2. **Also by pad, by keys and mouse, and by Mac trackpad.** The same walk by a gamepad (right stick turns the camera),
+   by keys with a mouse drag turning the camera and the wheel zooming, and by trackpad: a two-finger drag turns the
+   camera and a pinch zooms where the mode zooms (orbit, over-the-shoulder). The trackpad test sends the browser's own
+   `wheel` events (`deltaX`/`deltaY`, and `ctrlKey` for a pinch, as Safari and Chromium on a Mac send them); a walk on
+   the owner's Mac trackpad is run or written "assumed to pass, not tested".
 3. **Over-the-shoulder spring arm.** Backing into the wall pulls the camera in through three tiers (far, middle, near);
    at near the player is drawn see-through. A test puts the player at set distances from the wall and reads the tier.
 4. **Orbit keeps the player in sight.** Behind a wall or under a roof the blocking pieces cut away (dither), and in the
@@ -58,8 +62,9 @@ Each is a test or a measured number, and each journey gets its row in `docs/supe
 6. **Movement follows the camera, and replays.** Up on the stick walks away from the camera in every mode, and a
    recorded play of the whole walk replays in Node to the same hash (the camera's turn is part of the state).
 7. **A skipped cutscene returns to the same playable state.** For the fixture's cutscene, skipping at every tick from
-   the first to the last gives the same `hashState` as watching it to the end; afterwards the player can move and the
-   objective line shows. This is the hardest test to fool and is written first.
+   the first to the last, then stepping with no input until the tick watching would end on, gives the same full
+   `hashState` (tick included) as watching it to the end; `state.cutscene` is null in both, the player can then move,
+   and the objective line shows. This is the hardest test to fool and is written first.
 8. **Cutscenes can always be skipped.** A big "Skip" button on screen, the `skip` action on pad and keys, captions on by
    default, and a described-audio line for each sound cue; the button and captions are a journey on all three profiles.
 9. **glTF.** A `.glb` prop in the fixture loads and draws, and a `.glb` that is broken names the file and what is wrong
@@ -83,7 +88,10 @@ Patterns named from Game Programming Patterns where one fits.
 ### Packages
 
 - **`@automataframework/3d`** (new, MIT): the stage, drawing, glTF, the camera modes. Depends on core, `pixi.js`
-  8.23.0 (the same pin as 2d) and `@pmndrs/klipp` 0.19.0 exactly.
+  8.23.0 (the same pin as 2d) and `@pmndrs/klipp` 0.19.0 exactly. It does not depend on physics: the camera asks a
+  `SceneQuery` (`castRay`, `castShape`, each returning the nearest hit's distance and the level piece's id, or null)
+  that the game passes to `camera3d`; physics exports one built on its world (`physics.sceneQuery(state)`). With no
+  query the spring arm stays at far, nothing cuts away and the zoom never steps in.
 - **`@automataframework/physics`** (new, MIT): Rapier for `update`. Depends on core and
   `@dimforge/rapier3d-deterministic-compat` 0.21.0 exactly. Its own package so a 2D game never downloads Rapier, and so
   `update` keeps running in plain Node for `play`, `replay` and CI.
@@ -95,13 +103,18 @@ Patterns named from Game Programming Patterns where one fits.
 
 Today `shell/src/features/start/start.ts` `begin` and `2d/src/features/run/run.ts` `start` both call 2d's
 `openStage` (Graphify: its only two callers). The stage becomes an interface in core: `canvas`, `fit`, `draw`,
-`pointAt`, `timeUpdate`, `stats`. 2d's `openStage` already has this shape. `startGame(game, { stage })` and 3d's own
-`run` take an opener; the shell's default stays 2d's, so every 2D game and test is unchanged.
+`pointAt`, `timeUpdate`, `stats`, and `connect(touch)`, which hands the stage the same `touch(action, value)` the
+on-screen controls call, so a stage can feed its own gestures. 2d's `openStage` already has this shape (its `connect`
+does nothing). `startGame(game, { stage })` and 3d's own `run` take an opener; the shell's default stays 2d's, so
+every 2D game and test is unchanged. `__automata.stats()` (shell `start/api.ts` `createApi`, 2d `run`) spreads
+`stage.stats()`, which is how the 3D stage adds `camera` without either file knowing about 3D.
 
 ### Drawing (Raylib-style, Object Pool, Dirty Flag)
 
 `drawBox`, `drawPlane`, `drawModel`, `drawPlayer` (a capsule stand-in) and `camera3d` are called from `draw` like 2d's
 calls. Meshes are made once and pooled (as 2d's sprites, K1); a call this frame shows it, one not called hides it.
+Each pooled mesh keeps the position, turn and size it was last drawn with; its model matrix is rebuilt only when a
+call passes different ones (the dirty flag), and the view-projection only when the shot changes.
 One shader pair (GLSL and WGSL) with lighting from one sun and an ambient term, a see-through amount and a dither
 amount for the cut-away; Beautify (1g) replaces the look later, so this one stays plain. `depth: true` at `init`.
 
@@ -109,9 +122,14 @@ amount for the cut-away; Beautify (1g) replaces the look later, so this one stay
 
 `physics.world(state)` gives the live Rapier world, kept off the state's JSON like Koota's `world` (`withWorld`).
 `state.physics` (already named for this, null since 1a) holds the snapshot bytes whenever `serialize` runs, so the
-hash, saves, `play` and `replay` see physics exactly; `restore` rebuilds the world from them. A body is linked to a
-Koota entity by a trait holding its handle. The world steps once per tick inside `step`, at 1/60 s. Nothing in
-`update` reads the clock or `Math.random`, as today.
+hash, saves, `play` and `replay` see physics exactly. A body is linked to a Koota entity by a trait holding its
+handle. Nothing in `update` reads the clock or `Math.random`, as today.
+
+Core cannot import physics, so core gains one small registry, `core/src/features/game/parts.ts` (Service Locator,
+per context like the rest since 1a A3): a part has `step(state)`, `save(state)` and `load(state)`. `step` in
+`tick.ts` calls each part's `step` after `game.update`; `serialize` calls each `save`; `rebuild` in
+`saves/saves.ts`, the one caller of `restore` (Graphify), calls each `load` after it restores the world. Physics
+registers itself when a game calls `physics.start(state)`. A game with no parts runs exactly as today.
 
 ### The camera's turn is state; the shot is not
 
@@ -119,10 +137,10 @@ Movement follows the camera, and `update` must replay in Node, so `state.camera`
 area }`, changed in `update` from the `camera` stick and the level's areas. Klipp runs in `draw` only: it reads
 `state.camera` and the player, and its shot goes to the view. Blends and damping are view only and never hashed.
 
-### The three modes (Klipp presets, Prototype)
+### The three modes (Type Object)
 
-One factory per mode builds a Klipp virtual camera from a few level numbers. Our pieces are Klipp extensions
-(`addExtension`, slot `body`), with the scene query given by physics.
+Each mode is a type object: its numbers come from the level's area data, and one builder per mode turns them into a
+Klipp virtual camera. Our pieces are Klipp extensions (`addExtension`, slot `body`) that ask the `SceneQuery`.
 
 | Mode | Klipp pieces | Ours |
 |---|---|---|
@@ -131,19 +149,29 @@ One factory per mode builds a Klipp virtual camera from a few level numbers. Our
 | Orbit | `OrbitFollowBody` at a high three-quarter view (default pitch 50 degrees), turned by the stick | Cut-away: a ray from the camera to the player marks the level pieces it crosses; they draw dithered. In the level's tight areas, or when more than two pieces block, the zoom steps in until the player shows |
 
 Input: Klipp's `KlippControls` reads the DOM itself, which would skip remapping, the pad and accessibility, so it is
-not used. The `camera` stick comes through core's controls like every action: a touch drag on the right half of the
-screen, the right pad stick, the mouse with a button held, or keys. The new touch drag region sits in the shell's
-`touch-controls/` (owned by the 1b part A slice): the build takes `main` in after that slice merges and adds only a
-region kind, or, if 1b A is still open, keeps the drag inside `packages/3d` and says so in its body.
+not used. The camera is driven by two actions, `camera` (a stick: turn) and `zoom` (a stick: in and out), and the
+cutscene by `skip`. The 3D package exports `controls3d`, the controls entries for `move`, `camera`, `zoom` and
+`skip` with default keys and pad bindings (the right stick turns, the shoulders zoom, the Start or B button and Escape
+skip), which a 3D game's controls file includes; keys and pad then remap like any action, through 1b A's screens.
+`run` names a missing one in plain words, as other content mistakes are named.
+
+Gestures on the canvas, which the controls schema has no source for, are read by the 3D stage itself in
+`packages/3d/src/features/camera/gestures.ts` and fed in through `stage.connect(touch)`: a one-finger drag on the
+right half of the screen and a mouse drag turn (`camera`); the wheel and a pinch zoom (`zoom`); a Mac trackpad's
+two-finger drag (a `wheel` with no `ctrlKey`) turns and its pinch (a `wheel` with `ctrlKey`) zooms, with the page's
+own zoom and scroll stopped on the canvas. So nothing changes in core's `input/` or the shell's `touch-controls/`
+(1b A's folders), and the gestures work with or without the shell.
 
 ### Cutscenes (Command, State)
 
 A cutscene file (TOML, Zod-checked, kind `cutscene`) is a list of steps on ticks: `shot` (a fixed or rail camera for
 the view), `say` (a caption from the game's words), `describe` (a described-audio line), `sound`, `set` (a change to
 the game: move a thing, open a door, set the objective), `wait`. Each `set` is a command with a pure `apply(state)`.
-While one plays, `state.cutscene` is `{ id, tick }`, the player's inputs other than `skip` are ignored, and physics
-does not step. **Skip applies every `set` not yet applied, in order, and ends the cutscene**, so watching and skipping
-reach the same state by construction; criterion 7 proves it. The shell shows the Skip button, the captions and the
+While one plays, `state.cutscene` is `{ id, tick, endsAt }`: `step` still adds 1 to `state.tick`, but it calls
+neither `game.update` nor any part's `step` (so physics and the game's own timers stand still), and only `skip` is
+read. **Skip applies every `set` not yet applied, in order, and clears `state.cutscene`**; the steps after it run
+`game.update` as usual. Watching to the end and skipping then playing on to the same tick with no input reach the
+same state, tick included, by construction; criterion 7 proves it. The shell shows the Skip button, the captions and the
 objective line from core's events on the bus. Timed moves are tick-driven in core, so cutscenes use neither GSAP nor
 anime.js.
 
@@ -166,11 +194,11 @@ and broken ones), so no tool joins the dependencies.
 
 | # | Unit | Waits on | Owns | Output | Check |
 |---|---|---|---|---|---|
-| U1 | Criterion 7's test, then the cutscene player and kinds | nothing | `core/src/features/cutscenes/**`, `core/src/features/content/kinds.ts` (two kinds) | skip equals watch | the property test over every tick |
-| U2 | The stage interface; shell and 2d `run` take an opener | nothing | `core/src/features/stage/**`, `shell/src/features/start/start.ts`, `2d/src/features/run/run.ts` | 2D unchanged | every existing journey and golden passes untouched |
-| U3 | Physics package | U2 | `packages/physics/**`, `core/src/features/game/{game,serialize}.ts` | deterministic, saved | criteria 6 and 10, Node and browser hash equal |
+| U1 | Criterion 7's test, then the cutscene player and kinds | nothing | `core/src/features/cutscenes/**`, `core/src/features/content/kinds.ts` (two kinds), `core/src/features/game/tick.ts` (the cutscene gate) | skip equals watch | the property test over every tick |
+| U2 | The stage interface; shell and 2d `run` take an opener | nothing | `core/src/features/stage/**`, `shell/src/features/start/{start,api}.ts`, `2d/src/features/run/run.ts`, `2d/src/features/stage/stage.ts` | 2D unchanged | every existing journey and golden passes untouched |
+| U3 | Parts registry and the physics package | U1 (shares `tick.ts`), U2 | `core/src/features/game/{parts,game,serialize}.ts`, `tick.ts` (one line: parts step), the one `load` line in `core/src/features/saves/saves.ts` `rebuild`, `packages/physics/**` | deterministic, saved | criteria 6 and 10, Node and browser hash equal, a game with no parts hashes as before |
 | U4 | 3D stage, drawing, glTF, frame cap | U2 | `packages/3d/src/features/{stage,renderer,draw,gltf}/**` | pictures | criteria 9, 11, 12, pictures per profile |
-| U5 | Camera modes and `state.camera` | U3, U4 | `packages/3d/src/features/camera/**`, `core/src/features/camera/**` | three modes | criteria 1 to 5 |
+| U5 | Camera modes, `SceneQuery`, gestures, `controls3d`, `state.camera` | U3, U4 | `packages/3d/src/features/camera/**`, `core/src/features/camera/**` | three modes | criteria 1 to 5, criterion 2's gestures |
 | U6 | Shell: Skip, captions, objective | U1 | `shell/src/features/cutscene/**`, one line in `screens/Shell.svelte` | the screens | criterion 8, `visual-check` |
 | U7 | Fixture, journeys, feature-map rows, sizes, `verify` walk | U1 to U6 | `packages/3d/tests/**`, `docs/superpowers/features.md` | the walk | criteria 1, 2, 13, 14, 15 |
 
@@ -178,10 +206,18 @@ and broken ones), so no tool joins the dependencies.
 
 - No character controller (an extension built when the first game needs it), no animation of skinned models, no
   Beautify effects, no editor, no online. The graphics setting that will pick the frame cap is 1b part B's.
-- Only the files above; 1b part A owns `input/`, `remap/`, `touch-controls/`, `settings/`, `access/`, and 1e owns
-  `episodes/` and `saves/`. Shared single lines in `core/src/index.ts` and `screens/Shell.svelte`: the second to merge
-  takes `main` in.
-- No new dependency beyond Klipp, `math` (Klipp's own) and Rapier, which the stack names. Versions pinned exactly.
+- Only the files above; 1b part A owns `input/`, `remap/`, `touch-controls/`, `settings/`, `access/`, and the build
+  changes none of them. 1e (PR #67) owns `episodes/` and `saves/`: the build adds only the one `load` line in
+  `saves.ts` `rebuild`. Shared single lines in `core/src/index.ts`, `screens/Shell.svelte` and `saves.ts`: the second
+  to merge takes `main` in.
+- No new dependency beyond Klipp, `math` (Klipp's own) and Rapier, which the roadmap's stack names (roadmap doc,
+  "The stack": "Camera: Klipp (pmndrs)", "Deterministic physics: Rapier"). Versions pinned exactly. The build adds
+  Klipp to the Stack line of the `this-repo` skill, which lists Rapier but not Klipp.
+- The two new packages publish nothing until the owner's first publish and trusted publisher for each
+  (`publish-preview.ts` skips a package npm has never seen); until then `create-automata` cannot make a 3D game
+  from npm. The build's report lists this as an owner step.
+- Klipp's impulse, noise and blends will follow the access settings' reduced motion once 1b A lands it; not in this
+  build.
 
 ## Risks
 

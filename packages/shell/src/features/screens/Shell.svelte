@@ -135,7 +135,8 @@
   <div class="layer absolute inset-0 font-main text-words">
     {#if $view.kind === 'play'}
       {#if hud}<Hud {hud} values={hudValues} players={$players} />{/if}
-      {#if $touchShown}<TouchControls />{/if}
+      <!-- A cutscene reads only Skip, so the touch controls step aside for its Skip button and captions. -->
+      {#if $touchShown && !$scene.playing}<TouchControls />{/if}
       <Cutscene {scene} />
     {:else if $view.kind === 'screen' || $view.kind === 'ask'}
       {@const screen = $view.kind === 'screen' ? $view.screen : asking($view.word)}

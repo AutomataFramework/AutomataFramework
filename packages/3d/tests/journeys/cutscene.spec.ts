@@ -20,6 +20,23 @@ async function walkToGate(page: Page): Promise<void> {
   await modeIs(page, 'cutscene', 2000)
 }
 
+/** Every pair of shown controls and caption lines that overlap, by class; none should. */
+async function overlaps(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const shown = [...document.querySelectorAll('.automata-shell button, .automata-shell .pad, .automata-shell .lines p')]
+      .map((element) => ({ name: element.className, box: element.getBoundingClientRect() }))
+      .filter(({ box }) => box.width > 0 && box.height > 0)
+    const found: string[] = []
+    for (const [i, a] of shown.entries())
+      for (const b of shown.slice(i + 1)) {
+        const wide = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left)
+        const tall = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top)
+        if (wide > 0 && tall > 0) found.push(`${a.name} over ${b.name} by ${Math.round(wide)} by ${Math.round(tall)}`)
+      }
+    return found
+  })
+}
+
 const ended = async (page: Page): Promise<void> => {
   await modeIs(page, 'fixed')
   expect(
@@ -42,6 +59,8 @@ test('the Skip button is big and on screen, with the caption and the described s
   expect(box?.height).toBeGreaterThanOrEqual(64)
   await expect(page.locator('.automata-shell .caption')).toHaveText('The gate opens.')
   await expect(page.locator('.automata-shell .described')).toHaveText('[A heavy gate scrapes open.]')
+  // Skip, Pause, the touch controls and the captions never sit on one another (review I3).
+  expect(await overlaps(page)).toEqual([])
   const touch = await page.evaluate(() => 'ontouchstart' in window)
   await (touch ? skip.tap() : skip.click())
   await ended(page)
@@ -114,6 +133,7 @@ test('the pause menu during a cutscene has Skip, which goes back to the game at 
   await page.waitForFunction(() => (window as unknown as BlockoutWindow)['__automata'].screen?.() === 'pause')
   const skip = page.locator('.automata-shell button.skip')
   await expect(skip).toBeVisible()
+  expect(await overlaps(page)).toEqual([])
   await expect(page.locator('.automata-shell .caption')).toHaveCount(0)
   await skip.click()
   await ended(page)

@@ -33,9 +33,10 @@
 {/if}
 
 <style>
+  /* Left of the game's pause button (48 px, at the top right), never over it. */
   .skip {
     position: absolute;
-    right: max(16px, env(safe-area-inset-right));
+    right: calc(max(16px, env(safe-area-inset-right)) + 64px);
     top: max(16px, env(safe-area-inset-top));
     min-width: 7.5em;
     min-height: 64px;

@@ -1,0 +1,4 @@
+- Task: narrow gh ask rules to writes only (thread Stop approval prompts for GitHub calls)
+- Last commit: 7c74fdd
+- Next: apply the new ask list to settings.json in all four repos once the owner says yes
+- Open: owner's yes on the rules change (card posted 2026-12-02T00:06:48Z)

@@ -14,9 +14,14 @@ aspect-ratio:1;border-radius:50%;background:#ffd23f;color:#101820;box-shadow:0 6
 .automata-press-to-start:focus-visible .play{outline:4px solid #fff;outline-offset:5px}
 `
 
+/** True while any button of any connected pad is held. */
+const padHeld = (): boolean =>
+  Array.from(globalThis.navigator?.getGamepads?.() ?? []).some((pad) => pad?.buttons.some((button) => button.pressed))
+
 /**
- * Covers `box` with the button until it is pressed by a click, a tap, Enter or Space. Its words say "Tap" on a touch
- * screen and "Click" elsewhere. The press goes no further, so the game never reads it as its own.
+ * Covers `box` with the button until it is pressed by a click, a tap, Enter, Space or any pad button. Its words say
+ * "Tap" on a touch screen and "Click" elsewhere. The press goes no further, so the game never reads it as its own: a
+ * pad's press counts once its button is let go.
  */
 export function waitForPress(box: HTMLElement, word: (name: string) => string): Promise<void> {
   const touch = globalThis.matchMedia?.('(pointer: coarse)').matches === true
@@ -34,10 +39,23 @@ export function waitForPress(box: HTMLElement, word: (name: string) => string): 
   box.append(style, cover)
   cover.focus({ preventScroll: true })
   return new Promise((pressed) => {
-    cover.addEventListener('click', () => {
+    let done = false
+    const finish = (): void => {
+      if (done) return
+      done = true
       cover.remove()
       style.remove()
       pressed()
-    })
+    }
+    cover.addEventListener('click', finish)
+    let held = false
+    const watchPads = (): void => {
+      if (done) return
+      const now = padHeld()
+      if (held && !now) return finish()
+      held = now
+      requestAnimationFrame(watchPads)
+    }
+    requestAnimationFrame(watchPads)
   })
 }

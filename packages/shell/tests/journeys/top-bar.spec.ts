@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Page } from '@playwright/test'
-import { answerStartup, expect, frames, ownCopy, test } from '../lib/fixture.ts'
+import { answerStartup, expect, frames, ownCopy, padPress, padStandIn, test } from '../lib/fixture.ts'
 
 const source = 'https://github.com/AutomataFramework/AutomataFrameworkExamples/tree/main/examples/core/open-a-window'
 
@@ -151,6 +151,74 @@ test('a page file with a bar whose code link is not a web address is named, with
   try {
     await page.goto(copy.url)
     await expect(page.getByRole('alert')).toContainText('content/page.json')
+  } finally {
+    await copy.close()
+  }
+})
+
+test('on a phone held upright, nothing is asked under the cover: "Turn your screen sideways" comes after the tap', async ({
+  page,
+  served,
+}, info) => {
+  test.skip(info.project.name !== 'small-phone', 'the turn-sideways card is a phone held upright')
+  const copy = await framed(served.built, { topBar: { source }, pressToStart: true })
+  try {
+    await firstFrame(page, copy.url)
+    const turn = page.getByRole('dialog', { name: 'Turn your screen sideways' })
+    const start = page.getByRole('button', { name: 'Tap to try' })
+    await expect(start).toBeVisible()
+    await frames(page, 10)
+    await expect(turn).toHaveCount(0)
+    await start.tap()
+    await expect(turn).toBeVisible()
+  } finally {
+    await copy.close()
+  }
+})
+
+test('a click on Mute or Full screen leaves no focus there, so Space plays the game and changes neither', async ({
+  page,
+  served,
+}, info) => {
+  test.skip(info.project.name !== 'computer', 'keys after a click are a computer journey')
+  const copy = await framed(served.built, { topBar: { source }, pressToStart: true })
+  try {
+    await firstFrame(page, copy.url)
+    await page.getByRole('button', { name: 'Click to try' }).click()
+    await answerStartup(page)
+    const bar = page.getByRole('banner').filter({ hasText: 'Test Game' })
+    const mute = bar.getByRole('button', { name: 'Mute' })
+    await mute.click()
+    await expect(mute).toHaveAttribute('aria-pressed', 'true')
+    await expect(mute).not.toBeFocused()
+    await page.keyboard.press('Space')
+    await frames(page, 5)
+    await expect(mute).toHaveAttribute('aria-pressed', 'true')
+    await bar.getByRole('button', { name: 'Full screen' }).click()
+    await page.waitForFunction(() => document.fullscreenElement !== null)
+    await page.keyboard.press('Space')
+    await frames(page, 5)
+    expect(await page.evaluate(() => document.fullscreenElement !== null)).toBe(true)
+    // Tab still reaches the bar's buttons.
+    await page.keyboard.press('Shift+Tab')
+    expect(await page.evaluate(() => document.activeElement?.closest('header') !== null)).toBe(true)
+  } finally {
+    await copy.close()
+  }
+})
+
+test('a pad alone presses Click to try: any button, counted once it is let go', async ({ page, served }, info) => {
+  test.skip(info.project.name !== 'computer', 'one profile is enough for the pad')
+  const copy = await framed(served.built, { topBar: { source }, pressToStart: true })
+  try {
+    await padStandIn(page)
+    await firstFrame(page, copy.url)
+    expect(await waiting(page)).toBe(true)
+    await padPress(page, 0)
+    await page.waitForFunction(() => (window['__automata'] as unknown as { waiting: boolean }).waiting === false)
+    await expect(page.getByRole('button', { name: 'Click to try' })).toHaveCount(0)
+    await answerStartup(page)
+    await page.waitForFunction(() => window['__automata'].stats().ticks > 30)
   } finally {
     await copy.close()
   }

@@ -256,7 +256,8 @@ async function begin<GameState>(
 
   const fullscreen = createFullscreen(box)
   setup.events.on('send', (event) => event === 'fullscreen' && fullscreen.toggle())
-  const sideways = watchSideways(manifest.size, page.turnSideways !== false)
+  // Under "Click to try" nothing is asked yet, the turn-sideways card included.
+  const sideways = watchSideways(manifest.size, page.turnSideways !== false, page.pressToStart === true)
   const capture = createCapture(settings)
   const touch = createTouchState(actions, settings)
   const flow = createFlow(flowFile, { startPlaying: manifest.start === 'play' })
@@ -391,6 +392,7 @@ async function begin<GameState>(
     await waitForPress(box, (name) => words.word(name))
     waitingForPress = false
     setup.api.waiting = false
+    sideways.release()
   }
   // Before the first screen, one at a time and each only when needed: turn the phone sideways, the language, then the
   // flashing-lights warning. The no-graphics-card note waits until they are all answered.

@@ -92,6 +92,11 @@ export function openTopBar(parts: TopBarParts): { height: number } {
     code.rel = 'noopener noreferrer'
   }
 
+  // A click or tap leaves the focus where it was, so a game key (Space, Enter) never presses a bar button again. Tab
+  // still reaches each one.
+  for (const element of [fullscreen, mute, code])
+    element.addEventListener('mousedown', (event) => event.preventDefault())
+
   const draw = (): void => {
     const full = parts.fullscreen.on.get()
     action(fullscreen, full ? icons.leave : icons.fullscreen, parts.word(full ? 'leaveFullscreen' : 'fullscreen'))

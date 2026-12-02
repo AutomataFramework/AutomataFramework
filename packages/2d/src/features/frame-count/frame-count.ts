@@ -4,6 +4,8 @@ import { partOf } from '@automataframework/core'
 export type FrameStats = {
   fps: number
   lowest: number
+  /** The longest single frame since the page warmed up, in milliseconds: a hitch the frames per second hide. */
+  worstMs: number
   updateMs: number
   drawMs: number
   renderMs: number
@@ -21,6 +23,8 @@ export function createStats(now: () => number) {
   let readings = 0
   let fps = 0
   let lowest = 0
+  let worstMs = 0
+  let lastFrame = windowStart
   let parts: Record<Part, number> = { updateMs: 0, drawMs: 0, renderMs: 0 }
   let calls: Record<string, number> = {}
   let last = { parts, calls }
@@ -39,6 +43,8 @@ export function createStats(now: () => number) {
       calls = {}
       frames += 1
       const time = now()
+      if (readings >= warmUpSeconds) worstMs = Math.max(worstMs, time - lastFrame)
+      lastFrame = time
       const elapsed = time - windowStart
       if (elapsed < 1000) return
       fps = Math.round((frames * 1000) / elapsed)
@@ -48,7 +54,7 @@ export function createStats(now: () => number) {
       windowStart = time
     },
     stats(): FrameStats {
-      return { fps, lowest, ...last.parts, calls: { ...last.calls } }
+      return { fps, lowest, worstMs, ...last.parts, calls: { ...last.calls } }
     },
   }
 }

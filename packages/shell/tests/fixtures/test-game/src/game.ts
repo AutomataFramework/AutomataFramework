@@ -12,6 +12,7 @@ import {
   position2D,
   set,
   stick,
+  timed,
   trait,
   win,
 } from '@automataframework/core'
@@ -94,8 +95,11 @@ function catchStars(state: State<TestGameState>): void {
  * the HUD must still show a value a game changed without `setKey` (C4).
  */
 function clock(state: State<TestGameState>): void {
-  state.store.setKey('ticksLeft', state.game.ticksLeft - 1)
-  state.game.seconds = Math.max(0, Math.ceil(state.game.ticksLeft / 60))
+  // Named, so the debug window shows its own time (`timed`).
+  timed('count down', () => {
+    state.store.setKey('ticksLeft', state.game.ticksLeft - 1)
+    state.game.seconds = Math.max(0, Math.ceil(state.game.ticksLeft / 60))
+  })
 }
 
 /** Every star caught wins, and buzzes the phone; the time running out loses. */

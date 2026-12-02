@@ -565,6 +565,61 @@ test('criterion 11: ?debug shows the debug window, its lines and buttons work; w
   expect(await page.evaluate(() => window['__automata'].state().tick)).toBe(held + 1)
 })
 
+test('?debug shows the worst frame, lists the last 20 game state changes, and a picked one before and after', async ({
+  page,
+  game,
+}, info) => {
+  test.skip(info.project.name !== 'computer', 'the debug window is for the person making the game, at a computer')
+  await open(page, game, '?debug')
+  await page.waitForFunction(() => (window['__automata'].debug?.lines().length ?? 0) > 0)
+  expect((await page.evaluate(() => window['__automata'].debug?.lines() ?? []))[0]).toMatch(
+    /^fps \d+ \(lowest \d+, worst frame \d+ ms\)$/,
+  )
+  await send(page, 'skip')
+  await send(page, 'new-game')
+  await screenIs(page, 'play')
+  // The time counts down each tick, so in a few frames there are more changes than the list keeps.
+  await page.waitForFunction(() => window['__automata'].state().tick > 30)
+  const tab = await page.evaluate(() => window['__automata'].debug?.at('Changes'))
+  // A tab is picked as a person picks it: the pointer comes to rest on it, then clicks.
+  await page.mouse.move(tab?.x ?? 0, tab?.y ?? 0)
+  await frames(page, 2)
+  await page.mouse.click(tab?.x ?? 0, tab?.y ?? 0)
+  await page.waitForFunction(() => (window['__automata'].debug?.changes().rows.length ?? 0) === 20)
+  // Paused, so the newest row stays where it is while it is clicked.
+  await send(page, 'pause')
+  await screenIs(page, 'pause')
+  const [newest = ''] = (await page.evaluate(() => window['__automata'].debug?.changes().rows)) ?? []
+  expect(newest).toMatch(/^tick \d+ {2}ticksLeft##0$/)
+  const row = await page.evaluate((label) => window['__automata'].debug?.at(label), newest)
+  await page.mouse.click(row?.x ?? 0, row?.y ?? 0)
+  await page.waitForFunction(() => (window['__automata'].debug?.changes().picked.length ?? 0) === 2)
+  const [before, after] = (await page.evaluate(() => window['__automata'].debug?.changes().picked)) ?? []
+  // The time left drops by one each tick: after is one less than before.
+  expect(Number(after?.replace('after ', ''))).toBe(Number(before?.replace('before ', '')) - 1)
+})
+
+test('?touch shows the touch controls on a computer in play, and a key press does not hide them', async ({
+  page,
+  game,
+}, info) => {
+  test.skip(info.project.name !== 'computer', 'a phone or tablet shows them anyway')
+  const controls = page.locator('.automata-shell .touch')
+  await open(page, game)
+  await send(page, 'skip')
+  await send(page, 'new-game')
+  await screenIs(page, 'play')
+  await expect(controls).toHaveCount(0)
+  await open(page, game, '?touch')
+  await send(page, 'skip')
+  await send(page, 'new-game')
+  await screenIs(page, 'play')
+  await expect(controls).toBeVisible()
+  await page.keyboard.press('ArrowRight')
+  await frames(page, 5)
+  await expect(controls).toBeVisible()
+})
+
 test('N9: the no-graphics-card note shows on the first visit only, not again after a reload', async ({
   page,
   game,

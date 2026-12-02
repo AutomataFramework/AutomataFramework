@@ -162,11 +162,28 @@ function ordered<GameState>(group: string, sets: readonly SystemSet<GameState>[]
 const sortedLists = new WeakMap<readonly SystemSet<never>[], SystemSet<never>[]>()
 
 /** Times per group and per set (`?debug`), in milliseconds, kept only when a clock is given. */
-export type SystemTimes = { groups: Map<string, number>; sets: Map<string, number> }
+export type SystemTimes = { groups: Map<string, number>; sets: Map<string, number>; named: Map<string, number> }
 type Timing = { clock: (() => number) | undefined; times: SystemTimes }
 const timingKey = Symbol('system times')
 const timingOf = (own: Context): Timing =>
-  partOf<Timing>(timingKey, () => ({ clock: undefined, times: { groups: new Map(), sets: new Map() } }), own)
+  partOf<Timing>(
+    timingKey,
+    () => ({ clock: undefined, times: { groups: new Map(), sets: new Map(), named: new Map() } }),
+    own,
+  )
+
+/**
+ * Runs `work` and gives back what it gives. With `?debug` on, it also keeps how long it took under `name`, so a slow
+ * part of a system (finding a path, building a level) shows in the debug window next to the systems' times.
+ */
+export function timed<Result>(name: string, work: () => Result): Result {
+  const { clock, times } = timingOf(context())
+  if (!clock) return work()
+  const begun = clock()
+  const result = work()
+  times.named.set(name, clock() - begun)
+  return result
+}
 
 /**
  * Starts timing the game's groups and sets with `clock` (such as `performance.now`), for `?debug`. Core keeps no

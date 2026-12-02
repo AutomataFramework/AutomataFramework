@@ -36,6 +36,13 @@ test('a stall is counted: one frame after half a minute is a frame rate of 0', (
   expect(stats.stats().lowest).toBe(0)
 })
 
+test('worst is the longest single frame after warming up, so one hitch shows even when the second looks fine', () => {
+  // A slow load first, then steady 16 ms frames with one 90 ms hitch: the second's count barely moves.
+  const stats = play([...steady(100, 2), ...steady(16, 1), 90, ...steady(16, 1)])
+  expect(stats.stats().worstMs).toBe(90)
+  expect(play(steady(100, 2)).stats().worstMs).toBe(0)
+})
+
 test('the time of each part is for the last frame, and calls are counted per frame', () => {
   let time = 0
   const stats = createStats(() => time)

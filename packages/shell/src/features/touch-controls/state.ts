@@ -9,6 +9,9 @@ type TouchSetting = {
   set(name: 'touch', value: TouchPlace[]): void
 }
 
+/** True when the page's address asks for the touch controls on any screen, a computer's too: `?touch`. */
+export const wantsTouch = (search: string): boolean => new URLSearchParams(search).has('touch')
+
 /** The on-screen controls: which actions get one, where they sit, and when they show. */
 export function createTouchState(actions: Action[], settings: TouchSetting) {
   const onTouch = touchActions(actions)
@@ -20,8 +23,12 @@ export function createTouchState(actions: Action[], settings: TouchSetting) {
     all[index] = how(place)
     settings.set('touch', all)
   }
-  // Shown at first on a touch screen; hidden by keys or a pad, shown again by a touch.
-  const shown = atom(globalThis.matchMedia?.('(pointer: coarse)').matches === true)
+  // Shown at first on a touch screen; hidden by keys or a pad, shown again by a touch. `?touch` keeps them shown
+  // through keys and pads too, so a game made at a computer can be tried with them.
+  const pinned = wantsTouch(location.search)
+  const shown = atom(pinned || globalThis.matchMedia?.('(pointer: coarse)').matches === true)
+  const setShown = shown.set.bind(shown)
+  shown.set = (on) => setShown(on || pinned)
   window.addEventListener('pointerdown', (e) => e.pointerType === 'touch' && shown.set(true), { capture: true })
   // The key caps show the pad's buttons once a pad is used on the screens, and the keys again once a key is pressed.
   const usingPad = atom(false)

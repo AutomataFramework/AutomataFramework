@@ -49,7 +49,11 @@ export function createApi<GameState>(own: Context, feed: ReturnType<typeof creat
     /** What the HUD shows now, and how many times its values were set (only when one changed). */
     hud: (): { values: string[]; sets: number } => ({ values: [], sets: 0 }),
     /** With `?debug`: the lines the debug window shows, and where each of its buttons is on the page. */
-    debug: null as null | { lines(): string[]; at(label: string): { x: number; y: number } | undefined },
+    debug: null as null | {
+      lines(): string[]
+      at(label: string): { x: number; y: number } | undefined
+      changes(): { rows: string[]; picked: string[] }
+    },
   }
   return { api, setState: (next: State<GameState>) => void (state = next) }
 }

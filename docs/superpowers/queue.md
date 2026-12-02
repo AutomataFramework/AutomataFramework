@@ -8,10 +8,11 @@ Spec: `docs/superpowers/specs/2026-12-02-back-on-track-design.md`. One step runs
 
 | Step | What | Lane | Waits on | Status |
 |---|---|---|---|---|
-| 1 | The page around the game (1b B, #68), then its example `core/page-around-the-game` | 2 | nothing | #68 merged (a686afa); its example next |
-| Pre-2 | Finish the per-game context (core patterns audit R1, owner card 03:08 UTC): sound requests, cues, buzzes, pop-ups and loaded content move from module globals into `Context.parts`, drained per game (`takeCues(own)`, `playQueued(own)`), one bounded queue; tests that two contexts share none of them. One pull request; builder Opus 5.5 medium, one review Fable 5.2 medium | 2 | step 1 | waiting |
-| FI-1 | Full stack integration (spec `2026-12-02-full-integration-design.md`): game state in Nano Stores and things in Koota, small ECS helpers (2d draw system, entity count in `?debug`), `startGame` the only entry point, a game's own words with zero setup, HUD optional; criteria C1 to C9. One pull request; builder Opus 5.5 medium, one review Fable 5.2 medium | 2 | Pre-2, and the spec's plan audit | waiting |
-| FI-2 | The starter on the new way: `create-automata` asks "2D or 3D?"; 2D ships, 3D shows "coming soon" until step 15; criteria C10, C11 | 2 | FI-1 | waiting |
+| 1 | The page around the game (1b B, #68), then its example `core/page-around-the-game` | 2 | nothing | #68 merged (a686afa); its example waits on FI-3 (plan audit 1, full integration) |
+| Pre-2 | Finish the per-game context (core patterns audit R1, owner card 03:08 UTC): sound requests, cues, buzzes, pop-ups and loaded content move from module globals into `Context.parts`, drained per game (`takeCues(own)`, `playQueued(own)`), one bounded queue; tests that two contexts share none of them. One pull request; builder Opus 5.5 medium, one review Fable 5.2 medium | 2 | #68 merged | waiting |
+| FI-1a | Full stack integration, part 1 (spec `2026-12-02-full-integration-design.md`): I1 game state in Nano Stores (`state.store`, `state.game` a getter) and things in Koota, I2 small ECS helpers (core `position`, 2d draw system, entity count in `?debug`); criteria C1 to C6. One pull request; builder Opus 5.5 medium, one review Fable 5.2 medium | 2 | Pre-2, and the spec's plan audit passed | waiting |
+| FI-1b | Full stack integration, part 2: I3 `startGame` the only entry point (the starter's `main.ts` moves with it), I4 a game's own words with zero setup, I5 HUD optional, I7 every screen move on anime.js (owner 04:40 UTC); criteria C7 to C9, C12, C13 | 2 | FI-1a | waiting |
+| FI-2 | The starter on the new way: `create-automata` asks "2D or 3D?"; 2D ships, 3D shows "coming soon" until step 15; criteria C10, C11 | 2 | FI-1b | waiting |
 | FI-3 | The shell's test game (the preview game) rebuilt with entities in Koota and its score and timer in the store | 2 | FI-2 | waiting |
 | 2 | Game loop and state; example `core/open-a-window` gets its readme and its Site row; the Site's examples block from the owner's mockup starts here (preview builds until the core batch goes live) | 1 | FI-3 | waiting |
 | 3 | Input example: `input/move-by-touch` and `input/move-by-gamepad` become one example for touch, pad, keys, mouse, trackpad and remapping | 1 | step 2 | waiting |
@@ -22,7 +23,7 @@ Spec: `docs/superpowers/specs/2026-12-02-back-on-track-design.md`. One step runs
 | 8 | Record and replay example | 1 | step 7 | waiting |
 | 9 | Content files example | 1 | step 8 | waiting |
 | 10 | Episodes and editions example, and damaged saves get their own words; then the core batch (steps 1 to 10) goes live on the site (owner 02:54 UTC), before step 11 starts | 1 | step 9 | waiting |
-| Pre-11 | Pattern audit before 2D (owner 03:04 UTC): `packages/2d` and what the 2D steps reach, against the patterns rule, like `audits/2026-12-02-core-patterns-audit.md`; each finding says before or within its step | 1 | step 10 | waiting |
+| Pre-11 | Pattern audit before 2D (owner 03:04 UTC): `packages/2d` and what the 2D steps reach, against the patterns rule, like `audits/2026-12-02-core-patterns-audit.md`; each finding says before or within its step; it also weighs 2d's own text pictures and baked shapes against Pixi's Text and Graphics (owner 04:40 UTC) | 1 | step 10 | waiting |
 | 11 | 2D shapes: `shapes/draw-shapes` gets its readme and its Site row | 1 | Pre-11 | waiting |
 | 12 | 2D sprites example | 1 | step 11 | waiting |
 | 13 | 2D text example | 1 | step 12 | waiting |

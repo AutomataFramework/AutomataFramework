@@ -23,7 +23,9 @@ export function createSaveFiles(options: {
     const file = picker.files?.[0]
     picker.value = ''
     if (!file) return
-    const done = saves.importInto(importSlot(options.rows()), await file.text())
+    const slot = importSlot(options.rows())
+    if (slot === undefined) return options.notice('saveNotRead')
+    const done = saves.importInto(slot, await file.text())
     options.changed()
     options.notice(done.ok ? 'saveBroughtIn' : 'saveNotRead')
   })

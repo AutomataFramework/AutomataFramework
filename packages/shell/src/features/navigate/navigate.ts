@@ -2,7 +2,7 @@ import { flushSync } from 'svelte'
 import { atom } from 'nanostores'
 import type { Events } from '../bus/bus.ts'
 import { somethingWentWrong } from '../error/error.ts'
-import type { createFlow } from '../flow/flow.ts'
+import { type createFlow, nextEpisodeName } from '../flow/flow.ts'
 import type { Hud, Screen } from '../formats/formats.ts'
 import type { View } from '../host/host.ts'
 import { readPath } from '../hud/read-path.ts'
@@ -20,6 +20,8 @@ const nothing = (): void => {}
 export function createNavigator(options: {
   flow: ReturnType<typeof createFlow>
   screens: Map<string, Screen>
+  /** A screen the shell makes itself when it shows (the next-episode screen), or undefined for the game's own. */
+  madeScreen?(name: string): Screen | undefined
   huds: Map<string, Hud>
   session: Session
   events: Events
@@ -64,7 +66,7 @@ export function createNavigator(options: {
       } else {
         playing = false
         if (here.asking !== undefined) view.set({ kind: 'ask', word: here.asking })
-        else view.set({ kind: 'screen', screen: options.screens.get(here.screen ?? '') as Screen })
+        else view.set({ kind: 'screen', screen: screenOf(here.screen ?? '') })
         if (here.after !== undefined && here.asking === undefined) timer = setTimeout(() => send('timeout'), here.after)
       }
     }
@@ -74,6 +76,9 @@ export function createNavigator(options: {
     cancelAnimationFrame(focusDue)
     focusDue = keyboard && !playing ? requestAnimationFrame(focusScreen) : 0
   }
+
+  /** The one place a screen is chosen: one the shell makes now, else the game's file of that name. */
+  const screenOf = (name: string): Screen => options.madeScreen?.(name) ?? (options.screens.get(name) as Screen)
 
   // The focus the newest screen still waits for (a dirty flag): the next key or pad press settles it before it acts,
   // so a key that comes before that frame moves on from the screen's first part instead of being undone by it.
@@ -87,17 +92,22 @@ export function createNavigator(options: {
       ?.focus({ preventScroll: true })
   }
 
-  /** Loads a slot and plays it; false when there is nothing there that can be read. */
+  /** Loads a slot and plays it; false when it cannot. A save that is there but cannot be read says why. */
   const load = (which: string): boolean => {
-    if (!session.load(which)) return false
-    flow.play()
-    return true
+    const read = session.load(which)
+    if (read.ok) {
+      flow.play()
+      return true
+    }
+    const [why] = read.problems
+    if (why && session.holds(which)) notice.set(`${why.message} ${why.fix}`)
+    return false
   }
 
   function onFailed(event: string): void {
     if (event === 'retry') {
       failed = false
-      session.newGame()
+      session.retry()
       flow.play()
       loop?.resume()
     } else if (event === 'main-menu') {
@@ -115,6 +125,8 @@ export function createNavigator(options: {
     if (event.startsWith('slot-')) {
       const which = event.slice(5)
       if (!load(which)) {
+        // A save this game cannot read (from a newer version) is never written over by a new game: the notice says why.
+        if (session.holds(which)) return
         session.newGame()
         session.setSlot(which)
         flow.play()
@@ -126,11 +138,15 @@ export function createNavigator(options: {
       if (newest && load(newest)) show()
       return
     }
+    // Only on the next-episode screen is `next-episode` the shell's; a game may use the name for its own button elsewhere.
+    if (event === 'next-episode' && flow.place().screen === nextEpisodeName && !session.canPlayNext()) return
     const before = flow.place()
     if (!flow.send(event)) return
     const after = flow.place()
-    if (after.hud !== undefined && before.hud === undefined && (event === 'new-game' || event === 'retry'))
-      session.newGame()
+    const starts = after.hud !== undefined && before.hud === undefined
+    if (starts && event === 'new-game') session.newGame()
+    if (starts && event === 'retry') session.retry()
+    if (starts && event === 'next-episode') session.nextEpisode()
     if (before.hud !== undefined && after.hud === undefined && event === 'pause') session.save()
     if (event === 'pause' || event === 'resume' || event === 'win' || event === 'lose') events.emit(event)
     show()

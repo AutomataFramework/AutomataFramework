@@ -7,10 +7,17 @@
   "items": [
     {
       "type": "button",
+      "id": "next",
+      "label": "nextEpisode",
+      "does": "next",
+      "main": true,
+      "opens": true
+    },
+    {
+      "type": "button",
       "id": "play-again",
       "label": "playAgain",
-      "does": "new-game",
-      "main": true
+      "does": "new-game"
     },
     {
       "type": "button",

@@ -1,4 +1,4 @@
-import { type Manifest, type Problem, loadGame } from '@automataframework/core'
+import { type Episodes, type Manifest, type Problem, loadGame } from '@automataframework/core'
 import { type Flow, type Hud, type Screen, defineShellKinds } from '../formats/formats.ts'
 import { flowProblems } from '../flow/flow.ts'
 
@@ -30,6 +30,8 @@ export type Files = {
   flow: Flow
   screens: Map<string, Screen>
   huds: Map<string, Hud>
+  /** The game's episodes and editions, when it is a game in episodes. */
+  episodes: Episodes | undefined
 }
 
 /** Loads and checks the game's files: every file, then the flow's links. The mistakes, or what the shell needs. */
@@ -42,18 +44,19 @@ export async function loadFiles(): Promise<{ ok: true; value: Files } | { ok: fa
   const flow = ofKind<Flow>('flow')[0]
   const screens = new Map(ofKind<Screen>('screen').map((s) => [s.id, s]))
   const huds = new Map(ofKind<Hud>('hud').map((h) => [h.id, h]))
+  const episodes = ofKind<Episodes>('episodes')[0]
   if (!flow) {
     const fix = 'List a flow file that says which screen comes first.'
     return { ok: false, problems: [{ file: 'automata.json', line: 1, message: 'No "flow" file is listed.', fix }] }
   }
   const flowPath = manifest.content.find((c) => c.kind === 'flow')?.path ?? 'flow'
-  const links = flowProblems(flow, new Set(screens.keys()), new Set(huds.keys()))
+  const links = flowProblems(flow, new Set(screens.keys()), new Set(huds.keys()), episodes !== undefined)
   if (links.length > 0) {
     const text = await readText(flowPath).catch(() => '')
     const problems = links.map((p) => ({ file: flowPath, line: lineOf(text, p.name), message: p.message, fix: p.fix }))
     return { ok: false, problems }
   }
-  return { ok: true, value: { manifest, files, ofKind, flow, screens, huds } }
+  return { ok: true, value: { manifest, files, ofKind, flow, screens, huds, episodes } }
 }
 
 /** The box the canvas and the shell sit in, filling `root` (the whole page by default). */

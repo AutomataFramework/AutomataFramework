@@ -58,7 +58,9 @@ export function makeHost(parts: {
         const found = saves.list().find((row) => row.slot === s)
         const read = found ? saves.read(s) : undefined
         const values = read?.ok ? paths.map((path) => readPath(read.value, path)) : []
-        return { slot: s, empty: !found, savedAt: found?.savedAt ?? 0, values }
+        // A slot the list leaves out may still hold a save, from a newer version: it is not empty, and is kept.
+        const holds = saves.exportSlot(s) !== ''
+        return { slot: s, empty: !found && !holds, unread: !found && holds, savedAt: found?.savedAt ?? 0, values }
       }),
     controls: computed(settings.store, (all) =>
       actions.map((action) => {

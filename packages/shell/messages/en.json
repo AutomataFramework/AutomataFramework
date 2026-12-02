@@ -77,5 +77,13 @@
   "putBack": "Put them back",
   "done": "Done",
   "framesNow": "{fps} frames a second · lowest {lowest}",
-  "skipScene": "Skip"
+  "skipScene": "Skip",
+  "episodeDone": "Episode finished!",
+  "nextEpisodeIs": "Next episode:",
+  "playNextEpisode": "Play next episode",
+  "episodeNotInEdition": "This episode isn't in your edition of the game.",
+  "episodeComingSoon": "Coming soon. Check back later!",
+  "noMoreEpisodes": "That's every episode for now. Thanks for playing!",
+  "nextEpisode": "Next episode",
+  "saveTooNew": "From a newer version of the game"
 }

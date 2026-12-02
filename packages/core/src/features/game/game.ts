@@ -24,7 +24,14 @@ export type State<G> = {
    */
   readonly world: World
 }
-export type Start = { players: number; seed: number }
+export type Start = {
+  players: number
+  seed: number
+  /** The episode being played, for a game in episodes (its id in the episodes file). */
+  episode?: string
+  /** What the episode before this one handed on (its `carry`), moved forward to this version; undefined if nothing. */
+  carried?: unknown
+}
 /**
  * A 3D camera's turn, which `update` changes and movement follows, so it replays. Where the view really is (blends,
  * damping, the spring arm) is worked out in `draw` from this and is never part of the state.
@@ -36,6 +43,10 @@ export type Game<G> = {
   /** May change the state and return it. Runs in plain Node: no drawing, no clock, no `Math.random`. */
   update(state: State<G>, inputs: Inputs): State<G>
   draw?(state: State<G>): void
+  /** The game's own version, 1 when not set. Raise it when what a save holds changes, with `addVersionStep`. */
+  version?: number
+  /** What a won episode hands to the next one: the choices that carry over. The next episode's `init` gets it. */
+  carry?(state: State<G>): unknown
 }
 
 /** Puts the running game's world on `state`, out of its JSON, and gives `state` back. */

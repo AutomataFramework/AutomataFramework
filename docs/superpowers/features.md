@@ -94,6 +94,27 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A game draws with WebGPU where the browser has it, else WebGL | `packages/2d/tests/features/run/webgpu.spec.ts` | "with WebGPU on, the game draws with WebGPU, and keeps drawing its shape" |
 | A game keeps its things in an ECS world, and replays and saves keep them | `packages/core/tests/features/world/world.test.ts` | "property: a game with 200 entities, added and removed as it plays, replays to the same hash ten times" |
 
+## Playing a 3D game (`3d`, `physics`, `core`)
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| By touch, the stick walks through all three camera areas, each border cuts, a right-half drag turns | `packages/3d/tests/journeys/walk.spec.ts` | "by touch: the stick walks through all three areas, the camera cuts at each border, a drag on the right turns it" |
+| By a pad, the left stick walks and the right stick turns the camera | `packages/3d/tests/journeys/walk.spec.ts` | "by a pad: the left stick walks, the right stick turns the camera" |
+| By keys and a mouse, WASD walks, a drag turns, the wheel zooms | `packages/3d/tests/journeys/walk.spec.ts` | "by keys and a mouse: WASD walks, a mouse drag turns the camera, the wheel zooms" |
+| By a Mac trackpad, a two-finger drag turns and a pinch zooms | `packages/3d/tests/journeys/walk.spec.ts` | "by a Mac trackpad: a two-finger drag (a wheel with no Ctrl) turns, a pinch (a wheel with Ctrl) zooms" |
+| Over the shoulder, backing into a wall pulls the camera in to near | `packages/3d/tests/journeys/walk.spec.ts` | "over the shoulder: backing into the wall pulls the camera in to near, and the player stays in the picture" |
+| In orbit, a wall between the camera and the player cuts away | `packages/3d/tests/journeys/walk.spec.ts` | "orbit: with a wall between the camera and the player, the wall cuts away and the player shows" |
+| Up on the stick walks away from the camera, and a walk replays to the same hash | `packages/3d/tests/features/camera/walk.test.ts` | "a recorded walk replays in Node to the same hash, and the camera turn is part of it" |
+| Skipping a cutscene at any tick gives the same state as watching it | `packages/3d/tests/cutscene-skip.test.ts` | "skipping on any tick of the cutscene gives the same state as watching it to the end" |
+| A cutscene shows a big Skip button, its caption and its described sound | `packages/3d/tests/journeys/cutscene.spec.ts` | "the Skip button is big and on screen, with the caption and the described sound; a tap skips" |
+| A cutscene skips by Enter and by the pad's A | `packages/3d/tests/journeys/cutscene.spec.ts` | "the skip action on the keys (Enter) and on the pad (A) skips" |
+| The pause menu during a cutscene has Skip | `packages/3d/tests/journeys/cutscene.spec.ts` | "the pause menu during a cutscene has Skip, which goes back to the game at the end of it" |
+| A broken .glb is named in plain words | `packages/3d/tests/features/gltf/gltf.test.ts` | "a broken .glb names the file and what is wrong, in plain words" |
+| A save made mid-fall loads and the fall ends where it would have | `packages/physics/tests/features/world/world.test.ts` | "a save made mid-fall loads, and the fall ends where it would have (criterion 10)" |
+| The stage holds to its cap of 30 or 60 frames a second | `packages/3d/tests/journeys/stage.spec.ts` | "capped at 30, the stage draws no more than 30 frames a second" |
+| The stage names its renderer | `packages/3d/tests/journeys/stage.spec.ts` | "the stage names its renderer: WebGPU where the browser has it, else WebGL" |
+| Two 3D games on one page each have their own world and camera | `packages/3d/tests/journeys/stage.spec.ts` | "two games on one page each have their own world and camera" |
+
 ## Making art (`art`)
 
 | Journey | Test file | Test |

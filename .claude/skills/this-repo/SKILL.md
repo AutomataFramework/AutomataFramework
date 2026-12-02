@@ -7,7 +7,8 @@ description: Use before any work in this repo: its layout, stack, CI checks, key
 
 ## Layout
 
-- `packages/`: `core`, `shell` (Svelte 5), `tools` (CLI and `automata mcp`), `2d`, `art` (GPL-3.0-or-later), `create-automata`. All 0.0.1.
+- `packages/`: `core`, `shell` (Svelte 5), `tools` (CLI and `automata mcp`), `2d`, `3d` (stage, glTF, cameras), `physics`
+  (Rapier), `art` (GPL-3.0-or-later), `create-automata`. All 0.0.1.
 - `tests/`, `scripts/` (with tests in `tests/scripts/`), `fresh-agent/`.
 - Browser tests: `pnpm test:browser` (Playwright).
 
@@ -16,7 +17,9 @@ description: Use before any work in this repo: its layout, stack, CI checks, key
 The owner's own stack (handoff, 2026-12-01), which replaces the kit's Default stack where they differ. Check each
 package exists, with its exact version, when the piece that uses it is planned.
 
-- Runtime: PixiJS (WebGPU, WebGL fallback), Nano Stores, mitt, Koota ECS (pmndrs), Rapier deterministic physics,
+- Runtime: PixiJS (WebGPU, WebGL fallback), Nano Stores, mitt, Koota ECS (pmndrs), Rapier deterministic physics
+  (`@dimforge/rapier3d-deterministic-compat` 0.21.0, `physics` only), Klipp cameras (`@pmndrs/klipp` 0.19.0, only in
+  `3d/src/features/camera/rig.ts`),
   Colyseus rooms, Paraglide JS (English and Spanish), smol-toml + Zod 4 + JSON for content, Svelte 5 + TailwindCSS +
   anime.js for the shell (owner chose it over GSAP, 2026-12-01), imgui-js for `?debug`, Tauri (desktop and Steam)
   and Capacitor (iOS, Android) for exports.

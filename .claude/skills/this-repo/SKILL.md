@@ -18,8 +18,8 @@ package exists, with its exact version, when the piece that uses it is planned.
 
 - Runtime: PixiJS (WebGPU, WebGL fallback), Nano Stores, mitt, Koota ECS (pmndrs), Rapier deterministic physics,
   Colyseus rooms, Paraglide JS (English and Spanish), smol-toml + Zod 4 + JSON for content, Svelte 5 + TailwindCSS +
-  anime.js for the shell (owner chose it over GSAP, 2026-12-01), imgui-js for `?debug`, Tauri (desktop and Steam)
-  and Capacitor (iOS, Android) for exports.
+  anime.js for the shell (owner chose it over GSAP, 2026-12-01), jsimgui for `?debug` (owner chose it over
+  imgui-js, 2026-12-02), Tauri (desktop and Steam) and Capacitor (iOS, Android) for exports.
 - Data: Cloudflare D1 with Prisma's D1 adapter; Fly.io room servers reach it through a small Worker.
 - CLI: commander, `@clack/prompts`, fs-extra, picocolors.
 - Tooling: Node 24, pnpm 10, TypeScript 7, bun (tests and checks), Playwright, Vite.

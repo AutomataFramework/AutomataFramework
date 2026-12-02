@@ -118,17 +118,17 @@ physics never downloads Rapier, and a 2D game never downloads the 3D build.
 
 - A game lists its systems; the framework runs them (owner 04:44 UTC), grouped like Bevy's schedules and system sets
   (owner 04:45 UTC).
-- **The API (plan audit 3, I3).** `Game<G>` gains an optional field
-  `systems?: { start?: Set<G>[]; input?: Set<G>[]; update?: Set<G>[]; late?: Set<G>[]; draw?: Set<G>[] }`.
-  A system is `(state: State<G>, inputs: Inputs) => void`; a draw system is `(state: State<G>) => void`. Core exports
-  `set(name, systems, { before?, after?, when? })`, which makes a `Set<G>`; 2d exports its draw system as a ready set,
-  `drawSet` (I2), for a game's `draw` group. A game with no `systems` runs exactly as today.
+- **The API (plan audit 3, I3).** `Game<GameState>` gains an optional field `systems`, with one list of sets per
+  group: `{ start?, input?, update?, late?, draw? }`, each a `SystemSet<GameState>[]`. A system is
+  `(state: State<GameState>, inputs: Inputs) => void`; a draw system is `(state: State<GameState>) => void`. Core
+  exports `set(name, systems, { before?, after?, when? })`, which makes a `SystemSet<GameState>`; 2d exports its draw
+  system as a ready set, `drawSet` (I2), for a game's `draw` group. A game with no `systems` runs exactly as today.
 - **When each group runs (plan audit 3, I1).** `start` runs inside `newState`, right after `init` and before the
   state is returned, so a new game, a replay, `tools play`, record, retry and the next episode all get it. It never
   runs on a load: a load restores the world and the store from the save. Each fixed tick in `step`: `input`, then
   `update`, then `late`, and `update` the function runs after the `update` group. `draw` runs once per drawn frame and
   is not in the hash.
-- **Run conditions (plan audit 3, I2).** `when` is a function of the state, `(state: State<G>) => boolean`, read
+- **Run conditions (plan audit 3, I2).** `when` is a function of the state, `(state: State<GameState>) => boolean`, read
   before the set runs each tick. Core gives `playing` (no `outcome` yet) and `over` (an `outcome`); a game writes its
   own from its store, such as `(s) => s.game.phase === 'boss'`. There is no `paused`: the shell does not call `step`
   while paused, so nothing in a fixed group runs then.
@@ -136,6 +136,9 @@ physics never downloads Rapier, and a 2D game never downloads the 3D build.
   between them keep the order they are listed in, so a replay always runs systems in the same order. Moving two sets
   that have no `before`/`after` between them is a real change and may change the hash.
 - `?debug` shows each group's time and each set's time.
+- **Full words for type names (owner 04:55 UTC: "I prefer we use full words").** FI-1a renames every one-letter type
+  parameter in the packages to a full word (`Game<G>` becomes `Game<GameState>`, `withWorld<S>` becomes
+  `withWorld<StateObject>`) and turns on a lint rule that refuses a one-letter type parameter, so it stays that way.
 - `automata check` refuses, in one plain sentence, a `before`/`after` loop (naming the sets) and a name with no set.
 - Patterns: Update Method, Component, Command (a system as a unit of work), Strategy (run conditions).
 

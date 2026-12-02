@@ -1,24 +1,28 @@
 /*
  * The shell's whole look, in one <style> that startGame adds (imported with `?inline`, so the build has no .css file).
  * Tailwind gives its theme and utilities only: no preflight, so nothing outside `.automata-shell` changes. Each token
- * points at the run-time variable the theme file sets (cssVars), never at a fixed value. The shell's own rules come
- * after, unlayered, so they win over a utility where both set the same thing.
+ * points at the run-time variable the theme file sets (cssVars), never at a fixed value. Every screen part is styled by
+ * Tailwind classes (theme/classes.ts); this file keeps the tokens, the levels, the few plain resets a part starts from, and the
+ * parts that are not screens (the HUD and the on-screen controls, in hud.css).
  */
-@layer theme, utilities;
+@layer theme, base, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities) source(none);
-@import './base.css';
-@import './card.css';
-@import './parts.css';
-@import './splash-hud.css';
+@import './base.css' layer(base);
 @import './levels.css';
-@import './page.css';
-@import '../../access/access.css';
+@import './hud.css';
 
 /* Only the files that use utilities on purpose are read, so a word like `fixed` in another file's class is never one. */
-@source '../Shell.svelte';
+@source '../*.svelte';
+@source '../../theme/classes.ts';
+@source '../../parts/*.svelte';
+@source '../../loading/*.svelte';
+@source '../../access/*.svelte';
+@source '../../theme/shape.ts';
 
 @theme inline {
+  /* Spacing counts in tenths of the part's own em: `p-11` is 1.1em. */
+  --spacing: 0.1em;
   --color-page: var(--page);
   --color-words: var(--words);
   --color-muted: var(--muted);

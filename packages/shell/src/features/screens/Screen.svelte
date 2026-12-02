@@ -12,6 +12,7 @@
   import Steps from './Steps.svelte'
   import Switch from './Switch.svelte'
   import Text from './Text.svelte'
+  import * as ui from '../theme/classes.ts'
 
   let { screen }: { screen: Screen } = $props()
   const host = getContext<Host>('host')
@@ -33,13 +34,8 @@
   const mainIndex = $derived(items.findIndex((item) => item.type === 'button' && item.main === true))
   // Under 600 px the card is a sheet and only its top two corners are curved.
   // A panel sits at the top, so only its bottom corners are curved on a narrow stage.
-  const curved: Curved = $derived(
-    $stageWidth >= 600
-      ? [true, true, true, true]
-      : screen.layout === 'panel'
-        ? [false, false, true, true]
-        : [true, true, false, false],
-  )
+  const panel = $derived(screen.layout === 'panel')
+  const curved: Curved = $derived($stageWidth >= 600 ? [true, true, true, true] : [!panel, !panel, panel, panel])
 
   let more = $state(false)
   // The last 2.2em of the list fades while more is hidden below.
@@ -62,7 +58,7 @@
 {#if screen.layout === 'splash'}
   <!-- svelte-ignore a11y_click_events_have_key_events -- any key skips the splash: the shell listens for keys on the window -->
   <div
-    class="splash"
+    class="splash {ui.splash}"
     use:enter={'fade'}
     role="button"
     tabindex="0"
@@ -72,30 +68,29 @@
     ].join('. ')}
     onclick={() => host.send('skip')}
   >
-    <div class="logo" use:enter={'logo'}>
+    <div class="logo {ui.logo}" use:enter={'logo'}>
       {#each screen.items as item, i (i)}{#if item.type === 'image'}<Image {item} />{/if}{/each}
-      {#if screen.title}<div class="name">{$t(screen.title)}</div>{/if}
+      {#if screen.title}<div class="name {ui.name}">{$t(screen.title)}</div>{/if}
     </div>
-    <div class="skip">
+    <div class="skip {ui.skip}">
       {#each screen.items as item, i (i)}{#if item.type === 'text'}<span>{$t(item.words)}</span>{/if}{/each}
     </div>
   </div>
 {:else}
   <section
-    class="screen"
-    class:panel={screen.layout === 'panel'}
+    class={['screen', ui.card, panel ? ['panel', ui.short] : ui.tall]}
     aria-label={screen.title ? $t(screen.title) : undefined}
     use:shape={{ corner: host.look.corners.card, curved }}
     use:enter={'card'}
   >
     {#if screen.title}
-      <header>
-        {#if screen.above}<p class="eyebrow">{$t(screen.above)}</p>{/if}
-        <h1>{$t(screen.title)}</h1>
+      <header class={ui.header}>
+        {#if screen.above}<p class="eyebrow {ui.eyebrow}">{$t(screen.above)}</p>{/if}
+        <h1 class={[ui.title, panel ? ui.smallTitle : ui.bigTitle]}>{$t(screen.title)}</h1>
       </header>
     {/if}
-    {#if $notice}<p class="notice" role="alert" use:enter={'pop'}>{$notice}</p>{/if}
-    <div class="items" class:more class:rows use:fade>
+    {#if $notice}<p class="notice {ui.notice}" role="alert" use:enter={'pop'}>{$notice}</p>{/if}
+    <div class={['items', ui.list, { more, rows }, more && ui.fades]} use:fade>
       {#each items as item, i (`${item.type}-${'id' in item ? item.id : i}`)}
         {#if item.type === 'button'}
           <Button {item} main={i === mainIndex} />
@@ -111,7 +106,8 @@
           />
         {:else if item.type === 'steps'}
           <Steps
-            {item}
+            label={item.label}
+            levels={item.levels}
             value={$settings[item.setting] as number}
             onchange={(v) => host.set(item.setting, v as never)}
           />
@@ -127,7 +123,7 @@
       {/each}
     </div>
     {#if screen.back}
-      <button class="back" onclick={() => host.send('back')}>‹ {$t('back')}</button>
+      <button class="back {ui.back}" onclick={() => host.send('back')}>‹ {$t('back')}</button>
     {/if}
   </section>
 {/if}

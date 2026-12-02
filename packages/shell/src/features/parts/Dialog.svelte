@@ -4,6 +4,7 @@
   import { enter } from '../theme/moves.ts'
   import type { Look } from '../theme/default.ts'
   import type { Dialog } from './parts.ts'
+  import * as ui from '../theme/classes.ts'
 
   /** A question in a card the player must answer: its title, its line, and a button for each answer. */
   let {
@@ -25,7 +26,7 @@
 </script>
 
 <div
-  class="screen dialog"
+  class="screen dialog {ui.card} {ui.tall}"
   role="dialog"
   aria-modal="true"
   aria-labelledby="automata-dialog-title"
@@ -33,13 +34,14 @@
   use:enter={'card'}
   use:first
 >
-  <header><h1 id="automata-dialog-title">{$t(dialog.title)}</h1></header>
-  {#if dialog.body}<p class="text">{$t(dialog.body)}</p>{/if}
-  <div class="items">
+  <header class={ui.header}>
+    <h1 id="automata-dialog-title" class="{ui.title} {ui.bigTitle}">{$t(dialog.title)}</h1>
+  </header>
+  {#if dialog.body}<p class="text {ui.question}">{$t(dialog.body)}</p>{/if}
+  <div class="items {ui.list}">
     {#each dialog.buttons as button (button.id)}
       <button
-        class="item"
-        class:primary={button.main === true}
+        class={['item', ui.button({ main: button.main === true }).button, { primary: button.main === true }]}
         use:shape={{ corner: look.corners.button }}
         onclick={() => answer(button.id)}>{$t(button.label)}</button
       >

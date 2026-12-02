@@ -1,0 +1,180 @@
+/* The parts that are not screens: the HUD over the game, the on-screen controls and the frame counter. */
+/* --- the HUD --- */
+.automata-shell .hud {
+  position: absolute;
+  inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
+  pointer-events: none;
+  padding: 0.7em;
+}
+.automata-shell .hud .slot {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+  pointer-events: none;
+}
+.automata-shell .slot.top-left {
+  left: 0.7em;
+  top: 0.7em;
+  align-items: flex-start;
+}
+.automata-shell .slot.top {
+  left: 50%;
+  top: 0.7em;
+  transform: translateX(-50%);
+  align-items: center;
+}
+.automata-shell .slot.top-right {
+  right: calc(0.7em + 48px + 0.5em);
+  top: 0.7em;
+  align-items: flex-end;
+}
+.automata-shell .slot.bottom-left {
+  left: 0.7em;
+  bottom: 0.7em;
+  align-items: flex-start;
+}
+.automata-shell .slot.bottom {
+  left: 50%;
+  bottom: 0.7em;
+  transform: translateX(-50%);
+  align-items: center;
+}
+.automata-shell .slot.bottom-right {
+  right: 0.7em;
+  bottom: 0.7em;
+  align-items: flex-end;
+}
+.automata-shell .chip {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-height: 2.2em;
+  padding: 0 0.75em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--words);
+  pointer-events: none;
+}
+.automata-shell .chip .bar {
+  display: block;
+  width: 6em;
+  height: 0.6em;
+  background: var(--line);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.automata-shell .chip .bar i {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+}
+.automata-shell .chip.pausebtn {
+  position: absolute;
+  right: 0.7em;
+  top: 0.7em;
+  width: 48px;
+  height: 48px;
+  justify-content: center;
+  padding: 0;
+  pointer-events: auto;
+}
+.automata-shell .pausebtn i {
+  display: block;
+  width: 5px;
+  height: 16px;
+  background: currentColor;
+  margin: 0 2.5px;
+}
+/* On a narrow stage with big words, the middle chip goes under the corner ones, so no two chips overlap. */
+@container (max-width: 599px) {
+  .automata-shell.text-2 .slot.top {
+    top: calc(0.7em + 2.2em + 0.4em);
+  }
+}
+/* The HUD's chips are drawn by `shape` like a screen's parts, and filled here. */
+.automata-shell .chip > .shape .body {
+  fill: var(--page);
+}
+.automata-shell.contrast-2 .chip > .shape .body {
+  stroke: var(--words);
+  stroke-width: 2px;
+}
+
+/* --- on-screen controls: light, half see-through, the only round parts, kept clear of the notch and home bar --- */
+.automata-shell .touch {
+  position: absolute;
+  inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
+  pointer-events: none;
+}
+.automata-shell button.pad {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  pointer-events: auto;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.automata-shell button.pad.stick {
+  background: rgba(0, 0, 0, 0.32);
+  border: 2px solid rgba(255, 255, 255, 0.55);
+}
+.automata-shell button.pad.stick b {
+  display: block;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+}
+.automata-shell button.pad.button {
+  background: rgba(255, 255, 255, 0.85);
+  color: #111;
+  font-weight: 700;
+  font-size: 1.3em;
+  border: 2px solid rgba(0, 0, 0, 0.5);
+}
+.automata-shell button.pad.picked,
+.automata-shell button.pad:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.automata-shell .pad .size {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 0.2em 0.6em;
+  font-size: 0.8em;
+  font-weight: 600;
+  color: var(--words);
+  background: var(--page);
+  border-radius: 6px;
+}
+.automata-shell .mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+}
+.automata-shell .mark svg {
+  fill: currentColor;
+}
+.automata-shell .fps {
+  position: absolute;
+  left: calc(0.7em + env(safe-area-inset-left, 0px));
+  top: calc(3.4em + env(safe-area-inset-top, 0px));
+  font:
+    600 12px ui-monospace,
+    Menlo,
+    monospace;
+  background: #000;
+  color: #fff;
+  padding: 2px 6px;
+  pointer-events: none;
+}

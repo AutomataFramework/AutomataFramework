@@ -75,12 +75,17 @@ export function enter(node: HTMLElement, move: Move): { destroy(): void } {
     ...shape,
     duration: time * mo,
     ease: move === 'scrim' ? easeOf('linear') : easeVar(node, '--ease-card'),
+    onComplete: settle,
   })
-  return { destroy: () => void animation.cancel() }
+  return { destroy: () => void animation.revert() }
 }
 
+/** A finished move gives the part back its own inline style; anime.js would otherwise write in its last frame. */
+const settle = (animation: WAAPIAnimation): void => void animation.revert()
 /** One part's ongoing move, so the next starts from where it is now instead of jumping. */
 const moving = new WeakMap<Element, WAAPIAnimation>()
+const slide = (node: HTMLElement, frames: Record<string, string[]>, time: number): void =>
+  void moving.set(node, waapi.animate(node, { ...frames, duration: time, ease: easeOf('ease'), onComplete: settle }))
 
 /**
  * Moves a part from where it is now to where its style puts it (a press, a hover, a knob), on anime.js, so nothing is
@@ -88,13 +93,13 @@ const moving = new WeakMap<Element, WAAPIAnimation>()
  * or undefined when its CSS already places it.
  */
 function moveTo(node: HTMLElement, from: string, transform: string | undefined, time: number): void {
-  moving.get(node)?.cancel()
+  moving.get(node)?.revert()
   moving.delete(node)
   if (transform !== undefined) node.style.transform = transform
   const { mo } = motionOf(node)
   const to = getComputedStyle(node).transform
   if (mo === 0 || from === to) return
-  moving.set(node, waapi.animate(node, { transform: [from, to], duration: time * mo, ease: easeOf('ease') }))
+  slide(node, { transform: [from, to] }, time * mo)
 }
 
 /** The button a pointer event is about, unless the pointer only moved between the parts of that same button. */
@@ -149,13 +154,12 @@ export function fill(node: HTMLElement, percent: number): { update(percent: numb
   return {
     update(next: number): void {
       const from = getComputedStyle(node).width
-      moving.get(node)?.cancel()
+      moving.get(node)?.revert()
       node.style.width = `${next}%`
       // The loading bar shows before any setting is read, so it moves at full motion there.
       const level = Number.parseFloat(getComputedStyle(node).getPropertyValue('--mo'))
       const mo = Number.isNaN(level) ? 1 : level
-      if (mo > 0)
-        moving.set(node, waapi.animate(node, { width: [from, `${next}%`], duration: 200 * mo, ease: easeOf('ease') }))
+      if (mo > 0) slide(node, { width: [from, `${next}%`] }, 200 * mo)
     },
   }
 }

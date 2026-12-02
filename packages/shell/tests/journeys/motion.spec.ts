@@ -118,3 +118,22 @@ test('Less motion 0: a button gives a little under a finger, through anime.js', 
   expect(on(seen, 'item')?.properties).toEqual(['transform'])
   expect(on(seen, 'item')?.duration).toBe(140)
 })
+
+test('Less motion 0: a move leaves no style behind, so a knob turned on and off again sits back on the left', async ({
+  page,
+  game,
+}) => {
+  await atMotion(page, game, 0)
+  await page.evaluate(() => window['__automata'].send('settings'))
+  await page.evaluate(() => window['__automata'].send('accessibility'))
+  const switched = page.locator('.automata-shell button.switch:not(.preset)').first()
+  const settled = () => page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+  await settled()
+  expect(await page.locator('.automata-shell .screen').getAttribute('style')).toBeNull()
+  await switched.dispatchEvent('click')
+  await settled()
+  expect(await switched.locator('.knob').getAttribute('style')).toBeNull()
+  await switched.dispatchEvent('click')
+  await settled()
+  expect(await switched.locator('.knob').evaluate((knob) => getComputedStyle(knob).transform)).toBe('none')
+})

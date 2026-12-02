@@ -18,6 +18,7 @@ Things you can see, or that there can be many of, are things in the game's world
 the store: read them as `state.game.reached`, and change them with `state.store.setKey('reached', 2)`.
 
 `public/content/hud.json` is what shows over the game while it plays. Today it holds only the pause button; add a
-line to it to show a number, such as `{ "type": "text", "shows": "game.reached", "label": "reached", "where": "top" }`.
+line to it to show a number, such as `{ "type": "text", "shows": "game.reached", "label": "reached", "where": "top" }`,
+and put the word `"reached": "Reached"` in `messages/en.json` so it shows in plain words.
 
 The game's own words go in `messages/`, one file for each language, such as `messages/en.json`.

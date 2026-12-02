@@ -35,13 +35,13 @@ const flags = new Set(kinds.map((kind) => `--${kind.value}`))
 
 /** `npm create automata my-game`: makes the game, asking for its name and its kind when there is a person to ask. */
 export async function main(args: string[], io: Io): Promise<number> {
-  const unknown = args.find((arg) => arg.startsWith('-') && !flags.has(arg))
+  const unknown = args.find((argument) => argument.startsWith('-') && !flags.has(argument))
   if (unknown) {
     io.say(`I do not know ${unknown}. Try: npm create automata my-game`)
     return 1
   }
-  let name = args.find((arg) => !arg.startsWith('-'))
-  let kind = args.find((arg) => flags.has(arg))?.slice(2)
+  let name = args.find((argument) => !argument.startsWith('-'))
+  let kind = args.find((argument) => flags.has(argument))?.slice(2)
   if (!name && !io.terminal) {
     io.say('What is your game called? Put its name after the command: npm create automata my-game')
     return 1

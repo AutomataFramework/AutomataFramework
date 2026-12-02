@@ -8,13 +8,13 @@ const bottom = 180 - 16
 /** The white square walks to a finger held on the screen, or along the arrow keys or a stick. */
 export function move(state: State<Progress>): void {
   state.world.query(position, player).updateEach(([at]) => {
-    const [dx, dy] = isDown('pointer')
+    const [towardX, towardY] = isDown('pointer')
       ? [stick('pointer')[0] - at.x - 8, stick('pointer')[1] - at.y - 8]
       : stick('move')
-    const length = Math.hypot(dx, dy)
+    const length = Math.hypot(towardX, towardY)
     if (length === 0) return
-    at.x = Math.min(Math.max(at.x + (dx / Math.max(1, length)) * 3, 0), right)
-    at.y = Math.min(Math.max(at.y + (dy / Math.max(1, length)) * 3, 0), bottom)
+    at.x = Math.min(Math.max(at.x + (towardX / Math.max(1, length)) * 3, 0), right)
+    at.y = Math.min(Math.max(at.y + (towardY / Math.max(1, length)) * 3, 0), bottom)
   })
 }
 

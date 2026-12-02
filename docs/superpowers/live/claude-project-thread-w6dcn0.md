@@ -1,4 +1,0 @@
-- Current task: leftovers PR L-3 (plan #119): FI-2-n (the starter's menu says what to do, in `messages/en.json`) and FI-3-c (the test game's cue order written down).
-- Last commit: 78d29a9 (main, 2026-12-02 21:08 UTC), before the L-3 commit.
-- Next step: open the draft PR, then one fresh reviewer (Fable 5.2, medium).
-- Open decisions: none (D1, the one starter words file, allowed by the owner).

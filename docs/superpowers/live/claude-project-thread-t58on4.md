@@ -1,4 +1,4 @@
-Task: Stage 1e episodes and editions, one pull request (queue row "Slice, Stage 1e"), started 2026-12-02T00:26Z
-Last commit: ae83485 (main, before this branch's work)
-Next step: plan in the draft pull request body, plan audit asked; tests first for episodes, saves version and carry, next-episode screen
+Task: Stage 1e episodes and editions, one pull request (#67), plan audit 1 findings fixed, 2026-12-02T00:53Z
+Last commit: c0eb0c0 (before the shell build commit)
+Next step: plan text updated in #67, audit recheck, then the one review
 Open decisions: none

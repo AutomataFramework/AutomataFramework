@@ -493,6 +493,9 @@ export type CreditsInputs = {};
 export type DoneInputs = {};
 export type EffectsInputs = {};
 export type EmptyInputs = {};
+export type Episodecomingsoon2Inputs = {};
+export type Episodedone1Inputs = {};
+export type Episodenotinedition3Inputs = {};
 export type Exportsave1Inputs = {};
 export type Framecounter1Inputs = {};
 export type Framesnow1Inputs = {
@@ -521,6 +524,9 @@ export type MusicInputs = {};
 export type MuteInputs = {};
 export type Newgame1Inputs = {};
 export type Nextcontrol1Inputs = {};
+export type Nextepisode1Inputs = {};
+export type Nextepisodeis2Inputs = {};
+export type Nomoreepisodes2Inputs = {};
 export type Nothingsaved1Inputs = {};
 export type OffInputs = {};
 export type OnInputs = {};
@@ -531,6 +537,7 @@ export type Padgone1Inputs = {
 };
 export type PausedInputs = {};
 export type Playagain1Inputs = {};
+export type Playnextepisode2Inputs = {};
 export type PlayerInputs = {
     number: NonNullable<unknown>;
 };
@@ -671,6 +678,48 @@ declare const contrastnormal1: ((inputs?: Contrastnormal1Inputs, options?: {
 declare const copysaved1: ((inputs?: Copysaved1Inputs, options?: {
     locale?: "en" | "es";
 }) => LocalizedString) & import("../runtime.js").MessageMetadata<Copysaved1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Coming soon. Check back later!" |
+*
+* @param {Episodecomingsoon2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const episodecomingsoon2: ((inputs?: Episodecomingsoon2Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Episodecomingsoon2Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Episode finished!" |
+*
+* @param {Episodedone1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const episodedone1: ((inputs?: Episodedone1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Episodedone1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "This episode isn't in your edition of the game." |
+*
+* @param {Episodenotinedition3Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const episodenotinedition3: ((inputs?: Episodenotinedition3Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Episodenotinedition3Inputs, {
     locale?: "en" | "es";
 }, {}>;
 /**
@@ -914,6 +963,48 @@ declare const nextcontrol1: ((inputs?: Nextcontrol1Inputs, options?: {
 /**
 * | output |
 * | --- |
+* | "Next episode" |
+*
+* @param {Nextepisode1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const nextepisode1: ((inputs?: Nextepisode1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Nextepisode1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Next episode:" |
+*
+* @param {Nextepisodeis2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const nextepisodeis2: ((inputs?: Nextepisodeis2Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Nextepisodeis2Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "That's every episode for now. Thanks for playing!" |
+*
+* @param {Nomoreepisodes2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const nomoreepisodes2: ((inputs?: Nomoreepisodes2Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Nomoreepisodes2Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
 * | "Nothing is saved yet." |
 *
 * @param {Nothingsaved1Inputs} inputs
@@ -965,6 +1056,20 @@ declare const padgone1: ((inputs: Padgone1Inputs, options?: {
 declare const playagain1: ((inputs?: Playagain1Inputs, options?: {
     locale?: "en" | "es";
 }) => LocalizedString) & import("../runtime.js").MessageMetadata<Playagain1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Play next episode" |
+*
+* @param {Playnextepisode2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const playnextepisode2: ((inputs?: Playnextepisode2Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Playnextepisode2Inputs, {
     locale?: "en" | "es";
 }, {}>;
 /**
@@ -1163,4 +1268,4 @@ declare const tryagain1: ((inputs?: Tryagain1Inputs, options?: {
 }) => LocalizedString) & import("../runtime.js").MessageMetadata<Tryagain1Inputs, {
     locale?: "en" | "es";
 }, {}>;
-export { askmainmenu2 as "askMainMenu", askmainmenubody3 as "askMainMenuBody", askmainmenuyes3 as "askMainMenuYes", _continue as "continue", contrastmore1 as "contrastMore", contrastmost1 as "contrastMost", contrastnormal1 as "contrastNormal", copysaved1 as "copySaved", exportsave1 as "exportSave", framecounter1 as "frameCounter", framesnow1 as "framesNow", holdtap1 as "holdTap", importsave1 as "importSave", mainmenu1 as "mainMenu", motionless1 as "motionLess", motionnone1 as "motionNone", motionnormal1 as "motionNormal", movebuttons1 as "moveButtons", movedown1 as "moveDown", moveit1 as "moveIt", moveleft1 as "moveLeft", moveright1 as "moveRight", moveup1 as "moveUp", newgame1 as "newGame", nextcontrol1 as "nextControl", nothingsaved1 as "nothingSaved", oopsbody1 as "oopsBody", padgone1 as "padGone", playagain1 as "playAgain", presskey1 as "pressKey", putback1 as "putBack", savebroughtin2 as "saveBroughtIn", savenotread2 as "saveNotRead", sizebig1 as "sizeBig", sizebiggest1 as "sizeBiggest", sizenormal1 as "sizeNormal", sizesmall1 as "sizeSmall", textbig1 as "textBig", textbigger1 as "textBigger", textbiggest1 as "textBiggest", textnormal1 as "textNormal", textsize1 as "textSize", tryagain1 as "tryAgain" };
+export { askmainmenu2 as "askMainMenu", askmainmenubody3 as "askMainMenuBody", askmainmenuyes3 as "askMainMenuYes", _continue as "continue", contrastmore1 as "contrastMore", contrastmost1 as "contrastMost", contrastnormal1 as "contrastNormal", copysaved1 as "copySaved", episodecomingsoon2 as "episodeComingSoon", episodedone1 as "episodeDone", episodenotinedition3 as "episodeNotInEdition", exportsave1 as "exportSave", framecounter1 as "frameCounter", framesnow1 as "framesNow", holdtap1 as "holdTap", importsave1 as "importSave", mainmenu1 as "mainMenu", motionless1 as "motionLess", motionnone1 as "motionNone", motionnormal1 as "motionNormal", movebuttons1 as "moveButtons", movedown1 as "moveDown", moveit1 as "moveIt", moveleft1 as "moveLeft", moveright1 as "moveRight", moveup1 as "moveUp", newgame1 as "newGame", nextcontrol1 as "nextControl", nextepisode1 as "nextEpisode", nextepisodeis2 as "nextEpisodeIs", nomoreepisodes2 as "noMoreEpisodes", nothingsaved1 as "nothingSaved", oopsbody1 as "oopsBody", padgone1 as "padGone", playagain1 as "playAgain", playnextepisode2 as "playNextEpisode", presskey1 as "pressKey", putback1 as "putBack", savebroughtin2 as "saveBroughtIn", savenotread2 as "saveNotRead", sizebig1 as "sizeBig", sizebiggest1 as "sizeBiggest", sizenormal1 as "sizeNormal", sizesmall1 as "sizeSmall", textbig1 as "textBig", textbigger1 as "textBigger", textbiggest1 as "textBiggest", textnormal1 as "textNormal", textsize1 as "textSize", tryagain1 as "tryAgain" };

@@ -18,6 +18,9 @@
 /** @typedef {{}} DoneInputs */
 /** @typedef {{}} EffectsInputs */
 /** @typedef {{}} EmptyInputs */
+/** @typedef {{}} Episodecomingsoon2Inputs */
+/** @typedef {{}} Episodedone1Inputs */
+/** @typedef {{}} Episodenotinedition3Inputs */
 /** @typedef {{}} Exportsave1Inputs */
 /** @typedef {{}} Framecounter1Inputs */
 /** @typedef {{ fps: NonNullable<unknown>, lowest: NonNullable<unknown> }} Framesnow1Inputs */
@@ -43,6 +46,9 @@
 /** @typedef {{}} MuteInputs */
 /** @typedef {{}} Newgame1Inputs */
 /** @typedef {{}} Nextcontrol1Inputs */
+/** @typedef {{}} Nextepisode1Inputs */
+/** @typedef {{}} Nextepisodeis2Inputs */
+/** @typedef {{}} Nomoreepisodes2Inputs */
 /** @typedef {{}} Nothingsaved1Inputs */
 /** @typedef {{}} OffInputs */
 /** @typedef {{}} OnInputs */
@@ -51,6 +57,7 @@
 /** @typedef {{ player: NonNullable<unknown> }} Padgone1Inputs */
 /** @typedef {{}} PausedInputs */
 /** @typedef {{}} Playagain1Inputs */
+/** @typedef {{}} Playnextepisode2Inputs */
 /** @typedef {{ number: NonNullable<unknown> }} PlayerInputs */
 /** @typedef {{}} Presskey1Inputs */
 /** @typedef {{}} Putback1Inputs */
@@ -149,6 +156,18 @@ export const effects = /** @type {(inputs: EffectsInputs) => LocalizedString} */
 
 export const empty = /** @type {(inputs: EmptyInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Vacía`)
+};
+
+export const episodecomingsoon2 = /** @type {(inputs: Episodecomingsoon2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Muy pronto. ¡Vuelve más tarde!`)
+};
+
+export const episodedone1 = /** @type {(inputs: Episodedone1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`¡Episodio terminado!`)
+};
+
+export const episodenotinedition3 = /** @type {(inputs: Episodenotinedition3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Este episodio no está en tu edición del juego.`)
 };
 
 export const exportsave1 = /** @type {(inputs: Exportsave1Inputs) => LocalizedString} */ () => {
@@ -251,6 +270,18 @@ export const nextcontrol1 = /** @type {(inputs: Nextcontrol1Inputs) => Localized
 	return /** @type {LocalizedString} */ (`Siguiente botón`)
 };
 
+export const nextepisode1 = /** @type {(inputs: Nextepisode1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Siguiente episodio`)
+};
+
+export const nextepisodeis2 = /** @type {(inputs: Nextepisodeis2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Siguiente episodio:`)
+};
+
+export const nomoreepisodes2 = /** @type {(inputs: Nomoreepisodes2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ya jugaste todos los episodios por ahora. ¡Gracias por jugar!`)
+};
+
 export const nothingsaved1 = /** @type {(inputs: Nothingsaved1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Todavía no hay nada guardado.`)
 };
@@ -281,6 +312,10 @@ export const paused = /** @type {(inputs: PausedInputs) => LocalizedString} */ (
 
 export const playagain1 = /** @type {(inputs: Playagain1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Jugar otra vez`)
+};
+
+export const playnextepisode2 = /** @type {(inputs: Playnextepisode2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Jugar el siguiente episodio`)
 };
 
 export const player = /** @type {(inputs: PlayerInputs) => LocalizedString} */ (i) => {

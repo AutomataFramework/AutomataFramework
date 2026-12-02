@@ -77,11 +77,18 @@ export function createFlow(flow: Flow, options: { startPlaying?: boolean } = {})
   }
 }
 
-/** What is wrong with the flow's links to the other files, one plain sentence each. */
+/** The screen the shell makes itself after a win in a game with episodes: `"screen": "next-episode"`. */
+export const nextEpisodeName = 'next-episode'
+
+/**
+ * What is wrong with the flow's links to the other files, one plain sentence each. `episodes` says the game lists an
+ * episodes file, which the shell's own next-episode screen needs.
+ */
 export function flowProblems(
   flow: Flow,
   screens: Set<string>,
   huds: Set<string>,
+  episodes = false,
 ): { name: string; message: string; fix: string }[] {
   const found: { name: string; message: string; fix: string }[] = []
   const known = new Set(Object.keys(flow.screens))
@@ -91,7 +98,22 @@ export function flowProblems(
   for (const [name, state] of Object.entries(flow.screens)) {
     if ((state.screen === undefined) === (state.hud === undefined))
       unknown(name, `"${name}" must show either a screen or a hud.`, 'Give it a "screen" or a "hud", not both.')
-    if (state.screen !== undefined && !screens.has(state.screen))
+    if (state.screen === nextEpisodeName) {
+      if (!episodes)
+        unknown(
+          name,
+          `"${name}" shows the next-episode screen, but no episodes file is listed.`,
+          'List an episodes file in automata.json, or show another screen.',
+        )
+      // Its two buttons send these, so a state without them would leave a button that does nothing.
+      for (const event of ['next-episode', 'main-menu'])
+        if (state.on[event] === undefined)
+          unknown(
+            name,
+            `"${name}" shows the next-episode screen but does not say where "${event}" goes.`,
+            `Add "${event}" to its "on".`,
+          )
+    } else if (state.screen !== undefined && !screens.has(state.screen))
       unknown(
         state.screen,
         `"${name}" shows the screen "${state.screen}", which is not in automata.json.`,

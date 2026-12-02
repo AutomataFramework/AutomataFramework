@@ -1,4 +1,4 @@
-import { type Game, type Inputs, type State, newState } from '../game/game.ts'
+import { type Game, type Inputs, type Start, type State, newState } from '../game/game.ts'
 import { step } from '../game/tick.ts'
 import { upgrade } from '../upgrade/upgrade.ts'
 import { hashState } from './hash.ts'
@@ -11,6 +11,9 @@ export type Play = {
   build: string
   seed: number
   players: number
+  /** For a game in episodes: the episode played, and what the one before handed on. Left out when there is none. */
+  episode?: string
+  carried?: unknown
   runs: [ticks: number, inputs: Inputs][]
   end: { tick: number; hash: string }
 }
@@ -18,7 +21,7 @@ export type Play = {
 /** `about` says which game and build made the play; a replay in CI uses it to find the right one. */
 export function recordPlay<G>(
   game: Game<G>,
-  start: { players: number; seed: number },
+  start: Start,
   about: { game: string; build: string } = { game: '', build: '' },
 ): { push(inputs: Inputs): State<G>; finish(): Play } {
   let state = newState(game, start)
@@ -41,6 +44,8 @@ export function recordPlay<G>(
       ...about,
       seed: start.seed,
       players: start.players,
+      ...(start.episode === undefined ? {} : { episode: start.episode }),
+      ...(start.carried === undefined ? {} : { carried: structuredClone(start.carried) }),
       runs: structuredClone(runs),
       end: { tick: state.tick, hash: hashState(state) },
     }),
@@ -51,7 +56,10 @@ export function recordPlay<G>(
 export function replayPlay<G>(game: Game<G>, play: Play): { state: State<G>; hash: string; same: boolean } {
   const upgraded = upgrade('play', play)
   const file = (upgraded.ok ? upgraded.value : play) as Play
-  let state = newState(game, { players: file.players, seed: file.seed })
+  const begun: Start = { players: file.players, seed: file.seed }
+  if (file.episode !== undefined) begun.episode = file.episode
+  if (file.carried !== undefined) begun.carried = structuredClone(file.carried)
+  let state = newState(game, begun)
   if (!upgraded.ok) return { state, hash: '', same: false }
   for (const [ticks, inputs] of file.runs) {
     for (let n = 0; n < ticks; n += 1) state = step(game, state, structuredClone(inputs))

@@ -7,7 +7,7 @@ const idText = z.string().regex(/^[a-z][a-z0-9-]*$/, 'use small letters, numbers
 const word = z.string().min(1)
 
 /** Out: anyone can play it. Coming soon: listed, never playable yet. Locked: out, but only an edition that opens it plays it. */
-export const statuses = ['out', 'coming-soon', 'locked'] as const
+const statuses = ['out', 'coming-soon', 'locked'] as const
 
 const episodeEntry = z.object({ id: idText, name: word, status: z.enum(statuses) })
 const editionEntry = z.object({

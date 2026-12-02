@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { type KeyValue, type State, addVersionStep, createCarry, createSaves } from '../../../src/index.ts'
+import { type KeyValue, type State, addVersionStep, createSaves } from '../../../src/index.ts'
 
 const memory = (): KeyValue & { data: Map<string, string> } => {
   const data = new Map<string, string>()
@@ -49,46 +49,40 @@ test('a save made before saves had a version reads as version 1', () => {
   expect(read.value.game).toEqual({ coins: 2 })
 })
 
-test('a save remembers its episode, and one with none has none', () => {
+test('a save remembers its episode and what it started with, and one with none has none', () => {
   const saves = createSaves(memory(), 'version-test', clock)
-  saves.write('1', state({}), 'two')
+  saves.write('1', state({}), { episode: 'two', carried: { stars: 3 } })
   saves.write('2', state({}))
-  expect(saves.episodeOf('1')).toBe('two')
-  expect(saves.episodeOf('2')).toBeUndefined()
-  expect(saves.episodeOf('3')).toBeUndefined()
+  expect(saves.aboutOf('1')).toEqual({ episode: 'two', carried: { stars: 3 } })
+  expect(saves.aboutOf('2')).toEqual({})
+  expect(saves.aboutOf('3')).toEqual({})
 })
 
-test('what an episode carries is taken by the next, moved forward to the running version', () => {
+test("two slots keep their own carry: one playthrough never takes another one's", () => {
+  const saves = createSaves(memory(), 'version-test', clock)
+  saves.write('1', state({}), { episode: 'two', carried: { stars: 1 } })
+  saves.write('2', state({}), { episode: 'two', carried: { stars: 9 } })
+  expect(saves.aboutOf('1').carried).toEqual({ stars: 1 })
+  expect(saves.aboutOf('2').carried).toEqual({ stars: 9 })
+})
+
+test('what a save carried is moved forward to the running version, once', () => {
   const store = memory()
-  const ran = createCarry(store, 'version-test', 1)
-  expect(ran.keep('one', { stars: 3 }).ok).toBe(true)
-  expect(createCarry(store, 'version-test', 1).take('one')).toEqual({ ok: true, value: { stars: 3 } })
-  expect(createCarry(store, 'version-test', 2).take('one')).toEqual({
-    ok: true,
-    value: { stars: 3, from: 'version 1' },
-  })
+  createSaves(store, 'version-test', clock).write('1', state({ gold: 1 }), { episode: 'two', carried: { stars: 3 } })
+  const newer = createSaves(store, 'version-test', clock, 2)
+  expect(newer.aboutOf('1')).toEqual({ episode: 'two', carried: { stars: 3, from: 'version 1' } })
+  // Brought in at version 2, the save is kept at version 2, so reading it again moves nothing twice.
+  expect(newer.importInto('2', newer.exportSlot('1')).ok).toBe(true)
+  expect(newer.aboutOf('2').carried).toEqual({ stars: 3, from: 'version 1' })
+  const read = newer.read('2')
+  if (!read.ok) throw new Error(read.problems[0]?.message)
+  expect(read.value.game).toEqual({ coins: 1 })
 })
 
-test('nothing carried is undefined, a newer carry is refused, and a damaged one is a plain problem', () => {
+test('a save from a newer version is left out of the list, like a damaged one', () => {
   const store = memory()
-  expect(createCarry(store, 'version-test', 1).take('one')).toEqual({ ok: true, value: undefined })
-  createCarry(store, 'version-test', 4).keep('one', { stars: 1 })
-  const newer = createCarry(store, 'version-test', 2).take('one')
-  if (newer.ok) throw new Error('should fail')
-  expect(newer.problems[0]?.fix).toBe('Update the game, then try again.')
-  store.set('automata:version-test:carry:two', '{"format"')
-  expect(createCarry(store, 'version-test', 1).take('two').ok).toBe(false)
-})
-
-test('a store that refuses to keep the carry is a plain problem, not a throw', () => {
-  const store: KeyValue = {
-    get: () => null,
-    set: () => {
-      throw new Error('full')
-    },
-    remove: () => {},
-  }
-  const kept = createCarry(store, 'version-test', 1).keep('one', {})
-  if (kept.ok) throw new Error('should fail')
-  expect(kept.problems[0]?.message).toBe("This device can't keep saves right now.")
+  createSaves(store, 'version-test', clock, 99).write('1', state({}))
+  const older = createSaves(store, 'version-test', clock, 2)
+  expect(older.list()).toEqual([])
+  expect(older.importInto('2', older.exportSlot('1')).ok).toBe(false)
 })

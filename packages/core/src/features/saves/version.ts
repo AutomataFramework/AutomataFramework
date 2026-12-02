@@ -9,14 +9,15 @@ const steps = new Map<string, Step>()
 const keyOf = (gameId: string, part: Part, from: number): string => `${gameId}\u0000${part}\u0000${from}`
 
 /**
- * Teaches the game how its `part` changed from version `from` to `from + 1`. A version that changed nothing a save holds
- * needs no step.
+ * Teaches the game how its `part` changed from version `from` to `from + 1`. This is the game's own version, one number
+ * for the whole game, where `addUpgrade` is a file format's: a game raises its version when anything changes, often
+ * nothing a save holds, so a version with no step means "no change" here, where `upgrade` refuses a missing step.
  */
 export function addVersionStep(gameId: string, part: Part, from: number, step: Step): void {
   steps.set(keyOf(gameId, part, from), step)
 }
 
-export const newerVersion = (where: string) =>
+const newerVersion = (where: string) =>
   fail([problem(where, 1, 'This save is from a newer version of the game.', 'Update the game, then try again.')])
 
 /**

@@ -80,11 +80,20 @@ export function orderProblems(group: string, sets: readonly SystemSet<never>[]):
   }
   if (problems.length > 0) return problems
   const loop = findLoop(sets)
-  if (loop)
-    problems.push(
-      `The sets "${loop.join('" and "')}" in the "${group}" group each wait for the other, so neither can run first. Take out one "before" or "after".`,
-    )
+  if (loop) problems.push(loopSentence(group, loop))
   return problems
+}
+
+/** One sentence for a loop: a set alone waits for itself; two wait for each other; more each wait for another. */
+function loopSentence(group: string, loop: readonly string[]): string {
+  const [first = '', second = ''] = loop
+  if (loop.length === 1)
+    return `The set "${first}" in the "${group}" group waits for itself, so it can never run. Take out its "before" or "after" that names "${first}".`
+  if (loop.length === 2)
+    return `The sets "${first}" and "${second}" in the "${group}" group each wait for the other, so neither can run first. Take out one "before" or "after".`
+  const quoted = loop.map((name) => `"${name}"`)
+  const names = `${quoted.slice(0, -1).join(', ')} and ${quoted.at(-1) ?? ''}`
+  return `The sets ${names} in the "${group}" group each wait for another, so none of them can run first. Take out one "before" or "after".`
 }
 
 /** Edges as "runs before": `a` before `b` when `a.before` names `b` or `b.after` names `a`. */
@@ -97,8 +106,8 @@ function edges(sets: readonly SystemSet<never>[]): Map<string, Set<string>> {
   return next
 }
 
-/** Two sets on a loop, named in the order they are listed, or undefined when there is none. */
-function findLoop(sets: readonly SystemSet<never>[]): [string, string] | undefined {
+/** Every set on the first loop found, in the order they are listed, or undefined when there is none. */
+function findLoop(sets: readonly SystemSet<never>[]): string[] | undefined {
   const next = edges(sets)
   const state = new Map<string, 'open' | 'done'>()
   const path: string[] = []
@@ -121,8 +130,7 @@ function findLoop(sets: readonly SystemSet<never>[]): [string, string] | undefin
     const found = visit(one.name)
     if (found) {
       const order = sets.map((entry) => entry.name)
-      const [first, second] = found.toSorted((left, right) => order.indexOf(left) - order.indexOf(right))
-      return [first ?? '', second ?? first ?? '']
+      return found.toSorted((left, right) => order.indexOf(left) - order.indexOf(right))
     }
   }
   return undefined

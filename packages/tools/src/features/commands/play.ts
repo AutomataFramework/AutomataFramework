@@ -1,7 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import {
   type Content,
   type Game,
@@ -14,6 +13,7 @@ import {
   step,
 } from '@automataframework/core'
 import { z } from 'zod'
+import { importFresh } from '../../lib/fresh-import.ts'
 import { fail, ok } from '../../lib/result.ts'
 import type { Io } from './registry.ts'
 
@@ -24,13 +24,13 @@ const problem = (file: string, message: string, fix: string): Result<never> => f
 /** The game's content files, then its code from `src/game.ts`, which runs in plain Node with no screen. */
 export async function loadCode(cwd: string): Promise<Result<Loaded>> {
   const loaded = await loadGame((path) => readFile(join(cwd, 'public', path), 'utf8'))
-  if (!loaded.ok) return fail(loaded.problems.map((p) => ({ ...p, file: `public/${p.file}` })))
+  if (!loaded.ok) return fail(loaded.problems.map((found) => ({ ...found, file: `public/${found.file}` })))
   const file = join(cwd, 'src', 'game.ts')
   const fix = 'Put the game in src/game.ts, as `export const game = { init, update, draw }`.'
   if (!existsSync(file)) return problem('src/game.ts', 'The game code is not there.', fix)
   let code: { game?: Game<unknown> }
   try {
-    code = (await import(pathToFileURL(file).href)) as { game?: Game<unknown> }
+    code = await importFresh<{ game?: Game<unknown> }>(file)
   } catch (error) {
     const why = (error instanceof Error ? error.message : String(error)).split('\n')[0]
     return problem('src/game.ts', `The game code stopped before it could start: ${why}`, 'Fix that, then try again.')
@@ -74,7 +74,9 @@ export function readRuns(cwd: string, text: string | undefined, players: number)
       'Write them like [[30, { "down": ["right"] }], [10, {}]].',
     )
   const none = { down: [], sticks: {} }
-  return ok(runs.data.map(([ticks, inputs]) => [ticks, Array.from({ length: players }, (_, i) => inputs[i] ?? none)]))
+  return ok(
+    runs.data.map(([ticks, inputs]) => [ticks, Array.from({ length: players }, (_, player) => inputs[player] ?? none)]),
+  )
 }
 
 export const startInput = {
@@ -94,11 +96,12 @@ export const play = {
     if (!code.ok) return code
     const runs = readRuns(io.cwd, input.inputs, input.players)
     if (!runs.ok) return runs
-    const ticks = input.ticks ?? (runs.value.reduce((sum, [n]) => sum + n, 0) || 60)
+    const ticks = input.ticks ?? (runs.value.reduce((sum, [count]) => sum + count, 0) || 60)
     const idle: Inputs = Array.from({ length: input.players }, () => ({ down: [], sticks: {} }))
-    const each = runs.value.flatMap(([n, inputs]) => Array.from({ length: n }, () => inputs))
+    const each = runs.value.flatMap(([count, inputs]) => Array.from({ length: count }, () => inputs))
     let state = newState(code.value.game, { players: input.players, seed: input.seed })
-    for (let t = 0; t < ticks && state.outcome === null; t += 1) state = step(code.value.game, state, each[t] ?? idle)
+    for (let tick = 0; tick < ticks && state.outcome === null; tick += 1)
+      state = step(code.value.game, state, each[tick] ?? idle)
     const ended =
       state.outcome === null
         ? `It is still going at tick ${state.tick}.`

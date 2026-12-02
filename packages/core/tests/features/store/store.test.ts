@@ -84,6 +84,13 @@ test('the store is not in the JSON of a state; state.game is, as plain data', ()
   })
 })
 
+test('a serialized state has no store, in its type or its keys', () => {
+  const saved = serialize(newState(scoring, { players: 1, seed: 1 }))
+  // @ts-expect-error -- a save is plain JSON: the store stays with the running game
+  expect(saved.store).toBeUndefined()
+  expect(Object.keys(saved)).not.toContain('store')
+})
+
 test('a write in place still saves and hashes; a listener hears a setKey', () => {
   const state = newState(scoring, { players: 1, seed: 1 })
   const heard: number[] = []

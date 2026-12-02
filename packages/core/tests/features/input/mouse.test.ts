@@ -162,3 +162,26 @@ test('forget drops a key or click that came and went, as on a menu, and keeps wh
   reader.forget()
   expect(reader.read()[0]?.down).toEqual(['jump'])
 })
+
+test('forget keeps a touch held across a resume, and drops one that came and went on the pause menu', () => {
+  const { reader } = standIn()
+  // A finger on the on-screen stick and Jump, held through pause and back to play.
+  reader.touch('move', [1, 0])
+  reader.touch('jump', true)
+  expect(reader.read()[0]).toEqual({
+    down: ['jump'],
+    sticks: { move: [1, 0] },
+  })
+  reader.forget()
+  expect(reader.read()[0]).toEqual({
+    down: ['jump'],
+    sticks: { move: [1, 0] },
+  })
+  // Both let go, then Jump tapped on the pause menu before play comes back: the tap is the menu's.
+  reader.touch('move', false)
+  reader.touch('jump', false)
+  reader.touch('jump', true)
+  reader.touch('jump', false)
+  reader.forget()
+  expect(reader.read()[0]).toEqual({ down: [], sticks: {} })
+})

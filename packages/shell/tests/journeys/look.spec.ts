@@ -31,71 +31,75 @@ async function withTheme(page: Page, name: 'dark' | 'pixel'): Promise<void> {
 const toRgb = (text: string): [number, number, number] =>
   (text.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number) as [number, number, number]
 const hexRgb = (hex: string): [number, number, number] => {
-  const n = Number.parseInt(hex.slice(1), 16)
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+  const value = Number.parseInt(hex.slice(1), 16)
+  return [(value >> 16) & 255, (value >> 8) & 255, value & 255]
 }
-function luminance([r, g, b]: [number, number, number]): number {
-  const [lr, lg, lb] = [r, g, b].map((v) => {
-    const c = v / 255
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+function luminance([red, green, blue]: [number, number, number]): number {
+  const [lightRed, lightGreen, lightBlue] = [red, green, blue].map((channel) => {
+    const part = channel / 255
+    return part <= 0.03928 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4
   }) as [number, number, number]
-  return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb
+  return 0.2126 * lightRed + 0.7152 * lightGreen + 0.0722 * lightBlue
 }
-const ratio = (a: [number, number, number], b: [number, number, number]): number => {
-  const [hi, lo] = [luminance(a), luminance(b)].toSorted((x, y) => y - x) as [number, number]
-  return (hi + 0.05) / (lo + 0.05)
+const ratio = (first: [number, number, number], second: [number, number, number]): number => {
+  const [lighter, darker] = [luminance(first), luminance(second)].toSorted((left, right) => right - left) as [
+    number,
+    number,
+  ]
+  return (lighter + 0.05) / (darker + 0.05)
 }
 /** The number of points in an SVG path made of `M x y L x y ... Z`. */
-const points = (d: string): number => (d.match(/[ML]/g) ?? []).length
+const points = (path: string): number => (path.match(/[ML]/g) ?? []).length
 
 /** What the screen on show computes to: one call, so every figure is from the same moment. */
 // oxlint-disable consistent-function-scoping -- these helpers run inside the page, so they must be written inside it
 const measure = (page: Page) =>
   page.evaluate(() => {
-    const q = <Found extends Element>(s: string): Found | null => document.querySelector<Found>(s)
-    const css = (e: Element | null, p: string): string => (e ? getComputedStyle(e).getPropertyValue(p) : '')
-    const rect = (e: Element | null) => e?.getBoundingClientRect()
-    const layer = q('.layer')
-    const card = q('.screen')
-    const stage = q('.automata-shell')
+    const find = <Found extends Element>(selector: string): Found | null => document.querySelector<Found>(selector)
+    const css = (element: Element | null, property: string): string =>
+      element ? getComputedStyle(element).getPropertyValue(property) : ''
+    const rect = (element: Element | null) => element?.getBoundingClientRect()
+    const layer = find('.layer')
+    const card = find('.screen')
+    const stage = find('.automata-shell')
     const buttons = [...document.querySelectorAll<HTMLElement>('button.item')]
-    const transitions = [...document.querySelectorAll('.automata-shell, .automata-shell *')].flatMap((e) => {
-      const s = getComputedStyle(e)
-      const times = s.transitionDuration.split(',').map((t) => Number.parseFloat(t))
-      return s.transitionProperty
+    const transitions = [...document.querySelectorAll('.automata-shell, .automata-shell *')].flatMap((element) => {
+      const style = getComputedStyle(element)
+      const times = style.transitionDuration.split(',').map((time) => Number.parseFloat(time))
+      return style.transitionProperty
         .split(',')
-        .map((p, i) => ({ p: p.trim(), t: times[i % times.length] ?? 0 }))
-        .filter((x) => x.t > 0)
-        .map((x) => x.p)
+        .map((property, index) => ({ property: property.trim(), time: times[index % times.length] ?? 0 }))
+        .filter((entry) => entry.time > 0)
+        .map((entry) => entry.property)
     })
     return {
       base: Number.parseFloat(css(layer, 'font-size')),
       stage: { width: rect(stage)?.width ?? 0, height: rect(stage)?.height ?? 0 },
       // The card comes in on anime.js with the theme's own ease (C13), so the ease is read where the theme sets it.
       card: { rect: rect(card)?.toJSON() as DOMRect, animation: css(card, '--ease-card') },
-      titleFont: css(q('h1'), 'font-family'),
-      titleWeight: css(q('h1'), 'font-weight'),
-      labelFont: css(q('.item .lbl'), 'font-family'),
-      labelWeight: css(q('.item .lbl'), 'font-weight'),
-      cardFill: css(q('.screen > .shape .body'), 'fill'),
-      cardStroke: css(q('.screen > .shape .body'), 'stroke'),
-      cardStrokeWidth: css(q('.screen > .shape .body'), 'stroke-width'),
-      cardPath: q('.screen > .shape .body')?.getAttribute('d') ?? '',
-      buttonPath: q('button.item > .shape .body')?.getAttribute('d') ?? '',
-      buttonFill: css(q('button.item:not(.primary) > .shape .body'), 'fill'),
-      buttonWords: css(q('button.item:not(.primary)'), 'color'),
-      primaryFill: css(q('.item.primary > .shape .body'), 'fill'),
-      primaryWords: css(q('.item.primary'), 'color'),
+      titleFont: css(find('h1'), 'font-family'),
+      titleWeight: css(find('h1'), 'font-weight'),
+      labelFont: css(find('.item .lbl'), 'font-family'),
+      labelWeight: css(find('.item .lbl'), 'font-weight'),
+      cardFill: css(find('.screen > .shape .body'), 'fill'),
+      cardStroke: css(find('.screen > .shape .body'), 'stroke'),
+      cardStrokeWidth: css(find('.screen > .shape .body'), 'stroke-width'),
+      cardPath: find('.screen > .shape .body')?.getAttribute('d') ?? '',
+      buttonPath: find('button.item > .shape .body')?.getAttribute('d') ?? '',
+      buttonFill: css(find('button.item:not(.primary) > .shape .body'), 'fill'),
+      buttonWords: css(find('button.item:not(.primary)'), 'color'),
+      primaryFill: css(find('.item.primary > .shape .body'), 'fill'),
+      primaryWords: css(find('.item.primary'), 'color'),
       words: css(card, 'color'),
-      muted: css(q('.back'), 'color'),
-      buttons: buttons.map((b) => ({
-        height: b.getBoundingClientRect().height,
-        em: Number.parseFloat(css(b, 'font-size')),
+      muted: css(find('.back'), 'color'),
+      buttons: buttons.map((button) => ({
+        height: button.getBoundingClientRect().height,
+        em: Number.parseFloat(css(button, 'font-size')),
       })),
       primaries: document.querySelectorAll('.item.primary').length,
-      blur: [...document.querySelectorAll('.automata-shell *')].filter((e) => {
-        const v = getComputedStyle(e).getPropertyValue('backdrop-filter')
-        return v !== '' && v !== 'none'
+      blur: [...document.querySelectorAll('.automata-shell *')].filter((element) => {
+        const filter = getComputedStyle(element).getPropertyValue('backdrop-filter')
+        return filter !== '' && filter !== 'none'
       }).length,
       transitions: [...new Set(transitions)],
       fontsLoaded: {
@@ -110,7 +114,7 @@ async function toMenu(page: Page): Promise<void> {
   await page.evaluate(() => window['__automata'].send('skip'))
   await screenIs(page, 'menu')
   // The card animates in: wait until it has settled before measuring.
-  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+  await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== 'running'))
 }
 
 for (const size of sizes) {
@@ -119,64 +123,64 @@ for (const size of sizes) {
     await open(page, game)
     await page.evaluate(() => document.fonts.ready)
     await toMenu(page)
-    const m = await measure(page)
+    const look = await measure(page)
 
     // Layout: under 600 px the card is a bottom sheet across the stage, from 600 px a centred card of at most 25em.
-    expect(m.base).toBe(size.base)
-    const card = m.card.rect
+    expect(look.base).toBe(size.base)
+    const card = look.card.rect
     if (size.width < 600) {
       expect(card.width).toBeCloseTo(size.width, 0)
       expect(card.bottom).toBeCloseTo(size.height, 0)
       expect(card.height).toBeLessThanOrEqual(size.height * 0.94 + 1)
-      expect(points(m.cardPath)).toBe(2 * 19 + 2)
+      expect(points(look.cardPath)).toBe(2 * 19 + 2)
     } else {
       expect(card.width).toBeCloseTo(Math.min(size.width - 2 * size.base, 25 * size.base), 0)
       expect(card.left + card.width / 2).toBeCloseTo(size.width / 2, 0)
       expect(card.height).toBeLessThanOrEqual(size.height - 1.4 * size.base + 1)
-      expect(points(m.cardPath)).toBe(4 * 19)
+      expect(points(look.cardPath)).toBe(4 * 19)
     }
-    expect(points(m.buttonPath)).toBe(4 * 19)
+    expect(points(look.buttonPath)).toBe(4 * 19)
 
     // Type: Bricolage Grotesque 700 for titles, Figtree 600 for buttons.
-    expect(m.titleFont).toContain('Bricolage Grotesque Variable')
-    expect(m.titleWeight).toBe('700')
-    expect(m.labelFont).toContain('Figtree Variable')
-    expect(m.labelWeight).toBe('600')
-    expect(m.fontsLoaded).toEqual({ title: true, main: true })
+    expect(look.titleFont).toContain('Bricolage Grotesque Variable')
+    expect(look.titleWeight).toBe('700')
+    expect(look.labelFont).toContain('Figtree Variable')
+    expect(look.labelWeight).toBe('600')
+    expect(look.fontsLoaded).toEqual({ title: true, main: true })
 
     // Colour: each part takes its own token, and no part holds a colour of its own.
-    expect(toRgb(m.cardFill)).toEqual(hexRgb('#f4f6f8'))
-    expect(toRgb(m.words)).toEqual(hexRgb('#131a22'))
-    expect(toRgb(m.buttonFill)).toEqual(hexRgb('#e2e7ec'))
-    expect(toRgb(m.buttonWords)).toEqual(hexRgb('#131a22'))
-    expect(toRgb(m.primaryFill)).toEqual(hexRgb('#131a22'))
-    expect(toRgb(m.primaryWords)).toEqual(hexRgb('#ffffff'))
+    expect(toRgb(look.cardFill)).toEqual(hexRgb('#f4f6f8'))
+    expect(toRgb(look.words)).toEqual(hexRgb('#131a22'))
+    expect(toRgb(look.buttonFill)).toEqual(hexRgb('#e2e7ec'))
+    expect(toRgb(look.buttonWords)).toEqual(hexRgb('#131a22'))
+    expect(toRgb(look.primaryFill)).toEqual(hexRgb('#131a22'))
+    expect(toRgb(look.primaryWords)).toEqual(hexRgb('#ffffff'))
 
     // Buttons are big (3.5em, and never under 44 px) and the screen has exactly one main button.
-    expect(m.buttons.length).toBeGreaterThan(0)
-    for (const b of m.buttons) {
-      expect(b.height).toBeGreaterThanOrEqual(3.5 * b.em - 1)
-      expect(b.height).toBeGreaterThanOrEqual(44)
+    expect(look.buttons.length).toBeGreaterThan(0)
+    for (const button of look.buttons) {
+      expect(button.height).toBeGreaterThanOrEqual(3.5 * button.em - 1)
+      expect(button.height).toBeGreaterThanOrEqual(44)
     }
-    expect(m.primaries).toBe(1)
+    expect(look.primaries).toBe(1)
 
     // Nothing blurs, and only transform and opacity move.
-    expect(m.blur).toBe(0)
-    expect(m.transitions.filter((p) => !['transform', 'opacity'].includes(p))).toEqual([])
-    expect(m.card.animation).toContain('cubic-bezier')
+    expect(look.blur).toBe(0)
+    expect(look.transitions.filter((property) => !['transform', 'opacity'].includes(property))).toEqual([])
+    expect(look.card.animation).toContain('cubic-bezier')
 
     // The focus ring: keys show it round the button, 3 to 1 against the card.
     await page.keyboard.press('ArrowDown')
     const ring = await page.evaluate(() => {
-      const e = document.querySelector('button.item:focus-visible > .shape .ring')
-      return e ? { stroke: getComputedStyle(e).stroke, width: getComputedStyle(e).strokeWidth } : null
+      const shown = document.querySelector('button.item:focus-visible > .shape .ring')
+      return shown ? { stroke: getComputedStyle(shown).stroke, width: getComputedStyle(shown).strokeWidth } : null
     })
     expect(ring).not.toBeNull()
-    expect(ratio(toRgb(ring?.stroke ?? ''), toRgb(m.cardFill))).toBeGreaterThanOrEqual(3)
+    expect(ratio(toRgb(ring?.stroke ?? ''), toRgb(look.cardFill))).toBeGreaterThanOrEqual(3)
 
     // The shots: each screen at this size.
     const shoot = async (name: string): Promise<void> => {
-      await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+      await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== 'running'))
       await page.screenshot({ path: info.outputPath(`${size.name}-${name}.png`) })
     }
     await shoot('menu')
@@ -185,7 +189,7 @@ for (const size of sizes) {
       ['language', 'language'],
     ] as const) {
       // oxlint-disable-next-line no-await-in-loop -- one screen after another
-      await page.evaluate((e) => window['__automata'].send(e), event)
+      await page.evaluate((sent) => window['__automata'].send(sent), event)
       // oxlint-disable-next-line no-await-in-loop
       await shoot(name)
     }
@@ -207,33 +211,33 @@ for (const name of ['dark', 'pixel'] as const) {
     await page.setViewportSize({ width: 1280, height: 720 })
     await open(page, game)
     await toMenu(page)
-    const m = await measure(page)
+    const look = await measure(page)
     const theme = JSON.parse(readFileSync(join(themes, `${name}.json`), 'utf8')) as {
       colours: Record<string, string>
       outline?: number
     }
-    expect(toRgb(m.cardFill)).toEqual(hexRgb(theme.colours.page ?? ''))
-    expect(toRgb(m.words)).toEqual(hexRgb(theme.colours.words ?? ''))
-    expect(toRgb(m.buttonFill)).toEqual(hexRgb(theme.colours.button ?? ''))
-    expect(toRgb(m.primaryFill)).toEqual(hexRgb(theme.colours.primary ?? ''))
-    expect(toRgb(m.primaryWords)).toEqual(hexRgb(theme.colours.primaryWords ?? ''))
+    expect(toRgb(look.cardFill)).toEqual(hexRgb(theme.colours.page ?? ''))
+    expect(toRgb(look.words)).toEqual(hexRgb(theme.colours.words ?? ''))
+    expect(toRgb(look.buttonFill)).toEqual(hexRgb(theme.colours.button ?? ''))
+    expect(toRgb(look.primaryFill)).toEqual(hexRgb(theme.colours.primary ?? ''))
+    expect(toRgb(look.primaryWords)).toEqual(hexRgb(theme.colours.primaryWords ?? ''))
     // Words stay readable against the part they sit on.
-    expect(ratio(toRgb(m.words), toRgb(m.cardFill))).toBeGreaterThanOrEqual(4.5)
-    expect(ratio(toRgb(m.buttonWords), toRgb(m.buttonFill))).toBeGreaterThanOrEqual(4.5)
-    expect(ratio(toRgb(m.primaryWords), toRgb(m.primaryFill))).toBeGreaterThanOrEqual(4.5)
+    expect(ratio(toRgb(look.words), toRgb(look.cardFill))).toBeGreaterThanOrEqual(4.5)
+    expect(ratio(toRgb(look.buttonWords), toRgb(look.buttonFill))).toBeGreaterThanOrEqual(4.5)
+    expect(ratio(toRgb(look.primaryWords), toRgb(look.primaryFill))).toBeGreaterThanOrEqual(4.5)
     if (name === 'pixel') {
       // Square corners are four points, the card has a 4 px outline in the words colour, and the entry steps.
-      expect(points(m.cardPath)).toBe(4)
-      expect(points(m.buttonPath)).toBe(4)
-      expect(m.cardStrokeWidth).toBe('4px')
-      expect(toRgb(m.cardStroke)).toEqual(hexRgb(theme.colours.words ?? ''))
-      expect(m.card.animation).toContain('steps(5)')
-      expect(m.titleFont).toContain('monospace')
+      expect(points(look.cardPath)).toBe(4)
+      expect(points(look.buttonPath)).toBe(4)
+      expect(look.cardStrokeWidth).toBe('4px')
+      expect(toRgb(look.cardStroke)).toEqual(hexRgb(theme.colours.words ?? ''))
+      expect(look.card.animation).toContain('steps(5)')
+      expect(look.titleFont).toContain('monospace')
     } else {
-      expect(points(m.cardPath)).toBe(4 * 19)
-      expect(m.titleFont).toContain('Bricolage Grotesque Variable')
+      expect(points(look.cardPath)).toBe(4 * 19)
+      expect(look.titleFont).toContain('Bricolage Grotesque Variable')
     }
-    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+    await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== 'running'))
     await page.screenshot({ path: info.outputPath(`theme-${name}-menu.png`) })
     // The same theme holds in play, with the hud.
     await choose(page, 'New game')
@@ -248,7 +252,7 @@ test('the game canvas is drawn at the size it is shown, so it is not blurry on a
 }) => {
   await open(page, game)
   await page.evaluate(() => document.fonts.ready)
-  const m = await page.evaluate(() => {
+  const look = await page.evaluate(() => {
     const canvas = document.querySelector('canvas')
     const box = canvas?.getBoundingClientRect()
     const level = window['__automata'].graphics().level
@@ -256,9 +260,9 @@ test('the game canvas is drawn at the size it is shown, so it is not blurry on a
   })
   // Real pixels behind each shown pixel: at least 90% of what the screen can show at this graphics level (Low 1,
   // Medium 1.5, High all of it), and never over the 3x cap.
-  const cap = [1, 1, 1.5, Infinity][m.level] ?? Infinity
-  const wanted = Math.min(m.shown * Math.min(m.ratio, cap), 3 * 640)
-  expect(m.backing).toBeGreaterThanOrEqual(wanted * 0.9)
+  const cap = [1, 1, 1.5, Infinity][look.level] ?? Infinity
+  const wanted = Math.min(look.shown * Math.min(look.ratio, cap), 3 * 640)
+  expect(look.backing).toBeGreaterThanOrEqual(wanted * 0.9)
 })
 
 /** Opens the game with these settings already kept, as a returning player would have them. */
@@ -268,20 +272,20 @@ async function withSettings(page: Page, settings: Record<string, unknown>): Prom
   }, settings)
 }
 const settle = (page: Page): Promise<unknown> =>
-  page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+  page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== 'running'))
 const go = async (page: Page, ...events: string[]): Promise<void> => {
   for (const event of events)
     // oxlint-disable-next-line no-await-in-loop -- one screen after another
-    await page.evaluate((e) => window['__automata'].send(e), event)
+    await page.evaluate((sent) => window['__automata'].send(sent), event)
   await settle(page)
 }
 
 /** What the Accessibility screen (where the three steps are) computes to at one set of levels. */
 const levels = (page: Page) =>
   page.evaluate(() => {
-    const css = (s: string, p: string): string => {
-      const e = document.querySelector(s)
-      return e ? getComputedStyle(e).getPropertyValue(p) : ''
+    const css = (selector: string, property: string): string => {
+      const element = document.querySelector(selector)
+      return element ? getComputedStyle(element).getPropertyValue(property) : ''
     }
     return {
       base: Number.parseFloat(css('.layer', 'font-size')),
@@ -301,7 +305,7 @@ const levels = (page: Page) =>
       line: css('.pips i:not(.on)', 'background-color'),
       scrim: css('.scrim', 'background-color'),
       // Every move is on anime.js now (C13); how long each takes at each Less motion level is in motion.spec.ts.
-      moving: document.getAnimations().filter((a) => a.playState === 'running').length,
+      moving: document.getAnimations().filter((animation) => animation.playState === 'running').length,
     }
   })
 
@@ -314,10 +318,10 @@ for (const textSize of [0, 1, 2] as const) {
     await withSettings(page, { textSize })
     await open(page, game)
     await go(page, 'skip', 'settings', 'accessibility')
-    const m = await levels(page)
-    expect(m.base).toBeCloseTo(17 * ([1, 1.15, 1.3][textSize] ?? 0), 1)
-    expect(m.titleFont).toContain('Bricolage Grotesque Variable')
-    expect(m.stepsDirection).toBe('row')
+    const look = await levels(page)
+    expect(look.base).toBeCloseTo(17 * ([1, 1.15, 1.3][textSize] ?? 0), 1)
+    expect(look.titleFont).toContain('Bricolage Grotesque Variable')
+    expect(look.stepsDirection).toBe('row')
   })
 }
 
@@ -328,15 +332,17 @@ for (const textSize of [1, 2] as const) {
     await open(page, game)
     await go(page, 'skip', 'new-game')
     const boxes = await page.evaluate(() =>
-      [...document.querySelectorAll('.hud .chip')].map((e) => {
-        const r = e.getBoundingClientRect()
-        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }
+      [...document.querySelectorAll('.hud .chip')].map((chip) => {
+        const box = chip.getBoundingClientRect()
+        return { left: box.left, right: box.right, top: box.top, bottom: box.bottom }
       }),
     )
     expect(boxes.length).toBeGreaterThan(1)
-    for (const [i, a] of boxes.entries())
-      for (const b of boxes.slice(i + 1))
-        expect(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top).toBe(true)
+    for (const [index, one] of boxes.entries())
+      for (const other of boxes.slice(index + 1))
+        expect(
+          one.right <= other.left || other.right <= one.left || one.bottom <= other.top || other.bottom <= one.top,
+        ).toBe(true)
   })
 }
 
@@ -348,35 +354,35 @@ for (const contrast of [0, 1, 2] as const) {
     await withSettings(page, { contrast })
     await open(page, game)
     await go(page, 'skip', 'settings', 'accessibility')
-    const m = await levels(page)
+    const look = await levels(page)
     for (const [words, on] of [
-      [m.words, m.card],
-      [m.muted, m.card],
-      [m.buttonWords, m.button],
+      [look.words, look.card],
+      [look.muted, look.card],
+      [look.buttonWords, look.button],
       // The − and + of a step button show on its own body.
-      [m.stepWords, m.stepBody],
+      [look.stepWords, look.stepBody],
     ] as const)
       expect(ratio(toRgb(words), toRgb(on))).toBeGreaterThanOrEqual(4.5)
     if (contrast === 0) {
-      expect(toRgb(m.muted)).toEqual(hexRgb('#4c5866'))
-      expect(toRgb(m.line)).toEqual(hexRgb('#c9d1d9'))
-      expect(m.scrim).toContain('0.55')
-      expect(m.buttonStrokeWidth).not.toBe('2px')
+      expect(toRgb(look.muted)).toEqual(hexRgb('#4c5866'))
+      expect(toRgb(look.line)).toEqual(hexRgb('#c9d1d9'))
+      expect(look.scrim).toContain('0.55')
+      expect(look.buttonStrokeWidth).not.toBe('2px')
     }
     if (contrast === 1) {
-      expect(toRgb(m.muted)).toEqual(toRgb(m.words))
-      expect(toRgb(m.line)).toEqual(hexRgb('#6b7682'))
-      expect(m.scrim).toContain('0.8')
-      expect(m.buttonStrokeWidth).toBe('2px')
+      expect(toRgb(look.muted)).toEqual(toRgb(look.words))
+      expect(toRgb(look.line)).toEqual(hexRgb('#6b7682'))
+      expect(look.scrim).toContain('0.8')
+      expect(look.buttonStrokeWidth).toBe('2px')
     }
     if (contrast === 2) {
-      expect(toRgb(m.card)).toEqual([0, 0, 0])
-      expect(toRgb(m.words)).toEqual([255, 255, 255])
-      expect(toRgb(m.button)).toEqual([255, 255, 255])
-      expect(toRgb(m.buttonWords)).toEqual([0, 0, 0])
-      expect(toRgb(m.cardStroke)).toEqual([255, 255, 255])
-      expect(m.cardStrokeWidth).toBe('2px')
-      expect(m.titleFont).toMatch(/^system-ui/)
+      expect(toRgb(look.card)).toEqual([0, 0, 0])
+      expect(toRgb(look.words)).toEqual([255, 255, 255])
+      expect(toRgb(look.button)).toEqual([255, 255, 255])
+      expect(toRgb(look.buttonWords)).toEqual([0, 0, 0])
+      expect(toRgb(look.cardStroke)).toEqual([255, 255, 255])
+      expect(look.cardStrokeWidth).toBe('2px')
+      expect(look.titleFont).toMatch(/^system-ui/)
       // The main button and the focus ring are yellow.
       await go(page, 'back', 'back')
       const main = await page.evaluate(

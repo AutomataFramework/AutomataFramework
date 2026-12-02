@@ -62,6 +62,9 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | When the game fails in its own code, the menus still work | `packages/shell/tests/journeys/files.spec.ts` | "when the game fails in its own code the menus, settings and Continue still work" |
 | A game built with an ECS world and systems plays, saves on pause and loads to the same hash | `packages/shell/tests/journeys/things.spec.ts` | "C2: things move by a query, save on pause, and come back after a reload with the same hash" |
 | An arrow key tapped on a menu does not move the player when play starts | `packages/shell/tests/journeys/things.spec.ts` | "an arrow key tapped on the menu is the menu’s: the square does not move when play starts" |
+| A key pressed as play begins, before its first tick, still moves the player | `packages/shell/tests/journeys/things.spec.ts` | "a key pressed once play has begun, before its first tick, is the game’s; one tapped on the menu is not" |
+| Holding a direction walks the square to the edge of the picture and no further (plain test game) | `packages/shell/tests/journeys/things.spec.ts` | "the plain test game keeps the square in the picture when right, then down, is held" |
+| Holding a direction walks the square to the edge of the picture and no further (ECS test game) | `packages/shell/tests/journeys/things.spec.ts` | "the ECS test game keeps the square in the picture when right, then down, is held" |
 | The HUD shows each value from the game's store the frame it changes | `packages/shell/tests/journeys/things.spec.ts` | "C4: the HUD shows each value the frame it changes, from setKey or in place, and is not set again for nothing" |
 | ?debug shows the things in the world and the time of each group and set | `packages/shell/tests/journeys/things.spec.ts` | "C6 and C16: ?debug shows the entity count, each group’s time and each set’s time" |
 

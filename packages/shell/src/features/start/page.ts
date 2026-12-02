@@ -3,9 +3,9 @@ import { type Flow, type Hud, type Screen, defineShellKinds } from '../formats/f
 import { flowProblems } from '../flow/flow.ts'
 
 export const readText = (path: string): Promise<string> =>
-  fetch(path).then((r) => (r.ok ? r.text() : Promise.reject(new Error(`${path} is not there.`))))
+  fetch(path).then((response) => (response.ok ? response.text() : Promise.reject(new Error(`${path} is not there.`))))
 export const readBlob = (path: string): Promise<Blob> =>
-  fetch(path).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`${path} is not there.`))))
+  fetch(path).then((response) => (response.ok ? response.blob() : Promise.reject(new Error(`${path} is not there.`))))
 
 const lineOf = (text: string, name: string): number => {
   const at = text.split('\n').findIndex((line) => line.includes(`"${name}"`))
@@ -18,7 +18,9 @@ export function say(root: HTMLElement, problems: Problem[]): void {
   box.setAttribute('role', 'alert')
   box.style.cssText =
     'position:absolute;inset:0;overflow:auto;padding:1em;background:#000;color:#fff;font:17px/1.4 system-ui,sans-serif;white-space:pre-wrap'
-  box.textContent = problems.map((p) => `${p.file}, line ${p.line}: ${p.message} ${p.fix}`).join('\n')
+  box.textContent = problems
+    .map(({ file, line, message, fix }) => `${file}, line ${line}: ${message} ${fix}`)
+    .join('\n')
   root.replaceChildren(box)
 }
 
@@ -43,20 +45,20 @@ export async function loadFiles(
   if (!loaded.ok) return loaded
   const { manifest, files } = loaded.value
   const ofKind = <Value>(kind: string): Value[] =>
-    manifest.content.filter((c) => c.kind === kind).map((c) => files[c.id] as Value)
+    manifest.content.filter((entry) => entry.kind === kind).map((entry) => files[entry.id] as Value)
   const flow = ofKind<Flow>('flow')[0]
-  const screens = new Map(ofKind<Screen>('screen').map((s) => [s.id, s]))
-  const huds = new Map(ofKind<Hud>('hud').map((h) => [h.id, h]))
+  const screens = new Map(ofKind<Screen>('screen').map((screen) => [screen.id, screen]))
+  const huds = new Map(ofKind<Hud>('hud').map((hud) => [hud.id, hud]))
   const episodes = ofKind<Episodes>('episodes')[0]
   if (!flow) {
     const fix = 'List a flow file that says which screen comes first.'
     return { ok: false, problems: [{ file: 'automata.json', line: 1, message: 'No "flow" file is listed.', fix }] }
   }
-  const flowPath = manifest.content.find((c) => c.kind === 'flow')?.path ?? 'flow'
+  const flowPath = manifest.content.find((entry) => entry.kind === 'flow')?.path ?? 'flow'
   const links = flowProblems(flow, new Set(screens.keys()), new Set(huds.keys()), episodes !== undefined)
   if (links.length > 0) {
     const text = await readText(flowPath).catch(() => '')
-    const problems = links.map((p) => ({ file: flowPath, line: lineOf(text, p.name), message: p.message, fix: p.fix }))
+    const problems = links.map(({ name, message, fix }) => ({ file: flowPath, line: lineOf(text, name), message, fix }))
     return { ok: false, problems }
   }
   return { ok: true, value: { manifest, ofKind, flow, screens, huds, episodes } }

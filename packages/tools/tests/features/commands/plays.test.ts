@@ -22,6 +22,16 @@ test('play: MCP: the same play as a tool gives the same end, and the state as JS
   expect(result.said).toContain('"outcome": "win"')
 })
 
+test('play: MCP: in one long-lived process (as `automata mcp` is), a changed src/game.ts is the one played', async () => {
+  const dir = templateGame()
+  const before = await mcp(dir, 'play_game', { ticks: 1 })
+  expect(before.said).toContain('"x": 20')
+  const file = join(dir, 'src', 'game.ts')
+  writeFileSync(file, readFileSync(file, 'utf8').replace('x: 20, y: 20', 'x: 33, y: 20'))
+  const after = await mcp(dir, 'play_game', { ticks: 1 })
+  expect(after.said).toContain('"x": 33')
+})
+
 test('play: wrong inputs get a plain sentence, not a stack trace', async () => {
   const result = await cli(templateGame(), ['play', '--inputs', '[[0, "left"]]'])
   expect(result.code).toBe(1)

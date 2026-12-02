@@ -573,6 +573,70 @@ test('criterion 11: ?debug shows the debug window, its lines and buttons work; w
   expect(await page.evaluate(() => window['__automata'].state().tick)).toBe(held + 1)
 })
 
+test('?debug shows the worst frame, folds a key that changes every tick into one row, and a picked one before and after', async ({
+  page,
+  game,
+}, info) => {
+  test.skip(info.project.name !== 'computer', 'the debug window is for the person making the game, at a computer')
+  await open(page, game, '?debug')
+  await page.waitForFunction(() => (window['__automata'].debug?.lines().length ?? 0) > 0)
+  expect((await page.evaluate(() => window['__automata'].debug?.lines() ?? []))[0]).toMatch(
+    /^fps \d+ \(lowest \d+, worst frame \d+ ms\)$/,
+  )
+  await send(page, 'skip')
+  await send(page, 'new-game')
+  await screenIs(page, 'play')
+  // The time counts down each tick: more than the list's 20 rows, so without folding it would fill the list.
+  await page.waitForFunction(() => window['__automata'].state().tick > 30)
+  const tab = await page.evaluate(() => window['__automata'].debug?.at('Changes'))
+  // A tab is picked as a person picks it: the pointer comes to rest on it, then clicks.
+  await page.mouse.move(tab?.x ?? 0, tab?.y ?? 0)
+  await frames(page, 2)
+  await page.mouse.click(tab?.x ?? 0, tab?.y ?? 0)
+  // The rows are built every frame, whichever tab is open; the first row has a place only once the tab draws it.
+  await page.waitForFunction(() => window['__automata'].debug?.at('row 0') !== undefined)
+  const rows = (await page.evaluate(() => window['__automata'].debug?.changes().rows)) ?? []
+  const [newest = ''] = rows
+  const [, times = '0'] = /^tick \d+ {2}ticksLeft {2}\((\d+) times\)###row 0$/.exec(newest) ?? []
+  expect(Number(times)).toBeGreaterThan(20)
+  expect(rows.filter((label) => label.includes('ticksLeft'))).toHaveLength(1)
+  // Clicked while the game runs, as a person would: the row's count goes up under the pointer, and it is still picked.
+  const row = await page.evaluate(() => window['__automata'].debug?.at('row 0'))
+  await page.mouse.move(row?.x ?? 0, row?.y ?? 0)
+  await frames(page, 2)
+  await page.mouse.click(row?.x ?? 0, row?.y ?? 0)
+  await page.waitForFunction(() => (window['__automata'].debug?.changes().picked.length ?? 0) === 2)
+  // Paused, so the row's count and its after stay still while they are read.
+  await send(page, 'pause')
+  await screenIs(page, 'pause')
+  const { rows: held = [], picked = [] } = (await page.evaluate(() => window['__automata'].debug?.changes())) ?? {}
+  const [, heldTimes = '0'] = /\((\d+) times\)###row 0$/.exec(held[0] ?? '') ?? []
+  const [before, after] = picked
+  // The time left drops by one each tick: after is as many less than before as the times it changed.
+  expect(Number(after?.replace('after ', ''))).toBe(Number(before?.replace('before ', '')) - Number(heldTimes))
+})
+
+test('?touch shows the touch controls on a computer in play, and a key press does not hide them', async ({
+  page,
+  game,
+}, info) => {
+  test.skip(info.project.name !== 'computer', 'a phone or tablet shows them anyway')
+  const controls = page.locator('.automata-shell .touch')
+  await open(page, game)
+  await send(page, 'skip')
+  await send(page, 'new-game')
+  await screenIs(page, 'play')
+  await expect(controls).toHaveCount(0)
+  await open(page, game, '?touch')
+  await send(page, 'skip')
+  await send(page, 'new-game')
+  await screenIs(page, 'play')
+  await expect(controls).toBeVisible()
+  await page.keyboard.press('ArrowRight')
+  await frames(page, 5)
+  await expect(controls).toBeVisible()
+})
+
 test('N9: the no-graphics-card note shows on the first visit only, not again after a reload', async ({
   page,
   game,

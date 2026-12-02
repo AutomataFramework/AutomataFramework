@@ -7,7 +7,11 @@ type Automata = {
   started: boolean
   played(): number
   graphics(): { level: number; resolution: number }
-  debug: null | { lines(): string[]; at(label: string): { x: number; y: number } | undefined }
+  debug: null | {
+    lines(): string[]
+    at(label: string): { x: number; y: number } | undefined
+    changes(): { rows: string[]; picked: string[] }
+  }
   state(): {
     tick: number
     outcome: string | null

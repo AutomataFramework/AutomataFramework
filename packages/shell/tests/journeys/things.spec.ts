@@ -235,6 +235,8 @@ test('C6 and C16: ?debug shows the entity count, each group’s time and each se
       'm',
     ),
   )
+  // The game's own named timer has its own line, after the systems' times.
+  expect(lines).toMatch(new RegExp(`\ntimer count down ${time}$`))
   // Catching a star takes one entity out, and the count follows.
   await page.evaluate(() => window['__automata'].feed([{ down: ['pointer'], sticks: { pointer: [300, 160] } }]))
   await page.waitForFunction(() => window['__automata'].debug?.lines().includes('entities 3'))

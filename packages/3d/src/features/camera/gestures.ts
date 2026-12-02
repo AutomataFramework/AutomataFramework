@@ -23,16 +23,25 @@ export function readGestures(canvas: HTMLCanvasElement, touch: Touch, frame = re
     return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0
   }
 
+  function lift(event: PointerEvent): void {
+    drags.delete(event.pointerId)
+    pinch = drags.size === 2 ? spread() : null
+  }
+
   canvas.addEventListener('pointerdown', (event) => {
     const box = canvas.getBoundingClientRect()
     // On a touch screen the left half is the stick's; a mouse turns from anywhere.
     const turns = event.pointerType === 'mouse' || event.clientX >= box.left + box.width / 2
     drags.set(event.pointerId, { x: event.clientX, y: event.clientY, turns })
     pinch = drags.size === 2 ? spread() : null
+    // The canvas keeps hearing this pointer until it is let go, even off the canvas.
+    canvas.setPointerCapture?.(event.pointerId)
   })
   canvas.addEventListener('pointermove', (event) => {
     const drag = drags.get(event.pointerId)
     if (!drag) return
+    // A mouse with no button held is not dragging, however its let-go was missed.
+    if (event.pointerType === 'mouse' && event.buttons === 0) return lift(event)
     const [dx, dy] = [event.clientX - drag.x, event.clientY - drag.y]
     drag.x = event.clientX
     drag.y = event.clientY
@@ -44,12 +53,9 @@ export function readGestures(canvas: HTMLCanvasElement, touch: Touch, frame = re
       turn = [turn[0] + dx / dragScale, turn[1] + dy / dragScale]
     }
   })
-  const lift = (event: PointerEvent): void => {
-    drags.delete(event.pointerId)
-    pinch = drags.size === 2 ? spread() : null
-  }
   canvas.addEventListener('pointerup', lift)
   canvas.addEventListener('pointercancel', lift)
+  canvas.addEventListener('lostpointercapture', lift)
   canvas.addEventListener(
     'wheel',
     (event) => {

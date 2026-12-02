@@ -87,3 +87,14 @@ test('the page does not scroll or zoom when the wheel or a Safari pinch is on th
     expect({ type, stopped: event.defaultPrevented }).toEqual({ type, stopped: true })
   }
 })
+
+test('a mouse that moves with no button held ends its drag, so a let-go off the canvas never leaves it turning', () => {
+  const { send, frame } = standIn()
+  send('pointerdown', { pointerId: 1, pointerType: 'mouse', clientX: 400, clientY: 300, buttons: 1 })
+  frame()
+  // The let-go happened off the canvas and was never heard; the mouse comes back with no button down.
+  send('pointermove', { pointerId: 1, pointerType: 'mouse', clientX: 500, clientY: 300, buttons: 0 })
+  expect(frame()).toEqual([])
+  send('pointermove', { pointerId: 1, pointerType: 'mouse', clientX: 600, clientY: 300, buttons: 0 })
+  expect(frame()).toEqual([])
+})

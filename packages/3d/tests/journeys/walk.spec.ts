@@ -50,14 +50,15 @@ async function walkEast(page: Page, push: Push, mode: string): Promise<void> {
 function touchStick(page: Page): Push {
   let held = false
   return async (x, y) => {
-    const stick = await page.locator('button.pad.stick').boundingBox()
-    if (!stick) throw new Error('There is no on-screen stick.')
-    const [middleX, middleY, reach] = [stick.x + stick.width / 2, stick.y + stick.height / 2, stick.width / 2]
+    // Letting go needs no stick: a cutscene hides the touch controls while it plays.
     if (x === 0 && y === 0) {
       if (held) await page.mouse.up()
       held = false
       return
     }
+    const stick = await page.locator('button.pad.stick').boundingBox()
+    if (!stick) throw new Error('There is no on-screen stick.')
+    const [middleX, middleY, reach] = [stick.x + stick.width / 2, stick.y + stick.height / 2, stick.width / 2]
     if (!held) {
       await page.mouse.move(middleX, middleY)
       await page.mouse.down()
@@ -266,4 +267,25 @@ test('over the shoulder: backing into the wall pulls the camera in to near, and 
   expect((await view(page))?.tier).toBe('near')
   expect(await playerPixels(page)).toBeGreaterThan(30)
   await picture(page, 'shoulder-near')
+})
+
+test('a mouse let go off the game stops turning the camera (review I4)', async ({ page, game }) => {
+  await page.setViewportSize({ width: 1000, height: 900 })
+  await open(page, game)
+  test.skip(await page.evaluate(() => 'ontouchstart' in window), 'a touch screen has no mouse')
+  await modeIs(page, 'shoulder')
+  const box = await canvasBox(page)
+  expect(box.y + box.height).toBeLessThan(880)
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  // Let go below the game, off the canvas.
+  await page.mouse.move(box.x + box.width / 2, 890, { steps: 4 })
+  await page.mouse.up()
+  await ticks(page, 5)
+  const before = await yaw(page)
+  // No button held: moving over the game must not turn it.
+  await page.mouse.move(box.x + 50, box.y + box.height / 2, { steps: 10 })
+  await page.mouse.move(box.x + box.width - 50, box.y + box.height / 2, { steps: 10 })
+  await ticks(page, 5)
+  expect(await yaw(page)).toBeCloseTo(before, 5)
 })

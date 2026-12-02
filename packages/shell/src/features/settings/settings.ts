@@ -18,6 +18,14 @@ export type Settings = {
   bindings: Bindings[]
   touch: TouchPlace[]
   frameCounter: boolean
+  /** Auto (0), Low, Medium or High: how sharp the game is drawn. */
+  graphics: 0 | 1 | 2 | 3
+  /** The phone may buzz when the game asks. */
+  buzz: boolean
+  /** The player has answered "Pick your language" (or played before it was asked). */
+  languagePicked: boolean
+  /** The player has seen the flashing-lights warning. */
+  flashSeen: boolean
 }
 export type SettingName = keyof Settings
 
@@ -61,6 +69,10 @@ const fits: { [K in SettingName]: (value: unknown) => boolean } = {
   bindings: (v) => Array.isArray(v) && v.every(isBindings),
   touch: (v) => Array.isArray(v) && v.every(isPlace),
   frameCounter: (v) => typeof v === 'boolean',
+  graphics: (v) => levelOf(v, 3),
+  buzz: (v) => typeof v === 'boolean',
+  languagePicked: (v) => typeof v === 'boolean',
+  flashSeen: (v) => typeof v === 'boolean',
 }
 
 const matches = (query: string): boolean => globalThis.matchMedia?.(query).matches === true
@@ -103,12 +115,18 @@ export function createSettings(
     bindings: structuredClone(bindings),
     touch: [],
     frameCounter: false,
+    graphics: 0,
+    buzz: true,
+    languagePicked: false,
+    flashSeen: false,
   }
   /** Stored text back to settings: every value is checked, and anything that does not fit is the base's own. */
   const decode = (raw: string): Settings => {
     const current: Settings = { ...base }
     try {
       const saved = JSON.parse(raw) as Record<string, unknown>
+      // A player with settings from before the language question already has their language.
+      current.languagePicked = true
       for (const name of Object.keys(base) as SettingName[]) {
         if (fits[name](saved[name])) (current as Record<string, unknown>)[name] = saved[name]
       }

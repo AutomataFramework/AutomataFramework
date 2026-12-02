@@ -10,6 +10,7 @@ import {
   padPress,
   padStandIn,
   pressBy,
+  reopened,
   screenIs,
   test,
 } from '../lib/fixture.ts'
@@ -168,7 +169,7 @@ for (const way of ['touch', 'pad', 'keys'] as const) {
     }
     await check()
     await page.reload()
-    await page.waitForFunction(() => window['__automata']?.ready === true)
+    await reopened(page)
     await check()
   })
 }

@@ -20,6 +20,8 @@ export function createApi<G>(own: Context, feed: ReturnType<typeof createFeed>, 
   events.on('screen', ({ name }) => (place = name))
   const api = {
     ready: false,
+    /** True once the start-up questions (language, flashing lights) are answered and the first screen shows. */
+    started: false,
     state: () => (state ? serialize(state) : state) as State<G>,
     stats: () => ({
       ticks: state?.tick ?? 0,
@@ -38,6 +40,12 @@ export function createApi<G>(own: Context, feed: ReturnType<typeof createFeed>, 
     loaded: null as string | null,
     /** The volume a sound bus is set to, between 0 and 1 (the master reads 0 while muted). */
     gain: (_bus: string): number => 0,
+    /** How many of the game's sounds have started playing. */
+    played: (): number => 0,
+    /** The graphics level drawn now (1 Low, 2 Medium, 3 High) and the canvas's pixels per game pixel. */
+    graphics: (): { level: number; resolution: number } => ({ level: 0, resolution: 1 }),
+    /** With `?debug`: the lines the debug window shows, and where each of its buttons is on the page. */
+    debug: null as null | { lines(): string[]; at(label: string): { x: number; y: number } | undefined },
   }
   return { api, setState: (next: State<G>) => void (state = next) }
 }

@@ -4,6 +4,10 @@ import { buildTestGame, copyOf, serve } from './test-game.ts'
 
 type Automata = {
   ready: boolean
+  started: boolean
+  played(): number
+  graphics(): { level: number; resolution: number }
+  debug: null | { lines(): string[]; at(label: string): { x: number; y: number } | undefined }
   state(): { tick: number; outcome: string | null; game: { score: number; ticksLeft: number } }
   hash(): string
   loaded: string | null
@@ -36,8 +40,12 @@ export const test = base.extend<{ game: string }, { served: Worker }>({
 })
 export { expect }
 
-/** Opens the game at `url` and waits until the first frame is on the screen. */
-export async function open(page: Page, url: string, query = ''): Promise<void> {
+/**
+ * Opens the game at `url` and waits until the first frame is on the screen. Unless `asks` is 'left', it then answers
+ * what the page asks before the first screen the way a player would: Go on (the browser's English is picked), OK to the flashing-lights warning, "Play
+ * upright anyway" on a phone held upright, and closes the pop-ups (the headless browser draws without a graphics card).
+ */
+export async function open(page: Page, url: string, query = '', asks: 'answered' | 'left' = 'answered'): Promise<void> {
   const heard: string[] = []
   page.on('console', (message) => heard.push(`${message.type()}: ${message.text()}`))
   page.on('pageerror', (error) => heard.push(`error: ${error.message}`))
@@ -51,6 +59,49 @@ export async function open(page: Page, url: string, query = ''): Promise<void> {
       `The game never got its first frame on the screen. The page said "${words}". Heard: ${heard.join(' | ')}`,
     )
   }
+  if (asks === 'answered') await answerStartup(page)
+}
+
+/** Answers each start-up question as it shows, until the first screen is up and nothing waits over it. */
+export async function answerStartup(page: Page): Promise<void> {
+  const shell = page.locator('.automata-shell')
+  for (let tries = 0; tries < 40; tries += 1) {
+    // oxlint-disable-next-line no-await-in-loop -- one question at a time, looking after each
+    const now = await page.evaluate(() => ({
+      started: window['__automata'].started,
+      screen: window['__automata'].screen(),
+      modal: document.querySelector('.automata-shell .modal button.primary')?.textContent?.trim() ?? null,
+    }))
+    if (now.modal) {
+      // oxlint-disable-next-line no-await-in-loop
+      await shell.locator('.modal button.primary').click()
+    } else if (now.screen === 'pick-language') {
+      // oxlint-disable-next-line no-await-in-loop
+      await shell.getByRole('button', { name: 'Go on', exact: true }).click()
+    } else if (now.started) {
+      // oxlint-disable-next-line no-await-in-loop
+      await closePopups(page)
+      return
+    }
+    // oxlint-disable-next-line no-await-in-loop
+    await frames(page, 2)
+  }
+  throw new Error(
+    `The start-up questions never ended; the game showed "${await page.evaluate(() => window['__automata'].screen())}".`,
+  )
+}
+
+/** After a reload: waits for the first frame, then answers what the page asks again (the sideways prompt is per visit). */
+export async function reopened(page: Page): Promise<void> {
+  await page.waitForFunction(() => window['__automata']?.ready === true)
+  await answerStartup(page)
+}
+
+/** Closes every pop-up showing now. */
+export async function closePopups(page: Page): Promise<void> {
+  const close = page.locator('.automata-shell .popups button.close')
+  // oxlint-disable-next-line no-await-in-loop -- each close moves the rest
+  while ((await close.count()) > 0) await close.first().click()
 }
 
 /** Waits until the game shows the screen `name`; when it never does, says which screen it showed instead. */

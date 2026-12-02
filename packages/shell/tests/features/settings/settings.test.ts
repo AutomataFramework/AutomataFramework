@@ -110,9 +110,16 @@ test('settings written by the shell before Nano Stores (main ea60b9d) read back 
     '{"language":"es","master":80,"music":60,"effects":80,"mute":true,"textSize":2,"contrast":0,"motion":1,"bindings":[{"keys":{"jump":["KeyJ"]},"pad":{"jump":["button:3"]},"tap":["jump"]}],"touch":[{"x":0.2,"y":0.8,"size":1.25}],"frameCounter":false}'
   const store = memory({ 'automata:g:settings': fromMain })
   const settings = createSettings(store, 'g', ['en', 'es'], asks(), one)
-  expect(settings.all()).toEqual(JSON.parse(fromMain))
+  // Settings added since then take their first-visit values, except that a player who has settings already chose a
+  // language (or kept the device's), so the language question is not asked again.
+  const added = { graphics: 0, buzz: true, languagePicked: true, flashSeen: false }
+  expect(settings.all()).toEqual({ ...JSON.parse(fromMain), ...added })
   settings.set('master', 50)
-  expect(JSON.parse(store.data.get('automata:g:settings') ?? '')).toEqual({ ...JSON.parse(fromMain), master: 50 })
+  expect(JSON.parse(store.data.get('automata:g:settings') ?? '')).toEqual({
+    ...JSON.parse(fromMain),
+    ...added,
+    master: 50,
+  })
 })
 
 const files = (dir: string): string[] =>
@@ -126,4 +133,33 @@ test('no package source file imports svelte/store', () => {
     .flatMap((name) => files(join(root, name, 'src')))
     .filter((file) => readFileSync(file, 'utf8').includes('svelte/store'))
   expect(using).toEqual([])
+})
+
+test('Graphics is Auto, Low, Medium or High (0 to 3); anything else is Auto', () => {
+  expect(createSettings(memory(), 'g', ['en'], asks()).get('graphics')).toBe(0)
+  const stored = (graphics: unknown) =>
+    createSettings(memory({ 'automata:g:settings': JSON.stringify({ graphics }) }), 'g', ['en'], asks()).get('graphics')
+  expect(stored(3)).toBe(3)
+  expect(stored(4)).toBe(0)
+  expect(stored(1.5)).toBe(0)
+  expect(stored('high')).toBe(0)
+})
+
+test('Buzz is on at first and keeps a change', () => {
+  const store = memory()
+  expect(createSettings(store, 'g', ['en'], asks()).get('buzz')).toBe(true)
+  createSettings(store, 'g', ['en'], asks()).set('buzz', false)
+  expect(createSettings(store, 'g', ['en'], asks()).get('buzz')).toBe(false)
+})
+
+test('a first visit has not picked a language or seen the flashing-lights warning; both marks are kept', () => {
+  const store = memory()
+  const first = createSettings(store, 'g', ['en', 'es'], asks())
+  expect([first.get('languagePicked'), first.get('flashSeen')]).toEqual([false, false])
+  first.set('languagePicked', true)
+  first.set('flashSeen', true)
+  const next = createSettings(store, 'g', ['en', 'es'], asks())
+  expect([next.get('languagePicked'), next.get('flashSeen')]).toEqual([true, true])
+  const wrong = memory({ 'automata:g:settings': JSON.stringify({ languagePicked: 'yes', flashSeen: 1 }) })
+  expect(createSettings(wrong, 'g', ['en'], asks()).get('flashSeen')).toBe(false)
 })

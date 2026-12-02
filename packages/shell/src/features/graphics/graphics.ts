@@ -1,0 +1,39 @@
+import { atom } from 'nanostores'
+
+/** Each level's pixel-ratio cap (Type Object): Low draws one device pixel per screen point, Medium 1.5, High all. */
+const caps = { 1: 1, 2: 1.5, 3: Number.POSITIVE_INFINITY } as const
+export type Level = keyof typeof caps
+
+export const pixelRatioCap = (level: Level): number => caps[level]
+
+/** Under this many frames a second, for this many seconds in a row, Auto steps down one level. */
+const slowFps = 30
+const slowSeconds = 3
+
+/**
+ * The level the game draws at (Observer: `level` changes, the stage refits). The player's choice wins; Auto (0)
+ * starts at Medium on a touch screen and High otherwise, and steps down once for every 3 slow seconds, never back up
+ * in a visit, so a slow phone holds 30 frames a second.
+ */
+export function createGraphics(options: { setting(): number; coarse: boolean }) {
+  let auto: Level = options.coarse ? 2 : 3
+  const pick = (): Level => {
+    const chosen = options.setting()
+    return chosen === 1 || chosen === 2 || chosen === 3 ? chosen : auto
+  }
+  const level = atom<Level>(pick())
+  let slow = 0
+  return {
+    level,
+    /** The setting changed. */
+    settingChanged: (): void => level.set(pick()),
+    /** One reading a second of the frames drawn; a 0 is a page still starting, never counted. */
+    second(fps: number): void {
+      slow = fps > 0 && fps < slowFps ? slow + 1 : 0
+      if (slow < slowSeconds || options.setting() !== 0) return
+      slow = 0
+      if (auto > 1) auto = (auto - 1) as Level
+      level.set(pick())
+    },
+  }
+}

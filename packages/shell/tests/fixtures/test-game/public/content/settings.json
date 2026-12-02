@@ -49,6 +49,27 @@
       "levels": ["motionNormal", "motionLess", "motionNone"]
     },
     {
+      "type": "steps",
+      "id": "graphics",
+      "label": "graphics",
+      "setting": "graphics",
+      "levels": ["graphicsAuto", "graphicsLow", "graphicsMedium", "graphicsHigh"]
+    },
+    {
+      "type": "switch",
+      "id": "buzz",
+      "label": "buzz",
+      "setting": "buzz"
+    },
+    {
+      "type": "button",
+      "id": "fullscreen",
+      "label": "fullscreen",
+      "does": "fullscreen",
+      "shows": "fullscreen",
+      "when": "can-fullscreen"
+    },
+    {
       "type": "switch",
       "id": "frame-counter",
       "label": "frameCounter",

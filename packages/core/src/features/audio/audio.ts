@@ -18,6 +18,7 @@ export function createAudio() {
   // node's `gain.value` straight after setting it can give the value from before, because the audio thread writes it too.
   const levels: Record<Bus, number> = { master: 1, music: 1, effects: 1 }
   let muted = false
+  let started = 0
   const level = (bus: Bus): number => (bus === 'master' && muted ? 0 : levels[bus])
   const apply = (bus: Bus): void => {
     buses[bus].gain.value = level(bus)
@@ -40,6 +41,7 @@ export function createAudio() {
     voices.add(source)
     source.addEventListener('ended', () => voices.delete(source))
     source.start()
+    started += 1
   }
 
   return {
@@ -64,6 +66,8 @@ export function createAudio() {
       apply('master')
     },
     /** The volume a bus is set to, between 0 and 1: what its gain node is given. The master reads 0 while muted. */
+    /** How many sounds have started since this was made: what the tests and `?debug` read. */
+    played: (): number => started,
     gain: (bus: string): number => (Object.hasOwn(levels, bus) ? level(bus as Bus) : 0),
   }
 }

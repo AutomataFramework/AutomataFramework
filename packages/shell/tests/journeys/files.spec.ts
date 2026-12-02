@@ -4,7 +4,7 @@
 // page does not run on in the background.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { choose, continueNewest, expect, open, ownCopy, screenIs, test } from '../lib/fixture.ts'
+import { choose, continueNewest, expect, open, ownCopy, reopened, screenIs, test } from '../lib/fixture.ts'
 import { readIn } from '../lib/test-game.ts'
 
 /** Changes one content file in a copy of the built game. */
@@ -165,7 +165,7 @@ test('the language the player picks survives a reload, and every screen speaks i
   await page.getByRole('radio', { name: 'Español' }).click()
   await expect(page.getByRole('heading', { name: 'Idioma' })).toBeVisible()
   await page.reload()
-  await page.waitForFunction(() => window['__automata']?.ready === true)
+  await reopened(page)
   expect(await page.evaluate(() => document.documentElement.lang)).toBe('es')
   await page.evaluate(() => window['__automata'].send('skip'))
   await expect(page.getByRole('button', { name: 'Ajustes' })).toBeVisible()

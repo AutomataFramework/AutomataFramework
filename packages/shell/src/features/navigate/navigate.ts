@@ -188,6 +188,12 @@ export function createNavigator(options: {
       })
       return loop
     },
+    /** An error from anywhere on the page (not the game's loop): the error screen, and the game stops stepping. */
+    fail(): void {
+      failed = true
+      playing = false
+      show()
+    },
     /** A hidden page stops the loop and, in play, pauses the game; coming back never runs a burst of missed ticks. */
     hidden(isHidden: boolean): void {
       if (isHidden) {

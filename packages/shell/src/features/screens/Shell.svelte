@@ -9,6 +9,9 @@
   import type { Host, View } from '../host/host.ts'
   import TouchControls from '../touch-controls/TouchControls.svelte'
   import FrameCounter from '../frame-counter/FrameCounter.svelte'
+  import Dialog from '../parts/Dialog.svelte'
+  import Popups from '../parts/Popups.svelte'
+  import type { Dialog as DialogFile } from '../parts/parts.ts'
   import Screen from './Screen.svelte'
   import type { Screen as ScreenFile } from '../formats/formats.ts'
 
@@ -42,7 +45,28 @@
     .map(([name, value]) => `${name}:${value}`)
     .join(';')
   // svelte-ignore state_referenced_locally
-  const { settings, capturing } = host
+  const { settings, capturing, t } = host
+  // svelte-ignore state_referenced_locally
+  const { dialog } = host.parts
+  // svelte-ignore state_referenced_locally
+  const { asking: sideways } = host.sideways
+  const turnIt: DialogFile = {
+    title: 'turnSideways',
+    body: 'turnSidewaysBody',
+    buttons: [{ id: 'upright', label: 'playUpright', main: true }],
+    safe: 'upright',
+  }
+  /** What waits for an answer over everything: a dialog, else the turn-sideways prompt. */
+  const modal = $derived($dialog ?? ($sideways ? turnIt : null))
+  const answerModal = (id: string): void => ($dialog ? host.parts.answer(id) : host.sideways.playUpright())
+  const escapeModal = (): void => ($dialog ? host.parts.escape() : host.sideways.playUpright())
+  /** Moves the focus along a dialog's buttons, round from the end to the start; it never leaves the dialog. */
+  function moveInModal(step: 1 | -1): void {
+    const all = [...(root?.querySelectorAll<HTMLElement>('.modal button') ?? [])]
+    if (all.length === 0) return
+    const now = all.indexOf(document.activeElement as HTMLElement)
+    focus(all[now < 0 ? 0 : (now + step + all.length) % all.length])
+  }
   const levels = $derived(levelStyle($settings))
 
   // The stage's width, for the sheet-or-card choice in the shapes.
@@ -72,6 +96,14 @@
 
   function keydown(event: KeyboardEvent): void {
     host.noteKeyboard()
+    if (modal) {
+      if (event.key === 'Escape') escapeModal()
+      else if (event.key === 'Tab' || event.key.startsWith('Arrow')) {
+        event.preventDefault()
+        moveInModal(event.key === 'ArrowUp' || event.key === 'ArrowLeft' || event.shiftKey ? -1 : 1)
+      }
+      return
+    }
     // While an action waits for its new key, the next key is its key; Escape leaves it as it was.
     if ($capturing !== null && $view.kind !== 'play') return
     host.settleFocus()
@@ -96,6 +128,17 @@
   /** A pad press on a screen: the d-pad moves the focus, A presses, B goes back, Start pauses or goes on. */
   export function padPress(command: PadCommand): void {
     host.noteKeyboard()
+    if (modal) {
+      if (command === 'back') return escapeModal()
+      if (command === 'press') {
+        const active = document.activeElement as HTMLElement | null
+        if (active?.closest('.modal')) active.click()
+        else moveInModal(1)
+        return
+      }
+      if (command !== 'start') moveInModal(command === 'up' || command === 'left' ? -1 : 1)
+      return
+    }
     host.settleFocus()
     if ($view.kind === 'play') {
       if (command === 'start') host.send('pause')
@@ -145,6 +188,13 @@
         {/key}
       </div>
     {/if}
+    {#if modal}
+      <div class="modal absolute inset-0 flex items-end justify-center pointer-events-auto">
+        <div class="scrim absolute inset-0"></div>
+        {#key modal}<Dialog dialog={modal} {t} look={host.look} answer={answerModal} />{/key}
+      </div>
+    {/if}
+    <Popups parts={host.parts} {t} look={host.look} />
     {#if $settings.frameCounter}<FrameCounter {stats} />{/if}
   </div>
 </div>

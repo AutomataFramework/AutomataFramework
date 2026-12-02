@@ -2,7 +2,7 @@ import { type Manifest, type Problem, loadGame } from '@automataframework/core'
 import { type Flow, type Hud, type Screen, defineShellKinds } from '../formats/formats.ts'
 import { flowProblems } from '../flow/flow.ts'
 
-const readText = (path: string): Promise<string> =>
+export const readText = (path: string): Promise<string> =>
   fetch(path).then((r) => (r.ok ? r.text() : Promise.reject(new Error(`${path} is not there.`))))
 export const readBlob = (path: string): Promise<Blob> =>
   fetch(path).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`${path} is not there.`))))
@@ -31,9 +31,11 @@ export type Files = {
 }
 
 /** Loads and checks the game's files: every file, then the flow's links. The mistakes, or what the shell needs. */
-export async function loadFiles(): Promise<{ ok: true; value: Files } | { ok: false; problems: Problem[] }> {
+export async function loadFiles(
+  read: (path: string) => Promise<string> = readText,
+): Promise<{ ok: true; value: Files } | { ok: false; problems: Problem[] }> {
   defineShellKinds()
-  const loaded = await loadGame(readText)
+  const loaded = await loadGame(read)
   if (!loaded.ok) return loaded
   const { manifest, files } = loaded.value
   const ofKind = <T>(kind: string): T[] => manifest.content.filter((c) => c.kind === kind).map((c) => files[c.id] as T)

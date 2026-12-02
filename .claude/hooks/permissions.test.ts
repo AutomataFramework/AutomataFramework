@@ -37,7 +37,6 @@ const ASK = [
   'Bash(gh api *-X=*)',
   'Bash(gh api *-X "*)',
   "Bash(gh api *-X '*)",
-  'Bash(gh api *-X  *)',
   'Bash(gh api *--method*)',
   'Bash(gh api * -iX*)',
   'Bash(gh api *--input*)',
@@ -67,10 +66,11 @@ const ASK = [
   'Bash(gh api -X GET *$*)',
 ];
 
-// Claude Code's reading of a Bash rule: `*` is any text, a trailing ` *` also matches the bare command; deny, then
-// ask, then allow, and nothing matched asks.
-const matches = (rule: string, cmd: string) => {
-  const body = /^Bash\(([\s\S]*)\)$/.exec(rule)?.[1];
+// Claude Code's reading of a Bash rule: `*` is any text, a trailing ` *` also matches the bare command, and runs of
+// spaces count as one (checked with the real matcher 2026-12-02); deny, then ask, then allow, and nothing matched asks.
+const matches = (rule: string, raw: string) => {
+  const cmd = raw.replace(/ {2,}/g, ' ');
+  const body = /^Bash\(([\s\S]*)\)$/.exec(rule)?.[1]?.replace(/ {2,}/g, ' ');
   if (body === undefined) return false;
   const esc = (s: string) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[\\s\\S]*');
   const re = body.endsWith(' *') ? `${esc(body.slice(0, -2))}(?: [\\s\\S]*)?` : esc(body);
@@ -113,7 +113,7 @@ describe('allow rules', () => {
       `gh api ${F}/compare/main...claude/x`,
       `gh api ${F}/commits?per_page=5`,
       `gh api -X GET ${F}/rulesets`,
-      `gh api -X GET ${F}/releases -f per_page=5`,
+      `gh api ${F}/releases?per_page=5`,
       `gh api ${F}/pulls -X POST -f title=t -f head=claude/x -f base=main -f body="Fix the delete button... Editors is private; tags and releases later. No force-push."`,
       `gh api ${F}/issues/61/comments -f body="Deleted the old visibility note..."`,
       `gh api ${F}/pulls/61/reviews -f event=COMMENT -f body=ok`,

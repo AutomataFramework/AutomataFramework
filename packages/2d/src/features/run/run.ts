@@ -52,7 +52,7 @@ export function run<G>(game: Game<G>, options: RunOptions = {}) {
   const api = {
     ready: false,
     /** The state as the tools and a save see it (`serialize`), not the live one. */
-    state: () => (state === undefined ? undefined : serialize(state)),
+    state: () => (state === undefined ? undefined : provide(own, () => serialize(state as State<G>))),
     stats: () => {
       const shown = stage?.stats() ?? {}
       return { ticks: state?.tick ?? 0, ...shown, renderer: api.ready ? (shown['renderer'] ?? null) : null }

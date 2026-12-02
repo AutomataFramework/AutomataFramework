@@ -59,7 +59,7 @@ export function startGame<G>(game: Game<G>, options: StartOptions = {}): { event
   const events = createEvents()
   // This game's own context: its inputs, its world and its renderer.
   const own = createContext()
-  const { api, setState, setStage } = createApi<G>(feed, events)
+  const { api, setState, setStage } = createApi<G>(feed, events, own)
   Object.assign(window, { __automata: api })
   const setup = { own, feed, events, api, setState, setStage }
   begin(game, root, options, setup).catch((error: unknown) =>
@@ -130,7 +130,7 @@ async function begin<G>(
     feed: setup.feed,
     events: setup.events,
     setState: setup.setState,
-    loaded: (now) => void (setup.api.loaded = hashState(now as State<unknown>)),
+    loaded: (now) => void (setup.api.loaded = provide(setup.own, () => hashState(now as State<unknown>))),
   })
   stage.connect((action, value) => session.reader?.touch(action, value))
   setup.api.gain = connectSound(settings) ?? setup.api.gain
@@ -166,7 +166,7 @@ async function begin<G>(
     setPlace: () => {},
     drawn: () => {
       setup.api.ready = true
-      scene.read(session.state() as State<unknown>)
+      provide(setup.own, () => scene.read(session.state() as State<unknown>))
     },
   })
   const host = makeHost({

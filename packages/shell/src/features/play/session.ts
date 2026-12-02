@@ -85,8 +85,10 @@ export function createSession<G>(options: {
     /** The autosave slot is written with the player's own slot, never after a win or lose. */
     save(): void {
       if (current.outcome === null) {
-        saves.write(slot, current as State<unknown>)
-        if (slot !== 'auto') saves.write('auto', current as State<unknown>)
+        provide(own, () => {
+          saves.write(slot, current as State<unknown>)
+          if (slot !== 'auto') saves.write('auto', current as State<unknown>)
+        })
         events.emit('saved', { slot })
       }
       refreshSaves()

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -49,53 +49,105 @@ const lineOf = (text: string, word: string): number => {
   return at < 0 ? 1 : at + 1
 }
 
+/** The game's words files: `messages/<language>.json`, and for a big game `messages/<area>/<language>.json`. */
+function wordsFiles(folder: string): { area: string; language: string }[] {
+  const found: { area: string; language: string }[] = []
+  const walk = (area: string): void => {
+    for (const entry of readdirSync(join(folder, area), { withFileTypes: true }).toSorted((a, b) =>
+      a.name.localeCompare(b.name),
+    )) {
+      if (entry.isDirectory()) walk(area ? `${area}/${entry.name}` : entry.name)
+      else if (entry.name.endsWith('.json')) found.push({ area, language: entry.name.slice(0, -'.json'.length) })
+    }
+  }
+  walk('')
+  return found
+}
+
+const fileOf = (area: string, language: string): string =>
+  area ? `messages/${area}/${language}.json` : `messages/${language}.json`
+
 /**
- * Every word in every language. The first language in `automata.json` is the one the others follow: a word missing
- * from another language, or a screen that names a word nobody wrote, is a problem naming the file and the word.
+ * Every word in every language, in every area. The first language in `automata.json` is the one the others follow: a
+ * word missing from another language, a screen that names a word nobody wrote, a language that is not listed, a listed
+ * language with no file in an area, or one word name in two areas is a problem naming the file and the word.
  */
 export function wordProblems(cwd: string, manifest: Manifest, files: Loaded[]): Problem[] {
   const named = files.filter((f) => wordKinds.has(f.kind))
   const folder = join(cwd, 'messages')
   if (!existsSync(folder) && named.every((f) => namedWords(f.value, new Set()).size === 0)) return []
   const problems: Problem[] = []
-  const words = new Map<string, Record<string, unknown>>()
-  for (const language of manifest.languages) {
-    const file = `messages/${language}.json`
-    try {
-      words.set(language, JSON.parse(readFileSync(join(cwd, file), 'utf8')) as Record<string, unknown>)
-    } catch {
+  const listed = new Set(manifest.languages)
+  const found = existsSync(folder) ? wordsFiles(folder) : []
+  for (const { area, language } of found)
+    if (!listed.has(language))
       problems.push({
-        file,
+        file: fileOf(area, language),
         line: 1,
-        message: `The words for "${language}" are missing or are not plain JSON.`,
-        fix: `Make ${file} hold every word, like { "play": "Play" }.`,
+        message: `These words are in "${language}", which public/automata.json does not list.`,
+        fix: `Add "${language}" to its "languages", or take the file out.`,
       })
+  // With no `messages/`, the game names only the shell's own words, which need no file of the game's.
+  const areas = existsSync(folder)
+    ? [...new Set(['', ...found.map((f) => f.area)])].filter(
+        (area) => area === '' || found.some((f) => f.area === area && listed.has(f.language)),
+      )
+    : []
+  const [first, ...others] = manifest.languages
+  // Each area's words, by language; then every area's words in the first language, by word, for a name in two areas.
+  const words = new Map<string, Record<string, unknown>>()
+  for (const area of areas)
+    for (const language of manifest.languages) {
+      const file = fileOf(area, language)
+      try {
+        words.set(file, JSON.parse(readFileSync(join(cwd, file), 'utf8')) as Record<string, unknown>)
+      } catch {
+        problems.push({
+          file,
+          line: 1,
+          message: `The words for "${language}" are missing or are not plain JSON.`,
+          fix: `Make ${file} hold every word, like { "play": "Play" }.`,
+        })
+      }
+    }
+  const base = new Map<string, string>()
+  for (const area of areas) {
+    const file = fileOf(area, first ?? '')
+    const own = words.get(file)
+    if (!own) continue
+    for (const key of Object.keys(own).filter((name) => !name.startsWith('$'))) {
+      const other = base.get(key)
+      if (other === undefined) base.set(key, file)
+      else
+        problems.push({
+          file: other,
+          line: lineOf(readFileSync(join(cwd, other), 'utf8'), key),
+          message: `The word "${key}" is also in ${file}, and only one can show.`,
+          fix: 'Give one of them another name.',
+        })
+    }
+    for (const language of others) {
+      const theirs = words.get(fileOf(area, language))
+      if (!theirs) continue
+      for (const key of Object.keys(own).filter((name) => !name.startsWith('$')))
+        if (typeof theirs[key] !== 'string' || theirs[key] === '')
+          problems.push({
+            file: fileOf(area, language),
+            line: 1,
+            message: `The word "${key}" is missing.`,
+            fix: `Add "${key}" to ${fileOf(area, language)}, saying what ${file} says.`,
+          })
     }
   }
-  const [first, ...others] = manifest.languages
   const brought = shellWords(cwd)
-  const base = words.get(first ?? '') ?? {}
-  const keys = Object.keys(base).filter((key) => !key.startsWith('$'))
-  for (const language of others) {
-    const theirs = words.get(language)
-    if (!theirs) continue
-    for (const key of keys)
-      if (typeof theirs[key] !== 'string' || theirs[key] === '')
-        problems.push({
-          file: `messages/${language}.json`,
-          line: 1,
-          message: `The word "${key}" is missing.`,
-          fix: `Add "${key}" to messages/${language}.json, saying what messages/${first}.json says.`,
-        })
-  }
-  if (words.has(first ?? ''))
+  if (words.has(fileOf('', first ?? '')) || !existsSync(folder))
     for (const f of named)
       for (const word of namedWords(f.value, new Set()))
-        if (!(word in base) && !brought.has(word))
+        if (!base.has(word) && !brought.has(word))
           problems.push({
             file: f.path,
             line: lineOf(f.text, word),
-            message: `It names the word "${word}", which is not in messages/${first}.json.`,
+            message: `It names the word "${word}", which is not in messages/${first}.json or an area of it.`,
             fix: `Add "${word}" to messages/${first}.json and every other language, or use a word that is there.`,
           })
   return problems

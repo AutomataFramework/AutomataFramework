@@ -52,7 +52,7 @@ import { registerFonts } from '../theme/css.ts'
 import { cssVars } from '../theme/css.ts'
 import { lookOf, softLook } from '../theme/default.ts'
 import { createTouchState } from '../touch-controls/state.ts'
-import { type Messages, createWords } from '../words/words.ts'
+import { type Messages, createWords, pageWords } from '../words/words.ts'
 import { type Api, createApi } from './api.ts'
 import { makeHost } from './host.ts'
 import { type Files, loadFiles, openBox, readBlob, readText, say } from './page.ts'
@@ -60,7 +60,10 @@ import { type Files, loadFiles, openBox, readBlob, readText, say } from './page.
 export type StartOptions = {
   /** Where the game goes. The whole page by default. */
   root?: HTMLElement
-  /** The game's own words, compiled by Paraglide: `import * as messages from './paraglide/messages.js'`. */
+  /**
+   * The game's own words, compiled by Paraglide. Not needed with the framework's Vite plugin (`automata()` from
+   * `@automataframework/shell/vite`), which brings a game's `messages/` in by itself.
+   */
   messages?: Messages
   /** Which edition this build is, by its id in the episodes file (the first edition when not given). */
   edition?: string
@@ -160,8 +163,9 @@ async function begin<GameState>(
     browserAsks(),
     controls ? defaultBindings(controls) : [],
   )
-  const words = createWords({ game: options.messages, shell: shellMessages, plain: { gameName: manifest.name } }, () =>
-    settings.get('language'),
+  const words = createWords(
+    { game: options.messages ?? pageWords(), shell: shellMessages, plain: { gameName: manifest.name } },
+    () => settings.get('language'),
   )
   const page: Partial<PageFile> = ofKind<PageFile>('page')[0] ?? {}
   const fonts = manifest.assets.filter((asset) => asset.kind === 'font')

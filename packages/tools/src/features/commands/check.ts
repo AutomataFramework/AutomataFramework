@@ -6,6 +6,7 @@ import { fail, ok } from '../../lib/result.ts'
 import { z } from 'zod'
 import { themeProblems } from '../check/contrast.ts'
 import { skillProblems } from '../check/skills.ts'
+import { playProblems, startProblems } from '../check/start.ts'
 import { systemProblems } from '../check/systems.ts'
 import { type Loaded, wordProblems } from '../check/words.ts'
 import { type KeyHit, scanFolder } from '../keys/find-keys.ts'
@@ -53,7 +54,10 @@ const contentFiles = (cwd: string, manifest: Manifest): Loaded[] =>
 export const check = {
   summary: 'Look for mistakes in the game before it goes anywhere.',
   input: z.object({ fix: z.boolean().optional().describe('Put back any skill that was changed or is missing.') }),
-  /** Every content file, the theme's contrast, every word in every language, keys, the skills, the systems' order. */
+  /**
+   * Every content file, the theme's contrast, every word in every language, a flow that plays, keys, the skills, how
+   * the game starts and the systems' order.
+   */
   async run(input: { fix?: boolean | undefined }, io: Io) {
     const g = await gate(io.cwd)
     const files = g.manifest ? contentFiles(io.cwd, g.manifest) : []
@@ -62,6 +66,8 @@ export const check = {
       ...g.keys.map(keyProblem),
       ...files.filter((f) => f.kind === 'theme').flatMap((f) => themeProblems(f.path, f.text, f.value)),
       ...(g.manifest ? wordProblems(io.cwd, g.manifest, files) : []),
+      ...playProblems(files),
+      ...startProblems(io.cwd),
       ...skillProblems(io.cwd, input.fix === true, undefined, io.say),
       ...(await systemProblems(io.cwd)),
     ]

@@ -68,8 +68,9 @@ export function createNavigator(options: {
       const here = flow.place()
       options.setPlace(here.at)
       events.emit('screen', { name: here.at })
-      if (here.hud !== undefined) {
-        hud = options.huds.get(here.hud)
+      if (here.play) {
+        // A HUD is optional: with none, nothing is drawn over the game.
+        hud = here.hud === undefined ? undefined : options.huds.get(here.hud)
         // A key tapped on a menu is the menu's: what came and went before play begins is dropped here, as play begins,
         // so the game's first tick does not see it. A key pressed after this, or still held, is the game's.
         if (!playing) session.reader?.forget()
@@ -155,11 +156,11 @@ export function createNavigator(options: {
     const before = flow.place()
     if (!flow.send(event)) return
     const after = flow.place()
-    const starts = after.hud !== undefined && before.hud === undefined
+    const starts = after.play && !before.play
     if (starts && event === 'new-game') session.newGame()
     if (starts && event === 'retry') session.retry()
     if (starts && event === 'next-episode') session.nextEpisode()
-    if (before.hud !== undefined && after.hud === undefined && event === 'pause') session.save()
+    if (before.play && !after.play && event === 'pause') session.save()
     if (event === 'pause' || event === 'resume' || event === 'win' || event === 'lose') events.emit(event)
     show()
   }

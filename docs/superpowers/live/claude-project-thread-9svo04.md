@@ -1,0 +1,4 @@
+- Task: FI-1b, full stack integration part 2 (I3, I4, I5, I7, I10; C7 to C9, C12, C13, C18). Updated 2026-12-02T06:56Z.
+- Last commit: 2266b28 (main, FI-1a merged); first FI-1b commit next.
+- Next: newcomer journey on startGame and own words (C7, C8), then I7 moves on anime.js, then I10 screens on Tailwind.
+- Open decisions: none.

@@ -76,7 +76,7 @@ test('a flow that points at a screen, hud or state it does not have says so in p
   expect(text).toContain('starts at "nowhere"')
   expect(text).toContain('screen "gone"')
   expect(text).toContain('goes to "missing"')
-  expect(text).toContain('either a screen or a hud')
+  expect(text).toContain('must show a screen or play the game, not both')
   expect(flowProblems(flow, new Set(['splash', 'menu', 'pause', 'settings', 'win']), new Set(['hud']))).toEqual([])
 })
 
@@ -101,5 +101,49 @@ test('the next-episode screen needs an episodes file, and says where both of its
       message: '"next" shows the next-episode screen but does not say where "main-menu" goes.',
       fix: 'Add "main-menu" to its "on".',
     },
+  ])
+})
+
+// I5: a HUD is optional. The flow marks the state that plays the game with "play": true.
+const noHud: Flow = flowSchema.parse({
+  format: 1,
+  id: 'flow',
+  kind: 'flow',
+  start: 'menu',
+  screens: {
+    menu: { screen: 'menu', on: { 'new-game': 'play' } },
+    play: { play: true, on: { pause: 'pause' } },
+    pause: { screen: 'pause', on: { resume: 'play' } },
+  },
+})
+
+test('a state with "play": true and no hud plays the game, and start: play goes straight to it', () => {
+  const machine = createFlow(noHud)
+  machine.send('new-game')
+  expect(machine.place()).toMatchObject({ at: 'play', play: true, hud: undefined, screen: undefined })
+  expect(createFlow(noHud, { startPlaying: true }).place()).toMatchObject({ at: 'play', play: true })
+  expect(machine.send('pause')).toBe(true)
+  expect(machine.place().play).toBe(false)
+  expect(machine.play()).toBe(true)
+  expect(machine.place().at).toBe('play')
+})
+
+test('a flow that names a hud on play still plays, and the play state is found by its hud', () => {
+  const machine = createFlow(flow, { startPlaying: true })
+  expect(machine.place()).toMatchObject({ at: 'play', play: true, hud: 'hud' })
+  expect(flowProblems(noHud, new Set(['menu', 'pause']), new Set())).toEqual([])
+})
+
+test('a state that both plays and shows a screen, or does neither, says so in plain words', () => {
+  const both = flowSchema.parse({
+    ...noHud,
+    screens: { ...noHud.screens, play: { play: true, screen: 'menu', on: {} } },
+  })
+  const neither = flowSchema.parse({ ...noHud, screens: { ...noHud.screens, play: { on: {} } } })
+  expect(flowProblems(both, new Set(['menu', 'pause']), new Set()).map((p) => p.message)).toEqual([
+    '"play" must show a screen or play the game, not both.',
+  ])
+  expect(flowProblems(neither, new Set(['menu', 'pause']), new Set()).map((p) => p.message)).toEqual([
+    '"play" must show a screen or play the game.',
   ])
 })

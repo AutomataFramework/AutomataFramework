@@ -124,7 +124,10 @@ export const hudSchema = z.looseObject({
 })
 
 const goTo = z.union([id, z.object({ ask: word, yes: id })])
-/** The `flow` content kind. A state shows a screen, or plays the game and shows a HUD. Formats may change. */
+/**
+ * The `flow` content kind. A state shows a screen, or plays the game (`"play": true`), with a HUD over it when it names
+ * one; a state that names a HUD plays too, as before. Formats may change.
+ */
 export const flowSchema = z.looseObject({
   format: z.literal(1),
   id,
@@ -134,6 +137,7 @@ export const flowSchema = z.looseObject({
     id,
     z.object({
       screen: id.optional(),
+      play: z.boolean().optional(),
       hud: id.optional(),
       /** Milliseconds until `timeout` happens by itself. */
       after: z.number().int().positive().optional(),

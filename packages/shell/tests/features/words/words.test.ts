@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createWords } from '../../../src/features/words/words.ts'
+import { compileWords as compileGameWords } from '../../../src/features/words/plugin.ts'
 import * as shell from '../../../compiled/messages.js'
 import { compileWords } from '../../../scripts/compile-words.ts'
 
@@ -33,14 +34,9 @@ const alike = new Set(['textNormal', 'contrastNormal', 'motionNormal'])
 test('Spanish changes every word on every screen of the test game', async () => {
   const out = mkdtempSync(join(tmpdir(), 'shell-words-'))
   try {
-    const { compile } = await import('@inlang/paraglide-js')
-    await compile({
-      project: join(root, 'tests/fixtures/test-game/project.inlang'),
-      outdir: out,
-      outputStructure: 'locale-modules',
-      strategy: ['globalVariable', 'baseLocale'],
-    })
-    const game = (await import(`${out}/messages.js`)) as Record<string, unknown>
+    // The test game's words, compiled as the framework's Vite plugin compiles a game's.
+    expect(await compileGameWords(join(root, 'tests/fixtures/test-game'), join(out, 'paraglide'))).toBe(true)
+    const game = (await import(`${out}/paraglide/messages.js`)) as Record<string, unknown>
     const language = { value: 'en' }
     const words = createWords({ game, shell }, () => language.value)
     const asked = wordsAsked()

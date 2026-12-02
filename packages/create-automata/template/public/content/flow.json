@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "flow",
+  "kind": "flow",
+  "start": "play",
+  "screens": {
+    "play": { "play": true, "on": { "pause": "pause", "win": "win" } },
+    "pause": { "screen": "pause", "on": { "resume": "play", "back": "play" } },
+    "win": { "screen": "win", "on": { "new-game": "play" } }
+  }
+}

@@ -9,11 +9,12 @@ Spec: `docs/superpowers/specs/2026-12-02-back-on-track-design.md`. One step runs
 | Step | What | Lane | Waits on | Status |
 |---|---|---|---|---|
 | 1 | The page around the game (1b B, #68), then its example `core/page-around-the-game` | 2 | nothing | ready |
-| 2 | Game loop and state; example `core/open-a-window` gets its readme and its Site row; the Site's examples block from the owner's mockup starts here (preview builds until the core batch goes live) | 1 | step 1 | waiting |
+| Pre-2 | Finish the per-game context (core patterns audit R1, owner card 03:08 UTC): sound requests, cues and loaded content move from module globals into `Context.parts`, drained per game (`takeCues(own)`, `playQueued(own)`), one bounded queue; tests that two contexts share none of them. One pull request; builder Opus 5.5 medium, one review Fable 5.2 medium | 2 | step 1 | waiting |
+| 2 | Game loop and state; example `core/open-a-window` gets its readme and its Site row; the Site's examples block from the owner's mockup starts here (preview builds until the core batch goes live) | 1 | Pre-2 | waiting |
 | 3 | Input example: `input/move-by-touch` and `input/move-by-gamepad` become one example for touch, pad, keys, mouse, trackpad and remapping | 1 | step 2 | waiting |
 | 4 | Accessibility and settings example | 1 | step 3 | waiting |
 | 5 | Saves example | 1 | step 4 | waiting |
-| 6 | Sound example | 1 | step 5 | waiting |
+| 6 | Sound example; first wire game sounds in the shell (core patterns audit S1: `playQueued` has no caller and no sound asset is loaded, so `playSound` never plays), with a journey | 2 | step 5 | waiting |
 | 7 | Languages example | 1 | step 6 | waiting |
 | 8 | Record and replay example | 1 | step 7 | waiting |
 | 9 | Content files example | 1 | step 8 | waiting |

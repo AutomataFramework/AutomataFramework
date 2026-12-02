@@ -1,22 +1,27 @@
-import { gsap } from 'gsap'
-import { CustomEase } from 'gsap/CustomEase'
+import { animate } from 'animejs/animation'
+import { cubicBezier, linear, steps } from 'animejs/easings'
 
-gsap.registerPlugin(CustomEase)
+/** How far along a move looks, from how far along its time is (both 0 to 1). */
+type EasingFunction = (time: number) => number
 
-/** The moves GSAP does: the splash fading in, and its logo growing in. The card and the knobs stay CSS moves. */
+/** The moves anime.js does: the splash fading in, and its logo growing in. The card and the knobs stay CSS moves. */
 export type Move = 'fade' | 'logo'
 
-const seconds: Record<Move, number> = { fade: 0.3, logo: 0.6 }
+const milliseconds: Record<Move, number> = { fade: 300, logo: 600 }
 
-/** A CSS easing (`cubic-bezier(...)`, `steps(n)` or `ease`) as GSAP's own, so a theme's ease means the same here. */
-function easeOf(css: string): string | gsap.EaseFunction {
+/**
+ * An Adapter: a CSS easing (`cubic-bezier(...)`, `steps(n)` or `ease`) as anime.js's own, so a theme's ease means the
+ * same here as in the CSS moves. Anything else runs at an even pace.
+ */
+export function easeOf(css: string): EasingFunction {
   const text = css.trim()
-  const steps = /^steps\((\d+)\)$/.exec(text)
-  if (steps) return `steps(${steps[1]})`
+  const count = /^steps\((\d+)\)$/.exec(text)
+  if (count) return steps(Number(count[1]))
   const curve = /^cubic-bezier\(([^)]*)\)$/.exec(text)?.[1] ?? (text === 'ease' ? '.25,.1,.25,1' : undefined)
-  if (curve === undefined) return 'none'
-  const [a, b, c, d] = curve.split(',').map((n) => n.trim())
-  return CustomEase.create(`automata-${curve}`, `M0,0 C${a},${b} ${c},${d} 1,1`)
+  const [a, b, c, d, ...more] = curve?.split(',').map(Number) ?? []
+  if (a === undefined || b === undefined || c === undefined || d === undefined || more.length > 0) return linear()
+  if ([a, b, c, d].some(Number.isNaN)) return linear()
+  return cubicBezier(a, b, c, d)
 }
 
 /**
@@ -28,12 +33,13 @@ export function enter(node: HTMLElement, move: Move): { destroy(): void } {
   const mo = Number.parseFloat(style.getPropertyValue('--mo'))
   if (!(mo > 0)) return { destroy: () => {} }
   const fadeOnly = move === 'fade' || node.closest('.motion-1') !== null
-  const tween = gsap.from(node, {
-    opacity: 0,
-    ...(fadeOnly ? {} : { scale: 0.92 }),
-    duration: seconds[move] * mo,
+  const animation = animate(node, {
+    opacity: { from: 0 },
+    ...(fadeOnly ? {} : { scale: { from: 0.92 } }),
+    duration: milliseconds[move] * mo,
     ease: easeOf(move === 'logo' ? style.getPropertyValue('--ease-logo') : 'ease'),
-    clearProps: 'opacity,transform,scale',
+    // At its end every value is where the CSS has it, so giving the inline styles back changes nothing on screen.
+    onComplete: (self) => void self.revert(),
   })
-  return { destroy: () => void tween.kill() }
+  return { destroy: () => void animation.revert() }
 }

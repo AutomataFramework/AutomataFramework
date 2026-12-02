@@ -1,4 +1,4 @@
-// The splash's moves are GSAP's, scaled by Less motion: at 0 the logo grows in and fades in, at 1 it only fades in,
+// The splash's moves are anime.js's, scaled by Less motion: at 0 the logo grows in and fades in, at 1 it only fades in,
 // in 0.4 of the time, and at 2 nothing moves. Every frame from the first is written down, so a move cannot hide.
 import { type Page } from '@playwright/test'
 import { expect, open, test } from '../lib/fixture.ts'

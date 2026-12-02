@@ -1,4 +1,4 @@
-import { type Game, type Manifest, type State, context, provide } from '@automataframework/core'
+import { type Game, type Manifest, type State, context, drawFrame, provide } from '@automataframework/core'
 import { frameCounter } from '../frame-count/frame-count.ts'
 import { fitScale } from '../renderer/fit.ts'
 import { beginFrame, present, setResolution, startRenderer } from '../renderer/renderer.ts'
@@ -50,11 +50,11 @@ export async function openStage(options: {
       cap = next
       if (box) fit(...box)
     },
-    /** One frame: clears the draw calls, runs the game's `draw`, shows the picture. */
-    draw<G>(game: Game<G>, state: State<G>): void {
+    /** One frame: clears the draw calls, runs the game's `draw` and its `draw` group, shows the picture. */
+    draw<GameState>(game: Game<GameState>, state: State<GameState>): void {
       provide(own, () => {
         beginFrame()
-        game.draw?.(state)
+        drawFrame(game, state)
         present()
       })
     },

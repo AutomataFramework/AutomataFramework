@@ -1,4 +1,0 @@
-- Current task: playable test-game preview link on every pull request (preview.yml)
-- Last commit: 66d202f (2026-12-02T01:17:37Z)
-- Next step: open the draft PR, watch the preview run, ask for the plan audit and review
-- Open decisions: none

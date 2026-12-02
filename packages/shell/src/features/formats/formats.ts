@@ -192,6 +192,13 @@ const pageSchema = z.strictObject({
   turnSideways: z.boolean().optional(),
   /** The flashing-lights warning before the first screen, once per device. */
   flashingWarning: z.boolean().optional(),
+  /**
+   * Off unless given. A bar above the game with its name, Full screen and Mute, for a game shown on a web page such as
+   * an example; `source` adds a "See the code" link to where its files are read.
+   */
+  topBar: z.strictObject({ source: z.url({ protocol: /^https$/ }).optional() }).optional(),
+  /** Off unless true. The game's first frame waits, dimmed, under one big "Click to try" until a press. */
+  pressToStart: z.boolean().optional(),
 })
 
 /** The `credits` content kind. Formats may change. */

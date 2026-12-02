@@ -125,5 +125,10 @@
   "episodeComingSoon": "Coming soon. Check back later!",
   "noMoreEpisodes": "That's every episode for now. Thanks for playing!",
   "nextEpisode": "Next episode",
-  "saveTooNew": "From a newer version of the game"
+  "saveTooNew": "From a newer version of the game",
+  "clickToTry": "Click to try",
+  "tapToTry": "Tap to try",
+  "muteButton": "Mute",
+  "leaveFullscreen": "Leave full screen",
+  "seeTheCode": "See the code"
 }

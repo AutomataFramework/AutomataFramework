@@ -33,6 +33,8 @@ import { createFullscreen } from '../page/fullscreen.ts'
 import { deviceCanBuzz } from '../page/buzz.ts'
 import { rendererName, softwareDrawing } from '../page/gpu.ts'
 import { guardPage } from '../page/guard.ts'
+import { waitForPress } from '../press-to-start/press-to-start.ts'
+import { openTopBar } from '../top-bar/top-bar.ts'
 import { watchSideways } from '../page/sideways.ts'
 import { watchVersion } from '../page/version.ts'
 import { createParts } from '../parts/parts.ts'
@@ -104,7 +106,10 @@ async function begin<GameState>(
     own: Context
     feed: ReturnType<typeof createFeed>
     events: Events
-    api: Pick<Api, 'ready' | 'started' | 'loaded' | 'gain' | 'played' | 'graphics' | 'debug' | 'screen' | 'hud'>
+    api: Pick<
+      Api,
+      'ready' | 'started' | 'waiting' | 'loaded' | 'gain' | 'played' | 'graphics' | 'debug' | 'screen' | 'hud'
+    >
     setState(state: State<GameState>): void
   },
 ): Promise<void> {
@@ -173,6 +178,24 @@ async function begin<GameState>(
   for (const font of fonts) loading.done(font.path)
 
   const box = openBox(root)
+  if (page.topBar) {
+    // The bar's Full screen takes the bar with the game, so Mute and the way back stay in reach.
+    const pageFullscreen = createFullscreen(root === document.body ? document.documentElement : root)
+    const bar = openTopBar({
+      root,
+      name: manifest.name,
+      source: page.topBar.source,
+      fullscreen: pageFullscreen,
+      muted: {
+        get: () => settings.get('mute'),
+        subscribe: (listener) => settings.subscribe((all) => listener(all.mute)),
+      },
+      setMuted: (on) => settings.set('mute', on),
+      word: (name) => words.word(name),
+      languageChanged: (listener) => settings.subscribe(() => listener()),
+    })
+    box.style.top = `${bar.height}px`
+  }
   box.append(holder)
   quietBrowser(box)
   const readAsset = (path: string): Promise<Blob> => readBlob(path).finally(() => loading.done(path))
@@ -328,12 +351,14 @@ async function begin<GameState>(
   // The game's loop, held still by the debug window when it asks (Decorator over the loop's hooks).
   let held = false
   let oneTick = false
+  // Before "Click to try" is pressed, the game stays on its first frame.
+  let waitingForPress = page.pressToStart === true
   const start = session.start
   session.start = (hooks) =>
     start({
       ...hooks,
       playing: () => {
-        if (!hooks.playing()) return false
+        if (waitingForPress || !hooks.playing()) return false
         if (!held) return true
         const go = oneTick
         oneTick = false
@@ -360,6 +385,13 @@ async function begin<GameState>(
     sound.hidden(document.hidden)
     if (!document.hidden) void newVersion.check()
   })
+  // A game that asks waits, its first frame dimmed, until a person presses "Click to try"; only then come the questions.
+  if (waitingForPress) {
+    setup.api.waiting = true
+    await waitForPress(box, (name) => words.word(name))
+    waitingForPress = false
+    setup.api.waiting = false
+  }
   // Before the first screen, one at a time and each only when needed: turn the phone sideways, the language, then the
   // flashing-lights warning. The no-graphics-card note waits until they are all answered.
   await runSteps([

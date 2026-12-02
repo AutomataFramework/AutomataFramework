@@ -16,6 +16,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Clickleft1Inputs */
 /** @typedef {{}} Clickmiddle1Inputs */
 /** @typedef {{}} Clickright1Inputs */
+/** @typedef {{}} Clicktotry2Inputs */
 /** @typedef {{}} CloseInputs */
 /** @typedef {{}} _ContinueInputs */
 /** @typedef {{}} ContrastInputs */
@@ -54,6 +55,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Holdtap1Inputs */
 /** @typedef {{}} Importsave1Inputs */
 /** @typedef {{}} LanguageInputs */
+/** @typedef {{}} Leavefullscreen1Inputs */
 /** @typedef {{}} LessInputs */
 /** @typedef {{}} LoadingInputs */
 /** @typedef {{}} LoseInputs */
@@ -72,6 +74,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Moveup1Inputs */
 /** @typedef {{}} MusicInputs */
 /** @typedef {{}} MuteInputs */
+/** @typedef {{}} Mutebutton1Inputs */
 /** @typedef {{}} NarrateInputs */
 /** @typedef {{}} Newgame1Inputs */
 /** @typedef {{}} Newversion1Inputs */
@@ -107,6 +110,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Scrollright1Inputs */
 /** @typedef {{}} Scrolltwofingers2Inputs */
 /** @typedef {{}} Scrollup1Inputs */
+/** @typedef {{}} Seethecode2Inputs */
 /** @typedef {{}} SettingsInputs */
 /** @typedef {{}} Sizebig1Inputs */
 /** @typedef {{}} Sizebiggest1Inputs */
@@ -118,6 +122,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} SoundInputs */
 /** @typedef {{}} Soundcues1Inputs */
 /** @typedef {{}} StayInputs */
+/** @typedef {{}} Taptotry2Inputs */
 /** @typedef {{}} Textbig1Inputs */
 /** @typedef {{}} Textbigger1Inputs */
 /** @typedef {{}} Textnormal1Inputs */
@@ -332,6 +337,21 @@ const clickright1 = /** @type {((inputs?: Clickright1Inputs, options?: { locale?
 	return __en.clickright1(inputs)
 });
 export { clickright1 as "clickRight" }
+/**
+* | output |
+* | --- |
+* | "Click to try" |
+*
+* @param {Clicktotry2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const clicktotry2 = /** @type {((inputs?: Clicktotry2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Clicktotry2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.clicktotry2(inputs)
+	return __en.clicktotry2(inputs)
+});
+export { clicktotry2 as "clickToTry" }
 /**
 * | output |
 * | --- |
@@ -895,6 +915,21 @@ export const language = /** @type {((inputs?: LanguageInputs, options?: { locale
 /**
 * | output |
 * | --- |
+* | "Leave full screen" |
+*
+* @param {Leavefullscreen1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const leavefullscreen1 = /** @type {((inputs?: Leavefullscreen1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Leavefullscreen1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.leavefullscreen1(inputs)
+	return __en.leavefullscreen1(inputs)
+});
+export { leavefullscreen1 as "leaveFullscreen" }
+/**
+* | output |
+* | --- |
 * | "Less" |
 *
 * @param {LessInputs} inputs
@@ -1154,6 +1189,21 @@ export const mute = /** @type {((inputs?: MuteInputs, options?: { locale?: "en" 
 	if (locale === "es") return __es.mute(inputs)
 	return __en.mute(inputs)
 });
+/**
+* | output |
+* | --- |
+* | "Mute" |
+*
+* @param {Mutebutton1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const mutebutton1 = /** @type {((inputs?: Mutebutton1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Mutebutton1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.mutebutton1(inputs)
+	return __en.mutebutton1(inputs)
+});
+export { mutebutton1 as "muteButton" }
 /**
 * | output |
 * | --- |
@@ -1674,6 +1724,21 @@ export { scrollup1 as "scrollUp" }
 /**
 * | output |
 * | --- |
+* | "See the code" |
+*
+* @param {Seethecode2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const seethecode2 = /** @type {((inputs?: Seethecode2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Seethecode2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.seethecode2(inputs)
+	return __en.seethecode2(inputs)
+});
+export { seethecode2 as "seeTheCode" }
+/**
+* | output |
+* | --- |
 * | "Settings" |
 *
 * @param {SettingsInputs} inputs
@@ -1830,6 +1895,21 @@ export const stay = /** @type {((inputs?: StayInputs, options?: { locale?: "en" 
 	if (locale === "es") return __es.stay(inputs)
 	return __en.stay(inputs)
 });
+/**
+* | output |
+* | --- |
+* | "Tap to try" |
+*
+* @param {Taptotry2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const taptotry2 = /** @type {((inputs?: Taptotry2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Taptotry2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.taptotry2(inputs)
+	return __en.taptotry2(inputs)
+});
+export { taptotry2 as "tapToTry" }
 /**
 * | output |
 * | --- |

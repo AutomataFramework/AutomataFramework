@@ -1,4 +1,0 @@
-- Task: Stage 1c build (3D stage, cameras, physics, cutscenes), one PR, spec docs/superpowers/specs/2026-12-02-3d-stage-design.md
-- Last commit: 289f63b (2026-12-02T01:29:49Z)
-- Next step: open the draft PR, ask for its one review, fix findings, merge when green
-- Open decisions: none

@@ -153,7 +153,8 @@ Input: Klipp's `KlippControls` reads the DOM itself, which would skip remapping,
 not used. The camera is driven by two actions, `camera` (a stick: turn) and `zoom` (a stick: in and out), and the
 cutscene by `skip`. The 3D package exports `controls3d`, the controls entries for `move`, `camera`, `zoom` and
 `skip` with default keys and pad bindings (the right stick turns, the shoulders zoom, Enter, Space and
-the pad's A button skip; never Escape or Start, which pause in the shell, and Escape cannot be remapped), which a 3D game's controls file includes; keys and pad then remap like any action, through 1b A's screens.
+the pad's A button skip; never Escape or Start, which pause in the shell, and Escape cannot be remapped), which a
+3D game's controls file includes; keys and pad then remap like any action, through 1b A's screens.
 `run` names a missing one in plain words, as other content mistakes are named.
 
 Gestures on the canvas, which the controls schema has no source for, are read by the 3D stage itself in

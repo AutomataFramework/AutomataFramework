@@ -41,7 +41,7 @@ const text = z.object({ type: z.literal('text'), words: word })
 const image = z.object({ type: z.literal('image'), asset: id })
 const slider = z.object({ type: z.literal('slider'), id, label: word, setting })
 /** How many levels each stepped setting has, from 0. A steps row names one word for each. */
-export const stepCounts: Partial<Record<(typeof settingNames)[number], number>> = {
+const stepCounts: Partial<Record<(typeof settingNames)[number], number>> = {
   textSize: 3,
   contrast: 3,
   motion: 3,

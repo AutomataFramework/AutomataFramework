@@ -11,6 +11,7 @@ The work list, in roadmap order. The coordinator reads it on every wake and star
 | Stage 1a spec: the design-patterns audit (owner, 16:39 UTC) and the stack move's plan (`2026-12-01-stack-move-design.md`) | 1 | nothing | merged (#58) |
 | Stage 1a build: move core, 2d, shell and the CLIs onto the stack (spec #58), one pull request; builder Opus 5.5 medium, one review Fable 5.2 medium | 2 | #58 merged | merged (#59) |
 | Swap GSAP for anime.js (owner 2026-12-01): the shell's splash moves (`moves.ts`), size measured against GSAP, stack line; builder Opus 5.5 medium, one review Fable 5.2 medium | 2 | the Stage 1a build merged | in review |
+| Splash moves follow-ups (review of #61): `moves.spec.ts` never runs in WebKit (the phone-webkit profile matches only `look.spec.ts`), so the anime.js splash is untested on Safari; and `easeOf` reads an empty part in a cubic-bezier (`cubic-bezier(,1,1,1)`) as 0 instead of an even pace | 1 | nothing | waiting |
 | Stage 1a splat pipeline spike: a sector blockout and a simple animating character as gaussian splats in PixiJS (own spec) | 2 | the Stage 1a build merged | waiting |
 | P5 and the Ruken test game, walked on the owner's iPad on the preview (no iPhone, owner 19:31 UTC) | 1 | the Stage 1a build merged | waiting |
 | Art package: name the exact GPL source for its wasm before its first npm publish | 1 | nothing | waiting |

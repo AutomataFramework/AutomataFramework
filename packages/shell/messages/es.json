@@ -1,6 +1,6 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
-  "skip": "Toca para saltar",
+  "skip": "Toca o pulsa una tecla para saltar",
   "continue": "Continuar",
   "newGame": "Juego nuevo",
   "settings": "Ajustes",
@@ -84,7 +84,7 @@
   "newVersion": "Hay una versión nueva del juego.",
   "getNewVersion": "Usarla ya",
   "noGraphicsCard": "Este aparato no tiene una tarjeta gráfica que el juego pueda usar, así que puede ir lento.",
-  "turnSideways": "Pon el teléfono de lado",
+  "turnSideways": "Pon la pantalla de lado",
   "turnSidewaysBody": "Este juego se ve mejor en una pantalla ancha.",
   "playUpright": "Jugar así de todos modos",
   "fullscreen": "Pantalla completa",

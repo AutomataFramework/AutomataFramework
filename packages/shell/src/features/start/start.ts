@@ -28,6 +28,7 @@ import { createLoading } from '../loading/loading.ts'
 import Loading from '../loading/Loading.svelte'
 import { quietBrowser } from '../page/gestures.ts'
 import { createFullscreen } from '../page/fullscreen.ts'
+import { deviceCanBuzz } from '../page/buzz.ts'
 import { rendererName, softwareDrawing } from '../page/gpu.ts'
 import { guardPage } from '../page/guard.ts'
 import { watchSideways } from '../page/sideways.ts'
@@ -286,6 +287,7 @@ async function begin<G>(
     fullscreen,
     sideways,
     sharpScreen: levelsDiffer(window.devicePixelRatio || 1),
+    canBuzz: page.buzz !== false && deviceCanBuzz(),
   })
   const shell = mount(Shell, {
     target: box,
@@ -372,7 +374,11 @@ async function begin<G>(
   ])
   if (manifest.start === 'play') session.newGame()
   navigator.show()
-  if (page.gpuWarning !== false && softwareDrawing(rendererName())) parts.say('noGraphicsCard')
+  // Said once per device: a player cannot change it, so saying it on every visit only gets in the way.
+  if (page.gpuWarning !== false && !settings.get('gpuNoted') && softwareDrawing(rendererName())) {
+    parts.say('noGraphicsCard')
+    settings.set('gpuNoted', true)
+  }
   setup.api.started = true
 
   if (wantsDebug(location.search)) {

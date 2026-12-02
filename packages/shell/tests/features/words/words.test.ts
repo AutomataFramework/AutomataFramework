@@ -150,3 +150,12 @@ test('every shell word is written in English and in Spanish, none empty, and the
   ]
   expect(pageWords.filter((name) => en[name] === undefined || en[name] === es[name])).toEqual([])
 })
+
+test('the words fit every device: the sideways prompt shows on a tablet too, and the splash is skipped by keys too', () => {
+  const en = JSON.parse(readFileSync(join(root, 'messages/en.json'), 'utf8')) as Record<string, string>
+  const es = JSON.parse(readFileSync(join(root, 'messages/es.json'), 'utf8')) as Record<string, string>
+  expect(en.turnSideways).not.toMatch(/phone/i)
+  expect(es.turnSideways).not.toMatch(/tel[eé]fono/i)
+  expect(en.skip).toMatch(/key/i)
+  expect(es.skip).toMatch(/tecla/i)
+})

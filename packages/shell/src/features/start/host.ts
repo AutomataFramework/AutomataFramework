@@ -38,6 +38,7 @@ export function makeHost(parts: {
   fullscreen: Host['fullscreen']
   sideways: Host['sideways']
   sharpScreen: boolean
+  canBuzz: boolean
 }): Host {
   const { settings, actions, saves, touch } = parts
   // A new function whenever the language changes, so every word on the screens is asked for again.
@@ -103,5 +104,6 @@ export function makeHost(parts: {
     fullscreen: parts.fullscreen,
     sideways: parts.sideways,
     sharpScreen: parts.sharpScreen,
+    canBuzz: parts.canBuzz,
   }
 }

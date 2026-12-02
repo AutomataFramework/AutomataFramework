@@ -569,7 +569,7 @@ export const sizesmall1 = /** @type {(inputs: Sizesmall1Inputs) => LocalizedStri
 };
 
 export const skip = /** @type {(inputs: SkipInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Toca para saltar`)
+	return /** @type {LocalizedString} */ (`Toca o pulsa una tecla para saltar`)
 };
 
 export const slot = /** @type {(inputs: SlotInputs) => LocalizedString} */ (i) => {
@@ -617,7 +617,7 @@ export const tryagain1 = /** @type {(inputs: Tryagain1Inputs) => LocalizedString
 };
 
 export const turnsideways1 = /** @type {(inputs: Turnsideways1Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Pon el teléfono de lado`)
+	return /** @type {LocalizedString} */ (`Pon la pantalla de lado`)
 };
 
 export const turnsidewaysbody2 = /** @type {(inputs: Turnsidewaysbody2Inputs) => LocalizedString} */ () => {

@@ -19,11 +19,17 @@
 
   const shows = (item: Item, saved: boolean): boolean => {
     if (item.type === 'steps') return item.when !== 'sharp-screen' || host.sharpScreen
+    if (item.type === 'switch') return item.when !== 'can-buzz' || host.canBuzz
     if (item.type !== 'button' || item.when === undefined) return true
     if (item.when === 'can-fullscreen') return host.fullscreen.can
     return (item.when === 'has-save') === saved
   }
   const items = $derived(screen.items.filter((item) => shows(item, $hasSave)))
+  // A screen with a row that shows a setting is a list of settings: its rows line up on the left. Else it is a menu of
+  // actions, and every label sits in the middle of its button.
+  const rows = $derived(
+    items.some((item) => (item.type === 'button' ? item.shows !== undefined : !['text', 'image'].includes(item.type))),
+  )
   const mainIndex = $derived(items.findIndex((item) => item.type === 'button' && item.main === true))
   // Under 600 px the card is a sheet and only its top two corners are curved.
   // A panel sits at the top, so only its bottom corners are curved on a narrow stage.
@@ -88,7 +94,7 @@
       </header>
     {/if}
     {#if $notice}<p class="notice" role="alert">{$notice}</p>{/if}
-    <div class="items" class:more use:fade>
+    <div class="items" class:more class:rows use:fade>
       {#each items as item, i (`${item.type}-${'id' in item ? item.id : i}`)}
         {#if item.type === 'button'}
           <Button {item} main={i === mainIndex} />

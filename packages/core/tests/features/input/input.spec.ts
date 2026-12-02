@@ -99,6 +99,18 @@ test('an action that is not marked tap is on only while it is held, and a quick 
   expect(await jumping()).toBe(false)
 })
 
+test('a touch stick pushed and let go between two reads still counts once (a camera swipe is not lost)', async ({
+  page,
+}) => {
+  await setup(page)
+  await page.evaluate(() => {
+    window.t.reader.touch('move', [0.5, 0])
+    window.t.reader.touch('move', false)
+  })
+  expect((await read(page))[0]?.sticks['move']).toEqual([0.5, 0])
+  expect((await read(page))[0]?.sticks['move']).toBeUndefined()
+})
+
 test("player 2 reads only player 2's pad and keys", async ({ page }) => {
   await setup(page)
   await page.keyboard.down('KeyI')

@@ -49,6 +49,8 @@ export function readInputs(controls: Controls, bindings: Bindings[], env: InputE
   const keysPending = new Set<string>()
   const touchHeld = new Map<string, boolean | Vector>()
   const touchPending = new Set<string>()
+  // A stick's last push since the last read, so a push let go before the game reads it still counts once.
+  const touchPushed = new Map<string, Vector>()
   const latched = new Set<string>()
   const wasDown = new Set<string>()
   const seenPads = new Set<number>()
@@ -103,7 +105,7 @@ export function readInputs(controls: Controls, bindings: Bindings[], env: InputE
           const padIds = own.pad[action.id] ?? []
           const touch = touchHeld.get(key)
           if (action.kind === 'stick') {
-            const fromTouch = Array.isArray(touch) ? touch : undefined
+            const fromTouch = Array.isArray(touch) ? touch : touchPushed.get(key)
             const fromPad = one ? padIds.map((id) => padVector(one, id)).find(nonzero) : undefined
             const chosen = [fromTouch, fromPad, keyVector(codes)].find(nonzero)
             if (chosen) sticks[action.id] = chosen
@@ -128,6 +130,7 @@ export function readInputs(controls: Controls, bindings: Bindings[], env: InputE
       })
       keysPending.clear()
       touchPending.clear()
+      touchPushed.clear()
       return inputs
     },
     /** Which kind of control was used last, so the game can show the right buttons. */
@@ -142,6 +145,7 @@ export function readInputs(controls: Controls, bindings: Bindings[], env: InputE
       else {
         touchHeld.set(key, value)
         touchPending.add(key)
+        if (Array.isArray(value)) touchPushed.set(key, value)
         used = 'touch'
       }
     },

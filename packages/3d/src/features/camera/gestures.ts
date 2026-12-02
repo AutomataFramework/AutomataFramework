@@ -34,8 +34,11 @@ export function readGestures(canvas: HTMLCanvasElement, touch: Touch, frame = re
     const turns = event.pointerType === 'mouse' || event.clientX >= box.left + box.width / 2
     drags.set(event.pointerId, { x: event.clientX, y: event.clientY, turns })
     pinch = drags.size === 2 ? spread() : null
-    // The canvas keeps hearing this pointer until it is let go, even off the canvas.
-    canvas.setPointerCapture?.(event.pointerId)
+    // The canvas keeps hearing this pointer until it is let go, even off the canvas. A pointer the browser no longer
+    // has (one made up by a script) cannot be captured; its moves still come to the canvas.
+    try {
+      canvas.setPointerCapture?.(event.pointerId)
+    } catch {}
   })
   canvas.addEventListener('pointermove', (event) => {
     const drag = drags.get(event.pointerId)

@@ -58,6 +58,7 @@ export function createNavigator(options: {
       events.emit('screen', { name: here.at })
       if (here.hud !== undefined) {
         hud = options.huds.get(here.hud)
+        if (!playing) session.settle()
         playing = true
         view.set({ kind: 'play' })
       } else {

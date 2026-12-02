@@ -20,6 +20,10 @@ import type { Events } from '../bus/bus.ts'
  * One game being played behind the screens: its context, its state, the inputs it reads, its saves and its loop.
  * The screens decide when it plays; this keeps the state and says when it ends or fails.
  */
+const named = (player: number, action: string): string => `${player}:${action}`
+const downOf = (inputs: Inputs): Set<string> =>
+  new Set(inputs.flatMap((one, player) => one.down.map((action) => named(player, action))))
+
 export function createSession<G>(options: {
   game: Game<G>
   /** The game's own context: its inputs, its world and its renderer. */
@@ -51,19 +55,14 @@ export function createSession<G>(options: {
     return inputs
   }
 
-  // A key or button still held from a menu (Enter on Resume) is not a press in the game: what is down on the first
-  // tick after the game stood still is left out until it is let go. `skipScene` adds a new press of `skip` instead.
-  let stood = true
+  // A key or button pressed on a menu (Enter on Resume) is not a press in the game: as play begins (`settle`), what is
+  // down then is left out of the game until it is let go. A press that begins after the menu is the game's at once.
+  // `skipScene` adds a new press of `skip` to the next tick instead.
   let stale = new Set<string>()
   let skipNext = false
   const fresh = (inputs: Inputs): Inputs => {
-    const named = (player: number, action: string): string => `${player}:${action}`
-    if (stood) stale = new Set(inputs.flatMap((one, player) => one.down.map((action) => named(player, action))))
-    stood = false
-    for (const key of stale) {
-      const [player, action] = key.split(/:(.*)/)
-      if (!inputs[Number(player)]?.down.includes(action as string)) stale.delete(key)
-    }
+    const down = downOf(inputs)
+    for (const key of stale) if (!down.has(key)) stale.delete(key)
     for (const [player, one] of inputs.entries())
       one.down = one.down.filter((action) => !stale.has(named(player, action)))
     const first = inputs[0]
@@ -114,6 +113,8 @@ export function createSession<G>(options: {
       }
       refreshSaves()
     },
+    /** Play begins: what is held now came from a menu, and the game does not see it until it is let go. */
+    settle: (): void => void (reader && (stale = downOf(real()))),
     /** The game's next tick reads a new press of `skip`, even right after a menu. */
     skipScene: (): void => void (skipNext = true),
     /** Loads a slot into the game (its world too); false when there is nothing there that can be read. */
@@ -134,12 +135,17 @@ export function createSession<G>(options: {
     }) {
       return startLoop({
         step(): void {
-          if (!hooks.playing()) {
-            stood = true
-            return
-          }
+          if (!hooks.playing()) return
           const begun = performance.now()
-          current = set(provide(own, () => step(game, current, feed.next(() => fresh(real())))))
+          current = set(
+            provide(own, () =>
+              step(
+                game,
+                current,
+                feed.next(() => fresh(real())),
+              ),
+            ),
+          )
           stage.timeUpdate(performance.now() - begun)
           if (current.outcome !== null) hooks.ended(current.outcome)
         },

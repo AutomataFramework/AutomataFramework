@@ -68,6 +68,8 @@ export const pips = 'flex gap-[4px]'
 export const pip = (on: boolean): string => `block w-[16px] h-[6px] rounded-[3px] ${on ? 'bg-primary' : 'bg-line'}`
 /** A key cap: the key, pad button or click an action is on; a switch's word, track and knob (right when on). */
 export const key = `relative isolate flex flex-none items-center justify-center min-w-[5.5em] min-h-[44px] px-8 py-0 ${flat} ${outlined}`
+/** A stick's four keys after a swap: a long line of words, so it shrinks and wraps inside its row instead. */
+export const stickKeys = `relative isolate flex flex-initial min-w-0 items-center justify-center min-h-[44px] px-4 py-2 text-center leading-tight [overflow-wrap:anywhere] ${flat} ${outlined}`
 export const switchSide = 'flex flex-none items-center gap-6'
 export const track = 'relative block w-[46px] h-[26px] rounded-[9px] bg-line in-aria-checked:bg-primary'
 export const knob =

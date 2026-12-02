@@ -2,7 +2,18 @@
 // with the Mac trackpad. Each one walks the square and makes it jump. Then Jump is remapped with the mouse, and the
 // controls are put back.
 import type { Page } from '@playwright/test'
-import { expect, frames, keptSettings, open, padStandIn, players, screenIs, test } from '../lib/fixture.ts'
+import {
+  expect,
+  focusBy,
+  frames,
+  keptSettings,
+  open,
+  padHold,
+  padStandIn,
+  players,
+  screenIs,
+  test,
+} from '../lib/fixture.ts'
 
 const send = (page: Page, event: string): Promise<void> => page.evaluate((e) => window['__automata'].send(e), event)
 const ticks = (page: Page, n: number): Promise<void> =>
@@ -191,4 +202,121 @@ test('Jump remapped with the mouse to a middle click plays that way, and the con
   await expect(page.getByRole('button', { name: 'Jump: Right click' })).toBeVisible()
   const kept = (await keptSettings(page)).bindings as { mouse: Record<string, string[]> }[]
   expect(kept[0]?.mouse.jump).toEqual(['click:right'])
+})
+
+test("a game opened with the pad's A on the New game button starts with nothing pressed, and A jumps once it is pressed again", async ({
+  page,
+  game,
+}) => {
+  await padStandIn(page)
+  await open(page, game)
+  await send(page, 'skip')
+  await screenIs(page, 'menu')
+  await focusBy(page, 'pad', 'New game')
+  // A goes down on "New game" and stays down for a moment, as a thumb does, while play begins.
+  const held = await whileDoing(page, async () => {
+    await padHold(page, 0, true)
+    await screenIs(page, 'play')
+    await ticks(page, 10)
+    await padHold(page, 0, false)
+    await ticks(page, 2)
+  })
+  expect(held.jumped).toBe(0)
+  const again = await whileDoing(page, async () => {
+    await padHold(page, 0, true)
+    await ticks(page, 10)
+    await padHold(page, 0, false)
+  })
+  expect(again.jumped).toBeGreaterThan(5)
+})
+
+test('Jump given the left arrow swaps with move: Space walks left, the right arrow still walks right, and the arrow goes back once Jump has another key', async ({
+  page,
+  game,
+}) => {
+  await open(page, game)
+  test.skip(await isTouch(page), 'keys are walked on the computer')
+  // oxlint-disable-next-line no-await-in-loop -- one screen after another
+  for (const event of ['skip', 'settings', 'controls']) await send(page, event)
+  await page.getByRole('button', { name: 'Jump: Space' }).click()
+  await page.keyboard.press('ArrowLeft')
+  await expect(page.getByRole('button', { name: 'Jump: ←' })).toBeVisible()
+  // The swap is shown: move now walks left on Space.
+  const moveRow = page.locator('.item.bind').first()
+  await expect(moveRow).toContainText('Left Space, right →, up ↑, down ↓')
+  await page.evaluate(() => {
+    const a = window['__automata']
+    while (a.screen() !== 'menu' && a.screen() !== 'splash') a.send('back')
+    a.send('skip')
+    a.send('new-game')
+  })
+  await screenIs(page, 'play')
+  const hold = (key: string): Promise<{ right: number; jumped: number }> =>
+    whileDoing(page, async () => {
+      await page.keyboard.down(key)
+      await ticks(page, 20)
+      await page.keyboard.up(key)
+      await ticks(page, 2)
+    })
+  const right = await hold('ArrowRight')
+  expect(right.right).toBeGreaterThan(20)
+  const left = await hold('ArrowLeft')
+  expect(left.jumped).toBeGreaterThan(5)
+  expect(left.right).toBe(0)
+  const space = await hold('Space')
+  expect(space.right).toBeLessThan(-20)
+  expect(space.jumped).toBe(0)
+
+  // Jump moves on to J: the left arrow is nobody's, so it goes back to move.
+  // oxlint-disable-next-line no-await-in-loop -- one screen after another
+  for (const event of ['pause', 'settings', 'controls']) await send(page, event)
+  await page.getByRole('button', { name: 'Jump: ←' }).click()
+  await page.keyboard.press('KeyJ')
+  await expect(page.getByRole('button', { name: 'Jump: J' })).toBeVisible()
+  await expect(moveRow).toContainText('Arrows')
+  // oxlint-disable-next-line no-await-in-loop -- one screen after another
+  for (const event of ['back', 'back', 'resume']) await send(page, event)
+  await screenIs(page, 'play')
+  expect((await hold('ArrowLeft')).right).toBeLessThan(-20)
+
+  // oxlint-disable-next-line no-await-in-loop -- one screen after another
+  for (const event of ['pause', 'settings', 'controls']) await send(page, event)
+  await page.getByRole('button', { name: 'Put the controls back' }).click()
+  // A click put them back, so the key caps now show clicks: what is kept says the keys came back.
+  await expect(page.getByRole('button', { name: 'Jump: Right click' })).toBeVisible()
+  const kept = (await keptSettings(page)).bindings as { keys: Record<string, string[]> }[]
+  expect(kept[0]?.keys).toEqual({ move: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], jump: ['Space'] })
+})
+
+test("after a swap, move's keys fit inside their row in Spanish at the biggest text", async ({ page, game }) => {
+  const swapped = {
+    keys: { move: ['Space', 'ArrowRight', 'ArrowUp', 'ArrowDown'], jump: ['ArrowLeft'] },
+    pad: { move: ['stick:left', 'dpad'], jump: ['button:0'] },
+    mouse: { move: ['scroll'], jump: ['click:right'] },
+    tap: [],
+  }
+  await page.addInitScript((kept) => localStorage.setItem('automata:test-game:settings', JSON.stringify(kept)), {
+    language: 'es',
+    languagePicked: true,
+    textSize: 2,
+    bindings: [swapped],
+  })
+  await open(page, game)
+  // oxlint-disable-next-line no-await-in-loop -- one screen after another
+  for (const event of ['skip', 'settings', 'controls']) await send(page, event)
+  await screenIs(page, 'controls')
+  const moveRow = page.locator('.item.bind').first()
+  await expect(moveRow).toContainText('Izquierda Space, derecha →, arriba ↑, abajo ↓')
+  const fit = await moveRow.evaluate((row) => {
+    const chip = row.querySelector('.key') as HTMLElement
+    const outer = row.getBoundingClientRect()
+    const inner = chip.getBoundingClientRect()
+    return {
+      inside: inner.left >= outer.left - 0.5 && inner.right <= outer.right + 0.5,
+      rowScrolls: row.scrollWidth > row.clientWidth,
+      chipScrolls: chip.scrollWidth > chip.clientWidth,
+      pageScrolls: document.documentElement.scrollWidth > window.innerWidth,
+    }
+  })
+  expect(fit).toEqual({ inside: true, rowScrolls: false, chipScrolls: false, pageScrolls: false })
 })

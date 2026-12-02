@@ -122,6 +122,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} SoundInputs */
 /** @typedef {{}} Soundcues1Inputs */
 /** @typedef {{}} StayInputs */
+/** @typedef {{ left: NonNullable<unknown>, right: NonNullable<unknown>, up: NonNullable<unknown>, down: NonNullable<unknown> }} Stickkeys1Inputs */
 /** @typedef {{}} Taptotry2Inputs */
 /** @typedef {{}} Textbig1Inputs */
 /** @typedef {{}} Textbigger1Inputs */
@@ -1895,6 +1896,21 @@ export const stay = /** @type {((inputs?: StayInputs, options?: { locale?: "en" 
 	if (locale === "es") return __es.stay(inputs)
 	return __en.stay(inputs)
 });
+/**
+* | output |
+* | --- |
+* | "Left {left}, right {right}, up {up}, down {down}" |
+*
+* @param {Stickkeys1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const stickkeys1 = /** @type {((inputs: Stickkeys1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Stickkeys1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.stickkeys1(inputs)
+	return __en.stickkeys1(inputs)
+});
+export { stickkeys1 as "stickKeys" }
 /**
 * | output |
 * | --- |

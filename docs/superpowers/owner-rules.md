@@ -58,3 +58,4 @@ Every instruction the owner gives, one dated line each, written in the turn it i
 - 2026-12-02 15:46 UTC, shell budget card: "Keep 5300". The shell's line budget stays at 5300; the menu fixes (#106) and the controls banner land in the split shell.
 - 2026-12-02 15:47 UTC, controls banner card: "Three slides". The strip under an example has three slides: Touch, Gamepad, Keyboard and mouse (spec `specs/2026-12-02-controls-banner-design.md`, decision D2).
 - 2026-12-02 15:46 UTC, held-key card: "Same as the pad". A key pressed on a menu and still held as play starts or resumes counts for a stick at once, but for a button only after it is let go and pressed again, as a pad button does (#104). Queue row 3-k, Framework #111.
+- 2026-12-02 17:55 UTC, old template: "We can take the orbit camera (minus the wall fading) from the automata template too". Step 18 ports the template's orbit camera as `orbitCamera3D`, without its wall cutout (queue row 18).

@@ -88,3 +88,9 @@ EXPECTED: the move is proven in WebKit as well.
 FIX: add `moves` to the `phone-webkit` profile's `testMatch`; touch only `playwright.config.ts`.
 
 No Important finding.
+
+## Recheck
+
+2026-12-02 00:46 UTC: 104b52d PASS. Read 0e3072d..104b52d: one queue row (77ce8ac, `docs/superpowers/queue.md` only) and two merges of `main` (1c0c3d8, 104b52d) whose conflicts were only in `docs/superpowers/queue.md` and
+`docs/superpowers/owner-rules.md`, each resolved by keeping both sides. Outside `docs/superpowers/`, the diff against `main` at 104b52d (from ae83485) is
+byte-identical to the diff reviewed at 0e3072d (from 7c74fdd): no code, test or config changed. No new finding.

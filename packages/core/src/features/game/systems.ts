@@ -1,0 +1,200 @@
+import { type Context, type Inputs, context, partOf } from '../context/context.ts'
+import type { State } from './game.ts'
+
+/**
+ * One rule a game runs over its entities each tick (Update Method, Command): it reads and changes the state. A draw
+ * system reads the state only, once per drawn frame.
+ */
+export type System<GameState> = (state: State<GameState>, inputs: Inputs) => void
+/** Whether a set runs this tick, read before it runs (Strategy): `playing`, `over`, or a game's own. */
+export type Condition<GameState> = (state: State<GameState>) => boolean
+
+/** Named systems that run together, in the order listed, placed among the other sets of their group by name. */
+export type SystemSet<GameState> = {
+  readonly name: string
+  readonly systems: readonly System<GameState>[]
+  /** The sets of the same group this one runs before. */
+  readonly before: readonly string[]
+  /** The sets of the same group this one runs after. */
+  readonly after: readonly string[]
+  readonly when: Condition<GameState> | undefined
+}
+
+/**
+ * A game's systems, grouped the way Bevy groups them: `start` once, as a new game begins; then each fixed tick
+ * `input`, `update` and `late`; and `draw` once per drawn frame, which is not in the hash.
+ */
+export type Systems<GameState> = {
+  start?: SystemSet<GameState>[]
+  input?: SystemSet<GameState>[]
+  update?: SystemSet<GameState>[]
+  late?: SystemSet<GameState>[]
+  draw?: SystemSet<GameState>[]
+}
+export type Group = keyof Systems<unknown>
+
+const listOf = (names: string | readonly string[] | undefined): string[] =>
+  names === undefined ? [] : typeof names === 'string' ? [names] : [...names]
+
+/**
+ * Makes a set: `set('move', [moveAll], { after: 'read keys', when: playing })`. `before` and `after` name other sets
+ * in the same group.
+ */
+export function set<GameState>(
+  name: string,
+  systems: readonly System<GameState>[],
+  options: {
+    before?: string | readonly string[]
+    after?: string | readonly string[]
+    when?: Condition<GameState>
+  } = {},
+): SystemSet<GameState> {
+  return {
+    name,
+    systems: [...systems],
+    before: listOf(options.before),
+    after: listOf(options.after),
+    when: options.when,
+  }
+}
+
+/** Runs while the game has no outcome yet. */
+export const playing = <GameState>(state: State<GameState>): boolean => state.outcome === null
+/** Runs once the game is won or lost. For `draw` sets only: no fixed group runs after an outcome. */
+export const over = <GameState>(state: State<GameState>): boolean => state.outcome !== null
+
+/** What is wrong with one group's order, in one plain sentence each; empty when it can be run. */
+export function orderProblems(group: string, sets: readonly SystemSet<never>[]): string[] {
+  const names = new Set(sets.map((one) => one.name))
+  const problems: string[] = []
+  const seen = new Set<string>()
+  for (const one of sets) {
+    if (seen.has(one.name))
+      problems.push(`Two sets in the "${group}" group are called "${one.name}". Give one of them another name.`)
+    seen.add(one.name)
+    for (const other of [...one.before, ...one.after])
+      if (!names.has(other))
+        problems.push(
+          `The set "${one.name}" in the "${group}" group runs before or after "${other}", but there is no set called "${other}" in that group.`,
+        )
+  }
+  if (problems.length > 0) return problems
+  const loop = findLoop(sets)
+  if (loop)
+    problems.push(
+      `The sets "${loop.join('" and "')}" in the "${group}" group each wait for the other, so neither can run first. Take out one "before" or "after".`,
+    )
+  return problems
+}
+
+/** Edges as "runs before": `a` before `b` when `a.before` names `b` or `b.after` names `a`. */
+function edges(sets: readonly SystemSet<never>[]): Map<string, Set<string>> {
+  const next = new Map(sets.map((one) => [one.name, new Set<string>()]))
+  for (const one of sets) {
+    for (const later of one.before) next.get(one.name)?.add(later)
+    for (const earlier of one.after) next.get(earlier)?.add(one.name)
+  }
+  return next
+}
+
+/** Two sets on a loop, named in the order they are listed, or undefined when there is none. */
+function findLoop(sets: readonly SystemSet<never>[]): [string, string] | undefined {
+  const next = edges(sets)
+  const state = new Map<string, 'open' | 'done'>()
+  const path: string[] = []
+  const visit = (name: string): string[] | undefined => {
+    state.set(name, 'open')
+    path.push(name)
+    for (const to of next.get(name) ?? []) {
+      if (state.get(to) === 'open') return path.slice(path.indexOf(to))
+      if (state.get(to) === undefined) {
+        const found = visit(to)
+        if (found) return found
+      }
+    }
+    path.pop()
+    state.set(name, 'done')
+    return undefined
+  }
+  for (const one of sets) {
+    if (state.get(one.name) !== undefined) continue
+    const found = visit(one.name)
+    if (found) {
+      const order = sets.map((entry) => entry.name)
+      const [first, second] = found.toSorted((left, right) => order.indexOf(left) - order.indexOf(right))
+      return [first ?? '', second ?? first ?? '']
+    }
+  }
+  return undefined
+}
+
+/**
+ * The sets of one group in the order they run: each set as early as its `before` and `after` let it, and sets with no
+ * order between them in the order they are listed, so a replay always runs them the same way.
+ */
+function ordered<GameState>(group: string, sets: readonly SystemSet<GameState>[]): SystemSet<GameState>[] {
+  const problems = orderProblems(group, sets as readonly SystemSet<never>[])
+  if (problems.length > 0) throw new Error(problems.join(' '))
+  const next = edges(sets as readonly SystemSet<never>[])
+  const waiting = new Map(sets.map((one) => [one.name, 0]))
+  for (const targets of next.values()) for (const to of targets) waiting.set(to, (waiting.get(to) ?? 0) + 1)
+  const left = [...sets]
+  const out: SystemSet<GameState>[] = []
+  while (left.length > 0) {
+    const at = left.findIndex((one) => waiting.get(one.name) === 0)
+    const [ready] = left.splice(at, 1)
+    if (!ready) break
+    out.push(ready)
+    for (const to of next.get(ready.name) ?? []) waiting.set(to, (waiting.get(to) ?? 0) - 1)
+  }
+  return out
+}
+
+// Each group's order is worked out once, the first time it runs, and kept with the list it came from.
+const sortedLists = new WeakMap<readonly SystemSet<never>[], SystemSet<never>[]>()
+
+/** Times per group and per set (`?debug`), in milliseconds, kept only when a clock is given. */
+export type SystemTimes = { groups: Map<string, number>; sets: Map<string, number> }
+type Timing = { clock: (() => number) | undefined; times: SystemTimes }
+const timingKey = Symbol('system times')
+const timingOf = (own: Context): Timing =>
+  partOf<Timing>(timingKey, () => ({ clock: undefined, times: { groups: new Map(), sets: new Map() } }), own)
+
+/**
+ * Starts timing the game's groups and sets with `clock` (such as `performance.now`), for `?debug`. Core keeps no
+ * clock of its own, so a game in Node never reads one. Gives back the last times, read fresh each call.
+ */
+export function timeSystems(clock: () => number, own: Context = context()): () => SystemTimes {
+  const timing = timingOf(own)
+  timing.clock = clock
+  return () => timing.times
+}
+
+/** Runs one group's sets on `state`: each set whose condition holds, its systems in the order listed. */
+export function runGroup<GameState>(
+  systems: Systems<GameState> | undefined,
+  group: Group,
+  state: State<GameState>,
+  inputs: Inputs,
+): void {
+  const sets = systems?.[group]
+  if (sets === undefined || sets.length === 0) return
+  const key = sets as readonly SystemSet<never>[]
+  let sorted = sortedLists.get(key) as SystemSet<GameState>[] | undefined
+  if (sorted === undefined) {
+    sorted = ordered(group, sets)
+    sortedLists.set(key, sorted as SystemSet<never>[])
+  }
+  const { clock, times } = timingOf(context())
+  const groupBegun = clock?.() ?? 0
+  for (const one of sorted) {
+    if (one.when !== undefined && !one.when(state)) {
+      if (clock) times.sets.set(`${group}/${one.name}`, 0)
+      continue
+    }
+    const begun = clock?.() ?? 0
+    for (const system of one.systems) system(state, inputs)
+    if (clock) times.sets.set(`${group}/${one.name}`, clock() - begun)
+  }
+  if (clock) times.groups.set(group, clock() - groupBegun)
+}

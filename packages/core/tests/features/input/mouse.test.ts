@@ -147,3 +147,18 @@ test("the page keeps or gives up its menu and scroll by the player's own binding
   expect(send(surface, 'wheel', { deltaY: 30 }).defaultPrevented).toBe(true)
   expect(send(surface, 'contextmenu').defaultPrevented).toBe(false)
 })
+
+test('forget drops a key or click that came and went, as on a menu, and keeps what is still held', () => {
+  const { reader, surface, page } = standIn()
+  // A tap on a menu: down and up before the game reads.
+  send(page, 'keydown', { code: 'Space' })
+  send(page, 'keyup', { code: 'Space' })
+  send(surface, 'pointerdown', { pointerType: 'mouse', button: 0 })
+  send(page, 'pointerup', { pointerType: 'mouse', button: 0 })
+  reader.forget()
+  expect(reader.read()[0]?.down).toEqual([])
+  // A key still held when play starts is still held.
+  send(page, 'keydown', { code: 'Space' })
+  reader.forget()
+  expect(reader.read()[0]?.down).toEqual(['jump'])
+})

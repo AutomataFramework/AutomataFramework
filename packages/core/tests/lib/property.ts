@@ -14,7 +14,7 @@ function seeded(seed: number): () => number {
 export type Dice = {
   next(): number
   int(below: number): number
-  pick<T>(items: readonly T[]): T
+  pick<Value>(items: readonly Value[]): Value
   /** Plain JSON data: numbers, text, true and false, null, lists and objects. */
   json(depth?: number): unknown
 }

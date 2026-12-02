@@ -7,6 +7,12 @@ export type DebugRead = {
   screen: string
   graphics: string
   sounds: number
+  /** How many entities the game's world has, and how many have each named trait. */
+  entities: number
+  traits: [name: string, count: number][]
+  /** Each group's time and each of its sets' times, in milliseconds, from the last time it ran ("update/move"). */
+  groups: [group: string, ms: number][]
+  sets: [groupAndSet: string, ms: number][]
 }
 
 /** What the debug window's buttons do. */
@@ -30,7 +36,28 @@ export function debugLines(now: DebugRead): string[] {
     `screen ${now.screen}`,
     `graphics ${now.graphics}`,
     `sounds played ${now.sounds}`,
+    `entities ${now.entities}`,
+    ...(now.traits.length === 0 ? [] : [`things ${now.traits.map(([name, count]) => `${name} ${count}`).join(', ')}`]),
+    ...timeLines(now),
   ]
+}
+
+/** One line a group, in the order they run, and a short line under it for each of its sets, so none is cut off. */
+function timeLines(now: DebugRead): string[] {
+  const lines: string[] = []
+  for (const [group, ms] of now.groups.toSorted(([one], [other]) => runOrder(one) - runOrder(other))) {
+    lines.push(`time ${group} ${ms.toFixed(2)} ms`)
+    for (const [key, setMs] of now.sets)
+      if (key.startsWith(`${group}/`)) lines.push(`  ${key.slice(group.length + 1)} ${setMs.toFixed(2)} ms`)
+  }
+  return lines
+}
+
+/** The groups in the order the framework runs them; a name it does not know goes last. */
+const groupOrder = ['start', 'input', 'update', 'late', 'draw']
+const runOrder = (group: string): number => {
+  const place = groupOrder.indexOf(group)
+  return place === -1 ? groupOrder.length : place
 }
 
 /**
@@ -48,7 +75,7 @@ export async function openDebug(parts: {
   const { ImGui, ImGuiCond, ImGuiImplWeb, ImVec2 } = await import('@mori2003/jsimgui')
   const canvas = document.createElement('canvas')
   canvas.className = 'automata-debug'
-  canvas.style.cssText = 'position:absolute;left:0;top:0;width:340px;height:330px;z-index:10;touch-action:none'
+  canvas.style.cssText = 'position:absolute;left:0;top:0;width:420px;height:420px;z-index:10;touch-action:none'
   parts.box.append(canvas)
   await ImGuiImplWeb.Init({ canvas, backend: 'webgl2' })
   let frozen = false

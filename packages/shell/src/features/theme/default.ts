@@ -34,7 +34,9 @@ export const softLook = {
 export type Look = typeof softLook
 
 /** An object without its undefined keys, so a key a theme leaves out never wipes out the default. */
-const set = <T extends object>(value: T | undefined): { [K in keyof T]?: Exclude<T[K], undefined> } =>
+const set = <Value extends object>(
+  value: Value | undefined,
+): { [Key in keyof Value]?: Exclude<Value[Key], undefined> } =>
   Object.fromEntries(Object.entries(value ?? {}).filter(([, v]) => v !== undefined)) as never
 
 /** A theme file laid over the Soft look: every key it leaves out stays as it was. */

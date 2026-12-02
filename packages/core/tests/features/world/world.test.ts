@@ -6,9 +6,11 @@ import {
   type Game,
   createContext,
   createSaves,
+  entityCounts,
   hashState,
   isDown,
   newState,
+  position as corePosition,
   provide,
   random,
   recordPlay,
@@ -179,4 +181,15 @@ const runOrder = (order: string): string =>
 
 test('the trait definition order does not change the snapshot', () => {
   expect(runOrder(`['a', 'b', 'c']`)).toBe(runOrder(`['c', 'a', 'b']`))
+})
+
+test("core's position trait is the one a game gets by asking for it by name", () => {
+  expect(corePosition).toBe(position)
+})
+
+test('entityCounts gives the entity count and the count per named trait, for ?debug', () => {
+  const state = newState(worldGame, { players: 1, seed: 1 })
+  const counts = entityCounts(state.world)
+  expect(counts.entities).toBe(200)
+  expect(Object.fromEntries(counts.traits)).toEqual({ enemy: 67, follows: 39, health: 200, position: 200 })
 })

@@ -14,15 +14,15 @@ import type { Events } from '../bus/bus.ts'
  * What the tools and the tests drive a game with: `window.__automata` (Facade over the game's context, feed and bus).
  * `setState` is the shell's own way in; the rest is the api.
  */
-export function createApi<G>(own: Context, feed: ReturnType<typeof createFeed>, events: Events) {
-  let state: State<G> | undefined
+export function createApi<GameState>(own: Context, feed: ReturnType<typeof createFeed>, events: Events) {
+  let state: State<GameState> | undefined
   let place = 'loading'
   events.on('screen', ({ name }) => (place = name))
   const api = {
     ready: false,
     /** True once the start-up questions (language, flashing lights) are answered and the first screen shows. */
     started: false,
-    state: () => (state ? serialize(state) : state) as State<G>,
+    state: () => (state ? serialize(state) : state) as State<GameState>,
     stats: () => ({
       ticks: state?.tick ?? 0,
       ...provide(own, frameStats),
@@ -44,10 +44,12 @@ export function createApi<G>(own: Context, feed: ReturnType<typeof createFeed>, 
     played: (): number => 0,
     /** The graphics level drawn now (1 Low, 2 Medium, 3 High) and the canvas's pixels per game pixel. */
     graphics: (): { level: number; resolution: number } => ({ level: 0, resolution: 1 }),
+    /** What the HUD shows now, and how many times its values were set (only when one changed). */
+    hud: (): { values: string[]; sets: number } => ({ values: [], sets: 0 }),
     /** With `?debug`: the lines the debug window shows, and where each of its buttons is on the page. */
     debug: null as null | { lines(): string[]; at(label: string): { x: number; y: number } | undefined },
   }
-  return { api, setState: (next: State<G>) => void (state = next) }
+  return { api, setState: (next: State<GameState>) => void (state = next) }
 }
 
 export type Api = ReturnType<typeof createApi>['api']

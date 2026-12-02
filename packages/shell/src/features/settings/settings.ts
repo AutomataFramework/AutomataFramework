@@ -56,7 +56,7 @@ const shorter = 0.4
 /** The on-screen controls' sizes, from the smallest. Level 1 is the size the controls file draws. */
 export const touchSizes = [0.75, 1, 1.25, 1.5] as const
 
-const levelOf = <N extends number>(value: unknown, top: N): value is N =>
+const levelOf = <Top extends number>(value: unknown, top: Top): value is Top =>
   typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= top
 
 const strings = (value: unknown): value is string[] =>
@@ -81,7 +81,7 @@ const isPlace = (value: unknown): value is TouchPlace => {
 }
 
 /** True when a stored value can stand for this setting: anything else is thrown away, never trusted. */
-const fits: { [K in SettingName]: (value: unknown) => boolean } = {
+const fits: { [Key in SettingName]: (value: unknown) => boolean } = {
   language: (v) => typeof v === 'string',
   master: (v) => typeof v === 'number' && v >= 0 && v <= 100,
   music: (v) => typeof v === 'number' && v >= 0 && v <= 100,
@@ -200,8 +200,8 @@ export function createSettings(
     /** The settings as a store (Observer): Svelte reads it with `$`, and anything else with `subscribe`. */
     store: current as ReadableAtom<Settings>,
     all: (): Settings => current.get(),
-    get: <K extends SettingName>(name: K): Settings[K] => current.get()[name],
-    set<K extends SettingName>(name: K, value: Settings[K]): void {
+    get: <Key extends SettingName>(name: Key): Settings[Key] => current.get()[name],
+    set<Key extends SettingName>(name: Key, value: Settings[Key]): void {
       current.set({ ...current.get(), [name]: value })
     },
     /** The settings a first visit starts with: what a preset puts back when it is turned off. */

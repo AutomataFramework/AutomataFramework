@@ -9,8 +9,10 @@ import {
   createSaves,
   defaultBindings,
   editionOf,
+  entityCounts,
   hashState,
   provide,
+  timeSystems,
 } from '@automataframework/core'
 import { browserStore } from '@automataframework/core/browser'
 import { frameStats, openStage } from '@automataframework/2d'
@@ -69,13 +71,13 @@ export type StartOptions = {
  * A mistake in a file is written on the page and no game starts. `window.__automata` is there from the start, and
  * `ready` is true once the first frame is on the screen. Gives back the game's own events (`events` has them too).
  */
-export function startGame<G>(game: Game<G>, options: StartOptions = {}): { events: Events } {
+export function startGame<GameState>(game: Game<GameState>, options: StartOptions = {}): { events: Events } {
   const root = options.root ?? document.body
   const feed = createFeed()
   const events = createEvents()
   // This game's own context: its inputs, its world and its renderer.
   const own = createContext()
-  const { api, setState } = createApi<G>(own, feed, events)
+  const { api, setState } = createApi<GameState>(own, feed, events)
   Object.assign(window, { __automata: api })
   const setup = { own, feed, events, api, setState }
   begin(game, root, options, setup).catch((error: unknown) =>
@@ -91,16 +93,16 @@ export function startGame<G>(game: Game<G>, options: StartOptions = {}): { event
   return { events }
 }
 
-async function begin<G>(
-  game: Game<G>,
+async function begin<GameState>(
+  game: Game<GameState>,
   root: HTMLElement,
   options: StartOptions,
   setup: {
     own: Context
     feed: ReturnType<typeof createFeed>
     events: Events
-    api: Pick<Api, 'ready' | 'started' | 'loaded' | 'gain' | 'played' | 'graphics' | 'debug' | 'screen'>
-    setState(state: State<G>): void
+    api: Pick<Api, 'ready' | 'started' | 'loaded' | 'gain' | 'played' | 'graphics' | 'debug' | 'screen' | 'hud'>
+    setState(state: State<GameState>): void
   },
 ): Promise<void> {
   // The loading screen comes first, in the shell's own look, in the device's language until the game's is known.
@@ -187,6 +189,10 @@ async function begin<G>(
   }, 1000)
   setup.api.graphics = () => ({ level: graphics.level.get(), resolution: stage.canvas.width / manifest.size[0] })
 
+  // With `?debug`, each group and set of the game's systems is timed from the first one that runs.
+  const systemTimes = wantsDebug(location.search)
+    ? provide(setup.own, () => timeSystems(() => performance.now()))
+    : undefined
   const bindings: Bindings[] = structuredClone(settings.get('bindings'))
   const players = atom(Math.max(1, bindings.length))
   const session = createSession({
@@ -305,6 +311,7 @@ async function begin<G>(
     },
   })
   navigator.setPadPress((command) => shell.padPress(command))
+  setup.api.hud = () => ({ values: navigator.hudValues.get(), sets: navigator.hudSets() })
   await sound.loaded
   loading.finish()
   unmount(loadingScreen)
@@ -394,6 +401,9 @@ async function begin<G>(
           screen: setup.api.screen(),
           graphics: ['auto', 'low', 'medium', 'high'][graphics.level.get()] ?? '',
           sounds: sound.played(),
+          ...entityCounts(session.state().world),
+          groups: [...(systemTimes?.().groups ?? [])],
+          sets: [...(systemTimes?.().sets ?? [])],
         }
       },
       actions: {

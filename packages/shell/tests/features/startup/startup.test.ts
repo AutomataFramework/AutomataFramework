@@ -5,8 +5,8 @@ import { askFlashing, askLanguage, runSteps, waitSideways } from '../../../src/f
 const settingsWith = (start: { languagePicked: boolean; flashSeen: boolean }) => {
   const all = { ...start }
   return {
-    get: <K extends keyof typeof all>(name: K) => all[name],
-    set: <K extends keyof typeof all>(name: K, value: (typeof all)[K]) => void (all[name] = value),
+    get: <Key extends keyof typeof all>(name: Key) => all[name],
+    set: <Key extends keyof typeof all>(name: Key, value: (typeof all)[Key]) => void (all[name] = value),
     all,
   }
 }

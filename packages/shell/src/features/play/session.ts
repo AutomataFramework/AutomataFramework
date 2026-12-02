@@ -28,15 +28,15 @@ type Stage = {
   canvas: HTMLCanvasElement
   pointAt(x: number, y: number): [number, number]
   timeUpdate(ms: number): void
-  draw<G>(game: Game<G>, state: State<G>): void
+  draw<GameState>(game: Game<GameState>, state: State<GameState>): void
 }
 
 /**
  * One game being played behind the screens: its context, its state, the inputs it reads, its saves and its loop.
  * The screens decide when it plays; this keeps the state and says when it ends or fails.
  */
-export function createSession<G>(options: {
-  game: Game<G>
+export function createSession<GameState>(options: {
+  game: Game<GameState>
   /** The game's own context: its inputs, its world and its renderer. */
   own: Context
   stage: Stage
@@ -46,9 +46,9 @@ export function createSession<G>(options: {
   saves: ReturnType<typeof createSaves>
   feed: ReturnType<typeof createFeed>
   events: Events
-  setState(state: State<G>): void
+  setState(state: State<GameState>): void
   /** Told each time a save is loaded into the game. */
-  loaded(state: State<G>): void
+  loaded(state: State<GameState>): void
   /** For a game in episodes: its episodes file and the edition this build plays. */
   episodes?: { file: Episodes; edition: Edition } | undefined
 }) {
@@ -69,7 +69,7 @@ export function createSession<G>(options: {
   }
 
   const players = (): number => Math.max(1, bindings.length)
-  const set = (next: State<G>): State<G> => {
+  const set = (next: State<GameState>): State<GameState> => {
     options.setState(next)
     return next
   }
@@ -79,7 +79,7 @@ export function createSession<G>(options: {
   const firstEpisode = run?.file.episodes.find((e) => isOpen(run.edition, e))?.id ?? run?.file.episodes[0]?.id
   let episode = firstEpisode
   let carried: unknown
-  const begin = (seed: number): State<G> => {
+  const begin = (seed: number): State<GameState> => {
     const start: Start = { players: players(), seed }
     if (episode !== undefined) start.episode = episode
     if (carried !== undefined) start.carried = structuredClone(carried)
@@ -115,7 +115,7 @@ export function createSession<G>(options: {
     hasSave,
     savesChanged,
     refreshSaves,
-    state: (): State<G> => current,
+    state: (): State<GameState> => current,
     players,
     slot: () => slot,
     setSlot: (which: string): void => void (slot = which),
@@ -167,7 +167,7 @@ export function createSession<G>(options: {
       slot = which
       episode = run ? (about.episode ?? firstEpisode) : undefined
       carried = about.carried
-      current = set(read.value as State<G>)
+      current = set(read.value as State<GameState>)
       options.loaded(current)
       return { ok: true, value: true }
     },

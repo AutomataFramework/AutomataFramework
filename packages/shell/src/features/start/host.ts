@@ -13,8 +13,8 @@ import type { createTouchState } from '../touch-controls/state.ts'
 
 type SettingsApi = {
   store: ReadableAtom<Settings>
-  get<K extends SettingName>(name: K): Settings[K]
-  set<K extends SettingName>(name: K, value: Settings[K]): void
+  get<Key extends SettingName>(name: Key): Settings[Key]
+  set<Key extends SettingName>(name: Key, value: Settings[Key]): void
 }
 
 /** The Facade the screens see: one object over the settings, the saves, the remapping and the on-screen controls. */

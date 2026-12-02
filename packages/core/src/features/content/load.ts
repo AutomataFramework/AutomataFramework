@@ -103,9 +103,9 @@ export async function loadGame(read: Read, into: Context = context()): Promise<R
 }
 
 /** A loaded content file by its id, from the game whose context is provided. */
-export function content<T>(id: string): T {
+export function content<Value>(id: string): Value {
   const loaded = loadedIn(context())
   if (!loaded || !(id in loaded.files))
     throw new Error(`No content file "${id}" is loaded. Is it listed in automata.json?`)
-  return loaded.files[id] as T
+  return loaded.files[id] as Value
 }

@@ -28,7 +28,10 @@ export default defineConfig({
     },
     {
       name: 'computer',
-      testMatch: '**/shell/tests/journeys/{shell,settings,access,inputs,presets,cues,page,menus}.spec.ts',
+      testMatch: [
+        '**/shell/tests/journeys/{shell,settings,access,inputs,presets,cues,page,menus,things}.spec.ts',
+        '**/2d/tests/features/draw/draw.spec.ts',
+      ],
       use: { browserName: 'chromium', viewport: { width: 1280, height: 720 } },
     },
     // The look check also runs on a phone in WebKit.

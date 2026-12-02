@@ -78,3 +78,17 @@ export function restore(world: World, entities: Entities): { ok: true } | { ok: 
   })
   return { ok: true }
 }
+
+/** How many entities the world has, and how many have each named trait, by name (`?debug`). */
+export function entityCounts(world: World): { entities: number; traits: [name: string, count: number][] } {
+  const list = entitiesOf(world)
+  const traits = namedTraits()
+    .map(({ name, trait, relation }): [string, number] => [
+      name,
+      relation
+        ? list.filter((entity) => entity.targetsFor(relation).length > 0).length
+        : list.filter((entity) => entity.has(trait)).length,
+    ])
+    .filter(([, count]) => count > 0)
+  return { entities: list.length, traits }
+}

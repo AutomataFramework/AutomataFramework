@@ -47,13 +47,13 @@ export const context = (): Context => current
  * What a package keeps per game under `key`, made by `make` the first time `target` asks. Typed here, so callers
  * need no cast.
  */
-export function partOf<T>(key: symbol, make: () => T, target: Context = current): T {
+export function partOf<Value>(key: symbol, make: () => Value, target: Context = current): Value {
   if (!target.parts.has(key)) target.parts.set(key, make())
-  return target.parts.get(key) as T
+  return target.parts.get(key) as Value
 }
 
 /** Runs `work` with `next` as the context, then puts the last one back, even if `work` throws. */
-export function provide<T>(next: Context, work: () => T): T {
+export function provide<Value>(next: Context, work: () => Value): Value {
   const last = current
   current = next
   try {

@@ -24,7 +24,7 @@ const sized = (places: TouchPlace[], size: number): TouchPlace[] => places.map((
 const max = (a: number, b: number): number => (a > b ? a : b)
 
 /** A setting a preset sets on its own. */
-const plain = <K extends keyof Settings>(name: K, on: (n: Now) => Settings[K]): Part => ({
+const plain = <Key extends keyof Settings>(name: Key, on: (n: Now) => Settings[Key]): Part => ({
   read: (settings) => settings[name],
   on,
   put: (_, value) => (fitsSetting(name, value) ? { [name]: value } : {}),

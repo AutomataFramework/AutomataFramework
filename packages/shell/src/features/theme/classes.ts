@@ -34,7 +34,7 @@ const wide = 'w-full min-h-35'
 export const setting = `${row} ${plain} ${wide} items-center justify-between flex-wrap gap-y-3 gap-x-10 px-11`
 /** A row's label, and the label of a row that lines up on the left and grows to push its setting right. */
 export const label = 'flex-[0_1_auto] min-w-0'
-export const growing = 'flex-auto min-w-0'
+const growing = 'flex-auto min-w-0'
 /**
  * A button row. A menu's button keeps its label in the middle; one that shows a setting (a switch, a choice, the
  * language) puts its label on the left and the setting on the right. A row that opens a screen keeps its ">" at the right

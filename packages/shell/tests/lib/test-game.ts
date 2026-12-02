@@ -9,6 +9,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte'
 import tailwindcss from '@tailwindcss/vite'
 import { build } from 'vite'
 import { debugAliases } from '../../vite.config.ts'
+import { automata } from '../../src/vite.ts'
 
 const packages = fileURLToPath(new URL('../../../', import.meta.url))
 const gameDir = fileURLToPath(new URL('../fixtures/test-game/', import.meta.url))
@@ -27,11 +28,21 @@ const types: Record<string, string> = {
 /** Builds the test game into a new folder and returns it. The packages are read from their source, not from `dist/`. */
 export async function buildTestGame(): Promise<string> {
   const outDir = join(mkdtempSync(join(tmpdir(), 'shell-game-')), 'dist')
+  await buildGame(gameDir, outDir, join(gameDir, 'vite.config.ts'))
+  return outDir
+}
+
+/**
+ * Builds a game folder into `outDir` as its own `npm run build` does, with the packages read from their source. With no
+ * config file it takes the starter's own: relative paths and `automata()`.
+ */
+export async function buildGame(root: string, outDir: string, configFile?: string): Promise<void> {
   await build({
-    root: gameDir,
-    configFile: join(gameDir, 'vite.config.ts'),
+    root,
+    configFile: configFile ?? false,
+    ...(configFile ? {} : { base: './' }),
     logLevel: 'silent',
-    plugins: [tailwindcss(), svelte()],
+    plugins: [tailwindcss(), svelte(), ...(configFile ? [] : [automata()])],
     resolve: {
       alias: [
         ...debugAliases,
@@ -43,7 +54,6 @@ export async function buildTestGame(): Promise<string> {
     },
     build: { outDir, emptyOutDir: true },
   })
-  return outDir
 }
 
 /** A copy of a built game, so a test can change its files without touching the others. */

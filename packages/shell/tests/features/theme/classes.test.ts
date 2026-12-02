@@ -54,6 +54,16 @@ test("no rule of the shell's own CSS gives a look to a class a screen part uses"
   expect(problems).toEqual([])
 })
 
+// knip cannot see a Svelte part's markup, so it skips `theme/classes.ts` (knip.json); this test keeps the check.
+test('every look in theme/classes.ts is used by a part', async () => {
+  const names = Object.keys(await import('../../../src/features/theme/classes.ts'))
+  const markup = readdirSync(features, { recursive: true })
+    .filter((name) => String(name).endsWith('.svelte'))
+    .map((name) => readFileSync(join(features, String(name)), 'utf8'))
+    .join('\n')
+  expect(names.filter((name) => !new RegExp(`\\bui\\.${name}\\b`).test(markup))).toEqual([])
+})
+
 test('the check finds a look given to a part, and lets a token through', () => {
   expect(hooks('<div class="screen {ui.card}" class:panel><i class={[\'view\', x]}></i></div>')).toEqual(
     new Set(['screen', 'panel', 'view']),

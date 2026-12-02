@@ -56,6 +56,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Helper sounds tick on a move, sound on a press and on Back | `packages/shell/tests/journeys/cues.spec.ts` | "with Helper sounds, moving along a screen by keys ticks, a press plays its note, and Back plays its own" |
 | The language the player picks survives a reload | `packages/shell/tests/journeys/files.spec.ts` | "the language the player picks survives a reload, and every screen speaks it" |
 | A hidden page pauses play and comes back with no burst of ticks | `packages/shell/tests/journeys/files.spec.ts` | "a hidden page stops the game, pauses play, and comes back with no burst of missed ticks" |
+| In play, the Time chip counts down and the picture changes, seen 3 seconds apart | `packages/shell/tests/journeys/live.spec.ts` | "in play, the Time chip counts down and the picture changes, seen 3 seconds apart" |
 | A frame that comes 2 seconds late runs at most the core cap of steps | `packages/shell/tests/journeys/loop.spec.ts` | "in a shell game, a 2-second gap runs at most the core cap of steps" |
 | A game hears pause, resume, win, lose and a lost pad on the shell events, in order | `packages/shell/tests/journeys/events.spec.ts` | "a game hears pause, resume, win, lose and a lost pad on the shell events, in order" |
 | When the game fails in its own code, the menus still work | `packages/shell/tests/journeys/files.spec.ts` | "when the game fails in its own code the menus, settings and Continue still work" |

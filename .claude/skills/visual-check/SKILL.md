@@ -14,6 +14,13 @@ A small change (a copy fix, one screen) gets step 1 only, by the session that ma
 - There is an approved picture of every screen at the 3 sizes of the device matrix in Settings, signed in and signed out where the screen differs. Moving screens are shot at set moments (still frames, fonts loaded, frozen clocks, changing counts masked), so the same code gives the same picture.
 - CI compares every screen the change reaches with its approved picture. A pixel change fails CI until the owner approves the new picture on the screens page. Every changed picture waits for the owner on the screens page before merge; the approval is one line under the `## Approved screens` heading of `docs/superpowers/history.md`, `- <date>, #<number> at <sha7>: <screens>`, and the hooks read it from `main`. A picture is never re-recorded to hide a defect.
 
+## Looks apart
+
+Still frames prove the look, never that the game runs. Every review, walk or check of a running preview looks at play
+at least twice in real time, about half a second in and again 3 seconds or more later, and reads every on-screen
+number at both. Whatever should change while it runs (a timer, a score, something moving) must be seen changing, and
+one that reads the same at both is Important. Both pictures go in the audit. Journey tests do it with `looksApart`.
+
 ## Shoot what the change touches
 
 Reviews cover only the screens a change touches, at the sizes it affects. Copy and fonts are shot at the smallest size, where words wrap first. A shared style, token or component is shot on every screen it reaches, at every size of the device matrix. Where a program can tell from the changed files which screens a change reaches, it picks them.

@@ -23,7 +23,9 @@ async function walkToGate(page: Page): Promise<void> {
 /** Every pair of shown controls and caption lines that overlap, by class; none should. */
 async function overlaps(page: Page): Promise<string[]> {
   return page.evaluate(() => {
-    const shown = [...document.querySelectorAll('.automata-shell button, .automata-shell .pad, .automata-shell .lines p')]
+    const shown = [
+      ...document.querySelectorAll('.automata-shell button, .automata-shell .pad, .automata-shell .lines p'),
+    ]
       .map((element) => ({ name: element.className, box: element.getBoundingClientRect() }))
       .filter(({ box }) => box.width > 0 && box.height > 0)
     const found: string[] = []
@@ -137,4 +139,20 @@ test('the pause menu during a cutscene has Skip, which goes back to the game at 
   await expect(page.locator('.automata-shell .caption')).toHaveCount(0)
   await skip.click()
   await ended(page)
+})
+
+test('in Spanish, the caption, the described sound and the objective are in Spanish (review I5)', async ({
+  page,
+  game,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('automata:blockout:settings', JSON.stringify({ language: 'es' })))
+  await padStandIn(page)
+  await open(page, game)
+  await walkToGate(page)
+  await expect(page.locator('.automata-shell .caption')).toHaveText('La puerta se abre.')
+  await expect(page.locator('.automata-shell .described')).toHaveText('[Una puerta pesada se abre chirriando.]')
+  await expect(page.locator('.automata-shell button.skip')).toHaveText('Saltar')
+  await page.keyboard.press('Enter')
+  await modeIs(page, 'fixed')
+  await expect(page.locator('.automata-shell .objective')).toHaveText('Encuentra la bandera')
 })

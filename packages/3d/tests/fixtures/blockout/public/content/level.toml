@@ -3,7 +3,7 @@ format = 1
 id = "level"
 kind = "level3d"
 start = [0, 0, 0]
-objective = "Walk to the gate"
+objective = "walkToTheGate"
 
 [[boxes]]
 id = "floor"

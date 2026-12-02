@@ -57,7 +57,7 @@ test('while it plays nothing moves; after it, the player walks, the crate falls 
   expect(state.game.timer).toBe(timer)
   expect(bodyAt(crate)[1]).toBe(height)
   state = step(rules, state, skip)
-  expect(state.objective).toBe('Find the flag')
+  expect(state.objective).toBe('findTheFlagGoal')
   expect(state.game.gateOpen).toBe(true)
   const at = [...state.game.player]
   state = step(rules, state, up)

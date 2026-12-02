@@ -6,7 +6,8 @@
 
   /**
    * Over the game: while a cutscene plays, a big Skip button, its caption and its described sound; in play, the
-   * objective. `paused` puts the Skip button over the pause menu instead, where it goes back to the game and skips.
+   * objective, each a word name looked up in the player's language (the text itself when no word has that name).
+   * `paused` puts the Skip button over the pause menu instead, where it goes back to the game and skips.
    */
   let { scene, paused = false }: { scene: ReadableAtom<Scene>; paused?: boolean } = $props()
   const host = getContext<Host>('host')
@@ -23,13 +24,13 @@
     <button type="button" class="skip pointer-events-auto" onclick={skip}>{$t('skipScene')}</button>
     {#if !paused}
       <div class="lines" aria-live="polite">
-        {#if $scene.caption}<p class="caption">{$scene.caption}</p>{/if}
-        {#if $scene.described}<p class="described">[{$scene.described}]</p>{/if}
+        {#if $scene.caption}<p class="caption">{$t($scene.caption)}</p>{/if}
+        {#if $scene.described}<p class="described">[{$t($scene.described)}]</p>{/if}
       </div>
     {/if}
   </div>
 {:else if !paused && $scene.objective}
-  <p class="objective absolute pointer-events-none" aria-live="polite">{$scene.objective}</p>
+  <p class="objective absolute pointer-events-none" aria-live="polite">{$t($scene.objective)}</p>
 {/if}
 
 <style>

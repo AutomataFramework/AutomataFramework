@@ -1,4 +1,5 @@
-# Plays as the player reaches the gate. Skip jumps to the end: the gate is open and the objective is set.
+# Plays as the player reaches the gate. Skip jumps to the end: the gate is open and the objective is set. Captions,
+# described sounds and the objective are word names from `src/words.ts`, so they show in the player's language.
 format = 1
 id = "gate"
 kind = "cutscene"
@@ -10,11 +11,11 @@ shot = { from = [36, 5, 10], to = [42, 1, 0] }
 
 [[steps]]
 at = 0
-say = "The gate opens."
+say = "gateOpens"
 
 [[steps]]
 at = 0
-describe = "A heavy gate scrapes open."
+describe = "gateSound"
 
 [[steps]]
 at = 20
@@ -26,8 +27,8 @@ set = { path = "game.gateOpen", value = true }
 
 [[steps]]
 at = 60
-say = "Find the flag."
+say = "findTheFlag"
 
 [[steps]]
 at = 120
-set = { path = "objective", value = "Find the flag" }
+set = { path = "objective", value = "findTheFlagGoal" }

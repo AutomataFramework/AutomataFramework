@@ -78,6 +78,7 @@ test('content: command line: each content file with its kind', async () => {
     code: 0,
     said: [
       'level: a "level" file, public/content/level.json',
+      'controls: a "controls" file, public/content/controls.json',
       'flow: a "flow" file, public/content/flow.json',
       'pause: a "screen" file, public/content/pause.json',
       'win: a "screen" file, public/content/win.json',

@@ -4,7 +4,16 @@ import { type Game, content, isDown, stick, win, lose } from '@automataframework
 type Level = { stars: [number, number][]; seconds: number }
 /** One player's square. `jumping` counts the ticks Jump was held. */
 type Body = { x: number; y: number; jumping: number }
-type Mine = { bodies: Body[]; stars: [number, number][]; score: number; ticksLeft: number; seconds: number }
+/** `episode` is the one played; `carried` is the stars caught in the episodes before it, handed on by `carry`. */
+type Mine = {
+  bodies: Body[]
+  stars: [number, number][]
+  score: number
+  ticksLeft: number
+  seconds: number
+  episode: string
+  carried: number
+}
 
 /**
  * Catch every star before the time runs out. Each player moves their own square with their own keys; the first player
@@ -12,8 +21,11 @@ type Mine = { bodies: Body[]; stars: [number, number][]; score: number; ticksLef
  */
 export const game: Game<Mine> = {
   init(start) {
-    const level = content<Level>('level')
+    // Episode two has its own level; it starts knowing how many stars were caught before it.
+    const level = content<Level>(start.episode === 'two' ? 'level-2' : 'level')
     return {
+      episode: start.episode ?? 'one',
+      carried: (start.carried as { stars?: number } | undefined)?.stars ?? 0,
       bodies: Array.from({ length: start.players }, (_, n) => ({ x: 40, y: 170 + n * 60, jumping: 0 })),
       stars: level.stars,
       score: 0,
@@ -48,6 +60,7 @@ export const game: Game<Mine> = {
     else if (me.ticksLeft <= 0) lose(state)
     return state
   },
+  carry: (state) => ({ stars: state.game.carried + state.game.score }),
   draw(state) {
     const me = state.game
     clear('#1c2b3a')

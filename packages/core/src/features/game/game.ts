@@ -17,13 +17,24 @@ export type State<G> = {
    */
   readonly world: World
 }
-export type Start = { players: number; seed: number }
+export type Start = {
+  players: number
+  seed: number
+  /** The episode being played, for a game in episodes (its id in the episodes file). */
+  episode?: string
+  /** What the episode before this one handed on (its `carry`), moved forward to this version; undefined if nothing. */
+  carried?: unknown
+}
 export type Game<G> = {
   /** `world` is the game's ECS world, empty, for a game that starts with entities in it. */
   init(start: Start, world: World): G
   /** May change the state and return it. Runs in plain Node: no drawing, no clock, no `Math.random`. */
   update(state: State<G>, inputs: Inputs): State<G>
   draw?(state: State<G>): void
+  /** The game's own version, 1 when not set. Raise it when what a save holds changes, with `addVersionStep`. */
+  version?: number
+  /** What a won episode hands to the next one: the choices that carry over. The next episode's `init` gets it. */
+  carry?(state: State<G>): unknown
 }
 
 /** Puts the running game's world on `state`, out of its JSON, and gives `state` back. */

@@ -17,6 +17,9 @@
 /** @typedef {{}} DoneInputs */
 /** @typedef {{}} EffectsInputs */
 /** @typedef {{}} EmptyInputs */
+/** @typedef {{}} Episodecomingsoon2Inputs */
+/** @typedef {{}} Episodedone1Inputs */
+/** @typedef {{}} Episodenotinedition3Inputs */
 /** @typedef {{}} Exportsave1Inputs */
 /** @typedef {{}} Framecounter1Inputs */
 /** @typedef {{ fps: NonNullable<unknown>, lowest: NonNullable<unknown> }} Framesnow1Inputs */
@@ -42,6 +45,9 @@
 /** @typedef {{}} MuteInputs */
 /** @typedef {{}} Newgame1Inputs */
 /** @typedef {{}} Nextcontrol1Inputs */
+/** @typedef {{}} Nextepisode1Inputs */
+/** @typedef {{}} Nextepisodeis2Inputs */
+/** @typedef {{}} Nomoreepisodes2Inputs */
 /** @typedef {{}} Nothingsaved1Inputs */
 /** @typedef {{}} OffInputs */
 /** @typedef {{}} OnInputs */
@@ -50,12 +56,14 @@
 /** @typedef {{ player: NonNullable<unknown> }} Padgone1Inputs */
 /** @typedef {{}} PausedInputs */
 /** @typedef {{}} Playagain1Inputs */
+/** @typedef {{}} Playnextepisode2Inputs */
 /** @typedef {{ number: NonNullable<unknown> }} PlayerInputs */
 /** @typedef {{}} Presskey1Inputs */
 /** @typedef {{}} Putback1Inputs */
 /** @typedef {{}} ResumeInputs */
 /** @typedef {{}} Savebroughtin2Inputs */
 /** @typedef {{}} Savenotread2Inputs */
+/** @typedef {{}} Savetoonew2Inputs */
 /** @typedef {{}} SavesInputs */
 /** @typedef {{}} SettingsInputs */
 /** @typedef {{}} Sizebig1Inputs */
@@ -94,6 +102,9 @@ export const credits: (inputs: CreditsInputs) => LocalizedString;
 export const done: (inputs: DoneInputs) => LocalizedString;
 export const effects: (inputs: EffectsInputs) => LocalizedString;
 export const empty: (inputs: EmptyInputs) => LocalizedString;
+export const episodecomingsoon2: (inputs: Episodecomingsoon2Inputs) => LocalizedString;
+export const episodedone1: (inputs: Episodedone1Inputs) => LocalizedString;
+export const episodenotinedition3: (inputs: Episodenotinedition3Inputs) => LocalizedString;
 export const exportsave1: (inputs: Exportsave1Inputs) => LocalizedString;
 export const framecounter1: (inputs: Framecounter1Inputs) => LocalizedString;
 export const framesnow1: (inputs: Framesnow1Inputs) => LocalizedString;
@@ -119,6 +130,9 @@ export const music: (inputs: MusicInputs) => LocalizedString;
 export const mute: (inputs: MuteInputs) => LocalizedString;
 export const newgame1: (inputs: Newgame1Inputs) => LocalizedString;
 export const nextcontrol1: (inputs: Nextcontrol1Inputs) => LocalizedString;
+export const nextepisode1: (inputs: Nextepisode1Inputs) => LocalizedString;
+export const nextepisodeis2: (inputs: Nextepisodeis2Inputs) => LocalizedString;
+export const nomoreepisodes2: (inputs: Nomoreepisodes2Inputs) => LocalizedString;
 export const nothingsaved1: (inputs: Nothingsaved1Inputs) => LocalizedString;
 export const off: (inputs: OffInputs) => LocalizedString;
 export const on: (inputs: OnInputs) => LocalizedString;
@@ -127,12 +141,14 @@ export const oopsbody1: (inputs: Oopsbody1Inputs) => LocalizedString;
 export const padgone1: (inputs: Padgone1Inputs) => LocalizedString;
 export const paused: (inputs: PausedInputs) => LocalizedString;
 export const playagain1: (inputs: Playagain1Inputs) => LocalizedString;
+export const playnextepisode2: (inputs: Playnextepisode2Inputs) => LocalizedString;
 export const player: (inputs: PlayerInputs) => LocalizedString;
 export const presskey1: (inputs: Presskey1Inputs) => LocalizedString;
 export const putback1: (inputs: Putback1Inputs) => LocalizedString;
 export const resume: (inputs: ResumeInputs) => LocalizedString;
 export const savebroughtin2: (inputs: Savebroughtin2Inputs) => LocalizedString;
 export const savenotread2: (inputs: Savenotread2Inputs) => LocalizedString;
+export const savetoonew2: (inputs: Savetoonew2Inputs) => LocalizedString;
 export const saves: (inputs: SavesInputs) => LocalizedString;
 export const settings: (inputs: SettingsInputs) => LocalizedString;
 export const sizebig1: (inputs: Sizebig1Inputs) => LocalizedString;
@@ -172,6 +188,9 @@ export type CreditsInputs = {};
 export type DoneInputs = {};
 export type EffectsInputs = {};
 export type EmptyInputs = {};
+export type Episodecomingsoon2Inputs = {};
+export type Episodedone1Inputs = {};
+export type Episodenotinedition3Inputs = {};
 export type Exportsave1Inputs = {};
 export type Framecounter1Inputs = {};
 export type Framesnow1Inputs = {
@@ -200,6 +219,9 @@ export type MusicInputs = {};
 export type MuteInputs = {};
 export type Newgame1Inputs = {};
 export type Nextcontrol1Inputs = {};
+export type Nextepisode1Inputs = {};
+export type Nextepisodeis2Inputs = {};
+export type Nomoreepisodes2Inputs = {};
 export type Nothingsaved1Inputs = {};
 export type OffInputs = {};
 export type OnInputs = {};
@@ -210,6 +232,7 @@ export type Padgone1Inputs = {
 };
 export type PausedInputs = {};
 export type Playagain1Inputs = {};
+export type Playnextepisode2Inputs = {};
 export type PlayerInputs = {
     number: NonNullable<unknown>;
 };
@@ -218,6 +241,7 @@ export type Putback1Inputs = {};
 export type ResumeInputs = {};
 export type Savebroughtin2Inputs = {};
 export type Savenotread2Inputs = {};
+export type Savetoonew2Inputs = {};
 export type SavesInputs = {};
 export type SettingsInputs = {};
 export type Sizebig1Inputs = {};

@@ -2,7 +2,7 @@
 
 > Auto-generated i18n message functions. Import `messages.js` to use translated strings.
 
-Compiled from: `/home/user/AutomataFramework/packages/shell/project.inlang`
+Compiled from: `/home/user/automataframework/packages/shell/project.inlang`
 
 
 ## What is this folder?

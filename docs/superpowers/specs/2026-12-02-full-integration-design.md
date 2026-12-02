@@ -25,6 +25,11 @@ examples; also the starter should have a 2D and 3D variation".
 | 04:31 | When should physics, online play, the database and app exports join? | With the roadmap step that needs each |
 | 04:32 | When should the 3D starter be built, given 3D isn't merged yet? | The starter asks 2D or 3D now; 2D ships first and 3D turns on when the 3D package lands (step 15) |
 | 04:31 | Message, on the words card | "this doesn't seem scalable?": answered in I4 (any number of languages, words split by area) |
+| 04:44 | Keep the framework's own input code, or add an input library? | Find an input library (I9) |
+| 04:44 | Should the shell's screens use Tailwind fully, or keep their own CSS? | Move screens to Tailwind (I10) |
+| 04:44 | Should 2D games get physics, and when? | Rapier 2D at a 2D physics step (I6) |
+| 04:44 | How should a game run its entity rules each frame? | Game lists its systems (I8) |
+| 04:45 | Message | "do list systems, but in a bevy way, where they're grouped" (I8) |
 
 The npm publish failure the builder named is already fixed: `publish.yml` passed on `main` at 3a2df99.
 
@@ -104,9 +109,40 @@ The npm publish failure the builder named is already fixed: `publish.yml` passed
 
 ### I6. Later stack pieces
 
-Rapier joins at the physics step (queue step 16, 3D; a 2D physics step is the owner's call when 2D starts), Colyseus
-with online play (step 22), D1 with Prisma with cloud saves or accounts, Tauri and Capacitor at the export step. Each
-arrives with its example, never as a stub. A 2D game never downloads Rapier.
+Rapier joins twice: its 2D build at a 2D physics step after 2D text (queue step 13a, owner 04:44 UTC) and its 3D
+build at the 3D physics step (step 16). Colyseus joins with online play (step 22), D1 with Prisma with cloud saves or
+accounts, Tauri and Capacitor at the export step. Each arrives with its example, never as a stub. A game that uses no
+physics never downloads Rapier, and a 2D game never downloads the 3D build.
+
+### I8. Systems, grouped the Bevy way
+
+- A game lists its systems; the framework runs them (owner 04:44 UTC), grouped like Bevy's schedules and system sets
+  (owner 04:45 UTC). Groups: `start` (once, after `init`), then each fixed tick `input`, `update` and `late`, then
+  `draw` once per drawn frame (not in the hash). `update` the function stays and runs after the `update` group.
+- Inside a group a game makes named sets: `set('move', [readPad, moveStars], { when: playing })`,
+  `set('score', [collect], { after: 'move' })`. `before`/`after` name other sets in the same group; `when` is a run
+  condition over the state (`playing`, `paused` and a game's own). Order is fixed: sets sorted by `before`/`after`,
+  ties kept in listed order, so a replay always runs systems in the same order.
+- 2d's draw system (I2) is a set in the `draw` group. `?debug` shows each group's time and each set's time.
+- `automata check` refuses, in one plain sentence, a `before`/`after` loop (naming the sets) and a name with no set.
+- Patterns: Update Method, Component, Command (a system as a unit of work), Strategy (run conditions).
+
+### I9. An input library
+
+- Owner 04:44 UTC: find an input library to replace core's own reader (`core/src/features/input/read.ts`). A comparison
+  doc (lane 1) tries at least three candidates against what core's input already does: keys, mouse, the Mac trackpad,
+  touch, gamepad, per-action remapping (#70), every input as a recorded command so replays stay exact, size, licence and
+  upkeep. It ends in one owner card with a recommendation, or says plainly that none keeps replays exact.
+- The pick then replaces the reader in its own pull request behind core's input API, so games and the starter do not
+  change. Patterns: Adapter (the library to core's actions), Command (inputs recorded for replay).
+
+### I10. Screens on Tailwind
+
+- Owner 04:44 UTC: the shell's screens use Tailwind classes on the same colour, size and spacing tokens, instead of
+  their own CSS (3 Tailwind uses today). `shell.css` keeps the theme tokens and what Tailwind cannot say. Looks stay the
+  same: every screen is shot before and after on the three profiles and compared (`visual-check`).
+- Built with I7 in FI-1b, since both rewrite how screens are styled and move.
+- Patterns: Convention over Configuration (one way to style a screen).
 
 ## Then, in order
 
@@ -143,13 +179,26 @@ arrives with its example, never as a stub. A 2D game never downloads Rapier.
   each in one plain sentence naming the files (tools test).
 - C13. No CSS transition or keyframe moves a shell part; every move runs through anime.js and stops at Less motion 0
   (shell test reading the built CSS and a journey per motion level).
+- C14. Systems run in a fixed order: a game with three sets ordered by `after` gives the same replay hash on two runs
+  and when the sets are listed in a different order; a `before`/`after` loop is refused naming both sets (core and
+  tools tests).
+- C15. A set with `when: playing` does not run while paused, and the `start` group runs once, after `init` (core test).
+- C16. `?debug` shows each group's time and each set's time (journey).
+- C17. The input comparison names each candidate with its version and a run of the replay fixture through it; the
+  chosen library passes every input journey from #70 and the replay fixture unchanged.
+- C18. No screen in `screens/*.svelte` keeps a `<style>` block or a class from its own CSS for colour, spacing or size;
+  every screen's before and after shots match on the small-phone, tablet and computer profiles (`visual-check`).
+- C19. A 2D game with no physics loads no Rapier file, and a 2D physics example loads only Rapier's 2D build (build
+  test reading the built chunks).
 
 ## Pull requests and lanes
 
 | Row | What | Lane | Builder | Review |
 |---|---|---|---|---|
-| FI-1a | I1 and I2 in core, 2d and the shell; criteria C1 to C6 | 2 | Opus 5.5, medium | Fable 5.2, medium |
-| FI-1b | I3, I4, I5 and I7, with the starter's `main.ts` on `startGame`; criteria C7 to C9, C12, C13 | 2 | Opus 5.5, medium | Fable 5.2, medium |
+| FI-1a | I1, I2 and I8 in core, 2d and the shell; criteria C1 to C6, C14 to C16 | 2 | Opus 5.5, medium | Fable 5.2, medium |
+| FI-1b | I3, I4, I5, I7 and I10, with the starter's `main.ts` on `startGame`; criteria C7 to C9, C12, C13, C18 | 2 | Opus 5.5, medium | Fable 5.2, medium |
+| FI-in | I9 the input comparison doc and its owner card (lane 1, any time before FI-1c); C17's first half | 1 | Opus 5.5, medium | none (lane 1) |
+| FI-1c | I9 the chosen input library behind core's input API; C17 | 2 | Opus 5.5, medium | Fable 5.2, medium |
 | FI-2 | The starter (2D now, the 3D choice shown as coming soon; 3D turns on in step 15); C10, C11 | 2 | Opus 5.5, medium | Fable 5.2, medium |
 | FI-3 | The test game rebuilt on the ECS and the store | 2 | Opus 5.5, medium | Fable 5.2, medium |
 

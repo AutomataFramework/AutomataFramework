@@ -17,6 +17,8 @@ wrong (all 2026-12-02 UTC):
   yet"; 02:52 "we already have the mockup of how website should look with examples"; 02:53 "Examples page on
   preview builds only", then 02:54 "we'll have them go live as we complete the batch, let's get all of core up
   first before proceeding".
+- 02:58 "we were supposed to use software engineering patterns beyond just Game Programming Patterns", and 02:59 "and
+  software architecture design patterns".
 
 What was wrong with #72, from a walk of its preview (screenshots a few seconds apart, 02:48 UTC,
 `/mnt/project-files/rethink-3d/`): the scene is hard to read (flat grey floor, plain slabs, no shadows, the player a
@@ -142,9 +144,40 @@ the order: Start here (steps 1 to 3), Menus and screens (4 to 10), 2D (11 to 13)
 
 ## Patterns
 
-Each example shows the pattern its feature uses, named in its readme, from Game Programming Patterns where one fits
-(Game Loop and Update Method in step 2, Command in 3 and 8, Memento in 5, Observer in 6, Type Object in 9 and 10,
-Object Pool and Dirty Flag in 11 and 12, Strategy in 15, Component in 16, State in 20).
+The rule (owner, 2026-12-02 02:58 and 02:59 UTC, restating 2026-12-01 16:34) has three parts, each used wherever it
+fits:
+
+- **Software design patterns**: the Gang of Four patterns (Strategy, Adapter, Observer, Command, Facade, Memento and
+  the rest), dependency injection, Repository and the like.
+- **Software architecture patterns**: layered, ports and adapters (hexagonal), plugin (microkernel), event-driven,
+  entity-component-system as an architecture, pipes and filters, event sourcing.
+- **Game programming patterns**: https://gameprogrammingpatterns.com/contents.html, the reference only for the
+  game-specific ones.
+
+Each step names its patterns below. Its builder checks them against the code, names them in the example's readme
+and in its pull request, and drops one that does not fit with a line saying why, never forcing it in.
+
+| Step | Architecture | Design | Game |
+|---|---|---|---|
+| 1 Page around the game | Layered (shell over core), event-driven (the bus) | Facade (`startGame`), Mediator (the flow), Abstract Factory (screen parts) | |
+| 2 Game loop and state | Layered, ECS (Koota) | Dependency injection (the clock) | Game Loop, Update Method, Double Buffer |
+| 3 Input | Ports and adapters (one adapter per device) | Adapter, Chain of Responsibility (remap, then action) | Command |
+| 4 Accessibility and settings | Event-driven | Decorator (presets over settings), Strategy (cue by sight, sound or speech), Observer | |
+| 5 Saves | Ports and adapters (storage behind a port) | Memento, Repository (slots), versioned migration | |
+| 6 Sound | Event-driven | Facade (the mixer), Observer | Event Queue, Service Locator |
+| 7 Languages | Plugin (a language is a pack) | Strategy, Proxy (words loaded when needed) | |
+| 8 Record and replay | Event sourcing | Memento, Command | Command |
+| 9 Content files | Pipes and filters (read, check, build) | Registry, Factory Method, validation at the boundary | Type Object, Data Locality |
+| 10 Episodes and editions | Plugin (an episode is a pack) | Specification (what an edition opens), Chain of Responsibility (save carry) | Type Object |
+| 11 2D shapes | Layered (2d over core) | Builder (draw calls), immediate-mode API | Object Pool, Dirty Flag |
+| 12 2D sprites | Ports and adapters (PixiJS behind the package) | Adapter, Flyweight | Object Pool |
+| 13 2D text | Ports and adapters | Adapter, Flyweight | Flyweight |
+| 14 2D test game | Composition: only the examples' parts | whatever the examples used | whatever the examples used |
+| 15 3D drawing and glTF | Layered (3d over core), ports and adapters (renderer) | Strategy (the stage), parser at the boundary | Object Pool, Dirty Flag |
+| 16 Physics | Plugin (microkernel parts registry), ports and adapters (Rapier) | Memento (snapshots) | Component |
+| 17 to 19 Cameras | Ports and adapters (Klipp) | Strategy (a mode), Template Method (shared rig) | Type Object, State |
+| 20 Cutscenes | Event-driven | Interpreter (the step list), Observer | Command, State |
+| 21 3D test game | Composition: only the examples' parts | whatever the examples used | whatever the examples used |
 
 ## Calls made in writing (the owner may overrule any)
 

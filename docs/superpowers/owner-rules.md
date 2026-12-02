@@ -73,3 +73,5 @@ Every instruction the owner gives, one dated line each, written in the turn it i
 - 2026-12-02 18:02 UTC: plans are written on Fable 5.2 and plan audits run on Opus 5.5; builders run on Opus 5.5 and reviewers on Fable 5.2, all at medium, as Settings in CLAUDE.md lists. Every other role follows Settings.
 - 2026-12-02 18:07 UTC, orbit camera card: "Yes, whole wall hides". The ported orbit camera hides a whole blocking wall; the old template's cutout code is not ported.
 - 2026-12-02 18:11 UTC, leftovers plan card: "Yes, allow that one file". The starter may ship one English words file, `packages/create-automata/template/messages/en.json`; `tests/no-content.test.ts` allows that file and no other.
+- 2026-12-02 21:48 UTC: "okay go in order from L1-n1". Work the queue in its order, one thing at a time: the leftover nits L1-n1, L1-n2, L1-n5, L2-p1, L3-n1, L3-n2, then MH-1, then CB-1 to CB-3, then step 4.
+- 2026-12-02 21:50 UTC, L3-n2 card: "Yes, one line in REVIEW.md". Reaches lists every reader of a changed template (for example `scripts/check-line-budgets.ts` and tools `tests/lib/tools.ts` `templateGame`).

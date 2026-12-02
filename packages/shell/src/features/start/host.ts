@@ -11,6 +11,8 @@ import type { SettingName, Settings } from '../settings/settings.ts'
 import type { Look } from '../theme/default.ts'
 import type { createTouchState } from '../touch-controls/state.ts'
 
+const arrowKeys = 'ArrowLeft,ArrowRight,ArrowUp,ArrowDown'
+
 type SettingsApi = {
   store: ReadableAtom<Settings>
   get<Key extends SettingName>(name: Key): Settings[Key]
@@ -71,14 +73,18 @@ export function makeHost(parts: {
       }),
     controls: computed(settings.store, (all) =>
       actions.map((action) => {
-        const key = all.bindings[0]?.keys[action.id]?.[0]
+        const keys = all.bindings[0]?.keys[action.id] ?? []
+        const key = keys[0]
+        // A stick on the four arrows says "Arrows"; once a swap gives it another key, it says which key goes which way.
+        const [left, right, up, down] = keys.map((one) => (one ? keyName(one) : '–'))
+        const stickKeys = keys.join() === arrowKeys ? '' : parts.words.word('stickKeys', { left, right, up, down })
         const pad = all.bindings[0]?.pad[action.id]?.[0]
         const mouse = all.bindings[0]?.mouse?.[action.id]?.[0]
         return {
           id: action.id,
           label: action.label,
           kind: action.kind,
-          key: key ? keyName(key) : '–',
+          key: action.kind === 'stick' ? stickKeys : key ? keyName(key) : '–',
           pad: pad ? padName(pad) : '–',
           mouse: mouse ? mouseWord(mouse) : '',
           canTap: action.canTap === true,

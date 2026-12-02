@@ -120,6 +120,7 @@
 /** @typedef {{}} SoundInputs */
 /** @typedef {{}} Soundcues1Inputs */
 /** @typedef {{}} StayInputs */
+/** @typedef {{ left: NonNullable<unknown>, right: NonNullable<unknown>, up: NonNullable<unknown>, down: NonNullable<unknown> }} Stickkeys1Inputs */
 /** @typedef {{}} Taptotry2Inputs */
 /** @typedef {{}} Textbig1Inputs */
 /** @typedef {{}} Textbigger1Inputs */
@@ -611,6 +612,10 @@ export const soundcues1 = /** @type {(inputs: Soundcues1Inputs) => LocalizedStri
 
 export const stay = /** @type {(inputs: StayInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Quedarme aquí`)
+};
+
+export const stickkeys1 = /** @type {(inputs: Stickkeys1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Izquierda ${i?.left}, derecha ${i?.right}, arriba ${i?.up}, abajo ${i?.down}`)
 };
 
 export const taptotry2 = /** @type {(inputs: Taptotry2Inputs) => LocalizedString} */ () => {

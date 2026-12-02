@@ -19,7 +19,7 @@ The roadmap's "Full stack integration" group has 15 rows: 7 merged (Pre-2, FI-1a
 |---|---|---|---|---|
 | L-1 | FI-1a-p (P5, P6) and FI-2-w | 2 | `packages/core/`, `packages/tools/` | this plan's audit; the owner's go |
 | L-2 | Core-v, then FI-3-s on it | 2 | `packages/core/`, the shell's test game | L-1 merged (one at a time) |
-| L-3 | FI-2-n and FI-3-c | 2 | the starter, two checks (below), the shell's test game | L-2 merged; D1 answered |
+| L-3 | FI-2-n and FI-3-c | 2 | the starter, two checks (below), the shell's test game | L-2 merged (D1 is answered) |
 
 L-1 touches core for P5 (one new export; nothing existing changes shape). L-3's two checks are
 `tests/no-content.test.ts` and the newcomer journey, each changed on purpose and named under FI-2-n. The owner's go
@@ -29,7 +29,7 @@ All three are `automata check`, saves or starter fixes; none adds a dependency, 
 draft with a playable preview link, gets one review (Fable 5.2, medium), and merges on a pass and green CI. Builder:
 Opus 5.5, medium. L-2 and L-3 touch the shell's test game, so they start after SP-1 (#115) has merged.
 
-## Open decision for the owner
+## The owner's decision (answered)
 
 - D1 (blocks L-3's FI-2-n only). The goal line on the starter's menu is a word, and a game's words live in
   `messages/en.json`. `tests/no-content.test.ts` (criterion 13: no words files in the packages) names exactly
@@ -38,6 +38,8 @@ Opus 5.5, medium. L-2 and L-3 touch the shell's test game, so they start after S
   English words file, named in the test's allowed list; every other words file in the packages is still caught. The
   other choice: the starter ships no words, FI-2-n closes as "the goal stays in the README", and L-3 is FI-3-c alone.
   Asked as a card; the plan below is written for the recommended answer.
+- D1 answered (owner, card, 2026-12-02 18:11 UTC): "Yes, allow that one file". The starter ships its one English
+  words file; nothing in L-3 waits on the owner now.
 
 ## L-1. `automata check` and `automata play` tell the truth
 

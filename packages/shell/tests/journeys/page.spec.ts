@@ -593,7 +593,8 @@ test('?debug shows the worst frame, folds a key that changes every tick into one
   await page.mouse.move(tab?.x ?? 0, tab?.y ?? 0)
   await frames(page, 2)
   await page.mouse.click(tab?.x ?? 0, tab?.y ?? 0)
-  await page.waitForFunction(() => (window['__automata'].debug?.changes().rows.length ?? 0) > 0)
+  // The rows are built every frame, whichever tab is open; the first row has a place only once the tab draws it.
+  await page.waitForFunction(() => window['__automata'].debug?.at('row 0') !== undefined)
   const rows = (await page.evaluate(() => window['__automata'].debug?.changes().rows)) ?? []
   const [newest = ''] = rows
   const [, times = '0'] = /^tick \d+ {2}ticksLeft {2}\((\d+) times\)###row 0$/.exec(newest) ?? []

@@ -24,6 +24,8 @@ test('the Time chip counts down while the game plays', async ({ page, game }) =>
   await page.evaluate(() => window['__automata'].send('new-game'))
   await screenIs(page, 'play')
   const chip = page.locator('.chip', { hasText: 'Time' }).locator('b')
+  // The chip's number comes on the first frames of play: read it once it shows (CI once read an empty chip as 0).
+  await expect(chip).toHaveText(/\d/)
   const first = Number((await chip.innerText()).replace(/\D/g, ''))
   await expect
     .poll(async () => Number((await chip.innerText()).replace(/\D/g, '')), { timeout: 4000 })

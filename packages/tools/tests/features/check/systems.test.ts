@@ -1,7 +1,7 @@
 // C14 in the tools: `automata check` refuses a game whose systems wait for each other in a loop, or name a set that is
 // not there, each in one plain sentence naming the sets.
 import { expect, test } from 'bun:test'
-import { writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { systemProblems } from '../../../src/features/check/systems.ts'
 import { cli, mcp, templateGame } from '../../lib/tools.ts'
@@ -149,7 +149,7 @@ test('check: two sets with one name get the rename fix, at the line of the secon
     {
       file: 'src/game.ts',
       line: 9,
-      message: 'Two sets in the "update" group are called "move". Give one of them another name.',
+      message: 'Two sets in the "update" group are called "move".',
       fix: 'Give one of the two sets called "move" another name in src/game.ts.',
     },
   ])
@@ -166,4 +166,64 @@ test('check: a set that names a missing set gets the fix naming both sets', asyn
   expect(found?.fix).toBe(
     'Make a set called "jump" in the "update" group, or take "jump" out of the "before" or "after" of "move", in src/game.ts.',
   )
+})
+
+test('check: the fix for two sets with one name is said once, at the end', async () => {
+  const dir = templateGame()
+  writeFileSync(join(dir, 'src', 'game.ts'), twoMoves)
+  const result = await cli(dir, ['check'])
+  expect(result.said).toContain(
+    'src/game.ts, line 9: Two sets in the "update" group are called "move". Give one of the two sets called "move" another name in src/game.ts.',
+  )
+  expect(result.said.match(/another name/g)).toHaveLength(1)
+})
+
+test('check: the fix for a loop is said once, at the end, naming the file', async () => {
+  const result = await cli(gameWith(loop), ['check'])
+  expect(result.said).toContain(
+    'src/game.ts, line 6: The sets "move" and "catch" in the "update" group each wait for the other, so neither can run first. Take out one "before" or "after" in src/game.ts.',
+  )
+  expect(result.said.match(/Take out/g)).toHaveLength(1)
+  const alone = await cli(gameWith(`set('spin', [], { after: 'spin' })`), ['check'])
+  expect(alone.said).toContain(
+    'waits for itself, so it can never run. Take out its "before" or "after" that names "spin" in src/game.ts.',
+  )
+})
+
+test('check: a set made in a file src/game.ts imports is named at that file and line', async () => {
+  const dir = templateGame()
+  writeFileSync(
+    join(dir, 'src', 'order.ts'),
+    `import { set } from '@automataframework/core'
+
+export const order = [
+  set('move', [], { after: 'catch' }),
+  set('catch', [], { after: 'move' }),
+]
+`,
+  )
+  writeFileSync(
+    join(dir, 'src', 'game.ts'),
+    `import { type Game } from '@automataframework/core'
+import { order } from './order.ts'
+
+export const game: Game<{ count: number }> = {
+  init: () => ({ count: 0 }),
+  update: (state) => state,
+  systems: { update: order },
+}
+`,
+  )
+  const [found] = await systemProblems(dir)
+  expect(found?.file).toBe('src/order.ts')
+  expect(found?.line).toBe(4)
+  expect(found?.fix).toBe('Take out one "before" or "after" in src/order.ts.')
+})
+
+test('check: a folder under src/ named like a code file does not stop the check', async () => {
+  const dir = gameWith(loop)
+  mkdirSync(join(dir, 'src', 'levels.ts'))
+  const [found] = await systemProblems(dir)
+  expect(found?.file).toBe('src/game.ts')
+  expect(found?.line).toBe(6)
 })

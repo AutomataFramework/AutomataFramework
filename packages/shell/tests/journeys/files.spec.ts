@@ -16,7 +16,7 @@ function edit(dir: string, file: string, change: (text: string) => string): void
 test('changing the menu or the hud file changes the game, with no build', async ({ page, served }) => {
   const copy = await ownCopy(served.built)
   try {
-    // The menu says another word on its first button and puts its two buttons the other way round, and the hud moves
+    // The menu says another word on its first button and puts its buttons the other way round, and the hud moves
     // its first chip from the top left to the bottom right.
     expect(readIn(copy.dir, 'screens/menu.json')).toContain('"label": "newGame"')
     edit(copy.dir, 'menu.json', (t) => {
@@ -30,7 +30,7 @@ test('changing the menu or the hud file changes the game, with no build', async 
     await screenIs(page, 'menu')
     await expect(page.getByRole('button', { name: 'New game' })).toHaveCount(0)
     const names = await page.locator('button.item').allTextContents()
-    expect(names.map((n) => n.replace(/[›\s]+$/, '').trim())).toEqual(['Settings', 'Try again'])
+    expect(names.map((n) => n.replace(/[›\s]+$/, '').trim())).toEqual(['Bring in a save', 'Settings', 'Try again'])
     await choose(page, 'Try again')
     await screenIs(page, 'play')
     const chip = await page.getByText('Stars').boundingBox()

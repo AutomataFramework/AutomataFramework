@@ -1,19 +1,37 @@
+import { realpathSync } from 'node:fs'
 import * as nodeModule from 'node:module'
 import { dirname, join, sep } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 /** Each read gets its own address, so a long-lived `automata mcp` sees a file as it is now, not as it first read it. */
 let reads = 0
 
 /**
- * Where a relative import from one of the game's own files goes: the same read as the file that imports it, so the
- * game's files are all taken fresh together. A package is reached by its name, not a relative path, and a package's
- * own files were never read fresh, so core and Koota keep their plain address and stay one copy across reads.
+ * The game folder being read now, as its real path (the resolvers give real paths, and a Mac's temporary folder is a
+ * link); only its own files, outside its `node_modules`, are read fresh. One process reads one game, from its working
+ * folder, so one shared value is enough.
  */
-export function freshAddress(specifier: string, parentAddress: string | undefined, resolved: string): string {
+let gameFolder = ''
+
+/** Whether `path` is one of the game's own files: inside `folder`, and not in its `node_modules`. */
+const ownFile = (path: string, folder: string): boolean =>
+  folder !== '' && path.startsWith(folder + sep) && !path.startsWith(join(folder, 'node_modules') + sep)
+
+/**
+ * Where a relative import from one of the game's own files goes: the same read as the file that imports it, so the
+ * game's files are all taken fresh together. A package, reached by its name or by a path into `node_modules`, and any
+ * file outside the game's folder keep their plain address, so core and Koota stay one copy across reads.
+ */
+export function freshAddress(
+  specifier: string,
+  parentAddress: string | undefined,
+  resolved: string,
+  folder: string,
+): string {
   const read = parentAddress === undefined ? null : new URL(parentAddress).searchParams.get('read')
   if (read === null || !specifier.startsWith('.') || !resolved.startsWith('file:')) return resolved
   const address = new URL(resolved)
+  if (!ownFile(fileURLToPath(address), folder)) return resolved
   address.searchParams.set('read', read)
   return address.href
 }
@@ -28,20 +46,25 @@ function hookNode(): void {
       const result = nextResolve(specifier, context)
       return {
         ...result,
-        url: freshAddress(specifier, context.parentURL, result.url),
+        url: freshAddress(specifier, context.parentURL, result.url, gameFolder),
       }
     },
   })
 }
+
+/** The tools' own package folder: never forgotten, so a game folder that holds the tools keeps them as one copy. */
+const toolsFolder = fileURLToPath(new URL('../..', import.meta.url)).replace(/[\\/]$/, '')
+
+/** Whether Bun should forget `path` before a read: one of the game's own files, and not one of the tools' own. */
+export const forgetsOnBun = (path: string, folder: string, tools = toolsFolder): boolean =>
+  ownFile(path, folder) && !path.startsWith(tools + sep)
 
 /**
  * Bun keeps an imported module by its path, query or not, so the game's own files (not its packages) leave its cache
  * before each read.
  */
 function forgetInBun(folder: string): void {
-  const packages = join(folder, 'node_modules') + sep
-  for (const path of Object.keys(require.cache))
-    if (path.startsWith(folder + sep) && !path.startsWith(packages)) delete require.cache[path]
+  for (const path of Object.keys(require.cache)) if (forgetsOnBun(path, folder)) delete require.cache[path]
 }
 
 /**
@@ -50,8 +73,9 @@ function forgetInBun(folder: string): void {
  */
 export async function importFresh<Module>(file: string): Promise<Module> {
   reads += 1
+  gameFolder = realpathSync(dirname(dirname(file)))
   if ('Bun' in globalThis) {
-    forgetInBun(dirname(dirname(file)))
+    forgetInBun(gameFolder)
     return (await import(`${file}?read=${reads}`)) as Module
   }
   hookNode()

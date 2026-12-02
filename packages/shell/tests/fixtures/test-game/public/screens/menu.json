@@ -25,6 +25,13 @@
       "label": "settings",
       "does": "settings",
       "opens": true
+    },
+    {
+      "type": "button",
+      "id": "bring-in",
+      "label": "importSave",
+      "does": "import-save",
+      "when": "no-save"
     }
   ]
 }

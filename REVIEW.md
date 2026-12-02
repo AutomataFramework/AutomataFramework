@@ -32,3 +32,7 @@ Contrast, overlap between controls, sizes, positions and how much shows through 
 ## Lessons
 
 One line each, with its trigger (the paths or the kind of change a diff shows), what to look for and the failure behind it. The retrospective prunes them.
+
+- A changed template (`packages/create-automata/template/`): `## Reaches` lists every reader of the template, such as
+  `scripts/check-line-budgets.ts` and `packages/tools/tests/lib/tools.ts` (`templateGame`); #122 left both out (owner,
+  2026-12-02).

@@ -16,6 +16,10 @@ Closed milestones and standing permissions. Carried forward from
 - The kit v8 setup (the owner, 2026-12-01 15:44 UTC): the owner's request is the standing permission for the setup check
   (first-time setup is lane 2).
 
+## Approved screens
+
+- 2026-12-02, #126 at 7c6cea0: the test game's main menu with no save, with "Bring in a save" (phone, tablet, computer)
+
 ## Budgets
 
 - None of this repo's own; CI on GitHub's runners (free, public repo). Fresh-agent runs use

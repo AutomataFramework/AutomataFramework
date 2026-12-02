@@ -295,6 +295,56 @@ test('criterion 7: a save comes back the same after a reload and through a file;
   expect(await page.locator('button.save').allTextContents()).toEqual(before)
 })
 
+test('on a device with no save yet, the menu brings in a save from a file, and Continue plays it', async ({
+  page,
+  game,
+}) => {
+  // On one device: play, pause (which saves), and keep a copy as a file.
+  await open(page, game)
+  await send(page, 'skip')
+  await choose(page, 'New game')
+  await page.evaluate(() => window['__automata'].feed([{ down: [], sticks: { move: [1, 0.5] } }]))
+  await ticks(page, 30)
+  const saved = await page.evaluate(() => {
+    const a = window['__automata']
+    a.send('pause')
+    const hash = a.hash()
+    a.send('main-menu')
+    a.send('ask-yes')
+    a.send('continue')
+    return hash
+  })
+  await screenIs(page, 'saves')
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Save a copy to this device' }).click(),
+  ])
+  const file = readFileSync((await download.path()) ?? '', 'utf8')
+
+  // A new device: nothing kept. The menu has no Continue, and says how to bring a save in.
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+  await reopened(page)
+  await send(page, 'skip')
+  await screenIs(page, 'menu')
+  await expect(page.getByRole('button', { name: 'Continue' })).toHaveCount(0)
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), choose(page, 'Bring in a save')])
+  await chooser.setFiles({ name: 'copy.json', mimeType: 'application/json', buffer: Buffer.from(file) })
+  await expect(page.getByRole('alert')).toHaveText('Your save is here now.')
+
+  // Now there is a save: Continue shows in its place, and plays the game that was brought in.
+  await expect(page.getByRole('button', { name: 'Bring in a save' })).toHaveCount(0)
+  // By keys, the button that had the focus is gone: the screen's first button takes the focus, and shows it.
+  if (!(await page.evaluate(() => 'ontouchstart' in window))) {
+    await expect(page.locator('button:focus-visible')).toHaveAccessibleName('Continue')
+  }
+  await choose(page, 'Continue')
+  await screenIs(page, 'saves')
+  await page.getByRole('button', { name: /^Save 1 Stars/ }).click()
+  await screenIs(page, 'play')
+  expect(await page.evaluate(() => window['__automata'].loaded)).toBe(saved)
+})
+
 test('the autosave is written on pause and when the page is hidden, never once the game is won or lost', async ({
   page,
   game,

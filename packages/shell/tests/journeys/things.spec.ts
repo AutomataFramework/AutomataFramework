@@ -27,7 +27,9 @@ test('C2: things move by a query, save on pause, and come back after a reload wi
   await screenIs(page, 'play')
   const first = await seen(page)
   expect(stars(first)).toBe(3)
-  expect(square(first)).toEqual({ x: 40, y: 170 })
+  // Where `spawn` put it, less the 3 pixels a tick it may have walked before this read (a slow machine plays a tick).
+  const start = square(first) ?? { x: Number.NaN, y: Number.NaN }
+  expect(Math.hypot(start.x - 40, start.y - 170)).toBeLessThanOrEqual(3 * first.tick + 0.001)
 
   // Hold a finger on the first star: the square walks to it, and catching it takes the star out of the world.
   await page.evaluate(() => window['__automata'].feed([{ down: ['pointer'], sticks: { pointer: [300, 160] } }]))

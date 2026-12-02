@@ -1748,7 +1748,7 @@ export { sizesmall1 as "sizeSmall" }
 /**
 * | output |
 * | --- |
-* | "Tap to skip" |
+* | "Tap or press any key to skip" |
 *
 * @param {SkipInputs} inputs
 * @param {{ locale?: "en" | "es" }} options
@@ -1922,7 +1922,7 @@ export { tryagain1 as "tryAgain" }
 /**
 * | output |
 * | --- |
-* | "Turn your phone sideways" |
+* | "Turn your screen sideways" |
 *
 * @param {Turnsideways1Inputs} inputs
 * @param {{ locale?: "en" | "es" }} options

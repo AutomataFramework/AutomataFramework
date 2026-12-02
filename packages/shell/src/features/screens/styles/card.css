@@ -45,6 +45,9 @@
   overflow-wrap: anywhere;
 }
 .automata-shell .items {
+  /* The list scrolls, so it cuts what sticks out of it: this much room keeps a focus ring (grown 4 px, stroked 3 px,
+     and a hovered button grows a little more) whole on every side, and a key scrolls a row clear of the fade below. */
+  --ring-room: 10px;
   display: flex;
   flex-direction: column;
   gap: 0.55em;
@@ -52,8 +55,9 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  padding: 3px;
-  margin: -3px;
+  padding: var(--ring-room);
+  margin: calc(-1 * var(--ring-room));
+  scroll-padding: var(--ring-room) var(--ring-room) calc(2.2em + var(--ring-room));
 }
 .automata-shell .items.more {
   -webkit-mask-image: linear-gradient(#000 calc(100% - 2.2em), transparent);

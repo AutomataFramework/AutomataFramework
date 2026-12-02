@@ -1,6 +1,6 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
-  "skip": "Tap to skip",
+  "skip": "Tap or press any key to skip",
   "continue": "Continue",
   "newGame": "New game",
   "settings": "Settings",
@@ -84,7 +84,7 @@
   "newVersion": "A new version of the game is ready.",
   "getNewVersion": "Get it now",
   "noGraphicsCard": "This device has no graphics card the game can use, so it may run slowly.",
-  "turnSideways": "Turn your phone sideways",
+  "turnSideways": "Turn your screen sideways",
   "turnSidewaysBody": "This game fits a wide screen best.",
   "playUpright": "Play upright anyway",
   "fullscreen": "Full screen",

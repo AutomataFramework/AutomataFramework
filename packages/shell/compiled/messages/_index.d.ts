@@ -491,7 +491,7 @@ export const settings: ((inputs?: SettingsInputs, options?: {
 /**
 * | output |
 * | --- |
-* | "Tap to skip" |
+* | "Tap or press any key to skip" |
 *
 * @param {SkipInputs} inputs
 * @param {{ locale?: "en" | "es" }} options
@@ -1873,7 +1873,7 @@ declare const tryagain1: ((inputs?: Tryagain1Inputs, options?: {
 /**
 * | output |
 * | --- |
-* | "Turn your phone sideways" |
+* | "Turn your screen sideways" |
 *
 * @param {Turnsideways1Inputs} inputs
 * @param {{ locale?: "en" | "es" }} options

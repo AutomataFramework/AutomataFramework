@@ -66,6 +66,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} ResumeInputs */
 /** @typedef {{}} Savebroughtin2Inputs */
 /** @typedef {{}} Savenotread2Inputs */
+/** @typedef {{}} Savetoonew2Inputs */
 /** @typedef {{}} SavesInputs */
 /** @typedef {{}} SettingsInputs */
 /** @typedef {{}} Sizebig1Inputs */
@@ -1024,6 +1025,21 @@ const savenotread2 = /** @type {((inputs?: Savenotread2Inputs, options?: { local
 	return __en.savenotread2(inputs)
 });
 export { savenotread2 as "saveNotRead" }
+/**
+* | output |
+* | --- |
+* | "From a newer version of the game" |
+*
+* @param {Savetoonew2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const savetoonew2 = /** @type {((inputs?: Savetoonew2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Savetoonew2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.savetoonew2(inputs)
+	return __en.savetoonew2(inputs)
+});
+export { savetoonew2 as "saveTooNew" }
 /**
 * | output |
 * | --- |

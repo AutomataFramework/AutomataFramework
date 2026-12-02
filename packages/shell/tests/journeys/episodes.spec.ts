@@ -137,5 +137,19 @@ test('episodes: a save from a newer version of the game is not played or written
     'This save is from a newer version of the game. Update the game, then try again.',
   )
   await screenIs(page, 'saves')
+  await expect(page.getByText('From a newer version of the game', { exact: true })).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem('automata:test-game:save:1'))).toBe(kept)
+
+  // A new game goes to a slot that holds nothing, so its first pause writes there, not over the newer save.
+  await page.evaluate(() => {
+    const a = window['__automata']
+    a.send('back')
+  })
+  await screenIs(page, 'menu')
+  await page.evaluate(() => window['__automata'].send('new-game'))
+  await screenIs(page, 'play')
+  await page.evaluate(() => window['__automata'].send('pause'))
+  await screenIs(page, 'pause')
+  expect(await page.evaluate(() => localStorage.getItem('automata:test-game:save:1'))).toBe(kept)
+  expect(await page.evaluate(() => localStorage.getItem('automata:test-game:save:2'))).toContain('"tick"')
 })

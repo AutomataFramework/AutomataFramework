@@ -2,7 +2,7 @@ import { flushSync } from 'svelte'
 import { atom } from 'nanostores'
 import type { Events } from '../bus/bus.ts'
 import { somethingWentWrong } from '../error/error.ts'
-import type { createFlow } from '../flow/flow.ts'
+import { type createFlow, nextEpisodeName } from '../flow/flow.ts'
 import type { Hud, Screen } from '../formats/formats.ts'
 import type { View } from '../host/host.ts'
 import { readPath } from '../hud/read-path.ts'
@@ -137,7 +137,8 @@ export function createNavigator(options: {
       if (newest && load(newest)) show()
       return
     }
-    if (event === 'next-episode' && !session.canPlayNext()) return
+    // Only on the next-episode screen is `next-episode` the shell's; a game may use the name for its own button elsewhere.
+    if (event === 'next-episode' && flow.place().screen === nextEpisodeName && !session.canPlayNext()) return
     const before = flow.place()
     if (!flow.send(event)) return
     const after = flow.place()

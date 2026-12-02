@@ -64,6 +64,7 @@
 /** @typedef {{}} ResumeInputs */
 /** @typedef {{}} Savebroughtin2Inputs */
 /** @typedef {{}} Savenotread2Inputs */
+/** @typedef {{}} Savetoonew2Inputs */
 /** @typedef {{}} SavesInputs */
 /** @typedef {{}} SettingsInputs */
 /** @typedef {{}} Sizebig1Inputs */
@@ -340,6 +341,10 @@ export const savebroughtin2 = /** @type {(inputs: Savebroughtin2Inputs) => Local
 
 export const savenotread2 = /** @type {(inputs: Savenotread2Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`That file isn't a save this game can use. Your saves are as they were.`)
+};
+
+export const savetoonew2 = /** @type {(inputs: Savetoonew2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`From a newer version of the game`)
 };
 
 export const saves = /** @type {(inputs: SavesInputs) => LocalizedString} */ () => {

@@ -99,6 +99,17 @@ export function createSession<G>(options: {
     savesChanged.set(savesChanged.get() + 1)
   }
 
+  /** The autosave slot is written with the player's own slot, never after a win or lose. */
+  function save(): void {
+    if (current.outcome === null) {
+      const about = run ? { ...(episode === undefined ? {} : { episode }), carried } : {}
+      saves.write(slot, current as State<unknown>, about)
+      if (slot !== 'auto') saves.write('auto', current as State<unknown>, about)
+      events.emit('saved', { slot })
+    }
+    refreshSaves()
+  }
+
   return {
     reader,
     hasSave,
@@ -108,10 +119,15 @@ export function createSession<G>(options: {
     players,
     slot: () => slot,
     setSlot: (which: string): void => void (slot = which),
-    /** A fresh game from the first episode, in the first empty slot (or slot 1), with a new seed. */
+    /**
+     * A fresh game from the first episode, with a new seed, in the first slot that holds nothing, else in slot 1, 2 or 3
+     * if it holds a save this game can read, else only in the autosave (the game's own mirror, which may be rewritten).
+     * A save this game cannot read, from a newer version, is never written over.
+     */
     newGame(): void {
-      const empty = (['1', '2', '3'] as const).find((s) => !saves.list().some((row) => row.slot === s))
-      slot = empty ?? '1'
+      const playerSlots = ['1', '2', '3'] as const
+      const readable = new Set(saves.list().map((row) => row.slot))
+      slot = playerSlots.find((s) => saves.exportSlot(s) === '') ?? playerSlots.find((s) => readable.has(s)) ?? 'auto'
       episode = firstEpisode
       carried = undefined
       current = begin(newSeed())
@@ -134,21 +150,13 @@ export function createSession<G>(options: {
       carried = game.carry ? structuredClone(game.carry(current)) : undefined
       episode = next.id
       current = begin(newSeed())
-      this.save()
+      save()
       return true
     },
     /** The slot of the newest save, if there is one. */
     newestSave: (): string | undefined => saves.list().toSorted((a, b) => b.savedAt - a.savedAt)[0]?.slot,
     /** The autosave slot is written with the player's own slot, never after a win or lose. */
-    save(): void {
-      if (current.outcome === null) {
-        const about = run ? { ...(episode === undefined ? {} : { episode }), carried } : {}
-        saves.write(slot, current as State<unknown>, about)
-        if (slot !== 'auto') saves.write('auto', current as State<unknown>, about)
-        events.emit('saved', { slot })
-      }
-      refreshSaves()
-    },
+    save,
     /** True when the slot holds something, even a save this game cannot read. */
     holds: (which: string): boolean => saves.exportSlot(which) !== '',
     /** Loads a slot into the game (its world, episode and carry too); the plain problem when it cannot be read. */

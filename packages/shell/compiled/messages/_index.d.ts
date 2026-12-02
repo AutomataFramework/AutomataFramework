@@ -546,6 +546,7 @@ export type Putback1Inputs = {};
 export type ResumeInputs = {};
 export type Savebroughtin2Inputs = {};
 export type Savenotread2Inputs = {};
+export type Savetoonew2Inputs = {};
 export type SavesInputs = {};
 export type SettingsInputs = {};
 export type Sizebig1Inputs = {};
@@ -1131,6 +1132,20 @@ declare const savenotread2: ((inputs?: Savenotread2Inputs, options?: {
 /**
 * | output |
 * | --- |
+* | "From a newer version of the game" |
+*
+* @param {Savetoonew2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const savetoonew2: ((inputs?: Savetoonew2Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Savetoonew2Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
 * | "Big" |
 *
 * @param {Sizebig1Inputs} inputs
@@ -1268,4 +1283,4 @@ declare const tryagain1: ((inputs?: Tryagain1Inputs, options?: {
 }) => LocalizedString) & import("../runtime.js").MessageMetadata<Tryagain1Inputs, {
     locale?: "en" | "es";
 }, {}>;
-export { askmainmenu2 as "askMainMenu", askmainmenubody3 as "askMainMenuBody", askmainmenuyes3 as "askMainMenuYes", _continue as "continue", contrastmore1 as "contrastMore", contrastmost1 as "contrastMost", contrastnormal1 as "contrastNormal", copysaved1 as "copySaved", episodecomingsoon2 as "episodeComingSoon", episodedone1 as "episodeDone", episodenotinedition3 as "episodeNotInEdition", exportsave1 as "exportSave", framecounter1 as "frameCounter", framesnow1 as "framesNow", holdtap1 as "holdTap", importsave1 as "importSave", mainmenu1 as "mainMenu", motionless1 as "motionLess", motionnone1 as "motionNone", motionnormal1 as "motionNormal", movebuttons1 as "moveButtons", movedown1 as "moveDown", moveit1 as "moveIt", moveleft1 as "moveLeft", moveright1 as "moveRight", moveup1 as "moveUp", newgame1 as "newGame", nextcontrol1 as "nextControl", nextepisode1 as "nextEpisode", nextepisodeis2 as "nextEpisodeIs", nomoreepisodes2 as "noMoreEpisodes", nothingsaved1 as "nothingSaved", oopsbody1 as "oopsBody", padgone1 as "padGone", playagain1 as "playAgain", playnextepisode2 as "playNextEpisode", presskey1 as "pressKey", putback1 as "putBack", savebroughtin2 as "saveBroughtIn", savenotread2 as "saveNotRead", sizebig1 as "sizeBig", sizebiggest1 as "sizeBiggest", sizenormal1 as "sizeNormal", sizesmall1 as "sizeSmall", textbig1 as "textBig", textbigger1 as "textBigger", textbiggest1 as "textBiggest", textnormal1 as "textNormal", textsize1 as "textSize", tryagain1 as "tryAgain" };
+export { askmainmenu2 as "askMainMenu", askmainmenubody3 as "askMainMenuBody", askmainmenuyes3 as "askMainMenuYes", _continue as "continue", contrastmore1 as "contrastMore", contrastmost1 as "contrastMost", contrastnormal1 as "contrastNormal", copysaved1 as "copySaved", episodecomingsoon2 as "episodeComingSoon", episodedone1 as "episodeDone", episodenotinedition3 as "episodeNotInEdition", exportsave1 as "exportSave", framecounter1 as "frameCounter", framesnow1 as "framesNow", holdtap1 as "holdTap", importsave1 as "importSave", mainmenu1 as "mainMenu", motionless1 as "motionLess", motionnone1 as "motionNone", motionnormal1 as "motionNormal", movebuttons1 as "moveButtons", movedown1 as "moveDown", moveit1 as "moveIt", moveleft1 as "moveLeft", moveright1 as "moveRight", moveup1 as "moveUp", newgame1 as "newGame", nextcontrol1 as "nextControl", nextepisode1 as "nextEpisode", nextepisodeis2 as "nextEpisodeIs", nomoreepisodes2 as "noMoreEpisodes", nothingsaved1 as "nothingSaved", oopsbody1 as "oopsBody", padgone1 as "padGone", playagain1 as "playAgain", playnextepisode2 as "playNextEpisode", presskey1 as "pressKey", putback1 as "putBack", savebroughtin2 as "saveBroughtIn", savenotread2 as "saveNotRead", savetoonew2 as "saveTooNew", sizebig1 as "sizeBig", sizebiggest1 as "sizeBiggest", sizenormal1 as "sizeNormal", sizesmall1 as "sizeSmall", textbig1 as "textBig", textbigger1 as "textBigger", textbiggest1 as "textBiggest", textnormal1 as "textNormal", textsize1 as "textSize", tryagain1 as "tryAgain" };

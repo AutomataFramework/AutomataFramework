@@ -83,5 +83,6 @@
   "episodeNotInEdition": "This episode isn't in your edition of the game.",
   "episodeComingSoon": "Coming soon. Check back later!",
   "noMoreEpisodes": "That's every episode for now. Thanks for playing!",
-  "nextEpisode": "Next episode"
+  "nextEpisode": "Next episode",
+  "saveTooNew": "From a newer version of the game"
 }

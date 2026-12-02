@@ -63,6 +63,7 @@
 /** @typedef {{}} ResumeInputs */
 /** @typedef {{}} Savebroughtin2Inputs */
 /** @typedef {{}} Savenotread2Inputs */
+/** @typedef {{}} Savetoonew2Inputs */
 /** @typedef {{}} SavesInputs */
 /** @typedef {{}} SettingsInputs */
 /** @typedef {{}} Sizebig1Inputs */
@@ -147,6 +148,7 @@ export const putback1: (inputs: Putback1Inputs) => LocalizedString;
 export const resume: (inputs: ResumeInputs) => LocalizedString;
 export const savebroughtin2: (inputs: Savebroughtin2Inputs) => LocalizedString;
 export const savenotread2: (inputs: Savenotread2Inputs) => LocalizedString;
+export const savetoonew2: (inputs: Savetoonew2Inputs) => LocalizedString;
 export const saves: (inputs: SavesInputs) => LocalizedString;
 export const settings: (inputs: SettingsInputs) => LocalizedString;
 export const sizebig1: (inputs: Sizebig1Inputs) => LocalizedString;
@@ -239,6 +241,7 @@ export type Putback1Inputs = {};
 export type ResumeInputs = {};
 export type Savebroughtin2Inputs = {};
 export type Savenotread2Inputs = {};
+export type Savetoonew2Inputs = {};
 export type SavesInputs = {};
 export type SettingsInputs = {};
 export type Sizebig1Inputs = {};

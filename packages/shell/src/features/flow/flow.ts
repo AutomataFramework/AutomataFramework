@@ -77,7 +77,10 @@ export function createFlow(flow: Flow, options: { startPlaying?: boolean } = {})
   }
 }
 
-/** The screen the shell makes itself after a win in a game with episodes: `"screen": "next-episode"`. */
+/**
+ * The screen the shell makes itself after a win in a game with episodes: `"screen": "next-episode"`. On a state that
+ * shows it, the `next-episode` event is the shell's: it starts the next episode only when this edition has it open.
+ */
 export const nextEpisodeName = 'next-episode'
 
 /**

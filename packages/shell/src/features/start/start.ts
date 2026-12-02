@@ -91,6 +91,11 @@ async function begin<G>(
   const loaded = await loadFiles()
   if (!loaded.ok) return say(root, loaded.problems)
   const { manifest, ofKind, flow: flowFile, screens, huds, episodes: episodesFile }: Files = loaded.value
+  const version = game.version ?? 1
+  if (!Number.isInteger(version) || version < 1) {
+    const fix = 'Give the game a version that is a whole number, 1 or more, such as version: 2.'
+    return say(root, [{ file: 'the game', line: 1, message: `The game's version is ${version}.`, fix }])
+  }
   if (!episodesFile && options.edition !== undefined) {
     const fix = 'List an episodes file in automata.json, or start the game with no edition.'
     return say(root, [
@@ -107,7 +112,7 @@ async function begin<G>(
   const episodes = episodesFile && edition?.ok ? { file: episodesFile, edition: edition.value } : undefined
   const look = lookOf(ofKind<Theme>('theme')[0])
   const store = browserStore()
-  const saves = createSaves(store, manifest.id, () => Date.now(), game.version ?? 1)
+  const saves = createSaves(store, manifest.id, () => Date.now(), version)
   const controls = ofKind<Controls>('controls')[0]
   const actions = controls?.actions ?? []
   const settings = createSettings(

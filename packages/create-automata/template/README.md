@@ -11,13 +11,19 @@ A little 2D game made with Automata Framework: walk the white square onto the ye
 - `src/game.ts` is the game: what is there at the start, and the list of rules the framework runs.
 - `src/things.ts` names the things in the game (the two squares) and the game's own numbers.
 - `src/rules.ts` is the rules: how the white square moves, and what happens when it reaches the yellow one.
-- `public/` holds the numbers, levels and screens. Change them and play again.
+- `public/` holds the game's files, each in one of three folders. Change them and play again.
+  - `public/config/` is how the game is set up: the controls (and, when you add them, the page around the game and
+    its look).
+  - `public/screens/` is what the player sees and moves between: the menu, pause, win, the HUD and the flow
+    between them.
+  - `public/content/` is what the game is made of: the level, and later more levels, episodes and credits.
+  - `npm run check` says when a file is in the wrong folder, and where it goes.
 
 Things you can see, or that there can be many of, are things in the game's world: each has a `position2D` and a
 `shape2D`, and the framework draws them. The game's other numbers, like how many yellow squares were reached, are in
 the store: read them as `state.game.reached`, and change them with `state.store.setKey('reached', 2)`.
 
-`public/content/hud.json` is what shows over the game while it plays. Today it holds only the pause button; add a
+`public/screens/hud.json` is what shows over the game while it plays. Today it holds only the pause button; add a
 line to it to show a number, such as `{ "type": "text", "shows": "game.reached", "label": "reached", "where": "top" }`,
 and put the word `"reached": "Reached"` in `messages/en.json` so it shows in plain words.
 

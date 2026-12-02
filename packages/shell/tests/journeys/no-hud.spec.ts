@@ -6,7 +6,7 @@ test('C9: a play state with no HUD plays with nothing over the game, and pauses 
   page,
   game,
 }) => {
-  await page.route('**/content/flow.json', async (route) => {
+  await page.route('**/screens/flow.json', async (route) => {
     const response = await route.fetch()
     const flow = (await response.json()) as { screens: Record<string, { hud?: string; play?: boolean }> }
     flow.screens.play = { play: true, on: { pause: 'pause', win: 'win', lose: 'lose' } } as never

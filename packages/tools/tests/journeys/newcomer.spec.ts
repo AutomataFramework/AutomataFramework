@@ -177,8 +177,8 @@ test('a newcomer makes a game with one line, plays it, and puts it on a link', a
   mkdirSync(join(game, 'messages'))
   writeFileSync(join(game, 'messages/en.json'), JSON.stringify({ reachedIt: 'You reached the yellow square!' }))
   writeFileSync(join(game, 'messages/es.json'), JSON.stringify({ reachedIt: '¡Llegaste al cuadrado amarillo!' }))
-  const win = JSON.parse(readFileSync(join(game, 'public/content/win.json'), 'utf8')) as { title: string }
-  writeFileSync(join(game, 'public/content/win.json'), JSON.stringify({ ...win, title: 'reachedIt' }, null, 2))
+  const win = JSON.parse(readFileSync(join(game, 'public/screens/win.json'), 'utf8')) as { title: string }
+  writeFileSync(join(game, 'public/screens/win.json'), JSON.stringify({ ...win, title: 'reachedIt' }, null, 2))
 
   // It checks, builds, and plays.
   run(game, 'npm', ['run', 'check'])

@@ -7,9 +7,9 @@ import { join } from 'node:path'
 import { choose, continueNewest, expect, open, ownCopy, reopened, screenIs, test } from '../lib/fixture.ts'
 import { readIn } from '../lib/test-game.ts'
 
-/** Changes one content file in a copy of the built game. */
+/** Changes one screen file (screens/) in a copy of the built game. */
 function edit(dir: string, file: string, change: (text: string) => string): void {
-  const path = join(dir, 'content', file)
+  const path = join(dir, 'screens', file)
   writeFileSync(path, change(readFileSync(path, 'utf8')))
 }
 
@@ -18,7 +18,7 @@ test('changing the menu or the hud file changes the game, with no build', async 
   try {
     // The menu says another word on its first button and puts its two buttons the other way round, and the hud moves
     // its first chip from the top left to the bottom right.
-    expect(readIn(copy.dir, 'content/menu.json')).toContain('"label": "newGame"')
+    expect(readIn(copy.dir, 'screens/menu.json')).toContain('"label": "newGame"')
     edit(copy.dir, 'menu.json', (t) => {
       const menu = JSON.parse(t) as { items: { label: string }[] }
       menu.items = menu.items.toReversed()

@@ -16,13 +16,13 @@ const game = (ext: 'json' | 'toml') => {
       languages: ['en'],
       start: 'menu',
       content: [
-        { id: 'flow', kind: 'flow', path: `content/flow.${ext}` },
-        { id: 'theme', kind: 'theme', path: `content/theme.${ext}` },
+        { id: 'flow', kind: 'flow', path: `screens/flow.${ext}` },
+        { id: 'theme', kind: 'theme', path: `config/theme.${ext}` },
       ],
       assets: [],
     }),
-    [`content/flow.${ext}`]: ext === 'json' ? read('test-game/public/content/flow.json') : read('toml/flow.toml'),
-    [`content/theme.${ext}`]: ext === 'json' ? read('themes/dark.json') : read('toml/dark.toml'),
+    [`screens/flow.${ext}`]: ext === 'json' ? read('test-game/public/screens/flow.json') : read('toml/flow.toml'),
+    [`config/theme.${ext}`]: ext === 'json' ? read('themes/dark.json') : read('toml/dark.toml'),
   }
   return async (path: string) => {
     const text = files[path]

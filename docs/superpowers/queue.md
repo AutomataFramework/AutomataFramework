@@ -18,11 +18,13 @@ Spec: `docs/superpowers/specs/2026-12-02-back-on-track-design.md`. One step runs
 | 8 | Record and replay example | 1 | step 7 | waiting |
 | 9 | Content files example | 1 | step 8 | waiting |
 | 10 | Episodes and editions example, and damaged saves get their own words; then the core batch (steps 1 to 10) goes live on the site (owner 02:54 UTC), before step 11 starts | 1 | step 9 | waiting |
-| 11 | 2D shapes: `shapes/draw-shapes` gets its readme and its Site row | 1 | step 10 | waiting |
+| Pre-11 | Pattern audit before 2D (owner 03:04 UTC): `packages/2d` and what the 2D steps reach, against the patterns rule, like `audits/2026-12-02-core-patterns-audit.md`; each finding says before or within its step | 1 | step 10 | waiting |
+| 11 | 2D shapes: `shapes/draw-shapes` gets its readme and its Site row | 1 | Pre-11 | waiting |
 | 12 | 2D sprites example | 1 | step 11 | waiting |
 | 13 | 2D text example | 1 | step 12 | waiting |
 | 14 | The 2D test game in Examples `games/`, made from the examples; the Ruken walk on the owner's iPad (run or "assumed to pass, not tested"); then the 2D batch goes live | 1 | step 13 | waiting |
-| 15 | 3D drawing, glTF and the stage as a Strategy, copied from #72's branch, with its example; own short spec first, starting from what the owner found messy | 2 | step 14 | waiting |
+| Pre-15 | Pattern audit before 3D (owner 03:04 UTC): #72's branch and what the 3D steps reach, against the patterns rule, like the core audit; each finding says before or within its step | 1 | step 14 | waiting |
+| 15 | 3D drawing, glTF and the stage as a Strategy, copied from #72's branch, with its example; own short spec first, starting from what the owner found messy | 2 | Pre-15 | waiting |
 | 16 | Physics from #72, with its example | 2 | step 15 | waiting |
 | 17 | Over-the-shoulder camera from #72, with its example | 2 | step 16 | waiting |
 | 18 | Orbit camera from #72, with its example | 2 | step 17 | waiting |

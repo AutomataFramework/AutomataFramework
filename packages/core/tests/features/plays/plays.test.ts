@@ -99,3 +99,32 @@ test('step and recordPlay agree on the state', () => {
   const afterStep = step(game, live, jump)
   expect(hashState(rec.push(jump))).toBe(hashState(afterStep))
 })
+
+// A game in episodes: what it starts with depends on the episode and on what the episode before handed on.
+type E = { x: number; from: string; bonus: number }
+const episodic: Game<E> = {
+  init: (start) => ({ x: 0, from: start.episode ?? 'none', bonus: (start.carried as { stars?: number })?.stars ?? 0 }),
+  update(state) {
+    if (isDown('right')) state.game.x += 1 + state.game.bonus
+    return state
+  },
+}
+
+test('property: a play of a later episode, with what it carried, replays to the same end', () => {
+  forAll((dice) => {
+    const start = { players: 1, seed: dice.int(1_000_000), episode: 'two', carried: { stars: dice.int(5) + 1 } }
+    const rec = recordPlay(episodic, start)
+    let live = newState(episodic, start)
+    for (let i = dice.int(40); i >= 0; i -= 1) live = rec.push(dice.pick([none, right]))
+    const play = JSON.parse(JSON.stringify(rec.finish()))
+    expect(play).toMatchObject({ episode: 'two', carried: start.carried })
+    const again = replayPlay(episodic, play)
+    expect(again.state.game).toEqual(live.game)
+    expect(again.same).toBe(true)
+  }, 200)
+})
+
+test('a play of a game not in episodes is written as it always was', () => {
+  const play = recordPlay(game, { players: 1, seed: 5 }).finish()
+  expect(Object.keys(play).toSorted()).toEqual(['build', 'end', 'format', 'game', 'id', 'players', 'runs', 'seed'])
+})

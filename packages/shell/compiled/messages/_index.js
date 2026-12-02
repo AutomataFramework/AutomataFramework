@@ -20,6 +20,9 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} DoneInputs */
 /** @typedef {{}} EffectsInputs */
 /** @typedef {{}} EmptyInputs */
+/** @typedef {{}} Episodecomingsoon2Inputs */
+/** @typedef {{}} Episodedone1Inputs */
+/** @typedef {{}} Episodenotinedition3Inputs */
 /** @typedef {{}} Exportsave1Inputs */
 /** @typedef {{}} Framecounter1Inputs */
 /** @typedef {{ fps: NonNullable<unknown>, lowest: NonNullable<unknown> }} Framesnow1Inputs */
@@ -45,6 +48,9 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} MuteInputs */
 /** @typedef {{}} Newgame1Inputs */
 /** @typedef {{}} Nextcontrol1Inputs */
+/** @typedef {{}} Nextepisode1Inputs */
+/** @typedef {{}} Nextepisodeis2Inputs */
+/** @typedef {{}} Nomoreepisodes2Inputs */
 /** @typedef {{}} Nothingsaved1Inputs */
 /** @typedef {{}} OffInputs */
 /** @typedef {{}} OnInputs */
@@ -53,12 +59,14 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ player: NonNullable<unknown> }} Padgone1Inputs */
 /** @typedef {{}} PausedInputs */
 /** @typedef {{}} Playagain1Inputs */
+/** @typedef {{}} Playnextepisode2Inputs */
 /** @typedef {{ number: NonNullable<unknown> }} PlayerInputs */
 /** @typedef {{}} Presskey1Inputs */
 /** @typedef {{}} Putback1Inputs */
 /** @typedef {{}} ResumeInputs */
 /** @typedef {{}} Savebroughtin2Inputs */
 /** @typedef {{}} Savenotread2Inputs */
+/** @typedef {{}} Savetoonew2Inputs */
 /** @typedef {{}} SavesInputs */
 /** @typedef {{}} SettingsInputs */
 /** @typedef {{}} Sizebig1Inputs */
@@ -341,6 +349,51 @@ export const empty = /** @type {((inputs?: EmptyInputs, options?: { locale?: "en
 	if (locale === "es") return __es.empty(inputs)
 	return __en.empty(inputs)
 });
+/**
+* | output |
+* | --- |
+* | "Coming soon. Check back later!" |
+*
+* @param {Episodecomingsoon2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const episodecomingsoon2 = /** @type {((inputs?: Episodecomingsoon2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Episodecomingsoon2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.episodecomingsoon2(inputs)
+	return __en.episodecomingsoon2(inputs)
+});
+export { episodecomingsoon2 as "episodeComingSoon" }
+/**
+* | output |
+* | --- |
+* | "Episode finished!" |
+*
+* @param {Episodedone1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const episodedone1 = /** @type {((inputs?: Episodedone1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Episodedone1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.episodedone1(inputs)
+	return __en.episodedone1(inputs)
+});
+export { episodedone1 as "episodeDone" }
+/**
+* | output |
+* | --- |
+* | "This episode isn't in your edition of the game." |
+*
+* @param {Episodenotinedition3Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const episodenotinedition3 = /** @type {((inputs?: Episodenotinedition3Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Episodenotinedition3Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.episodenotinedition3(inputs)
+	return __en.episodenotinedition3(inputs)
+});
+export { episodenotinedition3 as "episodeNotInEdition" }
 /**
 * | output |
 * | --- |
@@ -711,6 +764,51 @@ export { nextcontrol1 as "nextControl" }
 /**
 * | output |
 * | --- |
+* | "Next episode" |
+*
+* @param {Nextepisode1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const nextepisode1 = /** @type {((inputs?: Nextepisode1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Nextepisode1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.nextepisode1(inputs)
+	return __en.nextepisode1(inputs)
+});
+export { nextepisode1 as "nextEpisode" }
+/**
+* | output |
+* | --- |
+* | "Next episode:" |
+*
+* @param {Nextepisodeis2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const nextepisodeis2 = /** @type {((inputs?: Nextepisodeis2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Nextepisodeis2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.nextepisodeis2(inputs)
+	return __en.nextepisodeis2(inputs)
+});
+export { nextepisodeis2 as "nextEpisodeIs" }
+/**
+* | output |
+* | --- |
+* | "That's every episode for now. Thanks for playing!" |
+*
+* @param {Nomoreepisodes2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const nomoreepisodes2 = /** @type {((inputs?: Nomoreepisodes2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Nomoreepisodes2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.nomoreepisodes2(inputs)
+	return __en.nomoreepisodes2(inputs)
+});
+export { nomoreepisodes2 as "noMoreEpisodes" }
+/**
+* | output |
+* | --- |
 * | "Nothing is saved yet." |
 *
 * @param {Nothingsaved1Inputs} inputs
@@ -827,6 +925,21 @@ export { playagain1 as "playAgain" }
 /**
 * | output |
 * | --- |
+* | "Play next episode" |
+*
+* @param {Playnextepisode2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const playnextepisode2 = /** @type {((inputs?: Playnextepisode2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Playnextepisode2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.playnextepisode2(inputs)
+	return __en.playnextepisode2(inputs)
+});
+export { playnextepisode2 as "playNextEpisode" }
+/**
+* | output |
+* | --- |
 * | "Player {number}" |
 *
 * @param {PlayerInputs} inputs
@@ -912,6 +1025,21 @@ const savenotread2 = /** @type {((inputs?: Savenotread2Inputs, options?: { local
 	return __en.savenotread2(inputs)
 });
 export { savenotread2 as "saveNotRead" }
+/**
+* | output |
+* | --- |
+* | "From a newer version of the game" |
+*
+* @param {Savetoonew2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const savetoonew2 = /** @type {((inputs?: Savetoonew2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Savetoonew2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.savetoonew2(inputs)
+	return __en.savetoonew2(inputs)
+});
+export { savetoonew2 as "saveTooNew" }
 /**
 * | output |
 * | --- |

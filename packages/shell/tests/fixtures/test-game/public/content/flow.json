@@ -65,6 +65,7 @@
     "win": {
       "screen": "win",
       "on": {
+        "next": "next",
         "new-game": "play",
         "credits": "credits",
         "main-menu": "menu"
@@ -89,6 +90,13 @@
       "screen": "move-controls",
       "on": {
         "done": "controls"
+      }
+    },
+    "next": {
+      "screen": "next-episode",
+      "on": {
+        "next-episode": "play",
+        "main-menu": "menu"
       }
     }
   }

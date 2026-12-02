@@ -7,5 +7,10 @@
   "musicBy": "Música",
   "madeWith": "Hecho con",
   "move": "Moverse",
-  "jump": "Saltar"
+  "jump": "Saltar",
+  "episodeOne": "Episodio 1: Primeras estrellas",
+  "episodeTwo": "Episodio 2: Más estrellas",
+  "episodeThree": "Episodio 3: Las últimas estrellas",
+  "standardEdition": "Edición estándar",
+  "ultimateEdition": "Edición definitiva"
 }

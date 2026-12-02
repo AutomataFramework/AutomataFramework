@@ -50,12 +50,12 @@
   {#each rows as row, i (row.slot)}
     <button
       class="item save"
-      class:primary={i === 0 && !row.empty}
+      class:primary={i === 0 && !row.empty && !row.unread}
       use:shape={{ corner: host.look.corners.button }}
       onclick={() => host.send(`slot-${row.slot}`)}
     >
       <span class="lbl">{row.slot === 'auto' ? $t('autosave') : $t('slot', { number: row.slot })}</span>
-      <small>{row.empty ? $t('empty') : line(row.values, row.savedAt)}</small>
+      <small>{row.empty ? $t('empty') : row.unread ? $t('saveTooNew') : line(row.values, row.savedAt)}</small>
     </button>
   {/each}
 {:else if item.from === 'controls'}

@@ -8,5 +8,10 @@
   "madeWith": "Hecho con",
   "move": "Moverse",
   "jump": "Saltar",
-  "starCaught": "Estrella atrapada"
+  "starCaught": "Estrella atrapada",
+  "episodeOne": "Episodio 1: Primeras estrellas",
+  "episodeTwo": "Episodio 2: Más estrellas",
+  "episodeThree": "Episodio 3: Las últimas estrellas",
+  "standardEdition": "Edición estándar",
+  "ultimateEdition": "Edición definitiva"
 }

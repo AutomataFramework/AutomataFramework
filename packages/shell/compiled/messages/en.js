@@ -24,6 +24,9 @@
 /** @typedef {{}} DoneInputs */
 /** @typedef {{}} EffectsInputs */
 /** @typedef {{}} EmptyInputs */
+/** @typedef {{}} Episodecomingsoon2Inputs */
+/** @typedef {{}} Episodedone1Inputs */
+/** @typedef {{}} Episodenotinedition3Inputs */
 /** @typedef {{}} Exportsave1Inputs */
 /** @typedef {{}} Framecounter1Inputs */
 /** @typedef {{ fps: NonNullable<unknown>, lowest: NonNullable<unknown> }} Framesnow1Inputs */
@@ -56,6 +59,9 @@
 /** @typedef {{}} NarrateInputs */
 /** @typedef {{}} Newgame1Inputs */
 /** @typedef {{}} Nextcontrol1Inputs */
+/** @typedef {{}} Nextepisode1Inputs */
+/** @typedef {{}} Nextepisodeis2Inputs */
+/** @typedef {{}} Nomoreepisodes2Inputs */
 /** @typedef {{}} Nothingsaved1Inputs */
 /** @typedef {{}} OffInputs */
 /** @typedef {{}} OnInputs */
@@ -66,6 +72,7 @@
 /** @typedef {{}} Pinchin1Inputs */
 /** @typedef {{}} Pinchout1Inputs */
 /** @typedef {{}} Playagain1Inputs */
+/** @typedef {{}} Playnextepisode2Inputs */
 /** @typedef {{ number: NonNullable<unknown> }} PlayerInputs */
 /** @typedef {{}} Presskey1Inputs */
 /** @typedef {{}} Putback1Inputs */
@@ -73,6 +80,7 @@
 /** @typedef {{}} ResumeInputs */
 /** @typedef {{}} Savebroughtin2Inputs */
 /** @typedef {{}} Savenotread2Inputs */
+/** @typedef {{}} Savetoonew2Inputs */
 /** @typedef {{}} SavesInputs */
 /** @typedef {{}} Scrolldown1Inputs */
 /** @typedef {{}} Scrollleft1Inputs */
@@ -195,6 +203,18 @@ export const effects = /** @type {(inputs: EffectsInputs) => LocalizedString} */
 
 export const empty = /** @type {(inputs: EmptyInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Empty`)
+};
+
+export const episodecomingsoon2 = /** @type {(inputs: Episodecomingsoon2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Coming soon. Check back later!`)
+};
+
+export const episodedone1 = /** @type {(inputs: Episodedone1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Episode finished!`)
+};
+
+export const episodenotinedition3 = /** @type {(inputs: Episodenotinedition3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This episode isn't in your edition of the game.`)
 };
 
 export const exportsave1 = /** @type {(inputs: Exportsave1Inputs) => LocalizedString} */ () => {
@@ -325,6 +345,18 @@ export const nextcontrol1 = /** @type {(inputs: Nextcontrol1Inputs) => Localized
 	return /** @type {LocalizedString} */ (`Next button`)
 };
 
+export const nextepisode1 = /** @type {(inputs: Nextepisode1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Next episode`)
+};
+
+export const nextepisodeis2 = /** @type {(inputs: Nextepisodeis2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Next episode:`)
+};
+
+export const nomoreepisodes2 = /** @type {(inputs: Nomoreepisodes2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`That's every episode for now. Thanks for playing!`)
+};
+
 export const nothingsaved1 = /** @type {(inputs: Nothingsaved1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Nothing is saved yet.`)
 };
@@ -365,6 +397,10 @@ export const playagain1 = /** @type {(inputs: Playagain1Inputs) => LocalizedStri
 	return /** @type {LocalizedString} */ (`Play again`)
 };
 
+export const playnextepisode2 = /** @type {(inputs: Playnextepisode2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Play next episode`)
+};
+
 export const player = /** @type {(inputs: PlayerInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Player ${i?.number}`)
 };
@@ -391,6 +427,10 @@ export const savebroughtin2 = /** @type {(inputs: Savebroughtin2Inputs) => Local
 
 export const savenotread2 = /** @type {(inputs: Savenotread2Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`That file isn't a save this game can use. Your saves are as they were.`)
+};
+
+export const savetoonew2 = /** @type {(inputs: Savetoonew2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`From a newer version of the game`)
 };
 
 export const saves = /** @type {(inputs: SavesInputs) => LocalizedString} */ () => {

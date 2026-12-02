@@ -98,5 +98,13 @@
   "scrollRight": "Scroll right",
   "pinchIn": "Pinch",
   "pinchOut": "Spread fingers",
-  "scrollTwoFingers": "Two-finger scroll"
+  "scrollTwoFingers": "Two-finger scroll",
+  "episodeDone": "Episode finished!",
+  "nextEpisodeIs": "Next episode:",
+  "playNextEpisode": "Play next episode",
+  "episodeNotInEdition": "This episode isn't in your edition of the game.",
+  "episodeComingSoon": "Coming soon. Check back later!",
+  "noMoreEpisodes": "That's every episode for now. Thanks for playing!",
+  "nextEpisode": "Next episode",
+  "saveTooNew": "From a newer version of the game"
 }

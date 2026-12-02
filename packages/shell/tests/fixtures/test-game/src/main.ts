@@ -12,4 +12,6 @@ const heard: string[] = []
 Object.assign(globalThis, { heard })
 for (const name of ['pause', 'resume', 'win', 'lose', 'padLost'] as const) events.on(name, () => heard.push(name))
 
-startGame(game, { messages })
+// `?edition=ultimate` plays the Ultimate Edition, which opens episode two; with none it is the Standard Edition.
+const edition = new URLSearchParams(location.search).get('edition') ?? undefined
+startGame(game, { messages, ...(edition ? { edition } : {}) })

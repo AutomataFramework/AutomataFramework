@@ -70,6 +70,7 @@ move-controls = "move-controls"
 screen = "win"
 
 [screens.win.on]
+next = "next"
 new-game = "play"
 credits = "credits"
 main-menu = "menu"
@@ -94,3 +95,10 @@ screen = "move-controls"
 
 [screens.move-controls.on]
 done = "controls"
+
+[screens.next]
+screen = "next-episode"
+
+[screens.next.on]
+next-episode = "play"
+main-menu = "menu"

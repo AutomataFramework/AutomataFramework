@@ -79,3 +79,27 @@ test('a flow that points at a screen, hud or state it does not have says so in p
   expect(text).toContain('either a screen or a hud')
   expect(flowProblems(flow, new Set(['splash', 'menu', 'pause', 'settings', 'win']), new Set(['hud']))).toEqual([])
 })
+
+const withNext = (on: Record<string, string>) =>
+  flowSchema.parse({
+    format: 1,
+    id: 'flow',
+    kind: 'flow',
+    start: 'menu',
+    screens: { menu: { screen: 'menu', on: {} }, play: { hud: 'hud', on: {} }, next: { screen: 'next-episode', on } },
+  })
+
+test('the next-episode screen needs an episodes file, and says where both of its buttons go', () => {
+  const good = withNext({ 'next-episode': 'play', 'main-menu': 'menu' })
+  expect(flowProblems(good, new Set(['menu']), new Set(['hud']), true)).toEqual([])
+  expect(flowProblems(good, new Set(['menu']), new Set(['hud'])).map((p) => p.message)).toEqual([
+    '"next" shows the next-episode screen, but no episodes file is listed.',
+  ])
+  expect(flowProblems(withNext({ 'next-episode': 'play' }), new Set(['menu']), new Set(['hud']), true)).toEqual([
+    {
+      name: 'next',
+      message: '"next" shows the next-episode screen but does not say where "main-menu" goes.',
+      fix: 'Add "main-menu" to its "on".',
+    },
+  ])
+})

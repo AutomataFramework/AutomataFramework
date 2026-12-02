@@ -15,6 +15,7 @@ const layers = [
   'audio',
   'haptics',
   'popups',
+  'cues',
 ]
 
 test('core: every import goes down the layers', () => {

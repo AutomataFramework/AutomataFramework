@@ -19,6 +19,9 @@ export const settingNames = [
   'frameCounter',
   'graphics',
   'buzz',
+  'narrate',
+  'captions',
+  'soundCues',
 ] as const
 const setting = z.enum(settingNames)
 
@@ -39,23 +42,39 @@ const button = z.object({
 const text = z.object({ type: z.literal('text'), words: word })
 const image = z.object({ type: z.literal('image'), asset: id })
 const slider = z.object({ type: z.literal('slider'), id, label: word, setting })
-const steps = z.object({
-  type: z.literal('steps'),
-  id,
-  label: word,
-  setting,
-  /** The name of each level, from the lowest. */
-  levels: z.array(word).min(2),
-  /** Only on a screen sharper than one pixel per point, where the Graphics levels draw differently. */
-  when: z.literal('sharp-screen').optional(),
-})
+/** How many levels each stepped setting has, from 0. A steps row names one word for each. */
+const stepCounts: Partial<Record<(typeof settingNames)[number], number>> = {
+  textSize: 3,
+  contrast: 3,
+  motion: 3,
+}
+const steps = z
+  .object({
+    type: z.literal('steps'),
+    id,
+    label: word,
+    setting,
+    /** The name of each level, from the lowest. */
+    levels: z.array(word).min(2),
+    /** Only on a screen sharper than one pixel per point, where the Graphics levels draw differently. */
+    when: z.literal('sharp-screen').optional(),
+  })
+  .superRefine((row, ctx) => {
+    const count = stepCounts[row.setting]
+    if (count !== undefined && row.levels.length !== count)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['levels'],
+        message: `${row.setting} has ${count} steps: list ${count} words, one for each`,
+      })
+  })
 const switchItem = z.object({ type: z.literal('switch'), id, label: word, setting })
 /** One part of a save's small line: a word, then what the saved game holds at a path into its state. */
 const detail = z.object({ label: word, shows: z.string().min(1) })
 const list = z.object({
   type: z.literal('list'),
-  /** `touch` is the panel that moves and resizes the on-screen controls. */
-  from: z.enum(['saves', 'languages', 'controls', 'credits', 'touch']),
+  /** `touch` is the panel that moves and resizes the on-screen controls; `presets` the Accessibility presets. */
+  from: z.enum(['saves', 'languages', 'controls', 'credits', 'touch', 'presets']),
   /** For `saves`: what each save's small line says before its time, such as the room and the stars. */
   details: z.array(detail).optional(),
 })

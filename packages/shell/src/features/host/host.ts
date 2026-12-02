@@ -4,9 +4,19 @@ import type { Look } from '../theme/default.ts'
 import type { SettingName, Settings, TouchPlace } from '../settings/settings.ts'
 import type { SaveRow } from '../saves-screen/saves-screen.ts'
 import type { Parts } from '../parts/parts.ts'
+import type { Access } from '../access/access.ts'
 
 /** One row of the controls list: what it does, and the key that does it now. */
-type ControlRow = { id: string; label: string; kind: 'button' | 'stick'; key: string; pad: string; canTap: boolean }
+type ControlRow = {
+  id: string
+  label: string
+  kind: 'button' | 'stick'
+  key: string
+  pad: string
+  /** The mouse input's message name, or empty. */
+  mouse: string
+  canTap: boolean
+}
 /** One on-screen control: the action it does, and where it sits. */
 type TouchControl = { action: string; label: string; kind: 'button' | 'stick'; place: TouchPlace }
 
@@ -39,6 +49,8 @@ export type Host = {
   controls: ReadableAtom<ControlRow[]>
   /** True once a pad has been used on the screens (and until a key is pressed): the key caps show pad buttons. */
   usingPad: ReadableAtom<boolean>
+  /** True once the mouse has been used on the screens (and until a key is pressed): the key caps show clicks. */
+  usingMouse: ReadableAtom<boolean>
   /** The action waiting for its new key ("Press a key…"), or null. */
   capturing: ReadableAtom<string | null>
   capture(action: string | null): void
@@ -55,6 +67,8 @@ export type Host = {
   /** Hands an on-screen control's push to the game: a button held or let go, a stick's direction. */
   touchInput(action: string, value: boolean | [number, number]): void
   credits(): Credits | undefined
+  /** The Accessibility presets, cues shown as words, and putting the controls back. */
+  access: Access
   assetUrl(id: string): string | undefined
   /** The pop-ups and the dialog showing over everything. */
   parts: Parts

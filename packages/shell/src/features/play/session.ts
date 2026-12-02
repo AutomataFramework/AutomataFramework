@@ -53,7 +53,7 @@ export function createSession<G>(options: {
   episodes?: { file: Episodes; edition: Edition } | undefined
 }) {
   const { game, own, stage, bindings, saves, feed, events } = options
-  const reader = options.controls ? readInputs(options.controls, bindings) : undefined
+  const reader = options.controls ? readInputs(options.controls, bindings, { surface: stage.canvas }) : undefined
   let pointer: [number, number] | null = null
   stage.canvas.addEventListener('pointerdown', (e) => (pointer = stage.pointAt(e.clientX, e.clientY)))
   stage.canvas.addEventListener('pointermove', (e) => pointer && (pointer = stage.pointAt(e.clientX, e.clientY)))

@@ -12,7 +12,7 @@ export type Settings = {
   music: number
   effects: number
   mute: boolean
-  textSize: 0 | 1 | 2 | 3
+  textSize: 0 | 1 | 2
   contrast: 0 | 1 | 2
   motion: 0 | 1 | 2
   bindings: Bindings[]
@@ -26,14 +26,29 @@ export type Settings = {
   languagePicked: boolean
   /** The player has seen the flashing-lights warning. */
   flashSeen: boolean
+  /** Read menus aloud: each screen's title and each part as it takes the focus. */
+  narrate: boolean
+  /** Show sounds as words: a game's cues as a line of words on the screen. */
+  captions: boolean
+  /** Sound cues: a short sound for a game's cues and for moving, pressing and going back on the screens. */
+  soundCues: boolean
+  /** The Accessibility presets that are on: a starting point, each setting can still be changed after. */
+  presets: PresetName[]
+  /** What each preset that is on replaced, and what it set, so turning it off puts back only what it changed. */
+  presetKept: PresetKept
 }
+/** Per preset that is on: the values it replaced and the values it set, one for each part it changes. */
+export type PresetKept = Partial<Record<PresetName, { before: unknown[]; set: unknown[] }>>
+/** The Accessibility presets: help seeing, help hearing, help with buttons. */
+const presetNames = ['seeing', 'hearing', 'buttons'] as const
+export type PresetName = (typeof presetNames)[number]
 export type SettingName = keyof Settings
 
 /** What the device asks for on a first visit. The browser's own by default; a test hands in its own. */
 export type Asks = { languages: readonly string[]; lessMotion: boolean; moreContrast: boolean; fontPx: number }
 
 /** Bigger text's levels multiply the base size by these. */
-const textScale = [1, 1.15, 1.3, 1.5] as const
+const textScale = [1, 1.15, 1.3] as const
 /** Less motion level 1 makes every move this much shorter. */
 const shorter = 0.4
 /** The on-screen controls' sizes, from the smallest. Level 1 is the size the controls file draws. */
@@ -48,7 +63,14 @@ const record = (value: unknown): value is Record<string, string[]> =>
   typeof value === 'object' && value !== null && !Array.isArray(value) && Object.values(value).every(strings)
 const isBindings = (value: unknown): value is Bindings => {
   const b = value as Bindings
-  return typeof value === 'object' && value !== null && record(b.keys) && record(b.pad) && strings(b.tap)
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    record(b.keys) &&
+    record(b.pad) &&
+    strings(b.tap) &&
+    (b.mouse === undefined || record(b.mouse))
+  )
 }
 const share = (n: unknown): boolean => typeof n === 'number' && n >= 0 && n <= 1
 const isPlace = (value: unknown): value is TouchPlace => {
@@ -63,7 +85,7 @@ const fits: { [K in SettingName]: (value: unknown) => boolean } = {
   music: (v) => typeof v === 'number' && v >= 0 && v <= 100,
   effects: (v) => typeof v === 'number' && v >= 0 && v <= 100,
   mute: (v) => typeof v === 'boolean',
-  textSize: (v) => levelOf(v, 3),
+  textSize: (v) => levelOf(v, 2),
   contrast: (v) => levelOf(v, 2),
   motion: (v) => levelOf(v, 2),
   bindings: (v) => Array.isArray(v) && v.every(isBindings),
@@ -73,7 +95,24 @@ const fits: { [K in SettingName]: (value: unknown) => boolean } = {
   buzz: (v) => typeof v === 'boolean',
   languagePicked: (v) => typeof v === 'boolean',
   flashSeen: (v) => typeof v === 'boolean',
+  narrate: (v) => typeof v === 'boolean',
+  captions: (v) => typeof v === 'boolean',
+  soundCues: (v) => typeof v === 'boolean',
+  presets: (v) => strings(v) && v.every((name) => presetNames.includes(name as PresetName)),
+  presetKept: (v) =>
+    typeof v === 'object' &&
+    v !== null &&
+    !Array.isArray(v) &&
+    Object.entries(v).every(
+      ([name, one]) =>
+        presetNames.includes(name as PresetName) &&
+        Array.isArray((one as { before?: unknown })?.before) &&
+        Array.isArray((one as { set?: unknown })?.set),
+    ),
 }
+
+/** True when a value can stand for this setting, as a kept one is checked when it is read back. */
+export const fitsSetting = (name: SettingName, value: unknown): boolean => fits[name](value)
 
 const matches = (query: string): boolean => globalThis.matchMedia?.(query).matches === true
 
@@ -119,6 +158,11 @@ export function createSettings(
     buzz: true,
     languagePicked: false,
     flashSeen: false,
+    narrate: false,
+    captions: false,
+    soundCues: false,
+    presets: [],
+    presetKept: {},
   }
   /** Stored text back to settings: every value is checked, and anything that does not fit is the base's own. */
   const decode = (raw: string): Settings => {
@@ -127,12 +171,18 @@ export function createSettings(
       const saved = JSON.parse(raw) as Record<string, unknown>
       // A player with settings from before the language question already has their language.
       current.languagePicked = true
+      // Bigger text had a fourth step, cut because it broke the layout; a player who chose it gets the biggest left.
+      if (saved.textSize === 3) saved.textSize = 2
       for (const name of Object.keys(base) as SettingName[]) {
         if (fits[name](saved[name])) (current as Record<string, unknown>)[name] = saved[name]
       }
       if (!languages.includes(current.language)) current.language = base.language
       // Bindings from another version of the controls file are only kept when there is one for each player.
       if (current.bindings.length !== base.bindings.length) current.bindings = base.bindings
+      // Bindings kept from before the mouse take the controls file's mouse inputs.
+      current.bindings = current.bindings.map((own, player) =>
+        own.mouse === undefined ? { ...own, mouse: base.bindings[player]?.mouse ?? {} } : own,
+      )
       return current
     } catch {
       return { ...base }
@@ -150,6 +200,8 @@ export function createSettings(
     set<K extends SettingName>(name: K, value: Settings[K]): void {
       current.set({ ...current.get(), [name]: value })
     },
+    /** The settings a first visit starts with: what a preset puts back when it is turned off. */
+    starting: (): Settings => structuredClone(base),
     /** The controls file's own bindings again. */
     defaultBindings: (): Bindings[] => structuredClone(base.bindings),
     subscribe: (listener: (settings: Settings) => void): (() => void) => current.subscribe(listener),
@@ -198,7 +250,7 @@ export function levelStyle(settings: Pick<Settings, 'textSize' | 'contrast' | 'm
   vars: string
 } {
   const classes = [`text-${settings.textSize}`, `contrast-${settings.contrast}`, `motion-${settings.motion}`]
-  if (settings.textSize === 3 || settings.contrast === 2) classes.push('plain')
+  if (settings.contrast === 2) classes.push('plain')
   const mo = settings.motion === 0 ? 1 : settings.motion === 1 ? shorter : 0
   return { classes: classes.join(' '), vars: `--ts:${textScale[settings.textSize]};--mo:${mo}` }
 }

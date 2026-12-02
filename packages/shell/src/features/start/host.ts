@@ -5,7 +5,8 @@ import type { Credits } from '../formats/formats.ts'
 import type { Host } from '../host/host.ts'
 import type { Parts } from '../parts/parts.ts'
 import { readPath } from '../hud/read-path.ts'
-import { keyName, padName, setTap } from '../remap/remap.ts'
+import type { Access } from '../access/access.ts'
+import { keyName, mouseWord, padName, setTap } from '../remap/remap.ts'
 import type { SettingName, Settings } from '../settings/settings.ts'
 import type { Look } from '../theme/default.ts'
 import type { createTouchState } from '../touch-controls/state.ts'
@@ -31,6 +32,7 @@ export function makeHost(parts: {
   touch: ReturnType<typeof createTouchState>
   touchInput(action: string, value: boolean | [number, number]): void
   credits(): Credits | undefined
+  access: Access
   assetUrl(id: string): string | undefined
   parts: Parts
   fullscreen: Host['fullscreen']
@@ -70,17 +72,20 @@ export function makeHost(parts: {
       actions.map((action) => {
         const key = all.bindings[0]?.keys[action.id]?.[0]
         const pad = all.bindings[0]?.pad[action.id]?.[0]
+        const mouse = all.bindings[0]?.mouse?.[action.id]?.[0]
         return {
           id: action.id,
           label: action.label,
           kind: action.kind,
           key: key ? keyName(key) : '–',
           pad: pad ? padName(pad) : '–',
+          mouse: mouse ? mouseWord(mouse) : '',
           canTap: action.canTap === true,
         }
       }),
     ),
     usingPad: touch.usingPad,
+    usingMouse: touch.usingMouse,
     capturing: parts.capture.capturing,
     capture: (action) => parts.capture.capturing.set(action),
     tapping: computed(settings.store, (all) => tappable && (all.bindings[0]?.tap.length ?? 0) > 0),
@@ -92,6 +97,7 @@ export function makeHost(parts: {
     resetTouch: touch.reset,
     touchInput: parts.touchInput,
     credits: parts.credits,
+    access: parts.access,
     assetUrl: parts.assetUrl,
     parts: parts.parts,
     fullscreen: parts.fullscreen,

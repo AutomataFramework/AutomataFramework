@@ -12,6 +12,7 @@
   import Dialog from '../parts/Dialog.svelte'
   import Popups from '../parts/Popups.svelte'
   import type { Dialog as DialogFile } from '../parts/parts.ts'
+  import Captions from '../access/Captions.svelte'
   import Screen from './Screen.svelte'
   import type { Screen as ScreenFile } from '../formats/formats.ts'
 
@@ -198,5 +199,6 @@
     {/if}
     <Popups parts={host.parts} {t} look={host.look} />
     {#if $settings.frameCounter}<FrameCounter {stats} />{/if}
+    <Captions captions={host.access.captions} />
   </div>
 </div>

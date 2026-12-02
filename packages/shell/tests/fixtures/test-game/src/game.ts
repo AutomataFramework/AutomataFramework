@@ -1,5 +1,5 @@
 import { clear, drawCircle, drawRect, drawText } from '@automataframework/2d'
-import { type Game, buzz, content, isDown, lose, playSound, stick, win } from '@automataframework/core'
+import { type Game, buzz, content, cue, isDown, lose, playSound, stick, win } from '@automataframework/core'
 
 type Level = { stars: [number, number][]; seconds: number }
 /** One player's square. `jumping` counts the ticks Jump was held. */
@@ -17,7 +17,8 @@ type Mine = {
 
 /**
  * Catch every star before the time runs out. Each player moves their own square with their own keys; the first player
- * can also hold a finger or the mouse on the picture. Player 1 is a square, player 2 a circle, so they differ by shape.
+ * can also hold a finger or the mouse on the picture, move with a two-finger scroll and jump with a right click.
+ * Player 1 is a square, player 2 a circle, so they differ by shape.
  */
 export const game: Game<Mine> = {
   init(start) {
@@ -53,11 +54,15 @@ export const game: Game<Mine> = {
         if (caught) {
           me.score += 1
           playSound('point')
+          // Seen and heard: shown as words, played as a sound, and read aloud, as the player has them on.
+          cue('starCaught', { side: sx < body.x ? 'left' : 'right' })
         }
         return !caught
       })
     }
     me.ticksLeft -= 1
+    // The Time chip shows whole seconds left, counting down.
+    me.seconds = Math.max(0, Math.ceil(me.ticksLeft / 60))
     // Used by the tests: the game's own code failing, so the screens around it must carry on.
     if ((globalThis as { throwAt?: number }).throwAt === state.tick + 1)
       throw new Error('The test game broke on purpose.')

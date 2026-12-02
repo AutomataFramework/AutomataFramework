@@ -1,0 +1,35 @@
+/* The Accessibility parts. A game's cues as words: plain, high-contrast lines low in the middle, over the game and
+ * under the screens. */
+.automata-shell .captions {
+  position: absolute;
+  left: 50%;
+  bottom: 18%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4em;
+  max-width: min(90%, 36em);
+  pointer-events: none;
+}
+.automata-shell .caption {
+  margin: 0;
+  display: inline-flex;
+  gap: 0.5em;
+  padding: 0.35em 0.8em;
+  border-radius: 0.5em;
+  background: rgb(0 0 0 / 0.82);
+  color: #fff;
+  font-size: calc(18px * var(--ts));
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+}
+
+/* A preset says in a small line what it does, under its name. */
+.automata-shell .preset .lbl small {
+  display: block;
+  font-weight: 400;
+  font-size: 0.85em;
+  opacity: 0.85;
+}

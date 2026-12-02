@@ -1,4 +1,5 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} AccessibilityInputs */
 /** @typedef {{}} ArrowsInputs */
 /** @typedef {{}} Askmainmenu2Inputs */
 /** @typedef {{}} Askmainmenubody3Inputs */
@@ -7,6 +8,11 @@
 /** @typedef {{}} BackInputs */
 /** @typedef {{}} BiggerInputs */
 /** @typedef {{}} BuzzInputs */
+/** @typedef {{}} CaptionsInputs */
+/** @typedef {{}} ChosenInputs */
+/** @typedef {{}} Clickleft1Inputs */
+/** @typedef {{}} Clickmiddle1Inputs */
+/** @typedef {{}} Clickright1Inputs */
 /** @typedef {{}} CloseInputs */
 /** @typedef {{}} _ContinueInputs */
 /** @typedef {{}} ContrastInputs */
@@ -36,6 +42,12 @@
 /** @typedef {{}} Graphicshigh1Inputs */
 /** @typedef {{}} Graphicslow1Inputs */
 /** @typedef {{}} Graphicsmedium1Inputs */
+/** @typedef {{}} Helpbuttons1Inputs */
+/** @typedef {{}} Helpbuttonssays2Inputs */
+/** @typedef {{}} Helphearing1Inputs */
+/** @typedef {{}} Helphearingsays2Inputs */
+/** @typedef {{}} Helpseeing1Inputs */
+/** @typedef {{}} Helpseeingsays2Inputs */
 /** @typedef {{}} Holdtap1Inputs */
 /** @typedef {{}} Importsave1Inputs */
 /** @typedef {{}} LanguageInputs */
@@ -57,6 +69,7 @@
 /** @typedef {{}} Moveup1Inputs */
 /** @typedef {{}} MusicInputs */
 /** @typedef {{}} MuteInputs */
+/** @typedef {{}} NarrateInputs */
 /** @typedef {{}} Newgame1Inputs */
 /** @typedef {{}} Newversion1Inputs */
 /** @typedef {{}} Nextcontrol1Inputs */
@@ -72,17 +85,25 @@
 /** @typedef {{ player: NonNullable<unknown> }} Padgone1Inputs */
 /** @typedef {{}} PausedInputs */
 /** @typedef {{}} Picklanguage1Inputs */
+/** @typedef {{}} Pinchin1Inputs */
+/** @typedef {{}} Pinchout1Inputs */
 /** @typedef {{}} Playagain1Inputs */
 /** @typedef {{}} Playnextepisode2Inputs */
 /** @typedef {{}} Playupright1Inputs */
 /** @typedef {{ number: NonNullable<unknown> }} PlayerInputs */
 /** @typedef {{}} Presskey1Inputs */
 /** @typedef {{}} Putback1Inputs */
+/** @typedef {{}} Putcontrolsback2Inputs */
 /** @typedef {{}} ResumeInputs */
 /** @typedef {{}} Savebroughtin2Inputs */
 /** @typedef {{}} Savenotread2Inputs */
 /** @typedef {{}} Savetoonew2Inputs */
 /** @typedef {{}} SavesInputs */
+/** @typedef {{}} Scrolldown1Inputs */
+/** @typedef {{}} Scrollleft1Inputs */
+/** @typedef {{}} Scrollright1Inputs */
+/** @typedef {{}} Scrolltwofingers2Inputs */
+/** @typedef {{}} Scrollup1Inputs */
 /** @typedef {{}} SettingsInputs */
 /** @typedef {{}} Sizebig1Inputs */
 /** @typedef {{}} Sizebiggest1Inputs */
@@ -92,10 +113,10 @@
 /** @typedef {{ number: NonNullable<unknown> }} SlotInputs */
 /** @typedef {{}} SmallerInputs */
 /** @typedef {{}} SoundInputs */
+/** @typedef {{}} Soundcues1Inputs */
 /** @typedef {{}} StayInputs */
 /** @typedef {{}} Textbig1Inputs */
 /** @typedef {{}} Textbigger1Inputs */
-/** @typedef {{}} Textbiggest1Inputs */
 /** @typedef {{}} Textnormal1Inputs */
 /** @typedef {{}} Textsize1Inputs */
 /** @typedef {{}} TodayInputs */
@@ -104,6 +125,7 @@
 /** @typedef {{}} Turnsidewaysbody2Inputs */
 /** @typedef {{}} WinInputs */
 /** @typedef {{}} YesInputs */
+export const accessibility: (inputs: AccessibilityInputs) => LocalizedString;
 export const arrows: (inputs: ArrowsInputs) => LocalizedString;
 export const askmainmenu2: (inputs: Askmainmenu2Inputs) => LocalizedString;
 export const askmainmenubody3: (inputs: Askmainmenubody3Inputs) => LocalizedString;
@@ -112,6 +134,11 @@ export const autosave: (inputs: AutosaveInputs) => LocalizedString;
 export const back: (inputs: BackInputs) => LocalizedString;
 export const bigger: (inputs: BiggerInputs) => LocalizedString;
 export const buzz: (inputs: BuzzInputs) => LocalizedString;
+export const captions: (inputs: CaptionsInputs) => LocalizedString;
+export const chosen: (inputs: ChosenInputs) => LocalizedString;
+export const clickleft1: (inputs: Clickleft1Inputs) => LocalizedString;
+export const clickmiddle1: (inputs: Clickmiddle1Inputs) => LocalizedString;
+export const clickright1: (inputs: Clickright1Inputs) => LocalizedString;
 export const close: (inputs: CloseInputs) => LocalizedString;
 export const _continue: (inputs: _ContinueInputs) => LocalizedString;
 export const contrast: (inputs: ContrastInputs) => LocalizedString;
@@ -141,6 +168,12 @@ export const graphicsauto1: (inputs: Graphicsauto1Inputs) => LocalizedString;
 export const graphicshigh1: (inputs: Graphicshigh1Inputs) => LocalizedString;
 export const graphicslow1: (inputs: Graphicslow1Inputs) => LocalizedString;
 export const graphicsmedium1: (inputs: Graphicsmedium1Inputs) => LocalizedString;
+export const helpbuttons1: (inputs: Helpbuttons1Inputs) => LocalizedString;
+export const helpbuttonssays2: (inputs: Helpbuttonssays2Inputs) => LocalizedString;
+export const helphearing1: (inputs: Helphearing1Inputs) => LocalizedString;
+export const helphearingsays2: (inputs: Helphearingsays2Inputs) => LocalizedString;
+export const helpseeing1: (inputs: Helpseeing1Inputs) => LocalizedString;
+export const helpseeingsays2: (inputs: Helpseeingsays2Inputs) => LocalizedString;
 export const holdtap1: (inputs: Holdtap1Inputs) => LocalizedString;
 export const importsave1: (inputs: Importsave1Inputs) => LocalizedString;
 export const language: (inputs: LanguageInputs) => LocalizedString;
@@ -162,6 +195,7 @@ export const moveright1: (inputs: Moveright1Inputs) => LocalizedString;
 export const moveup1: (inputs: Moveup1Inputs) => LocalizedString;
 export const music: (inputs: MusicInputs) => LocalizedString;
 export const mute: (inputs: MuteInputs) => LocalizedString;
+export const narrate: (inputs: NarrateInputs) => LocalizedString;
 export const newgame1: (inputs: Newgame1Inputs) => LocalizedString;
 export const newversion1: (inputs: Newversion1Inputs) => LocalizedString;
 export const nextcontrol1: (inputs: Nextcontrol1Inputs) => LocalizedString;
@@ -177,17 +211,25 @@ export const oopsbody1: (inputs: Oopsbody1Inputs) => LocalizedString;
 export const padgone1: (inputs: Padgone1Inputs) => LocalizedString;
 export const paused: (inputs: PausedInputs) => LocalizedString;
 export const picklanguage1: (inputs: Picklanguage1Inputs) => LocalizedString;
+export const pinchin1: (inputs: Pinchin1Inputs) => LocalizedString;
+export const pinchout1: (inputs: Pinchout1Inputs) => LocalizedString;
 export const playagain1: (inputs: Playagain1Inputs) => LocalizedString;
 export const playnextepisode2: (inputs: Playnextepisode2Inputs) => LocalizedString;
 export const playupright1: (inputs: Playupright1Inputs) => LocalizedString;
 export const player: (inputs: PlayerInputs) => LocalizedString;
 export const presskey1: (inputs: Presskey1Inputs) => LocalizedString;
 export const putback1: (inputs: Putback1Inputs) => LocalizedString;
+export const putcontrolsback2: (inputs: Putcontrolsback2Inputs) => LocalizedString;
 export const resume: (inputs: ResumeInputs) => LocalizedString;
 export const savebroughtin2: (inputs: Savebroughtin2Inputs) => LocalizedString;
 export const savenotread2: (inputs: Savenotread2Inputs) => LocalizedString;
 export const savetoonew2: (inputs: Savetoonew2Inputs) => LocalizedString;
 export const saves: (inputs: SavesInputs) => LocalizedString;
+export const scrolldown1: (inputs: Scrolldown1Inputs) => LocalizedString;
+export const scrollleft1: (inputs: Scrollleft1Inputs) => LocalizedString;
+export const scrollright1: (inputs: Scrollright1Inputs) => LocalizedString;
+export const scrolltwofingers2: (inputs: Scrolltwofingers2Inputs) => LocalizedString;
+export const scrollup1: (inputs: Scrollup1Inputs) => LocalizedString;
 export const settings: (inputs: SettingsInputs) => LocalizedString;
 export const sizebig1: (inputs: Sizebig1Inputs) => LocalizedString;
 export const sizebiggest1: (inputs: Sizebiggest1Inputs) => LocalizedString;
@@ -197,10 +239,10 @@ export const skip: (inputs: SkipInputs) => LocalizedString;
 export const slot: (inputs: SlotInputs) => LocalizedString;
 export const smaller: (inputs: SmallerInputs) => LocalizedString;
 export const sound: (inputs: SoundInputs) => LocalizedString;
+export const soundcues1: (inputs: Soundcues1Inputs) => LocalizedString;
 export const stay: (inputs: StayInputs) => LocalizedString;
 export const textbig1: (inputs: Textbig1Inputs) => LocalizedString;
 export const textbigger1: (inputs: Textbigger1Inputs) => LocalizedString;
-export const textbiggest1: (inputs: Textbiggest1Inputs) => LocalizedString;
 export const textnormal1: (inputs: Textnormal1Inputs) => LocalizedString;
 export const textsize1: (inputs: Textsize1Inputs) => LocalizedString;
 export const today: (inputs: TodayInputs) => LocalizedString;
@@ -210,6 +252,7 @@ export const turnsidewaysbody2: (inputs: Turnsidewaysbody2Inputs) => LocalizedSt
 export const win: (inputs: WinInputs) => LocalizedString;
 export const yes: (inputs: YesInputs) => LocalizedString;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type AccessibilityInputs = {};
 export type ArrowsInputs = {};
 export type Askmainmenu2Inputs = {};
 export type Askmainmenubody3Inputs = {};
@@ -218,6 +261,11 @@ export type AutosaveInputs = {};
 export type BackInputs = {};
 export type BiggerInputs = {};
 export type BuzzInputs = {};
+export type CaptionsInputs = {};
+export type ChosenInputs = {};
+export type Clickleft1Inputs = {};
+export type Clickmiddle1Inputs = {};
+export type Clickright1Inputs = {};
 export type CloseInputs = {};
 export type _ContinueInputs = {};
 export type ContrastInputs = {};
@@ -250,6 +298,12 @@ export type Graphicsauto1Inputs = {};
 export type Graphicshigh1Inputs = {};
 export type Graphicslow1Inputs = {};
 export type Graphicsmedium1Inputs = {};
+export type Helpbuttons1Inputs = {};
+export type Helpbuttonssays2Inputs = {};
+export type Helphearing1Inputs = {};
+export type Helphearingsays2Inputs = {};
+export type Helpseeing1Inputs = {};
+export type Helpseeingsays2Inputs = {};
 export type Holdtap1Inputs = {};
 export type Importsave1Inputs = {};
 export type LanguageInputs = {};
@@ -271,6 +325,7 @@ export type Moveright1Inputs = {};
 export type Moveup1Inputs = {};
 export type MusicInputs = {};
 export type MuteInputs = {};
+export type NarrateInputs = {};
 export type Newgame1Inputs = {};
 export type Newversion1Inputs = {};
 export type Nextcontrol1Inputs = {};
@@ -288,6 +343,8 @@ export type Padgone1Inputs = {
 };
 export type PausedInputs = {};
 export type Picklanguage1Inputs = {};
+export type Pinchin1Inputs = {};
+export type Pinchout1Inputs = {};
 export type Playagain1Inputs = {};
 export type Playnextepisode2Inputs = {};
 export type Playupright1Inputs = {};
@@ -296,11 +353,17 @@ export type PlayerInputs = {
 };
 export type Presskey1Inputs = {};
 export type Putback1Inputs = {};
+export type Putcontrolsback2Inputs = {};
 export type ResumeInputs = {};
 export type Savebroughtin2Inputs = {};
 export type Savenotread2Inputs = {};
 export type Savetoonew2Inputs = {};
 export type SavesInputs = {};
+export type Scrolldown1Inputs = {};
+export type Scrollleft1Inputs = {};
+export type Scrollright1Inputs = {};
+export type Scrolltwofingers2Inputs = {};
+export type Scrollup1Inputs = {};
 export type SettingsInputs = {};
 export type Sizebig1Inputs = {};
 export type Sizebiggest1Inputs = {};
@@ -312,10 +375,10 @@ export type SlotInputs = {
 };
 export type SmallerInputs = {};
 export type SoundInputs = {};
+export type Soundcues1Inputs = {};
 export type StayInputs = {};
 export type Textbig1Inputs = {};
 export type Textbigger1Inputs = {};
-export type Textbiggest1Inputs = {};
 export type Textnormal1Inputs = {};
 export type Textsize1Inputs = {};
 export type TodayInputs = {};

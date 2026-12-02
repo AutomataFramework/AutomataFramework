@@ -20,6 +20,7 @@ import * as shellMessages from '../../../compiled/messages.js'
 import { type Events, createEvents } from '../bus/bus.ts'
 import { openDebug, wantsDebug } from '../debug/debug.ts'
 import { questionScreen } from '../error/error.ts'
+import { createAccess } from '../access/access.ts'
 import type { Credits, PageFile, Theme } from '../formats/formats.ts'
 import { createFlow } from '../flow/flow.ts'
 import { createGraphics, levelsDiffer, pixelRatioCap } from '../graphics/graphics.ts'
@@ -254,6 +255,15 @@ async function begin<G>(
       sound.frame()
     },
   })
+  const access = createAccess({
+    settings,
+    actions,
+    places: () => touch.controls.get().map((control) => control.place),
+    root: box,
+    events: setup.events,
+    notice: navigator.notice,
+    word: (name) => words.word(name),
+  })
   const host = makeHost({
     settings,
     words,
@@ -268,6 +278,7 @@ async function begin<G>(
     touch,
     touchInput: (action, value) => session.reader?.touch(action, value),
     credits: () => ofKind<Credits>('credits')[0],
+    access,
     assetUrl: (id) => manifest.assets.find((asset) => asset.id === id)?.path,
     parts,
     fullscreen,

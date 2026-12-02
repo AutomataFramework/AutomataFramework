@@ -25,9 +25,14 @@
   stroke: var(--words);
   stroke-width: 2px;
 }
-.automata-shell.contrast-2 .chip > .shape .body {
+.automata-shell.contrast-2 .chip > .shape .body,
+.automata-shell.contrast-2 .step > .shape .body {
   stroke: var(--words);
   stroke-width: 2px;
+}
+/* A step button is a black square on the white row: its sign is white, so it shows. */
+.automata-shell.contrast-2 .step {
+  color: var(--words);
 }
 .automata-shell.contrast-2 .item.primary > .shape .body {
   stroke: none;
@@ -40,24 +45,6 @@
 .automata-shell.motion-2 *::after {
   animation: none !important;
   transition: none !important;
-}
-.automata-shell.text-3 :is(.item.steps, .item.nudge, .item.bind, button.item.switch, button.item.radio),
-.automata-shell.text-3 button.item.nav:has(.val) {
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-}
-.automata-shell.text-3 :is(.stepper, .sw) {
-  margin-left: 0;
-}
-.automata-shell.text-3 button.item.nav:has(.val) {
-  padding-right: 2.4em;
-}
-.automata-shell.text-3 button.item.nav:has(.val) .chev {
-  position: absolute;
-  right: 1.1em;
-  top: 50%;
-  transform: translateY(-50%);
 }
 
 /* --- the panel that moves the on-screen controls: a small card at the top, the game in view below it --- */

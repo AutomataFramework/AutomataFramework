@@ -178,7 +178,7 @@ test('criterion 4: a changed game on the server offers the new version when the 
     const listPath = join(copy.dir, 'automata.json')
     writeFileSync(listPath, readFileSync(listPath, 'utf8').replace('"Test Game"', '"Test Game 2"'))
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
-    await expect(page.getByRole('status')).toContainText(en('newVersion'))
+    await expect(page.locator('.automata-shell .popups')).toContainText(en('newVersion'))
     const reloaded = page.waitForEvent('load')
     await page.getByRole('button', { name: en('getNewVersion') }).click()
     await reloaded
@@ -198,7 +198,7 @@ test('criterion 12: a pad alone reaches a pop-up and presses Get it now', async 
     const listPath = join(copy.dir, 'automata.json')
     writeFileSync(listPath, readFileSync(listPath, 'utf8').replace('"Test Game"', '"Test Game 2"'))
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
-    await expect(page.getByRole('status')).toContainText(en('newVersion'))
+    await expect(page.locator('.automata-shell .popups')).toContainText(en('newVersion'))
     await focusBy(page, 'pad', en('close'))
     await focusBy(page, 'pad', en('getNewVersion'))
     // A down on the pad: the press reloads the page, so the let-go never comes in this page.
@@ -471,7 +471,7 @@ test('criterion 10: buzz, the no-graphics-card note, turn sideways and the flash
     return /swiftshader|llvmpipe|softpipe|basic render|software/i.test(String(name))
   })
   await page.waitForFunction(() => window['__automata'].started)
-  if (software) await expect(page.getByRole('status')).toContainText(en('noGraphicsCard'))
+  if (software) await expect(page.locator('.automata-shell .popups')).toContainText(en('noGraphicsCard'))
   else {
     await frames(page, 10)
     await expect(note).toHaveCount(0)

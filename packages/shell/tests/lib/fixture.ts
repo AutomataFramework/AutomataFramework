@@ -1,5 +1,5 @@
 // What the shell's browser tests share: the built test game, served once for each worker, and a few ways to drive it.
-import { type Page, test as base, expect } from '@playwright/test'
+import { type Locator, type Page, test as base, expect } from '@playwright/test'
 import { buildTestGame, copyOf, serve } from './test-game.ts'
 
 type Automata = {
@@ -74,10 +74,10 @@ export async function answerStartup(page: Page): Promise<void> {
     }))
     if (now.modal) {
       // oxlint-disable-next-line no-await-in-loop
-      await shell.locator('.modal button.primary').click()
+      await pressQuietly(shell.locator('.modal button.primary'))
     } else if (now.screen === 'pick-language') {
       // oxlint-disable-next-line no-await-in-loop
-      await shell.getByRole('button', { name: 'Go on', exact: true }).click()
+      await pressQuietly(shell.getByRole('button', { name: 'Go on', exact: true }))
     } else if (now.started) {
       // oxlint-disable-next-line no-await-in-loop
       await closePopups(page)
@@ -97,11 +97,20 @@ export async function reopened(page: Page): Promise<void> {
   await answerStartup(page)
 }
 
+/**
+ * Presses a button with no mouse, touch or key, so answering the start-up questions leaves nothing behind: the
+ * screens show the keys' names until the journey itself clicks, taps, types or uses a pad, as on a fresh visit (a key
+ * would also skip the splash).
+ */
+async function pressQuietly(button: Locator): Promise<void> {
+  await button.dispatchEvent('click')
+}
+
 /** Closes every pop-up showing now. */
 async function closePopups(page: Page): Promise<void> {
   const close = page.locator('.automata-shell .popups button.close')
   // oxlint-disable-next-line no-await-in-loop -- each close moves the rest
-  while ((await close.count()) > 0) await close.first().click()
+  while ((await close.count()) > 0) await pressQuietly(close.first())
 }
 
 /** Waits until the game shows the screen `name`; when it never does, says which screen it showed instead. */

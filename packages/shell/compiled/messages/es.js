@@ -1,5 +1,6 @@
 /* eslint-disable */
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
+/** @typedef {{}} AccessibilityInputs */
 /** @typedef {{}} ArrowsInputs */
 /** @typedef {{}} Askmainmenu2Inputs */
 /** @typedef {{}} Askmainmenubody3Inputs */
@@ -8,6 +9,11 @@
 /** @typedef {{}} BackInputs */
 /** @typedef {{}} BiggerInputs */
 /** @typedef {{}} BuzzInputs */
+/** @typedef {{}} CaptionsInputs */
+/** @typedef {{}} ChosenInputs */
+/** @typedef {{}} Clickleft1Inputs */
+/** @typedef {{}} Clickmiddle1Inputs */
+/** @typedef {{}} Clickright1Inputs */
 /** @typedef {{}} CloseInputs */
 /** @typedef {{}} _ContinueInputs */
 /** @typedef {{}} ContrastInputs */
@@ -37,6 +43,12 @@
 /** @typedef {{}} Graphicshigh1Inputs */
 /** @typedef {{}} Graphicslow1Inputs */
 /** @typedef {{}} Graphicsmedium1Inputs */
+/** @typedef {{}} Helpbuttons1Inputs */
+/** @typedef {{}} Helpbuttonssays2Inputs */
+/** @typedef {{}} Helphearing1Inputs */
+/** @typedef {{}} Helphearingsays2Inputs */
+/** @typedef {{}} Helpseeing1Inputs */
+/** @typedef {{}} Helpseeingsays2Inputs */
 /** @typedef {{}} Holdtap1Inputs */
 /** @typedef {{}} Importsave1Inputs */
 /** @typedef {{}} LanguageInputs */
@@ -58,6 +70,7 @@
 /** @typedef {{}} Moveup1Inputs */
 /** @typedef {{}} MusicInputs */
 /** @typedef {{}} MuteInputs */
+/** @typedef {{}} NarrateInputs */
 /** @typedef {{}} Newgame1Inputs */
 /** @typedef {{}} Newversion1Inputs */
 /** @typedef {{}} Nextcontrol1Inputs */
@@ -73,17 +86,25 @@
 /** @typedef {{ player: NonNullable<unknown> }} Padgone1Inputs */
 /** @typedef {{}} PausedInputs */
 /** @typedef {{}} Picklanguage1Inputs */
+/** @typedef {{}} Pinchin1Inputs */
+/** @typedef {{}} Pinchout1Inputs */
 /** @typedef {{}} Playagain1Inputs */
 /** @typedef {{}} Playnextepisode2Inputs */
 /** @typedef {{}} Playupright1Inputs */
 /** @typedef {{ number: NonNullable<unknown> }} PlayerInputs */
 /** @typedef {{}} Presskey1Inputs */
 /** @typedef {{}} Putback1Inputs */
+/** @typedef {{}} Putcontrolsback2Inputs */
 /** @typedef {{}} ResumeInputs */
 /** @typedef {{}} Savebroughtin2Inputs */
 /** @typedef {{}} Savenotread2Inputs */
 /** @typedef {{}} Savetoonew2Inputs */
 /** @typedef {{}} SavesInputs */
+/** @typedef {{}} Scrolldown1Inputs */
+/** @typedef {{}} Scrollleft1Inputs */
+/** @typedef {{}} Scrollright1Inputs */
+/** @typedef {{}} Scrolltwofingers2Inputs */
+/** @typedef {{}} Scrollup1Inputs */
 /** @typedef {{}} SettingsInputs */
 /** @typedef {{}} Sizebig1Inputs */
 /** @typedef {{}} Sizebiggest1Inputs */
@@ -93,10 +114,10 @@
 /** @typedef {{ number: NonNullable<unknown> }} SlotInputs */
 /** @typedef {{}} SmallerInputs */
 /** @typedef {{}} SoundInputs */
+/** @typedef {{}} Soundcues1Inputs */
 /** @typedef {{}} StayInputs */
 /** @typedef {{}} Textbig1Inputs */
 /** @typedef {{}} Textbigger1Inputs */
-/** @typedef {{}} Textbiggest1Inputs */
 /** @typedef {{}} Textnormal1Inputs */
 /** @typedef {{}} Textsize1Inputs */
 /** @typedef {{}} TodayInputs */
@@ -106,6 +127,10 @@
 /** @typedef {{}} WinInputs */
 /** @typedef {{}} YesInputs */
 
+
+export const accessibility = /** @type {(inputs: AccessibilityInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Accesibilidad`)
+};
 
 export const arrows = /** @type {(inputs: ArrowsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Flechas`)
@@ -137,6 +162,26 @@ export const bigger = /** @type {(inputs: BiggerInputs) => LocalizedString} */ (
 
 export const buzz = /** @type {(inputs: BuzzInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Vibración`)
+};
+
+export const captions = /** @type {(inputs: CaptionsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Mostrar los sonidos como texto`)
+};
+
+export const chosen = /** @type {(inputs: ChosenInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`elegido`)
+};
+
+export const clickleft1 = /** @type {(inputs: Clickleft1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Clic`)
+};
+
+export const clickmiddle1 = /** @type {(inputs: Clickmiddle1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Clic central`)
+};
+
+export const clickright1 = /** @type {(inputs: Clickright1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Clic derecho`)
 };
 
 export const close = /** @type {(inputs: CloseInputs) => LocalizedString} */ () => {
@@ -255,6 +300,30 @@ export const graphicsmedium1 = /** @type {(inputs: Graphicsmedium1Inputs) => Loc
 	return /** @type {LocalizedString} */ (`Medios`)
 };
 
+export const helpbuttons1 = /** @type {(inputs: Helpbuttons1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ayuda con los botones`)
+};
+
+export const helpbuttonssays2 = /** @type {(inputs: Helpbuttonssays2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tocar en vez de mantener, botones más grandes en la pantalla`)
+};
+
+export const helphearing1 = /** @type {(inputs: Helphearing1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ayuda para oír`)
+};
+
+export const helphearingsays2 = /** @type {(inputs: Helphearingsays2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Los sonidos se muestran como texto`)
+};
+
+export const helpseeing1 = /** @type {(inputs: Helpseeing1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ayuda para ver`)
+};
+
+export const helpseeingsays2 = /** @type {(inputs: Helpseeingsays2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Letras más grandes, colores más fuertes, menús leídos en voz alta`)
+};
+
 export const holdtap1 = /** @type {(inputs: Holdtap1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Tocar en vez de mantener`)
 };
@@ -339,6 +408,10 @@ export const mute = /** @type {(inputs: MuteInputs) => LocalizedString} */ () =>
 	return /** @type {LocalizedString} */ (`Silenciar todo`)
 };
 
+export const narrate = /** @type {(inputs: NarrateInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Leer los menús en voz alta`)
+};
+
 export const newgame1 = /** @type {(inputs: Newgame1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Juego nuevo`)
 };
@@ -399,6 +472,14 @@ export const picklanguage1 = /** @type {(inputs: Picklanguage1Inputs) => Localiz
 	return /** @type {LocalizedString} */ (`Elige tu idioma`)
 };
 
+export const pinchin1 = /** @type {(inputs: Pinchin1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pellizcar`)
+};
+
+export const pinchout1 = /** @type {(inputs: Pinchout1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Separar los dedos`)
+};
+
 export const playagain1 = /** @type {(inputs: Playagain1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Jugar otra vez`)
 };
@@ -423,6 +504,10 @@ export const putback1 = /** @type {(inputs: Putback1Inputs) => LocalizedString} 
 	return /** @type {LocalizedString} */ (`Volver a como estaban`)
 };
 
+export const putcontrolsback2 = /** @type {(inputs: Putcontrolsback2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Volver a los controles de antes`)
+};
+
 export const resume = /** @type {(inputs: ResumeInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Seguir jugando`)
 };
@@ -441,6 +526,26 @@ export const savetoonew2 = /** @type {(inputs: Savetoonew2Inputs) => LocalizedSt
 
 export const saves = /** @type {(inputs: SavesInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Tus partidas`)
+};
+
+export const scrolldown1 = /** @type {(inputs: Scrolldown1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Desplazar abajo`)
+};
+
+export const scrollleft1 = /** @type {(inputs: Scrollleft1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Desplazar a la izquierda`)
+};
+
+export const scrollright1 = /** @type {(inputs: Scrollright1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Desplazar a la derecha`)
+};
+
+export const scrolltwofingers2 = /** @type {(inputs: Scrolltwofingers2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Desplazar con dos dedos`)
+};
+
+export const scrollup1 = /** @type {(inputs: Scrollup1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Desplazar arriba`)
 };
 
 export const settings = /** @type {(inputs: SettingsInputs) => LocalizedString} */ () => {
@@ -479,6 +584,10 @@ export const sound = /** @type {(inputs: SoundInputs) => LocalizedString} */ () 
 	return /** @type {LocalizedString} */ (`Sonido`)
 };
 
+export const soundcues1 = /** @type {(inputs: Soundcues1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Sonidos de ayuda`)
+};
+
 export const stay = /** @type {(inputs: StayInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Quedarme aquí`)
 };
@@ -489,10 +598,6 @@ export const textbig1 = /** @type {(inputs: Textbig1Inputs) => LocalizedString} 
 
 export const textbigger1 = /** @type {(inputs: Textbigger1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Más grande`)
-};
-
-export const textbiggest1 = /** @type {(inputs: Textbiggest1Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Enorme`)
 };
 
 export const textnormal1 = /** @type {(inputs: Textnormal1Inputs) => LocalizedString} */ () => {

@@ -45,7 +45,8 @@
       "on": {
         "language": "language",
         "sound": "sound",
-        "controls": "controls"
+        "controls": "controls",
+        "accessibility": "accessibility"
       }
     },
     "language": {
@@ -91,6 +92,10 @@
       "on": {
         "done": "controls"
       }
+    },
+    "accessibility": {
+      "screen": "access",
+      "on": {}
     },
     "next": {
       "screen": "next-episode",

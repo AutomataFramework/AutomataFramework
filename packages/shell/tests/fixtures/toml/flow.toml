@@ -46,6 +46,7 @@ screen = "settings"
 language = "language"
 sound = "sound"
 controls = "controls"
+accessibility = "accessibility"
 
 [screens.language]
 screen = "language"
@@ -55,6 +56,10 @@ screen = "language"
 screen = "sound"
 
 [screens.sound.on]
+[screens.accessibility]
+screen = "access"
+
+[screens.accessibility.on]
 [screens.controls]
 screen = "controls-screen"
 

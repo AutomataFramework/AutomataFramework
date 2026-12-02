@@ -110,9 +110,18 @@ test('settings written by the shell before Nano Stores (main ea60b9d) read back 
     '{"language":"es","master":80,"music":60,"effects":80,"mute":true,"textSize":2,"contrast":0,"motion":1,"bindings":[{"keys":{"jump":["KeyJ"]},"pad":{"jump":["button:3"]},"tap":["jump"]}],"touch":[{"x":0.2,"y":0.8,"size":1.25}],"frameCounter":false}'
   const store = memory({ 'automata:g:settings': fromMain })
   const settings = createSettings(store, 'g', ['en', 'es'], asks(), one)
-  expect(settings.all()).toEqual(JSON.parse(fromMain))
+  // Every value kept reads back the same; the settings added since start as a first visit has them, and the bindings
+  // from before the mouse take the controls file's mouse inputs (none here).
+  const old = JSON.parse(fromMain) as Record<string, unknown> & { bindings: object[] }
+  const added = { narrate: false, captions: false, soundCues: false, presets: [] }
+  const now = {
+    ...old,
+    ...added,
+    bindings: old.bindings.map((own) => Object.assign(structuredClone(own), { mouse: {} })),
+  }
+  expect(settings.all() as unknown).toEqual(now)
   settings.set('master', 50)
-  expect(JSON.parse(store.data.get('automata:g:settings') ?? '')).toEqual({ ...JSON.parse(fromMain), master: 50 })
+  expect(JSON.parse(store.data.get('automata:g:settings') ?? '')).toEqual({ ...now, master: 50 })
 })
 
 const files = (dir: string): string[] =>
@@ -126,4 +135,35 @@ test('no package source file imports svelte/store', () => {
     .flatMap((name) => files(join(root, name, 'src')))
     .filter((file) => readFileSync(file, 'utf8').includes('svelte/store'))
   expect(using).toEqual([])
+})
+
+test('read aloud, sounds as words, sound cues and the presets start off, and are kept', () => {
+  const store = memory()
+  const first = createSettings(store, 'g', ['en'], asks())
+  expect([first.get('narrate'), first.get('captions'), first.get('soundCues'), first.get('presets')]).toEqual([
+    false,
+    false,
+    false,
+    [],
+  ])
+  first.set('narrate', true)
+  first.set('presets', ['seeing'])
+  const again = createSettings(store, 'g', ['en'], asks())
+  expect([again.get('narrate'), again.get('presets')]).toEqual([true, ['seeing']])
+  expect(again.starting().narrate).toBe(false)
+})
+
+test('a preset the shell does not know is thrown away', () => {
+  const store = memory({ 'automata:g:settings': JSON.stringify({ presets: ['seeing', 'flying'] }) })
+  expect(createSettings(store, 'g', ['en'], asks()).get('presets')).toEqual([])
+})
+
+test('bindings kept from before the mouse get the controls file mouse inputs, and keep their own keys', () => {
+  const withMouse = [{ ...one[0]!, mouse: { jump: ['click:right'] } }]
+  const store = memory({
+    'automata:g:settings': JSON.stringify({ bindings: [{ ...one[0], keys: { jump: ['KeyJ'] } }] }),
+  })
+  const kept = createSettings(store, 'g', ['en'], asks(), withMouse).get('bindings')
+  expect(kept[0]?.keys.jump).toEqual(['KeyJ'])
+  expect(kept[0]?.mouse).toEqual({ jump: ['click:right'] })
 })

@@ -1,0 +1,131 @@
+// The mouse and the Mac trackpad on the game's picture: clicks, two-finger scrolls and pinches become actions, through
+// the same reader as keys, pads and touch. Driven with stand-in events, so every case is exact.
+import { expect, test } from 'bun:test'
+import { type Bindings, type Controls, defaultBindings, schemas } from '../../../src/index.ts'
+import { readInputs } from '../../../src/browser.ts'
+
+const controls: Controls = {
+  format: 1,
+  id: 'controls',
+  actions: [
+    { id: 'move', label: 'Move', kind: 'stick', keys: [], pad: [], mouse: ['scroll'] },
+    { id: 'jump', label: 'Jump', kind: 'button', keys: ['Space'], pad: [], mouse: ['click:right'] },
+    { id: 'fire', label: 'Fire', kind: 'button', keys: [], pad: [], mouse: ['click:left'] },
+    { id: 'zoom-in', label: 'Zoom in', kind: 'button', keys: [], pad: [], mouse: ['pinch:out'] },
+    { id: 'next', label: 'Next', kind: 'button', keys: [], pad: [], mouse: ['scroll:down'] },
+  ],
+  players: [],
+}
+
+/** Sends an event by hand, with whatever fields a test gives it. */
+function send(target: EventTarget, type: string, fields: Record<string, unknown> = {}): Event {
+  const event = new Event(type, { cancelable: true })
+  Object.assign(event, fields)
+  target.dispatchEvent(event)
+  return event
+}
+
+/** A stand-in for the window and the game's picture: events are sent by hand, with whatever fields a test gives. */
+function standIn(bindings: Bindings[] = defaultBindings(controls)) {
+  const page = new EventTarget()
+  const surface = new EventTarget()
+  const reader = readInputs(controls, bindings, { events: page, pads: () => [], surface })
+  return { reader, page, surface }
+}
+
+test('the controls kind takes a mouse list, and refuses an input the mouse does not have', () => {
+  const schema = schemas['kind:controls']
+  expect(schema?.safeParse(controls).success).toBe(true)
+  const wrong = structuredClone(controls)
+  wrong.actions[1]!.mouse = ['click:thumb']
+  expect(schema?.safeParse(wrong).success).toBe(false)
+  const stick = structuredClone(controls)
+  stick.actions[0]!.mouse = ['click:left']
+  expect(schema?.safeParse(stick).success).toBe(false)
+})
+
+test('default bindings carry each action its mouse inputs, and none for an action without', () => {
+  const [one] = defaultBindings(controls)
+  expect(one?.mouse).toEqual({
+    move: ['scroll'],
+    jump: ['click:right'],
+    fire: ['click:left'],
+    'zoom-in': ['pinch:out'],
+    next: ['scroll:down'],
+  })
+})
+
+test('a held mouse button holds its action; a click that came and went between ticks still counts once', () => {
+  const { reader, surface, page } = standIn()
+  send(surface, 'pointerdown', { pointerType: 'mouse', button: 2 })
+  expect(reader.read()[0]?.down).toEqual(['jump'])
+  expect(reader.read()[0]?.down).toEqual(['jump'])
+  send(page, 'pointerup', { pointerType: 'mouse', button: 2 })
+  expect(reader.read()[0]?.down).toEqual([])
+  send(surface, 'pointerdown', { pointerType: 'mouse', button: 0 })
+  send(page, 'pointerup', { pointerType: 'mouse', button: 0 })
+  expect(reader.read()[0]?.down).toEqual(['fire'])
+  expect(reader.read()[0]?.down).toEqual([])
+  expect(reader.lastUsed()).toBe('mouse')
+})
+
+test('on a Mac, Control and a click is a right click; a finger or a pen on the picture is not the mouse', () => {
+  const { reader, surface, page } = standIn()
+  send(surface, 'pointerdown', { pointerType: 'mouse', button: 0, ctrlKey: true })
+  expect(reader.read()[0]?.down).toEqual(['jump'])
+  send(page, 'pointerup', { pointerType: 'mouse', button: 0 })
+  expect(reader.read()[0]?.down).toEqual([])
+  send(surface, 'pointerdown', { pointerType: 'touch', button: 0 })
+  expect(reader.read()[0]?.down).toEqual([])
+})
+
+test('a two-finger scroll pushes a scroll stick for the tick it came in, as a share of a full push', () => {
+  const { reader, surface } = standIn()
+  send(surface, 'wheel', { deltaX: 20, deltaY: 0, deltaMode: 0 })
+  send(surface, 'wheel', { deltaX: 20, deltaY: -10, deltaMode: 0 })
+  const [x = 0, y = 0] = reader.read()[0]?.sticks.move ?? []
+  expect(x).toBeCloseTo(1, 5)
+  expect(y).toBeCloseTo(-0.25, 5)
+  expect(reader.read()[0]?.sticks.move).toBeUndefined()
+})
+
+test('a scroll counts as a press of its way for one tick; a pinch is a scroll with Control, and is not a scroll', () => {
+  const { reader, surface } = standIn()
+  send(surface, 'wheel', { deltaX: 0, deltaY: 30, deltaMode: 0 })
+  expect(reader.read()[0]?.down).toEqual(['next'])
+  expect(reader.read()[0]?.down).toEqual([])
+  send(surface, 'wheel', { deltaX: 0, deltaY: -8, deltaMode: 0, ctrlKey: true })
+  const [one] = reader.read()
+  expect(one?.down).toEqual(['zoom-in'])
+  expect(one?.sticks.move).toBeUndefined()
+})
+
+test('the picture keeps its scrolls and pinches from the page, and right click opens no menu', () => {
+  const { surface } = standIn()
+  expect(send(surface, 'wheel', { deltaY: 30 }).defaultPrevented).toBe(true)
+  expect(send(surface, 'contextmenu').defaultPrevented).toBe(true)
+})
+
+test('a game with no mouse inputs leaves the page its scroll and its menu', () => {
+  const plain: Controls = { ...controls, actions: [{ id: 'jump', label: 'J', kind: 'button', keys: [], pad: [] }] }
+  const page = new EventTarget()
+  const surface = new EventTarget()
+  readInputs(plain, defaultBindings(plain), { events: page, pads: () => [], surface })
+  const wheel = new Event('wheel', { cancelable: true })
+  surface.dispatchEvent(wheel)
+  expect(wheel.defaultPrevented).toBe(false)
+})
+
+test('bindings kept from before the mouse (no mouse field) still read, with no mouse inputs', () => {
+  const old = defaultBindings(controls).map(({ keys, pad, tap }) => ({ keys, pad, tap }))
+  const { reader, surface } = standIn(old)
+  send(surface, 'pointerdown', { pointerType: 'mouse', button: 2 })
+  expect(reader.read()[0]?.down).toEqual([])
+})
+
+test('stop lets go of the picture too', () => {
+  const { reader, surface } = standIn()
+  reader.stop()
+  send(surface, 'pointerdown', { pointerType: 'mouse', button: 2 })
+  expect(reader.read()[0]?.down).toEqual([])
+})

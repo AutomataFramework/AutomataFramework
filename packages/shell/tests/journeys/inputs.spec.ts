@@ -1,0 +1,196 @@
+// The test game played with each of the four inputs, the way a person plays it: touch, a pad, keys, and the mouse
+// with the Mac trackpad. Each one walks the square and makes it jump. Then Jump is remapped with the mouse, and the
+// controls are put back.
+import type { Page } from '@playwright/test'
+import { expect, frames, keptSettings, open, padStandIn, screenIs, test } from '../lib/fixture.ts'
+
+type Mine = { bodies: { x: number; y: number; jumping: number }[] }
+const mine = (page: Page): Promise<Mine> => page.evaluate(() => window['__automata'].state().game as unknown as Mine)
+const send = (page: Page, event: string): Promise<void> => page.evaluate((e) => window['__automata'].send(e), event)
+const ticks = (page: Page, n: number): Promise<void> =>
+  page
+    .evaluate(() => window['__automata'].state().tick)
+    .then((from) => page.waitForFunction(([f, m]) => window['__automata'].state().tick >= f + m, [from, n] as const))
+    .then(() => undefined)
+const isTouch = (page: Page): Promise<boolean> => page.evaluate(() => 'ontouchstart' in window)
+
+/** Opens the game and starts a new one, by the flow's own events, so each test is only about its input. */
+async function play(page: Page, url: string): Promise<void> {
+  await open(page, url)
+  await send(page, 'skip')
+  await send(page, 'new-game')
+  await screenIs(page, 'play')
+}
+
+/** How far the square went right, and how many ticks it jumped, while `act` ran. */
+async function whileDoing(page: Page, act: () => Promise<void>): Promise<{ right: number; jumped: number }> {
+  const before = (await mine(page)).bodies[0] ?? { x: 0, jumping: 0 }
+  await act()
+  const after = (await mine(page)).bodies[0] ?? { x: 0, jumping: 0 }
+  return { right: after.x - before.x, jumped: after.jumping - before.jumping }
+}
+
+/** The middle of the game's picture, in page pixels. */
+async function middle(page: Page): Promise<{ x: number; y: number }> {
+  const box = await page.locator('canvas').boundingBox()
+  return { x: (box?.x ?? 0) + (box?.width ?? 0) / 2, y: (box?.y ?? 0) + (box?.height ?? 0) / 2 }
+}
+
+test('the test game plays by touch: the stick walks the square and the Jump button jumps', async ({
+  page,
+  game,
+  browserName,
+}) => {
+  await play(page, game)
+  test.skip(!(await isTouch(page)), 'this profile has no touch screen')
+  await page.locator('canvas').tap()
+  await expect(page.locator('button.pad.stick')).toBeVisible()
+  const jumped = await whileDoing(page, async () => {
+    await page.locator('button.pad.button').first().tap()
+    await ticks(page, 2)
+  })
+  expect(jumped.jumped).toBeGreaterThan(0)
+
+  // A finger held on the right edge of the stick. Only Chromium lets a test hold a finger down; WebKit's tablet walk
+  // is the tap above.
+  test.skip(browserName !== 'chromium', 'a held finger needs Chromium')
+  const stick = await page.locator('button.pad.stick').boundingBox()
+  const at = { x: (stick?.x ?? 0) + (stick?.width ?? 0) * 0.95, y: (stick?.y ?? 0) + (stick?.height ?? 0) / 2 }
+  const cdp = await page.context().newCDPSession(page)
+  const walked = await whileDoing(page, async () => {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] })
+    await ticks(page, 20)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  })
+  expect(walked.right).toBeGreaterThan(20)
+})
+
+test('the test game plays by pad: the left stick walks the square and A jumps', async ({ page, game }) => {
+  await padStandIn(page)
+  await play(page, game)
+  const hold = (axis: number, a: boolean): Promise<void> =>
+    page.evaluate(
+      ([x, down]) => {
+        const pad = (window as unknown as Record<string, { axes: number[]; buttons: { pressed: boolean }[] }>)['__pad']
+        if (!pad) return
+        pad.axes[0] = x as number
+        Object.assign(pad.buttons[0] ?? {}, { pressed: down, value: down ? 1 : 0 })
+      },
+      [axis, a] as const,
+    )
+  const done = await whileDoing(page, async () => {
+    await hold(1, true)
+    await ticks(page, 20)
+    await hold(0, false)
+    await frames(page)
+  })
+  expect(done.right).toBeGreaterThan(20)
+  expect(done.jumped).toBeGreaterThan(5)
+})
+
+test('the test game plays by keys: the right arrow walks the square and Space jumps', async ({ page, game }) => {
+  await play(page, game)
+  test.skip(await isTouch(page), 'keys are walked on the computer')
+  const done = await whileDoing(page, async () => {
+    await page.keyboard.down('ArrowRight')
+    await page.keyboard.down('Space')
+    await ticks(page, 20)
+    await page.keyboard.up('ArrowRight')
+    await page.keyboard.up('Space')
+  })
+  expect(done.right).toBeGreaterThan(20)
+  expect(done.jumped).toBeGreaterThan(5)
+})
+
+test('the test game plays by mouse and trackpad: a two-finger scroll walks, a right click or Control and a click jumps, and the page neither scrolls nor zooms', async ({
+  page,
+  game,
+}) => {
+  await play(page, game)
+  test.skip(await isTouch(page), 'the mouse and trackpad are walked on the computer')
+  const { x, y } = await middle(page)
+  await page.mouse.move(x, y)
+
+  const walked = await whileDoing(page, async () => {
+    for (let n = 0; n < 12; n += 1) {
+      // oxlint-disable-next-line no-await-in-loop -- one scroll a frame, as a trackpad sends them
+      await page.mouse.wheel(30, 0)
+      // oxlint-disable-next-line no-await-in-loop
+      await frames(page, 1)
+    }
+  })
+  expect(walked.right).toBeGreaterThan(10)
+
+  const right = await whileDoing(page, async () => {
+    await page.mouse.down({ button: 'right' })
+    await ticks(page, 10)
+    await page.mouse.up({ button: 'right' })
+  })
+  expect(right.jumped).toBeGreaterThan(5)
+
+  // A Mac's Control and a click.
+  const control = await whileDoing(page, async () => {
+    await page.keyboard.down('Control')
+    await page.mouse.down()
+    await ticks(page, 10)
+    await page.mouse.up()
+    await page.keyboard.up('Control')
+  })
+  expect(control.jumped).toBeGreaterThan(5)
+
+  // A pinch is a scroll with Control: the game takes it, so the page does not zoom; nor does it scroll or open a menu.
+  await page.keyboard.down('Control')
+  await page.mouse.wheel(0, -40)
+  await page.keyboard.up('Control')
+  const kept = await page.evaluate(() => {
+    const menu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+    document.querySelector('canvas')?.dispatchEvent(menu)
+    return { scale: window.visualViewport?.scale, top: window.scrollY, menu: menu.defaultPrevented }
+  })
+  expect(kept).toEqual({ scale: 1, top: 0, menu: true })
+})
+
+test('Jump remapped with the mouse to a middle click plays that way, and the controls go back, after a reload too', async ({
+  page,
+  game,
+}) => {
+  await open(page, game)
+  test.skip(await isTouch(page), 'the mouse is walked on the computer')
+  // oxlint-disable-next-line no-await-in-loop -- one screen after another
+  for (const event of ['skip', 'settings', 'controls']) await send(page, event)
+  await screenIs(page, 'controls')
+  // After the mouse is used on the screen, the key caps show clicks.
+  await page.getByRole('button', { name: /^Jump: / }).click()
+  await expect(page.getByRole('button', { name: 'Jump: Press a key…' })).toBeVisible()
+  await page.mouse.click(10, 10, { button: 'middle' })
+  await expect(page.getByRole('button', { name: 'Jump: Middle click' })).toBeVisible()
+  // The middle click went to Jump only: it pressed nothing on the screen.
+  await screenIs(page, 'controls')
+
+  await page.reload()
+  await page.waitForFunction(() => window['__automata']?.ready === true)
+  // oxlint-disable-next-line no-await-in-loop -- one screen after another
+  for (const event of ['skip', 'new-game']) await send(page, event)
+  await screenIs(page, 'play')
+  const { x, y } = await middle(page)
+  await page.mouse.move(x, y)
+  const middleClick = await whileDoing(page, async () => {
+    await page.mouse.down({ button: 'middle' })
+    await ticks(page, 10)
+    await page.mouse.up({ button: 'middle' })
+  })
+  expect(middleClick.jumped).toBeGreaterThan(5)
+  const rightClick = await whileDoing(page, async () => {
+    await page.mouse.down({ button: 'right' })
+    await ticks(page, 10)
+    await page.mouse.up({ button: 'right' })
+  })
+  expect(rightClick.jumped).toBe(0)
+
+  // oxlint-disable-next-line no-await-in-loop -- one screen after another
+  for (const event of ['pause', 'settings', 'controls']) await send(page, event)
+  await page.getByRole('button', { name: 'Put the controls back' }).click()
+  await expect(page.getByRole('button', { name: 'Jump: Right click' })).toBeVisible()
+  const kept = (await keptSettings(page)).bindings as { mouse: Record<string, string[]> }[]
+  expect(kept[0]?.mouse.jump).toEqual(['click:right'])
+})

@@ -1,6 +1,20 @@
 /**
 * | output |
 * | --- |
+* | "Accessibility" |
+*
+* @param {AccessibilityInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const accessibility: ((inputs?: AccessibilityInputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<AccessibilityInputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
 * | "Arrows" |
 *
 * @param {ArrowsInputs} inputs
@@ -52,6 +66,34 @@ export const back: ((inputs?: BackInputs, options?: {
 export const bigger: ((inputs?: BiggerInputs, options?: {
     locale?: "en" | "es";
 }) => LocalizedString) & import("../runtime.js").MessageMetadata<BiggerInputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Show sounds as words" |
+*
+* @param {CaptionsInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const captions: ((inputs?: CaptionsInputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<CaptionsInputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "chosen" |
+*
+* @param {ChosenInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const chosen: ((inputs?: ChosenInputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<ChosenInputs, {
     locale?: "en" | "es";
 }, {}>;
 /**
@@ -248,6 +290,20 @@ export const music: ((inputs?: MusicInputs, options?: {
 export const mute: ((inputs?: MuteInputs, options?: {
     locale?: "en" | "es";
 }) => LocalizedString) & import("../runtime.js").MessageMetadata<MuteInputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Read menus out loud" |
+*
+* @param {NarrateInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const narrate: ((inputs?: NarrateInputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<NarrateInputs, {
     locale?: "en" | "es";
 }, {}>;
 /**
@@ -475,6 +531,7 @@ export const yes: ((inputs?: YesInputs, options?: {
     locale?: "en" | "es";
 }, {}>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
+export type AccessibilityInputs = {};
 export type ArrowsInputs = {};
 export type Askmainmenu2Inputs = {};
 export type Askmainmenubody3Inputs = {};
@@ -482,6 +539,11 @@ export type Askmainmenuyes3Inputs = {};
 export type AutosaveInputs = {};
 export type BackInputs = {};
 export type BiggerInputs = {};
+export type CaptionsInputs = {};
+export type ChosenInputs = {};
+export type Clickleft1Inputs = {};
+export type Clickmiddle1Inputs = {};
+export type Clickright1Inputs = {};
 export type _ContinueInputs = {};
 export type ContrastInputs = {};
 export type Contrastmore1Inputs = {};
@@ -499,6 +561,12 @@ export type Framesnow1Inputs = {
     fps: NonNullable<unknown>;
     lowest: NonNullable<unknown>;
 };
+export type Helpbuttons1Inputs = {};
+export type Helpbuttonssays2Inputs = {};
+export type Helphearing1Inputs = {};
+export type Helphearingsays2Inputs = {};
+export type Helpseeing1Inputs = {};
+export type Helpseeingsays2Inputs = {};
 export type Holdtap1Inputs = {};
 export type Importsave1Inputs = {};
 export type LanguageInputs = {};
@@ -519,6 +587,7 @@ export type Moveright1Inputs = {};
 export type Moveup1Inputs = {};
 export type MusicInputs = {};
 export type MuteInputs = {};
+export type NarrateInputs = {};
 export type Newgame1Inputs = {};
 export type Nextcontrol1Inputs = {};
 export type Nothingsaved1Inputs = {};
@@ -530,16 +599,24 @@ export type Padgone1Inputs = {
     player: NonNullable<unknown>;
 };
 export type PausedInputs = {};
+export type Pinchin1Inputs = {};
+export type Pinchout1Inputs = {};
 export type Playagain1Inputs = {};
 export type PlayerInputs = {
     number: NonNullable<unknown>;
 };
 export type Presskey1Inputs = {};
 export type Putback1Inputs = {};
+export type Putcontrolsback2Inputs = {};
 export type ResumeInputs = {};
 export type Savebroughtin2Inputs = {};
 export type Savenotread2Inputs = {};
 export type SavesInputs = {};
+export type Scrolldown1Inputs = {};
+export type Scrollleft1Inputs = {};
+export type Scrollright1Inputs = {};
+export type Scrolltwofingers2Inputs = {};
+export type Scrollup1Inputs = {};
 export type SettingsInputs = {};
 export type Sizebig1Inputs = {};
 export type Sizebiggest1Inputs = {};
@@ -551,6 +628,7 @@ export type SlotInputs = {
 };
 export type SmallerInputs = {};
 export type SoundInputs = {};
+export type Soundcues1Inputs = {};
 export type StayInputs = {};
 export type Textbig1Inputs = {};
 export type Textbigger1Inputs = {};
@@ -601,6 +679,48 @@ declare const askmainmenubody3: ((inputs?: Askmainmenubody3Inputs, options?: {
 declare const askmainmenuyes3: ((inputs?: Askmainmenuyes3Inputs, options?: {
     locale?: "en" | "es";
 }) => LocalizedString) & import("../runtime.js").MessageMetadata<Askmainmenuyes3Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Click" |
+*
+* @param {Clickleft1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const clickleft1: ((inputs?: Clickleft1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Clickleft1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Middle click" |
+*
+* @param {Clickmiddle1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const clickmiddle1: ((inputs?: Clickmiddle1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Clickmiddle1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Right click" |
+*
+* @param {Clickright1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const clickright1: ((inputs?: Clickright1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Clickright1Inputs, {
     locale?: "en" | "es";
 }, {}>;
 /**
@@ -713,6 +833,90 @@ declare const framecounter1: ((inputs?: Framecounter1Inputs, options?: {
 declare const framesnow1: ((inputs: Framesnow1Inputs, options?: {
     locale?: "en" | "es";
 }) => LocalizedString) & import("../runtime.js").MessageMetadata<Framesnow1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Help with buttons" |
+*
+* @param {Helpbuttons1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const helpbuttons1: ((inputs?: Helpbuttons1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Helpbuttons1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Tap instead of hold, bigger buttons on the screen" |
+*
+* @param {Helpbuttonssays2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const helpbuttonssays2: ((inputs?: Helpbuttonssays2Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Helpbuttonssays2Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Help hearing" |
+*
+* @param {Helphearing1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const helphearing1: ((inputs?: Helphearing1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Helphearing1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Sounds shown as words" |
+*
+* @param {Helphearingsays2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const helphearingsays2: ((inputs?: Helphearingsays2Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Helphearingsays2Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Help seeing" |
+*
+* @param {Helpseeing1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const helpseeing1: ((inputs?: Helpseeing1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Helpseeing1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Bigger words, stronger colours, menus read out loud" |
+*
+* @param {Helpseeingsays2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const helpseeingsays2: ((inputs?: Helpseeingsays2Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Helpseeingsays2Inputs, {
     locale?: "en" | "es";
 }, {}>;
 /**
@@ -956,6 +1160,34 @@ declare const padgone1: ((inputs: Padgone1Inputs, options?: {
 /**
 * | output |
 * | --- |
+* | "Pinch" |
+*
+* @param {Pinchin1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const pinchin1: ((inputs?: Pinchin1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Pinchin1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Spread fingers" |
+*
+* @param {Pinchout1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const pinchout1: ((inputs?: Pinchout1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Pinchout1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
 * | "Play again" |
 *
 * @param {Playagain1Inputs} inputs
@@ -998,6 +1230,20 @@ declare const putback1: ((inputs?: Putback1Inputs, options?: {
 /**
 * | output |
 * | --- |
+* | "Put the controls back" |
+*
+* @param {Putcontrolsback2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const putcontrolsback2: ((inputs?: Putcontrolsback2Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Putcontrolsback2Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
 * | "Your save is here now." |
 *
 * @param {Savebroughtin2Inputs} inputs
@@ -1021,6 +1267,76 @@ declare const savebroughtin2: ((inputs?: Savebroughtin2Inputs, options?: {
 declare const savenotread2: ((inputs?: Savenotread2Inputs, options?: {
     locale?: "en" | "es";
 }) => LocalizedString) & import("../runtime.js").MessageMetadata<Savenotread2Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Scroll down" |
+*
+* @param {Scrolldown1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const scrolldown1: ((inputs?: Scrolldown1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Scrolldown1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Scroll left" |
+*
+* @param {Scrollleft1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const scrollleft1: ((inputs?: Scrollleft1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Scrollleft1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Scroll right" |
+*
+* @param {Scrollright1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const scrollright1: ((inputs?: Scrollright1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Scrollright1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Two-finger scroll" |
+*
+* @param {Scrolltwofingers2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const scrolltwofingers2: ((inputs?: Scrolltwofingers2Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Scrolltwofingers2Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Scroll up" |
+*
+* @param {Scrollup1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const scrollup1: ((inputs?: Scrollup1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Scrollup1Inputs, {
     locale?: "en" | "es";
 }, {}>;
 /**
@@ -1077,6 +1393,20 @@ declare const sizenormal1: ((inputs?: Sizenormal1Inputs, options?: {
 declare const sizesmall1: ((inputs?: Sizesmall1Inputs, options?: {
     locale?: "en" | "es";
 }) => LocalizedString) & import("../runtime.js").MessageMetadata<Sizesmall1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Helper sounds" |
+*
+* @param {Soundcues1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const soundcues1: ((inputs?: Soundcues1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Soundcues1Inputs, {
     locale?: "en" | "es";
 }, {}>;
 /**
@@ -1163,4 +1493,4 @@ declare const tryagain1: ((inputs?: Tryagain1Inputs, options?: {
 }) => LocalizedString) & import("../runtime.js").MessageMetadata<Tryagain1Inputs, {
     locale?: "en" | "es";
 }, {}>;
-export { askmainmenu2 as "askMainMenu", askmainmenubody3 as "askMainMenuBody", askmainmenuyes3 as "askMainMenuYes", _continue as "continue", contrastmore1 as "contrastMore", contrastmost1 as "contrastMost", contrastnormal1 as "contrastNormal", copysaved1 as "copySaved", exportsave1 as "exportSave", framecounter1 as "frameCounter", framesnow1 as "framesNow", holdtap1 as "holdTap", importsave1 as "importSave", mainmenu1 as "mainMenu", motionless1 as "motionLess", motionnone1 as "motionNone", motionnormal1 as "motionNormal", movebuttons1 as "moveButtons", movedown1 as "moveDown", moveit1 as "moveIt", moveleft1 as "moveLeft", moveright1 as "moveRight", moveup1 as "moveUp", newgame1 as "newGame", nextcontrol1 as "nextControl", nothingsaved1 as "nothingSaved", oopsbody1 as "oopsBody", padgone1 as "padGone", playagain1 as "playAgain", presskey1 as "pressKey", putback1 as "putBack", savebroughtin2 as "saveBroughtIn", savenotread2 as "saveNotRead", sizebig1 as "sizeBig", sizebiggest1 as "sizeBiggest", sizenormal1 as "sizeNormal", sizesmall1 as "sizeSmall", textbig1 as "textBig", textbigger1 as "textBigger", textbiggest1 as "textBiggest", textnormal1 as "textNormal", textsize1 as "textSize", tryagain1 as "tryAgain" };
+export { askmainmenu2 as "askMainMenu", askmainmenubody3 as "askMainMenuBody", askmainmenuyes3 as "askMainMenuYes", clickleft1 as "clickLeft", clickmiddle1 as "clickMiddle", clickright1 as "clickRight", _continue as "continue", contrastmore1 as "contrastMore", contrastmost1 as "contrastMost", contrastnormal1 as "contrastNormal", copysaved1 as "copySaved", exportsave1 as "exportSave", framecounter1 as "frameCounter", framesnow1 as "framesNow", helpbuttons1 as "helpButtons", helpbuttonssays2 as "helpButtonsSays", helphearing1 as "helpHearing", helphearingsays2 as "helpHearingSays", helpseeing1 as "helpSeeing", helpseeingsays2 as "helpSeeingSays", holdtap1 as "holdTap", importsave1 as "importSave", mainmenu1 as "mainMenu", motionless1 as "motionLess", motionnone1 as "motionNone", motionnormal1 as "motionNormal", movebuttons1 as "moveButtons", movedown1 as "moveDown", moveit1 as "moveIt", moveleft1 as "moveLeft", moveright1 as "moveRight", moveup1 as "moveUp", newgame1 as "newGame", nextcontrol1 as "nextControl", nothingsaved1 as "nothingSaved", oopsbody1 as "oopsBody", padgone1 as "padGone", pinchin1 as "pinchIn", pinchout1 as "pinchOut", playagain1 as "playAgain", presskey1 as "pressKey", putback1 as "putBack", putcontrolsback2 as "putControlsBack", savebroughtin2 as "saveBroughtIn", savenotread2 as "saveNotRead", scrolldown1 as "scrollDown", scrollleft1 as "scrollLeft", scrollright1 as "scrollRight", scrolltwofingers2 as "scrollTwoFingers", scrollup1 as "scrollUp", sizebig1 as "sizeBig", sizebiggest1 as "sizeBiggest", sizenormal1 as "sizeNormal", sizesmall1 as "sizeSmall", soundcues1 as "soundCues", textbig1 as "textBig", textbigger1 as "textBigger", textbiggest1 as "textBiggest", textnormal1 as "textNormal", textsize1 as "textSize", tryagain1 as "tryAgain" };

@@ -10,7 +10,13 @@
 
   let { item }: { item: Extract<Item, { type: 'list' }> } = $props()
   const host = getContext<Host>('host')
-  const { t, settings, savesChanged, controls, usingPad, capturing, tapping, touchControls, touchPick } = host
+  const { t, settings, savesChanged, controls, usingPad, usingMouse, capturing, tapping, touchControls, touchPick } =
+    host
+  const presets = host.access.presets
+  const presetWords = { seeing: 'helpSeeing', hearing: 'helpHearing', buttons: 'helpButtons' } as const
+  /** What a key cap shows: the pad's button after a pad, the click after the mouse, else the key. */
+  const cap = (row: (typeof $controls)[number]): string =>
+    $usingPad ? row.pad : $usingMouse && row.mouse ? $t(row.mouse) : row.key
   const sizeWords = ['sizeSmall', 'sizeNormal', 'sizeBig', 'sizeBiggest']
 
   const details = $derived(item.details ?? [])
@@ -61,10 +67,10 @@
       {:else}
         <button
           class="key"
-          aria-label="{$t(row.label)}: {$capturing === row.id ? $t('pressKey') : $usingPad ? row.pad : row.key}"
+          aria-label="{$t(row.label)}: {$capturing === row.id ? $t('pressKey') : cap(row)}"
           use:shape={{ corner: host.look.corners.small }}
           onclick={() => host.capture($capturing === row.id ? null : row.id)}
-          >{$capturing === row.id ? $t('pressKey') : $usingPad ? row.pad : row.key}</button
+          >{$capturing === row.id ? $t('pressKey') : cap(row)}</button
         >
       {/if}
     </div>
@@ -84,6 +90,26 @@
       </span>
     </button>
   {/if}
+  <button class="item" use:shape={{ corner: host.look.corners.button }} onclick={() => host.access.putControlsBack()}>
+    <span class="lbl">{$t('putControlsBack')}</span>
+  </button>
+{:else if item.from === 'presets'}
+  {#each Object.entries(presetWords) as [name, word] (name)}
+    {@const on = $presets.includes(name as keyof typeof presetWords)}
+    <button
+      class="item switch preset"
+      role="switch"
+      aria-checked={on}
+      use:shape={{ corner: host.look.corners.button }}
+      onclick={() => host.access.setPreset(name as keyof typeof presetWords, !on)}
+    >
+      <span class="lbl">{$t(word)} <small>{$t(`${word}Says`)}</small></span>
+      <span class="sw">
+        <span>{$t(on ? 'on' : 'off')}</span>
+        <span class="track"><span class="knob"></span></span>
+      </span>
+    </button>
+  {/each}
 {:else if item.from === 'touch'}
   {#if picked}
     <div class="item steps" role="group" aria-label={$t(picked.label)} use:shape={{ corner: host.look.corners.button }}>

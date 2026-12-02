@@ -18,7 +18,18 @@ export type Settings = {
   bindings: Bindings[]
   touch: TouchPlace[]
   frameCounter: boolean
+  /** Read menus aloud: each screen's title and each part as it takes the focus. */
+  narrate: boolean
+  /** Show sounds as words: a game's cues as a line of words on the screen. */
+  captions: boolean
+  /** Sound cues: a short sound for a game's cues and for moving, pressing and going back on the screens. */
+  soundCues: boolean
+  /** The Accessibility presets that are on: a starting point, each setting can still be changed after. */
+  presets: PresetName[]
 }
+/** The Accessibility presets: help seeing, help hearing, help with buttons. */
+const presetNames = ['seeing', 'hearing', 'buttons'] as const
+export type PresetName = (typeof presetNames)[number]
 export type SettingName = keyof Settings
 
 /** What the device asks for on a first visit. The browser's own by default; a test hands in its own. */
@@ -40,7 +51,14 @@ const record = (value: unknown): value is Record<string, string[]> =>
   typeof value === 'object' && value !== null && !Array.isArray(value) && Object.values(value).every(strings)
 const isBindings = (value: unknown): value is Bindings => {
   const b = value as Bindings
-  return typeof value === 'object' && value !== null && record(b.keys) && record(b.pad) && strings(b.tap)
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    record(b.keys) &&
+    record(b.pad) &&
+    strings(b.tap) &&
+    (b.mouse === undefined || record(b.mouse))
+  )
 }
 const share = (n: unknown): boolean => typeof n === 'number' && n >= 0 && n <= 1
 const isPlace = (value: unknown): value is TouchPlace => {
@@ -61,6 +79,10 @@ const fits: { [K in SettingName]: (value: unknown) => boolean } = {
   bindings: (v) => Array.isArray(v) && v.every(isBindings),
   touch: (v) => Array.isArray(v) && v.every(isPlace),
   frameCounter: (v) => typeof v === 'boolean',
+  narrate: (v) => typeof v === 'boolean',
+  captions: (v) => typeof v === 'boolean',
+  soundCues: (v) => typeof v === 'boolean',
+  presets: (v) => strings(v) && v.every((name) => presetNames.includes(name as PresetName)),
 }
 
 const matches = (query: string): boolean => globalThis.matchMedia?.(query).matches === true
@@ -103,6 +125,10 @@ export function createSettings(
     bindings: structuredClone(bindings),
     touch: [],
     frameCounter: false,
+    narrate: false,
+    captions: false,
+    soundCues: false,
+    presets: [],
   }
   /** Stored text back to settings: every value is checked, and anything that does not fit is the base's own. */
   const decode = (raw: string): Settings => {
@@ -115,6 +141,10 @@ export function createSettings(
       if (!languages.includes(current.language)) current.language = base.language
       // Bindings from another version of the controls file are only kept when there is one for each player.
       if (current.bindings.length !== base.bindings.length) current.bindings = base.bindings
+      // Bindings kept from before the mouse take the controls file's mouse inputs.
+      current.bindings = current.bindings.map((own, player) =>
+        own.mouse === undefined ? { ...own, mouse: base.bindings[player]?.mouse ?? {} } : own,
+      )
       return current
     } catch {
       return { ...base }
@@ -132,6 +162,8 @@ export function createSettings(
     set<K extends SettingName>(name: K, value: Settings[K]): void {
       current.set({ ...current.get(), [name]: value })
     },
+    /** The settings a first visit starts with: what a preset puts back when it is turned off. */
+    starting: (): Settings => structuredClone(base),
     /** The controls file's own bindings again. */
     defaultBindings: (): Bindings[] => structuredClone(base.bindings),
     subscribe: (listener: (settings: Settings) => void): (() => void) => current.subscribe(listener),

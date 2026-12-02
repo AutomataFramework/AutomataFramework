@@ -192,6 +192,9 @@ for (const size of sizes) {
     await page.evaluate(() => window['__automata'].send('sound'))
     await shoot('sound')
     await page.evaluate(() => window['__automata'].send('back'))
+    await page.evaluate(() => window['__automata'].send('accessibility'))
+    await shoot('accessibility')
+    await page.evaluate(() => window['__automata'].send('back'))
     await page.evaluate(() => window['__automata'].send('controls'))
     await shoot('controls')
   })
@@ -269,7 +272,7 @@ const go = async (page: Page, ...events: string[]): Promise<void> => {
   await settle(page)
 }
 
-/** What the settings screen computes to at one set of levels. */
+/** What the Accessibility screen (where the three steps are) computes to at one set of levels. */
 const levels = (page: Page) =>
   page.evaluate(() => {
     const css = (s: string, p: string): string => {
@@ -312,7 +315,7 @@ for (const textSize of [0, 1, 2, 3] as const) {
     await page.setViewportSize({ width: 375, height: 667 })
     await withSettings(page, { textSize })
     await open(page, game)
-    await go(page, 'skip', 'settings')
+    await go(page, 'skip', 'settings', 'accessibility')
     const m = await levels(page)
     expect(m.base).toBeCloseTo(17 * ([1, 1.15, 1.3, 1.5][textSize] ?? 0), 1)
     if (textSize === 3) {
@@ -333,7 +336,7 @@ for (const contrast of [0, 1, 2] as const) {
   }) => {
     await withSettings(page, { contrast })
     await open(page, game)
-    await go(page, 'skip', 'settings')
+    await go(page, 'skip', 'settings', 'accessibility')
     const m = await levels(page)
     for (const [words, on] of [
       [m.words, m.card],
@@ -362,7 +365,7 @@ for (const contrast of [0, 1, 2] as const) {
       expect(m.cardStrokeWidth).toBe('2px')
       expect(m.titleFont).toMatch(/^system-ui/)
       // The main button and the focus ring are yellow.
-      await go(page, 'back')
+      await go(page, 'back', 'back')
       const main = await page.evaluate(
         () => getComputedStyle(document.querySelector('.item.primary > .shape .body') as Element).fill,
       )
@@ -384,7 +387,7 @@ for (const motion of [0, 1, 2] as const) {
     await page.setViewportSize({ width: 375, height: 667 })
     await withSettings(page, { motion })
     await open(page, game)
-    await go(page, 'skip', 'settings')
+    await go(page, 'skip', 'settings', 'accessibility')
     const m = await levels(page)
     if (motion === 0) {
       expect(m.knob).toBe('0.16s')
@@ -439,6 +442,8 @@ for (const language of ['en', 'es'] as const) {
       await shoot('language')
       await go(page, 'back', 'sound')
       await shoot('sound')
+      await go(page, 'back', 'accessibility')
+      await shoot('accessibility')
       await go(page, 'back', 'controls')
       await shoot('controls')
       await go(page, 'move-controls')
@@ -456,7 +461,7 @@ test('contrast and theme shots of the settings screen, beside the round 2 pictur
     // oxlint-disable-next-line no-await-in-loop
     await open(page, game)
     // oxlint-disable-next-line no-await-in-loop
-    await go(page, 'skip', 'settings')
+    await go(page, 'skip', 'settings', 'accessibility')
     // oxlint-disable-next-line no-await-in-loop
     await page.screenshot({ path: info.outputPath(`p5-contrast${contrast}-settings.png`) })
   }

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { layerProblems } from '../../../tests/lib/layers.ts'
 
-test('shell: every import goes down the layers: formats, theme, words, bus, settings, remap, saves-screen, flow, error, host, hud, play, sound, touch-controls, frame-counter, screens, navigate, start', () => {
+test('shell: every import goes down the layers: formats, theme, words, bus, settings, remap, access, saves-screen, flow, error, host, hud, play, sound, touch-controls, frame-counter, screens, navigate, start', () => {
   expect(
     layerProblems(`${import.meta.dir}/../src`, [
       'formats',
@@ -10,6 +10,7 @@ test('shell: every import goes down the layers: formats, theme, words, bus, sett
       'bus',
       'settings',
       'remap',
+      'access',
       'saves-screen',
       'flow',
       'error',

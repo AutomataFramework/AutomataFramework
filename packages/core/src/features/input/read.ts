@@ -2,8 +2,11 @@ import type { Inputs, PlayerInput } from '../game/game.ts'
 import type { Bindings, Controls } from './controls.ts'
 
 type Events = Pick<EventTarget, 'addEventListener' | 'removeEventListener'>
-/** Where input comes from. The browser's own by default; a test hands in its own. */
-export type InputEnv = { events: Events; pads(): (Gamepad | null)[] }
+/**
+ * Where input comes from. The browser's own by default; a test hands in its own. `surface` is the game's picture: the
+ * mouse and the trackpad count only there, so a click on a menu is never a game's click.
+ */
+export type InputEnv = { events: Events; pads(): (Gamepad | null)[]; surface?: Events }
 type Vector = [number, number]
 
 const deadzone = 0.2
@@ -36,15 +39,26 @@ function padVector(pad: Gamepad, id: string): Vector {
   return length > 1 ? [vector[0] / length, vector[1] / length] : vector
 }
 
+/** A scroll of this many pixels in one tick is a full push of a `scroll` stick. */
+const fullScroll = 40
+/** A scroll or pinch smaller than this, in pixels, is a resting finger, not a press. */
+const scrollPress = 2
+const clicks: Record<number, string> = { 0: 'click:left', 1: 'click:middle', 2: 'click:right' }
+const share = (n: number): number => Math.max(-1, Math.min(1, n / fullScroll))
+// A wheel counts in pixels, lines or pages: lines and pages are turned into about as many pixels.
+const pixels = (event: WheelEvent): number => (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1)
+
 const nonzero = (vector: Vector | undefined): vector is Vector =>
   vector !== undefined && (vector[0] !== 0 || vector[1] !== 0)
 
 /**
- * Reads the keyboard, the gamepads and the touch controls into the `Inputs` a game's `update` takes, one entry per
- * entry of `bindings` (player 1 first). When two kinds are used at once, touch beats the pad and the pad beats the keys.
- * Player `n` reads only the pad with index `n` and only the keys in `bindings[n]`.
+ * Reads the keyboard, the gamepads, the touch controls, and the mouse and trackpad on `surface`, into the `Inputs` a
+ * game's `update` takes, one entry per entry of `bindings` (player 1 first). When two kinds are used at once, touch
+ * beats the pad, the pad beats the mouse and the mouse beats the keys. Player `n` reads only the pad with index `n`
+ * and only the keys in `bindings[n]`; the mouse is player 1's.
  */
-export function readInputs(controls: Controls, bindings: Bindings[], env: InputEnv = browserEnv()) {
+export function readInputs(controls: Controls, bindings: Bindings[], given: Partial<InputEnv> = {}) {
+  const env: InputEnv = { ...browserEnv(), ...given }
   const held = new Set<string>()
   const keysPending = new Set<string>()
   const touchHeld = new Map<string, boolean | Vector>()
@@ -52,7 +66,7 @@ export function readInputs(controls: Controls, bindings: Bindings[], env: InputE
   const latched = new Set<string>()
   const wasDown = new Set<string>()
   const seenPads = new Set<number>()
-  let used: 'touch' | 'pad' | 'keys' = 'keys'
+  let used: 'touch' | 'pad' | 'keys' | 'mouse' = 'keys'
   let padBusy = false
 
   const onDown = (event: Event): void => {
@@ -66,6 +80,7 @@ export function readInputs(controls: Controls, bindings: Bindings[], env: InputE
   env.events.addEventListener('keydown', onDown)
   env.events.addEventListener('keyup', onUp)
   env.events.addEventListener('blur', onBlur)
+  const mouse = listenToMouse(controls, env, () => (used = 'mouse'))
 
   /** Which player's pads are there, and which were there and have gone. */
   function scan(pads: (Gamepad | null)[]): { pad: (player: number) => Gamepad | undefined; missing: number[] } {
@@ -101,11 +116,14 @@ export function readInputs(controls: Controls, bindings: Bindings[], env: InputE
           const key = `${player}:${action.id}`
           const codes = own.keys[action.id] ?? []
           const padIds = own.pad[action.id] ?? []
+          // The mouse is the first player's, as the picture is one.
+          const mouseIds = player === 0 ? (own.mouse?.[action.id] ?? []) : []
           const touch = touchHeld.get(key)
           if (action.kind === 'stick') {
             const fromTouch = Array.isArray(touch) ? touch : undefined
             const fromPad = one ? padIds.map((id) => padVector(one, id)).find(nonzero) : undefined
-            const chosen = [fromTouch, fromPad, keyVector(codes)].find(nonzero)
+            const fromMouse = mouseIds.includes('scroll') ? mouse.scroll() : undefined
+            const chosen = [fromTouch, fromPad, fromMouse, keyVector(codes)].find(nonzero)
             if (chosen) sticks[action.id] = chosen
             continue
           }
@@ -113,6 +131,7 @@ export function readInputs(controls: Controls, bindings: Bindings[], env: InputE
             touch === true ||
             touchPending.has(key) ||
             (one !== undefined && padIds.some((id) => padDown(one, id))) ||
+            mouseIds.some((id) => mouse.down(id)) ||
             codes.some((code) => held.has(code) || keysPending.has(code))
           if (own.tap.includes(action.id) && action.canTap === true) {
             if (raw && !wasDown.has(key)) {
@@ -128,10 +147,11 @@ export function readInputs(controls: Controls, bindings: Bindings[], env: InputE
       })
       keysPending.clear()
       touchPending.clear()
+      mouse.next()
       return inputs
     },
     /** Which kind of control was used last, so the game can show the right buttons. */
-    lastUsed: (): 'touch' | 'pad' | 'keys' => used,
+    lastUsed: (): 'touch' | 'pad' | 'keys' | 'mouse' => used,
     /** The players (0 is player 1) whose gamepad was there and is not any more. */
     padsMissing: (): number[] => scan(env.pads()).missing,
     /** What the on-screen controls call: a button is held (`true`) or let go (`false`); a stick is pushed `[x, y]` or let go. */
@@ -150,6 +170,98 @@ export function readInputs(controls: Controls, bindings: Bindings[], env: InputE
       env.events.removeEventListener('keydown', onDown)
       env.events.removeEventListener('keyup', onUp)
       env.events.removeEventListener('blur', onBlur)
+      mouse.stop()
+    },
+  }
+}
+
+/**
+ * The mouse and the trackpad on the game's picture. A button held there is held until it is let go anywhere; a click
+ * that came and went between two ticks still counts once. Scrolls and pinches add up over a tick and count for that
+ * tick only. The picture keeps them from the page (no page scroll or zoom) only when the game takes them, and keeps
+ * its right click from the browser's menu only when the game takes that.
+ */
+function listenToMouse(controls: Controls, env: InputEnv, onUse: () => void) {
+  const taken = new Set(controls.actions.flatMap((action) => action.mouse ?? []))
+  const takesWheel = [...taken].some((id) => id.startsWith('scroll') || id.startsWith('pinch'))
+  const held = new Set<string>()
+  const pending = new Set<string>()
+  const fromButton = new Map<number, string>()
+  let x = 0
+  let y = 0
+  let pinch = 0
+
+  const onDown = (event: Event): void => {
+    const e = event as PointerEvent
+    if (e.pointerType !== 'mouse') return
+    // A Mac's Control and a click is its right click.
+    const id = e.button === 0 && e.ctrlKey ? 'click:right' : clicks[e.button]
+    if (id === undefined) return
+    fromButton.set(e.button, id)
+    held.add(id)
+    pending.add(id)
+    onUse()
+  }
+  const onUp = (event: Event): void => {
+    const e = event as PointerEvent
+    if (e.pointerType !== 'mouse') return
+    const id = fromButton.get(e.button)
+    if (id !== undefined) held.delete(id)
+    fromButton.delete(e.button)
+  }
+  const onBlur = (): void => {
+    held.clear()
+    fromButton.clear()
+  }
+  const onWheel = (event: Event): void => {
+    const e = event as WheelEvent
+    if (!takesWheel) return
+    e.preventDefault()
+    const scale = pixels(e)
+    // A pinch on a trackpad comes as a scroll with Control held.
+    if (e.ctrlKey) pinch += (e.deltaY ?? 0) * scale
+    else {
+      x += (e.deltaX ?? 0) * scale
+      y += (e.deltaY ?? 0) * scale
+    }
+    onUse()
+  }
+  const onMenu = (event: Event): void => {
+    if (taken.has('click:right')) event.preventDefault()
+  }
+  const surface = env.surface
+  surface?.addEventListener('pointerdown', onDown)
+  env.events.addEventListener('pointerup', onUp)
+  env.events.addEventListener('blur', onBlur)
+  surface?.addEventListener('wheel', onWheel, { passive: false })
+  surface?.addEventListener('contextmenu', onMenu)
+
+  const ways: Record<string, () => boolean> = {
+    'scroll:up': () => y < -scrollPress,
+    'scroll:down': () => y > scrollPress,
+    'scroll:left': () => x < -scrollPress,
+    'scroll:right': () => x > scrollPress,
+    // Fingers closing scroll down, so the page would zoom out; fingers spreading scroll up.
+    'pinch:in': () => pinch > scrollPress,
+    'pinch:out': () => pinch < -scrollPress,
+  }
+  return {
+    down: (id: string): boolean => held.has(id) || pending.has(id) || ways[id]?.() === true,
+    /** This tick's two-finger scroll as a push, or nothing when there was none. */
+    scroll: (): Vector | undefined => (x === 0 && y === 0 ? undefined : [share(x), share(y)]),
+    /** Ends the tick: its clicks and scrolls are counted. */
+    next(): void {
+      pending.clear()
+      x = 0
+      y = 0
+      pinch = 0
+    },
+    stop(): void {
+      surface?.removeEventListener('pointerdown', onDown)
+      env.events.removeEventListener('pointerup', onUp)
+      env.events.removeEventListener('blur', onBlur)
+      surface?.removeEventListener('wheel', onWheel)
+      surface?.removeEventListener('contextmenu', onMenu)
     },
   }
 }

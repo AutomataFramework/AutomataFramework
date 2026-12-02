@@ -8,7 +8,8 @@
       "label": "move",
       "kind": "stick",
       "keys": ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"],
-      "pad": ["stick:left", "dpad"]
+      "pad": ["stick:left", "dpad"],
+      "mouse": ["scroll"]
     },
     {
       "id": "jump",
@@ -16,7 +17,8 @@
       "kind": "button",
       "keys": ["Space"],
       "pad": ["button:0"],
-      "canTap": true
+      "canTap": true,
+      "mouse": ["click:right"]
     }
   ],
   "players": []

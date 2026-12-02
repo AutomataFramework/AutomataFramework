@@ -17,6 +17,9 @@ export const settingNames = [
   'contrast',
   'motion',
   'frameCounter',
+  'narrate',
+  'captions',
+  'soundCues',
 ] as const
 const setting = z.enum(settingNames)
 
@@ -50,8 +53,8 @@ const switchItem = z.object({ type: z.literal('switch'), id, label: word, settin
 const detail = z.object({ label: word, shows: z.string().min(1) })
 const list = z.object({
   type: z.literal('list'),
-  /** `touch` is the panel that moves and resizes the on-screen controls. */
-  from: z.enum(['saves', 'languages', 'controls', 'credits', 'touch']),
+  /** `touch` is the panel that moves and resizes the on-screen controls; `presets` the Accessibility presets. */
+  from: z.enum(['saves', 'languages', 'controls', 'credits', 'touch', 'presets']),
   /** For `saves`: what each save's small line says before its time, such as the room and the stars. */
   details: z.array(detail).optional(),
 })

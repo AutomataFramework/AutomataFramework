@@ -1,5 +1,5 @@
 import { clear, drawCircle, drawRect, drawText } from '@automataframework/2d'
-import { type Game, content, isDown, stick, win, lose } from '@automataframework/core'
+import { type Game, content, cue, isDown, stick, win, lose } from '@automataframework/core'
 
 type Level = { stars: [number, number][]; seconds: number }
 /** One player's square. `jumping` counts the ticks Jump was held. */
@@ -8,7 +8,8 @@ type Mine = { bodies: Body[]; stars: [number, number][]; score: number; ticksLef
 
 /**
  * Catch every star before the time runs out. Each player moves their own square with their own keys; the first player
- * can also hold a finger or the mouse on the picture. Player 1 is a square, player 2 a circle, so they differ by shape.
+ * can also hold a finger or the mouse on the picture, move with a two-finger scroll and jump with a right click.
+ * Player 1 is a square, player 2 a circle, so they differ by shape.
  */
 export const game: Game<Mine> = {
   init(start) {
@@ -36,7 +37,11 @@ export const game: Game<Mine> = {
       if (isDown('jump', player)) body.jumping += 1
       me.stars = me.stars.filter(([sx, sy]) => {
         const caught = Math.hypot(sx - body.x - 8, sy - body.y - 8) < 14
-        if (caught) me.score += 1
+        if (caught) {
+          me.score += 1
+          // Seen and heard: shown as words, played as a sound, and read aloud, as the player has them on.
+          cue('starCaught', { side: sx < body.x ? 'left' : 'right' })
+        }
         return !caught
       })
     }

@@ -1,4 +1,0 @@
-- Task: FI-in, the input library comparison doc (lane 1)
-- Last commit: a6a2d9d (main), 2026-12-02T05:20Z
-- Next step: open the doc-only pull request, update the FI-in queue row, merge on green
-- Open decisions: the owner's card, keep core's reader or take pixijs-input-devices

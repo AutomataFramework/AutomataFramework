@@ -14,8 +14,8 @@ import {
 } from '@automataframework/core'
 import { startLoop } from '@automataframework/core/browser'
 import { frameStats } from '../frame-count/frame-count.ts'
-import { rendererName } from '../renderer/renderer.ts'
-import { openStage } from '../stage/stage.ts'
+import { rendererName2D } from '../renderer/renderer.ts'
+import { openStage2D } from '../stage/stage.ts'
 import { readControls } from './controls.ts'
 
 const readText = (path: string): Promise<string> =>
@@ -45,7 +45,7 @@ export function run<GameState>(game: Game<GameState>, options: { canvas?: HTMLCa
     /** The state as the tools and a save see it (`serialize`), not the live one. */
     state: () => (state === undefined ? undefined : serialize(state)),
     stats: () =>
-      provide(own, () => ({ ticks: state?.tick ?? 0, ...frameStats(), renderer: api.ready ? rendererName() : null })),
+      provide(own, () => ({ ticks: state?.tick ?? 0, ...frameStats(), renderer: api.ready ? rendererName2D() : null })),
     /** Holds these inputs for every tick, so the tools can drive the game. `null` lets go. */
     feed: (inputs: Inputs | null) => feed.hold(inputs),
     /** Plays a recording's runs, one tick each. */
@@ -93,7 +93,7 @@ async function start<GameState>(
   // A theme file may ask for pixel art: then the canvas grows by whole numbers and stays sharp.
   const pixelArt = (files['theme'] as { pixelArt?: boolean } | undefined)?.pixelArt === true
   const stage = await provide(own, () =>
-    openStage({
+    openStage2D({
       manifest,
       pixelArt,
       parent: document.body,

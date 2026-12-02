@@ -11,11 +11,11 @@ test('calls counts each kind of draw call of the last finished frame', async ({ 
     const { renderer, sprites, shapes, text, stats } = window.two
     const draw = (n: { sprite: number; rect: number; circle: number; line: number; text: number }): void => {
       renderer.beginFrame()
-      for (let i = 0; i < n.sprite; i += 1) sprites.drawSprite('missing', i, 0)
-      for (let i = 0; i < n.rect; i += 1) shapes.drawRect(i, 10, 4, 4, '#fff')
-      for (let i = 0; i < n.circle; i += 1) shapes.drawCircle(i, 30, 3, '#fff')
-      for (let i = 0; i < n.line; i += 1) shapes.drawLine(0, i, 50, i, '#fff')
-      for (let i = 0; i < n.text; i += 1) text.drawText('hi', 0, 60 + i)
+      for (let i = 0; i < n.sprite; i += 1) sprites.drawSprite2D('missing', i, 0)
+      for (let i = 0; i < n.rect; i += 1) shapes.drawRect2D(i, 10, 4, 4, '#fff')
+      for (let i = 0; i < n.circle; i += 1) shapes.drawCircle2D(i, 30, 3, '#fff')
+      for (let i = 0; i < n.line; i += 1) shapes.drawLine2D(0, i, 50, i, '#fff')
+      for (let i = 0; i < n.text; i += 1) text.drawText2D('hi', 0, 60 + i)
       renderer.present()
     }
     draw({ sprite: 4, rect: 5, circle: 3, line: 2, text: 1 })
@@ -32,7 +32,7 @@ test('the time of drawing and of rendering are measured for the frame', async ({
   const read = await page.evaluate(() => {
     const { renderer, shapes, stats } = window.two
     renderer.beginFrame()
-    for (let i = 0; i < 3000; i += 1) shapes.drawRect(i % 190, i % 110, 8, 8, '#fff')
+    for (let i = 0; i < 3000; i += 1) shapes.drawRect2D(i % 190, i % 110, 8, 8, '#fff')
     renderer.present()
     const s = stats.frameStats()
     return { drawMs: s.drawMs, renderMs: s.renderMs, updateMs: s.updateMs }
@@ -51,7 +51,7 @@ test('with real frames the count is a whole number of frames a second and the lo
     await new Promise<void>((done) => {
       const frame = (): void => {
         renderer.beginFrame()
-        shapes.drawRect(10, 10, 20, 20, '#fff')
+        shapes.drawRect2D(10, 10, 20, 20, '#fff')
         renderer.present()
         if (performance.now() - started < 3500) requestAnimationFrame(frame)
         else done()

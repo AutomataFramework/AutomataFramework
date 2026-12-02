@@ -1,4 +1,4 @@
-// drawText turns a string into a picture once and draws that picture from the same pool as everything else.
+// drawText2D turns a string into a picture once and draws that picture from the same pool as everything else.
 import { expect, test } from '@playwright/test'
 import { openTwoDPage } from '../../lib/browser-page.ts'
 
@@ -10,7 +10,7 @@ test('draws the words in the colour asked for, at the place asked for', async ({
   const read = await page.evaluate(() => {
     const { renderer, text, ink } = window.two
     renderer.beginFrame()
-    text.drawText('Hello', 20, 10, { size: 20, color: '#ff0000' })
+    text.drawText2D('Hello', 20, 10, { size: 20, color: '#ff0000' })
     renderer.present()
     return { span: ink(0, 40), above: ink(0, 8), below: ink(40, 120) }
   })
@@ -26,7 +26,7 @@ test('centre puts x in the middle of the words, right puts x at their end', asyn
     const { renderer, text, ink } = window.two
     const at = (align: 'left' | 'center' | 'right'): number[] | null => {
       renderer.beginFrame()
-      text.drawText('Middle', 150, 10, { size: 20, align })
+      text.drawText2D('Middle', 150, 10, { size: 20, align })
       renderer.present()
       return ink(0, 40)
     }
@@ -44,7 +44,7 @@ test('the same words are made into a picture once, however many times they are d
     const { renderer, text } = window.two
     const frame = (): number => {
       renderer.beginFrame()
-      for (let i = 0; i < 2000; i += 1) text.drawText(i % 2 === 0 ? 'Score 10' : 'Score 20', i % 200, i % 100)
+      for (let i = 0; i < 2000; i += 1) text.drawText2D(i % 2 === 0 ? 'Score 10' : 'Score 20', i % 200, i % 100)
       renderer.present()
       return renderer.poolStats().size
     }
@@ -57,9 +57,9 @@ test('the same words in another size or colour are another picture', async ({ pa
   const pictures = await page.evaluate(() => {
     const { renderer, text } = window.two
     renderer.beginFrame()
-    text.drawText('A', 0, 0)
-    text.drawText('A', 0, 0, { size: 30 })
-    text.drawText('A', 0, 0, { color: '#00ff00' })
+    text.drawText2D('A', 0, 0)
+    text.drawText2D('A', 0, 0, { size: 30 })
+    text.drawText2D('A', 0, 0, { color: '#00ff00' })
     renderer.present()
     return text.textCacheSize()
   })
@@ -73,13 +73,13 @@ test('lots of different words do not fill the memory: the oldest pictures go, th
     const { renderer, text, ink } = window.two
     for (let frame = 0; frame < 5; frame += 1) {
       renderer.beginFrame()
-      for (let i = 0; i < 100; i += 1) text.drawText(`score ${frame * 100 + i}`, 0, i)
+      for (let i = 0; i < 100; i += 1) text.drawText2D(`score ${frame * 100 + i}`, 0, i)
       renderer.present()
     }
     const afterMany = text.textCacheSize()
     // One more frame draws old words again; none of the pictures it needs may have been thrown away.
     renderer.beginFrame()
-    text.drawText('score 499', 10, 10, { size: 20, color: '#ffffff' })
+    text.drawText2D('score 499', 10, 10, { size: 20, color: '#ffffff' })
     renderer.present()
     return { afterMany, lit: ink(10, 36) }
   })
@@ -91,7 +91,7 @@ test('empty words draw nothing and do not throw', async ({ page }) => {
   const read = await page.evaluate(() => {
     const { renderer, text, pixel } = window.two
     renderer.beginFrame()
-    text.drawText('', 10, 10)
+    text.drawText2D('', 10, 10)
     renderer.present()
     return pixel(12, 12)
   })
@@ -106,7 +106,7 @@ test('on a sharper canvas the words keep their size and place but are drawn with
     const g = copy.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D
     const drawn = (): { ends: number[]; backing: number } => {
       renderer.beginFrame()
-      text.drawText('Hello', 20, 10, { size: 20, color: '#ff0000' })
+      text.drawText2D('Hello', 20, 10, { size: 20, color: '#ff0000' })
       renderer.present()
       // The whole canvas, whatever its backing size, scaled down to the game's own 300 by 120.
       g.drawImage(canvas, 0, 0, 300, 120)

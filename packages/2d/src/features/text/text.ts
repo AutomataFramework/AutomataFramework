@@ -52,7 +52,7 @@ function trim(frame: number): void {
 export const textCacheSize = (): number => picturesOf().size
 
 /** Draws words. x is the left end, the middle or the right end of them, as `align` says; y is their top. */
-export function drawText(
+export function drawText2D(
   text: string,
   x: number,
   y: number,

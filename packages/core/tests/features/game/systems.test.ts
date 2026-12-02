@@ -11,7 +11,7 @@ import {
   orderProblems,
   over,
   playing,
-  position,
+  position2D,
   random,
   recordPlay,
   replayPlay,
@@ -144,7 +144,7 @@ test('the groups run in order each tick: input, update, the game’s update, lat
 })
 
 type Count = { starts: number; ticks: number; boss: boolean; bossTicks: number }
-const things = (state: State<Count>): number => state.world.query(position).length
+const things = (state: State<Count>): number => state.world.query(position2D).length
 const counting: Game<Count> = {
   init: () => ({ starts: 0, ticks: 0, boss: false, bossTicks: 0 }),
   update(state) {
@@ -157,13 +157,13 @@ const counting: Game<Count> = {
         (state) => {
           state.store.setKey('starts', state.game.starts + 1)
           for (let count = 0; count < 5; count += 1)
-            state.world.spawn(position({ x: Math.floor(random(state) * 100), y: count }), speed({ by: count }))
+            state.world.spawn(position2D({ x: Math.floor(random(state) * 100), y: count }), speed({ by: count }))
         },
       ]),
     ],
     update: [
       set('move', [
-        (state) => state.world.query(position, speed).updateEach(([at, moving]) => void (at.x += moving.by)),
+        (state) => state.world.query(position2D, speed).updateEach(([at, moving]) => void (at.x += moving.by)),
       ]),
       set('count', [(state) => state.store.setKey('ticks', state.game.ticks + 1)], { when: playing }),
       set('boss', [(state) => state.store.setKey('bossTicks', state.game.bossTicks + 1)], {
@@ -191,7 +191,7 @@ test('C15: the start group runs once, inside newState after init, for a new game
 test('C15: a load does not run the start group; the loaded game keeps the saved entity count and hash', () => {
   let state = newState(counting, { players: 1, seed: 5 })
   for (let tick = 0; tick < 3; tick += 1) state = step(counting, state, none)
-  state.world.spawn(position({ x: 1, y: 1 }))
+  state.world.spawn(position2D({ x: 1, y: 1 }))
   const hash = hashState(state)
   const saves = createSaves(memory(), 'counting', () => 1)
   saves.write('1', state)

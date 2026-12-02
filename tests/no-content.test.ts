@@ -1,13 +1,18 @@
 // Criterion 13: no generated content and no boilerplate in the packages. Art, sound and font files, and message
 // (words) files, do not belong in `packages/`. The exceptions are the shell's own words in English and Spanish, those
-// words compiled (`packages/shell/compiled/`), and the shell's test game, whose words are test words.
+// words compiled (`packages/shell/compiled/`), the shell's test game, whose words are test words, and the starter's one
+// English words file, which tells a new player what to do (owner, 2026-12-02: "Yes, allow that one file").
 import { expect, test } from 'bun:test'
 import { readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
 const forbidden = /\.(png|jpe?g|gif|webp|avif|svg|ico|bmp|mp3|ogg|wav|flac|m4a|aac|opus|mid|ttf|otf|woff2?|eot)$/i
 const words = /(^|\/)(messages|locales|i18n|translations)\/|\.(po|xlf|ftl)$/i
-const allowed = new Set(['packages/shell/messages/en.json', 'packages/shell/messages/es.json'])
+const allowed = new Set([
+  'packages/shell/messages/en.json',
+  'packages/shell/messages/es.json',
+  'packages/create-automata/template/messages/en.json',
+])
 const allowedFolders = ['packages/shell/compiled/', 'packages/shell/tests/fixtures/test-game/']
 
 /** Which of these paths (relative to the repo, with `/`) do not belong in `packages/`. */
@@ -37,9 +42,10 @@ test('planted files are caught, and the shell words are let through', () => {
     'packages/2d/sound/jump.ogg',
     'packages/tools/fonts/a.woff2',
     'packages/shell/messages/fr.json',
-    'packages/create-automata/template/messages/en.json',
+    'packages/create-automata/template/messages/es.json',
     'packages/shell/messages/en.json',
     'packages/shell/messages/es.json',
+    'packages/create-automata/template/messages/en.json',
     'packages/shell/compiled/messages/en.js',
     'packages/shell/tests/fixtures/test-game/messages/en.json',
     'packages/shell/src/hero.png',

@@ -65,6 +65,12 @@ async function answerFirstQuestions(page: Page, language?: string): Promise<void
 
 type Thing = { position2D?: { x: number; y: number }; player?: true; goal?: true }
 
+/** The starter's goal line, as it ships in English and as the newcomer writes it in Spanish. */
+const howToPlay = {
+  en: 'Walk the white square onto the yellow one, three times.',
+  es: 'Lleva el cuadrado blanco hasta el amarillo, tres veces.',
+}
+
 /** Waits until the game shows the flow state `name`. */
 const screenIs = (page: Page, name: string): Promise<unknown> =>
   page.waitForFunction((which) => (window as any)['__automata'].screen() === which, name)
@@ -169,14 +175,24 @@ test('a newcomer makes a game with one line, plays it, and puts it on a link', a
   expect(readFileSync(join(game, 'src/main.ts'), 'utf8')).toContain('startGame(game)')
   expect(existsSync(join(game, 'project.inlang'))).toBe(false)
 
-  // 3. It checks as made. Then the newcomer adds Spanish: one line in automata.json, and their own words in a file
-  // for each language, which the win screen shows. No other setup.
+  // 3. It checks as made: English only, so a new player is asked nothing about language, and its one word says what
+  // to do. Then the newcomer adds Spanish: one line in automata.json, their own word added to the English words, and a
+  // Spanish file that says every word the English one does, which the menu and the win screen show. No other setup.
   run(game, 'npm', ['run', 'check'])
   const listed = JSON.parse(readFileSync(join(game, 'public/automata.json'), 'utf8')) as { languages: string[] }
+  expect(listed.languages).toEqual(['en'])
+  expect(existsSync(join(game, 'messages/es.json'))).toBe(false)
+  const english = JSON.parse(readFileSync(join(game, 'messages/en.json'), 'utf8')) as Record<string, string>
+  expect(english.howToPlay).toBe(howToPlay.en)
   writeFileSync(join(game, 'public/automata.json'), JSON.stringify({ ...listed, languages: ['en', 'es'] }, null, 2))
-  mkdirSync(join(game, 'messages'))
-  writeFileSync(join(game, 'messages/en.json'), JSON.stringify({ reachedIt: 'You reached the yellow square!' }))
-  writeFileSync(join(game, 'messages/es.json'), JSON.stringify({ reachedIt: '¡Llegaste al cuadrado amarillo!' }))
+  writeFileSync(
+    join(game, 'messages/en.json'),
+    JSON.stringify({ ...english, reachedIt: 'You reached the yellow square!' }, null, 2),
+  )
+  writeFileSync(
+    join(game, 'messages/es.json'),
+    JSON.stringify({ howToPlay: howToPlay.es, reachedIt: '¡Llegaste al cuadrado amarillo!' }, null, 2),
+  )
   const win = JSON.parse(readFileSync(join(game, 'public/screens/win.json'), 'utf8')) as { title: string }
   writeFileSync(join(game, 'public/screens/win.json'), JSON.stringify({ ...win, title: 'reachedIt' }, null, 2))
 
@@ -187,9 +203,17 @@ test('a newcomer makes a game with one line, plays it, and puts it on a link', a
   try {
     await page.goto(`http://127.0.0.1:${(pages.address() as AddressInfo).port}/my-game/`)
     await page.waitForFunction(() => (window as any)['__automata']?.ready === true)
+    // A first visit that picks English reads the goal on the menu in English. Then, as a fresh browser, the newcomer
+    // starts again.
+    await answerFirstQuestions(page, 'English')
+    await expect(page.locator('.automata-shell').getByText(howToPlay.en)).toBeVisible()
+    await page.evaluate(() => localStorage.clear())
+    await page.reload()
+    await page.waitForFunction(() => (window as any)['__automata']?.ready === true)
     // Before play: on a phone held upright, "Play upright anyway"; the language, where the newcomer picks Español;
-    // then the flashing-lights warning. Then the menu, in Spanish: a new game.
+    // then the flashing-lights warning. Then the menu, in Spanish, says the goal in their words: a new game.
     await answerFirstQuestions(page, 'Español')
+    await expect(page.locator('.automata-shell').getByText(howToPlay.es)).toBeVisible()
     await page.getByRole('button', { name: 'Juego nuevo' }).click()
     await screenIs(page, 'play')
     expect(await reached(page)).toBe(0)

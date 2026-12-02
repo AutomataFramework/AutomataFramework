@@ -44,7 +44,8 @@ Spec: `docs/superpowers/specs/2026-12-02-back-on-track-design.md`. One step runs
 | Pre-15 | Pattern audit before 3D (owner 03:04 UTC): #72's branch and what the 3D steps reach, against the patterns rule, like the core audit; each finding says before or within its step | 1 | step 14 | waiting |
 | 15 | 3D drawing, glTF and the stage as a Strategy, copied from #72's branch, with its example; it also turns on the starter's 3D choice (FI-2); own short spec first, starting from what the owner found messy | 2 | Pre-15 | waiting |
 | 16 | Physics from #72, with its example | 2 | step 15 | waiting |
-| 17 | Over-the-shoulder camera from #72, with its example | 2 | step 16 | waiting |
+| 16a | Floating capsule character (`floatingCapsule3D`), ported from the old template (`mcthaydt/automata-template`: `s_floating_system.gd`, `c_floating_component.gd`, `rs_floating_settings.gd`; owner 14:03 UTC, card 14:12 UTC "with 3D physics"): a spring hover a set height over Rapier down-rays (nearest hit sets the height, the hits' average the slope), settling still within tolerance, holding on at a ledge when few rays hit, "on the ground" only after 4 steady frames, leaning to the slope only when 2 or more rays hit; saves and replays exactly; with its example | 2 | step 16 | waiting |
+| 17 | Over-the-shoulder camera from #72, with its example | 2 | step 16a | waiting |
 | 18 | Orbit camera from #72, with its example | 2 | step 17 | waiting |
 | 19 | Fixed camera on a rail from #72, with its example | 2 | step 18 | waiting |
 | 20 | Cutscenes from #72, with its example | 2 | step 19 | waiting |

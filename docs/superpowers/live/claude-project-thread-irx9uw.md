@@ -1,4 +1,0 @@
-- Current task: full stack integration leftover nits L1-n1, L1-n2, L1-n5 (with N4) and L3-n1, one pull request (2026-12-02T21:57Z).
-- Last commit: ecf29b3.
-- Next step: open the draft pull request, watch CI, ask for one Fable 5.2 reviewer.
-- Open decisions: none (L3-n2 owner yes at 21:50 UTC: one line in REVIEW.md, its own pull request).

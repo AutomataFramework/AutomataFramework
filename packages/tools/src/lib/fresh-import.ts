@@ -1,3 +1,4 @@
+import { realpathSync } from 'node:fs'
 import * as nodeModule from 'node:module'
 import { dirname, join, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -5,7 +6,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 /** Each read gets its own address, so a long-lived `automata mcp` sees a file as it is now, not as it first read it. */
 let reads = 0
 
-/** The game folder being read now; only its own files, outside its `node_modules`, are read fresh. */
+/**
+ * The game folder being read now, as its real path (the resolvers give real paths, and a Mac's temporary folder is a
+ * link); only its own files, outside its `node_modules`, are read fresh. One process reads one game, from its working
+ * folder, so one shared value is enough.
+ */
 let gameFolder = ''
 
 /** Whether `path` is one of the game's own files: inside `folder`, and not in its `node_modules`. */
@@ -68,7 +73,7 @@ function forgetInBun(folder: string): void {
  */
 export async function importFresh<Module>(file: string): Promise<Module> {
   reads += 1
-  gameFolder = dirname(dirname(file))
+  gameFolder = realpathSync(dirname(dirname(file)))
   if ('Bun' in globalThis) {
     forgetInBun(gameFolder)
     return (await import(`${file}?read=${reads}`)) as Module

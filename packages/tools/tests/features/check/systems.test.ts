@@ -1,7 +1,7 @@
 // C14 in the tools: `automata check` refuses a game whose systems wait for each other in a loop, or name a set that is
 // not there, each in one plain sentence naming the sets.
 import { expect, test } from 'bun:test'
-import { writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { systemProblems } from '../../../src/features/check/systems.ts'
 import { cli, mcp, templateGame } from '../../lib/tools.ts'
@@ -218,4 +218,12 @@ export const game: Game<{ count: number }> = {
   expect(found?.file).toBe('src/order.ts')
   expect(found?.line).toBe(4)
   expect(found?.fix).toBe('Take out one "before" or "after" in src/order.ts.')
+})
+
+test('check: a folder under src/ named like a code file does not stop the check', async () => {
+  const dir = gameWith(loop)
+  mkdirSync(join(dir, 'src', 'levels.ts'))
+  const [found] = await systemProblems(dir)
+  expect(found?.file).toBe('src/game.ts')
+  expect(found?.line).toBe(6)
 })

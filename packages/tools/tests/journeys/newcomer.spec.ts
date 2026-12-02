@@ -213,7 +213,7 @@ test('a newcomer makes a game with one line, plays it, and puts it on a link', a
   expect(existsSync(join(game, 'project.inlang'))).toBe(false)
 
   // An agent drives the game through the built `automata mcp`, on Node, from the installed package: it plays twice
-  // (the second read goes through the loader hook that reads the game fresh) and checks. Every line it prints on
+  // (both reads go through the loader hook; without it the second would get the first's copy) and checks. Every line it prints on
   // standard output is a JSON message, so nothing else (a Node warning, a log) can break the agent's connection.
   const mcp = await talkToMcp(game, join(game, 'node_modules/@automataframework/tools/dist/bin.js'), [
     {

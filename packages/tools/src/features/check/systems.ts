@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import {
   type Game,
@@ -17,7 +17,10 @@ const lineWhere = (lines: readonly string[], matches: (line: string) => boolean)
 
 const quoted = (name: string): string[] => [`'${name}'`, `"${name}"`, `\`${name}\``]
 
-/** The game's code: `src/game.ts` first, then the other code files under `src/` it may import, each with its lines. */
+/**
+ * The game's code: `src/game.ts` first, then every other code file under `src/`, imported or not, in name order, each
+ * with its lines. A folder named like a code file is left out.
+ */
 function codeFiles(cwd: string): { file: string; lines: string[] }[] {
   const others = readdirSync(join(cwd, 'src'), { recursive: true, encoding: 'utf8' })
     .map((name) =>
@@ -25,13 +28,13 @@ function codeFiles(cwd: string): { file: string; lines: string[] }[] {
         .split('\\')
         .join('/'),
     )
-    .filter((name) => /\.(ts|js|mts|mjs)$/.test(name) && name !== file)
+    .filter((name) => /\.(ts|js|mts|mjs)$/.test(name) && name !== file && statSync(join(cwd, name)).isFile())
     .toSorted()
   return [file, ...others].map((name) => ({ file: name, lines: readFileSync(join(cwd, name), 'utf8').split('\n') }))
 }
 
 /**
- * Where the `nth` set of that name is made, `set('move', …)`, in `src/game.ts` or a file it imports; with fewer such
+ * Where the `nth` set of that name is made, `set('move', …)`, in `src/game.ts` or another code file; with fewer such
  * lines (two on one line), the first; else where its name is first written in `src/game.ts`, else line 1 there.
  */
 function placeOfSet(

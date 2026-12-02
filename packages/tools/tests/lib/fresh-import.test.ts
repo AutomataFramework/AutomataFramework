@@ -2,7 +2,7 @@
 // and keeps its packages as one copy. The Bun route is covered by the play and check tests in `features/commands`.
 import { expect, test } from 'bun:test'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -79,4 +79,24 @@ test('on Bun: only the game own files leave the cache, never its packages or the
   // A game folder that holds the tools (the tools run from the folder above) keeps the tools as one copy.
   expect(forgetsOnBun('/repo/packages/tools/src/lib/fresh-import.ts', '/repo', tools)).toBe(false)
   expect(forgetsOnBun('/repo/src/game.ts', '/repo', tools)).toBe(true)
+})
+
+test('on Node: a game reached through a linked folder (as a Mac temporary folder is) is read fresh too', () => {
+  const real = mkdtempSync(join(tmpdir(), 'fresh-real-'))
+  const linked = join(mkdtempSync(join(tmpdir(), 'fresh-link-')), 'game')
+  symlinkSync(real, linked)
+  mkdirSync(join(real, 'src'))
+  writeFileSync(join(real, 'src', 'start.ts'), 'export const start = 20\n')
+  writeFileSync(join(real, 'src', 'game.ts'), "import { start } from './start.ts'\nexport const game = { start }\n")
+  const script = `
+import { writeFileSync } from 'node:fs'
+import { importFresh } from ${JSON.stringify(freshImport)}
+const file = ${JSON.stringify(join(linked, 'src', 'game.ts'))}
+const first = (await importFresh(file)).game
+writeFileSync(${JSON.stringify(join(linked, 'src', 'start.ts'))}, 'export const start = 33\\n')
+const second = (await importFresh(file)).game
+console.log(JSON.stringify({ first: first.start, second: second.start }))
+`
+  const said = execFileSync('node', ['--input-type=module', '-e', script], { cwd: linked, encoding: 'utf8' })
+  expect(JSON.parse(said.trim())).toEqual({ first: 20, second: 33 })
 })

@@ -8,7 +8,8 @@ import * as shell from '../../../compiled/messages.js'
 import { compileWords } from '../../../scripts/compile-words.ts'
 
 const root = join(import.meta.dir, '../../..')
-const content = join(root, 'tests/fixtures/test-game/public/content')
+// The screens and the content files: the controls (in config/) and the levels name no words.
+const folders = ['screens', 'content'].map((folder) => join(root, 'tests/fixtures/test-game/public', folder))
 
 /** Every word a screen, hud or flow file asks for, by message name. */
 function wordsAsked(): string[] {
@@ -20,11 +21,10 @@ function wordsAsked(): string[] {
     } else if (Array.isArray(value)) for (const v of value) walk(v, key === 'levels' ? 'label' : key)
     else if (value && typeof value === 'object') for (const [k, v] of Object.entries(value)) walk(v, k)
   }
-  for (const name of readdirSync(content).filter(
-    (f) => f.endsWith('.json') && f !== 'level.json' && f !== 'controls.json',
-  )) {
-    walk(JSON.parse(readFileSync(join(content, name), 'utf8')))
-  }
+  for (const folder of folders)
+    for (const name of readdirSync(folder).filter((f) => f.endsWith('.json') && f !== 'level.json')) {
+      walk(JSON.parse(readFileSync(join(folder, name), 'utf8')))
+    }
   return [...found].toSorted()
 }
 

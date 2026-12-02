@@ -19,6 +19,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | automata --help lists every command with what it does | `packages/tools/tests/features/commands/registry.test.ts` | "automata --help lists every command in the registry with its summary" |
 | Every command works the same on the command line and as an MCP tool | `packages/tools/tests/features/commands/registry.test.ts` | "every command has a command-line test and an MCP test" |
 | check: a game's mistakes (contrast, keys, words, skills) are named in plain words | `packages/tools/tests/features/check/check.test.ts` | "check: command line: a theme at 4.4 to 1 fails naming both colours, and 4.5 passes" |
+| check: a file outside its folder (config/, screens/, content/) is named with where it goes | `packages/tools/tests/features/check/layout.test.ts` | "check names a controls file kept with the screens" |
 | play: inputs and ticks play the game with no screen | `packages/tools/tests/features/commands/plays.test.ts` | "play: command line: inputs and ticks play the game with no screen and say where it ended" |
 | record and replay: a kept play replays to the same end, and a change that moves it is named | `packages/tools/tests/features/commands/plays.test.ts` | "replay: command line: a change that moves where a play ends names that play" |
 | content: lists each content file with its kind | `packages/tools/tests/features/commands/plays.test.ts` | "content: command line: each content file with its kind" |

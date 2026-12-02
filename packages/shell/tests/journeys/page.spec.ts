@@ -69,10 +69,10 @@ async function catchAll(page: Page): Promise<void> {
 /** A copy of the game with a `page` file that turns these parts off. */
 async function withPageFile(built: string, page: Record<string, boolean>) {
   const copy = await ownCopy(built)
-  writeFileSync(join(copy.dir, 'content/page.json'), JSON.stringify({ format: 1, id: 'page', kind: 'page', ...page }))
+  writeFileSync(join(copy.dir, 'config/page.json'), JSON.stringify({ format: 1, id: 'page', kind: 'page', ...page }))
   const listPath = join(copy.dir, 'automata.json')
   const list = JSON.parse(readFileSync(listPath, 'utf8')) as { content: unknown[] }
-  list.content.push({ id: 'page', kind: 'page', path: 'content/page.json' })
+  list.content.push({ id: 'page', kind: 'page', path: 'config/page.json' })
   writeFileSync(listPath, JSON.stringify(list))
   return copy
 }
@@ -106,7 +106,7 @@ test('criterion 1: a file that cannot be read ends on the plain problem page, no
   page,
   game,
 }) => {
-  await page.route('**/content/menu.json', (route) => route.fulfill({ status: 404, body: '' }))
+  await page.route('**/screens/menu.json', (route) => route.fulfill({ status: 404, body: '' }))
   await page.goto(game)
   await expect(page.locator('body')).toContainText('menu.json')
   await expect(page.getByRole('progressbar')).toBeHidden()
@@ -345,7 +345,7 @@ test('criterion 9: Graphics shows on Settings only where its levels draw differe
 
   const copy = await ownCopy(served.built)
   try {
-    const path = join(copy.dir, 'content/settings.json')
+    const path = join(copy.dir, 'screens/settings.json')
     const file = JSON.parse(readFileSync(path, 'utf8')) as { items: unknown[] }
     file.items.splice(3, 0, {
       type: 'steps',

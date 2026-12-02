@@ -24,82 +24,82 @@
     {
       "id": "controls",
       "kind": "controls",
-      "path": "content/controls.json"
+      "path": "config/controls.json"
     },
     {
       "id": "flow",
       "kind": "flow",
-      "path": "content/flow.json"
+      "path": "screens/flow.json"
     },
     {
       "id": "hud",
       "kind": "hud",
-      "path": "content/hud.json"
+      "path": "screens/hud.json"
     },
     {
       "id": "splash",
       "kind": "screen",
-      "path": "content/splash.json"
+      "path": "screens/splash.json"
     },
     {
       "id": "menu",
       "kind": "screen",
-      "path": "content/menu.json"
+      "path": "screens/menu.json"
     },
     {
       "id": "pause",
       "kind": "screen",
-      "path": "content/pause.json"
+      "path": "screens/pause.json"
     },
     {
       "id": "settings",
       "kind": "screen",
-      "path": "content/settings.json"
+      "path": "screens/settings.json"
     },
     {
       "id": "language",
       "kind": "screen",
-      "path": "content/language.json"
+      "path": "screens/language.json"
     },
     {
       "id": "sound",
       "kind": "screen",
-      "path": "content/sound.json"
+      "path": "screens/sound.json"
     },
     {
       "id": "access",
       "kind": "screen",
-      "path": "content/access.json"
+      "path": "screens/access.json"
     },
     {
       "id": "controls-screen",
       "kind": "screen",
-      "path": "content/controls-screen.json"
+      "path": "screens/controls-screen.json"
     },
     {
       "id": "move-controls",
       "kind": "screen",
-      "path": "content/move-controls.json"
+      "path": "screens/move-controls.json"
     },
     {
       "id": "saves",
       "kind": "screen",
-      "path": "content/saves.json"
+      "path": "screens/saves.json"
     },
     {
       "id": "win",
       "kind": "screen",
-      "path": "content/win.json"
+      "path": "screens/win.json"
     },
     {
       "id": "lose",
       "kind": "screen",
-      "path": "content/lose.json"
+      "path": "screens/lose.json"
     },
     {
       "id": "credits-screen",
       "kind": "screen",
-      "path": "content/credits-screen.json"
+      "path": "screens/credits-screen.json"
     },
     {
       "id": "credits",

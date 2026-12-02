@@ -89,12 +89,12 @@ test('content: command line: each content file with its kind', async () => {
     code: 0,
     said: [
       'level: a "level" file, public/content/level.json',
-      'controls: a "controls" file, public/content/controls.json',
-      'flow: a "flow" file, public/content/flow.json',
-      'hud: a "hud" file, public/content/hud.json',
-      'menu: a "screen" file, public/content/menu.json',
-      'pause: a "screen" file, public/content/pause.json',
-      'win: a "screen" file, public/content/win.json',
+      'controls: a "controls" file, public/config/controls.json',
+      'flow: a "flow" file, public/screens/flow.json',
+      'hud: a "hud" file, public/screens/hud.json',
+      'menu: a "screen" file, public/screens/menu.json',
+      'pause: a "screen" file, public/screens/pause.json',
+      'win: a "screen" file, public/screens/win.json',
     ].join('\n'),
   })
 })

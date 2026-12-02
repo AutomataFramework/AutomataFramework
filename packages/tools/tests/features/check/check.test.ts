@@ -20,11 +20,11 @@ function gameWith(words: string, page = '#ffffff', es: Record<string, string> = 
   // The starter has a menu of its own; this one, written below, takes its place.
   manifest.content = (manifest.content as { id: string }[]).filter((file) => file.id !== 'menu')
   manifest.content.push(
-    { id: 'theme', kind: 'theme', path: 'content/theme.json' },
-    { id: 'menu', kind: 'screen', path: 'content/menu.json' },
+    { id: 'theme', kind: 'theme', path: 'config/theme.json' },
+    { id: 'menu', kind: 'screen', path: 'screens/menu.json' },
   )
   write(dir, 'public/automata.json', manifest)
-  write(dir, 'public/content/theme.json', {
+  write(dir, 'public/config/theme.json', {
     format: 1,
     id: 'theme',
     kind: 'theme',
@@ -41,7 +41,7 @@ function gameWith(words: string, page = '#ffffff', es: Record<string, string> = 
       player: [],
     },
   })
-  write(dir, 'public/content/menu.json', {
+  write(dir, 'public/screens/menu.json', {
     format: 1,
     id: 'menu',
     kind: 'screen',
@@ -55,7 +55,7 @@ function gameWith(words: string, page = '#ffffff', es: Record<string, string> = 
 test('check: command line: a theme at 4.4 to 1 fails naming both colours, and 4.5 passes', async () => {
   const hard = await cli(gameWith('#787878'), ['check'])
   expect(hard.code).toBe(1)
-  expect(hard.said).toContain('public/content/theme.json, line ')
+  expect(hard.said).toContain('public/config/theme.json, line ')
   expect(hard.said).toContain('#787878')
   expect(hard.said).toContain('#ffffff')
   expect(hard.said).toContain('4.41 to 1')
@@ -94,7 +94,7 @@ test('check: a screen that names a word nobody wrote fails, naming the screen fi
   write(dir, 'messages/es.json', { start: 'Empezar' })
   const result = await cli(dir, ['check'])
   expect(result.code).toBe(1)
-  expect(result.said).toMatch(/public\/content\/menu\.json, line \d+: It names the word "play"/)
+  expect(result.said).toMatch(/public\/screens\/menu\.json, line \d+: It names the word "play"/)
 })
 
 test('check: a skill changed by hand fails, and --fix puts it back', () => {
@@ -147,7 +147,7 @@ for (const [front, back, change] of planted) {
   test(`check: a theme with "${front}" hard to read on "${back}" fails naming both`, () => {
     const colours = { ...softColours, ...change }
     const text = JSON.stringify({ colours }, null, 2)
-    const problems = themeProblems('public/content/theme.json', text, { colours })
+    const problems = themeProblems('public/config/theme.json', text, { colours })
     const named = problems.filter(
       (p) => p.message.includes(`"${front}" colour`) && p.message.includes(`"${back}" colour`),
     )
@@ -169,7 +169,7 @@ test('check: the shell look alone is fine, and a theme that sets only some colou
 
 test('check: a screen may name the shell words (Back, Settings) without the game writing them', async () => {
   const dir = gameWith('#000000')
-  write(dir, 'public/content/menu.json', {
+  write(dir, 'public/screens/menu.json', {
     format: 1,
     id: 'menu',
     kind: 'screen',
@@ -182,7 +182,7 @@ test('check: a screen may name the shell words (Back, Settings) without the game
 
 test('check: a screen may name gameName, the game’s own name from automata.json, without the game writing it', async () => {
   const dir = gameWith('#000000')
-  write(dir, 'public/content/menu.json', {
+  write(dir, 'public/screens/menu.json', {
     format: 1,
     id: 'menu',
     kind: 'screen',

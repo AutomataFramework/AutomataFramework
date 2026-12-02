@@ -1,0 +1,4 @@
+- Task: playable test-game preview link on every pull request (preview.yml)
+- Last commit: 350fd90
+- Next: push, open draft PR, watch the preview run, ask for review
+- Open decisions: none

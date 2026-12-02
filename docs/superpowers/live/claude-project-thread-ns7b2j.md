@@ -1,4 +1,0 @@
-- Current task: Pre-2, audit finding R1: sounds, cues, buzzes, pop-ups and loaded content kept per game in its context (2026-12-02T03:34Z).
-- Last commit: 2d13589 (the refactor and its tests).
-- Next step: push, open the draft PR with its preview link, start the one review (lane 2).
-- Open decisions: none.

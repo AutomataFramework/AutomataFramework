@@ -39,6 +39,18 @@ importers:
         specifier: 8.23.0
         version: 8.23.0
 
+  packages/3d:
+    dependencies:
+      '@automataframework/core':
+        specifier: workspace:*
+        version: link:../core
+      '@pmndrs/klipp':
+        specifier: 0.19.0
+        version: 0.19.0
+      pixi.js:
+        specifier: 8.23.0
+        version: 8.23.0
+
   packages/art:
     dependencies:
       commander:
@@ -68,6 +80,15 @@ importers:
       picocolors:
         specifier: 1.1.1
         version: 1.1.1
+
+  packages/physics:
+    dependencies:
+      '@automataframework/core':
+        specifier: workspace:*
+        version: link:../core
+      '@dimforge/rapier3d-deterministic-compat':
+        specifier: 0.21.0
+        version: 0.21.0
 
   packages/shell:
     dependencies:
@@ -228,6 +249,9 @@ packages:
   '@clack/prompts@1.9.0':
     resolution: {integrity: sha512-tEj8X2No2A1c9NDnZECxiiJ8TP3vmFlN9tLlLeSaMqVW4tUmVG2R4qpv/eP4zymWxnymYLkLcIYVV0VcWj3RCQ==}
     engines: {node: '>= 20.12.0'}
+
+  '@dimforge/rapier3d-deterministic-compat@0.21.0':
+    resolution: {integrity: sha512-n7JuU62Obljlgq+OeH2DHhTmRSjRzwuJPl54tS9pFIzVQyvXsO5CH+a5KkIRBtnFWDbg1Zicv9BulG0jfBAopA==}
 
   '@emnapi/core@1.11.1':
     resolution: {integrity: sha512-RSvbQmHzdKzNsLYa/wHrbc3KN4sYLKAdPZxqiM2HATqv/SBk2/ENSHpvXGaLOMcsAyz0poEGqkmmKYG3OWiJEQ==}
@@ -804,6 +828,26 @@ packages:
     resolution: {integrity: sha512-y+NCIRm2LvY4slUVWvGh1nujJ8RF/hEisIsq2mtUPgdQC4L701bq5hZGMhrpeXjACvwvO9tj5dJqhvM6TP9lbw==}
     engines: {node: '>=20'}
     hasBin: true
+
+  '@pmndrs/klipp@0.19.0':
+    resolution: {integrity: sha512-QnmzyyQz1FPeKQ+ejdK0lAX+/ewnZinRTDTzqvQamt762uhE8zL4j8OWIpduM71+PN9ok3Droa+Z28eghfoMZA==}
+    peerDependencies:
+      '@react-three/fiber': ^9.7.0
+      '@tresjs/core': '>=5.12.0'
+      react: '>=19.2.0'
+      three: '>=0.156.0'
+      vue: '>=3.4.0'
+    peerDependenciesMeta:
+      '@react-three/fiber':
+        optional: true
+      '@tresjs/core':
+        optional: true
+      react:
+        optional: true
+      three:
+        optional: true
+      vue:
+        optional: true
 
   '@rolldown/binding-android-arm-eabi@1.3.4':
     resolution: {integrity: sha512-xCW8CkL/ualx/SbYqeG9iK87lJCZGDQ0soE+kaORJ0Bd+pHALyE4qK7BStmEAyYWLEzZ3/biSIpA6/7GDFvzIg==}
@@ -1627,6 +1671,9 @@ packages:
     resolution: {integrity: sha512-/IXtbwEk5HTPyEwyKX6hGkYXxM9nbj64B+ilVJnC/R6B0pH5G4V3b0pVbL7DBj4tkhBAppbQUlf6F6Xl9LHu1g==}
     engines: {node: '>= 0.4'}
 
+  math@0.0.0-canary-20261026-7c55d752:
+    resolution: {integrity: sha512-/j7DIzYW1HH1HzhamMnG7FmQ63H4RaWSokfPFZbaGS9evolX2d90SEgn+LRD0b2BO6NWyn75zxXCyhM9yITg/Q==}
+
   media-typer@1.1.1:
     resolution: {integrity: sha512-yz3xRaG20c6/BOzvYoDaGtPmGscs7YivItZEEqe6GbwNfHuxu9YNmvnEkMzKldAGY4/80pRcQRZSEnhquk9XuQ==}
     engines: {node: '>= 0.8'}
@@ -2095,6 +2142,8 @@ snapshots:
       fast-wrap-ansi: 0.2.2
       sisteransi: 2.0.1
 
+  '@dimforge/rapier3d-deterministic-compat@0.21.0': {}
+
   '@emnapi/core@1.11.1':
     dependencies:
       '@emnapi/wasi-threads': 1.2.2
@@ -2471,6 +2520,10 @@ snapshots:
   '@playwright/test@1.65.1':
     dependencies:
       playwright: 1.65.1
+
+  '@pmndrs/klipp@0.19.0':
+    dependencies:
+      math: 0.0.0-canary-20261026-7c55d752
 
   '@rolldown/binding-android-arm-eabi@1.3.4':
     optional: true
@@ -3095,6 +3148,8 @@ snapshots:
       '@jridgewell/sourcemap-codec': 1.6.0
 
   math-intrinsics@1.1.0: {}
+
+  math@0.0.0-canary-20261026-7c55d752: {}
 
   media-typer@1.1.1: {}
 

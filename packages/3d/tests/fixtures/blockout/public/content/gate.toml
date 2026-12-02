@@ -1,0 +1,33 @@
+# Plays as the player reaches the gate. Skip jumps to the end: the gate is open and the objective is set.
+format = 1
+id = "gate"
+kind = "cutscene"
+length = 150
+
+[[steps]]
+at = 0
+shot = { from = [36, 5, 10], to = [42, 1, 0] }
+
+[[steps]]
+at = 0
+say = "The gate opens."
+
+[[steps]]
+at = 0
+describe = "A heavy gate scrapes open."
+
+[[steps]]
+at = 20
+sound = "gate"
+
+[[steps]]
+at = 60
+set = { path = "game.gateOpen", value = true }
+
+[[steps]]
+at = 60
+say = "Find the flag."
+
+[[steps]]
+at = 120
+set = { path = "objective", value = "Find the flag" }

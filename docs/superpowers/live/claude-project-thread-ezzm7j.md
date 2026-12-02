@@ -1,0 +1,4 @@
+- Task: Stage 1c build (3D stage, cameras, physics, cutscenes), one PR, spec docs/superpowers/specs/2026-12-02-3d-stage-design.md
+- Last commit: fba5a89 (2026-12-02T00:53:13Z)
+- Next: core tests for parts, cutscene kinds and camera; then the 3D stage (U2, U4)
+- Open decisions: none

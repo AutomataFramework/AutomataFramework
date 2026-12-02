@@ -1,0 +1,33 @@
+# The 3D package's controls (`controls3d`): move, turn the camera, zoom and skip a cutscene.
+format = 1
+id = "controls"
+kind = "controls"
+players = []
+
+[[actions]]
+id = "move"
+label = "Move"
+kind = "stick"
+keys = ["KeyA", "KeyD", "KeyW", "KeyS"]
+pad = ["stick:left"]
+
+[[actions]]
+id = "camera"
+label = "Turn the camera"
+kind = "stick"
+keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]
+pad = ["stick:right"]
+
+[[actions]]
+id = "zoom"
+label = "Zoom"
+kind = "stick"
+keys = ["BracketLeft", "BracketRight", "Equal", "Minus"]
+pad = ["dpad"]
+
+[[actions]]
+id = "skip"
+label = "Skip"
+kind = "button"
+keys = ["Enter", "Space"]
+pad = ["button:0"]

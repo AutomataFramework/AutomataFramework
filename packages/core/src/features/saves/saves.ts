@@ -3,6 +3,7 @@ import { type Problem, type Result, fail, ok } from '../../lib/result.ts'
 import { problem } from '../content/problems.ts'
 import { type State, withWorld } from '../game/game.ts'
 import { serialize } from '../game/serialize.ts'
+import { parts } from '../game/parts.ts'
 import { context } from '../context/context.ts'
 import { type Entities, restore } from '../world/snapshot.ts'
 import { upgrade } from '../upgrade/upgrade.ts'
@@ -63,7 +64,9 @@ function rebuild(slot: string, saved: Record<string, unknown>): Result<State<unk
         'Pick another save, or start a new game.',
       ),
     ])
-  return ok(withWorld(rest, world) as unknown as State<unknown>)
+  const state = withWorld(rest, world) as unknown as State<unknown>
+  for (const part of parts()) part.load(state)
+  return ok(state)
 }
 
 export function createSaves(store: KeyValue, gameId: string, now: () => number) {

@@ -1,0 +1,38 @@
+{
+  "name": "@automataframework/3d",
+  "version": "0.0.1",
+  "description": "Drawing for 3D games: the stage, glTF models and the three camera modes. Formats may change.",
+  "license": "MIT",
+  "author": "McThayDT",
+  "homepage": "https://automataframework.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AutomataFramework/AutomataFramework.git",
+    "directory": "packages/3d"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@automataframework/core": "workspace:*",
+    "@pmndrs/klipp": "0.19.0",
+    "pixi.js": "8.23.0"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

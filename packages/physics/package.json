@@ -1,0 +1,37 @@
+{
+  "name": "@automataframework/physics",
+  "version": "0.0.1",
+  "description": "Deterministic 3D physics (Rapier) for a game's update, saved with the game. Formats may change.",
+  "license": "MIT",
+  "author": "McThayDT",
+  "homepage": "https://automataframework.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AutomataFramework/AutomataFramework.git",
+    "directory": "packages/physics"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@automataframework/core": "workspace:*",
+    "@dimforge/rapier3d-deterministic-compat": "0.21.0"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

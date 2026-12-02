@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "blockout",
+  "name": "Blockout",
+  "size": [960, 540],
+  "languages": ["en", "es"],
+  "start": "play",
+  "content": [
+    { "id": "level", "kind": "level3d", "path": "content/level.toml" },
+    { "id": "gate", "kind": "cutscene", "path": "content/gate.toml" },
+    { "id": "controls", "kind": "controls", "path": "content/controls.toml" }
+  ],
+  "assets": []
+}

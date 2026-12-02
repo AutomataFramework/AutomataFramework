@@ -531,7 +531,7 @@ test('criterion 11: ?debug shows the debug window, its lines and buttons work; w
   // With ?debug the library is asked for, so a renamed file cannot pass the check above by never matching.
   expect(asked.filter((url) => /imgui|loader/i.test(url)).length).toBeGreaterThan(0)
   const lines = await page.evaluate(() => window['__automata'].debug?.lines() ?? [])
-  expect(lines.map((line) => line.split(' ')[0])).toEqual([
+  expect(lines.slice(0, 7).map((line) => line.split(' ')[0])).toEqual([
     'fps',
     'tick',
     'hash',
@@ -540,6 +540,9 @@ test('criterion 11: ?debug shows the debug window, its lines and buttons work; w
     'sounds',
     'entities',
   ])
+  // The test game has things and systems, so after them come its things per trait and its group and set times
+  // (what each says is checked in things.spec.ts).
+  expect(lines.slice(7).every((line) => /^(things |time |  )/.test(line))).toBe(true)
   await expect(page.locator('canvas.automata-debug')).toBeVisible()
   // Its event button sends the flow's event: skip leaves the splash.
   const at = await page.evaluate(() => window['__automata'].debug?.at('skip'))

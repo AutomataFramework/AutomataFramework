@@ -2,10 +2,8 @@
 // with the Mac trackpad. Each one walks the square and makes it jump. Then Jump is remapped with the mouse, and the
 // controls are put back.
 import type { Page } from '@playwright/test'
-import { expect, frames, keptSettings, open, padStandIn, screenIs, test } from '../lib/fixture.ts'
+import { expect, frames, keptSettings, open, padStandIn, players, screenIs, test } from '../lib/fixture.ts'
 
-type Mine = { bodies: { x: number; y: number; jumping: number }[] }
-const mine = (page: Page): Promise<Mine> => page.evaluate(() => window['__automata'].state().game as unknown as Mine)
 const send = (page: Page, event: string): Promise<void> => page.evaluate((e) => window['__automata'].send(e), event)
 const ticks = (page: Page, n: number): Promise<void> =>
   page
@@ -24,9 +22,9 @@ async function play(page: Page, url: string): Promise<void> {
 
 /** How far the square went right, and how many ticks it jumped, while `act` ran. */
 async function whileDoing(page: Page, act: () => Promise<void>): Promise<{ right: number; jumped: number }> {
-  const before = (await mine(page)).bodies[0] ?? { x: 0, jumping: 0 }
+  const before = (await players(page))[0] ?? { x: 0, jumping: 0 }
   await act()
-  const after = (await mine(page)).bodies[0] ?? { x: 0, jumping: 0 }
+  const after = (await players(page))[0] ?? { x: 0, jumping: 0 }
   return { right: after.x - before.x, jumped: after.jumping - before.jumping }
 }
 

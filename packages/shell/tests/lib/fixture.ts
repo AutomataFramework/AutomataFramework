@@ -8,7 +8,12 @@ type Automata = {
   played(): number
   graphics(): { level: number; resolution: number }
   debug: null | { lines(): string[]; at(label: string): { x: number; y: number } | undefined }
-  state(): { tick: number; outcome: string | null; game: { score: number; ticksLeft: number } }
+  state(): {
+    tick: number
+    outcome: string | null
+    game: { score: number; ticksLeft: number }
+    entities?: Record<string, unknown>[]
+  }
   hash(): string
   hud(): { values: string[]; sets: number }
   loaded: string | null
@@ -169,6 +174,23 @@ export async function pause(page: Page): Promise<void> {
 /** Holds a finger on a point of the game, so the white square walks to it. */
 export const walkTo = (page: Page, x: number, y: number): Promise<void> =>
   page.evaluate(([px, py]) => window['__automata'].feed([{ down: ['pointer'], sticks: { pointer: [px, py] } }]), [x, y])
+
+/** One player of the test game: where its square is, and how many ticks it has held Jump. */
+export type Body = { x: number; y: number; jumping: number }
+
+/**
+ * The test game's players, read from its entities (the world, not the store), in player order: player 1 first.
+ * Each player is an entity with `player` (its number and how long it held Jump) and `position`.
+ */
+export const players = (page: Page): Promise<Body[]> =>
+  page.evaluate(() => {
+    type Player = { player?: { number: number; jumping: number }; position?: { x: number; y: number } }
+    const things = (window['__automata'].state().entities ?? []) as Player[]
+    return things
+      .filter((thing) => thing.player !== undefined && thing.position !== undefined)
+      .toSorted((first, second) => (first.player?.number ?? 0) - (second.player?.number ?? 0))
+      .map((thing) => ({ x: thing.position?.x ?? 0, y: thing.position?.y ?? 0, jumping: thing.player?.jumping ?? 0 }))
+  })
 
 /** On the saves screen, loads the newest save: the main button, first in the list. */
 export async function continueNewest(page: Page): Promise<void> {

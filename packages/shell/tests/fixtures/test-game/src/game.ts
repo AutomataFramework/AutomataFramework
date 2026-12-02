@@ -58,6 +58,8 @@ export const game: Game<Mine> = {
       })
     }
     me.ticksLeft -= 1
+    // The Time chip shows whole seconds left, counting down.
+    me.seconds = Math.max(0, Math.ceil(me.ticksLeft / 60))
     // Used by the tests: the game's own code failing, so the screens around it must carry on.
     if ((globalThis as { throwAt?: number }).throwAt === state.tick + 1)
       throw new Error('The test game broke on purpose.')

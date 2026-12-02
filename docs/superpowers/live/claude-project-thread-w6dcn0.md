@@ -1,4 +1,4 @@
-- Current task: finish full stack integration, its 6 leftover rows (plan `specs/2026-12-02-full-integration-leftovers-design.md`).
-- Last commit: 1f5d0df, 2026-12-02T18:00Z.
-- Next step: the plan's audit by a fresh session; code waits for the owner's go (owner 17:58 UTC: docs only for now).
-- Open decisions: none.
+- Current task: finish full stack integration, its 6 leftover rows (plan `specs/2026-12-02-full-integration-leftovers-design.md`, revision 2).
+- Last commit: 7b24301, 2026-12-02T18:10Z (plan revision 2 on Fable 5.2, pushed on `claude/project-thread-yxd5yd`, a fast-forward of this branch).
+- Next step: the same Opus auditor rechecks what changed since 46f626d; code waits for the owner's go (owner 17:58 UTC: docs only for now).
+- Open decisions: D1 for the owner (may the starter ship its one English words file, which `tests/no-content.test.ts` forbids today); it blocks only FI-2-n.

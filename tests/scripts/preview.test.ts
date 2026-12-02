@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import { commentBody, marker, ourComment, previewLink } from '../../scripts/preview.ts'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+import { commentBody, games, marker, ourComment, previewLink } from '../../scripts/preview.ts'
 
 // What `wrangler versions upload --preview-alias pr-67` prints (wrangler 4.168.0), trimmed.
 const uploaded = `
@@ -36,6 +38,18 @@ describe('commentBody', () => {
     expect(body.startsWith(marker)).toBe(true)
     expect(body).toContain('**[Play the test game for this pull request](https://pr-67-x.ruken-beta.workers.dev)**')
     expect(body).toContain('`1a2b3c4`')
+  })
+
+  test('also links the 3D level, so the 3D stage can be tried too', () => {
+    const body = commentBody('https://pr-67-x.ruken-beta.workers.dev', '1a2b3c4d5e6f')
+    expect(body).toContain('**[Walk the 3D level](https://pr-67-x.ruken-beta.workers.dev/3d/)**')
+  })
+})
+
+describe('games', () => {
+  test('builds the test game at the top and the 3D level under 3d/, each from a game folder with a page', () => {
+    expect(games.map((game) => game.folder)).toEqual(['', '3d'])
+    for (const game of games) expect(existsSync(join(game.source, 'index.html'))).toBe(true)
   })
 })
 

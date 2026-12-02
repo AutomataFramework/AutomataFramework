@@ -327,3 +327,26 @@ test('a screen that opens takes the focus quietly; only the player moving it tic
   await frames(page, 5)
   expect(await ticks(page), 'Settings and the menu again took the focus quietly').toBe(1)
 })
+
+test('a stick held while walking does not run the focus off Resume when the game pauses', async ({ page, game }) => {
+  await padStandIn(page)
+  await open(page, game)
+  await go(page, 'skip', 'new-game')
+  await screenIs(page, 'play')
+  await page.evaluate(() => {
+    const pad = (window as unknown as Record<string, { axes: number[] }>)['__pad']
+    if (pad) pad.axes = [0, 1, 0, 0]
+  })
+  // Walk for longer than the wait (72 ticks at 60 a second), so a repeat that kept counting in play would be due.
+  const start = await page.evaluate(() => window['__automata'].state().tick)
+  await page.waitForFunction((from) => window['__automata'].state().tick >= from + 72, start)
+  await watchMoves(page)
+  await padPress(page, 9)
+  await screenIs(page, 'pause')
+  await landed(page, 'Paused')
+  await frames(page, 20)
+  expect(await page.evaluate(() => document.activeElement?.textContent?.trim()), 'the focus stays on Resume').toBe(
+    'Resume',
+  )
+  expect((await moveTimes(page)).length, 'only the pause screen taking the focus').toBeLessThanOrEqual(1)
+})

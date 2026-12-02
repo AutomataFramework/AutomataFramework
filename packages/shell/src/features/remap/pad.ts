@@ -63,12 +63,16 @@ export function createPadReader(pads: () => (Gamepad | null)[], clock: () => num
         button: pressed.find((index) => index < 12 || index > 15),
       }
     },
+    /** A direction still held waits the whole delay again: called as a screen opens, and every frame in play. */
+    rest: (): void => repeater.restart(clock()),
     /** How many pixels the right stick scrolls a list now: down is more than 0, up less, and a resting stick 0. */
     scroll(): number {
       const time = clock()
       const since = scrolledAt === undefined ? 0 : Math.min(time - scrolledAt, longestScrollMs)
       scrolledAt = time
-      const down = firstPad()?.axes[3] ?? 0
+      // Only the standard layout puts the right stick's up and down on axis 3; elsewhere it may be a trigger at rest.
+      const pad = firstPad()
+      const down = pad?.mapping === 'standard' ? (pad.axes[3] ?? 0) : 0
       if (Math.abs(down) < restingStick) return 0
       return (down * scrollPerSecond * since) / 1000
     },

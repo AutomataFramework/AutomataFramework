@@ -60,6 +60,7 @@ export function createNavigator(options: {
 
   function show(): void {
     clearTimeout(timer)
+    options.pads.rest()
     notice.set('')
     options.capture.capturing.set(null)
     if (failed) {
@@ -170,6 +171,8 @@ export function createNavigator(options: {
   // The pad on the screens, and a pad that goes away in play.
   const gone = new Set<number>()
   function padFrame(): void {
+    // In play a held direction is the game's: the screens' repeat waits from the moment play stops.
+    if (playing) options.pads.rest()
     const { commands, button } = options.pads.poll()
     if (!options.capture.padButton(button)) for (const command of commands) padPress(command)
     // The right stick scrolls a long list on the screens; in play it is the game's.

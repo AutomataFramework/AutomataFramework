@@ -50,3 +50,13 @@ test('each direction keeps its own time, and letting go of all stops every one',
   repeater.releaseAll()
   expect(repeater.due(2000)).toEqual([])
 })
+
+test('starting the wait again keeps a held direction still for a whole wait, then it repeats', () => {
+  const repeater = createRepeater<'down'>()
+  repeater.press('down', 0)
+  expect(repeater.due(1000)).toEqual(['down'])
+  repeater.restart(1020)
+  expect(repeater.due(1100)).toEqual([])
+  expect(repeater.due(1819)).toEqual([])
+  expect(repeater.due(1820)).toEqual(['down'])
+})

@@ -124,12 +124,16 @@
     for (const key of heldArrows.due(performance.now())) if (!arrow(key)) heldArrows.release(key)
     if (heldArrows.holding()) beat = requestAnimationFrame(arrowBeat)
   }
-  function holdArrow(key: string): void {
+  // An arrow pressed with Command, Control or Option never repeats: a Mac sends no key up for it while Command is down.
+  function holdArrow({ key, metaKey, ctrlKey, altKey }: KeyboardEvent): void {
+    if (metaKey || ctrlKey || altKey) return
     heldArrows.press(key, performance.now())
     if (beat === 0) beat = requestAnimationFrame(arrowBeat)
   }
   const letGo = (event: Event): void =>
-    event instanceof KeyboardEvent ? heldArrows.release(event.key) : heldArrows.releaseAll()
+    event instanceof KeyboardEvent && event.key !== 'Meta' ? heldArrows.release(event.key) : heldArrows.releaseAll()
+  // An arrow held into a new screen waits the whole delay again there, the same as the pad.
+  $effect(() => view.listen(() => heldArrows.restart(performance.now())))
 
   function keydown(event: KeyboardEvent): void {
     host.noteKeyboard()
@@ -144,7 +148,7 @@
       } else if (event.key.startsWith('Arrow')) {
         event.preventDefault()
         arrow(event.key)
-        holdArrow(event.key)
+        holdArrow(event)
       }
       return
     }
@@ -165,7 +169,7 @@
     if ($view.kind === 'play' || !event.key.startsWith('Arrow')) return
     if (!arrow(event.key)) return
     event.preventDefault()
-    holdArrow(event.key)
+    holdArrow(event)
   }
 
   /** A pad press on a screen: the d-pad moves the focus, A presses, B goes back, Start pauses or goes on. */

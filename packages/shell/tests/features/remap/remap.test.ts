@@ -101,8 +101,50 @@ test('a held d-pad or stick on the screens repeats after 0.8 s, every 0.05 s; a 
   expect(commandsAt(6500)).toEqual([])
 })
 
+test('a direction held into a new screen, or in play, waits the whole delay again before it repeats', () => {
+  const pad = { connected: true, index: 0, buttons: [] as { pressed: boolean }[], axes: [0, 0.9, 0, 0] }
+  let now = 0
+  const reader = createPadReader(
+    () => [pad as unknown as Gamepad],
+    () => now,
+  )
+  const commandsAt = (time: number): string[] => {
+    now = time
+    return reader.poll().commands
+  }
+  expect(commandsAt(0)).toEqual(['down'])
+  // In play the stick walks: the navigator rests the repeat each frame, so it never comes due.
+  for (const time of [500, 1000, 1500]) {
+    now = time
+    reader.rest()
+    expect(commandsAt(time)).toEqual([])
+  }
+  // The pause screen opens with the stick still down: nothing moves for a whole wait.
+  expect(commandsAt(1520)).toEqual([])
+  expect(commandsAt(2200)).toEqual([])
+  expect(commandsAt(2300)).toEqual(['down'])
+})
+
+test('a pad without the standard layout scrolls nothing: its fourth axis may be a trigger at rest', () => {
+  const pad = { connected: true, index: 0, mapping: '', buttons: [], axes: [0, 0, 0, 1] }
+  let now = 0
+  const reader = createPadReader(
+    () => [pad as unknown as Gamepad],
+    () => now,
+  )
+  reader.scroll()
+  now = 100
+  expect(reader.scroll()).toBe(0)
+})
+
 test('the right stick scrolls a long list, further the harder it is pushed; a resting stick does not', () => {
-  const pad = { connected: true, index: 0, buttons: [] as { pressed: boolean }[], axes: [0, 0, 0, 1] }
+  const pad = {
+    connected: true,
+    index: 0,
+    mapping: 'standard',
+    buttons: [] as { pressed: boolean }[],
+    axes: [0, 0, 0, 1],
+  }
   let now = 0
   const reader = createPadReader(
     () => [pad as unknown as Gamepad],

@@ -21,6 +21,10 @@ export function createRepeater<Direction extends string>() {
     releaseAll(): void {
       held.clear()
     },
+    /** Every held direction waits the whole delay again from now: a new screen, or play, where nothing repeats. */
+    restart(now: number): void {
+      for (const time of held.values()) Object.assign(time, { since: now, last: now })
+    },
     /** Whether any direction is held. */
     holding: (): boolean => held.size > 0,
     /** The held directions that repeat now. */

@@ -1,0 +1,4 @@
+- Task: FI-3, the shell's test game (the preview game) on entities and the store, one test game, 2026-12-02T10:32Z.
+- Last commit: 2920468 (the FI-2 round-3 audit carried in, on main cd2b727).
+- Next step: the shell journeys on small-phone and computer pass, then commit, push, open the draft pull request.
+- Open decisions: none.

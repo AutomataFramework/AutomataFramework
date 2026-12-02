@@ -1,91 +1,158 @@
-import { clear, drawCircle, drawRect, drawText } from '@automataframework/2d'
-import { type Game, buzz, content, cue, isDown, lose, playSound, stick, win } from '@automataframework/core'
-
-type Level = { stars: [number, number][]; seconds: number }
-/** One player's square. `jumping` counts the ticks Jump was held. */
-type Body = { x: number; y: number; jumping: number }
-/** `episode` is the one played; `carried` is the stars caught in the episodes before it, handed on by `carry`. */
-type Mine = {
-  bodies: Body[]
-  stars: [number, number][]
-  score: number
-  ticksLeft: number
-  seconds: number
-  episode: string
-  carried: number
-}
+import { clear, drawCircle, drawRect, drawSet, drawText, shape } from '@automataframework/2d'
+import {
+  type Game,
+  type State,
+  buzz,
+  content,
+  cue,
+  isDown,
+  lose,
+  playSound,
+  playing,
+  position,
+  set,
+  stick,
+  trait,
+  win,
+} from '@automataframework/core'
 
 /**
  * Catch every star before the time runs out. Each player moves their own square with their own keys; the first player
  * can also hold a finger or the mouse on the picture, move with a two-finger scroll and jump with a right click.
  * Player 1 is a square, player 2 a circle, so they differ by shape.
+ *
+ * Built the way every game is (patterns: Entity-Component-System and Component for the things, State and Facade for
+ * the store behind `state.game`, Update Method for the systems, Observer for the HUD that listens to the store): the
+ * stars and the players are entities in the world, and the score, the time and the episode are in the store.
  */
-export const game: Game<Mine> = {
+type Level = { stars: [number, number][]; seconds: number }
+/** `episode` is the one played; `carried` is the stars caught in the episodes before it, handed on by `carry`. */
+type TestGameState = { score: number; ticksLeft: number; seconds: number; episode: string; carried: number }
+
+/** A star to catch: drawn by the 2d draw system from its `position` (the middle) and its `shape`. */
+const star = trait('star')
+/** A player's square: whose it is, and how many ticks Jump was held. Its `position` is its top left corner. */
+const player = trait('player', { number: 0, jumping: 0 })
+
+const size = 16
+const picture = { width: 640, height: 360 }
+
+/** The level's stars and one square per player, once, as the game starts (never on a load: a load brings them back). */
+function spawn(state: State<TestGameState>): void {
+  // Episode two has its own level.
+  const level = content<Level>(state.game.episode === 'two' ? 'level-2' : 'level')
+  for (const [x, y] of level.stars)
+    state.world.spawn(star, position({ x, y }), shape({ kind: 'circle', radius: 9, color: '#ffd23f' }))
+  for (let number = 0; number < state.players.length; number += 1)
+    state.world.spawn(player({ number, jumping: 0 }), position({ x: 40, y: 170 + number * 60 }))
+}
+
+/** Music from the first tick. A sound only writes a line in a list, so a replay plays the same. */
+function music(state: State<TestGameState>): void {
+  if (state.tick === 0) playSound('music', { bus: 'music', loop: true })
+}
+
+/** Each player's square walks toward the finger (player 1) or along their own stick, and counts the ticks of Jump. */
+function move(state: State<TestGameState>): void {
+  state.world.query(player, position).updateEach(([who, at]) => {
+    const pointing = who.number === 0 && isDown('pointer')
+    const [towardX, towardY] = pointing
+      ? [stick('pointer')[0] - at.x - size / 2, stick('pointer')[1] - at.y - size / 2]
+      : stick('move', who.number)
+    const length = Math.hypot(towardX, towardY)
+    if (length > 0) {
+      at.x += (towardX / Math.max(1, length)) * 3
+      at.y += (towardY / Math.max(1, length)) * 3
+      // The square stays in the 640 by 360 picture: held against an edge, it waits there.
+      at.x = Math.min(Math.max(at.x, 0), picture.width - size)
+      at.y = Math.min(Math.max(at.y, 0), picture.height - size)
+    }
+    if (isDown('jump', who.number)) who.jumping += 1
+  })
+}
+
+/** A star a square touches is caught: it leaves the world, the score goes up through the store, and it is cued. */
+function catchStars(state: State<TestGameState>): void {
+  const squares = state.world.query(player, position).map((entity) => entity.get(position))
+  for (const entity of state.world.query(star, position)) {
+    const at = entity.get(position)
+    if (at === undefined) continue
+    const catcher = squares.find(
+      (square) => square !== undefined && Math.hypot(at.x - square.x - size / 2, at.y - square.y - size / 2) < 14,
+    )
+    if (catcher === undefined) continue
+    entity.destroy()
+    state.store.setKey('score', state.game.score + 1)
+    playSound('point')
+    // Seen and heard: shown as words, played as a sound, and read aloud, as the player has them on.
+    cue('starCaught', { side: at.x < catcher.x ? 'left' : 'right' })
+  }
+}
+
+/**
+ * The timer counts down through the store. The whole seconds the Time chip shows are written in place, on purpose:
+ * the HUD must still show a value a game changed without `setKey` (C4).
+ */
+function clock(state: State<TestGameState>): void {
+  state.store.setKey('ticksLeft', state.game.ticksLeft - 1)
+  state.game.seconds = Math.max(0, Math.ceil(state.game.ticksLeft / 60))
+}
+
+/** Every star caught wins, and buzzes the phone; the time running out loses. */
+function end(state: State<TestGameState>): void {
+  if (state.world.query(star).length === 0) {
+    buzz(80)
+    win(state)
+  } else if (state.game.ticksLeft <= 0) lose(state)
+}
+
+/** Each player's square, or circle for player 2, with their number over it, and the score in the corner. */
+function drawPlayers(state: State<TestGameState>): void {
+  const squares = state.world
+    .query(player, position)
+    .map((entity) => [entity.get(player), entity.get(position)] as const)
+  for (const [who, at] of squares) {
+    if (who === undefined || at === undefined) continue
+    if (who.number === 0) drawRect(at.x, at.y, size, size, '#ffffff')
+    else drawCircle(at.x + size / 2, at.y + size / 2, size / 2, '#ffffff')
+    drawText(`${who.number + 1}`, at.x + 4, at.y - 14, { size: 12, color: '#ffffff' })
+  }
+  drawText(`${state.game.score}`, 12, 340, { size: 14, color: '#ffffff' })
+}
+
+export const game: Game<TestGameState> = {
   init(start) {
-    // Episode two has its own level; it starts knowing how many stars were caught before it.
     const level = content<Level>(start.episode === 'two' ? 'level-2' : 'level')
     return {
       episode: start.episode ?? 'one',
+      // It starts knowing how many stars were caught in the episodes before it.
       carried: (start.carried as { stars?: number } | undefined)?.stars ?? 0,
-      bodies: Array.from({ length: start.players }, (_, n) => ({ x: 40, y: 170 + n * 60, jumping: 0 })),
-      stars: level.stars,
       score: 0,
       ticksLeft: level.seconds * 60,
       seconds: level.seconds,
     }
   },
   update(state) {
-    const me = state.game
-    // Music from the first tick; a point plays a sound and a win buzzes the phone. Each only writes a line in a list.
-    if (state.tick === 0) playSound('music', { bus: 'music', loop: true })
-    for (const [player, body] of me.bodies.entries()) {
-      const pointing = player === 0 && isDown('pointer')
-      const [dx, dy] = pointing
-        ? [stick('pointer')[0] - body.x - 8, stick('pointer')[1] - body.y - 8]
-        : stick('move', player)
-      const length = Math.hypot(dx, dy)
-      if (length > 0) {
-        body.x += (dx / Math.max(1, length)) * 3
-        body.y += (dy / Math.max(1, length)) * 3
-        // The square stays in the 640 by 360 picture: held against an edge, it waits there.
-        body.x = Math.min(Math.max(body.x, 0), 640 - 16)
-        body.y = Math.min(Math.max(body.y, 0), 360 - 16)
-      }
-      if (isDown('jump', player)) body.jumping += 1
-      me.stars = me.stars.filter(([sx, sy]) => {
-        const caught = Math.hypot(sx - body.x - 8, sy - body.y - 8) < 14
-        if (caught) {
-          me.score += 1
-          playSound('point')
-          // Seen and heard: shown as words, played as a sound, and read aloud, as the player has them on.
-          cue('starCaught', { side: sx < body.x ? 'left' : 'right' })
-        }
-        return !caught
-      })
-    }
-    me.ticksLeft -= 1
-    // The Time chip shows whole seconds left, counting down.
-    me.seconds = Math.max(0, Math.ceil(me.ticksLeft / 60))
     // Used by the tests: the game's own code failing, so the screens around it must carry on.
     if ((globalThis as { throwAt?: number }).throwAt === state.tick + 1)
       throw new Error('The test game broke on purpose.')
-    if (me.stars.length === 0) {
-      buzz(80)
-      win(state)
-    } else if (me.ticksLeft <= 0) lose(state)
     return state
   },
   carry: (state) => ({ stars: state.game.carried + state.game.score }),
-  draw(state) {
-    const me = state.game
+  draw() {
     clear('#1c2b3a')
-    drawRect(0, 330, 640, 30, '#2f4a3a')
-    for (const [sx, sy] of me.stars) drawCircle(sx, sy, 9, '#ffd23f')
-    for (const [player, body] of me.bodies.entries()) {
-      if (player === 0) drawRect(body.x, body.y, 16, 16, '#ffffff')
-      else drawCircle(body.x + 8, body.y + 8, 8, '#ffffff')
-      drawText(`${player + 1}`, body.x + 4, body.y - 14, { size: 12, color: '#ffffff' })
-    }
-    drawText(`${me.score}`, 12, 340, { size: 14, color: '#ffffff' })
+    drawRect(0, 330, picture.width, 30, '#2f4a3a')
+  },
+  systems: {
+    start: [set('spawn', [spawn])],
+    update: [
+      set('music', [music]),
+      set('move', [move]),
+      set('catch stars', [catchStars], { after: 'move' }),
+      set('clock', [clock], { after: 'catch stars', when: playing }),
+    ],
+    late: [set('end', [end])],
+    // The stars by the 2d draw system; the players by hand, since each player's mark has its own shape and number.
+    draw: [drawSet, set('draw players', [drawPlayers], { after: 'draw things' })],
   },
 }

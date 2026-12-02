@@ -1,9 +1,15 @@
-// A game built the ECS way, through the whole shell (`?things`): stars and players are entities, the score and timer are
-// in the store, systems run it and the 2d draw system draws it. C2, C4, C6 and C16 of the full integration spec.
+// The test game is built the ECS way, through the whole shell: stars and players are entities, the score and timer are
+// in the store, systems run it and the 2d draw system draws its stars. C2, C4, C6 and C16 of the full integration spec,
+// and FI-3: there is one test game, and it keeps nothing that is a thing in its store.
 import type { Page } from '@playwright/test'
 import { choose, continueNewest, expect, looksApart, open, pause, reopened, screenIs, test } from '../lib/fixture.ts'
 
-type Thing = { position?: { x: number; y: number }; player?: { number: number }; star?: true }
+type Thing = {
+  position?: { x: number; y: number }
+  player?: { number: number; jumping: number }
+  star?: true
+  shape?: Record<string, unknown>
+}
 type Seen = { tick: number; game: { score: number; seconds: number }; entities?: Thing[] }
 
 const send = (page: Page, event: string): Promise<void> =>
@@ -23,11 +29,40 @@ const square = (state: Seen): { x: number; y: number } | undefined =>
   state.entities?.find((thing) => thing.player !== undefined)?.position
 const stars = (state: Seen): number => state.entities?.filter((thing) => thing.star === true).length ?? 0
 
+test('FI-3: the stars and the players are entities; the store keeps only the score, the time and the episode', async ({
+  page,
+  game,
+}) => {
+  await open(page, game)
+  await send(page, 'skip')
+  await choose(page, 'New game')
+  await screenIs(page, 'play')
+  const first = await seen(page)
+  expect(Object.keys(first.game).toSorted()).toEqual(['carried', 'episode', 'score', 'seconds', 'ticksLeft'])
+  const players = first.entities?.filter((thing) => thing.player !== undefined) ?? []
+  expect(players).toEqual([{ player: { number: 0, jumping: 0 }, position: { x: 40, y: 170 } }])
+  const shapes = first.entities?.filter((thing) => thing.star === true).map((thing) => [thing.position, thing.shape])
+  expect(shapes).toEqual([
+    [
+      { x: 300, y: 160 },
+      { kind: 'circle', width: 0, height: 0, radius: 9, color: '#ffd23f' },
+    ],
+    [
+      { x: 420, y: 250 },
+      { kind: 'circle', width: 0, height: 0, radius: 9, color: '#ffd23f' },
+    ],
+    [
+      { x: 520, y: 90 },
+      { kind: 'circle', width: 0, height: 0, radius: 9, color: '#ffd23f' },
+    ],
+  ])
+})
+
 test('C2: things move by a query, save on pause, and come back after a reload with the same hash', async ({
   page,
   game,
 }) => {
-  await open(page, game, '?things')
+  await open(page, game)
   await send(page, 'skip')
   await choose(page, 'New game')
   await screenIs(page, 'play')
@@ -72,7 +107,7 @@ test('an arrow key tapped on the menu is the menu’s: the square does not move 
   game,
 }, info) => {
   test.skip(info.project.name !== 'computer', 'arrow keys on a menu are a computer’s')
-  await open(page, game, '?things')
+  await open(page, game)
   await send(page, 'skip')
   await page.getByRole('button', { name: 'New game', exact: true }).waitFor()
   // An arrow tapped on the menu (right, so it cannot cancel an up or down the menu itself takes), then New game.
@@ -89,7 +124,7 @@ test('a key pressed once play has begun, before its first tick, is the game’s;
 }, info) => {
   test.skip(info.project.name !== 'computer', 'arrow keys and the debug window are a computer’s')
   // Held still with the debug window, so no tick runs between the menu, play beginning and the press after it.
-  await open(page, game, '?things&debug')
+  await open(page, game, '?debug')
   await page.waitForFunction(() => (window['__automata'].debug?.lines().length ?? 0) > 0)
   await send(page, 'skip')
   await screenIs(page, 'menu')
@@ -108,16 +143,12 @@ test('a key pressed once play has begun, before its first tick, is the game’s;
   expect(square(await seen(page))).toEqual({ x: 40, y: 173 })
 })
 
-/** Holds right, then down, past the 640 by 360 picture; the first player's square stops at its edge. */
-async function holdToTheEdge(page: Page, game: string, query: string): Promise<void> {
-  await open(page, game, query)
+test('the test game keeps the square in the picture when right, then down, is held', async ({ page, game }) => {
+  await open(page, game)
   await send(page, 'skip')
   await choose(page, 'New game')
   await screenIs(page, 'play')
-  const at = async (): Promise<{ x: number; y: number } | undefined> => {
-    const state = (await seen(page)) as Seen & { game: { bodies?: { x: number; y: number }[] } }
-    return state.game.bodies?.[0] ?? square(state)
-  }
+  const at = async (): Promise<{ x: number; y: number } | undefined> => square(await seen(page))
   // 3 pixels a tick, from 40, 170: 230 ticks right and 70 down walk past the 640 by 360 picture, inside its 6 seconds.
   await page.evaluate(() => window['__automata'].feed([{ down: [], sticks: { move: [1, 0] } }]))
   await ticks(page, 230)
@@ -125,21 +156,13 @@ async function holdToTheEdge(page: Page, game: string, query: string): Promise<v
   await page.evaluate(() => window['__automata'].feed([{ down: [], sticks: { move: [0, 1] } }]))
   await ticks(page, 70)
   expect(await at()).toMatchObject({ x: 624, y: 344 })
-}
-
-test('the plain test game keeps the square in the picture when right, then down, is held', async ({ page, game }) => {
-  await holdToTheEdge(page, game, '')
-})
-
-test('the ECS test game keeps the square in the picture when right, then down, is held', async ({ page, game }) => {
-  await holdToTheEdge(page, game, '?things')
 })
 
 test('C4: the HUD shows each value the frame it changes, from setKey or in place, and is not set again for nothing', async ({
   page,
   game,
 }) => {
-  await open(page, game, '?things')
+  await open(page, game)
   await send(page, 'skip')
   await choose(page, 'New game')
   await screenIs(page, 'play')
@@ -190,7 +213,7 @@ test('C6 and C16: ?debug shows the entity count, each group’s time and each se
   game,
 }, info) => {
   test.skip(info.project.name !== 'computer', 'the debug window is for the person making the game, at a computer')
-  await open(page, game, '?things&debug')
+  await open(page, game, '?debug')
   await page.waitForFunction(() => (window['__automata'].debug?.lines().length ?? 0) > 0)
   await send(page, 'skip')
   await choose(page, 'New game')
@@ -199,14 +222,14 @@ test('C6 and C16: ?debug shows the entity count, each group’s time and each se
   // Every group has run once: the late group runs at the end of the first tick.
   await page.waitForFunction(() => window['__automata'].debug?.lines().some((line) => line.startsWith('time late')))
   const lines = (await page.evaluate(() => window['__automata'].debug?.lines() ?? [])).join('\n')
-  expect(lines).toContain('things player 1, position 4, shape 4, star 3')
+  expect(lines).toContain('things player 1, position 4, shape 3, star 3')
   // One line a group, in the order they run, and one short line for each of its sets under it.
   const time = String.raw`\d+\.\d\d ms`
   const set = (name: string): string => `\n  ${name} ${time}`
   expect(lines).toMatch(
     new RegExp(
-      `^time start ${time}${set('spawn')}\ntime update ${time}${set('move')}${set('catch stars')}${set('clock')}` +
-        `\ntime late ${time}${set('end')}\ntime draw ${time}${set('draw things')}$`,
+      `^time start ${time}${set('spawn')}\ntime update ${time}${set('music')}${set('move')}${set('catch stars')}` +
+        `${set('clock')}\ntime late ${time}${set('end')}\ntime draw ${time}${set('draw things')}${set('draw players')}$`,
       'm',
     ),
   )

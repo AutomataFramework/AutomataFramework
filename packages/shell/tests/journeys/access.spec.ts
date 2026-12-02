@@ -13,14 +13,13 @@ import {
   open,
   padPress,
   padStandIn,
+  players,
   reopened,
   screenIs,
   test,
 } from '../lib/fixture.ts'
 
-type Mine = { bodies: { x: number; y: number; jumping: number }[]; score: number }
 const send = (page: Page, event: string): Promise<void> => page.evaluate((e) => window['__automata'].send(e), event)
-const mine = (page: Page): Promise<Mine> => page.evaluate(() => window['__automata'].state().game as unknown as Mine)
 const ticks = (page: Page, n: number): Promise<void> =>
   page
     .evaluate(() => window['__automata'].state().tick)
@@ -179,11 +178,11 @@ test('criterion 5: Jump remapped to J still works after a reload, and set to tap
   await expect(page.getByRole('button', { name: 'Jump: J' })).toBeVisible()
 
   const jumpWith = async (key: string): Promise<number> => {
-    const before = (await mine(page)).bodies[0]?.jumping ?? 0
+    const before = (await players(page))[0]?.jumping ?? 0
     await page.keyboard.down(key)
     await ticks(page, 10)
     await page.keyboard.up(key)
-    return ((await mine(page)).bodies[0]?.jumping ?? 0) - before
+    return ((await players(page))[0]?.jumping ?? 0) - before
   }
   const play = async (): Promise<void> => {
     await page.evaluate(() => {
@@ -215,14 +214,14 @@ test('criterion 5: Jump remapped to J still works after a reload, and set to tap
   await reopened(page)
   await play()
   await page.keyboard.press('KeyJ')
-  const after = (await mine(page)).bodies[0]?.jumping ?? 0
+  const after = (await players(page))[0]?.jumping ?? 0
   await ticks(page, 20)
-  expect(((await mine(page)).bodies[0]?.jumping ?? 0) - after).toBeGreaterThanOrEqual(15)
+  expect(((await players(page))[0]?.jumping ?? 0) - after).toBeGreaterThanOrEqual(15)
   await page.keyboard.press('KeyJ')
   await ticks(page, 2)
-  const stopped = (await mine(page)).bodies[0]?.jumping ?? 0
+  const stopped = (await players(page))[0]?.jumping ?? 0
   await ticks(page, 10)
-  expect((await mine(page)).bodies[0]?.jumping).toBe(stopped)
+  expect((await players(page))[0]?.jumping).toBe(stopped)
 })
 
 test('criterion 7: a save comes back the same after a reload and through a file; a broken file is told plainly', async ({
@@ -332,7 +331,7 @@ test('the autosave is written on pause and when the page is hidden, never once t
   expect(await auto()).toBe(first)
 })
 
-/** Serves the test game with two players: the second on W, A, S, D and F, and a hud chip for each. */
+/** Serves the test game with two players: the second on W, A, S, D and F, and a chip marked for each. */
 async function twoPlayers(page: Page): Promise<void> {
   await page.route('**/content/controls.json', async (route) => {
     const response = await route.fetch()
@@ -346,8 +345,8 @@ async function twoPlayers(page: Page): Promise<void> {
     for (const player of [0, 1])
       hud.items.push({
         type: 'text',
-        shows: `game.bodies.${player}.jumping`,
-        label: 'jump',
+        shows: 'game.score',
+        label: 'stars',
         where: 'bottom-left',
         player,
       })
@@ -361,20 +360,20 @@ test('criterion 10: two players move with their own keys and have different mark
   await send(page, 'skip')
   await send(page, 'new-game')
   await screenIs(page, 'play')
-  const start = await mine(page)
-  expect(start.bodies).toHaveLength(2)
+  const start = await players(page)
+  expect(start).toHaveLength(2)
   await page.keyboard.down('KeyD')
   await ticks(page, 10)
   await page.keyboard.up('KeyD')
-  const moved = await mine(page)
-  expect(moved.bodies[1]?.x).toBeGreaterThan(start.bodies[1]?.x ?? 0)
-  expect(moved.bodies[0]?.x).toBe(start.bodies[0]?.x)
+  const moved = await players(page)
+  expect(moved[1]?.x).toBeGreaterThan(start[1]?.x ?? 0)
+  expect(moved[0]?.x).toBe(start[0]?.x)
   await page.keyboard.down('ArrowDown')
   await ticks(page, 10)
   await page.keyboard.up('ArrowDown')
-  const after = await mine(page)
-  expect(after.bodies[0]?.y).toBeGreaterThan(moved.bodies[0]?.y ?? 0)
-  expect(after.bodies[1]?.y).toBe(moved.bodies[1]?.y)
+  const after = await players(page)
+  expect(after[0]?.y).toBeGreaterThan(moved[0]?.y ?? 0)
+  expect(after[1]?.y).toBe(moved[1]?.y)
 
   // Each player's chip carries a shape and the words "Player n": never colour alone.
   const marks = await page
@@ -407,11 +406,11 @@ test('review focus 3: a pad that goes away pauses the game and says whose it was
   await expect(page.getByRole('alert')).toContainText('controller')
   await page.keyboard.press('Escape')
   await screenIs(page, 'play')
-  const before = (await mine(page)).bodies[0]?.x ?? 0
+  const before = (await players(page))[0]?.x ?? 0
   await page.keyboard.down('ArrowRight')
   await ticks(page, 10)
   await page.keyboard.up('ArrowRight')
-  expect((await mine(page)).bodies[0]?.x).toBeGreaterThan(before)
+  expect((await players(page))[0]?.x).toBeGreaterThan(before)
   expect(await keptSettings(page)).toBeDefined()
 })
 

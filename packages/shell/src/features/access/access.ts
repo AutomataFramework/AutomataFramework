@@ -1,4 +1,4 @@
-import type { Action, Bindings, CueSide } from '@automataframework/core'
+import type { Action, Bindings, Context, CueSide } from '@automataframework/core'
 import { takeCues } from '@automataframework/core/browser'
 import { type ReadableAtom, atom, computed } from 'nanostores'
 import type { Events } from '../bus/bus.ts'
@@ -30,6 +30,8 @@ const mostCaptions = 3
  * cues on the screens, and the menus read aloud. Each follows its setting as it changes (Observer).
  */
 export function createAccess(parts: {
+  /** The game's own context, whose cues these parts take. */
+  own: Context
   settings: {
     store: ReadableAtom<Settings>
     get<K extends SettingName>(name: K): Settings[K]
@@ -84,7 +86,7 @@ export function createAccess(parts: {
   }
   // A game's cues, taken once a frame: shown as words, played as a sound, and read aloud, as each is turned on.
   const frame = (): void => {
-    for (const cue of takeCues()) {
+    for (const cue of takeCues(parts.own)) {
       const words = parts.word(cue.words)
       if (now().captions) show(words, cue.side)
       tone('cue', cue.side)

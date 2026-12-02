@@ -18,6 +18,23 @@ function lineOfSet(lines: readonly string[], name: string): number {
   return lineWhere(lines, (line) => quoted(name).some((text) => line.includes(text)))
 }
 
+/** A name written so a pattern reads it letter for letter. */
+const literally = (name: string): string => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/**
+ * The line of `group:` inside `systems`, not the game's own `update:` or `draw:` above it. Falls back to the `systems`
+ * line, else line 1.
+ */
+function lineOfGroup(lines: readonly string[], group: string): number {
+  const systemsAt = Math.max(
+    lines.findIndex((line) => /\bsystems\s*:/.test(line)),
+    0,
+  )
+  const pattern = new RegExp(`(^|[\\s{,'"\`])${literally(group)}['"\`]?\\s*:`)
+  const found = lines.slice(systemsAt).findIndex((line) => pattern.test(line))
+  return (found >= 0 ? found : 0) + systemsAt + 1
+}
+
 /** The first set of `names` a sentence quotes: the one the maker should look at first. */
 const firstSetIn = (message: string, names: ReadonlySet<string>): string | undefined =>
   [...message.matchAll(/"([^"]*)"/g)].map((match) => match[1] ?? '').find((name) => names.has(name))
@@ -43,7 +60,7 @@ export async function systemProblems(cwd: string): Promise<Problem[]> {
       return [
         {
           file,
-          line: lineWhere(lines, (line) => new RegExp(`\\b${group}\\s*:`).test(line)),
+          line: lineOfGroup(lines, group),
           message: `The "${group}" group is not a list of sets.`,
           fix: `Put its sets in square brackets in ${file}, like ${group}: [set('move', [moveAll])].`,
         },

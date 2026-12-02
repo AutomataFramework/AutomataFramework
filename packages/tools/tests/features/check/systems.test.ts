@@ -90,6 +90,30 @@ export const game: Game<{ count: number }> = {
   ])
 })
 
+test('check: a group named like the game own update or draw is found inside systems, not above it', async () => {
+  const dir = templateGame()
+  writeFileSync(
+    join(dir, 'src', 'game.ts'),
+    `import { type Game, set } from '@automataframework/core'
+
+export const game: Game<{ count: number }> = {
+  init: () => ({ count: 0 }),
+  update: (state) => state,
+  draw: () => {},
+  systems: {
+    update: set('move', []),
+    draw: set('paint', []),
+  } as never,
+}
+`,
+  )
+  const found = await systemProblems(dir)
+  expect(found.map((problem) => [problem.message, problem.line])).toEqual([
+    ['The "update" group is not a list of sets.', 8],
+    ['The "draw" group is not a list of sets.', 9],
+  ])
+})
+
 test('check: systems in a good order pass', async () => {
   const dir = gameWith(`set('move', []), set('catch', [], { after: 'move' })`)
   const result = await cli(dir, ['check'])

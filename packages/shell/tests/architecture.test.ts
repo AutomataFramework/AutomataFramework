@@ -1,37 +1,52 @@
 import { expect, test } from 'bun:test'
 import { layerProblems } from '../../../tests/lib/layers.ts'
+import { parts } from './parts.ts'
 
-test('shell: every import goes down the layers: formats, theme, words, bus, settings, parts, loading, remap, access, saves-screen, flow, error, host, hud, next-episode, play, sound, graphics, page, touch-controls, frame-counter, top-bar, press-to-start, screens, navigate, startup, debug, start', () => {
-  expect(
-    layerProblems(`${import.meta.dir}/../src`, [
-      'formats',
-      'theme',
-      'words',
-      'bus',
-      'settings',
-      'parts',
-      'loading',
-      'remap',
-      'access',
-      'saves-screen',
-      'flow',
-      'error',
-      'host',
-      'hud',
-      'next-episode',
-      'play',
-      'sound',
-      'graphics',
-      'page',
-      'touch-controls',
-      'frame-counter',
-      'top-bar',
-      'press-to-start',
-      'screens',
-      'navigate',
-      'startup',
-      'debug',
-      'start',
-    ]),
-  ).toEqual([])
+/** The shell's features, lowest first. Ordered so each part in `parts.ts` is a run of neighbours. */
+const layers = [
+  'formats',
+  'words',
+  'bus',
+  'settings',
+  'theme',
+  'graphics',
+  'page',
+  'sound',
+  'top-bar',
+  'press-to-start',
+  'remap',
+  'access',
+  'parts',
+  'loading',
+  'saves-screen',
+  'error',
+  'host',
+  'hud',
+  'touch-controls',
+  'frame-counter',
+  'startup',
+  'screens',
+  'flow',
+  'next-episode',
+  'play',
+  'navigate',
+  'debug',
+  'start',
+]
+
+test('shell: every import goes down the layers: formats, words, bus, settings, theme, graphics, page, sound, top-bar, press-to-start, remap, access, parts, loading, saves-screen, error, host, hud, touch-controls, frame-counter, startup, screens, flow, next-episode, play, navigate, debug, start', () => {
+  expect(layerProblems(`${import.meta.dir}/../src`, layers)).toEqual([])
+})
+
+test('shell: each part is a run of neighbours in the layer list, so a part uses only parts below it', () => {
+  expect(parts.flatMap((part) => part.features)).toEqual(layers)
+})
+
+test('shell: every part has a name of its own, a budget over 0 and at least one feature', () => {
+  const names = parts.map((part) => part.name)
+  expect(new Set(names).size).toBe(names.length)
+  for (const part of parts) {
+    expect(part.budget).toBeGreaterThan(0)
+    expect(part.features.length).toBeGreaterThan(0)
+  }
 })

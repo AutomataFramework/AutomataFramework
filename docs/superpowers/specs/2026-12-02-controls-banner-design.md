@@ -28,18 +28,17 @@ bar (data-driven, off unless asked).
 **Tech stack:** Svelte 5, Nano Stores, Paraglide words (English and Spanish), a native scroller with CSS scroll-snap,
 inline SVG. No new dependency.
 
-## Open product decisions (the build waits only for these)
+## Product decisions (both answered by the owner, 2026-12-02)
 
-- **D1, the shell's line budget.** The shell is at 5224 of 5300 lines on `main` and 5267 once #104 merges; this
-  feature is about 400 lines (table under "Files"). Asked as a card 2026-12-02 14:56 UTC, recommending 5800. The
-  build's first task sets `scripts/check-line-budgets.ts` to the owner's number.
-- **D2, three slides or four.** This plan draws three: Touch, Gamepad, Keyboard and mouse. The brief listed four
-  (keys apart from mouse and trackpad). With four, a game played with keys and the mouse together (walk on keys,
-  click to act) would flip the strip between two slides on every click, so four needs a rule that the strip never
-  moves by itself between Keyboard and Mouse. Three has no such case, shows a key and its click side by side
-  ("Space or Right click"), and matches the owner's own grouping ("touch first, then gamepad, then keyboard and
-  mouse"). Asked as a card once D1 is answered (one card at a time). If the owner picks four, only Task 4's slide
-  list and Task 5's follow rule change, as "If the owner picks four slides" says.
+- **D1, the shell's line budget: it stays at 5300.** The owner said "split up the shell" (15:39 UTC) and chose
+  "Keep 5300" on the card (15:46 UTC). The shell is at 5267 of 5300 lines on `main` and this feature is about 400
+  lines (table under "Files"), so the build waits for the shell split ("Split up the shell", spec on
+  `claude/project-thread-nxarzy`) and lands in the split shell. The build changes no budget number. Where the split
+  moves a file named here, the build follows the split's layout and says so in its pull request.
+- **D2, three slides or four: three** (card, 15:47 UTC): Touch, Gamepad, Keyboard and mouse. With four, a game
+  played with keys and the mouse together (walk on keys, click to act) would flip the strip between two slides on
+  every click. Three has no such case, shows a key and its click side by side ("Space or Right click"), and matches
+  the owner's own grouping ("touch first, then gamepad, then keyboard and mouse").
 
 ## Outcome
 
@@ -95,7 +94,7 @@ Unit 1, Framework:
     hears the region "Controls", each slide by its name, and which slide is in use.
 15. **One answer to "which device".** The Controls screen's key caps and the strip never disagree: both read the one
     device store.
-16. **The checks:** lint, typecheck, the unit tests, the line budget at the owner's D1 number, and a
+16. **The checks:** lint, typecheck, the unit tests, the line budget the split shell sets (D1), and a
     journey for each of 1 to 15 on the device matrix, each a row in `docs/superpowers/features.md`. Journeys that
     watch the strip move look twice, about 0.5 s and 3.5 s after the input (owner, 2026-12-02 02:25 UTC).
 
@@ -127,7 +126,7 @@ Unit 3, Site:
 
 | Unit | Repo, lane | Waits on | Owns | Output | Check |
 |---|---|---|---|---|---|
-| CB-1 | Framework, lane 2 (`packages/shell/`) | #104 merged; D1 and D2 answered; this spec merged | the files under "Files" | the strip, switched on by `controlsBanner` | criteria 1 to 16 |
+| CB-1 | Framework, lane 2 (`packages/shell/`) | the shell split merged (D1). Met: #104 merged, this spec merged, D2 answered (three slides) | the files under "Files" | the strip, switched on by `controlsBanner` | criteria 1 to 16 |
 | CB-2 | Examples, lane 2 (root `package.json`) | CB-1 merged and its `preview` packages on npm | each example's `public/config/page.json`, `tests/harness/frame.test.ts`, one harness journey, the four `@automataframework/*` versions | every example shows the strip | criterion 17 |
 | CB-3 | Site, lane 2 (`src/`) | CB-2 merged and on the Examples preview Worker | `src/styles.css` (`.examples .frame`, `.examples iframe`), its test | the frame fits bar, game and strip | criterion 18 |
 
@@ -181,7 +180,7 @@ body from the criteria above; CB-2 follows Examples #62 (the top bar's switch-on
 | `packages/shell/src/features/controls-banner/ControlsBanner.svelte` (new) | the carousel | 140 |
 | `start/start.ts`, `touch-controls/state.ts`, `navigate/navigate.ts`, `host/host.ts`, `start/host.ts`, `screens/List.svelte`, `formats/formats.ts`, `remap/capture.ts` | wiring | 30 |
 | `packages/shell/messages/en.json`, `es.json`, then `pnpm --filter @automataframework/shell compile:words` | the words (not counted in the budget) | |
-| `scripts/check-line-budgets.ts` | the owner's D1 number | 1 |
+| `scripts/check-line-budgets.ts` | no change (D1: the limit stays; the split shell sets its own) | 0 |
 | tests: `packages/shell/tests/features/device/device.test.ts`, `tests/features/controls-banner/{hints,pad-pictures}.test.ts`, `tests/journeys/controls-banner.spec.ts`, `tests/lib/fixture.ts` (the helpers under "Reaches"); `docs/superpowers/features.md` | | |
 
 ## Words (exact; names are message names in `messages/`)
@@ -240,9 +239,9 @@ Before Task 1: load `staged-path`, `build`, `this-repo`, `verify`, `visual-check
 body; keep the live-state file. Each task ends with its unit tests, `pnpm lint` and `pnpm typecheck` green and a
 commit.
 
-### Task 1: the page key, the budget and the words
+### Task 1: the page key and the words
 
-**Files:** modify `formats/formats.ts` (`pageSchema`), `scripts/check-line-budgets.ts`, `messages/en.json`,
+**Files:** modify `formats/formats.ts` (`pageSchema`), `messages/en.json`,
 `messages/es.json`; compiled words; test `packages/shell/tests/features/formats/` (the page kind's test file, or
 `page.test.ts` beside it if none covers the page kind).
 
@@ -253,7 +252,7 @@ commit.
 - [ ] Run them: they fail (unknown key under `strictObject`; words missing).
 - [ ] Add `controlsBanner: z.boolean().optional()` with the comment "Off unless true. A strip under the game with the
   controls for the device in use, for a game shown on a web page such as an example."; add the words; run
-  `compile:words`; set the shell budget to the owner's D1 number.
+  `compile:words`. The line budget is not touched (D1).
 - [ ] Run them: they pass. Commit.
 
 ### Task 2: the device store
@@ -456,7 +455,9 @@ ring 3 px, `system-ui`), 15 px words, key caps as a 1 px outlined box.
   not run ("real iPad and real gamepad: assumed to pass, not tested"), and the preview link. Delete the live-state
   file, then ask for the one review.
 
-## If the owner picks four slides (D2)
+## Four slides (D2): not chosen, kept as a record
+
+The owner picked three slides, so nothing below is built.
 
 `Slide` becomes `'touch' | 'pad' | 'keys' | 'mouse'`, `slideOf` is the device itself, and `deviceDesk` splits into
 `deviceKeys` "Keyboard" (Teclado) and `deviceMouse` "Mouse or trackpad" (Ratón o trackpad). The Keyboard column

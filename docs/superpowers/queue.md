@@ -10,7 +10,10 @@ Spec: `docs/superpowers/specs/2026-12-02-back-on-track-design.md`. One step runs
 |---|---|---|---|---|
 | 1 | The page around the game (1b B, #68), then its example `core/page-around-the-game` | 2 | nothing | #68 merged (a686afa); its example next |
 | Pre-2 | Finish the per-game context (core patterns audit R1, owner card 03:08 UTC): sound requests, cues, buzzes, pop-ups and loaded content move from module globals into `Context.parts`, drained per game (`takeCues(own)`, `playQueued(own)`), one bounded queue; tests that two contexts share none of them. One pull request; builder Opus 5.5 medium, one review Fable 5.2 medium | 2 | step 1 | waiting |
-| 2 | Game loop and state; example `core/open-a-window` gets its readme and its Site row; the Site's examples block from the owner's mockup starts here (preview builds until the core batch goes live) | 1 | Pre-2 | waiting |
+| FI-1 | Full stack integration (spec `2026-12-02-full-integration-design.md`): game state in Nano Stores and things in Koota, small ECS helpers (2d draw system, entity count in `?debug`), `startGame` the only entry point, a game's own words with zero setup, HUD optional; criteria C1 to C9. One pull request; builder Opus 5.5 medium, one review Fable 5.2 medium | 2 | Pre-2, and the spec's plan audit | waiting |
+| FI-2 | The starter on the new way: `create-automata` asks "2D or 3D?"; 2D ships, 3D shows "coming soon" until step 15; criteria C10, C11 | 2 | FI-1 | waiting |
+| FI-3 | The shell's test game (the preview game) rebuilt with entities in Koota and its score and timer in the store | 2 | FI-2 | waiting |
+| 2 | Game loop and state; example `core/open-a-window` gets its readme and its Site row; the Site's examples block from the owner's mockup starts here (preview builds until the core batch goes live) | 1 | FI-3 | waiting |
 | 3 | Input example: `input/move-by-touch` and `input/move-by-gamepad` become one example for touch, pad, keys, mouse, trackpad and remapping | 1 | step 2 | waiting |
 | 4 | Accessibility and settings example | 1 | step 3 | waiting |
 | 5 | Saves example | 1 | step 4 | waiting |
@@ -25,7 +28,7 @@ Spec: `docs/superpowers/specs/2026-12-02-back-on-track-design.md`. One step runs
 | 13 | 2D text example | 1 | step 12 | waiting |
 | 14 | The 2D test game in Examples `games/`, made from the examples; the Ruken walk on the owner's iPad (run or "assumed to pass, not tested"); then the 2D batch goes live | 1 | step 13 | waiting |
 | Pre-15 | Pattern audit before 3D (owner 03:04 UTC): #72's branch and what the 3D steps reach, against the patterns rule, like the core audit; each finding says before or within its step | 1 | step 14 | waiting |
-| 15 | 3D drawing, glTF and the stage as a Strategy, copied from #72's branch, with its example; own short spec first, starting from what the owner found messy | 2 | Pre-15 | waiting |
+| 15 | 3D drawing, glTF and the stage as a Strategy, copied from #72's branch, with its example; it also turns on the starter's 3D choice (FI-2); own short spec first, starting from what the owner found messy | 2 | Pre-15 | waiting |
 | 16 | Physics from #72, with its example | 2 | step 15 | waiting |
 | 17 | Over-the-shoulder camera from #72, with its example | 2 | step 16 | waiting |
 | 18 | Orbit camera from #72, with its example | 2 | step 17 | waiting |

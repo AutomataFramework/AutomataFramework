@@ -8,6 +8,7 @@ import {
   createFeed,
   createSaves,
   defaultBindings,
+  editionOf,
   hashState,
   provide,
 } from '@automataframework/core'
@@ -33,6 +34,8 @@ import { watchVersion } from '../page/version.ts'
 import { createParts } from '../parts/parts.ts'
 import { askFlashing, askLanguage, runSteps, waitSideways } from '../startup/startup.ts'
 import { createNavigator } from '../navigate/navigate.ts'
+import { nextEpisodeName } from '../flow/flow.ts'
+import { nextEpisodeScreen } from '../next-episode/next-episode.ts'
 import { createSession } from '../play/session.ts'
 import { createCapture } from '../remap/capture.ts'
 import { createPadReader } from '../remap/pad.ts'
@@ -55,6 +58,8 @@ export type StartOptions = {
   root?: HTMLElement
   /** The game's own words, compiled by Paraglide: `import * as messages from './paraglide/messages.js'`. */
   messages?: Messages
+  /** Which edition this build is, by its id in the episodes file (the first edition when not given). */
+  edition?: string
 }
 
 /**
@@ -119,10 +124,29 @@ async function begin<G>(
   )
   const loaded = await loadFiles(read)
   if (!loaded.ok) return say(root, loaded.problems)
-  const { manifest, ofKind, flow: flowFile, screens, huds }: Files = loaded.value
+  const { manifest, ofKind, flow: flowFile, screens, huds, episodes: episodesFile }: Files = loaded.value
+  const version = game.version ?? 1
+  if (!Number.isInteger(version) || version < 1) {
+    const fix = 'Give the game a version that is a whole number, 1 or more, such as version: 2.'
+    return say(root, [{ file: 'the game', line: 1, message: `The game's version is ${version}.`, fix }])
+  }
+  if (!episodesFile && options.edition !== undefined) {
+    const fix = 'List an episodes file in automata.json, or start the game with no edition.'
+    return say(root, [
+      {
+        file: 'automata.json',
+        line: 1,
+        message: `There is no episodes file, so no edition "${options.edition}".`,
+        fix,
+      },
+    ])
+  }
+  const edition = episodesFile ? editionOf(episodesFile, options.edition) : undefined
+  if (edition && !edition.ok) return say(root, edition.problems)
+  const episodes = episodesFile && edition?.ok ? { file: episodesFile, edition: edition.value } : undefined
   const look = lookOf(ofKind<Theme>('theme')[0])
   const store = browserStore()
-  const saves = createSaves(store, manifest.id, () => Date.now())
+  const saves = createSaves(store, manifest.id, () => Date.now(), version)
   const controls = ofKind<Controls>('controls')[0]
   const actions = controls?.actions ?? []
   const settings = createSettings(
@@ -174,6 +198,7 @@ async function begin<G>(
     events: setup.events,
     setState: setup.setState,
     loaded: (now) => void (setup.api.loaded = hashState(now as State<unknown>)),
+    episodes,
   })
   const parts = createParts()
   const sound = connectSound({
@@ -210,6 +235,10 @@ async function begin<G>(
   const navigator = createNavigator({
     flow,
     screens,
+    madeScreen: (name) =>
+      name === nextEpisodeName && episodes
+        ? nextEpisodeScreen(episodes.file, episodes.edition, session.episode())
+        : undefined,
     huds,
     session,
     events: setup.events,
@@ -287,15 +316,15 @@ async function begin<G>(
     })
   navigator.run()
 
-  const version = watchVersion({
+  const newVersion = watchVersion({
     first: firstList,
     read: () => fetch('automata.json', { cache: 'no-store' }).then((r) => r.text()),
   })
   const offerNewVersion = (): void => {
-    if (version.ready.get() && navigator.view.get().kind !== 'play')
+    if (newVersion.ready.get() && navigator.view.get().kind !== 'play')
       parts.say('newVersion', { label: 'getNewVersion', does: () => location.reload() })
   }
-  version.ready.subscribe(offerNewVersion)
+  newVersion.ready.subscribe(offerNewVersion)
   navigator.view.subscribe((view) => {
     sound.playing(view.kind === 'play')
     offerNewVersion()
@@ -303,7 +332,7 @@ async function begin<G>(
   document.addEventListener('visibilitychange', () => {
     navigator.hidden(document.hidden)
     sound.hidden(document.hidden)
-    if (!document.hidden) void version.check()
+    if (!document.hidden) void newVersion.check()
   })
   // Before the first screen, one at a time and each only when needed: turn the phone sideways, the language, then the
   // flashing-lights warning. The no-graphics-card note waits until they are all answered.

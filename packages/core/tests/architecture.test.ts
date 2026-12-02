@@ -9,6 +9,7 @@ const layers = [
   'game',
   'upgrade',
   'input',
+  'episodes',
   'saves',
   'plays',
   'audio',

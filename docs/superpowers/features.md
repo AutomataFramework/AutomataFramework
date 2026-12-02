@@ -62,6 +62,19 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A content file can be TOML, and its mistakes name the file and line too | `packages/core/tests/features/content/load.test.ts` | "a mistake in a .toml file names the file, the line and the fix, as a JSON mistake does" |
 | An old file is upgraded to the current format, and a newer one is refused | `packages/core/tests/features/upgrade/upgrade.test.ts` | "a file from a newer version is refused" |
 
+## Episodes and editions (`core`, `shell`)
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| A win leads to the next-episode screen; episode two starts with what episode one carried, by touch, keys and a pad, and keeps it through a reload, Continue and Try again; episode three says coming soon | `packages/shell/tests/journeys/episodes.spec.ts` | "episode two starts with the stars of episode one, and keeps them through a reload" |
+| In an edition that does not open episode two, the next-episode screen says so and it cannot be played | `packages/shell/tests/journeys/episodes.spec.ts` | "episodes: in the Standard Edition, episode two is not in your edition and cannot be played" |
+| A build naming an edition the game does not have says so, and no game starts | `packages/shell/tests/journeys/episodes.spec.ts` | "episodes: a build that names an edition the game does not have says so, and no game starts" |
+| A save from a newer version of the game is not played or written over, and says why | `packages/shell/tests/journeys/episodes.spec.ts` | "episodes: a save from a newer version of the game is not played or written over, and says why" |
+| Which episodes each edition opens: out, coming soon and locked | `packages/core/tests/features/episodes/episodes.test.ts` | "every status against an edition that opens it and one that does not" |
+| A mistake in an episodes file is named with its file and line | `packages/core/tests/features/episodes/episodes.test.ts` | "a mistake in an episodes file is named with its file and line when the game loads" |
+| A newer game reads an older save after its steps | `packages/core/tests/features/saves/version.test.ts` | "a newer game reads an older save after its steps, and a version with no step changes nothing" |
+| A play of a later episode replays to the same end | `packages/core/tests/features/plays/plays.test.ts` | "property: a play of a later episode, with what it carried, replays to the same end" |
+
 ## The look (`shell`)
 
 | Journey | Test file | Test |

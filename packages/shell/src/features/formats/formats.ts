@@ -1,4 +1,4 @@
-import { defineKind } from '@automataframework/core'
+import { defineKind, episodesSchema } from '@automataframework/core'
 import { z } from 'zod'
 
 const id = z.string().regex(/^[a-z][a-z0-9-]*$/, 'use small letters, numbers and dashes, starting with a letter')
@@ -191,4 +191,5 @@ export function defineShellKinds(): void {
   defineKind('theme', themeSchema)
   defineKind('credits', creditsSchema)
   defineKind('page', pageSchema)
+  defineKind('episodes', episodesSchema)
 }

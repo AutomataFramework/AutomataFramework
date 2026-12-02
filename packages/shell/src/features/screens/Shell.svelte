@@ -74,11 +74,12 @@
   $effect(() => host.setStageWidth(width))
 
   let root: HTMLElement | undefined = $state()
+  // A pop-up's buttons come last, so the d-pad and the arrows reach "Get it now" and its close button too.
   const focusable = (): HTMLElement[] =>
     root
       ? [
           ...root.querySelectorAll<HTMLElement>(
-            '.view button:not([disabled]), .view input, .view [role=button][tabindex], .touch.editing button',
+            '.view button:not([disabled]), .view input, .view [role=button][tabindex], .touch.editing button, .popups button',
           ),
         ]
       : []
@@ -174,7 +175,8 @@
     {#if $view.kind === 'play'}
       {#if hud}<Hud {hud} values={hudValues} players={$players} />{/if}
       {#if $touchShown}<TouchControls />{/if}
-    {:else if $view.kind === 'screen' || $view.kind === 'ask'}
+    {:else if !modal && ($view.kind === 'screen' || $view.kind === 'ask')}
+      <!-- Under a dialog the screen is not drawn: one question at a time, and nothing of it shows around the card. -->
       {@const screen = $view.kind === 'screen' ? $view.screen : asking($view.word)}
       {#if editing}<TouchControls editing />{/if}
       <div

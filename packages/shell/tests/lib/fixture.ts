@@ -98,7 +98,7 @@ export async function reopened(page: Page): Promise<void> {
 }
 
 /** Closes every pop-up showing now. */
-export async function closePopups(page: Page): Promise<void> {
+async function closePopups(page: Page): Promise<void> {
   const close = page.locator('.automata-shell .popups button.close')
   // oxlint-disable-next-line no-await-in-loop -- each close moves the rest
   while ((await close.count()) > 0) await close.first().click()
@@ -146,7 +146,7 @@ export async function choose(page: Page, name: string): Promise<void> {
  * Waits until no screen is sliding in. On a phone a screen rises from the bottom, so a tap aimed while it moves lands on
  * the button below; a busy computer can let that past Playwright's own check that the button stands still.
  */
-export const still = (page: Page): Promise<unknown> =>
+const still = (page: Page): Promise<unknown> =>
   page.waitForFunction(() =>
     document
       .getAnimations()

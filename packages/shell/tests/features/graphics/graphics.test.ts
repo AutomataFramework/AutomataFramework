@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { createGraphics, pixelRatioCap } from '../../../src/features/graphics/graphics.ts'
+import { createGraphics, levelsDiffer, pixelRatioCap } from '../../../src/features/graphics/graphics.ts'
 
 test('each level caps the pixel ratio: Low 1, Medium 1.5, High the screen own', () => {
   expect(pixelRatioCap(1)).toBe(1)
@@ -44,4 +44,13 @@ test('a level the player picked is kept whatever the frame rate', () => {
   setting = 0
   g.settingChanged()
   expect(g.level.get()).toBe(2)
+})
+
+// Review finding 3 (#68): on a screen with one device pixel per point every level drew the same pixels, so the row
+// changed nothing a player could see. It shows only where the levels draw differently.
+test('the levels draw differently only on a screen sharper than one pixel per point', () => {
+  expect(levelsDiffer(1)).toBe(false)
+  expect(levelsDiffer(0.9)).toBe(false)
+  expect(levelsDiffer(1.25)).toBe(true)
+  expect(levelsDiffer(2)).toBe(true)
 })

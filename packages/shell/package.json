@@ -24,7 +24,8 @@
   },
   "files": [
     "dist",
-    "messages"
+    "messages",
+    "THIRD_PARTY_NOTICES.md"
   ],
   "scripts": {
     "build": "vite build && tsc -p tsconfig.build.json",

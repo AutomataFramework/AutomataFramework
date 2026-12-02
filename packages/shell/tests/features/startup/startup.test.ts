@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
-import { askFlashing, askLanguage, runSteps } from '../../../src/features/startup/startup.ts'
+import { atom } from 'nanostores'
+import { askFlashing, askLanguage, runSteps, waitSideways } from '../../../src/features/startup/startup.ts'
 
 const settingsWith = (start: { languagePicked: boolean; flashSeen: boolean }) => {
   const all = { ...start }
@@ -59,4 +60,18 @@ test('the flashing-lights warning shows once per device, and never when the game
   await on.run()
   expect(asked).toEqual(['flashingTitle'])
   expect(on.needed()).toBe(false)
+})
+
+// Review finding 5 (#68): the sideways prompt, the language and the flashing warning all showed at once.
+test('the sideways prompt goes first: the next question waits until the phone is turned or Play upright is pressed', async () => {
+  const asking = atom(true)
+  const seen: string[] = []
+  const chain = runSteps([waitSideways(asking), { needed: () => true, run: async () => void seen.push('language') }])
+  await Promise.resolve()
+  await Promise.resolve()
+  expect(seen).toEqual([])
+  asking.set(false)
+  await chain
+  expect(seen).toEqual(['language'])
+  expect(waitSideways(atom(false)).needed()).toBe(false)
 })

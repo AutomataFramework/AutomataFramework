@@ -17,8 +17,23 @@ export async function runSteps(steps: Step[]): Promise<void> {
   }
 }
 
+/** On a phone held upright, "Turn your phone sideways" comes first: the next step waits until it is answered. */
+export function waitSideways(asking: { get(): boolean; subscribe(listener: (on: boolean) => void): () => void }): Step {
+  return {
+    needed: () => asking.get(),
+    run: () =>
+      new Promise((done) => {
+        const stop = asking.subscribe((on) => {
+          if (on) return
+          queueMicrotask(() => stop())
+          done()
+        })
+      }),
+  }
+}
+
 /** The shell's own "Pick your language" screen: the languages, each in its own words, and Go on. */
-export const pickLanguage: Screen = {
+const pickLanguage: Screen = {
   format: 1,
   id: 'pick-language',
   kind: 'screen',

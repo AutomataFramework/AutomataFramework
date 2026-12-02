@@ -45,5 +45,3 @@ export function createLoading() {
     finish: (): void => progress.set(1),
   }
 }
-
-export type Loading = ReturnType<typeof createLoading>

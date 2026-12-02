@@ -6,6 +6,12 @@ export type Level = keyof typeof caps
 
 export const pixelRatioCap = (level: Level): number => caps[level]
 
+/**
+ * True when the levels draw different pixels on a screen with this many device pixels per point. At one (or fewer)
+ * every cap gives the same picture, so a Graphics row there would change nothing a player can see.
+ */
+export const levelsDiffer = (ratio: number): boolean => Math.min(caps[1], ratio) < Math.min(caps[3], ratio)
+
 /** Under this many frames a second, for this many seconds in a row, Auto steps down one level. */
 const slowFps = 30
 const slowSeconds = 3

@@ -21,7 +21,7 @@ import { openDebug, wantsDebug } from '../debug/debug.ts'
 import { questionScreen } from '../error/error.ts'
 import type { Credits, PageFile, Theme } from '../formats/formats.ts'
 import { createFlow } from '../flow/flow.ts'
-import { createGraphics, pixelRatioCap } from '../graphics/graphics.ts'
+import { createGraphics, levelsDiffer, pixelRatioCap } from '../graphics/graphics.ts'
 import { createLoading } from '../loading/loading.ts'
 import Loading from '../loading/Loading.svelte'
 import { quietBrowser } from '../page/gestures.ts'
@@ -31,7 +31,7 @@ import { guardPage } from '../page/guard.ts'
 import { watchSideways } from '../page/sideways.ts'
 import { watchVersion } from '../page/version.ts'
 import { createParts } from '../parts/parts.ts'
-import { askFlashing, askLanguage, runSteps } from '../startup/startup.ts'
+import { askFlashing, askLanguage, runSteps, waitSideways } from '../startup/startup.ts'
 import { createNavigator } from '../navigate/navigate.ts'
 import { createSession } from '../play/session.ts'
 import { createCapture } from '../remap/capture.ts'
@@ -243,6 +243,7 @@ async function begin<G>(
     parts,
     fullscreen,
     sideways,
+    sharpScreen: levelsDiffer(window.devicePixelRatio || 1),
   })
   const shell = mount(Shell, {
     target: box,
@@ -304,10 +305,10 @@ async function begin<G>(
     sound.hidden(document.hidden)
     if (!document.hidden) void version.check()
   })
-  if (page.gpuWarning !== false && softwareDrawing(rendererName())) parts.say('noGraphicsCard')
-
-  // Before the first screen: the language, then the flashing-lights warning, each only when needed.
+  // Before the first screen, one at a time and each only when needed: turn the phone sideways, the language, then the
+  // flashing-lights warning. The no-graphics-card note waits until they are all answered.
   await runSteps([
+    waitSideways(sideways.asking),
     askLanguage({
       languages: manifest.languages,
       settings,
@@ -329,6 +330,7 @@ async function begin<G>(
   ])
   if (manifest.start === 'play') session.newGame()
   navigator.show()
+  if (page.gpuWarning !== false && softwareDrawing(rendererName())) parts.say('noGraphicsCard')
   setup.api.started = true
 
   if (wantsDebug(location.search)) {

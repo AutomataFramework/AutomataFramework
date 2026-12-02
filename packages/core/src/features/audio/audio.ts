@@ -13,7 +13,6 @@ export function createAudio() {
   const buses: Record<Bus, GainNode> = { master, music: context.createGain(), effects: context.createGain() }
   for (const bus of [buses.music, buses.effects]) bus.connect(master)
   const sounds = new Map<string, AudioBuffer>()
-  const playing = new Map<string, Set<AudioBufferSourceNode>>()
   // The volumes as they were last set. `gain` answers from these, not from the nodes: while sound is running, reading a
   // node's `gain.value` straight after setting it can give the value from before, because the audio thread writes it too.
   const levels: Record<Bus, number> = { master: 1, music: 1, effects: 1 }
@@ -27,9 +26,14 @@ export function createAudio() {
   const wake = (): void => void context.resume().catch(() => {})
   for (const type of ['pointerdown', 'keydown'] as const) globalThis.addEventListener?.(type, wake, { once: true })
 
+  const playing = new Map<string, Set<AudioBufferSourceNode>>()
+  /** The sounds looping now, by id: one copy each, so music asked for at the start of every game never stacks. */
+  const looping = new Map<string, AudioBufferSourceNode>()
+
   function play(id: string, options: SoundOptions = {}): void {
     const buffer = sounds.get(id)
     if (!buffer) return
+    if (options.loop === true && looping.has(id)) return
     const source = context.createBufferSource()
     source.buffer = buffer
     source.loop = options.loop === true
@@ -39,7 +43,11 @@ export function createAudio() {
     const voices = playing.get(id) ?? new Set<AudioBufferSourceNode>()
     playing.set(id, voices)
     voices.add(source)
-    source.addEventListener('ended', () => voices.delete(source))
+    if (source.loop) looping.set(id, source)
+    source.addEventListener('ended', () => {
+      voices.delete(source)
+      if (looping.get(id) === source) looping.delete(id)
+    })
     source.start()
     started += 1
   }
@@ -54,8 +62,11 @@ export function createAudio() {
     playQueued(): void {
       for (const sound of takeSounds()) play(sound.id, sound.options)
     },
+    /** Stops every copy of a sound, a looping one too; asked for again, it starts afresh. */
     stop(id: string): void {
       for (const source of playing.get(id) ?? []) source.stop()
+      playing.get(id)?.clear()
+      looping.delete(id)
     },
     setGain(bus: Bus, value: number): void {
       levels[bus] = Math.min(1, Math.max(0, value))
@@ -65,9 +76,9 @@ export function createAudio() {
       muted = on
       apply('master')
     },
-    /** The volume a bus is set to, between 0 and 1: what its gain node is given. The master reads 0 while muted. */
     /** How many sounds have started since this was made: what the tests and `?debug` read. */
     played: (): number => started,
+    /** The volume a bus is set to, between 0 and 1: what its gain node is given. The master reads 0 while muted. */
     gain: (bus: string): number => (Object.hasOwn(levels, bus) ? level(bus as Bus) : 0),
   }
 }

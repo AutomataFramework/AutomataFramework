@@ -28,6 +28,12 @@ export const debugAliases = [
   },
 ]
 
+/** Atop each chunk of the `?debug` library: its licence, which goes with every copy (the full text ships beside it). */
+export const debugBanner = (chunk: { moduleIds: string[] }): string =>
+  chunk.moduleIds.some((id) => id.includes('jsimgui'))
+    ? '/*! jsimgui (c) 2025 Mori and Dear ImGui (c) Omar Cornut, MIT licence: see THIRD_PARTY_NOTICES.md */'
+    : ''
+
 export default defineConfig({
   resolve: { alias: debugAliases },
   plugins: [tailwindcss(), svelte({ compilerOptions: { css: 'injected' } })],
@@ -36,6 +42,6 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     minify: false,
-    rollupOptions: { external },
+    rollupOptions: { external, output: { banner: debugBanner } },
   },
 })

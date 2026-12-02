@@ -117,3 +117,45 @@ test('a loaded sound plays what the game asked for, and the list is emptied', as
   })
   expect(left).toBe(0)
 })
+
+// Review finding 4 (#68): music asked for with `loop` at the start of every game stacked a copy per game.
+test('a looping sound asked for again while it loops is left playing, once; an effect plays each time', async ({
+  page,
+}) => {
+  const counts = await page.evaluate(async () => {
+    const { playSound } = await import(`${'/src/features/audio/queue.ts'}`)
+    const samples = 800
+    const bytes = new ArrayBuffer(44 + samples * 2)
+    const view = new DataView(bytes)
+    const text = (at: number, value: string) => [...value].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)))
+    text(0, 'RIFF')
+    view.setUint32(4, 36 + samples * 2, true)
+    text(8, 'WAVEfmt ')
+    view.setUint32(16, 16, true)
+    view.setUint16(20, 1, true)
+    view.setUint16(22, 1, true)
+    view.setUint32(24, 8000, true)
+    view.setUint32(28, 16000, true)
+    view.setUint16(32, 2, true)
+    view.setUint16(34, 16, true)
+    text(36, 'data')
+    view.setUint32(40, samples * 2, true)
+    const audio = window.audio as Audio & { played(): number; stop(id: string): void }
+    await audio.load('blip', bytes.slice(0))
+    await audio.load('song', bytes)
+    for (let game = 0; game < 3; game += 1) {
+      playSound('song', { loop: true, bus: 'music' })
+      audio.playQueued()
+    }
+    const music = audio.played()
+    playSound('blip')
+    playSound('blip')
+    audio.playQueued()
+    const withEffects = audio.played()
+    audio.stop('song')
+    playSound('song', { loop: true, bus: 'music' })
+    audio.playQueued()
+    return [music, withEffects, audio.played()]
+  })
+  expect(counts).toEqual([1, 3, 4])
+})

@@ -49,13 +49,6 @@
       "levels": ["motionNormal", "motionLess", "motionNone"]
     },
     {
-      "type": "steps",
-      "id": "graphics",
-      "label": "graphics",
-      "setting": "graphics",
-      "levels": ["graphicsAuto", "graphicsLow", "graphicsMedium", "graphicsHigh"]
-    },
-    {
       "type": "switch",
       "id": "buzz",
       "label": "buzz",

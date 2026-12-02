@@ -62,6 +62,8 @@ export type Host = {
   fullscreen: { can: boolean; on: ReadableAtom<boolean> }
   /** "Turn your phone sideways": showing or not, and the player's "Play upright anyway". */
   sideways: { asking: ReadableAtom<boolean>; playUpright(): void }
+  /** The screen has more than one pixel per point, so the Graphics levels draw differently and its row shows. */
+  sharpScreen: boolean
 }
 
 /** What the shell shows right now. */

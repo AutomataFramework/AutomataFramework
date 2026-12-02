@@ -112,11 +112,14 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A file that cannot be read ends on the plain problem page | `packages/shell/tests/journeys/page.spec.ts` | "criterion 1: a file that cannot be read ends on the plain problem page, not a stuck bar" |
 | A first visit picks the language, Spanish shows everywhere, and it is not asked again | `packages/shell/tests/journeys/page.spec.ts` | "criterion 2 and 3: a first visit asks the language; Spanish then shows on every screen, and a reload never asks again" |
 | A new version on the server is offered, and Get it now reloads | `packages/shell/tests/journeys/page.spec.ts` | "criterion 4: a changed game on the server offers the new version when the page comes back, and Get it now reloads" |
+| A pad alone reaches a pop-up and presses Get it now | `packages/shell/tests/journeys/page.spec.ts` | "criterion 12: a pad alone reaches a pop-up and presses Get it now" |
 | The page never scrolls, selects, zooms or opens menus over the game | `packages/shell/tests/journeys/page.spec.ts` | "criterion 5: the page does not scroll, select, zoom or open menus over the game" |
 | Full screen on Settings goes fullscreen and back | `packages/shell/tests/journeys/page.spec.ts` | "criterion 5: Full screen on Settings goes fullscreen and back" |
 | Full screen is hidden where the browser cannot do it | `packages/shell/tests/journeys/page.spec.ts` | "criterion 5: Full screen is not offered where the browser cannot do it" |
 | An error anywhere on the page shows the error screen, and Try again plays | `packages/shell/tests/journeys/page.spec.ts` | "criterion 6: an error outside the game loop shows the error screen, and Try again plays" |
 | Music and effects play, music is quieter off play, Mute silences all | `packages/shell/tests/journeys/page.spec.ts` | "criterion 8: music plays, quieter off play; a point plays an effect; Mute silences it all" |
+| Three new games play one copy of the looping music | `packages/shell/tests/journeys/page.spec.ts` | "criterion 8: three new games in one visit play one copy of the looping music" |
+| Graphics shows on Settings only where its levels look different | `packages/shell/tests/journeys/page.spec.ts` | "criterion 9: Graphics shows on Settings only where its levels draw differently" |
 | Each graphics level draws the canvas at its pixel ratio | `packages/shell/tests/journeys/page.spec.ts` | "criterion 9: each graphics level draws the canvas at its pixel ratio" |
 | Auto graphics steps down once on a slow device | `packages/shell/tests/journeys/page.spec.ts` | "criterion 9: Auto starts at Medium on a phone and steps down once when frames are slow" |
 | Buzz, the no-graphics-card note, turn sideways and the flashing warning are on by default | `packages/shell/tests/journeys/page.spec.ts` | "criterion 10: buzz, the no-graphics-card note, turn sideways and the flashing warning are on by default" |

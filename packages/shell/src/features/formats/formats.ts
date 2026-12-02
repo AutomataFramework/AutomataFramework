@@ -46,6 +46,8 @@ const steps = z.object({
   setting,
   /** The name of each level, from the lowest. */
   levels: z.array(word).min(2),
+  /** Only on a screen sharper than one pixel per point, where the Graphics levels draw differently. */
+  when: z.literal('sharp-screen').optional(),
 })
 const switchItem = z.object({ type: z.literal('switch'), id, label: word, setting })
 /** One part of a save's small line: a word, then what the saved game holds at a path into its state. */
@@ -148,7 +150,7 @@ export const themeSchema = z.looseObject({
  * The `page` content kind: the page parts that are on unless the game turns them off. Every key is optional and on by
  * default. Formats may change.
  */
-export const pageSchema = z.strictObject({
+const pageSchema = z.strictObject({
   format: z.literal(1),
   id,
   kind: z.literal('page'),

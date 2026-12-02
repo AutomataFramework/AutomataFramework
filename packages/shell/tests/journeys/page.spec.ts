@@ -4,7 +4,20 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Page } from '@playwright/test'
-import { answerStartup, choose, expect, frames, open, ownCopy, pause, screenIs, test, walkTo } from '../lib/fixture.ts'
+import {
+  answerStartup,
+  choose,
+  expect,
+  focusBy,
+  frames,
+  open,
+  ownCopy,
+  padStandIn,
+  pause,
+  screenIs,
+  test,
+  walkTo,
+} from '../lib/fixture.ts'
 
 const shellDir = fileURLToPath(new URL('../../', import.meta.url))
 const wordsOf = (file: string): Record<string, string> => {
@@ -147,6 +160,9 @@ test('criterion 2 and 3: a first visit asks the language; Spanish then shows on 
 
   await page.reload()
   await page.waitForFunction(() => window['__automata']?.ready === true)
+  // The sideways prompt is asked once a visit, so a phone held upright meets it again first, in Spanish now.
+  const turn = page.getByRole('dialog', { name: es('turnSideways') })
+  if (await turn.isVisible()) await turn.getByRole('button').click()
   await page.waitForFunction(() => window['__automata'].started)
   expect(await page.evaluate(() => window['__automata'].screen())).not.toBe('pick-language')
   await expect(page.getByRole('dialog', { name: es('flashingTitle') })).toHaveCount(0)
@@ -165,6 +181,32 @@ test('criterion 4: a changed game on the server offers the new version when the 
     await expect(page.getByRole('status')).toContainText(en('newVersion'))
     const reloaded = page.waitForEvent('load')
     await page.getByRole('button', { name: en('getNewVersion') }).click()
+    await reloaded
+  } finally {
+    await copy.close()
+  }
+})
+
+// Review finding 2 (#68): the d-pad only walked the screen's own parts, so a pop-up's button could not be reached.
+test('criterion 12: a pad alone reaches a pop-up and presses Get it now', async ({ page, served }) => {
+  await padStandIn(page)
+  const copy = await ownCopy(served.built)
+  try {
+    await open(page, copy.url)
+    await send(page, 'skip')
+    await screenIs(page, 'menu')
+    const listPath = join(copy.dir, 'automata.json')
+    writeFileSync(listPath, readFileSync(listPath, 'utf8').replace('"Test Game"', '"Test Game 2"'))
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await expect(page.getByRole('status')).toContainText(en('newVersion'))
+    await focusBy(page, 'pad', en('close'))
+    await focusBy(page, 'pad', en('getNewVersion'))
+    // A down on the pad: the press reloads the page, so the let-go never comes in this page.
+    const reloaded = page.waitForEvent('load')
+    await page.evaluate(() => {
+      const pad = (window as unknown as Record<string, { buttons: { pressed: boolean; value: number }[] }>)['__pad']
+      Object.assign(pad?.buttons[0] ?? {}, { pressed: true, value: 1 })
+    })
     await reloaded
   } finally {
     await copy.close()
@@ -260,6 +302,72 @@ test('criterion 8: music plays, quieter off play; a point plays an effect; Mute 
   expect(await page.evaluate(() => window['__automata'].gain('master'))).toBe(0)
 })
 
+// Review finding 4 (#68): the test game asks for its looping music at the start of every game, and each new game
+// started another copy on top. Nothing else plays here, so the count of sounds started is the count of music copies.
+test('criterion 8: three new games in one visit play one copy of the looping music', async ({ page, game }) => {
+  await open(page, game)
+  await send(page, 'skip')
+  for (let round = 1; round <= 3; round += 1) {
+    // oxlint-disable-next-line no-await-in-loop -- one game after another
+    await send(page, 'new-game')
+    // oxlint-disable-next-line no-await-in-loop
+    await screenIs(page, 'play')
+    // oxlint-disable-next-line no-await-in-loop
+    await page.waitForFunction(() => window['__automata'].played() >= 1)
+    // oxlint-disable-next-line no-await-in-loop
+    await frames(page, 10)
+    if (round === 3) break
+    // oxlint-disable-next-line no-await-in-loop
+    await send(page, 'pause')
+    // oxlint-disable-next-line no-await-in-loop
+    await send(page, 'main-menu')
+    // oxlint-disable-next-line no-await-in-loop
+    await send(page, 'ask-yes')
+    // oxlint-disable-next-line no-await-in-loop
+    await screenIs(page, 'menu')
+  }
+  expect(await page.evaluate(() => window['__automata'].played())).toBe(1)
+})
+
+// Review finding 3 (#68): where every level draws the same pixels (one device pixel per point), the row is not shown.
+test('criterion 9: Graphics shows on Settings only where its levels draw differently', async ({
+  page,
+  game,
+  served,
+}) => {
+  const row = page.locator('.automata-shell .view').getByText(en('graphics'), { exact: true })
+  // The test game leaves the row off until its levels change something a player can see.
+  await open(page, game)
+  await send(page, 'skip')
+  await send(page, 'settings')
+  await screenIs(page, 'settings')
+  await expect(row).toHaveCount(0)
+
+  const copy = await ownCopy(served.built)
+  try {
+    const path = join(copy.dir, 'content/settings.json')
+    const file = JSON.parse(readFileSync(path, 'utf8')) as { items: unknown[] }
+    file.items.splice(3, 0, {
+      type: 'steps',
+      id: 'graphics',
+      label: 'graphics',
+      setting: 'graphics',
+      levels: ['graphicsAuto', 'graphicsLow', 'graphicsMedium', 'graphicsHigh'],
+      when: 'sharp-screen',
+    })
+    writeFileSync(path, JSON.stringify(file))
+    await open(page, copy.url)
+    await send(page, 'skip')
+    await send(page, 'settings')
+    await screenIs(page, 'settings')
+    const ratio = await page.evaluate(() => devicePixelRatio)
+    if (ratio > 1) await expect(row).toBeVisible()
+    else await expect(row).toHaveCount(0)
+  } finally {
+    await copy.close()
+  }
+})
+
 test('criterion 9: each graphics level draws the canvas at its pixel ratio', async ({ page, game }, info) => {
   test.skip(info.project.name !== 'small-phone', 'the small phone has a sharp screen (2.75) to cap')
   // Held sideways and a little bigger, so each level gives a different size: the renderer draws in quarter steps,
@@ -332,15 +440,42 @@ test('criterion 10: buzz, the no-graphics-card note, turn sideways and the flash
     Object.defineProperty(navigator, 'vibrate', { value: (ms: number) => buzzed.push(ms) > 0 })
   })
   await open(page, game, '', 'left')
-  // The test game is wide; a phone or tablet held upright is asked to turn, a computer never.
+  // Review finding 5 (#68): one question at a time, in order (sideways, language, flashing, then the note), and
+  // nothing of the screen underneath shows around a dialog.
+  const view = page.locator('.automata-shell .view')
+  const note = page.locator('.automata-shell .popup')
+  // The test game is wide; a phone or tablet held upright is asked to turn first, a computer never.
   const sideways = page.getByRole('dialog', { name: en('turnSideways') })
   if (info.project.name === 'computer') await expect(sideways).toHaveCount(0)
-  else await sideways.getByRole('button', { name: en('playUpright') }).click()
+  else {
+    await expect(sideways).toBeVisible()
+    await expect(page.getByText(en('pickLanguage'))).toHaveCount(0)
+    await expect(note).toHaveCount(0)
+    await sideways.getByRole('button', { name: en('playUpright') }).click()
+  }
   await screenIs(page, 'pick-language')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(note).toHaveCount(0)
   await page.getByRole('button', { name: 'Go on', exact: true }).click()
-  await expect(page.getByRole('dialog', { name: en('flashingTitle') })).toBeVisible()
-  // The headless browser draws without a graphics card.
-  await expect(page.getByRole('status')).toContainText(en('noGraphicsCard'))
+  const flashing = page.getByRole('dialog', { name: en('flashingTitle') })
+  await expect(flashing).toBeVisible()
+  await expect(view).toHaveCount(0)
+  await expect(note).toHaveCount(0)
+  await flashing.getByRole('button').click()
+  // The note shows last, and only where this browser draws without a graphics card (Chromium headless does; the
+  // tablet's WebKit names no software renderer).
+  const software = await page.evaluate(() => {
+    const gl = document.createElement('canvas').getContext('webgl')
+    const debugInfo = gl?.getExtension('WEBGL_debug_renderer_info')
+    const name: unknown = gl && debugInfo ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) : ''
+    return /swiftshader|llvmpipe|softpipe|basic render|software/i.test(String(name))
+  })
+  await page.waitForFunction(() => window['__automata'].started)
+  if (software) await expect(page.getByRole('status')).toContainText(en('noGraphicsCard'))
+  else {
+    await frames(page, 10)
+    await expect(note).toHaveCount(0)
+  }
   await answerStartup(page)
   await send(page, 'skip')
   await send(page, 'new-game')

@@ -47,6 +47,9 @@ export const game: Game<Mine> = {
       if (length > 0) {
         body.x += (dx / Math.max(1, length)) * 3
         body.y += (dy / Math.max(1, length)) * 3
+        // The square stays in the 640 by 360 picture: held against an edge, it waits there.
+        body.x = Math.min(Math.max(body.x, 0), 640 - 16)
+        body.y = Math.min(Math.max(body.y, 0), 360 - 16)
       }
       if (isDown('jump', player)) body.jumping += 1
       me.stars = me.stars.filter(([sx, sy]) => {

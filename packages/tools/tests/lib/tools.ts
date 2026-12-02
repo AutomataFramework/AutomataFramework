@@ -40,16 +40,16 @@ export async function cli(cwd: string, args: string[], env: Env = {}): Promise<{
 async function client(cwd: string, env: Env = {}): Promise<Client> {
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair()
   await mcpServer(commands, { cwd, env }).connect(serverSide)
-  const c = new Client({ name: 'test', version: '1' })
-  await c.connect(clientSide)
-  return c
+  const connected = new Client({ name: 'test', version: '1' })
+  await connected.connect(clientSide)
+  return connected
 }
 
 export async function toolNames(): Promise<string[]> {
-  const c = await client(process.cwd())
-  const { tools } = await c.listTools()
-  await c.close()
-  return tools.map((t) => t.name)
+  const connected = await client(process.cwd())
+  const { tools } = await connected.listTools()
+  await connected.close()
+  return tools.map((tool) => tool.name)
 }
 
 /** One MCP tool call. `said` is all of the tool's text. */
@@ -59,9 +59,9 @@ export async function mcp(
   input: Record<string, unknown> = {},
   env: Env = {},
 ): Promise<{ error: boolean; said: string }> {
-  const c = await client(cwd, env)
-  const result = await c.callTool({ name: tool, arguments: input }, undefined, { timeout: 120_000 })
-  await c.close()
+  const connected = await client(cwd, env)
+  const result = await connected.callTool({ name: tool, arguments: input }, undefined, { timeout: 120_000 })
+  await connected.close()
   const content = result.content as { type: string; text: string }[]
   return { error: result.isError === true, said: content.map((part) => part.text).join('\n') }
 }

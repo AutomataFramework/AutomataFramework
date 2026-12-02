@@ -108,6 +108,33 @@ test('a key pressed once play has begun, before its first tick, is the game’s;
   expect(square(await seen(page))).toEqual({ x: 40, y: 173 })
 })
 
+/** Holds right, then down, past the 640 by 360 picture; the first player's square stops at its edge. */
+async function holdToTheEdge(page: Page, game: string, query: string): Promise<void> {
+  await open(page, game, query)
+  await send(page, 'skip')
+  await choose(page, 'New game')
+  await screenIs(page, 'play')
+  const at = async (): Promise<{ x: number; y: number } | undefined> => {
+    const state = (await seen(page)) as Seen & { game: { bodies?: { x: number; y: number }[] } }
+    return state.game.bodies?.[0] ?? square(state)
+  }
+  // 3 pixels a tick, from 40, 170: 230 ticks right and 70 down walk past the 640 by 360 picture, inside its 6 seconds.
+  await page.evaluate(() => window['__automata'].feed([{ down: [], sticks: { move: [1, 0] } }]))
+  await ticks(page, 230)
+  expect((await at())?.x).toBe(624)
+  await page.evaluate(() => window['__automata'].feed([{ down: [], sticks: { move: [0, 1] } }]))
+  await ticks(page, 70)
+  expect(await at()).toMatchObject({ x: 624, y: 344 })
+}
+
+test('the plain test game keeps the square in the picture when right, then down, is held', async ({ page, game }) => {
+  await holdToTheEdge(page, game, '')
+})
+
+test('the ECS test game keeps the square in the picture when right, then down, is held', async ({ page, game }) => {
+  await holdToTheEdge(page, game, '?things')
+})
+
 test('C4: the HUD shows each value the frame it changes, from setKey or in place, and is not set again for nothing', async ({
   page,
   game,

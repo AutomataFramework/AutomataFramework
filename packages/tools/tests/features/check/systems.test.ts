@@ -32,7 +32,7 @@ test('check: a before/after loop is refused, naming both sets', async () => {
   const result = await cli(dir, ['check'])
   expect(result.code).toBe(1)
   expect(result.said).toContain(
-    'src/game.ts, line 1: The sets "move" and "catch" in the "update" group each wait for the other, so neither can run first.',
+    'src/game.ts, line 6: The sets "move" and "catch" in the "update" group each wait for the other, so neither can run first.',
   )
 })
 
@@ -41,6 +41,53 @@ test('check: MCP: a set named in before or after that is not there is refused in
   const result = await mcp(dir, 'check_game')
   expect(result.error).toBe(true)
   expect(result.said).toContain('there is no set called "read keys" in that group')
+})
+
+test('check: a loop names the line in src/game.ts where the first of its sets is made', async () => {
+  const dir = templateGame()
+  writeFileSync(
+    join(dir, 'src', 'game.ts'),
+    `import { type Game, set } from '@automataframework/core'
+
+export const game: Game<{ count: number }> = {
+  init: () => ({ count: 0 }),
+  update: (state) => state,
+  systems: {
+    update: [
+      set('move', [], { after: 'catch' }),
+      set('catch', [], { after: 'move' }),
+    ],
+  },
+}
+`,
+  )
+  const [found] = await systemProblems(dir)
+  expect(found?.line).toBe(8)
+})
+
+test('check: a group that is not a list of sets is named, with its line, in one sentence', async () => {
+  const dir = templateGame()
+  writeFileSync(
+    join(dir, 'src', 'game.ts'),
+    `import { type Game, set } from '@automataframework/core'
+
+export const game: Game<{ count: number }> = {
+  init: () => ({ count: 0 }),
+  update: (state) => state,
+  systems: {
+    late: set('move', []),
+  } as never,
+}
+`,
+  )
+  expect(await systemProblems(dir)).toEqual([
+    {
+      file: 'src/game.ts',
+      line: 7,
+      message: 'The "late" group is not a list of sets.',
+      fix: "Put its sets in square brackets in src/game.ts, like late: [set('move', [moveAll])].",
+    },
+  ])
 })
 
 test('check: systems in a good order pass', async () => {

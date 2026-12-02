@@ -22,26 +22,28 @@ export async function gate(cwd: string): Promise<Gate> {
   return loaded.ok
     ? { problems: [], keys, manifest: loaded.value.manifest }
     : {
-        problems: loaded.problems.map((p) => ({
-          file: `public/${p.file}`,
-          line: p.line,
-          message: p.message,
-          fix: p.fix,
+        problems: loaded.problems.map((found) => ({
+          file: `public/${found.file}`,
+          line: found.line,
+          message: found.message,
+          fix: found.fix,
         })),
         keys,
         manifest: undefined,
       }
 }
 
-const keyProblem = (k: KeyHit): Problem => ({
-  file: k.file,
-  line: k.line,
-  message: `This looks like ${k.kind}.`,
+const keyProblem = (hit: KeyHit): Problem => ({
+  file: hit.file,
+  line: hit.line,
+  message: `This looks like ${hit.kind}.`,
   fix: 'Take it out of the file and keep it somewhere private.',
 })
 
-export const describe = (g: Gate): string[] =>
-  [...g.problems, ...g.keys.map(keyProblem)].map((p) => `${p.file}, line ${p.line}: ${p.message} ${p.fix}`)
+export const describe = (gated: Gate): string[] =>
+  [...gated.problems, ...gated.keys.map(keyProblem)].map(
+    (problem) => `${problem.file}, line ${problem.line}: ${problem.message} ${problem.fix}`,
+  )
 
 /** The content files a loaded game lists, with their text, for the checks that name a line. */
 const contentFiles = (cwd: string, manifest: Manifest): Loaded[] =>
@@ -59,13 +61,15 @@ export const check = {
    * the game starts and the systems' order.
    */
   async run(input: { fix?: boolean | undefined }, io: Io) {
-    const g = await gate(io.cwd)
-    const files = g.manifest ? contentFiles(io.cwd, g.manifest) : []
+    const gated = await gate(io.cwd)
+    const files = gated.manifest ? contentFiles(io.cwd, gated.manifest) : []
     const problems = [
-      ...g.problems,
-      ...g.keys.map(keyProblem),
-      ...files.filter((f) => f.kind === 'theme').flatMap((f) => themeProblems(f.path, f.text, f.value)),
-      ...(g.manifest ? wordProblems(io.cwd, g.manifest, files) : []),
+      ...gated.problems,
+      ...gated.keys.map(keyProblem),
+      ...files
+        .filter((file) => file.kind === 'theme')
+        .flatMap((file) => themeProblems(file.path, file.text, file.value)),
+      ...(gated.manifest ? wordProblems(io.cwd, gated.manifest, files) : []),
       ...playProblems(files),
       ...startProblems(io.cwd),
       ...skillProblems(io.cwd, input.fix === true, undefined, io.say),

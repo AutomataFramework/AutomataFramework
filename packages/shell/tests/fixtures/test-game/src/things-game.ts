@@ -45,6 +45,9 @@ function move(state: State<Store>): void {
     if (length === 0) return
     at.x += (dx / Math.max(1, length)) * 3
     at.y += (dy / Math.max(1, length)) * 3
+    // The square stays in the 640 by 360 picture: held against an edge, it waits there.
+    at.x = Math.min(Math.max(at.x, 0), 640 - 16)
+    at.y = Math.min(Math.max(at.y, 0), 360 - 16)
   })
 }
 

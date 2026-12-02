@@ -1,0 +1,4 @@
+- Current task: FI-1a-n, the FI-1a review leftovers (N2, N3, N4, N7, N8, P2, P3, P4), one pull request, lane 2.
+- Last commit: fff4688 (main, before this branch's first commit), 2026-12-02T08:37Z.
+- Next step: shell journeys pass here, then commit, push and open the draft pull request with its preview link.
+- Open decisions: none.

@@ -95,6 +95,23 @@ test('C14: a before or after loop is refused, naming both sets', () => {
   expect(() => step(game, newState(game, { players: 1, seed: 1 }), none)).toThrow(/"ping" and "pong"/)
 })
 
+test('a set that waits on itself is named once, as waiting on itself', () => {
+  const alone = set<Steps>('spin', [], { after: 'spin' })
+  expect(orderProblems('update', [alone] as never)).toEqual([
+    'The set "spin" in the "update" group waits for itself, so it can never run. Take out its "before" or "after" that names "spin".',
+  ])
+})
+
+test('a ring of three sets names all three, in the order they are listed', () => {
+  const first = set<Steps>('first', [], { after: 'third' })
+  const second = set<Steps>('second', [], { after: 'first' })
+  const third = set<Steps>('third', [], { after: 'second' })
+  const free = set<Steps>('free', [])
+  expect(orderProblems('late', [free, second, third, first] as never)).toEqual([
+    'The sets "second", "third" and "first" in the "late" group each wait for another, so none of them can run first. Take out one "before" or "after".',
+  ])
+})
+
 test('a set that names a set the group does not have is refused in one sentence', () => {
   const lost = set<Steps>('move', [], { after: 'read keys' })
   expect(orderProblems('input', [lost] as never)).toEqual([

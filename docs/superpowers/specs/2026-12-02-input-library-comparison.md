@@ -8,7 +8,7 @@ output is turned into core's `Inputs`, because a play records `Inputs`, not raw 
 reader already does: each fails at least two of the checks core passes (a quick tap, a lost window, a stick at rest,
 touch, the trackpad), and each would keep its own copy of the bindings beside the one the shell already saves.
 **Recommendation: keep core's reader, and add no input library.** The owner asked for a library to be found, so this
-goes back to the owner as one card.
+went back to the owner as one card. **Owner, 2026-12-02 05:22 UTC: "Keep our own input reader".** FI-1c is dropped.
 
 ## What core does today
 

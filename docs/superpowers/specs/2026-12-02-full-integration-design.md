@@ -40,8 +40,8 @@ The npm publish failure the builder named is already fixed: `publish.yml` passed
 - Things (anything there can be many of, or that is drawn) are Koota entities made with core's named `trait`. The rest
   of a game's own state (score, timer, phase, choices) lives in one Nano Stores `map` per game, made by the framework
   from what `init` returns. Entity state never goes in the store; game state never goes on the world itself.
-- The store's shape (plan audit 1, Q1). `Game<G>` and `state.game` stay. `newState` makes one Nano Stores `map` from
-  `init`'s return and puts it on `state` as `state.store`, not enumerable, as `withWorld` does for `world`
+- The store's shape (plan audit 1, Q1). `Game<GameState>` and `state.game` stay. `newState` makes one Nano Stores
+  `map` from `init`'s return and puts it on `state` as `state.store`, not enumerable, as `withWorld` does for `world`
   (`game/game.ts:41`). The store lives in the game's `Context.parts` (finished by Pre-2), never a module global.
   `state.game` becomes an enumerable getter for `state.store.get()`, so reading stays `state.game.score`, and
   `serialize`'s spread, the replay hash, `tools play` and `__automata.state()` see the same plain JSON as today.
@@ -128,10 +128,11 @@ physics never downloads Rapier, and a 2D game never downloads the 3D build.
   runs on a load: a load restores the world and the store from the save. Each fixed tick in `step`: `input`, then
   `update`, then `late`, and `update` the function runs after the `update` group. `draw` runs once per drawn frame and
   is not in the hash.
-- **Run conditions (plan audit 3, I2).** `when` is a function of the state, `(state: State<GameState>) => boolean`, read
-  before the set runs each tick. Core gives `playing` (no `outcome` yet) and `over` (an `outcome`); a game writes its
-  own from its store, such as `(s) => s.game.phase === 'boss'`. There is no `paused`: the shell does not call `step`
-  while paused, so nothing in a fixed group runs then.
+- **Run conditions (plan audit 3, I2).** `when` is a function of the state, `(state: State<GameState>) => boolean`,
+  read before the set runs each tick. Core gives `playing` (no `outcome` yet) and `over` (an `outcome`), and `over` is
+  for `draw` sets only: `step` stops at an `outcome`, so no fixed group runs after one. A game writes its own from its
+  store, such as `(s) => s.game.phase === 'boss'`. There is no `paused`: the shell does not call `step` while paused,
+  so nothing in a fixed group runs then.
 - **Order.** `before`/`after` name other sets in the same group. Sets are sorted by them, and sets with no order
   between them keep the order they are listed in, so a replay always runs systems in the same order. Moving two sets
   that have no `before`/`after` between them is a real change and may change the hash.

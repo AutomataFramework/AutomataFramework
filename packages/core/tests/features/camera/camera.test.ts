@@ -1,5 +1,14 @@
 import { expect, test } from 'bun:test'
-import { type Game, type Level, type State, levelSchema, moveFromCamera, newState, step, updateCamera } from '../../../src/index.ts'
+import {
+  type Game,
+  type Level,
+  type State,
+  levelSchema,
+  moveFromCamera,
+  newState,
+  step,
+  updateCamera,
+} from '../../../src/index.ts'
 
 const level: Level = levelSchema.parse({
   format: 1,
@@ -10,7 +19,16 @@ const level: Level = levelSchema.parse({
   areas: [
     { id: 'a', mode: 'shoulder', from: [-10, -10], to: [10, 10], yaw: 0 },
     { id: 'b', mode: 'orbit', from: [10, -10], to: [30, 10] },
-    { id: 'c', mode: 'fixed', from: [30, -10], to: [50, 10], rail: [[30, 5, -10], [50, 5, -10]] },
+    {
+      id: 'c',
+      mode: 'fixed',
+      from: [30, -10],
+      to: [50, 10],
+      rail: [
+        [30, 5, -10],
+        [50, 5, -10],
+      ],
+    },
   ],
 })
 type G = { at: [number, number, number] }

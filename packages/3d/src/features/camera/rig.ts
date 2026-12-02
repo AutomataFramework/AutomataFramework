@@ -30,11 +30,10 @@ function pulling(pivot: TargetPose, pull: Pull): ExtensionPiece {
   return {
     applyAfter: 'body',
     update(out) {
-      const [x, y, z] = pull([out.position[0] ?? 0, out.position[1] ?? 0, out.position[2] ?? 0], [
-        pivot.position[0] ?? 0,
-        pivot.position[1] ?? 0,
-        pivot.position[2] ?? 0,
-      ])
+      const [x, y, z] = pull(
+        [out.position[0] ?? 0, out.position[1] ?? 0, out.position[2] ?? 0],
+        [pivot.position[0] ?? 0, pivot.position[1] ?? 0, pivot.position[2] ?? 0],
+      )
       out.position[0] = x
       out.position[1] = y
       out.position[2] = z
@@ -50,12 +49,18 @@ export function createRig(areas: readonly Area[], pulls: { shoulder: Pull; orbit
   const klipp = new Klipp({ defaultBlend: { curve: BlendCurves.cut, time: 0 } })
   const pivot = pose()
   const look = pose()
-  const cameras = new Map<string, { camera: VirtualCamera; orbit?: OrbitFollowBody; dolly?: SplineDollyBody; area: Area }>()
+  const cameras = new Map<
+    string,
+    { camera: VirtualCamera; orbit?: OrbitFollowBody; dolly?: SplineDollyBody; area: Area }
+  >()
   for (const area of areas) {
     const camera = new VirtualCamera(area.id, { priority: 0 })
     klipp.add(camera)
     if (area.mode === 'fixed') {
-      const rail = spline.create((area.rail ?? []).map((p) => [...p]), { tension: 1 })
+      const rail = spline.create(
+        (area.rail ?? []).map((p) => [p[0], p[1], p[2]]),
+        { tension: 1 },
+      )
       const dolly = new SplineDollyBody({ spline: rail, positionUnits: 'distance', damping: 0 })
       camera.body = dolly
       camera.aim = new HardLookAtAim(look)

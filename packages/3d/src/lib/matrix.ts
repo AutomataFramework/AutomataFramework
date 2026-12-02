@@ -59,7 +59,14 @@ export function viewOf(out: Mat4, at: Vec3, turn: Quat): Mat4 {
  * A perspective lens: `fov` in degrees from top to bottom. WebGPU keeps depth from 0 to 1, WebGL from -1 to 1, so
  * `zeroToOne` picks which.
  */
-export function perspective(out: Mat4, fov: number, aspect: number, near: number, far: number, zeroToOne: boolean): Mat4 {
+export function perspective(
+  out: Mat4,
+  fov: number,
+  aspect: number,
+  near: number,
+  far: number,
+  zeroToOne: boolean,
+): Mat4 {
   const f = 1 / Math.tan((fov * Math.PI) / 360)
   out.fill(0)
   out[0] = f / aspect
@@ -77,12 +84,3 @@ export function perspective(out: Mat4, fov: number, aspect: number, near: number
 
 /** A turn of `angle` radians about the z axis. */
 export const aboutZ = (angle: number): Quat => [0, 0, Math.sin(angle / 2), Math.cos(angle / 2)]
-
-/** Where `point` lands on the screen, from -1 to 1 each way (y up), or null when it is behind the camera. */
-export function project(m: Mat4, point: Vec3): [number, number] | null {
-  const [x, y, z] = point
-  const at = (i: number): number => m[i] ?? 0
-  const w = at(3) * x + at(7) * y + at(11) * z + at(15)
-  if (w <= 0) return null
-  return [(at(0) * x + at(4) * y + at(8) * z + at(12)) / w, (at(1) * x + at(5) * y + at(9) * z + at(13)) / w]
-}

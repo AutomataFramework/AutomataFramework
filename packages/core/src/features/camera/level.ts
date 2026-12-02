@@ -5,7 +5,13 @@ const id = z.string().regex(/^[a-z][a-z0-9-]*$/, 'use small letters, numbers and
 const point = z.tuple([z.number(), z.number(), z.number()])
 const flat = z.tuple([z.number(), z.number()])
 
-const box = z.object({ id, at: point, size: point, color: z.string().default('#9aa5b1'), cutaway: z.boolean().default(false) })
+const box = z.object({
+  id,
+  at: point,
+  size: point,
+  color: z.string().default('#9aa5b1'),
+  cutaway: z.boolean().default(false),
+})
 const area = z.object({
   id,
   mode: z.enum(['shoulder', 'orbit', 'fixed']),
@@ -30,7 +36,16 @@ export const levelSchema = z
   .extend({
     boxes: z.array(box).default([]),
     ramps: z.array(box.extend({ rise: z.number() })).default([]),
-    props: z.array(z.object({ id, model: z.string().regex(/\.glb$/, 'must be a .glb file'), at: point, scale: z.number().positive().default(1) })).default([]),
+    props: z
+      .array(
+        z.object({
+          id,
+          model: z.string().regex(/\.glb$/, 'must be a .glb file'),
+          at: point,
+          scale: z.number().positive().default(1),
+        }),
+      )
+      .default([]),
     areas: z.array(area).min(1),
     tight: z.array(z.object({ from: flat, to: flat })).default([]),
     cutscenes: z.array(z.object({ id, from: flat, to: flat })).default([]),

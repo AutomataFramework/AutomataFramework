@@ -14,7 +14,7 @@ export const loadPhysics = (): Promise<void> => (loaded ??= RAPIER.init().then((
 const key = Symbol('physics')
 const live = (): Live => {
   const own = context().parts.get(key) as Live | undefined
-  if (!own) throw new Error('Physics has not started. Call startPhysics() in the game\'s init.')
+  if (!own) throw new Error("Physics has not started. Call startPhysics() in the game's init.")
   return own
 }
 

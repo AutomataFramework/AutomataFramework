@@ -1,9 +1,10 @@
 // Writes `.glb` files for the tests, so the fixture models are made by code anyone can read, not by a tool.
 
+const pad = (n: number): number => (4 - (n % 4)) % 4
+
 /** A `.glb`: the header, the JSON chunk (padded with spaces) and the binary chunk (padded with zeros). */
-export function glb(json: unknown, bin: Uint8Array = new Uint8Array(0)): Uint8Array {
+function glb(json: unknown, bin: Uint8Array = new Uint8Array(0)): Uint8Array {
   const text = new TextEncoder().encode(JSON.stringify(json))
-  const pad = (n: number): number => (4 - (n % 4)) % 4
   const jsonLength = text.length + pad(text.length)
   const binLength = bin.length + pad(bin.length)
   const total = 12 + 8 + jsonLength + (bin.length > 0 ? 8 + binLength : 0)
@@ -32,16 +33,45 @@ export function crate(): Uint8Array {
   const colors: number[] = []
   const indices: number[] = []
   const faces: [number[], number[], number[]][] = [
-    [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
-    [[-1, 0, 0], [0, 0, 1], [0, 1, 0]],
-    [[0, 1, 0], [0, 0, 1], [1, 0, 0]],
-    [[0, -1, 0], [1, 0, 0], [0, 0, 1]],
-    [[0, 0, 1], [1, 0, 0], [0, 1, 0]],
-    [[0, 0, -1], [0, 1, 0], [1, 0, 0]],
+    [
+      [1, 0, 0],
+      [0, 1, 0],
+      [0, 0, 1],
+    ],
+    [
+      [-1, 0, 0],
+      [0, 0, 1],
+      [0, 1, 0],
+    ],
+    [
+      [0, 1, 0],
+      [0, 0, 1],
+      [1, 0, 0],
+    ],
+    [
+      [0, -1, 0],
+      [1, 0, 0],
+      [0, 0, 1],
+    ],
+    [
+      [0, 0, 1],
+      [1, 0, 0],
+      [0, 1, 0],
+    ],
+    [
+      [0, 0, -1],
+      [0, 1, 0],
+      [1, 0, 0],
+    ],
   ]
   for (const [face, [normal, u, v]] of faces.entries()) {
     const first = positions.length / 3
-    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    for (const [a, b] of [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ]) {
       positions.push(...normal.map((n, i) => n * 0.5 + (u[i] ?? 0) * (a ?? 0) * 0.5 + (v[i] ?? 0) * (b ?? 0) * 0.5))
       normals.push(...normal)
       colors.push(...(face % 2 === 0 ? [0.72, 0.5, 0.28] : [0.55, 0.36, 0.2]))

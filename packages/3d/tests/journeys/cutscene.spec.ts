@@ -1,0 +1,79 @@
+// Criterion 8: the gate's cutscene can always be skipped, by the big Skip button, by the skip action on keys and pad,
+// and from the pause menu; its captions and its described sound show by default.
+import type { Page } from '@playwright/test'
+import { expect, modeIs, open, padAxes, padButton, padStandIn, test, ticks, yaw } from '../lib/fixture.ts'
+
+/** Walks east with the stand-in pad's left stick until the gate's cutscene starts. */
+async function walkToGate(page: Page): Promise<void> {
+  for (let tries = 0; tries < 80; tries += 1) {
+    // oxlint-disable-next-line no-await-in-loop -- one push at a time, looking after each
+    if (await page.evaluate(() => (window as unknown as BlockoutWindow)['__automata'].stats().camera === 'cutscene'))
+      break
+    // oxlint-disable-next-line no-await-in-loop
+    const turn = await yaw(page)
+    // oxlint-disable-next-line no-await-in-loop
+    await padAxes(page, [-Math.sin(turn), -Math.cos(turn), 0, 0])
+    // oxlint-disable-next-line no-await-in-loop
+    await ticks(page, 15)
+  }
+  await padAxes(page, [0, 0, 0, 0])
+  await modeIs(page, 'cutscene', 2000)
+}
+
+const ended = async (page: Page): Promise<void> => {
+  await modeIs(page, 'fixed')
+  expect(
+    await page.evaluate(() => (window as unknown as BlockoutWindow)['__automata'].state().cutscene ?? null),
+  ).toBeNull()
+  // Skipped to the end: the objective the cutscene sets at its last line shows.
+  await expect(page.locator('.automata-shell .objective')).toHaveText('Find the flag')
+}
+
+test('the Skip button is big and on screen, with the caption and the described sound; a tap skips', async ({
+  page,
+  game,
+}) => {
+  await padStandIn(page)
+  await open(page, game)
+  await walkToGate(page)
+  const skip = page.locator('.automata-shell button.skip')
+  await expect(skip).toBeVisible()
+  const box = await skip.boundingBox()
+  expect(box?.height).toBeGreaterThanOrEqual(64)
+  await expect(page.locator('.automata-shell .caption')).toHaveText('The gate opens.')
+  await expect(page.locator('.automata-shell .described')).toHaveText('[A heavy gate scrapes open.]')
+  const touch = await page.evaluate(() => 'ontouchstart' in window)
+  await (touch ? skip.tap() : skip.click())
+  await ended(page)
+})
+
+test('the skip action on the keys (Enter) and on the pad (A) skips', async ({ page, game }) => {
+  await padStandIn(page)
+  await open(page, game)
+  await walkToGate(page)
+  await page.keyboard.press('Enter')
+  await ended(page)
+  await page.reload()
+  await page.waitForFunction(() => (window as unknown as BlockoutWindow)['__automata']?.ready === true)
+  await walkToGate(page)
+  await padButton(page, 0, true)
+  await ticks(page, 3)
+  await padButton(page, 0, false)
+  await ended(page)
+})
+
+test('the pause menu during a cutscene has Skip, which goes back to the game at the end of it', async ({
+  page,
+  game,
+}) => {
+  await padStandIn(page)
+  await open(page, game)
+  await walkToGate(page)
+  await page.keyboard.press('Escape')
+  await page.waitForFunction(() => (window as unknown as BlockoutWindow)['__automata'].screen?.() === 'pause')
+  const skip = page.locator('.automata-shell button.skip')
+  await expect(skip).toBeVisible()
+  await expect(page.locator('.automata-shell .caption')).toHaveCount(0)
+  await skip.click()
+  await ended(page)
+})

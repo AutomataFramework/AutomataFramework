@@ -7,6 +7,8 @@ import { join } from 'node:path'
 export const budgets: Record<string, number> = {
   core: 3500,
   '2d': 1200,
+  '3d': 1800,
+  physics: 400,
   shell: 5000,
   tools: 3000,
   art: 700,

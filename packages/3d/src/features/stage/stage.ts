@@ -4,6 +4,7 @@ import { cameraStats } from '../camera/camera.ts'
 import { missingControls } from '../camera/controls.ts'
 import { readGestures } from '../camera/gestures.ts'
 import { readGlb } from '../gltf/gltf.ts'
+import { frameCap } from './cap.ts'
 import { beginFrame, live, present, rendererName, setResolution, startRenderer } from '../renderer/renderer.ts'
 
 const fitScale = (boxWidth: number, boxHeight: number, width: number, height: number): number => {
@@ -54,9 +55,7 @@ export function stage3d(options: { cap?: 30 | 60; now?: () => number } = {}): Op
       for (const [path, shape] of models) live().models.set(path, shape)
     })
     const stats = createStats(now)
-    // Frames come as fast as the screen asks; a capped one skips any that come sooner than its share of a second.
-    const gap = 1000 / cap
-    let last = -Infinity
+    const gate = frameCap(cap)
     return {
       canvas,
       fit(boxWidth, boxHeight) {
@@ -66,10 +65,7 @@ export function stage3d(options: { cap?: 30 | 60; now?: () => number } = {}): Op
         provide(own, () => setResolution(scale * (globalThis.devicePixelRatio || 1)))
       },
       draw(game, state) {
-        const time = now()
-        // A little give, so a 60 a second screen is not cut to 30 by a frame that comes a hair early.
-        if (time - last < gap - 2) return
-        last = Math.max(time, last + gap)
+        if (!gate.ready(now())) return
         provide(own, () => {
           const begun = now()
           beginFrame()

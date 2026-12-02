@@ -1,5 +1,7 @@
 import type { Touch } from '@automataframework/core'
 
+const clamp = (n: number): number => Math.max(-1, Math.min(1, n))
+
 /**
  * Turns and zooms read from the canvas itself, which the controls file has no way to name (Command: each gesture
  * becomes the same `camera` or `zoom` stick the pad and keys push). A one-finger drag on the right half of the screen
@@ -16,7 +18,6 @@ export function readGestures(canvas: HTMLCanvasElement, touch: Touch, frame = re
   let pushed = { camera: false, zoom: false }
   const drags = new Map<number, { x: number; y: number; turns: boolean }>()
   let pinch: number | null = null
-  const clamp = (n: number): number => Math.max(-1, Math.min(1, n))
   const spread = (): number => {
     const [a, b] = [...drags.values()]
     return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0

@@ -23,7 +23,13 @@ type Own = {
   report: CameraStats
 }
 /** What `__automata.stats().camera` says: the mode, the area, the spring arm's tier and what the orbit cut away. */
-export type CameraStats = { mode: Camera['mode'] | 'cutscene'; area: string; tier: string; cut: string[]; stepped: number }
+export type CameraStats = {
+  mode: Camera['mode'] | 'cutscene'
+  area: string
+  tier: string
+  cut: string[]
+  stepped: number
+}
 
 // Each running game has its own rig, kept in its context.
 const key = Symbol('3d camera')
@@ -59,10 +65,19 @@ function rigFor(level: Level, query: SceneQuery | undefined): Own {
  * at `target`, and works out the shot with the level's camera for that area. `query` is the level to ask about walls
  * (`sceneQuery()` from the physics package); with none the spring arm stays far and nothing cuts away.
  */
-export function camera3d(state: State<unknown>, options: { level: Level; target: Point; query?: SceneQuery }): CameraStats {
+export function camera3d(
+  state: State<unknown>,
+  options: { level: Level; target: Point; query?: SceneQuery },
+): CameraStats {
   const own = rigFor(options.level, options.query)
   const first = options.level.areas[0]
-  const camera: Camera = state.camera ?? { mode: first?.mode ?? 'shoulder', yaw: 0, pitch: 0.3, zoom: 1, area: first?.id ?? '' }
+  const camera: Camera = state.camera ?? {
+    mode: first?.mode ?? 'shoulder',
+    yaw: 0,
+    pitch: 0.3,
+    zoom: 1,
+    area: first?.id ?? '',
+  }
   const [x, y, z] = options.target
   own.feet = options.target
   const top: Point = [x, y + head, z]

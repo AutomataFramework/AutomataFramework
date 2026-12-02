@@ -4,7 +4,7 @@ type Point = readonly [number, number, number]
 export type Tier = 'far' | 'middle' | 'near'
 
 /** How far each tier keeps the camera from the player's shoulder, and how close a wall must be to choose it. */
-export const tiers = { far: 6, middle: 3.5, near: 1.5 } as const
+const tiers = { far: 6, middle: 3.5, near: 1.5 } as const
 // A camera on the line between two tiers would jump back and forth; it must be this much past the line to move.
 const give = 0.4
 const radius = 0.3

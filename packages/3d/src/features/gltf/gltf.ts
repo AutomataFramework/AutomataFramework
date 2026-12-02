@@ -37,7 +37,11 @@ const gltfSchema = z.object({
     )
     .min(1, 'has no mesh in it'),
   materials: z
-    .array(z.object({ pbrMetallicRoughness: z.object({ baseColorFactor: z.array(z.number()).length(4).optional() }).optional() }))
+    .array(
+      z.object({
+        pbrMetallicRoughness: z.object({ baseColorFactor: z.array(z.number()).length(4).optional() }).optional(),
+      }),
+    )
     .default([]),
   accessors: z.array(
     z.object({
@@ -104,14 +108,26 @@ const multiply = (a: M, b: M): M =>
   })
 function local(node: Gltf['nodes'][number]): M {
   if (node.matrix) return node.matrix
-  const [x, y, z, w] = node.rotation ?? [0, 0, 0, 1]
+  const [qx, qy, qz, qw] = node.rotation ?? [0, 0, 0, 1]
   const [sx, sy, sz] = node.scale ?? [1, 1, 1]
   const [tx, ty, tz] = node.translation ?? [0, 0, 0]
   return [
-    (1 - 2 * (y * y + z * z)) * sx, 2 * (x * y + z * w) * sx, 2 * (x * z - y * w) * sx, 0,
-    2 * (x * y - z * w) * sy, (1 - 2 * (x * x + z * z)) * sy, 2 * (y * z + x * w) * sy, 0,
-    2 * (x * z + y * w) * sz, 2 * (y * z - x * w) * sz, (1 - 2 * (x * x + y * y)) * sz, 0,
-    tx, ty, tz, 1,
+    (1 - 2 * (qy * qy + qz * qz)) * sx,
+    2 * (qx * qy + qz * qw) * sx,
+    2 * (qx * qz - qy * qw) * sx,
+    0,
+    2 * (qx * qy - qz * qw) * sy,
+    (1 - 2 * (qx * qx + qz * qz)) * sy,
+    2 * (qy * qz + qx * qw) * sy,
+    0,
+    2 * (qx * qz + qy * qw) * sz,
+    2 * (qy * qz - qx * qw) * sz,
+    (1 - 2 * (qx * qx + qy * qy)) * sz,
+    0,
+    tx,
+    ty,
+    tz,
+    1,
   ]
 }
 
@@ -130,19 +146,32 @@ function gather(gltf: Gltf, bin: DataView): Shape {
       const first = positions.length / 3
       const at = read(gltf, bin, primitive.attributes.POSITION)
       const count = at.length / 3
-      const normal = primitive.attributes.NORMAL === undefined ? undefined : read(gltf, bin, primitive.attributes.NORMAL)
-      const colour = primitive.attributes.COLOR_0 === undefined ? undefined : read(gltf, bin, primitive.attributes.COLOR_0)
+      const normal =
+        primitive.attributes.NORMAL === undefined ? undefined : read(gltf, bin, primitive.attributes.NORMAL)
+      const colour =
+        primitive.attributes.COLOR_0 === undefined ? undefined : read(gltf, bin, primitive.attributes.COLOR_0)
       const colourWidth = colour ? colour.length / count : 0
       const base = gltf.materials[primitive.material ?? -1]?.pbrMetallicRoughness?.baseColorFactor ?? [1, 1, 1, 1]
       const m = (i: number): number => matrix[i] ?? 0
       for (let i = 0; i < count; i += 1) {
-        const [x, y, z] = [at[i * 3] ?? 0, at[i * 3 + 1] ?? 0, at[i * 3 + 2] ?? 0]
-        positions.push(m(0) * x + m(4) * y + m(8) * z + m(12), m(1) * x + m(5) * y + m(9) * z + m(13), m(2) * x + m(6) * y + m(10) * z + m(14))
+        const [px, py, pz] = [at[i * 3] ?? 0, at[i * 3 + 1] ?? 0, at[i * 3 + 2] ?? 0]
+        positions.push(
+          m(0) * px + m(4) * py + m(8) * pz + m(12),
+          m(1) * px + m(5) * py + m(9) * pz + m(13),
+          m(2) * px + m(6) * py + m(10) * pz + m(14),
+        )
         const [nx, ny, nz] = normal ? [normal[i * 3] ?? 0, normal[i * 3 + 1] ?? 1, normal[i * 3 + 2] ?? 0] : [0, 1, 0]
-        normals.push(m(0) * nx + m(4) * ny + m(8) * nz, m(1) * nx + m(5) * ny + m(9) * nz, m(2) * nx + m(6) * ny + m(10) * nz)
+        normals.push(
+          m(0) * nx + m(4) * ny + m(8) * nz,
+          m(1) * nx + m(5) * ny + m(9) * nz,
+          m(2) * nx + m(6) * ny + m(10) * nz,
+        )
         for (let k = 0; k < 3; k += 1) colors.push((colour?.[i * colourWidth + k] ?? 1) * (base[k] ?? 1))
       }
-      const order = primitive.indices === undefined ? Array.from({ length: count }, (_, i) => i) : read(gltf, bin, primitive.indices)
+      const order =
+        primitive.indices === undefined
+          ? Array.from({ length: count }, (_, i) => i)
+          : read(gltf, bin, primitive.indices)
       if (order.some((n) => n >= count)) throw new Error('has triangles that point at corners that are not there')
       for (const n of order) indices.push(first + n)
     }
@@ -171,7 +200,7 @@ export function readGlb(file: string, data: ArrayBuffer): Result<Shape> {
   if (view.getUint32(4, true) !== 2) return fail(file, 'is an old glTF model (not version 2)')
   if (view.getUint32(8, true) > data.byteLength) return fail(file, 'is cut short')
   const chunks: { type: number; body: DataView }[] = []
-  for (let at = 12; at + 8 <= data.byteLength; ) {
+  for (let at = 12; at + 8 <= data.byteLength;) {
     const length = view.getUint32(at, true)
     if (at + 8 + length > data.byteLength) return fail(file, 'is cut short')
     chunks.push({ type: view.getUint32(at + 4, true), body: new DataView(data, at + 8, length) })

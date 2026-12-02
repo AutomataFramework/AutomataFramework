@@ -6,7 +6,7 @@ import { box, capsule, plane } from './shapes.ts'
 const still: Quat = [0, 0, 0, 1]
 
 /** `#rgb` or `#rrggbb` as three numbers from 0 to 1. */
-export function colorOf(text: string): [number, number, number] {
+function colorOf(text: string): [number, number, number] {
   const hex = text.replace('#', '')
   const full = hex.length === 3 ? [...hex].map((c) => c + c).join('') : hex.padEnd(6, '0')
   return [0, 2, 4].map((at) => Number.parseInt(full.slice(at, at + 2), 16) / 255) as [number, number, number]
@@ -16,15 +16,17 @@ export function colorOf(text: string): [number, number, number] {
 function place(shape: Shape, at: Vec3, turn: Quat, size: Vec3, color: string, dither: number): Piece {
   const piece = nextPiece(shape)
   const made = `${at.join()};${turn.join()};${size.join()}`
-  const values = piece.uniforms.uniforms as { uModel: Float32Array; uColor: Float32Array; uDither: number }
-  const [r, g, b] = colorOf(color)
-  const changed = made !== piece.made || values.uDither !== dither || values.uColor[0] !== r || values.uColor[1] !== g || values.uColor[2] !== b
+  const values = piece.uniforms.uniforms as { uModel: Float32Array; uPaint: Float32Array; uDither: number }
+  const paint = colorOf(color)
+  // The paint is kept as 32-bit numbers, so it is compared as them.
+  const repainted = paint.some((value, index) => values.uPaint[index] !== Math.fround(value))
+  const changed = made !== piece.made || values.uDither !== dither || repainted
   if (made !== piece.made) {
     compose(values.uModel, at, turn, size)
     piece.made = made
   }
   if (changed) {
-    values.uColor.set([r, g, b, 1])
+    values.uPaint.set([...paint, 1])
     values.uDither = dither
     piece.uniforms.update()
   }

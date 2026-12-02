@@ -149,7 +149,10 @@
         {#key $view.kind === 'screen' ? screen.id : $view.word}
           <Screen {screen} />
         {/key}
-        {#if screen.items.some((item) => item.type === 'button' && item.does === 'resume')}<Cutscene {scene} paused />{/if}
+        {#if screen.items.some((item) => item.type === 'button' && item.does === 'resume')}<Cutscene
+            {scene}
+            paused
+          />{/if}
       </div>
     {/if}
     {#if $settings.frameCounter}<FrameCounter {stats} />{/if}

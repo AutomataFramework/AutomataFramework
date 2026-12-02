@@ -20,7 +20,7 @@ in vec3 vNormal;
 in vec3 vColor;
 uniform vec3 uSun;
 uniform float uAmbient;
-uniform vec4 uColor;
+uniform vec4 uPaint;
 uniform float uDither;
 out vec4 finalColor;
 float bayer2(vec2 p) { return mod(2.0 * p.x + 3.0 * p.y, 4.0); }
@@ -29,12 +29,12 @@ void main() {
   float order = 4.0 * bayer2(mod(cell, 2.0)) + bayer2(floor(cell / 2.0));
   if (uDither > 0.0 && (order + 0.5) / 16.0 < uDither) discard;
   float light = uAmbient + (1.0 - uAmbient) * max(dot(normalize(vNormal), uSun), 0.0);
-  finalColor = vec4(vColor * uColor.rgb * light, 1.0);
+  finalColor = vec4(vColor * uPaint.rgb * light, 1.0);
 }`
 
 export const wgsl = `
 struct Scene { uViewProjection: mat4x4<f32>, uSun: vec3<f32>, uAmbient: f32 };
-struct Piece { uModel: mat4x4<f32>, uColor: vec4<f32>, uDither: f32 };
+struct Piece { uModel: mat4x4<f32>, uPaint: vec4<f32>, uDither: f32 };
 @group(0) @binding(0) var<uniform> scene: Scene;
 @group(1) @binding(0) var<uniform> piece: Piece;
 struct Between { @builtin(position) position: vec4<f32>, @location(0) normal: vec3<f32>, @location(1) color: vec3<f32> };
@@ -54,5 +54,5 @@ fn mainFragment(input: Between) -> @location(0) vec4<f32> {
   let order = 4.0 * bayer2(cell % vec2<f32>(2.0, 2.0)) + bayer2(floor(cell / 2.0));
   if (piece.uDither > 0.0 && (order + 0.5) / 16.0 < piece.uDither) { discard; }
   let light = scene.uAmbient + (1.0 - scene.uAmbient) * max(dot(normalize(input.normal), scene.uSun), 0.0);
-  return vec4<f32>(input.color * piece.uColor.rgb * light, 1.0);
+  return vec4<f32>(input.color * piece.uPaint.rgb * light, 1.0);
 }`

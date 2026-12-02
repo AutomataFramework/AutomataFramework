@@ -127,9 +127,6 @@ export function setShot(shot: { position: ArrayLike<number>; quaternion: ArrayLi
   l.scene.update()
 }
 
-/** The view and lens together, for working out where a point shows on the screen. */
-export const viewProjection = (): Mat4 => live().view
-
 function geometryOf(l: Live, shape: Shape): Geometry {
   let geometry = l.geometries.get(shape)
   if (!geometry) {
@@ -161,7 +158,7 @@ export function nextPiece(shape: Shape): Piece {
   if (!piece) {
     const uniforms = new UniformGroup({
       uModel: { value: identity(), type: 'mat4x4<f32>' },
-      uColor: { value: new Float32Array([1, 1, 1, 1]), type: 'vec4<f32>' },
+      uPaint: { value: new Float32Array([1, 1, 1, 1]), type: 'vec4<f32>' },
       uDither: { value: 0, type: 'f32' },
     })
     const shader = new Shader({
@@ -195,6 +192,3 @@ export function present(): void {
   l.top = l.used
   l.app.renderer.render(l.app.stage)
 }
-
-/** How many pieces exist, and how many the last frame showed. */
-export const poolStats = (): { size: number; shown: number } => ({ size: live().pool.length, shown: live().used })

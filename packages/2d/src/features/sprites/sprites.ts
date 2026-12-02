@@ -1,4 +1,4 @@
-import { type Context, context } from '@automataframework/core'
+import { type Context, context, partOf } from '@automataframework/core'
 import { Rectangle, Texture } from 'pixi.js'
 import { frameCounter } from '../frame-count/frame-count.ts'
 import { nextSprite } from '../renderer/renderer.ts'
@@ -6,14 +6,8 @@ import { nextSprite } from '../renderer/renderer.ts'
 /** A game's own pictures by id, and the cells of each row of pictures, made the first time each is asked for. */
 type Pictures = { textures: Map<string, Texture>; cells: Map<string, Texture[]>; missing: Set<string> }
 const key = Symbol('2d pictures')
-const picturesOf = (own: Context = context()): Pictures => {
-  let found = own.parts.get(key) as Pictures | undefined
-  if (!found) {
-    found = { textures: new Map(), cells: new Map(), missing: new Set() }
-    own.parts.set(key, found)
-  }
-  return found
-}
+const picturesOf = (own: Context = context()): Pictures =>
+  partOf<Pictures>(key, () => ({ textures: new Map(), cells: new Map(), missing: new Set() }), own)
 let placeholder: Texture | undefined
 
 /**

@@ -1,4 +1,4 @@
-import { context } from '@automataframework/core'
+import { partOf } from '@automataframework/core'
 
 /** What `frameStats()` reports. Times are milliseconds for the last finished frame. */
 export type FrameStats = {
@@ -55,15 +55,7 @@ export function createStats(now: () => number) {
 
 // One counter per running game, kept in its context.
 const key = Symbol('2d frame count')
-const own = (): ReturnType<typeof createStats> => {
-  const parts = context().parts
-  let stats = parts.get(key) as ReturnType<typeof createStats> | undefined
-  if (!stats) {
-    stats = createStats(() => performance.now())
-    parts.set(key, stats)
-  }
-  return stats
-}
+const own = (): ReturnType<typeof createStats> => partOf(key, () => createStats(() => performance.now()))
 
 /** The provided game's frame counter. */
 export const frameCounter: ReturnType<typeof createStats> = {

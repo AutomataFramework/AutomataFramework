@@ -1,4 +1,4 @@
-import { type Episodes, type Manifest, type Problem, loadGame } from '@automataframework/core'
+import { type Context, type Episodes, type Manifest, type Problem, loadGame } from '@automataframework/core'
 import { type Flow, type Hud, type Screen, defineShellKinds } from '../formats/formats.ts'
 import { flowProblems } from '../flow/flow.ts'
 
@@ -35,9 +35,11 @@ export type Files = {
 /** Loads and checks the game's files: every file, then the flow's links. The mistakes, or what the shell needs. */
 export async function loadFiles(
   read: (path: string) => Promise<string> = readText,
+  /** The game's own context, which keeps its loaded files for `content(id)`. */
+  into?: Context,
 ): Promise<{ ok: true; value: Files } | { ok: false; problems: Problem[] }> {
   defineShellKinds()
-  const loaded = await loadGame(read)
+  const loaded = await loadGame(read, into)
   if (!loaded.ok) return loaded
   const { manifest, files } = loaded.value
   const ofKind = <T>(kind: string): T[] => manifest.content.filter((c) => c.kind === kind).map((c) => files[c.id] as T)

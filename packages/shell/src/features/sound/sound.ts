@@ -1,4 +1,4 @@
-import { takeBuzzes, takePopups } from '@automataframework/core'
+import { type Context, takeBuzzes, takePopups } from '@automataframework/core'
 import { createAudio } from '@automataframework/core/browser'
 import type { Settings } from '../settings/settings.ts'
 
@@ -22,6 +22,8 @@ export function mix(sliders: Sliders, now: { playing: boolean; hidden: boolean }
  * back what the shell reads, or a mixer that plays nothing where there is no Web Audio.
  */
 export function connectSound(parts: {
+  /** The game's own context: its lists of sounds, buzzes and pop-ups. */
+  own: Context
   settings: { get(): Settings; subscribe(listener: (all: Settings) => void): () => void }
   sounds: { id: string; path: string }[]
   read(path: string): Promise<Blob>
@@ -62,9 +64,9 @@ export function connectSound(parts: {
     loaded,
     /** Once a frame: plays the sounds, buzzes and pop-ups the game asked for. None of them while hidden. */
     frame(): void {
-      const buzzes = takeBuzzes()
-      const popups = takePopups()
-      audio?.playQueued()
+      const buzzes = takeBuzzes(parts.own)
+      const popups = takePopups(parts.own)
+      audio?.playQueued(parts.own)
       if (now.hidden) return
       const longest = Math.max(0, ...buzzes)
       if (longest > 0 && parts.canBuzz && parts.settings.get().buzz) globalThis.navigator?.vibrate?.(longest)

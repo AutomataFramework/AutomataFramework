@@ -1,4 +1,0 @@
-- Task: FI-1b, full stack integration part 2 (I3, I4, I5, I7, I10; C7 to C9, C12, C13, C18). Updated 2026-12-02T07:13Z.
-- Last commit: a845ada (newcomer journey on startGame and own words); I7 commit next.
-- Next step: I10, every screen part on Tailwind classes (classes.ts), then shots before and after within 0.1%.
-- Open decisions: none.

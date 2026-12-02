@@ -1,0 +1,107 @@
+// The owner's rule (2026-12-02 13:06 UTC): "for things that have both 2D and 3D like shape, we shouldn't use things like
+// "shape" because how will the user know if it's 2D or 3D". A name for something that has, or will have, a 2D and a 3D
+// form ends in `2D` or `3D`, as Godot names `Sprite2D` and `Node3D`: `shape2D`, `drawSprite2D`, `position2D`. A name
+// with no dimension (`screenSize`, `frameStats`) stays bare. This reads what each package gives a game and fails,
+// naming the export, when a name could be either.
+import { expect, test } from 'bun:test'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+
+const packages = join(import.meta.dir, '..', 'packages')
+
+/** Names in a dimension's own package that are the same in 2D and 3D, with why. Everything else carries the suffix. */
+const dimensionFree: Record<string, string> = {
+  screenSize: "the game's size in screen pixels, which are flat in a 3D game too",
+  frameStats: 'how fast frames go, whatever is drawn in them',
+  FrameStats: 'the type frameStats gives back',
+}
+
+/** Words for things with a 2D and a 3D form. A name holding one of them, outside a dimension's package, says which. */
+const bothForms = new Set([
+  'body',
+  'camera',
+  'circle',
+  'collider',
+  'label',
+  'light',
+  'line',
+  'mesh',
+  'position',
+  'rect',
+  'rotation',
+  'shape',
+  'sprite',
+  'stage',
+  'text',
+  'velocity',
+])
+
+/** Every name a package's `src/index.ts` exports, values and types. */
+export function exportsOf(source: string): string[] {
+  const values = new Bun.Transpiler({ loader: 'ts' }).scan(source).exports
+  const types = [...source.matchAll(/export\s+type\s*\{([^}]*)\}/g)].flatMap((match) =>
+    (match[1] ?? '')
+      .split(',')
+      .map(
+        (part) =>
+          part
+            .trim()
+            .split(/\s+as\s+/)
+            .pop() ?? '',
+      )
+      .filter(Boolean),
+  )
+  return [...new Set([...values, ...types])].toSorted()
+}
+
+const words = (name: string): string[] =>
+  name
+    .replace(/[23]D$/, '')
+    .split(/(?=[A-Z])|_/)
+    .map((word) => word.toLowerCase())
+
+/** What is wrong with a package's names, as plain sentences. `dimension` is '2D' or '3D' for those packages. */
+export function nameProblems(folder: string, names: string[]): string[] {
+  const dimension = folder === '2d' ? '2D' : folder === '3d' ? '3D' : null
+  return names.flatMap((name) => {
+    if (dimension !== null) {
+      if (name.endsWith(dimension) || name in dimensionFree) return []
+      return [
+        `@automataframework/${folder} gives "${name}", which does not say it is ${dimension}: call it ${name}${dimension}.`,
+      ]
+    }
+    if (/[23]D$/.test(name)) return []
+    const both = words(name).find((word) => bothForms.has(word))
+    return both === undefined
+      ? []
+      : [`@automataframework/${folder} gives "${name}", and a ${both} can be 2D or 3D: end its name in 2D or 3D.`]
+  })
+}
+
+test('every name a package gives a game says 2D or 3D when it could be either', () => {
+  const problems = readdirSync(packages).flatMap((folder) => {
+    const index = join(packages, folder, 'src', 'index.ts')
+    return existsSync(index) ? nameProblems(folder, exportsOf(readFileSync(index, 'utf8'))) : []
+  })
+  expect(problems).toEqual([])
+})
+
+test('the check refuses bare names and lets explicit and dimension-free ones through', () => {
+  expect(nameProblems('2d', ['shape', 'drawSprite', 'shape2D', 'drawSprite2D', 'screenSize'])).toEqual([
+    '@automataframework/2d gives "shape", which does not say it is 2D: call it shape2D.',
+    '@automataframework/2d gives "drawSprite", which does not say it is 2D: call it drawSprite2D.',
+  ])
+  expect(nameProblems('3d', ['shape', 'mesh3D'])).toEqual([
+    '@automataframework/3d gives "shape", which does not say it is 3D: call it shape3D.',
+  ])
+  expect(nameProblems('core', ['position', 'position2D', 'drawFrame', 'cameraShake'])).toEqual([
+    '@automataframework/core gives "position", and a position can be 2D or 3D: end its name in 2D or 3D.',
+    '@automataframework/core gives "cameraShake", and a camera can be 2D or 3D: end its name in 2D or 3D.',
+  ])
+  expect(exportsOf("export { a, b as c } from './x.ts'\nexport type { D, E as F } from './y.ts'\n")).toEqual([
+    'D',
+    'F',
+    'a',
+    'c',
+  ])
+})

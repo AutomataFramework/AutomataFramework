@@ -9,7 +9,7 @@ export { serialize } from './features/game/serialize.ts'
 export type { Serialized } from './features/game/serialize.ts'
 export { context, createContext, partOf, provide, release, reset } from './features/context/context.ts'
 export type { Context } from './features/context/context.ts'
-export { position, relation, trait } from './features/world/traits.ts'
+export { position2D, relation, trait } from './features/world/traits.ts'
 export { entitiesOf, entityCounts, restore, snapshot } from './features/world/snapshot.ts'
 export type { Entities } from './features/world/snapshot.ts'
 // The ECS types a game's code names, so it needs no import of its own from Koota.

@@ -12,7 +12,7 @@ const sample = (drawMs: number, calls: Record<string, number>) => ({
 
 test('the costliest part is named in plain words, with the draw call made most by its function name', () => {
   expect(costliest([sample(30, { sprite: 20_000, rect: 2 }), sample(34, { sprite: 20_000 })])).toBe(
-    "the game's draw calls (32.0 ms a frame, with 20000 drawSprite calls a frame)",
+    "the game's draw calls (32.0 ms a frame, with 20000 drawSprite2D calls a frame)",
   )
 })
 

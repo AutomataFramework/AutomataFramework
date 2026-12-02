@@ -25,11 +25,11 @@ const parts = {
 
 // The frame counter counts each kind of draw call; a person knows them by the function they called.
 const callNames: Record<string, string> = {
-  sprite: 'drawSprite',
-  rect: 'drawRect',
-  circle: 'drawCircle',
-  line: 'drawLine',
-  text: 'drawText',
+  sprite: 'drawSprite2D',
+  rect: 'drawRect2D',
+  circle: 'drawCircle2D',
+  line: 'drawLine2D',
+  text: 'drawText2D',
 }
 
 /** The part that took longest on average, and the draw call made most, in plain words. */

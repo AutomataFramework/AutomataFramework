@@ -7,7 +7,7 @@ import {
   provide,
   serialize,
 } from '@automataframework/core'
-import { frameStats, rendererName } from '@automataframework/2d'
+import { frameStats, rendererName2D } from '@automataframework/2d'
 import type { Events } from '../bus/bus.ts'
 
 /**
@@ -26,7 +26,7 @@ export function createApi<GameState>(own: Context, feed: ReturnType<typeof creat
     stats: () => ({
       ticks: state?.tick ?? 0,
       ...provide(own, frameStats),
-      renderer: api.ready ? provide(own, rendererName) : null,
+      renderer: api.ready ? provide(own, rendererName2D) : null,
     }),
     feed: (inputs: Inputs | null) => feed.hold(inputs),
     feedRuns: (runs: [number, Inputs][]) => feed.runs(runs),

@@ -63,7 +63,7 @@ async function answerFirstQuestions(page: Page, language?: string): Promise<void
   throw new Error('The questions before play never ended.')
 }
 
-type Thing = { position?: { x: number; y: number }; player?: true; goal?: true }
+type Thing = { position2D?: { x: number; y: number }; player?: true; goal?: true }
 
 /** Waits until the game shows the flow state `name`. */
 const screenIs = (page: Page, name: string): Promise<unknown> =>
@@ -76,14 +76,14 @@ const reached = (page: Page): Promise<number> =>
 /** Where a thing in the game's world is, in the game's own pixels. */
 const thing = (page: Page, kind: 'player' | 'goal'): Promise<{ x: number; y: number } | undefined> =>
   page.evaluate(
-    (which) => ((window as any)['__automata'].state().entities as Thing[]).find((one) => one[which])?.position,
+    (which) => ((window as any)['__automata'].state().entities as Thing[]).find((one) => one[which])?.position2D,
     kind,
   )
 
 /** The middle of a thing's 16 by 16 square, on the page. */
 const onScreen = (page: Page, kind: 'player' | 'goal'): Promise<[number, number]> =>
   page.evaluate(async (which) => {
-    const at = ((window as any)['__automata'].state().entities as Thing[]).find((one) => one[which])?.position
+    const at = ((window as any)['__automata'].state().entities as Thing[]).find((one) => one[which])?.position2D
     if (!at) throw new Error(`There is no ${which} in the game's world.`)
     const box = (document.querySelector('canvas') as HTMLCanvasElement).getBoundingClientRect()
     // The canvas has as many pixels as the screen shows, so the game's own size comes from its file.
@@ -232,7 +232,8 @@ test('a newcomer makes a game with one line, plays it, and puts it on a link', a
     await page.keyboard.down('ArrowRight')
     await page.waitForFunction(
       () =>
-        (((window as any)['__automata'].state().entities as Thing[]).find((one) => one.player)?.position?.x ?? 0) > 60,
+        (((window as any)['__automata'].state().entities as Thing[]).find((one) => one.player)?.position2D?.x ?? 0) >
+        60,
     )
     await page.keyboard.up('ArrowRight')
   } finally {

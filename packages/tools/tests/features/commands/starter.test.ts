@@ -1,10 +1,10 @@
 // FI-2 (full integration spec, "Then, in order", 1): the starter's 2D game is built the way a real game is. Its squares
-// are things in the world (Koota entities with `position` and `shape`), and how many yellow squares were reached is in
+// are things in the world (Koota entities with `position2D` and `shape2D`), and how many yellow squares were reached is in
 // the store. Played through the tools with no screen, it walks the white square onto each yellow one and wins.
 import { expect, test } from 'bun:test'
 import { mcp, templateGame } from '../../lib/tools.ts'
 
-type Thing = { position?: { x: number; y: number }; player?: true; goal?: true; shape?: { color: string } }
+type Thing = { position2D?: { x: number; y: number }; player?: true; goal?: true; shape2D?: { color: string } }
 type Played = { state: { outcome: string | null; game: { reached: number }; entities?: Thing[] } }
 
 /** Right along the top, down the right side, then left along the bottom: the three yellow squares, in order. */
@@ -20,7 +20,7 @@ const play = async (inputs: unknown[]): Promise<Played> => {
   return JSON.parse(result.said.slice(result.said.indexOf('{\n'))) as Played
 }
 const where = (played: Played, kind: 'player' | 'goal') =>
-  played.state.entities?.find((thing) => thing[kind] === true)?.position
+  played.state.entities?.find((thing) => thing[kind] === true)?.position2D
 
 test('the starter starts with two things in the world and nothing reached in the store', async () => {
   const started = await play([[1, {}]])

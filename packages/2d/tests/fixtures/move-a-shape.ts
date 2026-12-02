@@ -1,4 +1,4 @@
-import { clear, drawRect } from '@automataframework/2d'
+import { clear2D, drawRect2D } from '@automataframework/2d'
 import { type Game, stick } from '@automataframework/core'
 
 export const game: Game<{ x: number; y: number }> = {
@@ -9,5 +9,5 @@ export const game: Game<{ x: number; y: number }> = {
     state.game.y += dy * 2
     return state
   },
-  draw: (state) => (clear('#101820'), drawRect(state.game.x, state.game.y, 16, 16, '#ffd23f')),
+  draw: (state) => (clear2D('#101820'), drawRect2D(state.game.x, state.game.y, 16, 16, '#ffd23f')),
 }

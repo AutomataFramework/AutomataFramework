@@ -5,10 +5,10 @@ import type { Page } from '@playwright/test'
 import { choose, continueNewest, expect, looksApart, open, pause, reopened, screenIs, test } from '../lib/fixture.ts'
 
 type Thing = {
-  position?: { x: number; y: number }
+  position2D?: { x: number; y: number }
   player?: { number: number; jumping: number }
   star?: true
-  shape?: Record<string, unknown>
+  shape2D?: Record<string, unknown>
 }
 type Seen = { tick: number; game: { score: number; seconds: number }; entities?: Thing[] }
 
@@ -26,7 +26,7 @@ const ticks = (page: Page, count: number): Promise<void> =>
     )
     .then(() => undefined)
 const square = (state: Seen): { x: number; y: number } | undefined =>
-  state.entities?.find((thing) => thing.player !== undefined)?.position
+  state.entities?.find((thing) => thing.player !== undefined)?.position2D
 const stars = (state: Seen): number => state.entities?.filter((thing) => thing.star === true).length ?? 0
 
 test('FI-3: the stars and the players are entities; the store keeps only the score, the time and the episode', async ({
@@ -40,8 +40,10 @@ test('FI-3: the stars and the players are entities; the store keeps only the sco
   const first = await seen(page)
   expect(Object.keys(first.game).toSorted()).toEqual(['carried', 'episode', 'score', 'seconds', 'ticksLeft'])
   const players = first.entities?.filter((thing) => thing.player !== undefined) ?? []
-  expect(players).toEqual([{ player: { number: 0, jumping: 0 }, position: { x: 40, y: 170 } }])
-  const shapes = first.entities?.filter((thing) => thing.star === true).map((thing) => [thing.position, thing.shape])
+  expect(players).toEqual([{ player: { number: 0, jumping: 0 }, position2D: { x: 40, y: 170 } }])
+  const shapes = first.entities
+    ?.filter((thing) => thing.star === true)
+    .map((thing) => [thing.position2D, thing.shape2D])
   expect(shapes).toEqual([
     [
       { x: 300, y: 160 },
@@ -222,14 +224,14 @@ test('C6 and C16: ?debug shows the entity count, each group’s time and each se
   // Every group has run once: the late group runs at the end of the first tick.
   await page.waitForFunction(() => window['__automata'].debug?.lines().some((line) => line.startsWith('time late')))
   const lines = (await page.evaluate(() => window['__automata'].debug?.lines() ?? [])).join('\n')
-  expect(lines).toContain('things player 1, position 4, shape 3, star 3')
+  expect(lines).toContain('things player 1, position2D 4, shape2D 3, star 3')
   // One line a group, in the order they run, and one short line for each of its sets under it.
   const time = String.raw`\d+\.\d\d ms`
   const set = (name: string): string => `\n  ${name} ${time}`
   expect(lines).toMatch(
     new RegExp(
       `^time start ${time}${set('spawn')}\ntime update ${time}${set('music')}${set('move')}${set('catch stars')}` +
-        `${set('clock')}\ntime late ${time}${set('end')}\ntime draw ${time}${set('draw things')}${set('draw players')}$`,
+        `${set('clock')}\ntime late ${time}${set('end')}\ntime draw ${time}${set('draw things 2D')}${set('draw players')}$`,
       'm',
     ),
   )

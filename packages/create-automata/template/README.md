@@ -19,8 +19,8 @@ A little 2D game made with Automata Framework: walk the white square onto the ye
   - `public/content/` is what the game is made of: the level, and later more levels, episodes and credits.
   - `npm run check` says when a file is in the wrong folder, and where it goes.
 
-Things you can see, or that there can be many of, are things in the game's world: each has a `position` and a
-`shape`, and the framework draws them. The game's other numbers, like how many yellow squares were reached, are in
+Things you can see, or that there can be many of, are things in the game's world: each has a `position2D` and a
+`shape2D`, and the framework draws them. The game's other numbers, like how many yellow squares were reached, are in
 the store: read them as `state.game.reached`, and change them with `state.store.setKey('reached', 2)`.
 
 `public/screens/hud.json` is what shows over the game while it plays. Today it holds only the pause button; add a

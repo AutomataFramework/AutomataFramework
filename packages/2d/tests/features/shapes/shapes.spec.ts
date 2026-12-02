@@ -6,11 +6,11 @@ test.beforeEach(async ({ page }) => {
   await openTwoDPage(page)
 })
 
-test('drawRect fills its box and nothing outside it', async ({ page }) => {
+test('drawRect2D fills its box and nothing outside it', async ({ page }) => {
   const read = await page.evaluate(() => {
     const { renderer, shapes, pixel } = window.two
     renderer.beginFrame()
-    shapes.drawRect(10, 20, 30, 15, '#ff8000')
+    shapes.drawRect2D(10, 20, 30, 15, '#ff8000')
     renderer.present()
     return {
       inside: [pixel(10, 20), pixel(39, 34), pixel(25, 28)],
@@ -21,13 +21,13 @@ test('drawRect fills its box and nothing outside it', async ({ page }) => {
   for (const p of read.outside) expect(p).toEqual([0, 0, 0])
 })
 
-test('drawRect takes colours written as names, short hex and rgba', async ({ page }) => {
+test('drawRect2D takes colours written as names, short hex and rgba', async ({ page }) => {
   const read = await page.evaluate(() => {
     const { renderer, shapes, pixel } = window.two
     renderer.beginFrame()
-    shapes.drawRect(0, 0, 10, 10, 'red')
-    shapes.drawRect(10, 0, 10, 10, '#0f0')
-    shapes.drawRect(20, 0, 10, 10, 'rgba(0, 0, 255, 0.5)')
+    shapes.drawRect2D(0, 0, 10, 10, 'red')
+    shapes.drawRect2D(10, 0, 10, 10, '#0f0')
+    shapes.drawRect2D(20, 0, 10, 10, 'rgba(0, 0, 255, 0.5)')
     renderer.present()
     return [pixel(5, 5), pixel(15, 5), pixel(25, 5)]
   })
@@ -37,11 +37,11 @@ test('drawRect takes colours written as names, short hex and rgba', async ({ pag
   expect(read[2]?.[2]).toBeLessThan(145)
 })
 
-test('drawCircle is round: the middle and the edge are in, the corners of its box are out', async ({ page }) => {
+test('drawCircle2D is round: the middle and the edge are in, the corners of its box are out', async ({ page }) => {
   const read = await page.evaluate(() => {
     const { renderer, shapes, pixel } = window.two
     renderer.beginFrame()
-    shapes.drawCircle(100, 60, 20, '#00ffff')
+    shapes.drawCircle2D(100, 60, 20, '#00ffff')
     renderer.present()
     return {
       middle: pixel(100, 60),
@@ -55,14 +55,14 @@ test('drawCircle is round: the middle and the edge are in, the corners of its bo
   for (const p of [...read.corners, read.far]) expect(p).toEqual([0, 0, 0])
 })
 
-test('drawLine is one pixel thick, and both end pixels are part of it', async ({ page }) => {
+test('drawLine2D is one pixel thick, and both end pixels are part of it', async ({ page }) => {
   const read = await page.evaluate(() => {
     const { renderer, shapes, pixel } = window.two
     renderer.beginFrame()
-    shapes.drawLine(10, 50, 60, 50, '#ffffff')
-    shapes.drawLine(100, 10, 100, 40, '#ff0000')
-    shapes.drawLine(20, 80, 50, 110, '#00ff00')
-    shapes.drawLine(150, 90, 150, 90, '#ffff00')
+    shapes.drawLine2D(10, 50, 60, 50, '#ffffff')
+    shapes.drawLine2D(100, 10, 100, 40, '#ff0000')
+    shapes.drawLine2D(20, 80, 50, 110, '#00ff00')
+    shapes.drawLine2D(150, 90, 150, 90, '#ffff00')
     renderer.present()
     return {
       across: [pixel(10, 50), pixel(35, 50), pixel(60, 50)],
@@ -85,9 +85,9 @@ test('a mixed frame of 2,000 shapes uses 2,000 pooled sprites, and frame 2 makes
     const frame = (): number => {
       renderer.beginFrame()
       for (let i = 0; i < 2000; i += 1) {
-        if (i % 3 === 0) shapes.drawRect(i % 190, i % 110, 8, 8, '#ffffff')
-        else if (i % 3 === 1) shapes.drawCircle(i % 190, i % 110, 4, '#ff0000')
-        else shapes.drawLine(0, i % 110, 190, i % 110, '#0000ff')
+        if (i % 3 === 0) shapes.drawRect2D(i % 190, i % 110, 8, 8, '#ffffff')
+        else if (i % 3 === 1) shapes.drawCircle2D(i % 190, i % 110, 4, '#ff0000')
+        else shapes.drawLine2D(0, i % 110, 190, i % 110, '#0000ff')
       }
       renderer.present()
       return renderer.poolStats().size
@@ -97,13 +97,13 @@ test('a mixed frame of 2,000 shapes uses 2,000 pooled sprites, and frame 2 makes
   expect(sizes).toEqual([2000, 2000])
 })
 
-test('clear changes the background and throws away what was drawn before it in the same frame', async ({ page }) => {
+test('clear2D changes the background and throws away what was drawn before it in the same frame', async ({ page }) => {
   const read = await page.evaluate(() => {
     const { renderer, shapes, pixel } = window.two
     renderer.beginFrame()
-    shapes.drawRect(0, 0, 50, 50, '#ff0000')
-    renderer.clear('#102030')
-    shapes.drawRect(60, 0, 10, 10, '#ffffff')
+    shapes.drawRect2D(0, 0, 50, 50, '#ff0000')
+    renderer.clear2D('#102030')
+    shapes.drawRect2D(60, 0, 10, 10, '#ffffff')
     renderer.present()
     return [pixel(10, 10), pixel(65, 5), pixel(100, 100)]
   })

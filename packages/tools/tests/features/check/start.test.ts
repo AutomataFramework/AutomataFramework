@@ -44,7 +44,7 @@ test('C7: a game that starts with run names the file and line and says to use st
 
 test('C7: a game that only draws with 2d, and never imports run, is fine', async () => {
   const dir = templateGame()
-  write(dir, 'src/other.ts', "import { drawRect } from '@automataframework/2d'\nexport const running = drawRect\n")
+  write(dir, 'src/other.ts', "import { drawRect2D } from '@automataframework/2d'\nexport const running = drawRect2D\n")
   expect((await cli(dir, ['check'])).code).toBe(0)
 })
 

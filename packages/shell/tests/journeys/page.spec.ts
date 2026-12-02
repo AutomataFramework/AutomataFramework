@@ -531,7 +531,15 @@ test('criterion 11: ?debug shows the debug window, its lines and buttons work; w
   // With ?debug the library is asked for, so a renamed file cannot pass the check above by never matching.
   expect(asked.filter((url) => /imgui|loader/i.test(url)).length).toBeGreaterThan(0)
   const lines = await page.evaluate(() => window['__automata'].debug?.lines() ?? [])
-  expect(lines.map((line) => line.split(' ')[0])).toEqual(['fps', 'tick', 'hash', 'screen', 'graphics', 'sounds'])
+  expect(lines.map((line) => line.split(' ')[0])).toEqual([
+    'fps',
+    'tick',
+    'hash',
+    'screen',
+    'graphics',
+    'sounds',
+    'entities',
+  ])
   await expect(page.locator('canvas.automata-debug')).toBeVisible()
   // Its event button sends the flow's event: skip leaves the splash.
   const at = await page.evaluate(() => window['__automata'].debug?.at('skip'))

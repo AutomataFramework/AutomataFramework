@@ -10,6 +10,10 @@ test('the debug window shows its lines in order, rounded, with the hash cut to 1
     screen: 'menu',
     graphics: 'High',
     sounds: 3,
+    entities: 0,
+    traits: [],
+    groups: [],
+    sets: [],
   })
   expect(lines).toEqual([
     'fps 60 (lowest 41)',
@@ -18,6 +22,39 @@ test('the debug window shows its lines in order, rounded, with the hash cut to 1
     'screen menu',
     'graphics High',
     'sounds played 3',
+    'entities 0',
+  ])
+})
+
+test('with things and systems, it shows the count per trait and each group and set time', () => {
+  const lines = debugLines({
+    fps: 60,
+    lowest: 60,
+    tick: 1,
+    hash: '0',
+    screen: 'play',
+    graphics: 'High',
+    sounds: 0,
+    entities: 4,
+    traits: [
+      ['player', 1],
+      ['star', 3],
+    ],
+    groups: [
+      ['update', 0.123],
+      ['draw', 1],
+    ],
+    sets: [
+      ['update/move', 0.1],
+      ['update/catch stars', 0.02],
+      ['draw/draw things', 0.9],
+    ],
+  })
+  expect(lines.slice(6)).toEqual([
+    'entities 4',
+    'things player 1, star 3',
+    'time update 0.12 ms (move 0.10, catch stars 0.02)',
+    'time draw 1.00 ms (draw things 0.90)',
   ])
 })
 

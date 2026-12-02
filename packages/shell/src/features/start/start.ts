@@ -9,8 +9,10 @@ import {
   createSaves,
   defaultBindings,
   editionOf,
+  entityCounts,
   hashState,
   provide,
+  timeSystems,
 } from '@automataframework/core'
 import { browserStore } from '@automataframework/core/browser'
 import { frameStats, openStage } from '@automataframework/2d'
@@ -99,7 +101,7 @@ async function begin<G>(
     own: Context
     feed: ReturnType<typeof createFeed>
     events: Events
-    api: Pick<Api, 'ready' | 'started' | 'loaded' | 'gain' | 'played' | 'graphics' | 'debug' | 'screen'>
+    api: Pick<Api, 'ready' | 'started' | 'loaded' | 'gain' | 'played' | 'graphics' | 'debug' | 'screen' | 'hud'>
     setState(state: State<G>): void
   },
 ): Promise<void> {
@@ -187,6 +189,10 @@ async function begin<G>(
   }, 1000)
   setup.api.graphics = () => ({ level: graphics.level.get(), resolution: stage.canvas.width / manifest.size[0] })
 
+  // With `?debug`, each group and set of the game's systems is timed from the first one that runs.
+  const systemTimes = wantsDebug(location.search)
+    ? provide(setup.own, () => timeSystems(() => performance.now()))
+    : undefined
   const bindings: Bindings[] = structuredClone(settings.get('bindings'))
   const players = atom(Math.max(1, bindings.length))
   const session = createSession({
@@ -305,6 +311,7 @@ async function begin<G>(
     },
   })
   navigator.setPadPress((command) => shell.padPress(command))
+  setup.api.hud = () => ({ values: navigator.hudValues.get(), sets: navigator.hudSets() })
   await sound.loaded
   loading.finish()
   unmount(loadingScreen)
@@ -394,6 +401,9 @@ async function begin<G>(
           screen: setup.api.screen(),
           graphics: ['auto', 'low', 'medium', 'high'][graphics.level.get()] ?? '',
           sounds: sound.played(),
+          ...entityCounts(session.state().world),
+          groups: [...(systemTimes?.().groups ?? [])],
+          sets: [...(systemTimes?.().sets ?? [])],
         }
       },
       actions: {

@@ -10,6 +10,7 @@ type Automata = {
   debug: null | { lines(): string[]; at(label: string): { x: number; y: number } | undefined }
   state(): { tick: number; outcome: string | null; game: { score: number; ticksLeft: number } }
   hash(): string
+  hud(): { values: string[]; sets: number }
   loaded: string | null
   gain(bus: string): number
   stats(): { ticks: number }

@@ -46,6 +46,16 @@ export function createNavigator(options: {
   let timer: ReturnType<typeof setTimeout> | undefined
   let padPress: (command: PadCommand) => void = nothing
   let loop: { pause(): void; resume(): void } | undefined
+  let hudSets = 0
+
+  /** Reads what the HUD shows from the state, and sets its values only when one of them changed. */
+  function refreshHud(): void {
+    if (!playing) return
+    const next = (hud?.items ?? []).map((item) => readPath(session.state(), item.shows))
+    if (next.join('\u0000') === hudValues.get().join('\u0000')) return
+    hudSets += 1
+    hudValues.set(next)
+  }
 
   function show(): void {
     clearTimeout(timer)
@@ -184,17 +194,22 @@ export function createNavigator(options: {
     settleFocus: (): void => void (focusDue !== 0 && focusScreen()),
     /** The screens' own pad handling, once they are mounted. */
     setPadPress: (press: (command: PadCommand) => void): void => void (padPress = press),
+    /** How many times the HUD's values were set: only when one of them changed. */
+    hudSets: (): number => hudSets,
     /** Starts the game's loop; the game steps only while the player is playing. */
     run(): { pause(): void; resume(): void } {
+      // The HUD hears the game's store (Observer): a `setKey` on a value it shows is on it at once.
+      session.state().store.listen(() => {
+        if ((hud?.items ?? []).some((item) => item.shows.startsWith('game.'))) refreshHud()
+      })
       loop = session.start({
         playing: () => playing,
         ended: (outcome) => send(outcome),
         drawn(): void {
           options.drawn()
           padFrame()
-          if (!playing) return
-          const next = (hud?.items ?? []).map((item) => readPath(session.state(), item.shows))
-          if (next.join('\u0000') !== hudValues.get().join('\u0000')) hudValues.set(next)
+          // Once per drawn frame as well: a value written in place (no listener hears it) and paths outside `game.`.
+          refreshHud()
         },
         failed(error): void {
           console.error(error)

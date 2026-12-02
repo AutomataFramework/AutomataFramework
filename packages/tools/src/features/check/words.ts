@@ -87,12 +87,10 @@ export function wordProblems(cwd: string, manifest: Manifest, files: Loaded[]): 
         message: `These words are in "${language}", which public/automata.json does not list.`,
         fix: `Add "${language}" to its "languages", or take the file out.`,
       })
-  // With no `messages/`, the game names only the shell's own words, which need no file of the game's.
-  const areas = existsSync(folder)
-    ? [...new Set(['', ...found.map((f) => f.area)])].filter(
-        (area) => area === '' || found.some((f) => f.area === area && listed.has(f.language)),
-      )
-    : []
+  // With no `messages/`, the game names only the shell's own words, which need no file of the game's. The top of
+  // `messages/` is an area like the others, and the one a game's words must be in when no area holds them.
+  const held = [...new Set(found.filter((file) => listed.has(file.language)).map((file) => file.area))]
+  const areas = existsSync(folder) ? (held.length > 0 ? held : ['']) : []
   const [first, ...others] = manifest.languages
   // Each area's words, by language; then every area's words in the first language, by word, for a name in two areas.
   const words = new Map<string, Record<string, unknown>>()
@@ -140,7 +138,8 @@ export function wordProblems(cwd: string, manifest: Manifest, files: Loaded[]): 
     }
   }
   const brought = shellWords(cwd)
-  if (words.has(fileOf('', first ?? '')) || !existsSync(folder))
+  // A screen's words are looked for in every area together, once each area's words in the first language are read.
+  if (areas.every((area) => words.has(fileOf(area, first ?? ''))))
     for (const f of named)
       for (const word of namedWords(f.value, new Set()))
         if (!base.has(word) && !brought.has(word))

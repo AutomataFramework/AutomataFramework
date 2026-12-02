@@ -36,9 +36,9 @@ export function easeOf(css: string): EasingFunction {
  * How much the player wants things to move (a Strategy read from Less motion): `--mo` is 1, 0.4 or 0, and Less motion
  * 1 (the `motion-1` class) turns every growing or rising move into a fade.
  */
-function motionOf(node: HTMLElement): { mo: number; fadeOnly: boolean } {
-  const mo = Number.parseFloat(getComputedStyle(node).getPropertyValue('--mo'))
-  return { mo: mo > 0 ? mo : 0, fadeOnly: node.closest('.motion-1') !== null }
+function motionOf(node: HTMLElement): { motion: number; fadeOnly: boolean } {
+  const motion = Number.parseFloat(getComputedStyle(node).getPropertyValue('--mo'))
+  return { motion: motion > 0 ? motion : 0, fadeOnly: node.closest('.motion-1') !== null }
 }
 
 const stageWidth = (node: HTMLElement): number =>
@@ -53,13 +53,13 @@ const easeVar = (node: HTMLElement, name: string): EasingFunction =>
  * CSS has it.
  */
 export function enter(node: HTMLElement, move: Move): { destroy(): void } {
-  const { mo, fadeOnly } = motionOf(node)
-  if (mo === 0) return { destroy: () => {} }
+  const { motion, fadeOnly } = motionOf(node)
+  if (motion === 0) return { destroy: () => {} }
   if (move === 'fade' || move === 'logo') {
     const animation = animate(node, {
       opacity: { from: 0 },
       ...(move === 'fade' || fadeOnly ? {} : { scale: { from: 0.92 } }),
-      duration: milliseconds[move] * mo,
+      duration: milliseconds[move] * motion,
       ease: easeOf(move === 'logo' ? getComputedStyle(node).getPropertyValue('--ease-logo') : 'ease'),
       onComplete: (self) => void self.revert(),
     })
@@ -73,7 +73,7 @@ export function enter(node: HTMLElement, move: Move): { destroy(): void } {
   const animation = waapi.animate(node, {
     opacity: [0, 1],
     ...shape,
-    duration: time * mo,
+    duration: time * motion,
     ease: move === 'scrim' ? easeOf('linear') : easeVar(node, '--ease-card'),
     onComplete: settle,
   })
@@ -96,10 +96,10 @@ function moveTo(node: HTMLElement, from: string, transform: string | undefined, 
   moving.get(node)?.revert()
   moving.delete(node)
   if (transform !== undefined) node.style.transform = transform
-  const { mo } = motionOf(node)
+  const { motion } = motionOf(node)
   const to = getComputedStyle(node).transform
-  if (mo === 0 || from === to) return
-  slide(node, { transform: [from, to] }, time * mo)
+  if (motion === 0 || from === to) return
+  slide(node, { transform: [from, to] }, time * motion)
 }
 
 /** The button a pointer event is about, unless the pointer only moved between the parts of that same button. */
@@ -158,8 +158,8 @@ export function fill(node: HTMLElement, percent: number): { update(percent: numb
       node.style.width = `${next}%`
       // The loading bar shows before any setting is read, so it moves at full motion there.
       const level = Number.parseFloat(getComputedStyle(node).getPropertyValue('--mo'))
-      const mo = Number.isNaN(level) ? 1 : level
-      if (mo > 0) slide(node, { width: [from, `${next}%`] }, 200 * mo)
+      const motion = Number.isNaN(level) ? 1 : level
+      if (motion > 0) slide(node, { width: [from, `${next}%`] }, 200 * motion)
     },
   }
 }

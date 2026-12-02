@@ -105,3 +105,26 @@ test('I5: a flow with no state that plays the game is refused in one plain sente
       'Give the state that plays it "play": true.',
   )
 })
+
+/** The starter with its words only in areas, none at the top of `messages/`, and a win screen that names one. */
+function onlyAreas(title: string): string {
+  const dir = twoLanguages()
+  rmSync(join(dir, 'messages/en.json'))
+  rmSync(join(dir, 'messages/es.json'))
+  write(dir, 'messages/menus/en.json', { start: 'Start' })
+  write(dir, 'messages/menus/es.json', { start: 'Empezar' })
+  write(dir, 'messages/level-1/en.json', { boss: 'The boss' })
+  write(dir, 'messages/level-1/es.json', { boss: 'El jefe' })
+  write(dir, 'public/content/win.json', { ...read(dir, 'public/content/win.json'), title })
+  return dir
+}
+
+test('C12: words split only by area, with none at the top of messages/, are fine', async () => {
+  expect(await cli(onlyAreas('boss'), ['check'])).toEqual({ code: 0, said: 'All good. The game is ready to play.' })
+})
+
+test('C12: with words only in areas, a screen that names a word no area has is still refused', async () => {
+  const result = await cli(onlyAreas('dragon'), ['check'])
+  expect(result.code).toBe(1)
+  expect(result.said).toContain('public/content/win.json, line 6: It names the word "dragon"')
+})

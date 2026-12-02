@@ -68,7 +68,7 @@ export const pips = 'flex gap-[4px]'
 export const pip = (on: boolean): string => `block w-[16px] h-[6px] rounded-[3px] ${on ? 'bg-primary' : 'bg-line'}`
 /** A key cap: the key, pad button or click an action is on; a switch's word, track and knob (right when on). */
 export const key = `relative isolate flex flex-none items-center justify-center min-w-[5.5em] min-h-[44px] px-8 py-0 ${flat} ${outlined}`
-export const sw = 'flex flex-none items-center gap-6'
+export const switchSide = 'flex flex-none items-center gap-6'
 export const track = 'relative block w-[46px] h-[26px] rounded-[9px] bg-line in-aria-checked:bg-primary'
 export const knob =
   'absolute top-1/2 left-[3px] size-[20px] -mt-[10px] rounded-[6px] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.35)] in-aria-checked:[transform:translateX(20px)]'

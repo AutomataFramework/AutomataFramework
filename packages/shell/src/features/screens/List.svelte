@@ -41,7 +41,7 @@
   </button>
 {/snippet}
 {#snippet turned(on: boolean)}
-  <span class="sw {ui.sw}">
+  <span class="sw {ui.switchSide}">
     <span>{$t(on ? 'on' : 'off')}</span>
     <span class="track {ui.track}"><span class="knob {ui.knob}"></span></span>
   </span>

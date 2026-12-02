@@ -40,13 +40,13 @@ type FlowState = { play?: unknown; hud?: unknown }
 /** A flow with no state that plays the game can never start one: said once, in one plain sentence. */
 export function playProblems(files: Loaded[]): Problem[] {
   return files
-    .filter((f) => f.kind === 'flow')
-    .filter((f) => {
-      const states = Object.values((f.value as { screens?: Record<string, FlowState> }).screens ?? {})
+    .filter((file) => file.kind === 'flow')
+    .filter((file) => {
+      const states = Object.values((file.value as { screens?: Record<string, FlowState> }).screens ?? {})
       return !states.some((state) => state.play === true || state.hud !== undefined)
     })
-    .map((f) => ({
-      file: f.path,
+    .map((file) => ({
+      file: file.path,
       line: 1,
       message: 'No state in the flow plays the game, so it can never start.',
       fix: 'Give the state that plays it "play": true.',

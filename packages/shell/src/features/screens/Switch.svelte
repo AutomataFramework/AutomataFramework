@@ -23,7 +23,7 @@
   onclick={() => onchange(!value)}
 >
   <span class="lbl {lined.label}">{$t(item.label)}</span>
-  <span class="sw {ui.sw}">
+  <span class="sw {ui.switchSide}">
     <span>{$t(value ? 'on' : 'off')}</span>
     <span class="track {ui.track}"><span class="knob {ui.knob}"></span></span>
   </span>

@@ -1,26 +1,26 @@
-import { clear, drawRect } from '@automataframework/2d'
-import { type Game, content, isDown, stick, win } from '@automataframework/core'
+import { clear, drawSet } from '@automataframework/2d'
+import { type Game, type State, content, position, set } from '@automataframework/core'
+import { move, reach } from './rules.ts'
+import { type Level, type Progress, goal, player, square } from './things.ts'
 
-type Level = { goal: [number, number] }
-type Mine = { x: number; y: number; goal: [number, number] }
+// Walk the white square onto the yellow one, three times. Touch and hold, or use the arrow keys.
+// The squares are things in the game's world. How many yellow squares you reached is in the store, `state.game`.
 
-// Move the square to the yellow one. Touch and hold, or use the arrow keys.
-export const game: Game<Mine> = {
-  init: () => ({ x: 20, y: 20, goal: content<Level>('level').goal }),
-  update(state) {
-    const me = state.game
-    const [dx, dy] = isDown('pointer')
-      ? [stick('pointer')[0] - me.x - 8, stick('pointer')[1] - me.y - 8]
-      : stick('move')
-    const length = Math.hypot(dx, dy) || 1
-    me.x += (dx / length) * 3
-    me.y += (dy / length) * 3
-    if (Math.hypot(me.goal[0] - me.x, me.goal[1] - me.y) < 12) win(state)
-    return state
-  },
-  draw(state) {
-    clear()
-    drawRect(state.game.goal[0], state.game.goal[1], 16, 16, '#ffd23f')
-    drawRect(state.game.x, state.game.y, 16, 16)
+/** At the start: the yellow square at its first spot, and the white square in the top left corner. */
+function spawn(state: State<Progress>): void {
+  const [x, y] = content<Level>('level').goals[0] ?? [160, 90]
+  state.world.spawn(goal, position({ x, y }), square('#ffd23f'))
+  state.world.spawn(player, position({ x: 20, y: 20 }), square('#ffffff'))
+}
+
+export const game: Game<Progress> = {
+  init: () => ({ reached: 0 }),
+  update: (state) => state,
+  draw: () => clear(),
+  // The rules, run by the framework: `start` once, `update` every tick in order, `draw` every frame.
+  systems: {
+    start: [set('spawn', [spawn])],
+    update: [set('move', [move]), set('reach', [reach], { after: 'move' })],
+    draw: [drawSet],
   },
 }

@@ -1,7 +1,8 @@
 // Criterion 20, as far as P1 can: pack the packages, install them outside the repo, make a game with one line,
-// check it, build it, play it to a win in a small phone, then put it on a link against a stand-in GitHub. The game
-// starts with startGame and the shell (C7 of the full integration spec), and the words a newcomer adds in Spanish show
-// after a language switch, with no Paraglide setup in the game's folder (C8).
+// check it, build it, play it, save it, load it and play it to a win, then put it on a link against a stand-in GitHub.
+// The game starts with startGame and the shell (C7 of the full integration spec), the words a newcomer adds in Spanish
+// show after a language switch, with no Paraglide setup in the game's folder (C8), and the whole walk passes on the
+// small phone, the tablet and the computer (C10, FI-2).
 import { execFile, execFileSync } from 'node:child_process'
 import { promisify } from 'node:util'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -10,6 +11,7 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { extname, join } from 'node:path'
 import { type Page, expect, test } from '@playwright/test'
+import { looksApart } from '../../../shell/tests/lib/fixture.ts'
 
 // Playwright runs from the folder that holds playwright.config.ts, the repo's root.
 const repo = process.cwd()
@@ -66,6 +68,34 @@ async function answerFirstQuestions(page: Page, language?: string): Promise<void
   }
   throw new Error('The questions before play never ended.')
 }
+
+type Thing = { position?: { x: number; y: number }; player?: true; goal?: true }
+
+/** Waits until the game shows the flow state `name`. */
+const screenIs = (page: Page, name: string): Promise<unknown> =>
+  page.waitForFunction((which) => (window as any)['__automata'].screen() === which, name)
+
+/** How many yellow squares the store says were reached. */
+const reached = (page: Page): Promise<number> =>
+  page.evaluate(() => (window as any)['__automata'].state().game.reached as number)
+
+/** Where a thing in the game's world is, in the game's own pixels. */
+const thing = (page: Page, kind: 'player' | 'goal'): Promise<{ x: number; y: number } | undefined> =>
+  page.evaluate(
+    (which) => ((window as any)['__automata'].state().entities as Thing[]).find((one) => one[which])?.position,
+    kind,
+  )
+
+/** The middle of a thing's 16 by 16 square, on the page. */
+const onScreen = (page: Page, kind: 'player' | 'goal'): Promise<[number, number]> =>
+  page.evaluate(async (which) => {
+    const at = ((window as any)['__automata'].state().entities as Thing[]).find((one) => one[which])?.position
+    if (!at) throw new Error(`There is no ${which} in the game's world.`)
+    const box = (document.querySelector('canvas') as HTMLCanvasElement).getBoundingClientRect()
+    // The canvas has as many pixels as the screen shows, so the game's own size comes from its file.
+    const [width, height] = ((await (await fetch('automata.json')).json()) as { size: [number, number] }).size
+    return [box.left + ((at.x + 8) * box.width) / width, box.top + ((at.y + 8) * box.height) / height]
+  }, kind)
 
 const reply = (response: ServerResponse) => (status: number, value: unknown) =>
   response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(value))
@@ -163,31 +193,53 @@ test('a newcomer makes a game with one line, plays it, and puts it on a link', a
   try {
     await page.goto(`http://127.0.0.1:${(pages.address() as AddressInfo).port}/my-game/`)
     await page.waitForFunction(() => (window as any)['__automata']?.ready === true)
-    // Before play: the phone is upright, so "Play upright anyway"; the language, where the newcomer picks Español;
-    // then the flashing-lights warning.
+    // Before play: on a phone held upright, "Play upright anyway"; the language, where the newcomer picks Español;
+    // then the flashing-lights warning. Then the menu, in Spanish: a new game.
     await answerFirstQuestions(page, 'Español')
-    const goal = await page.evaluate(async () => {
-      const a = (window as any)['__automata']
-      const canvas = document.querySelector('canvas') as HTMLCanvasElement
-      const box = canvas.getBoundingClientRect()
-      // The canvas has as many pixels as the screen shows, so the game's own size comes from its file.
-      const [width, height] = ((await (await fetch('automata.json')).json()) as { size: [number, number] }).size
-      const [gx, gy] = a.state().game.goal as [number, number]
-      return { x: box.left + (gx * box.width) / width, y: box.top + (gy * box.height) / height }
-    })
-    await page.mouse.move(goal.x, goal.y)
+    await page.getByRole('button', { name: 'Juego nuevo' }).click()
+    await screenIs(page, 'play')
+    expect(await reached(page)).toBe(0)
+
+    // Hold a finger (or the mouse) on the yellow square: the white one walks onto it, and it jumps to its next spot.
+    await page.mouse.move(...(await onScreen(page, 'goal')))
     await page.mouse.down()
+    await page.waitForFunction(() => (window as any)['__automata'].state().game.reached === 1)
+    await page.mouse.up()
+
+    // The pause button on the screen saves the game. A reload, then Continue, brings back the same game.
+    await page.locator('.automata-shell .pausebtn').click()
+    await screenIs(page, 'pause')
+    const saved = await page.evaluate(() => (window as any)['__automata'].hash() as string)
+    const goalThen = await thing(page, 'goal')
+    await page.reload()
+    await page.waitForFunction(() => (window as any)['__automata']?.ready === true)
+    await answerFirstQuestions(page)
+    await page.getByRole('button', { name: 'Continuar' }).click()
+    await screenIs(page, 'play')
+    expect(await page.evaluate(() => (window as any)['__automata'].loaded as string)).toBe(saved)
+    expect(await reached(page)).toBe(1)
+    expect(await thing(page, 'goal')).toEqual(goalThen)
+
+    // On to the second and third yellow squares, looked at twice a few seconds apart as it plays.
+    await page.mouse.move(...(await onScreen(page, 'goal')))
+    await page.mouse.down()
+    await looksApart(page, `newcomer-${test.info().project.name}`, { first: 200, apart: 2000 })
+    await page.waitForFunction(() => (window as any)['__automata'].state().game.reached === 2)
+    await page.mouse.move(...(await onScreen(page, 'goal')))
     await page.waitForFunction(() => (window as any)['__automata'].state().outcome === 'win')
     await page.mouse.up()
     // The win screen says the newcomer's own word, in Spanish, and the shell's own words are Spanish too.
     await expect(page.locator('.automata-shell h1')).toHaveText('¡Llegaste al cuadrado amarillo!')
     await expect(page.locator('.automata-shell button.primary')).toContainText('Jugar otra vez')
-    // The same game with keys alone: the arrow keys move the square.
-    await page.reload()
-    await page.waitForFunction(() => (window as any)['__automata']?.ready === true)
-    await answerFirstQuestions(page)
+
+    // Play again, with keys alone: the arrow keys move the square.
+    await page.getByRole('button', { name: 'Jugar otra vez' }).click()
+    await screenIs(page, 'play')
     await page.keyboard.down('ArrowRight')
-    await page.waitForFunction(() => (window as any)['__automata'].state().game.x > 60)
+    await page.waitForFunction(
+      () =>
+        (((window as any)['__automata'].state().entities as Thing[]).find((one) => one.player)?.position?.x ?? 0) > 60,
+    )
     await page.keyboard.up('ArrowRight')
   } finally {
     pages.close()

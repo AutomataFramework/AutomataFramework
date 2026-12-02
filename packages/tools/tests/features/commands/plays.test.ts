@@ -4,15 +4,16 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { cli, mcp, templateGame } from '../../lib/tools.ts'
 
-// Right to the goal's column, then down onto it.
-const toTheGoal = '[[80, { "sticks": { "move": [1, 0] } }], [40, { "sticks": { "move": [0, 1] } }]]'
+// Right along the top, down the right side, then left along the bottom: onto each of the three yellow squares.
+const toTheGoal =
+  '[[80, { "sticks": { "move": [1, 0] } }], [40, { "sticks": { "move": [0, 1] } }], [80, { "sticks": { "move": [-1, 0] } }]]'
 
 test('play: command line: inputs and ticks play the game with no screen and say where it ended', async () => {
   const won = await cli(templateGame(), ['play', '--inputs', toTheGoal])
   expect(won.code).toBe(0)
   expect(won.said).toMatch(/^It ended in a win at tick \d+\./)
   const idle = await cli(templateGame(), ['play', '--ticks', '30'])
-  expect(idle.said.split('\n')).toEqual(['It is still going at tick 30.', '{"x":20,"y":20,"goal":[260,120]}'])
+  expect(idle.said.split('\n')).toEqual(['It is still going at tick 30.', '{"reached":0}'])
 })
 
 test('play: MCP: the same play as a tool gives the same end, and the state as JSON', async () => {
@@ -69,7 +70,7 @@ test('replay: command line: a change that moves where a play ends names that pla
   await cli(dir, ['record', '--inputs', toTheGoal, '--name', 'to-the-goal'])
   writeFileSync(
     join(dir, 'public/content/level.json'),
-    '{ "format": 1, "id": "level", "kind": "level", "goal": [300, 160] }',
+    '{ "format": 1, "id": "level", "kind": "level", "goals": [[300, 20], [300, 160], [20, 160]] }',
   )
   const result = await cli(dir, ['replay'])
   expect(result.code).toBe(1)
@@ -90,6 +91,8 @@ test('content: command line: each content file with its kind', async () => {
       'level: a "level" file, public/content/level.json',
       'controls: a "controls" file, public/content/controls.json',
       'flow: a "flow" file, public/content/flow.json',
+      'hud: a "hud" file, public/content/hud.json',
+      'menu: a "screen" file, public/content/menu.json',
       'pause: a "screen" file, public/content/pause.json',
       'win: a "screen" file, public/content/win.json',
     ].join('\n'),

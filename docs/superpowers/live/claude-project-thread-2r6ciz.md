@@ -1,0 +1,4 @@
+- Task: FI-2, the starter on the new way ("2D or 3D?", the 2D game on entities and the store), 2026-12-02T09:39Z.
+- Last commit: 6edd3c5 (main, before the first FI-2 commit).
+- Next step: commit, push, open the draft pull request, ask for its one review.
+- Open decisions: none.

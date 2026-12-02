@@ -23,7 +23,11 @@ export default defineConfig({
     // The shell's own tests run on three profiles: a small phone, a tablet (WebKit, Safari's engine) and a computer.
     {
       name: 'tablet',
-      testMatch: '**/shell/tests/journeys/{shell,settings,access,inputs,presets,cues,page,menus}.spec.ts',
+      testMatch: [
+        '**/shell/tests/journeys/{shell,settings,access,inputs,presets,cues,page,menus}.spec.ts',
+        // A game made with the starter is played, saved and loaded on all three profiles (C10).
+        '**/tools/tests/journeys/newcomer.spec.ts',
+      ],
       use: { ...devices['iPad (gen 7)'] },
     },
     {
@@ -31,6 +35,7 @@ export default defineConfig({
       testMatch: [
         '**/shell/tests/journeys/{shell,settings,access,inputs,presets,cues,page,menus,things}.spec.ts',
         '**/2d/tests/features/draw/draw.spec.ts',
+        '**/tools/tests/journeys/newcomer.spec.ts',
       ],
       use: { browserName: 'chromium', viewport: { width: 1280, height: 720 } },
     },

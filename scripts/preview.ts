@@ -3,11 +3,12 @@
 // under the alias `pr-<number>`, and keeps one comment on the pull request with the link. The link stays the same on
 // every push and always plays the newest one. A merge to `main` deploys the Worker itself, so its own link plays `main`.
 //
-//   node scripts/preview.ts build <folder>   builds the test game into <folder>
+//   node scripts/preview.ts build <folder>   builds the test game into <folder>, and the starter's game into <folder>/starter
 //   node scripts/preview.ts link <log>       prints the link from wrangler's upload output, or fails
 //   node scripts/preview.ts comment          writes or updates the comment (GH_TOKEN, GITHUB_REPOSITORY, PR, SHA, LINK)
 //   node scripts/preview.ts body             puts the link atop the pull request's text (GH_TOKEN, GITHUB_REPOSITORY, PR, LINK)
-import { cpSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 /** The first line of the comment this job keeps, so the next push finds it. */
 export const marker = '<!-- automata-preview -->'
@@ -57,6 +58,8 @@ export function commentBody(link: string, sha: string): string {
   return [
     marker,
     headline(link),
+    '',
+    `[Play the 2D game the starter makes](${link.replace(/\/$/, '')}/starter/)`,
     '',
     `Built from \`${sha.slice(0, 7)}\`. The link stays the same and plays the newest push.`,
   ].join('\n')
@@ -116,13 +119,30 @@ async function putLinkInBody(): Promise<void> {
   console.log(`Put the link at the top of the pull request: ${link}`)
 }
 
+/**
+ * Builds the game `create-automata` makes (its 2D template, named "My game") into `to`, so the preview can play the
+ * starter as a newcomer gets it. The copy sits under `node_modules` so its imports reach the packages' own source.
+ */
+export async function buildStarter(to: string): Promise<void> {
+  const { buildGame } = await import('../packages/shell/tests/lib/test-game.ts')
+  const root = join(import.meta.dirname, '..', 'node_modules', '.cache', 'automata-preview')
+  mkdirSync(root, { recursive: true })
+  const game = mkdtempSync(join(root, 'starter-'))
+  cpSync(join(import.meta.dirname, '..', 'packages', 'create-automata', 'template'), game, { recursive: true })
+  const manifest = join(game, 'public', 'automata.json')
+  writeFileSync(manifest, readFileSync(manifest, 'utf8').replace('__ID__', 'my-game').replace('__TITLE__', 'My game'))
+  await buildGame(game, to)
+  rmSync(game, { recursive: true, force: true })
+}
+
 async function build(to: string): Promise<void> {
   const { buildTestGame } = await import('../packages/shell/tests/lib/test-game.ts')
   const built = await buildTestGame()
   rmSync(to, { recursive: true, force: true })
   mkdirSync(to, { recursive: true })
   cpSync(built, to, { recursive: true })
-  console.log(`Built the test game into ${to}`)
+  await buildStarter(join(to, 'starter'))
+  console.log(`Built the test game into ${to}, and the starter's game into ${to}/starter`)
 }
 
 if (import.meta.main) {

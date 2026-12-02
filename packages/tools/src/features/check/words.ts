@@ -137,7 +137,8 @@ export function wordProblems(cwd: string, manifest: Manifest, files: Loaded[]): 
           })
     }
   }
-  const brought = shellWords(cwd)
+  // The shell also gives every game `gameName`, the name in automata.json, so a screen may name it unwritten.
+  const brought = new Set([...shellWords(cwd), 'gameName'])
   // A screen's words are looked for in every area together, once each area's words in the first language are read.
   if (areas.every((area) => words.has(fileOf(area, first ?? ''))))
     for (const f of named)

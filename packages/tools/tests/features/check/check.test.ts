@@ -17,6 +17,8 @@ function gameWith(words: string, page = '#ffffff', es: Record<string, string> = 
   const dir = templateGame()
   const manifest = JSON.parse(readFileSync(join(dir, 'public/automata.json'), 'utf8'))
   manifest.languages = ['en', 'es']
+  // The starter has a menu of its own; this one, written below, takes its place.
+  manifest.content = (manifest.content as { id: string }[]).filter((file) => file.id !== 'menu')
   manifest.content.push(
     { id: 'theme', kind: 'theme', path: 'content/theme.json' },
     { id: 'menu', kind: 'screen', path: 'content/menu.json' },
@@ -176,4 +178,16 @@ test('check: a screen may name the shell words (Back, Settings) without the game
     items: [{ type: 'button', id: 'go', label: 'settings', does: 'settings' }],
   })
   expect((await cli(dir, ['check'])).code).toBe(0)
+})
+
+test('check: a screen may name gameName, the game’s own name from automata.json, without the game writing it', async () => {
+  const dir = gameWith('#000000')
+  write(dir, 'public/content/menu.json', {
+    format: 1,
+    id: 'menu',
+    kind: 'screen',
+    title: 'gameName',
+    items: [{ type: 'button', id: 'go', label: 'play', does: 'new-game' }],
+  })
+  expect(await cli(dir, ['check'])).toEqual({ code: 0, said: 'All good. The game is ready to play.' })
 })

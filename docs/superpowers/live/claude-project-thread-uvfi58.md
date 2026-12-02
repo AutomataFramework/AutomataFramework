@@ -1,4 +1,0 @@
-- Task: SP-1, the shell counted in nine parts (spec 2026-12-02-shell-parts-design.md).
-- Last commit: 6ffcc00 (2026-12-02T16:07:08Z).
-- Next step: open the draft pull request once the spec PR has merged and a slot is free; delete this file; ask for the review.
-- Open decisions: none.

@@ -3,6 +3,7 @@ import { type ReadableAtom, atom, computed } from 'nanostores'
 import type { Events } from '../bus/bus.ts'
 import type { Credits } from '../formats/formats.ts'
 import type { Host } from '../host/host.ts'
+import type { Parts } from '../parts/parts.ts'
 import { readPath } from '../hud/read-path.ts'
 import type { Access } from '../access/access.ts'
 import { keyName, mouseWord, padName, setTap } from '../remap/remap.ts'
@@ -33,6 +34,10 @@ export function makeHost(parts: {
   credits(): Credits | undefined
   access: Access
   assetUrl(id: string): string | undefined
+  parts: Parts
+  fullscreen: Host['fullscreen']
+  sideways: Host['sideways']
+  sharpScreen: boolean
 }): Host {
   const { settings, actions, saves, touch } = parts
   // A new function whenever the language changes, so every word on the screens is asked for again.
@@ -94,5 +99,9 @@ export function makeHost(parts: {
     credits: parts.credits,
     access: parts.access,
     assetUrl: parts.assetUrl,
+    parts: parts.parts,
+    fullscreen: parts.fullscreen,
+    sideways: parts.sideways,
+    sharpScreen: parts.sharpScreen,
   }
 }

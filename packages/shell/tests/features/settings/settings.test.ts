@@ -119,7 +119,18 @@ test('settings written by the shell before Nano Stores (main ea60b9d) read back 
   // Every value kept reads back the same; the settings added since start as a first visit has them, and the bindings
   // from before the mouse take the controls file's mouse inputs (none here).
   const old = JSON.parse(fromMain) as Record<string, unknown> & { bindings: object[] }
-  const added = { narrate: false, captions: false, soundCues: false, presets: [], presetKept: {} }
+  // A player who has settings already chose a language (or kept the device's), so it is not asked again.
+  const added = {
+    graphics: 0,
+    buzz: true,
+    languagePicked: true,
+    flashSeen: false,
+    narrate: false,
+    captions: false,
+    soundCues: false,
+    presets: [],
+    presetKept: {},
+  }
   const now = {
     ...old,
     ...added,
@@ -141,6 +152,35 @@ test('no package source file imports svelte/store', () => {
     .flatMap((name) => files(join(root, name, 'src')))
     .filter((file) => readFileSync(file, 'utf8').includes('svelte/store'))
   expect(using).toEqual([])
+})
+
+test('Graphics is Auto, Low, Medium or High (0 to 3); anything else is Auto', () => {
+  expect(createSettings(memory(), 'g', ['en'], asks()).get('graphics')).toBe(0)
+  const stored = (graphics: unknown) =>
+    createSettings(memory({ 'automata:g:settings': JSON.stringify({ graphics }) }), 'g', ['en'], asks()).get('graphics')
+  expect(stored(3)).toBe(3)
+  expect(stored(4)).toBe(0)
+  expect(stored(1.5)).toBe(0)
+  expect(stored('high')).toBe(0)
+})
+
+test('Buzz is on at first and keeps a change', () => {
+  const store = memory()
+  expect(createSettings(store, 'g', ['en'], asks()).get('buzz')).toBe(true)
+  createSettings(store, 'g', ['en'], asks()).set('buzz', false)
+  expect(createSettings(store, 'g', ['en'], asks()).get('buzz')).toBe(false)
+})
+
+test('a first visit has not picked a language or seen the flashing-lights warning; both marks are kept', () => {
+  const store = memory()
+  const first = createSettings(store, 'g', ['en', 'es'], asks())
+  expect([first.get('languagePicked'), first.get('flashSeen')]).toEqual([false, false])
+  first.set('languagePicked', true)
+  first.set('flashSeen', true)
+  const next = createSettings(store, 'g', ['en', 'es'], asks())
+  expect([next.get('languagePicked'), next.get('flashSeen')]).toEqual([true, true])
+  const wrong = memory({ 'automata:g:settings': JSON.stringify({ languagePicked: 'yes', flashSeen: 1 }) })
+  expect(createSettings(wrong, 'g', ['en'], asks()).get('flashSeen')).toBe(false)
 })
 
 test('read aloud, sounds as words, sound cues and the presets start off, and are kept', () => {

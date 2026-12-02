@@ -14,14 +14,26 @@ import {
 } from '@automataframework/core'
 import { browserStore } from '@automataframework/core/browser'
 import { frameStats, openStage } from '@automataframework/2d'
-import { mount } from 'svelte'
+import { mount, unmount } from 'svelte'
 import { atom } from 'nanostores'
 import * as shellMessages from '../../../compiled/messages.js'
 import { type Events, createEvents } from '../bus/bus.ts'
+import { openDebug, wantsDebug } from '../debug/debug.ts'
 import { questionScreen } from '../error/error.ts'
 import { createAccess } from '../access/access.ts'
-import type { Credits, Theme } from '../formats/formats.ts'
+import type { Credits, PageFile, Theme } from '../formats/formats.ts'
 import { createFlow } from '../flow/flow.ts'
+import { createGraphics, levelsDiffer, pixelRatioCap } from '../graphics/graphics.ts'
+import { createLoading } from '../loading/loading.ts'
+import Loading from '../loading/Loading.svelte'
+import { quietBrowser } from '../page/gestures.ts'
+import { createFullscreen } from '../page/fullscreen.ts'
+import { rendererName, softwareDrawing } from '../page/gpu.ts'
+import { guardPage } from '../page/guard.ts'
+import { watchSideways } from '../page/sideways.ts'
+import { watchVersion } from '../page/version.ts'
+import { createParts } from '../parts/parts.ts'
+import { askFlashing, askLanguage, runSteps, waitSideways } from '../startup/startup.ts'
 import { createNavigator } from '../navigate/navigate.ts'
 import { nextEpisodeName } from '../flow/flow.ts'
 import { nextEpisodeScreen } from '../next-episode/next-episode.ts'
@@ -34,12 +46,13 @@ import Shell from '../screens/Shell.svelte'
 import { browserAsks, createSettings } from '../settings/settings.ts'
 import { connectSound } from '../sound/sound.ts'
 import { registerFonts } from '../theme/css.ts'
-import { lookOf } from '../theme/default.ts'
+import { cssVars } from '../theme/css.ts'
+import { lookOf, softLook } from '../theme/default.ts'
 import { createTouchState } from '../touch-controls/state.ts'
 import { type Messages, createWords } from '../words/words.ts'
 import { type Api, createApi } from './api.ts'
 import { makeHost } from './host.ts'
-import { type Files, loadFiles, openBox, readBlob, say } from './page.ts'
+import { type Files, loadFiles, openBox, readBlob, readText, say } from './page.ts'
 
 export type StartOptions = {
   /** Where the game goes. The whole page by default. */
@@ -85,11 +98,32 @@ async function begin<G>(
     own: Context
     feed: ReturnType<typeof createFeed>
     events: Events
-    api: Pick<Api, 'ready' | 'loaded' | 'gain'>
+    api: Pick<Api, 'ready' | 'started' | 'loaded' | 'gain' | 'played' | 'graphics' | 'debug' | 'screen'>
     setState(state: State<G>): void
   },
 ): Promise<void> {
-  const loaded = await loadFiles()
+  // The loading screen comes first, in the shell's own look, in the device's language until the game's is known.
+  addLook()
+  const loading = createLoading()
+  const holder = document.createElement('div')
+  holder.style.cssText = 'position:absolute;inset:0;z-index:5;pointer-events:none'
+  root.append(holder)
+  const device = globalThis.navigator?.language?.toLowerCase().startsWith('es') ? 'es' : 'en'
+  const loadingScreen = mount(Loading, {
+    target: holder,
+    props: {
+      progress: loading.progress,
+      word: shellMessages.loading({}, { locale: device }),
+      vars: Object.entries(cssVars(softLook))
+        .map(([name, value]) => `${name}:${value}`)
+        .join(';'),
+    },
+  })
+  let firstList = ''
+  const read = loading.track((path: string) =>
+    readText(path).then((text) => (path === 'automata.json' ? (firstList = text) : text)),
+  )
+  const loaded = await loadFiles(read)
   if (!loaded.ok) return say(root, loaded.problems)
   const { manifest, ofKind, flow: flowFile, screens, huds, episodes: episodesFile }: Files = loaded.value
   const version = game.version ?? 1
@@ -126,15 +160,31 @@ async function begin<G>(
   const words = createWords({ game: options.messages, shell: shellMessages, plain: { gameName: manifest.name } }, () =>
     settings.get('language'),
   )
+  const page: Partial<PageFile> = ofKind<PageFile>('page')[0] ?? {}
+  const fonts = manifest.assets.filter((asset) => asset.kind === 'font')
   await registerFonts(manifest.assets, document.fonts)
+  for (const font of fonts) loading.done(font.path)
 
   const box = openBox(root)
+  box.append(holder)
+  quietBrowser(box)
+  const readAsset = (path: string): Promise<Blob> => readBlob(path).finally(() => loading.done(path))
   const stage = await provide(setup.own, () =>
-    openStage({ manifest, pixelArt: look.pixelArt, parent: box, read: readBlob }),
+    openStage({ manifest, pixelArt: look.pixelArt, parent: box, read: readAsset }),
   )
   const fit = (): void => stage.fit(box.clientWidth, box.clientHeight)
   new ResizeObserver(fit).observe(box)
   fit()
+  const graphics = createGraphics({
+    setting: () => settings.get('graphics'),
+    coarse: globalThis.matchMedia?.('(pointer: coarse)').matches === true,
+  })
+  graphics.level.subscribe((level) => stage.limitPixelRatio(pixelRatioCap(level)))
+  // Only seconds of play count: loading and menus are no measure of how the game runs.
+  setInterval(() => {
+    if (navigator.view.get().kind === 'play' && !document.hidden) graphics.second(provide(setup.own, frameStats).fps)
+  }, 1000)
+  setup.api.graphics = () => ({ level: graphics.level.get(), resolution: stage.canvas.width / manifest.size[0] })
 
   const bindings: Bindings[] = structuredClone(settings.get('bindings'))
   const players = atom(Math.max(1, bindings.length))
@@ -151,12 +201,27 @@ async function begin<G>(
     loaded: (now) => void (setup.api.loaded = hashState(now as State<unknown>)),
     episodes,
   })
-  setup.api.gain = connectSound(settings) ?? setup.api.gain
+  const parts = createParts()
+  const sound = connectSound({
+    settings: { get: settings.all, subscribe: settings.subscribe },
+    sounds: manifest.assets.filter((asset) => asset.kind === 'sound'),
+    read: readBlob,
+    arrived: (path) => loading.done(path),
+    canBuzz: page.buzz !== false,
+    popup: (word) => parts.say(word),
+  })
+  setup.api.gain = sound.gain
+  setup.api.played = sound.played
   settings.subscribe((all) => {
     bindings.splice(0, bindings.length, ...structuredClone(all.bindings))
     document.documentElement.lang = all.language
+    graphics.settingChanged()
   })
+  setup.events.on('popup', ({ word }) => parts.say(word))
 
+  const fullscreen = createFullscreen(box)
+  setup.events.on('send', (event) => event === 'fullscreen' && fullscreen.toggle())
+  const sideways = watchSideways(manifest.size, page.turnSideways !== false)
   const capture = createCapture(settings)
   const touch = createTouchState(actions, settings)
   const flow = createFlow(flowFile, { startPlaying: manifest.start === 'play' })
@@ -185,7 +250,10 @@ async function begin<G>(
     touch,
     padGone: (player) => words.word('padGone', { player: words.word('player', { number: player + 1 }) }),
     setPlace: () => {},
-    drawn: () => void (setup.api.ready = true),
+    drawn: () => {
+      setup.api.ready = true
+      sound.frame()
+    },
   })
   const access = createAccess({
     settings,
@@ -212,8 +280,11 @@ async function begin<G>(
     credits: () => ofKind<Credits>('credits')[0],
     access,
     assetUrl: (id) => manifest.assets.find((asset) => asset.id === id)?.path,
+    parts,
+    fullscreen,
+    sideways,
+    sharpScreen: levelsDiffer(window.devicePixelRatio || 1),
   })
-  addLook()
   const shell = mount(Shell, {
     target: box,
     props: {
@@ -230,8 +301,100 @@ async function begin<G>(
     },
   })
   navigator.setPadPress((command) => shell.padPress(command))
+  await sound.loaded
+  loading.finish()
+  unmount(loadingScreen)
+  holder.remove()
+
+  // Every error on the page, not only the game's own, shows the error screen; Try again or Main menu clears it.
+  const guard = guardPage(window, () => navigator.fail())
+  setup.events.on('send', (event) => (event === 'retry' || event === 'main-menu') && guard.clear())
+
+  // The game's loop, held still by the debug window when it asks (Decorator over the loop's hooks).
+  let held = false
+  let oneTick = false
+  const start = session.start
+  session.start = (hooks) =>
+    start({
+      ...hooks,
+      playing: () => {
+        if (!hooks.playing()) return false
+        if (!held) return true
+        const go = oneTick
+        oneTick = false
+        return go
+      },
+    })
   navigator.run()
-  document.addEventListener('visibilitychange', () => navigator.hidden(document.hidden))
+
+  const newVersion = watchVersion({
+    first: firstList,
+    read: () => fetch('automata.json', { cache: 'no-store' }).then((r) => r.text()),
+  })
+  const offerNewVersion = (): void => {
+    if (newVersion.ready.get() && navigator.view.get().kind !== 'play')
+      parts.say('newVersion', { label: 'getNewVersion', does: () => location.reload() })
+  }
+  newVersion.ready.subscribe(offerNewVersion)
+  navigator.view.subscribe((view) => {
+    sound.playing(view.kind === 'play')
+    offerNewVersion()
+  })
+  document.addEventListener('visibilitychange', () => {
+    navigator.hidden(document.hidden)
+    sound.hidden(document.hidden)
+    if (!document.hidden) void newVersion.check()
+  })
+  // Before the first screen, one at a time and each only when needed: turn the phone sideways, the language, then the
+  // flashing-lights warning. The no-graphics-card note waits until they are all answered.
+  await runSteps([
+    waitSideways(sideways.asking),
+    askLanguage({
+      languages: manifest.languages,
+      settings,
+      show(screen) {
+        navigator.view.set({ kind: 'screen', screen })
+        setup.events.emit('screen', { name: screen.id })
+      },
+      picked: () =>
+        new Promise((done) => {
+          const heard = (event: string): void => {
+            if (event !== 'language-picked') return
+            setup.events.off('send', heard)
+            done()
+          }
+          setup.events.on('send', heard)
+        }),
+    }),
+    askFlashing({ on: page.flashingWarning !== false, settings, ask: (dialog) => parts.ask(dialog) }),
+  ])
   if (manifest.start === 'play') session.newGame()
   navigator.show()
+  if (page.gpuWarning !== false && softwareDrawing(rendererName())) parts.say('noGraphicsCard')
+  setup.api.started = true
+
+  if (wantsDebug(location.search)) {
+    const debug = await openDebug({
+      box,
+      read: () => {
+        const stats = provide(setup.own, frameStats)
+        return {
+          fps: stats.fps,
+          lowest: stats.lowest,
+          tick: session.state().tick,
+          hash: hashState(session.state() as State<unknown>),
+          screen: setup.api.screen(),
+          graphics: ['auto', 'low', 'medium', 'high'][graphics.level.get()] ?? '',
+          sounds: sound.played(),
+        }
+      },
+      actions: {
+        freeze: (on) => void (held = on),
+        stepOnce: () => void (oneTick = true),
+        send: (event) => setup.events.emit('send', event),
+      },
+      events: [...new Set(Object.values(flowFile.screens).flatMap((screen) => Object.keys(screen.on)))].toSorted(),
+    })
+    setup.api.debug = debug
+  }
 }

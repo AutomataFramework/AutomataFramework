@@ -13,6 +13,8 @@ const layers = [
   'saves',
   'plays',
   'audio',
+  'haptics',
+  'popups',
   'cues',
 ]
 

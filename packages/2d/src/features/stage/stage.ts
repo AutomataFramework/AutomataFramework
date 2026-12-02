@@ -30,16 +30,25 @@ export async function openStage(options: {
     options.read,
     own,
   )
+  let box: [number, number] | undefined
+  let cap = Number.POSITIVE_INFINITY
+  const fit = (boxWidth: number, boxHeight: number): void => {
+    box = [boxWidth, boxHeight]
+    const scale = fitScale(boxWidth, boxHeight, width, height, options.pixelArt)
+    canvas.style.width = `${width * scale}px`
+    canvas.style.height = `${height * scale}px`
+    // Pixel art stays at its own size and is grown by whole numbers, which keeps it sharp. Anything else is drawn
+    // at the size it is shown, on this screen's own pixel grid (or fewer pixels, under the graphics setting's cap).
+    if (!options.pixelArt) provide(own, () => setResolution(scale * Math.min(cap, globalThis.devicePixelRatio || 1)))
+  }
   return {
     canvas,
     /** Shows the canvas as big as a box of this size lets it be, keeping its shape. */
-    fit(boxWidth: number, boxHeight: number): void {
-      const scale = fitScale(boxWidth, boxHeight, width, height, options.pixelArt)
-      canvas.style.width = `${width * scale}px`
-      canvas.style.height = `${height * scale}px`
-      // Pixel art stays at its own size and is grown by whole numbers, which keeps it sharp. Anything else is drawn
-      // at the size it is shown, on this screen's own pixel grid.
-      if (!options.pixelArt) provide(own, () => setResolution(scale * (globalThis.devicePixelRatio || 1)))
+    fit,
+    /** Draws at most `cap` device pixels per screen point (the graphics setting); pixel art is unchanged. */
+    limitPixelRatio(next: number): void {
+      cap = next
+      if (box) fit(...box)
     },
     /** One frame: clears the draw calls, runs the game's `draw`, shows the picture. */
     draw<G>(game: Game<G>, state: State<G>): void {
@@ -51,8 +60,8 @@ export async function openStage(options: {
     },
     /** Where in the canvas, in the game's own pixels, a point on the page is. */
     pointAt(x: number, y: number): [number, number] {
-      const box = canvas.getBoundingClientRect()
-      return [((x - box.left) * width) / box.width, ((y - box.top) * height) / box.height]
+      const shown = canvas.getBoundingClientRect()
+      return [((x - shown.left) * width) / shown.width, ((y - shown.top) * height) / shown.height]
     },
     /** Notes how long the game's update took this frame, for `frameStats()`. */
     timeUpdate: (ms: number): void => provide(own, () => frameCounter.time('updateMs', ms)),

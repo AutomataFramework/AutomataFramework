@@ -12,6 +12,7 @@
 @import './parts.css';
 @import './splash-hud.css';
 @import './levels.css';
+@import './page.css';
 @import '../../access/access.css';
 
 /* Only the files that use utilities on purpose are read, so a word like `fixed` in another file's class is never one. */

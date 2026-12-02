@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import tailwindcss from '@tailwindcss/vite'
 import { build } from 'vite'
+import { debugAliases } from '../../vite.config.ts'
 
 const packages = fileURLToPath(new URL('../../../', import.meta.url))
 const gameDir = fileURLToPath(new URL('../fixtures/test-game/', import.meta.url))
@@ -33,6 +34,7 @@ export async function buildTestGame(): Promise<string> {
     plugins: [tailwindcss(), svelte()],
     resolve: {
       alias: [
+        ...debugAliases,
         { find: /^@automataframework\/core\/browser$/, replacement: at('core/src/browser.ts') },
         { find: /^@automataframework\/core$/, replacement: at('core/src/index.ts') },
         { find: /^@automataframework\/2d$/, replacement: at('2d/src/index.ts') },

@@ -107,5 +107,16 @@
       "path": "content/credits.json"
     }
   ],
-  "assets": []
+  "assets": [
+    {
+      "id": "point",
+      "kind": "sound",
+      "path": "sounds/point.wav"
+    },
+    {
+      "id": "music",
+      "kind": "sound",
+      "path": "sounds/music.wav"
+    }
+  ]
 }

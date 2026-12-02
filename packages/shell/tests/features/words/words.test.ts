@@ -112,3 +112,41 @@ test('review focus 5: a word missing in Spanish shows the English one, never a b
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+/** The shell's own words in one language, as written. */
+const shellWords = (code: string): Record<string, string> => {
+  const { $schema: _, ...words } = JSON.parse(readFileSync(join(root, `messages/${code}.json`), 'utf8')) as Record<
+    string,
+    string
+  >
+  return words
+}
+
+test('every shell word is written in English and in Spanish, none empty, and the page parts words differ', () => {
+  const en = shellWords('en')
+  const es = shellWords('es')
+  expect(Object.keys(es).toSorted()).toEqual(Object.keys(en).toSorted())
+  expect(Object.entries({ ...en, ...es }).filter(([, word]) => word.trim() === '')).toEqual([])
+  const pageWords = [
+    'pickLanguage',
+    'goOn',
+    'flashingTitle',
+    'flashingBody',
+    'flashingOk',
+    'newVersion',
+    'getNewVersion',
+    'noGraphicsCard',
+    'turnSideways',
+    'turnSidewaysBody',
+    'playUpright',
+    'fullscreen',
+    'graphics',
+    'graphicsLow',
+    'graphicsMedium',
+    'graphicsHigh',
+    'buzz',
+    'loading',
+    'close',
+  ]
+  expect(pageWords.filter((name) => en[name] === undefined || en[name] === es[name])).toEqual([])
+})

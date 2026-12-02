@@ -123,7 +123,7 @@ async function begin<G>(
   const read = loading.track((path: string) =>
     readText(path).then((text) => (path === 'automata.json' ? (firstList = text) : text)),
   )
-  const loaded = await loadFiles(read)
+  const loaded = await loadFiles(read, setup.own)
   if (!loaded.ok) return say(root, loaded.problems)
   const { manifest, ofKind, flow: flowFile, screens, huds, episodes: episodesFile }: Files = loaded.value
   const version = game.version ?? 1
@@ -203,6 +203,7 @@ async function begin<G>(
   })
   const parts = createParts()
   const sound = connectSound({
+    own: setup.own,
     settings: { get: settings.all, subscribe: settings.subscribe },
     sounds: manifest.assets.filter((asset) => asset.kind === 'sound'),
     read: readBlob,
@@ -256,6 +257,7 @@ async function begin<G>(
     },
   })
   const access = createAccess({
+    own: setup.own,
     settings,
     actions,
     places: () => touch.controls.get().map((control) => control.place),

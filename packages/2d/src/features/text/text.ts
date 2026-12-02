@@ -1,4 +1,4 @@
-import { context } from '@automataframework/core'
+import { partOf } from '@automataframework/core'
 import { CanvasSource, Texture } from 'pixi.js'
 import { frameCounter } from '../frame-count/frame-count.ts'
 import { frameNumber, nextSprite, resolution } from '../renderer/renderer.ts'
@@ -6,15 +6,7 @@ import { frameNumber, nextSprite, resolution } from '../renderer/renderer.ts'
 type Picture = { texture: Texture; width: number; ink: number; frame: number }
 // Each game's own pictures of words, oldest use first: a picture used again moves to the end.
 const textKey = Symbol('2d text')
-const picturesOf = (): Map<string, Picture> => {
-  const parts = context().parts
-  let found = parts.get(textKey) as Map<string, Picture> | undefined
-  if (!found) {
-    found = new Map()
-    parts.set(textKey, found)
-  }
-  return found
-}
+const picturesOf = (): Map<string, Picture> => partOf(textKey, () => new Map<string, Picture>())
 const cacheLimit = 128
 const pad = 1
 let paper: CanvasRenderingContext2D | undefined

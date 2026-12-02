@@ -139,10 +139,10 @@ arrives with its example, never as a stub. A 2D game never downloads Rapier.
 - C10. The starter's 2D game passes the newcomer journey (create, install, build, play, save, load) on the small phone,
   tablet and computer profiles; the iPad walk is run or marked "assumed to pass, not tested".
 - C11. Every screen and the starter's copy pass the drunk-grandma test.
-- C13. No CSS transition or keyframe moves a shell part; every move runs through anime.js and stops at Less motion 0
-  (shell test reading the built CSS and a journey per motion level).
 - C12. `automata check` refuses the same word name in two message areas and a language missing from `automata.json`,
   each in one plain sentence naming the files (tools test).
+- C13. No CSS transition or keyframe moves a shell part; every move runs through anime.js and stops at Less motion 0
+  (shell test reading the built CSS and a journey per motion level).
 
 ## Pull requests and lanes
 

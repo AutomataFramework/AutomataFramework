@@ -1,0 +1,42 @@
+// The shell's parts: its feature folders grouped into nine named parts, each with its own line budget. Both the
+// architecture test and `scripts/check-line-budgets.ts` read this table, so it is the one place the grouping lives.
+//
+// Two rules keep it true:
+// - A new feature folder is added to the layer list in `architecture.test.ts` and to one part here, in the same pull
+//   request; the architecture test fails until both agree.
+// - A part that would pass its budget is the owner's call, asked as a card that names the part. Never move lines to a
+//   part with room that they do not belong to.
+//
+// `lib/` (two type files) and anything else in `src` outside a feature folder is counted in the last part, `start`,
+// although every part may use `lib/`.
+
+/** One part of the shell: a run of neighbouring features in the layer list, with its own line budget. */
+export type Part = { name: string; budget: number; features: string[] }
+
+/** The shell's parts, lowest first. A part uses only itself and the parts before it. */
+export const parts: Part[] = [
+  { name: 'base', budget: 800, features: ['formats', 'words', 'bus', 'settings'] },
+  { name: 'look', budget: 550, features: ['theme'] },
+  { name: 'page', budget: 550, features: ['graphics', 'page', 'sound', 'top-bar', 'press-to-start'] },
+  { name: 'input', budget: 500, features: ['remap'] },
+  { name: 'access', budget: 450, features: ['access'] },
+  {
+    name: 'screens',
+    budget: 2150,
+    features: [
+      'parts',
+      'loading',
+      'saves-screen',
+      'error',
+      'host',
+      'hud',
+      'touch-controls',
+      'frame-counter',
+      'startup',
+      'screens',
+    ],
+  },
+  { name: 'flow', budget: 750, features: ['flow', 'next-episode', 'play', 'navigate'] },
+  { name: 'debug', budget: 350, features: ['debug'] },
+  { name: 'start', budget: 850, features: ['start'] },
+]

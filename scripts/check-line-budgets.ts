@@ -1,18 +1,23 @@
-// Fails when a package's source (without tests) is over its line budget, and prints every count so the slice report
-// can show the trend. The budgets are the slice 1a plan's table. Run: `bun scripts/check-line-budgets.ts [root]`.
+// Fails when a package's source (without tests), or one part of a package, is over its line budget, and prints every
+// count so the slice report can show the trend. The whole-package budgets are the slice 1a plan's table; the shell is
+// counted part by part from `packages/shell/tests/parts.ts` (spec 2026-12-02-shell-parts-design.md).
+// Run: `bun scripts/check-line-budgets.ts [root]`.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { type Part, parts } from '../packages/shell/tests/parts.ts'
 
-/** Folder (under `packages/`) to its line budget. `create-automata/template` is counted on its own. */
+/** Folder (under `packages/`) to its line budget, for a package counted whole. The shell is not here. */
 export const budgets: Record<string, number> = {
   core: 3500,
   '2d': 1200,
-  shell: 5300,
   tools: 3000,
   art: 700,
   'create-automata/src': 300,
   'create-automata/template': 700,
 }
+
+/** Folder (under `packages/`) to its parts, for a package counted part by part. */
+export const parted: Record<string, Part[]> = { shell: parts }
 
 const counted = /\.(ts|svelte|js|json|html|yml)$/
 
@@ -26,12 +31,33 @@ function lines(dir: string): number {
   }, 0)
 }
 
-/** The lines of each budgeted folder under `root`, with its budget. */
+/** The lines of a parted package's parts. The last part takes what is left, so every file is in exactly one row. */
+function partRows(
+  root: string,
+  packageName: string,
+  packageParts: Part[],
+): { name: string; lines: number; budget: number }[] {
+  const source = join(root, 'packages', packageName, 'src')
+  const rows = packageParts.map((part) => ({
+    name: `${packageName}/${part.name}`,
+    lines: part.features.reduce((sum, feature) => sum + lines(join(source, 'features', feature)), 0),
+    budget: part.budget,
+  }))
+  const last = rows.at(-1)
+  if (last) last.lines = lines(source) - rows.slice(0, -1).reduce((sum, row) => sum + row.lines, 0)
+  return rows
+}
+
+/** The lines of each budgeted folder under `root`, with its budget: whole packages first, then one row per part. */
 export function counts(root: string): { name: string; lines: number; budget: number }[] {
-  return Object.entries(budgets).map(([name, budget]) => {
+  const whole = Object.entries(budgets).map(([name, budget]) => {
     const [pkg = '', sub] = name.split('/')
     return { name, lines: lines(join(root, 'packages', pkg, sub ?? 'src')), budget }
   })
+  return [
+    ...whole,
+    ...Object.entries(parted).flatMap(([packageName, packageParts]) => partRows(root, packageName, packageParts)),
+  ]
 }
 
 if (import.meta.main) {

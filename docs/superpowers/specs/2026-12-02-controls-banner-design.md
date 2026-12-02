@@ -69,13 +69,18 @@ Unit 1, Framework:
    Touch or Gamepad slide. A held key's repeats, a resting stick and the mouse events a browser makes up after a
    touch do not move it.
 7. **Using the strip is not using a device.** A click, tap or key on the strip's own buttons never moves it to
-   another slide, and leaves no focus on it after a click or tap: Space then plays the game.
+   another slide, and leaves no focus on it after a click or tap: Space then plays the game. Nor is it a remap's
+   new input: while an action waits for its key, a click, scroll or key on the strip changes no binding and the
+   action still waits.
 8. **A pad that goes away.** With the Gamepad slide in use, 1 second after the last pad is unplugged the strip goes
    back to the slide it opened on; a pad plugged back in and pressed brings it back.
 9. **It shows the current screen's controls.** In play: each of the game's actions with the input the first player
-   has now, then Pause. On a menu: Move, Choose, and Back where the screen has a way back, and Change where it has a
-   slider or steps. On a splash: Skip. While a remap waits for its key: how to leave it as it was. Before the first
-   screen (under "Click to try") it shows what the first screen will.
+   has now, then Pause. On a menu: Move, Choose, Back where the screen has a way back (its own Back button, or a
+   `back` in the flow, as the pause screen has), and Change where it has a slider (steps are two buttons: they are
+   reached with Move and pressed with Choose). On a splash: Skip. While a remap waits for its key: how to leave it as
+   it was. On the Touch slide these read "Use the buttons on the screen" in play, "Tap a button" on a menu, "Skip:
+   tap anywhere" on a splash and "Leave it as it was: tap it again" in a waiting remap. Before the first screen
+   (under "Click to try") it shows what the first screen will.
 10. **After a remap, the new key.** Giving an action a new key, pad button or click on the Controls screen changes
     its hint at once, the swapped action's too (#104's swap), with no reload.
 11. **Pad pictures.** A, B, X, Y, the bumpers, the triggers, Start, both sticks, a stick press and the d-pad (whole,
@@ -139,6 +144,12 @@ body from the criteria above; CB-2 follows Examples #62 (the top bar's switch-on
   `navigate/navigate.ts` `padFrame` (the write goes; `shown` stays as it is).
 - `start/host.ts` `controls` rows (`ControlRow` in `host/host.ts`): read by `screens/List.svelte`; the strip is its
   second reader. The row gains the raw pad input. #104 changes this file: build on it once merged.
+- `remap/capture.ts` `createCapture` (one caller, `begin()`): its window listeners for `keydown`, `pointerdown` and
+  `wheel` are on the capture phase, so they run before the strip can stop anything. It takes the same `ignore` as
+  the watcher. Guarded by `remap.test.ts` and the `inputs.spec.ts` remap journeys.
+- `tests/lib/fixture.ts`: read by every journey. It gains `framed` (moved from `top-bar.spec.ts`, with a way to keep
+  the game's own start), `padHold` exported (#104 exports it), and two small helpers, a stick push and an unplug,
+  that set the stand-in's `axes` and `connected` through `window.__pad`.
 - `formats/formats.ts` `pageSchema`: tested by `tests/features/formats/` and read by `tools`' `automata check`
   through `defineShellKinds`; a new optional key breaks neither.
 - Readers of the whole folder: `scripts/check-line-budgets.ts`, `tests/no-content.test.ts`,
@@ -168,16 +179,15 @@ body from the criteria above; CB-2 follows Examples #62 (the top bar's switch-on
 | `packages/shell/src/features/controls-banner/hints.ts` (new) | place, layout and the hint lists; pure | 100 |
 | `packages/shell/src/features/controls-banner/pad-pictures.ts` (new) | pad input to its SVG and its name | 70 |
 | `packages/shell/src/features/controls-banner/ControlsBanner.svelte` (new) | the carousel | 140 |
-| `start/start.ts`, `touch-controls/state.ts`, `navigate/navigate.ts`, `host/host.ts`, `start/host.ts`, `screens/List.svelte`, `formats/formats.ts` | wiring | 25 |
+| `start/start.ts`, `touch-controls/state.ts`, `navigate/navigate.ts`, `host/host.ts`, `start/host.ts`, `screens/List.svelte`, `formats/formats.ts`, `remap/capture.ts` | wiring | 30 |
 | `packages/shell/messages/en.json`, `es.json`, then `pnpm --filter @automataframework/shell compile:words` | the words (not counted in the budget) | |
 | `scripts/check-line-budgets.ts` | the owner's D1 number | 1 |
-| tests: `packages/shell/tests/features/device/device.test.ts`, `tests/features/controls-banner/{hints,pad-pictures}.test.ts`, `tests/journeys/controls-banner.spec.ts`; `docs/superpowers/features.md` | | |
+| tests: `packages/shell/tests/features/device/device.test.ts`, `tests/features/controls-banner/{hints,pad-pictures}.test.ts`, `tests/journeys/controls-banner.spec.ts`, `tests/lib/fixture.ts` (the helpers under "Reaches"); `docs/superpowers/features.md` | | |
 
 ## Words (exact; names are message names in `messages/`)
 
 | Name | English | Spanish |
 |---|---|---|
-| `controlsBanner` | Controls | Controles |
 | `deviceTouch` | Touch | Táctil |
 | `devicePad` | Gamepad | Mando |
 | `deviceDesk` | Keyboard and mouse | Teclado y ratón |
@@ -186,6 +196,8 @@ body from the criteria above; CB-2 follows Examples #62 (the top bar's switch-on
 | `nextControls` | Next | Siguiente |
 | `hintScreenButtons` | Use the buttons on the screen | Usa los botones de la pantalla |
 | `hintTapAButton` | Tap a button | Toca un botón |
+| `tapAnywhere` | Tap anywhere | Toca donde quieras |
+| `tapItAgain` | Tap it again | Tócalo otra vez |
 | `hintMove` | Move | Mover |
 | `hintChoose` | Choose | Elegir |
 | `hintBack` | Back | Atrás |
@@ -204,8 +216,8 @@ body from the criteria above; CB-2 follows Examples #62 (the top bar's switch-on
 | `padLeftStickPress`, `padRightStickPress` | Press the left stick, Press the right stick | Pulsa la palanca izquierda, Pulsa la palanca derecha |
 | `padDpad`, `padDpadUp`, `padDpadDown`, `padDpadLeft`, `padDpadRight` | D-pad, D-pad up, D-pad down, D-pad left, D-pad right | Cruceta, Cruceta arriba, Cruceta abajo, Cruceta izquierda, Cruceta derecha |
 
-Existing words are reused where they fit (`arrows`, the mouse words such as `clickRight`, `back` is a button's own
-label and stays apart from `hintBack`).
+Existing words are reused where they fit: `controls` ("Controls") names the region, `arrows`, and the mouse words
+such as `clickRight`. `back` is a button's own label and stays apart from `hintBack`.
 
 ## Review focus (what the criteria imply but would not exercise by themselves; each has its test in a task below)
 
@@ -283,9 +295,10 @@ for 1000 ms, it goes back to its starting value. The store is set only when the 
 - [ ] In `createTouchState(actions, settings, device)`: `usingPad` is `computed(device, (now) => now === 'pad')`,
   `usingMouse` is `computed(device, (now) => now === 'mouse')`, and their own window listeners go; `shown` and its
   listeners stay untouched. In `navigate.ts` drop `usingPad` from the `touch` option and its `set(true)`. In
-  `start.ts` make the watcher before the touch state (`events: window`, `pads` as the pad reader gets them,
-  `now: () => performance.now()`, `coarse` from `matchMedia('(pointer: coarse)')`) and call `device.poll()` in the
-  navigator's `drawn`.
+  `start.ts` make the watcher before the touch state, named `currentDevice` (`begin()` already has a `device`, the
+  loading screen's language) (`events: window`, `pads` as the pad reader gets them,
+  `now: () => performance.now()`, `coarse` from `matchMedia('(pointer: coarse)')`) and call `currentDevice.poll()`
+  in the navigator's `drawn`.
 - [ ] Run the unit tests and the journeys `inputs.spec.ts`, `settings.spec.ts`, `menus.spec.ts` on computer and
   small phone: all pass with no test edited. A journey that fails here is a finding to report, not a test to change.
   Commit.
@@ -333,18 +346,24 @@ export function placeOf(now: {
   capturing: string | null
   dialog: boolean
   startsInPlay: boolean
+  /** True when the flow gives the place now a `back` (`flow.handles('back')`), as the pause screen has. */
+  flowBack: boolean
 }): Place
 export function hintsFor(slide: Slide, place: Place, rows: ControlRow[]): Hint[]
 /** A row's key as the Controls screen and the strip both show it; a stick on the four arrows is the word `arrows`. */
 export function keyInput(row: ControlRow): HintInput
-/** Whether the strip shows and how high: 64 from 720 wide, else 96; hidden when the box would be under 120 high. */
-export function layoutOf(width: number, roomForBox: number): { shown: boolean; height: 64 | 96 }
+/**
+ * Whether the strip shows and how high: 64 from 720 wide, else 96. `room` is the height of the place the game sits
+ * in (the window when that is the page's body) less the bar; hidden when `room` less the strip is under 120.
+ */
+export function layoutOf(width: number, room: number): { shown: boolean; height: 64 | 96 }
 ```
 
 `placeOf`: a remap waiting is `remap`; a dialog is `menu` with `back` true; view `play` is `play`; view `none` is
 `play` when the game starts in play, else `menu` with neither; a splash screen is `splash`; an `ask` is `menu` with
-`back` true; any other screen is `menu` with `back` from the screen's `back` and `changes` true when it has a slider
-or steps.
+`back` true; any other screen is `menu` with `back` true when the screen's own `back` is true or `flowBack` is, and
+`changes` true only when it has a slider (not for steps: on a screen the left and right arrows and the d-pad change
+a value only on a slider, `Shell.svelte` `keydown` and `padPress`).
 
 `hintsFor`, the whole table:
 
@@ -352,10 +371,13 @@ or steps.
 |---|---|---|---|
 | play | `hintScreenButtons` | each row: its label, `padInput` as a picture (words when no picture, "–" when empty); then `hintPause`: `button:9` | each row: its label, `keyInput`, and its mouse word after `hintOr` when it has one; then `hintPause`: Esc |
 | menu | `hintTapAButton` | `hintMove`: `dpad`; `hintChoose`: `button:0`; `hintBack`: `button:1` if `back`; `hintChange`: `button:14`, `button:15` if `changes` | `hintMove`: ↑ ↓; `hintChoose`: Enter; `hintBack`: Esc if `back`; `hintChange`: ← → if `changes` |
-| splash | `hintTapAButton` | `hintSkip`: `anyButton` | `hintSkip`: `anyKey` |
-| remap | `hintTapAButton` | `hintKeepKey`: `button:1` | `hintKeepKey`: Esc |
+| splash | `hintSkip`: `tapAnywhere` (the whole splash is one tap target) | `hintSkip`: `anyButton` | `hintSkip`: `anyKey` |
+| remap | `hintKeepKey`: `tapItAgain` (a tap on the waiting key cap stops the wait, `List.svelte`) | `hintKeepKey`: `button:1` | `hintKeepKey`: Esc |
 
-- [ ] Write the failing tests: `placeOf` for each line above; `hintsFor` for each of the twelve cells, with the
+- [ ] Write the failing tests: `placeOf` for each line above, with a steps-only screen (no Change), a slider screen
+  (Change), a screen with its own Back, and the pause screen's case (no Back button, `flowBack` true: Back shows);
+  `layoutOf` for the body's case too (a 1280 by 720 window with the bar: room 668, shown, 64 high) and today's small
+  site frame (325 wide, room 130: hidden); `hintsFor` for each of the twelve cells, with the
   example's two actions (move on the arrows, left stick and scroll; paint on Space, A and right click) as rows; the
   rows after a swap ("Left Space, right →, up ↑, down ↓") come through word for word; review focus 1 (no rows) and 4
   (a row with `key` "–" and `padInput` `''`); `slideOf` for the four devices; `layoutOf` at 719 and 720 wide and at
@@ -365,23 +387,33 @@ or steps.
 
 ### Task 5: the strip
 
-**Files:** create `features/controls-banner/ControlsBanner.svelte`; modify `start/start.ts`.
+**Files:** create `features/controls-banner/ControlsBanner.svelte`; modify `start/start.ts`, `remap/capture.ts`.
 
 **Consumes:** `watchDevice`'s `device`, `slides`, `slideOf`, `placeOf`, `hintsFor`, `layoutOf`, `padPicture`,
-`padName`, `host.controls`, `host.t`, `host.capturing`, `host.parts.dialog`, `navigator.view`.
+`padName`, `host.controls`, `host.t`, `host.capturing`, `host.parts.dialog`, `navigator.view`, `flow.handles('back')`.
 
 **Produces:** in `start.ts`, after the host is made and only when `page.controlsBanner === true`: an element at the
-end of `root` holding the mounted component, `box.style.bottom` set to the strip's height (0 when hidden), kept right
-by a `ResizeObserver` on `root` through `layoutOf(root.clientWidth, root.clientHeight - barHeight - height)`. The
-watcher's `ignore` is "the event's target is inside that element".
+end of `root` holding the mounted component, placed as the box is: `position:fixed` when `root` is the page's body
+(every example, and the test game, calls `startGame(game)` with no root), `position:absolute` otherwise, with
+`left:0; right:0; bottom:0`. `box.style.bottom` is set to the strip's height (0 when hidden).
 
-The part, top to bottom: a `section` with `aria-label` `controlsBanner`, `data-device` (the store) and `data-slide`
+The room is measured where the box really sits. When `root` is the body, the body holds nothing in flow and its
+`clientHeight` is 0, so the size is the window's: `document.documentElement.clientWidth` and `clientHeight`, kept
+right by the window's `resize`. Otherwise it is `root.clientWidth` and `clientHeight`, kept right by a
+`ResizeObserver` on `root`. Either way the layout is `layoutOf(width, height - barHeight)`.
+
+One `ignore`, "the event's target is inside that element", goes to both the watcher and `createCapture`: capture's
+three window listeners return at once for such an event, before `preventDefault`, so a waiting remap neither takes
+it nor stops waiting. The element is made before `createCapture` so both can be handed it (the component is mounted
+into it later, once the host is there).
+
+The part, top to bottom: a `section` with `aria-label` from the word `controls`, `data-device` (the store) and `data-slide`
 (the slide showing). Inside: the Previous button, the scroller, the Next button. The scroller is a row of three
 slides, each the scroller's full width, with `scroll-snap-type: x mandatory`, no scrollbar drawn, and
 `overscroll-behavior-x: contain`. Each slide is `role="group"`, `aria-roledescription="slide"`, named by its device
 word, with `aria-current="true"` and a small dot (read out as `deviceInUse`) when it is the device in use; it holds
-the device's name, then its hints in one line that scrolls sideways by itself when it is too long, its right edge
-fading. A hint is its label, then its inputs: a picture (with its name for a screen reader), a key cap, or words.
+the device's name, then its hints in one line. A line too long for its slide can be swiped or scrolled sideways by
+the person, inside the slide (it never moves on its own), and its right edge fades to show there is more. A hint is its label, then its inputs: a picture (with its name for a screen reader), a key cap, or words.
 
 Behaviour: when the device store changes, the scroller goes to `slideOf(device)`, smoothly, or at once when the
 game's Less motion setting or the browser's reduced-motion is on. `data-slide` follows the scroller (`scrollend`,
@@ -392,7 +424,9 @@ and "Click to try" already do. Colours and type are the top bar's (`#14141c` gro
 ring 3 px, `system-ui`), 15 px words, key caps as a 1 px outlined box.
 
 - [ ] Add to `tests/journeys/controls-banner.spec.ts` the journeys for criteria 1 to 5 (the `framed` helper moves from
-  `top-bar.spec.ts` to `tests/lib/fixture.ts` so both use it). Run: they fail (no region named "Controls").
+  `top-bar.spec.ts` to `tests/lib/fixture.ts` so both use it, with an option to keep the game's own start instead of
+  forcing play, for the menu and splash journeys). The journey for criterion 1 opens the game as the examples do,
+  on the page's body, and one more opens it in a sized `root` part. Run: they fail (no region named "Controls").
 - [ ] Build the part and the wiring until they pass on computer and small phone. Commit.
 
 ### Task 6: the journeys, the feature map and the walk
@@ -400,7 +434,10 @@ ring 3 px, `system-ui`), 15 px words, key caps as a 1 px outlined box.
 **Files:** `tests/journeys/controls-banner.spec.ts`, `docs/superpowers/features.md`.
 
 - [ ] Write the remaining journeys, each failing first where the behaviour is not there yet, one per criterion 6 to
-  15, using `padStandIn`, `padPress` and `padHold` for the pad: the four inputs each move the slide (read
+  15, using `padStandIn`, `padPress`, `padHold` and the new stick-push and unplug helpers in `tests/lib/fixture.ts`
+  for the pad: a remap waits ("Press a key…" shows), Next is clicked, a scroll is made over the strip and an arrow
+  key is pressed with the focus in it, and the binding is unchanged and "Press a key…" still shows; then the four
+  inputs each move the slide (read
   `data-slide` about 0.5 s and 3.5 s after); a held key and a resting stick do not; Next by mouse, by tap and by the
   arrow key changes the slide and `data-device` does not change; a click on Next then Space fires the game's action
   once (review focus 5); the pad unplugged for 1 s; play, menu, a settings screen with a slider, the splash and a

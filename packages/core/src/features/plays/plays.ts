@@ -19,11 +19,11 @@ export type Play = {
 }
 
 /** `about` says which game and build made the play; a replay in CI uses it to find the right one. */
-export function recordPlay<G>(
-  game: Game<G>,
+export function recordPlay<GameState>(
+  game: Game<GameState>,
   start: Start,
   about: { game: string; build: string } = { game: '', build: '' },
-): { push(inputs: Inputs): State<G>; finish(): Play } {
+): { push(inputs: Inputs): State<GameState>; finish(): Play } {
   let state = newState(game, start)
   const runs: Play['runs'] = []
   let lastText = ''
@@ -53,7 +53,10 @@ export function recordPlay<G>(
 }
 
 /** Plays the recording again from its seed. `same` says the end is the very one it was recorded with. */
-export function replayPlay<G>(game: Game<G>, play: Play): { state: State<G>; hash: string; same: boolean } {
+export function replayPlay<GameState>(
+  game: Game<GameState>,
+  play: Play,
+): { state: State<GameState>; hash: string; same: boolean } {
   const upgraded = upgrade('play', play)
   const file = (upgraded.ok ? upgraded.value : play) as Play
   const begun: Start = { players: file.players, seed: file.seed }

@@ -56,7 +56,7 @@ export type Game<GameState> = {
 }
 
 /** Puts the running game's world on `state`, out of its JSON, and gives `state` back. */
-export function withWorld<StateObject extends object>(
+function withWorld<StateObject extends object>(
   state: StateObject,
   world: World = context().world,
 ): StateObject & { readonly world: World } {

@@ -32,8 +32,6 @@ export type Systems<GameState> = {
   draw?: SystemSet<GameState>[]
 }
 export type Group = keyof Systems<unknown>
-/** Every group, in the order they run. */
-export const groups: readonly Group[] = ['start', 'input', 'update', 'late', 'draw']
 
 const listOf = (names: string | readonly string[] | undefined): string[] =>
   names === undefined ? [] : typeof names === 'string' ? [names] : [...names]
@@ -134,7 +132,7 @@ function findLoop(sets: readonly SystemSet<never>[]): [string, string] | undefin
  * The sets of one group in the order they run: each set as early as its `before` and `after` let it, and sets with no
  * order between them in the order they are listed, so a replay always runs them the same way.
  */
-export function ordered<GameState>(group: string, sets: readonly SystemSet<GameState>[]): SystemSet<GameState>[] {
+function ordered<GameState>(group: string, sets: readonly SystemSet<GameState>[]): SystemSet<GameState>[] {
   const problems = orderProblems(group, sets as readonly SystemSet<never>[])
   if (problems.length > 0) throw new Error(problems.join(' '))
   const next = edges(sets as readonly SystemSet<never>[])

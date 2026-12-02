@@ -32,7 +32,13 @@ function readBrief(path: string): Brief {
 }
 
 // Runs one paid call: checks the month's spend first, and adds a ledger line whether the picture is kept or not.
-async function paidCall<T>(deps: Deps, model: string, cost: number, name: string, work: () => Promise<T>): Promise<T> {
+async function paidCall<Value>(
+  deps: Deps,
+  model: string,
+  cost: number,
+  name: string,
+  work: () => Promise<Value>,
+): Promise<Value> {
   checkSpend(deps.ledger, cost, deps.now())
   let kept = false
   try {

@@ -71,13 +71,13 @@ export type StartOptions = {
  * A mistake in a file is written on the page and no game starts. `window.__automata` is there from the start, and
  * `ready` is true once the first frame is on the screen. Gives back the game's own events (`events` has them too).
  */
-export function startGame<G>(game: Game<G>, options: StartOptions = {}): { events: Events } {
+export function startGame<GameState>(game: Game<GameState>, options: StartOptions = {}): { events: Events } {
   const root = options.root ?? document.body
   const feed = createFeed()
   const events = createEvents()
   // This game's own context: its inputs, its world and its renderer.
   const own = createContext()
-  const { api, setState } = createApi<G>(own, feed, events)
+  const { api, setState } = createApi<GameState>(own, feed, events)
   Object.assign(window, { __automata: api })
   const setup = { own, feed, events, api, setState }
   begin(game, root, options, setup).catch((error: unknown) =>
@@ -93,8 +93,8 @@ export function startGame<G>(game: Game<G>, options: StartOptions = {}): { event
   return { events }
 }
 
-async function begin<G>(
-  game: Game<G>,
+async function begin<GameState>(
+  game: Game<GameState>,
   root: HTMLElement,
   options: StartOptions,
   setup: {
@@ -102,7 +102,7 @@ async function begin<G>(
     feed: ReturnType<typeof createFeed>
     events: Events
     api: Pick<Api, 'ready' | 'started' | 'loaded' | 'gain' | 'played' | 'graphics' | 'debug' | 'screen' | 'hud'>
-    setState(state: State<G>): void
+    setState(state: State<GameState>): void
   },
 ): Promise<void> {
   // The loading screen comes first, in the shell's own look, in the device's language until the game's is known.

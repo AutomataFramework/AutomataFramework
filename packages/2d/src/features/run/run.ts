@@ -35,9 +35,9 @@ const say = (words: string): void => {
  * `ready` is true once the first frame is on the screen. Each call is its own game, with its own context, so two
  * games can share a page; the last one started is `window.__automata`, and each call returns its own.
  */
-export function run<G>(game: Game<G>, options: { canvas?: HTMLCanvasElement } = {}) {
+export function run<GameState>(game: Game<GameState>, options: { canvas?: HTMLCanvasElement } = {}) {
   const own = createContext()
-  let state: State<G> | undefined
+  let state: State<GameState> | undefined
   let touch: Touch = noTouch
   const feed = createFeed()
   const api = {
@@ -68,11 +68,11 @@ export function run<G>(game: Game<G>, options: { canvas?: HTMLCanvasElement } = 
   return api
 }
 
-async function start<G>(
-  game: Game<G>,
+async function start<GameState>(
+  game: Game<GameState>,
   options: { canvas?: HTMLCanvasElement },
   hooks: {
-    setState: (state: State<G>) => State<G>
+    setState: (state: State<GameState>) => State<GameState>
     setTouch: (touch: Touch) => void
     api: { ready: boolean }
     feed: ReturnType<typeof createFeed>

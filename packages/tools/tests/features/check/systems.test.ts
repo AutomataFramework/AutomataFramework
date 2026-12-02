@@ -1,0 +1,45 @@
+// C14 in the tools: `automata check` refuses a game whose systems wait for each other in a loop, or name a set that is
+// not there, each in one plain sentence naming the sets.
+import { expect, test } from 'bun:test'
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { cli, mcp, templateGame } from '../../lib/tools.ts'
+
+const gameWith = (update: string): string => {
+  const dir = templateGame()
+  writeFileSync(
+    join(dir, 'src', 'game.ts'),
+    `import { type Game, set } from '@automataframework/core'
+
+export const game: Game<{ n: number }> = {
+  init: () => ({ n: 0 }),
+  update: (state) => state,
+  systems: { update: [${update}] },
+}
+`,
+  )
+  return dir
+}
+
+test('check: a before/after loop is refused, naming both sets', async () => {
+  const dir = gameWith(`set('move', [], { after: 'catch' }), set('catch', [], { after: 'move' })`)
+  const result = await cli(dir, ['check'])
+  expect(result.code).toBe(1)
+  expect(result.said).toContain(
+    'src/game.ts, line 1: The sets "move" and "catch" in the "update" group each wait for the other, so neither can run first.',
+  )
+})
+
+test('check: MCP: a set named in before or after that is not there is refused in one sentence', async () => {
+  const dir = gameWith(`set('move', [], { after: 'read keys' })`)
+  const result = await mcp(dir, 'check_game')
+  expect(result.error).toBe(true)
+  expect(result.said).toContain('there is no set called "read keys" in that group')
+})
+
+test('check: systems in a good order pass', async () => {
+  const dir = gameWith(`set('move', []), set('catch', [], { after: 'move' })`)
+  const result = await cli(dir, ['check'])
+  expect(result.said).toContain('All good.')
+  expect(result.code).toBe(0)
+})

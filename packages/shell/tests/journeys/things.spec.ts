@@ -74,6 +74,7 @@ test('C4: the HUD shows each value the frame it changes, from setKey or in place
     () =>
       new Promise<{ frames: number; wrong: string[]; sets: number; changes: number; score: number }>((done) => {
         const automata = window['__automata']
+        // oxlint-disable-next-line consistent-function-scoping -- it runs inside the page, so it is written inside it
         const chip = (label: string): string =>
           document.querySelector(`.hud .chip[aria-label="${label}"] b`)?.textContent?.trim() ?? ''
         const wrong: string[] = []
@@ -84,9 +85,9 @@ test('C4: the HUD shows each value the frame it changes, from setKey or in place
         // Catch the first star part way through, so the score changes through setKey while the time changes in place.
         automata.feed([{ down: ['pointer'], sticks: { pointer: [300, 160] } }])
         const look = (): void => {
-          const { game } = automata.state() as unknown as Seen
+          const now = (automata.state() as unknown as Seen).game
           const shown = `${chip('Stars')}|${chip('Time')}`
-          const truth = `${game.score}|${game.seconds}`
+          const truth = `${now.score}|${now.seconds}`
           if (shown !== truth) wrong.push(`frame ${frames}: showed ${shown}, the state had ${truth}`)
           if (truth !== last) changes += 1
           last = truth
@@ -94,7 +95,7 @@ test('C4: the HUD shows each value the frame it changes, from setKey or in place
           if (frames < 110) requestAnimationFrame(look)
           else {
             automata.feed(null)
-            done({ frames, wrong, sets: automata.hud().sets - startSets, changes, score: game.score })
+            done({ frames, wrong, sets: automata.hud().sets - startSets, changes, score: now.score })
           }
         }
         requestAnimationFrame(look)

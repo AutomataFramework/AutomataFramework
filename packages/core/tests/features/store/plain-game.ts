@@ -17,7 +17,7 @@ export const plainGame: Game<PlainState> = {
 
 export const none: Inputs = [{ down: [], sticks: {} }]
 export const right: Inputs = [{ down: ['right'], sticks: {} }]
-export const jump: Inputs = [{ down: ['right', 'jump'], sticks: {} }]
+const jump: Inputs = [{ down: ['right', 'jump'], sticks: {} }]
 
 /** The inputs of the recorded play: tick `n` of 60. */
 export const inputAt = (n: number): Inputs => [none, right, jump][(n * 7) % 3] ?? none

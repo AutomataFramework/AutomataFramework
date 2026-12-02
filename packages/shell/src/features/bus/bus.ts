@@ -1,7 +1,7 @@
 import mittImport, { type Emitter, type EventType } from 'mitt'
 
 // mitt's types describe a CommonJS default export; its ES module's default is the function itself.
-const mitt = mittImport as unknown as <E extends Record<EventType, unknown>>() => Emitter<E>
+const mitt = mittImport as unknown as <EventMap extends Record<EventType, unknown>>() => Emitter<EventMap>
 
 /** What the shell says happened, with what each carries. */
 export type ShellEvents = {

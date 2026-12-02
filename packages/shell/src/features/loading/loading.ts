@@ -18,7 +18,7 @@ export function createLoading() {
   return {
     progress,
     /** Wraps the reader of the game's files so each one is counted when it arrives. */
-    track<T>(read: (path: string) => Promise<T>): (path: string) => Promise<T> {
+    track<Value>(read: (path: string) => Promise<Value>): (path: string) => Promise<Value> {
       return (path) =>
         read(path).then(
           (value) => {

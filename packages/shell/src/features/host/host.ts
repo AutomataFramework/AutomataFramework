@@ -28,7 +28,7 @@ export type Host = {
   /** A word by its message name, in the language now chosen. A new function whenever the language changes. */
   t: ReadableAtom<(name: string, inputs?: Record<string, unknown>) => string>
   settings: ReadableAtom<Settings>
-  set<K extends SettingName>(name: K, value: Settings[K]): void
+  set<Key extends SettingName>(name: Key, value: Settings[Key]): void
   send(event: string): void
   hasSave: ReadableAtom<boolean>
   languages: string[]

@@ -24,7 +24,7 @@ export function say(root: HTMLElement, problems: Problem[]): void {
 
 export type Files = {
   manifest: Manifest
-  ofKind<T>(kind: string): T[]
+  ofKind<Value>(kind: string): Value[]
   flow: Flow
   screens: Map<string, Screen>
   huds: Map<string, Hud>
@@ -42,7 +42,8 @@ export async function loadFiles(
   const loaded = await loadGame(read, into)
   if (!loaded.ok) return loaded
   const { manifest, files } = loaded.value
-  const ofKind = <T>(kind: string): T[] => manifest.content.filter((c) => c.kind === kind).map((c) => files[c.id] as T)
+  const ofKind = <Value>(kind: string): Value[] =>
+    manifest.content.filter((c) => c.kind === kind).map((c) => files[c.id] as Value)
   const flow = ofKind<Flow>('flow')[0]
   const screens = new Map(ofKind<Screen>('screen').map((s) => [s.id, s]))
   const huds = new Map(ofKind<Hud>('hud').map((h) => [h.id, h]))

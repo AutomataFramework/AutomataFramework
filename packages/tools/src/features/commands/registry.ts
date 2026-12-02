@@ -33,12 +33,12 @@ export type Command = {
 }
 
 /** Keeps each command's input and `run` in step while the list holds them all as one type. */
-const command = <I extends z.ZodObject>(c: {
+const command = <Input extends z.ZodObject>(c: {
   name: string
   tool: string
   summary: string
-  input: I
-  run(input: z.infer<I>, io: Io): Promise<Result<unknown>>
+  input: Input
+  run(input: z.infer<Input>, io: Io): Promise<Result<unknown>>
 }): Command => c
 
 export const commands: Command[] = [

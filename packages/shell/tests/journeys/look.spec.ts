@@ -52,7 +52,7 @@ const points = (d: string): number => (d.match(/[ML]/g) ?? []).length
 // oxlint-disable consistent-function-scoping -- these helpers run inside the page, so they must be written inside it
 const measure = (page: Page) =>
   page.evaluate(() => {
-    const q = <E extends Element>(s: string): E | null => document.querySelector<E>(s)
+    const q = <Found extends Element>(s: string): Found | null => document.querySelector<Found>(s)
     const css = (e: Element | null, p: string): string => (e ? getComputedStyle(e).getPropertyValue(p) : '')
     const rect = (e: Element | null) => e?.getBoundingClientRect()
     const layer = q('.layer')

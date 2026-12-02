@@ -5,8 +5,15 @@
     "suspicious": "error",
     "perf": "error"
   },
+  "jsPlugins": ["./scripts/lint-full-words.ts"],
   "ignorePatterns": [".claude/**", "packages/*/vendor/**", "packages/shell/compiled/**"],
   "overrides": [
+    {
+      "files": ["packages/**"],
+      "rules": {
+        "full-words/type-parameter-names": "error"
+      }
+    },
     {
       "files": ["scripts/check-commit-authors.ts"],
       "rules": {

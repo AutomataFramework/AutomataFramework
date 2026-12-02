@@ -34,8 +34,8 @@ export function createAccess(parts: {
   own: Context
   settings: {
     store: ReadableAtom<Settings>
-    get<K extends SettingName>(name: K): Settings[K]
-    set<K extends SettingName>(name: K, value: Settings[K]): void
+    get<Key extends SettingName>(name: Key): Settings[Key]
+    set<Key extends SettingName>(name: Key, value: Settings[Key]): void
     starting(): Settings
     defaultBindings(): Bindings[]
   }

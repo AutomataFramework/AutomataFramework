@@ -68,8 +68,9 @@ test('C14: three sets chained by after give the same replay hash on two runs and
   expect(replayPlay(listed, JSON.parse(JSON.stringify(rec.finish()))).same).toBe(true)
 })
 
+const plain = (name: string, does: (s: State<Steps>) => void) => set<Steps>(name, [does])
+
 test('C14: sets with no order between them run in the order listed, so moving them may change the hash', () => {
-  const plain = (name: string, does: (s: State<Steps>) => void) => set<Steps>(name, [does])
   const three = plain('three', (s) => s.store.setKey('total', s.game.total + 3))
   const twice = plain('twice', (s) => s.store.setKey('total', s.game.total * 2))
   const one = chained({ update: [three, twice] })

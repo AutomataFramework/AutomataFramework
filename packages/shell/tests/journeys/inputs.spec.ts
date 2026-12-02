@@ -230,6 +230,41 @@ test("a game opened with the pad's A on the New game button starts with nothing 
   expect(again.jumped).toBeGreaterThan(5)
 })
 
+test('a game opened with Enter on the New game button starts with nothing pressed, even with Jump on Enter, and Enter jumps once it is pressed again', async ({
+  page,
+  game,
+}) => {
+  const jumpOnEnter = {
+    keys: { move: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], jump: ['Enter'] },
+    pad: { move: ['stick:left', 'dpad'], jump: ['button:0'] },
+    mouse: { move: ['scroll'], jump: ['click:right'] },
+    tap: [],
+  }
+  await page.addInitScript((kept) => localStorage.setItem('automata:test-game:settings', JSON.stringify(kept)), {
+    bindings: [jumpOnEnter],
+  })
+  await open(page, game)
+  test.skip(await isTouch(page), 'keys are pressed on the computer')
+  await send(page, 'skip')
+  await screenIs(page, 'menu')
+  await focusBy(page, 'keys', 'New game')
+  // Enter goes down on "New game" and stays down for a moment, as a finger does, while play begins.
+  const held = await whileDoing(page, async () => {
+    await page.keyboard.down('Enter')
+    await screenIs(page, 'play')
+    await ticks(page, 10)
+    await page.keyboard.up('Enter')
+    await ticks(page, 2)
+  })
+  expect(held.jumped).toBe(0)
+  const again = await whileDoing(page, async () => {
+    await page.keyboard.down('Enter')
+    await ticks(page, 10)
+    await page.keyboard.up('Enter')
+  })
+  expect(again.jumped).toBeGreaterThan(5)
+})
+
 test('Jump given the left arrow swaps with move: Space walks left, the right arrow still walks right, and the arrow goes back once Jump has another key', async ({
   page,
   game,

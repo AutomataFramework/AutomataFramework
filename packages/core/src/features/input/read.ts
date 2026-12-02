@@ -69,6 +69,9 @@ export function readInputs(controls: Controls, bindings: Bindings[], given: Part
   // Pad buttons that were held when play started or came back, as `<player>:button:<n>`: the screens act on a pad
   // button as it goes down, so it is still held then. Each one is the menu's until it is let go.
   const padHeldOver = new Set<string>()
+  // Keys pressed on a menu and still held when play started or came back: a button skips each one until it is let go,
+  // as a pad button. A stick still takes it, as it takes a pad stick held over.
+  const keysHeldOver = new Set<string>()
   let used: 'touch' | 'pad' | 'keys' | 'mouse' = 'keys'
   let padBusy = false
 
@@ -78,8 +81,15 @@ export function readInputs(controls: Controls, bindings: Bindings[], given: Part
     keysPending.add(code)
     used = 'keys'
   }
-  const onUp = (event: Event): void => void held.delete((event as KeyboardEvent).code)
-  const onBlur = (): void => held.clear()
+  const onUp = (event: Event): void => {
+    const code = (event as KeyboardEvent).code
+    held.delete(code)
+    keysHeldOver.delete(code)
+  }
+  const onBlur = (): void => {
+    held.clear()
+    keysHeldOver.clear()
+  }
   env.events.addEventListener('keydown', onDown)
   env.events.addEventListener('keyup', onUp)
   env.events.addEventListener('blur', onBlur)
@@ -145,7 +155,7 @@ export function readInputs(controls: Controls, bindings: Bindings[], given: Part
             touchPending.has(key) ||
             (one !== undefined && padIds.some((id) => !padHeldOver.has(`${player}:${id}`) && padDown(one, id))) ||
             mouseIds.some((id) => mouse.down(id)) ||
-            codes.some((code) => held.has(code) || keysPending.has(code))
+            codes.some((code) => !keysHeldOver.has(code) && (held.has(code) || keysPending.has(code)))
           if (own.tap.includes(action.id) && action.canTap === true) {
             if (raw && !wasDown.has(key)) {
               if (latched.has(key)) latched.delete(key)
@@ -165,8 +175,9 @@ export function readInputs(controls: Controls, bindings: Bindings[], given: Part
     },
     /**
      * Drops the presses that came and went since the last read, so a key tapped on a menu is not a game's press when
-     * play starts, and holds back each pad button still held until it is let go, as the menu acted on it going down.
-     * A held key, stick or d-pad stays held. Call it when play starts or comes back from a menu.
+     * play starts. A pad button still held, or a key pressed on the menu and still held, waits until it is let go
+     * before it is a button's press, as the menu acted on it. A stick takes it at once; a key already held in play
+     * stays held. Call it when play starts or comes back from a menu.
      */
     forget(): void {
       const { pad } = scan(env.pads())
@@ -174,6 +185,7 @@ export function readInputs(controls: Controls, bindings: Bindings[], given: Part
         const one = pad(player)
         one?.buttons.forEach((button, index) => button.pressed && padHeldOver.add(`${player}:button:${index}`))
       }
+      for (const code of keysPending) if (held.has(code)) keysHeldOver.add(code)
       keysPending.clear()
       touchPending.clear()
       mouse.next()

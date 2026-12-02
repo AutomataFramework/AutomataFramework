@@ -14,7 +14,7 @@ Spec: `docs/superpowers/specs/2026-12-02-back-on-track-design.md`. One step runs
 | FI-1b | Full stack integration, part 2: I3 `startGame` the only entry point (the starter's `main.ts` moves with it), I4 a game's own words with zero setup, I5 HUD optional, I7 every screen move on anime.js (owner 04:40 UTC), I10 screens on Tailwind (owner 04:44 UTC); criteria C7 to C9, C12, C13, C18 | 2 | FI-1a | waiting |
 | FI-in | Input library comparison (I9, owner 04:44 UTC): at least three candidates tried against keys, mouse, trackpad, touch, gamepad, remapping and exact replays; one owner card with a recommendation; C17's first half | 1 | nothing (a doc; it needs no writer place) | waiting |
 | FI-1c | The chosen input library behind core's input API (I9); C17 | 2 | FI-1b, and FI-in's owner card answered | waiting |
-| FI-2 | The starter on the new way: `create-automata` asks "2D or 3D?"; 2D ships, 3D shows "coming soon" until step 15; criteria C10, C11 | 2 | FI-1c | waiting |
+| FI-2 | The starter on the new way: `create-automata` asks "2D or 3D?"; 2D ships, 3D shows "coming soon" until step 15; criteria C10, C11 | 2 | FI-1c, or FI-in's card answered "keep core's reader" (then FI-1b) | waiting |
 | FI-3 | The shell's test game (the preview game) rebuilt with entities in Koota and its score and timer in the store | 2 | FI-2 | waiting |
 | 2 | Game loop and state; example `core/open-a-window` gets its readme and its Site row; the Site's examples block from the owner's mockup starts here (preview builds until the core batch goes live) | 1 | FI-3 | waiting |
 | 3 | Input example: `input/move-by-touch` and `input/move-by-gamepad` become one example for touch, pad, keys, mouse, trackpad and remapping | 1 | step 2 | waiting |

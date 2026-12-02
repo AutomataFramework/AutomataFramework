@@ -117,13 +117,25 @@ physics never downloads Rapier, and a 2D game never downloads the 3D build.
 ### I8. Systems, grouped the Bevy way
 
 - A game lists its systems; the framework runs them (owner 04:44 UTC), grouped like Bevy's schedules and system sets
-  (owner 04:45 UTC). Groups: `start` (once, after `init`), then each fixed tick `input`, `update` and `late`, then
-  `draw` once per drawn frame (not in the hash). `update` the function stays and runs after the `update` group.
-- Inside a group a game makes named sets: `set('move', [readPad, moveStars], { when: playing })`,
-  `set('score', [collect], { after: 'move' })`. `before`/`after` name other sets in the same group; `when` is a run
-  condition over the state (`playing`, `paused` and a game's own). Order is fixed: sets sorted by `before`/`after`,
-  ties kept in listed order, so a replay always runs systems in the same order.
-- 2d's draw system (I2) is a set in the `draw` group. `?debug` shows each group's time and each set's time.
+  (owner 04:45 UTC).
+- **The API (plan audit 3, I3).** `Game<G>` gains an optional field
+  `systems?: { start?: Set<G>[]; input?: Set<G>[]; update?: Set<G>[]; late?: Set<G>[]; draw?: Set<G>[] }`.
+  A system is `(state: State<G>, inputs: Inputs) => void`; a draw system is `(state: State<G>) => void`. Core exports
+  `set(name, systems, { before?, after?, when? })`, which makes a `Set<G>`; 2d exports its draw system as a ready set,
+  `drawSet` (I2), for a game's `draw` group. A game with no `systems` runs exactly as today.
+- **When each group runs (plan audit 3, I1).** `start` runs inside `newState`, right after `init` and before the
+  state is returned, so a new game, a replay, `tools play`, record, retry and the next episode all get it. It never
+  runs on a load: a load restores the world and the store from the save. Each fixed tick in `step`: `input`, then
+  `update`, then `late`, and `update` the function runs after the `update` group. `draw` runs once per drawn frame and
+  is not in the hash.
+- **Run conditions (plan audit 3, I2).** `when` is a function of the state, `(state: State<G>) => boolean`, read
+  before the set runs each tick. Core gives `playing` (no `outcome` yet) and `over` (an `outcome`); a game writes its
+  own from its store, such as `(s) => s.game.phase === 'boss'`. There is no `paused`: the shell does not call `step`
+  while paused, so nothing in a fixed group runs then.
+- **Order.** `before`/`after` name other sets in the same group. Sets are sorted by them, and sets with no order
+  between them keep the order they are listed in, so a replay always runs systems in the same order. Moving two sets
+  that have no `before`/`after` between them is a real change and may change the hash.
+- `?debug` shows each group's time and each set's time.
 - `automata check` refuses, in one plain sentence, a `before`/`after` loop (naming the sets) and a name with no set.
 - Patterns: Update Method, Component, Command (a system as a unit of work), Strategy (run conditions).
 
@@ -179,15 +191,18 @@ physics never downloads Rapier, and a 2D game never downloads the 3D build.
   each in one plain sentence naming the files (tools test).
 - C13. No CSS transition or keyframe moves a shell part; every move runs through anime.js and stops at Less motion 0
   (shell test reading the built CSS and a journey per motion level).
-- C14. Systems run in a fixed order: a game with three sets ordered by `after` gives the same replay hash on two runs
-  and when the sets are listed in a different order; a `before`/`after` loop is refused naming both sets (core and
-  tools tests).
-- C15. A set with `when: playing` does not run while paused, and the `start` group runs once, after `init` (core test).
+- C14. Systems run in a fixed order: a game with three sets chained by `after` gives the same replay hash on two runs
+  and when those sets are listed in a different order (sets with no `before`/`after` between them may change the hash
+  when moved, as I8 says); a `before`/`after` loop is refused naming both sets (core and tools tests).
+- C15. The `start` group runs once, inside `newState` after `init`, for a new game and a replay; a load does not run
+  it, and the loaded game keeps the saved entity count and hash. A set with `when: playing` stops running on the tick
+  the game gets an `outcome`, and a game's own condition over its store turns a set on and off (core tests).
 - C16. `?debug` shows each group's time and each set's time (journey).
 - C17. The input comparison names each candidate with its version and a run of the replay fixture through it; the
   chosen library passes every input journey from #70 and the replay fixture unchanged.
-- C18. No screen in `screens/*.svelte` keeps a `<style>` block or a class from its own CSS for colour, spacing or size;
-  every screen's before and after shots match on the small-phone, tablet and computer profiles (`visual-check`).
+- C18. No shell part in `screens/`, `parts/`, `loading/` or `access/` keeps a `<style>` block or a class from its own
+  CSS for colour, spacing or size; every screen's before and after shots on the small-phone, tablet and computer
+  profiles differ by at most 0.1% of pixels, each by no more than font smoothing (`visual-check`'s compare).
 - C19. A 2D game with no physics loads no Rapier file, and a 2D physics example loads only Rapier's 2D build (build
   test reading the built chunks).
 

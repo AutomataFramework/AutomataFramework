@@ -40,7 +40,7 @@ The work list, in roadmap order. The coordinator reads it on every wake and star
 | Hooks: the `git commit` value-flag list omits `--pathspec-from-file` (nit in the grouped short flags plan audit, #54) | 3 | the grouped short flags fix merged | deprioritized: product first (owner) |
 | Previews: a playable test-game link on every pull request (`preview.yml`, owner asked again 2026-12-02): Framework #71, Examples #48, Site #151; then fill the `verify` skill (start, drive, stop) against it | 3 | nothing | running |
 | Previews: delete old pull request previews (Worker versions and `pr-<number>` aliases) once their pull request closes | 1 | the preview workflow merged | waiting |
-| Previews in Editors: the same `preview.yml` (private repo, so behind Cloudflare Access with the `CF_ACCESS_*` service token) | 3 | Editors has a build (`Build: none yet` today) | waiting |
+| Previews in Editors: the same `preview.yml` (public today; if it goes private again, put the previews behind Cloudflare Access with the `CF_ACCESS_*` service token) | 3 | Editors has a build (`Build: none yet` today) | waiting |
 | Previews in Examples: an example and a spike with the same folder name would still overwrite each other in `scripts/preview.ts` `collect` | 1 | nothing | waiting |
 | Episodes follow-up (review nit 2 of #67): a save made in a locked episode still plays in an edition that does not open it; fix with buying a locked episode in 1f | 1 | Stage 1f buying | waiting |
 | Episodes follow-up (recheck note of #67): a damaged save's slot also reads "From a newer version of the game"; give damaged saves their own words | 1 | nothing | waiting |

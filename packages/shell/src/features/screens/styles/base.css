@@ -1,4 +1,5 @@
-/* The shell root is a size container laid over the canvas: every rule follows the game's stage, not the window. */
+/* The shell root is a size container laid over the canvas: every rule follows the game's stage, not the window. These
+   are the plain starting points a part is styled from, in the base layer, so any Tailwind class on a part wins. */
 .automata-shell {
   position: absolute;
   inset: 0;
@@ -13,20 +14,6 @@
 .automata-shell * {
   box-sizing: border-box;
 }
-.automata-shell .layer {
-  font-size: calc(17px * var(--ts));
-  --scrim: rgba(8, 12, 18, 0.55);
-}
-@container (min-width: 900px) {
-  .automata-shell .layer {
-    font-size: calc(21px * var(--ts));
-  }
-}
-@container (min-width: 1200px) {
-  .automata-shell .layer {
-    font-size: calc(22px * var(--ts));
-  }
-}
 .automata-shell button {
   font: inherit;
   color: inherit;
@@ -39,38 +26,6 @@
   border-radius: 0;
   pointer-events: auto;
 }
-.automata-shell .view.splashing {
-  display: block;
-}
-.automata-shell .scrim {
-  background: var(--scrim);
-  animation: automata-fade calc(240ms * var(--mo)) both;
-}
-@keyframes automata-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@keyframes automata-sheet {
-  from {
-    transform: translateY(45%);
-    opacity: 0;
-  }
-  to {
-    transform: none;
-    opacity: 1;
-  }
-}
-@keyframes automata-card {
-  from {
-    transform: scale(0.92);
-    opacity: 0;
-  }
-  to {
-    transform: none;
-    opacity: 1;
-  }
+.automata-shell button:focus-visible {
+  outline: none;
 }

@@ -1,5 +1,7 @@
 // Criterion 20, as far as P1 can: pack the packages, install them outside the repo, make a game with one line,
-// check it, build it, play it to a win in a small phone, then put it on a link against a stand-in GitHub.
+// check it, build it, play it to a win in a small phone, then put it on a link against a stand-in GitHub. The game
+// starts with startGame and the shell (C7 of the full integration spec), and the words a newcomer adds in Spanish show
+// after a language switch, with no Paraglide setup in the game's folder (C8).
 import { execFile, execFileSync } from 'node:child_process'
 import { promisify } from 'node:util'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -7,11 +9,11 @@ import { type Server, type ServerResponse, createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { extname, join } from 'node:path'
-import { expect, test } from '@playwright/test'
+import { type Page, expect, test } from '@playwright/test'
 
 // Playwright runs from the folder that holds playwright.config.ts, the repo's root.
 const repo = process.cwd()
-const names = ['core', '2d', 'tools', 'create-automata']
+const names = ['core', '2d', 'shell', 'tools', 'create-automata']
 const work = mkdtempSync(join(tmpdir(), 'newcomer-'))
 const run = (cwd: string, command: string, args: string[], env: Record<string, string> = {}): string =>
   execFileSync(command, args, {
@@ -35,6 +37,34 @@ function servePages(dir: string, prefix: string): Promise<Server> {
     response.end(readFileSync(target))
   })
   return new Promise((done) => server.listen(0, '127.0.0.1', () => done(server)))
+}
+
+/**
+ * Answers what the shell asks before play, one question at a time: a dialog's main button, and on the language screen
+ * the language named (when one is), then its main button. Done once the game is playing.
+ */
+async function answerFirstQuestions(page: Page, language?: string): Promise<void> {
+  for (let tries = 0; tries < 60; tries += 1) {
+    // oxlint-disable-next-line no-await-in-loop -- one question at a time, looking after each
+    const now = await page.evaluate(() => ({
+      started: (window as any)['__automata'].started as boolean,
+      screen: (window as any)['__automata'].screen() as string,
+      modal: document.querySelector('.automata-shell .modal button.primary') !== null,
+    }))
+    if (now.modal)
+      // oxlint-disable-next-line no-await-in-loop
+      await page.locator('.automata-shell .modal button.primary').dispatchEvent('click')
+    else if (now.screen === 'pick-language') {
+      // oxlint-disable-next-line no-await-in-loop
+      if (language) await page.getByRole('radio', { name: language }).dispatchEvent('click')
+      // oxlint-disable-next-line no-await-in-loop
+      await page.locator('.automata-shell button.primary').last().dispatchEvent('click')
+    } else if (now.started) return
+    // Two drawn frames, so the next question has shown.
+    // oxlint-disable-next-line no-await-in-loop
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+  }
+  throw new Error('The questions before play never ended.')
 }
 
 const reply = (response: ServerResponse) => (status: number, value: unknown) =>
@@ -85,7 +115,7 @@ test('a newcomer makes a game with one line, plays it, and puts it on a link', a
       join(packs, file),
     ]),
   )
-  expect(Object.keys(tarballs).toSorted()).toEqual(['2d', 'core', 'create-automata', 'tools'])
+  expect(Object.keys(tarballs).toSorted()).toEqual(['2d', 'core', 'create-automata', 'shell', 'tools'])
   const outside = join(work, 'outside')
   mkdirSync(outside)
   run(outside, 'npm', ['init', '-y'])
@@ -101,20 +131,41 @@ test('a newcomer makes a game with one line, plays it, and puts it on a link', a
     dependencies: Record<string, string>
     overrides?: Record<string, string>
   }
-  for (const name of ['core', '2d', 'tools'])
+  for (const name of ['core', '2d', 'shell', 'tools'])
     manifest.dependencies[`@automataframework/${name}`] = `file:${tarballs[name]}`
-  // The other packages need core too; they get the same tarball, so the game has one copy of it.
-  manifest.overrides = { '@automataframework/core': `file:${tarballs.core}` }
+  // The other packages need core and 2d too; they get the same tarballs, so the game has one copy of each.
+  manifest.overrides = {
+    '@automataframework/core': `file:${tarballs.core}`,
+    '@automataframework/2d': `file:${tarballs['2d']}`,
+  }
   writeFileSync(join(game, 'package.json'), JSON.stringify(manifest, null, 2))
   run(game, 'npm', ['install', '--no-audit', '--no-fund'])
 
-  // 3. It checks, builds, and plays.
+  // The game starts the one way, with the shell, and has no Paraglide setup of its own.
+  expect(readFileSync(join(game, 'src/main.ts'), 'utf8')).toContain('startGame(game)')
+  expect(existsSync(join(game, 'project.inlang'))).toBe(false)
+
+  // 3. It checks as made. Then the newcomer adds Spanish: one line in automata.json, and their own words in a file
+  // for each language, which the win screen shows. No other setup.
+  run(game, 'npm', ['run', 'check'])
+  const listed = JSON.parse(readFileSync(join(game, 'public/automata.json'), 'utf8')) as { languages: string[] }
+  writeFileSync(join(game, 'public/automata.json'), JSON.stringify({ ...listed, languages: ['en', 'es'] }, null, 2))
+  mkdirSync(join(game, 'messages'))
+  writeFileSync(join(game, 'messages/en.json'), JSON.stringify({ reachedIt: 'You reached the yellow square!' }))
+  writeFileSync(join(game, 'messages/es.json'), JSON.stringify({ reachedIt: '¡Llegaste al cuadrado amarillo!' }))
+  const win = JSON.parse(readFileSync(join(game, 'public/content/win.json'), 'utf8')) as { title: string }
+  writeFileSync(join(game, 'public/content/win.json'), JSON.stringify({ ...win, title: 'reachedIt' }, null, 2))
+
+  // It checks, builds, and plays.
   run(game, 'npm', ['run', 'check'])
   run(game, 'npm', ['run', 'build'])
   const pages = await servePages(join(game, 'dist'), '/my-game/')
   try {
     await page.goto(`http://127.0.0.1:${(pages.address() as AddressInfo).port}/my-game/`)
     await page.waitForFunction(() => (window as any)['__automata']?.ready === true)
+    // Before play: the phone is upright, so "Play upright anyway"; the language, where the newcomer picks Español;
+    // then the flashing-lights warning.
+    await answerFirstQuestions(page, 'Español')
     const goal = await page.evaluate(async () => {
       const a = (window as any)['__automata']
       const canvas = document.querySelector('canvas') as HTMLCanvasElement
@@ -128,9 +179,13 @@ test('a newcomer makes a game with one line, plays it, and puts it on a link', a
     await page.mouse.down()
     await page.waitForFunction(() => (window as any)['__automata'].state().outcome === 'win')
     await page.mouse.up()
+    // The win screen says the newcomer's own word, in Spanish, and the shell's own words are Spanish too.
+    await expect(page.locator('.automata-shell h1')).toHaveText('¡Llegaste al cuadrado amarillo!')
+    await expect(page.locator('.automata-shell button.primary')).toContainText('Jugar otra vez')
     // The same game with keys alone: the arrow keys move the square.
     await page.reload()
     await page.waitForFunction(() => (window as any)['__automata']?.ready === true)
+    await answerFirstQuestions(page)
     await page.keyboard.down('ArrowRight')
     await page.waitForFunction(() => (window as any)['__automata'].state().game.x > 60)
     await page.keyboard.up('ArrowRight')

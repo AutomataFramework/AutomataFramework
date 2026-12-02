@@ -76,13 +76,20 @@ test('replay: MCP: with no plays it says how to keep one', async () => {
 test('content: command line: each content file with its kind', async () => {
   expect(await cli(templateGame(), ['content'])).toEqual({
     code: 0,
-    said: 'level: a "level" file, public/content/level.json',
+    said: [
+      'level: a "level" file, public/content/level.json',
+      'controls: a "controls" file, public/content/controls.json',
+      'flow: a "flow" file, public/content/flow.json',
+      'pause: a "screen" file, public/content/pause.json',
+      'win: a "screen" file, public/content/win.json',
+    ].join('\n'),
   })
 })
 
 test('content: MCP: the files come with a JSON Schema of their shape', async () => {
   const result = await mcp(templateGame(), 'list_content')
-  const files = JSON.parse(result.said.slice(result.said.indexOf('\n') + 1))
+  // One line for each file, then the files as JSON.
+  const files = JSON.parse(result.said.slice(result.said.indexOf('\n[') + 1))
   expect(files[0]).toMatchObject({ id: 'level', kind: 'level', path: 'public/content/level.json' })
   expect(files[0].schema.required).toEqual(['format', 'id', 'kind'])
 })

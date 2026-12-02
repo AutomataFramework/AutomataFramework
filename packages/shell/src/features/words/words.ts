@@ -2,6 +2,16 @@
 type Message = (inputs?: Record<string, unknown>, options?: { locale?: string }) => string
 export type Messages = Record<string, unknown>
 
+/**
+ * Where the framework's Vite plugin puts a game's own compiled words on the page, before the game's code runs;
+ * `startGame` reads them from here when it is given no `messages`.
+ */
+export const wordsGlobal = '__automataWords'
+
+/** The game's own words the Vite plugin put on the page, if any. */
+export const pageWords = (): Messages | undefined =>
+  (globalThis as Record<string, unknown>)[wordsGlobal] as Messages | undefined
+
 const isMessage = (value: unknown): value is Message => typeof value === 'function'
 
 /** A language written in its own words: "English", "Español". */

@@ -6,6 +6,8 @@ export type Place = {
   at: string
   screen?: string | undefined
   hud?: string | undefined
+  /** True on the state that plays the game, with or without a HUD. */
+  play: boolean
   /** Set while a question is up: the word that asks it. */
   asking?: string | undefined
   /** Milliseconds until `timeout` happens by itself, when this state says so. */
@@ -19,14 +21,15 @@ export type Place = {
  * lose, retry and back; a flow may add its own.
  */
 export function createFlow(flow: Flow, options: { startPlaying?: boolean } = {}) {
-  const playing = Object.entries(flow.screens).find(([, state]) => state.hud !== undefined)?.[0]
+  const playing = Object.entries(flow.screens).find(([, state]) => plays(state))?.[0]
   let at = options.startPlaying && playing ? playing : flow.start
   let stack: string[] = []
   let question: { word: string; yes: string } | undefined
 
   const place = (): Place => {
     const state = flow.screens[at]
-    return { at, screen: state?.screen, hud: state?.hud, asking: question?.word, after: state?.after }
+    const play = state !== undefined && plays(state)
+    return { at, screen: state?.screen, hud: state?.hud, play, asking: question?.word, after: state?.after }
   }
   function go(target: string): void {
     const seen = stack.indexOf(target)
@@ -77,6 +80,9 @@ export function createFlow(flow: Flow, options: { startPlaying?: boolean } = {})
   }
 }
 
+/** A state plays the game when it says `"play": true`, or names a HUD (how a flow said it before the HUD was optional). */
+const plays = (state: Flow['screens'][string]): boolean => state.play === true || state.hud !== undefined
+
 /**
  * The screen the shell makes itself after a win in a game with episodes: `"screen": "next-episode"`. On a state that
  * shows it, the `next-episode` event is the shell's: it starts the next episode only when this edition has it open.
@@ -99,8 +105,10 @@ export function flowProblems(
   if (!known.has(flow.start))
     unknown(flow.start, `The flow starts at "${flow.start}", which it does not have.`, 'Start at one of its screens.')
   for (const [name, state] of Object.entries(flow.screens)) {
-    if ((state.screen === undefined) === (state.hud === undefined))
-      unknown(name, `"${name}" must show either a screen or a hud.`, 'Give it a "screen" or a "hud", not both.')
+    if (state.screen !== undefined && plays(state))
+      unknown(name, `"${name}" must show a screen or play the game, not both.`, 'Take out its "screen", or its "play".')
+    if (state.screen === undefined && !plays(state))
+      unknown(name, `"${name}" must show a screen or play the game.`, 'Give it a "screen", or "play": true.')
     if (state.screen === nextEpisodeName) {
       if (!episodes)
         unknown(

@@ -1,0 +1,54 @@
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import type { Problem } from '@automataframework/core'
+import type { Loaded } from './words.ts'
+
+// An import of `run` from the 2d package, on one line or across a few.
+const runImport = /import\s*\{[^}]*\brun\b[^}]*\}\s*from\s*['"]@automataframework\/2d['"]/
+
+function sourceFiles(dir: string, under = ''): string[] {
+  if (!existsSync(join(dir, under))) return []
+  return readdirSync(join(dir, under), { withFileTypes: true }).flatMap((entry) => {
+    const path = under ? `${under}/${entry.name}` : entry.name
+    if (entry.isDirectory()) return sourceFiles(dir, path)
+    return /\.(ts|js|mts|mjs|tsx|jsx)$/.test(entry.name) ? [path] : []
+  })
+}
+
+/**
+ * A game starts one way: `startGame` from the shell. 2d's old `run` is gone from what a game can import, so a file that
+ * still imports it is named, with its line, and told what to write instead.
+ */
+export function startProblems(cwd: string): Problem[] {
+  return sourceFiles(cwd, 'src').flatMap((path) => {
+    const text = readFileSync(join(cwd, path), 'utf8')
+    const found = runImport.exec(text)
+    if (!found) return []
+    return [
+      {
+        file: path,
+        line: text.slice(0, found.index).split('\n').length,
+        message: 'It starts the game with run, which games no longer use.',
+        fix: "Start it with startGame: import { startGame } from '@automataframework/shell', then startGame(game).",
+      },
+    ]
+  })
+}
+
+type FlowState = { play?: unknown; hud?: unknown }
+
+/** A flow with no state that plays the game can never start one: said once, in one plain sentence. */
+export function playProblems(files: Loaded[]): Problem[] {
+  return files
+    .filter((file) => file.kind === 'flow')
+    .filter((file) => {
+      const states = Object.values((file.value as { screens?: Record<string, FlowState> }).screens ?? {})
+      return !states.some((state) => state.play === true || state.hud !== undefined)
+    })
+    .map((file) => ({
+      file: file.path,
+      line: 1,
+      message: 'No state in the flow plays the game, so it can never start.',
+      fix: 'Give the state that plays it "play": true.',
+    }))
+}

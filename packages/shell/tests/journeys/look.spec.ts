@@ -71,7 +71,8 @@ const measure = (page: Page) =>
     return {
       base: Number.parseFloat(css(layer, 'font-size')),
       stage: { width: rect(stage)?.width ?? 0, height: rect(stage)?.height ?? 0 },
-      card: { rect: rect(card)?.toJSON() as DOMRect, animation: css(card, 'animation-timing-function') },
+      // The card comes in on anime.js with the theme's own ease (C13), so the ease is read where the theme sets it.
+      card: { rect: rect(card)?.toJSON() as DOMRect, animation: css(card, '--ease-card') },
       titleFont: css(q('h1'), 'font-family'),
       titleWeight: css(q('h1'), 'font-weight'),
       labelFont: css(q('.item .lbl'), 'font-family'),
@@ -299,16 +300,8 @@ const levels = (page: Page) =>
       stepBody: css('.step > .shape .body', 'fill'),
       line: css('.pips i:not(.on)', 'background-color'),
       scrim: css('.scrim', 'background-color'),
-      knob: css('.knob', 'transition-duration'),
-      cardAnimation: css('.screen', 'animation-name'),
-      cardDuration: css('.screen', 'animation-duration'),
-      moving: [...document.querySelectorAll('.automata-shell *')].filter((e) => {
-        const s = getComputedStyle(e)
-        return (
-          (s.animationName !== 'none' && Number.parseFloat(s.animationDuration) > 0) ||
-          s.transitionDuration.split(',').some((t) => Number.parseFloat(t) > 0)
-        )
-      }).length,
+      // Every move is on anime.js now (C13); how long each takes at each Less motion level is in motion.spec.ts.
+      moving: document.getAnimations().filter((a) => a.playState === 'running').length,
     }
   })
 
@@ -395,33 +388,6 @@ for (const contrast of [0, 1, 2] as const) {
         () => getComputedStyle(document.querySelector(':focus-visible > .shape .ring') as Element).stroke,
       )
       expect(toRgb(ring)).toEqual(hexRgb('#ffea00'))
-    }
-  })
-}
-
-for (const motion of [0, 1, 2] as const) {
-  test(`Less motion ${motion}: moves take ${['their time', '0.4 of it, as fades', 'no time at all'][motion]}`, async ({
-    page,
-    game,
-  }) => {
-    await page.setViewportSize({ width: 375, height: 667 })
-    await withSettings(page, { motion })
-    await open(page, game)
-    await go(page, 'skip', 'settings', 'accessibility')
-    const m = await levels(page)
-    if (motion === 0) {
-      expect(m.knob).toBe('0.16s')
-      expect(m.cardAnimation).toMatch(/sheet$/)
-      expect(m.cardDuration).toBe('0.46s')
-    }
-    if (motion === 1) {
-      expect(Number.parseFloat(m.knob)).toBeCloseTo(0.064, 3)
-      expect(m.cardAnimation).toMatch(/fade$/)
-      expect(Number.parseFloat(m.cardDuration)).toBeCloseTo(0.184, 3)
-    }
-    if (motion === 2) {
-      expect(m.cardAnimation).toBe('none')
-      expect(m.moving).toBe(0)
     }
   })
 }

@@ -4,6 +4,7 @@
   import type { Hud as HudFile } from '../formats/formats.ts'
   import Hud from '../hud/Hud.svelte'
   import { cssVars } from '../theme/css.ts'
+  import { enter, moves } from '../theme/moves.ts'
   import { levelStyle } from '../settings/settings.ts'
   import type { PadCommand } from '../remap/pad.ts'
   import type { Host, View } from '../host/host.ts'
@@ -171,8 +172,16 @@
 
 <svelte:window onkeydown={keydown} onpointerdown={() => host.noteKeyboard(false)} />
 
-<div class="automata-shell {levels.classes}" style="{vars};{levels.vars}" bind:this={root} bind:clientWidth={width}>
-  <div class="layer absolute inset-0 font-main text-words">
+<div
+  class="automata-shell {levels.classes}"
+  style="{vars};{levels.vars}"
+  bind:this={root}
+  bind:clientWidth={width}
+  use:moves
+>
+  <div
+    class="layer absolute inset-0 font-main text-words text-[length:calc(17px*var(--ts))] @min-[900px]:text-[length:calc(21px*var(--ts))] @min-[1200px]:text-[length:calc(22px*var(--ts))]"
+  >
     {#if $view.kind === 'play'}
       {#if hud}<Hud {hud} values={hudValues} players={$players} />{/if}
       {#if $touchShown}<TouchControls />{/if}
@@ -181,19 +190,29 @@
       {@const screen = $view.kind === 'screen' ? $view.screen : asking($view.word)}
       {#if editing}<TouchControls editing />{/if}
       <div
-        class="view absolute inset-0 flex items-end justify-center pointer-events-auto"
-        class:splashing={screen.layout === 'splash'}
-        class:panel={screen.layout === 'panel'}
+        class={[
+          'view absolute inset-0',
+          screen.layout === 'splash'
+            ? 'splashing block pointer-events-auto'
+            : screen.layout === 'panel'
+              ? 'panel flex justify-center items-start pointer-events-none @min-[600px]:pt-7'
+              : 'flex justify-center items-end pointer-events-auto @min-[600px]:items-center',
+        ]}
       >
-        {#if screen.layout !== 'splash' && screen.layout !== 'panel'}<div class="scrim absolute inset-0"></div>{/if}
+        {#if screen.layout !== 'splash' && screen.layout !== 'panel'}<div
+            class="scrim absolute inset-0 bg-(--scrim)"
+            use:enter={'scrim'}
+          ></div>{/if}
         {#key $view.kind === 'screen' ? screen.id : $view.word}
           <Screen {screen} />
         {/key}
       </div>
     {/if}
     {#if modal}
-      <div class="modal absolute inset-0 flex items-end justify-center pointer-events-auto">
-        <div class="scrim absolute inset-0"></div>
+      <div
+        class="modal absolute inset-0 z-3 flex items-end justify-center pointer-events-auto @min-[600px]:items-center"
+      >
+        <div class="scrim absolute inset-0 bg-(--scrim)" use:enter={'scrim'}></div>
         {#key modal}<Dialog dialog={modal} {t} look={host.look} answer={answerModal} />{/key}
       </div>
     {/if}

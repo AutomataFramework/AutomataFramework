@@ -3,6 +3,7 @@
   import { shape } from '../theme/shape.ts'
   import type { Host } from '../host/host.ts'
   import type { Item } from '../formats/formats.ts'
+  import * as ui from '../theme/classes.ts'
 
   let {
     item,
@@ -14,12 +15,13 @@
   const input = $derived(`slider-${item.id}`)
 </script>
 
-<label class="item slider" for={input} use:shape={{ corner: host.look.corners.button }}>
-  <span class="lbl">{$t(item.label)}</span>
-  <span class="out">{value}</span>
+<label class="item slider {ui.slider}" for={input} use:shape={{ corner: host.look.corners.button }}>
+  <span class="lbl {ui.label}">{$t(item.label)}</span>
+  <span class="out {ui.out}">{value}</span>
   <input
     id={input}
     type="range"
+    class={ui.range}
     min="0"
     max="100"
     step="5"

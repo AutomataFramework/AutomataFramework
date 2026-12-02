@@ -3,7 +3,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 
-// `dist/index.js`, with the screens' Svelte compiled in and their styles (Tailwind's too) carried inside it, plus the
+// `dist/index.js` and the Vite plugin `dist/vite.js`, with the screens' Svelte compiled in and their styles (Tailwind's too) carried inside it, plus the
 // `?debug` window's own chunks (below). The other packages, Svelte's runtime and every runtime package (anime.js for the
 // splash moves too) stay outside it, so a game has one copy of each.
 export const external = [
@@ -17,6 +17,9 @@ export const external = [
   '@nanostores/persistent',
   'mitt',
   'smol-toml',
+  // The Vite plugin (`dist/vite.js`) runs in Node, at a game's build: Node's own modules and Paraglide stay outside.
+  /^node:/,
+  /^@inlang\//,
 ]
 
 // The `?debug` library (Dear ImGui) goes inside the shell as a chunk of its own, loaded only with `?debug`. Its loaders
@@ -38,7 +41,7 @@ export default defineConfig({
   resolve: { alias: debugAliases },
   plugins: [tailwindcss(), svelte({ compilerOptions: { css: 'injected' } })],
   build: {
-    lib: { entry: 'src/index.ts', formats: ['es'], fileName: 'index' },
+    lib: { entry: { index: 'src/index.ts', vite: 'src/vite.ts' }, formats: ['es'] },
     outDir: 'dist',
     emptyOutDir: true,
     minify: false,

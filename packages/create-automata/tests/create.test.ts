@@ -31,3 +31,16 @@ test('it never writes over a folder that has things in it', () => {
   expect(() => create(join(fresh(), '99'), template, '1.0.0')).toThrow('starts with a letter')
   mkdirSync(join(folder, 'x'), { recursive: true })
 })
+
+test('C7: the game starts with startGame from the shell, never the old run, and brings its own words', () => {
+  const folder = join(fresh(), 'my-game')
+  create(folder, template, '1.0.0')
+  const main = readFileSync(join(folder, 'src/main.ts'), 'utf8')
+  expect(main).toContain("import { startGame } from '@automataframework/shell'")
+  expect(main).not.toMatch(/\brun\b/)
+  const manifest = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'))
+  expect(manifest.dependencies['@automataframework/shell']).toBe('1.0.0')
+  // Zero setup for words: no Paraglide project and no import of compiled words in the game's folder.
+  expect(existsSync(join(folder, 'project.inlang'))).toBe(false)
+  expect(main).not.toContain('paraglide')
+})

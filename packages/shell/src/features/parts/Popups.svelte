@@ -1,8 +1,10 @@
 <script lang="ts">
   import type { ReadableAtom } from 'nanostores'
   import { shape } from '../theme/shape.ts'
+  import { enter } from '../theme/moves.ts'
   import type { Look } from '../theme/default.ts'
   import type { Parts } from './parts.ts'
+  import * as ui from '../theme/classes.ts'
 
   /** The pop-up messages, newest at the bottom, over the game and the screens. */
   let {
@@ -15,16 +17,18 @@
   const { popups } = parts
 </script>
 
-<div class="popups" role="status" aria-live="polite">
+<div class="popups {ui.popups}" role="status" aria-live="polite">
   {#each $popups as popup (popup.id)}
-    <div class="popup" use:shape={{ corner: look.corners.button }}>
-      <span class="lbl">{$t(popup.word, popup.inputs)}</span>
+    <div class="popup {ui.popup}" use:shape={{ corner: look.corners.button }} use:enter={'pop'}>
+      <span class="lbl flex-auto">{$t(popup.word, popup.inputs)}</span>
       {#if popup.action}
-        <button class="item primary" use:shape={{ corner: look.corners.small }} onclick={() => parts.press(popup.id)}
-          >{$t(popup.action.label)}</button
+        <button
+          class="item primary {ui.button({ main: true, small: true }).button}"
+          use:shape={{ corner: look.corners.small }}
+          onclick={() => parts.press(popup.id)}>{$t(popup.action.label)}</button
         >
       {/if}
-      <button class="close" aria-label={$t('close')} onclick={() => parts.close(popup.id)}>×</button>
+      <button class="close {ui.close}" aria-label={$t('close')} onclick={() => parts.close(popup.id)}>×</button>
     </div>
   {/each}
 </div>

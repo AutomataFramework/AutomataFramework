@@ -24,6 +24,12 @@ describe('the built shell', async () => {
     expect(code.includes('tailwindcss v4')).toBe(true)
   })
 
+  // C13 of the full integration spec: every move of a shell part is on anime.js, so the look moves nothing by itself.
+  test('has no CSS move in its look: no keyframes, no animation and no transition', () => {
+    expect(code).not.toContain('@keyframes')
+    expect(code.match(/[{;\s](animation|transition)(-[a-z]+)*\s*:/g) ?? []).toEqual([])
+  })
+
   test('carries no code from a package: each is imported, none is copied in', () => {
     expect(code.includes('node_modules')).toBe(false)
     expect(/GreenSock|gsap\.com\/standard-license/i.test(code)).toBe(false)

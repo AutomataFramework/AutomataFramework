@@ -1,6 +1,6 @@
 // The splash's ease comes from the theme as CSS; anime.js must run the same curve, so a theme looks the same in both.
 import { describe, expect, test } from 'bun:test'
-import { easeOf } from '../../../src/features/screens/moves.ts'
+import { easeOf } from '../../../src/features/theme/moves.ts'
 
 const at = (css: string, times: number[]): number[] => times.map((t) => Number(easeOf(css)(t).toFixed(3)))
 

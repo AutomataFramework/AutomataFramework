@@ -12,5 +12,6 @@
       "ignoreDependencies": ["@fontsource-variable/*", "@inlang/plugin-message-format", "tailwindcss"]
     }
   },
-  "ignore": [".claude/**"]
+  "ignore": [".claude/**"],
+  "ignoreIssues": { "packages/shell/src/features/theme/classes.ts": ["exports"] }
 }

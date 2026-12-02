@@ -17,7 +17,9 @@ export function layerProblems(src: string, layers: string[]): string[] {
     const parts = relative(src, path).split(sep)
     return parts[0] === 'features' ? (parts[1] ?? '') : (parts[0] ?? '')
   }
-  const known = new Set(['lib', 'index.ts', 'bin.ts', 'browser.ts', ...layers])
+  // A package's entry files (its public surface, its command line, its browser half, its Vite plugin) sit over every layer.
+  const entries = ['index.ts', 'bin.ts', 'browser.ts', 'vite.ts']
+  const known = new Set(['lib', ...entries, ...layers])
   for (const file of files(src)) {
     const from = owner(file)
     if (!known.has(from)) problems.push(`${relative(src, file)} sits in "${from}", which is not in the layer list.`)
@@ -26,7 +28,7 @@ export function layerProblems(src: string, layers: string[]): string[] {
       // An import that leaves `src` (a package's generated files, say) is not a layer.
       if (relative(src, target).startsWith('..')) continue
       const to = owner(target)
-      if (to === from || from === 'index.ts' || from === 'bin.ts' || from === 'browser.ts') continue
+      if (to === from || entries.includes(from)) continue
       const ok = to === 'lib' || (layers.includes(to) && layers.indexOf(to) < layers.indexOf(from))
       if (!ok) problems.push(`${relative(src, file)} imports ${match[1]}: "${from}" may not use "${to}".`)
     }

@@ -14,3 +14,8 @@ test('2d calls requestAnimationFrame nowhere, and run steps through startLoop', 
   expect(calling).toEqual([])
   expect(readFileSync(join(src, 'features/run/run.ts'), 'utf8')).toContain('startLoop({')
 })
+
+test('C7: run is gone from the public exports; startGame is the one way a game starts', async () => {
+  const exported = await import('../../../src/index.ts')
+  expect(Object.keys(exported)).not.toContain('run')
+})

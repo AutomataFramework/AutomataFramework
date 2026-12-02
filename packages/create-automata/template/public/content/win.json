@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "id": "win",
+  "kind": "screen",
+  "above": "gameName",
+  "title": "win",
+  "items": [{ "type": "button", "id": "play-again", "label": "playAgain", "does": "new-game", "main": true }]
+}

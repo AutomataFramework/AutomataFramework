@@ -1,4 +1,4 @@
-import { run } from '@automataframework/2d'
+import { startGame } from '@automataframework/shell'
 import { game } from './game.ts'
 
-run(game)
+startGame(game)

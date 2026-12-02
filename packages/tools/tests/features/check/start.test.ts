@@ -1,0 +1,130 @@
+// C7, C12 and I5 of the full integration spec, through `automata check`: a game that starts with the old `run`, a
+// game's words split by area, and a flow with no state that plays the game, each named in one plain sentence.
+import { expect, test } from 'bun:test'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { cli, templateGame } from '../../lib/tools.ts'
+
+const write = (dir: string, file: string, value: unknown): void => {
+  mkdirSync(join(dir, file, '..'), { recursive: true })
+  writeFileSync(join(dir, file), typeof value === 'string' ? value : JSON.stringify(value, null, 2))
+}
+const read = (dir: string, file: string): Record<string, unknown> =>
+  JSON.parse(readFileSync(join(dir, file), 'utf8')) as Record<string, unknown>
+
+/** The starter with its own words in English and Spanish, as a game adds them. */
+function twoLanguages(): string {
+  const dir = templateGame()
+  const manifest = read(dir, 'public/automata.json')
+  write(dir, 'public/automata.json', { ...manifest, languages: ['en', 'es'] })
+  write(dir, 'messages/en.json', { reachedIt: 'You reached it!' })
+  write(dir, 'messages/es.json', { reachedIt: '¡Llegaste!' })
+  return dir
+}
+
+test('check: the starter as made is fine, and so is it with its own words in two languages', async () => {
+  expect(await cli(templateGame(), ['check'])).toEqual({ code: 0, said: 'All good. The game is ready to play.' })
+  expect(await cli(twoLanguages(), ['check'])).toEqual({ code: 0, said: 'All good. The game is ready to play.' })
+})
+
+test('C7: a game that starts with run names the file and line and says to use startGame', async () => {
+  const dir = templateGame()
+  write(
+    dir,
+    'src/main.ts',
+    "import { game } from './game.ts'\nimport { run } from '@automataframework/2d'\n\nrun(game)\n",
+  )
+  const result = await cli(dir, ['check'])
+  expect(result.code).toBe(1)
+  expect(result.said).toBe(
+    'src/main.ts, line 2: It starts the game with run, which games no longer use. ' +
+      "Start it with startGame: import { startGame } from '@automataframework/shell', then startGame(game).",
+  )
+})
+
+test('C7: a game that only draws with 2d, and never imports run, is fine', async () => {
+  const dir = templateGame()
+  write(dir, 'src/other.ts', "import { drawRect } from '@automataframework/2d'\nexport const running = drawRect\n")
+  expect((await cli(dir, ['check'])).code).toBe(0)
+})
+
+test('C12: the same word name in two areas is refused, naming both files', async () => {
+  const dir = twoLanguages()
+  write(dir, 'messages/menus/en.json', { start: 'Start' })
+  write(dir, 'messages/menus/es.json', { start: 'Empezar' })
+  write(dir, 'messages/level-1/en.json', { boss: 'The boss', start: 'Go' })
+  write(dir, 'messages/level-1/es.json', { boss: 'El jefe', start: 'Vamos' })
+  const result = await cli(dir, ['check'])
+  expect(result.code).toBe(1)
+  expect(result.said).toBe(
+    'messages/level-1/en.json, line 3: The word "start" is also in messages/menus/en.json, and only one can show. ' +
+      'Give one of them another name.',
+  )
+})
+
+test('C12: words split by area are read: a word from an area may be named, and Spanish follows English there', async () => {
+  const dir = twoLanguages()
+  write(dir, 'messages/level-1/en.json', { boss: 'The boss' })
+  write(dir, 'messages/level-1/es.json', {})
+  const result = await cli(dir, ['check'])
+  expect(result.code).toBe(1)
+  expect(result.said).toBe(
+    'messages/level-1/es.json, line 1: The word "boss" is missing. ' +
+      'Add "boss" to messages/level-1/es.json, saying what messages/level-1/en.json says.',
+  )
+})
+
+test('C12: a language with words but not in automata.json is refused, naming the file', async () => {
+  const dir = twoLanguages()
+  write(dir, 'messages/fr.json', { reachedIt: 'Bravo !' })
+  const result = await cli(dir, ['check'])
+  expect(result.code).toBe(1)
+  expect(result.said).toBe(
+    'messages/fr.json, line 1: These words are in "fr", which public/automata.json does not list. ' +
+      'Add "fr" to its "languages", or take the file out.',
+  )
+})
+
+test('C12: a language in automata.json with no words file is refused, naming the file', async () => {
+  const dir = twoLanguages()
+  rmSync(join(dir, 'messages/es.json'))
+  const result = await cli(dir, ['check'])
+  expect(result.code).toBe(1)
+  expect(result.said).toContain('messages/es.json, line 1: The words for "es" are missing or are not plain JSON.')
+})
+
+test('I5: a flow with no state that plays the game is refused in one plain sentence', async () => {
+  const dir = templateGame()
+  const flow = read(dir, 'public/content/flow.json') as { screens: Record<string, unknown> }
+  flow.screens.play = { screen: 'win', on: {} }
+  write(dir, 'public/content/flow.json', flow)
+  const result = await cli(dir, ['check'])
+  expect(result.code).toBe(1)
+  expect(result.said).toBe(
+    'public/content/flow.json, line 1: No state in the flow plays the game, so it can never start. ' +
+      'Give the state that plays it "play": true.',
+  )
+})
+
+/** The starter with its words only in areas, none at the top of `messages/`, and a win screen that names one. */
+function onlyAreas(title: string): string {
+  const dir = twoLanguages()
+  rmSync(join(dir, 'messages/en.json'))
+  rmSync(join(dir, 'messages/es.json'))
+  write(dir, 'messages/menus/en.json', { start: 'Start' })
+  write(dir, 'messages/menus/es.json', { start: 'Empezar' })
+  write(dir, 'messages/level-1/en.json', { boss: 'The boss' })
+  write(dir, 'messages/level-1/es.json', { boss: 'El jefe' })
+  write(dir, 'public/content/win.json', { ...read(dir, 'public/content/win.json'), title })
+  return dir
+}
+
+test('C12: words split only by area, with none at the top of messages/, are fine', async () => {
+  expect(await cli(onlyAreas('boss'), ['check'])).toEqual({ code: 0, said: 'All good. The game is ready to play.' })
+})
+
+test('C12: with words only in areas, a screen that names a word no area has is still refused', async () => {
+  const result = await cli(onlyAreas('dragon'), ['check'])
+  expect(result.code).toBe(1)
+  expect(result.said).toContain('public/content/win.json, line 6: It names the word "dragon"')
+})

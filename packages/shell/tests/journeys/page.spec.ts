@@ -573,7 +573,7 @@ test('criterion 11: ?debug shows the debug window, its lines and buttons work; w
   expect(await page.evaluate(() => window['__automata'].state().tick)).toBe(held + 1)
 })
 
-test('?debug shows the worst frame, lists the last 20 game state changes, and a picked one before and after', async ({
+test('?debug shows the worst frame, folds a key that changes every tick into one row, and a picked one before and after', async ({
   page,
   game,
 }, info) => {
@@ -586,25 +586,28 @@ test('?debug shows the worst frame, lists the last 20 game state changes, and a 
   await send(page, 'skip')
   await send(page, 'new-game')
   await screenIs(page, 'play')
-  // The time counts down each tick, so in a few frames there are more changes than the list keeps.
+  // The time counts down each tick: more than the list's 20 rows, so without folding it would fill the list.
   await page.waitForFunction(() => window['__automata'].state().tick > 30)
   const tab = await page.evaluate(() => window['__automata'].debug?.at('Changes'))
   // A tab is picked as a person picks it: the pointer comes to rest on it, then clicks.
   await page.mouse.move(tab?.x ?? 0, tab?.y ?? 0)
   await frames(page, 2)
   await page.mouse.click(tab?.x ?? 0, tab?.y ?? 0)
-  await page.waitForFunction(() => (window['__automata'].debug?.changes().rows.length ?? 0) === 20)
+  await page.waitForFunction(() => (window['__automata'].debug?.changes().rows.length ?? 0) > 0)
   // Paused, so the newest row stays where it is while it is clicked.
   await send(page, 'pause')
   await screenIs(page, 'pause')
-  const [newest = ''] = (await page.evaluate(() => window['__automata'].debug?.changes().rows)) ?? []
-  expect(newest).toMatch(/^tick \d+ {2}ticksLeft##0$/)
+  const rows = (await page.evaluate(() => window['__automata'].debug?.changes().rows)) ?? []
+  const [newest = ''] = rows
+  const [, times = '0'] = /^tick \d+ {2}ticksLeft {2}\((\d+) times\)##0$/.exec(newest) ?? []
+  expect(Number(times)).toBeGreaterThan(20)
+  expect(rows.filter((label) => label.includes('ticksLeft'))).toHaveLength(1)
   const row = await page.evaluate((label) => window['__automata'].debug?.at(label), newest)
   await page.mouse.click(row?.x ?? 0, row?.y ?? 0)
   await page.waitForFunction(() => (window['__automata'].debug?.changes().picked.length ?? 0) === 2)
   const [before, after] = (await page.evaluate(() => window['__automata'].debug?.changes().picked)) ?? []
-  // The time left drops by one each tick: after is one less than before.
-  expect(Number(after?.replace('after ', ''))).toBe(Number(before?.replace('before ', '')) - 1)
+  // The time left drops by one each tick: after is as many less than before as the times it changed.
+  expect(Number(after?.replace('after ', ''))).toBe(Number(before?.replace('before ', '')) - Number(times))
 })
 
 test('?touch shows the touch controls on a computer in play, and a key press does not hide them', async ({

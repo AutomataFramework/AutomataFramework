@@ -78,9 +78,10 @@ test('only ?debug in the address asks for the debug window', () => {
   expect(wantsDebug('')).toBe(false)
 })
 
-test('a change shows as its tick and key, and once picked as its value before and after', () => {
-  const change = { tick: 42, key: 'score', before: 2, after: 3 }
+test('a change shows as its tick, key and times in a row, and once picked as its value before and after', () => {
+  const change = { tick: 42, key: 'score', before: 2, after: 3, count: 1 }
   expect(changeRow(change)).toBe('tick 42  score')
+  expect(changeRow({ ...change, after: 9, count: 7 })).toBe('tick 42  score  (7 times)')
   expect(changeDetail(change)).toEqual(['before 2', 'after 3'])
   // A long value is cut so it cannot fill the window; a key that was not there before reads as missing.
   const long = changeDetail({
@@ -88,6 +89,7 @@ test('a change shows as its tick and key, and once picked as its value before an
     key: 'bag',
     before: undefined,
     after: Array.from({ length: 80 }, (_, at) => at),
+    count: 1,
   })
   expect(long[0]).toBe('before missing')
   expect(long[1]?.length).toBe('after '.length + 160)

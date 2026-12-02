@@ -49,8 +49,9 @@ export function debugLines(now: DebugRead): string[] {
   ]
 }
 
-/** A change's row in the list of the last changes: when it was and what changed. */
-export const changeRow = (change: Change): string => `tick ${change.tick}  ${change.key}`
+/** A change's row in the list of the last changes: when it last was, what changed, and how many times in a row. */
+export const changeRow = (change: Change): string =>
+  `tick ${change.tick}  ${change.key}${change.count > 1 ? `  (${change.count} times)` : ''}`
 
 /** A value as text, cut to 160 characters so a big value cannot fill the window. */
 function shown(value: unknown): string {
@@ -148,6 +149,7 @@ export async function openDebug(parts: {
       for (const row of rows)
         if (noted(row.label, () => ImGui.Selectable(row.label, row.change === picked))) picked = row.change
       ImGui.EndChild()
+      ImGui.TextWrapped('Only changes made with setKey show here, not a value changed in place.')
       for (const line of picked ? changeDetail(picked) : []) ImGui.TextWrapped(line)
       ImGui.EndTabItem()
     }

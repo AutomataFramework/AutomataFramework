@@ -40,6 +40,16 @@ describe('the browser pieces together ran every test', () => {
     expect(findGaps(list, [one, two])).toEqual([])
   })
 
+  test('a test is matched by its file, place, title and project, not its id, which changes between runs', () => {
+    const one = report([
+      { id: 'a', project: 'small-phone', ran: true },
+      { id: 'a', project: 'tablet', ran: true },
+      { id: 'b', project: 'small-phone', ran: true },
+    ])
+    for (const spec of one.suites[0]?.suites?.[0]?.specs ?? []) spec.id = `another-${spec.id}`
+    expect(findGaps(list, [one])).toEqual([])
+  })
+
   test('a test no piece was given is a gap', () => {
     const one = report([
       { id: 'a', project: 'small-phone', ran: true },

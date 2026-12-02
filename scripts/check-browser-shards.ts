@@ -10,7 +10,8 @@ interface Test {
   results: unknown[]
 }
 interface Spec {
-  id: string
+  /** Playwright's own id, which this check ignores (see `tests`). */
+  id?: string
   title: string
   file: string
   line: number
@@ -25,16 +26,18 @@ export interface Report {
   suites: Suite[]
 }
 
-/** Each test in a report, keyed by spec and project, with how it is named and whether it ran. */
+/**
+ * Each test in a report, keyed by its title, project, file and line, with whether it ran. Playwright's spec id is not
+ * the key: it differs between a sharded run and the list.
+ */
 function tests(report: Report): Map<string, { name: string; ran: boolean }> {
   const found = new Map<string, { name: string; ran: boolean }>()
   const walk = (suite: Suite): void => {
     for (const spec of suite.specs ?? [])
-      for (const test of spec.tests)
-        found.set(`${spec.id} ${test.projectName}`, {
-          name: `${spec.title} [${test.projectName}] (${spec.file}:${spec.line})`,
-          ran: test.results.length > 0,
-        })
+      for (const test of spec.tests) {
+        const name = `${spec.title} [${test.projectName}] (${spec.file}:${spec.line})`
+        found.set(name, { name, ran: test.results.length > 0 })
+      }
     for (const child of suite.suites ?? []) walk(child)
   }
   for (const suite of report.suites) walk(suite)

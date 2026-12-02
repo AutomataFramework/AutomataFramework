@@ -204,7 +204,7 @@ test('Jump remapped with the mouse to a middle click plays that way, and the con
   expect(kept[0]?.mouse.jump).toEqual(['click:right'])
 })
 
-test('a game opened with the pad\'s A on "New game" starts with nothing pressed, and A jumps once it is pressed again', async ({
+test("a game opened with the pad's A on the New game button starts with nothing pressed, and A jumps once it is pressed again", async ({
   page,
   game,
 }) => {
@@ -230,7 +230,7 @@ test('a game opened with the pad\'s A on "New game" starts with nothing pressed,
   expect(again.jumped).toBeGreaterThan(5)
 })
 
-test('Jump given the left arrow leaves the right arrow walking right, until the controls are put back', async ({
+test('Jump given the left arrow swaps with move: Space walks left, the right arrow still walks right, and the arrow goes back once Jump has another key', async ({
   page,
   game,
 }) => {
@@ -241,6 +241,9 @@ test('Jump given the left arrow leaves the right arrow walking right, until the 
   await page.getByRole('button', { name: 'Jump: Space' }).click()
   await page.keyboard.press('ArrowLeft')
   await expect(page.getByRole('button', { name: 'Jump: ←' })).toBeVisible()
+  // The swap is shown: move now walks left on Space.
+  const moveRow = page.locator('.item.bind').first()
+  await expect(moveRow).toContainText('Space → ↑ ↓')
   await page.evaluate(() => {
     const a = window['__automata']
     while (a.screen() !== 'menu' && a.screen() !== 'splash') a.send('back')
@@ -260,6 +263,21 @@ test('Jump given the left arrow leaves the right arrow walking right, until the 
   const left = await hold('ArrowLeft')
   expect(left.jumped).toBeGreaterThan(5)
   expect(left.right).toBe(0)
+  const space = await hold('Space')
+  expect(space.right).toBeLessThan(-20)
+  expect(space.jumped).toBe(0)
+
+  // Jump moves on to J: the left arrow is nobody's, so it goes back to move.
+  // oxlint-disable-next-line no-await-in-loop -- one screen after another
+  for (const event of ['pause', 'settings', 'controls']) await send(page, event)
+  await page.getByRole('button', { name: 'Jump: ←' }).click()
+  await page.keyboard.press('KeyJ')
+  await expect(page.getByRole('button', { name: 'Jump: J' })).toBeVisible()
+  await expect(moveRow).toContainText('Arrows')
+  // oxlint-disable-next-line no-await-in-loop -- one screen after another
+  for (const event of ['back', 'back', 'resume']) await send(page, event)
+  await screenIs(page, 'play')
+  expect((await hold('ArrowLeft')).right).toBeLessThan(-20)
 
   // oxlint-disable-next-line no-await-in-loop -- one screen after another
   for (const event of ['pause', 'settings', 'controls']) await send(page, event)

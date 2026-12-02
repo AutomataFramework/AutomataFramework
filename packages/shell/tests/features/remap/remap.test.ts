@@ -18,27 +18,42 @@ const two = [
   { keys: { jump: ['KeyQ'], fire: ['KeyE'] }, pad: { jump: ['button:0'], fire: ['button:2'] }, tap: [] },
 ]
 
-test('a remap puts the action on the new key alone, takes that key from the other action, and leaves player 2 alone', () => {
-  const next = bindKey(two, 0, 'jump', 'KeyF')
-  expect(next[0]?.keys).toEqual({ jump: ['KeyF'], fire: [] })
+const buttons = {
+  actions: [
+    { id: 'jump', label: 'Jump', kind: 'button' as const, keys: ['Space'], pad: ['button:0'] },
+    { id: 'fire', label: 'Fire', kind: 'button' as const, keys: ['KeyF'], pad: ['button:2'] },
+  ],
+  defaults: two,
+}
+
+test('a remap onto a key or pad button another action has swaps them, and leaves player 2 alone', () => {
+  const next = bindKey(two, 0, 'jump', 'KeyF', buttons)
+  expect(next[0]?.keys).toEqual({ jump: ['KeyF'], fire: ['Space'] })
   expect(next[1]).toBe(two[1])
-  expect(bindPad(two, 0, 'fire', 'button:0')[0]?.pad).toEqual({ jump: [], fire: ['button:0'] })
+  expect(bindPad(two, 0, 'fire', 'button:0')[0]?.pad).toEqual({ jump: ['button:2'], fire: ['button:0'] })
+  // A key nobody has is simply taken, and nothing else moves.
+  expect(bindKey(two, 0, 'jump', 'KeyJ', buttons)[0]?.keys).toEqual({ jump: ['KeyJ'], fire: ['KeyF'] })
 })
 
-test("a button given an arrow a stick uses leaves that arrow's place empty, so the stick's other ways stay", () => {
-  const actions = [
-    { id: 'move', label: 'Move', kind: 'stick' as const, keys: [], pad: [] },
-    { id: 'change', label: 'Change colour', kind: 'button' as const, keys: [], pad: [] },
-  ]
-  const one = [
-    { keys: { move: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], change: ['Space'] }, pad: {}, tap: [] },
-  ]
-  expect(bindKey(one, 0, 'change', 'ArrowLeft', actions)[0]?.keys).toEqual({
-    move: ['', 'ArrowRight', 'ArrowUp', 'ArrowDown'],
-    change: ['ArrowLeft'],
-  })
-  // A button that loses its key still loses it outright: a button has no places.
-  expect(bindKey(two, 0, 'jump', 'KeyF', actions)[0]?.keys).toEqual({ jump: ['KeyF'], fire: [] })
+const arrows = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']
+const stickGame = {
+  actions: [
+    { id: 'move', label: 'Move', kind: 'stick' as const, keys: arrows, pad: [] },
+    { id: 'change', label: 'Change colour', kind: 'button' as const, keys: ['Space'], pad: [] },
+  ],
+  defaults: [{ keys: { move: arrows, change: ['Space'] }, pad: {}, tap: [] }],
+}
+
+test("a button given a stick's arrow swaps: the stick gets the button's old key in that place, the rest stay", () => {
+  const swapped = bindKey(stickGame.defaults, 0, 'change', 'ArrowLeft', stickGame)
+  expect(swapped[0]?.keys).toEqual({ move: ['Space', 'ArrowRight', 'ArrowUp', 'ArrowDown'], change: ['ArrowLeft'] })
+  // Once no button has the arrow, it goes back to its place on the stick.
+  expect(bindKey(swapped, 0, 'change', 'KeyJ', stickGame)[0]?.keys).toEqual({ move: arrows, change: ['KeyJ'] })
+  // A button with no key that takes an arrow leaves that place empty until the arrow is free again.
+  const none = [{ keys: { move: arrows, change: [] }, pad: {}, tap: [] }]
+  const empty = bindKey(none, 0, 'change', 'ArrowUp', stickGame)
+  expect(empty[0]?.keys.move).toEqual(['ArrowLeft', 'ArrowRight', '', 'ArrowDown'])
+  expect(bindKey(empty, 0, 'change', 'KeyJ', stickGame)[0]?.keys.move).toEqual(arrows)
 })
 
 test('Escape and Tab stay the shell keys; key caps read as people say them', () => {
@@ -77,11 +92,14 @@ test('a pad press on the screens counts once, when it starts, and the stick work
   expect(createPadReader(() => [null]).poll()).toEqual({ commands: [], button: undefined })
 })
 
-test('a mouse remap puts the action on that click or scroll alone, and takes it from the other action', () => {
+test('a mouse remap puts the action on that click or scroll, swapped with the other action', () => {
   const withMouse = two.map((own) => ({ ...own, mouse: { jump: ['click:right'], fire: [] } }))
   const next = bindMouse(withMouse, 0, 'fire', 'click:right')
   expect(next[0]?.mouse).toEqual({ jump: [], fire: ['click:right'] })
   expect(next[1]).toBe(withMouse[1])
+  // When the action had a click of its own, the other action gets it: a swap.
+  const both = two.map((own) => ({ ...own, mouse: { jump: ['click:right'], fire: ['click:left'] } }))
+  expect(bindMouse(both, 0, 'fire', 'click:right')[0]?.mouse).toEqual({ jump: ['click:left'], fire: ['click:right'] })
   // Bindings kept from before the mouse get a mouse list for the action.
   expect(bindMouse(two, 0, 'jump', 'scroll:up')[0]?.mouse).toEqual({ jump: ['scroll:up'] })
 })

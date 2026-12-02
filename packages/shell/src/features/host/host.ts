@@ -11,6 +11,7 @@ type ControlRow = {
   id: string
   label: string
   kind: 'button' | 'stick'
+  /** A button's key; a stick's four keys after a swap, or empty while it is on the four arrows. */
   key: string
   pad: string
   /** The mouse input's message name, or empty. */

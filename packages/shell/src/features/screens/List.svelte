@@ -83,7 +83,7 @@
     <div class="item bind {ui.setting}" use:shape={{ corner: host.look.corners.button }}>
       <span class="lbl {ui.label}">{$t(row.label)}</span>
       {#if row.kind === 'stick'}
-        <span class="key held {ui.key}" use:shape={{ corner: host.look.corners.small }}>{$t('arrows')}</span>
+        <span class="key held {ui.key}" use:shape={{ corner: host.look.corners.small }}>{row.key || $t('arrows')}</span>
       {:else}
         <button
           class="key {ui.key}"

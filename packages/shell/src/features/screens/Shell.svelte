@@ -7,6 +7,7 @@
   import { enter, moves } from '../theme/moves.ts'
   import { levelStyle } from '../settings/settings.ts'
   import type { PadCommand } from '../remap/pad.ts'
+  import { createRepeater } from '../remap/repeat.ts'
   import type { Host, View } from '../host/host.ts'
   import TouchControls from '../touch-controls/TouchControls.svelte'
   import FrameCounter from '../frame-counter/FrameCounter.svelte'
@@ -85,8 +86,11 @@
           ),
         ]
       : []
-  const focus = (part: HTMLElement | undefined): void =>
-    part?.focus({ preventScroll: false, focusVisible: true } as FocusOptions)
+  /** Moves the focus for the player, so the part it lands on ticks. */
+  function focus(part: HTMLElement | undefined): void {
+    if (!part) return
+    host.access.navigated(() => part.focus({ preventScroll: false, focusVisible: true } as FocusOptions))
+  }
 
   /** Moves the focus one part along the screen, round from the end to the start. */
   function moveFocus(step: 1 | -1): void {
@@ -97,13 +101,54 @@
   }
   const onSplash = (): boolean => $view.kind === 'screen' && $view.screen.layout === 'splash'
 
+  /** A slider keeps left and right for its value; every other arrow moves focus along the list. */
+  const slides = (part: Element | null, key: string): boolean =>
+    part instanceof HTMLInputElement && part.type === 'range' && (key === 'ArrowLeft' || key === 'ArrowRight')
+  /** Moves the focus for one arrow, in a dialog or along the screen; false when the arrow is not the shell's now. */
+  function arrow(key: string): boolean {
+    if (modal) {
+      moveInModal(key === 'ArrowUp' || key === 'ArrowLeft' ? -1 : 1)
+      return true
+    }
+    // In play the arrows are the game's; while an action waits for its new key, the arrow is that key.
+    if ($view.kind === 'play' || $capturing !== null || onSplash() || slides(document.activeElement, key)) return false
+    moveFocus(key === 'ArrowUp' || key === 'ArrowLeft' ? -1 : 1)
+    return true
+  }
+
+  // A held arrow repeats on the shell's own beat, the same as a held d-pad (`createRepeater`), not the computer's.
+  const heldArrows = createRepeater<string>()
+  let beat = 0
+  function arrowBeat(): void {
+    beat = 0
+    for (const key of heldArrows.due(performance.now())) if (!arrow(key)) heldArrows.release(key)
+    if (heldArrows.holding()) beat = requestAnimationFrame(arrowBeat)
+  }
+  // An arrow pressed with Command, Control or Option never repeats: a Mac sends no key up for it while Command is down.
+  function holdArrow({ key, metaKey, ctrlKey, altKey }: KeyboardEvent): void {
+    if (metaKey || ctrlKey || altKey) return
+    heldArrows.press(key, performance.now())
+    if (beat === 0) beat = requestAnimationFrame(arrowBeat)
+  }
+  const letGo = (event: Event): void =>
+    event instanceof KeyboardEvent && event.key !== 'Meta' ? heldArrows.release(event.key) : heldArrows.releaseAll()
+  // An arrow held into a new screen waits the whole delay again there, the same as the pad.
+  $effect(() => view.listen(() => heldArrows.restart(performance.now())))
+
   function keydown(event: KeyboardEvent): void {
     host.noteKeyboard()
+    // The computer's own repeat still steps a slider's value; everywhere else the shell's beat repeats the arrow.
+    if (event.repeat && event.key.startsWith('Arrow') && $view.kind !== 'play')
+      return void (slides(event.target as Element, event.key) || event.preventDefault())
     if (modal) {
       if (event.key === 'Escape') escapeModal()
-      else if (event.key === 'Tab' || event.key.startsWith('Arrow')) {
+      else if (event.key === 'Tab') {
         event.preventDefault()
-        moveInModal(event.key === 'ArrowUp' || event.key === 'ArrowLeft' || event.shiftKey ? -1 : 1)
+        moveInModal(event.shiftKey ? -1 : 1)
+      } else if (event.key.startsWith('Arrow')) {
+        event.preventDefault()
+        arrow(event.key)
+        holdArrow(event)
       }
       return
     }
@@ -119,13 +164,12 @@
       host.send($view.kind === 'play' ? 'pause' : 'back')
       return
     }
+    // Tab moves the focus itself, after this: the part it lands on ticks.
+    if (event.key === 'Tab' && $view.kind !== 'play') host.access.navigated()
     if ($view.kind === 'play' || !event.key.startsWith('Arrow')) return
-    const target = event.target as HTMLElement
-    const onRange = target instanceof HTMLInputElement && target.type === 'range'
-    // A slider keeps left and right for its value; every other arrow moves focus along the list.
-    if (onRange && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) return
+    if (!arrow(event.key)) return
     event.preventDefault()
-    moveFocus(event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? -1 : 1)
+    holdArrow(event)
   }
 
   /** A pad press on a screen: the d-pad moves the focus, A presses, B goes back, Start pauses or goes on. */
@@ -165,12 +209,17 @@
     }
     moveFocus(command === 'up' || command === 'left' ? -1 : 1)
   }
+  /** The right stick on a screen: scrolls its list of parts, if the list is longer than its card. */
+  export function padScroll(pixels: number): void {
+    if (modal || $view.kind === 'play') return
+    root?.querySelector<HTMLElement>('.view .items')?.scrollBy({ top: pixels, behavior: 'instant' })
+  }
   const editing = $derived(
     $view.kind === 'screen' && $view.screen.items.some((item) => item.type === 'list' && item.from === 'touch'),
   )
 </script>
 
-<svelte:window onkeydown={keydown} onpointerdown={() => host.noteKeyboard(false)} />
+<svelte:window onkeydown={keydown} onkeyup={letGo} onblur={letGo} onpointerdown={() => host.noteKeyboard(false)} />
 
 <div
   class="automata-shell {levels.classes}"

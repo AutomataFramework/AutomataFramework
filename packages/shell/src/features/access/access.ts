@@ -19,6 +19,8 @@ export type Access = {
   captions: ReadableAtom<Caption[]>
   /** Every action back on the controls file's keys, buttons and clicks. */
   putControlsBack(): void
+  /** The player moves the focus (by `move` now, else by the browser next, as Tab does), so where it lands ticks. */
+  navigated(move?: () => void): void
 }
 
 /** A caption stays this long, so a slow reader can read it. */
@@ -67,10 +69,21 @@ export function createAccess(parts: {
 
   events.on('screen', () => narrator.opened())
   events.on('send', (event) => tone(event === 'back' ? 'back' : 'press'))
-  // Moving the focus by keys or a pad ticks; a tap or a click does not, as it already presses.
-  parts.root.addEventListener('focusin', (event) => {
-    if ((event.target as Element).matches?.(':focus-visible')) tone('move')
-  })
+  // Only the player moving the focus by keys or a pad ticks, never a screen taking it on opening, or a tap. The input
+  // arms the tick (a dirty flag); the next focus change, the key's end or a new screen uses it up.
+  let armed = false
+  globalThis.addEventListener?.(
+    'focusin',
+    (event) => {
+      const part = event.target as Element
+      const moved = armed && parts.root.contains(part) && part.matches?.(':focus-visible')
+      armed = false
+      if (moved) tone('move')
+    },
+    { capture: true },
+  )
+  globalThis.addEventListener?.('keyup', () => (armed = false), { capture: true })
+  events.on('screen', () => (armed = false))
   parts.notice.subscribe((words) => {
     if (!words) return
     tone('notice')
@@ -109,5 +122,11 @@ export function createAccess(parts: {
     },
     captions,
     putControlsBack: () => settings.set('bindings', settings.defaultBindings()),
+    navigated(move): void {
+      armed = true
+      if (!move) return
+      move()
+      armed = false
+    },
   }
 }

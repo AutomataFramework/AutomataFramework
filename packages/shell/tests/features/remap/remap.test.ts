@@ -25,6 +25,22 @@ test('a remap puts the action on the new key alone, takes that key from the othe
   expect(bindPad(two, 0, 'fire', 'button:0')[0]?.pad).toEqual({ jump: [], fire: ['button:0'] })
 })
 
+test("a button given an arrow a stick uses leaves that arrow's place empty, so the stick's other ways stay", () => {
+  const actions = [
+    { id: 'move', label: 'Move', kind: 'stick' as const, keys: [], pad: [] },
+    { id: 'change', label: 'Change colour', kind: 'button' as const, keys: [], pad: [] },
+  ]
+  const one = [
+    { keys: { move: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], change: ['Space'] }, pad: {}, tap: [] },
+  ]
+  expect(bindKey(one, 0, 'change', 'ArrowLeft', actions)[0]?.keys).toEqual({
+    move: ['', 'ArrowRight', 'ArrowUp', 'ArrowDown'],
+    change: ['ArrowLeft'],
+  })
+  // A button that loses its key still loses it outright: a button has no places.
+  expect(bindKey(two, 0, 'jump', 'KeyF', actions)[0]?.keys).toEqual({ jump: ['KeyF'], fire: [] })
+})
+
 test('Escape and Tab stay the shell keys; key caps read as people say them', () => {
   expect(canTake('Escape')).toBe(false)
   expect(canTake('Tab')).toBe(false)

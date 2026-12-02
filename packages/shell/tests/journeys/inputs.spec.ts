@@ -2,7 +2,18 @@
 // with the Mac trackpad. Each one walks the square and makes it jump. Then Jump is remapped with the mouse, and the
 // controls are put back.
 import type { Page } from '@playwright/test'
-import { expect, frames, keptSettings, open, padStandIn, players, screenIs, test } from '../lib/fixture.ts'
+import {
+  expect,
+  focusBy,
+  frames,
+  keptSettings,
+  open,
+  padHold,
+  padStandIn,
+  players,
+  screenIs,
+  test,
+} from '../lib/fixture.ts'
 
 const send = (page: Page, event: string): Promise<void> => page.evaluate((e) => window['__automata'].send(e), event)
 const ticks = (page: Page, n: number): Promise<void> =>
@@ -191,4 +202,70 @@ test('Jump remapped with the mouse to a middle click plays that way, and the con
   await expect(page.getByRole('button', { name: 'Jump: Right click' })).toBeVisible()
   const kept = (await keptSettings(page)).bindings as { mouse: Record<string, string[]> }[]
   expect(kept[0]?.mouse.jump).toEqual(['click:right'])
+})
+
+test('a game opened with the pad\'s A on "New game" starts with nothing pressed, and A jumps once it is pressed again', async ({
+  page,
+  game,
+}) => {
+  await padStandIn(page)
+  await open(page, game)
+  await send(page, 'skip')
+  await screenIs(page, 'menu')
+  await focusBy(page, 'pad', 'New game')
+  // A goes down on "New game" and stays down for a moment, as a thumb does, while play begins.
+  const held = await whileDoing(page, async () => {
+    await padHold(page, 0, true)
+    await screenIs(page, 'play')
+    await ticks(page, 10)
+    await padHold(page, 0, false)
+    await ticks(page, 2)
+  })
+  expect(held.jumped).toBe(0)
+  const again = await whileDoing(page, async () => {
+    await padHold(page, 0, true)
+    await ticks(page, 10)
+    await padHold(page, 0, false)
+  })
+  expect(again.jumped).toBeGreaterThan(5)
+})
+
+test('Jump given the left arrow leaves the right arrow walking right, until the controls are put back', async ({
+  page,
+  game,
+}) => {
+  await open(page, game)
+  test.skip(await isTouch(page), 'keys are walked on the computer')
+  // oxlint-disable-next-line no-await-in-loop -- one screen after another
+  for (const event of ['skip', 'settings', 'controls']) await send(page, event)
+  await page.getByRole('button', { name: 'Jump: Space' }).click()
+  await page.keyboard.press('ArrowLeft')
+  await expect(page.getByRole('button', { name: 'Jump: ←' })).toBeVisible()
+  await page.evaluate(() => {
+    const a = window['__automata']
+    while (a.screen() !== 'menu' && a.screen() !== 'splash') a.send('back')
+    a.send('skip')
+    a.send('new-game')
+  })
+  await screenIs(page, 'play')
+  const hold = (key: string): Promise<{ right: number; jumped: number }> =>
+    whileDoing(page, async () => {
+      await page.keyboard.down(key)
+      await ticks(page, 20)
+      await page.keyboard.up(key)
+      await ticks(page, 2)
+    })
+  const right = await hold('ArrowRight')
+  expect(right.right).toBeGreaterThan(20)
+  const left = await hold('ArrowLeft')
+  expect(left.jumped).toBeGreaterThan(5)
+  expect(left.right).toBe(0)
+
+  // oxlint-disable-next-line no-await-in-loop -- one screen after another
+  for (const event of ['pause', 'settings', 'controls']) await send(page, event)
+  await page.getByRole('button', { name: 'Put the controls back' }).click()
+  // A click put them back, so the key caps now show clicks: what is kept says the keys came back.
+  await expect(page.getByRole('button', { name: 'Jump: Right click' })).toBeVisible()
+  const kept = (await keptSettings(page)).bindings as { keys: Record<string, string[]> }[]
+  expect(kept[0]?.keys).toEqual({ move: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], jump: ['Space'] })
 })

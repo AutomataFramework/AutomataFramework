@@ -234,7 +234,7 @@ async function begin<GameState>(
   const fullscreen = createFullscreen(box)
   setup.events.on('send', (event) => event === 'fullscreen' && fullscreen.toggle())
   const sideways = watchSideways(manifest.size, page.turnSideways !== false)
-  const capture = createCapture(settings)
+  const capture = createCapture(settings, actions)
   const touch = createTouchState(actions, settings)
   const flow = createFlow(flowFile, { startPlaying: manifest.start === 'play' })
   const files = createSaveFiles({

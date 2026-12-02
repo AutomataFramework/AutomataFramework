@@ -21,13 +21,16 @@ export const canTake = (code: string): boolean => !kept.has(code)
 
 /**
  * One player's bindings with `action` on `code` alone. Another action of the same player that had `code` loses it, so
- * one key never does two things.
+ * one key never does two things. A stick's four keys are places (left, right, up, down): one it loses goes empty.
  */
-export function bindKey(all: Bindings[], player: number, action: string, code: string): Bindings[] {
-  return all.map((own, index) => {
+export function bindKey(all: Bindings[], player: number, action: string, code: string, actions: Action[] = []) {
+  const stick = (id: string): boolean => actions.some((one) => one.id === id && one.kind === 'stick')
+  const loseFrom = (id: string, codes: string[]): string[] =>
+    codes.flatMap((key) => (key !== code ? [key] : stick(id) ? [''] : []))
+  return all.map((own, index): Bindings => {
     if (index !== player) return own
     const keys = Object.fromEntries(
-      Object.entries(own.keys).map(([id, codes]) => [id, id === action ? [code] : codes.filter((c) => c !== code)]),
+      Object.entries(own.keys).map(([id, codes]) => [id, id === action ? [code] : loseFrom(id, codes)]),
     )
     return { ...own, keys }
   })

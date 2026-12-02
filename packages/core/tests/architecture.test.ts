@@ -3,9 +3,9 @@ import { layerProblems } from '../../../tests/lib/layers.ts'
 
 // Lowest first: a feature may import only the ones before it.
 const layers = [
+  'context',
   'content',
   'world',
-  'context',
   'game',
   'upgrade',
   'input',

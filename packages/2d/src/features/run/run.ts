@@ -80,7 +80,7 @@ async function start<G>(
   },
 ): Promise<void> {
   const { own, feed, api, setState } = hooks
-  const loaded = await loadGame(readText)
+  const loaded = await loadGame(readText, own)
   if (!loaded.ok) {
     say(loaded.problems.map((p) => `${p.file}, line ${p.line}: ${p.message} ${p.fix}`).join('\n'))
     return

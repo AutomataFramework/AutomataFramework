@@ -1,4 +1,5 @@
 import { type Problem, type Result, fail, ok } from '../../lib/result.ts'
+import { type Context, context } from '../context/context.ts'
 import { kindSchema } from './kinds.ts'
 import { parseJson } from './locate.ts'
 import { parseToml } from './toml.ts'
@@ -8,7 +9,9 @@ import { fromZod, problem } from './problems.ts'
 export type Read = (path: string) => Promise<string>
 export type Content = { manifest: Manifest; files: Record<string, unknown> }
 
-let loaded: Content | undefined
+// The game's loaded files live in its context, so two games on one page each read their own.
+const key = Symbol('content')
+const loadedIn = (own: Context) => own.parts.get(key) as Content | undefined
 
 /** Reads and checks one JSON or TOML file. */
 async function readJson(
@@ -34,8 +37,11 @@ async function readJson(
   return ok(parsed)
 }
 
-/** Reads `automata.json`, then every file it lists. A file it does not list is never read. */
-export async function loadGame(read: Read): Promise<Result<Content>> {
+/**
+ * Reads `automata.json`, then every file it lists, into `into` (the context provided now, taken before the first
+ * wait). A file it does not list is never read.
+ */
+export async function loadGame(read: Read, into: Context = context()): Promise<Result<Content>> {
   const top = await readJson(read, 'automata.json')
   if (!top.ok) return top
   const m = manifestSchema.safeParse(top.value.value)
@@ -91,12 +97,14 @@ export async function loadGame(read: Read): Promise<Result<Content>> {
     files[entry.id] = checked ? checked.data : file.value.value
   }
   if (problems.length > 0) return fail(problems)
-  loaded = { manifest, files }
+  const loaded: Content = { manifest, files }
+  into.parts.set(key, loaded)
   return ok(loaded)
 }
 
-/** A loaded content file by its id. */
+/** A loaded content file by its id, from the game whose context is provided. */
 export function content<T>(id: string): T {
+  const loaded = loadedIn(context())
   if (!loaded || !(id in loaded.files))
     throw new Error(`No content file "${id}" is loaded. Is it listed in automata.json?`)
   return loaded.files[id] as T

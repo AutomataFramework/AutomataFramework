@@ -1,3 +1,4 @@
+import type { Context as GameContext } from '../context/context.ts'
 import { type SoundOptions, takeSounds } from './queue.ts'
 
 type Bus = 'master' | 'music' | 'effects'
@@ -58,9 +59,9 @@ export function createAudio() {
     async load(id: string, bytes: ArrayBuffer): Promise<void> {
       sounds.set(id, await context.decodeAudioData(bytes))
     },
-    /** Plays what the game asked for with `playSound` since the last call. Call it once a frame. */
-    playQueued(): void {
-      for (const sound of takeSounds()) play(sound.id, sound.options)
+    /** Plays what the game whose context is `own` asked for with `playSound` since the last call. Once a frame. */
+    playQueued(own?: GameContext): void {
+      for (const sound of takeSounds(own)) play(sound.id, sound.options)
     },
     /** Stops every copy of a sound, a looping one too; asked for again, it starts afresh. */
     stop(id: string): void {

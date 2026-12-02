@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import {
   bodyMarker,
   bodyWithLink,
@@ -64,6 +64,12 @@ describe('buildStarter', () => {
     expect(manifest).toMatchObject({ id: 'my-game', name: 'My game' })
     // Relative paths, so it plays from /starter/ on the preview link.
     expect(readFileSync(join(to, 'index.html'), 'utf8')).toContain('src="./assets/')
+  }, 60_000)
+
+  test('a folder given relative to where it runs, as CI gives it, holds the built starter afterwards', async () => {
+    const to = join(mkdtempSync(join(tmpdir(), 'preview-starter-')), 'starter')
+    await buildStarter(relative(process.cwd(), to))
+    expect(existsSync(join(to, 'index.html'))).toBe(true)
   }, 60_000)
 })
 

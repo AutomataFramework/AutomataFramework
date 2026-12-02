@@ -8,7 +8,7 @@
 //   node scripts/preview.ts comment          writes or updates the comment (GH_TOKEN, GITHUB_REPOSITORY, PR, SHA, LINK)
 //   node scripts/preview.ts body             puts the link atop the pull request's text (GH_TOKEN, GITHUB_REPOSITORY, PR, LINK)
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 
 /** The first line of the comment this job keeps, so the next push finds it. */
 export const marker = '<!-- automata-preview -->'
@@ -131,7 +131,8 @@ export async function buildStarter(to: string): Promise<void> {
   cpSync(join(import.meta.dirname, '..', 'packages', 'create-automata', 'template'), game, { recursive: true })
   const manifest = join(game, 'public', 'automata.json')
   writeFileSync(manifest, readFileSync(manifest, 'utf8').replace('__ID__', 'my-game').replace('__TITLE__', 'My game'))
-  await buildGame(game, to)
+  // The game is built from its copy's folder, so a folder relative to here would land inside the copy and go with it.
+  await buildGame(game, resolve(to))
   rmSync(game, { recursive: true, force: true })
 }
 

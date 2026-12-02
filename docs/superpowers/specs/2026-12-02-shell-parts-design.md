@@ -32,8 +32,13 @@ under `packages/shell/src` moves or changes.
   the table below (6950 lines in all, against the 6000 or 6200 the budget card offered for the whole shell). The
   other option is separate npm packages: new package names and publish setup (lane 3, on the owner's npm account),
   a build and a words file per package, and four more versions for every game to keep in step. If the owner picks
-  packages, this plan is not built and a new spec is written. Picking parts answers the banner spec's D1 too: no
-  whole-shell number is left to choose.
+  packages, this plan is not built and a new spec is written.
+- **The 6950 total needs the owner's own yes.** The owner answered the budget card "Keep 5300" at 2026-12-02 15:46
+  UTC (`owner-rules.md`: the shell's budget stays at 5300, and #106 and the controls banner "land in the split
+  shell"), which closed the banner spec's D1. Nine budgets that add up to 6950 are more than 5300 in all, so they
+  are not covered by that answer. The P1 card names the 6950 in the "parts" option's own words; the owner picking
+  that option is the yes to this table. Without that pick there is no build: no session reads silence, or "Keep
+  5300", as leave to build it.
 
 ## Outcome
 
@@ -100,10 +105,10 @@ keeps its review (`release`).
 | Work                                                                 | What it does after this merges                                                                                                                                                                                                             | Its parts after (lines)                                            |
 | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
 | #106, menus hold to repeat (review passed, waits only on the budget) | merges `main`; its `budgets` job passes with no budget edit; then it merges as its lane allows                                                                                                                                             | `input` 311, `access` 358, `screens` 1611, `flow` 626, `start` 727 |
-| CB-1, the controls banner (not started)                              | in its Task 1, instead of setting the shell's budget to D1: add `device` after `remap` in the layer list and in part `input`, and `controls-banner` after `screens` in the layer list and in part `screens`. D1 is closed; D2 still stands | about `input` 386, `screens` 1936, `start` 742                     |
+| CB-1, the controls banner (not started)                              | in its Task 1, instead of setting the shell's budget to D1: add `device` after `remap` in the layer list and in part `input`, and `controls-banner` after `startup` and before `screens` in the layer list and in part `screens` (`screens/List.svelte` imports `keyInput` from it, and it needs `View` from `host`). D1 is closed by "Keep 5300"; D2 is answered "Three slides" (15:47 UTC) | about `input` 386, `screens` 1936, `start` 742                     |
 | Debug history and the `?touch` switch (being built)                  | merges `main`; no budget edit. A new feature folder, if it adds one, goes in the layer list and in a part                                                                                                                                  | `debug` has 219 lines of room                                      |
 
-The two open budget cards (5400 for #106, 5800 for CB-1) are closed by P1's answer; the coordinator withdraws them.
+The budget cards are answered ("Keep 5300", 15:46 UTC): #106 and CB-1 wait on this unit, not on a number.
 
 ## Unit
 
@@ -165,7 +170,8 @@ export const parts: Part[];
 ```
 
 with the nine rows of "The parts", names, budgets and features exactly as the table has them. Its comment says the
-two rules under "Boundaries" (a new feature joins the layer list and one part; a full part is the owner's call).
+two rules under "Boundaries" (a new feature joins the layer list and one part; a full part is the owner's call),
+and that `lib/` is counted in `start` although every part may use it (it holds two type files, 10 lines).
 
 - [ ] In `architecture.test.ts`, move the list into `const layers` in the new order (the table's features, top to
       bottom) and keep the existing test over it, its title listing the new order. Add two failing tests:
@@ -223,7 +229,7 @@ in exactly one row. The printing and the exit code are as they are; the name col
       (the shell's budgets are the table in this spec). Run: all pass, "the real repo is under every budget" included.
 - [ ] Run `bun scripts/check-line-budgets.ts` and compare its nine shell rows with "Lines now" (criterion 7). Run
       it once more with one budget in `parts.ts` set under its lines: it exits 1 and names that part; put it back.
-- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test` pass. Commit.
+- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm knip` pass (CI runs knip). Commit.
 
 ### Task 3: the pull request
 

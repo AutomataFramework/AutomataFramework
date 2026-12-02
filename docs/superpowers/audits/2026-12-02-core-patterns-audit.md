@@ -9,14 +9,17 @@ architecture patterns (layered, ports and adapters, plugin, event-driven, ECS, D
 - Scope: every file in `packages/core/src` (2,018 lines) and `packages/shell/src` (3,228 lines). 2D and 3D get their own
   audit as the first item of their batch (queue rows Pre-11 and Pre-15).
 - Auditor: Opus 5.5, medium. Not touched: #68's branch (step 1).
+- Rechecked after #68 merged (`main` a686afa): S1 is fixed by #68, and #68 added two more per-game queues of the
+  same kind (`haptics/buzz.ts`, `popups/popups.ts`), which join R1.
 - Earlier audit: Stage 1a spec (`2026-12-01-stack-move-design.md`, A1 to A12, K1 to K6). Every "Move" there is on
   `main` now: one loop, a context per game, Koota world with snapshot and restore, Nano Stores settings, a mitt bus,
   `start.ts` split into features (`begin` is now 180 lines of wiring, `Shell.svelte` 152 lines).
 
 ## Verdict in one line
 
-The core is in good shape. One small refactor is worth doing before step 2: finish the per-game context (R1). One bug
-found on the way blocks step 6 (S1). Everything else is a keep, or a small tidy that belongs inside its own step.
+The core is in good shape. One small refactor is worth doing before step 2: finish the per-game context (R1). The
+sound bug found on the way (S1) was fixed by #68. Everything else is a keep, or a small tidy that belongs inside its
+own step.
 
 ## Patterns already in place (keep)
 
@@ -58,14 +61,15 @@ refuses; a missing game-version step means "no change"), so merging them would b
   - `audio/queue.ts` line 5: `const queue: QueuedSound[] = []`
   - `cues/cues.ts` line 6: `const queue: Cue[] = []`
   - `content/load.ts` line 11: `let loaded: Content | undefined` (read by `content(id)`)
+  - since #68: `haptics/buzz.ts` line 2 and `popups/popups.ts` line 2, two more queues of the same shape
 - **Evidence.** `grep` of module-level `let`/`const` state in `core/src` lists exactly these, plus registries that are
   rightly global (trait names, content kinds, upgrade and version steps, keyed by kind or game id). `access.ts` drains
   cues with its own `requestAnimationFrame` outside any `provide`, so with two games one game's access parts take the
   other's cues. In Node, a test's leftover cues and sounds stay in the queue for the next test (capped at 64 and 256).
-- **Refactor.** Move the three into `Context.parts` under their own keys (the game side already runs inside
+- **Refactor.** Move the five into `Context.parts` under their own keys (the game side already runs inside
   `provide`, so `playSound`, `cue` and `content` change only where they read). The drain side takes the context:
-  `takeCues(own)`, `audio.playQueued(own)`. One small `boundedQueue(limit)` helper replaces the two copies of the
-  queue code. Optional in the same change: a typed `partOf<T>(key, make)` helper, which removes the four
+  `takeCues(own)`, `audio.playQueued(own)`. One small `boundedQueue(limit)` helper replaces the four copies of the
+  queue code (sounds, cues, buzzes, pop-ups). Optional in the same change: a typed `partOf<T>(key, make)` helper, which removes the four
   get-or-create casts in 2D (`renderer.ts`, `sprites.ts`, `text.ts`, `frame-count.ts`).
 - **Pattern.** Service Locator (completed), Event Queue per game.
 - **Size.** Small: about 80 changed lines in core and shell, 3 new tests (two contexts never share cues, sounds or
@@ -76,7 +80,11 @@ refuses; a missing game-version step means "no change"), so merging them would b
 - **When.** Before step 2 ("Game loop and state"): step 2's example is the one that shows what a context is, and it
   should show a context that keeps its promise. It is one pull request, after #68 merges, before step 2 starts.
 
-### S1. Bug found on the way: a game's sounds never play in the shell. Fix within step 6.
+### S1. Bug found on the way: a game's sounds never play in the shell. Fixed by #68.
+
+At 83d9fc6 this held; #68 (merged as a686afa) added `shell/src/features/sound/sound.ts`, which loads the sound assets
+and calls `playQueued` once a frame. Kept below as it was found.
+
 
 - **What is wrong.** `createAudio().playQueued()` has no caller anywhere (`grep playQueued packages/*/src`: only its
   definition), and no code loads the manifest's `sound` assets into `audio.load`. `connectSound` only sets volumes.
@@ -151,8 +159,8 @@ without the page closing (not today).
 
 | # | What | Lane | When | Size |
 |---|---|---|---|---|
-| R1 | Finish the per-game context: sounds, cues and loaded content into `Context.parts`; one bounded queue | 2 | After #68 merges, before step 2 | Small |
-| S1 | Wire game sounds in the shell (load sound assets, `playQueued` each frame), with a journey | 2 | Within step 6 | Small |
+| R1 | Finish the per-game context: sounds, cues, buzzes, pop-ups and loaded content into `Context.parts`; one bounded queue | 2 | After #68 merges, before step 2 | Small |
+| S1 | Wire game sounds in the shell | n/a | Fixed by #68 | n/a |
 | R4 | Settings checks as one zod object | 2 | Within step 4, only if touched | Small |
 | R8 | One `idSchema`; no exported mutable `schemas` | 2 | Within step 9 | Extra small |
 | R2 | Shell event table in `navigate.ts` | 2 | First step of 22 that adds an event | Medium |

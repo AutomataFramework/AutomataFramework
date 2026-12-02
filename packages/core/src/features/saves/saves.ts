@@ -6,6 +6,7 @@ import { serialize } from '../game/serialize.ts'
 import { context } from '../context/context.ts'
 import { type Entities, restore } from '../world/snapshot.ts'
 import { upgrade } from '../upgrade/upgrade.ts'
+import { moveForward } from './version.ts'
 
 /** Where saves go. The browser's version is `browserStore` in `@automataframework/core/browser`. */
 export type KeyValue = {
@@ -31,10 +32,14 @@ const fileSchema = z.looseObject({
   savedAt: z.number(),
   tick: z.number(),
   state: stateSchema,
+  /** The game's own version when it was saved (`Game.version`); a save made before saves had one is version 1. */
+  version: z.number().int().positive().optional(),
+  /** The episode being played, for a game in episodes. */
+  episode: z.string().optional(),
 })
 type SaveFile = z.infer<typeof fileSchema>
 
-const cannotKeep = (): Problem[] => [
+export const cannotKeep = (): Problem[] => [
   problem(
     'this device',
     1,
@@ -66,7 +71,11 @@ function rebuild(slot: string, saved: Record<string, unknown>): Result<State<unk
   return ok(withWorld(rest, world) as unknown as State<unknown>)
 }
 
-export function createSaves(store: KeyValue, gameId: string, now: () => number) {
+/**
+ * The save slots of one game. `version` is the game's own version (`Game.version`): a save from an older one is moved
+ * forward by the game's steps (`addVersionStep`), and one from a newer one is refused.
+ */
+export function createSaves(store: KeyValue, gameId: string, now: () => number, version = 1) {
   const keyOf = (slot: string): string => `automata:${gameId}:save:${slot}`
 
   const stored = (slot: string): string | null => {
@@ -97,7 +106,11 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number) 
       ])
     if (checked.data.game !== gameId)
       return fail([problem(where, 1, 'This save is from another game.', 'Import a save made by this game.')])
-    return ok(checked.data)
+    const moved = moveForward(gameId, 'game', checked.data.state.game, checked.data.version ?? 1, version, where)
+    if (!moved.ok) return moved
+    // The file is now at the running version, so a save brought in and kept is never moved forward twice.
+    const { version: _was, ...rest } = checked.data
+    return ok({ ...rest, ...(version === 1 ? {} : { version }), state: { ...checked.data.state, game: moved.value } })
   }
 
   function put(slot: string, file: SaveFile): Result<true> {
@@ -118,7 +131,8 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number) 
         return file?.ok ? [{ slot, savedAt: file.value.savedAt, tick: file.value.tick }] : []
       })
     },
-    write(slot: string, state: State<unknown>): Result<true> {
+    /** Version 1 and no episode are left out of the file, so a game with neither writes what it always wrote. */
+    write(slot: string, state: State<unknown>, episode?: string): Result<true> {
       if (!known(slot)) return noSlot(slot)
       return put(slot, {
         format: 1,
@@ -127,7 +141,15 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number) 
         savedAt: now(),
         tick: state.tick,
         state: serialize(state),
+        ...(version === 1 ? {} : { version }),
+        ...(episode === undefined ? {} : { episode }),
       })
+    },
+    /** The episode the slot's save was made in, if it says. */
+    episodeOf(slot: string): string | undefined {
+      const text = known(slot) ? stored(slot) : null
+      const file = text === null ? undefined : parse(slot, text)
+      return file?.ok ? file.value.episode : undefined
     },
     read(slot: string): Result<State<unknown>> {
       if (!known(slot)) return noSlot(slot)

@@ -2,19 +2,19 @@ import { z } from 'zod'
 import { type Result, fail, ok } from '../../lib/result.ts'
 import { problem } from '../content/problems.ts'
 
-const id = z.string().regex(/^[a-z][a-z0-9-]*$/, 'use small letters, numbers and dashes, starting with a letter')
+const idText = z.string().regex(/^[a-z][a-z0-9-]*$/, 'use small letters, numbers and dashes, starting with a letter')
 /** The name of a message in the game's words, so an episode's name can be in every language. */
 const word = z.string().min(1)
 
 /** Out: anyone can play it. Coming soon: listed, never playable yet. Locked: out, but only an edition that opens it plays it. */
 export const statuses = ['out', 'coming-soon', 'locked'] as const
 
-const episode = z.object({ id, name: word, status: z.enum(statuses) })
-const edition = z.object({
-  id,
+const episodeEntry = z.object({ id: idText, name: word, status: z.enum(statuses) })
+const editionEntry = z.object({
+  id: idText,
   name: word,
   /** The locked episodes this edition opens. An out episode is open in every edition already. */
-  opens: z.array(id),
+  opens: z.array(idText),
 })
 
 /**
@@ -24,10 +24,10 @@ const edition = z.object({
 export const episodesSchema = z
   .looseObject({
     format: z.literal(1),
-    id,
+    id: idText,
     kind: z.literal('episodes'),
-    episodes: z.array(episode).min(1, 'list at least one episode'),
-    editions: z.array(edition).min(1, 'list at least one edition'),
+    episodes: z.array(episodeEntry).min(1, 'list at least one episode'),
+    editions: z.array(editionEntry).min(1, 'list at least one edition'),
   })
   .superRefine((file, check) => {
     const repeated = (list: { id: string }[], where: 'episodes' | 'editions', what: string): void => {

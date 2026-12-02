@@ -13,13 +13,14 @@ const carrySchema = z.looseObject({
   carried: z.unknown(),
 })
 
+const where = (episode: string): string => `what episode "${episode}" carries`
+
 /**
  * What a finished episode hands to the next (the choices a player made), one kept value per episode. It is kept apart
  * from the save slots, so starting a new game in a slot never loses it.
  */
 export function createCarry(store: KeyValue, gameId: string, version: number) {
   const keyOf = (episode: string): string => `automata:${gameId}:carry:${episode}`
-  const where = (episode: string): string => `what episode "${episode}" carries`
   return {
     /** Keeps what `episode` hands on, written over what it handed on before. */
     keep(episode: string, carried: unknown): Result<true> {

@@ -1,0 +1,4 @@
+- Current task: spec and plan for the controls banner (`docs/superpowers/specs/2026-12-02-controls-banner-design.md`).
+- Last commit: d053a6d (`main`; the spec is this branch's first commit), 2026-12-02 15:00 UTC.
+- Next step: open the draft pull request, then hand the plan to a fresh audit session.
+- Open decisions: D1 the shell's line budget (card asked 14:56 UTC), D2 three slides or four (card after D1).

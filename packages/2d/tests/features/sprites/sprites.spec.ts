@@ -21,7 +21,7 @@ test('2,000 calls make 2,000 pooled sprites, and frame 2 makes no more', async (
     const { renderer, sprites } = window.two
     const frame = (): number => {
       renderer.beginFrame()
-      for (let i = 0; i < 2000; i += 1) sprites.drawSprite('flag', (i * 7) % 180, (i * 3) % 100)
+      for (let i = 0; i < 2000; i += 1) sprites.drawSprite2D('flag', (i * 7) % 180, (i * 3) % 100)
       renderer.present()
       return renderer.poolStats().size
     }
@@ -37,7 +37,7 @@ test('a frame with fewer calls hides the sprites it does not use, and more calls
     const { renderer, sprites } = window.two
     const frame = (calls: number): { size: number; shown: number } => {
       renderer.beginFrame()
-      for (let i = 0; i < calls; i += 1) sprites.drawSprite('flag', i, i)
+      for (let i = 0; i < calls; i += 1) sprites.drawSprite2D('flag', i, i)
       renderer.present()
       return renderer.poolStats()
     }
@@ -54,7 +54,7 @@ test('draws the picture at the top left corner, in call order', async ({ page })
   const read = await page.evaluate(() => {
     const { renderer, sprites, pixel } = window.two
     renderer.beginFrame()
-    sprites.drawSprite('flag', 20, 30)
+    sprites.drawSprite2D('flag', 20, 30)
     renderer.present()
     return { left: pixel(22, 40), right: pixel(34, 40), outside: pixel(19, 40), below: pixel(22, 46) }
   })
@@ -65,9 +65,9 @@ test('a later call is drawn over an earlier one', async ({ page }) => {
   const read = await page.evaluate(() => {
     const { renderer, sprites, shapes, pixel } = window.two
     renderer.beginFrame()
-    sprites.drawSprite('flag', 20, 20)
-    shapes.drawRect(20, 20, 16, 16, '#00ff00')
-    sprites.drawSprite('flag', 28, 20)
+    sprites.drawSprite2D('flag', 20, 20)
+    shapes.drawRect2D(20, 20, 16, 16, '#00ff00')
+    sprites.drawSprite2D('flag', 28, 20)
     renderer.present()
     return [pixel(22, 25), pixel(30, 25)]
   })
@@ -82,10 +82,10 @@ test('scale, flipX, rotation and alpha', async ({ page }) => {
   const read = await page.evaluate(() => {
     const { renderer, sprites, pixel } = window.two
     renderer.beginFrame()
-    sprites.drawSprite('flag', 0, 0, { scale: 2 })
-    sprites.drawSprite('flag', 40, 0, { flipX: true })
-    sprites.drawSprite('flag', 80, 0, { alpha: 0.5 })
-    sprites.drawSprite('flag', 120, 0, { rotation: Math.PI })
+    sprites.drawSprite2D('flag', 0, 0, { scale: 2 })
+    sprites.drawSprite2D('flag', 40, 0, { flipX: true })
+    sprites.drawSprite2D('flag', 80, 0, { alpha: 0.5 })
+    sprites.drawSprite2D('flag', 120, 0, { rotation: Math.PI })
     renderer.present()
     return {
       // twice as big: the red half is 16 wide
@@ -124,10 +124,10 @@ test('frame picks one square cell from a row of pictures', async ({ page }) => {
     }
     sprites.addTexture('strip', strip)
     renderer.beginFrame()
-    sprites.drawSprite('strip', 0, 0, { frame: 0 })
-    sprites.drawSprite('strip', 20, 0, { frame: 1 })
-    sprites.drawSprite('strip', 40, 0, { frame: 2 })
-    sprites.drawSprite('strip', 60, 0)
+    sprites.drawSprite2D('strip', 0, 0, { frame: 0 })
+    sprites.drawSprite2D('strip', 20, 0, { frame: 1 })
+    sprites.drawSprite2D('strip', 40, 0, { frame: 2 })
+    sprites.drawSprite2D('strip', 60, 0)
     renderer.present()
     return [pixel(4, 4), pixel(24, 4), pixel(44, 4), pixel(68, 4)]
   })
@@ -144,7 +144,7 @@ test('a picture that is not there is drawn as a magenta square, and nothing thro
   const read = await page.evaluate(() => {
     const { renderer, sprites, pixel } = window.two
     renderer.beginFrame()
-    sprites.drawSprite('nothing-called-this', 10, 10)
+    sprites.drawSprite2D('nothing-called-this', 10, 10)
     renderer.present()
     return pixel(13, 13)
   })
@@ -165,7 +165,7 @@ test('loadTextures reads the pictures a game lists and names them by id', async 
       return Promise.resolve(png)
     })
     renderer.beginFrame()
-    sprites.drawSprite('hero', 50, 50)
+    sprites.drawSprite2D('hero', 50, 50)
     renderer.present()
     return { asked, middle: pixel(51, 51) }
   })

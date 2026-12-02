@@ -51,11 +51,32 @@ export function snapshot(world: World): Entities {
 }
 
 /**
- * Empties `world` and rebuilds it from `entities`, so its snapshot is the same bytes again. A trait name the game no
+ * The framework's trait names from before every 2D name said 2D (owner, 2026-12-02 13:06 UTC), and what they are now.
+ * A save written before then still loads; a game's own trait that still has one of the old names keeps it.
+ */
+const renamedTraits: Record<string, string> = {
+  position: 'position2D',
+  shape: 'shape2D',
+  sprite: 'sprite2D',
+  label: 'label2D',
+}
+
+function withNewNames(record: Record<string, unknown>, named: Map<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(record).map(([name, value]) => {
+      const now = renamedTraits[name]
+      return [now !== undefined && !named.has(name) && named.has(now) ? now : name, value]
+    }),
+  )
+}
+
+/**
+ * Empties `world` and rebuilds it from `saved`, so its snapshot is the same bytes again. A trait name the game no
  * longer has is a problem with the file, given back as a sentence.
  */
-export function restore(world: World, entities: Entities): { ok: true } | { ok: false; missing: string } {
+export function restore(world: World, saved: Entities): { ok: true } | { ok: false; missing: string } {
   const named = new Map(namedTraits().map((entry) => [entry.name, entry]))
+  const entities = saved.map((record) => withNewNames(record, named))
   for (const record of entities) {
     const missing = Object.keys(record).find((name) => !named.has(name))
     if (missing !== undefined) return { ok: false, missing }

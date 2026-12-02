@@ -13,8 +13,8 @@ A little 2D game made with Automata Framework: walk the white square onto the ye
 - `src/rules.ts` is the rules: how the white square moves, and what happens when it reaches the yellow one.
 - `public/` holds the numbers, levels and screens. Change them and play again.
 
-Things you can see, or that there can be many of, are things in the game's world: each has a `position` and a
-`shape`, and the framework draws them. The game's other numbers, like how many yellow squares were reached, are in
+Things you can see, or that there can be many of, are things in the game's world: each has a `position2D` and a
+`shape2D`, and the framework draws them. The game's other numbers, like how many yellow squares were reached, are in
 the store: read them as `state.game.reached`, and change them with `state.store.setKey('reached', 2)`.
 
 `public/content/hud.json` is what shows over the game while it plays. Today it holds only the pause button; add a

@@ -15,7 +15,7 @@ import {
   timeSystems,
 } from '@automataframework/core'
 import { browserStore } from '@automataframework/core/browser'
-import { frameStats, openStage } from '@automataframework/2d'
+import { frameStats, openStage2D } from '@automataframework/2d'
 import { mount, unmount } from 'svelte'
 import { atom } from 'nanostores'
 import * as shellMessages from '../../../compiled/messages.js'
@@ -177,7 +177,7 @@ async function begin<GameState>(
   quietBrowser(box)
   const readAsset = (path: string): Promise<Blob> => readBlob(path).finally(() => loading.done(path))
   const stage = await provide(setup.own, () =>
-    openStage({ manifest, pixelArt: look.pixelArt, parent: box, read: readAsset }),
+    openStage2D({ manifest, pixelArt: look.pixelArt, parent: box, read: readAsset }),
   )
   const fit = (): void => stage.fit(box.clientWidth, box.clientHeight)
   new ResizeObserver(fit).observe(box)

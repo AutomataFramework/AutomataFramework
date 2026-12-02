@@ -59,7 +59,7 @@ export async function startRenderer(
 }
 
 /** `webgpu` or `webgl`: which renderer this game draws with. */
-export const rendererName = (): 'webgpu' | 'webgl' => started().name
+export const rendererName2D = (): 'webgpu' | 'webgl' => started().name
 
 /**
  * How many real screen pixels the canvas draws for each of the game's own. A game shown bigger than its own size, or
@@ -91,7 +91,7 @@ export function beginFrame(): void {
 export const frameNumber = (): number => started().frame
 
 /** Paints the background and throws away everything drawn so far this frame. */
-export function clear(color = '#101820'): void {
+export function clear2D(color = '#101820'): void {
   const l = started()
   l.app.renderer.background.color = color
   l.used = 0

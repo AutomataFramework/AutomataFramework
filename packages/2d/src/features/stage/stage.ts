@@ -8,7 +8,7 @@ import { loadTextures } from '../sprites/sprites.ts'
  * The game's canvas: PixiJS started at the size `automata.json` says, its pictures loaded, and a way to show it as big as
  * a box lets it be. `run` and the shell both draw through this, so a game looks the same with or without a shell.
  */
-export async function openStage(options: {
+export async function openStage2D(options: {
   manifest: Manifest
   /** Pixel art grows by whole numbers and stays sharp. */
   pixelArt: boolean

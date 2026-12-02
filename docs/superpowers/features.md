@@ -99,6 +99,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Which episodes each edition opens: out, coming soon and locked | `packages/core/tests/features/episodes/episodes.test.ts` | "every status against an edition that opens it and one that does not" |
 | A mistake in an episodes file is named with its file and line | `packages/core/tests/features/episodes/episodes.test.ts` | "a mistake in an episodes file is named with its file and line when the game loads" |
 | A newer game reads an older save after its steps | `packages/core/tests/features/saves/version.test.ts` | "a newer game reads an older save after its steps, and a version with no step changes nothing" |
+| A save from before the stars were things (test game version 1) is brought in and plays on: its stars move into the world and are drawn | `packages/shell/tests/journeys/old-save.spec.ts` | "L2-4: a save from before the stars were things is brought in and plays on, its stars in the world and drawn" |
 | A play of a later episode replays to the same end | `packages/core/tests/features/plays/plays.test.ts` | "property: a play of a later episode, with what it carried, replays to the same end" |
 
 ## The look (`shell`)

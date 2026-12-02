@@ -69,3 +69,5 @@ Every instruction the owner gives, one dated line each, written in the turn it i
 - 2026-12-02 17:56 UTC: "one thing at a time": finish the full stack integration (its six leftover rows) before moving on, and start no other work until it is done.
 - 2026-12-02 17:58 UTC: no full stack integration code until every other open thread is resolved; docs only until then.
 - 2026-12-02 18:02 UTC: plans are written on Fable 5.2 and plan audits run on Opus 5.5; builders run on Opus 5.5 and reviewers on Fable 5.2, all at medium, as Settings in CLAUDE.md lists. Every other role follows Settings.
+- 2026-12-02 18:07 UTC, orbit camera card: "Yes, whole wall hides". The ported orbit camera hides a whole blocking wall; the old template's cutout code is not ported.
+- 2026-12-02 18:11 UTC, leftovers plan card: "Yes, allow that one file". The starter may ship one English words file, `packages/create-automata/template/messages/en.json`; `tests/no-content.test.ts` allows that file and no other.

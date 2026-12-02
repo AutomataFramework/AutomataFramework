@@ -23,7 +23,7 @@ export type TopBarParts = {
 }
 
 /** The bar's height in CSS pixels: a finger-sized button with room around it. */
-export const topBarHeight = 52
+const topBarHeight = 52
 
 const styles = `
 .automata-top-bar{position:absolute;top:0;left:0;right:0;height:${topBarHeight}px;box-sizing:border-box;display:flex;

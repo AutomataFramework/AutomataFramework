@@ -1,21 +1,31 @@
 import type { World } from 'koota'
 import { type Inputs, context, reset } from '../context/context.ts'
+import { type GameStore, storeOf, withStore } from './store.ts'
+import { type Systems, runGroup } from './systems.ts'
 
 export type { Inputs, PlayerInput } from '../context/context.ts'
 export type Player = { id: number }
-export type State<G> = {
+export type State<GameState> = {
   tick: number
   seed: number
   players: Player[]
   outcome: null | 'win' | 'lose'
   /** The named place for the physics world's saved form (slice 3). Always null in 1a. */
   physics: unknown
-  game: G
   /**
-   * The game's ECS world (Koota), for games with many things of a kind. It is not part of the state's JSON: the hash
-   * and saves see it only through `snapshot`. It belongs to the running game, so `newState` empties it.
+   * The game's own state that is not things: the score, a timer, the phase. It reads the store (`state.store`), so
+   * write through the store, `state.store.setKey('score', state.game.score + 1)`, and listeners such as the HUD hear
+   * it. Do not keep `state.game` in a variable across a `setKey`: `setKey` puts a new object in the store.
+   */
+  game: GameState
+  /**
+   * The game's ECS world (Koota): its things, anything there can be many of or that is drawn. It is not part of the
+   * state's JSON: the hash and saves see it only through `snapshot`. It belongs to the running game, so `newState`
+   * empties it.
    */
   readonly world: World
+  /** The Nano Stores map `state.game` reads. Not part of the state's JSON; a save holds its value as `game`. */
+  readonly store: GameStore<GameState>
 }
 export type Start = {
   players: number
@@ -25,38 +35,55 @@ export type Start = {
   /** What the episode before this one handed on (its `carry`), moved forward to this version; undefined if nothing. */
   carried?: unknown
 }
-export type Game<G> = {
-  /** `world` is the game's ECS world, empty, for a game that starts with entities in it. */
-  init(start: Start, world: World): G
+export type Game<GameState> = {
+  /**
+   * The game's state at the start: what it returns goes in the store (`state.game`). `world` is the game's ECS world,
+   * empty, for a game that starts with entities in it.
+   */
+  init(start: Start, world: World): GameState
   /** May change the state and return it. Runs in plain Node: no drawing, no clock, no `Math.random`. */
-  update(state: State<G>, inputs: Inputs): State<G>
-  draw?(state: State<G>): void
+  update(state: State<GameState>, inputs: Inputs): State<GameState>
+  draw?(state: State<GameState>): void
+  /**
+   * The game's systems, in groups the framework runs (`start`, then each tick `input`, `update` and `late`, and `draw`
+   * each frame). Make each entry with `set`. `update` above runs after the `update` group.
+   */
+  systems?: Systems<GameState>
   /** The game's own version, 1 when not set. Raise it when what a save holds changes, with `addVersionStep`. */
   version?: number
   /** What a won episode hands to the next one: the choices that carry over. The next episode's `init` gets it. */
-  carry?(state: State<G>): unknown
+  carry?(state: State<GameState>): unknown
 }
 
 /** Puts the running game's world on `state`, out of its JSON, and gives `state` back. */
-export function withWorld<S extends object>(state: S, world: World = context().world): S & { readonly world: World } {
+export function withWorld<StateObject extends object>(
+  state: StateObject,
+  world: World = context().world,
+): StateObject & { readonly world: World } {
   Object.defineProperty(state, 'world', { value: world, enumerable: false, configurable: true, writable: false })
-  return state as S & { readonly world: World }
+  return state as StateObject & { readonly world: World }
 }
 
-export function newState<G>(game: Game<G>, start: Start): State<G> {
+/** Puts the running game's world and store back on a state made from plain JSON (a load, a copy) and gives it back. */
+export function attach<GameState>(state: Omit<State<GameState>, 'world' | 'store'>): State<GameState> {
+  return withStore(withWorld(state), storeOf()) as unknown as State<GameState>
+}
+
+const noInputs: Inputs = []
+
+export function newState<GameState>(game: Game<GameState>, start: Start): State<GameState> {
   reset()
-  const world = context().world
-  return withWorld(
-    {
-      tick: 0,
-      seed: start.seed | 0,
-      players: Array.from({ length: start.players }, (_, id) => ({ id })),
-      outcome: null,
-      physics: null,
-      game: game.init(start, world),
-    },
-    world,
-  )
+  const state = attach<GameState>({
+    tick: 0,
+    seed: start.seed | 0,
+    players: Array.from({ length: start.players }, (_, id) => ({ id })),
+    outcome: null,
+    physics: null,
+    game: game.init(start, context().world),
+  })
+  // A new game, a replay and the next episode all begin here; a load restores what the start group made instead.
+  runGroup(game.systems, 'start', state, noInputs)
+  return state
 }
 
 export const win = (state: State<unknown>): void => {

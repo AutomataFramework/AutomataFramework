@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { type Problem, type Result, fail, ok } from '../../lib/result.ts'
 import { problem } from '../content/problems.ts'
-import { type State, withWorld } from '../game/game.ts'
+import { type State, attach } from '../game/game.ts'
 import { serialize } from '../game/serialize.ts'
 import { context } from '../context/context.ts'
 import { type Entities, restore } from '../world/snapshot.ts'
@@ -55,11 +55,10 @@ const label = (slot: string): string => `save slot ${slot}`
 const noSlot = (slot: string): Result<never> =>
   fail([problem(label(slot), 1, `There is no save slot "${slot}".`, `Use one of: ${slots.join(', ')}.`)])
 
-/** A saved state back into a running one: its entities go into the running game's world (`restore`). */
+/** A saved state back into a running one: its entities go into the running game's world (`restore`), its game state into its store. */
 function rebuild(slot: string, saved: Record<string, unknown>): Result<State<unknown>> {
   const { entities, ...rest } = saved
-  const world = context().world
-  const back = restore(world, (entities ?? []) as Entities)
+  const back = restore(context().world, (entities ?? []) as Entities)
   if (!back.ok)
     return fail([
       problem(
@@ -69,7 +68,8 @@ function rebuild(slot: string, saved: Record<string, unknown>): Result<State<unk
         'Pick another save, or start a new game.',
       ),
     ])
-  return ok(withWorld(rest, world) as unknown as State<unknown>)
+  // The world and the store go back on, and the store takes the saved `game`.
+  return ok(attach(rest as Omit<State<unknown>, 'world' | 'store'>))
 }
 
 /**

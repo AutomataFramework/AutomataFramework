@@ -80,7 +80,12 @@ export function readInputs(controls: Controls, bindings: Bindings[], given: Part
   env.events.addEventListener('keydown', onDown)
   env.events.addEventListener('keyup', onUp)
   env.events.addEventListener('blur', onBlur)
-  const mouse = listenToMouse(controls, env, () => (used = 'mouse'))
+  // What the mouse is bound to is read at each event, so a remap takes the page's scroll and menu, or gives them back.
+  const mouse = listenToMouse(
+    () => Object.values(bindings[0]?.mouse ?? {}).flat(),
+    env,
+    () => (used = 'mouse'),
+  )
 
   /** Which player's pads are there, and which were there and have gone. */
   function scan(pads: (Gamepad | null)[]): { pad: (player: number) => Gamepad | undefined; missing: number[] } {
@@ -178,12 +183,11 @@ export function readInputs(controls: Controls, bindings: Bindings[], given: Part
 /**
  * The mouse and the trackpad on the game's picture. A button held there is held until it is let go anywhere; a click
  * that came and went between two ticks still counts once. Scrolls and pinches add up over a tick and count for that
- * tick only. The picture keeps them from the page (no page scroll or zoom) only when the game takes them, and keeps
- * its right click from the browser's menu only when the game takes that.
+ * tick only. The picture keeps them from the page (no page scroll or zoom), and its right click from the browser's
+ * menu, only while the first player is bound to them, read at each event so a remap counts at once.
  */
-function listenToMouse(controls: Controls, env: InputEnv, onUse: () => void) {
-  const taken = new Set(controls.actions.flatMap((action) => action.mouse ?? []))
-  const takesWheel = [...taken].some((id) => id.startsWith('scroll') || id.startsWith('pinch'))
+function listenToMouse(bound: () => string[], env: InputEnv, onUse: () => void) {
+  const takesWheel = (): boolean => bound().some((id) => id.startsWith('scroll') || id.startsWith('pinch'))
   const held = new Set<string>()
   const pending = new Set<string>()
   const fromButton = new Map<number, string>()
@@ -215,7 +219,7 @@ function listenToMouse(controls: Controls, env: InputEnv, onUse: () => void) {
   }
   const onWheel = (event: Event): void => {
     const e = event as WheelEvent
-    if (!takesWheel) return
+    if (!takesWheel()) return
     e.preventDefault()
     const scale = pixels(e)
     // A pinch on a trackpad comes as a scroll with Control held.
@@ -227,7 +231,7 @@ function listenToMouse(controls: Controls, env: InputEnv, onUse: () => void) {
     onUse()
   }
   const onMenu = (event: Event): void => {
-    if (taken.has('click:right')) event.preventDefault()
+    if (bound().includes('click:right')) event.preventDefault()
   }
   const surface = env.surface
   surface?.addEventListener('pointerdown', onDown)

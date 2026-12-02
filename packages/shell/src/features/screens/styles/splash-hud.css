@@ -126,3 +126,9 @@
   background: currentColor;
   margin: 0 2.5px;
 }
+/* On a narrow stage with big words, the middle chip goes under the corner ones, so no two chips overlap. */
+@container (max-width: 599px) {
+  .automata-shell:is(.text-2, .text-3) .slot.top {
+    top: calc(0.7em + 2.2em + 0.4em);
+  }
+}

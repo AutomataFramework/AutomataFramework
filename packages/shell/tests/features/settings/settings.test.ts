@@ -113,7 +113,7 @@ test('settings written by the shell before Nano Stores (main ea60b9d) read back 
   // Every value kept reads back the same; the settings added since start as a first visit has them, and the bindings
   // from before the mouse take the controls file's mouse inputs (none here).
   const old = JSON.parse(fromMain) as Record<string, unknown> & { bindings: object[] }
-  const added = { narrate: false, captions: false, soundCues: false, presets: [] }
+  const added = { narrate: false, captions: false, soundCues: false, presets: [], presetKept: {} }
   const now = {
     ...old,
     ...added,

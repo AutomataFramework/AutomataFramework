@@ -292,6 +292,8 @@ const levels = (page: Page) =>
       button: css('button.item:not(.primary) > .shape .body', 'fill'),
       buttonWords: css('button.item:not(.primary)', 'color'),
       buttonStrokeWidth: css('button.item:not(.primary) > .shape .body', 'stroke-width'),
+      stepWords: css('.step', 'color'),
+      stepBody: css('.step > .shape .body', 'fill'),
       line: css('.pips i:not(.on)', 'background-color'),
       scrim: css('.scrim', 'background-color'),
       knob: css('.knob', 'transition-duration'),
@@ -329,6 +331,25 @@ for (const textSize of [0, 1, 2, 3] as const) {
   })
 }
 
+for (const textSize of [2, 3] as const) {
+  test(`Bigger text ${textSize} on a small phone: no two chips of the play bar overlap`, async ({ page, game }) => {
+    await page.setViewportSize({ width: 360, height: 640 })
+    await withSettings(page, { textSize })
+    await open(page, game)
+    await go(page, 'skip', 'new-game')
+    const boxes = await page.evaluate(() =>
+      [...document.querySelectorAll('.hud .chip')].map((e) => {
+        const r = e.getBoundingClientRect()
+        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }
+      }),
+    )
+    expect(boxes.length).toBeGreaterThan(1)
+    for (const [i, a] of boxes.entries())
+      for (const b of boxes.slice(i + 1))
+        expect(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top).toBe(true)
+  })
+}
+
 for (const contrast of [0, 1, 2] as const) {
   test(`More contrast ${contrast}: the colours change as the look says, and every words pair is 4.5 to 1`, async ({
     page,
@@ -342,6 +363,8 @@ for (const contrast of [0, 1, 2] as const) {
       [m.words, m.card],
       [m.muted, m.card],
       [m.buttonWords, m.button],
+      // The − and + of a step button show on its own body.
+      [m.stepWords, m.stepBody],
     ] as const)
       expect(ratio(toRgb(words), toRgb(on))).toBeGreaterThanOrEqual(4.5)
     if (contrast === 0) {

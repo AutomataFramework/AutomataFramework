@@ -26,7 +26,11 @@ export type Settings = {
   soundCues: boolean
   /** The Accessibility presets that are on: a starting point, each setting can still be changed after. */
   presets: PresetName[]
+  /** What each preset that is on replaced, and what it set, so turning it off puts back only what it changed. */
+  presetKept: PresetKept
 }
+/** Per preset that is on: the values it replaced and the values it set, one for each part it changes. */
+export type PresetKept = Partial<Record<PresetName, { before: unknown[]; set: unknown[] }>>
 /** The Accessibility presets: help seeing, help hearing, help with buttons. */
 const presetNames = ['seeing', 'hearing', 'buttons'] as const
 export type PresetName = (typeof presetNames)[number]
@@ -83,7 +87,20 @@ const fits: { [K in SettingName]: (value: unknown) => boolean } = {
   captions: (v) => typeof v === 'boolean',
   soundCues: (v) => typeof v === 'boolean',
   presets: (v) => strings(v) && v.every((name) => presetNames.includes(name as PresetName)),
+  presetKept: (v) =>
+    typeof v === 'object' &&
+    v !== null &&
+    !Array.isArray(v) &&
+    Object.entries(v).every(
+      ([name, one]) =>
+        presetNames.includes(name as PresetName) &&
+        Array.isArray((one as { before?: unknown })?.before) &&
+        Array.isArray((one as { set?: unknown })?.set),
+    ),
 }
+
+/** True when a value can stand for this setting, as a kept one is checked when it is read back. */
+export const fitsSetting = (name: SettingName, value: unknown): boolean => fits[name](value)
 
 const matches = (query: string): boolean => globalThis.matchMedia?.(query).matches === true
 
@@ -129,6 +146,7 @@ export function createSettings(
     captions: false,
     soundCues: false,
     presets: [],
+    presetKept: {},
   }
   /** Stored text back to settings: every value is checked, and anything that does not fit is the base's own. */
   const decode = (raw: string): Settings => {

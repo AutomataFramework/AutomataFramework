@@ -25,9 +25,14 @@
   stroke: var(--words);
   stroke-width: 2px;
 }
-.automata-shell.contrast-2 .chip > .shape .body {
+.automata-shell.contrast-2 .chip > .shape .body,
+.automata-shell.contrast-2 .step > .shape .body {
   stroke: var(--words);
   stroke-width: 2px;
+}
+/* A step button is a black square on the white row: its sign is white, so it shows. */
+.automata-shell.contrast-2 .step {
+  color: var(--words);
 }
 .automata-shell.contrast-2 .item.primary > .shape .body {
   stroke: none;

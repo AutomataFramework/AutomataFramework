@@ -62,7 +62,8 @@ for (const way of ['touch', 'pad', 'keys'] as const) {
     await page.waitForFunction(() => window['__automata']?.ready === true)
     await check()
 
-    // Off again: Help seeing puts back the words, colours, reading and sounds; the others stay as they are.
+    // Off again: Help seeing puts back the colours, reading and sounds it set; the text size the player chose after it
+    // stays as they left it, and the other presets stay as they are.
     await page.evaluate(() => {
       const a = window['__automata']
       for (const e of ['skip', 'settings', 'accessibility']) a.send(e)
@@ -71,7 +72,7 @@ for (const way of ['touch', 'pad', 'keys'] as const) {
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
     await pressBy(page, way, 'Help seeing')
     await expect(page.getByRole('switch', on('Help seeing'))).toHaveAttribute('aria-checked', 'false')
-    await expect(shell).toHaveClass(/text-0 contrast-0/)
+    await expect(shell).toHaveClass(/text-1 contrast-0/)
     const kept = await keptSettings(page)
     expect([kept.narrate, kept.soundCues, kept.captions, kept.presets]).toEqual([
       false,

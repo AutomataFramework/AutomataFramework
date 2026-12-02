@@ -129,3 +129,21 @@ test('stop lets go of the picture too', () => {
   send(surface, 'pointerdown', { pointerType: 'mouse', button: 2 })
   expect(reader.read()[0]?.down).toEqual([])
 })
+
+test("the page keeps or gives up its menu and scroll by the player's own bindings, after a remap too", () => {
+  const plain: Controls = { ...controls, actions: [{ id: 'jump', label: 'J', kind: 'button', keys: [], pad: [] }] }
+  const bindings = defaultBindings(plain)
+  const page = new EventTarget()
+  const surface = new EventTarget()
+  const reader = readInputs(plain, bindings, { events: page, pads: () => [], surface })
+  expect(send(surface, 'contextmenu').defaultPrevented).toBe(false)
+  // Remapped in place, as the shell does: Jump to a right click, then to a scroll down.
+  bindings[0]!.mouse = { jump: ['click:right'] }
+  send(surface, 'pointerdown', { pointerType: 'mouse', button: 2 })
+  expect(reader.read()[0]?.down).toEqual(['jump'])
+  expect(send(surface, 'contextmenu').defaultPrevented).toBe(true)
+  expect(send(surface, 'wheel', { deltaY: 30 }).defaultPrevented).toBe(false)
+  bindings[0]!.mouse = { jump: ['scroll:down'] }
+  expect(send(surface, 'wheel', { deltaY: 30 }).defaultPrevented).toBe(true)
+  expect(send(surface, 'contextmenu').defaultPrevented).toBe(false)
+})

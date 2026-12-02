@@ -23,6 +23,7 @@ const start: Settings = {
   captions: false,
   soundCues: false,
   presets: [],
+  presetKept: {},
 }
 const places = [
   { x: 0.2, y: 0.8, size: 1 },
@@ -52,7 +53,8 @@ test('Help hearing shows sounds as words; Help with buttons taps instead of hold
   expect(buttons.presets).toEqual(['hearing', 'buttons'])
   const off = apply(buttons, 'buttons', false)
   expect(off.bindings[0]?.tap).toEqual([])
-  expect(off.touch.map((p) => p.size)).toEqual([1, 1])
+  // The controls go back to where the controls file draws them, as before the preset (no places of the player's own).
+  expect(off.touch).toEqual([])
   expect(off.captions).toBe(true)
 })
 
@@ -61,4 +63,20 @@ test('a preset is a starting point: a setting changed after it stays changed, an
   const edited = { ...on, textSize: 1 as const }
   expect(apply(edited, 'hearing', true).textSize).toBe(1)
   expect(apply(edited, 'hearing', true).presets).toEqual(['seeing', 'hearing'])
+})
+
+test('turned off, a preset puts back what it replaced, not how a first visit has it', () => {
+  const biggest = { ...start, textSize: 3 as const, contrast: 2 as const }
+  const off = apply(apply(biggest, 'seeing', true), 'seeing', false)
+  expect([off.textSize, off.contrast, off.narrate]).toEqual([3, 2, false])
+  const tapped = { ...start, bindings: [{ keys: {}, pad: {}, tap: ['jump'] }], touch: places }
+  const back = apply(apply(tapped, 'buttons', true), 'buttons', false)
+  expect(back.bindings[0]?.tap).toEqual(['jump'])
+  expect(back.touch.map((p) => p.size)).toEqual([1, 1.25])
+})
+
+test('turned off, a preset leaves a setting the player changed after it as they left it', () => {
+  const edited = { ...apply(start, 'seeing', true), textSize: 1 as const }
+  const off = apply(edited, 'seeing', false)
+  expect([off.textSize, off.contrast, off.narrate, off.presetKept]).toEqual([1, 0, false, {}])
 })

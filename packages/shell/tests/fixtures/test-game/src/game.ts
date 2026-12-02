@@ -92,7 +92,11 @@ function move(state: State<TestGameState>): void {
   })
 }
 
-/** A star a square touches is caught: it leaves the world, the score goes up through the store, and it is cued. */
+/**
+ * A star a square touches is caught: it leaves the world, the score goes up through the store, and it is cued. Two
+ * stars caught on one tick are cued star by star, then player, so their cues can come in another order than before the
+ * stars were things (#95); who catches what, and the score, are the same.
+ */
 function catchStars(state: State<TestGameState>): void {
   const squares = state.world.query(player, position2D).map((entity) => entity.get(position2D))
   for (const entity of state.world.query(star, position2D)) {

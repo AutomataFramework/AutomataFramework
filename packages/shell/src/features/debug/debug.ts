@@ -108,14 +108,17 @@ export async function openDebug(parts: {
   let rows: { change: Change; label: string }[] = []
   let picked: Change | undefined
   const buttons = new Map<string, { x: number; y: number }>()
-  /** Draws a button (or a tab or a row) and notes where it sits, in page pixels, so a test can press it with the mouse. */
-  const noted = (label: string, draw = (): boolean => ImGui.Button(label)): boolean => {
+  /**
+   * Draws a button (or a tab or a row) and notes where it sits under `name`, in page pixels, so a test can press it
+   * with the mouse.
+   */
+  const noted = (label: string, draw = (): boolean => ImGui.Button(label), name = label): boolean => {
     const pressed = draw()
     const min = ImGui.GetItemRectMin()
     const max = ImGui.GetItemRectMax()
     const box = canvas.getBoundingClientRect()
     const scale = box.width / (canvas.clientWidth || 1)
-    buttons.set(label, { x: box.left + ((min.x + max.x) / 2) * scale, y: box.top + ((min.y + max.y) / 2) * scale })
+    buttons.set(name, { x: box.left + ((min.x + max.x) / 2) * scale, y: box.top + ((min.y + max.y) / 2) * scale })
     return pressed
   }
   const frame = (): void => {
@@ -127,7 +130,10 @@ export async function openDebug(parts: {
     ImGui.SetNextWindowSize(new ImVec2(canvas.clientWidth - 16, canvas.clientHeight - 16), ImGuiCond.FirstUseEver)
     ImGui.Begin('Debug')
     lines = debugLines(parts.read())
-    rows = parts.changes().map((change, index) => ({ change, label: `${changeRow(change)}##${index}` }))
+    // Only what is drawn this frame can be pressed, so the notes start over each frame.
+    buttons.clear()
+    // `###` keeps a row's id to its place, so a row whose count goes up every tick can still be clicked.
+    rows = parts.changes().map((change, index) => ({ change, label: `${changeRow(change)}###row ${index}` }))
     ImGui.BeginTabBar('tabs')
     if (noted('Now', () => ImGui.BeginTabItem('Now'))) {
       // The two buttons first, so a long list of times never pushes them out of sight.
@@ -146,8 +152,9 @@ export async function openDebug(parts: {
     if (noted('Changes', () => ImGui.BeginTabItem('Changes'))) {
       if (rows.length === 0) ImGui.Text('No changes yet')
       ImGui.BeginChild('rows', new ImVec2(0, 200))
-      for (const row of rows)
-        if (noted(row.label, () => ImGui.Selectable(row.label, row.change === picked))) picked = row.change
+      for (const [index, row] of rows.entries())
+        if (noted(row.label, () => ImGui.Selectable(row.label, row.change === picked), `row ${index}`))
+          picked = row.change
       ImGui.EndChild()
       ImGui.TextWrapped('Only changes made with setKey show here, not a value changed in place.')
       for (const line of picked ? changeDetail(picked) : []) ImGui.TextWrapped(line)
@@ -161,12 +168,12 @@ export async function openDebug(parts: {
   requestAnimationFrame(frame)
   return {
     lines: (): string[] => lines,
-    /** The rows of the last changes (each label ends in `##` and its place), and the picked one's before and after. */
+    /** The rows of the last changes (each label ends in `###row` and its place), and the picked one's before and after. */
     changes: (): { rows: string[]; picked: string[] } => ({
       rows: rows.map((row) => row.label),
       picked: picked ? changeDetail(picked) : [],
     }),
-    /** Where a button is on the page, by its label. */
+    /** Where a button is on the page, by its label; a row of changes by `row` and its place, such as `row 0`. */
     at: (label: string): { x: number; y: number } | undefined => buttons.get(label),
     frozen: (): boolean => frozen,
   }

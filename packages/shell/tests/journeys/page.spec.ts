@@ -594,20 +594,25 @@ test('?debug shows the worst frame, folds a key that changes every tick into one
   await frames(page, 2)
   await page.mouse.click(tab?.x ?? 0, tab?.y ?? 0)
   await page.waitForFunction(() => (window['__automata'].debug?.changes().rows.length ?? 0) > 0)
-  // Paused, so the newest row stays where it is while it is clicked.
-  await send(page, 'pause')
-  await screenIs(page, 'pause')
   const rows = (await page.evaluate(() => window['__automata'].debug?.changes().rows)) ?? []
   const [newest = ''] = rows
-  const [, times = '0'] = /^tick \d+ {2}ticksLeft {2}\((\d+) times\)##0$/.exec(newest) ?? []
+  const [, times = '0'] = /^tick \d+ {2}ticksLeft {2}\((\d+) times\)###row 0$/.exec(newest) ?? []
   expect(Number(times)).toBeGreaterThan(20)
   expect(rows.filter((label) => label.includes('ticksLeft'))).toHaveLength(1)
-  const row = await page.evaluate((label) => window['__automata'].debug?.at(label), newest)
+  // Clicked while the game runs, as a person would: the row's count goes up under the pointer, and it is still picked.
+  const row = await page.evaluate(() => window['__automata'].debug?.at('row 0'))
+  await page.mouse.move(row?.x ?? 0, row?.y ?? 0)
+  await frames(page, 2)
   await page.mouse.click(row?.x ?? 0, row?.y ?? 0)
   await page.waitForFunction(() => (window['__automata'].debug?.changes().picked.length ?? 0) === 2)
-  const [before, after] = (await page.evaluate(() => window['__automata'].debug?.changes().picked)) ?? []
+  // Paused, so the row's count and its after stay still while they are read.
+  await send(page, 'pause')
+  await screenIs(page, 'pause')
+  const { rows: held = [], picked = [] } = (await page.evaluate(() => window['__automata'].debug?.changes())) ?? {}
+  const [, heldTimes = '0'] = /\((\d+) times\)###row 0$/.exec(held[0] ?? '') ?? []
+  const [before, after] = picked
   // The time left drops by one each tick: after is as many less than before as the times it changed.
-  expect(Number(after?.replace('after ', ''))).toBe(Number(before?.replace('before ', '')) - Number(times))
+  expect(Number(after?.replace('after ', ''))).toBe(Number(before?.replace('before ', '')) - Number(heldTimes))
 })
 
 test('?touch shows the touch controls on a computer in play, and a key press does not hide them', async ({

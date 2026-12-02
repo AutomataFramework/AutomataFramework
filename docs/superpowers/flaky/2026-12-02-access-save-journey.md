@@ -10,3 +10,9 @@ reload is the first suspect.
 - Green: the same test alone 3 times, and with `page.spec.ts` under four workers twice, and the whole shell set again
   under three workers. Never retried to green in CI.
 - Next: the flake-fixer runs it 20 times; keep the error context this time.
+- Later: the same symptom showed in `shell.spec.ts` under three workers ("Waited for the screen "play" but the game
+  showed "settings""), with the page snapshot on Settings. Cause, now likely: a race condition. On a phone a screen
+  rises from the bottom (`automata-sheet`), so a tap aimed at "New game" while it moves lands on Settings below; a busy
+  machine lets that past Playwright's own stability check. Fix: the fixture's `still()` waits for the shell's sliding
+  animations before each tap (`choose`, `pressBy`). Then every shell journey passed twice under four workers (174 pass).
+- Closed: by #68 once its CI is green; reopen if a tap lands on the wrong button again.

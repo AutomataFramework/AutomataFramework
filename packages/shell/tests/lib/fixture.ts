@@ -127,7 +127,10 @@ export async function ownCopy(built: string): Promise<{ dir: string; url: string
 export async function choose(page: Page, name: string): Promise<void> {
   const button = page.getByRole('button', { name, exact: true })
   const touch = await page.evaluate(() => 'ontouchstart' in window)
-  if (touch) return button.tap()
+  if (touch) {
+    await still(page)
+    return button.tap()
+  }
   await button.waitFor()
   for (let tries = 0; tries < 12; tries += 1) {
     // oxlint-disable-next-line no-await-in-loop -- one key at a time, looking after each
@@ -138,6 +141,17 @@ export async function choose(page: Page, name: string): Promise<void> {
   }
   throw new Error(`The button "${name}" could not be reached with the arrow keys.`)
 }
+
+/**
+ * Waits until no screen is sliding in. On a phone a screen rises from the bottom, so a tap aimed while it moves lands on
+ * the button below; a busy computer can let that past Playwright's own check that the button stands still.
+ */
+export const still = (page: Page): Promise<unknown> =>
+  page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every((a) => a.playState !== 'running' || !(a as CSSAnimation).animationName?.startsWith('automata-')),
+  )
 
 /** Pauses the way this profile does: a tap on the pause button, or the Esc key. */
 export async function pause(page: Page): Promise<void> {
@@ -235,6 +249,7 @@ export async function pressBy(page: Page, way: Way, name: string | RegExp): Prom
     )
     const at = names.findIndex((text) => named(text, name))
     if (at < 0) throw new Error(`Nothing to tap is called "${String(name)}". There is: ${names.join(' | ')}`)
+    await still(page)
     return all.nth(at).tap()
   }
   await focusBy(page, way, name)

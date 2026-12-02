@@ -11,6 +11,8 @@ export type Part = {
   step(state: State<unknown>): void
   save(state: State<unknown>): void
   load(state: State<unknown>): void
+  /** Lets go of what it holds when a new game starts in its place. */
+  stop?(): void
 }
 
 const key = Symbol('game parts')
@@ -28,8 +30,11 @@ const own = (): Map<string, Part> => {
 export const addPart = (name: string, part: Part): void => void own().set(name, part)
 /** The running game's parts, in the order they were added. */
 export const parts = (): Part[] => [...own().values()]
-/** A new game starts with none. */
-export const clearParts = (): void => own().clear()
+/** A new game starts with none: each part is stopped first. */
+export function clearParts(): void {
+  for (const part of own().values()) part.stop?.()
+  own().clear()
+}
 
 /**
  * What runs a tick in place of `update` while something holds the game, such as a cutscene. It returns true when it

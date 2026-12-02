@@ -39,9 +39,12 @@ export type Stage = {
 /** Opens a stage for a game's files; the shell and `run` take one of these. */
 export type OpenStage = (options: {
   manifest: Manifest
+  /** Pixel art grows by whole numbers and stays sharp. */
   pixelArt: boolean
+  /** Where the canvas goes. The caller sizes the box with `fit`. */
   parent: HTMLElement
   canvas?: HTMLCanvasElement
   read(path: string): Promise<Blob>
-  files: Record<string, unknown>
+  /** The game's loaded content files by id, for a stage that needs its own (a level, the controls). */
+  files?: Record<string, unknown>
 }) => Promise<Stage>

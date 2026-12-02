@@ -24,6 +24,8 @@ export function say(root: HTMLElement, problems: Problem[]): void {
 
 export type Files = {
   manifest: Manifest
+  /** Every loaded content file by id. */
+  files: Record<string, unknown>
   ofKind<T>(kind: string): T[]
   flow: Flow
   screens: Map<string, Screen>
@@ -51,7 +53,7 @@ export async function loadFiles(): Promise<{ ok: true; value: Files } | { ok: fa
     const problems = links.map((p) => ({ file: flowPath, line: lineOf(text, p.name), message: p.message, fix: p.fix }))
     return { ok: false, problems }
   }
-  return { ok: true, value: { manifest, ofKind, flow, screens, huds } }
+  return { ok: true, value: { manifest, files, ofKind, flow, screens, huds } }
 }
 
 /** The box the canvas and the shell sit in, filling `root` (the whole page by default). */

@@ -2,6 +2,8 @@ import {
   type Controls,
   type Game,
   type Inputs,
+  type OpenStage,
+  type Stage,
   type State,
   createContext,
   createFeed,
@@ -13,8 +15,6 @@ import {
   step,
 } from '@automataframework/core'
 import { startLoop } from '@automataframework/core/browser'
-import { frameStats } from '../frame-count/frame-count.ts'
-import { rendererName } from '../renderer/renderer.ts'
 import { openStage } from '../stage/stage.ts'
 import { readControls } from './controls.ts'
 
@@ -24,6 +24,14 @@ const readText = (path: string): Promise<string> =>
 type Touch = (action: string, value: boolean | [number, number], player?: number) => void
 // Until the game has started there is nothing to touch.
 const noTouch: Touch = () => {}
+
+type RunOptions = {
+  canvas?: HTMLCanvasElement
+  /** Where the game is drawn: the 2D stage unless another is given (Strategy), such as the 3D package's. */
+  stage?: OpenStage
+  /** The controls a game with no controls file gets. */
+  controls?: Controls
+}
 
 const say = (words: string): void => {
   document.body.textContent = words
@@ -35,17 +43,20 @@ const say = (words: string): void => {
  * `ready` is true once the first frame is on the screen. Each call is its own game, with its own context, so two
  * games can share a page; the last one started is `window.__automata`, and each call returns its own.
  */
-export function run<G>(game: Game<G>, options: { canvas?: HTMLCanvasElement } = {}) {
+export function run<G>(game: Game<G>, options: RunOptions = {}) {
   const own = createContext()
   let state: State<G> | undefined
+  let stage: Stage | undefined
   let touch: Touch = noTouch
   const feed = createFeed()
   const api = {
     ready: false,
     /** The state as the tools and a save see it (`serialize`), not the live one. */
     state: () => (state === undefined ? undefined : serialize(state)),
-    stats: () =>
-      provide(own, () => ({ ticks: state?.tick ?? 0, ...frameStats(), renderer: api.ready ? rendererName() : null })),
+    stats: () => {
+      const shown = stage?.stats() ?? {}
+      return { ticks: state?.tick ?? 0, ...shown, renderer: api.ready ? (shown['renderer'] ?? null) : null }
+    },
     /** Holds these inputs for every tick, so the tools can drive the game. `null` lets go. */
     feed: (inputs: Inputs | null) => feed.hold(inputs),
     /** Plays a recording's runs, one tick each. */
@@ -58,6 +69,7 @@ export function run<G>(game: Game<G>, options: { canvas?: HTMLCanvasElement } = 
     start(game, options, {
       setState: (next) => (state = next),
       setTouch: (next) => (touch = next),
+      setStage: (next) => (stage = next),
       api,
       feed,
       own,
@@ -70,10 +82,11 @@ export function run<G>(game: Game<G>, options: { canvas?: HTMLCanvasElement } = 
 
 async function start<G>(
   game: Game<G>,
-  options: { canvas?: HTMLCanvasElement },
+  options: RunOptions,
   hooks: {
     setState: (state: State<G>) => State<G>
     setTouch: (touch: Touch) => void
+    setStage: (stage: Stage) => void
     api: { ready: boolean }
     feed: ReturnType<typeof createFeed>
     own: ReturnType<typeof createContext>
@@ -92,21 +105,25 @@ async function start<G>(
   }
   // A theme file may ask for pixel art: then the canvas grows by whole numbers and stays sharp.
   const pixelArt = (files['theme'] as { pixelArt?: boolean } | undefined)?.pixelArt === true
+  const open = options.stage ?? openStage
   const stage = await provide(own, () =>
-    openStage({
+    open({
       manifest,
       pixelArt,
       parent: document.body,
       ...(options.canvas ? { canvas: options.canvas } : {}),
       read: (path) => fetch(path).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`${path} is not there.`)))),
+      files,
     }),
   )
+  hooks.setStage(stage)
   const fit = (): void => stage.fit(window.innerWidth, window.innerHeight)
   fit()
   window.addEventListener('resize', fit)
 
-  const reader = readControls(stage, files['controls'] as Controls | undefined, defaultBindings)
+  const reader = readControls(stage, (files['controls'] as Controls | undefined) ?? options.controls, defaultBindings)
   hooks.setTouch(reader.touch)
+  stage.connect(reader.touch)
   let state = setState(provide(own, () => newState(game, { players: 1, seed: 1 })))
   let updateMs = 0
   startLoop({

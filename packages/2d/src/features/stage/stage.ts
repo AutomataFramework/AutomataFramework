@@ -1,22 +1,14 @@
-import { type Game, type Manifest, type State, context, provide } from '@automataframework/core'
-import { frameCounter } from '../frame-count/frame-count.ts'
+import { type OpenStage, type Stage, context, provide } from '@automataframework/core'
+import { frameCounter, frameStats } from '../frame-count/frame-count.ts'
 import { fitScale } from '../renderer/fit.ts'
-import { beginFrame, present, setResolution, startRenderer } from '../renderer/renderer.ts'
+import { beginFrame, present, rendererName, setResolution, startRenderer } from '../renderer/renderer.ts'
 import { loadTextures } from '../sprites/sprites.ts'
 
 /**
  * The game's canvas: PixiJS started at the size `automata.json` says, its pictures loaded, and a way to show it as big as
  * a box lets it be. `run` and the shell both draw through this, so a game looks the same with or without a shell.
  */
-export async function openStage(options: {
-  manifest: Manifest
-  /** Pixel art grows by whole numbers and stays sharp. */
-  pixelArt: boolean
-  /** Where the canvas goes. The caller sizes the box with `fit`. */
-  parent: HTMLElement
-  canvas?: HTMLCanvasElement
-  read(path: string): Promise<Blob>
-}) {
+export const openStage: OpenStage = async (options): Promise<Stage> => {
   // The game this stage is for: the context provided now, held on to across the waits below.
   const own = context()
   const [width, height] = options.manifest.size
@@ -42,7 +34,7 @@ export async function openStage(options: {
       if (!options.pixelArt) provide(own, () => setResolution(scale * (globalThis.devicePixelRatio || 1)))
     },
     /** One frame: clears the draw calls, runs the game's `draw`, shows the picture. */
-    draw<G>(game: Game<G>, state: State<G>): void {
+    draw(game, state): void {
       provide(own, () => {
         beginFrame()
         game.draw?.(state)
@@ -56,5 +48,8 @@ export async function openStage(options: {
     },
     /** Notes how long the game's update took this frame, for `frameStats()`. */
     timeUpdate: (ms: number): void => provide(own, () => frameCounter.time('updateMs', ms)),
+    stats: () => provide(own, () => ({ ...frameStats(), renderer: rendererName() })),
+    // A 2D game's input all comes through the controls; the stage reads nothing of its own.
+    connect: () => {},
   }
 }

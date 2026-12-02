@@ -27,6 +27,7 @@ export function startPhysics(options: { gravity?: number } = {}): void {
   if (!ready) throw new Error('Physics is not loaded yet. Wait for loadPhysics() before the game starts.')
   const parts = context().parts
   ;(parts.get(key) as Live | undefined)?.world.free()
+  parts.delete(key)
   const world = new RAPIER.World({ x: 0, y: -(options.gravity ?? 9.81), z: 0 })
   world.timestep = 1 / 60
   const own: Live = { world, pieces: new Map() }
@@ -38,6 +39,10 @@ export function startPhysics(options: { gravity?: number } = {}): void {
       if (typeof state.physics !== 'string') return
       own.world.free()
       own.world = RAPIER.World.restoreSnapshot(fromText(state.physics))
+    },
+    stop() {
+      own.world.free()
+      if (parts.get(key) === own) parts.delete(key)
     },
   })
 }

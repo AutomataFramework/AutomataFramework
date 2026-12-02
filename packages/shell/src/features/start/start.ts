@@ -3,6 +3,7 @@ import {
   type Context,
   type Controls,
   type Game,
+  type OpenStage,
   type State,
   createContext,
   createFeed,
@@ -12,7 +13,7 @@ import {
   provide,
 } from '@automataframework/core'
 import { browserStore } from '@automataframework/core/browser'
-import { frameStats, openStage } from '@automataframework/2d'
+import { openStage } from '@automataframework/2d'
 import { mount } from 'svelte'
 import { atom } from 'nanostores'
 import * as shellMessages from '../../../compiled/messages.js'
@@ -42,6 +43,8 @@ export type StartOptions = {
   root?: HTMLElement
   /** The game's own words, compiled by Paraglide: `import * as messages from './paraglide/messages.js'`. */
   messages?: Messages
+  /** Where the game is drawn: the 2D stage unless another is given (Strategy), such as the 3D package's `openStage3d`. */
+  stage?: OpenStage
 }
 
 /**
@@ -55,9 +58,9 @@ export function startGame<G>(game: Game<G>, options: StartOptions = {}): { event
   const events = createEvents()
   // This game's own context: its inputs, its world and its renderer.
   const own = createContext()
-  const { api, setState } = createApi<G>(own, feed, events)
+  const { api, setState, setStage } = createApi<G>(feed, events)
   Object.assign(window, { __automata: api })
-  const setup = { own, feed, events, api, setState }
+  const setup = { own, feed, events, api, setState, setStage }
   begin(game, root, options, setup).catch((error: unknown) =>
     say(root, [
       {
@@ -81,6 +84,7 @@ async function begin<G>(
     events: Events
     api: Pick<Api, 'ready' | 'loaded' | 'gain'>
     setState(state: State<G>): void
+    setStage: ReturnType<typeof createApi<G>>['setStage']
   },
 ): Promise<void> {
   const loaded = await loadFiles()
@@ -104,9 +108,11 @@ async function begin<G>(
   await registerFonts(manifest.assets, document.fonts)
 
   const box = openBox(root)
+  const open = options.stage ?? openStage
   const stage = await provide(setup.own, () =>
-    openStage({ manifest, pixelArt: look.pixelArt, parent: box, read: readBlob }),
+    open({ manifest, pixelArt: look.pixelArt, parent: box, read: readBlob, files: loaded.value.files }),
   )
+  setup.setStage(stage)
   const fit = (): void => stage.fit(box.clientWidth, box.clientHeight)
   new ResizeObserver(fit).observe(box)
   fit()
@@ -125,6 +131,7 @@ async function begin<G>(
     setState: setup.setState,
     loaded: (now) => void (setup.api.loaded = hashState(now as State<unknown>)),
   })
+  stage.connect((action, value) => session.reader?.touch(action, value))
   setup.api.gain = connectSound(settings) ?? setup.api.gain
   settings.subscribe((all) => {
     bindings.splice(0, bindings.length, ...structuredClone(all.bindings))
@@ -186,7 +193,7 @@ async function begin<G>(
       asking: (word: string) => questionScreen(word, words.has),
       players,
       touchShown: touch.shown,
-      stats: () => provide(setup.own, frameStats),
+      stats: () => stage.stats() as { fps: number; lowest: number },
     },
   })
   navigator.setPadPress((command) => shell.padPress(command))

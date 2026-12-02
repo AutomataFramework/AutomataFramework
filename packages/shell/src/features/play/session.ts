@@ -4,6 +4,7 @@ import {
   type Game,
   type Inputs,
   type Context,
+  type Stage,
   type State,
   createFeed,
   createSaves,
@@ -14,13 +15,6 @@ import {
 import { readInputs, startLoop } from '@automataframework/core/browser'
 import { atom } from 'nanostores'
 import type { Events } from '../bus/bus.ts'
-
-type Stage = {
-  canvas: HTMLCanvasElement
-  pointAt(x: number, y: number): [number, number]
-  timeUpdate(ms: number): void
-  draw<G>(game: Game<G>, state: State<G>): void
-}
 
 /**
  * One game being played behind the screens: its context, its state, the inputs it reads, its saves and its loop.

@@ -28,6 +28,8 @@ under `packages/shell/src` moves or changes.
 
 ## Open product decisions (the build waits only for this)
 
+- **P1 is answered: "Yes go with parts" (owner, 2026-12-02 16:03 UTC).** Parts inside one package, with the 6950
+  total the card named. What follows is the question as it was asked.
 - **P1, how to split.** Asked as a card 2026-12-02, recommending **parts inside one package**, with the budgets in
   the table below (6950 lines in all, against the 6000 or 6200 the budget card offered for the whole shell). The
   other option is separate npm packages: new package names and publish setup (lane 3, on the owner's npm account),

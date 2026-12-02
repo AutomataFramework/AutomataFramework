@@ -14,6 +14,7 @@
 /** @typedef {{}} Clickleft1Inputs */
 /** @typedef {{}} Clickmiddle1Inputs */
 /** @typedef {{}} Clickright1Inputs */
+/** @typedef {{}} Clicktotry2Inputs */
 /** @typedef {{}} CloseInputs */
 /** @typedef {{}} _ContinueInputs */
 /** @typedef {{}} ContrastInputs */
@@ -52,6 +53,7 @@
 /** @typedef {{}} Holdtap1Inputs */
 /** @typedef {{}} Importsave1Inputs */
 /** @typedef {{}} LanguageInputs */
+/** @typedef {{}} Leavefullscreen1Inputs */
 /** @typedef {{}} LessInputs */
 /** @typedef {{}} LoadingInputs */
 /** @typedef {{}} LoseInputs */
@@ -70,6 +72,7 @@
 /** @typedef {{}} Moveup1Inputs */
 /** @typedef {{}} MusicInputs */
 /** @typedef {{}} MuteInputs */
+/** @typedef {{}} Mutebutton1Inputs */
 /** @typedef {{}} NarrateInputs */
 /** @typedef {{}} Newgame1Inputs */
 /** @typedef {{}} Newversion1Inputs */
@@ -105,6 +108,7 @@
 /** @typedef {{}} Scrollright1Inputs */
 /** @typedef {{}} Scrolltwofingers2Inputs */
 /** @typedef {{}} Scrollup1Inputs */
+/** @typedef {{}} Seethecode2Inputs */
 /** @typedef {{}} SettingsInputs */
 /** @typedef {{}} Sizebig1Inputs */
 /** @typedef {{}} Sizebiggest1Inputs */
@@ -116,6 +120,7 @@
 /** @typedef {{}} SoundInputs */
 /** @typedef {{}} Soundcues1Inputs */
 /** @typedef {{}} StayInputs */
+/** @typedef {{}} Taptotry2Inputs */
 /** @typedef {{}} Textbig1Inputs */
 /** @typedef {{}} Textbigger1Inputs */
 /** @typedef {{}} Textnormal1Inputs */
@@ -182,6 +187,10 @@ export const clickmiddle1 = /** @type {(inputs: Clickmiddle1Inputs) => Localized
 
 export const clickright1 = /** @type {(inputs: Clickright1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Right click`)
+};
+
+export const clicktotry2 = /** @type {(inputs: Clicktotry2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Click to try`)
 };
 
 export const close = /** @type {(inputs: CloseInputs) => LocalizedString} */ () => {
@@ -336,6 +345,10 @@ export const language = /** @type {(inputs: LanguageInputs) => LocalizedString} 
 	return /** @type {LocalizedString} */ (`Language`)
 };
 
+export const leavefullscreen1 = /** @type {(inputs: Leavefullscreen1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Leave full screen`)
+};
+
 export const less = /** @type {(inputs: LessInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Less`)
 };
@@ -406,6 +419,10 @@ export const music = /** @type {(inputs: MusicInputs) => LocalizedString} */ () 
 
 export const mute = /** @type {(inputs: MuteInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Mute all sound`)
+};
+
+export const mutebutton1 = /** @type {(inputs: Mutebutton1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Mute`)
 };
 
 export const narrate = /** @type {(inputs: NarrateInputs) => LocalizedString} */ () => {
@@ -548,6 +565,10 @@ export const scrollup1 = /** @type {(inputs: Scrollup1Inputs) => LocalizedString
 	return /** @type {LocalizedString} */ (`Scroll up`)
 };
 
+export const seethecode2 = /** @type {(inputs: Seethecode2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`See the code`)
+};
+
 export const settings = /** @type {(inputs: SettingsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Settings`)
 };
@@ -590,6 +611,10 @@ export const soundcues1 = /** @type {(inputs: Soundcues1Inputs) => LocalizedStri
 
 export const stay = /** @type {(inputs: StayInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Stay here`)
+};
+
+export const taptotry2 = /** @type {(inputs: Taptotry2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tap to try`)
 };
 
 export const textbig1 = /** @type {(inputs: Textbig1Inputs) => LocalizedString} */ () => {

@@ -62,7 +62,7 @@ function cell(id: string, whole: Texture, n: number): Texture {
 }
 
 /** Draws the picture `id` with its top left corner at x, y. It turns and flips on its middle. */
-export function drawSprite(
+export function drawSprite2D(
   id: string,
   x: number,
   y: number,

@@ -9,9 +9,10 @@ export function needsTurning([width, height]: readonly [number, number], screen:
 
 /**
  * "Turn your phone sideways" (Observer over the window's size): `asking` is true while it should show. "Play upright
- * anyway" closes it for this visit; turning the phone closes it too.
+ * anyway" closes it for this visit; turning the phone closes it too. `held` keeps it back (under "Click to try")
+ * until `release`.
  */
-export function watchSideways(size: readonly [number, number], on: boolean) {
+export function watchSideways(size: readonly [number, number], on: boolean, held = false) {
   const asking = atom(false)
   let upright = false
   const check = (): void => {
@@ -20,12 +21,16 @@ export function watchSideways(size: readonly [number, number], on: boolean) {
       height: window.innerHeight,
       coarse: window.matchMedia?.('(pointer: coarse)').matches === true,
     }
-    asking.set(on && !upright && needsTurning(size, screen))
+    asking.set(on && !held && !upright && needsTurning(size, screen))
   }
   window.addEventListener('resize', check)
   check()
   return {
     asking,
+    release(): void {
+      held = false
+      check()
+    },
     playUpright(): void {
       upright = true
       check()

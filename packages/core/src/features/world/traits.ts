@@ -33,7 +33,7 @@ function existing(name: string, schema: string): Named | undefined {
 }
 
 /**
- * A named Koota trait: `trait('position', { x: 0, y: 0 })`. The name is what a save and the hash call it, so it must
+ * A named Koota trait: `trait('speed', { x: 0, y: 0 })`. The name is what a save and the hash call it, so it must
  * be unique; asking again for the same name with the same fields gives back the same trait.
  */
 export function trait<TraitSchema extends Schema>(name: string, schema?: TraitSchema): Trait<TraitSchema> {
@@ -60,5 +60,5 @@ export function relation(name: string, options: { exclusive?: boolean } = {}): R
 export const namedTraits = (): Named[] => [...byName.values()].toSorted((a, b) => (a.name < b.name ? -1 : 1))
 export const nameOf = (made: Trait): string | undefined => byTrait.get(made)?.name
 
-/** Where a thing is, in the game's own pixels. Every game's `position` is this one, so saves restore it by name. */
-export const position = trait('position', { x: 0, y: 0 })
+/** Where a thing is, in the game's own pixels. Every 2D game's `position2D` is this one, so saves restore it by name. */
+export const position2D = trait('position2D', { x: 0, y: 0 })

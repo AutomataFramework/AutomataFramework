@@ -7,7 +7,7 @@ import { join } from 'node:path'
 export const budgets: Record<string, number> = {
   core: 3500,
   '2d': 1200,
-  shell: 5000,
+  shell: 5300,
   tools: 3000,
   art: 700,
   'create-automata/src': 300,

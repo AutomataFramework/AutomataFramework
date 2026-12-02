@@ -10,11 +10,12 @@ import {
   hashState,
   isDown,
   newState,
-  position as corePosition,
+  position2D as corePosition,
   provide,
   random,
   recordPlay,
   release,
+  restore,
   replayPlay,
   serialize,
   snapshot,
@@ -22,7 +23,7 @@ import {
   trait,
 } from '../../../src/index.ts'
 import { forAll } from '../../lib/property.ts'
-import { type G, health, jump, none, position, right, worldGame } from './world-game.ts'
+import { type G, health, jump, none, position2D, right, worldGame } from './world-game.ts'
 
 const memory = () => {
   const data = new Map<string, string>()
@@ -53,11 +54,11 @@ test('property: a game with 200 entities, added and removed as it plays, replays
 test('the world is in the hash: one entity more or less changes it, and its JSON never holds raw Koota ids', () => {
   const state = newState(worldGame, { players: 1, seed: 1 })
   const before = hashState(state)
-  const made = state.world.spawn(position({ x: 1, y: 1 }))
+  const made = state.world.spawn(position2D({ x: 1, y: 1 }))
   expect(hashState(state)).not.toBe(before)
   made.destroy()
   expect(hashState(state)).toBe(before)
-  state.world.query(position)[0]?.destroy()
+  state.world.query(position2D)[0]?.destroy()
   expect(hashState(state)).not.toBe(before)
   expect(JSON.stringify(state)).not.toContain('entities')
   expect(serialize(state).entities).toHaveLength(199)
@@ -158,7 +159,7 @@ test('a trait made outside core, without a name, is refused by the snapshot in p
 })
 
 test('two traits with one name and different fields are refused; the same fields give the same trait', () => {
-  expect(trait('position', { x: 0, y: 0 })).toBe(position)
+  expect(trait('position2D', { x: 0, y: 0 })).toBe(position2D)
   expect(() => trait('health', { hp: 1, mp: 2 })).toThrow(/two traits named "health"/)
   expect(health).toBeDefined()
 })
@@ -183,13 +184,29 @@ test('the trait definition order does not change the snapshot', () => {
   expect(runOrder(`['a', 'b', 'c']`)).toBe(runOrder(`['c', 'a', 'b']`))
 })
 
-test("core's position trait is the one a game gets by asking for it by name", () => {
-  expect(corePosition).toBe(position)
+test("core's position2D trait is the one a game gets by asking for it by name", () => {
+  expect(corePosition).toBe(position2D)
 })
 
 test('entityCounts gives the entity count and the count per named trait, for ?debug', () => {
   const state = newState(worldGame, { players: 1, seed: 1 })
   const counts = entityCounts(state.world)
   expect(counts.entities).toBe(200)
-  expect(Object.fromEntries(counts.traits)).toEqual({ enemy: 67, follows: 39, health: 200, position: 200 })
+  expect(Object.fromEntries(counts.traits)).toEqual({ enemy: 67, follows: 39, health: 200, position2D: 200 })
+})
+
+test('a save from before 2D names said 2D still loads: its "position" comes back as position2D', () => {
+  const world = createWorld()
+  expect(restore(world, [{ position: { x: 3, y: 4 }, health: { hp: 9 } }])).toEqual({ ok: true })
+  expect(snapshot(world)).toEqual([{ health: { hp: 9 }, position2D: { x: 3, y: 4 } }])
+  world.destroy()
+})
+
+test("a game's own trait that still has an old name keeps it, and a name nobody has is still refused", () => {
+  const label = trait('label', { words: '' })
+  const world = createWorld()
+  expect(restore(world, [{ label: { words: 'hi' } }])).toEqual({ ok: true })
+  expect(world.entities.some((entity) => entity.get(label)?.words === 'hi')).toBe(true)
+  expect(restore(world, [{ shape: { kind: 'rect' } }])).toEqual({ ok: false, missing: 'shape' })
+  world.destroy()
 })

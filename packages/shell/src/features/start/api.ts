@@ -7,7 +7,7 @@ import {
   provide,
   serialize,
 } from '@automataframework/core'
-import { frameStats, rendererName } from '@automataframework/2d'
+import { frameStats, rendererName2D } from '@automataframework/2d'
 import type { Events } from '../bus/bus.ts'
 
 /**
@@ -22,11 +22,13 @@ export function createApi<GameState>(own: Context, feed: ReturnType<typeof creat
     ready: false,
     /** True once the start-up questions (language, flashing lights) are answered and the first screen shows. */
     started: false,
+    /** True while the game waits, dimmed, for "Click to try" (`pressToStart` in its page file). */
+    waiting: false,
     state: () => (state ? serialize(state) : state) as State<GameState>,
     stats: () => ({
       ticks: state?.tick ?? 0,
       ...provide(own, frameStats),
-      renderer: api.ready ? provide(own, rendererName) : null,
+      renderer: api.ready ? provide(own, rendererName2D) : null,
     }),
     feed: (inputs: Inputs | null) => feed.hold(inputs),
     feedRuns: (runs: [number, Inputs][]) => feed.runs(runs),

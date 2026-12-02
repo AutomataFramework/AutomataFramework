@@ -2,7 +2,7 @@
 import type { Entity } from 'koota'
 import { type Game, type Inputs, isDown, random, relation, trait } from '../../../src/index.ts'
 
-export const position = trait('position', { x: 0, y: 0 })
+export const position2D = trait('position2D', { x: 0, y: 0 })
 export const health = trait('health', { hp: 10 })
 const enemy = trait('enemy')
 const follows = relation('follows', { exclusive: true })
@@ -12,7 +12,7 @@ export const worldGame: Game<G> = {
   init(_start, world) {
     let last: Entity | undefined
     for (let n = 0; n < 200; n += 1) {
-      const made = world.spawn(position({ x: n, y: n * 2 }), health({ hp: 10 + (n % 7) }))
+      const made = world.spawn(position2D({ x: n, y: n * 2 }), health({ hp: 10 + (n % 7) }))
       if (n % 3 === 0) made.add(enemy)
       if (last !== undefined && n % 5 === 0) made.add(follows(last))
       last = made
@@ -20,12 +20,12 @@ export const worldGame: Game<G> = {
     return { spawned: 200 }
   },
   update(state) {
-    const all = state.world.query(position)
+    const all = state.world.query(position2D)
     if (isDown('right')) all.updateEach(([p]) => void (p.x += 1))
     if (isDown('jump')) {
       const victim = all[Math.floor(random(state) * all.length)]
       victim?.destroy()
-      state.world.spawn(position({ x: Math.floor(random(state) * 100), y: 0 }), enemy)
+      state.world.spawn(position2D({ x: Math.floor(random(state) * 100), y: 0 }), enemy)
       state.game.spawned += 1
     }
     return state

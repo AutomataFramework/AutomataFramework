@@ -1,4 +1,4 @@
-import { clear, drawCircle, drawRect, drawSet, drawText, shape } from '@automataframework/2d'
+import { clear2D, drawCircle2D, drawRect2D, drawSet2D, drawText2D, shape2D } from '@automataframework/2d'
 import {
   type Game,
   type State,
@@ -9,7 +9,7 @@ import {
   lose,
   playSound,
   playing,
-  position,
+  position2D,
   set,
   stick,
   trait,
@@ -29,9 +29,9 @@ type Level = { stars: [number, number][]; seconds: number }
 /** `episode` is the one played; `carried` is the stars caught in the episodes before it, handed on by `carry`. */
 type TestGameState = { score: number; ticksLeft: number; seconds: number; episode: string; carried: number }
 
-/** A star to catch: drawn by the 2d draw system from its `position` (the middle) and its `shape`. */
+/** A star to catch: drawn by the 2d draw system from its `position2D` (the middle) and its `shape2D`. */
 const star = trait('star')
-/** A player's square: whose it is, and how many ticks Jump was held. Its `position` is its top left corner. */
+/** A player's square: whose it is, and how many ticks Jump was held. Its `position2D` is its top left corner. */
 const player = trait('player', { number: 0, jumping: 0 })
 
 const size = 16
@@ -42,9 +42,9 @@ function spawn(state: State<TestGameState>): void {
   // Episode two has its own level.
   const level = content<Level>(state.game.episode === 'two' ? 'level-2' : 'level')
   for (const [x, y] of level.stars)
-    state.world.spawn(star, position({ x, y }), shape({ kind: 'circle', radius: 9, color: '#ffd23f' }))
+    state.world.spawn(star, position2D({ x, y }), shape2D({ kind: 'circle', radius: 9, color: '#ffd23f' }))
   for (let number = 0; number < state.players.length; number += 1)
-    state.world.spawn(player({ number, jumping: 0 }), position({ x: 40, y: 170 + number * 60 }))
+    state.world.spawn(player({ number, jumping: 0 }), position2D({ x: 40, y: 170 + number * 60 }))
 }
 
 /** Music from the first tick. A sound only writes a line in a list, so a replay plays the same. */
@@ -54,7 +54,7 @@ function music(state: State<TestGameState>): void {
 
 /** Each player's square walks toward the finger (player 1) or along their own stick, and counts the ticks of Jump. */
 function move(state: State<TestGameState>): void {
-  state.world.query(player, position).updateEach(([who, at]) => {
+  state.world.query(player, position2D).updateEach(([who, at]) => {
     const pointing = who.number === 0 && isDown('pointer')
     const [towardX, towardY] = pointing
       ? [stick('pointer')[0] - at.x - size / 2, stick('pointer')[1] - at.y - size / 2]
@@ -73,9 +73,9 @@ function move(state: State<TestGameState>): void {
 
 /** A star a square touches is caught: it leaves the world, the score goes up through the store, and it is cued. */
 function catchStars(state: State<TestGameState>): void {
-  const squares = state.world.query(player, position).map((entity) => entity.get(position))
-  for (const entity of state.world.query(star, position)) {
-    const at = entity.get(position)
+  const squares = state.world.query(player, position2D).map((entity) => entity.get(position2D))
+  for (const entity of state.world.query(star, position2D)) {
+    const at = entity.get(position2D)
     if (at === undefined) continue
     const catcher = squares.find(
       (square) => square !== undefined && Math.hypot(at.x - square.x - size / 2, at.y - square.y - size / 2) < 14,
@@ -109,15 +109,15 @@ function end(state: State<TestGameState>): void {
 /** Each player's square, or circle for player 2, with their number over it, and the score in the corner. */
 function drawPlayers(state: State<TestGameState>): void {
   const squares = state.world
-    .query(player, position)
-    .map((entity) => [entity.get(player), entity.get(position)] as const)
+    .query(player, position2D)
+    .map((entity) => [entity.get(player), entity.get(position2D)] as const)
   for (const [who, at] of squares) {
     if (who === undefined || at === undefined) continue
-    if (who.number === 0) drawRect(at.x, at.y, size, size, '#ffffff')
-    else drawCircle(at.x + size / 2, at.y + size / 2, size / 2, '#ffffff')
-    drawText(`${who.number + 1}`, at.x + 4, at.y - 14, { size: 12, color: '#ffffff' })
+    if (who.number === 0) drawRect2D(at.x, at.y, size, size, '#ffffff')
+    else drawCircle2D(at.x + size / 2, at.y + size / 2, size / 2, '#ffffff')
+    drawText2D(`${who.number + 1}`, at.x + 4, at.y - 14, { size: 12, color: '#ffffff' })
   }
-  drawText(`${state.game.score}`, 12, 340, { size: 14, color: '#ffffff' })
+  drawText2D(`${state.game.score}`, 12, 340, { size: 14, color: '#ffffff' })
 }
 
 export const game: Game<TestGameState> = {
@@ -140,8 +140,8 @@ export const game: Game<TestGameState> = {
   },
   carry: (state) => ({ stars: state.game.carried + state.game.score }),
   draw() {
-    clear('#1c2b3a')
-    drawRect(0, 330, picture.width, 30, '#2f4a3a')
+    clear2D('#1c2b3a')
+    drawRect2D(0, 330, picture.width, 30, '#2f4a3a')
   },
   systems: {
     start: [set('spawn', [spawn])],
@@ -153,6 +153,6 @@ export const game: Game<TestGameState> = {
     ],
     late: [set('end', [end])],
     // The stars by the 2d draw system; the players by hand, since each player's mark has its own shape and number.
-    draw: [drawSet, set('draw players', [drawPlayers], { after: 'draw things' })],
+    draw: [drawSet2D, set('draw players', [drawPlayers], { after: 'draw things 2D' })],
   },
 }

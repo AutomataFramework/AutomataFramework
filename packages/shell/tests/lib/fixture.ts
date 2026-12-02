@@ -180,16 +180,20 @@ export type Body = { x: number; y: number; jumping: number }
 
 /**
  * The test game's players, read from its entities (the world, not the store), in player order: player 1 first.
- * Each player is an entity with `player` (its number and how long it held Jump) and `position`.
+ * Each player is an entity with `player` (its number and how long it held Jump) and `position2D`.
  */
 export const players = (page: Page): Promise<Body[]> =>
   page.evaluate(() => {
-    type Player = { player?: { number: number; jumping: number }; position?: { x: number; y: number } }
+    type Player = { player?: { number: number; jumping: number }; position2D?: { x: number; y: number } }
     const things = (window['__automata'].state().entities ?? []) as Player[]
     return things
-      .filter((thing) => thing.player !== undefined && thing.position !== undefined)
+      .filter((thing) => thing.player !== undefined && thing.position2D !== undefined)
       .toSorted((first, second) => (first.player?.number ?? 0) - (second.player?.number ?? 0))
-      .map((thing) => ({ x: thing.position?.x ?? 0, y: thing.position?.y ?? 0, jumping: thing.player?.jumping ?? 0 }))
+      .map((thing) => ({
+        x: thing.position2D?.x ?? 0,
+        y: thing.position2D?.y ?? 0,
+        jumping: thing.player?.jumping ?? 0,
+      }))
   })
 
 /** On the saves screen, loads the newest save: the main button, first in the list. */

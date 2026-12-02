@@ -36,22 +36,22 @@ test.describe('on a graphics chip', () => {
     expect(result.code).toBe(0)
   })
 
-  test('a planted game drawing 20,000 sprites fails and names drawSprite', async () => {
-    const heavy = `import { clear, drawSprite } from '@automataframework/2d'
+  test('a planted game drawing 20,000 sprites fails and names drawSprite2D', async () => {
+    const heavy = `import { clear2D, drawSprite2D } from '@automataframework/2d'
 import type { Game } from '@automataframework/core'
 
 export const game: Game<{ t: number }> = {
   init: () => ({ t: 0 }),
   update: (state) => ((state.game.t += 1), state),
   draw(state) {
-    clear('#101820')
-    for (let i = 0; i < 20_000; i += 1) drawSprite('dot', (i * 7 + state.game.t) % 320, (i * 13) % 180)
+    clear2D('#101820')
+    for (let i = 0; i < 20_000; i += 1) drawSprite2D('dot', (i * 7 + state.game.t) % 320, (i * 13) % 180)
   },
 }
 `
     const result = await cli(await builtTemplate({ 'src/game.ts': heavy }), ['smooth'], env)
     expect(result.code).toBe(1)
     expect(result.said).toContain('under 30')
-    expect(result.said).toContain('drawSprite')
+    expect(result.said).toContain('drawSprite2D')
   })
 })

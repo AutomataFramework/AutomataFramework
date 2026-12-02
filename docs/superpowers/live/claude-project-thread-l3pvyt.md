@@ -1,0 +1,4 @@
+- Task: Stage 1b part B, the page around the game, one pull request (plan in its body, waiting on its audit).
+- Last commit: 160e329 (main), 2026-12-02 00:43 UTC.
+- Next step: open the draft pull request with the plan, then the failing journeys first.
+- Open decisions: debug overlay library (imgui-js is gone from npm; card to the owner recommends @mori2003/jsimgui 0.14.0).

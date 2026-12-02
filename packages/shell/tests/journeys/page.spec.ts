@@ -553,9 +553,17 @@ test('criterion 11: ?debug shows the debug window, its lines and buttons work; w
   // Hold still stops the ticks; Step one tick moves exactly one.
   await send(page, 'new-game')
   await screenIs(page, 'play')
+  // Play's first tick adds the update and late times, which push the buttons down the window; the place of a button
+  // is noted as the window draws it, so it is read only once the window has drawn those lines, or the click lands on
+  // the line where the button was on the menu.
+  await page.waitForFunction(() => {
+    const shown = window['__automata'].debug?.lines() ?? []
+    return shown.includes('screen play') && shown.some((line) => line.startsWith('time late '))
+  })
   const hold = await page.evaluate(() => window['__automata'].debug?.at('Hold still'))
   await page.mouse.click(hold?.x ?? 0, hold?.y ?? 0)
-  await frames(page, 5)
+  // Once pressed, the button reads Go on.
+  await page.waitForFunction(() => window['__automata'].debug?.at('Go on') !== undefined)
   const held = await page.evaluate(() => window['__automata'].state().tick)
   await frames(page, 10)
   expect(await page.evaluate(() => window['__automata'].state().tick)).toBe(held)

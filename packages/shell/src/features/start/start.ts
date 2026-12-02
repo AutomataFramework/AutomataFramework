@@ -339,6 +339,7 @@ async function begin<GameState>(
     },
   })
   navigator.setPadPress((command) => shell.padPress(command))
+  navigator.setPadScroll((pixels) => shell.padScroll(pixels))
   setup.api.hud = () => ({ values: navigator.hudValues.get(), sets: navigator.hudSets() })
   await sound.loaded
   loading.finish()

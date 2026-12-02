@@ -61,6 +61,68 @@ test('a pad press on the screens counts once, when it starts, and the stick work
   expect(createPadReader(() => [null]).poll()).toEqual({ commands: [], button: undefined })
 })
 
+test('a held d-pad or stick on the screens repeats after 0.8 s, every 0.05 s; a button never repeats', () => {
+  const pad = { connected: true, index: 0, buttons: [] as { pressed: boolean }[], axes: [0, 0, 0, 0] }
+  const set = (pressed: number[], axes = [0, 0, 0, 0]): void => {
+    pad.buttons = Array.from({ length: 17 }, (_, i) => ({ pressed: pressed.includes(i) }))
+    pad.axes = axes
+  }
+  let now = 0
+  const reader = createPadReader(
+    () => [pad as unknown as Gamepad],
+    () => now,
+  )
+  const commandsAt = (time: number): string[] => {
+    now = time
+    return reader.poll().commands
+  }
+  set([13])
+  expect(commandsAt(0)).toEqual(['down'])
+  expect(commandsAt(400)).toEqual([])
+  expect(commandsAt(800)).toEqual(['down'])
+  expect(commandsAt(820)).toEqual([])
+  expect(commandsAt(850)).toEqual(['down'])
+  // From the d-pad to the stick, still down: the same hold goes on.
+  set([], [0, 0.9, 0, 0])
+  expect(commandsAt(900)).toEqual(['down'])
+  set([])
+  expect(commandsAt(950)).toEqual([])
+  expect(commandsAt(2000)).toEqual([])
+  set([0])
+  expect(commandsAt(2100)).toEqual(['press'])
+  expect(commandsAt(4000)).toEqual([])
+  // A pad that goes away lets go of everything it held.
+  set([12])
+  expect(commandsAt(5000)).toEqual(['up'])
+  pad.connected = false
+  expect(commandsAt(6000)).toEqual([])
+  pad.connected = true
+  expect(commandsAt(6010)).toEqual(['up'])
+  expect(commandsAt(6500)).toEqual([])
+})
+
+test('the right stick scrolls a long list, further the harder it is pushed; a resting stick does not', () => {
+  const pad = { connected: true, index: 0, buttons: [] as { pressed: boolean }[], axes: [0, 0, 0, 1] }
+  let now = 0
+  const reader = createPadReader(
+    () => [pad as unknown as Gamepad],
+    () => now,
+  )
+  const scrollAt = (time: number, down: number): number => {
+    now = time
+    pad.axes = [0, 0, 0, down]
+    return reader.scroll()
+  }
+  expect(scrollAt(0, 1)).toBe(0)
+  expect(scrollAt(100, 1)).toBe(80)
+  expect(scrollAt(200, -0.5)).toBe(-40)
+  // A stick that drifts a little at rest scrolls nothing.
+  expect(scrollAt(300, 0.2)).toBe(0)
+  // A long gap (a hidden page) never jumps the list: a tenth of a second at most.
+  expect(scrollAt(5000, 1)).toBe(80)
+  expect(createPadReader(() => [null]).scroll()).toBe(0)
+})
+
 test('a mouse remap puts the action on that click or scroll alone, and takes it from the other action', () => {
   const withMouse = two.map((own) => ({ ...own, mouse: { jump: ['click:right'], fire: [] } }))
   const next = bindMouse(withMouse, 0, 'fire', 'click:right')

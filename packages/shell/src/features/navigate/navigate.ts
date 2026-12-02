@@ -45,6 +45,7 @@ export function createNavigator(options: {
   let keyboard = false
   let timer: ReturnType<typeof setTimeout> | undefined
   let padPress: (command: PadCommand) => void = nothing
+  let padScroll: (pixels: number) => void = nothing
   let loop: { pause(): void; resume(): void } | undefined
   let hudSets = 0
 
@@ -171,6 +172,9 @@ export function createNavigator(options: {
   function padFrame(): void {
     const { commands, button } = options.pads.poll()
     if (!options.capture.padButton(button)) for (const command of commands) padPress(command)
+    // The right stick scrolls a long list on the screens; in play it is the game's.
+    const pixels = options.pads.scroll()
+    if (pixels !== 0 && !playing) padScroll(pixels)
     if (commands.length > 0) {
       options.touch.shown.set(false)
       options.touch.usingPad.set(true)
@@ -198,6 +202,8 @@ export function createNavigator(options: {
     settleFocus: (): void => void (focusDue !== 0 && focusScreen()),
     /** The screens' own pad handling, once they are mounted. */
     setPadPress: (press: (command: PadCommand) => void): void => void (padPress = press),
+    /** The screens' own right-stick scrolling, once they are mounted. */
+    setPadScroll: (scroll: (pixels: number) => void): void => void (padScroll = scroll),
     /** How many times the HUD's values were set: only when one of them changed. */
     hudSets: (): number => hudSets,
     /** Starts the game's loop; the game steps only while the player is playing. */

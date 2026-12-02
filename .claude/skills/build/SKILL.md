@@ -19,6 +19,7 @@ The least every brief's acceptance criteria cover, where they apply:
 ## How code is written
 
 - Comments say why. They do not say which plan asked for the code.
+- Names are full words, never one letter: `Game<GameState>`, not `Game<G>` (owner, 2026-12-02 04:55 UTC). A name for something with a 2D and a 3D form ends in `2D` or `3D`: `shape2D`, `drawSprite2D`, `position2D`; only a name with no dimension (`screenSize`) stays bare (owner, 2026-12-02 13:06 UTC). The lint rule `full-words` and `tests/dimension-names.test.ts` check them.
 - Use injected clocks and fixed seeds. Browser tests wait on readiness, never on a sleep.
 - Look at the real expected, actual and diff images before accepting a visual change, and explain each change.
 - Code is grouped by feature, not by kind: no top-level `components/`, `services/` or `utils/`. A feature owns its code and data and imports only from features below it. Tests never sit beside the source; `tests/` mirrors `src/`. The layer order is written in `tests/architecture.test.ts`, one list with the lowest feature first, and the test fails on an upward import or a cycle.

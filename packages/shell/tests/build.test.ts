@@ -1,5 +1,6 @@
 // Criterion 12 of the stack move: the built shell is one `dist/index.js` with its look inside (no .css file), and
-// none of the runtime packages' code is in it: a game installs each one, and GSAP's own licence stays out of this file.
+// none of the runtime packages' code is in it: a game installs each one. The splash moves are anime.js's (owner,
+// 2026-12-01), so GSAP is gone: nothing imports it and its licence text is nowhere in the file.
 import { describe, expect, test } from 'bun:test'
 import { mkdtempSync, readFileSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -8,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
 
 const shell = fileURLToPath(new URL('../', import.meta.url))
-const runtime = ['gsap', 'koota', 'nanostores', '@nanostores/persistent', 'mitt', 'smol-toml', 'zod', 'svelte']
+const runtime = ['animejs', 'koota', 'nanostores', '@nanostores/persistent', 'mitt', 'smol-toml', 'zod', 'svelte']
 
 describe('the built shell', async () => {
   const outDir = join(mkdtempSync(join(tmpdir(), 'shell-build-')), 'dist')
@@ -28,7 +29,8 @@ describe('the built shell', async () => {
     expect(/GreenSock|gsap\.com\/standard-license/i.test(code)).toBe(false)
     const imported = [...code.matchAll(/^import .*?["']([^"']+)["'];?$/gm)].map((m) => m[1] ?? '')
     const from = (name: string): boolean => imported.some((spec) => spec === name || spec.startsWith(`${name}/`))
-    for (const name of ['gsap', 'nanostores', '@nanostores/persistent', 'mitt', 'svelte', 'zod'])
+    expect(imported.some((spec) => spec === 'gsap' || spec.startsWith('gsap/'))).toBe(false)
+    for (const name of ['animejs', 'nanostores', '@nanostores/persistent', 'mitt', 'svelte', 'zod'])
       expect(from(name)).toBe(true)
     for (const spec of imported)
       expect(

@@ -111,6 +111,7 @@ test('criterion 2: every button on every screen is 44 by 44 or more, named, labe
   for (const [event, screen] of [
     ['language', 'language'],
     ['sound', 'sound'],
+    ['accessibility', 'accessibility'],
     ['controls', 'controls'],
   ] as const) {
     // oxlint-disable-next-line no-await-in-loop -- one screen after another
@@ -148,7 +149,7 @@ test('criterion 2: every button on every screen is 44 by 44 or more, named, labe
     a.send('lose')
   })
   await check('lose')
-  expect(checked).toHaveLength(13)
+  expect(checked).toHaveLength(14)
 })
 
 test('criterion 4: the sound sliders set the volumes, and Mute sets everything to 0', async ({ page, game }) => {

@@ -25,13 +25,30 @@ export function createTouchState(actions: Action[], settings: TouchSetting) {
   window.addEventListener('pointerdown', (e) => e.pointerType === 'touch' && shown.set(true), { capture: true })
   // The key caps show the pad's buttons once a pad is used on the screens, and the keys again once a key is pressed.
   const usingPad = atom(false)
-  window.addEventListener('keydown', () => {
-    shown.set(false)
-    usingPad.set(false)
-  })
+  // And the mouse's clicks once the mouse is used, until a key or a pad.
+  const usingMouse = atom(false)
+  // Heard first, on the way down, so a key that goes to a waiting remap still counts as a key here.
+  window.addEventListener(
+    'keydown',
+    () => {
+      shown.set(false)
+      usingPad.set(false)
+      usingMouse.set(false)
+    },
+    { capture: true },
+  )
+  window.addEventListener(
+    'pointerdown',
+    (e) => {
+      usingMouse.set(e.pointerType === 'mouse')
+      if (e.pointerType === 'mouse') usingPad.set(false)
+    },
+    { capture: true },
+  )
   return {
     shown,
     usingPad,
+    usingMouse,
     pick: atom(0),
     controls: computed(settings.store, (all) => {
       const at = placesFor(onTouch, all.touch)

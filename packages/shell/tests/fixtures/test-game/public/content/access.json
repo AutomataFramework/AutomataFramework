@@ -1,0 +1,53 @@
+{
+  "format": 1,
+  "id": "access",
+  "kind": "screen",
+  "above": "settings",
+  "title": "accessibility",
+  "back": true,
+  "items": [
+    {
+      "type": "list",
+      "from": "presets"
+    },
+    {
+      "type": "steps",
+      "id": "text-size",
+      "label": "textSize",
+      "setting": "textSize",
+      "levels": ["textNormal", "textBig", "textBigger"]
+    },
+    {
+      "type": "steps",
+      "id": "contrast",
+      "label": "contrast",
+      "setting": "contrast",
+      "levels": ["contrastNormal", "contrastMore", "contrastMost"]
+    },
+    {
+      "type": "steps",
+      "id": "motion",
+      "label": "motion",
+      "setting": "motion",
+      "levels": ["motionNormal", "motionLess", "motionNone"]
+    },
+    {
+      "type": "switch",
+      "id": "narrate",
+      "label": "narrate",
+      "setting": "narrate"
+    },
+    {
+      "type": "switch",
+      "id": "captions",
+      "label": "captions",
+      "setting": "captions"
+    },
+    {
+      "type": "switch",
+      "id": "sound-cues",
+      "label": "soundCues",
+      "setting": "soundCues"
+    }
+  ]
+}

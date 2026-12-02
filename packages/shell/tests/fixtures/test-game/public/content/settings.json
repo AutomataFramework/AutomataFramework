@@ -28,25 +28,11 @@
       "opens": true
     },
     {
-      "type": "steps",
-      "id": "text-size",
-      "label": "textSize",
-      "setting": "textSize",
-      "levels": ["textNormal", "textBig", "textBigger", "textBiggest"]
-    },
-    {
-      "type": "steps",
-      "id": "contrast",
-      "label": "contrast",
-      "setting": "contrast",
-      "levels": ["contrastNormal", "contrastMore", "contrastMost"]
-    },
-    {
-      "type": "steps",
-      "id": "motion",
-      "label": "motion",
-      "setting": "motion",
-      "levels": ["motionNormal", "motionLess", "motionNone"]
+      "type": "button",
+      "id": "accessibility",
+      "label": "accessibility",
+      "does": "accessibility",
+      "opens": true
     },
     {
       "type": "switch",

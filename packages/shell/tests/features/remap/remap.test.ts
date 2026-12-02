@@ -1,5 +1,16 @@
 import { expect, test } from 'bun:test'
-import { bindKey, bindPad, canTake, keyName, padName, setTap } from '../../../src/features/remap/remap.ts'
+import { mouseButtons, mouseSticks } from '@automataframework/core'
+import {
+  bindKey,
+  bindMouse,
+  bindPad,
+  canTake,
+  keyName,
+  mouseInput,
+  mouseWord,
+  padName,
+  setTap,
+} from '../../../src/features/remap/remap.ts'
 import { createPadReader } from '../../../src/features/remap/pad.ts'
 
 const two = [
@@ -48,4 +59,28 @@ test('a pad press on the screens counts once, when it starts, and the stick work
   set([3])
   expect(reader.poll()).toEqual({ commands: [], button: 3 })
   expect(createPadReader(() => [null]).poll()).toEqual({ commands: [], button: undefined })
+})
+
+test('a mouse remap puts the action on that click or scroll alone, and takes it from the other action', () => {
+  const withMouse = two.map((own) => ({ ...own, mouse: { jump: ['click:right'], fire: [] } }))
+  const next = bindMouse(withMouse, 0, 'fire', 'click:right')
+  expect(next[0]?.mouse).toEqual({ jump: [], fire: ['click:right'] })
+  expect(next[1]).toBe(withMouse[1])
+  // Bindings kept from before the mouse get a mouse list for the action.
+  expect(bindMouse(two, 0, 'jump', 'scroll:up')[0]?.mouse).toEqual({ jump: ['scroll:up'] })
+})
+
+test('a mouse press or a scroll while remapping is named as the input it gives', () => {
+  expect(mouseInput({ type: 'pointerdown', button: 2, ctrlKey: false })).toBe('click:right')
+  expect(mouseInput({ type: 'pointerdown', button: 0, ctrlKey: true })).toBe('click:right')
+  expect(mouseInput({ type: 'pointerdown', button: 1, ctrlKey: false })).toBe('click:middle')
+  expect(mouseInput({ type: 'pointerdown', button: 4, ctrlKey: false })).toBeUndefined()
+  expect(mouseInput({ type: 'wheel', deltaX: 2, deltaY: -30, ctrlKey: false })).toBe('scroll:up')
+  expect(mouseInput({ type: 'wheel', deltaX: 40, deltaY: 5, ctrlKey: false })).toBe('scroll:right')
+  expect(mouseInput({ type: 'wheel', deltaX: 0, deltaY: -5, ctrlKey: true })).toBe('pinch:out')
+  expect(mouseInput({ type: 'wheel', deltaX: 0, deltaY: 0, ctrlKey: false })).toBeUndefined()
+})
+
+test('every mouse input has a name in words', () => {
+  for (const id of [...mouseButtons, ...mouseSticks]) expect(mouseWord(id)).toMatch(/^[a-z][A-Za-z]+$/)
 })

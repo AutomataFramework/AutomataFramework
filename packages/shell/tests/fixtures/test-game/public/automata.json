@@ -67,6 +67,11 @@
       "path": "content/sound.json"
     },
     {
+      "id": "access",
+      "kind": "screen",
+      "path": "content/access.json"
+    },
+    {
       "id": "controls-screen",
       "kind": "screen",
       "path": "content/controls-screen.json"

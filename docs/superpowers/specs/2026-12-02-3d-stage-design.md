@@ -62,8 +62,9 @@ Each is a test or a measured number, and each journey gets its row in `docs/supe
 6. **Movement follows the camera, and replays.** Up on the stick walks away from the camera in every mode, and a
    recorded play of the whole walk replays in Node to the same hash (the camera's turn is part of the state).
 7. **A skipped cutscene returns to the same playable state.** For the fixture's cutscene, skipping at every tick from
-   the first to the last, then stepping with no input until the tick watching would end on, gives the same full
-   `hashState` (tick included) as watching it to the end; `state.cutscene` is null in both, the player can then move,
+   the first to the last gives, right after the skip and with no step between, the same full `hashState` (tick
+   included) as watching it to the end. The fixture has a body falling and a game timer running when the cutscene
+   starts, so a game at rest cannot pass by accident; `state.cutscene` is null in both, the player can then move,
    and the objective line shows. This is the hardest test to fool and is written first.
 8. **Cutscenes can always be skipped.** A big "Skip" button on screen, the `skip` action on pad and keys, captions on by
    default, and a described-audio line for each sound cue; the button and captions are a journey on all three profiles.
@@ -151,8 +152,8 @@ Klipp virtual camera. Our pieces are Klipp extensions (`addExtension`, slot `bod
 Input: Klipp's `KlippControls` reads the DOM itself, which would skip remapping, the pad and accessibility, so it is
 not used. The camera is driven by two actions, `camera` (a stick: turn) and `zoom` (a stick: in and out), and the
 cutscene by `skip`. The 3D package exports `controls3d`, the controls entries for `move`, `camera`, `zoom` and
-`skip` with default keys and pad bindings (the right stick turns, the shoulders zoom, the Start or B button and Escape
-skip), which a 3D game's controls file includes; keys and pad then remap like any action, through 1b A's screens.
+`skip` with default keys and pad bindings (the right stick turns, the shoulders zoom, Enter, Space and
+the pad's A button skip; never Escape or Start, which pause in the shell, and Escape cannot be remapped), which a 3D game's controls file includes; keys and pad then remap like any action, through 1b A's screens.
 `run` names a missing one in plain words, as other content mistakes are named.
 
 Gestures on the canvas, which the controls schema has no source for, are read by the 3D stage itself in
@@ -169,9 +170,11 @@ the view), `say` (a caption from the game's words), `describe` (a described-audi
 the game: move a thing, open a door, set the objective), `wait`. Each `set` is a command with a pure `apply(state)`.
 While one plays, `state.cutscene` is `{ id, tick, endsAt }`: `step` still adds 1 to `state.tick`, but it calls
 neither `game.update` nor any part's `step` (so physics and the game's own timers stand still), and only `skip` is
-read. **Skip applies every `set` not yet applied, in order, and clears `state.cutscene`**; the steps after it run
-`game.update` as usual. Watching to the end and skipping then playing on to the same tick with no input reach the
-same state, tick included, by construction; criterion 7 proves it. The shell shows the Skip button, the captions and the
+read. **Skip sets `state.tick` to `endsAt` at once (the ticks the cutscene would have taken pass with no `update`
+and no part `step`, exactly as watching does), applies every `set` not yet applied, in order, and clears
+`state.cutscene`.** Watching to the end and skipping at any tick reach the same state, tick included, by
+construction; criterion 7 proves it. Escape or Start during a cutscene pauses as usual, and the pause menu then shows
+a "Skip" button too. The shell shows the Skip button, the captions and the
 objective line from core's events on the bus. Timed moves are tick-driven in core, so cutscenes use neither GSAP nor
 anime.js.
 
@@ -199,7 +202,7 @@ and broken ones), so no tool joins the dependencies.
 | U3 | Parts registry and the physics package | U1 (shares `tick.ts`), U2 | `core/src/features/game/{parts,game,serialize}.ts`, `tick.ts` (one line: parts step), the one `load` line in `core/src/features/saves/saves.ts` `rebuild`, `packages/physics/**` | deterministic, saved | criteria 6 and 10, Node and browser hash equal, a game with no parts hashes as before |
 | U4 | 3D stage, drawing, glTF, frame cap | U2 | `packages/3d/src/features/{stage,renderer,draw,gltf}/**` | pictures | criteria 9, 11, 12, pictures per profile |
 | U5 | Camera modes, `SceneQuery`, gestures, `controls3d`, `state.camera` | U3, U4 | `packages/3d/src/features/camera/**`, `core/src/features/camera/**` | three modes | criteria 1 to 5, criterion 2's gestures |
-| U6 | Shell: Skip, captions, objective | U1 | `shell/src/features/cutscene/**`, one line in `screens/Shell.svelte` | the screens | criterion 8, `visual-check` |
+| U6 | Shell: Skip (on screen and in the pause menu while a cutscene plays), captions, objective | U1 | `shell/src/features/cutscene/**`, one line in `screens/Shell.svelte` for each | the screens | criterion 8, `visual-check` |
 | U7 | Fixture, journeys, feature-map rows, sizes, `verify` walk | U1 to U6 | `packages/3d/tests/**`, `docs/superpowers/features.md` | the walk | criteria 1, 2, 13, 14, 15 |
 
 ## Boundaries

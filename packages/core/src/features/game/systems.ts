@@ -63,25 +63,52 @@ export const playing = <GameState>(state: State<GameState>): boolean => state.ou
 /** Runs once the game is won or lost. For `draw` sets only: no fixed group runs after an outcome. */
 export const over = <GameState>(state: State<GameState>): boolean => state.outcome !== null
 
-/** What is wrong with one group's order, in one plain sentence each; empty when it can be run. */
-export function orderProblems(group: string, sets: readonly SystemSet<never>[]): string[] {
+/**
+ * One thing wrong with a group's order. `set` is the set to look at first; `nth` says which set of that name it is,
+ * from 1 in the order listed; `other` is the set that is not there.
+ */
+export type OrderProblem = {
+  kind: 'same-name' | 'missing' | 'loop'
+  set: string
+  nth: number
+  other?: string
+  message: string
+}
+
+/** What is wrong with one group's order, each with its kind, so a tool can give the fix that fits it. */
+export function orderProblemDetails(group: string, sets: readonly SystemSet<never>[]): OrderProblem[] {
   const names = new Set(sets.map((one) => one.name))
-  const problems: string[] = []
-  const seen = new Set<string>()
+  const problems: OrderProblem[] = []
+  const seen = new Map<string, number>()
   for (const one of sets) {
-    if (seen.has(one.name))
-      problems.push(`Two sets in the "${group}" group are called "${one.name}". Give one of them another name.`)
-    seen.add(one.name)
+    const nth = (seen.get(one.name) ?? 0) + 1
+    seen.set(one.name, nth)
+    if (nth > 1)
+      problems.push({
+        kind: 'same-name',
+        set: one.name,
+        nth,
+        message: `Two sets in the "${group}" group are called "${one.name}". Give one of them another name.`,
+      })
     for (const other of [...one.before, ...one.after])
       if (!names.has(other))
-        problems.push(
-          `The set "${one.name}" in the "${group}" group runs before or after "${other}", but there is no set called "${other}" in that group.`,
-        )
+        problems.push({
+          kind: 'missing',
+          set: one.name,
+          nth,
+          other,
+          message: `The set "${one.name}" in the "${group}" group runs before or after "${other}", but there is no set called "${other}" in that group.`,
+        })
   }
   if (problems.length > 0) return problems
   const loop = findLoop(sets)
-  if (loop) problems.push(loopSentence(group, loop))
+  if (loop) problems.push({ kind: 'loop', set: loop[0] ?? '', nth: 1, message: loopSentence(group, loop) })
   return problems
+}
+
+/** What is wrong with one group's order, in one plain sentence each; empty when it can be run. */
+export function orderProblems(group: string, sets: readonly SystemSet<never>[]): string[] {
+  return orderProblemDetails(group, sets).map((problem) => problem.message)
 }
 
 /** One sentence for a loop: a set alone waits for itself; two wait for each other; more each wait for another. */

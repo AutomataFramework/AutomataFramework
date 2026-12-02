@@ -8,7 +8,7 @@ import type { Manifest, Problem } from '@automataframework/core'
 export type Loaded = { path: string; kind: string; text: string; value: unknown }
 
 // The fields of the shell's screen, HUD, flow and credits files that name a word.
-const wordFields = new Set(['label', 'title', 'words', 'ask', 'role'])
+const wordFields = new Set(['label', 'title', 'above', 'words', 'ask', 'role'])
 const wordKinds = new Set(['screen', 'hud', 'flow', 'credits'])
 
 function namedWords(value: unknown, found: Set<string>): Set<string> {

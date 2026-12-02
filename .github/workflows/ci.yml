@@ -1,4 +1,4 @@
-# `plan` says whether this run has code to test, and whether `browser` and `budgets` have their entry files. `lint`, `typecheck`, `test` and `build` run side by side, and
+# `plan` says whether this run has code to test, and whether `browser` and `budgets` have their entry files. `lint`, `typecheck`, `test`, `build` and the 6 `browser` pieces run side by side, and
 # `commit-authors` checks the names and words of a pull request, and `private-names` keeps private names out. `gate` is the one check `main` requires: it passes
 # only when every job that applies ran and passed. Every action is pinned to a commit.
 #
@@ -145,12 +145,18 @@ jobs:
 
   # The browser tests, in Playwright's own image for the locked version, pinned by digest, so the job installs no
   # browser or system library. `--user 1001` is the runner's own user, so the checkout stays writable, and
-  # `--ipc=host` keeps Chromium from running out of shared memory. One piece: Framework's browser tests are few.
+  # `--ipc=host` keeps Chromium from running out of shared memory. They run in 6 pieces side by side (Settings in
+  # CLAUDE.md), each on its own machine, so the run takes about as long as its slowest piece instead of all of them in
+  # a row (6.4 minutes in one piece on main 7c74fdd). Each piece keeps its report for `browser-all`.
   browser:
     needs: plan
     if: needs.plan.outputs.docs != 'true' && needs.plan.outputs.browser == 'true'
+    name: browser ${{ matrix.piece }} of 6
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      matrix:
+        piece: [1, 2, 3, 4, 5, 6]
     container:
       image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
       options: --user 1001 --ipc=host
@@ -162,7 +168,41 @@ jobs:
           node-version: 24.21.0
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test:browser
+      - run: pnpm test:browser --shard="$PIECE/6" --reporter=list,json
+        env:
+          PIECE: ${{ matrix.piece }}
+          PLAYWRIGHT_JSON_OUTPUT_FILE: reports/piece-${{ matrix.piece }}.json
+      - if: matrix.piece == 1
+        run: pnpm test:browser --list --reporter=json
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: reports/list.json
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: browser-report-${{ matrix.piece }}
+          path: reports/
+          if-no-files-found: error
+          retention-days: 1
+
+  # The pieces together ran every browser test exactly once (`scripts/check-browser-shards.ts`).
+  browser-all:
+    needs: [plan, browser]
+    if: needs.plan.outputs.docs != 'true' && needs.plan.outputs.browser == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts/check-browser-shards.ts
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24.21.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: browser-report-*
+          path: reports
+          merge-multiple: true
+      - run: node scripts/check-browser-shards.ts reports/list.json reports/piece-1.json reports/piece-2.json reports/piece-3.json reports/piece-4.json reports/piece-5.json reports/piece-6.json
 
   # The line budgets (`scripts/check-line-budgets.ts`).
   budgets:
@@ -239,7 +279,7 @@ jobs:
   # out by `plan`, so a job skipped because something before it failed never counts as passed. A new job is added to
   # `needs` and to APPLIES; the gate fails on a job it does not know.
   gate:
-    needs: [rules, plan, lint, typecheck, test, build, browser, budgets, commit-authors, private-names]
+    needs: [rules, plan, lint, typecheck, test, build, browser, browser-all, budgets, commit-authors, private-names]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -248,7 +288,7 @@ jobs:
         env:
           RESULTS: ${{ toJSON(needs) }}
           APPLIES: >-
-            {"plan": true, "rules": true, "private-names": true, "commit-authors": ${{ github.event_name != 'push' }}, "lint": ${{ needs.plan.outputs.docs != 'true' }}, "typecheck": ${{ needs.plan.outputs.docs != 'true' }}, "test": ${{ needs.plan.outputs.docs != 'true' }}, "build": ${{ needs.plan.outputs.docs != 'true' }}, "browser": ${{ needs.plan.outputs.docs != 'true' && needs.plan.outputs.browser == 'true' }}, "budgets": ${{ needs.plan.outputs.docs != 'true' && needs.plan.outputs.budgets == 'true' }}}
+            {"plan": true, "rules": true, "private-names": true, "commit-authors": ${{ github.event_name != 'push' }}, "lint": ${{ needs.plan.outputs.docs != 'true' }}, "typecheck": ${{ needs.plan.outputs.docs != 'true' }}, "test": ${{ needs.plan.outputs.docs != 'true' }}, "build": ${{ needs.plan.outputs.docs != 'true' }}, "browser": ${{ needs.plan.outputs.docs != 'true' && needs.plan.outputs.browser == 'true' }}, "browser-all": ${{ needs.plan.outputs.docs != 'true' && needs.plan.outputs.browser == 'true' }}, "budgets": ${{ needs.plan.outputs.docs != 'true' && needs.plan.outputs.budgets == 'true' }}}
           GATE: |
             const results = JSON.parse(process.env.RESULTS)
             const applies = JSON.parse(process.env.APPLIES)

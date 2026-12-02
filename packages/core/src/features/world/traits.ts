@@ -59,3 +59,6 @@ export function relation(name: string, options: { exclusive?: boolean } = {}): R
 /** Every named trait and relation, sorted by name, so a snapshot lists them in one order. */
 export const namedTraits = (): Named[] => [...byName.values()].toSorted((a, b) => (a.name < b.name ? -1 : 1))
 export const nameOf = (made: Trait): string | undefined => byTrait.get(made)?.name
+
+/** Where a thing is, in the game's own pixels. Every game's `position` is this one, so saves restore it by name. */
+export const position = trait('position', { x: 0, y: 0 })

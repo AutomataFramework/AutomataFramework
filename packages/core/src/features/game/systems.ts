@@ -61,9 +61,9 @@ export function set<GameState>(
 }
 
 /** Runs while the game has no outcome yet. */
-export const playing = (state: State<unknown>): boolean => state.outcome === null
+export const playing = <GameState>(state: State<GameState>): boolean => state.outcome === null
 /** Runs once the game is won or lost. For `draw` sets only: no fixed group runs after an outcome. */
-export const over = (state: State<unknown>): boolean => state.outcome !== null
+export const over = <GameState>(state: State<GameState>): boolean => state.outcome !== null
 
 /** What is wrong with one group's order, in one plain sentence each; empty when it can be run. */
 export function orderProblems(group: string, sets: readonly SystemSet<never>[]): string[] {

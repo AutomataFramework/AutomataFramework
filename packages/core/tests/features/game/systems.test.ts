@@ -1,0 +1,256 @@
+import { expect, test } from 'bun:test'
+import {
+  type Game,
+  type Inputs,
+  type State,
+  createSaves,
+  drawFrame,
+  hashState,
+  isDown,
+  newState,
+  orderProblems,
+  over,
+  playing,
+  position,
+  random,
+  recordPlay,
+  replayPlay,
+  set,
+  step,
+  timeSystems,
+  trait,
+  win,
+} from '../../../src/index.ts'
+
+const none: Inputs = [{ down: [], sticks: {} }]
+const right: Inputs = [{ down: ['right'], sticks: {} }]
+const memory = () => {
+  const data = new Map<string, string>()
+  return {
+    get: (k: string) => data.get(k) ?? null,
+    set: (k: string, v: string) => void data.set(k, v),
+    remove: (k: string) => void data.delete(k),
+  }
+}
+
+const speed = trait('speed', { by: 1 })
+
+type Steps = { log: string[]; total: number }
+
+// Three sets whose order matters: each multiplies or adds, so running them in another order gives another total.
+const add = set<Steps>('add', [(s) => s.store.setKey('total', s.game.total + 3)])
+const double = set<Steps>('double', [(s) => s.store.setKey('total', s.game.total * 2)], { after: 'add' })
+const square = set<Steps>('square', [(s) => s.store.setKey('total', (s.game.total * s.game.total) % 10007)], {
+  after: 'double',
+})
+const chained = (update: Game<Steps>['systems']): Game<Steps> => ({
+  init: () => ({ log: [], total: 1 }),
+  update: (state) => state,
+  systems: update ?? {},
+})
+
+const playOf = (game: Game<Steps>): string => {
+  const rec = recordPlay(game, { players: 1, seed: 3 })
+  for (let n = 0; n < 40; n += 1) rec.push(none)
+  return rec.finish().end.hash
+}
+
+test('C14: three sets chained by after give the same replay hash on two runs and in any listed order', () => {
+  const listed = chained({ update: [add, double, square] })
+  const shuffled = chained({ update: [square, add, double] })
+  const reversed = chained({ update: [square, double, add] })
+  const hash = playOf(listed)
+  expect(playOf(listed)).toBe(hash)
+  expect(playOf(shuffled)).toBe(hash)
+  expect(playOf(reversed)).toBe(hash)
+  const rec = recordPlay(shuffled, { players: 1, seed: 3 })
+  for (let n = 0; n < 40; n += 1) rec.push(none)
+  expect(replayPlay(listed, JSON.parse(JSON.stringify(rec.finish()))).same).toBe(true)
+})
+
+test('C14: sets with no order between them run in the order listed, so moving them may change the hash', () => {
+  const plain = (name: string, does: (s: State<Steps>) => void) => set<Steps>(name, [does])
+  const three = plain('three', (s) => s.store.setKey('total', s.game.total + 3))
+  const twice = plain('twice', (s) => s.store.setKey('total', s.game.total * 2))
+  const one = chained({ update: [three, twice] })
+  const other = chained({ update: [twice, three] })
+  const first = newState(one, { players: 1, seed: 1 })
+  expect(step(one, first, none).game.total).toBe(8)
+  const second = newState(other, { players: 1, seed: 1 })
+  expect(step(other, second, none).game.total).toBe(5)
+})
+
+test('C14: a before or after loop is refused, naming both sets', () => {
+  const ping = set<Steps>('ping', [], { before: 'pong' })
+  const pong = set<Steps>('pong', [], { before: 'ping' })
+  expect(orderProblems('update', [ping, pong] as never)).toEqual([
+    'The sets "ping" and "pong" in the "update" group each wait for the other, so neither can run first. Take out one "before" or "after".',
+  ])
+  const game = chained({ update: [ping, pong] })
+  expect(() => step(game, newState(game, { players: 1, seed: 1 }), none)).toThrow(/"ping" and "pong"/)
+})
+
+test('a set that names a set the group does not have is refused in one sentence', () => {
+  const lost = set<Steps>('move', [], { after: 'read keys' })
+  expect(orderProblems('input', [lost] as never)).toEqual([
+    'The set "move" in the "input" group runs before or after "read keys", but there is no set called "read keys" in that group.',
+  ])
+})
+
+test('the groups run in order each tick: input, update, the game’s update, late; before and after hold', () => {
+  const note =
+    (word: string) =>
+    (s: State<Steps>): void =>
+      s.store.setKey('log', [...s.game.log, word])
+  const game: Game<Steps> = {
+    init: () => ({ log: [], total: 0 }),
+    update(state) {
+      note('update()')(state)
+      return state
+    },
+    systems: {
+      late: [set('late', [note('late')])],
+      update: [set('second', [note('second')], { after: 'first' }), set('first', [note('first')])],
+      input: [set('input', [note('input a'), note('input b')])],
+      draw: [set('draw', [note('draw')])],
+    },
+  }
+  const state = step(game, newState(game, { players: 1, seed: 1 }), none)
+  expect(state.game.log).toEqual(['input a', 'input b', 'first', 'second', 'update()', 'late'])
+  drawFrame(game, state)
+  expect(state.game.log.at(-1)).toBe('draw')
+})
+
+type Count = { starts: number; ticks: number; boss: boolean; bossTicks: number }
+const things = (state: State<Count>): number => state.world.query(position).length
+const counting: Game<Count> = {
+  init: () => ({ starts: 0, ticks: 0, boss: false, bossTicks: 0 }),
+  update(state) {
+    if (isDown('right')) state.store.setKey('boss', !state.game.boss)
+    return state
+  },
+  systems: {
+    start: [
+      set('spawn', [
+        (s) => {
+          s.store.setKey('starts', s.game.starts + 1)
+          for (let n = 0; n < 5; n += 1)
+            s.world.spawn(position({ x: Math.floor(random(s) * 100), y: n }), speed({ by: n }))
+        },
+      ]),
+    ],
+    update: [
+      set('move', [(s) => s.world.query(position, speed).updateEach(([p, v]) => void (p.x += v.by))]),
+      set('count', [(s) => s.store.setKey('ticks', s.game.ticks + 1)], { when: playing }),
+      set('boss', [(s) => s.store.setKey('bossTicks', s.game.bossTicks + 1)], { when: (s) => s.game.boss }),
+    ],
+    late: [set('end', [(s) => s.game.ticks >= 10 && win(s)])],
+  },
+}
+
+test('C15: the start group runs once, inside newState after init, for a new game and a replay', () => {
+  const state = newState(counting, { players: 1, seed: 5 })
+  expect(state.game.starts).toBe(1)
+  expect(things(state)).toBe(5)
+  const next = step(counting, state, none)
+  expect(next.game.starts).toBe(1)
+  const rec = recordPlay(counting, { players: 1, seed: 5 })
+  for (let n = 0; n < 4; n += 1) rec.push(none)
+  const replayed = replayPlay(counting, JSON.parse(JSON.stringify(rec.finish())))
+  expect(replayed.same).toBe(true)
+  expect(replayed.state.game.starts).toBe(1)
+  expect(things(replayed.state)).toBe(5)
+})
+
+test('C15: a load does not run the start group; the loaded game keeps the saved entity count and hash', () => {
+  let state = newState(counting, { players: 1, seed: 5 })
+  for (let n = 0; n < 3; n += 1) state = step(counting, state, none)
+  state.world.spawn(position({ x: 1, y: 1 }))
+  const hash = hashState(state)
+  const saves = createSaves(memory(), 'counting', () => 1)
+  saves.write('1', state)
+  newState(counting, { players: 1, seed: 9 })
+  const back = saves.read('1')
+  if (!back.ok) throw new Error('the save did not read')
+  const loaded = back.value as State<Count>
+  expect(loaded.game.starts).toBe(1)
+  expect(things(loaded)).toBe(6)
+  expect(hashState(loaded)).toBe(hash)
+})
+
+test('C15: a set with when playing stops on the tick the game gets an outcome', () => {
+  let state = newState(counting, { players: 1, seed: 5 })
+  for (let n = 0; n < 20; n += 1) state = step(counting, state, none)
+  expect(state.outcome).toBe('win')
+  expect(state.game.ticks).toBe(10)
+  expect(state.tick).toBe(10)
+  // A late set that ends the game: an update set with `when: playing` does not run after it on the same tick.
+  const quick: Game<Count> = {
+    ...counting,
+    systems: {
+      update: [set('end now', [(s) => win(s)]), set('count', [(s) => s.store.setKey('ticks', 1)], { when: playing })],
+    },
+  }
+  const ended = step(quick, newState(quick, { players: 1, seed: 1 }), none)
+  expect(ended.outcome).toBe('win')
+  expect(ended.game.ticks).toBe(0)
+})
+
+test('C15: a game’s own condition over its store turns a set on and off', () => {
+  let state = newState(counting, { players: 1, seed: 5 })
+  state = step(counting, state, none)
+  expect(state.game.bossTicks).toBe(0)
+  state = step(counting, state, right)
+  expect(state.game.boss).toBe(true)
+  state = step(counting, state, none)
+  state = step(counting, state, none)
+  expect(state.game.bossTicks).toBe(2)
+  // The tick that turns it off still counts: the update group runs before the game's update flips it.
+  state = step(counting, state, right)
+  expect(state.game.boss).toBe(false)
+  state = step(counting, state, none)
+  state = step(counting, state, none)
+  expect(state.game.bossTicks).toBe(3)
+})
+
+test('over runs a draw set once the game is won; the draw group is not in the hash', () => {
+  const drawn: string[] = []
+  const game: Game<Count> = {
+    ...counting,
+    systems: { ...counting.systems, draw: [set('banner', [() => drawn.push('banner')], { when: over })] },
+  }
+  let state = newState(game, { players: 1, seed: 5 })
+  drawFrame(game, state)
+  expect(drawn).toEqual([])
+  for (let n = 0; n < 12; n += 1) state = step(game, state, none)
+  const hash = hashState(state)
+  drawFrame(game, state)
+  expect(drawn).toEqual(['banner'])
+  expect(hashState(state)).toBe(hash)
+})
+
+test('a game with systems on another seed of the same play gives the same hash every time', () => {
+  const hashes = Array.from({ length: 3 }, () => {
+    const rec = recordPlay(counting, { players: 1, seed: 42 })
+    for (let n = 0; n < 15; n += 1) rec.push(n % 4 === 0 ? right : none)
+    return rec.finish().end.hash
+  })
+  expect(new Set(hashes).size).toBe(1)
+})
+
+test('with a clock, each group and each set is timed for ?debug; without one nothing is', () => {
+  let now = 0
+  const times = timeSystems(() => (now += 1))
+  const state = newState(counting, { players: 1, seed: 5 })
+  step(counting, state, none)
+  expect([...times().groups.keys()].toSorted()).toEqual(['late', 'start', 'update'])
+  expect([...times().sets.keys()].toSorted()).toEqual([
+    'late/end',
+    'start/spawn',
+    'update/boss',
+    'update/count',
+    'update/move',
+  ])
+  expect(times().sets.get('update/boss')).toBe(0)
+  expect(times().sets.get('update/move')).toBe(1)
+})

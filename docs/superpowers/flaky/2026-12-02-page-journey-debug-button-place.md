@@ -15,4 +15,6 @@ game never held still, and the tick went on: "Expected: 6, Received: 16" every t
 - Fix: the journey waits until the debug window shows play's `time late` line before it reads the button's place, and
   waits for the button to read "Go on" instead of counting 5 frames.
 - Same pattern to watch: `things.spec.ts` reads "Hold still" on the menu; it waits for "Go on" after, so a miss there
-  would time out rather than pass.
+  would time out rather than pass (queue row DBG-n1).
+
+Closed: 2026-12-02, by #108 (merged as 2a65fec); `ci` run 46918208871 on `main` at 2a65fec passed.

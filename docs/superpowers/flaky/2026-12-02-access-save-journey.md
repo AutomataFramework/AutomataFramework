@@ -15,4 +15,7 @@ reload is the first suspect.
   rises from the bottom (`automata-sheet`), so a tap aimed at "New game" while it moves lands on Settings below; a busy
   machine lets that past Playwright's own stability check. Fix: the fixture's `still()` waits for the shell's sliding
   animations before each tap (`choose`, `pressBy`). Then every shell journey passed twice under four workers (174 pass).
-- Closed: by #68 once its CI is green; reopen if a tap lands on the wrong button again.
+- Reopen if a tap lands on the wrong button again.
+
+Closed: 2026-12-02, by #68 (merged as a686afa); `ci` run 46801430121 on `main` at a686afa passed, with the
+fixture's `still()` in `packages/shell/tests/lib/fixture.ts`.

@@ -16,4 +16,11 @@ Cause: not found yet. Both failures are in the keys run only; touch and pad pass
 - A guess, not proven: a key press lands while a screen swap is still under way (the same shape as
   `2026-12-01-shell-journey-main-menu.md`): Enter on "Sound" is taken by the leaving language screen, and one
   ArrowRight is lost.
-- Open: not proven fixed. Never retried to green.
+- Never retried to green.
+- Cause found (2026-12-01, PR #30): the race condition guessed above. A new screen took its focus one frame late, so a
+  key pressed in that frame was undone. `settings.spec.ts` "an arrow pressed the moment a screen opens is kept"
+  presses a key inside that frame and failed every time before the fix (`2026-12-01-shell-journey-main-menu.md`).
+- Every failure here (46691111236, 46695538686, 46693255934) ran before #30 merged.
+
+Closed: 2026-12-02, by PR #30 (merged 2026-12-01 17:20 UTC as 501eb92). Since then 45 `ci` runs on `main` passed, up
+to a686afa (run 46801430121), and none of the 11 failed `ci` runs on any branch since then failed in `settings.spec.ts`.

@@ -44,6 +44,40 @@ export function bindPad(all: Bindings[], player: number, action: string, input: 
   })
 }
 
+/** One player's bindings with `action` on the mouse input `input` alone, taken from any other action that had it. */
+export function bindMouse(all: Bindings[], player: number, action: string, input: string): Bindings[] {
+  return all.map((own, index) => {
+    if (index !== player) return own
+    const mouse = Object.fromEntries(
+      Object.entries(own.mouse ?? {}).map(([id, inputs]) => [id, inputs.filter((i) => i !== input)]),
+    )
+    return { ...own, mouse: { ...mouse, [action]: [input] } }
+  })
+}
+
+/** What a mouse press or a scroll gives, as a mouse input; nothing for a button the game cannot take. */
+export function mouseInput(
+  event:
+    | { type: 'pointerdown'; button: number; ctrlKey: boolean }
+    | { type: 'wheel'; deltaX: number; deltaY: number; ctrlKey: boolean },
+): string | undefined {
+  if (event.type === 'pointerdown') {
+    // A Mac's Control and a click is its right click.
+    if (event.button === 0) return event.ctrlKey ? 'click:right' : 'click:left'
+    return ({ 1: 'click:middle', 2: 'click:right' } as Record<number, string>)[event.button]
+  }
+  const { deltaX: x, deltaY: y } = event
+  if (x === 0 && y === 0) return undefined
+  // A pinch on a trackpad comes as a scroll with Control held; fingers spreading scroll up.
+  if (event.ctrlKey) return y < 0 ? 'pinch:out' : 'pinch:in'
+  if (Math.abs(x) > Math.abs(y)) return x < 0 ? 'scroll:left' : 'scroll:right'
+  return y < 0 ? 'scroll:up' : 'scroll:down'
+}
+
+/** The name of the message that says a mouse input in words: `click:right` is `clickRight`. */
+export const mouseWord = (id: string): string =>
+  id.replace(/:([a-z])/, (_, first: string) => first.toUpperCase()).replace(/^scroll$/, 'scrollTwoFingers')
+
 /** Every player's bindings with each action that may be tapped set to tap (or to hold). */
 export function setTap(all: Bindings[], actions: Action[], on: boolean): Bindings[] {
   const tappable = actions.filter((action) => action.canTap === true).map((action) => action.id)

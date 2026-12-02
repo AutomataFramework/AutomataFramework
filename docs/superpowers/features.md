@@ -44,6 +44,16 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Two players move with their own keys | `packages/shell/tests/journeys/access.spec.ts` | "criterion 10: two players move with their own keys and have different marks" |
 | A pad that goes away pauses the game and says whose it was | `packages/shell/tests/journeys/access.spec.ts` | "review focus 3: a pad that goes away pauses the game and says whose it was; keys take over at once" |
 | The on-screen controls hide for keys, come back on a touch, and move by dragging | `packages/shell/tests/journeys/access.spec.ts` | "the on-screen controls hide when keys are used, come back on a touch, and move by dragging" |
+| The test game plays by touch: the stick walks and the Jump button jumps | `packages/shell/tests/journeys/inputs.spec.ts` | "the test game plays by touch: the stick walks the square and the Jump button jumps" |
+| The test game plays by pad: the left stick walks and A jumps | `packages/shell/tests/journeys/inputs.spec.ts` | "the test game plays by pad: the left stick walks the square and A jumps" |
+| The test game plays by keys: the arrows walk and Space jumps | `packages/shell/tests/journeys/inputs.spec.ts` | "the test game plays by keys: the right arrow walks the square and Space jumps" |
+| The test game plays by mouse and Mac trackpad, and the page neither scrolls nor zooms | `packages/shell/tests/journeys/inputs.spec.ts` | "the test game plays by mouse and trackpad: a two-finger scroll walks, a right click or Control and a click jumps, and the page neither scrolls nor zooms" |
+| An action remapped to a mouse button plays that way after a reload, and the controls go back | `packages/shell/tests/journeys/inputs.spec.ts` | "Jump remapped with the mouse to a middle click plays that way, and the controls go back, after a reload too" |
+| Every Accessibility preset works by touch, pad or keys alone, can be changed after, is kept and goes back off | `packages/shell/tests/journeys/presets.spec.ts` | "every Accessibility preset by ${way} alone works, can be changed after, is kept, and goes back off" |
+| Menus are read out loud, in the language chosen | `packages/shell/tests/journeys/cues.spec.ts` | "with Read menus out loud, each screen title and each part with the focus is said, in the language chosen" |
+| A game cue is shown as words, played as a sound and said, each only when on | `packages/shell/tests/journeys/cues.spec.ts` | "a caught star is shown as words, played as a sound and said, each only when it is turned on" |
+| With every cue off, a game cue shows, plays and says nothing | `packages/shell/tests/journeys/cues.spec.ts` | "with every cue turned off, a caught star shows no words, plays no sound and says nothing" |
+| Helper sounds tick on a move, sound on a press and on Back | `packages/shell/tests/journeys/cues.spec.ts` | "with Helper sounds, moving along a screen by keys ticks, a press plays its note, and Back plays its own" |
 | The language the player picks survives a reload | `packages/shell/tests/journeys/files.spec.ts` | "the language the player picks survives a reload, and every screen speaks it" |
 | A hidden page pauses play and comes back with no burst of ticks | `packages/shell/tests/journeys/files.spec.ts` | "a hidden page stops the game, pauses play, and comes back with no burst of missed ticks" |
 | In play, the Time chip counts down and the picture changes, seen 3 seconds apart | `packages/shell/tests/journeys/live.spec.ts` | "in play, the Time chip counts down and the picture changes, seen 3 seconds apart" |
@@ -82,7 +92,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | --- | --- | --- |
 | The default look at each screen size | `packages/shell/tests/journeys/look.spec.ts` | "the default look at ${size.name}: card, type, parts, corners and focus" |
 | A theme file restyles the shell from tokens alone | `packages/shell/tests/journeys/look.spec.ts` | "a theme file restyles the shell from tokens alone: ${name}" |
-| Bigger text grows the type by its step | `packages/shell/tests/journeys/look.spec.ts` | "Bigger text ${textSize}: the base size grows by its step, and the top step uses the plain font" |
+| Bigger text grows the type by its step | `packages/shell/tests/journeys/look.spec.ts` | "Bigger text ${textSize}: the base size grows by its step, and the rows and font stay as they are" |
 | More contrast changes the colours, and every words pair is 4.5 to 1 | `packages/shell/tests/journeys/look.spec.ts` | "More contrast ${contrast}: the colours change as the look says, and every words pair is 4.5 to 1" |
 | Less motion shortens or removes the moves | `packages/shell/tests/journeys/look.spec.ts` | "Less motion ${motion}: moves take" |
 | The splash logo grows in, only fades at Less motion 1, and stays still at 2 | `packages/shell/tests/journeys/moves.spec.ts` | "Less motion 0: the splash logo grows in and fades in, then is left as the CSS has it" |
@@ -96,6 +106,8 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Holding right moves the shape right and nothing else | `packages/2d/tests/move-a-shape.test.ts` | "holding right moves the shape right and nothing else" |
 | Touch beats pad beats keys in the same tick | `packages/core/tests/features/input/input.spec.ts` | "touch beats pad beats keys when two are used in the same tick" |
 | A pad that drops out is named, and comes back | `packages/core/tests/features/input/input.spec.ts` | "a pad that drops out is named, and comes back when it does" |
+| A mouse click held holds its action; Control and a click is a right click | `packages/core/tests/features/input/mouse.test.ts` | "on a Mac, Control and a click is a right click; a finger or a pen on the picture is not the mouse" |
+| A two-finger scroll pushes a stick; a pinch is not a scroll | `packages/core/tests/features/input/mouse.test.ts` | "a scroll counts as a press of its way for one tick; a pinch is a scroll with Control, and is not a scroll" |
 | Replaying a recorded play gives the same hash | `packages/core/tests/features/plays/plays.test.ts` | "property: replaying a recorded play gives the same hash, ten times" |
 | A save reads back the same, and a broken file is a plain problem | `packages/core/tests/features/saves/saves.test.ts` | "a broken file gives a plain problem and every other slot still reads (criterion 7)" |
 | The sound buses and Mute set the volume | `packages/core/tests/features/audio/audio.spec.ts` | "mute(true) puts the master at 0 and mute(false) brings back the volume it had" |

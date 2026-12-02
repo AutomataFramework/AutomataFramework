@@ -140,10 +140,14 @@ for (const way of ['touch', 'pad', 'keys'] as const) {
     await backBy(page, way)
     await screenIs(page, 'settings')
 
-    // The three steps go up one level each, and the frame count goes on.
+    // On the Accessibility screen the three steps go up one level each; back on Settings the frame count goes on.
+    await pressBy(page, way, 'Accessibility')
+    await screenIs(page, 'accessibility')
     await pressBy(page, way, 'Bigger text: More')
     await pressBy(page, way, 'More contrast: More')
     await pressBy(page, way, 'Less motion: More')
+    await backBy(page, way)
+    await screenIs(page, 'settings')
     await pressBy(page, way, 'Show frame count')
     await expect(page.locator('.fps')).toBeVisible()
 

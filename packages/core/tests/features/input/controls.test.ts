@@ -29,6 +29,7 @@ test("default bindings: one per player, each player's own keys where given, noth
   expect(one).toEqual({
     keys: { move: ['KeyA', 'KeyD', 'KeyW', 'KeyS'], jump: ['Space'] },
     pad: { move: ['stick:left'], jump: ['button:0'] },
+    mouse: { move: [], jump: [] },
     tap: [],
   })
   expect(two?.keys.jump).toEqual(['KeyI'])

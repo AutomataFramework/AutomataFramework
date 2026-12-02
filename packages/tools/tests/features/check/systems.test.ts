@@ -127,3 +127,43 @@ test('check: in one long-lived process (as `automata mcp` is), a fixed loop is n
   writeGame(dir, `set('move', []), set('catch', [], { after: 'move' })`)
   expect(await systemProblems(dir)).toEqual([])
 })
+
+const twoMoves = `import { type Game, set } from '@automataframework/core'
+
+export const game: Game<{ count: number }> = {
+  init: () => ({ count: 0 }),
+  update: (state) => state,
+  systems: {
+    update: [
+      set('move', []),
+      set('move', []),
+    ],
+  },
+}
+`
+
+test('check: two sets with one name get the rename fix, at the line of the second', async () => {
+  const dir = templateGame()
+  writeFileSync(join(dir, 'src', 'game.ts'), twoMoves)
+  expect(await systemProblems(dir)).toEqual([
+    {
+      file: 'src/game.ts',
+      line: 9,
+      message: 'Two sets in the "update" group are called "move". Give one of them another name.',
+      fix: 'Give one of the two sets called "move" another name in src/game.ts.',
+    },
+  ])
+})
+
+test('check: two sets with one name made on one line are named at that line', async () => {
+  const [found] = await systemProblems(gameWith(`set('move', []), set('move', [])`))
+  expect(found?.line).toBe(6)
+  expect(found?.fix).toBe('Give one of the two sets called "move" another name in src/game.ts.')
+})
+
+test('check: a set that names a missing set gets the fix naming both sets', async () => {
+  const [found] = await systemProblems(gameWith(`set('move', [], { after: 'jump' })`))
+  expect(found?.fix).toBe(
+    'Make a set called "jump" in the "update" group, or take "jump" out of the "before" or "after" of "move", in src/game.ts.',
+  )
+})

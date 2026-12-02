@@ -115,3 +115,30 @@ test('a game whose code is missing gets a plain sentence', async () => {
     'src/game.ts, line 1: It does not share a game with `init` and `update`. Put the game in src/game.ts, as `export const game = { init, update, draw }`.',
   )
 })
+
+test('play: MCP: in one long-lived process, a changed file that src/game.ts imports is the one played', async () => {
+  const dir = templateGame()
+  const file = join(dir, 'src', 'game.ts')
+  writeFileSync(join(dir, 'src', 'start.ts'), 'export const start = { x: 20, y: 20 }\n')
+  const code = readFileSync(file, 'utf8').replace('{ x: 20, y: 20 }', 'start')
+  writeFileSync(file, `import { start } from './start.ts'\n${code}`)
+  const before = await mcp(dir, 'play_game', { ticks: 1 })
+  expect(before.said).toContain('"x": 20')
+  writeFileSync(join(dir, 'src', 'start.ts'), 'export const start = { x: 33, y: 20 }\n')
+  const after = await mcp(dir, 'play_game', { ticks: 1 })
+  expect(after.said).toContain('"x": 33')
+})
+
+test('check: MCP: in one long-lived process, a fixed file that src/game.ts imports is the one checked', async () => {
+  const dir = templateGame()
+  const file = join(dir, 'src', 'game.ts')
+  const loop = `import { set } from '@automataframework/core'\nexport const order = [set('move', [], { after: 'catch' }), set('catch', [], { after: 'move' })]\n`
+  writeFileSync(join(dir, 'src', 'order.ts'), loop)
+  const code = readFileSync(file, 'utf8').replace(/update: \[set\('move'.*\],$/m, 'update: order,')
+  writeFileSync(file, `import { order } from './order.ts'\n${code}`)
+  const refused = await mcp(dir, 'check_game')
+  expect(refused.said).toContain('each wait for the other')
+  writeFileSync(join(dir, 'src', 'order.ts'), loop.replace(", { after: 'catch' }", ''))
+  const fixed = await mcp(dir, 'check_game')
+  expect(fixed.said).not.toContain('each wait for the other')
+})

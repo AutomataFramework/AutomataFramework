@@ -97,6 +97,20 @@ test('check: a screen that names a word nobody wrote fails, naming the screen fi
   expect(result.said).toMatch(/public\/screens\/menu\.json, line \d+: It names the word "play"/)
 })
 
+test('check: a screen whose small line over the title (above) names a word nobody wrote fails at that line', async () => {
+  const dir = gameWith('#000000')
+  write(dir, 'public/screens/menu.json', {
+    format: 1,
+    id: 'menu',
+    kind: 'screen',
+    above: 'notAWord',
+    items: [{ type: 'button', id: 'go', label: 'play', does: 'new-game' }],
+  })
+  const result = await cli(dir, ['check'])
+  expect(result.code).toBe(1)
+  expect(result.said).toContain('public/screens/menu.json, line 5: It names the word "notAWord"')
+})
+
 test('check: a skill changed by hand fails, and --fix puts it back', () => {
   const source = mkdtempSync(join(tmpdir(), 'skills-'))
   write(source, 'make-a-game/SKILL.md', '# Make a game\n')

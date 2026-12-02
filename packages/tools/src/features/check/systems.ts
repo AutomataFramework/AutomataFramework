@@ -1,5 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { join, relative } from 'node:path'
 import {
   type Game,
   type OrderProblem,
@@ -17,15 +17,37 @@ const lineWhere = (lines: readonly string[], matches: (line: string) => boolean)
 
 const quoted = (name: string): string[] => [`'${name}'`, `"${name}"`, `\`${name}\``]
 
+/** The game's code: `src/game.ts` first, then the other code files under `src/` it may import, each with its lines. */
+function codeFiles(cwd: string): { file: string; lines: string[] }[] {
+  const others = readdirSync(join(cwd, 'src'), { recursive: true, encoding: 'utf8' })
+    .map((name) =>
+      relative(cwd, join(cwd, 'src', name))
+        .split('\\')
+        .join('/'),
+    )
+    .filter((name) => /\.(ts|js|mts|mjs)$/.test(name) && name !== file)
+    .toSorted()
+  return [file, ...others].map((name) => ({ file: name, lines: readFileSync(join(cwd, name), 'utf8').split('\n') }))
+}
+
 /**
- * Where the `nth` set of that name is made, `set('move', …)`; with fewer such lines (two on one line), the first; else
- * where its name is first written, else line 1.
+ * Where the `nth` set of that name is made, `set('move', …)`, in `src/game.ts` or a file it imports; with fewer such
+ * lines (two on one line), the first; else where its name is first written in `src/game.ts`, else line 1 there.
  */
-function lineOfSet(lines: readonly string[], name: string, nth: number): number {
-  const made = lines.flatMap((line, at) => (quoted(name).some((text) => line.includes(`set(${text}`)) ? [at + 1] : []))
+function placeOfSet(
+  code: { file: string; lines: string[] }[],
+  name: string,
+  nth: number,
+): { file: string; line: number } {
+  const made = code.flatMap(({ file: where, lines }) =>
+    lines.flatMap((line, at) =>
+      quoted(name).some((text) => line.includes(`set(${text}`)) ? [{ file: where, line: at + 1 }] : [],
+    ),
+  )
   const found = made[nth - 1] ?? made[0]
   if (found !== undefined) return found
-  return lineWhere(lines, (line) => quoted(name).some((text) => line.includes(text)))
+  const [game] = code
+  return { file, line: lineWhere(game?.lines ?? [], (line) => quoted(name).some((text) => line.includes(text))) }
 }
 
 /** A name written so a pattern reads it letter for letter. */
@@ -45,12 +67,12 @@ function lineOfGroup(lines: readonly string[], group: string): number {
   return (found >= 0 ? found : 0) + systemsAt + 1
 }
 
-/** The fix that fits each kind of problem (a Strategy per kind). */
-function fixFor(problem: OrderProblem, group: string): string {
-  if (problem.kind === 'same-name') return `Give one of the two sets called "${problem.set}" another name in ${file}.`
+/** The fix that fits each kind of problem (a Strategy per kind), said once and naming the file to change. */
+function fixFor(problem: OrderProblem, group: string, where: string): string {
+  if (problem.kind === 'same-name') return `Give one of the two sets called "${problem.set}" another name in ${where}.`
   if (problem.kind === 'missing')
-    return `Make a set called "${problem.other}" in the "${group}" group, or take "${problem.other}" out of the "before" or "after" of "${problem.set}", in ${file}.`
-  return `Change the "before" or "after" of those sets in ${file}.`
+    return `Make a set called "${problem.other}" in the "${group}" group, or take "${problem.other}" out of the "before" or "after" of "${problem.set}", in ${where}.`
+  return `${(problem.fix ?? 'Change the "before" or "after" of those sets.').replace(/\.$/, '')} in ${where}.`
 }
 
 /**
@@ -61,14 +83,15 @@ function fixFor(problem: OrderProblem, group: string): string {
 export async function systemProblems(cwd: string): Promise<Problem[]> {
   const path = join(cwd, file)
   if (!existsSync(path)) return []
-  let code: { game?: Game<unknown> }
+  let loaded: { game?: Game<unknown> }
   try {
-    code = await importFresh<{ game?: Game<unknown> }>(path)
+    loaded = await importFresh<{ game?: Game<unknown> }>(path)
   } catch {
     return []
   }
-  const lines = readFileSync(path, 'utf8').split('\n')
-  const systems: Record<string, unknown> = code.game?.systems ?? {}
+  const code = codeFiles(cwd)
+  const lines = code[0]?.lines ?? []
+  const systems: Record<string, unknown> = loaded.game?.systems ?? {}
   return Object.entries(systems).flatMap(([group, sets]): Problem[] => {
     if (!Array.isArray(sets))
       return [
@@ -79,11 +102,9 @@ export async function systemProblems(cwd: string): Promise<Problem[]> {
           fix: `Put its sets in square brackets in ${file}, like ${group}: [set('move', [moveAll])].`,
         },
       ]
-    return orderProblemDetails(group, sets as readonly SystemSet<never>[]).map((problem) => ({
-      file,
-      line: lineOfSet(lines, problem.set, problem.nth),
-      message: problem.message,
-      fix: fixFor(problem, group),
-    }))
+    return orderProblemDetails(group, sets as readonly SystemSet<never>[]).map((problem) => {
+      const { file: where, line } = placeOfSet(code, problem.set, problem.nth)
+      return { file: where, line, message: problem.whatIsWrong, fix: fixFor(problem, group, where) }
+    })
   })
 }

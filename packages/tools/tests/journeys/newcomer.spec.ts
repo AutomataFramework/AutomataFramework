@@ -3,6 +3,7 @@
 // The game starts with startGame and the shell (C7 of the full integration spec), the words a newcomer adds in Spanish
 // show after a language switch, with no Paraglide setup in the game's folder (C8), and the whole walk passes on the
 // small phone, the tablet and the computer (C10, FI-2).
+import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { type Server, type ServerResponse, createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -10,7 +11,7 @@ import { tmpdir } from 'node:os'
 import { extname, join } from 'node:path'
 import { type Page, expect, test } from '@playwright/test'
 import { looksApart } from '../../../shell/tests/lib/fixture.ts'
-import { journeyLimit, runWithin, runWithinInBackground } from '../lib/run-within.ts'
+import { commandLimit, journeyLimit, runWithin, runWithinInBackground } from '../lib/run-within.ts'
 
 // Playwright runs from the folder that holds playwright.config.ts, the repo's root.
 const repo = process.cwd()
@@ -61,6 +62,42 @@ async function answerFirstQuestions(page: Page, language?: string): Promise<void
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
   }
   throw new Error('The questions before play never ended.')
+}
+
+/**
+ * Starts the built `automata mcp` on Node in `cwd`, as an agent would, sends `requests` one per line, and gives back
+ * everything it printed on standard output once every request with an id has its answer. It fails past the limit,
+ * saying what it printed.
+ */
+function talkToMcp(cwd: string, bin: string, requests: object[]): Promise<{ out: string; errors: string }> {
+  const waiting = new Set(requests.flatMap((request) => ('id' in request ? [request.id] : [])))
+  return new Promise((done, fail) => {
+    const server = spawn('node', [bin, 'mcp'], { cwd, stdio: ['pipe', 'pipe', 'pipe'] })
+    let out = ''
+    let errors = ''
+    const timer = setTimeout(() => {
+      server.kill('SIGKILL')
+      fail(new Error(`automata mcp did not answer in ${commandLimit / 1000} s.\n${out}\n${errors}`))
+    }, commandLimit)
+    server.stderr.on('data', (chunk) => (errors += chunk))
+    server.stdout.on('data', (chunk) => {
+      out += chunk
+      for (const line of out.split('\n'))
+        if (line.trim() !== '')
+          try {
+            waiting.delete((JSON.parse(line) as { id?: unknown }).id)
+          } catch {
+            // A line that is not JSON is the failure the caller looks for; it is kept in `out`.
+          }
+      if (waiting.size === 0) {
+        clearTimeout(timer)
+        server.kill()
+        done({ out, errors })
+      }
+    })
+    server.on('error', fail)
+    for (const request of requests) server.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', ...request })}\n`)
+  })
 }
 
 type Thing = { position2D?: { x: number; y: number }; player?: true; goal?: true }
@@ -175,15 +212,46 @@ test('a newcomer makes a game with one line, plays it, and puts it on a link', a
   expect(readFileSync(join(game, 'src/main.ts'), 'utf8')).toContain('startGame(game)')
   expect(existsSync(join(game, 'project.inlang'))).toBe(false)
 
+  // An agent drives the game through the built `automata mcp`, on Node, from the installed package: it plays twice
+  // (the second read goes through the loader hook that reads the game fresh) and checks. Every line it prints on
+  // standard output is a JSON message, so nothing else (a Node warning, a log) can break the agent's connection.
+  const mcp = await talkToMcp(game, join(game, 'node_modules/@automataframework/tools/dist/bin.js'), [
+    {
+      id: 1,
+      method: 'initialize',
+      params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'newcomer', version: '1' } },
+    },
+    { method: 'notifications/initialized' },
+    { id: 2, method: 'tools/call', params: { name: 'play_game', arguments: { ticks: 1 } } },
+    { id: 3, method: 'tools/call', params: { name: 'play_game', arguments: { ticks: 1 } } },
+    { id: 4, method: 'tools/call', params: { name: 'check_game', arguments: {} } },
+  ])
+  const said = mcp.out.split('\n').filter((line) => line.trim() !== '')
+  const answers = said.map((line) => JSON.parse(line) as { id: number; result?: { isError?: boolean } })
+  expect(answers.map((answer) => answer.id).toSorted()).toEqual([1, 2, 3, 4])
+  expect(answers.map((answer) => answer.result?.isError ?? false)).toEqual([false, false, false, false])
+
   // 3. It checks as made: English only, so a new player is asked nothing about language, and its one word says what
-  // to do. Then the newcomer adds Spanish: one line in automata.json, their own word added to the English words, and a
-  // Spanish file that says every word the English one does, which the menu and the win screen show. No other setup.
+  // to do, on the menu of the game as made. Then the newcomer adds Spanish: one line in automata.json, their own word
+  // added to the English words, and a Spanish file that says every word the English one does, which the menu and the
+  // win screen show. No other setup.
   run(game, 'npm', ['run', 'check'])
   const listed = JSON.parse(readFileSync(join(game, 'public/automata.json'), 'utf8')) as { languages: string[] }
   expect(listed.languages).toEqual(['en'])
   expect(existsSync(join(game, 'messages/es.json'))).toBe(false)
   const english = JSON.parse(readFileSync(join(game, 'messages/en.json'), 'utf8')) as Record<string, string>
   expect(english.howToPlay).toBe(howToPlay.en)
+  run(game, 'npm', ['run', 'build'])
+  const asMade = await servePages(join(game, 'dist'), '/my-game/')
+  try {
+    await page.goto(`http://127.0.0.1:${(asMade.address() as AddressInfo).port}/my-game/`)
+    await page.waitForFunction(() => (window as any)['__automata']?.ready === true)
+    await answerFirstQuestions(page)
+    await expect(page.locator('.automata-shell').getByText(howToPlay.en)).toBeVisible()
+    await page.evaluate(() => localStorage.clear())
+  } finally {
+    asMade.close()
+  }
   writeFileSync(join(game, 'public/automata.json'), JSON.stringify({ ...listed, languages: ['en', 'es'] }, null, 2))
   writeFileSync(
     join(game, 'messages/en.json'),

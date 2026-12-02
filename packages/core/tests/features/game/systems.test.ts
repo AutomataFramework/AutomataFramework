@@ -129,6 +129,8 @@ test('each problem says its kind, the set to look at first, which one of that na
       set: 'move',
       nth: 1,
       other: 'jump',
+      whatIsWrong:
+        'The set "move" in the "update" group runs before or after "jump", but there is no set called "jump" in that group.',
       message:
         'The set "move" in the "update" group runs before or after "jump", but there is no set called "jump" in that group.',
     },
@@ -136,14 +138,31 @@ test('each problem says its kind, the set to look at first, which one of that na
       kind: 'same-name',
       set: 'move',
       nth: 2,
+      whatIsWrong: 'Two sets in the "update" group are called "move".',
+      fix: 'Give one of them another name.',
       message: 'Two sets in the "update" group are called "move". Give one of them another name.',
     },
   ])
   const ping = set<Steps>('ping', [], { before: 'pong' })
   const pong = set<Steps>('pong', [], { before: 'ping' })
   expect(orderProblemDetails('late', [ping, pong] as never)).toEqual([
-    { kind: 'loop', set: 'ping', nth: 1, message: orderProblems('late', [ping, pong] as never)[0] ?? '' },
+    {
+      kind: 'loop',
+      set: 'ping',
+      nth: 1,
+      whatIsWrong: 'The sets "ping" and "pong" in the "late" group each wait for the other, so neither can run first.',
+      fix: 'Take out one "before" or "after".',
+      message: orderProblems('late', [ping, pong] as never)[0] ?? '',
+    },
   ])
+})
+
+test('a tool can say what is wrong and its own fix apart, so the fix is said once', () => {
+  const alone = set<Steps>('spin', [], { after: 'spin' })
+  const [found] = orderProblemDetails('update', [alone] as never)
+  expect(found?.whatIsWrong).toBe('The set "spin" in the "update" group waits for itself, so it can never run.')
+  expect(found?.fix).toBe('Take out its "before" or "after" that names "spin".')
+  expect(found?.message).toBe(`${found?.whatIsWrong} ${found?.fix}`)
 })
 
 test('the groups run in order each tick: input, update, the game’s update, late; before and after hold', () => {

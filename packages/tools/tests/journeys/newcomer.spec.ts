@@ -3,8 +3,6 @@
 // The game starts with startGame and the shell (C7 of the full integration spec), the words a newcomer adds in Spanish
 // show after a language switch, with no Paraglide setup in the game's folder (C8), and the whole walk passes on the
 // small phone, the tablet and the computer (C10, FI-2).
-import { execFile, execFileSync } from 'node:child_process'
-import { promisify } from 'node:util'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { type Server, type ServerResponse, createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -12,18 +10,14 @@ import { tmpdir } from 'node:os'
 import { extname, join } from 'node:path'
 import { type Page, expect, test } from '@playwright/test'
 import { looksApart } from '../../../shell/tests/lib/fixture.ts'
+import { journeyLimit, runWithin, runWithinInBackground } from '../lib/run-within.ts'
 
 // Playwright runs from the folder that holds playwright.config.ts, the repo's root.
 const repo = process.cwd()
 const names = ['core', '2d', 'shell', 'tools', 'create-automata']
 const work = mkdtempSync(join(tmpdir(), 'newcomer-'))
-const run = (cwd: string, command: string, args: string[], env: Record<string, string> = {}): string =>
-  execFileSync(command, args, {
-    cwd,
-    env: { ...process.env, ...env },
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
+// Each command has a limit, so a stalled one fails by itself, named, inside the CI piece's time.
+const run = runWithin
 
 const types: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' }
 
@@ -133,7 +127,7 @@ function standInGithub(bareRoot: string, calls: string[]): Promise<Server> {
 }
 
 test('a newcomer makes a game with one line, plays it, and puts it on a link', async ({ page }) => {
-  test.setTimeout(600_000)
+  test.setTimeout(journeyLimit)
   // 1. Pack the packages and install them outside the repo.
   run(repo, 'pnpm', ['--recursive', '--if-present', 'build'])
   const packs = join(work, 'packs')
@@ -258,15 +252,11 @@ test('a newcomer makes a game with one line, plays it, and puts it on a link', a
   )
   try {
     // Not the blocking `run`: the stand-in GitHub answers from this same process.
-    const { stdout: out } = await promisify(execFile)('npm', ['run', 'link'], {
-      cwd: game,
-      env: {
-        ...process.env,
-        AUTOMATA_TEST_GITHUB: base,
-        AUTOMATA_TEST_GIT: bareRoot,
-        GIT_CONFIG_GLOBAL: gitConfig,
-        GIT_CONFIG_NOSYSTEM: '1',
-      },
+    const out = await runWithinInBackground(game, 'npm', ['run', 'link'], {
+      AUTOMATA_TEST_GITHUB: base,
+      AUTOMATA_TEST_GIT: bareRoot,
+      GIT_CONFIG_GLOBAL: gitConfig,
+      GIT_CONFIG_NOSYSTEM: '1',
     })
     expect(out).toContain(`${base}/pages/newcomer/my-game/`)
     expect(out.indexOf('public')).toBeGreaterThan(-1)

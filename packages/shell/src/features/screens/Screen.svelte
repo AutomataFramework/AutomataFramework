@@ -17,8 +17,12 @@
   const host = getContext<Host>('host')
   const { t, settings, hasSave, stageWidth, notice } = host
 
-  const shows = (item: Item, saved: boolean): boolean =>
-    item.type !== 'button' || item.when === undefined || (item.when === 'has-save') === saved
+  const shows = (item: Item, saved: boolean): boolean => {
+    if (item.type === 'steps') return item.when !== 'sharp-screen' || host.sharpScreen
+    if (item.type !== 'button' || item.when === undefined) return true
+    if (item.when === 'can-fullscreen') return host.fullscreen.can
+    return (item.when === 'has-save') === saved
+  }
   const items = $derived(screen.items.filter((item) => shows(item, $hasSave)))
   const mainIndex = $derived(items.findIndex((item) => item.type === 'button' && item.main === true))
   // Under 600 px the card is a sheet and only its top two corners are curved.

@@ -2,7 +2,18 @@
 // two with the stars of episode one carried in, the Standard Edition says episode two is not in it, episode three is
 // coming soon, and the carry stays with its save through a reload, Continue and Try again. Each by touch, keys and a pad.
 import type { Page } from '@playwright/test'
-import { type Way, continueNewest, expect, open, padStandIn, pressBy, screenIs, test, walkTo } from '../lib/fixture.ts'
+import {
+  type Way,
+  continueNewest,
+  expect,
+  open,
+  padStandIn,
+  pressBy,
+  reopened,
+  screenIs,
+  test,
+  walkTo,
+} from '../lib/fixture.ts'
 
 type Played = { episode: string; carried: number; score: number }
 const played = (page: Page): Promise<Played> =>
@@ -61,7 +72,7 @@ for (const way of ways) {
 
     // The next episode was saved as it began: a reload and Continue come back to it, with its carry.
     await page.reload()
-    await page.waitForFunction(() => window['__automata']?.ready === true)
+    await reopened(page)
     await page.evaluate(() => window['__automata'].send('skip'))
     await screenIs(page, 'menu')
     await continueNewest(page)

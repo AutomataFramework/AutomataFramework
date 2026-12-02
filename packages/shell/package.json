@@ -24,7 +24,8 @@
   },
   "files": [
     "dist",
-    "messages"
+    "messages",
+    "THIRD_PARTY_NOTICES.md"
   ],
   "scripts": {
     "build": "vite build && tsc -p tsconfig.build.json",
@@ -42,6 +43,7 @@
     "zod": "4.6.6"
   },
   "devDependencies": {
+    "@mori2003/jsimgui": "0.14.0",
     "@fontsource-variable/bricolage-grotesque": "5.3.0",
     "@fontsource-variable/figtree": "5.3.0",
     "@inlang/paraglide-js": "2.25.4",

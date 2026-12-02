@@ -1,7 +1,18 @@
 // The Accessibility screen, by touch alone, by a pad alone and by keys alone: each preset turns its settings on, any
 // setting can be changed after it, the choices come back after a reload, and a preset turned off puts back only what
 // it changed.
-import { backBy, expect, keptSettings, open, padPress, padStandIn, pressBy, screenIs, test } from '../lib/fixture.ts'
+import {
+  backBy,
+  expect,
+  keptSettings,
+  open,
+  padPress,
+  padStandIn,
+  pressBy,
+  reopened,
+  screenIs,
+  test,
+} from '../lib/fixture.ts'
 
 const on = (name: string) => ({ name: new RegExp(`^${name}`) })
 
@@ -59,7 +70,7 @@ for (const way of ['touch', 'pad', 'keys'] as const) {
     }
     await check()
     await page.reload()
-    await page.waitForFunction(() => window['__automata']?.ready === true)
+    await reopened(page)
     await check()
 
     // Off again: Help seeing puts back the colours, reading and sounds it set; the text size the player chose after it

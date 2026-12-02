@@ -1,9 +1,13 @@
 // What the shell's browser tests share: the built test game, served once for each worker, and a few ways to drive it.
-import { type Page, test as base, expect } from '@playwright/test'
+import { type Locator, type Page, test as base, expect } from '@playwright/test'
 import { buildTestGame, copyOf, serve } from './test-game.ts'
 
 type Automata = {
   ready: boolean
+  started: boolean
+  played(): number
+  graphics(): { level: number; resolution: number }
+  debug: null | { lines(): string[]; at(label: string): { x: number; y: number } | undefined }
   state(): { tick: number; outcome: string | null; game: { score: number; ticksLeft: number } }
   hash(): string
   loaded: string | null
@@ -36,8 +40,12 @@ export const test = base.extend<{ game: string }, { served: Worker }>({
 })
 export { expect }
 
-/** Opens the game at `url` and waits until the first frame is on the screen. */
-export async function open(page: Page, url: string, query = ''): Promise<void> {
+/**
+ * Opens the game at `url` and waits until the first frame is on the screen. Unless `asks` is 'left', it then answers
+ * what the page asks before the first screen the way a player would: Go on (the browser's English is picked), OK to the flashing-lights warning, "Play
+ * upright anyway" on a phone held upright, and closes the pop-ups (the headless browser draws without a graphics card).
+ */
+export async function open(page: Page, url: string, query = '', asks: 'answered' | 'left' = 'answered'): Promise<void> {
   const heard: string[] = []
   page.on('console', (message) => heard.push(`${message.type()}: ${message.text()}`))
   page.on('pageerror', (error) => heard.push(`error: ${error.message}`))
@@ -51,6 +59,58 @@ export async function open(page: Page, url: string, query = ''): Promise<void> {
       `The game never got its first frame on the screen. The page said "${words}". Heard: ${heard.join(' | ')}`,
     )
   }
+  if (asks === 'answered') await answerStartup(page)
+}
+
+/** Answers each start-up question as it shows, until the first screen is up and nothing waits over it. */
+export async function answerStartup(page: Page): Promise<void> {
+  const shell = page.locator('.automata-shell')
+  for (let tries = 0; tries < 40; tries += 1) {
+    // oxlint-disable-next-line no-await-in-loop -- one question at a time, looking after each
+    const now = await page.evaluate(() => ({
+      started: window['__automata'].started,
+      screen: window['__automata'].screen(),
+      modal: document.querySelector('.automata-shell .modal button.primary')?.textContent?.trim() ?? null,
+    }))
+    if (now.modal) {
+      // oxlint-disable-next-line no-await-in-loop
+      await pressQuietly(shell.locator('.modal button.primary'))
+    } else if (now.screen === 'pick-language') {
+      // oxlint-disable-next-line no-await-in-loop
+      await pressQuietly(shell.getByRole('button', { name: 'Go on', exact: true }))
+    } else if (now.started) {
+      // oxlint-disable-next-line no-await-in-loop
+      await closePopups(page)
+      return
+    }
+    // oxlint-disable-next-line no-await-in-loop
+    await frames(page, 2)
+  }
+  throw new Error(
+    `The start-up questions never ended; the game showed "${await page.evaluate(() => window['__automata'].screen())}".`,
+  )
+}
+
+/** After a reload: waits for the first frame, then answers what the page asks again (the sideways prompt is per visit). */
+export async function reopened(page: Page): Promise<void> {
+  await page.waitForFunction(() => window['__automata']?.ready === true)
+  await answerStartup(page)
+}
+
+/**
+ * Presses a button with no mouse, touch or key, so answering the start-up questions leaves nothing behind: the
+ * screens show the keys' names until the journey itself clicks, taps, types or uses a pad, as on a fresh visit (a key
+ * would also skip the splash).
+ */
+async function pressQuietly(button: Locator): Promise<void> {
+  await button.dispatchEvent('click')
+}
+
+/** Closes every pop-up showing now. */
+async function closePopups(page: Page): Promise<void> {
+  const close = page.locator('.automata-shell .popups button.close')
+  // oxlint-disable-next-line no-await-in-loop -- each close moves the rest
+  while ((await close.count()) > 0) await pressQuietly(close.first())
 }
 
 /** Waits until the game shows the screen `name`; when it never does, says which screen it showed instead. */
@@ -76,7 +136,10 @@ export async function ownCopy(built: string): Promise<{ dir: string; url: string
 export async function choose(page: Page, name: string): Promise<void> {
   const button = page.getByRole('button', { name, exact: true })
   const touch = await page.evaluate(() => 'ontouchstart' in window)
-  if (touch) return button.tap()
+  if (touch) {
+    await still(page)
+    return button.tap()
+  }
   await button.waitFor()
   for (let tries = 0; tries < 12; tries += 1) {
     // oxlint-disable-next-line no-await-in-loop -- one key at a time, looking after each
@@ -87,6 +150,17 @@ export async function choose(page: Page, name: string): Promise<void> {
   }
   throw new Error(`The button "${name}" could not be reached with the arrow keys.`)
 }
+
+/**
+ * Waits until no screen is sliding in. On a phone a screen rises from the bottom, so a tap aimed while it moves lands on
+ * the button below; a busy computer can let that past Playwright's own check that the button stands still.
+ */
+const still = (page: Page): Promise<unknown> =>
+  page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every((a) => a.playState !== 'running' || !(a as CSSAnimation).animationName?.startsWith('automata-')),
+  )
 
 /** Pauses the way this profile does: a tap on the pause button, or the Esc key. */
 export async function pause(page: Page): Promise<void> {
@@ -184,6 +258,7 @@ export async function pressBy(page: Page, way: Way, name: string | RegExp): Prom
     )
     const at = names.findIndex((text) => named(text, name))
     if (at < 0) throw new Error(`Nothing to tap is called "${String(name)}". There is: ${names.join(' | ')}`)
+    await still(page)
     return all.nth(at).tap()
   }
   await focusBy(page, way, name)

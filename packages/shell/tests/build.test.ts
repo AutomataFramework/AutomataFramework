@@ -15,7 +15,8 @@ describe('the built shell', async () => {
   const outDir = join(mkdtempSync(join(tmpdir(), 'shell-build-')), 'dist')
   await build({ root: shell, configFile: join(shell, 'vite.config.ts'), logLevel: 'silent', build: { outDir } })
   const files = readdirSync(outDir, { recursive: true }).map(String)
-  const code = readFileSync(join(outDir, 'index.js'), 'utf8')
+  const read = (file: string): string => readFileSync(join(outDir, file), 'utf8')
+  const code = read('index.js')
 
   test('has no .css file: the look is carried inside index.js', () => {
     expect(files.filter((file) => file.endsWith('.css'))).toEqual([])
@@ -35,5 +36,32 @@ describe('the built shell', async () => {
       expect(
         runtime.some((name) => spec === name || spec.startsWith(`${name}/`)) || spec.startsWith('@automataframework/'),
       ).toBe(true)
+  })
+
+  test('carries the ?debug library in chunks of its own, never in index.js, and only its plain loader', () => {
+    const chunks = files.filter((file) => file.endsWith('.js') && file !== 'index.js' && !file.includes('/'))
+    // A line only the library's own code has.
+    const library = 'jsimgui: 2D canvas context is not supported.'
+    expect(code.includes(library)).toBe(false)
+    expect(chunks.some((file) => read(file).includes(library))).toBe(true)
+    // One loader with the library's WebAssembly inside it; the FreeType and extension ones are stand-ins.
+    expect(chunks.filter((file) => file.startsWith('loader-'))).toHaveLength(1)
+    // Each of those is over a megabyte; only the plain one may be here.
+    expect(chunks.filter((file) => read(file).length > 1_000_000)).toHaveLength(1)
+  })
+
+  // Review finding 6 (#68): jsimgui and the Dear ImGui inside it are MIT, which asks that the notice go with every copy.
+  test('ships the ?debug library with its licence: a notices file in the package, and a line atop each of its chunks', () => {
+    const notices = readFileSync(join(shell, 'THIRD_PARTY_NOTICES.md'), 'utf8')
+    const { files: shipped } = JSON.parse(readFileSync(join(shell, 'package.json'), 'utf8')) as { files: string[] }
+    expect(shipped).toContain('THIRD_PARTY_NOTICES.md')
+    for (const holder of ['Copyright (c) 2025 Mori', 'Omar Cornut']) expect(notices).toContain(holder)
+    expect(notices).toContain('The above copyright notice and this permission notice shall be included')
+    const library = files.filter(
+      (file) => file.endsWith('.js') && file !== 'index.js' && /jsimgui|Dear ImGui/.test(read(file)),
+    )
+    expect(library.length).toBeGreaterThanOrEqual(2)
+    for (const file of library) expect(read(file).slice(0, 300)).toMatch(/MIT.*THIRD_PARTY_NOTICES\.md/s)
+    expect(code.slice(0, 300)).not.toContain('THIRD_PARTY_NOTICES')
   })
 })

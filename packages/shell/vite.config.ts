@@ -1,10 +1,11 @@
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import tailwindcss from '@tailwindcss/vite'
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 
-// One file, `dist/index.js`, with the screens' Svelte compiled in and their styles (Tailwind's too) carried inside it.
-// The other packages, Svelte's runtime and every runtime package (anime.js for the splash moves too) stay outside it,
-// so a game has one copy of each.
+// `dist/index.js`, with the screens' Svelte compiled in and their styles (Tailwind's too) carried inside it, plus the
+// `?debug` window's own chunks (below). The other packages, Svelte's runtime and every runtime package (anime.js for the
+// splash moves too) stay outside it, so a game has one copy of each.
 export const external = [
   /^@automataframework\//,
   /^svelte(\/.*)?$/,
@@ -18,13 +19,29 @@ export const external = [
   'smol-toml',
 ]
 
+// The `?debug` library (Dear ImGui) goes inside the shell as a chunk of its own, loaded only with `?debug`. Its loaders
+// for FreeType and extensions are never used, and one is misspelt in the library, so each is a stand-in.
+export const debugAliases = [
+  {
+    find: /^\.\/loader-(freetype-extensions|freetype|extensions)\.js$/,
+    replacement: fileURLToPath(new URL('src/features/debug/unused-loader.ts', import.meta.url)),
+  },
+]
+
+/** Atop each chunk of the `?debug` library: its licence, which goes with every copy (the full text ships beside it). */
+export const debugBanner = (chunk: { moduleIds: string[] }): string =>
+  chunk.moduleIds.some((id) => id.includes('jsimgui'))
+    ? '/*! jsimgui (c) 2025 Mori and Dear ImGui (c) Omar Cornut, MIT licence: see THIRD_PARTY_NOTICES.md */'
+    : ''
+
 export default defineConfig({
+  resolve: { alias: debugAliases },
   plugins: [tailwindcss(), svelte({ compilerOptions: { css: 'injected' } })],
   build: {
     lib: { entry: 'src/index.ts', formats: ['es'], fileName: 'index' },
     outDir: 'dist',
     emptyOutDir: true,
     minify: false,
-    rollupOptions: { external },
+    rollupOptions: { external, output: { banner: debugBanner } },
   },
 })

@@ -13,6 +13,7 @@ import {
   open,
   padPress,
   padStandIn,
+  reopened,
   screenIs,
   test,
 } from '../lib/fixture.ts'
@@ -159,7 +160,8 @@ test('criterion 4: the sound sliders set the volumes, and Mute sets everything t
   await page.getByRole('slider', { name: 'Music' }).focus()
   await page.keyboard.press('ArrowLeft')
   await page.keyboard.press('ArrowLeft')
-  expect(await page.evaluate(() => window['__automata'].gain('music'))).toBeCloseTo(0.5)
+  // Off play the music plays at 30% of its slider, so a menu is quieter than the game.
+  expect(await page.evaluate(() => window['__automata'].gain('music'))).toBeCloseTo(0.5 * 0.3)
   expect(await page.evaluate(() => window['__automata'].gain('master'))).toBeCloseTo(0.8)
   await page.getByRole('switch', { name: /Mute all sound/ }).click()
   expect(await page.evaluate(() => window['__automata'].gain('master'))).toBe(0)
@@ -197,7 +199,7 @@ test('criterion 5: Jump remapped to J still works after a reload, and set to tap
   expect(await jumpWith('Space')).toBe(0)
 
   await page.reload()
-  await page.waitForFunction(() => window['__automata']?.ready === true)
+  await reopened(page)
   await play()
   expect(await jumpWith('KeyJ')).toBeGreaterThan(5)
 
@@ -210,7 +212,7 @@ test('criterion 5: Jump remapped to J still works after a reload, and set to tap
   })
   await page.getByRole('switch', { name: /Tap instead of hold/ }).click()
   await page.reload()
-  await page.waitForFunction(() => window['__automata']?.ready === true)
+  await reopened(page)
   await play()
   await page.keyboard.press('KeyJ')
   const after = (await mine(page)).bodies[0]?.jumping ?? 0
@@ -237,7 +239,7 @@ test('criterion 7: a save comes back the same after a reload and through a file;
   const saved = await page.evaluate(() => window['__automata'].hash())
 
   await page.reload()
-  await page.waitForFunction(() => window['__automata']?.ready === true)
+  await reopened(page)
   await send(page, 'skip')
   await continueNewest(page)
   await screenIs(page, 'play')

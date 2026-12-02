@@ -17,6 +17,8 @@ export const settingNames = [
   'contrast',
   'motion',
   'frameCounter',
+  'graphics',
+  'buzz',
   'narrate',
   'captions',
   'soundCues',
@@ -32,10 +34,10 @@ const button = z.object({
   main: z.boolean().optional(),
   /** Marks a row that opens another screen: it is shown with a ">" on the right. */
   opens: z.boolean().optional(),
-  /** Shown on the right of the row. */
-  shows: z.literal('language').optional(),
-  /** Only with (or only without) a save to continue from. */
-  when: z.enum(['has-save', 'no-save']).optional(),
+  /** Shown on the right of the row: the language now, or On or Off for full screen. */
+  shows: z.enum(['language', 'fullscreen']).optional(),
+  /** Only with (or only without) a save to continue from; only where the browser can go full screen. */
+  when: z.enum(['has-save', 'no-save', 'can-fullscreen']).optional(),
 })
 const text = z.object({ type: z.literal('text'), words: word })
 const image = z.object({ type: z.literal('image'), asset: id })
@@ -54,6 +56,8 @@ const steps = z
     setting,
     /** The name of each level, from the lowest. */
     levels: z.array(word).min(2),
+    /** Only on a screen sharper than one pixel per point, where the Graphics levels draw differently. */
+    when: z.literal('sharp-screen').optional(),
   })
   .superRefine((row, ctx) => {
     const count = stepCounts[row.setting]
@@ -161,6 +165,24 @@ export const themeSchema = z.looseObject({
   playerMarks: z.array(z.string()).optional(),
 })
 
+/**
+ * The `page` content kind: the page parts that are on unless the game turns them off. Every key is optional and on by
+ * default. Formats may change.
+ */
+const pageSchema = z.strictObject({
+  format: z.literal(1),
+  id,
+  kind: z.literal('page'),
+  /** The phone buzzes when the game calls `buzz`. */
+  buzz: z.boolean().optional(),
+  /** A note when the device draws without a graphics card. */
+  gpuWarning: z.boolean().optional(),
+  /** "Turn your phone sideways" for a wide game on a phone held upright. */
+  turnSideways: z.boolean().optional(),
+  /** The flashing-lights warning before the first screen, once per device. */
+  flashingWarning: z.boolean().optional(),
+})
+
 /** The `credits` content kind. Formats may change. */
 export const creditsSchema = z.looseObject({
   format: z.literal(1),
@@ -175,6 +197,7 @@ export type Hud = z.infer<typeof hudSchema>
 export type Flow = z.infer<typeof flowSchema>
 export type Theme = z.infer<typeof themeSchema>
 export type Credits = z.infer<typeof creditsSchema>
+export type PageFile = z.infer<typeof pageSchema>
 
 let defined = false
 /** Teaches `/core` the shell's content kinds, so a mistake in one of its files is named with its file and line. */
@@ -186,5 +209,6 @@ export function defineShellKinds(): void {
   defineKind('flow', flowSchema)
   defineKind('theme', themeSchema)
   defineKind('credits', creditsSchema)
+  defineKind('page', pageSchema)
   defineKind('episodes', episodesSchema)
 }

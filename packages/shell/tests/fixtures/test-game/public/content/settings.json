@@ -36,6 +36,20 @@
     },
     {
       "type": "switch",
+      "id": "buzz",
+      "label": "buzz",
+      "setting": "buzz"
+    },
+    {
+      "type": "button",
+      "id": "fullscreen",
+      "label": "fullscreen",
+      "does": "fullscreen",
+      "shows": "fullscreen",
+      "when": "can-fullscreen"
+    },
+    {
+      "type": "switch",
       "id": "frame-counter",
       "label": "frameCounter",
       "setting": "frameCounter"

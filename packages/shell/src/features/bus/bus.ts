@@ -17,6 +17,8 @@ export type ShellEvents = {
   screen: { name: string }
   /** A button, a key or the tools asked the flow for this event (`new-game`, `pause`). */
   send: string
+  /** Page code asks for a short pop-up message: `word` is a message name. A game's `update` uses core's `popup`. */
+  popup: { word: string }
 }
 export type Events = Emitter<ShellEvents>
 

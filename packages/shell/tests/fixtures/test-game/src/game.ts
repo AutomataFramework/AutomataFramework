@@ -1,5 +1,5 @@
 import { clear, drawCircle, drawRect, drawText } from '@automataframework/2d'
-import { type Game, content, cue, isDown, stick, win, lose } from '@automataframework/core'
+import { type Game, buzz, content, cue, isDown, lose, playSound, stick, win } from '@automataframework/core'
 
 type Level = { stars: [number, number][]; seconds: number }
 /** One player's square. `jumping` counts the ticks Jump was held. */
@@ -36,6 +36,8 @@ export const game: Game<Mine> = {
   },
   update(state) {
     const me = state.game
+    // Music from the first tick; a point plays a sound and a win buzzes the phone. Each only writes a line in a list.
+    if (state.tick === 0) playSound('music', { bus: 'music', loop: true })
     for (const [player, body] of me.bodies.entries()) {
       const pointing = player === 0 && isDown('pointer')
       const [dx, dy] = pointing
@@ -51,6 +53,7 @@ export const game: Game<Mine> = {
         const caught = Math.hypot(sx - body.x - 8, sy - body.y - 8) < 14
         if (caught) {
           me.score += 1
+          playSound('point')
           // Seen and heard: shown as words, played as a sound, and read aloud, as the player has them on.
           cue('starCaught', { side: sx < body.x ? 'left' : 'right' })
         }
@@ -63,8 +66,10 @@ export const game: Game<Mine> = {
     // Used by the tests: the game's own code failing, so the screens around it must carry on.
     if ((globalThis as { throwAt?: number }).throwAt === state.tick + 1)
       throw new Error('The test game broke on purpose.')
-    if (me.stars.length === 0) win(state)
-    else if (me.ticksLeft <= 0) lose(state)
+    if (me.stars.length === 0) {
+      buzz(80)
+      win(state)
+    } else if (me.ticksLeft <= 0) lose(state)
     return state
   },
   carry: (state) => ({ stars: state.game.carried + state.game.score }),

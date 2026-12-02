@@ -3,6 +3,7 @@ import type { Credits, Screen } from '../formats/formats.ts'
 import type { Look } from '../theme/default.ts'
 import type { SettingName, Settings, TouchPlace } from '../settings/settings.ts'
 import type { SaveRow } from '../saves-screen/saves-screen.ts'
+import type { Parts } from '../parts/parts.ts'
 import type { Access } from '../access/access.ts'
 
 /** One row of the controls list: what it does, and the key that does it now. */
@@ -69,6 +70,14 @@ export type Host = {
   /** The Accessibility presets, cues shown as words, and putting the controls back. */
   access: Access
   assetUrl(id: string): string | undefined
+  /** The pop-ups and the dialog showing over everything. */
+  parts: Parts
+  /** Full screen: whether the browser allows it, and whether it is on. */
+  fullscreen: { can: boolean; on: ReadableAtom<boolean> }
+  /** "Turn your phone sideways": showing or not, and the player's "Play upright anyway". */
+  sideways: { asking: ReadableAtom<boolean>; playUpright(): void }
+  /** The screen has more than one pixel per point, so the Graphics levels draw differently and its row shows. */
+  sharpScreen: boolean
 }
 
 /** What the shell shows right now. */

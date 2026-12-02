@@ -18,6 +18,14 @@ export type Settings = {
   bindings: Bindings[]
   touch: TouchPlace[]
   frameCounter: boolean
+  /** Auto (0), Low, Medium or High: how sharp the game is drawn. */
+  graphics: 0 | 1 | 2 | 3
+  /** The phone may buzz when the game asks. */
+  buzz: boolean
+  /** The player has answered "Pick your language" (or played before it was asked). */
+  languagePicked: boolean
+  /** The player has seen the flashing-lights warning. */
+  flashSeen: boolean
   /** Read menus aloud: each screen's title and each part as it takes the focus. */
   narrate: boolean
   /** Show sounds as words: a game's cues as a line of words on the screen. */
@@ -83,6 +91,10 @@ const fits: { [K in SettingName]: (value: unknown) => boolean } = {
   bindings: (v) => Array.isArray(v) && v.every(isBindings),
   touch: (v) => Array.isArray(v) && v.every(isPlace),
   frameCounter: (v) => typeof v === 'boolean',
+  graphics: (v) => levelOf(v, 3),
+  buzz: (v) => typeof v === 'boolean',
+  languagePicked: (v) => typeof v === 'boolean',
+  flashSeen: (v) => typeof v === 'boolean',
   narrate: (v) => typeof v === 'boolean',
   captions: (v) => typeof v === 'boolean',
   soundCues: (v) => typeof v === 'boolean',
@@ -142,6 +154,10 @@ export function createSettings(
     bindings: structuredClone(bindings),
     touch: [],
     frameCounter: false,
+    graphics: 0,
+    buzz: true,
+    languagePicked: false,
+    flashSeen: false,
     narrate: false,
     captions: false,
     soundCues: false,
@@ -153,6 +169,8 @@ export function createSettings(
     const current: Settings = { ...base }
     try {
       const saved = JSON.parse(raw) as Record<string, unknown>
+      // A player with settings from before the language question already has their language.
+      current.languagePicked = true
       // Bigger text had a fourth step, cut because it broke the layout; a player who chose it gets the biggest left.
       if (saved.textSize === 3) saved.textSize = 2
       for (const name of Object.keys(base) as SettingName[]) {

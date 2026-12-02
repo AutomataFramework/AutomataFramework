@@ -108,6 +108,9 @@ importers:
       '@inlang/plugin-message-format':
         specifier: 4.4.4
         version: 4.4.4
+      '@mori2003/jsimgui':
+        specifier: 0.14.0
+        version: 0.14.0
       '@sveltejs/vite-plugin-svelte':
         specifier: 7.3.2
         version: 7.3.2(svelte@5.59.2)(vite@8.4.0(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1))
@@ -306,6 +309,9 @@ packages:
     peerDependenciesMeta:
       '@cfworker/json-schema':
         optional: true
+
+  '@mori2003/jsimgui@0.14.0':
+    resolution: {integrity: sha512-6c4rPiTsSNgKf3qrNjBRx8rnMZf7ouOKAufddh8YN1W6YQoTAA9k1rK9Ke+tt6lzNrs3CECVD54QDqeqBwb3Mw==}
 
   '@nanostores/persistent@1.3.5':
     resolution: {integrity: sha512-CNdhro3jEzNdPpPImIltnPpDKp5vxYmomHlZI7EMNoAxddImx97djxXDdPd2HIC4UczzUUMk7AMWCfMpFJHUsw==}
@@ -2214,6 +2220,8 @@ snapshots:
       zod-to-json-schema: 3.25.2(zod@4.6.6)
     transitivePeerDependencies:
       - supports-color
+
+  '@mori2003/jsimgui@0.14.0': {}
 
   '@nanostores/persistent@1.3.5(nanostores@1.5.5)':
     dependencies:

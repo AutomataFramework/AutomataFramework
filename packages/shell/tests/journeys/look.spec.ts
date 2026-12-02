@@ -250,10 +250,13 @@ test('the game canvas is drawn at the size it is shown, so it is not blurry on a
   const m = await page.evaluate(() => {
     const canvas = document.querySelector('canvas')
     const box = canvas?.getBoundingClientRect()
-    return { backing: canvas?.width ?? 0, shown: box?.width ?? 0, ratio: window.devicePixelRatio }
+    const level = window['__automata'].graphics().level
+    return { backing: canvas?.width ?? 0, shown: box?.width ?? 0, ratio: window.devicePixelRatio, level }
   })
-  // Real pixels behind each shown pixel: at least 90% of what the screen can show, and never over the 3x cap.
-  const wanted = Math.min(m.shown * m.ratio, 3 * 640)
+  // Real pixels behind each shown pixel: at least 90% of what the screen can show at this graphics level (Low 1,
+  // Medium 1.5, High all of it), and never over the 3x cap.
+  const cap = [1, 1, 1.5, Infinity][m.level] ?? Infinity
+  const wanted = Math.min(m.shown * Math.min(m.ratio, cap), 3 * 640)
   expect(m.backing).toBeGreaterThanOrEqual(wanted * 0.9)
 })
 

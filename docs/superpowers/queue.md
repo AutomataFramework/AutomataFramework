@@ -44,3 +44,4 @@ The work list, in roadmap order. The coordinator reads it on every wake and star
 | Write-only asks, gap from review: a percent-encoded guarded path (`rule%73ets`, `protectio%6E`) hides a ruleset or protection write from the ask rules | 3 | nothing | waiting |
 | Write-only asks, gap from review: repo archive and rename (`-X PATCH -F archived=true`, `-f name=`) run with no prompt; the old word rules did not ask either | 3 | nothing | waiting |
 | Write-only asks, gap from review: a manual run of the publish workflow (`actions/workflows/publish.yml/dispatches`) and webhook creation (`hooks -f`) run with no prompt | 3 | nothing | waiting |
+| Write-only asks, gap from review: a branch rename (`branches/<b>/rename -f new_name=`) runs with no prompt | 3 | nothing | waiting |

@@ -23,12 +23,18 @@ export default defineConfig({
     // The shell's own tests and the 3D journeys run on three profiles: a small phone, a tablet (WebKit, Safari's engine) and a computer.
     {
       name: 'tablet',
-      testMatch: ['**/shell/tests/journeys/{shell,settings,access}.spec.ts', '**/3d/tests/journeys/*.spec.ts'],
+      testMatch: [
+        '**/shell/tests/journeys/{shell,settings,access,inputs,presets,cues}.spec.ts',
+        '**/3d/tests/journeys/*.spec.ts',
+      ],
       use: { ...devices['iPad (gen 7)'] },
     },
     {
       name: 'computer',
-      testMatch: ['**/shell/tests/journeys/{shell,settings,access}.spec.ts', '**/3d/tests/journeys/*.spec.ts'],
+      testMatch: [
+        '**/shell/tests/journeys/{shell,settings,access,inputs,presets,cues}.spec.ts',
+        '**/3d/tests/journeys/*.spec.ts',
+      ],
       use: { browserName: 'chromium', viewport: { width: 1280, height: 720 } },
     },
     // The look check also runs on a phone in WebKit.

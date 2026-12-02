@@ -13,6 +13,7 @@ const layers = [
   'saves',
   'plays',
   'audio',
+  'cues',
   'cutscenes',
   'camera',
   'stage',

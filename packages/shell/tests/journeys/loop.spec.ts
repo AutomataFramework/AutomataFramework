@@ -17,3 +17,15 @@ test('in a shell game, a 2-second gap runs at most the core cap of steps', async
   expect(after - before).toBeGreaterThan(0)
   expect(after - before).toBeLessThanOrEqual(6)
 })
+
+test('the Time chip counts down while the game plays', async ({ page, game }) => {
+  await open(page, game)
+  await page.evaluate(() => window['__automata'].send('skip'))
+  await page.evaluate(() => window['__automata'].send('new-game'))
+  await screenIs(page, 'play')
+  const chip = page.locator('.chip', { hasText: 'Time' }).locator('b')
+  const first = Number((await chip.innerText()).replace(/\D/g, ''))
+  await expect
+    .poll(async () => Number((await chip.innerText()).replace(/\D/g, '')), { timeout: 4000 })
+    .toBeLessThan(first)
+})

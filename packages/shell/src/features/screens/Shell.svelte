@@ -9,6 +9,7 @@
   import type { Host, View } from '../host/host.ts'
   import TouchControls from '../touch-controls/TouchControls.svelte'
   import FrameCounter from '../frame-counter/FrameCounter.svelte'
+  import Captions from '../access/Captions.svelte'
   import Cutscene from '../cutscene/Cutscene.svelte'
   import type { Scene } from '../cutscene/cutscene.ts'
   import Screen from './Screen.svelte'
@@ -157,5 +158,6 @@
       </div>
     {/if}
     {#if $settings.frameCounter}<FrameCounter {stats} />{/if}
+    <Captions captions={host.access.captions} />
   </div>
 </div>

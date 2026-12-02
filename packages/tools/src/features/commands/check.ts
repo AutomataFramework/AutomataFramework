@@ -5,6 +5,7 @@ import { type Manifest, type Problem, loadGame } from '@automataframework/core'
 import { fail, ok } from '../../lib/result.ts'
 import { z } from 'zod'
 import { themeProblems } from '../check/contrast.ts'
+import { layoutProblems } from '../check/layout.ts'
 import { skillProblems } from '../check/skills.ts'
 import { playProblems, startProblems } from '../check/start.ts'
 import { systemProblems } from '../check/systems.ts'
@@ -57,8 +58,8 @@ export const check = {
   summary: 'Look for mistakes in the game before it goes anywhere.',
   input: z.object({ fix: z.boolean().optional().describe('Put back any skill that was changed or is missing.') }),
   /**
-   * Every content file, the theme's contrast, every word in every language, a flow that plays, keys, the skills, how
-   * the game starts and the systems' order.
+   * Every content file, each in its folder (config/, screens/, content/), the theme's contrast, every word in every
+   * language, a flow that plays, keys, the skills, how the game starts and the systems' order.
    */
   async run(input: { fix?: boolean | undefined }, io: Io) {
     const gated = await gate(io.cwd)
@@ -66,6 +67,9 @@ export const check = {
     const problems = [
       ...gated.problems,
       ...gated.keys.map(keyProblem),
+      ...(gated.manifest
+        ? layoutProblems(readFileSync(join(io.cwd, 'public/automata.json'), 'utf8'), gated.manifest.content)
+        : []),
       ...files
         .filter((file) => file.kind === 'theme')
         .flatMap((file) => themeProblems(file.path, file.text, file.value)),

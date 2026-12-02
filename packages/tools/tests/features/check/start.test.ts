@@ -95,13 +95,13 @@ test('C12: a language in automata.json with no words file is refused, naming the
 
 test('I5: a flow with no state that plays the game is refused in one plain sentence', async () => {
   const dir = templateGame()
-  const flow = read(dir, 'public/content/flow.json') as { screens: Record<string, unknown> }
+  const flow = read(dir, 'public/screens/flow.json') as { screens: Record<string, unknown> }
   flow.screens.play = { screen: 'win', on: {} }
-  write(dir, 'public/content/flow.json', flow)
+  write(dir, 'public/screens/flow.json', flow)
   const result = await cli(dir, ['check'])
   expect(result.code).toBe(1)
   expect(result.said).toBe(
-    'public/content/flow.json, line 1: No state in the flow plays the game, so it can never start. ' +
+    'public/screens/flow.json, line 1: No state in the flow plays the game, so it can never start. ' +
       'Give the state that plays it "play": true.',
   )
 })
@@ -115,7 +115,7 @@ function onlyAreas(title: string): string {
   write(dir, 'messages/menus/es.json', { start: 'Empezar' })
   write(dir, 'messages/level-1/en.json', { boss: 'The boss' })
   write(dir, 'messages/level-1/es.json', { boss: 'El jefe' })
-  write(dir, 'public/content/win.json', { ...read(dir, 'public/content/win.json'), title })
+  write(dir, 'public/screens/win.json', { ...read(dir, 'public/screens/win.json'), title })
   return dir
 }
 
@@ -126,5 +126,5 @@ test('C12: words split only by area, with none at the top of messages/, are fine
 test('C12: with words only in areas, a screen that names a word no area has is still refused', async () => {
   const result = await cli(onlyAreas('dragon'), ['check'])
   expect(result.code).toBe(1)
-  expect(result.said).toContain('public/content/win.json, line 6: It names the word "dragon"')
+  expect(result.said).toContain('public/screens/win.json, line 6: It names the word "dragon"')
 })

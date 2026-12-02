@@ -20,10 +20,10 @@ async function withTheme(page: Page, name: 'dark' | 'pixel'): Promise<void> {
   await page.route('**/automata.json', async (route) => {
     const response = await route.fetch()
     const manifest = (await response.json()) as { content: object[] }
-    manifest.content.push({ id: 'theme', kind: 'theme', path: 'content/theme.json' })
+    manifest.content.push({ id: 'theme', kind: 'theme', path: 'config/theme.json' })
     await route.fulfill({ response, json: manifest })
   })
-  await page.route('**/content/theme.json', (route) =>
+  await page.route('**/config/theme.json', (route) =>
     route.fulfill({ contentType: 'application/json', body: readFileSync(join(themes, `${name}.json`), 'utf8') }),
   )
 }

@@ -333,13 +333,13 @@ test('the autosave is written on pause and when the page is hidden, never once t
 
 /** Serves the test game with two players: the second on W, A, S, D and F, and a chip marked for each. */
 async function twoPlayers(page: Page): Promise<void> {
-  await page.route('**/content/controls.json', async (route) => {
+  await page.route('**/config/controls.json', async (route) => {
     const response = await route.fetch()
     const controls = (await response.json()) as { players: object[] }
     controls.players = [{}, { keys: { move: ['KeyA', 'KeyD', 'KeyW', 'KeyS'], jump: ['KeyF'] } }]
     await route.fulfill({ response, json: controls })
   })
-  await page.route('**/content/hud.json', async (route) => {
+  await page.route('**/screens/hud.json', async (route) => {
     const response = await route.fetch()
     const hud = (await response.json()) as { items: object[] }
     for (const player of [0, 1])

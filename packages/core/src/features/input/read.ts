@@ -77,6 +77,8 @@ export function readInputs(controls: Controls, bindings: Bindings[], given: Part
 
   const onDown = (event: Event): void => {
     const code = (event as KeyboardEvent).code
+    // A held key repeats its keydown: only the first one is a press, so a key held from play is not a menu's press.
+    if (held.has(code)) return
     held.add(code)
     keysPending.add(code)
     used = 'keys'

@@ -265,6 +265,26 @@ test('a game opened with Enter on the New game button starts with nothing presse
   expect(again.jumped).toBeGreaterThan(5)
 })
 
+test('Space held through a pause from the pause button keeps jumping after the resume, though the key repeats on the menu', async ({
+  page,
+  game,
+}) => {
+  await play(page, game)
+  test.skip(await isTouch(page), 'keys are pressed on the computer')
+  await page.keyboard.down('Space')
+  await ticks(page, 2)
+  // The pause button and the pad's Start both send this; a held key repeats its keydown on the menu.
+  await send(page, 'pause')
+  await screenIs(page, 'pause')
+  await page.keyboard.down('Space')
+  await page.keyboard.down('Space')
+  await send(page, 'resume')
+  await screenIs(page, 'play')
+  const held = await whileDoing(page, () => ticks(page, 10))
+  await page.keyboard.up('Space')
+  expect(held.jumped).toBeGreaterThan(5)
+})
+
 test('Jump given the left arrow swaps with move: Space walks left, the right arrow still walks right, and the arrow goes back once Jump has another key', async ({
   page,
   game,

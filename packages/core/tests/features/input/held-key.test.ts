@@ -65,3 +65,14 @@ test('a button key held through pause and back to play, pressed in play, stays h
   reader.forget()
   expect(read()?.down).toEqual(['change'])
 })
+
+test('a button key held from play through a pause made by a click or the pad, repeating as a held key does, stays held', () => {
+  const { reader, key, read } = standIn()
+  key('Enter', true)
+  expect(read()?.down).toEqual(['change'])
+  // Nothing reads while the pause menu is up; the held key repeats its keydown there.
+  key('Enter', true)
+  key('Enter', true)
+  reader.forget()
+  expect(read()?.down).toEqual(['change'])
+})

@@ -13,4 +13,7 @@ pressed "Stay here", not "Go to main menu". The same race made `settings.spec.ts
 - Proven: `settings.spec.ts` "an arrow pressed the moment a screen opens is kept" presses the arrow inside that frame;
   it failed every time on 2a1944d ("Language English ›" had focus, not "Sound").
 - Fix: the focus a new screen waits for is a pending flag that the next key or pad press settles before it acts.
-- Closed: by the pull request on branch `claude/project-thread-lt5oig`. Never retried to green.
+- Never retried to green.
+
+Closed: 2026-12-01, by PR #30 (merged 17:20 UTC as 501eb92). Since then 45 `ci` runs on `main` passed, up to
+a686afa (run 46801430121), and none of the 11 failed `ci` runs on any branch since then failed in `shell.spec.ts`.

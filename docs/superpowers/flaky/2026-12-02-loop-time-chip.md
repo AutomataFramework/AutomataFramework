@@ -7,4 +7,7 @@ on a busy CI machine the chip had no number yet, so `first` was 0 and the countd
   .toBeLessThan(expected) Expected: < 0 Received: 3". Every other journey in the piece passed (42).
 - Green: locally the same journey passed in every run of the shell journeys on this branch. Never retried to green.
 - Fix: wait until the chip shows a digit (`toHaveText(/\d/)`) before reading the first value.
-- Closed: by #68 once its CI is green; reopen if the chip is read empty again.
+- Reopen if the chip is read empty again.
+
+Closed: 2026-12-02, by #68 (merged as a686afa); `ci` run 46801430121 on `main` at a686afa passed, with the wait
+in `packages/shell/tests/journeys/loop.spec.ts:28`.

@@ -2,6 +2,7 @@ import { clear2D, drawCircle2D, drawRect2D, drawSet2D, drawText2D, shape2D } fro
 import {
   type Game,
   type State,
+  addVersionStep,
   buzz,
   content,
   cue,
@@ -37,13 +38,32 @@ const player = trait('player', { number: 0, jumping: 0 })
 
 const size = 16
 const picture = { width: 640, height: 360 }
+/** How a star looks: read by `spawn` and by the step that moves an old save's stars into the world. */
+const starShape = { kind: 'circle', width: 0, height: 0, radius: 9, color: '#ffd23f' } as const
+
+/**
+ * Version 1 of this game kept its stars and its players' squares in the store (`bodies`, `stars`); version 2 keeps them
+ * in the world. An old save moves forward here: the stars first, then the players, as `spawn` makes them. A star's
+ * `[x, y]` was its middle and a body's `x, y` its top left corner, as `position2D` means them now.
+ */
+type OldGame = { bodies?: { x: number; y: number; jumping: number }[]; stars?: [number, number][] }
+addVersionStep('test-game', 'world', 1, ({ game, entities }) => {
+  const { bodies = [], stars = [], ...rest } = game as OldGame
+  return {
+    game: rest,
+    entities: [
+      ...entities,
+      ...stars.map(([x, y]) => ({ star: true, position2D: { x, y }, shape2D: { ...starShape } })),
+      ...bodies.map(({ x, y, jumping }, number) => ({ player: { number, jumping }, position2D: { x, y } })),
+    ],
+  }
+})
 
 /** The level's stars and one square per player, once, as the game starts (never on a load: a load brings them back). */
 function spawn(state: State<TestGameState>): void {
   // Episode two has its own level.
   const level = content<Level>(state.game.episode === 'two' ? 'level-2' : 'level')
-  for (const [x, y] of level.stars)
-    state.world.spawn(star, position2D({ x, y }), shape2D({ kind: 'circle', radius: 9, color: '#ffd23f' }))
+  for (const [x, y] of level.stars) state.world.spawn(star, position2D({ x, y }), shape2D(starShape))
   for (let number = 0; number < state.players.length; number += 1)
     state.world.spawn(player({ number, jumping: 0 }), position2D({ x: 40, y: 170 + number * 60 }))
 }
@@ -125,6 +145,8 @@ function drawPlayers(state: State<TestGameState>): void {
 }
 
 export const game: Game<TestGameState> = {
+  // Version 2: the stars and the players moved from the store into the world (the step above).
+  version: 2,
   init(start) {
     const level = content<Level>(start.episode === 'two' ? 'level-2' : 'level')
     return {

@@ -1,9 +1,16 @@
 import { type Result, fail, ok } from '../../lib/result.ts'
 import { problem } from '../content/problems.ts'
+import type { Entities } from '../world/snapshot.ts'
 
-/** What a step moves forward: the game's own part of a save (`state.game`), or what an episode carries to the next. */
-export type Part = 'game' | 'carry'
+/**
+ * What a step moves forward: the game's own part of a save (`state.game`), what an episode carries to the next, or the
+ * save's `world`: its game part and its entities together, so a step can move a list out of the store into the world.
+ */
+export type Part = 'game' | 'carry' | 'world'
+/** A saved world as a `world` step reads and returns it: the game part, and one plain record per entity. */
+export type SavedWorld = { game: unknown; entities: Entities }
 type Step = (old: unknown) => unknown
+type WorldStep = (old: SavedWorld) => SavedWorld
 
 const steps = new Map<string, Step>()
 const keyOf = (gameId: string, part: Part, from: number): string => `${gameId}\u0000${part}\u0000${from}`
@@ -13,8 +20,10 @@ const keyOf = (gameId: string, part: Part, from: number): string => `${gameId}\u
  * for the whole game, where `addUpgrade` is a file format's: a game raises its version when anything changes, often
  * nothing a save holds, so a version with no step means "no change" here, where `upgrade` refuses a missing step.
  */
-export function addVersionStep(gameId: string, part: Part, from: number, step: Step): void {
-  steps.set(keyOf(gameId, part, from), step)
+export function addVersionStep(gameId: string, part: 'world', from: number, step: WorldStep): void
+export function addVersionStep(gameId: string, part: 'game' | 'carry', from: number, step: Step): void
+export function addVersionStep(gameId: string, part: Part, from: number, step: Step | WorldStep): void {
+  steps.set(keyOf(gameId, part, from), step as Step)
 }
 
 const newerVersion = (where: string) =>
@@ -26,7 +35,7 @@ const newerVersion = (where: string) =>
  */
 export function moveForward(
   gameId: string,
-  part: Part,
+  part: 'carry',
   value: unknown,
   from: number,
   to: number,
@@ -39,4 +48,26 @@ export function moveForward(
     if (step) current = step(current)
   }
   return ok(current)
+}
+
+/**
+ * Moves a saved state's game part and entities up to the running version, one version at a time: at each, the `game`
+ * step first, then the `world` step on what it gave, so a later version's step never runs before an earlier one's.
+ */
+export function moveSaveForward(
+  gameId: string,
+  saved: SavedWorld,
+  from: number,
+  to: number,
+  where: string,
+): Result<SavedWorld> {
+  if (from > to) return newerVersion(where)
+  let { game, entities } = saved
+  for (let version = from; version < to; version += 1) {
+    const gameStep = steps.get(keyOf(gameId, 'game', version))
+    if (gameStep) game = gameStep(game)
+    const worldStep = steps.get(keyOf(gameId, 'world', version)) as WorldStep | undefined
+    if (worldStep) ({ game, entities } = worldStep({ game, entities }))
+  }
+  return ok({ game, entities })
 }

@@ -1,6 +1,16 @@
 import { describe, expect, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
-import { bodyMarker, bodyWithLink, commentBody, marker, ourComment, previewLink } from '../../scripts/preview.ts'
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, relative } from 'node:path'
+import {
+  bodyMarker,
+  bodyWithLink,
+  buildStarter,
+  commentBody,
+  marker,
+  ourComment,
+  previewLink,
+} from '../../scripts/preview.ts'
 
 // What `wrangler versions upload --preview-alias pr-67` prints (wrangler 4.168.0), trimmed.
 const uploaded = `
@@ -38,6 +48,29 @@ describe('commentBody', () => {
     expect(body).toContain('**[Play the test game for this pull request](https://pr-67-x.ruken-beta.workers.dev)**')
     expect(body).toContain('`1a2b3c4`')
   })
+
+  test('also links the game a newcomer gets from the starter, under /starter/', () => {
+    const body = commentBody('https://pr-67-x.ruken-beta.workers.dev', '1a2b3c4d5e6f')
+    expect(body).toContain('[Play the 2D game the starter makes](https://pr-67-x.ruken-beta.workers.dev/starter/)')
+  })
+})
+
+describe('buildStarter', () => {
+  test('builds the starter’s 2D game, with its name filled in, so the preview plays it under /starter/', async () => {
+    const to = join(mkdtempSync(join(tmpdir(), 'preview-starter-')), 'starter')
+    await buildStarter(to)
+    expect(existsSync(join(to, 'index.html'))).toBe(true)
+    const manifest = JSON.parse(readFileSync(join(to, 'automata.json'), 'utf8')) as { id: string; name: string }
+    expect(manifest).toMatchObject({ id: 'my-game', name: 'My game' })
+    // Relative paths, so it plays from /starter/ on the preview link.
+    expect(readFileSync(join(to, 'index.html'), 'utf8')).toContain('src="./assets/')
+  }, 60_000)
+
+  test('a folder given relative to where it runs, as CI gives it, holds the built starter afterwards', async () => {
+    const to = join(mkdtempSync(join(tmpdir(), 'preview-starter-')), 'starter')
+    await buildStarter(relative(process.cwd(), to))
+    expect(existsSync(join(to, 'index.html'))).toBe(true)
+  }, 60_000)
 })
 
 describe('ourComment', () => {

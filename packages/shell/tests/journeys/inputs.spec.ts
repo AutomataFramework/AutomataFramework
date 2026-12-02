@@ -287,3 +287,36 @@ test('Jump given the left arrow swaps with move: Space walks left, the right arr
   const kept = (await keptSettings(page)).bindings as { keys: Record<string, string[]> }[]
   expect(kept[0]?.keys).toEqual({ move: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], jump: ['Space'] })
 })
+
+test("after a swap, move's keys fit inside their row in Spanish at the biggest text", async ({ page, game }) => {
+  const swapped = {
+    keys: { move: ['Space', 'ArrowRight', 'ArrowUp', 'ArrowDown'], jump: ['ArrowLeft'] },
+    pad: { move: ['stick:left', 'dpad'], jump: ['button:0'] },
+    mouse: { move: ['scroll'], jump: ['click:right'] },
+    tap: [],
+  }
+  await page.addInitScript((kept) => localStorage.setItem('automata:test-game:settings', JSON.stringify(kept)), {
+    language: 'es',
+    languagePicked: true,
+    textSize: 2,
+    bindings: [swapped],
+  })
+  await open(page, game)
+  // oxlint-disable-next-line no-await-in-loop -- one screen after another
+  for (const event of ['skip', 'settings', 'controls']) await send(page, event)
+  await screenIs(page, 'controls')
+  const moveRow = page.locator('.item.bind').first()
+  await expect(moveRow).toContainText('Izquierda Space, derecha →, arriba ↑, abajo ↓')
+  const fit = await moveRow.evaluate((row) => {
+    const chip = row.querySelector('.key') as HTMLElement
+    const outer = row.getBoundingClientRect()
+    const inner = chip.getBoundingClientRect()
+    return {
+      inside: inner.left >= outer.left - 0.5 && inner.right <= outer.right + 0.5,
+      rowScrolls: row.scrollWidth > row.clientWidth,
+      chipScrolls: chip.scrollWidth > chip.clientWidth,
+      pageScrolls: document.documentElement.scrollWidth > window.innerWidth,
+    }
+  })
+  expect(fit).toEqual({ inside: true, rowScrolls: false, chipScrolls: false, pageScrolls: false })
+})

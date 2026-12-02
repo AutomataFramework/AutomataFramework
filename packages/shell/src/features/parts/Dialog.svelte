@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { ReadableAtom } from 'nanostores'
   import { shape } from '../theme/shape.ts'
+  import { enter } from '../theme/moves.ts'
   import type { Look } from '../theme/default.ts'
   import type { Dialog } from './parts.ts'
 
@@ -29,6 +30,7 @@
   aria-modal="true"
   aria-labelledby="automata-dialog-title"
   use:shape={{ corner: look.corners.card }}
+  use:enter={'card'}
   use:first
 >
   <header><h1 id="automata-dialog-title">{$t(dialog.title)}</h1></header>

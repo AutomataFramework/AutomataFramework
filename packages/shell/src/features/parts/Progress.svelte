@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { fill } from '../theme/moves.ts'
+
   /** A bar that fills from left to right: `value` from 0 to 1, read out as a percent. */
   let { value, label }: { value: number; label: string } = $props()
   const percent = $derived(Math.round(Math.min(1, Math.max(0, value)) * 100))
@@ -12,5 +14,5 @@
   aria-valuemax="100"
   aria-valuenow={percent}
 >
-  <div class="fill" style="width:{percent}%"></div>
+  <div class="fill" use:fill={percent}></div>
 </div>

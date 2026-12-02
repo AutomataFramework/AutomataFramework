@@ -36,7 +36,6 @@
   color: var(--words);
   font-weight: 600;
   pointer-events: auto;
-  animation: automata-card calc(260ms * var(--mo)) var(--ease-card) both;
 }
 .automata-shell .popup > .shape .body {
   fill: var(--page);
@@ -92,5 +91,4 @@
   height: 100%;
   border-radius: inherit;
   background: currentColor;
-  transition: width calc(200ms * var(--mo, 1));
 }

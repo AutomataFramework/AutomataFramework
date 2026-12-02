@@ -37,15 +37,6 @@
 .automata-shell.contrast-2 .item.primary > .shape .body {
   stroke: none;
 }
-.automata-shell.motion-1 .screen {
-  animation-name: automata-fade !important;
-}
-.automata-shell.motion-2 *,
-.automata-shell.motion-2 *::before,
-.automata-shell.motion-2 *::after {
-  animation: none !important;
-  transition: none !important;
-}
 
 /* --- the panel that moves the on-screen controls: a small card at the top, the game in view below it --- */
 .automata-shell .view.panel {
@@ -59,7 +50,6 @@
   max-height: 66%;
   padding-top: 1em;
   pointer-events: auto;
-  animation-name: automata-card;
 }
 @container (min-width: 600px) {
   .automata-shell .view.panel {

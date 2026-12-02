@@ -13,7 +13,6 @@
   padding: 0.4em 1.1em;
   color: var(--button-words);
   font-weight: 600;
-  transition: transform calc(140ms * var(--mo));
 }
 .automata-shell button.item {
   flex-wrap: nowrap;
@@ -55,14 +54,6 @@
   flex: none;
   font-weight: 400;
   opacity: 0.85;
-}
-.automata-shell button.item:active {
-  transform: scale(0.97);
-}
-@media (hover: hover) {
-  .automata-shell button.item:hover {
-    transform: scale(1.015);
-  }
 }
 .automata-shell .item.primary {
   color: var(--primary-words);
@@ -186,7 +177,6 @@
   border-radius: 6px;
   background: #fff;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
-  transition: transform calc(160ms * var(--mo));
 }
 .automata-shell .switch[aria-checked='true'] .knob {
   transform: translateX(20px);

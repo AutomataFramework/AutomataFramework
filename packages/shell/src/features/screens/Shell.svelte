@@ -4,6 +4,7 @@
   import type { Hud as HudFile } from '../formats/formats.ts'
   import Hud from '../hud/Hud.svelte'
   import { cssVars } from '../theme/css.ts'
+  import { enter, moves } from '../theme/moves.ts'
   import { levelStyle } from '../settings/settings.ts'
   import type { PadCommand } from '../remap/pad.ts'
   import type { Host, View } from '../host/host.ts'
@@ -171,7 +172,13 @@
 
 <svelte:window onkeydown={keydown} onpointerdown={() => host.noteKeyboard(false)} />
 
-<div class="automata-shell {levels.classes}" style="{vars};{levels.vars}" bind:this={root} bind:clientWidth={width}>
+<div
+  class="automata-shell {levels.classes}"
+  style="{vars};{levels.vars}"
+  bind:this={root}
+  bind:clientWidth={width}
+  use:moves
+>
   <div class="layer absolute inset-0 font-main text-words">
     {#if $view.kind === 'play'}
       {#if hud}<Hud {hud} values={hudValues} players={$players} />{/if}
@@ -185,7 +192,10 @@
         class:splashing={screen.layout === 'splash'}
         class:panel={screen.layout === 'panel'}
       >
-        {#if screen.layout !== 'splash' && screen.layout !== 'panel'}<div class="scrim absolute inset-0"></div>{/if}
+        {#if screen.layout !== 'splash' && screen.layout !== 'panel'}<div
+            class="scrim absolute inset-0"
+            use:enter={'scrim'}
+          ></div>{/if}
         {#key $view.kind === 'screen' ? screen.id : $view.word}
           <Screen {screen} />
         {/key}
@@ -193,7 +203,7 @@
     {/if}
     {#if modal}
       <div class="modal absolute inset-0 flex items-end justify-center pointer-events-auto">
-        <div class="scrim absolute inset-0"></div>
+        <div class="scrim absolute inset-0" use:enter={'scrim'}></div>
         {#key modal}<Dialog dialog={modal} {t} look={host.look} answer={answerModal} />{/key}
       </div>
     {/if}

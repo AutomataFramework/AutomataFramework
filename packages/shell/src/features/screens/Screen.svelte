@@ -1,7 +1,7 @@
 <script lang="ts">
   import { getContext } from 'svelte'
   import { shape } from '../theme/shape.ts'
-  import { enter } from './moves.ts'
+  import { enter } from '../theme/moves.ts'
   import type { Curved } from '../theme/corner.ts'
   import type { Item, Screen } from '../formats/formats.ts'
   import type { Host } from '../host/host.ts'
@@ -86,6 +86,7 @@
     class:panel={screen.layout === 'panel'}
     aria-label={screen.title ? $t(screen.title) : undefined}
     use:shape={{ corner: host.look.corners.card, curved }}
+    use:enter={'card'}
   >
     {#if screen.title}
       <header>
@@ -93,7 +94,7 @@
         <h1>{$t(screen.title)}</h1>
       </header>
     {/if}
-    {#if $notice}<p class="notice" role="alert">{$notice}</p>{/if}
+    {#if $notice}<p class="notice" role="alert" use:enter={'pop'}>{$notice}</p>{/if}
     <div class="items" class:more class:rows use:fade>
       {#each items as item, i (`${item.type}-${'id' in item ? item.id : i}`)}
         {#if item.type === 'button'}

@@ -157,11 +157,7 @@ export async function choose(page: Page, name: string): Promise<void> {
  * the button below; a busy computer can let that past Playwright's own check that the button stands still.
  */
 const still = (page: Page): Promise<unknown> =>
-  page.waitForFunction(() =>
-    document
-      .getAnimations()
-      .every((a) => a.playState !== 'running' || !(a as CSSAnimation).animationName?.startsWith('automata-')),
-  )
+  page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
 
 /** Pauses the way this profile does: a tap on the pause button, or the Esc key. */
 export async function pause(page: Page): Promise<void> {

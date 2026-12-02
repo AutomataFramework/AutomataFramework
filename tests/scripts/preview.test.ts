@@ -96,9 +96,15 @@ describe('the preview workflow', () => {
   const workflow = readFileSync(new URL('../../.github/workflows/preview.yml', import.meta.url), 'utf8')
 
   test('shows the link on the check and the pull request as a deployment', () => {
-    expect(workflow).toMatch(/environment:\n\s+name: preview\n\s+url: \$\{\{ steps\.upload\.outputs\.link/)
+    expect(workflow).toMatch(/environment:\n\s+name: .*\n\s+url: \$\{\{ steps\.upload\.outputs\.link/)
     expect(workflow).toMatch(/- name: Upload this pull request's \w+\n\s+id: upload/)
     expect(workflow).toContain('echo "link=$link" >> "$GITHUB_OUTPUT"')
+  })
+
+  test('gives each pull request its own environment, so one push never hides the button on another one', () => {
+    expect(workflow).toContain(
+      "name: ${{ github.event_name == 'pull_request' && format('preview-pr-{0}', github.event.pull_request.number) || 'preview' }}",
+    )
   })
 
   test('writes the link in the run summary and at the top of the pull request', () => {

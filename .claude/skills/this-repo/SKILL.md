@@ -23,7 +23,7 @@ package exists, with its exact version, when the piece that uses it is planned.
 - Data: Cloudflare D1 with Prisma's D1 adapter; Fly.io room servers reach it through a small Worker.
 - CLI: commander, `@clack/prompts`, fs-extra, picocolors.
 - Tooling: Node 24, pnpm 10, TypeScript 7, bun (tests and checks), Playwright, Vite.
-- Hosting: Cloudflare (Workers Paid, owner 2026-12-01); every pull request gets a preview link from Workers Builds.
+- Hosting: Cloudflare (Workers Paid, owner 2026-12-01); every pull request gets a playable test-game link from `.github/workflows/preview.yml` (`scripts/preview.ts`, Worker `automata-framework-preview`).
 - Tests: goldens (simulation, visual, replay) plus end-to-end tests.
 - In cloud sessions set `AUTOMATA_CHROMIUM` to the installed Chromium (`/opt/pw-browsers/chromium`).
 
@@ -44,6 +44,18 @@ Indexed in Graphify (`AutomataFramework/AutomataFramework`). Every session uses 
 
 The kit's allow lists (`release`, Sized runs) apply as written, less the paths below that the product ships.
 - Ships: `packages/*/src/**`, `packages/*/package.json`, `packages/create-automata/**` templates.
+
+
+## Commands that never prompt
+
+The owner approves nothing routine. `.claude/settings.json` lets these run with no prompt, so write them this way:
+- One command per Bash call: no pipes, loops, `&&` chains or shell variables.
+- `gh api` with the endpoint first: `gh api repos/AutomataFramework/<repo>/<path> …`, flags after.
+- Reads: no `-X`; add query fields as `?per_page=5` in the endpoint.
+- Writes: `-f`/`-F` inline fields with `-X POST|PUT|PATCH`, bodies as one plain line, or a PR or comment body
+  from a file with `--input <scratchpad file>` and no `-X` (a plain POST).
+- These ask on purpose: any DELETE, `--input` with `-X`, `--method`, writes to rulesets, branch protection,
+  releases, tags or transfer, and `default_branch=`, `visibility=`, `private=`, `force=` fields.
 
 ## Gotchas
 

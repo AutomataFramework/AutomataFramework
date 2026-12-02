@@ -40,7 +40,8 @@ The work list, in roadmap order. The coordinator reads it on every wake and star
 | Open question: does npm move the `preview` dist-tag before it serves the new version? The publish read-back (#47) assumes not; the first run that warns settles it | 1 | the first publish run that warns | waiting |
 | Allow rules: gaps found in review: `--hostname` only asks behind `-X GET`; a `%2e%2e` path may not be caught by the `..` check (unverified); a mixed-case method-override header is let through (GitHub ignores it, so low risk) | 3 | nothing (#53 merged) | deprioritized: product first (owner) |
 | Hooks: the `git commit` value-flag list omits `--pathspec-from-file` (nit in the grouped short flags plan audit, #54) | 3 | the grouped short flags fix merged | deprioritized: product first (owner) |
-| Previews: a Worker preview config for this repo, then fill the `verify` skill (start, drive, stop) against it; Stage 1a's verify ran locally because no preview exists (#59) | 2 | nothing | deprioritized: product first (owner) |
+| Previews: a playable test-game link on every pull request (`preview.yml`, owner asked again 2026-12-02); then fill the `verify` skill (start, drive, stop) against it | 3 | nothing | running |
+| Previews: delete old pull request previews (Worker versions and `pr-<number>` aliases) once their pull request closes | 1 | the preview workflow merged | waiting |
 | Hooks: with two checkouts of one repo in a container, the hook handoff refuses chained commands in the second ("The rule hooks of ... were not run for this call"), so single commands with `--dir` are needed (seen in the Stage 1a build, #59) | 3 | nothing | deprioritized: product first (owner) |
 | On by default (roadmap): server health numbers, with Stage 1d online (not a page part; split from 1b part B, #68) | 2 | the Stage 1d build | waiting |
 | On by default (roadmap): `security.txt` in every shipped game, with Stage 1f shipping (split from 1b part B, #68) | 1 | Stage 1f | waiting |
@@ -48,3 +49,4 @@ The work list, in roadmap order. The coordinator reads it on every wake and star
 | Write-only asks, gap from review: a percent-encoded guarded path (`rule%73ets`, `protectio%6E`) hides a ruleset or protection write from the ask rules | 3 | nothing | waiting |
 | Write-only asks, gap from review: repo archive and rename (`-X PATCH -F archived=true`, `-f name=`) run with no prompt; the old word rules did not ask either | 3 | nothing | waiting |
 | Write-only asks, gap from review: a manual run of the publish workflow (`actions/workflows/publish.yml/dispatches`) and webhook creation (`hooks -f`) run with no prompt | 3 | nothing | waiting |
+| Write-only asks, gap from review: a branch rename (`branches/<b>/rename -f new_name=`) runs with no prompt | 3 | nothing | waiting |

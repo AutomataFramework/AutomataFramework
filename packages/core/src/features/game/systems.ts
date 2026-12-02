@@ -65,15 +65,22 @@ export const over = <GameState>(state: State<GameState>): boolean => state.outco
 
 /**
  * One thing wrong with a group's order. `set` is the set to look at first; `nth` says which set of that name it is,
- * from 1 in the order listed; `other` is the set that is not there.
+ * from 1 in the order listed; `other` is the set that is not there. `whatIsWrong` and `fix` are the two halves of
+ * `message`, so a tool that gives its own fix says only one.
  */
 export type OrderProblem = {
   kind: 'same-name' | 'missing' | 'loop'
   set: string
   nth: number
   other?: string
+  whatIsWrong: string
+  fix?: string
   message: string
 }
+
+/** The sentence and its fix, kept apart and together. */
+const said = (whatIsWrong: string, fix?: string): Pick<OrderProblem, 'whatIsWrong' | 'fix' | 'message'> =>
+  fix === undefined ? { whatIsWrong, message: whatIsWrong } : { whatIsWrong, fix, message: `${whatIsWrong} ${fix}` }
 
 /** What is wrong with one group's order, each with its kind, so a tool can give the fix that fits it. */
 export function orderProblemDetails(group: string, sets: readonly SystemSet<never>[]): OrderProblem[] {
@@ -88,7 +95,7 @@ export function orderProblemDetails(group: string, sets: readonly SystemSet<neve
         kind: 'same-name',
         set: one.name,
         nth,
-        message: `Two sets in the "${group}" group are called "${one.name}". Give one of them another name.`,
+        ...said(`Two sets in the "${group}" group are called "${one.name}".`, 'Give one of them another name.'),
       })
     for (const other of [...one.before, ...one.after])
       if (!names.has(other))
@@ -97,12 +104,14 @@ export function orderProblemDetails(group: string, sets: readonly SystemSet<neve
           set: one.name,
           nth,
           other,
-          message: `The set "${one.name}" in the "${group}" group runs before or after "${other}", but there is no set called "${other}" in that group.`,
+          ...said(
+            `The set "${one.name}" in the "${group}" group runs before or after "${other}", but there is no set called "${other}" in that group.`,
+          ),
         })
   }
   if (problems.length > 0) return problems
   const loop = findLoop(sets)
-  if (loop) problems.push({ kind: 'loop', set: loop[0] ?? '', nth: 1, message: loopSentence(group, loop) })
+  if (loop) problems.push({ kind: 'loop', set: loop[0] ?? '', nth: 1, ...loopSentence(group, loop) })
   return problems
 }
 
@@ -112,15 +121,24 @@ export function orderProblems(group: string, sets: readonly SystemSet<never>[]):
 }
 
 /** One sentence for a loop: a set alone waits for itself; two wait for each other; more each wait for another. */
-function loopSentence(group: string, loop: readonly string[]): string {
+function loopSentence(group: string, loop: readonly string[]): ReturnType<typeof said> {
   const [first = '', second = ''] = loop
   if (loop.length === 1)
-    return `The set "${first}" in the "${group}" group waits for itself, so it can never run. Take out its "before" or "after" that names "${first}".`
+    return said(
+      `The set "${first}" in the "${group}" group waits for itself, so it can never run.`,
+      `Take out its "before" or "after" that names "${first}".`,
+    )
   if (loop.length === 2)
-    return `The sets "${first}" and "${second}" in the "${group}" group each wait for the other, so neither can run first. Take out one "before" or "after".`
+    return said(
+      `The sets "${first}" and "${second}" in the "${group}" group each wait for the other, so neither can run first.`,
+      'Take out one "before" or "after".',
+    )
   const quoted = loop.map((name) => `"${name}"`)
   const names = `${quoted.slice(0, -1).join(', ')} and ${quoted.at(-1) ?? ''}`
-  return `The sets ${names} in the "${group}" group each wait for another, so none of them can run first. Take out one "before" or "after".`
+  return said(
+    `The sets ${names} in the "${group}" group each wait for another, so none of them can run first.`,
+    'Take out one "before" or "after".',
+  )
 }
 
 /** Edges as "runs before": `a` before `b` when `a.before` names `b` or `b.after` names `a`. */

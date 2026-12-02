@@ -328,16 +328,17 @@ test('on a device with no save yet, the menu brings in a save from a file, and C
   await send(page, 'skip')
   await screenIs(page, 'menu')
   await expect(page.getByRole('button', { name: 'Continue' })).toHaveCount(0)
-  const [chooser] = await Promise.all([
-    page.waitForEvent('filechooser'),
-    page.getByRole('button', { name: 'Bring in a save' }).click(),
-  ])
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), choose(page, 'Bring in a save')])
   await chooser.setFiles({ name: 'copy.json', mimeType: 'application/json', buffer: Buffer.from(file) })
   await expect(page.getByRole('alert')).toHaveText('Your save is here now.')
 
   // Now there is a save: Continue shows in its place, and plays the game that was brought in.
   await expect(page.getByRole('button', { name: 'Bring in a save' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Continue' }).click()
+  // By keys, the button that had the focus is gone: the screen's first button takes the focus, and shows it.
+  if (!(await page.evaluate(() => 'ontouchstart' in window))) {
+    await expect(page.locator('button:focus-visible')).toHaveAccessibleName('Continue')
+  }
+  await choose(page, 'Continue')
   await screenIs(page, 'saves')
   await page.getByRole('button', { name: /^Save 1 Stars/ }).click()
   await screenIs(page, 'play')

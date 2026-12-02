@@ -106,6 +106,17 @@ export function createNavigator(options: {
       ?.focus({ preventScroll: true })
   }
 
+  // A part can go away while its screen stays ("Bring in a save" once a save is there). If it had the focus, the
+  // screen's first part takes it on the next frame, for keys and pad only, so the focus is never lost.
+  session.hasSave.listen(() => {
+    if (!keyboard || playing) return
+    requestAnimationFrame(() => {
+      // A focused part that went away leaves the focus on the page itself.
+      const lost = document.activeElement === null || document.activeElement === document.body
+      if (!playing && focusDue === 0 && lost) focusScreen()
+    })
+  })
+
   /** Loads a slot and plays it; false when it cannot. A save that is there but cannot be read says why. */
   const load = (which: string): boolean => {
     const read = session.load(which)

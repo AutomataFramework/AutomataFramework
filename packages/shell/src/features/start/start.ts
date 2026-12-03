@@ -53,8 +53,7 @@ import { addLook } from '../screens/look.ts'
 import Shell from '../screens/Shell.svelte'
 import { browserAsks, createSettings } from '../settings/settings.ts'
 import { connectSound } from '../sound/sound.ts'
-import { registerFonts } from '../theme/css.ts'
-import { cssVars } from '../theme/css.ts'
+import { cssVars, hasFontFace, registerFonts } from '../theme/css.ts'
 import { lookOf, softLook } from '../theme/default.ts'
 import { createTouchState } from '../touch-controls/state.ts'
 import { type Messages, createWords, pageWords } from '../words/words.ts'
@@ -161,7 +160,8 @@ async function begin<GameState>(
   const edition = episodesFile ? editionOf(episodesFile, options.edition) : undefined
   if (edition && !edition.ok) return say(root, edition.problems)
   const episodes = episodesFile && edition?.ok ? { file: episodesFile, edition: edition.value } : undefined
-  const look = lookOf(ofKind<Theme>('theme')[0])
+  const theme = ofKind<Theme>('theme')[0]
+  const look = lookOf(theme)
   const store = browserStore()
   const saves = createSaves(store, manifest.id, () => Date.now(), version)
   const controls = ofKind<Controls>('controls')[0]
@@ -180,6 +180,8 @@ async function begin<GameState>(
   const page: Partial<PageFile> = ofKind<PageFile>('page')[0] ?? {}
   const fonts = manifest.assets.filter((asset) => asset.kind === 'font')
   await registerFonts(manifest.assets, document.fonts)
+  // The letters switch shows only where the game brought the font its theme names (the shell ships none).
+  const readableFont = hasFontFace(document.fonts, look.fonts.readable)
   for (const font of fonts) loading.done(font.path)
 
   const box = openBox(root)
@@ -306,6 +308,7 @@ async function begin<GameState>(
     pads: createPadReader(pads),
     touch,
     padGone: (player) => words.word('padGone', { player: words.word('player', { number: player + 1 }) }),
+    touchScreen: () => currentDevice.device.get() === 'touch',
     setPlace: () => {},
     drawn: () => {
       setup.api.ready = true
@@ -318,6 +321,7 @@ async function begin<GameState>(
     settings,
     actions,
     places: () => touch.controls.get().map((control) => control.place),
+    readableFont,
     root: box,
     events: setup.events,
     notice: navigator.notice,
@@ -328,6 +332,8 @@ async function begin<GameState>(
     words,
     events: setup.events,
     look,
+    lookAt: (palette) => lookOf(theme, palette),
+    readableFont,
     languages: manifest.languages,
     actions,
     saves,

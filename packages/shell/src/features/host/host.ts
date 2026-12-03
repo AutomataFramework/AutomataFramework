@@ -36,6 +36,10 @@ export type Host = {
   hasSave: ReadableAtom<boolean>
   languages: string[]
   look: Look
+  /** The look under a palette (the `palette` setting): the colours change, nothing else. */
+  lookAt(palette: number): Look
+  /** The page has the readable font: the letters switch shows, and Help seeing turns it on. */
+  readableFont: boolean
   /** The width of the stage, in px: under 600 the card is a sheet. */
   stageWidth: ReadableAtom<number>
   setStageWidth(width: number): void
@@ -45,6 +49,8 @@ export type Host = {
   settleFocus(): void
   /** One plain sentence about what just happened (a save brought in, a controller gone), or empty. */
   notice: ReadableAtom<string>
+  /** False while the screen showing holds its skip (a splash's `skipAfter`): its skip words and hint wait. */
+  canSkip: ReadableAtom<boolean>
   /** Changes whenever a save is written or brought in, so the saves list draws again. */
   savesChanged: ReadableAtom<number>
   /** The four save slots, each with what the saved game holds at `paths`. */

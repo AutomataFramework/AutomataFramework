@@ -17,6 +17,7 @@
 /** @typedef {{}} Clickright1Inputs */
 /** @typedef {{}} Clicktotry2Inputs */
 /** @typedef {{}} CloseInputs */
+/** @typedef {{}} ColoursInputs */
 /** @typedef {{}} _ContinueInputs */
 /** @typedef {{}} ContrastInputs */
 /** @typedef {{}} Contrastmore1Inputs */
@@ -55,6 +56,7 @@
 /** @typedef {{}} Helphearingsays2Inputs */
 /** @typedef {{}} Helpseeing1Inputs */
 /** @typedef {{}} Helpseeingsays2Inputs */
+/** @typedef {{}} Helpseeingsaysletters3Inputs */
 /** @typedef {{}} Hintback1Inputs */
 /** @typedef {{}} Hintchange1Inputs */
 /** @typedef {{}} Hintchoose1Inputs */
@@ -121,6 +123,10 @@
 /** @typedef {{}} Padstart1Inputs */
 /** @typedef {{}} Padx1Inputs */
 /** @typedef {{}} Pady1Inputs */
+/** @typedef {{}} Paletteblue1Inputs */
+/** @typedef {{}} Palettegreen1Inputs */
+/** @typedef {{}} Palettenormal1Inputs */
+/** @typedef {{}} Palettered1Inputs */
 /** @typedef {{}} PausedInputs */
 /** @typedef {{}} Picklanguage1Inputs */
 /** @typedef {{}} Pinchin1Inputs */
@@ -133,6 +139,7 @@
 /** @typedef {{}} Previouscontrols1Inputs */
 /** @typedef {{}} Putback1Inputs */
 /** @typedef {{}} Putcontrolsback2Inputs */
+/** @typedef {{}} Readablefont1Inputs */
 /** @typedef {{}} ResumeInputs */
 /** @typedef {{}} Savebroughtin2Inputs */
 /** @typedef {{}} Savenotread2Inputs */
@@ -187,6 +194,7 @@ export const clickmiddle1: (inputs: Clickmiddle1Inputs) => LocalizedString;
 export const clickright1: (inputs: Clickright1Inputs) => LocalizedString;
 export const clicktotry2: (inputs: Clicktotry2Inputs) => LocalizedString;
 export const close: (inputs: CloseInputs) => LocalizedString;
+export const colours: (inputs: ColoursInputs) => LocalizedString;
 export const _continue: (inputs: _ContinueInputs) => LocalizedString;
 export const contrast: (inputs: ContrastInputs) => LocalizedString;
 export const contrastmore1: (inputs: Contrastmore1Inputs) => LocalizedString;
@@ -225,6 +233,7 @@ export const helphearing1: (inputs: Helphearing1Inputs) => LocalizedString;
 export const helphearingsays2: (inputs: Helphearingsays2Inputs) => LocalizedString;
 export const helpseeing1: (inputs: Helpseeing1Inputs) => LocalizedString;
 export const helpseeingsays2: (inputs: Helpseeingsays2Inputs) => LocalizedString;
+export const helpseeingsaysletters3: (inputs: Helpseeingsaysletters3Inputs) => LocalizedString;
 export const hintback1: (inputs: Hintback1Inputs) => LocalizedString;
 export const hintchange1: (inputs: Hintchange1Inputs) => LocalizedString;
 export const hintchoose1: (inputs: Hintchoose1Inputs) => LocalizedString;
@@ -291,6 +300,10 @@ export const padrighttrigger2: (inputs: Padrighttrigger2Inputs) => LocalizedStri
 export const padstart1: (inputs: Padstart1Inputs) => LocalizedString;
 export const padx1: (inputs: Padx1Inputs) => LocalizedString;
 export const pady1: (inputs: Pady1Inputs) => LocalizedString;
+export const paletteblue1: (inputs: Paletteblue1Inputs) => LocalizedString;
+export const palettegreen1: (inputs: Palettegreen1Inputs) => LocalizedString;
+export const palettenormal1: (inputs: Palettenormal1Inputs) => LocalizedString;
+export const palettered1: (inputs: Palettered1Inputs) => LocalizedString;
 export const paused: (inputs: PausedInputs) => LocalizedString;
 export const picklanguage1: (inputs: Picklanguage1Inputs) => LocalizedString;
 export const pinchin1: (inputs: Pinchin1Inputs) => LocalizedString;
@@ -303,6 +316,7 @@ export const presskey1: (inputs: Presskey1Inputs) => LocalizedString;
 export const previouscontrols1: (inputs: Previouscontrols1Inputs) => LocalizedString;
 export const putback1: (inputs: Putback1Inputs) => LocalizedString;
 export const putcontrolsback2: (inputs: Putcontrolsback2Inputs) => LocalizedString;
+export const readablefont1: (inputs: Readablefont1Inputs) => LocalizedString;
 export const resume: (inputs: ResumeInputs) => LocalizedString;
 export const savebroughtin2: (inputs: Savebroughtin2Inputs) => LocalizedString;
 export const savenotread2: (inputs: Savenotread2Inputs) => LocalizedString;
@@ -358,6 +372,7 @@ export type Clickmiddle1Inputs = {};
 export type Clickright1Inputs = {};
 export type Clicktotry2Inputs = {};
 export type CloseInputs = {};
+export type ColoursInputs = {};
 export type _ContinueInputs = {};
 export type ContrastInputs = {};
 export type Contrastmore1Inputs = {};
@@ -399,6 +414,7 @@ export type Helphearing1Inputs = {};
 export type Helphearingsays2Inputs = {};
 export type Helpseeing1Inputs = {};
 export type Helpseeingsays2Inputs = {};
+export type Helpseeingsaysletters3Inputs = {};
 export type Hintback1Inputs = {};
 export type Hintchange1Inputs = {};
 export type Hintchoose1Inputs = {};
@@ -467,6 +483,10 @@ export type Padrighttrigger2Inputs = {};
 export type Padstart1Inputs = {};
 export type Padx1Inputs = {};
 export type Pady1Inputs = {};
+export type Paletteblue1Inputs = {};
+export type Palettegreen1Inputs = {};
+export type Palettenormal1Inputs = {};
+export type Palettered1Inputs = {};
 export type PausedInputs = {};
 export type Picklanguage1Inputs = {};
 export type Pinchin1Inputs = {};
@@ -481,6 +501,7 @@ export type Presskey1Inputs = {};
 export type Previouscontrols1Inputs = {};
 export type Putback1Inputs = {};
 export type Putcontrolsback2Inputs = {};
+export type Readablefont1Inputs = {};
 export type ResumeInputs = {};
 export type Savebroughtin2Inputs = {};
 export type Savenotread2Inputs = {};

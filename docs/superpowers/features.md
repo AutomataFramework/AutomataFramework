@@ -38,6 +38,11 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | An arrow pressed the moment a screen opens is kept | `packages/shell/tests/journeys/settings.spec.ts` | "an arrow pressed the moment a screen opens is kept" |
 | A pad press on the first frame after a screen opens is kept | `packages/shell/tests/journeys/settings.spec.ts` | "a pad press on the first frame after a screen opens is kept" |
 | On the splash any key skips it | `packages/shell/tests/journeys/files.spec.ts` | "on the splash any key skips it, even before anything has been focused" |
+| A splash can hold its skip, saying nothing of skipping until it can | `packages/shell/tests/journeys/splash.spec.ts` | "17: the splash cannot be skipped for 2 s and says nothing of skipping; then it can, and it says so" |
+| A pad button does not skip a held splash | `packages/shell/tests/journeys/splash.spec.ts` | "17: a pad button does not skip the held splash; after 2 s it does" |
+| A held splash still moves on by itself | `packages/shell/tests/journeys/splash.spec.ts` | "17: left alone, the held splash moves on by itself at 4 s, not before" |
+| The strip shows Skip only once the splash can be skipped | `packages/shell/tests/journeys/splash.spec.ts` | "17: the strip's Skip hint shows only once the splash can be skipped" |
+| After the splash moves on by itself, Enter starts the game | `packages/shell/tests/journeys/splash.spec.ts` | "18: the splash moves on by itself; on a device with keys Enter then starts the game at once" |
 | Every button is big enough, named, labelled and shows its focus | `packages/shell/tests/journeys/access.spec.ts` | "criterion 2: every button on every screen is 44 by 44 or more, named, labelled and shows its focus" |
 | The sound sliders set the volumes, and Mute sets everything to 0 | `packages/shell/tests/journeys/access.spec.ts` | "criterion 4: the sound sliders set the volumes, and Mute sets everything to 0" |
 | A remapped key still works after a reload, and tap holds an action | `packages/shell/tests/journeys/access.spec.ts` | "criterion 5: Jump remapped to J still works after a reload, and set to tap a single press holds it" |
@@ -122,6 +127,12 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | The splash logo grows in, only fades at Less motion 1, and stays still at 2 | `packages/shell/tests/journeys/moves.spec.ts` | "Less motion 0: the splash logo grows in and fades in, then is left as the CSS has it" |
 | A device that asks for less motion or more contrast starts with it | `packages/shell/tests/journeys/look.spec.ts` | "a fresh profile that asks for less motion starts at level 2, and one that asks for more contrast at level 1" |
 | The game canvas is sharp on a sharp screen | `packages/shell/tests/journeys/look.spec.ts` | "the game canvas is drawn at the size it is shown, so it is not blurry on a sharp screen" |
+| Colours offers four palettes with their player colours; a choice shows at once and is kept | `packages/shell/tests/journeys/palettes.spec.ts` | "21: Colours shows four one-of-four choices with their player colours; a choice shows at once and is kept" |
+| Each player's HUD mark and bar take the palette's player colour | `packages/shell/tests/journeys/palettes.spec.ts` | "19: under palette ${palette} each player's mark and bar on the HUD are that player's colour, and the menu follows" |
+| Dyslexia-friendly letters change every word, load only when on, and are kept | `packages/shell/tests/journeys/letters.spec.ts` | "22: the switch puts the words in OpenDyslexic, asked for only once it is on, and it is kept" |
+| Help seeing turns the letters on | `packages/shell/tests/journeys/letters.spec.ts` | "22: Help seeing turns the letters on, and its line says so" |
+| No button is cut off and nothing overlaps at any text size, in English and Spanish | `packages/shell/tests/journeys/letters.spec.ts` | "22: at each text size, in English and Spanish, no button is cut off and no parts overlap" |
+| A game without the font has no letters switch | `packages/shell/tests/journeys/letters.spec.ts` | "22: a game without the font has no letters switch, and Help seeing says what it always said" |
 
 ## Running and drawing a game (`core`, `2d`)
 

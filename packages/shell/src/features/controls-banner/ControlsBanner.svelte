@@ -97,6 +97,7 @@
   bind:this={section}
   class:tall={$height > 64}
   style="height:{$height}px"
+  style:font-family={$settings.readableFont && host.readableFont ? host.look.fonts.readable : undefined}
   aria-label={$t('controls')}
   data-device={$device}
   data-slide={showing}

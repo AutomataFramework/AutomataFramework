@@ -103,6 +103,28 @@ test('each level is one class and one number on the shell root; the top contrast
     vars: '--ts:1.3;--mo:0',
   })
   expect(levelStyle({ textSize: 0, contrast: 2, motion: 0 }).classes).toContain('plain')
+  // Dyslexia-friendly letters are one more class, which the shell's root reads after the plain font.
+  expect(levelStyle({ textSize: 0, contrast: 2, motion: 0, readableFont: true }).classes).toBe(
+    'text-0 contrast-2 motion-0 plain readable',
+  )
+  expect(levelStyle({ textSize: 0, contrast: 0, motion: 0, readableFont: false }).classes).not.toContain('readable')
+})
+
+test('the palette and the letters switch start off, are kept, and a stored value that does not fit is thrown away', () => {
+  const store = memory()
+  const settings = createSettings(store, 'g', ['en'], asks())
+  expect([settings.get('palette'), settings.get('readableFont')]).toEqual([0, false])
+  settings.set('palette', 3)
+  settings.set('readableFont', true)
+  const again = createSettings(store, 'g', ['en'], asks())
+  expect([again.get('palette'), again.get('readableFont')]).toEqual([3, true])
+  const odd = createSettings(
+    memory({ 'automata:g:settings': '{"palette":4,"readableFont":"yes"}' }),
+    'g',
+    ['en'],
+    asks(),
+  )
+  expect([odd.get('palette'), odd.get('readableFont')]).toEqual([0, false])
 })
 
 test('every setting a screen file may name is a key of Settings', () => {
@@ -131,6 +153,8 @@ test('settings written by the shell before Nano Stores (main ea60b9d) read back 
     soundCues: false,
     presets: [],
     presetKept: {},
+    palette: 0,
+    readableFont: false,
   }
   const now = {
     ...old,

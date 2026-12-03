@@ -48,6 +48,19 @@
       "id": "sound-cues",
       "label": "soundCues",
       "setting": "soundCues"
+    },
+    {
+      "type": "switch",
+      "id": "readable-font",
+      "label": "readableFont",
+      "setting": "readableFont"
+    },
+    {
+      "type": "button",
+      "id": "colours",
+      "label": "colours",
+      "does": "colours",
+      "opens": true
     }
   ]
 }

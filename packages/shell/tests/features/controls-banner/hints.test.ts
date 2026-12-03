@@ -47,13 +47,18 @@ const steps: Screen['items'][number] = {
   setting: 'textSize',
   levels: ['a', 'b', 'c'],
 }
-const now = { capturing: null, dialog: false, startsInPlay: false, flowBack: false }
+const now = { capturing: null, dialog: false, startsInPlay: false, flowBack: false, canSkip: true }
 
 test('placeOf: play, a menu, a splash and a waiting remap', () => {
   expect(placeOf({ ...now, view: { kind: 'play' } })).toEqual({ kind: 'play' })
   expect(placeOf({ ...now, view: { kind: 'none' } })).toEqual({ kind: 'menu', back: false, changes: false })
   expect(placeOf({ ...now, view: { kind: 'none' }, startsInPlay: true })).toEqual({ kind: 'play' })
-  expect(placeOf({ ...now, view: screen([button], { layout: 'splash' }) })).toEqual({ kind: 'splash' })
+  expect(placeOf({ ...now, view: screen([button], { layout: 'splash' }) })).toEqual({ kind: 'splash', skippable: true })
+  // A splash that holds its skip (`skipAfter`) is a splash that cannot be skipped yet.
+  expect(placeOf({ ...now, canSkip: false, view: screen([button], { layout: 'splash' }) })).toEqual({
+    kind: 'splash',
+    skippable: false,
+  })
   expect(placeOf({ ...now, view: { kind: 'ask', word: 'askMainMenu' } })).toEqual({
     kind: 'menu',
     back: true,
@@ -134,11 +139,14 @@ test('hints on a menu: Move and Choose, Back where there is one, Change where th
 })
 
 test('hints on a splash and in a waiting remap', () => {
-  const splash: Place = { kind: 'splash' }
+  const splash: Place = { kind: 'splash', skippable: true }
   const remap: Place = { kind: 'remap' }
   expect(hintsFor('touch', splash, rows)).toEqual([{ label: 'hintSkip', inputs: [{ word: 'tapAnywhere' }] }])
   expect(hintsFor('pad', splash, rows)).toEqual([{ label: 'hintSkip', inputs: [{ word: 'anyButton' }] }])
   expect(hintsFor('desk', splash, rows)).toEqual([{ label: 'hintSkip', inputs: [{ word: 'anyKey' }] }])
+  // While it holds, no slide says Skip.
+  for (const slide of ['touch', 'pad', 'desk'] as const)
+    expect(hintsFor(slide, { kind: 'splash', skippable: false }, rows)).toEqual([])
   expect(hintsFor('touch', remap, rows)).toEqual([{ label: 'hintKeepKey', inputs: [{ word: 'tapItAgain' }] }])
   expect(hintsFor('pad', remap, rows)).toEqual([{ label: 'hintKeepKey', inputs: [{ picture: 'button:1' }] }])
   expect(hintsFor('desk', remap, rows)).toEqual([{ label: 'hintKeepKey', inputs: [{ cap: 'Esc' }] }])

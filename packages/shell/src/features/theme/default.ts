@@ -1,4 +1,5 @@
 import type { Theme } from '../formats/formats.ts'
+import { paletteNames, shellPalettes } from './palettes.ts'
 
 const plain = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 
@@ -20,6 +21,8 @@ export const softLook = {
     title: `'Bricolage Grotesque Variable', ${plain}`,
     main: `'Figtree Variable', ${plain}`,
     plain,
+    // Letters made for dyslexia, which the game brings (the shell ships no font); the plain font stands in without it.
+    readable: `'OpenDyslexic', ${plain}`,
   },
   corners: {
     card: { size: 2.1, steep: 5 },
@@ -39,10 +42,19 @@ const set = <Value extends object>(
 ): { [Key in keyof Value]?: Exclude<Value[Key], undefined> } =>
   Object.fromEntries(Object.entries(value ?? {}).filter(([, v]) => v !== undefined)) as never
 
-/** A theme file laid over the Soft look: every key it leaves out stays as it was. */
-export function lookOf(theme: Theme | undefined): Look {
+/**
+ * A theme file laid over the Soft look: every key it leaves out stays as it was. A palette (the `palette` setting, 0
+ * for Normal) lays the shell's colours for it over that, then the theme's own for it (Decorator).
+ */
+export function lookOf(theme: Theme | undefined, palette = 0): Look {
+  const name = paletteNames[palette] ?? 'normal'
   return {
-    colours: { ...softLook.colours, ...set(theme?.colours) },
+    colours: {
+      ...softLook.colours,
+      ...set(theme?.colours),
+      ...shellPalettes[name],
+      ...set(name === 'normal' ? undefined : theme?.palettes?.[name]),
+    },
     fonts: { ...softLook.fonts, ...set(theme?.fonts) },
     corners: {
       card: { ...softLook.corners.card, ...set(theme?.corners?.card) },

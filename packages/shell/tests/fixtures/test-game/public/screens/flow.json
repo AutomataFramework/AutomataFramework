@@ -95,7 +95,9 @@
     },
     "accessibility": {
       "screen": "access",
-      "on": {}
+      "on": {
+        "colours": "colours"
+      }
     },
     "next": {
       "screen": "next-episode",
@@ -103,6 +105,10 @@
         "next-episode": "play",
         "main-menu": "menu"
       }
+    },
+    "colours": {
+      "screen": "colours",
+      "on": {}
     }
   }
 }

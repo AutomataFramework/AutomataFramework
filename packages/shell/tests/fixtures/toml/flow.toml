@@ -60,6 +60,12 @@ screen = "sound"
 screen = "access"
 
 [screens.accessibility.on]
+colours = "colours"
+
+[screens.colours]
+screen = "colours"
+
+[screens.colours.on]
 [screens.controls]
 screen = "controls-screen"
 

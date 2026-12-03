@@ -121,7 +121,7 @@ for (const way of ['touch', 'pad', 'keys'] as const) {
     await pressBy(page, way, 'Controls')
     await screenIs(page, 'controls')
     if (way !== 'touch') {
-      await pressBy(page, way, 'Jump:')
+      await pressBy(page, way, /^Jump: (?!Add a key)/)
       await expect(page.getByRole('button', { name: 'Jump: Press a key…' })).toBeVisible()
       if (way === 'pad') await padPress(page, 3)
       else await page.keyboard.press('KeyJ')

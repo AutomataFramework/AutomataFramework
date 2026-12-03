@@ -341,11 +341,24 @@ function bodyChecks(ctx, body, refuse) {
 
 // The playable preview link line the preview job writes atop every body (KIT-p). Only a line that ends with the marker
 // counts, as the job itself reads it. Not on create: the job adds the line once the pull request is open.
+const hasLinkLine = (body, marker) => (body ?? '').split(/\r?\n/).some((line) => line.trimEnd().endsWith(marker));
+
+// Ready and merge: the body on GitHub has the line.
 function previewLinkCheck(ctx, body, refuse) {
   const marker = ctx.cfg.previewLink?.marker;
-  if (!marker || body === null) return;
-  if (!body.split(/\r?\n/).some((line) => line.trimEnd().endsWith(marker)))
-    refuse('previewLink', `The pull request body needs the playable preview link line, ending with ${marker}: keep the line the preview job wrote, or write it back.`);
+  if (marker && !hasLinkLine(body, marker))
+    refuse('previewLink', 'The pull request body has no playable preview link line yet. The preview job writes it: wait for its run. If the run failed, fix the preview and report it; never write the line by hand. If you pasted the preview link into the body yourself, remove it and push again, so the job can add its line.');
+}
+
+// A body edit: refused only when it drops a line the body on GitHub has now. An edit that keeps a line cannot drop one,
+// so GitHub is read only when the new body has none; when it cannot be read, the edit is refused.
+function previewLinkEdit(ctx, pr, repo, body, refuse) {
+  const marker = ctx.cfg.previewLink?.marker;
+  if (!marker || body === null || hasLinkLine(body, marker)) return;
+  const p = readPr(ctx.cwd, pr, repo);
+  if (p === null) return refuse('previewLink', 'Could not read the pull request (gh pr view and the REST API both failed), so the hooks cannot tell whether this edit drops its preview link line.');
+  if (hasLinkLine(p.body, marker))
+    refuse('previewLink', `This edit drops the playable preview link line (the line ending with ${marker}). Start from the body on GitHub now and leave that line as it is.`);
 }
 
 function createChecks(ctx, body, draft, repo, refuse) {
@@ -514,7 +527,7 @@ function bashChecks(ctx, command, refuse) {
       const file = values(args, '-F', '--body-file').at(-1);
       const body = values(args, '-b', '--body').at(-1) ?? (file === undefined ? null : file === '-' ? heredoc : readText(resolve(at, file)));
       if (sub === 'create') createChecks(here, body, has(args, '--draft') || shortFlag(args, 'd'), repo, refuse);
-      if (sub === 'edit' && body !== null) { bodyChecks(here, body, refuse); previewLinkCheck(here, body, refuse); }
+      if (sub === 'edit' && body !== null) { bodyChecks(here, body, refuse); previewLinkEdit(here, pr, repo, body, refuse); }
       if (sub === 'ready' && !has(args, '--undo')) gateChecks(here, pr, repo, false, refuse);
       if (sub === 'merge' && !has(args, '--disable-auto')) {
         if (!(has(args, '--merge') || shortFlag(args, 'm')) || has(args, '--squash', '--rebase') || shortFlag(args, 's') || shortFlag(args, 'r'))
@@ -624,7 +637,7 @@ function mcpChecks(ctx, tool, input, refuse) {
   }
   if (name === 'create_pull_request') createChecks(ctx, input.body ?? null, input.draft === true, repo, refuse);
   if (name === 'update_pull_request') {
-    if (input.body !== undefined) { bodyChecks(ctx, input.body, refuse); previewLinkCheck(ctx, input.body, refuse); }
+    if (input.body !== undefined) { bodyChecks(ctx, input.body, refuse); previewLinkEdit(ctx, input.pullNumber, repo, input.body, refuse); }
     if (input.draft === false) gateChecks(ctx, input.pullNumber, repo, false, refuse);
   }
   if (name === 'merge_pull_request' || name === 'enable_pr_auto_merge') {

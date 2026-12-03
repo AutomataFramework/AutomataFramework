@@ -398,23 +398,41 @@ describe('ready and merge', () => {
     const pass = [`${a.slice(0, 7)} PASS`];
     for (const cmd of ['gh pr ready 5', 'gh pr merge 5 --merge']) {
       const r = bash(cmd, view(a, pass, { body: NO_LINK }));
-      expect([cmd, refused(r), r.text.includes('previewLink')]).toEqual([cmd, true, true]);
+      expect([cmd, refused(r), r.text.includes('previewLink'), r.text.includes('never write the line by hand'), r.text.includes('remove it and push again')]).toEqual([cmd, true, true, true, true]);
       expect([cmd, refused(bash(cmd, view(a, pass)))]).toEqual([cmd, false]);
       const mention = NO_LINK.replace('- works', '- the <!-- automata-preview-link --> line is kept');
       expect([cmd, refused(bash(cmd, view(a, pass, { body: mention })))]).toEqual([cmd, true]);
     }
   });
-  test('previewLink: edits keep the line, create does not need it yet, and no marker turns the check off', () => {
-    const edit = (body: string) => bash(`gh pr edit 5 --body-file - <<'EOF'\n${body}\nEOF`);
-    expect(refused(edit(NO_LINK))).toBe(true);
-    expect(edit(NO_LINK).text).toContain('previewLink');
-    expect(refused(edit(GOOD_BODY))).toBe(false);
-    const mcp = (body: string) => hook({ hook_event_name: 'PreToolUse', tool_name: 'mcp__github__update_pull_request', tool_input: { owner: 'o', repo: 'r', pullNumber: 5, body } }, {});
-    expect(refused(mcp(NO_LINK))).toBe(true);
-    expect(refused(mcp(GOOD_BODY))).toBe(false);
+  test('previewLink: an edit may not drop the line the body on GitHub has; before the job writes it, any edit goes', () => {
+    const head = commit('src/a.ts', 'a');
+    const onGitHub = (body: string) => ({ 'pr view': { number: 5, headRefName: 'feature', headRefOid: head, body, reviews: [], files: [], comments: [] } });
+    const edit = (body: string, gh: Record<string, unknown>) => bash(`gh pr edit 5 --body-file - <<'EOF'\n${body}\nEOF`, gh);
+    const mcp = (body: string, gh: Record<string, unknown>) => hook({ hook_event_name: 'PreToolUse', tool_name: 'mcp__github__update_pull_request', tool_input: { owner: 'o', repo: 'r', pullNumber: 5, body } }, gh);
+    for (const run of [edit, mcp]) {
+      // 1: the line is there and the edit drops it; kept, it goes.
+      const drop = run(NO_LINK, onGitHub(GOOD_BODY));
+      expect([refused(drop), drop.text.includes('previewLink'), drop.text.includes('drops')]).toEqual([true, true, true]);
+      expect(refused(run(GOOD_BODY, onGitHub(GOOD_BODY)))).toBe(false);
+      // 2: no line on GitHub yet (just opened, the job running or failed): with or without the line, it goes.
+      expect(refused(run(NO_LINK, onGitHub(NO_LINK)))).toBe(false);
+      expect(refused(run(GOOD_BODY, onGitHub(NO_LINK)))).toBe(false);
+      // 3: GitHub cannot be read, and the edit has no line: refused.
+      const blind = run(NO_LINK, {});
+      expect([refused(blind), blind.text.includes('previewLink')]).toEqual([true, true]);
+    }
+    // 4: create does not need the line yet.
     expect(refused(bash(`gh pr create --draft --body-file - <<'EOF'\n${NO_LINK}\nEOF`, { 'pr list': [] }))).toBe(false);
+    // 8: no marker turns the check off, on edit, ready and merge.
     config({ previewLink: { marker: '' } });
-    expect(refused(edit(NO_LINK))).toBe(false);
+    expect(refused(edit(NO_LINK, onGitHub(GOOD_BODY)))).toBe(false);
+    const pass = { 'pr view': { number: 5, headRefName: 'feature', headRefOid: head, body: NO_LINK, reviews: [], files: [], comments: [{ body: `${head.slice(0, 7)} PASS`, createdAt: '2026-01-01T00:00:00Z', ...BY_ANN }] } };
+    expect(refused(bash('gh pr ready 5', pass))).toBe(false);
+    expect(refused(bash('gh pr merge 5 --merge', pass))).toBe(false);
+  });
+  test('previewLink: the marker in rules.json is the one the preview job writes', async () => {
+    const { bodyMarker } = await import(join(HOOKS, '..', '..', 'scripts', 'preview.ts'));
+    expect(JSON.parse(readFileSync(`${HOOKS}/rules.json`, 'utf8')).previewLink.marker).toBe(bodyMarker);
   });
   test('planAudit: a spec or plan needs a PASS on the head to go ready or merge, in lane 1 too', () => {
     const lane1 = GOOD_BODY.replace('## Lane\n2', '## Lane\n1');

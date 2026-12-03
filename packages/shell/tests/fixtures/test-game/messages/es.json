@@ -13,5 +13,13 @@
   "episodeTwo": "Episodio 2: Más estrellas",
   "episodeThree": "Episodio 3: Las últimas estrellas",
   "standardEdition": "Edición estándar",
-  "ultimateEdition": "Edición definitiva"
+  "ultimateEdition": "Edición definitiva",
+  "normalSays": "Las teclas que trae el juego.",
+  "letterKeys": "Teclas de letras",
+  "letterKeysSays": "Camina con W, A, S y D; salta con J.",
+  "easier": "Más fácil",
+  "easierSays": "Toca Saltar una vez para seguir saltando, y un salto pulsado un poco antes también vale.",
+  "hasKeys": "Teclado y ratón",
+  "hasPad": "Mando",
+  "hasTouch": "Pantalla táctil"
 }

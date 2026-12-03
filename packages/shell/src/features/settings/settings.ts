@@ -42,6 +42,10 @@ export type Settings = {
   presets: PresetName[]
   /** What each preset that is on replaced, and what it set, so turning it off puts back only what it changed. */
   presetKept: PresetKept
+  /** The controls layout in use, by its id in the controls file: '' is the first. */
+  layout: string
+  /** How much the on-screen buttons show when they fade, from 30 to 100 (per cent). */
+  touchOpacity: number
 }
 /** Per preset that is on: the values it replaced and the values it set, one for each part it changes. */
 export type PresetKept = Partial<Record<PresetName, { before: unknown[]; set: unknown[] }>>
@@ -67,6 +71,12 @@ const strings = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((one) => typeof one === 'string')
 const record = (value: unknown): value is Record<string, string[]> =>
   typeof value === 'object' && value !== null && !Array.isArray(value) && Object.values(value).every(strings)
+/** Early times are whole ticks, up to 30 (0.5 s at 60 a second). */
+const earlyTicks = (value: unknown): boolean =>
+  typeof value === 'object' &&
+  value !== null &&
+  !Array.isArray(value) &&
+  Object.values(value).every((n) => levelOf(n, 30))
 const isBindings = (value: unknown): value is Bindings => {
   const b = value as Bindings
   return (
@@ -75,7 +85,8 @@ const isBindings = (value: unknown): value is Bindings => {
     record(b.keys) &&
     record(b.pad) &&
     strings(b.tap) &&
-    (b.mouse === undefined || record(b.mouse))
+    (b.mouse === undefined || record(b.mouse)) &&
+    (b.early === undefined || earlyTicks(b.early))
   )
 }
 const share = (n: unknown): boolean => typeof n === 'number' && n >= 0 && n <= 1
@@ -118,6 +129,8 @@ const fits: { [Key in SettingName]: (value: unknown) => boolean } = {
         Array.isArray((one as { before?: unknown })?.before) &&
         Array.isArray((one as { set?: unknown })?.set),
     ),
+  layout: (v) => typeof v === 'string',
+  touchOpacity: (v) => typeof v === 'number' && Number.isInteger(v) && v >= 30 && v <= 100,
 }
 
 /** True when a value can stand for this setting, as a kept one is checked when it is read back. */
@@ -147,6 +160,7 @@ export function createSettings(
   languages: string[],
   asks: Asks,
   bindings: Bindings[] = [],
+  layouts: (layout: string) => Bindings[] | undefined = () => undefined,
 ) {
   const key = `automata:${gameId}:settings`
   const first = languages[0] ?? 'en'
@@ -175,6 +189,8 @@ export function createSettings(
     soundCues: false,
     presets: [],
     presetKept: {},
+    layout: '',
+    touchOpacity: 100,
   }
   /** Stored text back to settings: every value is checked, and anything that does not fit is the base's own. */
   const decode = (raw: string): Settings => {
@@ -214,8 +230,8 @@ export function createSettings(
     },
     /** The settings a first visit starts with: what a preset puts back when it is turned off. */
     starting: (): Settings => structuredClone(base),
-    /** The controls file's own bindings again. */
-    defaultBindings: (): Bindings[] => structuredClone(base.bindings),
+    /** How the controls came: the layout in use, or the controls file's own when it names none the file has. */
+    defaultBindings: (): Bindings[] => structuredClone(layouts(current.get().layout) ?? base.bindings),
     subscribe: (listener: (settings: Settings) => void): (() => void) => current.subscribe(listener),
   }
 }

@@ -18,6 +18,7 @@
 @source '../../parts/*.svelte';
 @source '../../loading/*.svelte';
 @source '../../access/*.svelte';
+@source '../../controls-screen/*.svelte';
 @source '../../theme/shape.ts';
 
 @theme inline {

@@ -78,6 +78,12 @@ export function createFlow(flow: Flow, options: { startPlaying?: boolean } = {})
       at = playing
       return true
     },
+    /**
+     * How many steps Back would undo: the states behind this one, less a splash that moves on by itself (one with a
+     * timeout), and a question showing.
+     */
+    depth: (): number =>
+      stack.filter((name) => flow.screens[name]?.on.timeout === undefined).length + (question ? 1 : 0),
     /** True when the state handles this event. */
     handles: (event: string): boolean => flow.screens[at]?.on[event] !== undefined,
   }

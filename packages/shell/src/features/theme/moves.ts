@@ -12,6 +12,16 @@ type EasingFunction = (time: number) => number
  */
 export type Move = 'fade' | 'logo' | 'card' | 'scrim' | 'pop'
 
+/** Glides a part's opacity to `to` at full motion; with any Less motion it is there at once. */
+export function fadeTo(node: HTMLElement, to: number): void {
+  const { motion, fadeOnly } = motionOf(node)
+  if (motion < 1 || fadeOnly) {
+    node.style.opacity = String(to)
+    return
+  }
+  animate(node, { opacity: to, duration: milliseconds.fade * 2, ease: easeOf('ease') })
+}
+
 /** How long each move takes at full motion, in milliseconds. A card is a sheet under 600 px and quicker above it. */
 const milliseconds = { fade: 300, logo: 600, sheet: 460, card: 320, scrim: 240, pop: 260, press: 140, knob: 160 }
 /** The stage width (px) from which a card is a centred card, not a bottom sheet. */

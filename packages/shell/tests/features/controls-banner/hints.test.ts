@@ -15,6 +15,7 @@ import type { ControlRow, View } from '../../../src/features/host/host.ts'
 const move: ControlRow = {
   id: 'move',
   label: 'move',
+  keys: [],
   kind: 'stick',
   key: '',
   pad: 'stick:left',
@@ -25,6 +26,7 @@ const move: ControlRow = {
 const paint: ControlRow = {
   id: 'paint',
   label: 'paint',
+  keys: ['Space'],
   kind: 'button',
   key: 'Space',
   pad: 'Pad 1',
@@ -175,6 +177,9 @@ test('an action left with no key and no pad input shows "–", never an empty ch
   // A pad input with no picture shows its words.
   const back = { ...paint, padInput: 'button:8', pad: 'Pad 9' }
   expect(hintsFor('pad', play, [back])[0]).toEqual({ label: 'paint', inputs: [{ cap: 'Pad 9' }] })
+  // A bound stick push has no picture: it shows the row's own words, never its id (I5).
+  const push = { ...paint, padInput: 'axis:1:-', pad: 'Left stick up' }
+  expect(hintsFor('pad', play, [push])[0]).toEqual({ label: 'paint', inputs: [{ cap: 'Left stick up' }] })
 })
 
 test('layoutOf: 64 high from 720 wide, else 96; hidden when the game would be under 120 high', () => {

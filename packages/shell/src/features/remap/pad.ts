@@ -26,10 +26,16 @@ const longestScrollMs = 100
 /**
  * Reads the first pad for the screens: each press counts once, when it starts, and the left stick counts as the d-pad.
  * A direction held on the d-pad or the stick repeats after a wait (`createRepeater`); a button never does. `poll` is
- * called once a frame. While the game is being remapped, `poll` also says which button went down, so it can be given to
- * an action. `scroll`, also once a frame, says how far the right stick scrolls a long list.
+ * called once a frame. While the game is being remapped, `poll` also says which button went down, and `axes` where the
+ * sticks are, so they can be given to an action; while `waiting` says an action waits, the stick moves no focus, and a push
+ * still held when the wait ends is not a fresh step. `scroll`, also once a frame, says how far the right stick scrolls
+ * a long list.
  */
-export function createPadReader(pads: () => (Gamepad | null)[], clock: () => number = () => performance.now()) {
+export function createPadReader(
+  pads: () => (Gamepad | null)[],
+  clock: () => number = () => performance.now(),
+  waiting: () => boolean = () => false,
+) {
   let before = new Set<string>()
   const repeater = createRepeater<Direction>()
   let scrolledAt: number | undefined
@@ -45,12 +51,16 @@ export function createPadReader(pads: () => (Gamepad | null)[], clock: () => num
       const now = new Set<string>()
       pad.buttons.forEach((button, index) => button.pressed && now.add(`b${index}`))
       const [x = 0, y = 0] = pad.axes
-      if (y < -0.5) now.add('b12')
-      if (y > 0.5) now.add('b13')
-      if (x < -0.5) now.add('b14')
-      if (x > 0.5) now.add('b15')
+      const fromStick = new Set<string>()
+      if (y < -0.5) fromStick.add('b12')
+      if (y > 0.5) fromStick.add('b13')
+      if (x < -0.5) fromStick.add('b14')
+      if (x > 0.5) fromStick.add('b15')
+      // While an action waits the stick is the wait's; it is still seen, so it is no fresh step once the wait ends.
+      const seen = new Set([...now, ...fromStick])
+      if (!waiting()) for (const name of fromStick) now.add(name)
       const fresh = [...now].filter((name) => !before.has(name))
-      before = now
+      before = seen
       const pressed = fresh.map((name) => Number(name.slice(1)))
       const time = clock()
       for (const [index, direction] of Object.entries(directions)) {
@@ -62,6 +72,10 @@ export function createPadReader(pads: () => (Gamepad | null)[], clock: () => num
         commands: [...commands.filter(([index]) => pressed.includes(index)).map(([, command]) => command), ...repeats],
         button: pressed.find((index) => index < 12 || index > 15),
       }
+    },
+    /** Where the first pad's sticks are now, for a waiting action; empty with no pad. */
+    axes(): number[] {
+      return [...(firstPad()?.axes ?? [])]
     },
     /** A direction still held waits the whole delay again: called as a screen opens, and every frame in play. */
     rest: (): void => repeater.restart(clock()),

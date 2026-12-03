@@ -412,7 +412,8 @@ test('10: after a remap the strip shows the new key at once, and a swap on both 
     await toPlay()
     expect(await hintText(page, 'desk')).toBe('Move Arrows or Two-finger scroll Jump J or Right click Pause Esc')
     await toControls()
-    await focusBy(page, 'keys', /^Jump/)
+    // Jump's own key, not its "Add a key": a key that takes Move's place swaps.
+    await focusBy(page, 'keys', 'Jump: J')
     await page.keyboard.press('Enter')
     await page.keyboard.press('ArrowLeft')
     await toPlay()

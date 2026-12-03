@@ -1,5 +1,8 @@
 import { type ReadableAtom, atom } from 'nanostores'
 
+/** What the page has now: keys, a pad in use, a touch screen. A screen's part can follow each (`when`). */
+export type Has = { keys: boolean; pad: boolean; touch: boolean }
+
 /** The device the player used last. Keys and the mouse are told apart: the key caps show clicks after the mouse. */
 export type Device = 'touch' | 'pad' | 'keys' | 'mouse'
 
@@ -30,10 +33,19 @@ export function watchDevice(options: {
   coarse: boolean
   /** True for an event that is not a use of a device: one on the strip's own parts. */
   ignore?(event: Event): boolean
-}): { device: ReadableAtom<Device>; poll(): void; stop(): void } {
+  /** True where the page has a touch screen. */
+  touchScreen?: boolean
+}): { device: ReadableAtom<Device>; has: ReadableAtom<Has>; poll(): void; stop(): void } {
   const first: Device = options.coarse ? 'touch' : 'keys'
   const device = atom<Device>(first)
+  // A finger-first device has keys only once one is pressed; a pad counts from its first press until it is gone.
+  const has = atom<Has>({ keys: !options.coarse, pad: false, touch: options.touchScreen === true })
+  const hasNow = (name: keyof Has, on: boolean): void => {
+    if (has.get()[name] !== on) has.set({ ...has.get(), [name]: on })
+  }
   const use = (next: Device): void => {
+    if (next === 'keys') hasNow('keys', true)
+    if (next === 'pad') hasNow('pad', true)
     if (device.get() !== next) device.set(next)
   }
   let touchedAt = Number.NEGATIVE_INFINITY
@@ -73,9 +85,11 @@ export function watchDevice(options: {
   let padSeenAt = options.now()
   return {
     device,
+    has,
     poll(): void {
       const now = options.now()
       const connected = options.pads().filter((one): one is Gamepad => one?.connected === true)
+      if (connected.length === 0) hasNow('pad', false)
       if (connected.length > 0) padSeenAt = now
       else if (device.get() === 'pad' && now - padSeenAt >= padGoneMs) use(first)
       connected.forEach((pad, index) => {

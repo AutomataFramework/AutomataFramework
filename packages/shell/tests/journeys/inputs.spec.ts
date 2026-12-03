@@ -169,7 +169,10 @@ test('Jump remapped with the mouse to a middle click plays that way, and the con
   for (const event of ['skip', 'settings', 'controls']) await send(page, event)
   await screenIs(page, 'controls')
   // After the mouse is used on the screen, the key caps show clicks.
-  await page.getByRole('button', { name: /^Jump: / }).click()
+  await page
+    .getByRole('button', { name: /^Jump: / })
+    .first()
+    .click()
   await expect(page.getByRole('button', { name: 'Jump: Press a key…' })).toBeVisible()
   await page.mouse.click(10, 10, { button: 'middle' })
   await expect(page.getByRole('button', { name: 'Jump: Middle click' })).toBeVisible()
@@ -357,6 +360,8 @@ test("after a swap, move's keys fit inside their row in Spanish at the biggest t
     bindings: [swapped],
   })
   await open(page, game)
+  // A key pressed tells a phone it has keys, so the key rows show there too.
+  await page.keyboard.press('Shift')
   // oxlint-disable-next-line no-await-in-loop -- one screen after another
   for (const event of ['skip', 'settings', 'controls']) await send(page, event)
   await screenIs(page, 'controls')

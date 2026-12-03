@@ -13,12 +13,15 @@
   import Switch from './Switch.svelte'
   import Text from './Text.svelte'
   import * as ui from '../theme/classes.ts'
+  import { deviceShows } from './when.ts'
 
   let { screen }: { screen: Screen } = $props()
   const host = getContext<Host>('host')
-  const { t, settings, hasSave, stageWidth, notice, canSkip } = host
+  const { t, settings, hasSave, stageWidth, notice, canSkip, has } = host
 
   const shows = (item: Item, saved: boolean): boolean => {
+    const device = deviceShows(item.when, $has)
+    if (device !== undefined) return device
     if (item.type === 'steps') return item.when !== 'sharp-screen' || host.sharpScreen
     // The letters switch would do nothing without the font: where the game has none, it is not there.
     if (item.type === 'switch' && item.setting === 'readableFont' && !host.readableFont) return false
@@ -38,6 +41,19 @@
   // A panel sits at the top, so only its bottom corners are curved on a narrow stage.
   const panel = $derived(screen.layout === 'panel')
   const curved: Curved = $derived($stageWidth >= 600 ? [true, true, true, true] : [!panel, !panel, panel, panel])
+
+  // A part that goes (its device went) takes the focus with it: the focus goes to the screen's first part.
+  let list: HTMLElement | undefined = $state()
+  let focusInside = false
+  $effect.pre(() => {
+    void items
+    focusInside = list?.contains(document.activeElement) === true
+  })
+  $effect(() => {
+    void items
+    if (focusInside && list && !list.contains(document.activeElement))
+      list.querySelector<HTMLElement>('button')?.focus()
+  })
 
   let more = $state(false)
   // The last 2.2em of the list fades while more is hidden below.
@@ -92,7 +108,7 @@
       </header>
     {/if}
     {#if $notice}<p class="notice {ui.notice}" role="alert" use:enter={'pop'}>{$notice}</p>{/if}
-    <div class={['items', ui.list, { more, rows }, more && ui.fades]} use:fade>
+    <div class={['items', ui.list, { more, rows }, more && ui.fades]} use:fade bind:this={list}>
       {#each items as item, i (`${item.type}-${'id' in item ? item.id : i}`)}
         {#if item.type === 'button'}
           <Button {item} main={i === mainIndex} />

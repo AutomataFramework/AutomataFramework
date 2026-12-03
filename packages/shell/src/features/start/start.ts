@@ -44,7 +44,9 @@ import { createNavigator } from '../navigate/navigate.ts'
 import { nextEpisodeName } from '../flow/flow.ts'
 import { nextEpisodeScreen } from '../next-episode/next-episode.ts'
 import { createSession } from '../play/session.ts'
-import { createCapture } from '../remap/capture.ts'
+import { createCapture } from '../controls-screen/capture.ts'
+import { followBack } from '../page/back.ts'
+import { layoutsBindings } from '../controls-screen/layouts.ts'
 import { watchDevice } from '../device/device.ts'
 import { bannerHolder, openControlsBanner } from '../controls-banner/controls-banner.ts'
 import { createPadReader } from '../remap/pad.ts'
@@ -172,6 +174,7 @@ async function begin<GameState>(
     manifest.languages,
     browserAsks(),
     controls ? defaultBindings(controls) : [],
+    (layout) => layoutsBindings(controls, layout),
   )
   const words = createWords(
     { game: options.messages ?? pageWords(), shell: shellMessages, plain: { gameName: manifest.name } },
@@ -279,9 +282,11 @@ async function begin<GameState>(
     pads,
     now: () => performance.now(),
     coarse: globalThis.matchMedia?.('(pointer: coarse)').matches === true,
+    touchScreen: 'ontouchstart' in window || globalThis.navigator.maxTouchPoints > 0,
     ignore: onStrip,
   })
-  const capture = createCapture(settings, actions, onStrip)
+  const padReader = createPadReader(pads, undefined, () => capture.capturing.get() !== null)
+  const capture = createCapture(settings, actions, onStrip, () => padReader.axes())
   const touch = createTouchState(actions, settings, currentDevice.device)
   const flow = createFlow(flowFile, { startPlaying: manifest.start === 'play' })
   const files = createSaveFiles({
@@ -305,7 +310,7 @@ async function begin<GameState>(
     root,
     files,
     capture,
-    pads: createPadReader(pads),
+    pads: padReader,
     touch,
     padGone: (player) => words.word('padGone', { player: words.word('player', { number: player + 1 }) }),
     touchScreen: () => currentDevice.device.get() === 'touch',
@@ -341,6 +346,9 @@ async function begin<GameState>(
     navigator,
     capture,
     touch,
+    has: currentDevice.has,
+    layouts: controls?.layouts ?? [],
+    layoutBindings: (id) => layoutsBindings(controls, id) ?? settings.defaultBindings(),
     touchInput: (action, value) => session.reader?.touch(action, value),
     credits: () => ofKind<Credits>('credits')[0],
     access,
@@ -380,6 +388,14 @@ async function begin<GameState>(
     })
   navigator.setPadPress((command) => shell.padPress(command))
   navigator.setPadScroll((pixels) => shell.padScroll(pixels))
+  const back = followBack({
+    on: page.backGesture !== false && window.top === window.self,
+    history,
+    events: window,
+    depth: () => navigator.depth() + Number(parts.dialog.get() !== null) + Number(capture.capturing.get() !== null),
+    back: () => shell.goBack(),
+  })
+  for (const stepsMoved of [navigator.view, parts.dialog, capture.capturing]) stepsMoved.listen(() => back.sync())
   setup.api.hud = () => ({ values: navigator.hudValues.get(), sets: navigator.hudSets() })
   await sound.loaded
   loading.finish()

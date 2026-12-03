@@ -211,6 +211,15 @@
     }
     moveFocus(command === 'up' || command === 'left' ? -1 : 1)
   }
+  /** One step back, as Escape takes it: a dialog closed, a waiting action left as it was, play paused, a screen back. */
+  export function goBack(): void {
+    if (modal) return escapeModal()
+    if ($capturing !== null) {
+      host.capture(null)
+      return host.reportControls({ word: 'leftAsItWas' })
+    }
+    host.send($view.kind === 'play' ? 'pause' : 'back')
+  }
   /** The right stick on a screen: scrolls its list of parts, if the list is longer than its card. */
   export function padScroll(pixels: number): void {
     if (modal || $view.kind === 'play') return

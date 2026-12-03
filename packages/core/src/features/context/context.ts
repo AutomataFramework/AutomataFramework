@@ -1,7 +1,12 @@
 import { type World, createWorld } from 'koota'
 
-/** One player's input for one tick. */
-export type PlayerInput = { down: string[]; sticks: Record<string, [number, number]> }
+/**
+ * One player's input for one tick. `early` is how many ticks early a press of each action may come and still be taken
+ * (`takePress`); it travels with the inputs, so a replay reads the times it was recorded with.
+ */
+export type PlayerInput = { down: string[]; sticks: Record<string, [number, number]>; early?: Record<string, number> }
+/** Per action, how many ticks ago its last press went down, and whether `takePress` has taken it. */
+type Presses = Record<string, { age: number; taken: boolean }>
 /** One per player, in the same order as `state.players`. */
 export type Inputs = PlayerInput[]
 
@@ -13,6 +18,8 @@ export type Inputs = PlayerInput[]
 export type Context = {
   now: Inputs
   before: Inputs
+  /** Each player's presses, for `takePress`. Not part of the state: a new game and a load start them empty. */
+  presses: Presses[]
   /** Made on first use: Koota allows only 16 worlds at once, so a context that never needs one never takes one. */
   readonly world: World
   /** What a package keeps per game, under a key it owns. */
@@ -27,6 +34,7 @@ export function createContext(): Context {
   const made: Context = {
     now: [],
     before: [],
+    presses: [],
     get world() {
       world ??= createWorld()
       return world
@@ -67,6 +75,7 @@ export function provide<Value>(next: Context, work: () => Value): Value {
 export function reset(target: Context = current): void {
   target.now = []
   target.before = []
+  target.presses = []
   worlds.get(target)?.made()?.reset()
 }
 

@@ -31,6 +31,8 @@ const start: Settings = {
   soundCues: false,
   presets: [],
   presetKept: {},
+  layout: '',
+  touchOpacity: 100,
 }
 const places = [
   { x: 0.2, y: 0.8, size: 1 },

@@ -10,3 +10,4 @@ it ("clock.pauseAt: Cannot fast-forward to the past").
 - Fix: pause 100 ms ahead instead of 1 ms; "moves on by itself at 4 s, not before" now checks at 3.3 s, so the
   100 ms has room.
 - Reopen if a splash journey's `pauseAt` is refused again.
+- Closed: fixed in be5326c, green on main at 366f6e3.

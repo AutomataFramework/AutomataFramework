@@ -52,3 +52,8 @@ test('a stick reads nothing near its middle and at most a full push at its edge'
   const [x, y] = stickPush(100, 100, 50)
   expect(Math.hypot(x, y)).toBeCloseTo(1)
 })
+
+test('a control moved in the editor sits on the grid: every 4% of the stage', () => {
+  expect(moved({ x: 0.5, y: 0.5, size: 1 }, 0.51, 0.49)).toEqual({ x: 0.52, y: 0.48, size: 1 })
+  expect(moved({ x: 0.5, y: 0.5, size: 1 }, 0.13, 0.999)).toEqual({ x: 0.12, y: 1, size: 1 })
+})

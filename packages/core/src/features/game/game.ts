@@ -93,11 +93,21 @@ export const lose = (state: State<unknown>): void => {
   state.outcome ??= 'lose'
 }
 
-/** Used by `step`: makes `inputs` the ones the game's functions read, and keeps the last for `wasPressed`. */
+/**
+ * Used by `step`: makes `inputs` the ones the game's functions read, keeps the last for `wasPressed`, and counts the
+ * ticks since each press went down for `takePress` (Game Loop: read once a tick, from the recorded inputs alone).
+ */
 export function setInputs(inputs: Inputs): void {
   const own = context()
   own.before = own.now
   own.now = inputs
+  own.presses = inputs.map((input, player) => {
+    const kept = { ...own.presses[player] }
+    for (const [action, press] of Object.entries(kept)) kept[action] = { ...press, age: press.age + 1 }
+    const before = own.before[player]?.down ?? []
+    for (const action of input.down) if (!before.includes(action)) kept[action] = { age: 0, taken: false }
+    return kept
+  })
 }
 
 // Input lives in the context, not the state, so `update` reads it with plain calls like `isDown('left')`.
@@ -105,4 +115,17 @@ export const isDown = (action: string, player = 0): boolean => context().now[pla
 /** True for the one tick where the action went down. */
 export const wasPressed = (action: string, player = 0): boolean =>
   isDown(action, player) && !(context().before[player]?.down.includes(action) ?? false)
+/**
+ * True once per press: on the tick it is asked, when the press went down this tick, or within the action's early time
+ * (`early` on the player's input, in ticks) and no earlier call took it. A game asks it where it can act, so a jump
+ * pressed a little before the player lands still happens when they land. `wasPressed` is unchanged by it.
+ */
+export function takePress(action: string, player = 0): boolean {
+  const own = context()
+  const press = own.presses[player]?.[action]
+  const early = own.now[player]?.early?.[action] ?? 0
+  if (!press || press.taken || press.age > early) return false
+  press.taken = true
+  return true
+}
 export const stick = (action: string, player = 0): [number, number] => context().now[player]?.sticks[action] ?? [0, 0]

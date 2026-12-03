@@ -1,15 +1,20 @@
 import { expect, test } from 'bun:test'
-import { mouseButtons, mouseSticks } from '@automataframework/core'
+import { type Bindings, mouseButtons, mouseSticks } from '@automataframework/core'
 import {
+  addKey,
   bindKey,
   bindMouse,
   bindPad,
+  bindReport,
   canTake,
+  createStickWatch,
   keyName,
   mouseInput,
   mouseWord,
   padName,
+  resetAction,
   setTap,
+  stickWayWord,
 } from '../../../src/features/remap/remap.ts'
 import { createPadReader } from '../../../src/features/remap/pad.ts'
 
@@ -225,4 +230,180 @@ test('a mouse press or a scroll while remapping is named as the input it gives',
 
 test('every mouse input has a name in words', () => {
   for (const id of [...mouseButtons, ...mouseSticks]) expect(mouseWord(id)).toMatch(/^[a-z][A-Za-z]+$/)
+})
+
+// Step 4: three keys per action, adding a key, putting one action back, stick ways in words, and the rest rule.
+
+const three = {
+  actions: [
+    { id: 'move', label: 'move', kind: 'stick' as const, keys: arrows, pad: ['stick:left'] },
+    { id: 'jump', label: 'jump', kind: 'button' as const, keys: ['Space'], pad: ['button:0'], canTap: true },
+    { id: 'fire', label: 'fire', kind: 'button' as const, keys: ['KeyF', 'KeyG'], pad: ['button:2'] },
+    { id: 'idle', label: 'idle', kind: 'button' as const, keys: [], pad: [] },
+  ],
+  defaults: [
+    {
+      keys: { move: arrows, jump: ['Space'], fire: ['KeyF', 'KeyG'], idle: [] },
+      pad: { move: ['stick:left'], jump: ['button:0'], fire: ['button:2'], idle: [] },
+      mouse: { move: [], jump: ['click:right'], fire: [], idle: [] },
+      tap: [],
+    },
+  ] as Bindings[],
+}
+
+test('a key put in a place takes that place alone; the others stay', () => {
+  const next = bindKey(three.defaults, 0, 'fire', 'KeyH', three, 1)
+  expect(next[0]?.keys.fire).toEqual(['KeyF', 'KeyH'])
+  // A key the action already has, pressed for another of its places, changes nothing: no key is lost (I3).
+  expect(bindKey(next, 0, 'fire', 'KeyH', three, 0)).toBe(next)
+  expect(bindReport(next[0]!.keys, 'fire', 'KeyH')).toEqual({ word: 'leftAsItWas' })
+  // A key another action has in that place is a swap, place for place.
+  expect(bindKey(three.defaults, 0, 'fire', 'Space', three, 1)[0]?.keys).toMatchObject({
+    jump: ['KeyG'],
+    fire: ['KeyF', 'Space'],
+  })
+})
+
+test('an added key is taken when nobody has it, moves over when its action has another, and is refused when it is the only one', () => {
+  const added = addKey(three.defaults, 0, 'jump', 'KeyJ', three)
+  expect(added.bindings[0]?.keys.jump).toEqual(['Space', 'KeyJ'])
+  expect(added.report).toEqual({ word: 'nowOn', action: 'jump', input: 'KeyJ' })
+  const moved = addKey(three.defaults, 0, 'jump', 'KeyG', three)
+  expect(moved.bindings[0]?.keys).toMatchObject({ jump: ['Space', 'KeyG'], fire: ['KeyF'] })
+  const refused = addKey(three.defaults, 0, 'fire', 'Space', three)
+  expect(refused.bindings).toBe(three.defaults)
+  expect(refused.report).toEqual({ word: 'onlyKey', action: 'fire', other: 'jump', input: 'Space' })
+  // A stick's place is the only key for that way.
+  expect(addKey(three.defaults, 0, 'jump', 'ArrowUp', three).report).toEqual({
+    word: 'onlyKey',
+    action: 'jump',
+    other: 'move',
+    input: 'ArrowUp',
+  })
+  // Three keys at most.
+  const full = addKey(addKey(added.bindings, 0, 'jump', 'KeyK', three).bindings, 0, 'jump', 'KeyL', three)
+  expect(full.bindings[0]?.keys.jump).toEqual(['Space', 'KeyJ', 'KeyK'])
+  expect(full.report.word).toBe('leftAsItWas')
+})
+
+test('a bind says a new input, or a swap with the other action', () => {
+  expect(bindReport(three.defaults[0]!.keys, 'jump', 'KeyJ')).toEqual({ word: 'nowOn', action: 'jump', input: 'KeyJ' })
+  expect(bindReport(three.defaults[0]!.keys, 'jump', 'KeyF')).toEqual({
+    word: 'swapped',
+    action: 'jump',
+    other: 'fire',
+  })
+  expect(bindReport(three.defaults[0]!.keys, 'jump', 'Space')).toEqual({ word: 'leftAsItWas' })
+})
+
+test('putting one action back gives back its keys, pad, click and tap, and each action that had one takes its own back', () => {
+  let changed = bindKey(three.defaults, 0, 'jump', 'KeyF', three)
+  changed = bindPad(changed, 0, 'jump', 'button:2')
+  changed = bindMouse(changed, 0, 'jump', 'click:left')
+  changed = setTap(changed, three.actions, true)
+  expect(changed[0]?.keys.fire).toEqual(['Space', 'KeyG'])
+  const back = resetAction(changed, 0, 'jump', three.defaults)
+  expect(back[0]).toEqual({ ...three.defaults[0]!, tap: [] })
+  // An action with no keys at all is never given one.
+  expect(resetAction(changed, 0, 'idle', three.defaults)[0]?.keys.idle).toEqual([])
+})
+
+test('a stick put back under a layout goes home to the layout keys', () => {
+  const layout = [
+    { ...three.defaults[0]!, keys: { ...three.defaults[0]!.keys, move: ['KeyA', 'KeyD', 'KeyW', 'KeyS'] } },
+  ]
+  const game = { actions: three.actions, defaults: layout }
+  const swapped = bindKey(layout, 0, 'jump', 'KeyA', game)
+  expect(swapped[0]?.keys.move).toEqual(['Space', 'KeyD', 'KeyW', 'KeyS'])
+  expect(bindKey(swapped, 0, 'jump', 'KeyJ', game)[0]?.keys.move).toEqual(['KeyA', 'KeyD', 'KeyW', 'KeyS'])
+})
+
+test("criterion 2: after 500 runs of binds, adds, resets and layouts no action with a key loses all of them, and no key is two actions'", () => {
+  // A small fixed-seed generator: the same runs every time, no new library.
+  let seed = 7
+  const next = (n: number): number => {
+    seed = (seed * 1103515245 + 12345) % 2147483648
+    return seed % n
+  }
+  const keys = ['Space', 'KeyF', 'KeyG', 'KeyJ', 'KeyK', ...arrows]
+  const layouts = [
+    three.defaults,
+    [{ ...three.defaults[0]!, keys: { ...three.defaults[0]!.keys, jump: ['KeyJ'], fire: ['KeyK', 'Space'] } }],
+  ]
+  for (let run = 0; run < 500; run += 1) {
+    let defaults = three.defaults
+    let all = three.defaults
+    for (let move = 0; move < 30; move += 1) {
+      // Binds and adds go to the two buttons with keys; a reset may be any of the three.
+      const button = ['jump', 'fire', 'idle'][next(3)] as string
+      const bound = button === 'idle' ? 'jump' : button
+      const key = keys[next(keys.length)] as string
+      const game = { actions: three.actions, defaults }
+      const what = next(5)
+      if (what === 0) all = bindKey(all, 0, bound, key, game, next(Math.max(1, all[0]!.keys[bound]!.length)))
+      else if (what === 1) all = addKey(all, 0, bound, key, game).bindings
+      else if (what === 2) all = resetAction(all, 0, button, defaults)
+      else if (what === 3) all = structuredClone(defaults)
+      else {
+        defaults = layouts[next(2)] as typeof defaults
+        all = structuredClone(defaults)
+      }
+      const held = Object.entries(all[0]!.keys)
+      const used = held.flatMap(([, inputs]) => inputs.filter((one) => one !== ''))
+      expect(new Set(used).size).toBe(used.length)
+      for (const [action, inputs] of held) {
+        if ((defaults[0]!.keys[action] ?? []).length === 0) expect(inputs).toEqual([])
+        else expect(inputs.some((one) => one !== '')).toBe(true)
+      }
+    }
+  }
+})
+
+test('a stick way reads in words, by its message name', () => {
+  expect(['axis:0:-', 'axis:0:+', 'axis:1:-', 'axis:1:+', 'axis:2:-', 'axis:3:+'].map(stickWayWord)).toEqual([
+    'leftStickLeft',
+    'leftStickRight',
+    'leftStickUp',
+    'leftStickDown',
+    'rightStickLeft',
+    'rightStickDown',
+  ])
+  expect(stickWayWord('button:0')).toBeUndefined()
+})
+
+test('a firm push binds only after the stick has rested since the wait began; drift never does', () => {
+  const watch = createStickWatch()
+  // Held at 0.3: drift, never a push.
+  watch.begin()
+  for (let n = 0; n < 200; n += 1) expect(watch.feed([0, 0.3, 0, 0])).toBeUndefined()
+  // From rest, a push to 0.6 binds that way.
+  watch.begin()
+  expect(watch.feed([0, 0, 0, 0])).toBeUndefined()
+  expect(watch.feed([0, -0.6, 0, 0])).toBe('axis:1:-')
+  // Already past 0.6 as the wait begins: nothing until it has come back to rest.
+  watch.begin()
+  expect(watch.feed([0.9, 0, 0, 0])).toBeUndefined()
+  expect(watch.feed([0.9, 0, 0, 0])).toBeUndefined()
+  expect(watch.feed([0.1, 0, 0, 0])).toBeUndefined()
+  expect(watch.feed([0.7, 0, 0, 0])).toBe('axis:0:+')
+})
+
+test('while an action waits, a stick push gives no d-pad step, and none when the wait ends with it still pushed', () => {
+  const pad = { connected: true, index: 0, buttons: [] as { pressed: boolean }[], axes: [0, 0, 0, 0] }
+  let waiting = true
+  const reader = createPadReader(
+    () => [pad as unknown as Gamepad],
+    () => 0,
+    () => waiting,
+  )
+  pad.axes = [0, -0.9, 0, 0]
+  expect(reader.poll().commands).toEqual([])
+  waiting = false
+  expect(reader.poll().commands).toEqual([])
+  pad.axes = [0, 0, 0, 0]
+  expect(reader.poll().commands).toEqual([])
+  pad.axes = [0, -0.9, 0, 0]
+  expect(reader.poll().commands).toEqual(['up'])
+  // The reader also says where the sticks are, for the wait.
+  expect(reader.axes()).toEqual([0, -0.9, 0, 0])
 })

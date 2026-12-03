@@ -59,6 +59,17 @@
       "tests/golden/**"
     ]
   },
+  "planAudit": {
+    "mode": "observe",
+    "paths": [
+      "docs/superpowers/specs/**",
+      "docs/superpowers/plans/**"
+    ]
+  },
+  "previewLink": {
+    "mode": "observe",
+    "marker": "<!-- automata-preview-link -->"
+  },
   "testsPass": {
     "mode": "observe"
   },

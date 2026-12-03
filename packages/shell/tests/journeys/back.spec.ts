@@ -21,7 +21,12 @@ test('16: Back goes back one screen per press, pauses play, leaves a waiting act
   await page.getByRole('button', { name: 'Controls' }).click()
   await screenIs(page, 'controls')
   // A waiting action is a step of its own.
-  await page.getByRole('button', { name: 'Jump: Space' }).click()
+  // By keys, so the caps show keys.
+  await page
+    .getByRole('button', { name: /^Jump: / })
+    .first()
+    .focus()
+  await page.keyboard.press('Enter')
   await expect(page.getByRole('button', { name: 'Jump: Press a key…' })).toBeVisible()
   await page.goBack()
   await expect(page.getByRole('button', { name: 'Jump: Space' })).toBeVisible()
@@ -45,9 +50,9 @@ test('16: Back goes back one screen per press, pauses play, leaves a waiting act
   await screenIs(page, 'pause')
   // A question is a step: Back closes it and stays.
   await page.getByRole('button', { name: 'Main menu' }).click()
-  await expect(page.locator('.automata-shell .modal')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Go to main menu' })).toBeVisible()
   await page.goBack()
-  await expect(page.locator('.automata-shell .modal')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Go to main menu' })).toHaveCount(0)
   await screenIs(page, 'pause')
   await page.getByRole('button', { name: 'Main menu' }).click()
   await page.getByRole('button', { name: 'Go to main menu' }).click()
@@ -86,7 +91,7 @@ test('16: inside a frame the shell leaves the page history alone', async ({ page
   await inner.waitForFunction(() => window['__automata']?.ready === true, undefined, { timeout: 20_000 })
   const before = await page.evaluate(() => history.length)
   // A press inside the frame is the player's first gesture; then the screens go forward three steps.
-  await page.frameLocator('iframe').locator('body').click()
+  await page.locator('iframe').click()
   await inner.evaluate(() => {
     const a = window['__automata']
     for (const e of ['skip', 'settings', 'controls']) a.send(e)

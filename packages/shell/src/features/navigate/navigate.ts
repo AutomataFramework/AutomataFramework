@@ -229,6 +229,8 @@ export function createNavigator(options: {
     setPadScroll: (scroll: (pixels: number) => void): void => void (padScroll = scroll),
     /** How many times the HUD's values were set: only when one of them changed. */
     hudSets: (): number => hudSets,
+    /** How many steps of the flow Back would undo (a question counts). */
+    depth: (): number => flow.depth(),
     /** Starts the game's loop; the game steps only while the player is playing. */
     run(): { pause(): void; resume(): void } {
       // The HUD hears the game's store (Observer): a `setKey` on a value it shows is on it at once.

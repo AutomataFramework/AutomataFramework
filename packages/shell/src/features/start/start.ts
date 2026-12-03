@@ -45,6 +45,7 @@ import { nextEpisodeName } from '../flow/flow.ts'
 import { nextEpisodeScreen } from '../next-episode/next-episode.ts'
 import { createSession } from '../play/session.ts'
 import { createCapture } from '../controls-screen/capture.ts'
+import { followBack } from '../page/back.ts'
 import { layoutsBindings } from '../controls-screen/layouts.ts'
 import { watchDevice } from '../device/device.ts'
 import { bannerHolder, openControlsBanner } from '../controls-banner/controls-banner.ts'
@@ -382,6 +383,14 @@ async function begin<GameState>(
     })
   navigator.setPadPress((command) => shell.padPress(command))
   navigator.setPadScroll((pixels) => shell.padScroll(pixels))
+  const back = followBack({
+    on: page.backGesture !== false && window.top === window.self,
+    history,
+    events: window,
+    depth: () => navigator.depth() + Number(parts.dialog.get() !== null) + Number(capture.capturing.get() !== null),
+    back: () => shell.goBack(),
+  })
+  for (const stepsMoved of [navigator.view, parts.dialog, capture.capturing]) stepsMoved.listen(() => back.sync())
   setup.api.hud = () => ({ values: navigator.hudValues.get(), sets: navigator.hudSets() })
   await sound.loaded
   loading.finish()

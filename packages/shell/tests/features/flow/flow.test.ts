@@ -147,3 +147,21 @@ test('a state that both plays and shows a screen, or does neither, says so in pl
     '"play" must show a screen or play the game.',
   ])
 })
+
+test('depth: the steps Back would undo, leaving out a splash that moves on by itself, and counting a question', () => {
+  const machine = createFlow(flow)
+  expect(machine.depth()).toBe(0)
+  machine.send('skip')
+  expect(machine.depth()).toBe(0)
+  machine.send('settings')
+  expect(machine.depth()).toBe(1)
+  machine.send('back')
+  machine.send('new-game')
+  expect(machine.depth()).toBe(1)
+  machine.send('pause')
+  expect(machine.depth()).toBe(2)
+  machine.send('main-menu')
+  expect(machine.depth()).toBe(3)
+  machine.send('ask-yes')
+  expect(machine.depth()).toBe(0)
+})

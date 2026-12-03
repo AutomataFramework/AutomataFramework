@@ -204,6 +204,8 @@ const pageSchema = z.strictObject({
    * an example; `source` adds a "See the code" link to where its files are read.
    */
   topBar: z.strictObject({ source: z.url({ protocol: /^https$/ }).optional() }).optional(),
+  /** On unless false. After the first press the browser's Back goes back one step, as Escape does (never in a frame). */
+  backGesture: z.boolean().optional(),
   /** Off unless true. The game's first frame waits, dimmed, under one big "Click to try" until a press. */
   pressToStart: z.boolean().optional(),
   /**

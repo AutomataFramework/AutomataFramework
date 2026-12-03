@@ -20,6 +20,8 @@
 
   const shows = (item: Item, saved: boolean): boolean => {
     if (item.type === 'steps') return item.when !== 'sharp-screen' || host.sharpScreen
+    // The letters switch would do nothing without the font: where the game has none, it is not there.
+    if (item.type === 'switch' && item.setting === 'readableFont' && !host.readableFont) return false
     if (item.type === 'switch') return item.when !== 'can-buzz' || host.canBuzz
     if (item.type !== 'button' || item.when === undefined) return true
     if (item.when === 'can-fullscreen') return host.fullscreen.can

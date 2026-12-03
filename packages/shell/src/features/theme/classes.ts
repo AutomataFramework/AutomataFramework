@@ -60,6 +60,8 @@ export const says = 'block font-normal text-[0.85em] opacity-85'
 export const value = 'flex-none font-normal opacity-85'
 export const chevron = 'absolute right-11 top-1/2 [transform:translateY(-50%)]'
 export const tick = 'flex-none w-[1.2em] text-center font-bold'
+/** A palette's player colour, before its name. */
+export const swatch = 'inline-block size-[0.9em] rounded-full mr-[0.35em] align-[-0.1em] border border-line'
 /** The − and + of a row of steps, and the level between them with its pips. */
 export const stepper = 'flex flex-none items-center gap-2.5 ml-auto'
 export const step = `relative isolate size-[44px] flex flex-none items-center justify-center text-[1.3em] leading-none disabled:opacity-35 disabled:cursor-default ${flat} ${outlined} in-[.contrast-2]:text-words in-[.contrast-2]:[&>.shape_.body]:stroke-words in-[.contrast-2]:[&>.shape_.body]:stroke-2`

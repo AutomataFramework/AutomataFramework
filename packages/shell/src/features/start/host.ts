@@ -25,6 +25,8 @@ export function makeHost(parts: {
   words: { word(name: string, inputs?: Record<string, unknown>): string }
   events: Events
   look: Look
+  lookAt(palette: number): Look
+  readableFont: boolean
   languages: string[]
   actions: Action[]
   saves: ReturnType<typeof createSaves>
@@ -61,6 +63,8 @@ export function makeHost(parts: {
     hasSave: parts.session.hasSave,
     languages: parts.languages,
     look: parts.look,
+    lookAt: parts.lookAt,
+    readableFont: parts.readableFont,
     stageWidth: width,
     setStageWidth: (w) => width.set(w),
     noteKeyboard: (on) => parts.navigator.noteKeyboard(on),

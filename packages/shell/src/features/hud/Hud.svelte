@@ -37,10 +37,18 @@
             <Mark
               shape={host.look.playerMarks[item.player % host.look.playerMarks.length] ?? 'circle'}
               label={$t('player', { number: item.player + 1 })}
+              player={item.player}
             />
           {/if}
           {#if item.type === 'bar'}
-            <span class="bar"><i style:width="{share($values[index] ?? '') * 100}%"></i></span>
+            <span class="bar"
+              ><i
+                style:width="{share($values[index] ?? '') * 100}%"
+                style:background={item.player === undefined
+                  ? undefined
+                  : `var(--player-${item.player + 1}, var(--primary))`}
+              ></i></span
+            >
           {:else if item.type === 'text'}
             <span>{$t(item.label)}</span> <b>{$values[index] ?? ''}</b>
           {:else}

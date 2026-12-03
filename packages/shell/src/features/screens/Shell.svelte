@@ -44,11 +44,13 @@
   // svelte-ignore state_referenced_locally
   setContext('host', host)
   // svelte-ignore state_referenced_locally
-  const vars = Object.entries(cssVars(host.look))
-    .map(([name, value]) => `${name}:${value}`)
-    .join(';')
-  // svelte-ignore state_referenced_locally
   const { settings, capturing, t } = host
+  // The look's colours follow the palette at once (a palette is a Decorator over the theme).
+  const vars = $derived(
+    Object.entries(cssVars(host.lookAt($settings.palette)))
+      .map(([name, value]) => `${name}:${value}`)
+      .join(';'),
+  )
   // svelte-ignore state_referenced_locally
   const { dialog } = host.parts
   // svelte-ignore state_referenced_locally
@@ -70,7 +72,7 @@
     const now = all.indexOf(document.activeElement as HTMLElement)
     focus(all[now < 0 ? 0 : (now + step + all.length) % all.length])
   }
-  const levels = $derived(levelStyle($settings))
+  const levels = $derived(levelStyle({ ...$settings, readableFont: $settings.readableFont && host.readableFont }))
 
   // The stage's width, for the sheet-or-card choice in the shapes.
   let width = $state(0)

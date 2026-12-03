@@ -36,6 +36,10 @@ export type Host = {
   hasSave: ReadableAtom<boolean>
   languages: string[]
   look: Look
+  /** The look under a palette (the `palette` setting): the colours change, nothing else. */
+  lookAt(palette: number): Look
+  /** The page has the readable font: the letters switch shows, and Help seeing turns it on. */
+  readableFont: boolean
   /** The width of the stage, in px: under 600 the card is a sheet. */
   stageWidth: ReadableAtom<number>
   setStageWidth(width: number): void

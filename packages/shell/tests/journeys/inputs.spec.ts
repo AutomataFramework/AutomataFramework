@@ -360,6 +360,8 @@ test("after a swap, move's keys fit inside their row in Spanish at the biggest t
     bindings: [swapped],
   })
   await open(page, game)
+  // A key pressed tells a phone it has keys, so the key rows show there too.
+  await page.keyboard.press('Shift')
   // oxlint-disable-next-line no-await-in-loop -- one screen after another
   for (const event of ['skip', 'settings', 'controls']) await send(page, event)
   await screenIs(page, 'controls')

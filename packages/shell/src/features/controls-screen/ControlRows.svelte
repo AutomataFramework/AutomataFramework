@@ -55,7 +55,7 @@
         {/if}
       </span>
       <button
-        class="reset {smallButton.button}"
+        class="reset max-w-full {smallButton.button}"
         use:shape={{ corner: host.look.corners.small }}
         onclick={() => host.resetAction(row.id)}
       >

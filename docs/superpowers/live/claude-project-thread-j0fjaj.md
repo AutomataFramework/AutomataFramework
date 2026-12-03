@@ -1,0 +1,4 @@
+- Task: write the spec and plan for roadmap step 4 (`docs/superpowers/specs/2026-12-03-step-4-accessibility-and-settings-design.md`).
+- Last commit: d40c27d (`main`, before the spec's own commit), 2026-12-03T02:14Z.
+- Next step: open the draft pull request, then the plan audit (Opus 5.5, medium, a fresh thread).
+- Open decisions: D1, room in the shell's parts (card sent to the owner 2026-12-03; the split is planned until answered).

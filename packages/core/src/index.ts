@@ -1,5 +1,5 @@
 export type { Game, Inputs, Player, PlayerInput, Start, State } from './features/game/game.ts'
-export { isDown, lose, newState, stick, wasPressed, win } from './features/game/game.ts'
+export { isDown, lose, newState, stick, takePress, wasPressed, win } from './features/game/game.ts'
 export { random } from './features/game/random.ts'
 export { drawFrame, step } from './features/game/tick.ts'
 export { orderProblemDetails, orderProblems, over, playing, set, timed, timeSystems } from './features/game/systems.ts'
@@ -30,8 +30,14 @@ export type { Content, Read } from './features/content/load.ts'
 export type { Manifest } from './features/content/manifest.ts'
 export { addUpgrade, upgrade } from './features/upgrade/upgrade.ts'
 export { createFeed } from './features/input/feed.ts'
-export { controlsSchema, defaultBindings, mouseButtons, mouseSticks } from './features/input/controls.ts'
-export type { Action, Bindings, Controls } from './features/input/controls.ts'
+export {
+  controlsSchema,
+  defaultBindings,
+  layoutBindings,
+  mouseButtons,
+  mouseSticks,
+} from './features/input/controls.ts'
+export type { Action, Bindings, Controls, Layout } from './features/input/controls.ts'
 export { createSaves, slots } from './features/saves/saves.ts'
 export type { KeyValue } from './features/saves/saves.ts'
 export { addVersionStep } from './features/saves/version.ts'

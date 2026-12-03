@@ -168,7 +168,10 @@ export function readInputs(controls: Controls, bindings: Bindings[], given: Part
           if (raw) wasDown.add(key)
           else wasDown.delete(key)
         }
-        return { down, sticks }
+        // Early times travel with the inputs, so a replay reads the ones it was recorded with.
+        return own.early && Object.keys(own.early).length > 0
+          ? { down, sticks, early: { ...own.early } }
+          : { down, sticks }
       })
       keysPending.clear()
       touchPending.clear()

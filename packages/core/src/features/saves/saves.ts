@@ -58,6 +58,8 @@ const noSlot = (slot: string): Result<never> =>
 /** A saved state back into a running one: its entities go into the running game's world (`restore`), its game state into its store. */
 function rebuild(slot: string, saved: Record<string, unknown>): Result<State<unknown>> {
   const { entities, ...rest } = saved
+  // A press made before the load never counts after it.
+  context().presses = []
   const back = restore(context().world, (entities ?? []) as Entities)
   if (!back.ok)
     return fail([

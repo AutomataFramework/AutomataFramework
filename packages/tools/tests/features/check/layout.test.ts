@@ -62,3 +62,22 @@ test('the starter and the test game keep every file in its folder', () => {
     expect(layoutProblems(text, read(join(root, file)).content)).toEqual([])
   }
 })
+
+test('check takes a controls file with layouts, and names a layout that changes an action the file does not have', async () => {
+  const dir = templateGame()
+  const path = join(dir, 'public/config/controls.json')
+  const controls = JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>
+  const layouts = [
+    { id: 'normal' },
+    { id: 'letters', label: 'arrows', keys: { move: ['KeyA', 'KeyD', 'KeyW', 'KeyS'] } },
+  ]
+  await Bun.write(path, JSON.stringify({ ...controls, layouts }))
+  expect((await cli(dir, ['check'])).code).toBe(0)
+  await Bun.write(
+    path,
+    JSON.stringify({ ...controls, layouts: [...layouts, { id: 'fly', label: 'arrows', keys: { fly: ['KeyF'] } }] }),
+  )
+  const result = await cli(dir, ['check'])
+  expect(result.code).toBe(1)
+  expect(result.said).toContain('there is no action "fly" in this file')
+})

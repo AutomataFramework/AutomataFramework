@@ -1,17 +1,7 @@
 // Step 4, criteria 8 to 10: a controls file lists ready-made layouts, the Controls screen flips through them with a
 // preview of their keys, and "Use this layout" gives player 1 its keys, held across a reload. Easier taps Jump on.
 import type { Page } from '@playwright/test'
-import {
-  changeFile,
-  expect,
-  keptSettings,
-  open,
-  ownCopy,
-  players,
-  reopened,
-  screenIs,
-  test,
-} from '../lib/fixture.ts'
+import { changeFile, expect, keptSettings, open, ownCopy, players, reopened, screenIs, test } from '../lib/fixture.ts'
 
 const send = (page: Page, event: string): Promise<void> => page.evaluate((e) => window['__automata'].send(e), event)
 const ticks = (page: Page, n: number): Promise<void> =>

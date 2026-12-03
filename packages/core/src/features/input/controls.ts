@@ -16,8 +16,29 @@ export type Action = {
   mouse?: string[]
   canTap?: boolean
 }
+/**
+ * A ready-made control layout (Type Object: a row of data, not a class): what it changes from the file's own actions,
+ * for player 1. The first one in the list is the file's own and may go without a name; it is "Normal". `label` and
+ * `says` are message names; `early` gives an action's early time in seconds (`takePress`), 0.5 at most.
+ */
+export type Layout = {
+  id: string
+  label?: string
+  says?: string
+  keys?: Record<string, string[]>
+  pad?: Record<string, string[]>
+  mouse?: Record<string, string[]>
+  tap?: string[]
+  early?: Record<string, number>
+}
 /** The `controls` content kind: every action, and each player's own keys where they differ. Formats may change. */
-export type Controls = { format: 1; id: string; actions: Action[]; players: { keys?: Record<string, string[]> }[] }
+export type Controls = {
+  format: 1
+  id: string
+  actions: Action[]
+  players: { keys?: Record<string, string[]> }[]
+  layouts?: Layout[]
+}
 /**
  * One player's bindings (Command: each action is a command, and these say which inputs give it): key codes, pad
  * inputs and mouse inputs for each action, and the actions set to tap on, tap off. Bindings kept from before the mouse
@@ -28,7 +49,14 @@ export type Bindings = {
   pad: Record<string, string[]>
   mouse?: Record<string, string[]>
   tap: string[]
+  /** How many ticks early a press of each action may come and still be taken by `takePress`. */
+  early?: Record<string, number>
 }
+
+/** The ticks in a second: an early time in seconds becomes whole ticks. */
+const ticksPerSecond = 60
+/** The longest early time a layout may give, in seconds. */
+const longestEarly = 0.5
 
 /** The mouse inputs an action that is a button may take. */
 export const mouseButtons = [
@@ -46,6 +74,19 @@ export const mouseButtons = [
 export const mouseSticks = ['scroll'] as const
 
 const id = z.string().regex(/^[a-z][a-z0-9-]*$/, 'use small letters, numbers and dashes, starting with a letter')
+const perAction = z.record(z.string(), z.array(z.string().min(1)))
+const layout = z.strictObject({
+  id,
+  label: z.string().min(1).optional(),
+  says: z.string().min(1).optional(),
+  keys: perAction.optional(),
+  pad: perAction.optional(),
+  mouse: perAction.optional(),
+  tap: z.array(z.string()).optional(),
+  early: z
+    .record(z.string(), z.number().min(0).max(longestEarly, `an early time is ${longestEarly} s at most`))
+    .optional(),
+})
 
 export const controlsSchema = z
   .looseObject({
@@ -65,6 +106,7 @@ export const controlsSchema = z
       )
       .min(1),
     players: z.array(z.object({ keys: z.record(z.string(), z.array(z.string())).optional() })),
+    layouts: z.array(layout).optional(),
   })
   .superRefine((controls, context) => {
     const seen = new Set<string>()
@@ -90,7 +132,36 @@ export const controlsSchema = z
                 : `a button takes one of: ${mouseButtons.join(', ')}`,
           })
     }
+    layoutProblems(controls, (path, message) => context.addIssue({ code: 'custom', path, message }))
   })
+
+/** What is wrong with a file's layouts: an action it does not have, a tap no action can take, a name missing or twice. */
+function layoutProblems(
+  controls: {
+    actions: { id: string; kind: Action['kind']; canTap?: boolean | undefined }[]
+    layouts?: z.infer<typeof layout>[] | undefined
+  },
+  problem: (path: (string | number)[], message: string) => void,
+): void {
+  const actions = new Map(controls.actions.map((action) => [action.id, action]))
+  const seen = new Set<string>()
+  for (const [index, one] of (controls.layouts ?? []).entries()) {
+    const at = (...path: (string | number)[]): (string | number)[] => ['layouts', index, ...path]
+    if (seen.has(one.id)) problem(at('id'), 'is used twice')
+    seen.add(one.id)
+    if (index > 0 && one.label === undefined)
+      problem(at('label'), 'give every layout after the first a name (a message name)')
+    for (const part of ['keys', 'pad', 'mouse', 'early'] as const)
+      for (const name of Object.keys(one[part] ?? {}))
+        if (!actions.has(name)) problem(at(part, name), `there is no action "${name}" in this file`)
+    for (const [place, name] of (one.tap ?? []).entries()) {
+      const action = actions.get(name)
+      if (!action) problem(at('tap', place), `there is no action "${name}" in this file`)
+      else if (action.kind === 'stick') problem(at('tap', place), `"${name}" is a stick: only a button can tap`)
+      else if (action.canTap !== true) problem(at('tap', place), `"${name}" cannot tap: give it "canTap": true`)
+    }
+  }
+}
 
 defineKind('controls', controlsSchema)
 
@@ -105,4 +176,31 @@ export function defaultBindings(controls: Controls): Bindings[] {
       tap: [],
     }
   })
+}
+
+/** Each action's own inputs, with a layout's in place of them where it gives some. */
+const over = (own: Record<string, string[]>, given: Record<string, string[]> | undefined) =>
+  Object.fromEntries(Object.entries(own).map(([action, inputs]) => [action, given?.[action] ?? inputs]))
+
+/**
+ * The bindings of the layout `layoutId` (Command: a layout changes which inputs give each action, never the game). It
+ * is player 1's: the other players keep the file's own. An unknown layout, or a file with none, gives the file's own.
+ */
+export function layoutBindings(controls: Controls, layoutId: string): Bindings[] {
+  const all = defaultBindings(controls)
+  const chosen = controls.layouts?.find((one) => one.id === layoutId)
+  const first = all[0]
+  if (!chosen || !first) return all
+  const early = Object.entries(chosen.early ?? {}).map(([action, seconds]) => [
+    action,
+    Math.round(seconds * ticksPerSecond),
+  ])
+  all[0] = {
+    keys: over(first.keys, chosen.keys),
+    pad: over(first.pad, chosen.pad),
+    mouse: over(first.mouse ?? {}, chosen.mouse),
+    tap: [...(chosen.tap ?? [])],
+    ...(early.length > 0 ? { early: Object.fromEntries(early) } : {}),
+  }
+  return all
 }

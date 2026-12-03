@@ -136,7 +136,7 @@ for (const way of ['touch', 'pad', 'keys'] as const) {
     await pressBy(page, way, 'Move: Bigger')
     await pressBy(page, way, 'Move: Right')
     await expect(page.locator('button.pad.picked')).toContainText('Move · Big')
-    await pressBy(page, way, 'Done')
+    await pressBy(page, way, 'Save')
     await screenIs(page, 'controls')
     await backBy(page, way)
     await screenIs(page, 'settings')

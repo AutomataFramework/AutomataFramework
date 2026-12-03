@@ -8,13 +8,6 @@
     {
       "type": "list",
       "from": "touch"
-    },
-    {
-      "type": "button",
-      "id": "done",
-      "label": "done",
-      "does": "done",
-      "main": true
     }
   ]
 }

@@ -1,16 +1,45 @@
 <script lang="ts">
-  import { getContext } from 'svelte'
+  import { getContext, onMount } from 'svelte'
   import type { Host } from '../host/host.ts'
+  import { fadeTo } from '../theme/moves.ts'
+  import { fadeAfterMs, strengthOf } from './fade.ts'
   import { buttonPx, moved, sizeLevel, stickPush, stickPx } from './layout.ts'
 
   /** `editing` is the move-and-resize panel: a drag moves a control instead of pressing it. */
   let { editing = false }: { editing?: boolean } = $props()
   const host = getContext<Host>('host')
-  const { t, touchControls, touchPick } = host
+  const { t, touchControls, touchPick, settings } = host
   const sizeWords = ['sizeSmall', 'sizeNormal', 'sizeBig', 'sizeBiggest']
 
   let box: HTMLElement | undefined = $state()
   let pushes: Record<string, [number, number]> = $state({})
+
+  // The editor works on a draft: opened, it copies what is kept; left without Save, it keeps nothing.
+  onMount(() => {
+    if (!editing) return
+    host.touchEdit.begin()
+    return () => host.touchEdit.cancel()
+  })
+  // In play the buttons fade two seconds after the last touch, and a touch brings them back.
+  let faded = $state(false)
+  onMount(() => {
+    let timer = setTimeout(() => (faded = true), fadeAfterMs)
+    const touched = (event: PointerEvent): void => {
+      if (event.pointerType !== 'touch') return
+      faded = false
+      clearTimeout(timer)
+      timer = setTimeout(() => (faded = true), fadeAfterMs)
+    }
+    window.addEventListener('pointerdown', touched, { capture: true })
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('pointerdown', touched, { capture: true })
+    }
+  })
+  const strength = $derived(strengthOf($settings.touchOpacity / 100, faded ? fadeAfterMs : 0, editing))
+  $effect(() => {
+    if (box) fadeTo(box, strength)
+  })
 
   function stickAt(event: PointerEvent, action: string): void {
     const part = event.currentTarget as HTMLElement
@@ -54,6 +83,7 @@
 </script>
 
 <div class="touch" class:editing bind:this={box}>
+  {#if editing}<div class="grid" aria-hidden="true"></div>{/if}
   {#each $touchControls as control, index (control.action)}
     {@const px = (control.kind === 'stick' ? stickPx : buttonPx) * control.place.size}
     {@const push = pushes[control.action] ?? [0, 0]}

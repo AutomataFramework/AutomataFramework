@@ -496,9 +496,13 @@ test('the on-screen controls hide when keys are used, come back on a touch, and 
   await page.mouse.down()
   await page.mouse.move(stage.width / 2, stage.height / 2, { steps: 5 })
   await page.mouse.up()
+  // Kept once saved; back in the editor for the sizes.
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
   const [place] = (await keptSettings(page)).touch as { x: number; y: number }[]
   expect(place?.x).toBeCloseTo(0.5, 1)
   expect(place?.y).toBeCloseTo(0.5, 1)
+  await send(page, 'move-controls')
+  await screenIs(page, 'move-controls')
   for (let n = 0; n < 3; n += 1)
     // oxlint-disable-next-line no-await-in-loop -- down to the smallest size
     await page.getByRole('button', { name: 'Move: Smaller' }).click({ force: true })

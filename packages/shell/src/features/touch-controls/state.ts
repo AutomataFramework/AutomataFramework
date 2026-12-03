@@ -1,14 +1,19 @@
-import type { Action } from '@automataframework/core'
+import type { Action, Bindings } from '@automataframework/core'
 import { type ReadableAtom, atom, computed } from 'nanostores'
 import type { Device } from '../device/device.ts'
 import type { Settings, TouchPlace } from '../settings/settings.ts'
+import { createDraft } from './draft.ts'
 import { moved, placesFor, resized, touchActions } from './layout.ts'
 
 type TouchSetting = {
   store: ReadableAtom<Settings>
   get(name: 'touch'): TouchPlace[]
+  get(name: 'bindings'): Bindings[]
   set(name: 'touch', value: TouchPlace[]): void
+  set(name: 'bindings', value: Bindings[]): void
 }
+/** What the layout editor changes: where the controls sit, and which of player 1's actions are tapped. */
+type Kept = { touch: TouchPlace[]; tap: string[] }
 
 /** True when the page's address asks for the touch controls on any screen, a computer's too: `?touch`. */
 export const wantsTouch = (search: string): boolean => new URLSearchParams(search).has('touch')
@@ -16,14 +21,21 @@ export const wantsTouch = (search: string): boolean => new URLSearchParams(searc
 /** The on-screen controls: which actions get one, where they sit, and when they show. */
 export function createTouchState(actions: Action[], settings: TouchSetting, device: ReadableAtom<Device>) {
   const onTouch = touchActions(actions)
-  const places = (): TouchPlace[] => placesFor(onTouch, settings.get('touch'))
-  const change = (index: number, how: (place: TouchPlace) => TouchPlace): void => {
-    const all = [...places()]
-    const place = all[index]
-    if (!place) return
-    all[index] = how(place)
-    settings.set('touch', all)
-  }
+  const draft = createDraft<Kept>(
+    () => ({ touch: settings.get('touch'), tap: settings.get('bindings')[0]?.tap ?? [] }),
+    (kept) => {
+      settings.set('touch', kept.touch)
+      const [first, ...rest] = settings.get('bindings')
+      if (first) settings.set('bindings', [{ ...first, tap: kept.tap }, ...rest])
+    },
+  )
+  const change = (index: number, how: (place: TouchPlace) => TouchPlace): void =>
+    draft.change((kept) => {
+      const all = [...placesFor(onTouch, kept.touch)]
+      const place = all[index]
+      if (place) all[index] = how(place)
+      return { ...kept, touch: all }
+    })
   // Shown at first on a touch screen; hidden by keys or a pad, shown again by a touch. `?touch` keeps them shown
   // through keys and pads too, so a game made at a computer can be tried with them.
   const pinned = wantsTouch(location.search)
@@ -38,8 +50,8 @@ export function createTouchState(actions: Action[], settings: TouchSetting, devi
     usingPad: computed(device, (now) => now === 'pad'),
     usingMouse: computed(device, (now) => now === 'mouse'),
     pick: atom(0),
-    controls: computed(settings.store, (all) => {
-      const at = placesFor(onTouch, all.touch)
+    controls: computed([settings.store, draft.store], (all, drafted) => {
+      const at = placesFor(onTouch, (drafted ?? all).touch)
       return onTouch.map((action, index) => ({
         action: action.id,
         label: action.label,
@@ -49,6 +61,19 @@ export function createTouchState(actions: Action[], settings: TouchSetting, devi
     }),
     move: (index: number, x: number, y: number): void => change(index, (place) => moved(place, x, y)),
     resize: (index: number, by: number): void => change(index, (place) => resized(place, by)),
-    reset: (): void => settings.set('touch', []),
+    /** Puts the controls back where they came, in the draft while the editor is open. */
+    reset: (): void => draft.change((kept) => ({ ...kept, touch: [] })),
+    /** The layout editor: nothing is kept until `save`; leaving it any other way is Cancel. */
+    edit: {
+      begin: draft.begin,
+      save: draft.save,
+      cancel: draft.cancel,
+      taps: computed([settings.store, draft.store], (all, drafted) => drafted?.tap ?? all.bindings[0]?.tap ?? []),
+      setTap: (action: string, on: boolean): void =>
+        draft.change((kept) => ({
+          ...kept,
+          tap: [...kept.tap.filter((one) => one !== action), ...(on ? [action] : [])],
+        })),
+    },
   }
 }

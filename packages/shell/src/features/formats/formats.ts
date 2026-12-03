@@ -22,6 +22,7 @@ export const settingNames = [
   'narrate',
   'captions',
   'soundCues',
+  'touchOpacity',
 ] as const
 const setting = z.enum(settingNames)
 

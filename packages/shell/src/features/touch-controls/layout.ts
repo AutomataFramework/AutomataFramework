@@ -38,8 +38,17 @@ export function placesFor(actions: Action[], kept: TouchPlace[]): TouchPlace[] {
 
 const clamp = (n: number): number => Math.min(1, Math.max(0, n))
 
-/** A place moved to `x`, `y` (shares of the stage), kept on the stage. */
-export const moved = (place: TouchPlace, x: number, y: number): TouchPlace => ({ ...place, x: clamp(x), y: clamp(y) })
+/** The editor's grid: a line every 4% of the stage. */
+export const gridStep = 0.04
+/** A share of the stage on its nearest grid line (to 4 places, so 13 steps is 0.52, not 0.52000000000000002). */
+const onGrid = (n: number): number => Number((Math.round(n / gridStep) * gridStep).toFixed(4))
+
+/** A place moved to `x`, `y` (shares of the stage), on the grid and kept on the stage. */
+export const moved = (place: TouchPlace, x: number, y: number): TouchPlace => ({
+  ...place,
+  x: clamp(onGrid(x)),
+  y: clamp(onGrid(y)),
+})
 
 /** A place one size bigger (`by` 1) or smaller (`by` -1), never past the ends. */
 export function resized(place: TouchPlace, by: number): TouchPlace {

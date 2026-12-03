@@ -151,6 +151,7 @@ export function makeHost(parts: {
     moveTouch: touch.move,
     resizeTouch: touch.resize,
     resetTouch: touch.reset,
+    touchEdit: touch.edit,
     touchInput: parts.touchInput,
     credits: parts.credits,
     access: parts.access,

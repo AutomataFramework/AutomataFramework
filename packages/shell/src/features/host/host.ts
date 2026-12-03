@@ -99,6 +99,15 @@ export type Host = {
   moveTouch(index: number, x: number, y: number): void
   resizeTouch(index: number, by: number): void
   resetTouch(): void
+  /** The layout editor: nothing is kept until `save`; `cancel` (or leaving it any other way) keeps nothing. */
+  touchEdit: {
+    begin(): void
+    save(): void
+    cancel(): void
+    /** Player 1's tapped actions as the editor has them. */
+    taps: ReadableAtom<string[]>
+    setTap(action: string, on: boolean): void
+  }
   /** Hands an on-screen control's push to the game: a button held or let go, a stick's direction. */
   touchInput(action: string, value: boolean | [number, number]): void
   credits(): Credits | undefined

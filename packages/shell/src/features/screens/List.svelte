@@ -13,7 +13,8 @@
 
   let { item }: { item: Extract<Item, { type: 'list' }> } = $props()
   const host = getContext<Host>('host')
-  const { t, settings, savesChanged, touchControls, touchPick } = host
+  const { t, settings, savesChanged, touchControls, touchPick, controls } = host
+  const taps = host.touchEdit.taps
   const presets = host.access.presets
   const presetWords = { seeing: 'helpSeeing', hearing: 'helpHearing', buttons: 'helpButtons' } as const
   const sizeWords = ['sizeSmall', 'sizeNormal', 'sizeBig', 'sizeBiggest']
@@ -30,6 +31,7 @@
     ].join(' · ')
   const picked = $derived($touchControls[$touchPick])
   const plainButton = ui.button({})
+  const mainButton = ui.button({ main: true })
   const lined = ui.button({ lineUp: true })
 </script>
 
@@ -125,8 +127,33 @@
     {#if $touchControls.length > 1}
       {@render plain('nextControl', () => touchPick.set(($touchPick + 1) % $touchControls.length))}
     {/if}
+    {#if picked.kind === 'button' && $controls.find((row) => row.id === picked.action)?.canTap}
+      {@const on = $taps.includes(picked.action)}
+      <button
+        class="item switch {lined.button}"
+        role="switch"
+        aria-checked={on}
+        use:shape={{ corner: host.look.corners.button }}
+        onclick={() => host.touchEdit.setTap(picked.action, !on)}
+      >
+        <span class="lbl {lined.label}">{$t('holdTap')}</span>
+        {@render turned(on)}
+      </button>
+    {/if}
     {@render plain('putBack', () => host.resetTouch())}
   {/if}
+  <!-- Nothing is kept until Save; Cancel (or Escape, B or the browser's Back) leaves it as it was. -->
+  <button
+    class="item {mainButton.button}"
+    use:shape={{ corner: host.look.corners.button }}
+    onclick={() => {
+      host.touchEdit.save()
+      host.send('back')
+    }}
+  >
+    <span class="lbl {mainButton.label}">{$t('save')}</span>
+  </button>
+  {@render plain('cancel', () => host.send('back'))}
 {:else}
   {#each host.credits()?.lines ?? [] as line (line.role)}
     <div class="credit {ui.credit}">

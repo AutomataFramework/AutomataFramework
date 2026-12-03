@@ -59,7 +59,11 @@ test('placeOf: play, a menu, a splash and a waiting remap', () => {
     back: true,
     changes: false,
   })
-  expect(placeOf({ ...now, view: { kind: 'play' }, dialog: true })).toEqual({ kind: 'menu', back: true, changes: false })
+  expect(placeOf({ ...now, view: { kind: 'play' }, dialog: true })).toEqual({
+    kind: 'menu',
+    back: true,
+    changes: false,
+  })
   expect(placeOf({ ...now, view: screen([button]), capturing: 'jump' })).toEqual({ kind: 'remap' })
 })
 

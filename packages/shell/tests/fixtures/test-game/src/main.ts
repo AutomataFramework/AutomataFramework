@@ -13,4 +13,10 @@ for (const name of ['pause', 'resume', 'win', 'lose', 'padLost'] as const) event
 
 // `?edition=ultimate` plays the Ultimate Edition, which opens episode two; with none it is the Standard Edition.
 const edition = new URLSearchParams(location.search).get('edition') ?? undefined
-startGame(game, edition ? { edition } : {})
+// `?inside` plays in a part of the page, not the whole of it, as a game shown inside another page's layout does.
+const inside = new URLSearchParams(location.search).has('inside') ? document.createElement('div') : undefined
+if (inside) {
+  inside.style.cssText = 'position:relative;width:300px;height:400px;margin:20px'
+  document.body.append(inside)
+}
+startGame(game, { ...(edition ? { edition } : {}), ...(inside ? { root: inside } : {}) })

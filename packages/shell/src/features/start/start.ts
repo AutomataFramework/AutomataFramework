@@ -46,6 +46,7 @@ import { nextEpisodeScreen } from '../next-episode/next-episode.ts'
 import { createSession } from '../play/session.ts'
 import { createCapture } from '../remap/capture.ts'
 import { watchDevice } from '../device/device.ts'
+import { bannerHolder, openControlsBanner } from '../controls-banner/controls-banner.ts'
 import { createPadReader } from '../remap/pad.ts'
 import { createSaveFiles } from '../saves-screen/files.ts'
 import { addLook } from '../screens/look.ts'
@@ -60,6 +61,8 @@ import { type Messages, createWords, pageWords } from '../words/words.ts'
 import { type Api, createApi } from './api.ts'
 import { makeHost } from './host.ts'
 import { type Files, loadFiles, openBox, readBlob, readText, say } from './page.ts'
+
+const pads = (): (Gamepad | null)[] => Array.from(globalThis.navigator.getGamepads?.() ?? [])
 
 export type StartOptions = {
   /** Where the game goes. The whole page by default. */
@@ -180,6 +183,7 @@ async function begin<GameState>(
   for (const font of fonts) loading.done(font.path)
 
   const box = openBox(root)
+  let barHeight = 0
   if (page.topBar) {
     // The bar's Full screen takes the bar with the game, so Mute and the way back stay in reach.
     const pageFullscreen = createFullscreen(root === document.body ? document.documentElement : root)
@@ -196,6 +200,7 @@ async function begin<GameState>(
       word: (name) => words.word(name),
       languageChanged: (listener) => settings.subscribe(() => listener()),
     })
+    barHeight = bar.height
     box.style.top = `${bar.height}px`
   }
   box.append(holder)
@@ -264,14 +269,17 @@ async function begin<GameState>(
   setup.events.on('send', (event) => event === 'fullscreen' && fullscreen.toggle())
   // Under "Click to try" nothing is asked yet, the turn-sideways card included.
   const sideways = watchSideways(manifest.size, page.turnSideways !== false, page.pressToStart === true)
-  const pads = (): (Gamepad | null)[] => Array.from(globalThis.navigator.getGamepads?.() ?? [])
+  // What lands on the controls banner is not a use of a device, nor a waiting action's new key.
+  const banner = page.controlsBanner === true ? bannerHolder() : undefined
+  const onStrip = (event: Event): boolean => banner?.onStrip(event) === true
   const currentDevice = watchDevice({
     events: window,
     pads,
     now: () => performance.now(),
     coarse: globalThis.matchMedia?.('(pointer: coarse)').matches === true,
+    ignore: onStrip,
   })
-  const capture = createCapture(settings, actions)
+  const capture = createCapture(settings, actions, onStrip)
   const touch = createTouchState(actions, settings, currentDevice.device)
   const flow = createFlow(flowFile, { startPlaying: manifest.start === 'play' })
   const files = createSaveFiles({
@@ -352,6 +360,18 @@ async function begin<GameState>(
       stats: () => provide(setup.own, frameStats),
     },
   })
+  if (banner)
+    openControlsBanner({
+      ...banner,
+      root,
+      box,
+      barHeight,
+      host,
+      device: currentDevice.device,
+      view: navigator.view,
+      startsInPlay: manifest.start === 'play',
+      flowBack: () => flow.handles('back'),
+    })
   navigator.setPadPress((command) => shell.padPress(command))
   navigator.setPadScroll((pixels) => shell.padScroll(pixels))
   setup.api.hud = () => ({ values: navigator.hudValues.get(), sets: navigator.hudSets() })

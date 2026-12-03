@@ -1,0 +1,586 @@
+// The controls banner: a game shown on a web page can ask, in its `page` file, for a strip under it with the controls
+// for the device in the player's hands and the screen they are on: a carousel, one slide per way to play.
+import type { Locator, Page } from '@playwright/test'
+import {
+  answerStartup,
+  expect,
+  focusBy,
+  framed,
+  frames,
+  keptSettings,
+  padPress,
+  padStandIn,
+  players,
+  screenIs,
+  stickPush,
+  test,
+  unplug,
+} from '../lib/fixture.ts'
+
+// The Controls screen is a region named "Controls" too.
+const strip = (page: Page): Locator =>
+  page.getByRole('region', { name: /^(Controls|Controles)$/ }).and(page.locator('.automata-controls-banner'))
+const slideNow = (page: Page): Promise<string | null> => strip(page).getAttribute('data-slide')
+const deviceNow = (page: Page): Promise<string | null> => strip(page).getAttribute('data-device')
+
+async function opened(page: Page, url: string, query = ''): Promise<void> {
+  await page.goto(`${url}${query}`)
+  await page.waitForFunction(() => window['__automata']?.ready === true, undefined, { timeout: 20_000 })
+  await answerStartup(page)
+}
+
+/** Looks at the strip about 0.5 s and 3.5 s after an input (owner, 2026-12-02): it shows `slide` both times. */
+async function slideAfter(page: Page, slide: string): Promise<void> {
+  const start = Date.now()
+  await page.waitForTimeout(500)
+  expect(await slideNow(page)).toBe(slide)
+  await page.waitForTimeout(Math.max(0, 3500 - (Date.now() - start)))
+  expect(await slideNow(page)).toBe(slide)
+}
+
+type Box = { x: number; y: number; width: number; height: number }
+const overlap = (a: Box, b: Box): boolean =>
+  a.x < b.x + b.width - 1 && b.x < a.x + a.width - 1 && a.y < b.y + b.height - 1 && b.y < a.y + a.height - 1
+const boxes = (all: Locator): Promise<Box[]> =>
+  all.evaluateAll((parts) =>
+    parts.map((part) => {
+      const { x, y, width, height } = part.getBoundingClientRect()
+      return { x, y, width, height }
+    }),
+  )
+
+/** A pointer event made by hand on the canvas, as a finger or a pen gives one. */
+const touchOn = (page: Page): Promise<void> =>
+  page.evaluate(() => {
+    const canvas = document.querySelector('canvas') as HTMLCanvasElement
+    const { x, y } = canvas.getBoundingClientRect()
+    canvas.dispatchEvent(
+      new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true, clientX: x + 20, clientY: y + 20 }),
+    )
+    canvas.dispatchEvent(
+      new PointerEvent('pointerup', { pointerType: 'touch', bubbles: true, clientX: x + 20, clientY: y + 20 }),
+    )
+  })
+
+const hintText = (page: Page, slide: string): Promise<string> =>
+  strip(page)
+    .locator(`.slide:nth-child(${['touch', 'pad', 'desk'].indexOf(slide) + 1}) .line`)
+    .evaluate((line) => (line as HTMLElement).innerText.replace(/\s+/g, ' ').trim())
+
+const top = { controlsBanner: true, topBar: {} }
+const desktopOnly = (name: string): boolean => name !== 'computer'
+
+test('1, 5: asked for, the strip shows under the game on the slide of the device in use', async ({
+  page,
+  served,
+}, info) => {
+  const copy = await framed(served.built, top)
+  try {
+    await opened(page, copy.url)
+    await expect(strip(page)).toBeVisible()
+    expect(await slideNow(page)).toBe(info.project.name === 'computer' ? 'desk' : 'touch')
+    await expect(strip(page).getByRole('group', { name: 'Touch' })).toHaveCount(1)
+    await expect(strip(page).getByRole('group', { name: 'Gamepad' })).toHaveCount(1)
+    await expect(strip(page).getByRole('group', { name: 'Keyboard and mouse' })).toHaveCount(1)
+  } finally {
+    await copy.close()
+  }
+})
+
+test('1: not asked for, there is no strip and the game has the whole page', async ({ page, served }) => {
+  const copy = await framed(served.built, { topBar: {} })
+  try {
+    await opened(page, copy.url)
+    await expect(strip(page)).toHaveCount(0)
+    const bottom = await page.evaluate(
+      () => (document.body.firstElementChild as HTMLElement).getBoundingClientRect().bottom,
+    )
+    expect(bottom).toBe(page.viewportSize()?.height)
+  } finally {
+    await copy.close()
+  }
+})
+
+test('1: a game played in a part of the page has its strip in that part, under the game', async ({ page, served }) => {
+  const copy = await framed(served.built, { controlsBanner: true })
+  try {
+    await opened(page, copy.url, '?inside')
+    const part = await page.locator('body > div').first().boundingBox()
+    const band = await strip(page).boundingBox()
+    const canvas = await page.locator('canvas').boundingBox()
+    if (!part || !band || !canvas) throw new Error('the part, the strip and the canvas should all show')
+    expect(Math.round(band.y + band.height)).toBe(Math.round(part.y + part.height))
+    expect(band.x).toBe(part.x)
+    expect(canvas.y + canvas.height).toBeLessThanOrEqual(band.y + 1)
+  } finally {
+    await copy.close()
+  }
+})
+
+test('2, 3: under the game and never over it, at a fixed height that no slide, screen or language changes', async ({
+  page,
+  served,
+}) => {
+  const copy = await framed(served.built, top)
+  try {
+    await opened(page, copy.url)
+    const width = page.viewportSize()?.width ?? 0
+    const band = await strip(page).boundingBox()
+    const canvas = await page.locator('canvas').boundingBox()
+    const bar = await page.getByRole('banner').boundingBox()
+    if (!band || !canvas || !bar) throw new Error('the strip, the canvas and the bar should all show')
+    expect(band.height).toBe(width >= 720 ? 64 : 96)
+    expect(band.y).toBeGreaterThanOrEqual(canvas.y + canvas.height - 1)
+    expect(bar.y + bar.height).toBeLessThanOrEqual(canvas.y + 1)
+    const others = [
+      ...(await boxes(page.locator('.automata-shell .hud .chip, .automata-shell .touch .pad'))),
+      ...(await boxes(page.locator('.automata-top-bar button, .automata-top-bar a'))),
+    ]
+    for (const part of await boxes(strip(page).locator('button, .slide'))) {
+      for (const other of others) expect(overlap(part, other)).toBe(false)
+    }
+
+    // Another slide, a menu and another language leave the strip and the game as they were.
+    // The slide the strip opened on is at one end: the other way is the button that is not dimmed.
+    await strip(page)
+      .getByRole('button', { name: /^(Previous|Next)$/ })
+      .and(page.locator(':enabled'))
+      .first()
+      .dispatchEvent('click')
+    await page.evaluate(() => window['__automata'].send('pause'))
+    await page.evaluate(() => window['__automata'].send('settings'))
+    await page.evaluate(() => window['__automata'].send('language'))
+    await page.getByRole('radio', { name: 'Español' }).click()
+    await expect(strip(page)).toHaveAttribute('aria-label', 'Controles')
+    expect((await strip(page).boundingBox())?.height).toBe(band.height)
+    expect(await page.locator('canvas').boundingBox()).toEqual(canvas)
+  } finally {
+    await copy.close()
+  }
+})
+
+test('4: with no room for it, there is no strip and the game takes the room', async ({ page, served }, info) => {
+  test.skip(desktopOnly(info.project.name), 'one profile, made the size of the site frame on a small phone')
+  const copy = await framed(served.built, top)
+  try {
+    await page.setViewportSize({ width: 325, height: 182 + 52 })
+    await opened(page, copy.url)
+    await expect(strip(page)).toBeHidden()
+    const bottom = await page.evaluate(
+      () => (document.body.firstElementChild as HTMLElement).getBoundingClientRect().bottom,
+    )
+    expect(bottom).toBe(182 + 52)
+    // Room again, the strip again.
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await expect(strip(page)).toBeVisible()
+  } finally {
+    await copy.close()
+  }
+})
+
+test('6, 15: the strip follows the device as it is used, and the Controls screen agrees', async ({
+  page,
+  served,
+}, info) => {
+  test.skip(desktopOnly(info.project.name), 'every device on one profile')
+  const copy = await framed(served.built, top)
+  try {
+    await padStandIn(page)
+    await opened(page, copy.url)
+    await padPress(page, 0)
+    await slideAfter(page, 'pad')
+    await page.keyboard.press('KeyK')
+    await slideAfter(page, 'desk')
+    await touchOn(page)
+    await slideAfter(page, 'touch')
+    // The mouse moving counts from the touch slide, once the browser's made-up mouse events are long past.
+    await page.mouse.move(200, 200)
+    await page.mouse.move(220, 210)
+    await slideAfter(page, 'desk')
+    expect(await deviceNow(page)).toBe('mouse')
+    await stickPush(page, 0.9, 0)
+    await stickPush(page, 0, 0)
+    await slideAfter(page, 'pad')
+    await page.mouse.wheel(0, 40)
+    await slideAfter(page, 'desk')
+
+    // What does not count: a held key's repeats, a resting stick, and mouse events right after a touch.
+    await padPress(page, 0)
+    await expect(strip(page)).toHaveAttribute('data-slide', 'pad')
+    await page.evaluate(() =>
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', code: 'KeyK', repeat: true })),
+    )
+    await stickPush(page, 0.2, 0.2)
+    await slideAfter(page, 'pad')
+    await touchOn(page)
+    await page.mouse.down()
+    await page.mouse.up()
+    await slideAfter(page, 'touch')
+
+    // The Controls screen's key caps read the same store.
+    await page.evaluate(() => window['__automata'].send('pause'))
+    await page.evaluate(() => window['__automata'].send('settings'))
+    await page.evaluate(() => window['__automata'].send('controls'))
+    await screenIs(page, 'controls')
+    const jump = page.locator('.automata-shell button.key').first()
+    await padPress(page, 13)
+    await expect(strip(page)).toHaveAttribute('data-device', 'pad')
+    await expect(jump).toHaveText('Pad 1')
+    await page.keyboard.press('ArrowDown')
+    await expect(strip(page)).toHaveAttribute('data-device', 'keys')
+    await expect(jump).toHaveText('Space')
+    await page.mouse.click(5, 80)
+    await expect(strip(page)).toHaveAttribute('data-device', 'mouse')
+    await expect(jump).toHaveText('Right click')
+  } finally {
+    await copy.close()
+  }
+})
+
+test('7: using the strip is not using a device, leaves no focus, and Space then plays the game', async ({
+  page,
+  served,
+}, info) => {
+  test.skip(desktopOnly(info.project.name), 'keys after a click are a computer journey')
+  const copy = await framed(served.built, top)
+  try {
+    await opened(page, copy.url)
+    const previous = strip(page).getByRole('button', { name: 'Previous' })
+    await previous.click()
+    await slideAfter(page, 'pad')
+    expect(await deviceNow(page)).toBe('keys')
+    await expect(previous).not.toBeFocused()
+    await page.keyboard.down('Space')
+    await frames(page, 10)
+    await page.keyboard.up('Space')
+    expect((await players(page))[0]?.jumping ?? 0).toBeGreaterThan(0)
+    expect(await slideNow(page)).toBe('pad')
+  } finally {
+    await copy.close()
+  }
+})
+
+test('7: a click, a scroll or a key on the strip is not the new key of a waiting action, and it keeps waiting', async ({
+  page,
+  served,
+}, info) => {
+  test.skip(desktopOnly(info.project.name), 'a remap by keys is a computer journey')
+  const copy = await framed(served.built, top)
+  try {
+    await opened(page, copy.url)
+    await page.evaluate(() => window['__automata'].send('pause'))
+    await page.evaluate(() => window['__automata'].send('settings'))
+    await page.evaluate(() => window['__automata'].send('controls'))
+    await screenIs(page, 'controls')
+    const before = JSON.stringify((await keptSettings(page))['bindings'] ?? null)
+    await focusBy(page, 'keys', /^Jump/)
+    await page.keyboard.press('Enter')
+    const waiting = page.getByRole('button', { name: 'Jump: Press a key…' })
+    await expect(waiting).toBeVisible()
+    expect(await hintText(page, 'desk')).toBe('Leave it as it was Esc')
+
+    await strip(page).getByRole('button', { name: 'Previous' }).click()
+    await strip(page).hover()
+    await page.mouse.wheel(0, 60)
+    await strip(page).getByRole('button', { name: 'Next' }).focus()
+    await page.keyboard.press('ArrowLeft')
+    await frames(page, 5)
+    await expect(waiting).toBeVisible()
+    expect(JSON.stringify((await keptSettings(page))['bindings'] ?? null)).toBe(before)
+  } finally {
+    await copy.close()
+  }
+})
+
+test('8: a pad unplugged for a second takes the strip back where it opened; plugged in and pressed, back again', async ({
+  page,
+  served,
+}, info) => {
+  test.skip(desktopOnly(info.project.name), 'one profile is enough for the pad')
+  const copy = await framed(served.built, top)
+  try {
+    await padStandIn(page)
+    await opened(page, copy.url)
+    await padPress(page, 0)
+    await expect(strip(page)).toHaveAttribute('data-slide', 'pad')
+    // Still the pad half a second after, back on the keys a second after, and still there 3.5 s after.
+    const start = Date.now()
+    await unplug(page)
+    await page.waitForTimeout(500)
+    expect(await slideNow(page)).toBe('pad')
+    await page.waitForTimeout(Math.max(0, 1500 - (Date.now() - start)))
+    expect(await slideNow(page)).toBe('desk')
+    await page.waitForTimeout(Math.max(0, 3500 - (Date.now() - start)))
+    expect(await slideNow(page)).toBe('desk')
+    await unplug(page, false)
+    await padPress(page, 0)
+    await slideAfter(page, 'pad')
+  } finally {
+    await copy.close()
+  }
+})
+
+test('9: each screen shows its own controls: play, a menu, a slider, a waiting remap', async ({
+  page,
+  served,
+}, info) => {
+  test.skip(desktopOnly(info.project.name), 'the words of all three slides are read on one profile')
+  const copy = await framed(served.built, top)
+  try {
+    await opened(page, copy.url)
+    expect(await hintText(page, 'desk')).toBe('Move Arrows or Two-finger scroll Jump Space or Right click Pause Esc')
+    expect(await hintText(page, 'touch')).toBe('Use the buttons on the screen')
+    await expect(strip(page).getByRole('img', { name: 'Left stick' })).toHaveCount(1)
+    await expect(strip(page).getByRole('img', { name: 'A button' })).toHaveCount(1)
+    await expect(strip(page).getByRole('img', { name: 'Start' })).toHaveCount(1)
+
+    // The pause screen has no Back button, but Esc and B go back.
+    await page.keyboard.press('Escape')
+    await screenIs(page, 'pause')
+    expect(await hintText(page, 'desk')).toBe('Move ↑ ↓ Choose Enter Back Esc')
+    expect(await hintText(page, 'touch')).toBe('Tap a button')
+    await expect(strip(page).getByRole('img', { name: 'D-pad' })).toHaveCount(1)
+    await expect(strip(page).getByRole('img', { name: 'B button' })).toHaveCount(1)
+
+    await page.evaluate(() => window['__automata'].send('settings'))
+    await page.evaluate(() => window['__automata'].send('sound'))
+    await screenIs(page, 'sound')
+    expect(await hintText(page, 'desk')).toBe('Move ↑ ↓ Choose Enter Back Esc Change ← →')
+    await expect(strip(page).getByRole('img', { name: 'D-pad left' })).toHaveCount(1)
+
+    await page.keyboard.press('Escape')
+    await page.evaluate(() => window['__automata'].send('controls'))
+    await screenIs(page, 'controls')
+    await focusBy(page, 'keys', /^Jump/)
+    await page.keyboard.press('Enter')
+    expect(await hintText(page, 'desk')).toBe('Leave it as it was Esc')
+    expect(await hintText(page, 'touch')).toBe('Leave it as it was Tap it again')
+  } finally {
+    await copy.close()
+  }
+})
+
+test('9: on the splash, Skip; under "Click to try", what the first screen will show', async ({
+  page,
+  served,
+}, info) => {
+  test.skip(desktopOnly(info.project.name), 'the words are read on one profile')
+  const copy = await framed(served.built, { ...top, pressToStart: true }, { start: 'own' })
+  try {
+    await page.goto(copy.url)
+    await page.waitForFunction(() => window['__automata']?.ready === true)
+    expect(await hintText(page, 'desk')).toBe('Move ↑ ↓ Choose Enter')
+    await page.getByRole('button', { name: 'Click to try' }).click()
+    await answerStartup(page)
+    await screenIs(page, 'splash')
+    expect(await hintText(page, 'desk')).toBe('Skip Any key')
+    expect(await hintText(page, 'touch')).toBe('Skip Tap anywhere')
+    expect(await hintText(page, 'pad')).toBe('Skip Any button')
+  } finally {
+    await copy.close()
+  }
+})
+
+test('10: after a remap the strip shows the new key at once, and a swap on both actions', async ({
+  page,
+  served,
+}, info) => {
+  test.skip(desktopOnly(info.project.name), 'a remap by keys is a computer journey')
+  const copy = await framed(served.built, top)
+  try {
+    await opened(page, copy.url)
+    const toControls = async (): Promise<void> => {
+      await page.evaluate(() => window['__automata'].send('pause'))
+      await page.evaluate(() => window['__automata'].send('settings'))
+      await page.evaluate(() => window['__automata'].send('controls'))
+      await screenIs(page, 'controls')
+    }
+    const toPlay = async (): Promise<void> => {
+      for (const screen of ['settings', 'pause', 'play']) {
+        // oxlint-disable-next-line no-await-in-loop -- one screen back at a time
+        await page.keyboard.press('Escape')
+        // oxlint-disable-next-line no-await-in-loop
+        if (screen !== 'play') await screenIs(page, screen)
+      }
+      await page.waitForFunction(() => window['__automata'].screen() === 'play')
+    }
+    await toControls()
+    await focusBy(page, 'keys', /^Jump/)
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('KeyJ')
+    await toPlay()
+    expect(await hintText(page, 'desk')).toBe('Move Arrows or Two-finger scroll Jump J or Right click Pause Esc')
+    await toControls()
+    await focusBy(page, 'keys', /^Jump/)
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('ArrowLeft')
+    await toPlay()
+    expect(await hintText(page, 'desk')).toBe(
+      'Move Left J, right →, up ↑, down ↓ or Two-finger scroll Jump ← or Right click Pause Esc',
+    )
+  } finally {
+    await copy.close()
+  }
+})
+
+test('11: the pad slide draws its buttons as pictures, each with its name', async ({ page, served }, info) => {
+  test.skip(desktopOnly(info.project.name), 'one profile is enough for the pictures')
+  const copy = await framed(served.built, top)
+  try {
+    await opened(page, copy.url)
+    for (const name of ['Left stick', 'A button', 'Start']) {
+      const picture = strip(page).getByRole('img', { name })
+      // oxlint-disable-next-line no-await-in-loop -- one picture at a time
+      await expect(picture.locator('svg')).toHaveAttribute('viewBox', '0 0 24 24')
+    }
+  } finally {
+    await copy.close()
+  }
+})
+
+test('12: Previous and Next change the slide, dimmed at each end; so do a swipe and the arrows', async ({
+  page,
+  served,
+}, info) => {
+  const copy = await framed(served.built, top)
+  try {
+    await opened(page, copy.url)
+    const previous = strip(page).getByRole('button', { name: 'Previous' })
+    const next = strip(page).getByRole('button', { name: 'Next' })
+    for (const button of [previous, next]) {
+      // oxlint-disable-next-line no-await-in-loop -- one button at a time
+      const size = await button.boundingBox()
+      expect(size?.width).toBeGreaterThanOrEqual(44)
+      expect(size?.height).toBeGreaterThanOrEqual(44)
+    }
+    const touch = info.project.name !== 'computer'
+    const press = (button: Locator): Promise<void> => (touch ? button.tap() : button.click())
+    if (touch) {
+      await expect(previous).toBeDisabled()
+      await press(next)
+      await slideAfter(page, 'pad')
+      expect(await deviceNow(page)).toBe('touch')
+      // A swipe: the slides scrolled one along.
+      await strip(page)
+        .locator('.slides')
+        .evaluate((slides) => slides.scrollBy({ left: slides.clientWidth, behavior: 'instant' }))
+      await slideAfter(page, 'desk')
+      await expect(next).toBeDisabled()
+      return
+    }
+    await expect(next).toBeDisabled()
+    await press(previous)
+    await slideAfter(page, 'pad')
+    expect(await deviceNow(page)).toBe('keys')
+    // The arrows with the focus in the strip: neither the game nor the menu hears them.
+    const before = (await players(page))[0]
+    await previous.focus()
+    await page.keyboard.down('ArrowLeft')
+    await frames(page, 20)
+    await page.keyboard.up('ArrowLeft')
+    await slideAfter(page, 'touch')
+    await expect(previous).toBeDisabled()
+    // At the end the dimmed button gives the focus to the other one, so the arrows still work here.
+    await expect(next).toBeFocused()
+    expect((await players(page))[0]?.x).toBe(before?.x)
+    await page.keyboard.press('ArrowRight')
+    await slideAfter(page, 'pad')
+  } finally {
+    await copy.close()
+  }
+})
+
+test('13: in Spanish at once, with the words of every slide', async ({ page, served }) => {
+  const copy = await framed(served.built, top)
+  try {
+    await opened(page, copy.url)
+    await page.evaluate(() => window['__automata'].send('pause'))
+    await page.evaluate(() => window['__automata'].send('settings'))
+    await page.evaluate(() => window['__automata'].send('language'))
+    await page.getByRole('radio', { name: 'Español' }).dispatchEvent('click')
+    await expect(strip(page)).toHaveAttribute('aria-label', 'Controles')
+    await expect(strip(page).getByRole('group', { name: 'Táctil' })).toHaveCount(1)
+    await expect(strip(page).getByRole('group', { name: 'Mando' })).toHaveCount(1)
+    await expect(strip(page).getByRole('group', { name: 'Teclado y ratón' })).toHaveCount(1)
+    expect(await hintText(page, 'touch')).toBe('Toca un botón')
+  } finally {
+    await copy.close()
+  }
+})
+
+const longActions = [
+  'putControlsBack',
+  'leaveFullscreen',
+  'helpSeeing',
+  'helpHearing',
+  'helpButtons',
+  'seeTheCode',
+  'noGraphicsCard',
+  'muteButton',
+].map((label, index) => ({
+  id: `action-${index}`,
+  label,
+  kind: 'button',
+  keys: [`Digit${index + 1}`],
+  pad: [`button:${index}`],
+}))
+
+test('13: eight long Spanish actions on a 320 px page scroll inside their slide, and nothing overlaps', async ({
+  page,
+  served,
+}, info) => {
+  test.skip(desktopOnly(info.project.name), 'one page made 320 px wide')
+  const copy = await framed(served.built, top, { actions: longActions })
+  try {
+    await page.setViewportSize({ width: 320, height: 640 })
+    await page.addInitScript(() =>
+      localStorage.setItem('automata:test-game:settings', JSON.stringify({ language: 'es' })),
+    )
+    await opened(page, copy.url)
+    await expect(strip(page)).toHaveAttribute('aria-label', 'Controles')
+    const band = await strip(page).boundingBox()
+    expect(band?.height).toBe(96)
+    const line = strip(page).locator('.slide:nth-child(3) .line')
+    const sizes = await line.evaluate((part) => ({ scroll: part.scrollWidth, shown: part.clientWidth }))
+    expect(sizes.scroll).toBeGreaterThan(sizes.shown)
+    await expect(line).toHaveClass(/more/)
+    const turns = await boxes(strip(page).getByRole('button'))
+    const slides = await boxes(strip(page).locator('.slides'))
+    for (const turn of turns) {
+      expect(turn.x).toBeGreaterThanOrEqual(0)
+      expect(turn.x + turn.width).toBeLessThanOrEqual(320)
+      for (const shown of slides) expect(overlap(turn, shown)).toBe(false)
+    }
+  } finally {
+    await copy.close()
+  }
+})
+
+test('14: Tab reaches Previous and Next with a focus ring; a screen reader hears the region, each slide and which is in use', async ({
+  page,
+  served,
+}, info) => {
+  test.skip(desktopOnly(info.project.name), 'Tab is a computer journey')
+  const copy = await framed(served.built, top)
+  try {
+    await opened(page, copy.url)
+    const previous = strip(page).getByRole('button', { name: 'Previous' })
+    for (let tries = 0; tries < 12; tries += 1) {
+      // oxlint-disable-next-line no-await-in-loop -- one Tab at a time, looking after each
+      if (await previous.evaluate((part) => part === document.activeElement)) break
+      // oxlint-disable-next-line no-await-in-loop
+      await page.keyboard.press('Tab')
+    }
+    await expect(previous).toBeFocused()
+    expect(await previous.evaluate((part) => getComputedStyle(part).outlineStyle)).toBe('solid')
+    await previous.blur()
+    await previous.click()
+    expect(await previous.evaluate((part) => getComputedStyle(part).outlineStyle)).not.toBe('solid')
+    const current = strip(page).locator('[aria-roledescription="slide"][aria-current="true"]')
+    await expect(current).toHaveCount(1)
+    await expect(current).toHaveAttribute('aria-label', 'Keyboard and mouse')
+    await expect(current.getByRole('img', { name: 'in use' })).toHaveCount(1)
+  } finally {
+    await copy.close()
+  }
+})

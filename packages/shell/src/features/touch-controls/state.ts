@@ -31,6 +31,7 @@ export function createTouchState(actions: Action[], settings: TouchSetting, devi
   const setShown = shown.set.bind(shown)
   shown.set = (on) => setShown(on || pinned)
   window.addEventListener('pointerdown', (e) => e.pointerType === 'touch' && shown.set(true), { capture: true })
+  window.addEventListener('keydown', () => shown.set(false), { capture: true })
   return {
     shown,
     // The key caps show the pad's buttons after the pad, and the mouse's clicks after the mouse (`watchDevice`).

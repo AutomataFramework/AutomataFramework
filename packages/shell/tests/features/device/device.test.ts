@@ -7,7 +7,8 @@ type Heard = (event: Event) => void
 function standIn(options: { coarse?: boolean; ignore?: (event: Event) => boolean } = {}) {
   const listeners = new Map<string, Set<Heard>>()
   const events = {
-    addEventListener: (type: string, heard: Heard) => void listeners.set(type, (listeners.get(type) ?? new Set()).add(heard)),
+    addEventListener: (type: string, heard: Heard) =>
+      void listeners.set(type, (listeners.get(type) ?? new Set()).add(heard)),
     removeEventListener: (type: string, heard: Heard) => void listeners.get(type)?.delete(heard),
   }
   let time = 0

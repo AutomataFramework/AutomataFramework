@@ -14,6 +14,9 @@ const madeUpMouseMs = 800
 /** How long the last pad may be gone before the pad stops counting as the device in use. */
 const padGoneMs = 1000
 
+/** A finger or a pen, which a browser may follow with mouse events it makes up. */
+const fromTouch = (event: PointerEvent): boolean => event.pointerType === 'touch' || event.pointerType === 'pen'
+
 /**
  * Which device was used last, for the whole page (Observer: the controls banner and the key caps hear one store). A
  * key press, a press of the mouse or a finger, a scroll, a pad button or a stick moves it; `poll` reads the pads once
@@ -38,7 +41,6 @@ export function watchDevice(options: {
   let anchor: { x: number; y: number } | undefined
   device.listen(() => (anchor = undefined))
   const madeUp = (): boolean => options.now() - touchedAt < madeUpMouseMs
-  const fromTouch = (event: PointerEvent): boolean => event.pointerType === 'touch' || event.pointerType === 'pen'
 
   const heard: Record<string, (event: Event) => void> = {
     keydown: (event) => (event as KeyboardEvent).repeat || use('keys'),

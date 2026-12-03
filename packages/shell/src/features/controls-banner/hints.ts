@@ -10,10 +10,7 @@ export const slideOf = (device: Device): Slide => (device === 'keys' || device =
 
 /** Where the player is, as far as the controls go. */
 export type Place =
-  | { kind: 'play' }
-  | { kind: 'menu'; back: boolean; changes: boolean }
-  | { kind: 'splash' }
-  | { kind: 'remap' }
+  { kind: 'play' } | { kind: 'menu'; back: boolean; changes: boolean } | { kind: 'splash' } | { kind: 'remap' }
 
 /** One way to give a hint's action: a pad picture, the text on a key cap, or a message name. */
 export type HintInput = { picture: string } | { cap: string } | { word: string }
@@ -53,7 +50,7 @@ const caps = (...texts: string[]): HintInput[] => texts.map((cap) => ({ cap }))
 const drawn = (...inputs: string[]): HintInput[] => inputs.map((picture) => ({ picture }))
 
 /** The hints for one slide at one place (Strategy: one list per slide and place, chosen by data). */
-export function hintsFor(slide: Slide, place: Place, rows: ControlRow[]): Hint[] {
+export function hintsFor(slide: Slide, place: Place, rows: readonly ControlRow[]): Hint[] {
   const pad = slide === 'pad'
   if (place.kind === 'splash') {
     const any = { touch: 'tapAnywhere', pad: 'anyButton', desk: 'anyKey' }[slide]

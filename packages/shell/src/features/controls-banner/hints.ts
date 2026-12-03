@@ -10,7 +10,10 @@ export const slideOf = (device: Device): Slide => (device === 'keys' || device =
 
 /** Where the player is, as far as the controls go. */
 export type Place =
-  { kind: 'play' } | { kind: 'menu'; back: boolean; changes: boolean } | { kind: 'splash' } | { kind: 'remap' }
+  | { kind: 'play' }
+  | { kind: 'menu'; back: boolean; changes: boolean }
+  | { kind: 'splash'; skippable: boolean }
+  | { kind: 'remap' }
 
 /** One way to give a hint's action: a pad picture, the text on a key cap, or a message name. */
 export type HintInput = { picture: string } | { cap: string } | { word: string }
@@ -25,6 +28,8 @@ export function placeOf(now: {
   startsInPlay: boolean
   /** True when the flow gives the place now a `back` (`flow.handles('back')`), as the pause screen has. */
   flowBack: boolean
+  /** False while a splash holds its skip. */
+  canSkip: boolean
 }): Place {
   const { view } = now
   if (now.capturing !== null) return { kind: 'remap' }
@@ -32,7 +37,7 @@ export function placeOf(now: {
   if (view.kind === 'play') return { kind: 'play' }
   // Before the first screen (under "Click to try"), what the first screen will be.
   if (view.kind === 'none') return now.startsInPlay ? { kind: 'play' } : { kind: 'menu', back: false, changes: false }
-  if (view.screen.layout === 'splash') return { kind: 'splash' }
+  if (view.screen.layout === 'splash') return { kind: 'splash', skippable: now.canSkip }
   // On a screen the arrows and the d-pad change a value only on a slider; steps are buttons, reached with Move.
   const changes = view.screen.items.some((item) => item.type === 'slider')
   return { kind: 'menu', back: view.screen.back === true || now.flowBack, changes }
@@ -53,6 +58,7 @@ const drawn = (...inputs: string[]): HintInput[] => inputs.map((picture) => ({ p
 export function hintsFor(slide: Slide, place: Place, rows: readonly ControlRow[]): Hint[] {
   const pad = slide === 'pad'
   if (place.kind === 'splash') {
+    if (!place.skippable) return []
     const any = { touch: 'tapAnywhere', pad: 'anyButton', desk: 'anyKey' }[slide]
     return [{ label: 'hintSkip', inputs: [{ word: any }] }]
   }

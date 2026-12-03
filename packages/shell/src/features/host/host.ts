@@ -45,6 +45,8 @@ export type Host = {
   settleFocus(): void
   /** One plain sentence about what just happened (a save brought in, a controller gone), or empty. */
   notice: ReadableAtom<string>
+  /** False while the screen showing holds its skip (a splash's `skipAfter`): its skip words and hint wait. */
+  canSkip: ReadableAtom<boolean>
   /** Changes whenever a save is written or brought in, so the saves list draws again. */
   savesChanged: ReadableAtom<number>
   /** The four save slots, each with what the saved game holds at `paths`. */

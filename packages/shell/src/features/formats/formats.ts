@@ -141,6 +141,8 @@ export const flowSchema = z.looseObject({
       hud: id.optional(),
       /** Milliseconds until `timeout` happens by itself. */
       after: z.number().int().positive().optional(),
+      /** Milliseconds before a key, tap, click or pad button may `skip`; needs an `after` later than it. */
+      skipAfter: z.number().int().positive().optional(),
       on: z.record(event, goTo),
     }),
   ),

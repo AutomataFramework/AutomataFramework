@@ -16,7 +16,7 @@
 
   let { screen }: { screen: Screen } = $props()
   const host = getContext<Host>('host')
-  const { t, settings, hasSave, stageWidth, notice } = host
+  const { t, settings, hasSave, stageWidth, notice, canSkip } = host
 
   const shows = (item: Item, saved: boolean): boolean => {
     if (item.type === 'steps') return item.when !== 'sharp-screen' || host.sharpScreen
@@ -72,9 +72,9 @@
       {#each screen.items as item, i (i)}{#if item.type === 'image'}<Image {item} />{/if}{/each}
       {#if screen.title}<div class="name {ui.name}">{$t(screen.title)}</div>{/if}
     </div>
-    <div class="skip {ui.skip}">
-      {#each screen.items as item, i (i)}{#if item.type === 'text'}<span>{$t(item.words)}</span>{/if}{/each}
-    </div>
+    {#if $canSkip}<div class="skip {ui.skip}">
+        {#each screen.items as item, i (i)}{#if item.type === 'text'}<span>{$t(item.words)}</span>{/if}{/each}
+      </div>{/if}
   </div>
 {:else}
   <section

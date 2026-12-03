@@ -306,6 +306,7 @@ async function begin<GameState>(
     pads: createPadReader(pads),
     touch,
     padGone: (player) => words.word('padGone', { player: words.word('player', { number: player + 1 }) }),
+    touchScreen: () => currentDevice.device.get() === 'touch',
     setPlace: () => {},
     drawn: () => {
       setup.api.ready = true

@@ -26,7 +26,8 @@ export function easeOf(css: string): EasingFunction {
   const count = /^steps\((\d+)\)$/.exec(text)
   if (count) return steps(Number(count[1]))
   const curve = /^cubic-bezier\(([^)]*)\)$/.exec(text)?.[1] ?? (text === 'ease' ? '.25,.1,.25,1' : undefined)
-  const [a, b, c, d, ...more] = curve?.split(',').map(Number) ?? []
+  // An empty part is not a number: `Number('')` would read it as 0.
+  const [a, b, c, d, ...more] = curve?.split(',').map((part) => (part.trim() === '' ? Number.NaN : Number(part))) ?? []
   if (a === undefined || b === undefined || c === undefined || d === undefined || more.length > 0) return linear()
   if ([a, b, c, d].some(Number.isNaN)) return linear()
   return cubicBezier(a, b, c, d)

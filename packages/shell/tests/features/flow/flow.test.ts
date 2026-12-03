@@ -147,3 +147,30 @@ test('a state that both plays and shows a screen, or does neither, says so in pl
     '"play" must show a screen or play the game.',
   ])
 })
+
+const withSplash = (splash: object): Flow => flowSchema.parse({ ...flow, screens: { ...flow.screens, splash } })
+
+test('a splash that holds before it may be skipped needs a time to move on, later than the hold', () => {
+  const screens = new Set(['splash', 'menu', 'pause', 'settings', 'win'])
+  const huds = new Set(['hud'])
+  const on = { skip: 'menu', timeout: 'menu' }
+  expect(flowProblems(withSplash({ screen: 'splash', after: 4000, skipAfter: 2000, on }), screens, huds)).toEqual([])
+  const problems = (splash: object): string[] =>
+    flowProblems(withSplash(splash), screens, huds).map((problem) => `${problem.message} ${problem.fix}`)
+  expect(problems({ screen: 'splash', skipAfter: 2000, on })).toEqual([
+    '"splash" holds its skip for 2000 ms but never moves on by itself. Give it an "after" later than its "skipAfter".',
+  ])
+  for (const after of [2000, 1500])
+    expect(problems({ screen: 'splash', after, skipAfter: 2000, on })).toEqual([
+      `"splash" holds its skip for 2000 ms but moves on by itself at ${after} ms. Give it an "after" later than its "skipAfter".`,
+    ])
+})
+
+test('the flow gives the place its hold before a skip', () => {
+  const timed = flowSchema.parse({
+    ...flow,
+    screens: { ...flow.screens, splash: { screen: 'splash', after: 4000, skipAfter: 2000, on: { skip: 'menu' } } },
+  })
+  expect(createFlow(timed).place()).toMatchObject({ after: 4000, skipAfter: 2000 })
+  expect(createFlow(flow).place().skipAfter).toBeUndefined()
+})

@@ -48,14 +48,15 @@ export function openControlsBanner(parts: {
   else new ResizeObserver(fit).observe(root)
   fit()
   const place = computed(
-    [parts.view, host.capturing, host.parts.dialog, host.sideways.asking],
-    (view, capturing, dialog, sideways) =>
+    [parts.view, host.capturing, host.parts.dialog, host.sideways.asking, host.canSkip],
+    (view, capturing, dialog, sideways, canSkip) =>
       placeOf({
         view,
         capturing,
         dialog: dialog !== null || sideways,
         startsInPlay: parts.startsInPlay,
         flowBack: parts.flowBack(),
+        canSkip,
       }),
   )
   mount(ControlsBanner, { target: holder, props: { host, device: parts.device, place, height } })

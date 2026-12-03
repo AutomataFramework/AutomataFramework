@@ -1,0 +1,17 @@
+# `newcomer.spec.ts` fails when npm's registry goes idle during the first `npm install`
+
+Cause: a network dependency. The journey's `npm install` of the packed tarballs reaches `registry.npmjs.org`; the
+connection went idle and npm gave up (`EIDLETIMEOUT`, "Idle timeout reached for host `registry.npmjs.org:443`"). This
+is the stall `2026-12-02-newcomer-journey-silent-stall.md` closed, now failing fast and naming the command, as that fix
+meant it to.
+
+- Seen: `ci` run 47026662174, job "browser 1 of 6" (143981198569), `[small-phone] newcomer.spec.ts:172`, on #136 head
+  be5326c, 2026-12-03 03:22 UTC. The other five pieces were cancelled when it failed, so they did not report.
+- Green: the same journey passed in piece 1 of `ci` run 47025991475 on #136's previous head 7f59f13, 15 minutes before;
+  #136 does not change `packages/tools/` or the shell's dependencies (only a dev dependency, which a packed tarball does
+  not install). Never retried to green.
+- Fix: not made here. The step the earlier record names is to stop the journey reaching the registry (a warm npm cache
+  in CI), a CI workflow change (lane 3) of its own; reported to the coordinator for the queue.
+- Reopen the earlier record's line of work if `npm install` times out again.
+
+Recorded: 2026-12-03 03:23 UTC.

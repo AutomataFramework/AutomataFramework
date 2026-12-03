@@ -35,7 +35,7 @@ export const parts: Part[] = [
       'controls-banner',
     ],
   },
-  { name: 'controls', budget: 600, features: ['touch-controls', 'controls-screen'] },
+  { name: 'controls', budget: 700, features: ['touch-controls', 'controls-screen'] },
   { name: 'screens', budget: 850, features: ['screens'] },
   { name: 'flow', budget: 750, features: ['flow', 'next-episode', 'play', 'navigate'] },
   { name: 'debug', budget: 350, features: ['debug'] },

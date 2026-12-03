@@ -7,6 +7,8 @@ meant it to.
 
 - Seen: `ci` run 47026662174, job "browser 1 of 6" (143981198569), `[small-phone] newcomer.spec.ts:172`, on #136 head
   be5326c, 2026-12-03 03:22 UTC. The other five pieces were cancelled when it failed, so they did not report.
+- Also seen outside this journey: `main` push run 47025023001 at 2ee104d, job "lint" (143975746766), 03:12 UTC: pnpm's
+  own self-install (`pnpm/action-setup`) hit the same `EIDLETIMEOUT`. So it is the registry from CI, not the journey.
 - Green: the same journey passed in piece 1 of `ci` run 47025991475 on #136's previous head 7f59f13, 15 minutes before;
   #136 does not change `packages/tools/` or the shell's dependencies (only a dev dependency, which a packed tarball does
   not install). Never retried to green.

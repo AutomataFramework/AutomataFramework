@@ -62,7 +62,9 @@ test('8, 9: the picker flips the layouts with a preview, and "Use this layout" g
     await expect(picker(page)).toContainText('Easier')
     await page.keyboard.press('ArrowLeft')
     await expect(picker(page)).toContainText('Letter keys')
-    await picker(page).getByRole('button', { name: 'Use this layout' }).click()
+    // By keys, so the caps go on showing keys.
+    await picker(page).getByRole('button', { name: 'Use this layout' }).focus()
+    await page.keyboard.press('Enter')
     await expect(page.locator('.controls-status')).toHaveText('Now using Letter keys.')
     await expect(page.getByRole('button', { name: 'Jump: J' })).toBeVisible()
     await page.reload()

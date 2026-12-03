@@ -25,6 +25,17 @@ export type ControlRow = {
   mouse: string
   canTap: boolean
 }
+/** One ready-made layout of the controls file, as the picker shows it. */
+export type LayoutRow = {
+  id: string
+  /** Its name and what it says, as message names ('layoutNormal' for a first layout with no name). */
+  label: string
+  says: string | undefined
+  /** It changes only keys (or clicks): left out where the page has no keys. */
+  keysOnly: boolean
+  /** What player 1 presses for each action under it: its keys as caps, and whether the action is tapped. */
+  preview: { id: string; label: string; keys: string[]; tap: boolean }[]
+}
 /** One on-screen control: the action it does, and where it sits. */
 type TouchControl = { action: string; label: string; kind: 'button' | 'stick'; place: TouchPlace }
 
@@ -71,6 +82,11 @@ export type Host = {
   controlStatus: ReadableAtom<string>
   /** Says what a change did on the Controls screen (`null` clears the line). */
   reportControls(report: Report | null): void
+  /** The controls file's ready-made layouts (none when it lists none), and the one in use. */
+  layouts: LayoutRow[]
+  layoutInUse: ReadableAtom<string>
+  /** Gives player 1 a layout's keys, pad, mouse, taps and early times (the others the file's own), and says so. */
+  useLayout(id: string): void
   /** Puts one action's keys, pad, mouse and tap back to how they came, and says so. */
   resetAction(action: string): void
   /** True when the actions that may be tapped instead of held are set to tap. */

@@ -9,6 +9,7 @@
   import * as ui from '../theme/classes.ts'
   import Steps from './Steps.svelte'
   import ControlRows from '../controls-screen/ControlRows.svelte'
+  import Layouts from '../controls-screen/Layouts.svelte'
 
   let { item }: { item: Extract<Item, { type: 'list' }> } = $props()
   const host = getContext<Host>('host')
@@ -77,6 +78,8 @@
   {/each}
 {:else if item.from === 'controls'}
   <ControlRows />
+{:else if item.from === 'layouts'}
+  <Layouts />
 {:else if item.from === 'presets'}
   {#each Object.entries(presetWords) as [name, word] (name)}
     {@const on = $presets.includes(name as keyof typeof presetWords)}

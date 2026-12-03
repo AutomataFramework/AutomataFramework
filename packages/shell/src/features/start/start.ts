@@ -341,6 +341,8 @@ async function begin<GameState>(
     capture,
     touch,
     has: currentDevice.has,
+    layouts: controls?.layouts ?? [],
+    layoutBindings: (id) => layoutsBindings(controls, id) ?? settings.defaultBindings(),
     touchInput: (action, value) => session.reader?.touch(action, value),
     credits: () => ofKind<Credits>('credits')[0],
     access,

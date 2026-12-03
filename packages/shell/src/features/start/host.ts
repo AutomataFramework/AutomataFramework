@@ -1,8 +1,8 @@
-import type { Action, Bindings, createSaves } from '@automataframework/core'
+import type { Action, Bindings, Layout, createSaves } from '@automataframework/core'
 import { type ReadableAtom, atom, computed } from 'nanostores'
 import type { Events } from '../bus/bus.ts'
 import type { Credits } from '../formats/formats.ts'
-import type { Host } from '../host/host.ts'
+import type { Host, LayoutRow } from '../host/host.ts'
 import type { Parts } from '../parts/parts.ts'
 import { readPath } from '../hud/read-path.ts'
 import type { Access } from '../access/access.ts'
@@ -39,6 +39,9 @@ export function makeHost(parts: {
   }
   touch: ReturnType<typeof createTouchState>
   has: Host['has']
+  /** The controls file's layouts, and the bindings of each by its id. */
+  layouts: Layout[]
+  layoutBindings(id: string): Bindings[]
   touchInput(action: string, value: boolean | [number, number]): void
   credits(): Credits | undefined
   access: Access
@@ -128,6 +131,14 @@ export function makeHost(parts: {
         : '',
     ),
     reportControls: (report) => status.set(report),
+    layouts: parts.layouts.map((layout, at) => layoutRow(layout, at, actions, parts.layoutBindings(layout.id)[0])),
+    layoutInUse: computed(settings.store, (all) => all.layout || (parts.layouts[0]?.id ?? '')),
+    useLayout(id) {
+      const at = parts.layouts.findIndex((layout) => layout.id === id)
+      settings.set('layout', id)
+      settings.set('bindings', parts.layoutBindings(id))
+      status.set({ word: 'nowUsing', layout: layoutName(parts.layouts[at], at) })
+    },
     resetAction(action) {
       settings.set('bindings', resetAction(settings.get('bindings'), 0, action, settings.defaultBindings()))
       status.set({ word: 'actionBack', action })
@@ -148,5 +159,26 @@ export function makeHost(parts: {
     sideways: parts.sideways,
     sharpScreen: parts.sharpScreen,
     canBuzz: parts.canBuzz,
+  }
+}
+
+/** A layout's name as a message: its own, or "Normal" for a first layout with none. */
+const layoutName = (layout: Layout | undefined, at: number): string =>
+  layout?.label ?? (at === 0 ? 'layoutNormal' : (layout?.id ?? ''))
+
+/** A layout as the picker shows it: its name, what it says, whether it changes only keys, and player 1's keys. */
+function layoutRow(layout: Layout, at: number, actions: Action[], bindings: Bindings | undefined): LayoutRow {
+  const changes = Object.keys(layout).filter((name) => !['id', 'label', 'says'].includes(name))
+  return {
+    id: layout.id,
+    label: layoutName(layout, at),
+    says: layout.says,
+    keysOnly: at > 0 && changes.length > 0 && changes.every((name) => name === 'keys' || name === 'mouse'),
+    preview: actions.map((action) => ({
+      id: action.id,
+      label: action.label,
+      keys: (bindings?.keys[action.id] ?? []).map(keyName),
+      tap: bindings?.tap.includes(action.id) === true,
+    })),
   }
 }

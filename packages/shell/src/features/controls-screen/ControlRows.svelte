@@ -20,6 +20,7 @@
   }
   const waiting = (id: string, at: number): boolean => $capturing === id && $capturePlace === at
   const plainButton = ui.button({})
+  const smallButton = ui.button({ small: true })
   const lined = ui.button({ lineUp: true })
   // The line starts empty each time the screen opens: it says only what was done here.
   onMount(() => host.reportControls(null))
@@ -54,11 +55,11 @@
         {/if}
       </span>
       <button
-        class="reset {plainButton.button}"
+        class="reset {smallButton.button}"
         use:shape={{ corner: host.look.corners.small }}
         onclick={() => host.resetAction(row.id)}
       >
-        <span class="lbl {plainButton.label}">{$t('rowBack', { action: $t(row.label) })}</span>
+        <span class="lbl {smallButton.label}">{$t('rowBack', { action: $t(row.label) })}</span>
       </button>
     </div>
   {/each}

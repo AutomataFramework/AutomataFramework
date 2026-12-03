@@ -85,8 +85,8 @@ const switchItem = z.object({
 const detail = z.object({ label: word, shows: z.string().min(1) })
 const list = z.object({
   type: z.literal('list'),
-  /** `touch` is the panel that moves and resizes the on-screen controls; `presets` the Accessibility presets. */
-  from: z.enum(['saves', 'languages', 'controls', 'credits', 'touch', 'presets']),
+  /** `touch` moves and resizes the on-screen controls; `presets` the Accessibility presets; `layouts` the picker. */
+  from: z.enum(['saves', 'languages', 'controls', 'credits', 'touch', 'presets', 'layouts']),
   /** For `saves`: what each save's small line says before its time, such as the room and the stars. */
   details: z.array(detail).optional(),
   when: onlyWith,

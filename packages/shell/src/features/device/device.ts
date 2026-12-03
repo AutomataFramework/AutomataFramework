@@ -1,0 +1,99 @@
+import { type ReadableAtom, atom } from 'nanostores'
+
+/** The device the player used last. Keys and the mouse are told apart: the key caps show clicks after the mouse. */
+export type Device = 'touch' | 'pad' | 'keys' | 'mouse'
+
+type Events = Pick<EventTarget, 'addEventListener' | 'removeEventListener'>
+
+/** A stick pushed this far or less is resting: a worn stick drifts a little and is no use of the pad. */
+const restingStick = 0.25
+/** A mouse that moved less than this is a hand brushing the desk, not the mouse in use. */
+const mouseMovePixels = 4
+/** A browser makes up mouse events for a touch for about this long after it. */
+const madeUpMouseMs = 800
+/** How long the last pad may be gone before the pad stops counting as the device in use. */
+const padGoneMs = 1000
+
+/**
+ * Which device was used last, for the whole page (Observer: the controls banner and the key caps hear one store). A
+ * key press, a press of the mouse or a finger, a scroll, a pad button or a stick moves it; `poll` reads the pads once
+ * a drawn frame. Listeners are on the way down (capture), so a key that goes to a waiting remap still counts.
+ */
+export function watchDevice(options: {
+  events: Events
+  pads(): (Gamepad | null)[]
+  now(): number
+  /** True where the main pointer is a finger: the store starts on 'touch', else on 'keys'. */
+  coarse: boolean
+  /** True for an event that is not a use of a device: one on the strip's own parts. */
+  ignore?(event: Event): boolean
+}): { device: ReadableAtom<Device>; poll(): void; stop(): void } {
+  const first: Device = options.coarse ? 'touch' : 'keys'
+  const device = atom<Device>(first)
+  const use = (next: Device): void => {
+    if (device.get() !== next) device.set(next)
+  }
+  let touchedAt = Number.NEGATIVE_INFINITY
+  // Where the mouse was when it began to be watched for a move: set again whenever the store leaves the mouse.
+  let anchor: { x: number; y: number } | undefined
+  device.listen(() => (anchor = undefined))
+  const madeUp = (): boolean => options.now() - touchedAt < madeUpMouseMs
+  const fromTouch = (event: PointerEvent): boolean => event.pointerType === 'touch' || event.pointerType === 'pen'
+
+  const heard: Record<string, (event: Event) => void> = {
+    keydown: (event) => (event as KeyboardEvent).repeat || use('keys'),
+    pointerdown: (event) => {
+      if (fromTouch(event as PointerEvent)) {
+        touchedAt = options.now()
+        use('touch')
+      } else if ((event as PointerEvent).pointerType === 'mouse' && !madeUp()) use('mouse')
+    },
+    wheel: () => madeUp() || use('mouse'),
+    pointermove: (event) => {
+      const move = event as PointerEvent
+      if (fromTouch(move)) touchedAt = options.now()
+      if (move.pointerType !== 'mouse' || madeUp()) return
+      const now = device.get()
+      if (now !== 'touch' && now !== 'pad') return
+      if (!anchor) anchor = { x: move.clientX, y: move.clientY }
+      else if (Math.hypot(move.clientX - anchor.x, move.clientY - anchor.y) >= mouseMovePixels) use('mouse')
+    },
+  }
+  const listeners = Object.entries(heard).map(([type, run]) => {
+    const listener = (event: Event): void => {
+      if (!options.ignore?.(event)) run(event)
+    }
+    options.events.addEventListener(type, listener, { capture: true, passive: true })
+    return [type, listener] as const
+  })
+
+  const busyBefore = new Map<number, boolean>()
+  let padSeenAt = options.now()
+  return {
+    device,
+    poll(): void {
+      const now = options.now()
+      const connected = options.pads().filter((one): one is Gamepad => one?.connected === true)
+      if (connected.length > 0) padSeenAt = now
+      else if (device.get() === 'pad' && now - padSeenAt >= padGoneMs) use(first)
+      connected.forEach((pad, index) => {
+        const busy = busyNow(pad)
+        if (busy && !busyBefore.get(index)) use('pad')
+        busyBefore.set(index, busy)
+      })
+      for (const index of busyBefore.keys()) if (index >= connected.length) busyBefore.delete(index)
+    },
+    stop(): void {
+      for (const [type, listener] of listeners) options.events.removeEventListener(type, listener, { capture: true })
+    },
+  }
+}
+
+/**
+ * A button down or a stick pushed. Only the standard layout says which axes are sticks (0 to 3); elsewhere a trigger
+ * may rest at the end of its axis, so only the first stick is read.
+ */
+function busyNow(pad: Gamepad): boolean {
+  const sticks = pad.mapping === 'standard' ? pad.axes.slice(0, 4) : pad.axes.slice(0, 2)
+  return pad.buttons.some((button) => button.pressed) || sticks.some((axis) => Math.abs(axis) > restingStick)
+}

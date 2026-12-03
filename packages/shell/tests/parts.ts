@@ -18,7 +18,7 @@ export const parts: Part[] = [
   { name: 'base', budget: 800, features: ['formats', 'words', 'bus', 'settings'] },
   { name: 'look', budget: 550, features: ['theme'] },
   { name: 'page', budget: 550, features: ['graphics', 'page', 'sound', 'top-bar', 'press-to-start'] },
-  { name: 'input', budget: 500, features: ['remap'] },
+  { name: 'input', budget: 500, features: ['remap', 'device'] },
   { name: 'access', budget: 450, features: ['access'] },
   {
     name: 'screens',
@@ -33,6 +33,7 @@ export const parts: Part[] = [
       'touch-controls',
       'frame-counter',
       'startup',
+      'controls-banner',
       'screens',
     ],
   },

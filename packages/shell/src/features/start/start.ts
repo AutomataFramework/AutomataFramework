@@ -45,6 +45,7 @@ import { nextEpisodeName } from '../flow/flow.ts'
 import { nextEpisodeScreen } from '../next-episode/next-episode.ts'
 import { createSession } from '../play/session.ts'
 import { createCapture } from '../remap/capture.ts'
+import { watchDevice } from '../device/device.ts'
 import { createPadReader } from '../remap/pad.ts'
 import { createSaveFiles } from '../saves-screen/files.ts'
 import { addLook } from '../screens/look.ts'
@@ -263,8 +264,15 @@ async function begin<GameState>(
   setup.events.on('send', (event) => event === 'fullscreen' && fullscreen.toggle())
   // Under "Click to try" nothing is asked yet, the turn-sideways card included.
   const sideways = watchSideways(manifest.size, page.turnSideways !== false, page.pressToStart === true)
+  const pads = (): (Gamepad | null)[] => Array.from(globalThis.navigator.getGamepads?.() ?? [])
+  const currentDevice = watchDevice({
+    events: window,
+    pads,
+    now: () => performance.now(),
+    coarse: globalThis.matchMedia?.('(pointer: coarse)').matches === true,
+  })
   const capture = createCapture(settings, actions)
-  const touch = createTouchState(actions, settings)
+  const touch = createTouchState(actions, settings, currentDevice.device)
   const flow = createFlow(flowFile, { startPlaying: manifest.start === 'play' })
   const files = createSaveFiles({
     box,
@@ -287,13 +295,14 @@ async function begin<GameState>(
     root,
     files,
     capture,
-    pads: createPadReader(() => Array.from(globalThis.navigator.getGamepads?.() ?? [])),
+    pads: createPadReader(pads),
     touch,
     padGone: (player) => words.word('padGone', { player: words.word('player', { number: player + 1 }) }),
     setPlace: () => {},
     drawn: () => {
       setup.api.ready = true
       sound.frame()
+      currentDevice.poll()
     },
   })
   const access = createAccess({

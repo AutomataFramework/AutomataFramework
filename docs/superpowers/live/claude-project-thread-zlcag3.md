@@ -1,0 +1,4 @@
+- Task: build S4-2 "look and start" of the step 4 spec (criteria 17 to 24): timed splash, SPL-k, SPL-m, palettes, dyslexia-friendly letters.
+- Last commit: 5d9682e (main, the start), 2026-12-03T02:44Z.
+- Next step: S4-2.1, the failing journeys (splash, palettes, letters).
+- Open decisions: none.

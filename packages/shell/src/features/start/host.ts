@@ -86,6 +86,7 @@ export function makeHost(parts: {
           kind: action.kind,
           key: action.kind === 'stick' ? stickKeys : key ? keyName(key) : '–',
           pad: pad ? padName(pad) : '–',
+          padInput: pad ?? '',
           mouse: mouse ? mouseWord(mouse) : '',
           canTap: action.canTap === true,
         }

@@ -8,6 +8,7 @@
   import type { Item } from '../formats/formats.ts'
   import * as ui from '../theme/classes.ts'
   import Steps from './Steps.svelte'
+  import { type HintInput, keyInput } from '../controls-banner/hints.ts'
 
   let { item }: { item: Extract<Item, { type: 'list' }> } = $props()
   const host = getContext<Host>('host')
@@ -18,6 +19,8 @@
   /** What a key cap shows: the pad's button after a pad, the click after the mouse, else the key. */
   const cap = (row: (typeof $controls)[number]): string =>
     $usingPad ? row.pad : $usingMouse && row.mouse ? $t(row.mouse) : row.key
+  /** A stick's key cap: its keys after a swap, else the word for the four arrows (`keyInput`, shared with the strip). */
+  const capText = (input: HintInput): string => ('word' in input ? $t(input.word) : 'cap' in input ? input.cap : '')
   const sizeWords = ['sizeSmall', 'sizeNormal', 'sizeBig', 'sizeBiggest']
 
   const details = $derived(item.details ?? [])
@@ -84,7 +87,7 @@
       <span class="lbl {ui.label}">{$t(row.label)}</span>
       {#if row.kind === 'stick'}
         <span class="key held {row.key ? ui.stickKeys : ui.key}" use:shape={{ corner: host.look.corners.small }}
-          >{row.key || $t('arrows')}</span
+          >{capText(keyInput(row))}</span
         >
       {:else}
         <button

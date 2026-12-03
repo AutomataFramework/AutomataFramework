@@ -7,13 +7,15 @@ import type { Parts } from '../parts/parts.ts'
 import type { Access } from '../access/access.ts'
 
 /** One row of the controls list: what it does, and the key that does it now. */
-type ControlRow = {
+export type ControlRow = {
   id: string
   label: string
   kind: 'button' | 'stick'
   /** A button's key; a stick's four keys after a swap, or empty while it is on the four arrows. */
   key: string
   pad: string
+  /** The pad input as the bindings have it (`button:0`, `stick:left`), or empty: the controls banner draws it. */
+  padInput: string
   /** The mouse input's message name, or empty. */
   mouse: string
   canTap: boolean

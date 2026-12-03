@@ -1,0 +1,179 @@
+import { expect, test } from 'bun:test'
+import {
+  type Place,
+  hintsFor,
+  keyInput,
+  layoutOf,
+  placeOf,
+  slideOf,
+  slides,
+} from '../../../src/features/controls-banner/hints.ts'
+import type { Screen } from '../../../src/features/formats/formats.ts'
+import type { ControlRow, View } from '../../../src/features/host/host.ts'
+
+/** The example's two actions: move on the arrows, the left stick and a scroll; paint on Space, A and a right click. */
+const move: ControlRow = {
+  id: 'move',
+  label: 'move',
+  kind: 'stick',
+  key: '',
+  pad: 'stick:left',
+  padInput: 'stick:left',
+  mouse: 'scrollTwoFingers',
+  canTap: false,
+}
+const paint: ControlRow = {
+  id: 'paint',
+  label: 'paint',
+  kind: 'button',
+  key: 'Space',
+  pad: 'Pad 1',
+  padInput: 'button:0',
+  mouse: 'clickRight',
+  canTap: true,
+}
+const rows = [move, paint]
+
+const screen = (items: Screen['items'], extra: Partial<Screen> = {}): View => ({
+  kind: 'screen',
+  screen: { format: 1, id: 'a-screen', kind: 'screen', items, ...extra } as Screen,
+})
+const button = { type: 'button', id: 'go', label: 'go', does: 'go' } as const
+const slider = { type: 'slider', id: 'music', label: 'music', setting: 'music' } as const
+const steps: Screen['items'][number] = {
+  type: 'steps',
+  id: 'size',
+  label: 'textSize',
+  setting: 'textSize',
+  levels: ['a', 'b', 'c'],
+}
+const now = { capturing: null, dialog: false, startsInPlay: false, flowBack: false }
+
+test('placeOf: play, a menu, a splash and a waiting remap', () => {
+  expect(placeOf({ ...now, view: { kind: 'play' } })).toEqual({ kind: 'play' })
+  expect(placeOf({ ...now, view: { kind: 'none' } })).toEqual({ kind: 'menu', back: false, changes: false })
+  expect(placeOf({ ...now, view: { kind: 'none' }, startsInPlay: true })).toEqual({ kind: 'play' })
+  expect(placeOf({ ...now, view: screen([button], { layout: 'splash' }) })).toEqual({ kind: 'splash' })
+  expect(placeOf({ ...now, view: { kind: 'ask', word: 'askMainMenu' } })).toEqual({
+    kind: 'menu',
+    back: true,
+    changes: false,
+  })
+  expect(placeOf({ ...now, view: { kind: 'play' }, dialog: true })).toEqual({ kind: 'menu', back: true, changes: false })
+  expect(placeOf({ ...now, view: screen([button]), capturing: 'jump' })).toEqual({ kind: 'remap' })
+})
+
+test('placeOf: Back where the screen has its own Back or the flow gives one; Change only with a slider', () => {
+  // Steps are two buttons, reached with Move and pressed with Choose: no Change.
+  expect(placeOf({ ...now, view: screen([button, steps]) })).toEqual({ kind: 'menu', back: false, changes: false })
+  expect(placeOf({ ...now, view: screen([button, slider]) })).toEqual({ kind: 'menu', back: false, changes: true })
+  expect(placeOf({ ...now, view: screen([button], { back: true }) })).toEqual({
+    kind: 'menu',
+    back: true,
+    changes: false,
+  })
+  // The pause screen has no Back button, but its flow has a `back`.
+  expect(placeOf({ ...now, view: screen([button]), flowBack: true })).toEqual({
+    kind: 'menu',
+    back: true,
+    changes: false,
+  })
+})
+
+test('slideOf: the slides are touch, then the pad, then keys and mouse; the keys and the mouse share one', () => {
+  expect(slides).toEqual(['touch', 'pad', 'desk'])
+  expect(slideOf('touch')).toBe('touch')
+  expect(slideOf('pad')).toBe('pad')
+  expect(slideOf('keys')).toBe('desk')
+  expect(slideOf('mouse')).toBe('desk')
+})
+
+const play: Place = { kind: 'play' }
+const menu = (back: boolean, changes: boolean): Place => ({ kind: 'menu', back, changes })
+
+test('hints in play: the screen buttons on touch; each action and Pause on the pad and the keys', () => {
+  expect(hintsFor('touch', play, rows)).toEqual([{ label: 'hintScreenButtons', inputs: [] }])
+  expect(hintsFor('pad', play, rows)).toEqual([
+    { label: 'move', inputs: [{ picture: 'stick:left' }] },
+    { label: 'paint', inputs: [{ picture: 'button:0' }] },
+    { label: 'hintPause', inputs: [{ picture: 'button:9' }] },
+  ])
+  expect(hintsFor('desk', play, rows)).toEqual([
+    { label: 'move', inputs: [{ word: 'arrows' }, { word: 'hintOr' }, { word: 'scrollTwoFingers' }] },
+    { label: 'paint', inputs: [{ cap: 'Space' }, { word: 'hintOr' }, { word: 'clickRight' }] },
+    { label: 'hintPause', inputs: [{ cap: 'Esc' }] },
+  ])
+})
+
+test('hints on a menu: Move and Choose, Back where there is one, Change where there is a slider', () => {
+  expect(hintsFor('touch', menu(true, true), rows)).toEqual([{ label: 'hintTapAButton', inputs: [] }])
+  expect(hintsFor('pad', menu(false, false), rows)).toEqual([
+    { label: 'hintMove', inputs: [{ picture: 'dpad' }] },
+    { label: 'hintChoose', inputs: [{ picture: 'button:0' }] },
+  ])
+  expect(hintsFor('pad', menu(true, true), rows)).toEqual([
+    { label: 'hintMove', inputs: [{ picture: 'dpad' }] },
+    { label: 'hintChoose', inputs: [{ picture: 'button:0' }] },
+    { label: 'hintBack', inputs: [{ picture: 'button:1' }] },
+    { label: 'hintChange', inputs: [{ picture: 'button:14' }, { picture: 'button:15' }] },
+  ])
+  expect(hintsFor('desk', menu(true, true), rows)).toEqual([
+    { label: 'hintMove', inputs: [{ cap: '↑' }, { cap: '↓' }] },
+    { label: 'hintChoose', inputs: [{ cap: 'Enter' }] },
+    { label: 'hintBack', inputs: [{ cap: 'Esc' }] },
+    { label: 'hintChange', inputs: [{ cap: '←' }, { cap: '→' }] },
+  ])
+  expect(hintsFor('desk', menu(false, false), rows)).toEqual([
+    { label: 'hintMove', inputs: [{ cap: '↑' }, { cap: '↓' }] },
+    { label: 'hintChoose', inputs: [{ cap: 'Enter' }] },
+  ])
+})
+
+test('hints on a splash and in a waiting remap', () => {
+  const splash: Place = { kind: 'splash' }
+  const remap: Place = { kind: 'remap' }
+  expect(hintsFor('touch', splash, rows)).toEqual([{ label: 'hintSkip', inputs: [{ word: 'tapAnywhere' }] }])
+  expect(hintsFor('pad', splash, rows)).toEqual([{ label: 'hintSkip', inputs: [{ word: 'anyButton' }] }])
+  expect(hintsFor('desk', splash, rows)).toEqual([{ label: 'hintSkip', inputs: [{ word: 'anyKey' }] }])
+  expect(hintsFor('touch', remap, rows)).toEqual([{ label: 'hintKeepKey', inputs: [{ word: 'tapItAgain' }] }])
+  expect(hintsFor('pad', remap, rows)).toEqual([{ label: 'hintKeepKey', inputs: [{ picture: 'button:1' }] }])
+  expect(hintsFor('desk', remap, rows)).toEqual([{ label: 'hintKeepKey', inputs: [{ cap: 'Esc' }] }])
+})
+
+test('after a swap, the rows come through word for word', () => {
+  const swapped = { ...move, key: 'Left Space, right →, up ↑, down ↓' }
+  expect(hintsFor('desk', play, [swapped])[0]).toEqual({
+    label: 'move',
+    inputs: [{ cap: 'Left Space, right →, up ↑, down ↓' }, { word: 'hintOr' }, { word: 'scrollTwoFingers' }],
+  })
+  expect(keyInput(move)).toEqual({ word: 'arrows' })
+  expect(keyInput(swapped)).toEqual({ cap: 'Left Space, right →, up ↑, down ↓' })
+  expect(keyInput(paint)).toEqual({ cap: 'Space' })
+})
+
+test('a game with no controls file shows Pause alone on the pad and the keys', () => {
+  expect(hintsFor('pad', play, [])).toEqual([{ label: 'hintPause', inputs: [{ picture: 'button:9' }] }])
+  expect(hintsFor('desk', play, [])).toEqual([{ label: 'hintPause', inputs: [{ cap: 'Esc' }] }])
+})
+
+test('an action left with no key and no pad input shows "–", never an empty chip', () => {
+  const empty: ControlRow = { ...paint, key: '–', pad: '–', padInput: '', mouse: '' }
+  expect(hintsFor('pad', play, [empty])[0]).toEqual({ label: 'paint', inputs: [{ cap: '–' }] })
+  expect(hintsFor('desk', play, [empty])[0]).toEqual({ label: 'paint', inputs: [{ cap: '–' }] })
+  // A pad input with no picture shows its words.
+  const back = { ...paint, padInput: 'button:8', pad: 'Pad 9' }
+  expect(hintsFor('pad', play, [back])[0]).toEqual({ label: 'paint', inputs: [{ cap: 'Pad 9' }] })
+})
+
+test('layoutOf: 64 high from 720 wide, else 96; hidden when the game would be under 120 high', () => {
+  expect(layoutOf(719, 600)).toEqual({ shown: true, height: 96 })
+  expect(layoutOf(720, 600)).toEqual({ shown: true, height: 64 })
+  // A 1280 by 720 window with the bar: room 668.
+  expect(layoutOf(1280, 668)).toEqual({ shown: true, height: 64 })
+  // Today's site frame on a small phone: 325 wide, room 130.
+  expect(layoutOf(325, 130).shown).toBe(false)
+  expect(layoutOf(400, 96 + 119).shown).toBe(false)
+  expect(layoutOf(400, 96 + 120).shown).toBe(true)
+  expect(layoutOf(800, 64 + 119).shown).toBe(false)
+  expect(layoutOf(800, 64 + 120).shown).toBe(true)
+})

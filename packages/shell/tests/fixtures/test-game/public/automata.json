@@ -72,6 +72,11 @@
       "path": "screens/access.json"
     },
     {
+      "id": "colours",
+      "kind": "screen",
+      "path": "screens/colours.json"
+    },
+    {
       "id": "controls-screen",
       "kind": "screen",
       "path": "screens/controls-screen.json"

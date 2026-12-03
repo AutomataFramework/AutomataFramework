@@ -9,8 +9,11 @@ import {
   touchSizes,
 } from '../settings/settings.ts'
 
-/** What a preset needs to know: the settings now, the ones a first visit starts with, the actions and the controls. */
-type Now = { now: Settings; start: Settings; actions: Action[]; places: TouchPlace[] }
+/**
+ * What a preset needs to know: the settings now, the ones a first visit starts with, the actions, the controls, and
+ * whether the page has the readable font.
+ */
+type Now = { now: Settings; start: Settings; actions: Action[]; places: TouchPlace[]; readable: boolean }
 
 /** One thing a preset changes: how to read it from the settings, what the preset sets it to, and how to put it back. */
 type Part = {
@@ -50,6 +53,8 @@ const presets: Record<PresetName, Part[]> = {
     plain('contrast', ({ now }) => max(now.contrast, 1) as Settings['contrast']),
     plain('narrate', () => true),
     plain('soundCues', () => true),
+    // Only where the game has the font: a switch the player cannot see is never turned on.
+    plain('readableFont', ({ now, readable }) => readable || now.readableFont),
   ],
   hearing: [plain('captions', () => true)],
   buttons: [tap, plain('touch', ({ places }) => sized(places, biggest))],

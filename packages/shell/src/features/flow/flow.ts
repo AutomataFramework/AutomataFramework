@@ -12,6 +12,8 @@ export type Place = {
   asking?: string | undefined
   /** Milliseconds until `timeout` happens by itself, when this state says so. */
   after?: number | undefined
+  /** Milliseconds before `skip` is taken, when this state holds it. */
+  skipAfter?: number | undefined
 }
 
 /**
@@ -29,7 +31,8 @@ export function createFlow(flow: Flow, options: { startPlaying?: boolean } = {})
   const place = (): Place => {
     const state = flow.screens[at]
     const play = state !== undefined && plays(state)
-    return { at, screen: state?.screen, hud: state?.hud, play, asking: question?.word, after: state?.after }
+    const { screen, hud, after, skipAfter } = state ?? {}
+    return { at, screen, hud, play, asking: question?.word, after, skipAfter }
   }
   function go(target: string): void {
     const seen = stack.indexOf(target)
@@ -113,6 +116,14 @@ export function flowProblems(
   for (const [name, state] of Object.entries(flow.screens)) {
     if (state.screen !== undefined && plays(state))
       unknown(name, `"${name}" must show a screen or play the game, not both.`, 'Take out its "screen", or its "play".')
+    if (state.skipAfter !== undefined && !(state.after !== undefined && state.after > state.skipAfter)) {
+      const moves = state.after === undefined ? 'never moves on by itself' : `moves on by itself at ${state.after} ms`
+      unknown(
+        name,
+        `"${name}" holds its skip for ${state.skipAfter} ms but ${moves}.`,
+        'Give it an "after" later than its "skipAfter".',
+      )
+    }
     if (state.screen === undefined && !plays(state))
       unknown(name, `"${name}" must show a screen or play the game.`, 'Give it a "screen", or "play": true.')
     if (state.screen === nextEpisodeName) {

@@ -7,6 +7,7 @@ import type { Parts } from '../parts/parts.ts'
 import type { Access } from '../access/access.ts'
 import type { Report } from '../remap/remap.ts'
 import type { Has } from '../device/device.ts'
+import type { LayoutRow, TouchEdit } from '../remap/screen-types.ts'
 
 /** One row of the controls list: what it does, and the key that does it now. */
 export type ControlRow = {
@@ -25,17 +26,6 @@ export type ControlRow = {
   mouse: string
   canTap: boolean
 }
-/** One ready-made layout of the controls file, as the picker shows it. */
-export type LayoutRow = {
-  id: string
-  /** Its name and what it says, as message names ('layoutNormal' for a first layout with no name). */
-  label: string
-  says: string | undefined
-  /** It changes only keys (or clicks): left out where the page has no keys. */
-  keysOnly: boolean
-  /** What player 1 presses for each action under it: its keys as caps, and whether the action is tapped. */
-  preview: { id: string; label: string; keys: string[]; tap: boolean }[]
-}
 /** One on-screen control: the action it does, and where it sits. */
 type TouchControl = { action: string; label: string; kind: 'button' | 'stick'; place: TouchPlace }
 
@@ -52,6 +42,10 @@ export type Host = {
   hasSave: ReadableAtom<boolean>
   languages: string[]
   look: Look
+  /** The look under a palette (the `palette` setting): the colours change, nothing else. */
+  lookAt(palette: number): Look
+  /** The page has the readable font: the letters switch shows, and Help seeing turns it on. */
+  readableFont: boolean
   /** The width of the stage, in px: under 600 the card is a sheet. */
   stageWidth: ReadableAtom<number>
   setStageWidth(width: number): void
@@ -61,6 +55,8 @@ export type Host = {
   settleFocus(): void
   /** One plain sentence about what just happened (a save brought in, a controller gone), or empty. */
   notice: ReadableAtom<string>
+  /** False while the screen showing holds its skip (a splash's `skipAfter`): its skip words and hint wait. */
+  canSkip: ReadableAtom<boolean>
   /** Changes whenever a save is written or brought in, so the saves list draws again. */
   savesChanged: ReadableAtom<number>
   /** The four save slots, each with what the saved game holds at `paths`. */
@@ -100,14 +96,7 @@ export type Host = {
   resizeTouch(index: number, by: number): void
   resetTouch(): void
   /** The layout editor: nothing is kept until `save`; `cancel` (or leaving it any other way) keeps nothing. */
-  touchEdit: {
-    begin(): void
-    save(): void
-    cancel(): void
-    /** Player 1's tapped actions as the editor has them. */
-    taps: ReadableAtom<string[]>
-    setTap(action: string, on: boolean): void
-  }
+  touchEdit: TouchEdit
   /** Hands an on-screen control's push to the game: a button held or let go, a stick's direction. */
   touchInput(action: string, value: boolean | [number, number]): void
   credits(): Credits | undefined

@@ -23,6 +23,7 @@ export const settingNames = [
   'captions',
   'soundCues',
   'touchOpacity',
+  'readableFont',
 ] as const
 const setting = z.enum(settingNames)
 
@@ -86,8 +87,11 @@ const switchItem = z.object({
 const detail = z.object({ label: word, shows: z.string().min(1) })
 const list = z.object({
   type: z.literal('list'),
-  /** `touch` moves and resizes the on-screen controls; `presets` the Accessibility presets; `layouts` the picker. */
-  from: z.enum(['saves', 'languages', 'controls', 'credits', 'touch', 'presets', 'layouts']),
+  /**
+   * `touch` is the panel that moves and resizes the on-screen controls; `presets` the Accessibility presets;
+   * `palettes` the colour-blind palettes; `layouts` the layout picker.
+   */
+  from: z.enum(['saves', 'languages', 'controls', 'credits', 'touch', 'presets', 'palettes', 'layouts']),
   /** For `saves`: what each save's small line says before its time, such as the room and the stars. */
   details: z.array(detail).optional(),
   when: onlyWith,
@@ -148,6 +152,8 @@ export const flowSchema = z.looseObject({
       hud: id.optional(),
       /** Milliseconds until `timeout` happens by itself. */
       after: z.number().int().positive().optional(),
+      /** Milliseconds before a key, tap, click or pad button may `skip`; needs an `after` later than it. */
+      skipAfter: z.number().int().positive().optional(),
       on: z.record(event, goTo),
     }),
   ),
@@ -155,27 +161,34 @@ export const flowSchema = z.looseObject({
 
 const corner = z.object({ size: z.number().min(0), steep: z.number().min(1) })
 const colour = z.string().min(1)
+const colours = z.object({
+  page: colour.optional(),
+  words: colour.optional(),
+  muted: colour.optional(),
+  button: colour.optional(),
+  buttonWords: colour.optional(),
+  primary: colour.optional(),
+  primaryWords: colour.optional(),
+  line: colour.optional(),
+  focus: colour.optional(),
+  player: z.array(colour).optional(),
+})
 /** The `theme` content kind. Every key is optional: a missing one takes the shell's own look. Formats may change. */
 export const themeSchema = z.looseObject({
   format: z.literal(1),
   id,
   kind: z.literal('theme'),
-  colours: z
-    .object({
-      page: colour.optional(),
-      words: colour.optional(),
-      muted: colour.optional(),
-      button: colour.optional(),
-      buttonWords: colour.optional(),
-      primary: colour.optional(),
-      primaryWords: colour.optional(),
-      line: colour.optional(),
-      focus: colour.optional(),
-      player: z.array(colour).optional(),
-    })
-    .optional(),
+  colours: colours.optional(),
+  /** The theme's own colours for each colour-blind palette, laid over the shell's: red, green or blue is hard to see. */
+  palettes: z.object({ red: colours.optional(), green: colours.optional(), blue: colours.optional() }).optional(),
+  /** `readable`: the letters made for dyslexia, when that switch is on; OpenDyslexic unless the theme names another. */
   fonts: z
-    .object({ title: z.string().optional(), main: z.string().optional(), plain: z.string().optional() })
+    .object({
+      title: z.string().optional(),
+      main: z.string().optional(),
+      plain: z.string().optional(),
+      readable: z.string().optional(),
+    })
     .optional(),
   corners: z.object({ card: corner.optional(), button: corner.optional(), small: corner.optional() }).optional(),
   outline: z.number().min(0).optional(),

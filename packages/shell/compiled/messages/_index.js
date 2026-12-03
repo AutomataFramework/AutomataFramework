@@ -24,6 +24,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Clickright1Inputs */
 /** @typedef {{}} Clicktotry2Inputs */
 /** @typedef {{}} CloseInputs */
+/** @typedef {{}} ColoursInputs */
 /** @typedef {{}} _ContinueInputs */
 /** @typedef {{}} ContrastInputs */
 /** @typedef {{}} Contrastmore1Inputs */
@@ -62,6 +63,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Helphearingsays2Inputs */
 /** @typedef {{}} Helpseeing1Inputs */
 /** @typedef {{}} Helpseeingsays2Inputs */
+/** @typedef {{}} Helpseeingsaysletters3Inputs */
 /** @typedef {{}} Hintback1Inputs */
 /** @typedef {{}} Hintchange1Inputs */
 /** @typedef {{}} Hintchoose1Inputs */
@@ -139,6 +141,10 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Padstart1Inputs */
 /** @typedef {{}} Padx1Inputs */
 /** @typedef {{}} Pady1Inputs */
+/** @typedef {{}} Paletteblue1Inputs */
+/** @typedef {{}} Palettegreen1Inputs */
+/** @typedef {{}} Palettenormal1Inputs */
+/** @typedef {{}} Palettered1Inputs */
 /** @typedef {{}} PausedInputs */
 /** @typedef {{}} Picklanguage1Inputs */
 /** @typedef {{}} Pinchin1Inputs */
@@ -152,6 +158,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Previouslayout1Inputs */
 /** @typedef {{}} Putback1Inputs */
 /** @typedef {{}} Putcontrolsback2Inputs */
+/** @typedef {{}} Readablefont1Inputs */
 /** @typedef {{}} ResumeInputs */
 /** @typedef {{}} Rightstickdown2Inputs */
 /** @typedef {{}} Rightstickleft2Inputs */
@@ -520,6 +527,20 @@ export const close = /** @type {((inputs?: CloseInputs, options?: { locale?: "en
 	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
 	if (locale === "es") return __es.close(inputs)
 	return __en.close(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Colours" |
+*
+* @param {ColoursInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const colours = /** @type {((inputs?: ColoursInputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<ColoursInputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.colours(inputs)
+	return __en.colours(inputs)
 });
 /**
 * | output |
@@ -1083,6 +1104,21 @@ const helpseeingsays2 = /** @type {((inputs?: Helpseeingsays2Inputs, options?: {
 	return __en.helpseeingsays2(inputs)
 });
 export { helpseeingsays2 as "helpSeeingSays" }
+/**
+* | output |
+* | --- |
+* | "Bigger words, stronger colours, menus read out loud and letters that are easier to read" |
+*
+* @param {Helpseeingsaysletters3Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const helpseeingsaysletters3 = /** @type {((inputs?: Helpseeingsaysletters3Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Helpseeingsaysletters3Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.helpseeingsaysletters3(inputs)
+	return __en.helpseeingsaysletters3(inputs)
+});
+export { helpseeingsaysletters3 as "helpSeeingSaysLetters" }
 /**
 * | output |
 * | --- |
@@ -2228,6 +2264,66 @@ export { pady1 as "padY" }
 /**
 * | output |
 * | --- |
+* | "Blue is hard to see" |
+*
+* @param {Paletteblue1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const paletteblue1 = /** @type {((inputs?: Paletteblue1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Paletteblue1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.paletteblue1(inputs)
+	return __en.paletteblue1(inputs)
+});
+export { paletteblue1 as "paletteBlue" }
+/**
+* | output |
+* | --- |
+* | "Green is hard to see" |
+*
+* @param {Palettegreen1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const palettegreen1 = /** @type {((inputs?: Palettegreen1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Palettegreen1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.palettegreen1(inputs)
+	return __en.palettegreen1(inputs)
+});
+export { palettegreen1 as "paletteGreen" }
+/**
+* | output |
+* | --- |
+* | "Normal" |
+*
+* @param {Palettenormal1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const palettenormal1 = /** @type {((inputs?: Palettenormal1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Palettenormal1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.palettenormal1(inputs)
+	return __en.palettenormal1(inputs)
+});
+export { palettenormal1 as "paletteNormal" }
+/**
+* | output |
+* | --- |
+* | "Red is hard to see" |
+*
+* @param {Palettered1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const palettered1 = /** @type {((inputs?: Palettered1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Palettered1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.palettered1(inputs)
+	return __en.palettered1(inputs)
+});
+export { palettered1 as "paletteRed" }
+/**
+* | output |
+* | --- |
 * | "Paused" |
 *
 * @param {PausedInputs} inputs
@@ -2418,6 +2514,21 @@ const putcontrolsback2 = /** @type {((inputs?: Putcontrolsback2Inputs, options?:
 	return __en.putcontrolsback2(inputs)
 });
 export { putcontrolsback2 as "putControlsBack" }
+/**
+* | output |
+* | --- |
+* | "Dyslexia-friendly letters" |
+*
+* @param {Readablefont1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const readablefont1 = /** @type {((inputs?: Readablefont1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Readablefont1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.readablefont1(inputs)
+	return __en.readablefont1(inputs)
+});
+export { readablefont1 as "readableFont" }
 /**
 * | output |
 * | --- |

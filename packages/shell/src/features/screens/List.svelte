@@ -10,6 +10,7 @@
   import Steps from './Steps.svelte'
   import ControlRows from '../controls-screen/ControlRows.svelte'
   import Layouts from '../controls-screen/Layouts.svelte'
+  import { paletteNames } from '../theme/palettes.ts'
 
   let { item }: { item: Extract<Item, { type: 'list' }> } = $props()
   const host = getContext<Host>('host')
@@ -85,6 +86,8 @@
 {:else if item.from === 'presets'}
   {#each Object.entries(presetWords) as [name, word] (name)}
     {@const on = $presets.includes(name as keyof typeof presetWords)}
+    <!-- With the font, Help seeing also turns on the letters made for dyslexia, and its line says so. -->
+    {@const says = name === 'seeing' && host.readableFont ? 'helpSeeingSaysLetters' : `${word}Says`}
     <button
       class="item switch preset {lined.button}"
       role="switch"
@@ -92,8 +95,26 @@
       use:shape={{ corner: host.look.corners.button }}
       onclick={() => host.access.setPreset(name as keyof typeof presetWords, !on)}
     >
-      <span class="lbl {lined.label}">{$t(word)} <small class={ui.says}>{$t(`${word}Says`)}</small></span>
+      <span class="lbl {lined.label}">{$t(word)} <small class={ui.says}>{$t(says)}</small></span>
       {@render turned(on)}
+    </button>
+  {/each}
+{:else if item.from === 'palettes'}
+  {#each paletteNames as name, palette (name)}
+    <button
+      class="item radio {lined.button}"
+      role="radio"
+      aria-checked={$settings.palette === palette}
+      use:shape={{ corner: host.look.corners.button }}
+      onclick={() => host.set('palette', palette as typeof $settings.palette)}
+    >
+      <span class="lbl {lined.label}"
+        >{#each host.lookAt(palette).colours.player.slice(0, 2) as colour, player (player)}<i
+            class="swatch {ui.swatch}"
+            style:background={colour}
+          ></i>{/each}{$t(`palette${name[0]?.toUpperCase()}${name.slice(1)}`)}</span
+      >
+      <span class="tick {ui.tick}" aria-hidden="true">{$settings.palette === palette ? '✓' : ''}</span>
     </button>
   {/each}
 {:else if item.from === 'touch'}

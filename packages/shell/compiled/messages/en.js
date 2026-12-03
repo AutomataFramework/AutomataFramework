@@ -22,6 +22,7 @@
 /** @typedef {{}} Clickright1Inputs */
 /** @typedef {{}} Clicktotry2Inputs */
 /** @typedef {{}} CloseInputs */
+/** @typedef {{}} ColoursInputs */
 /** @typedef {{}} _ContinueInputs */
 /** @typedef {{}} ContrastInputs */
 /** @typedef {{}} Contrastmore1Inputs */
@@ -60,6 +61,7 @@
 /** @typedef {{}} Helphearingsays2Inputs */
 /** @typedef {{}} Helpseeing1Inputs */
 /** @typedef {{}} Helpseeingsays2Inputs */
+/** @typedef {{}} Helpseeingsaysletters3Inputs */
 /** @typedef {{}} Hintback1Inputs */
 /** @typedef {{}} Hintchange1Inputs */
 /** @typedef {{}} Hintchoose1Inputs */
@@ -137,6 +139,10 @@
 /** @typedef {{}} Padstart1Inputs */
 /** @typedef {{}} Padx1Inputs */
 /** @typedef {{}} Pady1Inputs */
+/** @typedef {{}} Paletteblue1Inputs */
+/** @typedef {{}} Palettegreen1Inputs */
+/** @typedef {{}} Palettenormal1Inputs */
+/** @typedef {{}} Palettered1Inputs */
 /** @typedef {{}} PausedInputs */
 /** @typedef {{}} Picklanguage1Inputs */
 /** @typedef {{}} Pinchin1Inputs */
@@ -150,6 +156,7 @@
 /** @typedef {{}} Previouslayout1Inputs */
 /** @typedef {{}} Putback1Inputs */
 /** @typedef {{}} Putcontrolsback2Inputs */
+/** @typedef {{}} Readablefont1Inputs */
 /** @typedef {{}} ResumeInputs */
 /** @typedef {{}} Rightstickdown2Inputs */
 /** @typedef {{}} Rightstickleft2Inputs */
@@ -285,6 +292,10 @@ export const clicktotry2 = /** @type {(inputs: Clicktotry2Inputs) => LocalizedSt
 
 export const close = /** @type {(inputs: CloseInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Close`)
+};
+
+export const colours = /** @type {(inputs: ColoursInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Colours`)
 };
 
 export const _continue = /** @type {(inputs: _ContinueInputs) => LocalizedString} */ () => {
@@ -437,6 +448,10 @@ export const helpseeing1 = /** @type {(inputs: Helpseeing1Inputs) => LocalizedSt
 
 export const helpseeingsays2 = /** @type {(inputs: Helpseeingsays2Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Bigger words, stronger colours, menus read out loud`)
+};
+
+export const helpseeingsaysletters3 = /** @type {(inputs: Helpseeingsaysletters3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Bigger words, stronger colours, menus read out loud and letters that are easier to read`)
 };
 
 export const hintback1 = /** @type {(inputs: Hintback1Inputs) => LocalizedString} */ () => {
@@ -747,6 +762,22 @@ export const pady1 = /** @type {(inputs: Pady1Inputs) => LocalizedString} */ () 
 	return /** @type {LocalizedString} */ (`Y button`)
 };
 
+export const paletteblue1 = /** @type {(inputs: Paletteblue1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Blue is hard to see`)
+};
+
+export const palettegreen1 = /** @type {(inputs: Palettegreen1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Green is hard to see`)
+};
+
+export const palettenormal1 = /** @type {(inputs: Palettenormal1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Normal`)
+};
+
+export const palettered1 = /** @type {(inputs: Palettered1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Red is hard to see`)
+};
+
 export const paused = /** @type {(inputs: PausedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Paused`)
 };
@@ -797,6 +828,10 @@ export const putback1 = /** @type {(inputs: Putback1Inputs) => LocalizedString} 
 
 export const putcontrolsback2 = /** @type {(inputs: Putcontrolsback2Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Put the controls back`)
+};
+
+export const readablefont1 = /** @type {(inputs: Readablefont1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Dyslexia-friendly letters`)
 };
 
 export const resume = /** @type {(inputs: ResumeInputs) => LocalizedString} */ () => {

@@ -16,6 +16,8 @@ const start: Settings = {
   textSize: 0,
   contrast: 0,
   motion: 0,
+  palette: 0,
+  readableFont: false,
   bindings: [{ keys: {}, pad: {}, tap: [] }],
   touch: [],
   frameCounter: false,
@@ -36,9 +38,9 @@ const places = [
   { x: 0.2, y: 0.8, size: 1 },
   { x: 0.8, y: 0.8, size: 1.25 },
 ]
-const apply = (now: Settings, name: 'seeing' | 'hearing' | 'buttons', on: boolean): Settings => ({
+const apply = (now: Settings, name: 'seeing' | 'hearing' | 'buttons', on: boolean, readable = false): Settings => ({
   ...now,
-  ...presetChanges(name, on, { now, start, actions, places }),
+  ...presetChanges(name, on, { now, start, actions, places, readable }),
 })
 
 test('Help seeing: bigger text, more contrast, menus read aloud and sound cues; off puts back what it changed', () => {
@@ -48,6 +50,21 @@ test('Help seeing: bigger text, more contrast, menus read aloud and sound cues; 
   expect(apply({ ...start, contrast: 2 }, 'seeing', true).contrast).toBe(2)
   const off = apply(on, 'seeing', false)
   expect(off).toEqual(start)
+})
+
+test('Help seeing also turns on the letters made for dyslexia where the game has the font, and off puts them back', () => {
+  const on = apply(start, 'seeing', true, true)
+  expect([on.readableFont, on.textSize, on.narrate]).toEqual([true, 2, true])
+  expect(apply(on, 'seeing', false, true)).toEqual(start)
+  // Turned on by the player before, the letters stay on when Help seeing goes off.
+  const already = { ...start, readableFont: true }
+  expect(apply(apply(already, 'seeing', true, true), 'seeing', false, true).readableFont).toBe(true)
+})
+
+test('without the font, Help seeing leaves the letters alone: no switch, and nothing set that does nothing', () => {
+  const on = apply(start, 'seeing', true, false)
+  expect(on.readableFont).toBe(false)
+  expect(apply(on, 'seeing', false, false)).toEqual(start)
 })
 
 test('Help hearing shows sounds as words; Help with buttons taps instead of holds and makes the buttons biggest', () => {

@@ -24,7 +24,7 @@ export default defineConfig({
     {
       name: 'tablet',
       testMatch: [
-        '**/shell/tests/journeys/{shell,settings,access,inputs,presets,cues,page,menus,top-bar,controls-banner,remap-extras,layouts,device-sections,touch-editor,back}.spec.ts',
+        '**/shell/tests/journeys/{shell,settings,access,inputs,presets,cues,page,menus,top-bar,controls-banner,remap-extras,layouts,device-sections,touch-editor,back,splash,palettes,letters}.spec.ts',
         // A game made with the starter is played, saved and loaded on all three profiles (C10).
         '**/tools/tests/journeys/newcomer.spec.ts',
       ],
@@ -33,13 +33,17 @@ export default defineConfig({
     {
       name: 'computer',
       testMatch: [
-        '**/shell/tests/journeys/{shell,settings,access,inputs,presets,cues,page,menus,things,top-bar,controls-banner,remap-extras,layouts,device-sections,touch-editor,back}.spec.ts',
+        '**/shell/tests/journeys/{shell,settings,access,inputs,presets,cues,page,menus,things,top-bar,controls-banner,remap-extras,layouts,device-sections,touch-editor,back,splash,palettes,letters}.spec.ts',
         '**/2d/tests/features/draw/draw.spec.ts',
         '**/tools/tests/journeys/newcomer.spec.ts',
       ],
       use: { browserName: 'chromium', viewport: { width: 1280, height: 720 } },
     },
-    // The look check also runs on a phone in WebKit.
-    { name: 'phone-webkit', testMatch: '**/shell/tests/journeys/look.spec.ts', use: { ...devices['iPhone SE'] } },
+    // The look check and the moves also run on a phone in WebKit, Safari's engine.
+    {
+      name: 'phone-webkit',
+      testMatch: '**/shell/tests/journeys/{look,moves}.spec.ts',
+      use: { ...devices['iPhone SE'] },
+    },
   ],
 })

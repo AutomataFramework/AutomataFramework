@@ -15,6 +15,10 @@ export type Settings = {
   textSize: 0 | 1 | 2
   contrast: 0 | 1 | 2
   motion: 0 | 1 | 2
+  /** The colours: Normal (0), or for eyes that find red (1), green (2) or blue (3) hard to see. */
+  palette: 0 | 1 | 2 | 3
+  /** Letters made for dyslexia, where the game has the font. */
+  readableFont: boolean
   bindings: Bindings[]
   touch: TouchPlace[]
   frameCounter: boolean
@@ -101,6 +105,8 @@ const fits: { [Key in SettingName]: (value: unknown) => boolean } = {
   textSize: (v) => levelOf(v, 2),
   contrast: (v) => levelOf(v, 2),
   motion: (v) => levelOf(v, 2),
+  palette: (v) => levelOf(v, 3),
+  readableFont: (v) => typeof v === 'boolean',
   bindings: (v) => Array.isArray(v) && v.every(isBindings),
   touch: (v) => Array.isArray(v) && v.every(isPlace),
   frameCounter: (v) => typeof v === 'boolean',
@@ -168,6 +174,8 @@ export function createSettings(
     textSize: asks.fontPx > 20 ? 2 : asks.fontPx > 16 ? 1 : 0,
     contrast: asks.moreContrast ? 1 : 0,
     motion: asks.lessMotion ? 2 : 0,
+    palette: 0,
+    readableFont: false,
     bindings: structuredClone(bindings),
     touch: [],
     frameCounter: false,
@@ -265,12 +273,13 @@ function engineOver(store: KeyValue): PersistentStore {
 }
 
 /** The classes and numbers the levels put on the shell root. Every part reads these; none has a branch of its own. */
-export function levelStyle(settings: Pick<Settings, 'textSize' | 'contrast' | 'motion'>): {
+export function levelStyle(settings: Pick<Settings, 'textSize' | 'contrast' | 'motion'> & { readableFont?: boolean }): {
   classes: string
   vars: string
 } {
   const classes = [`text-${settings.textSize}`, `contrast-${settings.contrast}`, `motion-${settings.motion}`]
   if (settings.contrast === 2) classes.push('plain')
+  if (settings.readableFont === true) classes.push('readable')
   const mo = settings.motion === 0 ? 1 : settings.motion === 1 ? shorter : 0
   return { classes: classes.join(' '), vars: `--ts:${textScale[settings.textSize]};--mo:${mo}` }
 }

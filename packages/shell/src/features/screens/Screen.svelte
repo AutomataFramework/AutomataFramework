@@ -17,12 +17,14 @@
 
   let { screen }: { screen: Screen } = $props()
   const host = getContext<Host>('host')
-  const { t, settings, hasSave, stageWidth, notice, has } = host
+  const { t, settings, hasSave, stageWidth, notice, canSkip, has } = host
 
   const shows = (item: Item, saved: boolean): boolean => {
     const device = deviceShows(item.when, $has)
     if (device !== undefined) return device
     if (item.type === 'steps') return item.when !== 'sharp-screen' || host.sharpScreen
+    // The letters switch would do nothing without the font: where the game has none, it is not there.
+    if (item.type === 'switch' && item.setting === 'readableFont' && !host.readableFont) return false
     if (item.type === 'switch') return item.when !== 'can-buzz' || host.canBuzz
     if (item.type !== 'button' || item.when === undefined) return true
     if (item.when === 'can-fullscreen') return host.fullscreen.can
@@ -88,9 +90,9 @@
       {#each screen.items as item, i (i)}{#if item.type === 'image'}<Image {item} />{/if}{/each}
       {#if screen.title}<div class="name {ui.name}">{$t(screen.title)}</div>{/if}
     </div>
-    <div class="skip {ui.skip}">
-      {#each screen.items as item, i (i)}{#if item.type === 'text'}<span>{$t(item.words)}</span>{/if}{/each}
-    </div>
+    {#if $canSkip}<div class="skip {ui.skip}">
+        {#each screen.items as item, i (i)}{#if item.type === 'text'}<span>{$t(item.words)}</span>{/if}{/each}
+      </div>{/if}
   </div>
 {:else}
   <section

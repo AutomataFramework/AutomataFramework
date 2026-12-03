@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "colours",
+  "kind": "screen",
+  "above": "accessibility",
+  "title": "colours",
+  "back": true,
+  "items": [
+    {
+      "type": "list",
+      "from": "palettes"
+    }
+  ]
+}

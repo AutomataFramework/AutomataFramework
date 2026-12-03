@@ -7,6 +7,12 @@
   --f-title: var(--f-plain);
   --f-main: var(--f-plain);
 }
+/* Letters made for dyslexia: every word of the shell, after the plain font so the switch wins over the top contrast. */
+.automata-shell.readable > .layer {
+  --f-title: var(--f-readable);
+  --f-main: var(--f-readable);
+  --f-plain: var(--f-readable);
+}
 .automata-shell.contrast-1 > .layer {
   --muted: var(--words);
   --line: #6b7682;

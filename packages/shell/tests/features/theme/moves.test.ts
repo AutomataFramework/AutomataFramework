@@ -24,4 +24,9 @@ describe('a theme ease, as anime.js runs it', () => {
     for (const css of ['', 'linear', 'cubic-bezier(1, 2, 3)', 'cubic-bezier(a, b, c, d)', 'bounce'])
       expect(at(css, [0.25, 0.5])).toEqual([0.25, 0.5])
   })
+
+  test('a cubic-bezier with an empty part runs at an even pace, not as if the part were 0', () => {
+    for (const css of ['cubic-bezier(,1,1,1)', 'cubic-bezier(0.2, ,0.3,1)', 'cubic-bezier( , , , )'])
+      expect(at(css, [0.25, 0.5])).toEqual([0.25, 0.5])
+  })
 })

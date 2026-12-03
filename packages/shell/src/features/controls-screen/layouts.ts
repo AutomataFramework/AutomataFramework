@@ -1,5 +1,5 @@
 import { type Action, type Bindings, type Controls, type Layout, layoutBindings } from '@automataframework/core'
-import type { LayoutRow } from '../host/host.ts'
+import type { LayoutRow } from '../remap/screen-types.ts'
 import { keyName } from '../remap/remap.ts'
 
 /** A layout's bindings by its id ('' is the first), or nothing when the controls file has no such layout. */

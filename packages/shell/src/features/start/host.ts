@@ -27,11 +27,18 @@ export function makeHost(parts: {
   words: { word(name: string, inputs?: Record<string, unknown>): string }
   events: Events
   look: Look
+  lookAt(palette: number): Look
+  readableFont: boolean
   languages: string[]
   actions: Action[]
   saves: ReturnType<typeof createSaves>
   session: { hasSave: ReadableAtom<boolean>; savesChanged: ReadableAtom<number> }
-  navigator: { notice: ReadableAtom<string>; noteKeyboard(on?: boolean): void; settleFocus(): void }
+  navigator: {
+    notice: ReadableAtom<string>
+    canSkip: ReadableAtom<boolean>
+    noteKeyboard(on?: boolean): void
+    settleFocus(): void
+  }
   capture: {
     capturing: ReadableAtom<string | null>
     place: ReadableAtom<number>
@@ -78,11 +85,14 @@ export function makeHost(parts: {
     hasSave: parts.session.hasSave,
     languages: parts.languages,
     look: parts.look,
+    lookAt: parts.lookAt,
+    readableFont: parts.readableFont,
     stageWidth: width,
     setStageWidth: (w) => width.set(w),
     noteKeyboard: (on) => parts.navigator.noteKeyboard(on),
     settleFocus: () => parts.navigator.settleFocus(),
     notice: parts.navigator.notice,
+    canSkip: parts.navigator.canSkip,
     savesChanged: parts.session.savesChanged,
     saves: (paths) =>
       (['auto', '1', '2', '3'] as const).map((s) => {

@@ -44,6 +44,8 @@ export function createAccess(parts: {
   actions: Action[]
   /** Where the on-screen controls sit now. */
   places(): TouchPlace[]
+  /** The page has the readable font, so Help seeing may turn its letters on. */
+  readableFont: boolean
   root: HTMLElement
   events: Events
   notice: ReadableAtom<string>
@@ -117,6 +119,7 @@ export function createAccess(parts: {
         start: settings.starting(),
         actions: parts.actions,
         places: parts.places(),
+        readable: parts.readableFont,
       })
       for (const [key, value] of Object.entries(changes)) settings.set(key as SettingName, value as never)
     },

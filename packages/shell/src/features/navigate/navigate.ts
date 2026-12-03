@@ -3,6 +3,7 @@ import { atom } from 'nanostores'
 import type { Events } from '../bus/bus.ts'
 import { somethingWentWrong } from '../error/error.ts'
 import { type createFlow, nextEpisodeName } from '../flow/flow.ts'
+import { type Clock, createTimedScreen, takesFocus } from '../flow/timed.ts'
 import type { Hud, Screen } from '../formats/formats.ts'
 import type { View } from '../host/host.ts'
 import { readPath } from '../hud/read-path.ts'
@@ -34,6 +35,10 @@ export function createNavigator(options: {
   pads: ReturnType<typeof createPadReader>
   touch: { shown: { set(on: boolean): void } }
   padGone(player: number): string
+  /** True while the device in use is a touch screen: a screen that opens by itself then takes no focus. */
+  touchScreen(): boolean
+  /** What a timed screen waits on; the page's own timers unless a test gives its own. */
+  clock?: Clock
   setPlace(name: string): void
   /** Told after each frame is drawn. */
   drawn(): void
@@ -46,7 +51,9 @@ export function createNavigator(options: {
   let playing = false
   let failed = false
   let keyboard = false
-  let timer: ReturnType<typeof setTimeout> | undefined
+  const timed = createTimedScreen(options.clock)
+  // True while the screen that opens is the one a timeout opened.
+  let byTime = false
   let padPress: (command: PadCommand) => void = nothing
   let padScroll: (pixels: number) => void = nothing
   let loop: { pause(): void; resume(): void } | undefined
@@ -62,7 +69,7 @@ export function createNavigator(options: {
   }
 
   function show(): void {
-    clearTimeout(timer)
+    timed.stop()
     options.pads.rest()
     notice.set('')
     options.capture.capturing.set(null)
@@ -86,14 +93,21 @@ export function createNavigator(options: {
         playing = false
         if (here.asking !== undefined) view.set({ kind: 'ask', word: here.asking })
         else view.set({ kind: 'screen', screen: screenOf(here.screen ?? '') })
-        if (here.after !== undefined && here.asking === undefined) timer = setTimeout(() => send('timeout'), here.after)
+        if (here.asking === undefined)
+          timed.start(here, () => {
+            byTime = true
+            send('timeout')
+            byTime = false
+          })
       }
     }
-    // A screen takes focus for a keyboard, never for a finger: its first button, key cap or step, in order. It is
+    // A screen takes focus for a keyboard (or, opened by time, for a device that is not a touch screen), never for a
+    // finger: its first button, key cap or step, in order. It is
     // given on the next frame, not now: the key that opened the screen is still being handled, and focus moved now
     // would let that same key press the new screen's first button too.
     cancelAnimationFrame(focusDue)
-    focusDue = keyboard && !playing ? requestAnimationFrame(focusScreen) : 0
+    const focuses = takesFocus({ keyboard, byTime, touchScreen: options.touchScreen() })
+    focusDue = focuses && !playing ? requestAnimationFrame(focusScreen) : 0
   }
 
   /** The one place a screen is chosen: one the shell makes now, else the game's file of that name. */
@@ -150,6 +164,8 @@ export function createNavigator(options: {
 
   function send(event: string): void {
     if (failed) return onFailed(event)
+    // A splash that holds its skip takes none until its time.
+    if (event === 'skip' && !timed.canSkip.get()) return
     if (event === 'export-save') return options.files.copyNewest()
     if (event === 'import-save') return options.files.bringIn()
     if (event.startsWith('slot-')) {
@@ -219,6 +235,8 @@ export function createNavigator(options: {
     view,
     hudValues,
     notice,
+    /** False while the screen showing holds its skip (`skipAfter`). */
+    canSkip: timed.canSkip,
     hud: (): Hud | undefined => hud,
     show,
     noteKeyboard: (on = true): void => void (keyboard = on),

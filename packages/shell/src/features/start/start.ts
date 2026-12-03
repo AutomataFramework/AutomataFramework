@@ -11,7 +11,6 @@ import {
   editionOf,
   entityCounts,
   hashState,
-  layoutBindings,
   provide,
   recordChanges,
   timeSystems,
@@ -46,6 +45,7 @@ import { nextEpisodeName } from '../flow/flow.ts'
 import { nextEpisodeScreen } from '../next-episode/next-episode.ts'
 import { createSession } from '../play/session.ts'
 import { createCapture } from '../controls-screen/capture.ts'
+import { layoutsBindings } from '../controls-screen/layouts.ts'
 import { watchDevice } from '../device/device.ts'
 import { bannerHolder, openControlsBanner } from '../controls-banner/controls-banner.ts'
 import { createPadReader } from '../remap/pad.ts'
@@ -499,11 +499,4 @@ async function begin<GameState>(
     })
     setup.api.debug = debug
   }
-}
-
-/** A layout's bindings by its id ('' is the first), or nothing when the controls file has no such layout. */
-function layoutsBindings(controls: Controls | undefined, layout: string): Bindings[] | undefined {
-  const list = controls?.layouts ?? []
-  const chosen = layout === '' ? list[0] : list.find((one) => one.id === layout)
-  return controls && chosen ? layoutBindings(controls, chosen.id) : undefined
 }

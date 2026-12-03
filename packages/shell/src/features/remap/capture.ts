@@ -13,13 +13,18 @@ type BindingsSetting = {
  * key (Escape leaves it as it was), the next pad button is its button (B leaves it as it was), and the next mouse
  * click or scroll is its click or scroll (Command: the action stays the same, only what gives it changes).
  */
-export function createCapture(settings: BindingsSetting, actions: Action[]) {
+export function createCapture(
+  settings: BindingsSetting,
+  actions: Action[],
+  ignore: (event: Event) => boolean = () => false,
+) {
   const capturing = atom<string | null>(null)
   window.addEventListener(
     'keydown',
     (event) => {
       const action = capturing.get()
-      if (action === null) return
+      // A key on the controls banner is not the action's new key, and leaves it waiting.
+      if (action === null || ignore(event)) return
       event.preventDefault()
       event.stopPropagation()
       if (event.code !== 'Escape' && canTake(event.code))
@@ -35,7 +40,7 @@ export function createCapture(settings: BindingsSetting, actions: Action[]) {
   let swallow = false
   const takeMouse = (event: Event, input: string | undefined): void => {
     const action = capturing.get()
-    if (action === null || input === undefined) return
+    if (action === null || input === undefined || ignore(event)) return
     event.preventDefault()
     event.stopPropagation()
     settings.set('bindings', bindMouse(settings.get('bindings'), 0, action, input))

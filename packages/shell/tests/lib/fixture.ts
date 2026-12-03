@@ -1,4 +1,6 @@
 // What the shell's browser tests share: the built test game, served once for each worker, and a few ways to drive it.
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { type Locator, type Page, test as base, expect } from '@playwright/test'
 import { buildTestGame, copyOf, serve } from './test-game.ts'
 
@@ -140,6 +142,31 @@ export async function ownCopy(built: string): Promise<{ dir: string; url: string
 }
 
 /**
+ * A copy of the game with a `page` file holding `page`, shown on a web page as an example is. It starts in play unless
+ * `start` keeps the game's own start (the menu, after the splash); `actions` puts these actions in its controls file.
+ */
+export async function framed(
+  built: string,
+  page: Record<string, unknown>,
+  options: { start?: 'play' | 'own'; actions?: unknown[] } = {},
+): Promise<{ dir: string; url: string; close(): Promise<void> }> {
+  const copy = await ownCopy(built)
+  writeFileSync(join(copy.dir, 'config/page.json'), JSON.stringify({ format: 1, id: 'page', kind: 'page', ...page }))
+  const listPath = join(copy.dir, 'automata.json')
+  const list = JSON.parse(readFileSync(listPath, 'utf8')) as { start: string; content: unknown[] }
+  if (options.start !== 'own') list.start = 'play'
+  list.content.push({ id: 'page', kind: 'page', path: 'config/page.json' })
+  writeFileSync(listPath, JSON.stringify(list))
+  if (options.actions) {
+    const controlsPath = join(copy.dir, 'config/controls.json')
+    const controls = JSON.parse(readFileSync(controlsPath, 'utf8')) as { actions: unknown[] }
+    controls.actions = options.actions
+    writeFileSync(controlsPath, JSON.stringify(controls))
+  }
+  return copy
+}
+
+/**
  * Presses a button the way this profile does: by touch where there is touch, by keys otherwise (arrows move focus
  * along the buttons, Enter presses).
  */
@@ -257,6 +284,27 @@ export async function padHold(page: Page, button: number, down: boolean): Promis
     },
     [button, down] as const,
   )
+  await frames(page)
+}
+
+/** Pushes the stand-in pad's left stick to `x`, `y` (each from -1 to 1), and waits for the pad to be read. */
+export async function stickPush(page: Page, x: number, y: number): Promise<void> {
+  await page.evaluate(
+    ([px, py]) => {
+      const pad = (window as unknown as Record<string, { axes: number[] }>)['__pad']
+      if (pad) pad.axes = [px ?? 0, py ?? 0, 0, 0]
+    },
+    [x, y] as const,
+  )
+  await frames(page)
+}
+
+/** Unplugs the stand-in pad (or plugs it back in). */
+export async function unplug(page: Page, gone = true): Promise<void> {
+  await page.evaluate((off) => {
+    const pad = (window as unknown as Record<string, { connected: boolean }>)['__pad']
+    if (pad) pad.connected = !off
+  }, gone)
   await frames(page)
 }
 

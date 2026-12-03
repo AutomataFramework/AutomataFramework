@@ -29,7 +29,7 @@ export function createNavigator(options: {
   files: { copyNewest(): void; bringIn(): void }
   capture: { capturing: { set(action: string | null): void }; padButton(button: number | undefined): boolean }
   pads: ReturnType<typeof createPadReader>
-  touch: { shown: { set(on: boolean): void }; usingPad: { set(on: boolean): void } }
+  touch: { shown: { set(on: boolean): void } }
   padGone(player: number): string
   setPlace(name: string): void
   /** Told after each frame is drawn. */
@@ -190,10 +190,7 @@ export function createNavigator(options: {
     // The right stick scrolls a long list on the screens; in play it is the game's.
     const pixels = options.pads.scroll()
     if (pixels !== 0 && !playing) padScroll(pixels)
-    if (commands.length > 0) {
-      options.touch.shown.set(false)
-      options.touch.usingPad.set(true)
-    }
+    if (commands.length > 0) options.touch.shown.set(false)
     const reader = session.reader
     if (!playing || !reader) return
     if (reader.lastUsed() === 'pad') options.touch.shown.set(false)

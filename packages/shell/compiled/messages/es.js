@@ -1,6 +1,8 @@
 /* eslint-disable */
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{}} AccessibilityInputs */
+/** @typedef {{}} Anybutton1Inputs */
+/** @typedef {{}} Anykey1Inputs */
 /** @typedef {{}} ArrowsInputs */
 /** @typedef {{}} Askmainmenu2Inputs */
 /** @typedef {{}} Askmainmenubody3Inputs */
@@ -24,6 +26,10 @@
 /** @typedef {{}} ControlsInputs */
 /** @typedef {{}} Copysaved1Inputs */
 /** @typedef {{}} CreditsInputs */
+/** @typedef {{}} Devicedesk1Inputs */
+/** @typedef {{}} Deviceinuse2Inputs */
+/** @typedef {{}} Devicepad1Inputs */
+/** @typedef {{}} Devicetouch1Inputs */
 /** @typedef {{}} DoneInputs */
 /** @typedef {{}} EffectsInputs */
 /** @typedef {{}} EmptyInputs */
@@ -50,6 +56,16 @@
 /** @typedef {{}} Helphearingsays2Inputs */
 /** @typedef {{}} Helpseeing1Inputs */
 /** @typedef {{}} Helpseeingsays2Inputs */
+/** @typedef {{}} Hintback1Inputs */
+/** @typedef {{}} Hintchange1Inputs */
+/** @typedef {{}} Hintchoose1Inputs */
+/** @typedef {{}} Hintkeepkey2Inputs */
+/** @typedef {{}} Hintmove1Inputs */
+/** @typedef {{}} Hintor1Inputs */
+/** @typedef {{}} Hintpause1Inputs */
+/** @typedef {{}} Hintscreenbuttons2Inputs */
+/** @typedef {{}} Hintskip1Inputs */
+/** @typedef {{}} Hinttapabutton3Inputs */
 /** @typedef {{}} Holdtap1Inputs */
 /** @typedef {{}} Importsave1Inputs */
 /** @typedef {{}} LanguageInputs */
@@ -77,6 +93,7 @@
 /** @typedef {{}} Newgame1Inputs */
 /** @typedef {{}} Newversion1Inputs */
 /** @typedef {{}} Nextcontrol1Inputs */
+/** @typedef {{}} Nextcontrols1Inputs */
 /** @typedef {{}} Nextepisode1Inputs */
 /** @typedef {{}} Nextepisodeis2Inputs */
 /** @typedef {{}} Nographicscard2Inputs */
@@ -86,7 +103,25 @@
 /** @typedef {{}} OnInputs */
 /** @typedef {{}} OopsInputs */
 /** @typedef {{}} Oopsbody1Inputs */
+/** @typedef {{}} Pada1Inputs */
+/** @typedef {{}} Padb1Inputs */
+/** @typedef {{}} Paddpad1Inputs */
+/** @typedef {{}} Paddpaddown2Inputs */
+/** @typedef {{}} Paddpadleft2Inputs */
+/** @typedef {{}} Paddpadright2Inputs */
+/** @typedef {{}} Paddpadup2Inputs */
 /** @typedef {{ player: NonNullable<unknown> }} Padgone1Inputs */
+/** @typedef {{}} Padleftbumper2Inputs */
+/** @typedef {{}} Padleftstick2Inputs */
+/** @typedef {{}} Padleftstickpress3Inputs */
+/** @typedef {{}} Padlefttrigger2Inputs */
+/** @typedef {{}} Padrightbumper2Inputs */
+/** @typedef {{}} Padrightstick2Inputs */
+/** @typedef {{}} Padrightstickpress3Inputs */
+/** @typedef {{}} Padrighttrigger2Inputs */
+/** @typedef {{}} Padstart1Inputs */
+/** @typedef {{}} Padx1Inputs */
+/** @typedef {{}} Pady1Inputs */
 /** @typedef {{}} PausedInputs */
 /** @typedef {{}} Picklanguage1Inputs */
 /** @typedef {{}} Pinchin1Inputs */
@@ -96,6 +131,7 @@
 /** @typedef {{}} Playupright1Inputs */
 /** @typedef {{ number: NonNullable<unknown> }} PlayerInputs */
 /** @typedef {{}} Presskey1Inputs */
+/** @typedef {{}} Previouscontrols1Inputs */
 /** @typedef {{}} Putback1Inputs */
 /** @typedef {{}} Putcontrolsback2Inputs */
 /** @typedef {{}} ResumeInputs */
@@ -121,6 +157,8 @@
 /** @typedef {{}} Soundcues1Inputs */
 /** @typedef {{}} StayInputs */
 /** @typedef {{ left: NonNullable<unknown>, right: NonNullable<unknown>, up: NonNullable<unknown>, down: NonNullable<unknown> }} Stickkeys1Inputs */
+/** @typedef {{}} Tapanywhere1Inputs */
+/** @typedef {{}} Tapitagain2Inputs */
 /** @typedef {{}} Taptotry2Inputs */
 /** @typedef {{}} Textbig1Inputs */
 /** @typedef {{}} Textbigger1Inputs */
@@ -136,6 +174,14 @@
 
 export const accessibility = /** @type {(inputs: AccessibilityInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Accesibilidad`)
+};
+
+export const anybutton1 = /** @type {(inputs: Anybutton1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Cualquier botón`)
+};
+
+export const anykey1 = /** @type {(inputs: Anykey1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Cualquier tecla`)
 };
 
 export const arrows = /** @type {(inputs: ArrowsInputs) => LocalizedString} */ () => {
@@ -228,6 +274,22 @@ export const copysaved1 = /** @type {(inputs: Copysaved1Inputs) => LocalizedStri
 
 export const credits = /** @type {(inputs: CreditsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Créditos`)
+};
+
+export const devicedesk1 = /** @type {(inputs: Devicedesk1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Teclado y ratón`)
+};
+
+export const deviceinuse2 = /** @type {(inputs: Deviceinuse2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`en uso`)
+};
+
+export const devicepad1 = /** @type {(inputs: Devicepad1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Mando`)
+};
+
+export const devicetouch1 = /** @type {(inputs: Devicetouch1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Táctil`)
 };
 
 export const done = /** @type {(inputs: DoneInputs) => LocalizedString} */ () => {
@@ -332,6 +394,46 @@ export const helpseeing1 = /** @type {(inputs: Helpseeing1Inputs) => LocalizedSt
 
 export const helpseeingsays2 = /** @type {(inputs: Helpseeingsays2Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Letras más grandes, colores más fuertes, menús leídos en voz alta`)
+};
+
+export const hintback1 = /** @type {(inputs: Hintback1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Atrás`)
+};
+
+export const hintchange1 = /** @type {(inputs: Hintchange1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Cambiar`)
+};
+
+export const hintchoose1 = /** @type {(inputs: Hintchoose1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Elegir`)
+};
+
+export const hintkeepkey2 = /** @type {(inputs: Hintkeepkey2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Dejarlo como estaba`)
+};
+
+export const hintmove1 = /** @type {(inputs: Hintmove1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Mover`)
+};
+
+export const hintor1 = /** @type {(inputs: Hintor1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`o`)
+};
+
+export const hintpause1 = /** @type {(inputs: Hintpause1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pausa`)
+};
+
+export const hintscreenbuttons2 = /** @type {(inputs: Hintscreenbuttons2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Usa los botones de la pantalla`)
+};
+
+export const hintskip1 = /** @type {(inputs: Hintskip1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Saltar`)
+};
+
+export const hinttapabutton3 = /** @type {(inputs: Hinttapabutton3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Toca un botón`)
 };
 
 export const holdtap1 = /** @type {(inputs: Holdtap1Inputs) => LocalizedString} */ () => {
@@ -442,6 +544,10 @@ export const nextcontrol1 = /** @type {(inputs: Nextcontrol1Inputs) => Localized
 	return /** @type {LocalizedString} */ (`Siguiente botón`)
 };
 
+export const nextcontrols1 = /** @type {(inputs: Nextcontrols1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Siguiente`)
+};
+
 export const nextepisode1 = /** @type {(inputs: Nextepisode1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Siguiente episodio`)
 };
@@ -478,8 +584,80 @@ export const oopsbody1 = /** @type {(inputs: Oopsbody1Inputs) => LocalizedString
 	return /** @type {LocalizedString} */ (`El juego tuvo un problema. Tus partidas están a salvo.`)
 };
 
+export const pada1 = /** @type {(inputs: Pada1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Botón A`)
+};
+
+export const padb1 = /** @type {(inputs: Padb1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Botón B`)
+};
+
+export const paddpad1 = /** @type {(inputs: Paddpad1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Cruceta`)
+};
+
+export const paddpaddown2 = /** @type {(inputs: Paddpaddown2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Cruceta abajo`)
+};
+
+export const paddpadleft2 = /** @type {(inputs: Paddpadleft2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Cruceta izquierda`)
+};
+
+export const paddpadright2 = /** @type {(inputs: Paddpadright2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Cruceta derecha`)
+};
+
+export const paddpadup2 = /** @type {(inputs: Paddpadup2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Cruceta arriba`)
+};
+
 export const padgone1 = /** @type {(inputs: Padgone1Inputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`${i?.player}: el mando se desconectó. Vuelve a conectarlo, o juega con toques o teclas.`)
+};
+
+export const padleftbumper2 = /** @type {(inputs: Padleftbumper2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Botón superior izquierdo`)
+};
+
+export const padleftstick2 = /** @type {(inputs: Padleftstick2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Palanca izquierda`)
+};
+
+export const padleftstickpress3 = /** @type {(inputs: Padleftstickpress3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pulsa la palanca izquierda`)
+};
+
+export const padlefttrigger2 = /** @type {(inputs: Padlefttrigger2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Gatillo izquierdo`)
+};
+
+export const padrightbumper2 = /** @type {(inputs: Padrightbumper2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Botón superior derecho`)
+};
+
+export const padrightstick2 = /** @type {(inputs: Padrightstick2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Palanca derecha`)
+};
+
+export const padrightstickpress3 = /** @type {(inputs: Padrightstickpress3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pulsa la palanca derecha`)
+};
+
+export const padrighttrigger2 = /** @type {(inputs: Padrighttrigger2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Gatillo derecho`)
+};
+
+export const padstart1 = /** @type {(inputs: Padstart1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Start`)
+};
+
+export const padx1 = /** @type {(inputs: Padx1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Botón X`)
+};
+
+export const pady1 = /** @type {(inputs: Pady1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Botón Y`)
 };
 
 export const paused = /** @type {(inputs: PausedInputs) => LocalizedString} */ () => {
@@ -516,6 +694,10 @@ export const player = /** @type {(inputs: PlayerInputs) => LocalizedString} */ (
 
 export const presskey1 = /** @type {(inputs: Presskey1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Pulsa una tecla…`)
+};
+
+export const previouscontrols1 = /** @type {(inputs: Previouscontrols1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Anterior`)
 };
 
 export const putback1 = /** @type {(inputs: Putback1Inputs) => LocalizedString} */ () => {
@@ -616,6 +798,14 @@ export const stay = /** @type {(inputs: StayInputs) => LocalizedString} */ () =>
 
 export const stickkeys1 = /** @type {(inputs: Stickkeys1Inputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Izquierda ${i?.left}, derecha ${i?.right}, arriba ${i?.up}, abajo ${i?.down}`)
+};
+
+export const tapanywhere1 = /** @type {(inputs: Tapanywhere1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Toca donde quieras`)
+};
+
+export const tapitagain2 = /** @type {(inputs: Tapitagain2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tócalo otra vez`)
 };
 
 export const taptotry2 = /** @type {(inputs: Taptotry2Inputs) => LocalizedString} */ () => {

@@ -1,0 +1,279 @@
+<script lang="ts">
+  import type { ReadableAtom } from 'nanostores'
+  import type { Device } from '../device/device.ts'
+  import type { Host } from '../host/host.ts'
+  import { type Place, type Slide, hintsFor, slideOf, slides } from './hints.ts'
+  import { padPicture } from './pad-pictures.ts'
+
+  /** The strip under the game: one slide per way to play, on the device in use, with the controls for where it is. */
+  let {
+    host,
+    device,
+    place,
+    height,
+  }: { host: Host; device: ReadableAtom<Device>; place: ReadableAtom<Place>; height: ReadableAtom<number> } = $props()
+  // svelte-ignore state_referenced_locally
+  const { t, controls, settings } = host
+  const names: Record<Slide, string> = { touch: 'deviceTouch', pad: 'devicePad', desk: 'deviceDesk' }
+
+  let scroller: HTMLElement | undefined = $state()
+  // svelte-ignore state_referenced_locally
+  let showing: Slide = $state(slideOf(device.get()))
+  const at = $derived(slides.indexOf(showing))
+  const inUse = $derived(slideOf($device))
+
+  const still = (): boolean =>
+    $settings.motion > 0 || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+  /** Goes to a slide: smoothly, or at once with Less motion or the browser's reduced motion. */
+  function go(slide: Slide | undefined, smooth = true): void {
+    if (!slide || !scroller) return
+    showing = slide
+    const left = slides.indexOf(slide) * scroller.clientWidth
+    scroller.scrollTo({ left, behavior: smooth && !still() ? 'smooth' : 'instant' })
+  }
+  let section: HTMLElement | undefined = $state()
+  /** One slide along. At an end its button goes dim and drops the focus, so the other one takes it. */
+  function turn(step: -1 | 1): void {
+    const next = slides[at + step]
+    if (!next) return
+    const kept = section?.contains(document.activeElement) === true
+    go(next)
+    if (kept && slides[slides.indexOf(next) + step] === undefined)
+      section?.querySelectorAll<HTMLElement>('.turn')[step < 0 ? 1 : 0]?.focus()
+  }
+  // The device store moves it (Observer); a new height or width keeps it on the same slide.
+  $effect(() => device.listen((now) => go(slideOf(now))))
+  $effect(() => height.subscribe(() => requestAnimationFrame(() => go(showing, false))))
+
+  /** After a swipe, the slide it settled on. */
+  function settled(): void {
+    if (!scroller || scroller.clientWidth === 0) return
+    showing = slides[Math.round(scroller.scrollLeft / scroller.clientWidth)] ?? showing
+  }
+  let quiet: ReturnType<typeof setTimeout> | undefined
+  const scrolled = (): void => {
+    if ('onscrollend' in window) return
+    clearTimeout(quiet)
+    quiet = setTimeout(settled, 150)
+  }
+
+  /** Every key on the strip stays there: neither the menu nor the game hears it. The arrows change the slide. */
+  function keydown(event: KeyboardEvent): void {
+    event.stopPropagation()
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+    event.preventDefault()
+    turn(event.key === 'ArrowLeft' ? -1 : 1)
+  }
+
+  /** A line too long for its slide fades at its right edge while there is more of it to scroll to. */
+  // `watched` is what the line is drawn from: when it changes, the check runs again.
+  function fades(line: HTMLElement, watched: unknown) {
+    void watched
+    const check = (): void =>
+      void line.classList.toggle('more', line.scrollLeft + line.clientWidth < line.scrollWidth - 1)
+    const sizes = new ResizeObserver(check)
+    sizes.observe(line)
+    line.addEventListener('scroll', check, { passive: true })
+    return { update: check, destroy: () => sizes.disconnect() }
+  }
+</script>
+
+{#snippet arrow(step: -1 | 1)}
+  <button
+    type="button"
+    class="turn"
+    aria-label={$t(step < 0 ? 'previousControls' : 'nextControls')}
+    disabled={slides[at + step] === undefined}
+    onmousedown={(event) => event.preventDefault()}
+    onclick={() => turn(step)}
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d={step < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} /></svg>
+  </button>
+{/snippet}
+
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions (the keys come from its own buttons) -->
+<section
+  class="automata-controls-banner"
+  bind:this={section}
+  class:tall={$height > 64}
+  style="height:{$height}px"
+  aria-label={$t('controls')}
+  data-device={$device}
+  data-slide={showing}
+  onkeydown={keydown}
+>
+  {@render arrow(-1)}
+  <div class="slides" bind:this={scroller} onscroll={scrolled} onscrollend={settled}>
+    {#each slides as slide (slide)}
+      <div
+        class="slide"
+        role="group"
+        aria-roledescription="slide"
+        aria-label={$t(names[slide])}
+        aria-current={slide === inUse ? 'true' : undefined}
+      >
+        <span class="name"
+          >{$t(names[slide])}{#if slide === inUse}<span class="dot" role="img" aria-label={$t('deviceInUse')}
+            ></span>{/if}</span
+        >
+        <span class="line" use:fades={[$place, $controls, $t]}>
+          {#each hintsFor(slide, $place, $controls) as hint, index (index)}
+            <span class="hint">
+              <span>{$t(hint.label)}</span>
+              {#each hint.inputs as input, inputIndex (inputIndex)}
+                {#if 'picture' in input}
+                  {@const picture = padPicture(input.picture)}
+                  <span class="picture" role="img" aria-label={$t(picture?.word ?? '')}>{@html picture?.svg}</span>
+                {:else if 'cap' in input}
+                  <kbd>{input.cap}</kbd>
+                {:else}
+                  <span class="words">{$t(input.word)}</span>
+                {/if}
+              {/each}
+            </span>
+          {/each}
+        </span>
+      </div>
+    {/each}
+  </div>
+  {@render arrow(1)}
+</section>
+
+<style>
+  .automata-controls-banner {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 4px;
+    background: #14141c;
+    color: #fff;
+    border-top: 1px solid #2e2e3a;
+    font:
+      500 15px/1.2 system-ui,
+      -apple-system,
+      'Segoe UI',
+      sans-serif;
+  }
+  .turn {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+  .turn:hover:not(:disabled) {
+    background: #2a2a36;
+  }
+  .turn:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+  .turn:focus-visible {
+    outline: 3px solid #ffd23f;
+    outline-offset: -3px;
+  }
+  .turn svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .slides {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .slides::-webkit-scrollbar {
+    display: none;
+  }
+  .slide {
+    flex: 0 0 100%;
+    min-width: 0;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .tall .slide {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 8px;
+  }
+  .name {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+    color: #c8c8d4;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #ffd23f;
+  }
+  .line {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+  }
+  .line::-webkit-scrollbar {
+    display: none;
+  }
+  .line:global(.more) {
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  }
+  .hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  kbd {
+    font: inherit;
+    font-weight: 600;
+    min-width: 1.6em;
+    padding: 1px 6px;
+    text-align: center;
+    border: 1px solid #8a8a9a;
+    border-radius: 6px;
+  }
+  .words {
+    color: #c8c8d4;
+  }
+  .picture {
+    display: inline-flex;
+  }
+  .picture :global(svg) {
+    width: 24px;
+    height: 24px;
+  }
+  .picture :global(.cut) {
+    fill: #14141c;
+    font-family:
+      system-ui,
+      -apple-system,
+      'Segoe UI',
+      sans-serif;
+  }
+</style>

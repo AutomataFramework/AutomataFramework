@@ -1,23 +1,9 @@
 // The top bar and "Click to try": a game shown on a web page (an example on the site) can ask, in its `page` file, for
 // a bar with its name, Full screen, Mute and a link to its code, and to wait, its first frame dimmed, until a press.
-import { readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
 import type { Page } from '@playwright/test'
-import { answerStartup, expect, frames, ownCopy, padPress, padStandIn, test } from '../lib/fixture.ts'
+import { answerStartup, expect, frames, framed, padPress, padStandIn, test } from '../lib/fixture.ts'
 
 const source = 'https://github.com/AutomataFramework/AutomataFrameworkExamples/tree/main/examples/core/open-a-window'
-
-/** A copy of the game that starts in play, with a `page` file holding `page`. */
-async function framed(built: string, page: Record<string, unknown>) {
-  const copy = await ownCopy(built)
-  writeFileSync(join(copy.dir, 'content/page.json'), JSON.stringify({ format: 1, id: 'page', kind: 'page', ...page }))
-  const listPath = join(copy.dir, 'automata.json')
-  const list = JSON.parse(readFileSync(listPath, 'utf8')) as { start: string; content: unknown[] }
-  list.start = 'play'
-  list.content.push({ id: 'page', kind: 'page', path: 'content/page.json' })
-  writeFileSync(listPath, JSON.stringify(list))
-  return copy
-}
 
 const ticks = (page: Page): Promise<number> => page.evaluate(() => window['__automata'].stats().ticks)
 const waiting = (page: Page): Promise<boolean> =>
@@ -150,7 +136,7 @@ test('a page file with a bar whose code link is not a web address is named, with
   const copy = await framed(served.built, { topBar: { source: 'examples/open-a-window' } })
   try {
     await page.goto(copy.url)
-    await expect(page.getByRole('alert')).toContainText('content/page.json')
+    await expect(page.getByRole('alert')).toContainText('config/page.json')
   } finally {
     await copy.close()
   }

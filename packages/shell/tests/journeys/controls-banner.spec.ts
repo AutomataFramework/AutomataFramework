@@ -150,7 +150,8 @@ test('2, 3: under the game and never over it, at a fixed height that no slide, s
     await page.evaluate(() => window['__automata'].send('pause'))
     await page.evaluate(() => window['__automata'].send('settings'))
     await page.evaluate(() => window['__automata'].send('language'))
-    await page.getByRole('radio', { name: 'Español' }).click()
+    // Picked without a mouse: on the phone a mouse click is the mouse in use, which rightly hides the touch controls.
+    await page.getByRole('radio', { name: 'Español' }).dispatchEvent('click')
     await expect(strip(page)).toHaveAttribute('aria-label', 'Controles')
     expect((await strip(page).boundingBox())?.height).toBe(band.height)
     expect(await page.locator('canvas').boundingBox()).toEqual(canvas)

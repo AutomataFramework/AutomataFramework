@@ -1,0 +1,4 @@
+- Task: S4-1 controls (step 4 spec, criteria 1 to 16, 24), builder Opus 5.5 medium. Updated 2026-12-03T02:45Z.
+- Last commit: 5d9682e (main, before this branch's first commit).
+- Next: S4-1.2 the outer journeys, failing; then core layouts and `takePress`.
+- Open decisions: none.

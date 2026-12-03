@@ -23,10 +23,11 @@ const layers = [
   'error',
   'host',
   'hud',
-  'touch-controls',
   'frame-counter',
   'startup',
   'controls-banner',
+  'touch-controls',
+  'controls-screen',
   'screens',
   'flow',
   'next-episode',
@@ -36,7 +37,7 @@ const layers = [
   'start',
 ]
 
-test('shell: every import goes down the layers: formats, words, bus, settings, theme, graphics, page, sound, top-bar, press-to-start, remap, device, access, parts, loading, saves-screen, error, host, hud, touch-controls, frame-counter, startup, controls-banner, screens, flow, next-episode, play, navigate, debug, start', () => {
+test('shell: every import goes down the layers: formats, words, bus, settings, theme, graphics, page, sound, top-bar, press-to-start, remap, device, access, parts, loading, saves-screen, error, host, hud, frame-counter, startup, controls-banner, touch-controls, controls-screen, screens, flow, next-episode, play, navigate, debug, start', () => {
   expect(layerProblems(`${import.meta.dir}/../src`, layers)).toEqual([])
 })
 

@@ -1,4 +1,4 @@
-// The shell's parts: its feature folders grouped into nine named parts, each with its own line budget. Both the
+// The shell's parts: its feature folders grouped into eleven named parts, each with its own line budget. Both the
 // architecture test and `scripts/check-line-budgets.ts` read this table, so it is the one place the grouping lives.
 //
 // Two rules keep it true:
@@ -18,11 +18,11 @@ export const parts: Part[] = [
   { name: 'base', budget: 800, features: ['formats', 'words', 'bus', 'settings'] },
   { name: 'look', budget: 550, features: ['theme'] },
   { name: 'page', budget: 550, features: ['graphics', 'page', 'sound', 'top-bar', 'press-to-start'] },
-  { name: 'input', budget: 500, features: ['remap', 'device'] },
+  { name: 'input', budget: 600, features: ['remap', 'device'] },
   { name: 'access', budget: 450, features: ['access'] },
   {
-    name: 'screens',
-    budget: 2150,
+    name: 'pieces',
+    budget: 1200,
     features: [
       'parts',
       'loading',
@@ -30,13 +30,13 @@ export const parts: Part[] = [
       'error',
       'host',
       'hud',
-      'touch-controls',
       'frame-counter',
       'startup',
       'controls-banner',
-      'screens',
     ],
   },
+  { name: 'controls', budget: 600, features: ['touch-controls', 'controls-screen'] },
+  { name: 'screens', budget: 850, features: ['screens'] },
   { name: 'flow', budget: 750, features: ['flow', 'next-episode', 'play', 'navigate'] },
   { name: 'debug', budget: 350, features: ['debug'] },
   { name: 'start', budget: 850, features: ['start'] },

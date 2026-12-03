@@ -65,11 +65,16 @@ Unit S4-1, Framework, controls:
    key adds it. Each key does the action in play. A stick keeps its four places with one key each.
 2. **Nothing is left without a key, and no key does two things.** Putting a key in a place another action holds
    swaps the two, as today. Adding a key another action holds moves it over when that action has another key, and
-   is refused when it is that action's only key. After any run of binds and resets every action has at least one
-   key and no key belongs to two actions (a unit test with 500 generated runs from a fixed seed, no new library).
+   is refused when it is that action's only key. After any run of binds, resets and layouts, every action that
+   has a key in the layout in use still has at least one, and no key belongs to two actions (a unit test with 500
+   generated runs from a fixed seed, no new library; its controls file has one action with no keys at all, which a
+   valid file may have, and that action is never given one by a reset).
 3. **Reset one action.** Each row has "Put {action} back": its keys, pad button, click and hold-or-tap go back to
    how the layout in use has them. An action that held one of those takes its own back, and so on until none moves.
-   "Put the controls back" still resets every row, to the layout in use.
+   "Put the controls back" still resets every row, to the layout in use. There is one source for "how the layout
+   in use came": `settings.defaultBindings()`, which from now on gives the layout in use's bindings. The row
+   reset, `putControlsBack` (`access/access.ts`) and the stick give-back in `bindKey` (its `defaults`, passed by
+   `remap/capture.ts`) all read it, so under "Arrow keys" a stick's place goes home to the layout's key.
 4. **A status line.** Under the rows one line (`aria-live="polite"`) says what the last change did, in the words
    under "Words": the new key, a swap, a refusal and why, a reset, "Left as it was". It is empty when the screen
    opens.
@@ -79,13 +84,18 @@ Unit S4-1, Framework, controls:
 6. **A firm stick push binds; drift never does.** While a button action waits, a stick pushed to 0.6 or more, after
    it has rested under 0.25 since the wait began, binds that way of the stick (`axis:N:+` or `axis:N:-`), and the
    cap reads it in words ("Left stick up"). A stick held at 0.3 for 3 seconds binds nothing, and so does a stick
-   already past 0.6 when the wait began until it has come back to rest. In play the push does the action.
-7. **Sections follow the device.** Any screen item may carry `when`: `has-pad` (a pad is plugged in now),
+   already past 0.6 when the wait began until it has come back to rest. In play the push does the action. While
+   an action waits, stick pushes go only to the wait: they do not move the focus (today the screens' pad reader
+   turns a push past 0.5 into a d-pad step), so the focus is still on the waiting row after the push.
+7. **Sections follow the device.** Any screen item may carry `when`: `has-pad` (the page sees a pad now),
    `has-touch` (the screen takes fingers) or `has-keys` (the main pointer is not a finger, or a key has been
-   pressed). An item whose `when` is false is not drawn and not reachable. The `controls` list draws nothing with
-   neither keys nor a pad. Plugging a pad in or out changes the screen within 1 second with no reload, and the
-   focus, if it was on a part that went away, is on the screen's first part. Measured: small phone, no pad, sees no
-   key caps and no pad section; computer sees no touch section.
+   pressed). The three join each item type's own `when` values (`has-save`, `can-buzz`, `sharp-screen` and the
+   rest); an item takes one value. An item whose `when` is false is not drawn and not reachable. The `controls`
+   list draws nothing with neither keys nor a pad. A browser shows a page a pad only once a button on it is
+   pressed, so: `has-pad` turns true within 1 second of the pad's first press and false within 1 second of the
+   pad going, with no reload, and the focus, if it was on a part that went away, is on the screen's first part
+   (the rule `navigate.ts` already has). The journey uses the fixture's `padStandIn` and `unplug`. Measured: small
+   phone, no pad, sees no key caps and no pad section; computer sees no touch section.
 8. **The layout picker.** A controls file may list `layouts`. Where it does, a screen's `layouts` list shows: the
    layout's name between Previous and Next buttons (44 px or more each way), one dot per layout with the shown one
    filled, one line that says what it is for, a preview (one row per action: its key caps and its name; pad names
@@ -102,7 +112,9 @@ Unit S4-1, Framework, controls:
     the same state, tick for tick, whatever the settings of the machine that replays it.
 11. **`takePress(action, player?)`** is the call a game uses for criterion 10: true once per press, on the tick it
     is asked, when the press went down this tick or within the action's early time and no earlier call took it.
-    `wasPressed` is unchanged. Documented in core's README with a jump as the example.
+    `wasPressed` is unchanged. Its counts live in the context, not the state: `reset()` and a load clear them, so
+    a press made before a load never counts after it. A stored `early` is checked when settings are read (whole
+    ticks, 0 to 30; `isBindings` in `settings.ts`). Documented in core's README with a jump as the example.
 12. **On-screen buttons fade.** In play, 2 seconds after the last touch on the screen the on-screen controls go to
     30% (or stay at their own strength when that is lower); a touch anywhere brings them back at once. With Less
     motion the change has no glide. They never fade while the layout is being edited. Seen twice, 0.5 s and 3.5 s
@@ -120,7 +132,10 @@ Unit S4-1, Framework, controls:
     gesture) does what Escape does on a screen: closes a dialog, leaves a waiting action as it was, goes back one
     screen; in play it opens the pause screen. On the first screen it leaves the page as it would without the
     shell. It never needs two presses for one step. Inside a frame (the site's example frames) and with
-    `"backGesture": false` in the page file the shell leaves Back alone.
+    `"backGesture": false` in the page file the shell leaves Back alone. The rule the unit test follows: the page
+    holds one history entry per step above the first screen (a screen, a dialog, a waiting action, play); a step
+    forward adds one after the first gesture; the shell's own way back (Escape, a Back button, B) calls
+    `history.back()` and skips the `popstate` it causes, so the entries and the steps always match.
 
 Unit S4-2, Framework, look and start:
 
@@ -130,24 +145,36 @@ Unit S4-2, Framework, look and start:
     its `after`, or that has `skipAfter` without `after`, is a problem the flow check names. With no `skipAfter`
     a splash is as it is today.
 18. **Enter works after the splash moves on by itself (SPL-k).** When a screen opens because the time ran out, and
-    the device in use is not a touch screen, the screen's first part has the focus: the journey waits out the
+    the device in use is not a touch screen, the screen's first part has the focus (`focusScreen` takes the first
+    button, which on the menu is its main button, as the queue row asks): the journey waits out the
     splash, presses Enter and reaches play. On the small phone nothing shows a focus ring after the time runs out.
 19. **Three palettes.** A setting `palette` (0 Normal, 1 "Red is hard to see", 2 "Green is hard to see", 3 "Blue is
     hard to see") lays that palette's colours over the theme's on every screen and the HUD. The shell has its own
     values for its `focus` and `player` colours; a theme file may give its own per palette for any colour key. The
-    game's picture is not filtered or changed.
+    game's picture is not filtered or changed. The player colours are drawn nowhere today, so this unit draws
+    them: `cssVars` gives `--player-1`, `--player-2` and so on, a player's mark on the HUD (`hud/Mark.svelte`) is
+    filled with that player's colour, and a HUD bar that belongs to a player is filled with it too. The mark keeps
+    its shape and its words, so players still never differ by colour alone. A journey shoots the two-player HUD
+    and the menu's focus ring under Normal and under one other palette, and reads the mark's fill from the page.
 20. **Palettes are measured.** For each palette, at each contrast level, in a unit test: words on the page, words on
     a button and words on the main button are 4.5 to 1 or more; the focus ring on the page is 3 to 1 or more; and the
     two player colours, seen through that palette's own colour-blindness (the Machado 2009 matrices at full
     strength, written in the test), differ by 3 to 1 or more in brightness or by 40 or more in CIE76. More contrast
-    at its top level keeps its own black, white and yellow under every palette.
+    at its top level keeps its own black, white and yellow under every palette. The contrast levels' colours live
+    only in `screens/styles/levels.css`: the test reads the `contrast-1` and `contrast-2` blocks from that file and
+    lays them over the palette's colours as the page does, and fails if it finds no such block, so it measures
+    what each level shows and cannot pass on level 0 alone.
 21. **A screen for it.** A `palettes` list draws the four as one-of-four choices, each with its two player colours
     as swatches and its name; the choice shows at once and holds across a reload.
 22. **Dyslexia-friendly letters.** A switch (`readableFont`) puts every word of the shell (titles, buttons, HUD,
     captions, the strip) in the theme's `fonts.readable`, which starts as OpenDyslexic with the plain font behind
     it. "Help seeing" turns it on and its line says so. Measured at each text size, in English and Spanish, on the
     three sizes: no button's words are cut off and no two parts overlap. The font's file is asked for only once the
-    switch is on (the journey counts requests).
+    switch is on (the journey counts requests). A player never sees a switch that does nothing: the shell ships
+    no font, so the switch is drawn, and Help seeing sets it and says so in its line, only when the page has a
+    font face of the readable font's family (looked for among `document.fonts`' faces by family name, loaded or
+    not; a pure function with unit cases). In a game without the font there is no switch and Help seeing's line
+    is today's (a journey step on a copy of the test game without the font).
 23. **WebKit runs the moves (SPL-m).** The `phone-webkit` profile runs `moves.spec.ts` as well as `look.spec.ts`,
     and `easeOf('cubic-bezier(,1,1,1)')` gives an even pace, as it does for any part that is not a number.
 
@@ -210,7 +237,7 @@ its Site row, with its repo's `this-repo` and `verify` skills. The rest of this 
 | Part | Features, in layer order | Lines today | After step 4, about | Budget |
 |---|---|---|---|---|
 | `input` | remap, device | 417 | 565 | 600 (was 500) |
-| `pieces` (new name) | parts, loading, saves-screen, error, host, hud, frame-counter, startup, controls-banner | 1140 | 1150 | 1175 |
+| `pieces` (new name) | parts, loading, saves-screen, error, host, hud, frame-counter, startup, controls-banner | 1140 | 1165 | 1200 |
 | `controls` (new) | touch-controls, controls-screen (new feature) | 200 | 550 | 600 |
 | `screens` | screens | 752 | 790 | 850 |
 
@@ -229,6 +256,13 @@ of 3500. A part that would still pass its budget is a new card naming the part, 
   store, the layouts and the touch draft. Its only caller is `startGame`.
 - `remap/remap.ts`: tested by `tests/features/remap/remap.test.ts`; `setTap` is also read by `access/presets.ts`.
   `bindKey`, `bindPad` and `bindMouse` are called from `remap/capture.ts`.
+- `settings.defaultBindings()` ("how the controls came") has two readers: `access/access.ts` line 124
+  (`putControlsBack`) and `remap/capture.ts` line 33 (the `defaults` given to `bindKey`). Both follow the layout in
+  use once it does (criterion 3); `resetAction` is its third reader.
+- `remap/pad.ts` `poll` turns the left stick past 0.5 into d-pad steps (`b12` to `b15`) for the screens; criterion
+  6 holds those back while an action waits.
+- `theme/css.ts` `cssVars`, `hud/Mark.svelte` and `hud/Hud.svelte`: the player colours are drawn for the first time
+  (criterion 19). `screens/styles/levels.css` is read by criterion 20's test.
 - Core `readInputs` (`input/read.ts`): callers are the shell's `play/session.ts` `createSession`, the 2d package's
   `run/controls.ts` `readControls`, and core's held-key, held-pad and mouse tests. `defaultBindings`: callers are
   2d `run/run.ts` `start()`, the shell's `begin()` and core's held-key and held-pad tests. `PlayerInput`
@@ -277,7 +311,8 @@ of 3500. A part that would still pass its budget is a new card naming the part, 
 | `packages/core/src/features/input/read.ts` | each player's `early` times (in ticks) on `PlayerInput` when the bindings have any | 10 |
 | `packages/core/src/features/context/context.ts`, `game/game.ts`, `index.ts` | `PlayerInput.early`; ticks since each press and whether it was taken; `takePress` | 30 |
 | `packages/shell/src/features/remap/remap.ts` | a place for `bindKey`; `addKey`; `resetAction`; `padName` for stick ways; what each change reports for the status line | 95 |
-| `packages/shell/src/features/remap/capture.ts`, `pad.ts` | a place or "add" per wait; Tab and Start refused in words; the firm push with its rest rule | 40 |
+| `packages/shell/src/features/remap/capture.ts`, `pad.ts` | a place or "add" per wait; Tab and Start refused in words; the firm push with its rest rule; no d-pad steps from a stick while an action waits; `defaults` from the layout in use | 45 |
+| `packages/shell/src/features/access/access.ts` (part `access`, 358 of 450) | `putControlsBack` reads the layout in use through `settings.defaultBindings()`; no line of its own may need to change, and its unit test gains the non-first-layout case | 3 |
 | `packages/shell/src/features/device/device.ts` | `available`: a store of `{ pad, touch, keys }` | 15 |
 | `packages/shell/src/features/controls-screen/layouts.ts` (new) | which layouts show, the preview rows, using one | 60 |
 | `packages/shell/src/features/controls-screen/Layouts.svelte` (new) | the picker | 90 |
@@ -285,7 +320,7 @@ of 3500. A part that would still pass its budget is a new card naming the part, 
 | `packages/shell/src/features/touch-controls/state.ts`, `layout.ts`, `TouchControls.svelte`, new `fade.ts` | the draft with Save, Cancel and reset; the grid and its snap; the fade; the strength | 100 |
 | `packages/shell/src/features/screens/List.svelte`, `Screen.svelte`, `Shell.svelte` | `when` for every item; the `layouts` source; Save, Cancel and the per-button switch in the `touch` list; less the moved rows | 40 |
 | `packages/shell/src/features/page/back.ts` (new) | the Back handler | 45 |
-| `packages/shell/src/features/settings/settings.ts`, `formats/formats.ts` | settings `layout`, `touchOpacity`; `when` values; list source `layouts`; page key `backGesture` | 40 |
+| `packages/shell/src/features/settings/settings.ts`, `formats/formats.ts` | settings `layout`, `touchOpacity`; `defaultBindings()` gives the layout in use's bindings; `isBindings` checks `early`; `when` values; list source `layouts`; page key `backGesture` | 50 |
 | `packages/shell/src/features/host/host.ts`, `start/host.ts`, `start/start.ts` | rows with `keys`; the new calls and stores | 45 |
 | `packages/shell/messages/en.json`, `es.json` | the words below | data |
 
@@ -296,11 +331,13 @@ of 3500. A part that would still pass its budget is a new card naming the part, 
 | `packages/shell/src/features/formats/formats.ts` | flow `skipAfter`; theme `palettes` and `fonts.readable`; list source `palettes` | 20 |
 | `packages/shell/src/features/flow/flow.ts`, `navigate/navigate.ts` | `skipAfter` in `flowProblems`; `skip` held until then; a store "can skip"; focus after a timeout (criterion 18) | 30 |
 | `packages/shell/src/features/screens/Screen.svelte`, `controls-banner/hints.ts` | skip words and the Skip hint follow "can skip" | 15 |
-| `packages/shell/src/features/theme/palettes.ts` (new), `default.ts`, `css.ts` | the shell's palette table; `lookOf(theme, palette)`; `fonts.readable` and `--f-readable` | 50 |
+| `packages/shell/src/features/theme/palettes.ts` (new), `default.ts`, `css.ts` | the shell's palette table; `lookOf(theme, palette)`; `--player-N`; `fonts.readable` and `--f-readable`; "has the readable font" | 60 |
+| `packages/shell/src/features/hud/Mark.svelte`, `Hud.svelte` (part `pieces`) | a player's mark and a player's bar filled with that player's colour | 12 |
+| `packages/shell/src/features/screens/styles/levels.css` | read by criterion 20's test (its two contrast blocks); gains the `readable` class | 4 |
 | `packages/shell/src/features/theme/moves.ts` | `easeOf`: an empty part is not a number | 2 |
-| `packages/shell/src/features/settings/settings.ts`, `screens/styles/levels.css` | settings `palette`, `readableFont`; class `readable` that points the title and main fonts at `--f-readable` | 25 |
+| `packages/shell/src/features/settings/settings.ts` | settings `palette`, `readableFont`; the root class `readable` | 20 |
 | `packages/shell/src/features/screens/List.svelte`, `Shell.svelte` | the `palettes` list; the look recomputed when the palette changes | 30 |
-| `packages/shell/src/features/access/presets.ts` | Help seeing gains `plain('readableFont', () => true)` | 2 |
+| `packages/shell/src/features/access/presets.ts`, `screens/List.svelte` | Help seeing gains the `readableFont` part, used only when the page has the font; its line's two forms | 8 |
 | `packages/shell/package.json`, `tests/fixtures/test-game/src/main.ts` | the font, imported by the test game as its other fonts are | 3 |
 | `playwright.config.ts` | `phone-webkit` also matches `moves.spec.ts` | 1 |
 | `packages/shell/messages/en.json`, `es.json` | the words below | data |
@@ -357,14 +394,17 @@ of 3500. A part that would still pass its budget is a new card naming the part, 
   records inputs with an early time and replays them with none set on the reader. Then the code. Add the README
   lines.
 - [ ] **S4-1.4 Remap.** Unit tests first in `tests/features/remap/`: a place, an add, the only-key refusal, the
-  row reset with its give-backs, stick-way names, and the generated-runs test of criterion 2. Then `remap.ts`,
-  `capture.ts` and `pad.ts` (the rest rule is a small pure function with its own tests: 0.3 held, 0.6 from rest,
-  0.6 from the start).
+  row reset with its give-backs, stick-way names, and the generated-runs test of criterion 2 (with its no-key
+  action). Under a layout that is not the first: a stick's place goes home to the layout's key, the row reset and
+  `putControlsBack` give the layout's bindings. Then `remap.ts`, `capture.ts` and `pad.ts` (the rest rule is a
+  small pure function with its own tests: 0.3 held, 0.6 from rest, 0.6 from the start; and a `poll` case: with an
+  action waiting, a push past 0.5 gives no d-pad step). `remap-extras.spec.ts` checks the focused row after the
+  push.
 - [ ] **S4-1.5 The Controls rows.** Move the `controls` branch of `List.svelte` to `ControlRows.svelte` unchanged
   (the existing `inputs` journeys pass before anything is added), then add the caps, "Add a key", the row reset
   and the status line.
-- [ ] **S4-1.6 Device sections.** `available` in `device.ts` with unit tests (a pad in, a pad out, a key on a
-  tablet), `when` in the formats with schema tests, then `Screen.svelte` and the focus rule.
+- [ ] **S4-1.6 Device sections.** `available` in `device.ts` with unit tests (a pad's first press, a pad gone, a
+  key on a tablet), `when` in the formats with schema tests, then `Screen.svelte` and the focus rule.
 - [ ] **S4-1.7 The layout picker.** `layouts.ts` with unit tests (which show per device, preview rows, the bindings
   a layout gives, "In use"), then `Layouts.svelte`, the `layouts` list source and the `layout` setting.
 - [ ] **S4-1.8 On-screen buttons.** Unit tests first for the draft (Save keeps, Cancel restores, reset, snap to
@@ -388,10 +428,12 @@ of 3500. A part that would still pass its budget is a new card naming the part, 
 - [ ] **S4-2.3 The timed splash.** Unit tests for `flowProblems` and for the navigator with an injected clock
   (skip held, then taken; moving on at `after`; "can skip" turning true), then the code and the two readers.
 - [ ] **S4-2.4 Focus after a timeout.** A navigator unit test, then the fix; the journey of criterion 18.
-- [ ] **S4-2.5 Palettes.** The measured test of criterion 20 first (it fails with no table), then `palettes.ts`,
-  `lookOf`, the setting, the `palettes` list and the theme schema.
-- [ ] **S4-2.6 Letters.** The setting, `fonts.readable`, the class, the preset's part (its unit test in
-  `tests/features/access/`), the font in the test game, and the measured journey of criterion 22.
+- [ ] **S4-2.5 Palettes.** The measured test of criterion 20 first (it reads the contrast blocks from
+  `levels.css` and fails with no table), then `palettes.ts`, `lookOf`, `--player-N`, the mark's and the bar's
+  fill, the setting, the `palettes` list and the theme schema; the HUD shot under two palettes.
+- [ ] **S4-2.6 Letters.** Unit cases for "has the readable font" first, then the setting, `fonts.readable`, the
+  class, the preset's part (its unit tests in `tests/features/access/`, with and without the font), the font in
+  the test game, the measured journey of criterion 22 and its step on a copy without the font.
 - [ ] **S4-2.7 Finish.** As S4-1.10, with `verify` on Settings and the splash, and the palettes shot at each
   contrast level for the reviewer.
 
@@ -402,9 +444,10 @@ of 3500. A part that would still pass its budget is a new card naming the part, 
 - The early press is a core call (`takePress`), not something the reader does to `wasPressed`, so a game takes an
   early press only when it can act, and step 13a can use the same call.
 - The shell ships no font; the game brings OpenDyslexic as it brings its other fonts, and the theme may name
-  another readable font.
+  another readable font. Without the font the switch is not there (criterion 22).
 - Palettes change colour tokens only. The shell's default look is nearly all grey, so its own table is small; the
-  theme key is what lets a colourful game answer the setting.
+  theme key is what lets a colourful game answer the setting. The player colours get drawn on the HUD so the
+  palettes show there (criterion 19).
 - The Back handler is off inside a frame, so on the site's example frames Back still leaves the page.
 - On a touch screen with no keys and no pad the picker's preview has no caps, and key-only layouts are left out.
 
@@ -414,3 +457,6 @@ of 3500. A part that would still pass its budget is a new card naming the part, 
 - Every criterion names a check a program can run; 12, 21 and 22 also give the reviewer pictures.
 - No unit owns a file another owns alone; the shared files are named with the merge rule.
 - Open: D1 only. Nothing else waits on the owner.
+- Plan audit round 1 (`audits/2026-12-03-step-4-1-plan-audit.md`, FAIL at 23f5f42): I1 to I7 and N1 to N5 are
+  answered in criteria 2, 3, 6, 7, 11, 16, 18, 19, 20 and 22, the Files tables, Reaches and tasks S4-1.4, S4-1.6,
+  S4-2.5 and S4-2.6. N6 (the live-state file) is deleted in the commit before the merge.

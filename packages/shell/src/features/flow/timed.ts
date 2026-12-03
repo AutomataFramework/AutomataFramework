@@ -3,7 +3,7 @@ import { atom } from 'nanostores'
 /** Something to wait on: the page's own timers, or a test's clock. `wait` gives back a way to call the wait off. */
 export type Clock = { wait(ms: number, fire: () => void): () => void }
 
-export const pageClock: Clock = {
+const pageClock: Clock = {
   wait(ms, fire) {
     const timer = setTimeout(fire, ms)
     return () => clearTimeout(timer)

@@ -18,9 +18,12 @@ async function timedSplash(page: Page): Promise<void> {
   })
 }
 
-/** Holds the page's clock still from now on: only `run` moves it, frames included. */
+/**
+ * Holds the page's clock still from about now on: only `run` moves it, frames included. The page's time goes on while
+ * the call travels, so it stops 100 ms ahead, never in the past (which Playwright refuses); every wait here has room.
+ */
 async function holdClock(page: Page): Promise<void> {
-  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1)
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100)
 }
 const run = (page: Page, ms: number): Promise<void> => page.clock.runFor(ms)
 const screen = (page: Page): Promise<string> => page.evaluate(() => window['__automata'].screen())
@@ -86,9 +89,9 @@ test('17: left alone, the held splash moves on by itself at 4 s, not before', as
   await page.clock.install()
   await open(page, game)
   await holdClock(page)
-  await run(page, 3500)
+  await run(page, 3300)
   expect(await screen(page)).toBe('splash')
-  await run(page, 600)
+  await run(page, 800)
   expect(await screen(page)).toBe('menu')
 })
 

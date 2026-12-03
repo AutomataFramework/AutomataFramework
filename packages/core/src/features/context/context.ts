@@ -6,7 +6,7 @@ import { type World, createWorld } from 'koota'
  */
 export type PlayerInput = { down: string[]; sticks: Record<string, [number, number]>; early?: Record<string, number> }
 /** Per action, how many ticks ago its last press went down, and whether `takePress` has taken it. */
-export type Presses = Record<string, { age: number; taken: boolean }>
+type Presses = Record<string, { age: number; taken: boolean }>
 /** One per player, in the same order as `state.players`. */
 export type Inputs = PlayerInput[]
 

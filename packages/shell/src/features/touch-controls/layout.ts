@@ -39,7 +39,7 @@ export function placesFor(actions: Action[], kept: TouchPlace[]): TouchPlace[] {
 const clamp = (n: number): number => Math.min(1, Math.max(0, n))
 
 /** The editor's grid: a line every 4% of the stage. */
-export const gridStep = 0.04
+const gridStep = 0.04
 /** A share of the stage on its nearest grid line (to 4 places, so 13 steps is 0.52, not 0.52000000000000002). */
 const onGrid = (n: number): number => Number((Math.round(n / gridStep) * gridStep).toFixed(4))
 

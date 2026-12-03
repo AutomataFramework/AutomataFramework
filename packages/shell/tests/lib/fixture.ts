@@ -147,11 +147,6 @@ export function changeFile(dir: string, path: string, change: (file: Record<stri
   writeFileSync(at, JSON.stringify(change(JSON.parse(readFileSync(at, 'utf8')) as Record<string, unknown>)))
 }
 
-/** Lists one more file in a copied game's `automata.json`. */
-export function listFile(dir: string, entry: { id: string; kind: string; path: string }): void {
-  changeFile(dir, 'automata.json', (list) => ({ ...list, content: [...(list.content as unknown[]), entry] }))
-}
-
 /**
  * A copy of the game with a `page` file holding `page`, shown on a web page as an example is. It starts in play unless
  * `start` keeps the game's own start (the menu, after the splash); `actions` puts these actions in its controls file.

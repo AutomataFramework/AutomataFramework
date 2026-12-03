@@ -1,4 +1,0 @@
-- Current task: S4-1 controls (step 4 spec, criteria 1 to 16, 24), builder Opus 5.5 medium. Updated 2026-12-03T03:16Z.
-- Last commit: b036622 (core layouts and `takePress`); remap, Controls screen rows and status line in the next.
-- Next step: S4-1.6 device sections (`when` on every item), then the layout picker, touch editor and Back.
-- Open decisions: none. Rulings so far: `addKey` refuses a key a stick holds; a pad press goes before the frame's steps.

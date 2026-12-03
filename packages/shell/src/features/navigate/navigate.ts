@@ -27,7 +27,10 @@ export function createNavigator(options: {
   events: Events
   root: HTMLElement
   files: { copyNewest(): void; bringIn(): void }
-  capture: { capturing: { set(action: string | null): void }; padButton(button: number | undefined): boolean }
+  capture: {
+    capturing: { get(): string | null; set(action: string | null): void }
+    padButton(button: number | undefined): boolean
+  }
   pads: ReturnType<typeof createPadReader>
   touch: { shown: { set(on: boolean): void } }
   padGone(player: number): string
@@ -186,7 +189,15 @@ export function createNavigator(options: {
     // In play a held direction is the game's: the screens' repeat waits from the moment play stops.
     if (playing) options.pads.rest()
     const { commands, button } = options.pads.poll()
-    if (!options.capture.padButton(button)) for (const command of commands) padPress(command)
+    if (!options.capture.padButton(button)) {
+      // A press goes to what had the focus as the frame began, before any step; once it starts an action waiting for
+      // its new input, the rest of the frame belongs to the wait, not to the screen.
+      const ordered = [...commands.filter((one) => one === 'press'), ...commands.filter((one) => one !== 'press')]
+      for (const command of ordered) {
+        padPress(command)
+        if (options.capture.capturing.get() !== null) break
+      }
+    }
     // The right stick scrolls a long list on the screens; in play it is the game's.
     const pixels = options.pads.scroll()
     if (pixels !== 0 && !playing) padScroll(pixels)

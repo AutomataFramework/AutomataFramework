@@ -11,6 +11,7 @@ import {
   editionOf,
   entityCounts,
   hashState,
+  layoutBindings,
   provide,
   recordChanges,
   timeSystems,
@@ -44,7 +45,7 @@ import { createNavigator } from '../navigate/navigate.ts'
 import { nextEpisodeName } from '../flow/flow.ts'
 import { nextEpisodeScreen } from '../next-episode/next-episode.ts'
 import { createSession } from '../play/session.ts'
-import { createCapture } from '../remap/capture.ts'
+import { createCapture } from '../controls-screen/capture.ts'
 import { watchDevice } from '../device/device.ts'
 import { bannerHolder, openControlsBanner } from '../controls-banner/controls-banner.ts'
 import { createPadReader } from '../remap/pad.ts'
@@ -172,6 +173,7 @@ async function begin<GameState>(
     manifest.languages,
     browserAsks(),
     controls ? defaultBindings(controls) : [],
+    (layout) => layoutsBindings(controls, layout),
   )
   const words = createWords(
     { game: options.messages ?? pageWords(), shell: shellMessages, plain: { gameName: manifest.name } },
@@ -279,7 +281,9 @@ async function begin<GameState>(
     coarse: globalThis.matchMedia?.('(pointer: coarse)').matches === true,
     ignore: onStrip,
   })
-  const capture = createCapture(settings, actions, onStrip)
+  // While an action waits for its new input, a stick push is its stick way, not a step between buttons.
+  const padReader = createPadReader(pads, undefined, () => capture.capturing.get() !== null)
+  const capture = createCapture(settings, actions, onStrip, () => padReader.axes())
   const touch = createTouchState(actions, settings, currentDevice.device)
   const flow = createFlow(flowFile, { startPlaying: manifest.start === 'play' })
   const files = createSaveFiles({
@@ -303,7 +307,7 @@ async function begin<GameState>(
     root,
     files,
     capture,
-    pads: createPadReader(pads),
+    pads: padReader,
     touch,
     padGone: (player) => words.word('padGone', { player: words.word('player', { number: player + 1 }) }),
     setPlace: () => {},
@@ -491,4 +495,11 @@ async function begin<GameState>(
     })
     setup.api.debug = debug
   }
+}
+
+/** A layout's bindings by its id ('' is the first), or nothing when the controls file has no such layout. */
+function layoutsBindings(controls: Controls | undefined, layout: string): Bindings[] | undefined {
+  const list = controls?.layouts ?? []
+  const chosen = layout === '' ? list[0] : list.find((one) => one.id === layout)
+  return controls && chosen ? layoutBindings(controls, chosen.id) : undefined
 }

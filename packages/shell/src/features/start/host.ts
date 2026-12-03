@@ -6,7 +6,7 @@ import type { Host } from '../host/host.ts'
 import type { Parts } from '../parts/parts.ts'
 import { readPath } from '../hud/read-path.ts'
 import type { Access } from '../access/access.ts'
-import { keyName, mouseWord, padName, setTap } from '../remap/remap.ts'
+import { type Report, keyName, mouseWord, padName, resetAction, setTap, stickWayWord } from '../remap/remap.ts'
 import type { SettingName, Settings } from '../settings/settings.ts'
 import type { Look } from '../theme/default.ts'
 import type { createTouchState } from '../touch-controls/state.ts'
@@ -17,6 +17,7 @@ type SettingsApi = {
   store: ReadableAtom<Settings>
   get<Key extends SettingName>(name: Key): Settings[Key]
   set<Key extends SettingName>(name: Key, value: Settings[Key]): void
+  defaultBindings(): Bindings[]
 }
 
 /** The Facade the screens see: one object over the settings, the saves, the remapping and the on-screen controls. */
@@ -30,7 +31,12 @@ export function makeHost(parts: {
   saves: ReturnType<typeof createSaves>
   session: { hasSave: ReadableAtom<boolean>; savesChanged: ReadableAtom<number> }
   navigator: { notice: ReadableAtom<string>; noteKeyboard(on?: boolean): void; settleFocus(): void }
-  capture: { capturing: ReturnType<typeof atom<string | null>> }
+  capture: {
+    capturing: ReadableAtom<string | null>
+    place: ReadableAtom<number>
+    status: ReturnType<typeof atom<Report | null>>
+    wait(action: string | null, at?: number): void
+  }
   touch: ReturnType<typeof createTouchState>
   touchInput(action: string, value: boolean | [number, number]): void
   credits(): Credits | undefined
@@ -48,6 +54,17 @@ export function makeHost(parts: {
   const t = computed(language, () => (name: string, inputs?: Record<string, unknown>) => parts.words.word(name, inputs))
   const width = atom(0)
   const tappable = actions.some((action) => action.canTap === true)
+  const word = (name: string, inputs?: Record<string, unknown>): string => parts.words.word(name, inputs)
+  const labelOf = (id: string | undefined): string => word(actions.find((one) => one.id === id)?.label ?? id ?? '')
+  /** Any input in words: a key's cap, a pad button, a stick's way or a mouse input. */
+  const inputWord = (input: string): string => {
+    const way = stickWayWord(input)
+    if (way) return word(way)
+    if (/^(click|scroll)/.test(input)) return word(mouseWord(input))
+    // A pad input has a kind before a colon (`button:0`); a key's code has none.
+    return input.includes(':') ? padName(input) : keyName(input)
+  }
+  const status = parts.capture.status
   return {
     t,
     settings: settings.store,
@@ -85,7 +102,8 @@ export function makeHost(parts: {
           label: action.label,
           kind: action.kind,
           key: action.kind === 'stick' ? stickKeys : key ? keyName(key) : '–',
-          pad: pad ? padName(pad) : '–',
+          keys: action.kind === 'stick' ? [] : keys.map(keyName),
+          pad: pad ? inputWord(pad) : '–',
           padInput: pad ?? '',
           mouse: mouse ? mouseWord(mouse) : '',
           canTap: action.canTap === true,
@@ -95,7 +113,23 @@ export function makeHost(parts: {
     usingPad: touch.usingPad,
     usingMouse: touch.usingMouse,
     capturing: parts.capture.capturing,
-    capture: (action) => parts.capture.capturing.set(action),
+    capturePlace: parts.capture.place,
+    capture: (action, at = 0) => parts.capture.wait(action, at),
+    controlStatus: computed([status, language], (report) =>
+      report
+        ? word(report.word, {
+            action: labelOf(report.action),
+            other: labelOf(report.other),
+            input: report.input ? inputWord(report.input) : '',
+            layout: report.layout ? word(report.layout) : '',
+          })
+        : '',
+    ),
+    reportControls: (report) => status.set(report),
+    resetAction(action) {
+      settings.set('bindings', resetAction(settings.get('bindings'), 0, action, settings.defaultBindings()))
+      status.set({ word: 'actionBack', action })
+    },
     tapping: computed(settings.store, (all) => tappable && (all.bindings[0]?.tap.length ?? 0) > 0),
     setTapping: (on) => settings.set('bindings', setTap(settings.get('bindings') as Bindings[], actions, on)),
     touchControls: touch.controls,

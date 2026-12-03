@@ -15,6 +15,7 @@ import type { ControlRow, View } from '../../../src/features/host/host.ts'
 const move: ControlRow = {
   id: 'move',
   label: 'move',
+  keys: [],
   kind: 'stick',
   key: '',
   pad: 'stick:left',
@@ -25,6 +26,7 @@ const move: ControlRow = {
 const paint: ControlRow = {
   id: 'paint',
   label: 'paint',
+  keys: ['Space'],
   kind: 'button',
   key: 'Space',
   pad: 'Pad 1',

@@ -93,7 +93,9 @@ test('3: "Put Jump back" puts back only Jump, and Move takes its own key back fr
   await page.keyboard.press('ArrowLeft')
   await expect(status(page)).toHaveText('Jump and Move swapped.')
   await expect(page.locator('.item.bind').first()).toContainText('Left Space')
-  await page.getByRole('button', { name: 'Put Jump back' }).click()
+  // By keys, so the caps go on showing keys.
+  await page.getByRole('button', { name: 'Put Jump back' }).focus()
+  await page.keyboard.press('Enter')
   await expect(page.getByRole('button', { name: 'Jump: Space' })).toBeVisible()
   await expect(page.locator('.item.bind').first()).toContainText('Arrows')
   const kept = (await keptSettings(page)).bindings as { keys: Record<string, string[]> }[]

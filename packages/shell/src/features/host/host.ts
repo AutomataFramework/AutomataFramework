@@ -5,6 +5,7 @@ import type { SettingName, Settings, TouchPlace } from '../settings/settings.ts'
 import type { SaveRow } from '../saves-screen/saves-screen.ts'
 import type { Parts } from '../parts/parts.ts'
 import type { Access } from '../access/access.ts'
+import type { Report } from '../remap/remap.ts'
 
 /** One row of the controls list: what it does, and the key that does it now. */
 export type ControlRow = {
@@ -13,6 +14,9 @@ export type ControlRow = {
   kind: 'button' | 'stick'
   /** A button's key; a stick's four keys after a swap, or empty while it is on the four arrows. */
   key: string
+  /** A button's keys, up to three, as their caps read. */
+  keys: string[]
+  /** The pad input in words ("Pad 1", "Left stick up"), or "–". */
   pad: string
   /** The pad input as the bindings have it (`button:0`, `stick:left`), or empty: the controls banner draws it. */
   padInput: string
@@ -56,7 +60,16 @@ export type Host = {
   usingMouse: ReadableAtom<boolean>
   /** The action waiting for its new key ("Press a key…"), or null. */
   capturing: ReadableAtom<string | null>
-  capture(action: string | null): void
+  /** Which of its keys the waiting action is waiting for: its key count when a key is being added. */
+  capturePlace: ReadableAtom<number>
+  /** Starts `action` waiting for a new input in key place `at` (default its first), or stops the wait with null. */
+  capture(action: string | null, at?: number): void
+  /** One sentence on what the last change on the Controls screen did, or empty. */
+  controlStatus: ReadableAtom<string>
+  /** Says what a change did on the Controls screen (`null` clears the line). */
+  reportControls(report: Report | null): void
+  /** Puts one action's keys, pad, mouse and tap back to how they came, and says so. */
+  resetAction(action: string): void
   /** True when the actions that may be tapped instead of held are set to tap. */
   tapping: ReadableAtom<boolean>
   setTapping(on: boolean): void

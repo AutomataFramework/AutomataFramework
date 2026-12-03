@@ -1,0 +1,93 @@
+<script lang="ts">
+  import { getContext, onMount } from 'svelte'
+  import { shape } from '../theme/shape.ts'
+  import type { Host } from '../host/host.ts'
+  import * as ui from '../theme/classes.ts'
+  import { type HintInput, keyInput } from '../controls-banner/hints.ts'
+  import { mostKeys } from '../remap/remap.ts'
+
+  /** Rows of actions are drawn only where keys or a pad can press them; the tap switch is for touch too. */
+  let { rows: showRows = true }: { rows?: boolean } = $props()
+  const host = getContext<Host>('host')
+  const { t, controls, usingPad, usingMouse, capturing, capturePlace, tapping, controlStatus } = host
+  /** A stick's key cap: its keys after a swap, else the word for the four arrows (`keyInput`, shared with the strip). */
+  const capText = (input: HintInput): string => ('word' in input ? $t(input.word) : 'cap' in input ? input.cap : '')
+  /** A row's caps: the pad's input after a pad; after the mouse, its click in the first place; else its keys. */
+  const capsOf = (row: (typeof $controls)[number]): string[] => {
+    if ($usingPad) return [row.pad]
+    const keys = row.keys.length > 0 ? row.keys : ['–']
+    return $usingMouse && row.mouse ? [$t(row.mouse), ...keys.slice(1)] : keys
+  }
+  const waiting = (id: string, at: number): boolean => $capturing === id && $capturePlace === at
+  const plainButton = ui.button({})
+  const lined = ui.button({ lineUp: true })
+  // The line starts empty each time the screen opens: it says only what was done here.
+  onMount(() => host.reportControls(null))
+</script>
+
+{#snippet cap(id: string, label: string, at: number, text: string)}
+  <button
+    class="key {ui.key}"
+    aria-label="{$t(label)}: {waiting(id, at) ? $t('pressKey') : text}"
+    use:shape={{ corner: host.look.corners.small }}
+    onclick={() => host.capture(waiting(id, at) ? null : id, at)}>{waiting(id, at) ? $t('pressKey') : text}</button
+  >
+{/snippet}
+
+{#if showRows}
+  {#each $controls as row (row.id)}
+    <div class="item bind {ui.setting}" use:shape={{ corner: host.look.corners.button }}>
+      <span class="lbl {ui.label}">{$t(row.label)}</span>
+      <span class="caps flex flex-wrap justify-end gap-3">
+        {#if row.kind === 'stick'}
+          <span class="key held {row.key ? ui.stickKeys : ui.key}" use:shape={{ corner: host.look.corners.small }}
+            >{capText(keyInput(row))}</span
+          >
+        {:else}
+          <!-- One cap per place, kept across a change of device so a press that changes it still lands on it. -->
+          {#each capsOf(row) as text, at (at)}
+            {@render cap(row.id, row.label, at, text)}
+          {/each}
+          {#if !$usingPad && row.keys.length > 0 && row.keys.length < mostKeys}
+            {@render cap(row.id, row.label, row.keys.length, $t('addKey'))}
+          {/if}
+        {/if}
+      </span>
+      <button
+        class="reset {plainButton.button}"
+        use:shape={{ corner: host.look.corners.small }}
+        onclick={() => host.resetAction(row.id)}
+      >
+        <span class="lbl {plainButton.label}">{$t('rowBack', { action: $t(row.label) })}</span>
+      </button>
+    </div>
+  {/each}
+{/if}
+{#if $controls.some((row) => row.canTap)}
+  <button
+    class="item switch {lined.button}"
+    role="switch"
+    aria-checked={$tapping}
+    use:shape={{ corner: host.look.corners.button }}
+    onclick={() => host.setTapping(!$tapping)}
+  >
+    <span class="lbl {lined.label}">{$t('holdTap')}</span>
+    <span class="sw {ui.switchSide}">
+      <span>{$t($tapping ? 'on' : 'off')}</span>
+      <span class="track {ui.track}"><span class="knob {ui.knob}"></span></span>
+    </span>
+  </button>
+{/if}
+{#if showRows}
+  <button
+    class="item {plainButton.button}"
+    use:shape={{ corner: host.look.corners.button }}
+    onclick={() => {
+      host.access.putControlsBack()
+      host.reportControls({ word: 'allBack' })
+    }}
+  >
+    <span class="lbl {plainButton.label}">{$t('putControlsBack')}</span>
+  </button>
+  <p class="controls-status {ui.notice}" aria-live="polite">{$controlStatus}</p>
+{/if}

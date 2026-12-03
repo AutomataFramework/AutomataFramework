@@ -8,19 +8,13 @@
   import type { Item } from '../formats/formats.ts'
   import * as ui from '../theme/classes.ts'
   import Steps from './Steps.svelte'
-  import { type HintInput, keyInput } from '../controls-banner/hints.ts'
+  import ControlRows from '../controls-screen/ControlRows.svelte'
 
   let { item }: { item: Extract<Item, { type: 'list' }> } = $props()
   const host = getContext<Host>('host')
-  const { t, settings, savesChanged, controls, usingPad, usingMouse, capturing, tapping, touchControls, touchPick } =
-    host
+  const { t, settings, savesChanged, touchControls, touchPick } = host
   const presets = host.access.presets
   const presetWords = { seeing: 'helpSeeing', hearing: 'helpHearing', buttons: 'helpButtons' } as const
-  /** What a key cap shows: the pad's button after a pad, the click after the mouse, else the key. */
-  const cap = (row: (typeof $controls)[number]): string =>
-    $usingPad ? row.pad : $usingMouse && row.mouse ? $t(row.mouse) : row.key
-  /** A stick's key cap: its keys after a swap, else the word for the four arrows (`keyInput`, shared with the strip). */
-  const capText = (input: HintInput): string => ('word' in input ? $t(input.word) : 'cap' in input ? input.cap : '')
   const sizeWords = ['sizeSmall', 'sizeNormal', 'sizeBig', 'sizeBiggest']
 
   const details = $derived(item.details ?? [])
@@ -82,37 +76,7 @@
     </button>
   {/each}
 {:else if item.from === 'controls'}
-  {#each $controls as row (row.id)}
-    <div class="item bind {ui.setting}" use:shape={{ corner: host.look.corners.button }}>
-      <span class="lbl {ui.label}">{$t(row.label)}</span>
-      {#if row.kind === 'stick'}
-        <span class="key held {row.key ? ui.stickKeys : ui.key}" use:shape={{ corner: host.look.corners.small }}
-          >{capText(keyInput(row))}</span
-        >
-      {:else}
-        <button
-          class="key {ui.key}"
-          aria-label="{$t(row.label)}: {$capturing === row.id ? $t('pressKey') : cap(row)}"
-          use:shape={{ corner: host.look.corners.small }}
-          onclick={() => host.capture($capturing === row.id ? null : row.id)}
-          >{$capturing === row.id ? $t('pressKey') : cap(row)}</button
-        >
-      {/if}
-    </div>
-  {/each}
-  {#if $controls.some((row) => row.canTap)}
-    <button
-      class="item switch {lined.button}"
-      role="switch"
-      aria-checked={$tapping}
-      use:shape={{ corner: host.look.corners.button }}
-      onclick={() => host.setTapping(!$tapping)}
-    >
-      <span class="lbl {lined.label}">{$t('holdTap')}</span>
-      {@render turned($tapping)}
-    </button>
-  {/if}
-  {@render plain('putControlsBack', () => host.access.putControlsBack())}
+  <ControlRows />
 {:else if item.from === 'presets'}
   {#each Object.entries(presetWords) as [name, word] (name)}
     {@const on = $presets.includes(name as keyof typeof presetWords)}

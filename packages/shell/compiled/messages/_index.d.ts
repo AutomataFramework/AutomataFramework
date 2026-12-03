@@ -85,6 +85,20 @@ export const buzz: ((inputs?: BuzzInputs, options?: {
 /**
 * | output |
 * | --- |
+* | "Cancel" |
+*
+* @param {CancelInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const cancel: ((inputs?: CancelInputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<CancelInputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
 * | "Show sounds as words" |
 *
 * @param {CaptionsInputs} inputs
@@ -463,6 +477,20 @@ export const resume: ((inputs?: ResumeInputs, options?: {
 /**
 * | output |
 * | --- |
+* | "Save" |
+*
+* @param {SaveInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const save: ((inputs?: SaveInputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<SaveInputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
 * | "Your saves" |
 *
 * @param {SavesInputs} inputs
@@ -561,6 +589,20 @@ export const stay: ((inputs?: StayInputs, options?: {
 /**
 * | output |
 * | --- |
+* | "{action} and {other} swapped." |
+*
+* @param {SwappedInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const swapped: ((inputs: SwappedInputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<SwappedInputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
 * | "Today" |
 *
 * @param {TodayInputs} inputs
@@ -602,6 +644,11 @@ export const yes: ((inputs?: YesInputs, options?: {
 }, {}>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
 export type AccessibilityInputs = {};
+export type Actionback1Inputs = {
+    action: NonNullable<unknown>;
+};
+export type Addkey1Inputs = {};
+export type Allback1Inputs = {};
 export type Anybutton1Inputs = {};
 export type Anykey1Inputs = {};
 export type ArrowsInputs = {};
@@ -612,6 +659,7 @@ export type AutosaveInputs = {};
 export type BackInputs = {};
 export type BiggerInputs = {};
 export type BuzzInputs = {};
+export type CancelInputs = {};
 export type CaptionsInputs = {};
 export type ChosenInputs = {};
 export type Clickleft1Inputs = {};
@@ -672,8 +720,15 @@ export type Hintskip1Inputs = {};
 export type Hinttapabutton3Inputs = {};
 export type Holdtap1Inputs = {};
 export type Importsave1Inputs = {};
+export type Inuse1Inputs = {};
 export type LanguageInputs = {};
+export type Layoutnormal1Inputs = {};
 export type Leavefullscreen1Inputs = {};
+export type Leftasitwas3Inputs = {};
+export type Leftstickdown2Inputs = {};
+export type Leftstickleft2Inputs = {};
+export type Leftstickright2Inputs = {};
+export type Leftstickup2Inputs = {};
 export type LessInputs = {};
 export type LoadingInputs = {};
 export type LoseInputs = {};
@@ -700,11 +755,23 @@ export type Nextcontrol1Inputs = {};
 export type Nextcontrols1Inputs = {};
 export type Nextepisode1Inputs = {};
 export type Nextepisodeis2Inputs = {};
+export type Nextlayout1Inputs = {};
 export type Nographicscard2Inputs = {};
 export type Nomoreepisodes2Inputs = {};
 export type Nothingsaved1Inputs = {};
+export type Nowon1Inputs = {
+    action: NonNullable<unknown>;
+    input: NonNullable<unknown>;
+};
+export type Nowusing1Inputs = {
+    layout: NonNullable<unknown>;
+};
 export type OffInputs = {};
 export type OnInputs = {};
+export type Onlykey1Inputs = {
+    other: NonNullable<unknown>;
+    input: NonNullable<unknown>;
+};
 export type OopsInputs = {};
 export type Oopsbody1Inputs = {};
 export type Pada1Inputs = {};
@@ -740,9 +807,18 @@ export type PlayerInputs = {
 };
 export type Presskey1Inputs = {};
 export type Previouscontrols1Inputs = {};
+export type Previouslayout1Inputs = {};
 export type Putback1Inputs = {};
 export type Putcontrolsback2Inputs = {};
 export type ResumeInputs = {};
+export type Rightstickdown2Inputs = {};
+export type Rightstickleft2Inputs = {};
+export type Rightstickright2Inputs = {};
+export type Rightstickup2Inputs = {};
+export type Rowback1Inputs = {
+    action: NonNullable<unknown>;
+};
+export type SaveInputs = {};
 export type Savebroughtin2Inputs = {};
 export type Savenotread2Inputs = {};
 export type Savetoonew2Inputs = {};
@@ -765,6 +841,7 @@ export type SlotInputs = {
 export type SmallerInputs = {};
 export type SoundInputs = {};
 export type Soundcues1Inputs = {};
+export type Startrefused1Inputs = {};
 export type StayInputs = {};
 export type Stickkeys1Inputs = {
     left: NonNullable<unknown>;
@@ -772,6 +849,11 @@ export type Stickkeys1Inputs = {
     up: NonNullable<unknown>;
     down: NonNullable<unknown>;
 };
+export type SwappedInputs = {
+    action: NonNullable<unknown>;
+    other: NonNullable<unknown>;
+};
+export type Tabrefused1Inputs = {};
 export type Tapanywhere1Inputs = {};
 export type Tapitagain2Inputs = {};
 export type Taptotry2Inputs = {};
@@ -780,11 +862,55 @@ export type Textbigger1Inputs = {};
 export type Textnormal1Inputs = {};
 export type Textsize1Inputs = {};
 export type TodayInputs = {};
+export type Touchopacity1Inputs = {};
 export type Tryagain1Inputs = {};
 export type Turnsideways1Inputs = {};
 export type Turnsidewaysbody2Inputs = {};
+export type Uselayout1Inputs = {};
 export type WinInputs = {};
 export type YesInputs = {};
+/**
+* | output |
+* | --- |
+* | "{action} is back to how it came." |
+*
+* @param {Actionback1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const actionback1: ((inputs: Actionback1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Actionback1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Add a key" |
+*
+* @param {Addkey1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const addkey1: ((inputs?: Addkey1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Addkey1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "All the controls are back to how they came." |
+*
+* @param {Allback1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const allback1: ((inputs?: Allback1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Allback1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
 /**
 * | output |
 * | --- |
@@ -1502,6 +1628,34 @@ declare const importsave1: ((inputs?: Importsave1Inputs, options?: {
 /**
 * | output |
 * | --- |
+* | "In use" |
+*
+* @param {Inuse1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const inuse1: ((inputs?: Inuse1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Inuse1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Normal" |
+*
+* @param {Layoutnormal1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const layoutnormal1: ((inputs?: Layoutnormal1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Layoutnormal1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
 * | "Leave full screen" |
 *
 * @param {Leavefullscreen1Inputs} inputs
@@ -1511,6 +1665,76 @@ declare const importsave1: ((inputs?: Importsave1Inputs, options?: {
 declare const leavefullscreen1: ((inputs?: Leavefullscreen1Inputs, options?: {
     locale?: "en" | "es";
 }) => LocalizedString) & import("../runtime.js").MessageMetadata<Leavefullscreen1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Left as it was." |
+*
+* @param {Leftasitwas3Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const leftasitwas3: ((inputs?: Leftasitwas3Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Leftasitwas3Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Left stick down" |
+*
+* @param {Leftstickdown2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const leftstickdown2: ((inputs?: Leftstickdown2Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Leftstickdown2Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Left stick left" |
+*
+* @param {Leftstickleft2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const leftstickleft2: ((inputs?: Leftstickleft2Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Leftstickleft2Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Left stick right" |
+*
+* @param {Leftstickright2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const leftstickright2: ((inputs?: Leftstickright2Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Leftstickright2Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Left stick up" |
+*
+* @param {Leftstickup2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const leftstickup2: ((inputs?: Leftstickup2Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Leftstickup2Inputs, {
     locale?: "en" | "es";
 }, {}>;
 /**
@@ -1754,6 +1978,20 @@ declare const nextepisodeis2: ((inputs?: Nextepisodeis2Inputs, options?: {
 /**
 * | output |
 * | --- |
+* | "Next layout" |
+*
+* @param {Nextlayout1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const nextlayout1: ((inputs?: Nextlayout1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Nextlayout1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
 * | "This device has no graphics card the game can use, so it may run slowly." |
 *
 * @param {Nographicscard2Inputs} inputs
@@ -1791,6 +2029,48 @@ declare const nomoreepisodes2: ((inputs?: Nomoreepisodes2Inputs, options?: {
 declare const nothingsaved1: ((inputs?: Nothingsaved1Inputs, options?: {
     locale?: "en" | "es";
 }) => LocalizedString) & import("../runtime.js").MessageMetadata<Nothingsaved1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "{action} is now on {input}." |
+*
+* @param {Nowon1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const nowon1: ((inputs: Nowon1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Nowon1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Now using {layout}." |
+*
+* @param {Nowusing1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const nowusing1: ((inputs: Nowusing1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Nowusing1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "{other} needs {input}. Give {other} another key first." |
+*
+* @param {Onlykey1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const onlykey1: ((inputs: Onlykey1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Onlykey1Inputs, {
     locale?: "en" | "es";
 }, {}>;
 /**
@@ -2188,6 +2468,20 @@ declare const previouscontrols1: ((inputs?: Previouscontrols1Inputs, options?: {
 /**
 * | output |
 * | --- |
+* | "Previous layout" |
+*
+* @param {Previouslayout1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const previouslayout1: ((inputs?: Previouslayout1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Previouslayout1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
 * | "Put them back" |
 *
 * @param {Putback1Inputs} inputs
@@ -2211,6 +2505,76 @@ declare const putback1: ((inputs?: Putback1Inputs, options?: {
 declare const putcontrolsback2: ((inputs?: Putcontrolsback2Inputs, options?: {
     locale?: "en" | "es";
 }) => LocalizedString) & import("../runtime.js").MessageMetadata<Putcontrolsback2Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Right stick down" |
+*
+* @param {Rightstickdown2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const rightstickdown2: ((inputs?: Rightstickdown2Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Rightstickdown2Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Right stick left" |
+*
+* @param {Rightstickleft2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const rightstickleft2: ((inputs?: Rightstickleft2Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Rightstickleft2Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Right stick right" |
+*
+* @param {Rightstickright2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const rightstickright2: ((inputs?: Rightstickright2Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Rightstickright2Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Right stick up" |
+*
+* @param {Rightstickup2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const rightstickup2: ((inputs?: Rightstickup2Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Rightstickup2Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Put {action} back" |
+*
+* @param {Rowback1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const rowback1: ((inputs: Rowback1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Rowback1Inputs, {
     locale?: "en" | "es";
 }, {}>;
 /**
@@ -2412,6 +2776,20 @@ declare const soundcues1: ((inputs?: Soundcues1Inputs, options?: {
 /**
 * | output |
 * | --- |
+* | "Start can't be used: it pauses the game. Press another button." |
+*
+* @param {Startrefused1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const startrefused1: ((inputs?: Startrefused1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Startrefused1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
 * | "Left {left}, right {right}, up {up}, down {down}" |
 *
 * @param {Stickkeys1Inputs} inputs
@@ -2421,6 +2799,20 @@ declare const soundcues1: ((inputs?: Soundcues1Inputs, options?: {
 declare const stickkeys1: ((inputs: Stickkeys1Inputs, options?: {
     locale?: "en" | "es";
 }) => LocalizedString) & import("../runtime.js").MessageMetadata<Stickkeys1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Tab can't be used: it moves between buttons. Press another key." |
+*
+* @param {Tabrefused1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const tabrefused1: ((inputs?: Tabrefused1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Tabrefused1Inputs, {
     locale?: "en" | "es";
 }, {}>;
 /**
@@ -2524,6 +2916,20 @@ declare const textsize1: ((inputs?: Textsize1Inputs, options?: {
 /**
 * | output |
 * | --- |
+* | "How much the buttons show" |
+*
+* @param {Touchopacity1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const touchopacity1: ((inputs?: Touchopacity1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Touchopacity1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
 * | "Try again" |
 *
 * @param {Tryagain1Inputs} inputs
@@ -2563,4 +2969,18 @@ declare const turnsidewaysbody2: ((inputs?: Turnsidewaysbody2Inputs, options?: {
 }) => LocalizedString) & import("../runtime.js").MessageMetadata<Turnsidewaysbody2Inputs, {
     locale?: "en" | "es";
 }, {}>;
-export { anybutton1 as "anyButton", anykey1 as "anyKey", askmainmenu2 as "askMainMenu", askmainmenubody3 as "askMainMenuBody", askmainmenuyes3 as "askMainMenuYes", clickleft1 as "clickLeft", clickmiddle1 as "clickMiddle", clickright1 as "clickRight", clicktotry2 as "clickToTry", _continue as "continue", contrastmore1 as "contrastMore", contrastmost1 as "contrastMost", contrastnormal1 as "contrastNormal", copysaved1 as "copySaved", devicedesk1 as "deviceDesk", deviceinuse2 as "deviceInUse", devicepad1 as "devicePad", devicetouch1 as "deviceTouch", episodecomingsoon2 as "episodeComingSoon", episodedone1 as "episodeDone", episodenotinedition3 as "episodeNotInEdition", exportsave1 as "exportSave", flashingbody1 as "flashingBody", flashingok1 as "flashingOk", flashingtitle1 as "flashingTitle", framecounter1 as "frameCounter", framesnow1 as "framesNow", getnewversion2 as "getNewVersion", goon1 as "goOn", graphicsauto1 as "graphicsAuto", graphicshigh1 as "graphicsHigh", graphicslow1 as "graphicsLow", graphicsmedium1 as "graphicsMedium", helpbuttons1 as "helpButtons", helpbuttonssays2 as "helpButtonsSays", helphearing1 as "helpHearing", helphearingsays2 as "helpHearingSays", helpseeing1 as "helpSeeing", helpseeingsays2 as "helpSeeingSays", hintback1 as "hintBack", hintchange1 as "hintChange", hintchoose1 as "hintChoose", hintkeepkey2 as "hintKeepKey", hintmove1 as "hintMove", hintor1 as "hintOr", hintpause1 as "hintPause", hintscreenbuttons2 as "hintScreenButtons", hintskip1 as "hintSkip", hinttapabutton3 as "hintTapAButton", holdtap1 as "holdTap", importsave1 as "importSave", leavefullscreen1 as "leaveFullscreen", mainmenu1 as "mainMenu", motionless1 as "motionLess", motionnone1 as "motionNone", motionnormal1 as "motionNormal", movebuttons1 as "moveButtons", movedown1 as "moveDown", moveit1 as "moveIt", moveleft1 as "moveLeft", moveright1 as "moveRight", moveup1 as "moveUp", mutebutton1 as "muteButton", newgame1 as "newGame", newversion1 as "newVersion", nextcontrol1 as "nextControl", nextcontrols1 as "nextControls", nextepisode1 as "nextEpisode", nextepisodeis2 as "nextEpisodeIs", nographicscard2 as "noGraphicsCard", nomoreepisodes2 as "noMoreEpisodes", nothingsaved1 as "nothingSaved", oopsbody1 as "oopsBody", pada1 as "padA", padb1 as "padB", paddpad1 as "padDpad", paddpaddown2 as "padDpadDown", paddpadleft2 as "padDpadLeft", paddpadright2 as "padDpadRight", paddpadup2 as "padDpadUp", padgone1 as "padGone", padleftbumper2 as "padLeftBumper", padleftstick2 as "padLeftStick", padleftstickpress3 as "padLeftStickPress", padlefttrigger2 as "padLeftTrigger", padrightbumper2 as "padRightBumper", padrightstick2 as "padRightStick", padrightstickpress3 as "padRightStickPress", padrighttrigger2 as "padRightTrigger", padstart1 as "padStart", padx1 as "padX", pady1 as "padY", picklanguage1 as "pickLanguage", pinchin1 as "pinchIn", pinchout1 as "pinchOut", playagain1 as "playAgain", playnextepisode2 as "playNextEpisode", playupright1 as "playUpright", presskey1 as "pressKey", previouscontrols1 as "previousControls", putback1 as "putBack", putcontrolsback2 as "putControlsBack", savebroughtin2 as "saveBroughtIn", savenotread2 as "saveNotRead", savetoonew2 as "saveTooNew", scrolldown1 as "scrollDown", scrollleft1 as "scrollLeft", scrollright1 as "scrollRight", scrolltwofingers2 as "scrollTwoFingers", scrollup1 as "scrollUp", seethecode2 as "seeTheCode", sizebig1 as "sizeBig", sizebiggest1 as "sizeBiggest", sizenormal1 as "sizeNormal", sizesmall1 as "sizeSmall", soundcues1 as "soundCues", stickkeys1 as "stickKeys", tapanywhere1 as "tapAnywhere", tapitagain2 as "tapItAgain", taptotry2 as "tapToTry", textbig1 as "textBig", textbigger1 as "textBigger", textnormal1 as "textNormal", textsize1 as "textSize", tryagain1 as "tryAgain", turnsideways1 as "turnSideways", turnsidewaysbody2 as "turnSidewaysBody" };
+/**
+* | output |
+* | --- |
+* | "Use this layout" |
+*
+* @param {Uselayout1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const uselayout1: ((inputs?: Uselayout1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Uselayout1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+export { actionback1 as "actionBack", addkey1 as "addKey", allback1 as "allBack", anybutton1 as "anyButton", anykey1 as "anyKey", askmainmenu2 as "askMainMenu", askmainmenubody3 as "askMainMenuBody", askmainmenuyes3 as "askMainMenuYes", clickleft1 as "clickLeft", clickmiddle1 as "clickMiddle", clickright1 as "clickRight", clicktotry2 as "clickToTry", _continue as "continue", contrastmore1 as "contrastMore", contrastmost1 as "contrastMost", contrastnormal1 as "contrastNormal", copysaved1 as "copySaved", devicedesk1 as "deviceDesk", deviceinuse2 as "deviceInUse", devicepad1 as "devicePad", devicetouch1 as "deviceTouch", episodecomingsoon2 as "episodeComingSoon", episodedone1 as "episodeDone", episodenotinedition3 as "episodeNotInEdition", exportsave1 as "exportSave", flashingbody1 as "flashingBody", flashingok1 as "flashingOk", flashingtitle1 as "flashingTitle", framecounter1 as "frameCounter", framesnow1 as "framesNow", getnewversion2 as "getNewVersion", goon1 as "goOn", graphicsauto1 as "graphicsAuto", graphicshigh1 as "graphicsHigh", graphicslow1 as "graphicsLow", graphicsmedium1 as "graphicsMedium", helpbuttons1 as "helpButtons", helpbuttonssays2 as "helpButtonsSays", helphearing1 as "helpHearing", helphearingsays2 as "helpHearingSays", helpseeing1 as "helpSeeing", helpseeingsays2 as "helpSeeingSays", hintback1 as "hintBack", hintchange1 as "hintChange", hintchoose1 as "hintChoose", hintkeepkey2 as "hintKeepKey", hintmove1 as "hintMove", hintor1 as "hintOr", hintpause1 as "hintPause", hintscreenbuttons2 as "hintScreenButtons", hintskip1 as "hintSkip", hinttapabutton3 as "hintTapAButton", holdtap1 as "holdTap", importsave1 as "importSave", inuse1 as "inUse", layoutnormal1 as "layoutNormal", leavefullscreen1 as "leaveFullscreen", leftasitwas3 as "leftAsItWas", leftstickdown2 as "leftStickDown", leftstickleft2 as "leftStickLeft", leftstickright2 as "leftStickRight", leftstickup2 as "leftStickUp", mainmenu1 as "mainMenu", motionless1 as "motionLess", motionnone1 as "motionNone", motionnormal1 as "motionNormal", movebuttons1 as "moveButtons", movedown1 as "moveDown", moveit1 as "moveIt", moveleft1 as "moveLeft", moveright1 as "moveRight", moveup1 as "moveUp", mutebutton1 as "muteButton", newgame1 as "newGame", newversion1 as "newVersion", nextcontrol1 as "nextControl", nextcontrols1 as "nextControls", nextepisode1 as "nextEpisode", nextepisodeis2 as "nextEpisodeIs", nextlayout1 as "nextLayout", nographicscard2 as "noGraphicsCard", nomoreepisodes2 as "noMoreEpisodes", nothingsaved1 as "nothingSaved", nowon1 as "nowOn", nowusing1 as "nowUsing", onlykey1 as "onlyKey", oopsbody1 as "oopsBody", pada1 as "padA", padb1 as "padB", paddpad1 as "padDpad", paddpaddown2 as "padDpadDown", paddpadleft2 as "padDpadLeft", paddpadright2 as "padDpadRight", paddpadup2 as "padDpadUp", padgone1 as "padGone", padleftbumper2 as "padLeftBumper", padleftstick2 as "padLeftStick", padleftstickpress3 as "padLeftStickPress", padlefttrigger2 as "padLeftTrigger", padrightbumper2 as "padRightBumper", padrightstick2 as "padRightStick", padrightstickpress3 as "padRightStickPress", padrighttrigger2 as "padRightTrigger", padstart1 as "padStart", padx1 as "padX", pady1 as "padY", picklanguage1 as "pickLanguage", pinchin1 as "pinchIn", pinchout1 as "pinchOut", playagain1 as "playAgain", playnextepisode2 as "playNextEpisode", playupright1 as "playUpright", presskey1 as "pressKey", previouscontrols1 as "previousControls", previouslayout1 as "previousLayout", putback1 as "putBack", putcontrolsback2 as "putControlsBack", rightstickdown2 as "rightStickDown", rightstickleft2 as "rightStickLeft", rightstickright2 as "rightStickRight", rightstickup2 as "rightStickUp", rowback1 as "rowBack", savebroughtin2 as "saveBroughtIn", savenotread2 as "saveNotRead", savetoonew2 as "saveTooNew", scrolldown1 as "scrollDown", scrollleft1 as "scrollLeft", scrollright1 as "scrollRight", scrolltwofingers2 as "scrollTwoFingers", scrollup1 as "scrollUp", seethecode2 as "seeTheCode", sizebig1 as "sizeBig", sizebiggest1 as "sizeBiggest", sizenormal1 as "sizeNormal", sizesmall1 as "sizeSmall", soundcues1 as "soundCues", startrefused1 as "startRefused", stickkeys1 as "stickKeys", tabrefused1 as "tabRefused", tapanywhere1 as "tapAnywhere", tapitagain2 as "tapItAgain", taptotry2 as "tapToTry", textbig1 as "textBig", textbigger1 as "textBigger", textnormal1 as "textNormal", textsize1 as "textSize", touchopacity1 as "touchOpacity", tryagain1 as "tryAgain", turnsideways1 as "turnSideways", turnsidewaysbody2 as "turnSidewaysBody", uselayout1 as "useLayout" };

@@ -131,6 +131,8 @@ test('settings written by the shell before Nano Stores (main ea60b9d) read back 
     soundCues: false,
     presets: [],
     presetKept: {},
+    layout: '',
+    touchOpacity: 100,
   }
   const now = {
     ...old,
@@ -213,4 +215,45 @@ test('bindings kept from before the mouse get the controls file mouse inputs, an
   const kept = createSettings(store, 'g', ['en'], asks(), withMouse).get('bindings')
   expect(kept[0]?.keys.jump).toEqual(['KeyJ'])
   expect(kept[0]?.mouse).toEqual({ jump: ['click:right'] })
+})
+
+// Step 4: the layout in use, how much the on-screen buttons show, and early times kept in the bindings.
+const layoutsOf = (id: string) =>
+  id === 'letters'
+    ? [{ keys: { jump: ['KeyJ'] }, pad: { jump: ['button:0'] }, tap: [], early: { jump: 12 } }]
+    : id === 'normal' || id === ''
+      ? one
+      : undefined
+
+test('"how the controls came" is the layout in use: the first until another is used', () => {
+  const settings = createSettings(memory(), 'g', ['en'], asks(), one, layoutsOf)
+  expect(settings.get('layout')).toBe('')
+  expect(settings.defaultBindings()).toEqual(one)
+  settings.set('layout', 'letters')
+  expect(settings.defaultBindings()[0]?.keys.jump).toEqual(['KeyJ'])
+  // A layout the file no longer has is the file's own.
+  settings.set('layout', 'gone')
+  expect(settings.defaultBindings()).toEqual(one)
+})
+
+test('the layout and how much the buttons show are kept, and a bad stored value is thrown away', () => {
+  const store = memory()
+  const settings = createSettings(store, 'g', ['en'], asks(), one, layoutsOf)
+  expect(settings.get('touchOpacity')).toBe(100)
+  settings.set('layout', 'letters')
+  settings.set('touchOpacity', 40)
+  const again = createSettings(store, 'g', ['en'], asks(), one, layoutsOf)
+  expect([again.get('layout'), again.get('touchOpacity')]).toEqual(['letters', 40])
+  expect(fitsSetting('touchOpacity', 29)).toBe(false)
+  expect(fitsSetting('touchOpacity', 101)).toBe(false)
+  expect(fitsSetting('layout', 3)).toBe(false)
+})
+
+test('stored early times are whole ticks from 0 to 30; anything else throws the bindings away', () => {
+  const good = [{ ...one[0], early: { jump: 12 } }]
+  expect(fitsSetting('bindings', good)).toBe(true)
+  expect(fitsSetting('bindings', [{ ...one[0], early: { jump: 31 } }])).toBe(false)
+  expect(fitsSetting('bindings', [{ ...one[0], early: { jump: 1.5 } }])).toBe(false)
+  expect(fitsSetting('bindings', [{ ...one[0], early: { jump: -1 } }])).toBe(false)
+  expect(fitsSetting('bindings', [{ ...one[0], early: 'soon' }])).toBe(false)
 })

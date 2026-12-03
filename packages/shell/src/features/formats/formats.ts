@@ -25,6 +25,11 @@ export const settingNames = [
 ] as const
 const setting = z.enum(settingNames)
 
+/** A part that follows a device: only while the page has a pad in use, a touch screen, or keys. */
+export const deviceWhens = ['has-pad', 'has-touch', 'has-keys'] as const
+const device = deviceWhens
+const onlyWith = z.enum(device).optional()
+
 const button = z.object({
   type: z.literal('button'),
   id,
@@ -36,12 +41,12 @@ const button = z.object({
   opens: z.boolean().optional(),
   /** Shown on the right of the row: the language now, or On or Off for full screen. */
   shows: z.enum(['language', 'fullscreen']).optional(),
-  /** Only with (or only without) a save to continue from; only where the browser can go full screen. */
-  when: z.enum(['has-save', 'no-save', 'can-fullscreen']).optional(),
+  /** Only with (or only without) a save to continue from; only where the browser can go full screen; or a device. */
+  when: z.enum(['has-save', 'no-save', 'can-fullscreen', ...device]).optional(),
 })
-const text = z.object({ type: z.literal('text'), words: word })
-const image = z.object({ type: z.literal('image'), asset: id })
-const slider = z.object({ type: z.literal('slider'), id, label: word, setting })
+const text = z.object({ type: z.literal('text'), words: word, when: onlyWith })
+const image = z.object({ type: z.literal('image'), asset: id, when: onlyWith })
+const slider = z.object({ type: z.literal('slider'), id, label: word, setting, when: onlyWith })
 /** How many levels each stepped setting has, from 0. A steps row names one word for each. */
 const stepCounts: Partial<Record<(typeof settingNames)[number], number>> = {
   textSize: 3,
@@ -56,8 +61,8 @@ const steps = z
     setting,
     /** The name of each level, from the lowest. */
     levels: z.array(word).min(2),
-    /** Only on a screen sharper than one pixel per point, where the Graphics levels draw differently. */
-    when: z.literal('sharp-screen').optional(),
+    /** Only on a screen sharper than one pixel per point, where the Graphics levels draw differently; or a device. */
+    when: z.enum(['sharp-screen', ...device]).optional(),
   })
   .superRefine((row, ctx) => {
     const count = stepCounts[row.setting]
@@ -73,8 +78,8 @@ const switchItem = z.object({
   id,
   label: word,
   setting,
-  /** Only on a device that can buzz: a phone or tablet whose browser lets a page vibrate it. */
-  when: z.literal('can-buzz').optional(),
+  /** Only on a device that can buzz: a phone or tablet whose browser lets a page vibrate it; or a device. */
+  when: z.enum(['can-buzz', ...device]).optional(),
 })
 /** One part of a save's small line: a word, then what the saved game holds at a path into its state. */
 const detail = z.object({ label: word, shows: z.string().min(1) })
@@ -84,6 +89,7 @@ const list = z.object({
   from: z.enum(['saves', 'languages', 'controls', 'credits', 'touch', 'presets']),
   /** For `saves`: what each save's small line says before its time, such as the room and the stars. */
   details: z.array(detail).optional(),
+  when: onlyWith,
 })
 const item = z.discriminatedUnion('type', [button, text, image, slider, steps, switchItem, list])
 

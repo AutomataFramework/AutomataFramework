@@ -38,6 +38,7 @@ export function makeHost(parts: {
     wait(action: string | null, at?: number): void
   }
   touch: ReturnType<typeof createTouchState>
+  has: Host['has']
   touchInput(action: string, value: boolean | [number, number]): void
   credits(): Credits | undefined
   access: Access
@@ -110,6 +111,7 @@ export function makeHost(parts: {
         }
       }),
     ),
+    has: parts.has,
     usingPad: touch.usingPad,
     usingMouse: touch.usingMouse,
     capturing: parts.capture.capturing,

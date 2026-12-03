@@ -6,6 +6,7 @@ import type { SaveRow } from '../saves-screen/saves-screen.ts'
 import type { Parts } from '../parts/parts.ts'
 import type { Access } from '../access/access.ts'
 import type { Report } from '../remap/remap.ts'
+import type { Has } from '../device/device.ts'
 
 /** One row of the controls list: what it does, and the key that does it now. */
 export type ControlRow = {
@@ -54,6 +55,8 @@ export type Host = {
   /** The four save slots, each with what the saved game holds at `paths`. */
   saves(paths: string[]): SaveRow[]
   controls: ReadableAtom<ControlRow[]>
+  /** What the page has now (keys, a pad in use, a touch screen): a screen's part can follow each. */
+  has: ReadableAtom<Has>
   /** True once a pad has been used on the screens (and until a key is pressed): the key caps show pad buttons. */
   usingPad: ReadableAtom<boolean>
   /** True once the mouse has been used on the screens (and until a key is pressed): the key caps show clicks. */

@@ -179,3 +179,32 @@ test('the store tells its listeners only on a change, and stop() takes every lis
   page.watcher.stop()
   expect([...page.listeners.values()].every((set) => set.size === 0)).toBe(true)
 })
+
+test('what the page has: keys off a finger-first device until a key, touch where told, a pad once pressed until gone', () => {
+  const phone = standIn({ coarse: true })
+  expect(phone.watcher.has.get()).toEqual({ keys: false, pad: false, touch: false })
+  phone.key()
+  expect(phone.watcher.has.get().keys).toBe(true)
+  const computer = standIn({ coarse: false })
+  expect(computer.watcher.has.get().keys).toBe(true)
+  // A pad that is only there is not a pad in use: it counts from its first press.
+  computer.setPads([pad()])
+  computer.watcher.poll()
+  expect(computer.watcher.has.get().pad).toBe(false)
+  computer.setPads([pad({ pressed: true })])
+  computer.watcher.poll()
+  expect(computer.watcher.has.get().pad).toBe(true)
+  computer.setPads([pad()])
+  computer.watcher.poll()
+  expect(computer.watcher.has.get().pad).toBe(true)
+  // Gone: false on the next frame.
+  computer.setPads([])
+  computer.watcher.poll()
+  expect(computer.watcher.has.get().pad).toBe(false)
+})
+
+test('a touch screen is told by the page', () => {
+  const listeners = { addEventListener: () => {}, removeEventListener: () => {} }
+  const watcher = watchDevice({ events: listeners, pads: () => [], now: () => 0, coarse: true, touchScreen: true })
+  expect(watcher.has.get().touch).toBe(true)
+})

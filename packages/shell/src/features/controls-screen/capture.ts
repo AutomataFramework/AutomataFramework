@@ -1,6 +1,15 @@
 import type { Action, Bindings } from '@automataframework/core'
 import { atom } from 'nanostores'
-import { type Report, addKey, bindKey, bindMouse, bindPad, bindReport, createStickWatch, mouseInput } from '../remap/remap.ts'
+import {
+  type Report,
+  addKey,
+  bindKey,
+  bindMouse,
+  bindPad,
+  bindReport,
+  createStickWatch,
+  mouseInput,
+} from '../remap/remap.ts'
 
 type BindingsSetting = {
   get(name: 'bindings'): Bindings[]

@@ -6,10 +6,10 @@
   import { type HintInput, keyInput } from '../controls-banner/hints.ts'
   import { mostKeys } from '../remap/remap.ts'
 
-  /** Rows of actions are drawn only where keys or a pad can press them; the tap switch is for touch too. */
-  let { rows: showRows = true }: { rows?: boolean } = $props()
   const host = getContext<Host>('host')
-  const { t, controls, usingPad, usingMouse, capturing, capturePlace, tapping, controlStatus } = host
+  const { t, controls, usingPad, usingMouse, capturing, capturePlace, tapping, controlStatus, has } = host
+  /** Rows of actions are drawn only where keys or a pad can press them; the tap switch is for touch too. */
+  const showRows = $derived($has.keys || $has.pad)
   /** A stick's key cap: its keys after a swap, else the word for the four arrows (`keyInput`, shared with the strip). */
   const capText = (input: HintInput): string => ('word' in input ? $t(input.word) : 'cap' in input ? input.cap : '')
   /** A row's caps: the pad's input after a pad; after the mouse, its click in the first place; else its keys. */

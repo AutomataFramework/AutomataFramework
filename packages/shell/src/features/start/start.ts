@@ -279,6 +279,7 @@ async function begin<GameState>(
     pads,
     now: () => performance.now(),
     coarse: globalThis.matchMedia?.('(pointer: coarse)').matches === true,
+    touchScreen: 'ontouchstart' in window || globalThis.navigator.maxTouchPoints > 0,
     ignore: onStrip,
   })
   // While an action waits for its new input, a stick push is its stick way, not a step between buttons.
@@ -339,6 +340,7 @@ async function begin<GameState>(
     navigator,
     capture,
     touch,
+    has: currentDevice.has,
     touchInput: (action, value) => session.reader?.touch(action, value),
     credits: () => ofKind<Credits>('credits')[0],
     access,

@@ -126,6 +126,14 @@ test('8: on a phone with no keys the picker leaves out the layout that only chan
     const arrows = await picker(page).getByRole('button', { name: 'Next layout' }).boundingBox()
     expect(arrows?.width).toBeGreaterThanOrEqual(44)
     expect(arrows?.height).toBeGreaterThanOrEqual(44)
+    // The arrows sit at the two ends of the picker's row, with the name in the middle between them.
+    const ends = await picker(page).evaluate((box) => {
+      const row = (box.querySelector('.step') as HTMLElement).parentElement as HTMLElement
+      const [first, last] = [row.firstElementChild, row.lastElementChild].map((one) => one!.getBoundingClientRect())
+      const whole = row.getBoundingClientRect()
+      return { left: Math.round(first!.left - whole.left), right: Math.round(whole.right - last!.right) }
+    })
+    expect(ends).toEqual({ left: 0, right: 0 })
   } finally {
     await copy.close()
   }

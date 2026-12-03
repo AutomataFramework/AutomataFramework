@@ -110,6 +110,8 @@ export function bindKey(
   const own = all[player]
   if (!own) return all
   const mine = own.keys[action] ?? []
+  // A key the action already has changes nothing, in whichever place it was pressed: no key is lost.
+  if (mine.includes(code)) return all
   const at = Math.min(place, mine.length)
   const old = mine[at]
   const sticks = new Set(game.actions.filter((one) => one.kind === 'stick').map((one) => one.id))

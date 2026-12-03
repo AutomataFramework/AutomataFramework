@@ -2,13 +2,17 @@ import { expect, test } from 'bun:test'
 import { followBack } from '../../../src/features/page/back.ts'
 
 /** A stand-in page: a history of entries, a Back button, and the shell's steps as a number. */
-function standIn(on = true) {
+function standIn(on = true, left = 0) {
   const events = new EventTarget()
-  const entries: unknown[] = [null]
-  let at = 0
+  // `left`: entries a page before a reload pushed, with the reloaded page on the last of them.
+  const entries: unknown[] = [null, ...Array.from({ length: left }, (_, n) => ({ automataStep: n + 1 }))]
+  let at = left
   let depth = 0
   const backs: number[] = []
   const history = {
+    get state(): unknown {
+      return entries[at]
+    },
     pushState(state: unknown): void {
       entries.splice(at + 1, entries.length, state)
       at += 1
@@ -69,4 +73,16 @@ test('off (in a frame, or "backGesture": false), it pushes nothing', () => {
   page.gesture()
   page.setDepth(2)
   expect(page.entries()).toBe(1)
+})
+
+test('after a reload on a deeper screen, the entries left from before are settled: one Back leaves the page', () => {
+  const page = standIn(true, 3)
+  expect(page.entries()).toBe(1)
+  expect(page.backs).toEqual([])
+  page.gesture()
+  page.setDepth(1)
+  expect(page.entries()).toBe(2)
+  // The settling's own popstate was skipped, so the next Back is a step.
+  page.pressBack()
+  expect(page.backs).toEqual([1])
 })

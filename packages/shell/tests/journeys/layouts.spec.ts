@@ -1,7 +1,19 @@
 // Step 4, criteria 8 to 10: a controls file lists ready-made layouts, the Controls screen flips through them with a
 // preview of their keys, and "Use this layout" gives player 1 its keys, held across a reload. Easier taps Jump on.
 import type { Page } from '@playwright/test'
-import { changeFile, expect, keptSettings, open, ownCopy, players, reopened, screenIs, test } from '../lib/fixture.ts'
+import {
+  changeFile,
+  expect,
+  keptSettings,
+  open,
+  ownCopy,
+  padPress,
+  padStandIn,
+  players,
+  reopened,
+  screenIs,
+  test,
+} from '../lib/fixture.ts'
 
 const send = (page: Page, event: string): Promise<void> => page.evaluate((e) => window['__automata'].send(e), event)
 const ticks = (page: Page, n: number): Promise<void> =>
@@ -134,6 +146,64 @@ test('8: on a phone with no keys the picker leaves out the layout that only chan
       return { left: Math.round(first!.left - whole.left), right: Math.round(whole.right - last!.right) }
     })
     expect(ends).toEqual({ left: 0, right: 0 })
+  } finally {
+    await copy.close()
+  }
+})
+
+test("8: once a pad was used the preview names the pad's inputs, as the strip does", async ({ page, served }) => {
+  const copy = await withLayouts(served.built)
+  try {
+    await padStandIn(page)
+    await open(page, copy.url)
+    test.skip(await isTouch(page), 'the pad is walked on the computer')
+    await toControls(page)
+    await expect(picker(page).locator('.preview')).toContainText('Space')
+    // The d-pad moves the focus on the screen; it is a pad press all the same.
+    await padPress(page, 13)
+    await expect(page.getByRole('button', { name: 'Jump: Pad 1' })).toBeVisible()
+    const preview = picker(page).locator('.preview')
+    await expect(preview).toContainText('Left stick')
+    await expect(preview).toContainText('A')
+    await expect(preview).not.toContainText('Space')
+  } finally {
+    await copy.close()
+  }
+})
+
+test('9, 4: "Use this layout" says so on the line, by touch too, and by keys the focus stays on a part in sight', async ({
+  page,
+  served,
+}) => {
+  const copy = await withLayouts(served.built)
+  try {
+    await open(page, copy.url)
+    await toControls(page)
+    const next = picker(page).getByRole('button', { name: 'Next layout' })
+    const use = picker(page).getByRole('button', { name: 'Use this layout' })
+    if (await isTouch(page)) {
+      await next.tap()
+      await use.tap()
+      await expect(page.locator('.controls-status')).toHaveText('Now using Easier.')
+      return
+    }
+    await next.click()
+    await use.focus()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('.controls-status')).toHaveText('Now using Letter keys.')
+    // A few frames on, once the button reads "In use".
+    await expect(use).toHaveCount(0)
+    await page.waitForTimeout(300)
+    const focused = await page.evaluate(() => {
+      const part = document.activeElement as HTMLElement | null
+      const box = part?.getBoundingClientRect()
+      return {
+        tag: part?.tagName,
+        seen: box !== undefined && box.width > 0 && box.height > 0,
+        body: part === document.body,
+      }
+    })
+    expect(focused).toEqual({ tag: 'BUTTON', seen: true, body: false })
   } finally {
     await copy.close()
   }

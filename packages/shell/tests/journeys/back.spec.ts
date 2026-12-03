@@ -2,7 +2,7 @@
 // back per press, a dialog closed, play paused. On the first screen it leaves the page. In a frame, or with
 // "backGesture": false in the page file, the shell leaves Back alone.
 import type { Page } from '@playwright/test'
-import { expect, framed, open, screenIs, test } from '../lib/fixture.ts'
+import { expect, framed, open, reopened, screenIs, test } from '../lib/fixture.ts'
 
 const isTouch = (page: Page): Promise<boolean> => page.evaluate(() => 'ontouchstart' in window)
 
@@ -58,6 +58,26 @@ test('16: Back goes back one screen per press, pauses play, leaves a waiting act
   await page.getByRole('button', { name: 'Go to main menu' }).click()
   await screenIs(page, 'menu')
   // On the first screen Back leaves the page, as it would with no shell.
+  await page.goBack()
+  await expect(page).toHaveURL('about:blank')
+})
+
+test('16: after a reload on a deeper screen, one Back from the first screen leaves the page', async ({
+  page,
+  game,
+}) => {
+  await page.goto('about:blank')
+  await open(page, game)
+  test.skip(await isTouch(page), 'keys are walked on the computer')
+  await page.keyboard.press('Space')
+  await screenIs(page, 'menu')
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: 'Controls' }).click()
+  await screenIs(page, 'controls')
+  await page.reload()
+  await reopened(page)
+  await page.keyboard.press('Space')
+  await screenIs(page, 'menu')
   await page.goBack()
   await expect(page).toHaveURL('about:blank')
 })

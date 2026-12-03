@@ -4,9 +4,11 @@
   import { enter } from '../theme/moves.ts'
   import type { Host } from '../host/host.ts'
   import * as ui from '../theme/classes.ts'
+  import { padName, stickWayWord } from '../remap/remap.ts'
+  import { padPicture } from '../controls-banner/pad-pictures.ts'
 
   const host = getContext<Host>('host')
-  const { t, has, layoutInUse } = host
+  const { t, has, layoutInUse, usingPad } = host
   /** Where the page has no keys, a layout that changes only keys is no use, so it is left out. */
   const shown = $derived(host.layouts.filter((layout) => $has.keys || !layout.keysOnly))
   // It opens on the layout in use.
@@ -30,6 +32,16 @@
     flip(by)
   }
   const plainButton = ui.button({ main: true })
+  /** A pad input in words, as the strip names it: "A", "Left stick", "Left stick up"; else "Pad 13". */
+  const padWord = (input: string): string => {
+    const word = padPicture(input)?.word ?? stickWayWord(input)
+    return word ? $t(word) : padName(input)
+  }
+  /** A preview row's caps: its pad inputs in words once a pad was used, else its keys where the page has keys. */
+  const capsOf = (row: (typeof shown)[number]['preview'][number]): string[] => {
+    if ($usingPad) return row.pad.map((input) => padWord(input))
+    return $has.keys ? row.keys : []
+  }
 </script>
 
 {#if layout}
@@ -63,13 +75,11 @@
           {#each layout.preview as row (row.id)}
             <div class="flex items-center justify-between gap-4">
               <span>{$t(row.label)}{row.tap ? ` · ${$t('holdTap')}` : ''}</span>
-              {#if $has.keys}
-                <span class="flex flex-wrap justify-end gap-2">
-                  {#each row.keys as key, k (k)}
-                    <span class="key {ui.small}">{key}</span>
-                  {/each}
-                </span>
-              {/if}
+              <span class="flex flex-wrap justify-end gap-2">
+                {#each capsOf(row) as cap, k (k)}
+                  <span class="key {ui.small}">{cap}</span>
+                {/each}
+              </span>
             </div>
           {/each}
         </div>
@@ -77,9 +87,9 @@
     {/key}
     <button
       class="use w-full {plainButton.button}"
-      disabled={inUse}
+      aria-disabled={inUse}
       use:shape={{ corner: host.look.corners.button }}
-      onclick={() => host.useLayout(layout.id)}
+      onclick={() => inUse || host.useLayout(layout.id)}
     >
       <span class="lbl {plainButton.label}">{$t(inUse ? 'inUse' : 'useLayout')}</span>
     </button>

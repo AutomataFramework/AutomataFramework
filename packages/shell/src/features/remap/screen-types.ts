@@ -10,8 +10,8 @@ export type LayoutRow = {
   says: string | undefined
   /** It changes only keys (or clicks): left out where the page has no keys. */
   keysOnly: boolean
-  /** What player 1 presses for each action under it: its keys as caps, and whether the action is tapped. */
-  preview: { id: string; label: string; keys: string[]; tap: boolean }[]
+  /** What player 1 presses for each action under it: its keys as caps, its pad inputs, and whether it is tapped. */
+  preview: { id: string; label: string; keys: string[]; pad: string[]; tap: boolean }[]
 }
 /** The layout editor: nothing is kept until `save`; `cancel` (or leaving it any other way) keeps nothing. */
 export type TouchEdit = {

@@ -90,5 +90,6 @@
   >
     <span class="lbl {plainButton.label}">{$t('putControlsBack')}</span>
   </button>
-  <p class="controls-status {ui.notice}" aria-live="polite">{$controlStatus}</p>
 {/if}
+<!-- The line is there with or without rows: "Use this layout" speaks on a page with touch only too. -->
+<p class="controls-status {ui.notice}" aria-live="polite">{$controlStatus}</p>

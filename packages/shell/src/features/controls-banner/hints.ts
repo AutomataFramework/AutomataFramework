@@ -1,6 +1,5 @@
 import type { Device } from '../device/device.ts'
 import type { ControlRow, View } from '../host/host.ts'
-import { padName } from '../remap/remap.ts'
 import { padPicture } from './pad-pictures.ts'
 
 /** The banner's slides, touch first, then the pad, then keys and mouse together (owner, D2: three slides). */
@@ -47,9 +46,9 @@ export function placeOf(now: {
 export const keyInput = (row: ControlRow): HintInput =>
   row.kind === 'stick' && row.key === '' ? { word: 'arrows' } : { cap: row.key }
 
-/** A pad input as a picture, as its words when it has none, and "–" when the action has none. */
-const padInput = (input: string): HintInput =>
-  padPicture(input) ? { picture: input } : { cap: input === '' ? '–' : padName(input) }
+/** A row's pad input as a picture; with none, the row's own words ("Pad 9", "Left stick up"), "–" when it has none. */
+const padInput = (row: ControlRow): HintInput =>
+  padPicture(row.padInput) ? { picture: row.padInput } : { cap: row.padInput === '' || row.pad === '' ? '–' : row.pad }
 
 const caps = (...texts: string[]): HintInput[] => texts.map((cap) => ({ cap }))
 const drawn = (...inputs: string[]): HintInput[] => inputs.map((picture) => ({ picture }))
@@ -69,7 +68,7 @@ export function hintsFor(slide: Slide, place: Place, rows: readonly ControlRow[]
   if (place.kind === 'play') {
     if (slide === 'touch') return [{ label: 'hintScreenButtons', inputs: [] }]
     const each = rows.map((row) => {
-      if (pad) return { label: row.label, inputs: [padInput(row.padInput)] }
+      if (pad) return { label: row.label, inputs: [padInput(row)] }
       const mouse: HintInput[] = row.mouse ? [{ word: 'hintOr' }, { word: row.mouse }] : []
       return { label: row.label, inputs: [keyInput(row), ...mouse] }
     })

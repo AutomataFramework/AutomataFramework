@@ -254,8 +254,9 @@ const three = {
 test('a key put in a place takes that place alone; the others stay', () => {
   const next = bindKey(three.defaults, 0, 'fire', 'KeyH', three, 1)
   expect(next[0]?.keys.fire).toEqual(['KeyF', 'KeyH'])
-  // The same key in another place of the same action moves there.
-  expect(bindKey(next, 0, 'fire', 'KeyH', three, 0)[0]?.keys.fire).toEqual(['KeyH'])
+  // A key the action already has, pressed for another of its places, changes nothing: no key is lost (I3).
+  expect(bindKey(next, 0, 'fire', 'KeyH', three, 0)).toBe(next)
+  expect(bindReport(next[0]!.keys, 'fire', 'KeyH')).toEqual({ word: 'leftAsItWas' })
   // A key another action has in that place is a swap, place for place.
   expect(bindKey(three.defaults, 0, 'fire', 'Space', three, 1)[0]?.keys).toMatchObject({
     jump: ['KeyG'],

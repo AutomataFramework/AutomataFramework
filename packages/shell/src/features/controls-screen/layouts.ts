@@ -25,6 +25,7 @@ export function layoutRow(layout: Layout, at: number, actions: Action[], binding
       id: action.id,
       label: action.label,
       keys: (bindings?.keys[action.id] ?? []).map(keyName),
+      pad: bindings?.pad[action.id] ?? [],
       tap: bindings?.tap.includes(action.id) === true,
     })),
   }

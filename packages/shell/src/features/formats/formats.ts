@@ -199,6 +199,11 @@ const pageSchema = z.strictObject({
   topBar: z.strictObject({ source: z.url({ protocol: /^https$/ }).optional() }).optional(),
   /** Off unless true. The game's first frame waits, dimmed, under one big "Click to try" until a press. */
   pressToStart: z.boolean().optional(),
+  /**
+   * Off unless true. A strip under the game with the controls for the device in use, for a game shown on a web page
+   * such as an example.
+   */
+  controlsBanner: z.boolean().optional(),
 })
 
 /** The `credits` content kind. Formats may change. */

@@ -1,0 +1,4 @@
+- Current task: KIT-a (plan audit PASS before a spec or plan merges) and KIT-p (preview link line in every pull request body) hooks, one pull request.
+- Last commit: 066c22a (main, 2026-12-03 01:10 UTC)
+- Next step: tests first in `.claude/hooks/rules.test.ts`, then `rules.mjs` and `rules.json`; plan audit on the pull request body.
+- Open decisions: none.

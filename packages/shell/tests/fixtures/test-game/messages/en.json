@@ -13,5 +13,13 @@
   "episodeTwo": "Episode 2: More stars",
   "episodeThree": "Episode 3: The last stars",
   "standardEdition": "Standard Edition",
-  "ultimateEdition": "Ultimate Edition"
+  "ultimateEdition": "Ultimate Edition",
+  "normalSays": "The keys the game came with.",
+  "letterKeys": "Letter keys",
+  "letterKeysSays": "Walk with W, A, S and D; jump with J.",
+  "easier": "Easier",
+  "easierSays": "Tap Jump once to keep jumping, and a jump pressed a little early still counts.",
+  "hasKeys": "Keys and mouse",
+  "hasPad": "Controller",
+  "hasTouch": "Touch screen"
 }

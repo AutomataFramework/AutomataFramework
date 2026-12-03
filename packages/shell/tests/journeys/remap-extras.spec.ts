@@ -1,0 +1,167 @@
+// Step 4, criteria 1 to 6: an action with up to three keys, nothing left without a key, one row put back, a line that
+// says what each change did, the reserved keys, and a firm stick push that binds where drift never does.
+import type { Page } from '@playwright/test'
+import {
+  expect,
+  frames,
+  keptSettings,
+  open,
+  padHold,
+  padPress,
+  padStandIn,
+  players,
+  screenIs,
+  stickPush,
+  test,
+} from '../lib/fixture.ts'
+
+const send = (page: Page, event: string): Promise<void> => page.evaluate((e) => window['__automata'].send(e), event)
+const ticks = (page: Page, n: number): Promise<void> =>
+  page
+    .evaluate(() => window['__automata'].state().tick)
+    .then((from) => page.waitForFunction(([f, m]) => window['__automata'].state().tick >= f + m, [from, n] as const))
+    .then(() => undefined)
+const isTouch = (page: Page): Promise<boolean> => page.evaluate(() => 'ontouchstart' in window)
+const status = (page: Page) => page.locator('.automata-shell .controls-status')
+
+/** Opens the Controls screen by the flow's own events. */
+async function toControls(page: Page): Promise<void> {
+  // oxlint-disable-next-line no-await-in-loop -- one screen after another
+  for (const event of ['skip', 'settings', 'controls']) await send(page, event)
+  await screenIs(page, 'controls')
+}
+
+/** From the Controls screen into play, and how many ticks Jump was held while `key` was held. */
+async function jumpsWith(page: Page, key: string): Promise<number> {
+  const before = (await players(page))[0]?.jumping ?? 0
+  await page.keyboard.down(key)
+  await ticks(page, 10)
+  await page.keyboard.up(key)
+  await ticks(page, 2)
+  return ((await players(page))[0]?.jumping ?? 0) - before
+}
+
+test('1, 2, 4: Jump takes a second and a third key, each jumps, and the line says what each change did', async ({
+  page,
+  game,
+}) => {
+  await open(page, game)
+  test.skip(await isTouch(page), 'keys are walked on the computer')
+  await toControls(page)
+  await expect(status(page)).toHaveText('')
+  await expect(page.getByRole('button', { name: 'Jump: Space' })).toBeVisible()
+  await page.getByRole('button', { name: 'Jump: Add a key' }).click()
+  await page.keyboard.press('KeyJ')
+  await expect(page.getByRole('button', { name: 'Jump: J' })).toBeVisible()
+  await expect(status(page)).toHaveText('Jump is now on J.')
+  await page.getByRole('button', { name: 'Jump: Add a key' }).click()
+  await page.keyboard.press('KeyK')
+  await expect(page.getByRole('button', { name: 'Jump: K' })).toBeVisible()
+  // Three keys: no room for a fourth.
+  await expect(page.getByRole('button', { name: 'Jump: Add a key' })).toHaveCount(0)
+  // A key in the place of the second one.
+  await page.getByRole('button', { name: 'Jump: J' }).click()
+  await page.keyboard.press('KeyL')
+  await expect(page.getByRole('button', { name: 'Jump: L' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Jump: J' })).toHaveCount(0)
+  const kept = (await keptSettings(page)).bindings as { keys: Record<string, string[]> }[]
+  expect(kept[0]?.keys.jump).toEqual(['Space', 'KeyL', 'KeyK'])
+
+  // Adding a key Move holds alone is refused in words: Move needs it.
+  await page.getByRole('button', { name: 'Put Jump back' }).click()
+  await expect(status(page)).toHaveText('Jump is back to how it came.')
+  await page.getByRole('button', { name: 'Jump: Add a key' }).click()
+  await page.keyboard.press('ArrowLeft')
+  await expect(status(page)).toHaveText('Move needs ←. Give Move another key first.')
+  await expect(page.getByRole('button', { name: 'Jump: ←' })).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Jump: Add a key' }).click()
+  await page.keyboard.press('KeyJ')
+  await send(page, 'back')
+  await send(page, 'back')
+  await send(page, 'new-game')
+  await screenIs(page, 'play')
+  expect(await jumpsWith(page, 'KeyJ')).toBeGreaterThan(5)
+  expect(await jumpsWith(page, 'Space')).toBeGreaterThan(5)
+})
+
+test('3: "Put Jump back" puts back only Jump, and Move takes its own key back from Jump', async ({ page, game }) => {
+  await open(page, game)
+  test.skip(await isTouch(page), 'keys are walked on the computer')
+  await toControls(page)
+  await page.getByRole('button', { name: 'Jump: Space' }).click()
+  await page.keyboard.press('ArrowLeft')
+  await expect(status(page)).toHaveText('Jump and Move swapped.')
+  await expect(page.locator('.item.bind').first()).toContainText('Left Space')
+  await page.getByRole('button', { name: 'Put Jump back' }).click()
+  await expect(page.getByRole('button', { name: 'Jump: Space' })).toBeVisible()
+  await expect(page.locator('.item.bind').first()).toContainText('Arrows')
+  const kept = (await keptSettings(page)).bindings as { keys: Record<string, string[]> }[]
+  expect(kept[0]?.keys).toEqual({ move: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], jump: ['Space'] })
+  await page.getByRole('button', { name: 'Put the controls back' }).click()
+  await expect(status(page)).toHaveText('All the controls are back to how they came.')
+})
+
+test('5: while Jump waits, Escape leaves it as it was and stays, Tab is refused and it keeps waiting', async ({
+  page,
+  game,
+}) => {
+  await open(page, game)
+  test.skip(await isTouch(page), 'keys are walked on the computer')
+  await toControls(page)
+  await page.getByRole('button', { name: 'Jump: Space' }).click()
+  await page.keyboard.press('Tab')
+  await expect(status(page)).toHaveText("Tab can't be used: it moves between buttons. Press another key.")
+  await expect(page.getByRole('button', { name: 'Jump: Press a key…' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(status(page)).toHaveText('Left as it was.')
+  await expect(page.getByRole('button', { name: 'Jump: Space' })).toBeVisible()
+  await screenIs(page, 'controls')
+})
+
+test('5, 6: on a pad, Start is refused, B leaves it, and a firm stick push from rest binds while drift never does', async ({
+  page,
+  game,
+}) => {
+  await padStandIn(page)
+  await open(page, game)
+  test.skip(await isTouch(page), 'the pad is walked on the computer')
+  await toControls(page)
+  // A pad press makes the caps show the pad's buttons.
+  await page.getByRole('button', { name: 'Jump: Space' }).focus()
+  await padPress(page, 0)
+  await expect(page.getByRole('button', { name: 'Jump: Press a key…' })).toBeVisible()
+  await padPress(page, 9)
+  await expect(status(page)).toHaveText("Start can't be used: it pauses the game. Press another button.")
+  await expect(page.getByRole('button', { name: 'Jump: Press a key…' })).toBeVisible()
+  // Drift: a stick resting at 0.3 for three seconds binds nothing.
+  await stickPush(page, 0, -0.3)
+  await page.waitForTimeout(3000)
+  await expect(page.getByRole('button', { name: 'Jump: Press a key…' })).toBeVisible()
+  // A firm push from rest binds that way of the stick, and the focus stays on the waiting row.
+  await stickPush(page, 0, 0)
+  await stickPush(page, 0, -0.8)
+  await expect(page.getByRole('button', { name: 'Jump: Left stick up' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Jump: Left stick up' })).toBeFocused()
+  await stickPush(page, 0, 0)
+  const kept = (await keptSettings(page)).bindings as { pad: Record<string, string[]> }[]
+  expect(kept[0]?.pad.jump).toEqual(['axis:1:-'])
+
+  // A stick already pushed when the wait begins binds nothing until it has come back to rest.
+  await page.getByRole('button', { name: 'Jump: Left stick up' }).focus()
+  await page.evaluate(() => {
+    // The stick and A go down on the same frame, so the push is there before the wait begins.
+    const pad = (window as unknown as Record<string, { axes: number[]; buttons: { pressed: boolean }[] }>)['__pad']
+    if (!pad) return
+    pad.axes = [0, 0.8, 0, 0]
+    const a = pad.buttons[0]
+    if (a) a.pressed = true
+  })
+  await frames(page, 3)
+  await padHold(page, 0, false)
+  await frames(page, 10)
+  await expect(page.getByRole('button', { name: 'Jump: Press a key…' })).toBeVisible()
+  await padPress(page, 1)
+  await expect(status(page)).toHaveText('Left as it was.')
+  await stickPush(page, 0, 0)
+})

@@ -1,0 +1,140 @@
+// Step 4, criteria 8 to 10: a controls file lists ready-made layouts, the Controls screen flips through them with a
+// preview of their keys, and "Use this layout" gives player 1 its keys, held across a reload. Easier taps Jump on.
+import type { Page } from '@playwright/test'
+import {
+  changeFile,
+  expect,
+  keptSettings,
+  open,
+  ownCopy,
+  players,
+  reopened,
+  screenIs,
+  test,
+} from '../lib/fixture.ts'
+
+const send = (page: Page, event: string): Promise<void> => page.evaluate((e) => window['__automata'].send(e), event)
+const ticks = (page: Page, n: number): Promise<void> =>
+  page
+    .evaluate(() => window['__automata'].state().tick)
+    .then((from) => page.waitForFunction(([f, m]) => window['__automata'].state().tick >= f + m, [from, n] as const))
+    .then(() => undefined)
+const isTouch = (page: Page): Promise<boolean> => page.evaluate(() => 'ontouchstart' in window)
+const picker = (page: Page) => page.locator('.automata-shell .layouts')
+
+/** The three layouts: the file's own keys, the same game on letters, and Easier (Jump tapped on, a jump early). */
+const layouts = [
+  { id: 'normal', says: 'normalSays' },
+  {
+    id: 'letters',
+    label: 'letterKeys',
+    says: 'letterKeysSays',
+    keys: { move: ['KeyA', 'KeyD', 'KeyW', 'KeyS'], jump: ['KeyJ'] },
+  },
+  { id: 'easier', label: 'easier', says: 'easierSays', tap: ['jump'], early: { jump: 0.2 } },
+]
+
+/** A copy of the test game whose controls file lists the layouts and whose Controls screen shows the picker first. */
+async function withLayouts(built: string) {
+  const copy = await ownCopy(built)
+  changeFile(copy.dir, 'config/controls.json', (file) => ({ ...file, layouts }))
+  changeFile(copy.dir, 'screens/controls-screen.json', (file) => ({
+    ...file,
+    items: [{ type: 'list', from: 'layouts' }, ...(file.items as unknown[])],
+  }))
+  return copy
+}
+
+async function toControls(page: Page): Promise<void> {
+  // oxlint-disable-next-line no-await-in-loop -- one screen after another
+  for (const event of ['skip', 'settings', 'controls']) await send(page, event)
+  await screenIs(page, 'controls')
+}
+
+test('8, 9: the picker flips the layouts with a preview, and "Use this layout" gives player 1 its keys, after a reload too', async ({
+  page,
+  served,
+}) => {
+  const copy = await withLayouts(served.built)
+  try {
+    await open(page, copy.url)
+    test.skip(await isTouch(page), 'keys are walked on the computer; the phone has its own test')
+    await toControls(page)
+    await expect(picker(page)).toContainText('Normal')
+    await expect(picker(page).getByRole('button', { name: 'In use' })).toBeDisabled()
+    await expect(picker(page).locator('.dot')).toHaveCount(3)
+    await picker(page).getByRole('button', { name: 'Next layout' }).click()
+    await expect(picker(page)).toContainText('Letter keys')
+    await expect(picker(page)).toContainText('Walk with W, A, S and D; jump with J.')
+    await expect(picker(page).locator('.preview')).toContainText('J')
+    // Left and right flip it while the focus is on an arrow.
+    await page.keyboard.press('ArrowRight')
+    await expect(picker(page)).toContainText('Easier')
+    await page.keyboard.press('ArrowLeft')
+    await expect(picker(page)).toContainText('Letter keys')
+    await picker(page).getByRole('button', { name: 'Use this layout' }).click()
+    await expect(page.locator('.controls-status')).toHaveText('Now using Letter keys.')
+    await expect(page.getByRole('button', { name: 'Jump: J' })).toBeVisible()
+    await page.reload()
+    await reopened(page)
+    expect((await keptSettings(page).then((all) => all.layout)) as string).toBe('letters')
+    await send(page, 'skip')
+    await send(page, 'new-game')
+    await screenIs(page, 'play')
+    const before = (await players(page))[0]?.x ?? 0
+    await page.keyboard.down('KeyD')
+    await ticks(page, 20)
+    await page.keyboard.up('KeyD')
+    expect(((await players(page))[0]?.x ?? 0) - before).toBeGreaterThan(20)
+  } finally {
+    await copy.close()
+  }
+})
+
+test('10: under Easier one press of Space keeps Jump on and the next turns it off', async ({ page, served }) => {
+  const copy = await withLayouts(served.built)
+  try {
+    await open(page, copy.url)
+    test.skip(await isTouch(page), 'keys are walked on the computer')
+    await toControls(page)
+    await picker(page).getByRole('button', { name: 'Previous layout' }).click()
+    await expect(picker(page)).toContainText('Easier')
+    await picker(page).getByRole('button', { name: 'Use this layout' }).click()
+    await send(page, 'back')
+    await send(page, 'back')
+    await send(page, 'new-game')
+    await screenIs(page, 'play')
+    await page.keyboard.press('Space')
+    const on = (await players(page))[0]?.jumping ?? 0
+    await ticks(page, 20)
+    expect(((await players(page))[0]?.jumping ?? 0) - on).toBeGreaterThan(15)
+    await page.keyboard.press('Space')
+    await ticks(page, 2)
+    const off = (await players(page))[0]?.jumping ?? 0
+    await ticks(page, 20)
+    expect((await players(page))[0]?.jumping ?? 0).toBe(off)
+  } finally {
+    await copy.close()
+  }
+})
+
+test('8: on a phone with no keys the picker leaves out the layout that only changes keys, and shows no key caps', async ({
+  page,
+  served,
+}) => {
+  const copy = await withLayouts(served.built)
+  try {
+    await open(page, copy.url)
+    test.skip(!(await isTouch(page)), 'a touch screen with no keys')
+    await toControls(page)
+    await expect(picker(page).locator('.dot')).toHaveCount(2)
+    await picker(page).getByRole('button', { name: 'Next layout' }).tap()
+    await expect(picker(page)).toContainText('Easier')
+    await expect(picker(page).locator('.preview .key')).toHaveCount(0)
+    const arrows = await picker(page).getByRole('button', { name: 'Next layout' }).boundingBox()
+    expect(arrows?.width).toBeGreaterThanOrEqual(44)
+    expect(arrows?.height).toBeGreaterThanOrEqual(44)
+  } finally {
+    await copy.close()
+  }
+})

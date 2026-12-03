@@ -141,6 +141,17 @@ export async function ownCopy(built: string): Promise<{ dir: string; url: string
   return { dir, ...(await serve(dir)) }
 }
 
+/** Changes one JSON file of a copied game in place: `change` gets the file and gives back what it becomes. */
+export function changeFile(dir: string, path: string, change: (file: Record<string, unknown>) => unknown): void {
+  const at = join(dir, path)
+  writeFileSync(at, JSON.stringify(change(JSON.parse(readFileSync(at, 'utf8')) as Record<string, unknown>)))
+}
+
+/** Lists one more file in a copied game's `automata.json`. */
+export function listFile(dir: string, entry: { id: string; kind: string; path: string }): void {
+  changeFile(dir, 'automata.json', (list) => ({ ...list, content: [...(list.content as unknown[]), entry] }))
+}
+
 /**
  * A copy of the game with a `page` file holding `page`, shown on a web page as an example is. It starts in play unless
  * `start` keeps the game's own start (the menu, after the splash); `actions` puts these actions in its controls file.

@@ -24,7 +24,7 @@ export default defineConfig({
     {
       name: 'tablet',
       testMatch: [
-        '**/shell/tests/journeys/{shell,settings,access,inputs,presets,cues,page,menus,top-bar,controls-banner}.spec.ts',
+        '**/shell/tests/journeys/{shell,settings,access,inputs,presets,cues,page,menus,top-bar,controls-banner,remap-extras,layouts,device-sections,touch-editor,back}.spec.ts',
         // A game made with the starter is played, saved and loaded on all three profiles (C10).
         '**/tools/tests/journeys/newcomer.spec.ts',
       ],
@@ -33,7 +33,7 @@ export default defineConfig({
     {
       name: 'computer',
       testMatch: [
-        '**/shell/tests/journeys/{shell,settings,access,inputs,presets,cues,page,menus,things,top-bar,controls-banner}.spec.ts',
+        '**/shell/tests/journeys/{shell,settings,access,inputs,presets,cues,page,menus,things,top-bar,controls-banner,remap-extras,layouts,device-sections,touch-editor,back}.spec.ts',
         '**/2d/tests/features/draw/draw.spec.ts',
         '**/tools/tests/journeys/newcomer.spec.ts',
       ],

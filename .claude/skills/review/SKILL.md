@@ -15,6 +15,7 @@ Reviews find problems and change nothing but their own audit file. The implement
 - **Tags.** Each finding is **Important** (it breaks a criterion, a standing rule or a test), **Nit** (noted in the pull request and fixed when that file is next touched) or **Pre-existing** (a bug that was there before, queued and built without asking). Only Important blocks.
 - A changed or deleted test, golden or `verify` step is named in the body with why; read those first.
 - **The same reviewer rechecks.** After the fixes, the builder messages the same reviewer, which reads only the fix diff and posts a new verdict line. A clean merge of `main` keeps the PASS. After three failing rounds on one finding the coordinator reassesses.
+- **Edge cases and CI** are checked as `REVIEW.md` says, before any PASS.
 - Files: `docs/superpowers/audits/<date>-<topic>-<cycle>-plan-audit.md` and `...-implementation-audit.md`; `<cycle>` counts rounds, so two audits never share a name. Plan audits and the lane 3 review start with this prompt:
 
 Audit all of your work for completeness, consistency, cohesion, and harmony, both within itself and relative to the spec and relative to the codebase. Assume nothing. Verify everything. Investigate any incomplete implementations or incomplete integrations. Do your best work.
@@ -29,9 +30,8 @@ It is the first step of every slice's end (see "Slice end" in `staged-path`).
 
 - A fresh session runs it, never one that built the slice: builders skip the steps a stranger trips on.
 - It walks every journey the slice added or changed, start to finish, the way a real person would: real taps, clicks, keys and typing in the running app, on the preview or in a cloud container, at the sizes the slice affects.
-- Play is looked at twice, a few seconds apart, and every number read at both (`visual-check`, Looks apart).
 - Passing tests are not a walk. The walk uses the feature map as its list of journeys, and it runs a keyboard-only walk and a gamepad-only walk on every change to input, where the product takes that input.
-- It writes `docs/superpowers/audits/<date>-<slice>-e2e-walk.md`, naming the commit it walked, one line per step: journey, step, PASS or FAIL, evidence. Each FAIL is Important, and the walk reruns on failed and touched journeys until every step passes.
+- It writes `docs/superpowers/audits/<date>-<slice>-e2e-walk.md`, naming the commit it walked, one line per step: journey, step, PASS or FAIL, evidence. Each FAIL is Important, and the walk reruns on failed and touched journeys until every step passes. Play is looked at twice, a few seconds apart, every number read at both (`visual-check`, Looks apart).
 - It uses test accounts, payments and phone numbers. A step that would spend real money, send a real message or write real data waits for its standing permission. The owner's walk starts only when every step passes.
 
 ## One finding is one unit

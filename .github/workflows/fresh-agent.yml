@@ -27,7 +27,7 @@ on:
         default: slice0.txt
       claude-model:
         description: The model Claude Code uses
-        default: claude-sonnet-5-5
+        default: claude-opus-5-5
       opencode-model:
         description: The OpenRouter model OpenCode uses (pinned, never a "latest" alias)
         default: z-ai/glm-5.3

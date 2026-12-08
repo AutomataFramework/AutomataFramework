@@ -93,8 +93,15 @@ test('3: "Put Jump back" puts back only Jump, and Move takes its own key back fr
   await page.keyboard.press('ArrowLeft')
   await expect(status(page)).toHaveText('Jump and Move swapped.')
   await expect(page.locator('.item.bind').first()).toContainText('Left Space')
+  // A row is put back by a reset icon, not words (owner 2026-12-08); the words are only its name, with no caption.
+  const reset = page.getByRole('button', { name: 'Put Jump back' })
+  await expect(reset).toHaveText('')
+  await expect(reset.locator('svg.icon')).toBeVisible()
+  await expect(reset).not.toHaveAttribute('title')
+  const size = await reset.boundingBox()
+  expect(Math.min(size?.width ?? 0, size?.height ?? 0)).toBeGreaterThanOrEqual(44)
   // By keys, so the caps go on showing keys.
-  await page.getByRole('button', { name: 'Put Jump back' }).focus()
+  await reset.focus()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('button', { name: 'Jump: Space' })).toBeVisible()
   await expect(page.locator('.item.bind').first()).toContainText('Arrows')

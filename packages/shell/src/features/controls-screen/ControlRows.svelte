@@ -20,7 +20,6 @@
   }
   const waiting = (id: string, at: number): boolean => $capturing === id && $capturePlace === at
   const plainButton = ui.button({})
-  const smallButton = ui.button({ small: true })
   const lined = ui.button({ lineUp: true })
   // The line starts empty each time the screen opens: it says only what was done here.
   onMount(() => host.reportControls(null))
@@ -54,12 +53,23 @@
           {/if}
         {/if}
       </span>
+      <!-- A reset icon, as games show it (owner 2026-12-08): its words are only its name, never a caption. -->
       <button
-        class="reset max-w-full {smallButton.button}"
+        class="reset {ui.step}"
+        aria-label={$t('rowBack', { action: $t(row.label) })}
         use:shape={{ corner: host.look.corners.small }}
         onclick={() => host.resetAction(row.id)}
       >
-        <span class="lbl {smallButton.label}">{$t('rowBack', { action: $t(row.label) })}</span>
+        <svg
+          class="icon size-[0.9em]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg
+        >
       </button>
     </div>
   {/each}

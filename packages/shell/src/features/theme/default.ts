@@ -1,3 +1,4 @@
+import { atom, type ReadableAtom } from 'nanostores'
 import type { Theme } from '../formats/formats.ts'
 import { paletteNames, shellPalettes } from './palettes.ts'
 
@@ -35,6 +36,12 @@ export const softLook = {
 }
 
 export type Look = typeof softLook
+
+const players = atom<readonly string[]>(softLook.colours.player)
+/** The players' colours for the palette that is on, which a game draws its players in (owner 2026-12-08); one a page. */
+export const playerColours: ReadableAtom<readonly string[]> = players
+/** Shows a look's players' colours to the game: the shell calls it whenever the palette changes. */
+export const showPlayers = (look: Look): void => players.set(look.colours.player)
 
 /** An object without its undefined keys, so a key a theme leaves out never wipes out the default. */
 const set = <Value extends object>(

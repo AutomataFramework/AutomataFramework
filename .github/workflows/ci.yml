@@ -80,7 +80,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: ./.github/actions/setup-pnpm
+        timeout-minutes: 3
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24.21.0
@@ -99,7 +100,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: ./.github/actions/setup-pnpm
+        timeout-minutes: 3
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24.21.0
@@ -117,7 +119,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: ./.github/actions/setup-pnpm
+        timeout-minutes: 3
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24.21.0
@@ -135,7 +138,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: ./.github/actions/setup-pnpm
+        timeout-minutes: 3
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24.21.0
@@ -162,16 +166,46 @@ jobs:
       options: --user 1001 --ipc=host
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: ./.github/actions/setup-pnpm
+        timeout-minutes: 3
+        with:
+          where: playwright
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24.21.0
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The newcomer journey's npm installs come from a cache of their own, so a slow registry cannot fail them
+      # (`docs/superpowers/specs/2026-12-03-ci-npm-cache-design.md`). No `restore-keys`: a folder that exists means the
+      # journey ran in this piece, which is the rule for saving below.
+      - id: journey-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm-journey
+          key: npm-journey-${{ runner.os }}-v1-${{ hashFiles('packages/*/package.json', 'packages/create-automata/template/package.json') }}
       - run: pnpm test:browser --shard="$PIECE/6" --reporter=list,json
         env:
           PIECE: ${{ matrix.piece }}
           PLAYWRIGHT_JSON_OUTPUT_FILE: reports/piece-${{ matrix.piece }}.json
+          # The container's home; the cache steps' `~` is the same folder.
+          npm_config_cache: /github/home/.npm-journey
+          # On a hit, a package the cache lacks fails at once with ENOTCACHED instead of going back to the registry.
+          npm_config_offline: ${{ steps.journey-cache.outputs.cache-hit == 'true' }}
+      # Only a piece that ran the journey filled the folder, so only it may save; the first save wins.
+      - id: journey-ran
+        if: steps.journey-cache.outputs.cache-hit != 'true'
+        run: |
+          echo "npm cache: $(npm config get cache)"
+          if [ -n "$(ls -A "$HOME/.npm-journey/_cacache/index-v5" 2>/dev/null)" ]; then filled=true; else filled=false; fi
+          echo "filled=$filled"
+          echo "filled=$filled" >> "$GITHUB_OUTPUT"
+        env:
+          npm_config_cache: /github/home/.npm-journey
+      - if: success() && steps.journey-cache.outputs.cache-hit != 'true' && steps.journey-ran.outputs.filled == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm-journey
+          key: ${{ steps.journey-cache.outputs.cache-primary-key }}
       - if: matrix.piece == 1
         run: pnpm test:browser --list --reporter=json
         env:

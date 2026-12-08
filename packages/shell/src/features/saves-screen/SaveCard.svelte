@@ -38,37 +38,40 @@
 </script>
 
 <div class="save-row flex items-stretch gap-3 min-w-0">
-  <button
-    class={[
-      'item save',
-      look,
-      { primary: main && !shut },
-      'flex-auto min-w-0 disabled:opacity-60 disabled:cursor-default',
-    ]}
-    disabled={shut}
-    use:shape={{ corner: host.look.corners.button }}
-    onclick={() => host.send(saving ? `save-slot-${row.slot}` : `slot-${row.slot}`)}
-  >
-    <span class="card flex w-full min-w-0 items-center gap-6">
-      {#if row.picture}
-        <img class="picture {box} object-cover" src={row.picture} alt="" width="160" height="90" />
-      {:else}
-        <span class="picture empty-box {box} border-2 border-dashed border-current opacity-45" aria-hidden="true"
-        ></span>
-      {/if}
-      <span class="words flex flex-col min-w-0 gap-1 wrap-anywhere">
-        <span class="lbl {ui.label}">{name}</span>
-        {#if row.empty}
-          <small class={ui.small}>{$t('empty')}</small>
-        {:else if row.unread}
-          <small class={ui.small}>{$t('saveTooNew')}</small>
+  <!-- The card keeps its row look (which never shrinks), so its own box is what gives the bin room beside it. -->
+  <div class="flex flex-auto min-w-0">
+    <button
+      class={[
+        'item save',
+        look,
+        { primary: main && !shut },
+        'flex-auto min-w-0 disabled:opacity-60 disabled:cursor-default',
+      ]}
+      disabled={shut}
+      use:shape={{ corner: host.look.corners.button }}
+      onclick={() => host.send(saving ? `save-slot-${row.slot}` : `slot-${row.slot}`)}
+    >
+      <span class="card flex w-full min-w-0 items-center gap-6">
+        {#if row.picture}
+          <img class="picture {box} h-auto object-cover" src={row.picture} alt="" width="160" height="90" />
         {:else}
-          {#if about}<small class={ui.small}>{about}</small>{/if}
-          <small class={ui.small}>{savedWhen(row.savedAt, Date.now(), $settings.language, $t('today'))}</small>
+          <span class="picture empty-box {box} border-2 border-dashed border-current opacity-45" aria-hidden="true"
+          ></span>
         {/if}
+        <span class="words flex flex-col min-w-0 gap-1 wrap-anywhere">
+          <span class="lbl {ui.label}">{name}</span>
+          {#if row.empty}
+            <small class={ui.small}>{$t('empty')}</small>
+          {:else if row.unread}
+            <small class={ui.small}>{$t('saveTooNew')}</small>
+          {:else}
+            {#if about}<small class={ui.small}>{about}</small>{/if}
+            <small class={ui.small}>{savedWhen(row.savedAt, Date.now(), $settings.language, $t('today'))}</small>
+          {/if}
+        </span>
       </span>
-    </span>
-  </button>
+    </button>
+  </div>
   {#if !saving && !row.empty}
     <button
       class="bin {bin}"

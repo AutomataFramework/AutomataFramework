@@ -279,7 +279,7 @@
         {#key modal}<Dialog dialog={modal} {t} look={host.look} answer={answerModal} />{/key}
       </div>
     {/if}
-    <SavingSign />
+    <SavingSign overScreen={$view.kind !== 'play'} />
     <Popups parts={host.parts} {t} look={host.look} />
     {#if $settings.frameCounter}<FrameCounter {stats} />{/if}
     <Captions captions={host.access.captions} />

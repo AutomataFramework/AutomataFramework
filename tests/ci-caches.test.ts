@@ -116,9 +116,25 @@ describe('sized browser runs', () => {
     expect(browser).not.toContain('--shard=')
   })
 
-  test('browser-all checks all six manifests', () => {
-    const check = step(job(ci, 'browser-all'), '- run: node scripts/check-browser-shards.ts')
-    for (const piece of [1, 2, 3, 4, 5, 6]) expect(check).toContain(`--manifest reports/manifest-${piece}.json`)
+  test("then the selector's alone files, one at a time, into a report of their own", () => {
+    const lone = step(browser, '- run: pnpm test:browser --test-list=selected/alone.txt')
+    expect(lone).toContain('--workers=1')
+    expect(lone).toContain("if: steps.select.outputs.alone == 'true'")
+    expect(lone).toContain('PLAYWRIGHT_JSON_OUTPUT_FILE: reports/piece-${{ matrix.piece }}-alone.json')
+    expect(browser.indexOf('selected/alone.txt')).toBeGreaterThan(browser.indexOf('selected/piece.txt'))
+  })
+
+  test('browser-all checks all six manifests and all twelve reports, and records times from all twelve', () => {
+    const all = job(ci, 'browser-all')
+    const check = step(all, '- run: node scripts/check-browser-shards.ts')
+    const times = step(all, "- if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n        run:")
+    for (const piece of [1, 2, 3, 4, 5, 6]) {
+      expect(check).toContain(`--manifest reports/manifest-${piece}.json`)
+      for (const report of [`reports/piece-${piece}.json`, `reports/piece-${piece}-alone.json`]) {
+        expect(check).toContain(report)
+        expect(times).toContain(report)
+      }
+    }
   })
 
   test('only a push to main records the times', () => {

@@ -2,13 +2,18 @@
 # `commit-authors` checks the names and words of a pull request, and `private-names` keeps private names out. `gate` is the one check `main` requires: it passes
 # only when every job that applies ran and passed. Every action is pinned to a commit.
 #
-# The whole suite runs on every run, drafts included, because it takes seconds (Fast CI in the `release` skill).
+# Lint, typecheck, the unit tests and the build run whole on every run, because they take seconds. The browser tests are
+# sized to the change (`docs/superpowers/specs/2026-12-08-sized-ci-runs-design.md`, Sized runs in the `this-repo`
+# skill): each piece runs `scripts/select-browser-tests.ts`, which picks the tests a pull request reaches by Playwright's
+# import graph and the workspace's `package.json` edges, never Graphify, and runs everything on any doubt. `main` and the
+# merge queue always run everything.
 name: ci
 
 on:
   pull_request:
-    # `ready_for_review` runs it again as a draft is handed over.
-    types: [opened, synchronize, reopened, ready_for_review]
+    # No `ready_for_review`: the result of the last push belongs to the commit, so marking a draft ready runs nothing
+    # twice.
+    types: [opened, synchronize, reopened]
   push:
     branches: [main]
   # GitHub's merge queue tests each pull request merged with the current `main` before it lands.
@@ -37,6 +42,7 @@ jobs:
       docs: ${{ steps.plan.outputs.docs }}
       browser: ${{ steps.entry.outputs.browser }}
       budgets: ${{ steps.entry.outputs.budgets }}
+      times: ${{ steps.times.outputs.times }}
     steps:
       # `browser` and `budgets` turn on only once their entry file exists, so this workflow can land before the
       # first change that uses them. Without the files the job is left out and `gate` passes without it.
@@ -72,6 +78,25 @@ jobs:
           fi
           echo "docs=$docs"
           echo "docs=$docs" >> "$GITHUB_OUTPUT"
+      # The browser tests' times, which only a run on `main` records (in `browser-all`), so the pieces can be filled
+      # evenly. A miss gives every test the same weight, never fewer tests; a file that does not parse runs everything.
+      - id: times-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: browser-times.json
+          key: browser-times-v1-${{ github.sha }}
+          restore-keys: browser-times-v1-
+      - id: times
+        env:
+          MATCHED: ${{ steps.times-cache.outputs.cache-matched-key }}
+        run: |
+          set -euo pipefail
+          if [ -f browser-times.json ]; then
+            echo "Recorded times: hit, $MATCHED"
+            echo "times=$(jq -c . browser-times.json 2>/dev/null || echo unreadable)" >> "$GITHUB_OUTPUT"
+          else
+            echo "Recorded times: miss, every test weighs the same"
+          fi
 
   lint:
     needs: plan
@@ -151,7 +176,10 @@ jobs:
   # browser or system library. `--user 1001` is the runner's own user, so the checkout stays writable, and
   # `--ipc=host` keeps Chromium from running out of shared memory. They run in 6 pieces side by side (Settings in
   # CLAUDE.md), each on its own machine, so the run takes about as long as its slowest piece instead of all of them in
-  # a row (6.4 minutes in one piece on main 7c74fdd). Each piece keeps its report for `browser-all`.
+  # a row (6.4 minutes in one piece on main 7c74fdd). Each piece chooses the same tests and the same even split
+  # (`scripts/select-browser-tests.ts`), runs its share two files at a time and then its `alone` files one at a time,
+  # and keeps its reports and its manifest for `browser-all`. A list with nothing to run calls no Playwright and
+  # writes an empty report.
   browser:
     needs: plan
     if: needs.plan.outputs.docs != 'true' && needs.plan.outputs.browser == 'true'
@@ -165,7 +193,10 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
       options: --user 1001 --ipc=host
     steps:
+      # Two commits deep, so the pull request's merge commit has its first parent and the diff can be read.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
       - uses: ./.github/actions/setup-pnpm
         timeout-minutes: 3
         with:
@@ -183,14 +214,26 @@ jobs:
         with:
           path: ~/.npm-journey
           key: npm-journey-${{ runner.os }}-v1-${{ hashFiles('packages/*/package.json', 'packages/create-automata/template/package.json') }}
-      - run: pnpm test:browser --shard="$PIECE/6" --reporter=list,json
+      - id: select
+        run: |
+          echo "cores: $(nproc)"
+          node scripts/select-browser-tests.ts --piece "$PIECE" --pieces 6 --reports reports --lists selected
         env:
           PIECE: ${{ matrix.piece }}
+          BROWSER_TIMES: ${{ needs.plan.outputs.times }}
+      - run: pnpm test:browser --test-list=selected/piece.txt --workers=2 --reporter=list,json
+        if: steps.select.outputs.run == 'true'
+        env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: reports/piece-${{ matrix.piece }}.json
           # The container's home; the cache steps' `~` is the same folder.
           npm_config_cache: /github/home/.npm-journey
           # On a hit, a package the cache lacks fails at once with ENOTCACHED instead of going back to the registry.
           npm_config_offline: ${{ steps.journey-cache.outputs.cache-hit == 'true' }}
+      # Then the files that must not share the machine (the selector's `alone` list), one at a time.
+      - run: pnpm test:browser --test-list=selected/alone.txt --workers=1 --reporter=list,json
+        if: steps.select.outputs.alone == 'true'
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: reports/piece-${{ matrix.piece }}-alone.json
       # Only a piece that ran the journey filled the folder, so only it may save; the first save wins.
       - id: journey-ran
         if: steps.journey-cache.outputs.cache-hit != 'true'
@@ -206,8 +249,10 @@ jobs:
         with:
           path: ~/.npm-journey
           key: ${{ steps.journey-cache.outputs.cache-primary-key }}
-      - if: matrix.piece == 1
-        run: pnpm test:browser --list --reporter=json
+      # Piece 1 lists the chosen tests by the same road the pieces ran them. With nothing chosen, the selector wrote an
+      # empty list.
+      - if: steps.select.outputs.list == 'true'
+        run: pnpm test:browser --list --test-list=selected/all.txt --reporter=json
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: reports/list.json
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -217,7 +262,8 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  # The pieces together ran every browser test exactly once (`scripts/check-browser-shards.ts`).
+  # The pieces together ran every chosen browser test exactly once, and all six chose the same
+  # (`scripts/check-browser-shards.ts`). On `main` it then records each test's time for the next runs' pieces.
   browser-all:
     needs: [plan, browser]
     if: needs.plan.outputs.docs != 'true' && needs.plan.outputs.browser == 'true'
@@ -226,7 +272,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          sparse-checkout: scripts/check-browser-shards.ts
+          sparse-checkout: |
+            scripts/check-browser-shards.ts
+            scripts/browser-times.ts
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
@@ -236,7 +284,15 @@ jobs:
           pattern: browser-report-*
           path: reports
           merge-multiple: true
-      - run: node scripts/check-browser-shards.ts reports/list.json reports/piece-1.json reports/piece-2.json reports/piece-3.json reports/piece-4.json reports/piece-5.json reports/piece-6.json
+      - run: node scripts/check-browser-shards.ts reports/list.json reports/piece-1.json reports/piece-2.json reports/piece-3.json reports/piece-4.json reports/piece-5.json reports/piece-6.json reports/piece-1-alone.json reports/piece-2-alone.json reports/piece-3-alone.json reports/piece-4-alone.json reports/piece-5-alone.json reports/piece-6-alone.json --manifest reports/manifest-1.json --manifest reports/manifest-2.json --manifest reports/manifest-3.json --manifest reports/manifest-4.json --manifest reports/manifest-5.json --manifest reports/manifest-6.json
+      # Only a push to `main` records times (one writer); its runs are never cancelled, and the save is the last step.
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: node scripts/browser-times.ts browser-times.json reports/piece-1.json reports/piece-2.json reports/piece-3.json reports/piece-4.json reports/piece-5.json reports/piece-6.json reports/piece-1-alone.json reports/piece-2-alone.json reports/piece-3-alone.json reports/piece-4-alone.json reports/piece-5-alone.json reports/piece-6-alone.json
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: browser-times.json
+          key: browser-times-v1-${{ github.sha }}
 
   # The line budgets (`scripts/check-line-budgets.ts`).
   budgets:

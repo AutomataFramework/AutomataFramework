@@ -183,10 +183,10 @@ repos/AutomataFramework/AutomataFramework/actions/runs?head_sha=<head>` lists on
 - AC9 [7]. **Faster, measured.** The lane 3 pull request's body carries the same table as "The problem, measured"
   for its last run. Aim: a full run (which is what a shell change nearly is) gets its result in under 3 minutes.
   The plan's own estimate is 2:40 to 3:10, so this is a target with a fallback, not a promise: see "If the run is
-  still over 3 minutes".
+  still over 3 minutes". A small change gets its result in under 3 minutes (owner, 2026-12-08 16:36 UTC).
 - AC10 [5, 7]. **Read back later.** A lane 1 queue row, done by a fresh thread once they exist: the next 20 pull
-  request runs (median and p95 against the kit's 1 and 2 minutes, with each run's mode) and the next 10 `main` runs
-  (any test that failed once). It reports the numbers as they are.
+  request runs (median and p95 of the "some" and "none" runs against 3 minutes, with each run's mode) and the next
+  10 `main` runs (any test that failed once). It reports the numbers as they are.
 - AC11. **Nothing else moves.** Job names, `needs`, `APPLIES`, the image, the npm journey cache
   steps, every `timeout-minutes`, `preview.yml`, `publish.yml`, `fresh-agent.yml` and `commit-authors.yml` are
   unchanged. The one checkout that changes is the `browser` job's (`fetch-depth: 2`). Every new `uses:` is pinned to
@@ -202,7 +202,8 @@ repos/AutomataFramework/AutomataFramework/actions/runs?head_sha=<head>` lists on
 - A change to shell, 2d or core source still runs most of the browser tests, because they really reach them. Those
   runs get faster from even pieces and two workers, not from running less. Running less helps changes to one spec,
   to unit tests, to art, and mixed notes.
-- The kit's 1-minute median is not promised: a browser piece's setup alone is 25 to 50 s. AC10 reports against it.
+- The kit's 1-minute median is dropped (owner, 2026-12-08 16:36 UTC): a browser piece's setup alone is 25 to 50 s.
+  The target is under 3 minutes for a small change.
 - The pull request that changes `ci.yml` cannot show a "some" run on itself (rule 3 makes its runs full). Before the
   merge, "some" is shown by the unit tests and by the builder running the real command in its container on real
   commits (unit 2). In CI it is first seen on the next ordinary pull request; if the selector fails there, rule 2

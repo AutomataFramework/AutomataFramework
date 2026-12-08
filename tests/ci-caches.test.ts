@@ -3,6 +3,7 @@
 import { describe, expect, test } from 'bun:test'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { defaultWorkers } from '../scripts/select-browser-tests.ts'
 
 const root = new URL('..', import.meta.url).pathname
 const read = (path: string) => readFileSync(join(root, path), 'utf8')
@@ -33,6 +34,11 @@ function stepHolding(text: string, content: string): string {
 }
 
 const browser = job(ci, 'browser')
+
+// The number of browser pieces is one Settings line in CLAUDE.md, and `ci.yml` is held to it
+// (`docs/superpowers/specs/2026-12-08-more-browser-pieces-design.md`, decision 4).
+const pieces = Number(/^- Browser test pieces in CI: (\d+)\./m.exec(read('CLAUDE.md'))?.[1])
+const pieceNumbers = Array.from({ length: pieces }, (_, index) => index + 1)
 
 // How many steps use the setup step with its 3-minute bound.
 const setupSteps = (text: string) =>
@@ -124,17 +130,23 @@ describe('sized browser runs', () => {
     expect(browser.indexOf('selected/alone.txt')).toBeGreaterThan(browser.indexOf('selected/piece.txt'))
   })
 
-  test('browser-all checks all six manifests and all twelve reports, and records times from all twelve', () => {
+  test('browser-all checks every piece, its manifest and both its reports, and records times from all of them', () => {
     const all = job(ci, 'browser-all')
     const check = step(all, '- run: node scripts/check-browser-shards.ts')
     const times = step(all, "- if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n        run:")
-    for (const piece of [1, 2, 3, 4, 5, 6]) {
-      expect(check).toContain(`--manifest reports/manifest-${piece}.json`)
+    // Either told the folder and the count, or given every file by name, as before the count was a Settings line.
+    const byFolder = `--reports reports --pieces ${pieces}`
+    if (check.includes('--reports')) expect(check).toContain(byFolder)
+    if (times.includes('--reports')) expect(times).toContain(byFolder)
+    for (const piece of pieceNumbers) {
+      if (!check.includes('--reports')) expect(check).toContain(`--manifest reports/manifest-${piece}.json`)
       for (const report of [`reports/piece-${piece}.json`, `reports/piece-${piece}-alone.json`]) {
-        expect(check).toContain(report)
-        expect(times).toContain(report)
+        if (!check.includes('--reports')) expect(check).toContain(report)
+        if (!times.includes('--reports')) expect(times).toContain(report)
       }
     }
+    for (const text of [check, times])
+      expect(text).not.toMatch(new RegExp(`piece-${pieces + 1}[.-]|manifest-${pieces + 1}\\.`))
   })
 
   test('only a push to main records the times', () => {
@@ -146,5 +158,28 @@ describe('sized browser runs', () => {
     expect(save).toContain('key: browser-times-v1-${{ github.sha }}')
     const saves = [...ci.matchAll(/uses: actions\/cache\/save@[\s\S]*?key: (\S+)/g)].map((match) => match[1])
     expect(saves.filter((key) => key?.startsWith('browser-times'))).toHaveLength(1)
+  })
+})
+
+describe('the number of browser pieces is the Settings line', () => {
+  test('CLAUDE.md names a whole number of pieces', () => {
+    expect(Number.isInteger(pieces) && pieces >= 1).toBe(true)
+  })
+
+  test('the matrix runs pieces 1 to N, and the job says "of N"', () => {
+    expect(browser).toContain(`        piece: [${pieceNumbers.join(', ')}]\n`)
+    expect(browser).toContain(`name: browser \${{ matrix.piece }} of ${pieces}\n`)
+  })
+
+  test('the selector is told N', () => {
+    expect(step(browser, '- id: select')).toMatch(new RegExp(`select-browser-tests\\.ts [^\\n]*--pieces ${pieces} `))
+  })
+
+  test('the workers on the command line are the workers the selector packs for', () => {
+    const select = step(browser, '- id: select')
+    const told = /--workers (\d+)/.exec(select)?.[1]
+    const packedFor = told === undefined ? defaultWorkers : Number(told)
+    const tests = stepHolding(browser, 'npm_config_offline:')
+    expect(tests).toContain(`--workers=${packedFor} `)
   })
 })

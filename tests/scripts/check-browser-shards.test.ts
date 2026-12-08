@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import { findGaps, type Report } from '../../scripts/check-browser-shards.ts'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { checkFolder, findGaps, folderFiles, type Report } from '../../scripts/check-browser-shards.ts'
 import type { Manifest } from '../../scripts/select-browser-tests.ts'
 
 // A report shaped like Playwright's JSON reporter: suites hold specs and more suites; each spec holds one test per
@@ -162,5 +165,91 @@ describe('with the manifests, every chosen file ran', () => {
     expect(findGaps(empty, [empty, empty, empty, empty, empty, empty], six(manifest('some', both)))).toContain(
       'the list has no tests',
     )
+  })
+})
+
+// `browser-all` reads the reports folder and is told how many pieces there are, so a missing or extra file, or a
+// manifest of another size, fails it instead of being read past (`2026-12-08-more-browser-pieces-design.md`, AC5).
+// A manifest split into `count` pieces.
+const sized = (count: number): Manifest => ({
+  mode: 'some',
+  why: ['test'],
+  pairs: both,
+  pieces: [both, ...Array.from({ length: count - 1 }, () => [])],
+})
+
+describe('the reports folder holds every piece, and only those', () => {
+  const ranAll = report([
+    { id: 'a', project: 'small-phone', ran: true },
+    { id: 'a', project: 'tablet', ran: true },
+    { id: 'b', project: 'small-phone', ran: true },
+  ])
+
+  // A folder as `browser-all` downloads it: the list, and for each piece its report, its alone report and manifest.
+  function folder(count: number, change: (files: Map<string, unknown>) => void = () => {}): string {
+    const files = new Map<string, unknown>([['list.json', list]])
+    for (let piece = 1; piece <= count; piece++) {
+      files.set(`piece-${piece}.json`, piece === 1 ? ranAll : empty)
+      files.set(`piece-${piece}-alone.json`, empty)
+      files.set(`manifest-${piece}.json`, sized(count))
+    }
+    change(files)
+    const path = mkdtempSync(join(tmpdir(), 'reports-'))
+    for (const [name, content] of files) writeFileSync(join(path, name), JSON.stringify(content))
+    return path
+  }
+
+  test('a whole folder passes, and says how many pieces and reports it read', () => {
+    const result = checkFolder(folder(10), 10)
+    expect(result.gaps).toEqual([])
+    expect(result.summary).toBe('All 3 browser tests ran once across 10 pieces (20 reports). Mode some: test')
+  })
+
+  test('the reports are read from the folder in piece order, the alone ones after', () => {
+    expect(folderFiles('reports', 2)).toEqual({
+      list: 'reports/list.json',
+      reports: [
+        'reports/piece-1.json',
+        'reports/piece-2.json',
+        'reports/piece-1-alone.json',
+        'reports/piece-2-alone.json',
+      ],
+      manifests: ['reports/manifest-1.json', 'reports/manifest-2.json'],
+    })
+  })
+
+  for (const name of ['piece-7.json', 'piece-7-alone.json', 'manifest-7.json', 'list.json'])
+    test(`a missing ${name} is a gap that names it`, () => {
+      const result = checkFolder(
+        folder(10, (files) => files.delete(name)),
+        10,
+      )
+      expect(result.gaps).toContain(`${name} is missing`)
+    })
+
+  for (const name of ['piece-11.json', 'piece-11-alone.json', 'manifest-11.json'])
+    test(`${name} beside 10 pieces is a gap that names it`, () => {
+      const result = checkFolder(
+        folder(10, (files) => files.set(name, empty)),
+        10,
+      )
+      expect(result.gaps).toContain(`${name} is for a piece above 10`)
+    })
+
+  test('a manifest that split into another number of pieces is a gap', () => {
+    const result = checkFolder(
+      folder(10, (files) => files.set('manifest-4.json', sized(6))),
+      10,
+    )
+    expect(result.gaps).toContain('manifest-4.json split the tests into 6 pieces, not 10')
+  })
+
+  for (const count of [0, -1, 1.5, Number.NaN])
+    test(`${count} pieces is refused`, () => {
+      expect(checkFolder(folder(1), count).gaps).toEqual([`--pieces ${count} is not a whole number of 1 or more`])
+    })
+
+  test('a folder of six read as six passes, so today’s run still checks', () => {
+    expect(checkFolder(folder(6), 6).gaps).toEqual([])
   })
 })

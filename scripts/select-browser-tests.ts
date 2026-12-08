@@ -7,7 +7,7 @@
 // `select` is a pure function. The command line around it reads git, Playwright and the files, and writes this piece's
 // list. Every input is fixed by the commit, so all pieces reach the same manifest; `check-browser-shards` compares them.
 //
-// Usage: node scripts/select-browser-tests.ts --piece <n> [--pieces 6] [--reports reports] [--lists selected]
+// Usage: node scripts/select-browser-tests.ts --piece <n> [--pieces 6] [--workers 2] [--reports reports] [--lists selected]
 // Environment: GITHUB_EVENT_NAME, BROWSER_TIMES (the recorded times as JSON, or empty), GITHUB_OUTPUT.
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -43,6 +43,8 @@ export interface Input {
   /** The inputs that could not be read. Any one of them runs everything. */
   errors: string[]
   pieces: number
+  /** The Playwright workers each piece runs; `defaultWorkers` when not given. */
+  workers?: number
 }
 
 export interface Manifest {
@@ -121,23 +123,72 @@ const median = (values: number[]): number => {
   return sorted.length % 2 === 1 ? (sorted[middle] ?? 0) : ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2
 }
 
-/**
- * Splits pairs into `count` even pieces: longest first, each into the lightest piece, ties by name and then by the
- * lower piece, so every machine gets the same answer. A pair with no recorded time weighs the median of the known
- * ones; with no times at all every pair weighs the same.
- */
-export function pack(pairs: string[], times: Record<string, number>, count: number): string[][] {
+const byName = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
+
+/** Each pair's weight: its recorded time, or the median of the known ones, or 1 each when no time is known. */
+function weigh(pairs: string[], times: Record<string, number>): { key: string; weight: number }[] {
   const timeOf = (key: string): number | undefined => {
     const time = times[key]
     return typeof time === 'number' && Number.isFinite(time) ? time : undefined
   }
   const known = pairs.map(timeOf).filter((time): time is number => time !== undefined)
   const fallback = known.length > 0 ? median(known) : 1
-  const weighed = [...new Set(pairs)]
+  return [...new Set(pairs)]
     .map((key) => ({ key, weight: timeOf(key) ?? fallback }))
-    .toSorted((a, b) => b.weight - a.weight || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+    .toSorted((a, b) => b.weight - a.weight || byName(a.key, b.key))
+}
+
+/** Milliseconds a worker spends building the test game before its first test; the workers build one at a time. */
+export const startCost = 8_000
+
+/** The Playwright workers each piece runs; `ci.yml`'s `--workers` is held to it by `tests/ci-caches.test.ts`. */
+export const defaultWorkers = 2
+
+/**
+ * Pairs in the order Playwright runs them: every pair of the config's first project, then the next, each project's
+ * files in the order listed. A project the config does not name comes last.
+ */
+export function playwrightOrder(pairs: Pair[], projects: string[]): Pair[] {
+  const rank = (project: string): number => {
+    const at = projects.indexOf(project)
+    return at < 0 ? projects.length : at
+  }
+  return pairs.toSorted((a, b) => rank(a.project) - rank(b.project))
+}
+
+/**
+ * How long a piece takes, replaying how Playwright runs it rather than adding up its times: its pairs in the listed
+ * `order` (a pair the order leaves out comes after, by name), each to the worker that is free first, every worker
+ * starting `startCost` after the one before it. Then the alone pairs, in their own Playwright call: one more start and
+ * their times in a row. `times` is in milliseconds; a pair with none weighs nothing here (`pack` fills them in).
+ */
+export function estimate(keys: string[], order: string[], times: Record<string, number>, workers: number): number {
+  const place = new Map(order.map((key, index) => [key, index]))
+  const listed = (a: string, b: string): number =>
+    (place.get(a) ?? order.length) - (place.get(b) ?? order.length) || byName(a, b)
+  const { together, alone: lone } = splitAlone([...new Set(keys)].toSorted(listed))
+  const timeOf = (key: string): number => times[key] ?? 0
+  let end = 0
+  if (together.length > 0) {
+    const free = Array.from({ length: Math.max(1, workers) }, (_, index) => (index + 1) * startCost)
+    for (const key of together) {
+      let first = 0
+      for (let index = 1; index < free.length; index++) if ((free[index] ?? 0) < (free[first] ?? 0)) first = index
+      free[first] = (free[first] ?? 0) + timeOf(key)
+    }
+    end = Math.max(...free)
+  }
+  if (lone.length > 0) end += startCost + lone.reduce((sum, key) => sum + timeOf(key), 0)
+  return end
+}
+
+/**
+ * The first way to fill pieces, kept as the fallback: longest first, each into the piece with the least time in it,
+ * ties by name and then by the lower piece. It balances the sums, not how long a piece really takes.
+ */
+export function packBySum(pairs: string[], times: Record<string, number>, count: number): string[][] {
   const pieces = Array.from({ length: count }, () => ({ keys: [] as string[], load: 0 }))
-  for (const { key, weight } of weighed) {
+  for (const { key, weight } of weigh(pairs, times)) {
     let lightest = pieces[0]
     for (const piece of pieces) if (lightest === undefined || piece.load < lightest.load) lightest = piece
     if (lightest === undefined) break
@@ -145,6 +196,53 @@ export function pack(pairs: string[], times: Record<string, number>, count: numb
     lightest.load += weight
   }
   return pieces.map((piece) => piece.keys.toSorted())
+}
+
+/** Longest first, each into the piece whose replayed time after taking it is lowest; ties by the lower sum, then piece. */
+function packByReplay(
+  weighed: { key: string; weight: number }[],
+  weights: Record<string, number>,
+  count: number,
+  order: string[],
+  workers: number,
+): string[][] {
+  const pieces = Array.from({ length: count }, () => ({ keys: [] as string[], load: 0 }))
+  for (const { key, weight } of weighed) {
+    let best: { piece: (typeof pieces)[number]; after: number } | undefined
+    for (const piece of pieces) {
+      const after = estimate([...piece.keys, key], order, weights, workers)
+      if (best === undefined || after < best.after || (after === best.after && piece.load < best.piece.load))
+        best = { piece, after }
+    }
+    if (best === undefined) break
+    best.piece.keys.push(key)
+    best.piece.load += weight
+  }
+  return pieces.map((piece) => piece.keys.toSorted())
+}
+
+/**
+ * Splits pairs into `count` pieces that finish as close together as they can. Both fillings are worked out and the one
+ * whose slowest piece is quicker by `estimate` is kept, the replay on a tie, so the replay can never make it worse.
+ * A pair with no recorded time weighs the median of the known ones; with no times at all every pair weighs the same.
+ * `order` is Playwright's listed order (sorted by name when not given). Every input is fixed by the commit, so every
+ * machine gets the same answer.
+ */
+export function pack(
+  pairs: string[],
+  times: Record<string, number>,
+  count: number,
+  options: { order?: string[]; workers?: number } = {},
+): string[][] {
+  const weighed = weigh(pairs, times)
+  const weights = Object.fromEntries(weighed.map(({ key, weight }) => [key, weight]))
+  const order = options.order ?? weighed.map(({ key }) => key).toSorted()
+  const workers = options.workers ?? defaultWorkers
+  const slowest = (pieces: string[][]): number =>
+    Math.max(0, ...pieces.map((piece) => estimate(piece, order, weights, workers)))
+  const replayed = packByReplay(weighed, weights, count, order, workers)
+  const summed = packBySum(pairs, times, count)
+  return slowest(replayed) <= slowest(summed) ? replayed : summed
 }
 
 const isNote = (file: string): boolean => /^(CLAUDE\.md|docs\/.+\.md)$/.test(file)
@@ -170,11 +268,13 @@ function classify(file: string, packages: Record<string, PackageJson>): Reason |
 /** The browser tests a run needs, and its pieces. First match wins, as the design's rules list them. */
 export function select(input: Input): Manifest {
   const allKeys = [...new Set(input.pairs.map(pairKey))].toSorted()
+  // `input.pairs` comes in Playwright's own order (`reportPairs`), which is the order each piece runs its pairs in.
+  const fill = { order: input.pairs.map(pairKey), workers: input.workers ?? defaultWorkers }
   const everything = (why: string[]): Manifest => ({
     mode: 'all',
     why,
     pairs: allKeys,
-    pieces: pack(allKeys, input.times, input.pieces),
+    pieces: pack(allKeys, input.times, input.pieces, fill),
   })
 
   if (input.event !== 'pull_request') return everything([`a ${input.event} run tests everything`])
@@ -220,7 +320,7 @@ export function select(input: Input): Manifest {
     return everything(['nothing in the diff says what to run'])
   }
   const pairs = [...chosen].toSorted()
-  return { mode: 'some', why, pairs, pieces: pack(pairs, input.times, input.pieces) }
+  return { mode: 'some', why, pairs, pieces: pack(pairs, input.times, input.pieces, fill) }
 }
 
 /** The readers `gather` calls. Each may throw. */
@@ -238,7 +338,7 @@ export interface Readers {
  * Reads every input. A reader that throws is named in `errors`, which runs everything. The test list is the one input
  * nothing can stand in for: without it there is nothing to run, so its error is thrown and the piece fails.
  */
-export function gather(readers: Readers, pieces: number): Input {
+export function gather(readers: Readers, pieces: number, workers = defaultWorkers): Input {
   const errors: string[] = []
   const attempt = <Value>(name: string, read: () => Value, otherwise: Value): Value => {
     try {
@@ -262,6 +362,7 @@ export function gather(readers: Readers, pieces: number): Input {
     times: attempt('times', readers.times, {}),
     errors,
     pieces,
+    workers,
   }
 }
 
@@ -270,8 +371,8 @@ interface ReportSuite {
   suites?: ReportSuite[]
 }
 
-/** The pairs in a Playwright JSON report. */
-export function reportPairs(report: { suites?: ReportSuite[] }): Pair[] {
+/** The pairs in a Playwright JSON report, in the order Playwright runs them when the report names its projects. */
+export function reportPairs(report: { config?: { projects?: { name: string }[] }; suites?: ReportSuite[] }): Pair[] {
   const found = new Map<string, Pair>()
   const walk = (suite: ReportSuite): void => {
     for (const spec of suite.specs ?? [])
@@ -282,7 +383,8 @@ export function reportPairs(report: { suites?: ReportSuite[] }): Pair[] {
     for (const child of suite.suites ?? []) walk(child)
   }
   for (const suite of report.suites ?? []) walk(suite)
-  return [...found.values()]
+  const projects = (report.config?.projects ?? []).map((project) => project.name)
+  return playwrightOrder([...found.values()], projects)
 }
 
 /** A Playwright JSON report of no tests, for a piece with nothing to run. */
@@ -298,7 +400,7 @@ function playwrightList(extra: string[]): Pair[] {
     maxBuffer: 64 * 1024 * 1024,
     stdio: ['ignore', 'pipe', 'inherit'],
   })
-  const report = JSON.parse(out) as { suites?: ReportSuite[]; errors?: unknown[] }
+  const report = JSON.parse(out) as Parameters<typeof reportPairs>[0] & { errors?: unknown[] }
   if ((report.errors ?? []).length > 0) throw new Error(`playwright --list ${extra.join(' ')} reported errors`)
   return reportPairs(report)
 }
@@ -318,10 +420,13 @@ if (import.meta.main) {
   const args = process.argv.slice(2)
   const piece = Number(option(args, '--piece'))
   const count = Number(option(args, '--pieces', '6'))
+  const workers = Number(option(args, '--workers', String(defaultWorkers)))
   const reportsDir = option(args, '--reports', 'reports')
   const listsDir = option(args, '--lists', 'selected')
   if (!Number.isInteger(piece) || !Number.isInteger(count) || piece < 1 || piece > count)
     throw new Error(`--piece ${piece} is not one of 1 to ${count}`)
+  if (!Number.isInteger(workers) || workers < 1)
+    throw new Error(`--workers ${workers} is not a whole number of 1 or more`)
 
   const input = gather(
     {
@@ -345,6 +450,7 @@ if (import.meta.main) {
       },
     },
     count,
+    workers,
   )
   const manifest = select(input)
   const mine = manifest.pieces[piece - 1] ?? []
@@ -356,7 +462,7 @@ if (import.meta.main) {
   writeFileSync(join(listsDir, 'piece.txt'), lines(together))
   writeFileSync(join(listsDir, 'alone.txt'), lines(lone))
   writeFileSync(join(listsDir, 'all.txt'), lines(manifest.pairs))
-  // A list with nothing in it calls no Playwright, so its report is written here; `browser-all` always finds twelve.
+  // A list with nothing in it calls no Playwright, so its report is written here; `browser-all` finds both of each piece's.
   if (together.length === 0) writeFileSync(join(reportsDir, `piece-${piece}.json`), emptyReport)
   if (lone.length === 0) writeFileSync(join(reportsDir, `piece-${piece}-alone.json`), emptyReport)
   // With nothing chosen, piece 1's list of every chosen test is empty too.

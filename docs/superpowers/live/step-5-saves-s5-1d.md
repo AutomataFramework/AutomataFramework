@@ -1,0 +1,4 @@
+- Task: S5-1d "what happens" for step 5 Saves (session, navigator, the picture, make-host, start, test game and starter, saves.spec.ts); owns the one pull request.
+- Last commit: 60046f6 (2026-12-08T20:16Z), S5-1a and S5-1b in.
+- Next: open the draft pull request, then the failing journey saves.spec.ts and the session's unit tests.
+- Open decisions: none.

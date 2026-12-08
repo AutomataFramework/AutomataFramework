@@ -405,6 +405,7 @@ test('8: the ring turns at full motion and holds still with Less motion', async 
   await open(page, copy.url)
   const turned = async (motion: number): Promise<string> => {
     await page.evaluate((level) => {
+      for (const slot of ['auto', '1', '2', '3']) localStorage.removeItem(`automata:test-game:save:${slot}`)
       const key = 'automata:test-game:settings'
       const kept = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, unknown>
       localStorage.setItem(key, JSON.stringify({ ...kept, motion: level }))

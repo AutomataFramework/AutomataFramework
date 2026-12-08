@@ -177,8 +177,9 @@ jobs:
   # `--ipc=host` keeps Chromium from running out of shared memory. They run in 6 pieces side by side (Settings in
   # CLAUDE.md), each on its own machine, so the run takes about as long as its slowest piece instead of all of them in
   # a row (6.4 minutes in one piece on main 7c74fdd). Each piece chooses the same tests and the same even split
-  # (`scripts/select-browser-tests.ts`), runs its share two files at a time, and keeps its report and its manifest for
-  # `browser-all`. A piece with nothing to run calls no Playwright and writes an empty report.
+  # (`scripts/select-browser-tests.ts`), runs its share two files at a time and then its `alone` files one at a time,
+  # and keeps its reports and its manifest for `browser-all`. A list with nothing to run calls no Playwright and
+  # writes an empty report.
   browser:
     needs: plan
     if: needs.plan.outputs.docs != 'true' && needs.plan.outputs.browser == 'true'
@@ -228,6 +229,11 @@ jobs:
           npm_config_cache: /github/home/.npm-journey
           # On a hit, a package the cache lacks fails at once with ENOTCACHED instead of going back to the registry.
           npm_config_offline: ${{ steps.journey-cache.outputs.cache-hit == 'true' }}
+      # Then the files that must not share the machine (the selector's `alone` list), one at a time.
+      - run: pnpm test:browser --test-list=selected/alone.txt --workers=1 --reporter=list,json
+        if: steps.select.outputs.alone == 'true'
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: reports/piece-${{ matrix.piece }}-alone.json
       # Only a piece that ran the journey filled the folder, so only it may save; the first save wins.
       - id: journey-ran
         if: steps.journey-cache.outputs.cache-hit != 'true'
@@ -278,10 +284,10 @@ jobs:
           pattern: browser-report-*
           path: reports
           merge-multiple: true
-      - run: node scripts/check-browser-shards.ts reports/list.json reports/piece-1.json reports/piece-2.json reports/piece-3.json reports/piece-4.json reports/piece-5.json reports/piece-6.json --manifest reports/manifest-1.json --manifest reports/manifest-2.json --manifest reports/manifest-3.json --manifest reports/manifest-4.json --manifest reports/manifest-5.json --manifest reports/manifest-6.json
+      - run: node scripts/check-browser-shards.ts reports/list.json reports/piece-1.json reports/piece-2.json reports/piece-3.json reports/piece-4.json reports/piece-5.json reports/piece-6.json reports/piece-1-alone.json reports/piece-2-alone.json reports/piece-3-alone.json reports/piece-4-alone.json reports/piece-5-alone.json reports/piece-6-alone.json --manifest reports/manifest-1.json --manifest reports/manifest-2.json --manifest reports/manifest-3.json --manifest reports/manifest-4.json --manifest reports/manifest-5.json --manifest reports/manifest-6.json
       # Only a push to `main` records times (one writer); its runs are never cancelled, and the save is the last step.
       - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: node scripts/browser-times.ts browser-times.json reports/piece-1.json reports/piece-2.json reports/piece-3.json reports/piece-4.json reports/piece-5.json reports/piece-6.json
+        run: node scripts/browser-times.ts browser-times.json reports/piece-1.json reports/piece-2.json reports/piece-3.json reports/piece-4.json reports/piece-5.json reports/piece-6.json reports/piece-1-alone.json reports/piece-2-alone.json reports/piece-3-alone.json reports/piece-4-alone.json reports/piece-5-alone.json reports/piece-6-alone.json
       - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

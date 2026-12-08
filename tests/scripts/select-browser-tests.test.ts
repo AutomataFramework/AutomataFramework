@@ -1,12 +1,14 @@
 import { describe, expect, test } from 'bun:test'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
+  alone,
   gather,
   pack,
   pairKey,
   reachedBy,
   select,
+  splitAlone,
   type Input,
   type Manifest,
   type PackageJson,
@@ -200,6 +202,17 @@ describe('any doubt runs everything (AC2)', () => {
     expect(manifest.why.join('\n')).toContain('reaches no browser test')
   })
 
+  test('a src change that reaches no test runs everything, even beside a change that chooses some', () => {
+    const manifest = select(
+      input(['packages/create-automata/src/index.ts', 'packages/shell/tests/journeys/look.spec.ts'], {
+        pairs: pairs.filter((pair) => !pair.file.startsWith('tools/')),
+      }),
+    )
+    expect(manifest.mode).toBe('all')
+    expect(manifest.why.join('\n')).toContain('create-automata/src/index.ts')
+    expect(manifest.why.join('\n')).toContain('reaches no browser test')
+  })
+
   test('an error from any input runs everything', () => {
     everything(select(input(['packages/art/src/index.ts'], { errors: ['git diff: bad revision'] })))
   })
@@ -304,6 +317,13 @@ describe('even pieces (AC6)', () => {
     expect(pieces.map((piece) => piece.length)).toEqual([1, 1, 1, 0, 0, 0])
   })
 
+  test('a time that is not a number weighs the median, like a missing one', () => {
+    const [a = '', b = '', c = '', d = ''] = keys
+    const broken = { [a]: 100, [b]: 200, [c]: 900, [d]: 'slow' as unknown as number }
+    expect(pack([a, b, c, d], broken, 3)).toEqual(pack([a, b, c, d], { [a]: 100, [b]: 200, [c]: 900 }, 3))
+    expect(pack([a, b, c, d], { ...broken, [d]: Number.NaN }, 3)).toEqual(pack([a, b, c, d], broken, 3))
+  })
+
   test('a manifest is packed from the recorded times', () => {
     const weights = Object.fromEntries(keys.map((key) => [key, key.includes('newcomer') ? 100_000 : 1_000]))
     const manifest = select(input(['packages/shell/src/index.ts'], { times: weights }))
@@ -312,5 +332,31 @@ describe('even pieces (AC6)', () => {
     expect(manifest.pieces.map((piece) => piece.filter((key) => key.includes('newcomer')).length)).toEqual([
       1, 1, 1, 0, 0, 0,
     ])
+  })
+})
+
+describe('two workers, and the tests that must run alone', () => {
+  test('the alone list names real spec files, each with its flaky record', () => {
+    expect(Object.keys(alone)).toContain('shell/tests/journeys/menus.spec.ts')
+    for (const [file, record] of Object.entries(alone)) {
+      expect(files).toContain(file)
+      expect(existsSync(join(root, 'docs/superpowers/flaky', record))).toBe(true)
+    }
+  })
+
+  test('a piece splits into the pairs run two at a time and the pairs run alone, losing none', () => {
+    const piece = select(input(['packages/shell/src/index.ts'])).pairs
+    const { together, alone: lone } = splitAlone(piece)
+    expect([...together, ...lone].toSorted()).toEqual(piece)
+    expect(lone.length).toBeGreaterThan(0)
+    for (const key of lone) expect(Object.keys(alone)).toContain(key.split(' › ')[1] ?? '')
+    for (const key of together) expect(Object.keys(alone)).not.toContain(key.split(' › ')[1] ?? '')
+    // Every profile of an alone file runs alone, Safari's too.
+    expect(lone.some((key) => key.startsWith('[tablet]'))).toBe(true)
+  })
+
+  test('a piece with no alone file runs everything two at a time', () => {
+    const piece = specsOf('art')
+    expect(splitAlone(piece)).toEqual({ together: piece, alone: [] })
   })
 })

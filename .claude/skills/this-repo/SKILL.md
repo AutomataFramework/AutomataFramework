@@ -51,7 +51,8 @@ The kit's allow lists (`release`, Sized runs) apply as written, less the paths b
   (`--only-changed`) and the workspace's `package.json` edges plus one written row (tools reaches 2d, shell and
   create-automata), never Graphify. Any doubt runs everything; `main` and the merge queue always do.
 - Pieces are filled evenly from the times `main` records in the Actions cache (`browser-times-v1-*`); each piece runs
-  two files at a time. `browser-all` fails unless every chosen test ran once and all six pieces chose the same.
+  two files at a time, then the selector's `alone` files one at a time (each names its record in
+  `docs/superpowers/flaky/`). `browser-all` fails unless every chosen test ran once and all six pieces chose the same.
 - `tests/sized-runs.test.ts` fails when a package names one it does not reach by that table: add the edge or the row.
 
 

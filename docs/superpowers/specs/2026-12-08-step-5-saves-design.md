@@ -6,7 +6,7 @@
 This spec is a doc (lane 1) and merges on green once its plan audit passes. It is the first slice run fully the
 kit's way (owner, 2026-12-08 15:17 UTC: "we start the right way on step 5"): built with the Gauntlet loop, closed
 by the slice end. The build is three units, one pull request each, in three repos, then five slice-end units (table
-under "Units"). Staged because the units wait on each other and owner decisions are open (D2 to D5; D1 and D6 are answered). Spec and
+under "Units"). Staged because the units wait on each other and owner decisions are open (D3 to D5; D1, D2 and D6 are answered). Spec and
 plan: this plan session (Fable 5.2, medium). Plan audit: Opus 5.5, medium, a fresh thread. Slice lead: Fable 5.2,
 medium. Builders, fixes and critics: Opus 5.5, medium. The one review of each lane 2 unit: Fable 5.2, medium. The
 owner's 2026-12-01 17:21 UTC rule covers the merges.
@@ -24,7 +24,7 @@ picture of the game as they left it, how long they have played and when it was s
 game saves. One example shows saving, coming back after a reload, and several saves side by side.
 
 **What is already there (not rebuilt):** four slots (Autosave, Save 1 to 3) behind `createSaves` in core, written
-when play pauses and when the page is hidden, never after a win or lose; the saves list a screen file asks for with
+when play pauses and when the page is hidden (this step changes when: D7), never after a win or lose; the saves list a screen file asks for with
 `"from": "saves"`; Continue; versions and their steps; a save from a newer version kept and never written over; a
 copy to the device and "Bring in a save", which only a game that lists them has.
 
@@ -55,20 +55,40 @@ The spec may merge with them open; each build unit waits for the decisions its r
   UTC, card "Autosave only", as recommended.** Today a
   playthrough owns one of Save 1 to 3 and every pause writes that slot and the Autosave. With slots the player
   picks, that would write over a save the player made on purpose the next time they pause. Answered, and
-  planned here: the game writes only the Autosave by itself (on pause, on leaving the page, at the next episode);
+  planned here: the game writes only the Autosave by itself (when is D7);
   Save 1 to 3 change only when the player saves into them or deletes them. It is what the big games do, and a
   save a player made stays what they made. What it changes: a new game no longer takes a slot, and an empty slot
   on "Your saves" is a plain card, no longer a way to start a new game (criteria 10 and 13).
-- **D2, the look of a save card (mockup, owner 2026-12-08 13:10 UTC "do a mockup of new ui before building").**
-  https://claude.ai/artifact/F3pRdw7c2EVKCUSDu8Hubv shows two: A, rows with the picture on the left, and B, tiles
-  with the picture on top, each on the small phone and the computer, and the saving sign. Recommended, and planned
-  here: A. It is how the big games lay saves out (Zelda: Tears of the Kingdom, The Last of Us Part II, Elden Ring:
+- **D7, when the game autosaves: said by the owner, 2026-12-08 19:02 UTC: "We should autosave not because we
+  paused but because it's a triggered event like checkpoint or completion".** So pausing no longer saves. The
+  game autosaves when the game itself says so: core gains one plain call, `checkpoint()`, that a game's `update`
+  or a system makes when the player has reached something worth keeping (a star collected, a door passed), and
+  the session autosaves at the end of that step; and at a completion, which is the start of the next episode, as
+  today. The sign then shows in play (board "The saving sign, in play"). This brings the call itself forward
+  from step 14 (part 28); step 14 keeps the checkpoint things a level holds (part 47), coming back at a
+  checkpoint (42, 46) and its sound. What follows from it is in criterion 13b: leaving a game with play that is
+  not saved asks first. One thing the owner's sentence leaves open goes to them as a card: whether the game
+  also autosaves when the player leaves or hides the page in play. Recommended, and planned here: yes, as a
+  safety net, because a phone closes a page without asking and a browser cannot show a "you will lose your
+  game" question then; the other answer is no, and what was played since the last checkpoint is lost.
+- **D2, the look of a save card: answered by the owner, 2026-12-08 19:01 UTC, typed: "Rows, keep auto save slot
+  pinned to top".** The mockup (owner 2026-12-08 13:10 UTC "do a mockup of new ui before building"),
+  https://claude.ai/artifact/F3pRdw7c2EVKCUSDu8Hubv, showed two: A, rows with the picture on the left, and B, tiles
+  with the picture on top, each on the small phone and the computer, and the saving sign. The owner picked A,
+  and the Autosave card is always the first on "Your saves", whatever is newest; Save 1 to 3 follow, the newest
+  first as today (criterion 5). It is how the big games lay saves out (Zelda: Tears of the Kingdom, The Last of Us Part II, Elden Ring:
   one column, picture left, facts right), one column is reached by a thumb and by up and down on a pad, and words
-  have room at the biggest text size. S5-1's card work waits for the owner's pick. The same mockup has the other
-  new things this step puts on a screen, each on the small phone and the computer, and the owner's OK of D2
-  covers them: the pause screen with the saving sign (boards "Pause, saving"), the pause screen when the save
-  could not be kept (boards "Pause, the save could not be kept"), and D5's bin and question (boards "Rows with
-  delete", "The delete question"). Tasks S5-1.6 to S5-1.9 wait for that OK.
+  have room at the biggest text size. The same mockup had the other
+  new things this step puts on a screen, each on the small phone and the computer, when the owner answered, and
+  this spec said their OK of D2 covers them: the pause screen with the saving sign (boards "Pause, saving"), the pause screen when the save
+  could not be kept (boards "Pause, the save could not be kept"; after D7 the sign shows on the pause screen
+  only after a Save by hand, and the notice when a save by hand or the last autosave failed), and D5's bin and question (boards "Rows with
+  delete", "The delete question"), and D1's boards ("Pause with Save and Load", "Save: pick a slot", "The
+  save-over question"). Two boards were added after the answer: "The load question" and "The leave question" (D7), the same dialog
+  as the delete and the save-over questions with their own words (plan audit 2's recheck nit); the owner has
+  the mockup link with them, and sees them,
+  with every changed screen, on the screens page before S5-1 merges (`visual-check`), and may change any of them
+  there.
 - **D3, the Gauntlet bar (`gauntlet`: "not set yet", so it is proposed and goes to the owner as a card).**
   Proposed: "On each of the three sizes, in a blind side-by-side with the save screens of Zelda: Tears of the
   Kingdom and The Last of Us Part II (names and logos covered), a fresh critic finds ours at least as clear on
@@ -78,8 +98,10 @@ The spec may merge with them open; each build unit waits for the decisions its r
   1194 of 1200, `flow` 728 of 750, `start` 850 of 850, `screens` 815 of 850. Step 5 adds about 190 lines to the
   shell (table under "The shell's parts"). Recommended, and planned here, three splits and no raise of a part
   that stays whole: a new part `saves` (the `saves-screen` feature moved up out of `pieces`, budget 350); `flow`
-  split into `flow` (300) and `play` (600); `start` split into `facade` (the host builder, one file moved, 250)
-  and `start` (700). The budgets in all go from 7650 to 8250 (8150 before D1 was answered: Save and Load on pause add about 50 lines to `saves` and 40 to `play`). The other answers: raise `pieces`, `flow` and
+  split into `flow` (300) and `play` (650); `start` split into `facade` (the host builder, one file moved, 250)
+  and `start` (700). The budgets in all go from 7650 to 8300
+  (8150 before D1 was answered: Save and Load on pause add about 50 lines to `saves` and 40 to `play`, and D7's
+  checkpoints about 35 more to `play`). The other answers: raise `pieces`, `flow` and
   `start` with no split, or trim step 5 (no pictures: criteria 2, 3, 5 and 9 leave this spec). S5-1 waits for it.
 - **D5, deleting a save (`REVIEW.md`'s standing rule: every journey creates, reads, updates and deletes what a
   person can make in it).** A person makes saves and writes over them but cannot delete one today. Recommended,
@@ -88,7 +110,7 @@ The spec may merge with them open; each build unit waits for the decisions its r
   games all let a player delete a save, behind a question. The other answer: leave delete out of step 5, with the
   owner's word recorded here as the reason the standing rule is not met, and a queue row for it. S5-1's task
   S5-1.9 waits for the answer.
-- Settled by the owner, not reopened: a picture from just before pausing and the play time on each save card
+- Settled by the owner, not reopened: a picture of the game as it was saved and the play time on each save card
   (part 29); a small saving sign kept up at least 0.35 s (part 30); "Bring in a save" is a button a game lists in
   its own files, and the starter and the examples do not list it (2026-12-02 22:32 and 22:33 UTC); one example per
   feature area (2026-12-02 02:49 UTC); no caption unless it is truly needed (2026-12-08 13:12 UTC); autosave at
@@ -96,25 +118,25 @@ The spec may merge with them open; each build unit waits for the decisions its r
 
 ## Outcome
 
-On "Your saves" each save is a row: a small picture of the game just before the player paused, the save's name,
+On "Your saves" each save is a row: a small picture of the game as it was saved, the save's name,
 what it holds (the game's own details, such as its stars), how long it has been played, and when it was saved. An
 empty slot has a plain dashed box. When the game saves, a small turning ring shows in a corner for at least a
 third of a second, with no words. If the device cannot keep the save, the pause screen says so and says what to
-do. On pause the player can Save into a slot they pick, and Load any save. The example is a square that collects stars: pause, reload the page, press Continue, and the card shows where
+do. On pause the player can Save into a slot they pick, and Load any save. The game saves by itself at checkpoints, never just because it paused. The example is a square that collects stars, and each star is a checkpoint: collect one, reload the page, press Continue, and the card shows where
 the square was; pick it and the square is there.
 
-## Layout sketch (`visual-check`; D2 as recommended; the mockup above is the picture)
+## Layout sketch (`visual-check`; D2 as answered; the mockup above is the picture)
 
 ```
 Small phone, upright (360 by 640)         Computer (1280 by 720)
 +--------------------------------+        +--------------------------------------------+
 |          Your saves            |        |                Your saves                  |
 | +----------------------------+ |        | +----------------------------------------+ |
-| | [pic ] Save 2              | |        | | [ picture ]  Save 2                    | |
-| | [16:9] Stars 5 · 12 min    | |        | | [  16:9   ]  Stars 5 · 12 min played   | |
-| |        Today 14:05         | |        | |              Today 14:05               | |
+| | [pic ] Autosave            | |        | | [ picture ]  Autosave                  | |
+| | [16:9] Stars 6 · 14 min    | |        | | [  16:9   ]  Stars 6 · 14 min played   | |
+| |        Today 14:21         | |        | |              Today 14:21               | |
 | +----------------------------+ |        | +----------------------------------------+ |
-| | [pic ] Autosave ...        | |        | | [ picture ]  Autosave ...              | |
+| | [pic ] Save 2 ...          | |        | | [ picture ]  Save 2 ...                | |
 | +----------------------------+ |        | +----------------------------------------+ |
 | | [pic ] Save 1 ...          | |        | | [ picture ]  Save 1 ...                | |
 | +----------------------------+ |        | +----------------------------------------+ |
@@ -122,7 +144,7 @@ Small phone, upright (360 by 640)         Computer (1280 by 720)
 | +----------------------------+ |        | +----------------------------------------+ |
 |            < Back              |        |                 < Back                     |
 +--------------------------------+        +--------------------------------------------+
-Main action: the newest save (first row, the dark one). Way back: Back, Escape, B, the browser's Back.
+Main action: the Autosave, pinned on top (first row, the dark one); with no Autosave, the newest save. Way back: Back, Escape, B, the browser's Back.
 The saving sign: a 36 px ring in the bottom right corner of the game's box, over whatever screen shows.
 ```
 
@@ -159,7 +181,9 @@ Unit S5-1, Framework:
    shape. A game or tool that passes neither writes the file it always wrote.
 5. **Save cards.** In a `"from": "saves"` list each kept save is one button: the picture (or the plain dashed box
    when the save has none), its name ("Autosave", "Save 2"), then one small line with the game's details and the
-   play time, then when it was saved. Order, the newest save's main look, an empty slot's "Empty" and a newer
+   play time, then when it was saved. The Autosave's card is always first (D2), with the main look; after it
+   come Save 1 to 3, the newest first, then the empty slots, as today; a unit case of `savesInOrder` has a Save
+   newer than the Autosave and still lists the Autosave first. An empty slot's "Empty" and a newer
    version's "From a newer version of the game" are as today; empty and unread rows have the dashed box. The
    picture is decoration: it has an empty `alt`, and the button's name for a screen reader is its words.
 6. **Play time in plain words.** Under a minute: "Under 1 min played". Up to an hour: "12 min played". From an
@@ -182,13 +206,17 @@ Unit S5-1, Framework:
    sentence for the same problem (`cannotKeep` in `saves.ts`, which ends "then save again.") changes to the same
    words, so there is one sentence; the core test that reads it is named in the pull request. A unit test with a
    store that refuses big values, and one that refuses all; a journey with a stand-in storage that throws.
-10. **Today's saving still holds, but for what D6 changes.** The autosave is written on pause and when the page is hidden, never after a
+10. **Today's saving still holds, but for what D6 and D7 change.** The Autosave is written at a checkpoint, at
+    the next episode and (D7 as recommended) when the page is hidden in play, never on pause and never after a
     win or lose; a save reads back the same after a reload and through a file; a version step still reaches a
     save. The journeys that say so today (`access.spec.ts`, `things.spec.ts`, `old-save.spec.ts`,
-    `episodes.spec.ts`, `files.spec.ts`) pass; the only steps that may change are those that read Save 1 to 3 after a pause or start a new game from an empty slot (D6), and each is named, with why, in the pull request. A save made before this unit (the fixture
+    `episodes.spec.ts`, `files.spec.ts`) pass; the steps that change are those that
+    pause to make a save (they reach a checkpoint or Save by hand instead), read Save 1 to 3 after a pause, or
+    start a new game from an empty slot (D6, D7), and each is named, with why, in the pull request. A save made before this unit (the fixture
     `test-game-version-1.json`) shows the dashed box and a play time.
-11. **Fast enough.** With pictures on, the pause screen shows within 150 ms of the pause key at the median of 20
-    pauses, and 300 ms at the worst, on the computer profile in CI (emulation evidence, not a phone's budget). The
+11. **Fast enough.** A checkpoint's autosave, picture included, holds the game up no longer than two frames: the
+    step that saves takes under 34 ms at the median of 20 checkpoints, and 100 ms at the worst, on the computer
+    profile in CI (emulation evidence, not a phone's budget). The
     test game's four slots, all full with pictures, take under 150,000 characters of storage, measured.
 12. **The quality bar.** Keyboard alone reaches and loads every card, and the focus ring shows only for keyboard
     focus; a pad does the same; every new word is in English and Spanish and follows a language change at once;
@@ -212,19 +240,32 @@ Unit S5-1, Framework:
       its card cannot be pressed and says "From a newer version of the game". If the write fails, criterion 9's
       notice shows and the old save in that slot is as it was. Core's `write` is the one way in; the navigator
       hears `save-slot-<slot>`.
-    - **Load.** From pause, "Your saves" lists every save, the newest first, as from the menu. Picking one plays
-      it. Nothing is asked first, because the game was autosaved as it paused, so where the player was is the
-      Autosave card on the same list. The one time that is not so, when that autosave could not be kept
-      (criterion 9's notice showed), picking a save asks "Load Save 1?" with "The game you are playing was not
-      saved.", "Keep playing" (the main button, with the focus) and "Load"; a unit test and a journey with the
-      stand-in storage that throws. An empty slot's card cannot be pressed.
+    - **Load.** From pause, "Your saves" lists every save, the Autosave first, as from the menu. Picking one plays
+      it; when play is not saved, criterion 13b's question comes first. An empty slot's card cannot be pressed.
     - **Back** from either screen is the pause screen again, and Resume plays on from where the game paused,
       unless a save was loaded.
-    - D6: pausing, hiding the page and the next episode write the Autosave only; Save 1 to 3
-      hold what the player put there, byte for byte, after any number of pauses (a journey pauses five times and
-      compares). A new game takes no slot.
+    - D6: the game by itself writes the Autosave only; Save 1 to 3 hold what the player put there, byte for
+      byte, after any number of checkpoints and pauses (a journey reaches five checkpoints, pauses five times
+      and compares). A new game takes no slot.
     - By touch, by keys alone and by pad; measured as criterion 7 says on both new screens and the pause screen
       with four buttons, the sideways small phone included (the pause panel scrolls inside itself if it must).
+13b. **The game autosaves at checkpoints, not on pause (D7).** Core exports `checkpoint()`: a game calls it
+    inside a step; it sets a mark in the running game's context, never in the state, so the state's hash, every
+    replay and every golden stay as they are (a core test steps a game that calls it and compares the hash with
+    one that does not). At the end of a step that called it, the session writes the Autosave (state, picture,
+    play time) and the sign shows over play, covering no HUD part and no on-screen button at the three sizes
+    (measured). Many calls in one step are one save; a call on a step that wins or loses saves nothing. Pausing
+    writes nothing (a journey pauses and reads storage: unchanged). The next episode saves at its start, as
+    today. With D7's card as recommended, hiding the page in play writes the Autosave too. If an autosave
+    fails, play goes on and the notice of criterion 9 shows the next time the pause screen opens. The test game
+    calls `checkpoint()` when its score goes up and the starter where its own score does, so Continue still
+    appears after play; core's README says in three lines when to call it.
+    **Leaving play that is not saved asks first.** The session knows whether a step has run since the last save
+    (by hand or by itself). When one has, Load's pick and the pause screen's Main menu ask "Load Save 1?" or
+    "Leave the game?" with "What you did since your last save will be lost.", "Keep playing" (the main button,
+    with the focus) and "Load" or "Leave"; "Keep playing", Escape, B and the browser's Back change nothing.
+    When nothing ran since the last save, nothing is asked. A unit test of the session's mark (new game, a
+    step, a checkpoint, a save by hand, a load) and a journey by touch, by keys alone and by pad.
 13a. **Deleting a save (D5 as recommended; struck if the owner keeps delete out).** In a `"from": "saves"` list
     each kept save, and each save from a newer version, has a bin button beside its card (48 px or more each way,
     read aloud as "Delete Save 2"); an empty slot has none. Pressing it asks "Delete Save 2?" with "You can't get
@@ -245,10 +286,10 @@ Unit S5-2, Examples:
     star count as each card's detail. It lists no copy-to-device and no "Bring in a save" button (owner,
     2026-12-02 22:33 UTC). Its README says what it shows, how it was made, when the game saves, how a game would
     turn the file buttons on, and its patterns, in the form of step 4's. Harness cases, each a row in the Examples
-    feature map, on the three sizes: play is seen 0.5 s and 3.5 s apart and the square or the count changed; pause
-    shows the sign; after a reload Continue opens the saves, the card has a picture that is not blank, the star
+    feature map, on the three sizes: play is seen 0.5 s and 3.5 s apart and the square or the count changed; collecting a star
+    shows the sign and writes the Autosave, and pausing writes nothing; after a reload Continue opens the saves, the card has a picture that is not blank, the star
     count and a play time, and picking it puts the square where it was with the same state hash; a second New game
-    makes a second save and both cards show, the newest first; from pause, Save into Save 2, play on, Load Save 2 and the square is back where it was saved; with D5 as recommended, a save is deleted and its
+    makes a second save and both cards show, the Autosave first; from pause, Save into Save 2, play on, Load Save 2 and the square is back where it was saved; with D5 as recommended, a save is deleted and its
     slot reads "Empty". The controls strip cases cover it. The pull request
     has its playable preview link.
 
@@ -290,7 +331,8 @@ The slice end (units SE-1 to SE-5):
 - Not built: a Save button on the HUD or a quick-save key (saving by hand is from pause); renaming a save (a save has no
   name of its own to change: its name is its slot); deleting a save only if the owner answers D5 that way, with
   that answer written here;
-  autosave at checkpoints (step 14); the save before the newest and damaged saves' own words (step 10); cloud
+  checkpoint things in a level, their sound and coming back at one (step 14; the `checkpoint()` call itself is
+  D7, here); the save before the newest and damaged saves' own words (step 10); cloud
   saves; a picture for a game drawn outside the shell's stage (`packages/2d`'s own `run` keeps no saves); a
   setting to turn the sign or the pictures off; a picture bigger than 160 by 90.
 - Not changed: the save file's `format` (still 1: both new keys are optional, and an older framework reading a
@@ -298,14 +340,14 @@ The slice end (units SE-1 to SE-5):
   writes then is D6); `importSlot`, `exportName`. The starter's files do change (criterion 13): see "Reaches".
 - The shell's shared test game keeps its screens' files. Its saves list gains pictures and play times by itself;
   any journey step that changes for it is named, with why, in the pull request.
-- Budget: S5-1 about 6 hours of builder time, S5-2 about 2, S5-3 under 1, the slice end about 4 across its
+- Budget: S5-1 about 10 hours of builder time (6 before D1 and D7), S5-2 about 2, S5-3 under 1, the slice end about 4 across its
   threads. Overrun is twice that. Gauntlet rounds: 3 (Settings), then stop and report.
 
 ## Units
 
 | Unit | Repo, lane | Waits on | Owns | Output | Check |
 |---|---|---|---|---|---|
-| S5-1 | Framework, lane 2 (`packages/core/`, `packages/shell/`) | this spec merged; D2 and D4 answered (D5 only for 13a) | the files under "Files, S5-1" | criteria 1 to 13a | 1 to 13a |
+| S5-1 | Framework, lane 2 (`packages/core/`, `packages/shell/`) | this spec merged; D4 answered (D5 only for 13a) | the files under "Files, S5-1" | criteria 1 to 13a | 1 to 13a |
 | S5-2 | Examples, lane 2 (root `package.json`) | S5-1 merged and its `preview` packages on npm | `examples/core/save-and-come-back/`, its harness cases and feature-map rows, the `@automataframework/*` versions | the example | 14 |
 | S5-3 | Site, lane 2 (`src/`) | S5-2 merged and on the Examples preview Worker | the row in `src/examples/list.ts` and its test | the row | 15 |
 | SE-1 | walk, a fresh thread (Opus 5.5, medium), never a builder | S5-1 to S5-3 merged and green | `audits/<date>-step-5-saves-e2e-walk.md` | every step PASS | 16 |
@@ -344,7 +386,7 @@ is open, or nothing was learned.
 | `saves` (new) | saves-screen | 80 | 325 (with D5's bin and D1's save list) | 350 |
 | `screens` | screens | 815 | 805 | 850 |
 | `flow` | flow, next-episode | 728 with `play` | 240 | 300 |
-| `play` (new) | play, navigate | | 570 (with D5's question and D1's save into a slot) | 600 |
+| `play` (new) | play, navigate | | 605 (with D5's question, D1's save into a slot and D7's checkpoints) | 650 |
 | `facade` (new) | make-host (`start/host.ts` moved, unchanged) | 175, in `start` today | 185 | 250 |
 | `start` | start | 850 | 680 | 700 |
 
@@ -368,7 +410,7 @@ card naming the part, never a quiet move of lines.
   `newestSave`) and `saves-screen/files.ts` (`copyNewest`). `KeyValue` is also read by `settings/settings.ts` and
   `saves/store.ts`. `slots` and `core/src/index.ts` are not changed.
 - Shell `play/session.ts` `createSession`: its one caller is `begin()`; `Session` is typed in
-  `navigate/navigate.ts`. `save()` is called from `navigate.ts` (on pause) and from `nextEpisode()`.
+  `navigate/navigate.ts`. `save()` is called from `navigate.ts` (on pause; D7 takes that call out) and from `nextEpisode()`.
 - Shell `saves-screen/saves-screen.ts`: `SaveRow` is read by `files.ts` and `host/host.ts`; `savedWhen` and
   `savesInOrder` by `screens/List.svelte`; all four functions by `saves-screen.test.ts`.
 - Shell `bus/bus.ts`: the `saved` event is sent only by `session.ts` and heard by nothing today; a game hears it
@@ -435,10 +477,13 @@ card naming the part, never a quiet move of lines.
 | `packages/shell/src/features/saves-screen/SaveCard.svelte` (new) | one card; the saves branch of `List.svelte` (17 lines) moves here and gains the picture, the dashed box, the play time and their classes (`ui.save` from `theme/classes.ts` is still used, unchanged) | 65 |
 | `packages/shell/src/features/screens/List.svelte`, `Shell.svelte` | the saves branch becomes `<SaveCard>`; the sign is mounted once over the screens | -10 |
 | `packages/shell/src/features/play/session.ts` | counts `played`; `save()` takes the picture, hands both to `write`, gives back how it went | 22 |
-| `packages/shell/src/features/navigate/navigate.ts` | on pause, a save that failed sets the notice; D5: a `delete-slot-<slot>` event asks, and its yes removes the slot and tells the list | 20 |
+| `packages/core/src/features/game/game.ts`, `context/context.ts`, `index.ts`, the README (D7) | `checkpoint()` sets a mark in the context; `takeCheckpoint()` reads and clears it for the session | 12 |
+| `packages/shell/src/features/play/session.ts`, `navigate/navigate.ts` (D7) | the session autosaves after a step that called `checkpoint()` and keeps "played since the last save"; the pause no longer saves; Load's pick and Main menu ask first when play is not saved | 35 |
+| the test game's and the starter's game code (D7) | one `checkpoint()` call where the score goes up | 2 each |
+| `packages/shell/src/features/navigate/navigate.ts` | when the pause screen opens, an autosave that failed sets the notice; D5: a `delete-slot-<slot>` event asks, and its yes removes the slot and tells the list | 20 |
 | `packages/shell/src/features/saves-screen/SaveCard.svelte` (again, D5) | the bin button beside a kept card; the question is the shell's own dialog (`parts/Dialog.svelte`, already there), so a game's flow file needs nothing new | 20 |
 | `packages/shell/src/features/saves-screen/SaveCard.svelte`, `screens/List.svelte`, the screen schema (D1) | a saves list with `"does": "save"`: Save 1 to 3 in slot order, each card sending `save-slot-<slot>`; a card that cannot be pressed (a newer version; with D6, an empty slot on the load list) | 40 |
-| `packages/shell/src/features/play/session.ts`, `navigate/navigate.ts` (D1, D6) | `saveInto(slot)` writes the paused game with its picture and play time; `save-slot-<slot>` saves at once or asks first (`parts/Dialog.svelte`); D6: `save()` writes the Autosave only, `slot` and `setSlot` go, a new game takes no slot | 40 |
+| `packages/shell/src/features/play/session.ts`, `navigate/navigate.ts` (D1, D6) | `saveInto(slot)` writes the paused game with its picture (drawn then) and play time; `save-slot-<slot>` saves at once or asks first (`parts/Dialog.svelte`); D6: `save()` writes the Autosave only, `slot` and `setSlot` go, a new game takes no slot | 40 |
 | the test game's screen and flow files (D1) | pause lists Save and Load; a new screen file `save.json`; the flow's two edges from pause and their way back | data |
 | `packages/create-automata/template/public/screens/pause.json`, `save.json` (new), `saves.json` (new), `flow.json` (D1) | pause lists Save and Load; the save list; "Your saves" with no file buttons; the flow's two edges from pause and their way back. Labels are the shell's message keys, so no message file of the starter changes | about 40 of the template's 700 (258 today) |
 | `packages/shell/src/features/start/start.ts` | imports `make-host`; makes the sign; hands `cannotSave` words to the navigator | 5 |
@@ -460,15 +505,16 @@ card naming the part, never a quiet move of lines.
 | The save screen's title (D1) | Save your game | Guarda tu partida |
 | The save-over question (D1) | Save over {save}? What is in it now will be gone. | ¿Guardar encima de {save}? Lo que tiene ahora se perderá. |
 | Its buttons (D1) | Keep it, Save over it | Conservarla, Guardar encima |
-| Load when the autosave failed (D1) | Load {save}? The game you are playing was not saved. | ¿Cargar {save}? La partida que estás jugando no se guardó. |
-| Its buttons (D1) | Keep playing, Load | Seguir jugando, Cargar |
+| Load when play is not saved (D7) | Load {save}? What you did since your last save will be lost. | ¿Cargar {save}? Se perderá lo que hiciste desde la última vez que guardaste. |
+| Main menu when play is not saved (D7) | Leave the game? What you did since your last save will be lost. | ¿Salir de la partida? Se perderá lo que hiciste desde la última vez que guardaste. |
+| Their buttons (D7) | Keep playing, Load, Leave | Seguir jugando, Cargar, Salir |
 
 The example's own words (English, as step 4's example has): its name "Save and come back", its goal line "Collect
 stars. Pause, reload the page, and carry on.", "Stars".
 
 ## Review focus
 
-- The picture is real on every engine: not blank, not from a frame before the one paused on (criterion 2).
+- The picture is real on every engine: not blank, not from a frame before the one saved on (criterion 2).
 - Nothing a file brings in is ever asked for over the network or drawn unchecked (criterion 3).
 - `played` never reaches the state, a hash or a replay (criterion 1).
 - One save is one synchronous step: no `await` between the picture and the write (the first edge case).
@@ -485,7 +531,7 @@ stars. Pause, reload the page, and carry on.", "Stars".
 - [ ] **S5-1.2 The outer journey, failing.** New `packages/shell/tests/journeys/saves.spec.ts` with its
   feature-map rows: the card's picture, play time and details (criteria 2, 5, 6); the measures (7); the sign (8);
   the save that cannot be kept (9); the brought-in address (3); leaving mid-save and offline (edge cases); the
-  pause time (11); Save and Load from pause (13); make, read, write over and delete (13a). Add `saves` to the `tablet` and the `computer` lists
+  checkpoint's time (11); Save and Load from pause (13); checkpoints and the leave question (13b); make, read, write over and delete (13a). Add `saves` to the `tablet` and the `computer` lists
   in `playwright.config.ts`, so the journey runs on the whole device matrix, the tablet being WebKit; each picture
   case writes `rendererName2D()` into its test's notes. Confirm each fails because the part is not there.
 - [ ] **S5-1.3 Core.** Unit tests first in `packages/core/tests/features/saves/`: `keptPicture` (a good JPEG, a
@@ -500,7 +546,7 @@ stars. Pause, reload the page, and carry on.", "Stars".
   fit of a 4 by 3 picture), then `session.save()` takes it after one `stage.draw`. The journey's picture check
   passes on the three profiles, Chromium and WebKit.
 - [ ] **S5-1.6 The cards.** Move the saves branch of `List.svelte` to `SaveCard.svelte` unchanged (the existing
-  journeys pass before anything is added), then add the picture, the dashed box and the play time as D2 was
+  journeys pass before anything is added), then add the picture, the dashed box, the play time and the Autosave-first order as D2 was
   answered. Small phone first; then the measures of criterion 7.
 - [ ] **S5-1.7 The sign.** Unit tests first for `sign.ts` with an injected clock (0, 349, 350 ms; two saves; a
   failed save sends no `saved`). Then `SavingSign.svelte`, mounted in `Shell.svelte`; the overlap measure.
@@ -514,6 +560,11 @@ stars. Pause, reload the page, and carry on.", "Stars".
   leaves the old save. `save()` writes the Autosave only, and a new game takes no slot.
   Then the save list, the question, the two pause buttons in the test game and the starter, and the journey of
   criterion 13 by touch, keys and pad. Existing journey steps that change are listed with why.
+- [ ] **S5-1.9b Checkpoints (D7; the page-hidden part waits for its card).** Core unit tests first:
+  `checkpoint()` leaves the hash alone, `takeCheckpoint()` reads once. Then the session: a step that called it
+  saves once, a winning step saves nothing, a pause saves nothing, the not-saved mark. Then the question on Load
+  and Main menu, the test game's and the starter's calls, and every journey step that paused to make a save,
+  changed and listed with why.
 - [ ] **S5-1.10 Finish.** The WebGPU run of criterion 2, or its "assumed to pass, not tested" line. All of
   `saves.spec.ts` passes on the device matrix; the journeys under "Reaches" pass;
   `verify` drives new game, pause, reload, Continue and a load on the small phone first; shots of "Your saves" and
@@ -527,9 +578,8 @@ stars. Pause, reload the page, and carry on.", "Stars".
   disagree, and a copy to the device carries it. The cost is about 8,000 to 20,000 characters a save.
 - Play time is counted by the session, not read from the game's `tick`, which starts again with each episode and
   each retry. It counts only steps that ran, so time on a menu or on pause is not play.
-- The sign is the same everywhere and has no words; it sits in the bottom right of the game's box. In step 5 a
-  save happens as play stops, so it is seen over the pause screen; step 14's checkpoints will show it in play, and
-  where the on-screen buttons sit is weighed there.
+- The sign is the same everywhere and has no words; it sits in the bottom right of the game's box. After D7 it shows in
+  play at a checkpoint, so criterion 13b measures it against the HUD and the on-screen buttons at each size.
 - The example lists no file buttons and has no Settings screen: it shows saves and as little else as possible.
   Its README says in two lines how a game lists "Save a copy to this device" and "Bring in a save".
 - The roadmap's row says "load from a file" for step 5. The owner's later word (22:33 UTC) keeps that out of
@@ -546,7 +596,8 @@ stars. Pause, reload the page, and carry on.", "Stars".
 - Every criterion names a check a program can run; 5, 7 and 8 also give the reviewer pictures; 16 names files.
 - No unit owns a file another owns alone; the three repos do not share a file.
 - The four edge cases each have a test, named under "Edge cases".
-- Open: D2 to D5 (D1 answered 2026-12-08 18:55 UTC, D6 19:00 UTC). S5-1 waits for D2 and D4, and its delete
+- Open: D3 to D5 and D7's card on the hidden page (D1 answered 2026-12-08 18:55 UTC, D6 19:00 UTC, D2 19:01
+  UTC, D7's rule said 19:02 UTC). S5-1 waits for D4, its hidden-page save for D7's card, and its delete
   task for D5; the Gauntlet for D3; nothing else waits
   on the owner.
 - Plan audit round 1 (`audits/2026-12-08-step-5-saves-1-plan-audit.md`, FAIL at 3e9579c): I1 is answered in

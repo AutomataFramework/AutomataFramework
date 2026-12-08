@@ -97,3 +97,5 @@ Every instruction the owner gives, one dated line each, written in the turn it i
 - 2026-12-08 18:41 UTC, card "Post the audit's '9a8b1ac PASS' line on pull request #158 and merge it?": "Post PASS on #158 and merge". For #158 only: the planner posted the plan audit's verdict line and queued the merge.
 - 2026-12-08 18:55 UTC, card "Add a Save button to the pause screen, or keep saving automatic?": "Save into a slot you pick". And typed the same minute: "We should be able to load and save from pause menu". The pause screen has Save (into a slot the player picks) and Load.
 - 2026-12-08 19:00 UTC, card "Decide what the game saves by itself once you pick save slots": "Autosave only". Pausing writes just the Autosave; Save 1 to 3 change only when the player saves into them.
+- 2026-12-08 19:01 UTC: "Rows, keep auto save slot pinned to top". Save cards are rows (picture on the left), and the Autosave card is always the first on the saves list.
+- 2026-12-08 19:02 UTC: "We should autosave not because we paused but because it's a triggered event like checkpoint or completion". A game autosaves at a checkpoint or a completion, never just because it paused.

@@ -45,6 +45,8 @@ export function createNavigator(options: {
   drawn(): void
   /** Asks a question in the shell's own dialog; the answer is the id of the button pressed. */
   ask(dialog: Dialog): Promise<string>
+  /** Answers the dialog showing now, as its button would. */
+  answer(id: string): void
   /** A word by its message name, in the language now chosen. */
   word(name: string, inputs?: Record<string, unknown>): string
 }) {
@@ -155,13 +157,29 @@ export function createNavigator(options: {
 
   const saveName = (slot: string): string =>
     slot === 'auto' ? options.word('autosave') : options.word('slot', { number: slot })
+  // The shell's own question showing now, if any: `ask-yes` and `ask-no` answer it at once, as they answer a flow's.
+  let asked: (() => void) | undefined
   /** Asks first, in the shell's dialog; `go` runs only on the answer that goes on. "Keep it" is the main, safe one. */
   function askFirst(title: string, body: string, keep: string, yes: string, go: () => void): void {
     const buttons = [
       { id: 'keep', label: keep, main: true },
       { id: 'yes', label: yes },
     ]
-    void options.ask({ title, body, buttons, safe: 'keep' }).then((answer) => answer === 'yes' && go())
+    asked = go
+    void options.ask({ title, body, buttons, safe: 'keep' }).then((answer) => {
+      if (asked !== go) return
+      asked = undefined
+      if (answer === 'yes') go()
+    })
+  }
+  /** Answers the shell's own question from an event; false when none is showing. */
+  function answerAsked(event: string): boolean {
+    const go = asked
+    if (!go || (event !== 'ask-yes' && event !== 'ask-no')) return false
+    asked = undefined
+    options.answer(event === 'ask-yes' ? 'yes' : 'keep')
+    if (event === 'ask-yes') go()
+    return true
   }
   /** Play since the last save would be lost: a game is under way, not won or lost, and a step ran since it saved. */
   const unsaved = (): boolean => !session.playSaved.get() && session.state().outcome === null
@@ -227,6 +245,7 @@ export function createNavigator(options: {
 
   function send(event: string): void {
     if (failed) return onFailed(event)
+    if (answerAsked(event)) return
     // A splash that holds its skip takes none until its time.
     if (event === 'skip' && !timed.canSkip.get()) return
     if (event === 'export-save') return options.files.copyNewest()

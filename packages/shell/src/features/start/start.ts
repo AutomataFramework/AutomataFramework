@@ -316,6 +316,7 @@ async function begin<GameState>(
     touchScreen: () => currentDevice.device.get() === 'touch',
     setPlace: () => {},
     ask: (dialog) => parts.ask(dialog),
+    answer: (id) => parts.answer(id),
     word: (name, inputs) => words.word(name, inputs),
     drawn: () => {
       setup.api.ready = true

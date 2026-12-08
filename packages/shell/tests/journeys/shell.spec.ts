@@ -1,5 +1,5 @@
-// The journey: splash, skip, menu, New game, play, pause, Main menu (asking first), then win and lose, each reached and
-// left. On the phone it goes by touch, on the computer by keys.
+// The journey: splash, skip, menu, New game, play, pause, Main menu (asking first while play is not saved), then win
+// and lose, each reached and left. On the phone it goes by touch, on the computer by keys.
 import { choose, expect, open, pause, screenIs, test, walkTo } from '../lib/fixture.ts'
 
 test('splash to menu to play to pause to menu, then a win and a lose', async ({ page, game }) => {
@@ -18,22 +18,23 @@ test('splash to menu to play to pause to menu, then a win and a lose', async ({ 
   await screenIs(page, 'play')
   await expect(page.getByText('Stars')).toBeVisible()
 
-  // Pause, and leaving for the main menu asks first.
+  // Pause, and leaving for the main menu asks first: play since the last save would be lost.
   await pause(page)
   await screenIs(page, 'pause')
   await choose(page, 'Main menu')
-  await expect(page.getByRole('heading', { name: 'Go to the main menu?' })).toBeVisible()
-  await choose(page, 'Stay here')
+  await expect(page.getByRole('heading', { name: 'Leave the game?' })).toBeVisible()
+  await choose(page, 'Keep playing')
   await screenIs(page, 'pause')
   await choose(page, 'Resume')
   await screenIs(page, 'play')
   await pause(page)
   await choose(page, 'Main menu')
-  await choose(page, 'Go to main menu')
+  await choose(page, 'Leave')
   await screenIs(page, 'menu')
 
-  // Pausing kept the game, so Continue shows now. New game, and catch the three stars: a win.
-  await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible()
+  // Pausing saves nothing (the game saves at its checkpoints), so there is still no Continue. New game, and catch the
+  // three stars: a win.
+  await expect(page.getByRole('button', { name: 'Continue' })).toHaveCount(0)
   await choose(page, 'New game')
   await screenIs(page, 'play')
   // oxlint-disable no-await-in-loop -- the stars are caught one after another
@@ -53,6 +54,8 @@ test('splash to menu to play to pause to menu, then a win and a lose', async ({ 
   await expect(page.getByRole('heading', { name: 'You did it!' })).toBeVisible()
   await choose(page, 'Main menu')
   await screenIs(page, 'menu')
+  // The stars before the last were checkpoints: the Autosave is there, so Continue shows.
+  await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible()
 
   // Standing still runs the time out: a lose, Try again plays again, and Main menu leaves.
   await choose(page, 'New game')
@@ -64,6 +67,6 @@ test('splash to menu to play to pause to menu, then a win and a lose', async ({ 
   await screenIs(page, 'play')
   await page.evaluate(() => window['__automata'].send('pause'))
   await choose(page, 'Main menu')
-  await choose(page, 'Go to main menu')
+  await choose(page, 'Leave')
   await screenIs(page, 'menu')
 })

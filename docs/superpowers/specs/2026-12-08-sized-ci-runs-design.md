@@ -181,9 +181,9 @@ repos/AutomataFramework/AutomataFramework/actions/runs?head_sha=<head>` lists on
   `phone-webkit` come with their files. In the lane 3 pull request's runs and the first `main` run after it, the
   list names tests on `tablet` and `phone-webkit` and `check-browser-shards` counts them as run.
 - AC9 [7]. **Faster, measured.** The lane 3 pull request's body carries the same table as "The problem, measured"
-  for its last run, and says how far a full run is from 3 minutes. Aim (owner, 2026-12-08 16:36 UTC): a small
-  change gets its result in under 3 minutes. A full run (`main`, the merge queue, and a change that reaches nearly
-  everything) is measured but not held to it: see "If the run is still over 3 minutes".
+  for its last run. Aim: a full run (which is what a shell change nearly is) gets its result in under 3 minutes.
+  The plan's own estimate is 2:40 to 3:10, so this is a target with a fallback, not a promise: see "If the run is
+  still over 3 minutes". A small change gets its result in under 3 minutes (owner, 2026-12-08 16:36 UTC).
 - AC10 [5, 7]. **Read back later.** A lane 1 queue row, done by a fresh thread once they exist: the next 20 pull
   request runs (median and p95 of the "some" and "none" runs against 3 minutes, with each run's mode) and the next
   10 `main` runs (any test that failed once). It reports the numbers as they are.
@@ -239,8 +239,7 @@ Tried in this order, three tries in all, each a new push (never a rerun), each w
 
 ## If the run is still over 3 minutes
 
-This is for a small change's run; a full run is not held to 3 minutes (owner, 2026-12-08 16:36 UTC). The builder
-reports the measured table and stops there; the next lever is a choice. In order of cost: three workers
+The builder reports the measured table and stops there; the next lever is a choice. In order of cost: three workers
 if the runs with two were steady; building the test game once per piece instead of once per worker; more pieces
 (a Settings change in CLAUDE.md, the owner's yes).
 

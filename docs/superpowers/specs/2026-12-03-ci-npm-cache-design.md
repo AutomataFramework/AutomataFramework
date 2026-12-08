@@ -3,8 +3,8 @@
 Lane 3 (CI workflow files). Queue row "CI: npm downloads from `registry.npmjs.org` go idle and fail a job
 (`EIDLETIMEOUT`)". Spec and plan written by the plan thread on Fable 5.2, medium, from `main` at 2792b7e. The plan
 audit (Opus 5.5, medium) and the one review (Fable 5.2, medium) are fresh threads; the builder is the thread "Stop CI
-timing out on npm" (Opus 5.5, medium). The owner's word for the merges is the 2026-12-01 17:21 UTC rule ("You don't
-need to ask me permission to merge things").
+timing out on npm" (Opus 5.5, medium). The owner's word for the merges is the standing permission "Merging" in
+`history.md` (2026-11-27, lane 3 included, once the reviews pass and CI is green).
 
 ## The problem, measured
 
@@ -42,21 +42,29 @@ cache (only a piece that ran the journey and passed may fill it); Fail Fast for 
 
 1. **pnpm: our own small setup step, cached by version.** A composite action, `.github/actions/setup-pnpm/action.yml`,
    replaces `pnpm/action-setup` in `ci.yml` (10 jobs) and `preview.yml` (1 job). It reads the exact version from
-   `packageManager` in `package.json`, restores `~/setup-pnpm` under the key `pnpm-<runner.os>-<version>`, and on a
-   miss runs one `npm install --prefix ~/setup-pnpm pnpm@<version>` and saves it at once. It then adds
-   `~/setup-pnpm/node_modules/.bin` to the path and checks `pnpm --version` equals the wanted version. Other sources
-   were weighed: Corepack also downloads from the registry, and caching around `pnpm/action-setup` cannot work (above).
+   `packageManager` in `package.json`, restores `~/setup-pnpm` under the key `pnpm-<runner.os>-<where>-<version>`, and
+   on a miss runs one `npm install --prefix ~/setup-pnpm pnpm@<version>` and saves it at once. It then adds
+   `$HOME/setup-pnpm/node_modules/.bin` (written with `$HOME`, not `~`) to the path and checks `pnpm --version` equals
+   the wanted version. `<where>` is an input of the action, `host` by default and `playwright` in the browser job:
+   `actions/cache` stores a path relative to the workspace, and the home folder sits elsewhere in the container
+   (`/github/home`) than on a host, so an entry saved by one unpacks in the wrong place on the other (plan audit 1,
+   I1). The two kinds of job never share an entry. Other sources were weighed: Corepack also downloads from the
+   registry, and caching around `pnpm/action-setup` cannot work (above).
 2. **The journey's npm cache has its own folder.** The browser job's test step sets `npm_config_cache` to
    `.npm-journey` under the job's home folder, as an absolute path, and the cache steps name the same folder. Only npm
    run by the browser tests writes there, and the newcomer journey is the only browser test that runs npm, so "the
    folder exists" means "the journey ran in this piece". The pnpm install in decision 1 uses npm's usual folder.
 3. **Save race: split restore and save, one rule for saving.** `actions/cache/restore` runs in every piece.
-   `actions/cache/save` runs only when the key was missed, the test step passed, and the folder exists. A piece that
-   did not run the journey has no folder and saves nothing, so it can never put an empty cache under the key. Two or
+   `actions/cache/save` runs only when the key was missed, the test step passed, and npm filled the folder. A small
+   `run` step after the tests decides the last one and sets an output: npm's index folder (`_cacache/index-v5`) under
+   the journey folder exists and is not empty (`hashFiles` cannot see outside the workspace). A piece that
+   did not run the journey has no such folder and saves nothing, so it can never put an empty cache under the key. Two or
    three pieces that ran the journey hold the same content; the first save wins and the rest only warn.
-4. **Key, no fallback keys.** `npm-journey-<runner.os>-<hash>`, the hash over `packages/*/package.json` and
+4. **Key, no fallback keys.** `npm-journey-<runner.os>-v1-<hash>`, the hash over `packages/*/package.json` and
    `packages/create-automata/template/package.json` (everything that decides what the journey installs). No
-   `restore-keys`: a partial restore would make the folder exist in every piece and break decision 3.
+   `restore-keys`: a partial restore would make the folder exist in every piece and break decision 3. The key carries
+   a short number, `v1`, before the hash. If an entry ever turns out wrong (a hit that fails with `ENOTCACHED`), the
+   recovery is a pull request that raises that number; nobody needs to delete a cache by hand.
 5. **Offline on a hit, not prefer-offline.** The test step sets `npm_config_offline` to whether the restore hit its
    exact key. On a hit, any package the cache lacks fails the journey at once with npm's `ENOTCACHED` and the package's
    name, instead of quietly going back to the registry. On a miss the folder is empty and npm installs as today.
@@ -73,11 +81,13 @@ the pull request body with run and job ids.
 - AC1. **No `pnpm/action-setup` in `ci.yml` or `preview.yml`.** Each of the 11 jobs uses `./.github/actions/setup-pnpm`
   after its checkout and before `actions/setup-node`.
 - AC2. **pnpm from the cache.** In a run with a warm pnpm cache, every setup step logs a cache hit, runs no npm
-  command, and prints `10.34.9` from `pnpm --version`. `actions/setup-node`'s `cache: pnpm` still restores the store
-  and `pnpm install --frozen-lockfile` still passes in all 11 jobs.
+  command, and prints `10.34.9` from `pnpm --version`; the body names one host job (`lint`) and one browser piece,
+  each with its hit and its own key (`host`, `playwright`). `actions/setup-node`'s `cache: pnpm` still restores the
+  store and `pnpm install --frozen-lockfile` still passes in all 11 jobs.
 - AC3. **A cold pnpm install is bounded.** The miss path sets `fetch-timeout` 30000 and `fetch-retry-maxtimeout` 10000
-  (the values `run-within.ts` uses) and the step has `timeout-minutes: 3`. The wrong version on the path fails the
-  step by itself (`pnpm --version` compared with `packageManager`).
+  (the values `run-within.ts` uses), and each of the 11 workflow steps that use the action has `timeout-minutes: 3`
+  (a step inside a composite action cannot carry one). The wrong version on the path fails the step by itself
+  (`pnpm --version` compared with `packageManager`).
 - AC4. **The journey cache fills once, from the right pieces.** In the first run with a new key, each piece logs a
   miss; pieces that ran the journey save; pieces that did not log that the folder is absent and save nothing.
 - AC5. **A warm journey is offline.** In the next run on the same key, all six pieces log a hit, the test step's
@@ -121,9 +131,13 @@ the pull request body with run and job ids.
 - pnpm reads `npm_config_*` too. The journey's own `pnpm build` and `pnpm pack` install nothing, so `offline` should
   not touch them; AC5's run proves it. If it does, the two settings move from the step into `run-within.ts`'s npm-only
   settings in pull request 2, and pull request 1 ships with the cache steps alone.
-- A cache saved from a container may not be readable by a job outside it (different compression). Each job would then
-  keep its own entry under the same key, which is fine; the body notes which happened.
 - `knip` may read the composite action's commands; if it flags one, the builder fixes the command, not knip's list.
+
+## Audit
+
+Plan audit 1 (`582b915 FAIL: 1 important`): I1 answered by the `<where>` part of the pnpm key (decision 1) and AC2's
+two named hits, with the compression risk dropped as decision 1 now covers it; N1 by AC3, N2 by decision 3, N3 by
+decision 4, N4 by decision 1, N5 by the first paragraph.
 
 ## Reaches (Graphify, index at 2792b7e)
 

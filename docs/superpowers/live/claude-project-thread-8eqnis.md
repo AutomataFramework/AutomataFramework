@@ -1,4 +1,0 @@
-- Current task: plan added to the spec for bringing all four repos fully to kit v18 (`specs/2026-12-08-kit-v18-alignment-design.md`).
-- Last commit: 8c21dca, 2026-12-08 15:29 UTC (the plan is the commit after it).
-- Next step: plan audit 1 failed at 241fa80 (I1, I2); both fixed, the same auditor rechecks the fix; on its PASS this file is deleted and the spec merges; then K-F.
-- Open decisions: none. The owner answered D1 ("Off until its first screen") and D2 ("Let the four through, then block") on 2026-12-08 15:35 UTC.

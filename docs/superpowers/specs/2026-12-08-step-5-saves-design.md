@@ -6,7 +6,7 @@
 This spec is a doc (lane 1) and merges on green once its plan audit passes. It is the first slice run fully the
 kit's way (owner, 2026-12-08 15:17 UTC: "we start the right way on step 5"): built with the Gauntlet loop, closed
 by the slice end. The build is three units, one pull request each, in three repos, then five slice-end units (table
-under "Units"). Staged because the units wait on each other and one owner decision is open (D3; D1, D2, D4, D5, D6 and D7 are answered). Spec and
+under "Units"). Staged because the units wait on each other and every owner decision is answered (D1 to D7). Spec and
 plan: this plan session (Fable 5.2, medium). Plan audit: Opus 5.5, medium, a fresh thread. Slice lead: Fable 5.2,
 medium. Builders, fixes and critics: Opus 5.5, medium. The one review of each lane 2 unit: Fable 5.2, medium. The
 owner's 2026-12-01 17:21 UTC rule covers the merges.
@@ -89,10 +89,12 @@ The spec may merge with them open; each build unit waits for the decisions its r
   the mockup link with them, and sees them,
   with every changed screen, on the screens page before S5-1 merges (`visual-check`), and may change any of them
   there.
-- **D3, the Gauntlet bar (`gauntlet`: "not set yet", so it is proposed and goes to the owner as a card).**
-  Proposed: "On each of the three sizes, in a blind side-by-side with the save screens of Zelda: Tears of the
-  Kingdom and The Last of Us Part II (names and logos covered), a fresh critic finds ours at least as clear on
-  three things: which save is newest, what each holds, and how to load one." The Gauntlet waits for the answer.
+- **D3, the Gauntlet bar: answered by the owner, 2026-12-08 19:47 UTC, card "Just meet the plan's checks", and
+  typed the same minute: "It's clear enough from the mockup".** So there is no comparison with other games'
+  save screens (the planner had proposed a blind side-by-side with Zelda: Tears of the Kingdom and The Last of
+  Us Part II). The bar is this spec's own criteria and the mockup as the owner saw it (version
+  1796756667-f8ad): the screens pass when the criteria's checks pass and they match the mockup's boards, in at
+  most 3 rounds of build and judge.
 - **D4, room in the shell: answered by the owner, 2026-12-08 19:41 UTC, card "Split the three parts", as
   recommended (their rule of 2026-12-02 15:39 UTC: a part near its budget is split, not raised; a part over its
   budget is a card naming the part).** Counted at b85c71c with `bun scripts/check-line-budgets.ts`: `pieces`
@@ -320,7 +322,7 @@ The slice end (units SE-1 to SE-5):
 - **The smallest phone.** Criterion 7's measures run on the small phone upright and sideways, at the biggest text
   size, in Spanish. Row 4-m (the sideways small phone's short game box) is known and not this unit's: the saves
   list scrolls inside its panel there, and the measure checks Back is still reached.
-- **Safari's engine.** Reading a canvas back is where engines differ: the whole of `saves.spec.ts`, the picture
+- **Safari's engine.** Reading a canvas back is where engines differ: the whole of `saves.spec.ts` and `save-cards.spec.ts`, the picture
   (criterion 2) and the sign (8) included, runs on the `tablet` profile (an iPad on WebKit) in CI's browser job,
   named in the pull request with the renderer each run drew with. WebGPU is the second place engines differ: it
   is run, or written "assumed to pass, not tested" and looked at by the owner in SE-4 (criterion 2). Safari's
@@ -346,7 +348,7 @@ The slice end (units SE-1 to SE-5):
 
 | Unit | Repo, lane | Waits on | Owns | Output | Check |
 |---|---|---|---|---|---|
-| S5-1 | Framework, lane 2 (`packages/core/`, `packages/shell/`) | this spec merged; no owner decision | the files under "Files, S5-1" | criteria 1 to 13b | 1 to 13b |
+| S5-1 | Framework, lane 2 (`packages/core/`, `packages/shell/`) | this spec merged; no owner decision | the files under "Files, S5-1", shared out among four builder threads under "Building S5-1 in parallel" | criteria 1 to 13b | 1 to 13b |
 | S5-2 | Examples, lane 2 (root `package.json`) | S5-1 merged and its `preview` packages on npm | `examples/core/save-and-come-back/`, its harness cases and feature-map rows, the `@automataframework/*` versions | the example | 14 |
 | S5-3 | Site, lane 2 (`src/`) | S5-2 merged and on the Examples preview Worker | the row in `src/examples/list.ts` and its test | the row | 15 |
 | SE-1 | walk, a fresh thread (Opus 5.5, medium), never a builder | S5-1 to S5-3 merged and green | `audits/<date>-step-5-saves-e2e-walk.md` | every step PASS | 16 |
@@ -355,25 +357,68 @@ The slice end (units SE-1 to SE-5):
 | SE-4 | the owner's walk | SE-3, and every step of SE-1 passing | steps written for the owner (iPad and Mac, on the preview links), one of them: pause, open "Your saves" and see that the card's picture shows the game, on the Mac and on the iPad (criterion 2's WebGPU check) | the owner's word, and the "Approved screens" line | 16 |
 | SE-5 | retrospective, a fresh thread (Opus 5.5, medium) | SE-4 | `audits/<date>-step-5-saves-retrospective.md`; at most one rule-change pull request (lane 3, the owner's yes) | lessons homed, memory tidied, rules pruned | 16 |
 
-S5-1 is one pull request, S5-2 one, S5-3 one: all builder work of a repo ships together. S5-2 and S5-3 are small
+S5-1 is one pull request, S5-2 one, S5-3 one: all builder work of a repo ships together. S5-1 is built by
+several threads at once ("Building S5-1 in parallel" below) and still ships as that one pull request. S5-2 and S5-3 are small
 and their approach is plain: each builder writes its own short plan in its pull request body from criteria 14 and
 15, following step 4's example (`settings-for-everyone`, Examples #68) and its Site row (Site #165), with its
 repo's `this-repo` and `verify` skills. A changed picture in S5-1 goes on the screens page for the owner before
 that pull request merges (`visual-check`); SE-3 is the whole slice's page. Step 6 starts when SE-5's pull request
 is open, or nothing was learned.
 
+## Building S5-1 in parallel (owner, 2026-12-08 19:48 UTC: "You can have multiple threads going for the same step btw")
+
+S5-1 is cut into four parts that own different files, so no two threads write the same file. Each part is a
+builder thread (Opus 5.5, medium). The slice still ships as one branch and one pull request with one review.
+
+**One shared branch (owner card, 2026-12-08 19:58 UTC: "All push to one shared branch").** Every part pushes
+to the one slice branch; no part has a branch of its own, so no branch is left without a pull request and none
+needs deleting. This is the owner's exception, for S5-1, to "one writer per branch at a time" in `staged-path`:
+the writers are kept apart by the files they own, not by the branch.
+
+- The slice branch is the branch of the first thread the coordinator starts (S5-1a's). The coordinator names it
+  in every later brief, with the owner's answer, which is each thread's permission to push there.
+- At most 2 parts write at once, inside the limit of 3.
+- A part commits only files it owns, and names its part first in each commit's subject ("S5-1b: ...").
+- Before each push a part fetches the slice branch and merges it in with a merge commit. It never rebases and
+  never force-pushes. Since no two parts own the same file, that merge is clean; one that is not means a part
+  wrote a file it does not own: it stops and tells the coordinator.
+- Live state: one file cannot have two writers, so each part keeps its four lines in its own file,
+  `docs/superpowers/live/<slice branch>-<part>.md` (for example `...-s5-1b.md`), and deletes it in the commit
+  where it reports. S5-1d, the last to finish, also checks that none is left before the review.
+- S5-1d opens the draft pull request from the slice branch when it starts, and is the one thread that marks it
+  ready, answers the review and queues the merge. Fixes after the review go to the part that owns the file.
+
+| Part | Starts | Owns (and nothing else) | Tasks | Its own check before it reports |
+|---|---|---|---|---|
+| S5-1a, the ground | at once | `packages/shell/tests/parts.ts`, `tests/architecture.test.ts`; the move of `start/host.ts` to `make-host/make-host.ts` and of the `SaveRow` type to `host/host.ts` with its two new optional fields, and the lines those two moves change elsewhere, in the same commit: the import in `start/start.ts` (line 63), the type's old home in `saves-screen/saves-screen.ts` and the import in `saves-screen/files.ts` (line 2); all of `host/host.ts`, with every new member of the `Host` type that S5-1c draws from and S5-1d fills (the `saving` store, the pause notice for a save that could not be kept, whether play is saved, and the save, load and delete calls), each with a do-nothing stand-in in `make-host.ts` so the shell typechecks and runs as before; every word of the Words table in `packages/shell/messages/en.json` and `es.json`; `playwright.config.ts` (the journeys `saves` and `save-cards` on `tablet` and `computer`) | S5-1.1 | the architecture test, the line budgets, typecheck, every shell unit test as before |
+| S5-1b, core | at once, beside S5-1a | everything under `packages/core/`: `saves/picture.ts`, `saves/saves.ts`, `game/game.ts`, `context/context.ts`, `index.ts`, the README, core's tests | S5-1.3, and the core halves of S5-1.9 (`remove`) and S5-1.9b (`checkpoint()`) | core's unit tests, typecheck, the budgets |
+| S5-1c, what is drawn | when S5-1a has reported its checks green on the slice branch | `saves-screen/played.ts`, `sign.ts`, `SavingSign.svelte`, `SaveCard.svelte`, `saves-screen.ts` (the order, Autosave first), `screens/List.svelte`, `Shell.svelte`, `formats/formats.ts` (the list's `"does": "save"`), and the journey `save-cards.spec.ts` (criteria 5, 6, 7, 8's look) with its feature-map rows | S5-1.6, S5-1.7, the drawn halves of S5-1.9 (the bin) and S5-1.9a (the save list) | its unit tests; `save-cards.spec.ts` on stand-in rows; the measures of criterion 7 |
+| S5-1d, what happens (owns the pull request) | when S5-1a and S5-1b have reported their checks green on the slice branch | `play/session.ts`, `navigate/navigate.ts`, `saves-screen/picture.ts`, `make-host/make-host.ts` after its move, `start/start.ts`, the test game's and the starter's files, the journey `saves.spec.ts` and every changed step of an existing journey, with its feature-map rows | S5-1.2, S5-1.4, S5-1.5, S5-1.8, the rest of S5-1.9, S5-1.9a and S5-1.9b, S5-1.10 | everything in S5-1.10, on the slice branch with all four parts in |
+
+- After S5-1a has reported, `start/start.ts` and `make-host/make-host.ts` are S5-1d's and
+  `saves-screen/saves-screen.ts` is S5-1c's; `host/host.ts` and `saves-screen/files.ts` stay S5-1a's, and no later
+  part edits them: a `Host` member found missing goes to the coordinator, who has S5-1a's thread add it.
+- S5-1c sends events (`save-slot-<slot>`, `delete-slot-<slot>`) and draws rows it is handed; S5-1d hears the
+  events and makes the rows. The names of those events, the `SaveRow` fields and the words are fixed by this spec
+  and by S5-1a, so neither waits on the other's code.
+- `docs/superpowers/features.md` is the one file two parts add rows to (S5-1c and S5-1d): each adds its own rows
+  at the end of its own journey's block, and S5-1d adds its last rows after S5-1c has reported, on top of S5-1c's rows.
+- A part that finds it must change a file another part owns stops and tells the coordinator; it does not edit it.
+- The coordinator starts S5-1a and S5-1b together, then S5-1c and S5-1d together. The one reviewer (Fable 5.2,
+  medium) reads the whole pull request once, after S5-1d reports.
+
 ## The Gauntlet (`gauntlet`; the coordinator fills the two blanks and starts the lead)
 
 - `[GOAL]`: "Save cards with a picture and the play time, a saving sign, Save and Load from pause, and the example `save-and-come-back`,
-  as `docs/superpowers/specs/2026-12-08-step-5-saves-design.md` says: its criteria are the floor, the bar is
-  what to beat."
-- `[OPTIONAL REFERENCES]`: the bar of D3, once the owner has answered.
+  as `docs/superpowers/specs/2026-12-08-step-5-saves-design.md` says: its criteria and its mockup are the bar
+  (owner, D3)."
+- `[OPTIONAL REFERENCES]`: the mockup, https://claude.ai/artifact/F3pRdw7c2EVKCUSDu8Hubv; no other game (D3).
 - The line that travels with the lead: "Stop after 3 rounds and report the bar reached, the evidence and what is
   left."
 - The lead (Fable 5.2, medium) only reads. It splits each unit into the smallest pieces that can be judged alone
   and writes each builder's and critic's brief; the coordinator starts them (Opus 5.5, medium) as threads, at most
-  5 at once and 3 writing. This spec fixes what each unit owns and the criteria; how a unit is cut into pieces is
-  the lead's call. Likely pieces, as a start only: the file's two facts in core; the picture; the cards; the sign.
+  5 at once and 3 writing. This spec fixes what each unit owns and the criteria, and for S5-1 the four parts built side by
+  side (below); how a part is cut finer is the lead's call, inside that part's files only.
 - A critic is not the review. Each lane 2 pull request still gets its one fresh reviewer (Fable 5.2, medium) after
   the Gauntlet's last round, and a fix nobody judged never passes.
 
@@ -419,7 +464,7 @@ card naming the part, never a quiet move of lines.
 - `scripts/select-browser-tests.ts` sizes the browser run from the import graph: a moved feature folder is a code
   change like any other, and core changes run every package's journeys.
 - `playwright.config.ts`: the `tablet` and `computer` profiles run fixed lists of shell journeys, so
-  `saves.spec.ts` is added to both lists (`small-phone` runs every spec already); `phone-webkit` stays as it is.
+  `saves.spec.ts` and `save-cards.spec.ts` (the cards' and the sign's look, S5-1c's) are added to both lists (`small-phone` runs every spec already); `phone-webkit` stays as it is.
   Its readers: `scripts/select-browser-tests.ts` (through Playwright's own listing) and
   `tests/scripts/select-browser-tests.test.ts`, whose stand-in table (lines 39 to 45) already puts every shell
   journey on `small-phone`, `tablet` and `computer`, so it needs no change and must pass as it is.
@@ -462,7 +507,7 @@ card naming the part, never a quiet move of lines.
 | File | Change | Lines |
 |---|---|---|
 | `packages/shell/tests/parts.ts`, `tests/architecture.test.ts` | the parts and the layer order above (D4), and the first test's name | 15 |
-| `playwright.config.ts` | `saves` joins the `tablet` and the `computer` lists of shell journeys | 2 |
+| `playwright.config.ts` | `saves` and `save-cards` join the `tablet` and the `computer` lists of shell journeys (S5-1a) | 2 |
 | `packages/core/src/features/saves/picture.ts` (new) | `keptPicture(value)`: the picture when it passes criterion 3, else undefined | 15 |
 | `packages/core/src/features/saves/saves.ts` | `played` and `picture` in the file schema, in `write`'s `about`, in `list()` and `aboutOf`; both checked in `parse` and `write`; the write tried again without the picture; `cannotKeep`'s last words; `remove(slot)` (D5) | 45 |
 | `packages/core/README.md` | the save file's shape with the two facts | words |
@@ -527,10 +572,11 @@ stars. Pause, reload the page, and carry on.", "Stars".
   `make-host/make-host.ts` and the `SaveRow` type to `host/host.ts`, changing nothing else. Check:
   `bun test packages/shell/tests/architecture.test.ts` and `bun scripts/check-line-budgets.ts` pass, and every
   shell unit test passes as before.
-- [ ] **S5-1.2 The outer journey, failing.** New `packages/shell/tests/journeys/saves.spec.ts` with its
+- [ ] **S5-1.2 The outer journeys, failing.** The look of the cards and the sign (criteria 5, 6, 7 and 8's
+  measures) is S5-1c's journey `save-cards.spec.ts`; the rest is S5-1d's. New `packages/shell/tests/journeys/saves.spec.ts` with its
   feature-map rows: the card's picture, play time and details (criteria 2, 5, 6); the measures (7); the sign (8);
   the save that cannot be kept (9); the brought-in address (3); leaving mid-save and offline (edge cases); the
-  checkpoint's time (11); Save and Load from pause (13); checkpoints and the leave question (13b); make, read, write over and delete (13a). Add `saves` to the `tablet` and the `computer` lists
+  checkpoint's time (11); Save and Load from pause (13); checkpoints and the leave question (13b); make, read, write over and delete (13a). S5-1a has added both journeys to the `tablet` and the `computer` lists
   in `playwright.config.ts`, so the journey runs on the whole device matrix, the tablet being WebKit; each picture
   case writes `rendererName2D()` into its test's notes. Confirm each fails because the part is not there.
 - [ ] **S5-1.3 Core.** Unit tests first in `packages/core/tests/features/saves/`: `keptPicture` (a good JPEG, a
@@ -565,7 +611,7 @@ stars. Pause, reload the page, and carry on.", "Stars".
   and Main menu, the test game's and the starter's calls, and every journey step that paused to make a save,
   changed and listed with why.
 - [ ] **S5-1.10 Finish.** The WebGPU run of criterion 2, or its "assumed to pass, not tested" line. All of
-  `saves.spec.ts` passes on the device matrix; the journeys under "Reaches" pass;
+  `saves.spec.ts` and `save-cards.spec.ts` pass on the device matrix; the journeys under "Reaches" pass;
   `verify` drives new game, a checkpoint, reload, Continue, then pause, Save, play on and a Load on the small phone first; shots of "Your saves" and
   the pause screen with the sign at the three sizes for the screens page, and play 0.5 s and 3.5 s apart; lint,
   typecheck, unit tests, budgets; the pull request body (Lane, Acceptance criteria, Reaches, patterns, changed
@@ -596,9 +642,8 @@ stars. Pause, reload the page, and carry on.", "Stars".
 - Every criterion names a check a program can run; 5, 7 and 8 also give the reviewer pictures; 16 names files.
 - No unit owns a file another owns alone; the three repos do not share a file.
 - The four edge cases each have a test, named under "Edge cases".
-- Open: D3 (D1 answered 2026-12-08 18:55 UTC, D6 19:00 UTC, D2 19:01 UTC, D7's rule said 19:02 UTC and
-  its card answered 19:10 UTC, D4 and D5 19:41 UTC). S5-1 waits on no owner decision; the Gauntlet for D3; nothing else waits
-  on the owner.
+- Open: none (D1 answered 2026-12-08 18:55 UTC, D6 19:00 UTC, D2 19:01 UTC, D7's rule said 19:02 UTC and
+  its card answered 19:10 UTC, D4 and D5 19:41 UTC, D3 19:47 UTC). Nothing waits on the owner.
 - Plan audit round 1 (`audits/2026-12-08-step-5-saves-1-plan-audit.md`, FAIL at 3e9579c): I1 is answered in
   criterion 2, the Safari edge case, Reaches, the Files table and task S5-1.2 (the journey runs on `tablet` and
   `computer` too; the pin test's stand-in already expects that, so it is a reader, not a changed file); I2 in

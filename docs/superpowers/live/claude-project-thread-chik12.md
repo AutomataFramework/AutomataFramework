@@ -1,4 +1,0 @@
-- Current task: the spec and plan for sized CI runs (`docs/superpowers/specs/2026-12-08-sized-ci-runs-design.md`).
-- Last commit: 5e18964 (main), 2026-12-08 14:45 UTC.
-- Next step: open the draft pull request and ask for the plan audit.
-- Open decisions: none.

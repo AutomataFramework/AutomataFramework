@@ -1,4 +1,0 @@
-- Task: on-screen controls let go of what they hold when they go away (lose, pause), and a cancelled finger on the game stops walking.
-- Last commit: 5e18964 (main), 14:50 UTC 2026-12-08
-- Next step: commit the fix, open the draft pull request, ask for the Fable 5.2 review.
-- Open decisions: none.

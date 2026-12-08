@@ -1,4 +1,0 @@
-- Current task: sized CI runs, pull request 1 (selector, packing, gap check, times writer and their tests), lane 2.
-- Last commit: 45437ff (main, 2026-12-08 15:25 UTC); the first commit of this branch follows.
-- Next step: run the selector for all six pieces on three scratch merge commits, then open draft pull request 1.
-- Open decisions: none.

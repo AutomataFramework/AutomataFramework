@@ -97,6 +97,8 @@ test('criterion 2: every button on every screen is 44 by 44 or more, named, labe
   await send(page, 'skip')
   await check('menu')
   await send(page, 'new-game')
+  // A few steps run first, so play is not saved and Main menu asks below.
+  await page.waitForFunction(() => window['__automata'].state().tick >= 5)
   await send(page, 'pause')
   await check('pause')
   await send(page, 'save')

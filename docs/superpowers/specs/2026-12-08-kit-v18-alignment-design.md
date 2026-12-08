@@ -146,7 +146,290 @@ K-E, K-D and K-S run side by side once K-F merges.
 ## Open decisions
 
 - Any check criterion 3 keeps out of enforce (expected: `previewLink` in Editors) is one owner card.
+- The plan found two (cards in "Decisions for the owner" in the plan): **D1** `previewLink` stays off in Editors
+  until it has a screen; **D2** `bypassFlags` blocks only once four plain pull request steps are let through. K-F
+  waits on D2 for its `bypassFlags` step only; K-D waits on D1 for its `previewLink` line only.
 
 ## Plan
 
-(Added by the plan thread, Fable 5.2 medium.)
+Written by the thread "Plan the kit v18 alignment" (Fable 5.2, medium), 2026-12-08 15:29 UTC, from Framework 45437ff,
+Examples e4acc98, Editors d65912d, Site 70e07be and the kit at `v18` (558b682). Every number below was measured in
+that session; none is typed from the spec.
+
+**Goal:** every kit-owned file equals the kit v18 text but for blank fills and a checked-in list of project lines, a
+test holds it there, and every hook check blocks.
+
+**How:** pin the kit's text in each repo, write the comparing test first so its red list is the to-do list, close
+the gaps until it is green, then switch the checks. Framework first; the other three copy its test, pinned kit and
+hook files and do only what is their own.
+
+**Tools:** Bun 1.4.4 for the hook tests (`bun test ./.claude/hooks/`, the `rules` CI job, which runs on every run,
+docs-only ones too: `ci.yml` 296-310 in Framework). Node 24. No new dependency.
+
+### What the plan measured, beyond the spec
+
+- **G15 (new).** `.claude/hooks/permissions.test.ts` in all four repos is the project's pre-kit file (literal owner
+  names, `bun:test`, `import.meta.dir`), not the kit's (owners read from `settings.json`, `vitest` import,
+  `import.meta.dirname`, one more case). The kit's file passes as it is against each repo's `settings.json`: 7 pass,
+  0 fail, 122 expects, in all four (run in a scratch copy). So it is swapped for the kit's text, no project line.
+- **G4** is Framework only: the hooks line of `release` in Examples, Editors and Site equals the kit's.
+- **G7** is Editors and Site only: Examples `review` already carries O2, as Framework does. **G9** is all four.
+- **Rows.** The kit itself sits exactly on four limits (CLAUDE.md 160 of 160, `release` 200 of 200, `review` 80 of
+  80, `staged-path` 90 of 90). Closing G1 to G9 was simulated in each repo: every file stays within its limit
+  except Framework `release`, where the kit's hooks line plus today's three P1 additions is 202 rows (201 with the
+  short Stop sentence). The one form that fits 200 is in F2 step 3.
+- **Would a check block good work today?** The observe log cannot be read (`.git/rules-observe.jsonl` is emptied at
+  every PostToolUse and lives in one container), so each check was measured from its source instead:
+
+| Check | What it would refuse | Measured on `main`, 2026-12-08 | Verdict |
+| --- | --- | --- | --- |
+| `checked` | a commit with no `Checked:` line, or no `-m`/`-F` | non-merge commits since 12-01 without the line: Framework 1 of 256 (none since 12-06), Examples 0 of 119, Editors 0 of 49, Site 0 of 65 | enforce |
+| `liveState` | a live file missing one of its four lines; ready or merge with the live file still at the head | live files on `main`: 0 in all four | enforce |
+| `flakyCap` | a feature commit while open flakes pass 5 | open flakes: Framework 0, Examples 1, Editors 0, Site 0 | enforce |
+| `pictures` | a merge that changes `tests/golden/**` with no line under "Approved screens" | files under `tests/golden/`: 0 in all four | enforce |
+| `testsPass` | ending a turn while the last `check.mjs` run failed | the Stop hook lets go on `stop_hook_active`, so a session can always stop on the second try | enforce |
+| `planAudit` | ready or merge of a spec or plan with no trusted PASS on its head | Framework #131 to #149: 4 change a spec or plan; #138 and #146 had the PASS; #133 (12-03) had none, a true refusal; #149 has none yet, as it should | enforce |
+| `previewLink` | ready or merge with no link line | link line present: Framework 19 of 19 (#131 to #149), Examples 12 of 12 (#58 to #69), Site 12 of 12 (#154 to #165), Editors 0 of 8 (no preview job) | enforce in three; Editors D1 |
+| `bypassFlags` | `--no-verify`, `--admin`, and any `gh api` write to `pulls/`, `merges` or `git/refs` the hook has no route for | see D2 | enforce after D2 |
+
+- **KIT-fix** (queue row, "planAudit falsely refuses when only audit or live-state files changed after the head its
+  PASS names, seen on #133") could not be reproduced from GitHub: #133's only comment is the preview job's; no
+  verdict comment was ever posted, so the refusal was true. `covers()` already lets notes-only commits through for
+  `prFlow` and `planAudit` alike (they share `newestVerdict`). F3 pins that with a test; if the test is red, the row
+  is real and is fixed there.
+- **Queue row "REST body edit meets only `bypassFlags`"** is half done: `rules.mjs` 639-663 (owner card 12-04) runs
+  `bodyChecks` on a REST `PATCH`, but not `previewLinkEdit`. With `previewLink` on enforce a dropped line is still
+  caught at ready and at merge. Not fixed here; reported to the coordinator, who keeps the row.
+- **Graphify** (Framework, index at b837c1f): `rules.mjs` has no caller in code. Its readers are by path:
+  `rules.test.ts`, the four hook entries in `.claude/settings.json`, `launch.mjs`, and the `rules` CI job.
+
+### Decisions for the owner (the coordinator sends each as one card, in plain words)
+
+- **D1, Editors only.** Editors has nothing to play yet, so nothing can write a play link on its pull requests.
+  Recommended: its play-link check stays off until Editors gets its first screen, and a test turns red the day an
+  `apps/` folder appears while the check is still off. Other option: build a placeholder preview page now.
+- **D2, all four.** The check against going around the rules also refuses four harmless steps that cloud sessions
+  can only do the long way: sending a pull request back to draft, marking a review note done, asking for the
+  owner's review, and answering a review note. Recommended: let those four through, then block. Other options: keep
+  this one check watching (every other check blocks); or block all, and the owner does those four by hand. Closing
+  or retargeting a pull request stays refused in every option (owner card 2026-12-04 15:39 UTC: title and body only).
+
+### Units
+
+| Unit | Waits on | Owns | Output | Its check |
+| --- | --- | --- | --- | --- |
+| K-F | this spec merged (plan audit PASS) | Framework: `CLAUDE.md`, `.claude/skills/{release,staged-path,visual-check,verify}`, `.claude/hooks/{rules.mjs,rules.test.ts,rules.json,permissions.test.ts,kit-match.mjs,kit-match.test.ts}`, `.claude/kit/**`, `docs/superpowers/{owner-rules,history}.md` | one lane 3 pull request | `bun test ./.claude/hooks/`, `node .claude/hooks/rules.mjs --check`, `pnpm lint`, `pnpm typecheck` |
+| K-E | K-F merged | Examples: the same paths, plus `.claude/skills/review` is untouched (O2) | one lane 3 pull request | the same two hook commands, `pnpm lint`, `bun check` |
+| K-D | K-F merged; D1 for one line | Editors: the same paths, plus `.claude/skills/review`, `.claude/hooks/no-screen.test.ts` | one lane 3 pull request | the same two hook commands, `pnpm lint`, `bun check` |
+| K-S | K-F merged | Site: the same paths, plus `.claude/skills/review` | one lane 3 pull request | the same two hook commands, `pnpm lint`, `pnpm typecheck` |
+| K-P | nothing | the two pulse prompts, the stale one-shot tasks | prompts read back with `get_trigger` | criterion 9, and tonight's recap seen in the project chat |
+
+No unit touches `.github/workflows/`, any `this-repo` skill, `queue.md` or `progress.md`. K-E, K-D and K-S run side
+by side (three writers, the limit). Framework has 3 pull requests open now (#147, #148, #149): K-F opens after #149
+merges. Estimates: K-F 3 hours, K-E, K-D and K-S 90 minutes each, K-P 20 minutes; twice that is the overrun.
+
+### The kit-match test (criterion 1), built in K-F and copied by the others
+
+- **Pinned kit:** `.claude/kit/<path>.kit` holds each kit-owned file of `apps/` at `v18`, byte for byte, with `.kit`
+  added to its name so no test runner, linter, formatter or skill loader picks it up (`.claude/kit/CLAUDE.md.kit`,
+  `.claude/kit/.claude/hooks/rules.test.ts.kit`, and so on). `.claude/kit/source.json` is
+  `{ "repo": "mcthaydt/claude-md-kit", "tag": "v18", "commit": "558b6826e62b1893c9358493c04b3118226fa722",
+  "folder": "apps" }`. The files: `CLAUDE.md`, `REVIEW.md`, `.claude/after-compaction.md`,
+  `.claude/kit-version.json`, `.claude/settings.json`, `.claude/hooks/{check.mjs,launch.mjs,permissions.test.ts,
+  rules.json,rules.mjs,rules.test.ts}` and the eight kit skills. Not `paste/`, not `docs/` (the repo's own content).
+- **Project lines:** `.claude/kit/differences.json`, a list of `{ "file", "reason", "adds": [lines the repo has and
+  the kit lacks], "drops": [kit lines the repo lacks] }`, plus `"watching": [{ "check", "mode", "reason" }]` for any
+  hook check not on enforce. `reason` names the owner rule (with its date) or the project check (P1, P2).
+- **`.claude/hooks/kit-match.mjs`** exports `problems(file, kitText, repoText, { blanks, adds, drops }): string[]`.
+  It diffs by line (longest common subsequence; the files are under 1000 lines). In each run of differing lines it
+  first removes the lines found in `adds` and `drops`. What is left must be a blank fill: every left-over kit line
+  holds a blank, and the left-over kit lines, joined, with each blank turned into "any text", match the left-over
+  repo lines, joined. Anything else is a problem, written `<file>:<repo line number>: <the line>`. Blanks by file:
+  `square` (`[PROJECT]`-style, capitals) for `CLAUDE.md`, `REVIEW.md`, `settings.json`, `release`, `gauntlet`;
+  `angle` (`<the product in one line>`-style) for `verify`; `none` for every code file and the other skills. For
+  `verify` it also reports any kit blank still in the repo's file ("blank left"), since `--check` does not read it.
+- **`.claude/hooks/kit-match.test.ts`** (imports from `vitest`, like `rules.test.ts`, so one file runs under Bun in
+  all four). Cases, written before any gap is closed:
+  1. each kit-owned file: `problems(...)` is `[]`;
+  2. every `adds` and `drops` line of `differences.json` was used by case 1 (a stale entry fails);
+  3. `rules.json`: every key of the kit's `rules.json` is there, and every `mode` is `enforce` except the checks
+     named in `watching`, whose `mode` must equal the one written there;
+  4. `kit-version.json` equals the pinned one, and `source.json` names `v18`;
+  5. the test fails by itself: with the G1 sentence cut from a copy of `CLAUDE.md`, `problems` returns one line
+     that names `CLAUDE.md`, its line number and the line; a fill that also changes kit words on its line is a
+     problem; an unlisted added line in a code file is a problem.
+- A later kit update replaces `.claude/kit/` in the same pull request that updates the files, so the test is the
+  line-by-line diff the owner asked for, kept.
+
+### K-F, Framework (lane 3; builder Opus 5.5 medium; one reviewer Fable 5.2 medium)
+
+Reads first: this spec, `owner-rules.md`, `REVIEW.md`, the `build`, `release` and `review` skills, and
+`.claude/hooks/rules.mjs` 332-417 and 639-668. Branch from `main`; a live-state file from the first commit; the pull
+request opens as a draft with its whole body (`## Lane` 3, `## Acceptance criteria`, `## Reaches`, the differences
+list of criterion 7), never a placeholder. Every commit carries its `Checked:` line.
+
+- [ ] **F1. The test, red.** Add `.claude/kit/**` (copied from a clone of the kit at `v18`; check the commit is
+  558b682), `kit-match.mjs`, `kit-match.test.ts` and a `differences.json` holding only the project lines that stay:
+  O1 (the Work sessions line of `CLAUDE.md`), O2 (two `review` lines), O3 (the "Looks apart" section of
+  `visual-check`), the names line of `build`, the template-readers lesson of `REVIEW.md`, and the P1 lines of
+  `rules.mjs` and `rules.test.ts`. Run `bun test ./.claude/hooks/kit-match.test.ts`. Expected: case 5 passes; case 1
+  fails naming exactly G1, G2, G3 (`CLAUDE.md`), G4, G5, G6 (`release`), G8, G9, G10 (7 blanks left), G11, G12, G15;
+  case 3 fails naming the 8 checks on `observe`. A problem outside that list is a new gap: stop and report it.
+  Commit.
+- [ ] **F2. The text.** Take each missing sentence from `.claude/kit/`, never retyped:
+  1. `CLAUDE.md`: G1 (step 5), G2 (step 6), G3 (CLI first). 160 rows after (simulated).
+  2. `release`: G5 and G6 as the kit has them.
+  3. `release`, the hooks line (G4): the kit's line, with `the last line` followed by `, the preview link line`,
+     and `before a lane 2 or 3 merge,` followed by ` a plan audit's PASS before a spec or plan merges,`, and the
+     Stop sentence kept as it is on `main` today ("The Stop hook lets go on the platform's loop guard
+     (`stop_hook_active`), not a way past a blocking hook."). The sentence "A failed preview is fixed and reported;
+     its link line is never written by hand." goes: the hook's own refusal says it. 1187 characters, 10 rows, 200
+     in all. Its `differences.json` entry: reason "P1, owner 2026-12-03 01:08 UTC; the short Stop sentence keeps
+     the file at 200 rows".
+  4. `staged-path` G8, `visual-check` G9 (80 rows after, with O3 kept). `review` is not touched.
+  5. `permissions.test.ts`: the kit's file (G15). `rules.mjs`: the kit's two `--check` lines (G11).
+     `rules.test.ts`: the kit's six lines of the `--check` settings case (G12).
+  Run the hook tests: case 1 now fails only on `verify`. Run `node .claude/hooks/rules.mjs --check`: "No blank
+  left." Commit.
+- [ ] **F3. The hooks.** Tests first, in `rules.test.ts`, each added to `differences.json`:
+  1. planAudit pin (KIT-fix): a spec pull request with a trusted `<head> PASS`, then one commit that adds only
+     `docs/superpowers/audits/x.md` and one that deletes only `docs/superpowers/live/feature.md`: `gh pr ready 5` and
+     `gh pr merge 5 --merge` are not refused; a third commit touching `src/a.ts` is refused. Green at once means the
+     row closes as "not reproduced, #133 had no verdict comment"; red means fix `covers()` here.
+  2. previewLink marker case: where `scripts/preview.ts` exists the marker equals its `bodyMarker` (as today);
+     where it does not, `rules.json` has `previewLink` named in `watching` (so the same file serves Editors).
+  3. **After D2 says "let those four through"** (P2): with `bypassFlags` on enforce, a `POST` (or `PUT`) to
+     `repos/<this repo>/pulls/<n>/ccr/convert_to_draft`, `.../pulls/<n>/ccr/comments/<id>/resolve`,
+     `.../pulls/<n>/requested_reviewers` and `.../pulls/<n>/comments/<id>/replies` is not refused; `DELETE` on any of
+     them, `.../pulls/<n>/reviews`, `.../pulls/<n>/update-branch`, `.../merges` and `.../git/refs/heads/x` still
+     are, and so is `PATCH .../pulls/<n> -f state=closed`. Then in `rules.mjs`, beside `GATED_REST`:
+     `const PLAIN_PR_WRITES = /^repos\/[^/]+\/[^/]+\/pulls\/\d+\/(ccr\/convert_to_draft|ccr\/comments\/\d+\/resolve|requested_reviewers|comments\/\d+\/replies)$/`,
+     read at line 666 before the `bypassFlags` refusal, for `POST` and `PUT` only. If D2 says "keep watching",
+     skip this step and name `bypassFlags` in `watching` with the owner's line.
+  4. `rules.json`: every `mode` to `enforce` (`bypassFlags` per D2). Case 3 of the kit-match test goes green.
+  From this commit on the builder works under the blocking hooks: a refusal that looks wrong is reported, with the
+  command, never worked around. Run all of `bun test ./.claude/hooks/`. Commit.
+- [ ] **F4. `verify` (G10).** Fill the seven blanks for the shell test game: how it is built and served is in
+  `packages/shell/tests/lib/test-game.ts` and `scripts/publish-preview.ts`. Follow the filled skill from a clean
+  clone: time the start with `date` before and after, write the time and the commit in, open the main screen with
+  the container's Chromium at 1280 by 720 and save the shot in the scratchpad (attached to the report, computer
+  profile only, said so). Examples' `verify` is the model for length and tone. Kit-match case 1 goes green. Commit.
+- [ ] **F5. Notes, for the coordinator (said in the commit).** `owner-rules.md`: the lines of 2026-12-08 15:15 UTC
+  ("YES": full v18 text in all four, every hook blocks, the pulse checks the pulse and the recap ran), 15:16 UTC
+  (no newer work until the kit issue is fixed) and 15:17 UTC (no slice end for step 4; slices the kit's way from
+  step 5), and the answers to D1 and D2 once given. The 14:44 and 15:14 UTC lines belong to the sized CI build.
+  `history.md`, Setup: one line correcting "from the v15 content it carried" (the files were v8 text; checked
+  line by line against v18 on this date, commit from `git rev-parse --short HEAD`).
+- [ ] **F6. Finish.** Lint, typecheck, the hook tests; delete the live-state file in the last commit; the body's
+  last line; mark ready only after the preview job has written its link line; wait for every CI job; the one
+  review; fixes rechecked by the same reviewer; auto-merge with a merge commit. Report to the coordinator: the
+  merge, and that queue rows KIT-fix and KIT-switch are closed by it (with F3's evidence) and KIT-ex and KIT-site
+  are now K-E and K-S.
+
+### K-E, K-D, K-S (lane 3 each; builders Opus 5.5 medium; one reviewer each, Fable 5.2 medium)
+
+Each reads this spec, its repo's `owner-rules.md` and `REVIEW.md`, and Framework `main` at K-F's merge commit (named
+in its prompt). Same order as K-F: the test red first, then green.
+
+- [ ] **X1. Copy from Framework, byte for byte:** `.claude/kit/**` except `differences.json`,
+  `.claude/hooks/{kit-match.mjs,kit-match.test.ts,rules.mjs,rules.test.ts,permissions.test.ts}`. Write this repo's
+  `differences.json`: Framework's entries for `rules.mjs`, `rules.test.ts` and the `release` hooks line (P1, P2),
+  O1, and only the project lines this repo has (Examples: O2, O3, its `build` names line; Editors and Site: none
+  more). Run the kit-match test: it names this repo's gaps. A problem outside the spec's table is reported first.
+- [ ] **X2. The text:** G1, G2, G3, G5, G6, G8, G9 as in F2; the `release` hooks line in Framework's form (the
+  repo gains P1); G7 in Editors and Site (`review`, 80 rows after). `rules.json`: add `planAudit` (the same two
+  paths) and `previewLink` (the marker of this repo's `scripts/preview.ts`: `<!-- automata-preview-link -->` in
+  Examples and Site); every `mode` to `enforce`. The three repos take these two checks straight to enforce on the
+  owner's word of 15:15 UTC, with the table above as the evidence the one-day watch would have given.
+- [ ] **X3. Own work.**
+  - **K-E:** nothing more in the skills (`verify` is filled). 1 open flake stays under the cap.
+  - **K-S:** fill `verify` (G10) for the site: the start is `playwright.config.ts` 37-50 (local D1 migrations, the
+    mailer stand-in on 8791, `wrangler pages dev dist` on 8788) after `pnpm build`; never the live site. Timed,
+    shot and attached as in F4.
+  - **K-D:** `verify` in words, every blank filled: there is nothing to start yet; a session knows there is a
+    screen when an `apps/` folder is on `main`, and the pull request that adds it fills this skill. `previewLink`:
+    `{ "mode": "off", "marker": "" }`, named in `watching` with D1's answer. Add
+    `.claude/hooks/no-screen.test.ts`: while no `apps/` folder exists it passes; once one exists it fails unless
+    `previewLink` is `enforce` with a marker and `verify` no longer says there is nothing to start. Show it fail
+    by itself with a temporary `apps/` folder in a scratch copy.
+- [ ] **X4. `owner-rules.md` (G14),** written for the coordinator and said in the commit. A line counts as there
+  when its meaning is there, whatever its stamp. From Framework's file (line numbers at 45437ff):
+  - all three repos: 31 (allow rules), 38 (one pull request per slice), 43 (one thing at a time; 37 is replaced by
+    it and is not copied), 46 (patterns beyond game patterns), 55 (keep moving), 56 (no idle pulse threads), 73
+    (models per role), 79 (KIT-a, KIT-p), 82 (delete merged branches), 85 (reset icon), 86 (mockup first), 87 (no
+    needless captions), 88 (recolour only what matters), and the three lines of F5;
+  - Editors and Site also: 41 (looks apart), 53 (full words), 58 (name the dimension);
+  - Examples also: 40 (three text sizes), 42, 44, 45 (an example per feature, the order, examples on the site), 57
+    (example top bar); Editors also: 60 (config and content folders); Site also: 45, 59
+    (waitlist under the examples).
+  - Not copied (Framework's own product lines): 36, 39, 47, 48, 51, 54, 62 to 72, 74 to 78, 80, 81, 83.
+- [ ] **X5. Finish** as F6. Examples and Site: the link line before ready. Editors has no preview job and no
+  auto-merge (owner 2026-12-01 15:45 UTC): its merge follows its own `release` steps.
+
+### K-P, the scheduled tasks (the coordinator; read 2026-12-08 15:28 UTC with `list_triggers`)
+
+What was found. The recap ("Automata 7 PM recap", `trig_01TEoATxdgunZ38SUwbC31ds`) is enabled, its model field is
+`claude-opus-5-5`, its schedule is 18:52 America/Chicago and its next run is 2026-12-09 00:52 UTC; its last run is
+2026-12-06 00:52 UTC, SUCCEEDED, so the runs of 12-07 and 12-08 00:52 UTC never fired. Nothing in its own settings
+explains that. The likely cause is the account's usage limit: over 24 system-made one-shot tasks named
+`limit_wake 2026-12-08T11:0x` were created every 30 minutes on 12-06 (at :13 and :43, the pulses' minutes), each
+saying its turn "was cut off by an API error" and set to wake at 11:00 UTC on 12-08, and both pulses have run since
+(14:43 and 15:13 UTC, SUCCEEDED). `list_triggers` keeps only the last run, so the cause cannot be proved from here;
+it is reported as likely, not as found. Also: "SUCCEEDED" on a task means it fired, not that its message arrived.
+
+- [ ] **P1. Both pulse prompts** (`trig_0117tiU6RJ3go8FH5P731xJx`, `trig_01CTLs3Mqw3L2uHrDKRZvrmw`), with
+  `update_trigger`, the model field left on `claude-haiku-5-5`. Two changes to the stored text: drop "kit v8, " from
+  the first line, and add after check 4:
+
+  ```
+  5. The scheduled tasks. Get the time with `date -u`. Call `list_triggers` with `recurring: true` and read
+  `last_run` of "Automata pulse A (:13)", "Automata pulse B (:43)" and "Automata 7 PM recap". Something is wrong
+  when: the other pulse's last run is not SUCCEEDED, or fired more than 70 minutes ago; the recap's last run is not
+  SUCCEEDED, or fired more than 25 hours ago; any of the three is not enabled, or its model field is blank. Your
+  own task's last run is this run and proves nothing, so skip it: the other pulse checks you. Then call
+  `list_triggers` with `recurring: false, enabled: true`: more than 5 one-shot tasks whose `run_once_at` is over 24
+  hours old is wrong; give the count. If you have no `list_triggers` tool, or a call fails, report "could not read
+  the scheduled tasks", never that they are fine.
+  ```
+
+  Read each back with `get_trigger` and compare with the text above. (Criterion 9 reads "on every run, the last run
+  of pulse A, pulse B and the recap": each pulse checks the other pulse and the recap, so all three are checked
+  every 30 minutes; a task cannot judge its own run from inside it.)
+- [ ] **P2. The stale one-shots.** For each enabled `limit_wake` task: read its session (`get_session` on its
+  `persistent_session_id`). Delete the task when that session is a finished pulse run; a task that would wake a
+  work thread is left and reported. Then `list_triggers` with `recurring: false, enabled: true` shows none of them.
+- [ ] **P3. Tonight.** At the first wake after 2026-12-09 00:52 UTC the coordinator looks for the recap in the
+  project chat. There: K-P is done. Not there: the owner is told, with the task's `last_run`.
+
+### Carried lessons (from `REVIEW.md`, `history.md` and project memory)
+
+- A reviewer's PASS waits for every CI job at the judged commit and lists each (`REVIEW.md`, Edge cases and CI).
+- The verdict the hooks read is the first line of a comment by a trusted login, `<sha> PASS`; the audit file alone
+  does not count (#133).
+- A pull request is opened with its whole body; a body edited from a file drops the preview job's link line until
+  the job runs again, so mark ready only after the line is back.
+- One command per Bash call; `gh api` with `-f` fields, never `--input`; no branch deletes.
+- On a kit update, diff each file against the kit, never the version numbers (the 12-08 audit).
+
+### Review focus (what no step's test covers by itself)
+
+1. A kit sentence retyped with one word changed: caught only because fills are matched against the kit's own
+   words; the reviewer checks case 5 covers a changed word, not only a cut sentence.
+2. A project line added to `differences.json` with no owner rule behind it: the reviewer reads every `reason`.
+3. The blocking hooks stop the builder's own finish (ready, merge): the reviewer checks the pull request went
+   ready and merged through the hooks, with no check set back to observe on the way.
+4. `rules.mjs` differing between repos: each repo's kit-match test pins it to the kit plus the same listed lines;
+   the reviewer of K-E, K-D and K-S diffs the file against Framework's at the named commit.
+5. The pulse reporting itself late: the prompt's "skip your own task" line; the coordinator watches the first
+   two pulses after P1 for a false alarm.
+
+### Notes for upstream (`mcthaydt/claude-md-kit`; raised to the coordinator, not built here)
+
+- The kit's Work sessions line ("several slices at once across the repos") against the owner's one thing at a time.
+- CLAUDE.md's "CI does not use it to pick tests" (Graphify) against `release`'s Sized runs.
+- `bypassFlags` on enforce leaves hosts that refuse GraphQL no route for back-to-draft, resolving a review thread,
+  requesting a review or replying to a review comment (D2, P2).
+- `planAudit` and `previewLink` (P1) are project checks the kit lacks.
+- The kit sits exactly on four of its own row limits, so a project cannot add one line to `release` without
+  cutting kit words; and `--check` does not see the `<...>` blanks of `verify`.
+- The Framework `rules` CI job must keep running on every run once sized runs land (it does today, `ci.yml` 296-310).

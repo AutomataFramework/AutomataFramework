@@ -1,4 +1,4 @@
-- Current task: spec for bringing all four repos fully to kit v18 (`specs/2026-12-08-kit-v18-alignment-design.md`).
-- Last commit: 69ac507, 2026-12-08 15:17 UTC.
-- Next step: a Fable 5.2 plan thread adds the plan; an Opus 5.5 plan audit; then four builder pull requests.
-- Open decisions: none yet (any hook kept off enforce goes to the owner as a card).
+- Current task: plan added to the spec for bringing all four repos fully to kit v18 (`specs/2026-12-08-kit-v18-alignment-design.md`).
+- Last commit: 8c21dca, 2026-12-08 15:29 UTC (the plan is the commit after it).
+- Next step: a fresh Opus 5.5 plan audit of the plan; on its PASS this file is deleted and the spec merges; then K-F.
+- Open decisions: D1 (Editors play-link check off until its first screen) and D2 (four plain pull request steps let through before `bypassFlags` blocks), both for the owner.

@@ -111,6 +111,51 @@ test('3: "Put Jump back" puts back only Jump, and Move takes its own key back fr
   await expect(status(page)).toHaveText('All the controls are back to how they came.')
 })
 
+for (const [language, textSize] of [
+  ['en', 0],
+  ['es', 0],
+  ['es', 2],
+] as const)
+  test(`3: each row's reset icon sits at the row's right end, on its name's line (${language}, text ${textSize})`, async ({
+    page,
+    game,
+  }) => {
+    await page.addInitScript((kept) => localStorage.setItem('automata:test-game:settings', JSON.stringify(kept)), {
+      language,
+      languagePicked: true,
+      textSize,
+    })
+    await open(page, game)
+    // A key pressed tells a phone it has keys, so the key rows show there too.
+    await page.keyboard.press('Shift')
+    await toControls(page)
+    // Jump's row at its fullest: Space, a second key and "Add a key".
+    await page.locator('.item.bind').nth(1).locator('.key').last().click()
+    await page.keyboard.press('KeyX')
+    await expect(page.locator('.item.bind').nth(1).locator('.key')).toHaveCount(3)
+    const rows = await page.locator('.item.bind').evaluateAll((all) =>
+      all.map((row) => {
+        const box = row.getBoundingClientRect()
+        const name = (row.querySelector('.lbl') as HTMLElement).getBoundingClientRect()
+        const icon = (row.querySelector('.reset') as HTMLElement).getBoundingClientRect()
+        return {
+          fromRight: Math.round(box.right - icon.right),
+          onNameLine: icon.top < name.bottom && icon.bottom > name.top,
+          inside: icon.left >= box.left && icon.right <= box.right,
+        }
+      }),
+    )
+    expect(rows.length).toBe(2)
+    const [first] = rows
+    for (const row of rows) {
+      expect(row.onNameLine).toBe(true)
+      expect(row.inside).toBe(true)
+      // Every icon at the same right end, inside the row's own padding.
+      expect(Math.abs(row.fromRight - (first?.fromRight ?? 0))).toBeLessThanOrEqual(1)
+      expect(row.fromRight).toBeLessThanOrEqual(48)
+    }
+  })
+
 test('5: while Jump waits, Escape leaves it as it was and stays, Tab is refused and it keeps waiting', async ({
   page,
   game,

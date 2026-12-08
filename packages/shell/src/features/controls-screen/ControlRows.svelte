@@ -38,39 +38,42 @@
   {#each $controls as row (row.id)}
     <div class="item bind {ui.setting}" use:shape={{ corner: host.look.corners.button }}>
       <span class="lbl {ui.label}">{$t(row.label)}</span>
-      <span class="caps flex flex-wrap justify-end gap-3">
-        {#if row.kind === 'stick'}
-          <span class="key held {row.key ? ui.stickKeys : ui.key}" use:shape={{ corner: host.look.corners.small }}
-            >{capText(keyInput(row))}</span
-          >
-        {:else}
-          <!-- One cap per place, kept across a change of device so a press that changes it still lands on it. -->
-          {#each capsOf(row) as text, at (at)}
-            {@render cap(row.id, row.label, at, text)}
-          {/each}
-          {#if !$usingPad && row.keys.length > 0 && row.keys.length < mostKeys}
-            {@render cap(row.id, row.label, row.keys.length, $t('addKey'))}
+      <!-- The caps and the reset icon share the rest of the line: the caps wrap, the icon stays at the right end. -->
+      <span class="end flex flex-[1_1_0] min-w-0 items-center justify-end gap-3">
+        <span class="caps flex min-w-0 flex-wrap justify-end gap-3">
+          {#if row.kind === 'stick'}
+            <span class="key held {row.key ? ui.stickKeys : ui.key}" use:shape={{ corner: host.look.corners.small }}
+              >{capText(keyInput(row))}</span
+            >
+          {:else}
+            <!-- One cap per place, kept across a change of device so a press that changes it still lands on it. -->
+            {#each capsOf(row) as text, at (at)}
+              {@render cap(row.id, row.label, at, text)}
+            {/each}
+            {#if !$usingPad && row.keys.length > 0 && row.keys.length < mostKeys}
+              {@render cap(row.id, row.label, row.keys.length, $t('addKey'))}
+            {/if}
           {/if}
-        {/if}
-      </span>
-      <!-- A reset icon, as games show it (owner 2026-12-08): its words are only its name, never a caption. -->
-      <button
-        class="reset {ui.step}"
-        aria-label={$t('rowBack', { action: $t(row.label) })}
-        use:shape={{ corner: host.look.corners.small }}
-        onclick={() => host.resetAction(row.id)}
-      >
-        <svg
-          class="icon size-[0.9em]"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.5"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg
+        </span>
+        <!-- A reset icon, as games show it (owner 2026-12-08): its words are only its name, never a caption. -->
+        <button
+          class="reset {ui.step}"
+          aria-label={$t('rowBack', { action: $t(row.label) })}
+          use:shape={{ corner: host.look.corners.small }}
+          onclick={() => host.resetAction(row.id)}
         >
-      </button>
+          <svg
+            class="icon size-[0.9em]"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg
+          >
+        </button>
+      </span>
     </div>
   {/each}
 {/if}

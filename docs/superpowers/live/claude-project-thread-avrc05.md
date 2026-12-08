@@ -1,4 +1,4 @@
 - Task: K-F, kit v18 alignment in Framework (spec docs/superpowers/specs/2026-12-08-kit-v18-alignment-design.md).
-- Last commit: ecd9594 (main), 2026-12-08 15:50 UTC.
-- Next step: F1, the kit-match test red; then F2 text, F3 hooks, F4 verify, F5 notes.
+- Last commit: 859238d (F4, verify filled), 2026-12-08 16:02 UTC.
+- Next step: F6, lint, typecheck and hook tests, open the draft pull request, the one review.
 - Open decisions: none.

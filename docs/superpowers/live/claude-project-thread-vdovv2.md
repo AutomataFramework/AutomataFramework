@@ -1,4 +1,0 @@
-- Current task: the spec and plan for the CI npm cache fix (`specs/2026-12-03-ci-npm-cache-design.md`), written.
-- Last commit: 2792b7e (main, before the spec's own commit), 2026-12-08T11:08:10Z.
-- Next step: open the draft pull request, then ask the coordinator for the Opus 5.5 plan audit.
-- Open decisions: none.

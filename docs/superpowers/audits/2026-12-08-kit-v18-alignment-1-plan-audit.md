@@ -1,6 +1,6 @@
-Current task: plan audit of the kit v18 alignment plan, Framework #149 at 241fa80.
+Current task: plan audit of the kit v18 alignment plan, Framework #149; recheck of the fix 6ff1363 done.
 Last commit: this file (the audit), on branch claude/project-thread-jlp4q5.
-Next step: the planner fixes I1 and I2; this auditor rechecks only the fix.
+Next step: none; 6ff1363 PASS (see the recheck at the end).
 Open decisions: none (owner answered D1 and D2 at 15:35 UTC).
 
 # Plan audit 1: every repo fully on kit v18
@@ -102,3 +102,10 @@ add O4's entry in F2.1 (and X2) together with the line, or name "case 2: O4 unus
   Not in scope. P2 now only checks, after the owner deletes the one-shots: no irreversible step is left to a session.
 - **Open decisions.** Both answered by the owner at 15:35 UTC as recommended: D2 "Let the four through, then block", D1 "Off until its first screen" (one
   `rules.json` line and one test in K-D). No unit waits on the owner.
+
+## Recheck of the fix: 6ff1363 PASS
+
+Same auditor, 2026-12-08 15:38 UTC. Read only `git diff 1a94c08 6ff1363` (the spec file and one live-state line).
+
+- **I1 fixed.** Case 1 skips `rules.json`; case 3 parses both as JSON with `fills` and `extraKeys`, and a stale
+  entry of either fails. Checked by a script walking the kits

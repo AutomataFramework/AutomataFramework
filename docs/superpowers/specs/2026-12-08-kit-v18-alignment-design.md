@@ -216,7 +216,9 @@ docs-only ones too: `ci.yml` 296-310 in Framework). Node 24. No new dependency.
 - **D1, Editors only.** Editors has nothing to play yet, so nothing can write a play link on its pull requests.
   Recommended: its play-link check stays off until Editors gets its first screen, and a test turns red the day an
   `apps/` folder appears while the check is still off. Other option: build a placeholder preview page now.
-- **D2, all four.** The check against going around the rules also refuses four harmless steps that cloud sessions
+- **D2, answered 2026-12-08 15:35 UTC: "Let the four through, then block"** (the owner, card in the thread "Plan
+  the kit v18 alignment"). F3 step 3 is built, `bypassFlags` goes to `enforce` in all four, and the builders write
+  this line in `owner-rules.md`. As asked: the check against going around the rules also refuses four harmless steps that cloud sessions
   can only do the long way: sending a pull request back to draft, marking a review note done, asking for the
   owner's review, and answering a review note. Recommended: let those four through, then block. Other options: keep
   this one check watching (every other check blocks); or block all, and the owner does those four by hand. Closing
@@ -307,7 +309,7 @@ list of criterion 7), never a placeholder. Every commit carries its `Checked:` l
      row closes as "not reproduced, #133 had no verdict comment"; red means fix `covers()` here.
   2. previewLink marker case: where `scripts/preview.ts` exists the marker equals its `bodyMarker` (as today);
      where it does not, `rules.json` has `previewLink` named in `watching` (so the same file serves Editors).
-  3. **After D2 says "let those four through"** (P2): with `bypassFlags` on enforce, a `POST` (or `PUT`) to
+  3. **D2's answer, "let the four through"** (P2): with `bypassFlags` on enforce, a `POST` (or `PUT`) to
      `repos/<this repo>/pulls/<n>/ccr/convert_to_draft`, `.../pulls/<n>/ccr/comments/<id>/resolve`,
      `.../pulls/<n>/requested_reviewers` and `.../pulls/<n>/comments/<id>/replies` is not refused; `DELETE` on any of
      them, `.../pulls/<n>/reviews`, `.../pulls/<n>/update-branch`, `.../merges` and `.../git/refs/heads/x` still

@@ -111,7 +111,8 @@ test('criterion 2: every button on every screen is 44 by 44 or more, named, labe
   await send(page, 'main-menu')
   await expect(page.getByRole('heading', { name: 'Leave the game?' })).toBeVisible()
   await check('pause')
-  await page.getByRole('button', { name: 'Leave', exact: true }).click()
+  // Answered by event, not a click: a click arms the browser's Back, whose quick steps race in WebKit (see the PR).
+  await send(page, 'ask-yes')
   await screenIs(page, 'menu')
   await send(page, 'continue')
   await check('saves')
@@ -370,7 +371,7 @@ test('on a device with no save yet, the menu brings in a save from a file, and C
   expect(await page.evaluate(() => window['__automata'].loaded)).toBe(saved)
 })
 
-test('the autosave is written on pause and when the page is hidden, never once the game is won or lost', async ({
+test('the autosave is written when the page is hidden in play, never once the game is won or lost', async ({
   page,
   game,
 }) => {

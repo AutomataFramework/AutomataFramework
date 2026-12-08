@@ -443,6 +443,8 @@ test('edge case: offline, a checkpoint, then pause and load the Autosave: no req
   await newGame(page, game)
   await catchStar(page, 300, 160, 1)
   await expect.poll(async () => (await kept(page)).auto).not.toBe('')
+  // Play goes on past the checkpoint, so it is not saved and Load asks first.
+  await ticks(page, 5)
   const asked: string[] = []
   page.on('request', (request) => void (request.url().startsWith('data:') || asked.push(request.url())))
   await context.setOffline(true)

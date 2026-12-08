@@ -18,10 +18,11 @@ test('C9: a play state with no HUD plays with nothing over the game, and pauses 
   await screenIs(page, 'play')
   const from = await page.evaluate(() => window['__automata'].state().tick)
   await page.waitForFunction((start) => window['__automata'].state().tick > start + 30, from)
-  // Nothing of the shell is drawn over the game: no HUD, no card, no scrim.
+  // Nothing of the shell is drawn over the game: no HUD, no card, no scrim. Words only a screen reader reads (the
+  // saving sign's "Saving") are not drawn.
   const over = await page.evaluate(() =>
     [...document.querySelectorAll('.automata-shell .layer > *')]
-      .filter((part) => !part.classList.contains('popups') && !part.classList.contains('touch'))
+      .filter((part) => !['popups', 'touch', 'sr-only'].some((name) => part.classList.contains(name)))
       .filter((part) => part.getBoundingClientRect().width > 0)
       .map((part) => part.className),
   )

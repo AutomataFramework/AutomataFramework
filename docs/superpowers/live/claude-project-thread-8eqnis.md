@@ -1,0 +1,4 @@
+- Task: spec for bringing all four repos fully to kit v18 (`specs/2026-12-08-kit-v18-alignment-design.md`).
+- Last commit: 45437ff (main), 2026-12-08 15:17 UTC.
+- Next: Fable 5.2 plan thread adds the plan; Opus 5.5 plan audit; then four builder pull requests.
+- Open decisions: none yet (any hook kept off enforce goes to the owner as a card).

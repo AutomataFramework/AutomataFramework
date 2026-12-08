@@ -93,8 +93,15 @@ test('3: "Put Jump back" puts back only Jump, and Move takes its own key back fr
   await page.keyboard.press('ArrowLeft')
   await expect(status(page)).toHaveText('Jump and Move swapped.')
   await expect(page.locator('.item.bind').first()).toContainText('Left Space')
+  // A row is put back by a reset icon, not words (owner 2026-12-08); the words are only its name, with no caption.
+  const reset = page.getByRole('button', { name: 'Put Jump back' })
+  await expect(reset).toHaveText('')
+  await expect(reset.locator('svg.icon')).toBeVisible()
+  await expect(reset).not.toHaveAttribute('title')
+  const size = await reset.boundingBox()
+  expect(Math.min(size?.width ?? 0, size?.height ?? 0)).toBeGreaterThanOrEqual(44)
   // By keys, so the caps go on showing keys.
-  await page.getByRole('button', { name: 'Put Jump back' }).focus()
+  await reset.focus()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('button', { name: 'Jump: Space' })).toBeVisible()
   await expect(page.locator('.item.bind').first()).toContainText('Arrows')
@@ -103,6 +110,73 @@ test('3: "Put Jump back" puts back only Jump, and Move takes its own key back fr
   await page.getByRole('button', { name: 'Put the controls back' }).click()
   await expect(status(page)).toHaveText('All the controls are back to how they came.')
 })
+
+/** Each Controls row as drawn: where its reset icon is, and whether any two of its name, caps and icon overlap. */
+const rowsDrawn = (page: Page) =>
+  page.locator('.item.bind').evaluateAll((all) =>
+    all.map((row) => {
+      const box = row.getBoundingClientRect()
+      const name = (row.querySelector('.lbl') as HTMLElement).getBoundingClientRect()
+      const icon = (row.querySelector('.reset') as HTMLElement).getBoundingClientRect()
+      const parts = [...row.querySelectorAll('.lbl, .key, .reset')].map((part) => part.getBoundingClientRect())
+      const overlaps = parts.flatMap((one, i) =>
+        parts
+          .slice(i + 1)
+          .filter((two) => Math.min(one.right, two.right) - Math.max(one.left, two.left) > 0.5)
+          .filter((two) => Math.min(one.bottom, two.bottom) - Math.max(one.top, two.top) > 0.5),
+      )
+      return {
+        fromRight: Math.round(box.right - icon.right),
+        onNameLine: icon.top < name.bottom && icon.bottom > name.top,
+        inside: icon.left >= box.left && icon.right <= box.right,
+        overlaps: overlaps.length,
+        spills: [...row.querySelectorAll('.key')].filter((cap) => cap.scrollWidth > cap.clientWidth + 1).length,
+      }
+    }),
+  )
+
+/** Every row's icon at the same right end, on its name's line, inside the row, and nothing in a row drawn over another. */
+function expectPlaced(rows: Awaited<ReturnType<typeof rowsDrawn>>): void {
+  expect(rows.length).toBe(2)
+  const [first] = rows
+  for (const row of rows) {
+    expect(row.onNameLine).toBe(true)
+    expect(row.inside).toBe(true)
+    expect(row.overlaps).toBe(0)
+    expect(row.spills).toBe(0)
+    expect(Math.abs(row.fromRight - (first?.fromRight ?? 0))).toBeLessThanOrEqual(1)
+    expect(row.fromRight).toBeLessThanOrEqual(48)
+  }
+}
+
+for (const [language, textSize] of [
+  ['en', 0],
+  ['es', 0],
+  ['es', 1],
+  ['es', 2],
+] as const)
+  test(`3: each row's reset icon sits at the row's right end, on its name's line (${language}, text ${textSize})`, async ({
+    page,
+    game,
+  }) => {
+    await page.addInitScript((kept) => localStorage.setItem('automata:test-game:settings', JSON.stringify(kept)), {
+      language,
+      languagePicked: true,
+      textSize,
+    })
+    await open(page, game)
+    // A key pressed tells a phone it has keys, so the key rows show there too.
+    await page.keyboard.press('Shift')
+    await toControls(page)
+    // Jump's row as it first opens: Space and "Add a key".
+    await expect(page.locator('.item.bind').nth(1).locator('.key')).toHaveCount(2)
+    expectPlaced(await rowsDrawn(page))
+    // Jump's row at its fullest: Space, a second key and "Add a key".
+    await page.locator('.item.bind').nth(1).locator('.key').last().click()
+    await page.keyboard.press('KeyX')
+    await expect(page.locator('.item.bind').nth(1).locator('.key')).toHaveCount(3)
+    expectPlaced(await rowsDrawn(page))
+  })
 
 test('5: while Jump waits, Escape leaves it as it was and stays, Tab is refused and it keeps waiting', async ({
   page,

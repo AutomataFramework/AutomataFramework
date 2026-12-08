@@ -1,7 +1,8 @@
 // Step 4, criteria 19 and 21: Colours offers the palettes for eyes that mix colours up, each with its two player colours;
-// the choice shows at once on every screen and the HUD, and holds across a reload. The game's own picture is not changed.
+// the choice shows at once on every screen and the HUD, and holds across a reload. In the game's own picture only the
+// colours that matter change: the players are drawn in their palette colours (owner 2026-12-08), nothing else is.
 import type { Page } from '@playwright/test'
-import { expect, keptSettings, open, pressBy, reopened, screenIs, test } from '../lib/fixture.ts'
+import { expect, keptSettings, open, players, pressBy, reopened, screenIs, test } from '../lib/fixture.ts'
 
 const send = (page: Page, event: string): Promise<void> => page.evaluate((e) => window['__automata'].send(e), event)
 const touchScreen = (page: Page): Promise<boolean> => page.evaluate(() => 'ontouchstart' in window)
@@ -72,6 +73,34 @@ async function twoPlayers(page: Page): Promise<void> {
   })
 }
 
+/** The colour the game drew in the middle of player 1's square, read from the picture in the frame it was drawn. */
+async function playerOneDrawn(page: Page): Promise<string> {
+  const [one] = await players(page)
+  return page.evaluate(
+    ([x, y]) =>
+      new Promise<string>((resolve, reject) =>
+        requestAnimationFrame(() => {
+          const canvas = document.querySelector('canvas') as HTMLCanvasElement
+          const gl = (canvas.getContext('webgl2') ?? canvas.getContext('webgl')) as WebGL2RenderingContext | null
+          if (!gl) return reject(new Error('The game screen is not a WebGL canvas.'))
+          const scale = canvas.width / 640
+          const out = new Uint8Array(4)
+          gl.readPixels(
+            Math.round(x * scale),
+            Math.round(canvas.height - 1 - y * scale),
+            1,
+            1,
+            gl.RGBA,
+            gl.UNSIGNED_BYTE,
+            out,
+          )
+          resolve(`rgb(${out[0]}, ${out[1]}, ${out[2]})`)
+        }),
+      ),
+    [(one?.x ?? 0) + 8, (one?.y ?? 0) + 8] as const,
+  )
+}
+
 /** Each player's mark fill and bar fill, read from the page, in player order. */
 const playerFills = (page: Page): Promise<{ mark: string; bar: string }[]> =>
   page.evaluate(() => {
@@ -107,6 +136,14 @@ for (const palette of [0, 3])
     await expect(page.locator('.hud .chip.text .mark')).toHaveCount(2)
     const expected = palette === 3 ? ['rgb(213, 94, 0)', 'rgb(0, 124, 122)'] : ['rgb(47, 91, 255)', 'rgb(194, 65, 12)']
     expect(await playerFills(page)).toEqual(expected.map((colour) => ({ mark: colour, bar: colour })))
+    // The game draws player 1 in the same colour, and still does after a reload.
+    expect(await playerOneDrawn(page)).toBe(expected[0])
+    await page.reload()
+    await reopened(page)
+    await send(page, 'skip')
+    await send(page, 'new-game')
+    await screenIs(page, 'play')
+    expect(await playerOneDrawn(page)).toBe(expected[0])
     // The marks keep their shapes and words, so the players never differ by colour alone.
     expect(await page.locator('.hud .chip.text .mark').allInnerTexts()).toEqual(['Player 1', 'Player 2'])
     await test.info().attach(`hud-palette-${palette}`, { body: await page.screenshot(), contentType: 'image/png' })

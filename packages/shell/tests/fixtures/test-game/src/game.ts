@@ -17,6 +17,7 @@ import {
   trait,
   win,
 } from '@automataframework/core'
+import { playerColours } from '@automataframework/shell'
 
 /**
  * Catch every star before the time runs out. Each player moves their own square with their own keys; the first player
@@ -134,15 +135,19 @@ function end(state: State<TestGameState>): void {
   } else if (state.game.ticksLeft <= 0) lose(state)
 }
 
-/** Each player's square, or circle for player 2, with their number over it, and the score in the corner. */
+/**
+ * Each player's square, or circle for player 2, in that player's colour for the palette that is on (the colours that
+ * matter follow the palette), with their number over it, and the score in the corner.
+ */
 function drawPlayers(state: State<TestGameState>): void {
   const squares = state.world
     .query(player, position2D)
     .map((entity) => [entity.get(player), entity.get(position2D)] as const)
   for (const [who, at] of squares) {
     if (who === undefined || at === undefined) continue
-    if (who.number === 0) drawRect2D(at.x, at.y, size, size, '#ffffff')
-    else drawCircle2D(at.x + size / 2, at.y + size / 2, size / 2, '#ffffff')
+    const colour = playerColours.get()[who.number] ?? '#ffffff'
+    if (who.number === 0) drawRect2D(at.x, at.y, size, size, colour)
+    else drawCircle2D(at.x + size / 2, at.y + size / 2, size / 2, colour)
     drawText2D(`${who.number + 1}`, at.x + 4, at.y - 14, { size: 12, color: '#ffffff' })
   }
   drawText2D(`${state.game.score}`, 12, 340, { size: 14, color: '#ffffff' })

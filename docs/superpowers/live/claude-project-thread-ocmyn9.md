@@ -1,4 +1,0 @@
-- Task: more browser pieces, pull request 2 (unit 4): 10 pieces in ci.yml, the Settings line, differences.json, this-repo skill. Lane 3.
-- Last commit: 7985f8b (main, #166 merged), 2026-12-08 22:40 UTC.
-- Next step: commit, open the draft pull request, read its runs for AC8, AC9 and AC11, hand to the reviewer.
-- Open decisions: none (owner's card answered 22:25 UTC: "10 pieces, filled smarter").

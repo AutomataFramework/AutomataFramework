@@ -50,9 +50,11 @@ The kit's allow lists (`release`, Sized runs) apply as written, less the paths b
   `docs/superpowers/specs/2026-12-08-sized-ci-runs-design.md` (decision 3). It reads Playwright's import graph
   (`--only-changed`) and the workspace's `package.json` edges plus one written row (tools reaches 2d, shell and
   create-automata), never Graphify. Any doubt runs everything; `main` and the merge queue always do.
-- Pieces are filled evenly from the times `main` records in the Actions cache (`browser-times-v1-*`); each piece runs
-  two files at a time, then the selector's `alone` files one at a time (each names its record in
-  `docs/superpowers/flaky/`). `browser-all` fails unless every chosen test ran once and all six pieces chose the same.
+- Pieces (Settings in `CLAUDE.md`) are filled by how long each will really take: `pack` replays Playwright's order on
+  two workers from the times `main` records in the Actions cache (`browser-times-v1-*`), and keeps the sum filling
+  when that is quicker. Each piece runs two files at a time, then the selector's `alone` files one at a time (each
+  names its record in `docs/superpowers/flaky/`). `browser-all` is told the count and fails on a missing or extra
+  report, or unless every chosen test ran once and every piece chose the same.
 - `tests/sized-runs.test.ts` fails when a package names one it does not reach by that table: add the edge or the row.
 
 

@@ -85,6 +85,6 @@ Change a number or a model here and nowhere else.
 - Flaky cap: 5. More open flakes than that pauses new feature work until they are under it.
 - Retries: none: no test, check or job is rerun to get green. Rules length: a test fails when a rules file passes its limit (rows at 120 columns: CLAUDE.md 160, build 100, owner-updates 40, release 200, review 80, staged-path 90, visual-check 80, gauntlet 60, REVIEW.md 60).
 - Session refresh: auto-compact at 450000 tokens (`.claude/settings.json`), sooner when the context degrades.
-- Browser test pieces in CI: 6. Device matrix: small phone, tablet, computer, as browser profiles.
+- Browser test pieces in CI: 10. Device matrix: small phone, tablet, computer, as browser profiles.
 - Audits by lane: lane 1 none; lane 2 one review; lane 3 one review, plus its plan's audit. Every plan is audited.
 - Models and effort: every session names its model and effort; a role not listed is Opus 5.5, medium. Nothing runs above high effort. Read-only helpers: Haiku 5.5. Coordinator: Opus 5.5, medium. Plan and advisor: Fable 5.2, medium. Plan audit: Opus 5.5, medium. Reviewer: Fable 5.2, medium. Builder and fixes: Opus 5.5, medium, then high (high for a job marked hard or after a medium try fails). Slice lead: Fable 5.2, medium. Slice critics and builders: Opus 5.5, medium. Retrospective: Opus 5.5, medium.

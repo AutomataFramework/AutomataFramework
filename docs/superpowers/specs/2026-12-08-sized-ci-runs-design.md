@@ -1,11 +1,11 @@
 # CI runs only what a change touches
 
 Lane 3 (CI workflow files, and the `this-repo` skill's Sized runs lines). Framework only. First draft of the spec by
-the thread "Speed up CI" (`/mnt/project-files/ci-sizing/spec.md`); this file is that spec with its plan, written by
+the thread "Make CI run only what changed" (`/mnt/project-files/ci-sizing/spec.md`); this file is that spec with its plan, written by
 the plan thread on Fable 5.2, medium, from `main` at 5e18964. The plan audit (Opus 5.5, medium) and the one review
 (Fable 5.2, medium) are fresh threads; the builder is one fresh thread (Opus 5.5, medium).
 
-The owner's word: "Yes" (2026-12-08 14:44 UTC, in the thread "Speed up CI", to the first draft), for this one lane 3
+The owner's word: "Yes" (2026-12-08 14:44 UTC, in the thread "Make CI run only what changed", to the first draft), for this one lane 3
 change to Framework's `ci.yml`. It removes no check: the change still needs this plan's audit, its one review and
 green CI before it merges. One criterion of the draft the owner read is corrected (2d and the shell, below); the
 owner was told in the plan thread.

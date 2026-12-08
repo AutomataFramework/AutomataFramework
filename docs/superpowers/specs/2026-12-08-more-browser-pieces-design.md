@@ -66,6 +66,32 @@ is built on it.
   slowest piece does not move, because the floor is the longest pair. Not done.
 - 10 pieces cost about 4 more piece setups a run: about 27 runner minutes instead of 23.5, free on a public repo.
   A run then has up to 18 jobs at once, still under 20.
+- A small pull request's run ("some" or "none") is not what this work speeds up: its result is already set by one
+  piece's setup and a few tests (1:05 to 1:40 today, under the owner's 3-minute target), and stays so.
+
+### When two runs overlap
+
+The table above is a run with the runners to itself. The Free plan's 20 jobs at once (GitHub's documented limit;
+the account's plan cannot be read from a session, and the builder confirms it in unit 1 from the waits it sees) is
+shared by every run of the account. The common overlap is a merge queue run starting while the last merge's
+`main` run is still going; a builder's push is another.
+
+| Two full runs at once   | Jobs asked for | Jobs that wait | The later run's pieces wait, about | Its result, about |
+| ----------------------- | -------------- | -------------- | ---------------------------------- | ----------------- |
+| 6 pieces (measured)     | 28             | 8              | 15 to 25 s (run 48160638366)       | 4:35 to 5:00      |
+| 6 pieces, by the replay | 28             | 8              | 15 to 25 s                         | 4:15 to 4:40      |
+| 10 pieces, by the replay | 36            | 16             | 20 to 75 s                         | 3:40 to 4:35      |
+
+- Why 20 to 75 s and not a whole piece: each run has 8 quick jobs (`plan`, `private-names`, `budgets`, `lint`,
+  `typecheck`, `build` in 10 to 25 s; `test` in about 60 s; `rules` in about 75 s). When both runs start together,
+  the 16 waiting jobs get the slots those quick jobs free, the last when `rules` ends. That is the model's worst
+  case for two runs; it is not measured at 10 pieces.
+- When the first run's pieces already hold their slots and the second starts later, the second's pieces beyond the
+  free slots wait until pieces of the first end: up to a whole piece (about 2:30 with setup). With three runs at
+  once, some pieces always wait that long. At 6 pieces the same happens later (three runs ask for 42).
+- So 10 pieces are faster than 6 alone and about the same or faster with one overlap, and can be slower than 6
+  when three or more full runs pile up. AC9 and AC10 measure the waits, and "If it is not faster" starts with
+  fewer pieces.
 
 ## Outcome
 
@@ -83,7 +109,8 @@ Fail-Safe Defaults (a count that disagrees anywhere fails `browser-all`, it neve
    workers)`: the pairs that are not `alone`, taken in Playwright's listed order (`input.pairs`, which is the order
    of the config's projects and then the files), each given to the worker that is free first, every worker starting
    `startCost` later than the one before it (a constant, 8,000 ms, the measured build of the test game); the answer
-   is the last worker's end plus the `alone` pairs' times in a row. `pack` still goes longest pair first, and now
+   is the last worker's end plus, when the piece has `alone` pairs, one more `startCost` (their own Playwright
+   call builds the game again) and their times in a row. `pack` still goes longest pair first, and now
    puts each into the piece whose estimate after taking it is lowest, ties by the lower sum and then the lower
    piece. The sum filling of today stays in the file as a second strategy: `pack` works out both and keeps the one
    whose highest estimate is lower (the replay filling on a tie), so the new filling can never be worse by its own
@@ -114,7 +141,7 @@ Fail-Safe Defaults (a count that disagrees anywhere fails `browser-all`, it neve
   8 s: pairs of 60, 30 and 30 s in that order give 76 s (the first worker is free at 8 and ends the first pair at
   68; the second is free at 16 and ends the other two at 46 and 76); the same pairs listed 30, 30, 60 give 98 s
   (38, 46, then 38 + 60), so the listed order is what counts, not a sorted one; one pair alone gives its time plus
-  8 s; `alone` pairs are added in a row after the rest; an empty piece gives 0.
+  8 s; `alone` pairs are added in a row after the rest, with one more 8 s before them; an empty piece gives 0.
 - AC2. **Never worse, and the same everywhere.** Property tests over generated weights from a fixed seed, for 1 to
   12 pieces: the highest estimate is never above the sum filling's highest estimate; the same input gives the same
   pieces; every pair is in exactly one piece; a pair with no time weighs the median. No new dependency: the
@@ -122,7 +149,9 @@ Fail-Safe Defaults (a count that disagrees anywhere fails `browser-all`, it neve
 - AC3. **Better on real times.** A fixture of one real run's pair times (run 48160638366's six reports, or a newer
   `main` run's, made with `browser-times.ts`) is committed under `tests/scripts/fixtures/`. A test fails unless the
   new `pack`'s highest estimate on those times is lower than the sum filling's at 6 pieces, and at least 15% lower
-  at 10 pieces (the plan's model says 14% and 32%).
+  at 10 pieces (the plan's model says 14% and 32%). Piece reports are kept one day: run 48160638366's are gone
+  after about 21:07 UTC on 2026-12-09, so the builder downloads them first or takes the newest `main` run's, and
+  names the run in the fixture.
 - AC4. **The model is true enough.** Before AC3's numbers are trusted, the builder replays each of the six pieces
   of one recent `main` run from its own report (the pairs it really had) and puts model against measured step
   time in pull request 1's body. If the model is off by more than 25% on the slowest piece, the builder stops and
@@ -140,13 +169,17 @@ Fail-Safe Defaults (a count that disagrees anywhere fails `browser-all`, it neve
 - AC8. **No new flake.** Every run of pull request 2 is a full run (it changes `ci.yml`); the body lists each run
   id and result. A test that fails in one and is green alone is handled as "If two workers shake a test" in the
   sized-runs spec, never rerun.
-- AC9. **Faster, measured.** Pull request 2's body carries the table of "The problem, measured" for its last run.
-  Aim: the slowest piece's tests take under 125 s and the whole run under 3:40. This is a target with a fallback,
-  not a promise: see "If it is not faster".
-- AC10. **Read back.** The queue row SZ-read already reads the next 10 `main` runs; it also reports their whole-run
-  median against 3:40 and any piece that waited more than 30 s for a runner.
+- AC9. **Faster, measured.** Pull request 2's body carries the table of "The problem, measured" for its last run,
+  and for each of its runs the longest wait of any job for a runner and whether another run overlapped it. Aim: the
+  slowest piece's tests take under 125 s and the whole run under 3:40. This is a target with a fallback, not a
+  promise: see "If it is not faster".
+- AC10. **Read back, with a line that trips.** The queue row SZ-read already reads the next 10 `main` runs; it
+  also reports their whole-run median and each run's longest wait for a runner. If the median is over 3:40, or a
+  piece waited more than 60 s in 3 or more of the 10 runs, the reader says so to the coordinator and "If it is not
+  faster" applies, starting at its first line.
 - AC11. **The gate is as honest as before.** In pull request 2's runs and the first `main` run after it,
-  `browser-all` prints "All N browser tests ran once across 20 pieces" with the same N as the last `main` run
+  `browser-all` prints "All N browser tests ran once across 10 pieces (20 reports)", the wording the `--reports`
+  call prints (the old call's "across 12 pieces" counted report files), with the same N as the last `main` run
   before it (the same tests), and `gate` passed. The first `main` run saves `browser-times-v1-<commit>`.
 
 ## Boundaries
@@ -155,8 +188,9 @@ Fail-Safe Defaults (a count that disagrees anywhere fails `browser-all`, it neve
 - Workers stay at 2. The test game is still built once per worker. The image and its pull are untouched.
 - No new dependency, secret, service or spend.
 - A small pull request's run still starts every piece; a piece with nothing to do ends after its setup (about
-  50 s), as today. With 10 pieces that is 4 more idle machines on such a run, which costs nothing and does not
-  slow its result.
+  50 s), as today. With 10 pieces that is 4 more idle machines on such a run. They cost no money and do not slow
+  that run's own result, but for those 50 s each holds one of the account's 20 slots that another run may be
+  waiting for.
 - Not in this work: splitting `look.spec.ts` or the newcomer journey (the floor); merging `browser-all` into
   `gate`; Examples and Site.
 - Rollback: revert pull request 2's merge commit. `pack` keeps filling six pieces by the replay.
@@ -177,8 +211,9 @@ Fail-Safe Defaults (a count that disagrees anywhere fails `browser-all`, it neve
 ## If it is not faster
 
 The builder reports the measured table and stops; nothing is tuned by guesswork. In order of cost, each the
-owner's choice: split `look.spec.ts` on `small-phone` and `phone-webkit` into two files (lifts the floor); fold
-`browser-all` into `gate` (about 10 s); 12 pieces.
+owner's choice: when the cause is waiting for runners, fewer pieces (8), or a matrix sized by `plan` so a small run
+starts only the pieces it fills; when it is the tests, split `look.spec.ts` on `small-phone` and `phone-webkit`
+into two files (lifts the floor); fold `browser-all` into `gate` (about 10 s); 12 pieces.
 
 ## Reaches
 
@@ -219,6 +254,13 @@ are read from the files at 254e5dc.
   the repo.
 - Budget: pull request 1 about 2 hours; pull request 2 about 90 minutes with three CI runs; pull request 3 about
   30 minutes. Past twice that, the builder reassesses and reports.
+
+## Audit
+
+Plan audit 1 (`46dd704 FAIL: 1 important`): I1 answered by "When two runs overlap", the reworded small-run line in
+Boundaries, the waits in AC9, AC10's threshold and the new first line of "If it is not faster". The recommendation
+stands (10 pieces): with one overlap it is about the same or faster than 6, and the plan now says when it is not.
+N1 by AC11's wording, N2 by AC3, N3 by decision 1 and AC1, N4 by the small-run line under "What each choice gives".
 
 ## Second problems, reported and not fixed here
 

@@ -1,4 +1,4 @@
-- Current task: spec and plan for more browser pieces in Framework CI (`docs/superpowers/specs/2026-12-08-more-browser-pieces-design.md`), and its queue row BP.
-- Last commit: 254e5dc (`main`), 2026-12-08 21:51 UTC; the spec is the next commit.
-- Next step: open the draft pull request, then the plan audit (Opus 5.5, medium).
+- Current task: spec and plan for more browser pieces in Framework CI (`docs/superpowers/specs/2026-12-08-more-browser-pieces-design.md`), draft #165, and its queue row BP.
+- Last commit: 46dd704, 2026-12-08 21:51 UTC; plan audit 1 said FAIL (1 important), its fix is the next commit.
+- Next step: the same auditor rechecks the fix; on a PASS, delete this file, mark #165 ready and queue the merge.
 - Open decisions: the owner's card "Raise Framework's browser test pieces from 6 to how many?" (asked 2026-12-08, not yet answered).

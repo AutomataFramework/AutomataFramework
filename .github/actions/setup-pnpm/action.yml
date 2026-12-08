@@ -1,0 +1,53 @@
+# Puts the pnpm that `packageManager` in `package.json` names on the path, from a cache kept per version, so a job
+# asks npm's registry for pnpm only the first time a version is used
+# (`docs/superpowers/specs/2026-12-03-ci-npm-cache-design.md`).
+# A step inside a composite action cannot carry `timeout-minutes`, so each workflow step that uses it sets 3.
+name: setup-pnpm
+description: Install the pnpm version package.json names, from a cache kept per version.
+
+inputs:
+  where:
+    # The cache keeps its path relative to the workspace, and the home folder sits elsewhere in a container than on a
+    # host, so the two kinds of job keep separate entries.
+    description: '`host` for a job on the runner, `playwright` for a job in the Playwright container.'
+    default: host
+
+runs:
+  using: composite
+  steps:
+    - id: version
+      shell: bash
+      run: |
+        set -euo pipefail
+        version="$(sed -n 's/.*"packageManager": *"pnpm@\([^"]*\)".*/\1/p' package.json)"
+        if [ -z "$version" ]; then echo "package.json names no pnpm in packageManager" >&2; exit 1; fi
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+    - id: cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/setup-pnpm
+        key: pnpm-${{ runner.os }}-${{ inputs.where }}-${{ steps.version.outputs.version }}
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        VERSION: ${{ steps.version.outputs.version }}
+        # The values `packages/tools/tests/lib/run-within.ts` uses: a stalled download fails fast and names npm.
+        npm_config_fetch_timeout: '30000'
+        npm_config_fetch_retry_maxtimeout: '10000'
+      run: npm install --no-audit --no-fund --prefix "$HOME/setup-pnpm" "pnpm@$VERSION"
+    - if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/setup-pnpm
+        key: ${{ steps.cache.outputs.cache-primary-key }}
+    - shell: bash
+      env:
+        VERSION: ${{ steps.version.outputs.version }}
+      run: |
+        set -euo pipefail
+        # PNPM_HOME as `pnpm/action-setup` set it, so pnpm keeps its store where `actions/setup-node` caches it.
+        echo "PNPM_HOME=$HOME/setup-pnpm/node_modules/.bin" >> "$GITHUB_ENV"
+        echo "$HOME/setup-pnpm/node_modules/.bin" >> "$GITHUB_PATH"
+        got="$("$HOME/setup-pnpm/node_modules/.bin/pnpm" --version)"
+        echo "pnpm $got"
+        if [ "$got" != "$VERSION" ]; then echo "pnpm is $got, package.json wants $VERSION" >&2; exit 1; fi

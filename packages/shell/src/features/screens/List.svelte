@@ -2,7 +2,8 @@
   import { getContext } from 'svelte'
   import { shape } from '../theme/shape.ts'
   import { languageName } from '../words/words.ts'
-  import { savedWhen, savesInOrder } from '../saves-screen/saves-screen.ts'
+  import { mainSaveSlot, saveSlots, savesInOrder } from '../saves-screen/saves-screen.ts'
+  import SaveCard from '../saves-screen/SaveCard.svelte'
   import { nudge, sizeLevel } from '../touch-controls/layout.ts'
   import type { Host } from '../host/host.ts'
   import type { Item } from '../formats/formats.ts'
@@ -21,15 +22,14 @@
   const sizeWords = ['sizeSmall', 'sizeNormal', 'sizeBig', 'sizeBiggest']
 
   const details = $derived(item.details ?? [])
-  const rows = $derived.by(() => {
+  const saving = $derived(item.does === 'save')
+  const all = $derived.by(() => {
     void $savesChanged
-    return item.from === 'saves' ? savesInOrder(host.saves(details.map((d) => d.shows))) : []
+    return item.from === 'saves' ? host.saves(details.map((d) => d.shows)) : []
   })
-  const line = (values: string[], at: number): string =>
-    [
-      ...details.map((d, i) => `${$t(d.label)} ${values[i] ?? ''}`.trim()),
-      savedWhen(at, Date.now(), $settings.language, $t('today')),
-    ].join(' · ')
+  const rows = $derived(saving ? saveSlots(all) : savesInOrder(all))
+  // Loading: the first card when it holds a save (the Autosave, else the newest). Saving: the first empty slot, else the oldest.
+  const main = $derived(saving ? mainSaveSlot(all) : rows[0] && !rows[0].empty && !rows[0].unread ? rows[0].slot : '')
   const picked = $derived($touchControls[$touchPick])
   const plainButton = ui.button({})
   const mainButton = ui.button({ main: true })
@@ -63,21 +63,8 @@
     </button>
   {/each}
 {:else if item.from === 'saves'}
-  {#each rows as row, i (row.slot)}
-    <button
-      class={[
-        'item save',
-        ui.save(i === 0 && !row.empty && !row.unread),
-        { primary: i === 0 && !row.empty && !row.unread },
-      ]}
-      use:shape={{ corner: host.look.corners.button }}
-      onclick={() => host.send(`slot-${row.slot}`)}
-    >
-      <span class="lbl {ui.label}">{row.slot === 'auto' ? $t('autosave') : $t('slot', { number: row.slot })}</span>
-      <small class={ui.small}
-        >{row.empty ? $t('empty') : row.unread ? $t('saveTooNew') : line(row.values, row.savedAt)}</small
-      >
-    </button>
+  {#each rows as row (row.slot)}
+    <SaveCard {row} main={row.slot === main} {saving} {details} />
   {/each}
 {:else if item.from === 'controls'}
   <ControlRows />

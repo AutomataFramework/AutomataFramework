@@ -153,6 +153,12 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Help seeing turns the letters on | `packages/shell/tests/journeys/letters.spec.ts` | "22: Help seeing turns the letters on, and its line says so" |
 | No button is cut off and nothing overlaps at any text size, in English and Spanish | `packages/shell/tests/journeys/letters.spec.ts` | "22: at each text size, in English and Spanish, no button is cut off and no parts overlap" |
 | A game without the font has no letters switch | `packages/shell/tests/journeys/letters.spec.ts` | "22: a game without the font has no letters switch, and Help seeing says what it always said" |
+| "Your saves" shows the Autosave first, each save a card with its picture, details, play time and time, and a bin | `packages/shell/tests/journeys/save-cards.spec.ts` | "5, 6: "Your saves" lists the Autosave first, each card with its picture, details, play time and time" |
+| A save from a newer version or from before pictures shows the dashed box; an old save shows a play time | `packages/shell/tests/journeys/save-cards.spec.ts` | "5: a save from a newer version shows the dashed box and says so; an old save shows the box and its tick as play time" |
+| "Save your game" lists Save 1 to 3, the first empty one the main one, a newer version's never pressed | `packages/shell/tests/journeys/save-cards.spec.ts` | "13: "Save your game" lists Save 1 to 3 in slot order, never the Autosave, with the main look on the first empty one" |
+| The save cards fit at every size, text size and language, letters on or off, and Back is reached | `packages/shell/tests/journeys/save-cards.spec.ts` | "7: at each size, text size and language, with the letters on and off, nothing is cut off or overlaps" |
+| The saving sign shows for 350 ms after a Save by hand, says "Saving" to a screen reader, and covers no button | `packages/shell/tests/journeys/save-cards.spec.ts` | "8: a Save by hand shows the sign at once, for 350 ms, a ring with no words that covers no button" |
+| The saving sign turns, and holds still with Less motion | `packages/shell/tests/journeys/save-cards.spec.ts` | "8: the ring turns at full motion and holds still with Less motion" |
 
 ## Running and drawing a game (`core`, `2d`)
 

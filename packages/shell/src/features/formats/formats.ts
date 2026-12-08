@@ -85,17 +85,24 @@ const switchItem = z.object({
 })
 /** One part of a save's small line: a word, then what the saved game holds at a path into its state. */
 const detail = z.object({ label: word, shows: z.string().min(1) })
-const list = z.object({
-  type: z.literal('list'),
-  /**
-   * `touch` is the panel that moves and resizes the on-screen controls; `presets` the Accessibility presets;
-   * `palettes` the colour-blind palettes; `layouts` the layout picker.
-   */
-  from: z.enum(['saves', 'languages', 'controls', 'credits', 'touch', 'presets', 'palettes', 'layouts']),
-  /** For `saves`: what each save's small line says before its time, such as the room and the stars. */
-  details: z.array(detail).optional(),
-  when: onlyWith,
-})
+const list = z
+  .object({
+    type: z.literal('list'),
+    /**
+     * `touch` is the panel that moves and resizes the on-screen controls; `presets` the Accessibility presets;
+     * `palettes` the colour-blind palettes; `layouts` the layout picker.
+     */
+    from: z.enum(['saves', 'languages', 'controls', 'credits', 'touch', 'presets', 'palettes', 'layouts']),
+    /** For `saves`: what each save's small line says before its time, such as the room and the stars. */
+    details: z.array(detail).optional(),
+    /** For `saves`: `save` makes it "Save your game", Save 1 to 3 to save into; without it a save is picked to play. */
+    does: z.literal('save').optional(),
+    when: onlyWith,
+  })
+  .refine((row) => row.does === undefined || row.from === 'saves', {
+    path: ['does'],
+    message: '"does": "save" is only for a list "from": "saves"',
+  })
 const item = z.discriminatedUnion('type', [button, text, image, slider, steps, switchItem, list])
 
 /** The `screen` content kind. Formats may change. */

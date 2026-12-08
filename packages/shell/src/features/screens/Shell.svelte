@@ -16,6 +16,7 @@
   import Popups from '../parts/Popups.svelte'
   import type { Dialog as DialogFile } from '../parts/parts.ts'
   import Captions from '../access/Captions.svelte'
+  import SavingSign from '../saves-screen/SavingSign.svelte'
   import Screen from './Screen.svelte'
   import type { Screen as ScreenFile } from '../formats/formats.ts'
 
@@ -278,6 +279,7 @@
         {#key modal}<Dialog dialog={modal} {t} look={host.look} answer={answerModal} />{/key}
       </div>
     {/if}
+    <SavingSign overScreen={$view.kind !== 'play'} />
     <Popups parts={host.parts} {t} look={host.look} />
     {#if $settings.frameCounter}<FrameCounter {stats} />{/if}
     <Captions captions={host.access.captions} />

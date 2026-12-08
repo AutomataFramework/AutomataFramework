@@ -130,6 +130,7 @@ for (const way of ways) {
     if (way !== 'touch') await expect(page.getByRole('button', { name: 'Keep it' })).toBeFocused()
     await pressBy(page, way, 'Keep it')
     await expect(page.getByRole('dialog')).toHaveCount(0)
+    if (way !== 'touch') await expect(card(page, 'Save 1')).toBeFocused()
     expect((await kept(page))['1']).toBe(once['1'])
     await pressBy(page, way, 'Save 1')
     await pressBy(page, way, 'Save over it')
@@ -144,6 +145,35 @@ for (const way of ways) {
     await screenIs(page, 'play')
     expect(await page.evaluate(() => window['__automata'].loaded)).toBe(second)
 
+    // 13b by this way: steps ran since the load, so Load's pick and Main menu ask first. A "no" stays, and gives the
+    // focus back to the part that asked; Load then loads.
+    await ticks(page, 5)
+    await pauseBy(page, way)
+    await pressBy(page, way, 'Load')
+    await screenIs(page, 'saves')
+    await pressBy(page, way, 'Save 1')
+    await expect(page.getByRole('heading', { name: 'Load Save 1?' })).toBeVisible()
+    if (way !== 'touch') await expect(page.getByRole('button', { name: 'Keep playing' })).toBeFocused()
+    await pressBy(page, way, 'Keep playing')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    if (way !== 'touch') await expect(card(page, 'Save 1')).toBeFocused()
+    await backBy(page, way)
+    await screenIs(page, 'pause')
+    await pressBy(page, way, 'Main menu')
+    await expect(page.getByRole('heading', { name: 'Leave the game?' })).toBeVisible()
+    // The safe answer takes the focus as the question opens; keys and pad move on from there.
+    if (way !== 'touch') await expect(page.getByRole('button', { name: 'Keep playing' })).toBeFocused()
+    if (way === 'touch') await pressBy(page, way, 'Keep playing')
+    else await backBy(page, way)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await screenIs(page, 'pause')
+    if (way !== 'touch') await expect(page.getByRole('button', { name: 'Main menu' })).toBeFocused()
+    await pressBy(page, way, 'Load')
+    await pressBy(page, way, 'Save 1')
+    await pressBy(page, way, /^Load$/)
+    await screenIs(page, 'play')
+    expect(await page.evaluate(() => window['__automata'].loaded)).toBe(second)
+
     // Delete: the bin asks first, Keep it keeps; Delete empties the slot, and with no save left Continue is gone.
     await pauseBy(page, way)
     await pressBy(page, way, 'Load')
@@ -153,6 +183,7 @@ for (const way of ways) {
     await expect(page.getByText("You can't get it back.")).toBeVisible()
     await pressBy(page, way, 'Keep it')
     await expect(card(page, 'Save 1')).not.toContainText('Empty')
+    if (way !== 'touch') await expect(page.getByRole('button', { name: 'Delete Save 1' })).toBeFocused()
     await pressBy(page, way, 'Delete Save 1')
     // The bin's own name starts with "Delete" too, so the question is on screen first and the answer is matched whole.
     await expect(page.getByRole('heading', { name: 'Delete Save 1?' })).toBeVisible()
@@ -164,8 +195,11 @@ for (const way of ways) {
       await expect.poll(() => page.evaluate(() => document.activeElement?.closest('.view button') !== null)).toBe(true)
     await backBy(page, way)
     await screenIs(page, 'pause')
-    await send(page, 'main-menu')
-    await page.getByRole('button', { name: 'Leave', exact: true }).click()
+    await pressBy(page, way, 'Main menu')
+    await expect(page.getByRole('heading', { name: 'Leave the game?' })).toBeVisible()
+    // The safe answer takes the focus as the question opens; keys and pad move on from there.
+    if (way !== 'touch') await expect(page.getByRole('button', { name: 'Keep playing' })).toBeFocused()
+    await pressBy(page, way, 'Leave')
     await screenIs(page, 'menu')
     await expect(page.getByRole('button', { name: 'Continue' })).toHaveCount(0)
   })
@@ -540,19 +574,33 @@ test('11: a checkpoint holds the game up under two frames, and four full slots f
 }, info) => {
   test.skip(info.project.name !== 'computer', 'measured on the computer profile')
   test.setTimeout(240_000)
-  // Each autosave's step time: the frame after an autosave is written, its update time (the step, the save in it).
+  // Each autosave's frame time: every animation frame is timed whole, and a frame that wrote the Autosave keeps its
+  // time (the step, the save and its picture in it). A write made outside a frame is kept as a frame of no time
+  // with its own mark, so the count below still finds it and the test says so.
   await page.addInitScript(() => {
     const set = Storage.prototype.setItem
+    const frame = window.requestAnimationFrame.bind(window)
     const times: number[] = []
-    Object.assign(window, { stepTimes: times })
+    let inFrame = false
+    let wrote = false
+    Object.assign(window, { stepTimes: times, outsideFrames: 0 })
+    window.requestAnimationFrame = (callback) =>
+      frame((at) => {
+        const start = performance.now()
+        inFrame = true
+        wrote = false
+        try {
+          callback(at)
+        } finally {
+          inFrame = false
+          if (wrote) times.push(performance.now() - start)
+        }
+      })
     Storage.prototype.setItem = function setItem(key: string, value: string) {
       set.call(this, key, value)
       if (!key.endsWith(':save:auto')) return
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() =>
-          times.push((window['__automata'].stats() as unknown as { updateMs: number }).updateMs),
-        ),
-      )
+      if (inFrame) wrote = true
+      else (window as unknown as { outsideFrames: number }).outsideFrames += 1
     }
   })
   await newGame(page, game)
@@ -570,6 +618,7 @@ test('11: a checkpoint holds the game up under two frames, and four full slots f
   }
   // oxlint-enable no-await-in-loop
   await expect.poll(() => page.evaluate(() => (window as unknown as { stepTimes: number[] }).stepTimes.length)).toBe(20)
+  expect(await page.evaluate(() => (window as unknown as { outsideFrames: number }).outsideFrames)).toBe(0)
   const times = (await page.evaluate(() => (window as unknown as { stepTimes: number[] }).stepTimes)).toSorted(
     (a, b) => a - b,
   )

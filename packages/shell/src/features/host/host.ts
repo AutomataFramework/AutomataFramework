@@ -10,9 +10,19 @@ import type { LayoutRow, TouchEdit } from '../remap/screen-types.ts'
 
 /**
  * One row of the saves list: the slot, whether it is empty, when it was saved, and what its details read. `unread` is a
- * slot that holds a save this game cannot read (from a newer version): it is kept, never written over.
+ * slot that holds a save this game cannot read (from a newer version): it is kept, never written over. `played` is the
+ * ticks played in all (60 a second) and `picture` a small JPEG or WebP data URL of the game as it was saved, both
+ * already checked by core; a save made before them has no picture and its `tick` as its play time.
  */
-export type SaveRow = { slot: string; empty: boolean; unread?: boolean; savedAt: number; values: string[] }
+export type SaveRow = {
+  slot: string
+  empty: boolean
+  unread?: boolean
+  savedAt: number
+  values: string[]
+  played?: number
+  picture?: string
+}
 
 /** One row of the controls list: what it does, and the key that does it now. */
 export type ControlRow = {
@@ -66,6 +76,18 @@ export type Host = {
   savesChanged: ReadableAtom<number>
   /** The four save slots, each with what the saved game holds at `paths`. */
   saves(paths: string[]): SaveRow[]
+  /** True while the saving sign shows: from the moment a save is written until 350 ms after the newest one. */
+  saving: ReadableAtom<boolean>
+  /** True when the last save by hand or the last autosave could not be kept: the pause screen says so. */
+  cannotKeep: ReadableAtom<boolean>
+  /** True when no step has run since the last save, by hand or by itself: Load and Main menu then ask nothing. */
+  playSaved: ReadableAtom<boolean>
+  /** Saves the paused game into one of Save 1 to 3 (`1`, `2`, `3`); true when it was kept. */
+  saveInto(slot: string): boolean
+  /** Plays the save in `slot`. */
+  load(slot: string): void
+  /** Empties `slot`, leaving the others; true when it is gone. */
+  deleteSave(slot: string): boolean
   controls: ReadableAtom<ControlRow[]>
   /** What the page has now (keys, a pad in use, a touch screen): a screen's part can follow each. */
   has: ReadableAtom<Has>

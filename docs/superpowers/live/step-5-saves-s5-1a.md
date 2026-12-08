@@ -1,4 +1,0 @@
-- Task: S5-1a "the ground" of step 5 saves (spec 2026-12-08-step-5-saves-design.md, task S5-1.1), Opus 5.5 medium
-- Last commit: 069cb19 (main, branch start), 2026-12-08T20:08Z
-- Next: architecture test first, then parts, the two moves, Host members, words, playwright.config.ts
-- Open decisions: none

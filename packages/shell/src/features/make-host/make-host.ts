@@ -103,6 +103,13 @@ export function makeHost(parts: {
         const holds = saves.exportSlot(s) !== ''
         return { slot: s, empty: !found && !holds, unread: !found && holds, savedAt: found?.savedAt ?? 0, values }
       }),
+    // Stand-ins until the play session fills them (step 5, S5-1d): nothing saves, so nothing shows or asks.
+    saving: atom(false),
+    cannotKeep: atom(false),
+    playSaved: atom(true),
+    saveInto: () => false,
+    load: () => {},
+    deleteSave: () => false,
     controls: computed(settings.store, (all) =>
       actions.map((action) => {
         const keys = all.bindings[0]?.keys[action.id] ?? []

@@ -44,16 +44,6 @@ Indexed in Graphify (`AutomataFramework/AutomataFramework`). Every session uses 
 
 The kit's allow lists (`release`, Sized runs) apply as written, less the paths below that the product ships.
 - Ships: `packages/*/src/**`, `packages/*/package.json`, `packages/create-automata/**` templates.
-- Notes-only pull requests (`CLAUDE.md`, `docs/**/*.md`) skip lint, typecheck, unit tests, build and browser tests
-  (`plan` in `ci.yml`). Lint, typecheck, `bun test` and the build otherwise always run whole.
-- The browser tests are sized by `scripts/select-browser-tests.ts`; its rules are in
-  `docs/superpowers/specs/2026-12-08-sized-ci-runs-design.md` (decision 3). It reads Playwright's import graph
-  (`--only-changed`) and the workspace's `package.json` edges plus one written row (tools reaches 2d, shell and
-  create-automata), never Graphify. Any doubt runs everything; `main` and the merge queue always do.
-- Pieces are filled evenly from the times `main` records in the Actions cache (`browser-times-v1-*`); each piece runs
-  two files at a time, then the selector's `alone` files one at a time (each names its record in
-  `docs/superpowers/flaky/`). `browser-all` fails unless every chosen test ran once and all six pieces chose the same.
-- `tests/sized-runs.test.ts` fails when a package names one it does not reach by that table: add the edge or the row.
 
 
 ## Commands that never prompt

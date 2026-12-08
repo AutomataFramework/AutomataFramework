@@ -57,7 +57,8 @@ export function createSession<GameState>(options: {
   let pointer: [number, number] | null = null
   stage.canvas.addEventListener('pointerdown', (e) => (pointer = stage.pointAt(e.clientX, e.clientY)))
   stage.canvas.addEventListener('pointermove', (e) => pointer && (pointer = stage.pointAt(e.clientX, e.clientY)))
-  window.addEventListener('pointerup', () => (pointer = null))
+  // A finger the browser takes for a scroll or a gesture ends in a cancel, never an up; a page left behind ends in a blur.
+  for (const ends of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(ends, () => (pointer = null))
   const real = (): Inputs => {
     const inputs = reader?.read() ?? [{ down: [], sticks: {} }]
     const first = inputs[0]

@@ -380,3 +380,72 @@ test("after a swap, move's keys fit inside their row in Spanish at the biggest t
   })
   expect(fit).toEqual({ inside: true, rowScrolls: false, chipScrolls: false, pageScrolls: false })
 })
+
+/**
+ * Holds a finger on the right edge of the touch stick and lifts it while the screen named `between` is up, then goes
+ * back to play by `back`: what the finger did before must not keep walking the square. Only Chromium lets a test hold a
+ * finger down.
+ */
+async function letGoOnAScreen(page: Page, game: string, between: 'lose' | 'pause', back: 'retry' | 'resume') {
+  await play(page, game)
+  test.skip(!(await isTouch(page)), 'this profile has no touch screen')
+  await page.locator('canvas').tap()
+  const stick = await page.locator('button.pad.stick').boundingBox()
+  const at = { x: (stick?.x ?? 0) + (stick?.width ?? 0) * 0.95, y: (stick?.y ?? 0) + (stick?.height ?? 0) / 2 }
+  const cdp = await page.context().newCDPSession(page)
+  const walked = await whileDoing(page, async () => {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] })
+    await ticks(page, 10)
+  })
+  // The finger walks the square, so the test knows it was held.
+  expect(walked.right).toBeGreaterThan(5)
+  await send(page, between)
+  await screenIs(page, between)
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await send(page, back)
+  await screenIs(page, 'play')
+  return whileDoing(page, () => ticks(page, 20))
+}
+
+test('a finger on the touch stick when the game is lost, let go on that screen, does not keep walking after Try again', async ({
+  page,
+  game,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'a held finger needs Chromium')
+  const after = await letGoOnAScreen(page, game, 'lose', 'retry')
+  expect(after.right).toBe(0)
+})
+
+test('a finger on the touch stick when the game is paused, let go on the pause menu, does not keep walking after Resume', async ({
+  page,
+  game,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'a held finger needs Chromium')
+  const after = await letGoOnAScreen(page, game, 'pause', 'resume')
+  expect(after.right).toBe(0)
+})
+
+test('a finger on the game that the browser takes back (a cancel, not a lift) stops walking the square', async ({
+  page,
+  game,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'a held finger needs Chromium')
+  await play(page, game)
+  test.skip(!(await isTouch(page)), 'this profile has no touch screen')
+  const box = await page.locator('canvas').boundingBox()
+  // Far right of the picture, level with the middle: the square walks there while the finger is down.
+  const at = { x: (box?.x ?? 0) + (box?.width ?? 0) * 0.95, y: (await middle(page)).y }
+  const cdp = await page.context().newCDPSession(page)
+  const walked = await whileDoing(page, async () => {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] })
+    await ticks(page, 5)
+  })
+  expect(walked.right).toBeGreaterThan(0)
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] })
+  await ticks(page, 1)
+  const after = await whileDoing(page, () => ticks(page, 10))
+  expect(after.right).toBe(0)
+})

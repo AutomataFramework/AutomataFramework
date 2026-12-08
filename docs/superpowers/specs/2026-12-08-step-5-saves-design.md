@@ -368,23 +368,41 @@ is open, or nothing was learned.
 ## Building S5-1 in parallel (owner, 2026-12-08 19:48 UTC: "You can have multiple threads going for the same step btw")
 
 S5-1 is cut into four parts that own different files, so no two threads write the same file. Each part is a
-builder thread (Opus 5.5, medium) on its own branch, because a branch has one writer at a time. The slice still
-ships as one pull request with one review: the thread of S5-1d owns the slice branch and its pull request, and
-merges the other parts' branches into it with a merge commit when each reports its checks green (no pull request
-between branches). At most 2 of them write at once, inside the limit of 3.
+builder thread (Opus 5.5, medium). The slice still ships as one branch and one pull request with one review.
+
+**One shared branch (owner card, 2026-12-08 19:58 UTC: "All push to one shared branch").** Every part pushes
+to the one slice branch; no part has a branch of its own, so no branch is left without a pull request and none
+needs deleting. This is the owner's exception, for S5-1, to "one writer per branch at a time" in `staged-path`:
+the writers are kept apart by the files they own, not by the branch.
+
+- The slice branch is the branch of the first thread the coordinator starts (S5-1a's). The coordinator names it
+  in every later brief, with the owner's answer, which is each thread's permission to push there.
+- At most 2 parts write at once, inside the limit of 3.
+- A part commits only files it owns, and names its part first in each commit's subject ("S5-1b: ...").
+- Before each push a part fetches the slice branch and merges it in with a merge commit. It never rebases and
+  never force-pushes. Since no two parts own the same file, that merge is clean; one that is not means a part
+  wrote a file it does not own: it stops and tells the coordinator.
+- Live state: one file cannot have two writers, so each part keeps its four lines in its own file,
+  `docs/superpowers/live/<slice branch>-<part>.md` (for example `...-s5-1b.md`), and deletes it in the commit
+  where it reports. S5-1d, the last to finish, also checks that none is left before the review.
+- S5-1d opens the draft pull request from the slice branch when it starts, and is the one thread that marks it
+  ready, answers the review and queues the merge. Fixes after the review go to the part that owns the file.
 
 | Part | Starts | Owns (and nothing else) | Tasks | Its own check before it reports |
 |---|---|---|---|---|
-| S5-1a, the ground | at once | `packages/shell/tests/parts.ts`, `tests/architecture.test.ts`; the move of `start/host.ts` to `make-host/make-host.ts` and of the `SaveRow` type to `host/host.ts` with its two new optional fields; every word of the Words table in `packages/shell/messages/en.json` and `es.json`; `playwright.config.ts` (the journeys `saves` and `save-cards` on `tablet` and `computer`) | S5-1.1 | the architecture test, the line budgets, typecheck, every shell unit test as before |
+| S5-1a, the ground | at once | `packages/shell/tests/parts.ts`, `tests/architecture.test.ts`; the move of `start/host.ts` to `make-host/make-host.ts` and of the `SaveRow` type to `host/host.ts` with its two new optional fields, and the lines those two moves change elsewhere, in the same commit: the import in `start/start.ts` (line 63), the type's old home in `saves-screen/saves-screen.ts` and the import in `saves-screen/files.ts` (line 2); all of `host/host.ts`, with every new member of the `Host` type that S5-1c draws from and S5-1d fills (the `saving` store, the pause notice for a save that could not be kept, whether play is saved, and the save, load and delete calls), each with a do-nothing stand-in in `make-host.ts` so the shell typechecks and runs as before; every word of the Words table in `packages/shell/messages/en.json` and `es.json`; `playwright.config.ts` (the journeys `saves` and `save-cards` on `tablet` and `computer`) | S5-1.1 | the architecture test, the line budgets, typecheck, every shell unit test as before |
 | S5-1b, core | at once, beside S5-1a | everything under `packages/core/`: `saves/picture.ts`, `saves/saves.ts`, `game/game.ts`, `context/context.ts`, `index.ts`, the README, core's tests | S5-1.3, and the core halves of S5-1.9 (`remove`) and S5-1.9b (`checkpoint()`) | core's unit tests, typecheck, the budgets |
-| S5-1c, what is drawn | when S5-1a is merged into the slice branch | `saves-screen/played.ts`, `sign.ts`, `SavingSign.svelte`, `SaveCard.svelte`, `saves-screen.ts` (the order, Autosave first), `screens/List.svelte`, `Shell.svelte`, `formats/formats.ts` (the list's `"does": "save"`), and the journey `save-cards.spec.ts` (criteria 5, 6, 7, 8's look) with its feature-map rows | S5-1.6, S5-1.7, the drawn halves of S5-1.9 (the bin) and S5-1.9a (the save list) | its unit tests; `save-cards.spec.ts` on stand-in rows; the measures of criterion 7 |
-| S5-1d, what happens (owns the slice branch and the pull request) | when S5-1a and S5-1b are merged into the slice branch | `play/session.ts`, `navigate/navigate.ts`, `saves-screen/picture.ts`, `make-host/make-host.ts` after its move, `start/start.ts`, the test game's and the starter's files, the journey `saves.spec.ts` and every changed step of an existing journey, with its feature-map rows | S5-1.2, S5-1.4, S5-1.5, S5-1.8, the rest of S5-1.9, S5-1.9a and S5-1.9b, S5-1.10 | everything in S5-1.10, on the slice branch with all four parts in |
+| S5-1c, what is drawn | when S5-1a has reported its checks green on the slice branch | `saves-screen/played.ts`, `sign.ts`, `SavingSign.svelte`, `SaveCard.svelte`, `saves-screen.ts` (the order, Autosave first), `screens/List.svelte`, `Shell.svelte`, `formats/formats.ts` (the list's `"does": "save"`), and the journey `save-cards.spec.ts` (criteria 5, 6, 7, 8's look) with its feature-map rows | S5-1.6, S5-1.7, the drawn halves of S5-1.9 (the bin) and S5-1.9a (the save list) | its unit tests; `save-cards.spec.ts` on stand-in rows; the measures of criterion 7 |
+| S5-1d, what happens (owns the pull request) | when S5-1a and S5-1b have reported their checks green on the slice branch | `play/session.ts`, `navigate/navigate.ts`, `saves-screen/picture.ts`, `make-host/make-host.ts` after its move, `start/start.ts`, the test game's and the starter's files, the journey `saves.spec.ts` and every changed step of an existing journey, with its feature-map rows | S5-1.2, S5-1.4, S5-1.5, S5-1.8, the rest of S5-1.9, S5-1.9a and S5-1.9b, S5-1.10 | everything in S5-1.10, on the slice branch with all four parts in |
 
+- After S5-1a has reported, `start/start.ts` and `make-host/make-host.ts` are S5-1d's and
+  `saves-screen/saves-screen.ts` is S5-1c's; `host/host.ts` and `saves-screen/files.ts` stay S5-1a's, and no later
+  part edits them: a `Host` member found missing goes to the coordinator, who has S5-1a's thread add it.
 - S5-1c sends events (`save-slot-<slot>`, `delete-slot-<slot>`) and draws rows it is handed; S5-1d hears the
   events and makes the rows. The names of those events, the `SaveRow` fields and the words are fixed by this spec
   and by S5-1a, so neither waits on the other's code.
 - `docs/superpowers/features.md` is the one file two parts add rows to (S5-1c and S5-1d): each adds its own rows
-  at the end of its own journey's block, and S5-1d merges S5-1c's branch before it adds its last rows.
+  at the end of its own journey's block, and S5-1d adds its last rows after S5-1c has reported, on top of S5-1c's rows.
 - A part that finds it must change a file another part owns stops and tells the coordinator; it does not edit it.
 - The coordinator starts S5-1a and S5-1b together, then S5-1c and S5-1d together. The one reviewer (Fable 5.2,
   medium) reads the whole pull request once, after S5-1d reports.

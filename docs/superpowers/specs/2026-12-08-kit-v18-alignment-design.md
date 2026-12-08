@@ -147,8 +147,8 @@ K-E, K-D and K-S run side by side once K-F merges.
 
 - Any check criterion 3 keeps out of enforce (expected: `previewLink` in Editors) is one owner card.
 - The plan found two (cards in "Decisions for the owner" in the plan): **D1** `previewLink` stays off in Editors
-  until it has a screen; **D2** `bypassFlags` blocks only once four plain pull request steps are let through. K-F
-  waits on D2 for its `bypassFlags` step only; K-D waits on D1 for its `previewLink` line only.
+  until it has a screen; **D2** `bypassFlags` blocks only once four plain pull request steps are let through. Both
+  were answered 2026-12-08 15:35 UTC as recommended, so no unit waits on the owner.
 
 ## Plan
 
@@ -213,9 +213,12 @@ docs-only ones too: `ci.yml` 296-310 in Framework). Node 24. No new dependency.
 
 ### Decisions for the owner (the coordinator sends each as one card, in plain words)
 
-- **D1, Editors only.** Editors has nothing to play yet, so nothing can write a play link on its pull requests.
-  Recommended: its play-link check stays off until Editors gets its first screen, and a test turns red the day an
-  `apps/` folder appears while the check is still off. Other option: build a placeholder preview page now.
+- **D1, answered 2026-12-08 15:35 UTC: "Off until its first screen"** (the owner, card in the thread "Plan the kit
+  v18 alignment"). Editors only: `previewLink` stays `off` there, `no-screen.test.ts` is built, and the K-D builder
+  writes this line in Editors' `owner-rules.md`. As asked: Editors has nothing to play yet, so nothing can write a
+  play link on its pull requests. Recommended: its play-link check stays off until Editors gets its first screen,
+  and a test turns red the day an `apps/` folder appears while the check is still off. Other option: build a
+  placeholder preview page now.
 - **D2, answered 2026-12-08 15:35 UTC: "Let the four through, then block"** (the owner, card in the thread "Plan
   the kit v18 alignment"). F3 step 3 is built, `bypassFlags` goes to `enforce` in all four, and the builders write
   this line in `owner-rules.md`. As asked: the check against going around the rules also refuses four harmless steps that cloud sessions
@@ -230,7 +233,7 @@ docs-only ones too: `ci.yml` 296-310 in Framework). Node 24. No new dependency.
 | --- | --- | --- | --- | --- |
 | K-F | this spec merged (plan audit PASS) | Framework: `CLAUDE.md`, `.claude/skills/{release,staged-path,visual-check,verify}`, `.claude/hooks/{rules.mjs,rules.test.ts,rules.json,permissions.test.ts,kit-match.mjs,kit-match.test.ts}`, `.claude/kit/**`, `docs/superpowers/{owner-rules,history}.md` | one lane 3 pull request | `bun test ./.claude/hooks/`, `node .claude/hooks/rules.mjs --check`, `pnpm lint`, `pnpm typecheck` |
 | K-E | K-F merged | Examples: the same paths, plus `.claude/skills/review` is untouched (O2) | one lane 3 pull request | the same two hook commands, `pnpm lint`, `bun check` |
-| K-D | K-F merged; D1 for one line | Editors: the same paths, plus `.claude/skills/review`, `.claude/hooks/no-screen.test.ts` | one lane 3 pull request | the same two hook commands, `pnpm lint`, `bun check` |
+| K-D | K-F merged | Editors: the same paths, plus `.claude/skills/review`, `.claude/hooks/no-screen.test.ts` | one lane 3 pull request | the same two hook commands, `pnpm lint`, `bun check` |
 | K-S | K-F merged | Site: the same paths, plus `.claude/skills/review` | one lane 3 pull request | the same two hook commands, `pnpm lint`, `pnpm typecheck` |
 | K-P | nothing | the pulse prompt, the recap prompt, the stale one-shot tasks | prompts read back with `get_trigger` | criterion 9 as read under O4, and tonight's recap seen in the project chat |
 
@@ -328,7 +331,7 @@ list of criterion 7), never a placeholder. Every commit carries its `Checked:` l
 - [ ] **F5. Notes, for the coordinator (said in the commit).** `owner-rules.md`: the lines of 2026-12-08 15:15 UTC
   ("YES": full v18 text in all four, every hook blocks, the pulse checks the pulse and the recap ran), 15:16 UTC
   (no newer work until the kit issue is fixed) and 15:17 UTC (no slice end for step 4; slices the kit's way from
-  step 5), and the answers to D1 and D2 once given. The 14:44 and 15:14 UTC lines belong to the sized CI build.
+  step 5), and the 15:35 UTC answers to D1 (Editors only) and D2. The 14:44 and 15:14 UTC lines belong to the sized CI build.
   `history.md`, Setup: one line correcting "from the v15 content it carried" (the files were v8 text; checked
   line by line against v18 on this date, commit from `git rev-parse --short HEAD`).
 - [ ] **F6. Finish.** Lint, typecheck, the hook tests; delete the live-state file in the last commit; the body's

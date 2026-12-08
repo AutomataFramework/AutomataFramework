@@ -16,10 +16,13 @@ import {
   nextAfter,
   provide,
   step,
+  takeCheckpoint,
 } from '@automataframework/core'
 import { readInputs, startLoop } from '@automataframework/core/browser'
+import { rendererName2D } from '@automataframework/2d'
 import { atom } from 'nanostores'
 import type { Events } from '../bus/bus.ts'
+import { takePicture } from '../saves-screen/picture.ts'
 
 /** A seed for a new game: different each time, never 0. */
 const newSeed = (): number => Date.now() & 0x7fffffff || 1
@@ -51,6 +54,8 @@ export function createSession<GameState>(options: {
   loaded(state: State<GameState>): void
   /** For a game in episodes: its episodes file and the edition this build plays. */
   episodes?: { file: Episodes; edition: Edition } | undefined
+  /** Draws the frame with `draw` and gives back its picture for a save; the stage's own canvas, read at once, by default. */
+  picture?(draw: () => void): string | undefined
 }) {
   const { game, own, stage, bindings, saves, feed, events } = options
   const reader = options.controls ? readInputs(options.controls, bindings, { surface: stage.canvas }) : undefined
@@ -92,48 +97,95 @@ export function createSession<GameState>(options: {
   }
 
   let current = begin(1)
-  let slot = '1'
+  // Ticks played in this playthrough: one per step that ran, so time on a menu or on pause is not play. It travels
+  // with the save, never in the state, so the hash and every replay stay as they are.
+  let played = 0
   const hasSave = atom(saves.list().length > 0)
   const savesChanged = atom(0)
+  /** True when no step has run since the last save, by hand or by itself: leaving play then loses nothing. */
+  const playSaved = atom(true)
+  /** True when the last save could not be kept: the pause screen says so. */
+  const cannotKeep = atom(false)
   const refreshSaves = (): void => {
     hasSave.set(saves.list().length > 0)
     savesChanged.set(savesChanged.get() + 1)
   }
+  let warned = false
+  const picture =
+    options.picture ??
+    ((draw: () => void): string | undefined => {
+      const taken = takePicture(stage.canvas, draw)
+      if (taken === undefined && !warned) {
+        warned = true
+        const renderer = provide(own, () => {
+          try {
+            return rendererName2D()
+          } catch {
+            return 'none'
+          }
+        })
+        console.warn(`The game's picture could not be read for a save (renderer: ${renderer}); it is kept without one.`)
+      }
+      return taken
+    })
 
-  /** The autosave slot is written with the player's own slot, never after a win or lose. */
-  function save(): void {
-    if (current.outcome === null) {
-      const about = run ? { ...(episode === undefined ? {} : { episode }), carried } : {}
-      saves.write(slot, current as State<unknown>, about)
-      if (slot !== 'auto') saves.write('auto', current as State<unknown>, about)
+  /**
+   * Writes the game as it is now into `slot`, with its picture and play time, in one synchronous step with no wait in
+   * it, so a save is whole or absent. The sign hears `saved` only when it was kept.
+   */
+  function write(slot: string): boolean {
+    const shot = picture(() => provide(own, () => stage.draw(game, current)))
+    const about = {
+      ...(run ? { ...(episode === undefined ? {} : { episode }), carried } : {}),
+      played,
+      ...(shot === undefined ? {} : { picture: shot }),
+    }
+    const kept = saves.write(slot, current as State<unknown>, about).ok
+    cannotKeep.set(!kept)
+    if (kept) {
+      playSaved.set(true)
       events.emit('saved', { slot })
     }
     refreshSaves()
+    return kept
+  }
+
+  /** The Autosave, the one slot the game writes by itself; never after a win or lose. True when it was kept. */
+  function save(): boolean {
+    return current.outcome === null && write('auto')
+  }
+
+  /** One step of the game, the play time with it, and the Autosave when the step called `checkpoint()`. */
+  function advance(): void {
+    current = set(provide(own, () => step(game, current, feed.next(real))))
+    played += 1
+    playSaved.set(false)
+    if (takeCheckpoint(own)) save()
   }
 
   return {
     reader,
     hasSave,
     savesChanged,
+    playSaved,
+    cannotKeep,
     refreshSaves,
     state: (): State<GameState> => current,
     players,
-    slot: () => slot,
-    setSlot: (which: string): void => void (slot = which),
-    /**
-     * A fresh game from the first episode, with a new seed, in the first slot that holds nothing, else in slot 1, 2 or 3
-     * if it holds a save this game can read, else only in the autosave (the game's own mirror, which may be rewritten).
-     * A save this game cannot read, from a newer version, is never written over.
-     */
+    /** Ticks played in this playthrough. */
+    played: (): number => played,
+    advance,
+    /** A fresh game from the first episode, with a new seed. It takes no slot: the game writes only the Autosave. */
     newGame(): void {
-      const playerSlots = ['1', '2', '3'] as const
-      const readable = new Set(saves.list().map((row) => row.slot))
-      slot = playerSlots.find((s) => saves.exportSlot(s) === '') ?? playerSlots.find((s) => readable.has(s)) ?? 'auto'
       episode = firstEpisode
       carried = undefined
+      played = 0
       current = begin(newSeed())
+      playSaved.set(true)
     },
-    /** Plays the same episode again, in the same slot, with what it started with. */
+    /** Play that was left on purpose (Main menu): nothing is lost any more by loading another save. */
+    forget: (): void => playSaved.set(true),
+    /** Plays the same episode again, with what it started with; the play time goes on. */
     retry(): void {
       current = begin(newSeed())
     },
@@ -142,7 +194,7 @@ export function createSession<GameState>(options: {
     /** True when the episode after this one is open in this edition. */
     canPlayNext: (): boolean => nextOpen() !== undefined,
     /**
-     * Starts the next episode in the same slot with what the won one hands on (`Game.carry`), and saves at once, so
+     * Starts the next episode with what the won one hands on (`Game.carry`), and autosaves at once, so
      * Continue comes back to it. False when the next one is not open here.
      */
     nextEpisode(): boolean {
@@ -156,8 +208,24 @@ export function createSession<GameState>(options: {
     },
     /** The slot of the newest save, if there is one. */
     newestSave: (): string | undefined => saves.list().toSorted((a, b) => b.savedAt - a.savedAt)[0]?.slot,
-    /** The autosave slot is written with the player's own slot, never after a win or lose. */
     save,
+    /**
+     * Saves the game as it is into one of Save 1 to 3, by the player's hand. A slot holding a save from a newer version
+     * is never written over. True when it was kept.
+     */
+    saveInto(which: string): boolean {
+      const readable = saves.list().some((row) => row.slot === which)
+      if (!['1', '2', '3'].includes(which) || (saves.exportSlot(which) !== '' && !readable)) return false
+      return write(which)
+    },
+    /** Empties a slot, and only it; true when it is gone. */
+    remove(which: string): boolean {
+      const gone = saves.remove(which).ok
+      refreshSaves()
+      return gone
+    },
+    /** True when the slot holds a save this game can read. */
+    reads: (which: string): boolean => saves.list().some((row) => row.slot === which),
     /** True when the slot holds something, even a save this game cannot read. */
     holds: (which: string): boolean => saves.exportSlot(which) !== '',
     /** Loads a slot into the game (its world, episode and carry too); the plain problem when it cannot be read. */
@@ -165,10 +233,11 @@ export function createSession<GameState>(options: {
       const read = provide(own, () => saves.read(which))
       if (!read.ok) return read
       const about = saves.aboutOf(which)
-      slot = which
+      played = about.played ?? 0
       episode = run ? (about.episode ?? firstEpisode) : undefined
       carried = about.carried
       current = set(read.value as State<GameState>)
+      playSaved.set(true)
       options.loaded(current)
       return { ok: true, value: true }
     },
@@ -183,7 +252,7 @@ export function createSession<GameState>(options: {
         step(): void {
           if (!hooks.playing()) return
           const begun = performance.now()
-          current = set(provide(own, () => step(game, current, feed.next(real))))
+          advance()
           stage.timeUpdate(performance.now() - begun)
           if (current.outcome !== null) hooks.ended(current.outcome)
         },

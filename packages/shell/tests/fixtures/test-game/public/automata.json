@@ -92,6 +92,11 @@
       "path": "screens/saves.json"
     },
     {
+      "id": "save",
+      "kind": "screen",
+      "path": "screens/save.json"
+    },
+    {
       "id": "win",
       "kind": "screen",
       "path": "screens/win.json"

@@ -94,6 +94,8 @@ test('content: command line: each content file with its kind', async () => {
       'hud: a "hud" file, public/screens/hud.json',
       'menu: a "screen" file, public/screens/menu.json',
       'pause: a "screen" file, public/screens/pause.json',
+      'save: a "screen" file, public/screens/save.json',
+      'saves: a "screen" file, public/screens/saves.json',
       'win: a "screen" file, public/screens/win.json',
     ].join('\n'),
   })

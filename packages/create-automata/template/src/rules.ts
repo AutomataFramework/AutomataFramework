@@ -1,4 +1,4 @@
-import { type State, content, isDown, position2D, stick, win } from '@automataframework/core'
+import { type State, checkpoint, content, isDown, position2D, stick, win } from '@automataframework/core'
 import { type Level, type Progress, goal, player } from './things.ts'
 
 // The game's size in public/automata.json, less the square's 16 pixels, so the square stays in the picture.
@@ -18,7 +18,10 @@ export function move(state: State<Progress>): void {
   })
 }
 
-/** On the yellow square: count it in the store, then move it to its next spot, or win after the last one. */
+/**
+ * On the yellow square: count it in the store, mark a checkpoint (the game saves itself there), then move it to its
+ * next spot, or win after the last one.
+ */
 export function reach(state: State<Progress>): void {
   const me = state.world.queryFirst(player, position2D)?.get(position2D)
   const target = state.world.queryFirst(goal, position2D)
@@ -26,6 +29,7 @@ export function reach(state: State<Progress>): void {
   if (!me || !target || !there || Math.hypot(there.x - me.x, there.y - me.y) >= 12) return
   const reached = state.game.reached + 1
   state.store.setKey('reached', reached)
+  checkpoint()
   const next = content<Level>('level').goals[reached]
   if (next) target.set(position2D, { x: next[0], y: next[1] })
   else win(state)

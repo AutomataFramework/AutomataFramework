@@ -6,7 +6,12 @@
   "screens": {
     "menu": { "screen": "menu", "on": { "new-game": "play" } },
     "play": { "play": true, "hud": "hud", "on": { "pause": "pause", "win": "win" } },
-    "pause": { "screen": "pause", "on": { "resume": "play", "back": "play", "main-menu": "menu" } },
+    "pause": {
+      "screen": "pause",
+      "on": { "resume": "play", "back": "play", "save": "save", "load": "saves", "main-menu": "menu" }
+    },
+    "save": { "screen": "save", "on": {} },
+    "saves": { "screen": "saves", "on": {} },
     "win": { "screen": "win", "on": { "new-game": "play", "main-menu": "menu" } }
   }
 }

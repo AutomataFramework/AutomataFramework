@@ -315,6 +315,8 @@ async function begin<GameState>(
     padGone: (player) => words.word('padGone', { player: words.word('player', { number: player + 1 }) }),
     touchScreen: () => currentDevice.device.get() === 'touch',
     setPlace: () => {},
+    ask: (dialog) => parts.ask(dialog),
+    word: (name, inputs) => words.word(name, inputs),
     drawn: () => {
       setup.api.ready = true
       sound.frame()
@@ -343,6 +345,7 @@ async function begin<GameState>(
     actions,
     saves,
     session,
+    saving: atom(false),
     navigator,
     capture,
     touch,

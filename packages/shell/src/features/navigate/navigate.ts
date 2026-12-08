@@ -5,6 +5,7 @@ import { somethingWentWrong } from '../error/error.ts'
 import { type createFlow, nextEpisodeName } from '../flow/flow.ts'
 import { type Clock, createTimedScreen, takesFocus } from '../flow/timed.ts'
 import type { Hud, Screen } from '../formats/formats.ts'
+import type { Dialog } from '../parts/parts.ts'
 import type { View } from '../host/host.ts'
 import { readPath } from '../hud/read-path.ts'
 import type { Session } from '../play/session.ts'
@@ -42,6 +43,10 @@ export function createNavigator(options: {
   setPlace(name: string): void
   /** Told after each frame is drawn. */
   drawn(): void
+  /** Asks a question in the shell's own dialog; the answer is the id of the button pressed. */
+  ask(dialog: Dialog): Promise<string>
+  /** A word by its message name, in the language now chosen. */
+  word(name: string, inputs?: Record<string, unknown>): string
 }) {
   const { flow, session, events } = options
   const view = atom<View>({ kind: 'none' })
@@ -148,6 +153,64 @@ export function createNavigator(options: {
     return false
   }
 
+  const saveName = (slot: string): string =>
+    slot === 'auto' ? options.word('autosave') : options.word('slot', { number: slot })
+  /** Asks first, in the shell's dialog; `go` runs only on the answer that goes on. "Keep it" is the main, safe one. */
+  function askFirst(title: string, body: string, keep: string, yes: string, go: () => void): void {
+    const buttons = [
+      { id: 'keep', label: keep, main: true },
+      { id: 'yes', label: yes },
+    ]
+    void options.ask({ title, body, buttons, safe: 'keep' }).then((answer) => answer === 'yes' && go())
+  }
+  /** Play since the last save would be lost: a game is under way, not won or lost, and a step ran since it saved. */
+  const unsaved = (): boolean => !session.playSaved.get() && session.state().outcome === null
+  const cannotSave = (): void => notice.set(options.word('cannotKeepSaves'))
+  /** Saves into one of Save 1 to 3 by the player's hand; says so when the device cannot keep it. */
+  function saveInto(which: string): boolean {
+    const kept = session.saveInto(which)
+    if (!kept) cannotSave()
+    return kept
+  }
+
+  /** The saves list's own events: load a slot, save into one, delete one. True when the event was one of them. */
+  function savesEvent(event: string): boolean {
+    const [, kind, which = ''] = /^(slot|save-slot|delete-slot)-(.+)$/.exec(event) ?? []
+    if (kind === 'slot') {
+      const play = (): void => void (load(which) && show())
+      if (session.holds(which) && unsaved())
+        askFirst(options.word('askLoad', { save: saveName(which) }), 'notSavedBody', 'keepPlaying', 'load', play)
+      else play()
+    } else if (kind === 'save-slot') {
+      if (!session.holds(which)) saveInto(which)
+      // A save from a newer version of the game is never written over: its card cannot be pressed.
+      else if (session.reads(which))
+        askFirst(
+          options.word('askSaveOver', { save: saveName(which) }),
+          'askSaveOverBody',
+          'keepIt',
+          'saveOverIt',
+          () => saveInto(which),
+        )
+    } else if (kind === 'delete-slot') {
+      if (session.holds(which))
+        askFirst(options.word('askDelete', { save: saveName(which) }), 'askDeleteBody', 'keepIt', 'delete', () =>
+          session.remove(which),
+        )
+    } else return false
+    return true
+  }
+
+  /** Main menu while play is not saved: asks first, then leaves, answering the flow's own question if it has one. */
+  function leave(): void {
+    askFirst(options.word('askLeave'), 'notSavedBody', 'keepPlaying', 'leave', () => {
+      if (!flow.send('main-menu')) return
+      if (flow.place().asking !== undefined) flow.send('ask-yes')
+      session.forget()
+      show()
+    })
+  }
+
   function onFailed(event: string): void {
     if (event === 'retry') {
       failed = false
@@ -168,17 +231,8 @@ export function createNavigator(options: {
     if (event === 'skip' && !timed.canSkip.get()) return
     if (event === 'export-save') return options.files.copyNewest()
     if (event === 'import-save') return options.files.bringIn()
-    if (event.startsWith('slot-')) {
-      const which = event.slice(5)
-      if (!load(which)) {
-        // A save this game cannot read (from a newer version) is never written over by a new game: the notice says why.
-        if (session.holds(which)) return
-        session.newGame()
-        session.setSlot(which)
-        flow.play()
-      }
-      return show()
-    }
+    if (savesEvent(event)) return
+    if (event === 'main-menu' && unsaved() && !flow.place().play && flow.handles('main-menu')) return leave()
     if (event === 'continue' && !flow.handles('continue')) {
       const newest = session.newestSave()
       if (newest && load(newest)) show()
@@ -193,9 +247,12 @@ export function createNavigator(options: {
     if (starts && event === 'new-game') session.newGame()
     if (starts && event === 'retry') session.retry()
     if (starts && event === 'next-episode') session.nextEpisode()
-    if (before.play && !after.play && event === 'pause') session.save()
+    // Play left on purpose is gone: loading another save then asks nothing.
+    if (!after.play && (event === 'main-menu' || (event === 'ask-yes' && before.asking !== undefined))) session.forget()
     if (event === 'pause' || event === 'resume' || event === 'win' || event === 'lose') events.emit(event)
     show()
+    // Pausing saves nothing; an autosave that failed since is said here, where the player can act on it.
+    if (before.play && !after.play && event === 'pause' && session.cannotKeep.get()) cannotSave()
   }
   events.on('send', send)
 
@@ -278,10 +335,15 @@ export function createNavigator(options: {
       playing = false
       show()
     },
-    /** A hidden page stops the loop and, in play, pauses the game; coming back never runs a burst of missed ticks. */
+    saveInto,
+    /**
+     * A hidden page stops the loop and, in play, autosaves and pauses the game (a phone may close it without asking);
+     * coming back never runs a burst of missed ticks.
+     */
     hidden(isHidden: boolean): void {
       if (isHidden) {
         loop?.pause()
+        if (playing && !failed) session.save()
         if (playing) send('pause')
       } else if (!failed) loop?.resume()
     },

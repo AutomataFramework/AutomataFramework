@@ -33,11 +33,10 @@
       "on": {
         "resume": "play",
         "back": "play",
+        "save": "save",
+        "load": "saves",
         "settings": "settings",
-        "main-menu": {
-          "ask": "askMainMenu",
-          "yes": "menu"
-        }
+        "main-menu": "menu"
       }
     },
     "settings": {
@@ -85,6 +84,10 @@
     },
     "saves": {
       "screen": "saves",
+      "on": {}
+    },
+    "save": {
+      "screen": "save",
       "on": {}
     },
     "move-controls": {

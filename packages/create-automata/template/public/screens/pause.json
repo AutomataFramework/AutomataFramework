@@ -6,6 +6,8 @@
   "title": "paused",
   "items": [
     { "type": "button", "id": "resume", "label": "resume", "does": "resume", "main": true },
+    { "type": "button", "id": "save", "label": "save", "does": "save", "opens": true },
+    { "type": "button", "id": "load", "label": "load", "does": "load", "opens": true },
     { "type": "button", "id": "main-menu", "label": "mainMenu", "does": "main-menu" }
   ]
 }

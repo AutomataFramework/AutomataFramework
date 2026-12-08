@@ -1,4 +1,0 @@
-- Task: S5-1b core (played, picture check, remove, checkpoint()) on step-5-saves, from main 069cb19 (2026-12-08T20:09Z)
-- Last commit: the S5-1b core commit (this one), on 069cb19, at 2026-12-08T20:3xZ
-- Next: fetch and merge origin/step-5-saves, push, delete this file, report to the coordinator
-- Open decisions: none

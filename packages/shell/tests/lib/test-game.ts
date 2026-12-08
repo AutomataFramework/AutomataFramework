@@ -1,9 +1,9 @@
 // The test game, built the way a game's own `npm run build` builds it, and served on this computer only.
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, statSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { type Server, createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
-import { extname, join, normalize } from 'node:path'
+import { dirname, extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import tailwindcss from '@tailwindcss/vite'
@@ -12,7 +12,36 @@ import { debugAliases } from '../../vite.config.ts'
 import { automata } from '../../src/vite.ts'
 
 const packages = fileURLToPath(new URL('../../../', import.meta.url))
-const gameDir = fileURLToPath(new URL('../fixtures/test-game/', import.meta.url))
+export const gameDir = fileURLToPath(new URL('../fixtures/test-game/', import.meta.url))
+/**
+ * Held while one worker builds the test game. The build writes the game's words into its own folder's node_modules, so
+ * two workers building at once read each other's half-written files.
+ */
+export const lockPath = join(gameDir, 'node_modules', '.automata-build-lock')
+/** A lock older than this was left by a worker that died: no build of the test game takes so long. */
+const staleAfter = 5 * 60_000
+
+/** Runs `job` while holding the lock folder `lock`, so jobs in other workers (other processes) wait their turn. */
+export async function oneAtATime<Result>(lock: string, job: () => Promise<Result>): Promise<Result> {
+  mkdirSync(dirname(lock), { recursive: true })
+  for (;;) {
+    try {
+      mkdirSync(lock)
+      break
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+      const age = Date.now() - (statSync(lock, { throwIfNoEntry: false })?.mtimeMs ?? Date.now())
+      if (age > staleAfter) rmSync(lock, { recursive: true, force: true })
+      // oxlint-disable-next-line no-await-in-loop -- waiting for the other worker is the point
+      else await new Promise((done) => setTimeout(done, 50))
+    }
+  }
+  try {
+    return await job()
+  } finally {
+    rmSync(lock, { recursive: true, force: true })
+  }
+}
 
 const at = (path: string): string => join(packages, path)
 
@@ -28,7 +57,7 @@ const types: Record<string, string> = {
 /** Builds the test game into a new folder and returns it. The packages are read from their source, not from `dist/`. */
 export async function buildTestGame(): Promise<string> {
   const outDir = join(mkdtempSync(join(tmpdir(), 'shell-game-')), 'dist')
-  await buildGame(gameDir, outDir, join(gameDir, 'vite.config.ts'))
+  await oneAtATime(lockPath, () => buildGame(gameDir, outDir, join(gameDir, 'vite.config.ts')))
   return outDir
 }
 

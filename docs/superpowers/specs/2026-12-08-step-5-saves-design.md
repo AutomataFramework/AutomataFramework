@@ -110,8 +110,8 @@ The spec may merge with them open; each build unit waits for the decisions its r
   games all let a player delete a save, behind a question. The other answer: leave delete out of step 5, with the
   owner's word recorded here as the reason the standing rule is not met, and a queue row for it. S5-1's task
   S5-1.9 waits for the answer.
-- Settled by the owner, not reopened: a picture of the game as it was saved and the play time on each save card
-  (part 29); a small saving sign kept up at least 0.35 s (part 30); "Bring in a save" is a button a game lists in
+- Settled by the owner, not reopened: a picture and the play time on each save card (part 29, which said "from
+  just before pausing"; D7 moves the moment to when the save is made); a small saving sign kept up at least 0.35 s (part 30); "Bring in a save" is a button a game lists in
   its own files, and the starter and the examples do not list it (2026-12-02 22:32 and 22:33 UTC); one example per
   feature area (2026-12-02 02:49 UTC); no caption unless it is truly needed (2026-12-08 13:12 UTC); autosave at
   checkpoints is step 14 (part 28); the save before the newest and damaged saves' own words are step 10.
@@ -196,9 +196,9 @@ Unit S5-1, Framework:
 8. **The saving sign.** When a save is written the sign shows at once and stays at least 350 ms; a second save
    inside that time keeps it up 350 ms from the second, with no flicker. A unit test with an injected clock reads
    it at 0, 349 and 350 ms and across two saves; a journey with Playwright's clock sees it at 0 and 300 ms and
-   gone by 600 ms after pause. It is a ring with no words on the page; a screen reader hears "Saving" once
+   gone by 600 ms after the save, once for a checkpoint in play and once for a Save by hand. It is a ring with no words on the page; a screen reader hears "Saving" once
    (`role="status"`). Its turn is an anime.js move; with Less motion it holds still. Measured at the three sizes
-   on the pause screen: it overlaps no button.
+   on the pause screen after a Save by hand, and in play (criterion 13b): it overlaps no button.
 9. **A save that cannot be kept says so.** If the write fails, core's `write` tries once more without the
    picture (core owns the retry; the session only reads how it went). If that fails too, no sign shows, the pause
    screen's notice says "This device can't keep saves right now. Free some space or leave private browsing, then
@@ -311,11 +311,13 @@ The slice end (units SE-1 to SE-5):
 ## Edge cases (`build`'s quality bar; each is settled by a test or a run, never by reading the code)
 
 - **The person leaves mid-save** (closes, hides or goes back while the game saves). The picture is taken and the
-  file written in one synchronous step with no wait in it, so a save is whole or absent. Test: a journey hides the
-  page in play and reloads at once, 20 times with a fixed seed for when; Continue always lists a save that reads,
-  never "damaged". A unit test: a store whose `set` throws half way leaves the old save readable.
-- **A slow or failed network.** Saves use no network. Test: the journey of criterion 2 goes offline after the page
-  loads, pauses, opens "Your saves" and loads the save; the request count while offline is 0, and the pictures
+  file written in one synchronous step with no wait in it, so a save is whole or absent. Test: a journey reaches a
+  checkpoint, hides the page on that same frame and reloads at once, 20 times with a fixed seed for when;
+  Continue always lists a save that reads, never "damaged". With D7's card as recommended, 20 more hide the page
+  in play away from any checkpoint (the hidden-page save); if the owner answers no, those 20 are struck and the
+  first 20 stand. A unit test: a store whose `set` throws half way leaves the old save readable.
+- **A slow or failed network.** Saves use no network. Test: the journey of criterion 2 reaches a checkpoint, goes
+  offline, pauses, opens "Your saves" and loads the Autosave; the request count while offline is 0, and the pictures
   show (they are data, not addresses).
 - **The smallest phone.** Criterion 7's measures run on the small phone upright and sideways, at the biggest text
   size, in Spanish. Row 4-m (the sideways small phone's short game box) is known and not this unit's: the saves
@@ -347,7 +349,7 @@ The slice end (units SE-1 to SE-5):
 
 | Unit | Repo, lane | Waits on | Owns | Output | Check |
 |---|---|---|---|---|---|
-| S5-1 | Framework, lane 2 (`packages/core/`, `packages/shell/`) | this spec merged; D4 answered (D5 only for 13a) | the files under "Files, S5-1" | criteria 1 to 13a | 1 to 13a |
+| S5-1 | Framework, lane 2 (`packages/core/`, `packages/shell/`) | this spec merged; D4 answered (D5 only for 13a; D7's card only for the hidden-page save) | the files under "Files, S5-1" | criteria 1 to 13b | 1 to 13b |
 | S5-2 | Examples, lane 2 (root `package.json`) | S5-1 merged and its `preview` packages on npm | `examples/core/save-and-come-back/`, its harness cases and feature-map rows, the `@automataframework/*` versions | the example | 14 |
 | S5-3 | Site, lane 2 (`src/`) | S5-2 merged and on the Examples preview Worker | the row in `src/examples/list.ts` and its test | the row | 15 |
 | SE-1 | walk, a fresh thread (Opus 5.5, medium), never a builder | S5-1 to S5-3 merged and green | `audits/<date>-step-5-saves-e2e-walk.md` | every step PASS | 16 |
@@ -567,7 +569,7 @@ stars. Pause, reload the page, and carry on.", "Stars".
   changed and listed with why.
 - [ ] **S5-1.10 Finish.** The WebGPU run of criterion 2, or its "assumed to pass, not tested" line. All of
   `saves.spec.ts` passes on the device matrix; the journeys under "Reaches" pass;
-  `verify` drives new game, pause, reload, Continue and a load on the small phone first; shots of "Your saves" and
+  `verify` drives new game, a checkpoint, reload, Continue, then pause, Save, play on and a Load on the small phone first; shots of "Your saves" and
   the pause screen with the sign at the three sizes for the screens page, and play 0.5 s and 3.5 s apart; lint,
   typecheck, unit tests, budgets; the pull request body (Lane, Acceptance criteria, Reaches, patterns, changed
   journey steps, the `tablet` WebKit run and each renderer named); the review.
@@ -587,7 +589,8 @@ stars. Pause, reload the page, and carry on.", "Stars".
   the example.
 - The owner's sentence on Save and Load from pause was general, so the starter's pause screen gets both
   buttons, as the test game's and the example's do; a game takes them out by deleting two lines of its pause file.
-- Loading from pause asks nothing first, because pausing has just written the Autosave.
+- Load and Main menu ask only when a step has run since the last save, so a player who has just saved or just
+  reached a checkpoint is asked nothing.
 - A save's picture is never recoloured by a palette and never filtered: it is what the player saw.
 
 ## Self-review

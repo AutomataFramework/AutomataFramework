@@ -1,0 +1,3 @@
+# Files a program writes: GitHub folds them away in pull requests. tests/generated-files.test.ts keeps this list true.
+# The shell's compiled words, written by Paraglide's compiler (bun run compile:words in packages/shell).
+packages/shell/compiled/** linguist-generated=true

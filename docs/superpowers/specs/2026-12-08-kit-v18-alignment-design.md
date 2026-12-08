@@ -192,6 +192,13 @@ docs-only ones too: `ci.yml` 296-310 in Framework). Node 24. No new dependency.
 | `previewLink` | ready or merge with no link line | link line present: Framework 19 of 19 (#131 to #149), Examples 12 of 12 (#58 to #69), Site 12 of 12 (#154 to #165), Editors 0 of 8 (no preview job) | enforce in three; Editors D1 |
 | `bypassFlags` | `--no-verify`, `--admin`, and any `gh api` write to `pulls/`, `merges` or `git/refs` the hook has no route for | see D2 | enforce after D2 |
 
+- **O4 (new, 2026-12-08 15:33 UTC, the coordinator's relay of the owner's choice: one pulse an hour).** Pulse B
+  (:43) is off and pulse A (:13) stays. The Settings line of `CLAUDE.md` becomes "Pulse: every hour, run by a Haiku
+  5.5 checker. A pulse that finds nothing wrong says nothing." in all four repos, a project line over the kit's
+  "every 30 minutes" (shorter, so the file stays at 160 rows). No other rule file names the interval. "Silent for
+  two pulses" in No stalls is kit text and stays: it now means two hours. The builder writes the owner's line in
+  `owner-rules.md` from the coordinator's prompt, with its time. Criterion 9 is read with it: one pulse, which
+  checks the recap, and the recap, which checks the pulse (K-P).
 - **KIT-fix** (queue row, "planAudit falsely refuses when only audit or live-state files changed after the head its
   PASS names, seen on #133") could not be reproduced from GitHub: #133's only comment is the preview job's; no
   verdict comment was ever posted, so the refusal was true. `covers()` already lets notes-only commits through for
@@ -222,7 +229,7 @@ docs-only ones too: `ci.yml` 296-310 in Framework). Node 24. No new dependency.
 | K-E | K-F merged | Examples: the same paths, plus `.claude/skills/review` is untouched (O2) | one lane 3 pull request | the same two hook commands, `pnpm lint`, `bun check` |
 | K-D | K-F merged; D1 for one line | Editors: the same paths, plus `.claude/skills/review`, `.claude/hooks/no-screen.test.ts` | one lane 3 pull request | the same two hook commands, `pnpm lint`, `bun check` |
 | K-S | K-F merged | Site: the same paths, plus `.claude/skills/review` | one lane 3 pull request | the same two hook commands, `pnpm lint`, `pnpm typecheck` |
-| K-P | nothing | the two pulse prompts, the stale one-shot tasks | prompts read back with `get_trigger` | criterion 9, and tonight's recap seen in the project chat |
+| K-P | nothing | the pulse prompt, the recap prompt, the stale one-shot tasks | prompts read back with `get_trigger` | criterion 9 as read under O4, and tonight's recap seen in the project chat |
 
 No unit touches `.github/workflows/`, any `this-repo` skill, `queue.md` or `progress.md`. K-E, K-D and K-S run side
 by side (three writers, the limit). Framework has 3 pull requests open now (#147, #148, #149): K-F opens after #149
@@ -270,14 +277,15 @@ list of criterion 7), never a placeholder. Every commit carries its `Checked:` l
 
 - [ ] **F1. The test, red.** Add `.claude/kit/**` (copied from a clone of the kit at `v18`; check the commit is
   558b682), `kit-match.mjs`, `kit-match.test.ts` and a `differences.json` holding only the project lines that stay:
-  O1 (the Work sessions line of `CLAUDE.md`), O2 (two `review` lines), O3 (the "Looks apart" section of
+  O1 (the Work sessions line of `CLAUDE.md`), O4 (its Pulse line, changed in F2), O2 (two `review` lines), O3 (the "Looks apart" section of
   `visual-check`), the names line of `build`, the template-readers lesson of `REVIEW.md`, and the P1 lines of
   `rules.mjs` and `rules.test.ts`. Run `bun test ./.claude/hooks/kit-match.test.ts`. Expected: case 5 passes; case 1
   fails naming exactly G1, G2, G3 (`CLAUDE.md`), G4, G5, G6 (`release`), G8, G9, G10 (7 blanks left), G11, G12, G15;
   case 3 fails naming the 8 checks on `observe`. A problem outside that list is a new gap: stop and report it.
   Commit.
 - [ ] **F2. The text.** Take each missing sentence from `.claude/kit/`, never retyped:
-  1. `CLAUDE.md`: G1 (step 5), G2 (step 6), G3 (CLI first). 160 rows after (simulated).
+  1. `CLAUDE.md`: G1 (step 5), G2 (step 6), G3 (CLI first), and O4: "every 30 minutes" becomes "every hour" on
+     the Pulse line. 160 rows after (simulated).
   2. `release`: G5 and G6 as the kit has them.
   3. `release`, the hooks line (G4): the kit's line, with `the last line` followed by `, the preview link line`,
      and `before a lane 2 or 3 merge,` followed by ` a plan audit's PASS before a spec or plan merges,`, and the
@@ -336,7 +344,7 @@ in its prompt). Same order as K-F: the test red first, then green.
   `differences.json`: Framework's entries for `rules.mjs`, `rules.test.ts` and the `release` hooks line (P1, P2),
   O1, and only the project lines this repo has (Examples: O2, O3, its `build` names line; Editors and Site: none
   more). Run the kit-match test: it names this repo's gaps. A problem outside the spec's table is reported first.
-- [ ] **X2. The text:** G1, G2, G3, G5, G6, G8, G9 as in F2; the `release` hooks line in Framework's form (the
+- [ ] **X2. The text:** G1, G2, G3, O4, G5, G6, G8, G9 as in F2; the `release` hooks line in Framework's form (the
   repo gains P1); G7 in Editors and Site (`review`, 80 rows after). `rules.json`: add `planAudit` (the same two
   paths) and `previewLink` (the marker of this repo's `scripts/preview.ts`: `<!-- automata-preview-link -->` in
   Examples and Site); every `mode` to `enforce`. The three repos take these two checks straight to enforce on the
@@ -377,24 +385,26 @@ saying its turn "was cut off by an API error" and set to wake at 11:00 UTC on 12
 (14:43 and 15:13 UTC, SUCCEEDED). `list_triggers` keeps only the last run, so the cause cannot be proved from here;
 it is reported as likely, not as found. Also: "SUCCEEDED" on a task means it fired, not that its message arrived.
 
-- [ ] **P1. Both pulse prompts** (`trig_0117tiU6RJ3go8FH5P731xJx`, `trig_01CTLs3Mqw3L2uHrDKRZvrmw`), with
-  `update_trigger`, the model field left on `claude-haiku-5-5`. Two changes to the stored text: drop "kit v8, " from
-  the first line, and add after check 4:
+- [ ] **P1. The pulse prompt** (pulse A, `trig_0117tiU6RJ3go8FH5P731xJx`; pulse B, `trig_01CTLs3Mqw3L2uHrDKRZvrmw`,
+  is off by the owner's choice, O4, and stays off or is deleted), with `update_trigger`, the model field left on
+  `claude-haiku-5-5`. Changes to the stored text: the first lines say "the hourly pulse" and quote the new Settings
+  line, with "kit v8, " and the sentence about two hourly tasks gone; and after check 4:
 
   ```
   5. The scheduled tasks. Get the time with `date -u`. Call `list_triggers` with `recurring: true` and read
-  `last_run` of "Automata pulse A (:13)", "Automata pulse B (:43)" and "Automata 7 PM recap". Something is wrong
-  when: the other pulse's last run is not SUCCEEDED, or fired more than 70 minutes ago; the recap's last run is not
-  SUCCEEDED, or fired more than 25 hours ago; any of the three is not enabled, or its model field is blank. Your
-  own task's last run is this run and proves nothing, so skip it: the other pulse checks you. Then call
-  `list_triggers` with `recurring: false, enabled: true`: more than 5 one-shot tasks whose `run_once_at` is over 24
-  hours old is wrong; give the count. If you have no `list_triggers` tool, or a call fails, report "could not read
-  the scheduled tasks", never that they are fine.
+  "Automata 7 PM recap" and your own task, "Automata pulse A (:13)". Something is wrong when: the recap's last run
+  is not SUCCEEDED, or fired more than 25 hours ago; either task is not enabled, or its model field is blank. Your
+  own last run is this run and proves nothing, so do not judge it: the recap checks you. Then call `list_triggers`
+  with `recurring: false, enabled: true`: more than 5 one-shot tasks whose `run_once_at` is over 24 hours old is
+  wrong; give the count. If you have no `list_triggers` tool, or a call fails, report "could not read the
+  scheduled tasks", never that they are fine.
   ```
 
-  Read each back with `get_trigger` and compare with the text above. (Criterion 9 reads "on every run, the last run
-  of pulse A, pulse B and the recap": each pulse checks the other pulse and the recap, so all three are checked
-  every 30 minutes; a task cannot judge its own run from inside it.)
+  **The recap prompt** (`trig_01TEoATxdgunZ38SUwbC31ds`, model field left on `claude-opus-5-5`) gains one source:
+  "The pulse: `list_triggers` with `recurring: true`; if the last run of "Automata pulse A (:13)" is not SUCCEEDED
+  or fired more than 70 minutes ago, or the list cannot be read, say so in the recap." Read both back with
+  `get_trigger` and compare with the text here. A task cannot judge its own run from inside it, so with one pulse
+  the two tasks check each other: a dead recap is reported within the hour, a dead pulse by the evening.
 - [ ] **P2. The stale one-shots.** For each enabled `limit_wake` task: read its session (`get_session` on its
   `persistent_session_id`). Delete the task when that session is a finished pulse run; a task that would wake a
   work thread is left and reported. Then `list_triggers` with `recurring: false, enabled: true` shows none of them.
@@ -420,8 +430,8 @@ it is reported as likely, not as found. Also: "SUCCEEDED" on a task means it fir
    ready and merged through the hooks, with no check set back to observe on the way.
 4. `rules.mjs` differing between repos: each repo's kit-match test pins it to the kit plus the same listed lines;
    the reviewer of K-E, K-D and K-S diffs the file against Framework's at the named commit.
-5. The pulse reporting itself late: the prompt's "skip your own task" line; the coordinator watches the first
-   two pulses after P1 for a false alarm.
+5. The pulse reporting itself late: the prompt's "do not judge your own run" line; the coordinator watches the
+   first two pulses after P1 for a false alarm.
 
 ### Notes for upstream (`mcthaydt/claude-md-kit`; raised to the coordinator, not built here)
 

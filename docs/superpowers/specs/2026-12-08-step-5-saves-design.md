@@ -6,7 +6,7 @@
 This spec is a doc (lane 1) and merges on green once its plan audit passes. It is the first slice run fully the
 kit's way (owner, 2026-12-08 15:17 UTC: "we start the right way on step 5"): built with the Gauntlet loop, closed
 by the slice end. The build is three units, one pull request each, in three repos, then five slice-end units (table
-under "Units"). Staged because the units wait on each other and four owner decisions are open (D1 to D4). Spec and
+under "Units"). Staged because the units wait on each other and five owner decisions are open (D1 to D5). Spec and
 plan: this plan session (Fable 5.2, medium). Plan audit: Opus 5.5, medium, a fresh thread. Slice lead: Fable 5.2,
 medium. Builders, fixes and critics: Opus 5.5, medium. The one review of each lane 2 unit: Fable 5.2, medium. The
 owner's 2026-12-01 17:21 UTC rule covers the merges.
@@ -53,7 +53,11 @@ The spec may merge with them open; each build unit waits for the decisions its r
   with the picture on top, each on the small phone and the computer, and the saving sign. Recommended, and planned
   here: A. It is how the big games lay saves out (Zelda: Tears of the Kingdom, The Last of Us Part II, Elden Ring:
   one column, picture left, facts right), one column is reached by a thumb and by up and down on a pad, and words
-  have room at the biggest text size. S5-1's card work waits for the owner's pick.
+  have room at the biggest text size. S5-1's card work waits for the owner's pick. The same mockup has the other
+  new things this step puts on a screen, each on the small phone and the computer, and the owner's OK of D2
+  covers them: the pause screen with the saving sign (boards "Pause, saving"), the pause screen when the save
+  could not be kept (boards "Pause, the save could not be kept"), and D5's bin and question (boards "Rows with
+  delete", "The delete question"). Tasks S5-1.6 to S5-1.9 wait for that OK.
 - **D3, the Gauntlet bar (`gauntlet`: "not set yet", so it is proposed and goes to the owner as a card).**
   Proposed: "On each of the three sizes, in a blind side-by-side with the save screens of Zelda: Tears of the
   Kingdom and The Last of Us Part II (names and logos covered), a fresh critic finds ours at least as clear on
@@ -66,6 +70,13 @@ The spec may merge with them open; each build unit waits for the decisions its r
   split into `flow` (300) and `play` (550); `start` split into `facade` (the host builder, one file moved, 250)
   and `start` (700). The budgets in all go from 7650 to 8150. The other answers: raise `pieces`, `flow` and
   `start` with no split, or trim step 5 (no pictures: criteria 2, 3, 5 and 9 leave this spec). S5-1 waits for it.
+- **D5, deleting a save (`REVIEW.md`'s standing rule: every journey creates, reads, updates and deletes what a
+  person can make in it).** A person makes saves and writes over them but cannot delete one today. Recommended,
+  and planned here: delete joins step 5. Each kept save has a bin button beside it; pressing it asks "Delete Save
+  2? You can't get it back." with "Keep it" as the main button and "Delete" beside it (criterion 13a). The big
+  games all let a player delete a save, behind a question. The other answer: leave delete out of step 5, with the
+  owner's word recorded here as the reason the standing rule is not met, and a queue row for it. S5-1's task
+  S5-1.9 waits for the answer.
 - Settled by the owner, not reopened: a picture from just before pausing and the play time on each save card
   (part 29); a small saving sign kept up at least 0.35 s (part 30); "Bring in a save" is a button a game lists in
   its own files, and the starter and the examples do not list it (2026-12-02 22:32 and 22:33 UTC); one example per
@@ -115,9 +126,17 @@ Unit S5-1, Framework:
    tests pass untouched). A save written before this (no `played`) reads as its `tick`.
 2. **A picture is kept.** When the session saves, it draws the game's current frame and keeps a picture of it in
    the save: a JPEG data URL, 160 by 90, the game's picture fitted to cover and centred. The journey reads the
-   saved picture back: it decodes to 160 by 90, is not one flat colour, and holds the player's colour. It passes
-   on the Chromium profiles and on `phone-webkit`. When the canvas cannot be read (it throws, or reads back fully
-   clear), the save is written without a picture and nothing else changes.
+   saved picture back: it decodes to 160 by 90, is not one flat colour, and holds the colour the player was drawn
+   in (read from the page under the Normal palette). A run with no picture fails the journey: the fallback below
+   is for players, never a pass for the test. It passes on the three profiles of the device matrix: `small-phone`
+   and `computer` (Chromium) and `tablet` (WebKit, Safari's engine). Each run writes down which renderer drew the
+   game (`rendererName2D()`), because `packages/2d` asks PixiJS for WebGPU first and a WebGPU canvas reads back
+   differently from a WebGL one. The pull request lists the renderer of each run. If none of CI's runs was on
+   WebGPU, the builder tries one Chromium run with WebGPU switched on; if CI's image gives no WebGPU adapter, the
+   pull request says "WebGPU: assumed to pass, not tested" (owner, 2026-12-01 19:31 UTC) and the owner's walk
+   (SE-4) checks a card's picture on the Mac and the iPad, where WebGPU may run. When the canvas cannot be read
+   (it throws, or reads back fully clear), the save is written without a picture, the page logs one warning that
+   names the renderer, and nothing else changes.
 3. **Core checks the picture at its boundary.** A save's `picture` is kept only when it is a string that starts
    `data:image/jpeg;base64,` or `data:image/webp;base64,`, is at most 24,000 characters and holds only base64
    letters after the comma; anything else is dropped, on write and on read alike, and the save still reads. A file
@@ -145,11 +164,13 @@ Unit S5-1, Framework:
    gone by 600 ms after pause. It is a ring with no words on the page; a screen reader hears "Saving" once
    (`role="status"`). Its turn is an anime.js move; with Less motion it holds still. Measured at the three sizes
    on the pause screen: it overlaps no button.
-9. **A save that cannot be kept says so.** If the write fails, the session tries once more without the picture.
-   If that fails too, no sign shows, the pause screen says "This device can't keep saves right now. Free some
-   space or leave private browsing, then pause again." (English and Spanish), Resume still plays, and the saves
-   already kept are as they were. A unit test with a store that refuses big values, and one that refuses all; a
-   journey with a stand-in storage that throws.
+9. **A save that cannot be kept says so.** If the write fails, core's `write` tries once more without the
+   picture (core owns the retry; the session only reads how it went). If that fails too, no sign shows, the pause
+   screen's notice says "This device can't keep saves right now. Free some space or leave private browsing, then
+   try again." (English and Spanish), Resume still plays, and the saves already kept are as they were. Core's own
+   sentence for the same problem (`cannotKeep` in `saves.ts`, which ends "then save again.") changes to the same
+   words, so there is one sentence; the core test that reads it is named in the pull request. A unit test with a
+   store that refuses big values, and one that refuses all; a journey with a stand-in storage that throws.
 10. **Today's saving still holds.** The autosave is written on pause and when the page is hidden, never after a
     win or lose; a save reads back the same after a reload and through a file; a version step still reaches a
     save. The journeys that say so today (`access.spec.ts`, `things.spec.ts`, `old-save.spec.ts`,
@@ -166,12 +187,22 @@ Unit S5-1, Framework:
 13. **Only if D1 is answered "Add a Save button on pause":** a screen button with `"does": "save"` saves the
     current slot at once, the sign shows, and the button is listed by a game's own pause file, never by the shell.
     With D1 as recommended this criterion is struck when the answer is recorded.
+13a. **Deleting a save (D5 as recommended; struck if the owner keeps delete out).** In a `"from": "saves"` list
+    each kept save, and each save from a newer version, has a bin button beside its card (48 px or more each way,
+    read aloud as "Delete Save 2"); an empty slot has none. Pressing it asks "Delete Save 2?" with "You can't get
+    it back.", "Keep it" (the main button, with the focus) and "Delete". "Keep it", Escape, B and the browser's
+    Back change nothing. "Delete" empties that slot only: its card reads "Empty", the Autosave is its own card
+    and stays unless it is the one deleted, the focus lands on the card's place, and when no save is left the
+    menu's Continue is gone. Core gains `remove(slot)` on `createSaves`, which refuses an unknown slot and never
+    throws on a store that fails. The saves journey now makes a save, reads it, writes over it and deletes it,
+    by touch, by keys alone and by pad.
 
 Unit S5-2, Examples:
 
 14. `examples/core/save-and-come-back` is a small game on the framework's own stack: the square and the stars are
-    Koota entities with `position2D`, the star count is in the store. Its files, in `config/`, `screens/` and
-    `content/` as the layout rule says, give it: the top bar and "Click to try"; a menu with Continue (only with a
+    Koota entities with `position2D`, the star count is in the store. Its files sit in `config/` and `screens/` as
+    the layout rule says; it has no `content/` folder, because it has no content file (stars appear from the
+    game's seed), as step 4's example has none. They give it: the top bar and "Click to try"; a menu with Continue (only with a
     save) and New game; play with a HUD that counts stars; pause with Resume and Main menu; "Your saves" with the
     star count as each card's detail. It lists no copy-to-device and no "Bring in a save" button (owner,
     2026-12-02 22:33 UTC). Its README says what it shows, how it was made, when the game saves, how a game would
@@ -179,7 +210,8 @@ Unit S5-2, Examples:
     feature map, on the three sizes: play is seen 0.5 s and 3.5 s apart and the square or the count changed; pause
     shows the sign; after a reload Continue opens the saves, the card has a picture that is not blank, the star
     count and a play time, and picking it puts the square where it was with the same state hash; a second New game
-    makes a second save and both cards show, the newest first. The controls strip cases cover it. The pull request
+    makes a second save and both cards show, the newest first; with D5 as recommended, a save is deleted and its
+    slot reads "Empty". The controls strip cases cover it. The pull request
     has its playable preview link.
 
 Unit S5-3, Site:
@@ -209,13 +241,17 @@ The slice end (units SE-1 to SE-5):
 - **The smallest phone.** Criterion 7's measures run on the small phone upright and sideways, at the biggest text
   size, in Spanish. Row 4-m (the sideways small phone's short game box) is known and not this unit's: the saves
   list scrolls inside its panel there, and the measure checks Back is still reached.
-- **Safari's engine.** Reading a canvas back is where engines differ: the picture journey (criterion 2) and the
-  sign journey (8) run on `phone-webkit` in CI's browser job, named in the pull request. Safari's private
-  browsing, where storage may refuse, is criterion 9.
+- **Safari's engine.** Reading a canvas back is where engines differ: the whole of `saves.spec.ts`, the picture
+  (criterion 2) and the sign (8) included, runs on the `tablet` profile (an iPad on WebKit) in CI's browser job,
+  named in the pull request with the renderer each run drew with. WebGPU is the second place engines differ: it
+  is run, or written "assumed to pass, not tested" and looked at by the owner in SE-4 (criterion 2). Safari's
+  private browsing, where storage may refuse, is criterion 9.
 
 ## Boundaries
 
-- Not built: a Save button or a slot to pick (D1, unless answered otherwise); renaming or deleting a save;
+- Not built: a Save button or a slot to pick (D1, unless answered otherwise); renaming a save (a save has no
+  name of its own to change: its name is its slot); deleting a save only if the owner answers D5 that way, with
+  that answer written here;
   autosave at checkpoints (step 14); the save before the newest and damaged saves' own words (step 10); cloud
   saves; a picture for a game drawn outside the shell's stage (`packages/2d`'s own `run` keeps no saves); a
   setting to turn the sign or the pictures off; a picture bigger than 160 by 90.
@@ -231,13 +267,13 @@ The slice end (units SE-1 to SE-5):
 
 | Unit | Repo, lane | Waits on | Owns | Output | Check |
 |---|---|---|---|---|---|
-| S5-1 | Framework, lane 2 (`packages/core/`, `packages/shell/`) | this spec merged; D2 and D4 answered (D1 only for criterion 13) | the files under "Files, S5-1" | criteria 1 to 13 | 1 to 13 |
+| S5-1 | Framework, lane 2 (`packages/core/`, `packages/shell/`) | this spec merged; D2 and D4 answered (D1 only for criterion 13, D5 only for 13a) | the files under "Files, S5-1" | criteria 1 to 13a | 1 to 13a |
 | S5-2 | Examples, lane 2 (root `package.json`) | S5-1 merged and its `preview` packages on npm | `examples/core/save-and-come-back/`, its harness cases and feature-map rows, the `@automataframework/*` versions | the example | 14 |
 | S5-3 | Site, lane 2 (`src/`) | S5-2 merged and on the Examples preview Worker | the row in `src/examples/list.ts` and its test | the row | 15 |
 | SE-1 | walk, a fresh thread (Opus 5.5, medium), never a builder | S5-1 to S5-3 merged and green | `audits/<date>-step-5-saves-e2e-walk.md` | every step PASS | 16 |
 | SE-2 | design round, a fresh reviewer (Fable 5.2, medium); fixes by the unit's builder | S5-1 to S5-3 merged; runs beside SE-1 | its findings; the fixes in one pull request per repo touched | every screenshot checked, fixes looked at again | 16 |
 | SE-3 | screens page (the coordinator) | SE-1 and SE-2 done | one link, grouped by flow, each screen at each size with its name and commit, old beside new | the owner has the link | 16 |
-| SE-4 | the owner's walk | SE-3, and every step of SE-1 passing | steps written for the owner (iPad and Mac, on the preview links) | the owner's word, and the "Approved screens" line | 16 |
+| SE-4 | the owner's walk | SE-3, and every step of SE-1 passing | steps written for the owner (iPad and Mac, on the preview links), one of them: pause, open "Your saves" and see that the card's picture shows the game, on the Mac and on the iPad (criterion 2's WebGPU check) | the owner's word, and the "Approved screens" line | 16 |
 | SE-5 | retrospective, a fresh thread (Opus 5.5, medium) | SE-4 | `audits/<date>-step-5-saves-retrospective.md`; at most one rule-change pull request (lane 3, the owner's yes) | lessons homed, memory tidied, rules pruned | 16 |
 
 S5-1 is one pull request, S5-2 one, S5-3 one: all builder work of a repo ships together. S5-2 and S5-3 are small
@@ -267,14 +303,15 @@ is open, or nothing was learned.
 | Part | Features, in layer order | Lines today | After step 5, about | Budget |
 |---|---|---|---|---|
 | `pieces` | parts, loading, error, host, hud, frame-counter, startup, controls-banner | 1194 (80 of them `saves-screen`) | 1125 | 1200 |
-| `saves` (new) | saves-screen | 80 | 255 | 300 |
+| `saves` (new) | saves-screen | 80 | 275 (with D5's bin) | 300 |
 | `screens` | screens | 815 | 805 | 850 |
 | `flow` | flow, next-episode | 728 with `play` | 240 | 300 |
-| `play` (new) | play, navigate | | 515 | 550 |
+| `play` (new) | play, navigate | | 530 (with D5's question) | 550 |
 | `facade` (new) | make-host (`start/host.ts` moved, unchanged) | 175, in `start` today | 185 | 250 |
 | `start` | start | 850 | 680 | 700 |
 
-The layer list in `tests/architecture.test.ts` changes in two places. `saves-screen` moves from after `loading` to
+The layer list in `tests/architecture.test.ts` changes in two places, and so does the name of its first test,
+which spells the list out (line 40). `saves-screen` moves from after `loading` to
 after `controls-screen`: it imports only core and its own files (Graphify: its readers are `files.ts`, its test,
 `screens/List.svelte` and `host/host.ts`), and the one upward reader, `host/host.ts`, stops reading it because the
 `SaveRow` type moves into `host/host.ts`, beside `ControlRow`. `make-host` is added after `debug`, before `start`:
@@ -302,8 +339,14 @@ card naming the part, never a quiet move of lines.
   changed table lists every reader).
 - `scripts/select-browser-tests.ts` sizes the browser run from the import graph: a moved feature folder is a code
   change like any other, and core changes run every package's journeys.
+- `playwright.config.ts`: the `tablet` and `computer` profiles run fixed lists of shell journeys, so
+  `saves.spec.ts` is added to both lists (`small-phone` runs every spec already); `phone-webkit` stays as it is.
+  Its readers: `scripts/select-browser-tests.ts` (through Playwright's own listing) and
+  `tests/scripts/select-browser-tests.test.ts`, whose stand-in table (lines 39 to 45) already puts every shell
+  journey on `small-phone`, `tablet` and `computer`, so it needs no change and must pass as it is.
 - Journeys reached: `access`, `things`, `old-save`, `episodes`, `files`, `shell`, `menus`, `look`, `letters`,
-  `palettes`, `presets`. Screens reached: Your saves, pause, the menu (Continue).
+  `palettes`, `presets`, and the tools' `newcomer` journey, which plays, saves and loads a starter game on all
+  three profiles through the same `session.save()`. Screens reached: Your saves, pause, the menu (Continue).
 - The starter template is not touched, so `REVIEW.md`'s lesson on its readers does not apply; it is named here so
   the reviewer can see it was weighed.
 
@@ -336,9 +379,10 @@ card naming the part, never a quiet move of lines.
 
 | File | Change | Lines |
 |---|---|---|
-| `packages/shell/tests/parts.ts`, `tests/architecture.test.ts` | the parts and the layer order above (D4) | 15 |
+| `packages/shell/tests/parts.ts`, `tests/architecture.test.ts` | the parts and the layer order above (D4), and the first test's name | 15 |
+| `playwright.config.ts` | `saves` joins the `tablet` and the `computer` lists of shell journeys | 2 |
 | `packages/core/src/features/saves/picture.ts` (new) | `keptPicture(value)`: the picture when it passes criterion 3, else undefined | 15 |
-| `packages/core/src/features/saves/saves.ts` | `played` and `picture` in the file schema, in `write`'s `about`, in `list()` and `aboutOf`; both checked in `parse` and `write`; the write tried again without the picture | 35 |
+| `packages/core/src/features/saves/saves.ts` | `played` and `picture` in the file schema, in `write`'s `about`, in `list()` and `aboutOf`; both checked in `parse` and `write`; the write tried again without the picture; `cannotKeep`'s last words; `remove(slot)` (D5) | 45 |
 | `packages/core/README.md` | the save file's shape with the two facts | words |
 | `packages/shell/src/features/make-host/make-host.ts` | `start/host.ts` moved, unchanged; then rows with `played` and `picture`, and the `saving` store | 10 |
 | `packages/shell/src/features/host/host.ts` | the `SaveRow` type moved here with `played` and `picture`; `saving` | 8 |
@@ -350,7 +394,8 @@ card naming the part, never a quiet move of lines.
 | `packages/shell/src/features/saves-screen/SaveCard.svelte` (new) | one card; the saves branch of `List.svelte` (17 lines) moves here and gains the picture, the dashed box, the play time and their classes (`ui.save` from `theme/classes.ts` is still used, unchanged) | 65 |
 | `packages/shell/src/features/screens/List.svelte`, `Shell.svelte` | the saves branch becomes `<SaveCard>`; the sign is mounted once over the screens | -10 |
 | `packages/shell/src/features/play/session.ts` | counts `played`; `save()` takes the picture, hands both to `write`, gives back how it went | 22 |
-| `packages/shell/src/features/navigate/navigate.ts` | on pause, a save that failed sets the notice | 5 |
+| `packages/shell/src/features/navigate/navigate.ts` | on pause, a save that failed sets the notice; D5: a `delete-slot-<slot>` event asks, and its yes removes the slot and tells the list | 20 |
+| `packages/shell/src/features/saves-screen/SaveCard.svelte` (again, D5) | the bin button beside a kept card; the question is the shell's own dialog (`parts/Dialog.svelte`, already there), so a game's flow file needs nothing new | 20 |
 | `packages/shell/src/features/start/start.ts` | imports `make-host`; makes the sign; hands `cannotSave` words to the navigator | 5 |
 | `packages/shell/messages/en.json`, `es.json` | the words below | data |
 
@@ -362,7 +407,10 @@ card naming the part, never a quiet move of lines.
 | Play time under an hour | {minutes} min played | {minutes} min de juego |
 | Play time from an hour | {hours} h {minutes} min played | {hours} h {minutes} min de juego |
 | The sign, for a screen reader only | Saving | Guardando |
-| A save that cannot be kept | This device can't keep saves right now. Free some space or leave private browsing, then pause again. | Este dispositivo no puede guardar partidas ahora. Libera espacio o sal de la navegación privada y vuelve a pausar. |
+| A save that cannot be kept (the shell's notice and core's `cannotKeep`, one sentence) | This device can't keep saves right now. Free some space or leave private browsing, then try again. | Este dispositivo no puede guardar partidas ahora. Libera espacio o sal de la navegación privada y vuelve a intentarlo. |
+| The bin, read aloud (D5) | Delete {save} | Borrar {save} |
+| The question (D5) | Delete {save}? You can't get it back. | ¿Borrar {save}? No se puede recuperar. |
+| Its buttons (D5) | Keep it, Delete | Conservarla, Borrar |
 
 The example's own words (English, as step 4's example has): its name "Save and come back", its goal line "Collect
 stars. Pause, reload the page, and carry on.", "Stars".
@@ -386,8 +434,9 @@ stars. Pause, reload the page, and carry on.", "Stars".
 - [ ] **S5-1.2 The outer journey, failing.** New `packages/shell/tests/journeys/saves.spec.ts` with its
   feature-map rows: the card's picture, play time and details (criteria 2, 5, 6); the measures (7); the sign (8);
   the save that cannot be kept (9); the brought-in address (3); leaving mid-save and offline (edge cases); the
-  pause time (11). Add `saves.spec.ts` to the `phone-webkit` profile in `playwright.config.ts`. Confirm each fails
-  because the part is not there.
+  pause time (11); make, read, write over and delete (13a). Add `saves` to the `tablet` and the `computer` lists
+  in `playwright.config.ts`, so the journey runs on the whole device matrix, the tablet being WebKit; each picture
+  case writes `rendererName2D()` into its test's notes. Confirm each fails because the part is not there.
 - [ ] **S5-1.3 Core.** Unit tests first in `packages/core/tests/features/saves/`: `keptPicture` (a good JPEG, a
   WebP, an address, 24,001 characters, a stray character, not a string); a write with both facts reads them back
   from `list()` and `aboutOf`; a bad `played` reads as `tick`; a save without either is written byte for byte as
@@ -398,18 +447,23 @@ stars. Pause, reload the page, and carry on.", "Stars".
   a test with a stand-in game: new game 0, three steps then save gives 3, retry keeps, load takes the save's.
 - [ ] **S5-1.5 The picture.** `picture.ts` with unit cases on a stand-in canvas (it throws; it is fully clear; the
   fit of a 4 by 3 picture), then `session.save()` takes it after one `stage.draw`. The journey's picture check
-  passes on Chromium and WebKit.
+  passes on the three profiles, Chromium and WebKit.
 - [ ] **S5-1.6 The cards.** Move the saves branch of `List.svelte` to `SaveCard.svelte` unchanged (the existing
   journeys pass before anything is added), then add the picture, the dashed box and the play time as D2 was
   answered. Small phone first; then the measures of criterion 7.
 - [ ] **S5-1.7 The sign.** Unit tests first for `sign.ts` with an injected clock (0, 349, 350 ms; two saves; a
   failed save sends no `saved`). Then `SavingSign.svelte`, mounted in `Shell.svelte`; the overlap measure.
 - [ ] **S5-1.8 A save that cannot be kept.** `save()` gives back how it went; the navigator's notice; the words.
-- [ ] **S5-1.9 Finish.** All of `saves.spec.ts` passes on the device matrix; the journeys under "Reaches" pass;
+- [ ] **S5-1.9 Delete (D5 as recommended; skipped if the owner keeps it out).** Core unit tests first:
+  `remove` empties one slot, leaves the others, refuses an unknown slot, and gives a plain problem on a store that
+  throws. Then the bin, the question and the event; the focus after a delete; the menu's Continue going when the
+  last save goes.
+- [ ] **S5-1.10 Finish.** The WebGPU run of criterion 2, or its "assumed to pass, not tested" line. All of
+  `saves.spec.ts` passes on the device matrix; the journeys under "Reaches" pass;
   `verify` drives new game, pause, reload, Continue and a load on the small phone first; shots of "Your saves" and
   the pause screen with the sign at the three sizes for the screens page, and play 0.5 s and 3.5 s apart; lint,
   typecheck, unit tests, budgets; the pull request body (Lane, Acceptance criteria, Reaches, patterns, changed
-  journey steps, the WebKit job named); the review.
+  journey steps, the `tablet` WebKit run and each renderer named); the review.
 
 ## Calls made in writing (each is the planner's, and the owner may overrule any)
 
@@ -433,4 +487,11 @@ stars. Pause, reload the page, and carry on.", "Stars".
 - Every criterion names a check a program can run; 5, 7 and 8 also give the reviewer pictures; 16 names files.
 - No unit owns a file another owns alone; the three repos do not share a file.
 - The four edge cases each have a test, named under "Edge cases".
-- Open: D1 to D4. S5-1 waits for D2 and D4; the Gauntlet for D3; nothing else waits on the owner.
+- Open: D1 to D5. S5-1 waits for D2 and D4, and its delete task for D5; the Gauntlet for D3; nothing else waits
+  on the owner.
+- Plan audit round 1 (`audits/2026-12-08-step-5-saves-1-plan-audit.md`, FAIL at 3e9579c): I1 is answered in
+  criterion 2, the Safari edge case, Reaches, the Files table and task S5-1.2 (the journey runs on `tablet` and
+  `computer` too; the pin test's stand-in already expects that, so it is a reader, not a changed file); I2 in
+  criterion 2, the edge case, SE-4's row and task S5-1.10; I3 in D2 and the mockup's new pause boards; I4 in D5,
+  criterion 13a and Boundaries. N1 and N2 are in criterion 9 and the Words table, N3 in criterion 2, N4 under
+  "The shell's parts", N5 in criterion 14.

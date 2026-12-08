@@ -56,7 +56,8 @@ function isFill(kitLines, repoLines, style) {
   if (!kitLines.every((line) => line.match(blank))) return false;
   // A blank written in backticks takes its backticks with it: the fill may be several quoted paths and plain words.
   const quoted = new RegExp('`?(?:' + blank.source + ')`?', 'g');
-  const pattern = kitLines.map((line) => line.split(quoted).map(escape).join('.+?')).join('\n');
+  // A fill may run over several lines (a `verify` blank is often a list); the kit's own words around it stay exact.
+  const pattern = kitLines.map((line) => line.split(quoted).map(escape).join('[\\s\\S]+?')).join('\n');
   return new RegExp(`^${pattern}$`).test(repoLines.join('\n'));
 }
 

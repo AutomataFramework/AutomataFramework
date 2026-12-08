@@ -27,7 +27,7 @@
 
 {#snippet cap(id: string, label: string, at: number, text: string)}
   <button
-    class="key {ui.key}"
+    class="key {ui.key} max-w-full"
     aria-label="{$t(label)}: {waiting(id, at) ? $t('pressKey') : text}"
     use:shape={{ corner: host.look.corners.small }}
     onclick={() => host.capture(waiting(id, at) ? null : id, at)}>{waiting(id, at) ? $t('pressKey') : text}</button

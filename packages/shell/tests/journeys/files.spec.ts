@@ -109,10 +109,16 @@ test('when the game fails in its own code the menus, settings and Continue still
   await page.getByRole('button', { name: /Test Game/ }).click()
   await choose(page, 'New game')
   await screenIs(page, 'play')
-  // Leave through the pause screen, which keeps a save, and come back with Continue: then tick 100 throws.
+  // Save by hand from pause, leave, and come back with Continue: then tick 100 throws.
   await page.evaluate(() => window['__automata'].send('pause'))
+  await choose(page, 'Save')
+  await screenIs(page, 'save')
+  await page.evaluate(() => window['__automata'].send('save-slot-1'))
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('automata:test-game:save:1'))).not.toBeNull()
+  await page.evaluate(() => window['__automata'].send('back'))
+  await screenIs(page, 'pause')
   await choose(page, 'Main menu')
-  await choose(page, 'Go to main menu')
+  await screenIs(page, 'menu')
   await continueNewest(page)
   await screenIs(page, 'play')
   // The shell shows its own "Something went wrong" card instead of a blank page, and the menu is one press away.

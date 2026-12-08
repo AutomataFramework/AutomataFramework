@@ -4,6 +4,7 @@ import {
   type State,
   addVersionStep,
   buzz,
+  checkpoint,
   content,
   cue,
   isDown,
@@ -94,7 +95,8 @@ function move(state: State<TestGameState>): void {
 }
 
 /**
- * A star a square touches is caught: it leaves the world, the score goes up through the store, and it is cued. Two
+ * A star a square touches is caught: it leaves the world, the score goes up through the store, it is a checkpoint
+ * (the shell autosaves), and it is cued. Two
  * stars caught on one tick are cued star by star, then player, so their cues can come in another order than before the
  * stars were things (#95); who catches what, and the score, are the same.
  */
@@ -109,6 +111,8 @@ function catchStars(state: State<TestGameState>): void {
     if (catcher === undefined) continue
     entity.destroy()
     state.store.setKey('score', state.game.score + 1)
+    // Each star is worth keeping: the shell autosaves at the end of this step (on the step that wins, it does not).
+    checkpoint()
     playSound('point')
     // Seen and heard: shown as words, played as a sound, and read aloud, as the player has them on.
     cue('starCaught', { side: at.x < catcher.x ? 'left' : 'right' })

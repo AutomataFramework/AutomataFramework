@@ -1,5 +1,15 @@
 export type { Game, Inputs, Player, PlayerInput, Start, State } from './features/game/game.ts'
-export { isDown, lose, newState, stick, takePress, wasPressed, win } from './features/game/game.ts'
+export {
+  checkpoint,
+  isDown,
+  lose,
+  newState,
+  stick,
+  takeCheckpoint,
+  takePress,
+  wasPressed,
+  win,
+} from './features/game/game.ts'
 export { random } from './features/game/random.ts'
 export { drawFrame, step } from './features/game/tick.ts'
 export { orderProblemDetails, orderProblems, over, playing, set, timed, timeSystems } from './features/game/systems.ts'

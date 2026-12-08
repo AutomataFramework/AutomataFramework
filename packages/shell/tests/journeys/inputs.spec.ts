@@ -391,7 +391,12 @@ async function holdAt(page: Page, browserName: string, at: { x: number; y: numbe
     const cdp = await page.context().newCDPSession(page)
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] })
     return {
-      lift: () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }).then(() => undefined),
+      // `drift` moves the finger that far left first, as a thumb on a stick does: a lift that never moved is a tap.
+      lift: async (drift = 0) => {
+        if (drift > 0)
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...at, x: at.x - drift }] })
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      },
       cancel: () =>
         cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] }).then(() => undefined),
     }
@@ -399,7 +404,10 @@ async function holdAt(page: Page, browserName: string, at: { x: number; y: numbe
   await page.mouse.move(at.x, at.y)
   await page.mouse.down()
   return {
-    lift: () => page.mouse.up(),
+    lift: async (drift = 0) => {
+      if (drift > 0) await page.mouse.move(at.x - drift, at.y)
+      await page.mouse.up()
+    },
     cancel: () => page.evaluate(() => void window.dispatchEvent(new PointerEvent('pointercancel'))),
   }
 }
@@ -429,7 +437,9 @@ async function letGoOnAScreen(
   expect(walked.right).toBeGreaterThan(5)
   await send(page, between)
   await screenIs(page, between)
-  await held?.lift()
+  // The thumb drifts before it lets go; in Chromium's emulated touch a lift that never moved is a tap, which would
+  // press whatever pause button is under it now (the pause card grew with Save and Load).
+  await held?.lift(30)
   await send(page, back)
   await screenIs(page, 'play')
   return whileDoing(page, () => ticks(page, 20))

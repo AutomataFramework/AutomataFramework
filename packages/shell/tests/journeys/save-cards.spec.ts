@@ -1,0 +1,434 @@
+// Step 5, the look of the save cards and the saving sign (S5-1c: criteria 5, 6, 7 and 8's look; spec
+// `2026-12-08-step-5-saves-design.md`). The saves are stand-in rows written into the browser's storage before the page
+// opens, each with a picture drawn on a canvas and its own play time, so the cards can be read without playing first.
+// "Save your game" is a screen file a game lists; the test game's own pause file gets it in `saves.spec.ts`, so here a
+// copy of the game lists it from the menu and from pause under its own name.
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import type { Page } from '@playwright/test'
+import { backBy, expect, open, ownCopy, pressBy, reopened, screenIs, test } from '../lib/fixture.ts'
+
+const old = JSON.parse(
+  readFileSync(new URL('../fixtures/saves/test-game-version-1.json', import.meta.url), 'utf8'),
+) as Record<string, unknown> & { state: { game: Record<string, unknown> } }
+const minute = 60 * 60
+const today = Date.now()
+
+type Stand = { slot: string; savedAt: number; stars: number; played?: number; picture?: boolean; version?: number }
+/** A save file for one slot: the old fixture's state with its own stars, time, play time and picture. */
+const fileOf = (stand: Stand): Record<string, unknown> => ({
+  ...old,
+  id: `test-game-${stand.slot}`,
+  savedAt: stand.savedAt,
+  state: { ...old.state, game: { ...old.state.game, score: stand.stars } },
+  ...(stand.played === undefined ? {} : { played: stand.played }),
+  ...(stand.version === undefined ? {} : { version: stand.version }),
+})
+
+/** The four slots of the mockup: Save 2 is newer than the Autosave, and Save 3 is empty. */
+const fourSlots: Stand[] = [
+  { slot: 'auto', savedAt: today - 60_000, stars: 6, played: 14 * minute, picture: true },
+  { slot: '2', savedAt: today - 30_000, stars: 5, played: 65 * minute, picture: true },
+  { slot: '1', savedAt: today - 5 * 86_400_000, stars: 2, played: 59 * 60, picture: true },
+]
+
+/**
+ * Writes the stand-in saves before the page opens. Each picture is drawn on a 160 by 90 canvas as the session draws
+ * one (a dark sky, the ground, the square) and kept as JPEG, so it is a real picture core keeps.
+ */
+async function seed(page: Page, stands: Stand[]): Promise<void> {
+  await page.addInitScript(
+    ([files, pictured]) => {
+      if (sessionStorage.getItem('seeded') === '1') return
+      sessionStorage.setItem('seeded', '1')
+      const canvas = document.createElement('canvas')
+      canvas.width = 160
+      canvas.height = 90
+      const pen = canvas.getContext('2d')
+      for (const [i, file] of files.entries()) {
+        if (pen && pictured[i]) {
+          pen.fillStyle = '#16203f'
+          pen.fillRect(0, 0, 160, 90)
+          pen.fillStyle = '#433d3a'
+          pen.fillRect(0, 65, 160, 25)
+          pen.fillStyle = '#b5a41f'
+          pen.fillRect(30 + i * 40, 45, 20, 20)
+          file.file['picture'] = canvas.toDataURL('image/jpeg', 0.7)
+        }
+        localStorage.setItem(`automata:test-game:save:${file.slot}`, JSON.stringify(file.file))
+      }
+    },
+    [stands.map((stand) => ({ slot: stand.slot, file: fileOf(stand) })), stands.map((stand) => stand.picture)] as const,
+  )
+}
+
+/** A copy of the game whose menu and pause screen open "Save your game" (`does: "save"`) with `save-cards-pick`. */
+async function withSaveList(built: string): Promise<{ dir: string; url: string; close(): Promise<void> }> {
+  const copy = await ownCopy(built)
+  const screen = {
+    format: 1,
+    id: 'save-cards-pick',
+    kind: 'screen',
+    title: 'saveYourGame',
+    back: true,
+    items: [{ type: 'list', from: 'saves', does: 'save', details: [{ label: 'stars', shows: 'game.score' }] }],
+  }
+  writeFileSync(join(copy.dir, 'screens/save-cards-pick.json'), JSON.stringify(screen))
+  const listPath = join(copy.dir, 'automata.json')
+  const list = JSON.parse(readFileSync(listPath, 'utf8')) as { content: unknown[] }
+  list.content.push({ id: 'save-cards-pick', kind: 'screen', path: 'screens/save-cards-pick.json' })
+  writeFileSync(listPath, JSON.stringify(list))
+  const flowPath = join(copy.dir, 'screens/flow.json')
+  const flow = JSON.parse(readFileSync(flowPath, 'utf8')) as {
+    screens: Record<string, { on: Record<string, unknown> }>
+  }
+  flow.screens['save-cards-pick'] = { screen: 'save-cards-pick', on: {} } as never
+  for (const from of ['menu', 'pause']) {
+    const state = flow.screens[from]
+    if (state) state.on['save-cards-pick'] = 'save-cards-pick'
+  }
+  writeFileSync(flowPath, JSON.stringify(flow))
+  return copy
+}
+
+const send = (page: Page, event: string): Promise<void> => page.evaluate((e) => window['__automata'].send(e), event)
+const way = async (page: Page): Promise<'touch' | 'keys'> =>
+  (await page.evaluate(() => 'ontouchstart' in window)) ? 'touch' : 'keys'
+const cards = (page: Page) => page.locator('.automata-shell .view button.item.save')
+const namesOf = async (page: Page): Promise<string[]> =>
+  (await cards(page).allTextContents()).map((text) => text.replace(/\s+/g, ' ').trim())
+
+/** Opens "Your saves" from the menu. */
+async function toSaves(page: Page): Promise<void> {
+  await send(page, 'skip')
+  await send(page, 'continue')
+  await screenIs(page, 'saves')
+}
+
+test('5, 6: "Your saves" lists the Autosave first, each card with its picture, details, play time and time', async ({
+  page,
+  game,
+}) => {
+  await seed(page, fourSlots)
+  await open(page, game)
+  await toSaves(page)
+  const names = await namesOf(page)
+  // The Autosave is first though Save 2 is newer (owner, D2), then the newest first, then the empty slot.
+  expect(names.map((name) => name.split(' ').slice(0, 2).join(' '))).toEqual([
+    'Autosave Stars',
+    'Save 2',
+    'Save 1',
+    'Save 3',
+  ])
+  expect(names[0]).toMatch(/^Autosave Stars 6 · 14 min played Today /)
+  expect(names[1]).toMatch(/^Save 2 Stars 5 · 1 h 5 min played Today /)
+  expect(names[2]).toMatch(/^Save 1 Stars 2 · Under 1 min played /)
+  expect(names[2]).not.toContain('Today')
+  expect(names[3]).toBe('Save 3 Empty')
+  // The Autosave has the main look; the empty slot cannot be pressed (owner, D6).
+  await expect(cards(page).first()).toHaveClass(/primary/)
+  await expect(cards(page).nth(3)).toBeDisabled()
+  // Each kept card shows its picture as decoration (no words of its own), at 160 by 90; the empty one a dashed box.
+  const pictures = page.locator('.automata-shell .view button.item.save img.picture')
+  await expect(pictures).toHaveCount(3)
+  for (const picture of await pictures.all()) {
+    // oxlint-disable-next-line no-await-in-loop -- one picture at a time
+    await expect(picture).toHaveAttribute('alt', '')
+    // oxlint-disable-next-line no-await-in-loop -- one picture at a time
+    const size = await picture.evaluate(async (image: HTMLImageElement) => {
+      await image.decode()
+      return [image.naturalWidth, image.naturalHeight]
+    })
+    expect(size).toEqual([160, 90])
+  }
+  await expect(cards(page).nth(3).locator('.empty-box')).toHaveCount(1)
+  // A screen reader reads the card's words, and the bin by its own name; the empty slot has no bin.
+  await expect(page.getByRole('button', { name: /^Autosave Stars 6/ })).toHaveCount(1)
+  const bins = page.locator('.automata-shell .view button.bin')
+  await expect(bins).toHaveCount(3)
+  for (const name of ['Delete Autosave', 'Delete Save 2', 'Delete Save 1'])
+    // oxlint-disable-next-line no-await-in-loop -- one bin at a time
+    await expect(page.getByRole('button', { name, exact: true })).toHaveCount(1)
+  for (const bin of await bins.all()) {
+    // oxlint-disable-next-line no-await-in-loop -- one bin at a time
+    const box = await bin.boundingBox()
+    expect(box?.width).toBeGreaterThanOrEqual(48)
+    expect(box?.height).toBeGreaterThanOrEqual(48)
+  }
+  await test.info().attach('your-saves', { body: await page.screenshot(), contentType: 'image/png' })
+
+  // The words follow a change of language at once.
+  await page.evaluate(() => {
+    const key = 'automata:test-game:settings'
+    const kept = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, unknown>
+    localStorage.setItem(key, JSON.stringify({ ...kept, language: 'es' }))
+  })
+  await page.reload()
+  await reopened(page)
+  await toSaves(page)
+  const spanish = await namesOf(page)
+  expect(spanish[0]).toMatch(/14 min de juego/)
+  expect(spanish[1]).toMatch(/1 h 5 min de juego/)
+  expect(spanish[2]).toMatch(/Menos de 1 min de juego/)
+})
+
+test('5: a save from a newer version shows the dashed box and says so; an old save shows the box and its tick as play time', async ({
+  page,
+  game,
+}) => {
+  await seed(page, [
+    { slot: 'auto', savedAt: today, stars: 1 },
+    { slot: '1', savedAt: today, stars: 1, version: 999 },
+  ])
+  await open(page, game)
+  await toSaves(page)
+  const names = await namesOf(page)
+  // A save with no play time of its own reads its tick (31) as the play time (criterion 1).
+  expect(names[0]).toMatch(/^Autosave Stars 1 · Under 1 min played Today /)
+  expect(names).toContain('Save 1 From a newer version of the game')
+  await expect(page.locator('.automata-shell .view button.item.save img')).toHaveCount(0)
+  await expect(page.locator('.automata-shell .view .empty-box')).toHaveCount(4)
+  // A save from a newer version is kept, so it can be deleted too.
+  await expect(page.getByRole('button', { name: 'Delete Save 1', exact: true })).toHaveCount(1)
+})
+
+test('13: "Save your game" lists Save 1 to 3 in slot order, never the Autosave, with the main look on the first empty one', async ({
+  page,
+  served,
+}) => {
+  const copy = await withSaveList(served.built)
+  await seed(page, [...fourSlots, { slot: '3', savedAt: today, stars: 1, version: 999 }])
+  await open(page, copy.url)
+  await send(page, 'skip')
+  await send(page, 'save-cards-pick')
+  await screenIs(page, 'save-cards-pick')
+  await expect(page.locator('.automata-shell .view h1')).toHaveText('Save your game')
+  const names = await namesOf(page)
+  expect(names.map((name) => name.split(' ').slice(0, 2).join(' '))).toEqual(['Save 1', 'Save 2', 'Save 3'])
+  // Save 3 holds a save from a newer version: it is never written over, so it cannot be pressed.
+  expect(names[2]).toBe('Save 3 From a newer version of the game')
+  await expect(cards(page).nth(2)).toBeDisabled()
+  // No empty slot is left, so the oldest save it may write over (Save 1) has the main look. No bins here.
+  await expect(cards(page).first()).toHaveClass(/primary/)
+  await expect(page.locator('.automata-shell .view button.bin')).toHaveCount(0)
+  await copy.close()
+})
+
+type Box = { x: number; y: number; width: number; height: number; name: string }
+
+/** What is wrong with the screen showing (criterion 7): words cut off, parts overlapping, a short card, a squashed picture. */
+const layoutProblems = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const problems: string[] = []
+    // oxlint-disable-next-line consistent-function-scoping -- it runs in the page, so it must be written inside it
+    const box = (part: Element): Box => {
+      const { x, y, width, height } = part.getBoundingClientRect()
+      return { x, y, width, height, name: (part.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40) }
+    }
+    for (const button of document.querySelectorAll('.automata-shell .view button')) {
+      const outer = box(button)
+      const cut = [...button.querySelectorAll('span, small, img')].some((part) => {
+        const inner = box(part)
+        return (
+          inner.width > 0 &&
+          (inner.x < outer.x - 1 ||
+            inner.x + inner.width > outer.x + outer.width + 1 ||
+            inner.y < outer.y - 1 ||
+            inner.y + inner.height > outer.y + outer.height + 1)
+        )
+      })
+      if (cut || button.scrollWidth > button.clientWidth + 1) problems.push(`cut off: "${outer.name}"`)
+      if (outer.height < 44) problems.push(`under 44 px tall: "${outer.name}"`)
+    }
+    for (const picture of document.querySelectorAll('.automata-shell .view .picture')) {
+      const { width, height } = picture.getBoundingClientRect()
+      if (Math.abs(width / height - 16 / 9) > 0.03) problems.push(`picture not 16 by 9: ${width} by ${height}`)
+    }
+    const seen = (part: Element): Box => {
+      const own = box(part)
+      const list = part.closest('.items')
+      if (!list || part === list) return own
+      const clip = list.getBoundingClientRect()
+      const top = Math.max(own.y, clip.y)
+      const bottom = Math.min(own.y + own.height, clip.y + clip.height)
+      return { ...own, y: top, height: Math.max(0, bottom - top) }
+    }
+    const parts = [
+      ...document.querySelectorAll(
+        '.automata-shell .view header, .automata-shell .view .save-row > button, .automata-shell .view .items > button, .view .back',
+      ),
+    ]
+      .map(seen)
+      .filter((part) => part.height > 0 && part.width > 0)
+    // oxlint-disable-next-line consistent-function-scoping -- it runs in the page, so it must be written inside it
+    const overlap = (a: Box, b: Box): boolean =>
+      a.x < b.x + b.width - 1 && b.x < a.x + a.width - 1 && a.y < b.y + b.height - 1 && b.y < a.y + a.height - 1
+    for (const [i, a] of parts.entries())
+      for (const b of parts.slice(i + 1)) if (overlap(a, b)) problems.push(`overlap: "${a.name}" and "${b.name}"`)
+    const root = document.scrollingElement
+    if (root && root.scrollWidth > root.clientWidth + 1) problems.push('the page scrolls sideways')
+    for (const list of document.querySelectorAll('.automata-shell .view .items'))
+      if (list.scrollWidth > list.clientWidth + 1) problems.push('the list scrolls sideways')
+    return problems
+  })
+
+test('7: at each size, text size and language, with the letters on and off, nothing is cut off or overlaps', async ({
+  page,
+  served,
+}, info) => {
+  test.setTimeout(300_000)
+  const copy = await withSaveList(served.built)
+  await seed(page, fourSlots)
+  await open(page, copy.url)
+  const sizes = [page.viewportSize()]
+  // The small phone is measured sideways too (the spec's smallest-phone edge case).
+  if (info.project.name === 'small-phone') sizes.push({ width: 640, height: 360 })
+  const found: string[] = []
+  for (const size of sizes) {
+    // oxlint-disable-next-line no-await-in-loop -- one size after the other
+    if (size) await page.setViewportSize(size)
+    for (const language of ['en', 'es'])
+      for (const textSize of [0, 1, 2])
+        for (const readableFont of [false, true]) {
+          // oxlint-disable-next-line no-await-in-loop -- one setting at a time, each measured after a reload
+          await page.evaluate(
+            ([lang, text, font]) => {
+              const key = 'automata:test-game:settings'
+              const kept = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, unknown>
+              localStorage.setItem(key, JSON.stringify({ ...kept, language: lang, textSize: text, readableFont: font }))
+            },
+            [language, textSize, readableFont] as const,
+          )
+          // oxlint-disable-next-line no-await-in-loop
+          await page.reload()
+          // oxlint-disable-next-line no-await-in-loop
+          await reopened(page)
+          for (const [event, screen] of [
+            ['skip', 'menu'],
+            ['continue', 'saves'],
+            ['back', 'menu'],
+            ['save-cards-pick', 'save-cards-pick'],
+          ] as const) {
+            // oxlint-disable-next-line no-await-in-loop
+            await send(page, event)
+            // oxlint-disable-next-line no-await-in-loop
+            await screenIs(page, screen)
+            if (screen === 'menu') continue
+            // oxlint-disable-next-line no-await-in-loop
+            await page.evaluate(() => document.fonts.ready)
+            // oxlint-disable-next-line no-await-in-loop
+            await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+            const at = `${size?.width}x${size?.height} ${language} text ${textSize}${readableFont ? ' letters' : ''} ${screen}`
+            // oxlint-disable-next-line no-await-in-loop
+            for (const problem of await layoutProblems(page)) found.push(`${at}: ${problem}`)
+            // Back can be reached: the list scrolls inside its panel, and Back stays in view below it.
+            // oxlint-disable-next-line no-await-in-loop
+            await page.locator('.automata-shell .view .back').scrollIntoViewIfNeeded()
+            // oxlint-disable-next-line no-await-in-loop
+            if (!(await page.locator('.automata-shell .view .back').isVisible()))
+              found.push(`${at}: Back is not reached`)
+            if (textSize === 2 && readableFont)
+              // oxlint-disable-next-line no-await-in-loop
+              await info.attach(`${at}`, { body: await page.screenshot(), contentType: 'image/png' })
+          }
+        }
+  }
+  expect(found).toEqual([])
+  await copy.close()
+})
+
+/** Where the sign is and every button showing, to tell that the sign covers none of them. */
+const signOverlaps = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const sign = document.querySelector('.automata-shell .saving')?.getBoundingClientRect()
+    if (!sign) return ['no sign']
+    return [...document.querySelectorAll('.automata-shell button')]
+      .map((button) => ({ box: button.getBoundingClientRect(), name: (button.textContent ?? '').trim().slice(0, 30) }))
+      .filter(
+        ({ box }) =>
+          box.width > 0 &&
+          sign.x < box.x + box.width &&
+          box.x < sign.x + sign.width &&
+          sign.y < box.y + box.height &&
+          box.y < sign.y + sign.height,
+      )
+      .map(({ name }) => `the sign covers "${name}"`)
+  })
+
+test('8: a Save by hand shows the sign at once, for 350 ms, a ring with no words that covers no button', async ({
+  page,
+  served,
+}) => {
+  const copy = await withSaveList(served.built)
+  await page.clock.install()
+  await open(page, copy.url)
+  await send(page, 'skip')
+  await send(page, 'new-game')
+  await screenIs(page, 'play')
+  await send(page, 'pause')
+  await screenIs(page, 'pause')
+  await send(page, 'save-cards-pick')
+  await screenIs(page, 'save-cards-pick')
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+  const sign = page.locator('.automata-shell .saving')
+  await expect(sign).toHaveCount(0)
+  // From here the page's time moves only by hand, so the 350 ms are read exactly.
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000)
+  await pressBy(page, await way(page), 'Save 1')
+  await expect(sign).toBeVisible()
+  await expect(sign).toHaveText('')
+  await expect(page.locator('.automata-shell .saving-words')).toHaveText('Saving')
+  const box = await sign.boundingBox()
+  expect(box?.width).toBe(36)
+  expect(box?.height).toBe(36)
+  // The card now holds the save, and the screen stays.
+  await expect(cards(page).first()).toContainText('Under 1 min played')
+  await screenIs(page, 'save-cards-pick')
+  expect(await signOverlaps(page)).toEqual([])
+  await test.info().attach('sign-on-save-list', { body: await page.screenshot(), contentType: 'image/png' })
+  await page.clock.runFor(300)
+  await expect(sign).toBeVisible()
+  // Back on the pause screen while it still shows: it covers none of its buttons.
+  await backBy(page, await way(page))
+  await screenIs(page, 'pause')
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+  expect(await signOverlaps(page)).toEqual([])
+  await test.info().attach('sign-on-pause', { body: await page.screenshot(), contentType: 'image/png' })
+  await page.clock.runFor(300)
+  await expect(sign).toHaveCount(0)
+  await copy.close()
+})
+
+test('8: the ring turns at full motion and holds still with Less motion', async ({ page, served }) => {
+  const copy = await withSaveList(served.built)
+  await page.clock.install()
+  await open(page, copy.url)
+  const turned = async (motion: number): Promise<string> => {
+    await page.evaluate((level) => {
+      for (const slot of ['auto', '1', '2', '3']) localStorage.removeItem(`automata:test-game:save:${slot}`)
+      const key = 'automata:test-game:settings'
+      const kept = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, unknown>
+      localStorage.setItem(key, JSON.stringify({ ...kept, motion: level }))
+    }, motion)
+    await page.reload()
+    await reopened(page)
+    await send(page, 'skip')
+    await send(page, 'new-game')
+    await screenIs(page, 'play')
+    await send(page, 'pause')
+    await send(page, 'save-cards-pick')
+    await screenIs(page, 'save-cards-pick')
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000)
+    await pressBy(page, await way(page), 'Save 2')
+    await page.clock.runFor(200)
+    const transform = await page
+      .locator('.automata-shell .saving .ring')
+      .evaluate((ring) => getComputedStyle(ring).transform)
+    await page.clock.resume()
+    return transform
+  }
+  expect(await turned(0)).not.toBe('none')
+  expect(await turned(2)).toBe('none')
+  await copy.close()
+})

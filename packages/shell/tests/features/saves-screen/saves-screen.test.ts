@@ -1,11 +1,45 @@
 import { expect, test } from 'bun:test'
-import { exportName, importSlot, savedWhen, savesInOrder } from '../../../src/features/saves-screen/saves-screen.ts'
+import {
+  exportName,
+  importSlot,
+  mainSaveSlot,
+  savedWhen,
+  saveSlots,
+  savesInOrder,
+} from '../../../src/features/saves-screen/saves-screen.ts'
 
 const row = (slot: string, savedAt: number) => ({ slot, empty: savedAt === 0, savedAt, values: [] })
 
-test('the saves screen shows every save newest first, then the empty slots in order', () => {
+test('the saves screen shows the Autosave first, then every other save newest first, then the empty slots', () => {
+  // Save 2 is newer than the Autosave, and the Autosave is still first (owner, D2: pinned to the top).
   const order = savesInOrder([row('auto', 5), row('1', 0), row('2', 9), row('3', 0)]).map((r) => r.slot)
-  expect(order).toEqual(['2', 'auto', '1', '3'])
+  expect(order).toEqual(['auto', '2', '1', '3'])
+  expect(savesInOrder([row('auto', 5), row('1', 7), row('2', 9), row('3', 1)]).map((r) => r.slot)).toEqual([
+    'auto',
+    '2',
+    '1',
+    '3',
+  ])
+})
+
+test('with no Autosave kept, the newest save comes first and the empty Autosave waits with the empty slots', () => {
+  expect(savesInOrder([row('auto', 0), row('1', 4), row('2', 9), row('3', 0)]).map((r) => r.slot)).toEqual([
+    '2',
+    '1',
+    'auto',
+    '3',
+  ])
+})
+
+test('"Save your game" lists Save 1 to 3 in slot order, never the Autosave', () => {
+  expect(saveSlots([row('3', 2), row('auto', 9), row('1', 0), row('2', 5)]).map((r) => r.slot)).toEqual(['1', '2', '3'])
+})
+
+test('on "Save your game" the first empty slot has the main look, else the oldest save it may write over', () => {
+  expect(mainSaveSlot([row('auto', 9), row('1', 4), row('2', 0), row('3', 0)])).toBe('2')
+  expect(mainSaveSlot([row('auto', 1), row('1', 4), row('2', 3), row('3', 8)])).toBe('2')
+  const unread = { slot: '2', empty: false, unread: true, savedAt: 0, values: [] }
+  expect(mainSaveSlot([row('auto', 1), row('1', 4), unread, row('3', 8)])).toBe('1')
 })
 
 test('a save brought in goes to the first empty slot, else the oldest of Save 1 to 3, never the autosave', () => {

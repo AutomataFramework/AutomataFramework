@@ -151,7 +151,8 @@ test('episodes: a save from a newer version of the game is not played or written
   await expect(page.getByText('From a newer version of the game', { exact: true })).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem('automata:test-game:save:1'))).toBe(kept)
 
-  // A new game goes to a slot that holds nothing, so its first pause writes there, not over the newer save.
+  // A new game takes no slot and a pause writes nothing (D6), so the newer save stays as it was; on "Save your game"
+  // its card cannot be pressed, and Save 2 beside it takes the player's save.
   await page.evaluate(() => {
     const a = window['__automata']
     a.send('back')
@@ -161,6 +162,12 @@ test('episodes: a save from a newer version of the game is not played or written
   await screenIs(page, 'play')
   await page.evaluate(() => window['__automata'].send('pause'))
   await screenIs(page, 'pause')
+  await page.evaluate(() => window['__automata'].send('save'))
+  await screenIs(page, 'save')
+  await expect(page.locator('.automata-shell button.item.save').filter({ hasText: /^\s*Save 1\b/ })).toBeDisabled()
+  await page.evaluate(() => window['__automata'].send('save-slot-1'))
+  await page.evaluate(() => window['__automata'].send('save-slot-2'))
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('automata:test-game:save:2'))).toContain('"tick"')
   expect(await page.evaluate(() => localStorage.getItem('automata:test-game:save:1'))).toBe(kept)
-  expect(await page.evaluate(() => localStorage.getItem('automata:test-game:save:2'))).toContain('"tick"')
+  expect(await page.evaluate(() => localStorage.getItem('automata:test-game:save:auto'))).toBeNull()
 })

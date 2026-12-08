@@ -2,7 +2,7 @@ import type { Action, Bindings, Layout, createSaves } from '@automataframework/c
 import { type ReadableAtom, atom, computed } from 'nanostores'
 import type { Events } from '../bus/bus.ts'
 import type { Credits } from '../formats/formats.ts'
-import type { Host } from '../host/host.ts'
+import type { Host, SaveRow } from '../host/host.ts'
 import { layoutName, layoutRow } from '../controls-screen/layouts.ts'
 import type { Parts } from '../parts/parts.ts'
 import { readPath } from '../hud/read-path.ts'
@@ -32,9 +32,18 @@ export function makeHost(parts: {
   languages: string[]
   actions: Action[]
   saves: ReturnType<typeof createSaves>
-  session: { hasSave: ReadableAtom<boolean>; savesChanged: ReadableAtom<number> }
+  session: {
+    hasSave: ReadableAtom<boolean>
+    savesChanged: ReadableAtom<number>
+    playSaved: ReadableAtom<boolean>
+    cannotKeep: ReadableAtom<boolean>
+    remove(slot: string): boolean
+  }
+  /** True while the saving sign shows. */
+  saving: ReadableAtom<boolean>
   navigator: {
     notice: ReadableAtom<string>
+    saveInto(slot: string): boolean
     canSkip: ReadableAtom<boolean>
     noteKeyboard(on?: boolean): void
     settleFocus(): void
@@ -101,8 +110,23 @@ export function makeHost(parts: {
         const values = read?.ok ? paths.map((path) => readPath(read.value, path)) : []
         // A slot the list leaves out may still hold a save, from a newer version: it is not empty, and is kept.
         const holds = saves.exportSlot(s) !== ''
-        return { slot: s, empty: !found && !holds, unread: !found && holds, savedAt: found?.savedAt ?? 0, values }
+        const row: SaveRow = {
+          slot: s,
+          empty: !found && !holds,
+          unread: !found && holds,
+          savedAt: found?.savedAt ?? 0,
+          values,
+        }
+        if (found) row.played = found.played
+        if (found?.picture) row.picture = found.picture
+        return row
       }),
+    saving: parts.saving,
+    cannotKeep: parts.session.cannotKeep,
+    playSaved: parts.session.playSaved,
+    saveInto: (slot) => parts.navigator.saveInto(slot),
+    load: (slot) => parts.events.emit('send', `slot-${slot}`),
+    deleteSave: (slot) => parts.session.remove(slot),
     controls: computed(settings.store, (all) =>
       actions.map((action) => {
         const keys = all.bindings[0]?.keys[action.id] ?? []

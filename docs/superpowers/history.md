@@ -19,6 +19,9 @@ Closed milestones and standing permissions. Carried forward from
 ## Approved screens
 
 - 2026-12-02, #126 at 7c6cea0: the test game's main menu with no save, with "Bring in a save" (phone, tablet, computer)
+- 2026-12-08, #162 at 0f09b76: step 5 Saves, the reviewer's 57 pictures at three sizes
+  (https://claude.ai/artifact/Gvx7YCdELTGpxBhGjK2o3t), including the saving sign top right over a screen (the
+  mockup had it bottom right). Owner, 22:56 UTC: "Approved".
 
 ## Budgets
 

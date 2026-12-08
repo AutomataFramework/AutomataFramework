@@ -78,19 +78,24 @@ async function withPageFile(built: string, page: Record<string, boolean>) {
 }
 
 test('criterion 1: slow files show a loading bar that only rises, then the menu', async ({ page, game }) => {
+  // The sounds wait until the test has looked at the bar three times (or 5 s at most), so a slow machine that took
+  // long to show the bar still sees it part way, not only at the end.
+  const { promise: held, resolve: letGo } = Promise.withResolvers<void>()
+  setTimeout(letGo, 5000)
   await page.route('**/sounds/*', async (route) => {
-    await new Promise((done) => setTimeout(done, 1200))
+    await held
     await route.continue()
   })
   const seen: number[] = []
   await page.goto(game)
   const bar = page.getByRole('progressbar')
   await expect(bar).toBeVisible()
-  for (let n = 0; n < 40 && seen.at(-1) !== 100; n += 1) {
+  for (let n = 0; n < 60 && seen.at(-1) !== 100; n += 1) {
     // oxlint-disable-next-line no-await-in-loop -- one look at the bar each time
     const value = await page.evaluate(() => document.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow'))
     if (value === undefined || value === null) break
     seen.push(Number(value))
+    if (seen.length === 3) letGo()
     // oxlint-disable-next-line no-await-in-loop
     await page.waitForTimeout(100)
   }

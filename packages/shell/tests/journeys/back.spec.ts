@@ -48,14 +48,14 @@ test('16: Back goes back one screen per press, pauses play, leaves a waiting act
   await screenIs(page, 'play')
   await page.keyboard.press('Escape')
   await screenIs(page, 'pause')
-  // A question is a step: Back closes it and stays.
+  // A question is a step: Back closes it and stays (play is not saved, so Main menu asks first).
   await page.getByRole('button', { name: 'Main menu' }).click()
-  await expect(page.getByRole('button', { name: 'Go to main menu' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Leave', exact: true })).toBeVisible()
   await page.goBack()
-  await expect(page.getByRole('button', { name: 'Go to main menu' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Leave', exact: true })).toHaveCount(0)
   await screenIs(page, 'pause')
   await page.getByRole('button', { name: 'Main menu' }).click()
-  await page.getByRole('button', { name: 'Go to main menu' }).click()
+  await page.getByRole('button', { name: 'Leave', exact: true }).click()
   await screenIs(page, 'menu')
   // On the first screen Back leaves the page, as it would with no shell.
   await page.goBack()

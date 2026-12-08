@@ -2,7 +2,7 @@
 // in the store, systems run it and the 2d draw system draws its stars. C2, C4, C6 and C16 of the full integration spec,
 // and FI-3: there is one test game, and it keeps nothing that is a thing in its store.
 import type { Page } from '@playwright/test'
-import { choose, continueNewest, expect, looksApart, open, pause, reopened, screenIs, test } from '../lib/fixture.ts'
+import { choose, expect, looksApart, open, pause, reopened, screenIs, test } from '../lib/fixture.ts'
 
 type Thing = {
   position2D?: { x: number; y: number }
@@ -60,7 +60,7 @@ test('FI-3: the stars and the players are entities; the store keeps only the sco
   ])
 })
 
-test('C2: things move by a query, save on pause, and come back after a reload with the same hash', async ({
+test('C2: things move by a query, are saved by hand from pause, and come back after a reload with the same hash', async ({
   page,
   game,
 }) => {
@@ -80,15 +80,21 @@ test('C2: things move by a query, save on pause, and come back after a reload wi
   expect(square(moved)?.x).toBeGreaterThan(200)
   expect(stars(moved)).toBe(2)
 
+  // Pausing saves nothing; Save, then Save 1, keeps the game as it paused.
   await pause(page)
   await screenIs(page, 'pause')
   const saved = await page.evaluate(() => window['__automata'].hash())
   const kept = await seen(page)
+  await choose(page, 'Save')
+  await screenIs(page, 'save')
+  await send(page, 'save-slot-1')
 
   await page.reload()
   await reopened(page)
   await send(page, 'skip')
-  await continueNewest(page)
+  await choose(page, 'Continue')
+  await screenIs(page, 'saves')
+  await send(page, 'slot-1')
   await screenIs(page, 'play')
   expect(await page.evaluate(() => window['__automata'].loaded)).toBe(saved)
   const loaded = await seen(page)

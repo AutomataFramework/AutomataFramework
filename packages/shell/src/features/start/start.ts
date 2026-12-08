@@ -51,6 +51,7 @@ import { watchDevice } from '../device/device.ts'
 import { bannerHolder, openControlsBanner } from '../controls-banner/controls-banner.ts'
 import { createPadReader } from '../remap/pad.ts'
 import { createSaveFiles } from '../saves-screen/files.ts'
+import { createSavingSign } from '../saves-screen/sign.ts'
 import { addLook } from '../screens/look.ts'
 import Shell from '../screens/Shell.svelte'
 import { browserAsks, createSettings } from '../settings/settings.ts'
@@ -60,7 +61,7 @@ import { lookOf, softLook } from '../theme/default.ts'
 import { createTouchState } from '../touch-controls/state.ts'
 import { type Messages, createWords, pageWords } from '../words/words.ts'
 import { type Api, createApi } from './api.ts'
-import { makeHost } from './host.ts'
+import { makeHost } from '../make-host/make-host.ts'
 import { type Files, loadFiles, openBox, readBlob, readText, say } from './page.ts'
 
 const pads = (): (Gamepad | null)[] => Array.from(globalThis.navigator.getGamepads?.() ?? [])
@@ -315,6 +316,9 @@ async function begin<GameState>(
     padGone: (player) => words.word('padGone', { player: words.word('player', { number: player + 1 }) }),
     touchScreen: () => currentDevice.device.get() === 'touch',
     setPlace: () => {},
+    ask: (dialog) => parts.ask(dialog),
+    answer: (id) => parts.answer(id),
+    word: (name, inputs) => words.word(name, inputs),
     drawn: () => {
       setup.api.ready = true
       sound.frame()
@@ -343,6 +347,7 @@ async function begin<GameState>(
     actions,
     saves,
     session,
+    saving: createSavingSign(setup.events),
     navigator,
     capture,
     touch,

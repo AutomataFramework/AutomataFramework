@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "id": "save",
+  "kind": "screen",
+  "title": "saveYourGame",
+  "back": true,
+  "items": [
+    {
+      "type": "list",
+      "from": "saves",
+      "does": "save",
+      "details": [
+        {
+          "label": "stars",
+          "shows": "game.score"
+        }
+      ]
+    }
+  ]
+}

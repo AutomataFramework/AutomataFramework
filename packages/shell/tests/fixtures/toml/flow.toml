@@ -33,11 +33,10 @@ screen = "pause"
 [screens.pause.on]
 resume = "play"
 back = "play"
+save = "save"
+load = "saves"
 settings = "settings"
-
-[screens.pause.on.main-menu]
-ask = "askMainMenu"
-yes = "menu"
+main-menu = "menu"
 
 [screens.settings]
 screen = "settings"
@@ -96,6 +95,10 @@ screen = "credits-screen"
 screen = "saves"
 
 [screens.saves.on]
+[screens.save]
+screen = "save"
+
+[screens.save.on]
 [screens.move-controls]
 screen = "move-controls"
 

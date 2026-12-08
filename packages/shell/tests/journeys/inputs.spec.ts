@@ -380,3 +380,110 @@ test("after a swap, move's keys fit inside their row in Spanish at the biggest t
   })
   expect(fit).toEqual({ inside: true, rowScrolls: false, chipScrolls: false, pageScrolls: false })
 })
+
+/**
+ * Holds one point down the way this browser lets a test: a real finger where Chromium's touch driver is there, else a
+ * mouse button (the on-screen controls and the picture take any pointer), so WebKit, Safari's engine, runs it too.
+ * `lift` ends it as a person would; `cancel` ends it as the browser does when it takes the finger for a gesture.
+ */
+async function holdAt(page: Page, browserName: string, at: { x: number; y: number }) {
+  if (browserName === 'chromium') {
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] })
+    return {
+      lift: () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }).then(() => undefined),
+      cancel: () =>
+        cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] }).then(() => undefined),
+    }
+  }
+  await page.mouse.move(at.x, at.y)
+  await page.mouse.down()
+  return {
+    lift: () => page.mouse.up(),
+    cancel: () => page.evaluate(() => void window.dispatchEvent(new PointerEvent('pointercancel'))),
+  }
+}
+
+/**
+ * Holds the right edge of the touch stick and lets go while the screen named `between` is up, then goes back to play
+ * by `back`: what was held before must not keep walking the square.
+ */
+async function letGoOnAScreen(
+  page: Page,
+  game: string,
+  browserName: string,
+  between: 'lose' | 'pause',
+  back: 'retry' | 'resume',
+) {
+  await play(page, game)
+  test.skip(!(await isTouch(page)), 'this profile has no touch screen')
+  await page.locator('canvas').tap()
+  const stick = await page.locator('button.pad.stick').boundingBox()
+  const at = { x: (stick?.x ?? 0) + (stick?.width ?? 0) * 0.95, y: (stick?.y ?? 0) + (stick?.height ?? 0) / 2 }
+  let held: Awaited<ReturnType<typeof holdAt>> | undefined
+  const walked = await whileDoing(page, async () => {
+    held = await holdAt(page, browserName, at)
+    await ticks(page, 10)
+  })
+  // The stick walks the square, so the test knows it was held.
+  expect(walked.right).toBeGreaterThan(5)
+  await send(page, between)
+  await screenIs(page, between)
+  await held?.lift()
+  await send(page, back)
+  await screenIs(page, 'play')
+  return whileDoing(page, () => ticks(page, 20))
+}
+
+test('a finger on the touch stick when the game is lost, let go on that screen, does not keep walking after Try again', async ({
+  page,
+  game,
+  browserName,
+}) => {
+  const after = await letGoOnAScreen(page, game, browserName, 'lose', 'retry')
+  expect(after.right).toBe(0)
+})
+
+test('a finger on the touch stick when the game is paused, let go on the pause menu, does not keep walking after Resume', async ({
+  page,
+  game,
+  browserName,
+}) => {
+  const after = await letGoOnAScreen(page, game, browserName, 'pause', 'resume')
+  expect(after.right).toBe(0)
+})
+
+/** Holds the far right of the game's picture, level with its middle, so the square walks there, and checks it does. */
+async function holdThePicture(page: Page, game: string, browserName: string) {
+  await play(page, game)
+  test.skip(!(await isTouch(page)), 'this profile has no touch screen')
+  const box = await page.locator('canvas').boundingBox()
+  const at = { x: (box?.x ?? 0) + (box?.width ?? 0) * 0.95, y: (await middle(page)).y }
+  let held: Awaited<ReturnType<typeof holdAt>> | undefined
+  const walked = await whileDoing(page, async () => {
+    held = await holdAt(page, browserName, at)
+    await ticks(page, 5)
+  })
+  expect(walked.right).toBeGreaterThan(0)
+  return held
+}
+
+test('a finger on the game that the browser takes back (a cancel, not a lift) stops walking the square', async ({
+  page,
+  game,
+  browserName,
+}) => {
+  const held = await holdThePicture(page, game, browserName)
+  await held?.cancel()
+  await ticks(page, 1)
+  const after = await whileDoing(page, () => ticks(page, 10))
+  expect(after.right).toBe(0)
+})
+
+test('a finger on the game when the page loses focus stops walking the square', async ({ page, game, browserName }) => {
+  await holdThePicture(page, game, browserName)
+  await page.evaluate(() => void window.dispatchEvent(new Event('blur')))
+  await ticks(page, 1)
+  const after = await whileDoing(page, () => ticks(page, 10))
+  expect(after.right).toBe(0)
+})

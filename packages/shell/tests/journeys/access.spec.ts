@@ -81,7 +81,10 @@ test('criterion 2: every button on every screen is 44 by 44 or more, named, labe
     await screenIs(page, screen)
     await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
     const found = await parts(page)
-    expect(found.length, `${screen} has buttons`).toBeGreaterThan(0)
+    // With none found, say what the page shows instead, so a failure carries its evidence.
+    const shown =
+      found.length > 0 ? '' : await page.evaluate(() => document.querySelector('.automata-shell')?.innerHTML)
+    expect(found.length, `${screen} has buttons; the shell shows: ${shown?.slice(0, 1500)}`).toBeGreaterThan(0)
     for (const part of found) {
       const where = `${screen}: "${part.label}"`
       expect(part.label, where).not.toBe('')

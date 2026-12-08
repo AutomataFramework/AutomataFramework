@@ -150,9 +150,6 @@
         "    const pass = { 'pr view': { number: 5, headRefName: 'feature', headRefOid: head, body: NO_LINK, reviews: [], files: [], comments: [{ body: `${head.slice(0, 7)} PASS`, createdAt: '2026-01-01T00:00:00Z', ...BY_ANN }] } };",
         "    expect(refused(bash('gh pr ready 5', pass))).toBe(false);",
         "    expect(refused(bash('gh pr merge 5 --merge', pass))).toBe(false);",
-        "  test('previewLink: the marker in rules.json is the one the preview job writes', async () => {",
-        "    const { bodyMarker } = await import(join(HOOKS, '..', '..', 'scripts', 'preview.ts'));",
-        "    expect(JSON.parse(readFileSync(`${HOOKS}/rules.json`, 'utf8')).previewLink.marker).toBe(bodyMarker);",
         "  test('planAudit: a spec or plan needs a PASS on the head to go ready or merge, in lane 1 too', () => {",
         "    const lane1 = GOOD_BODY.replace('## Lane\\n2', '## Lane\\n1');",
         "    const head = commit('docs/superpowers/specs/x.md', 'spec');",
@@ -195,6 +192,54 @@
       ],
       "drops": [
         "The hooks refuse what a program can judge: identity, attribution, force-pushes, pushes to `main`, merge methods, bypass flags, pull request bodies (`## Lane`, `## Acceptance criteria`, `## Reaches`, the last line), drafts, the open pull request limit, a passing review naming the head, from a login in `prFlow.reviewers`, before a lane 2 or 3 merge, the `Checked:` line on every commit, the live-state file's four lines and the flaky cap, and it refuses a merge whose changed pictures have no recorded approval. Each check is `off`, `observe` or `enforce` in `.claude/hooks/rules.json`. A new hook check watches for one day, then blocks: in `observe` it shows the session what it would have refused and lets the call through; once its false blocks are fixed it is set to `enforce`. There is no way past a blocking hook. The Stop hook lets go when the platform says a stop hook is already active (`stop_hook_active`): that is the platform's loop guard, not a way past a blocking hook. A check run through `node .claude/hooks/check.mjs <name> -- <command>` is recorded, and the hooks read that record: the Stop hook stops a session from finishing while its last check failed."
+      ]
+    },
+    {
+      "file": ".claude/hooks/rules.mjs",
+      "reason": "P2: four plain pull request steps over REST (back to draft, mark a review note done, ask for a review, answer a review note), owner card D2 2026-12-08 15:35 UTC",
+      "adds": [
+        "// Four plain pull request steps that hosts refusing GraphQL can take only over REST: back to draft, mark a review note",
+        "// done, ask for a review, answer a review note. POST or PUT only (owner card D2, 2026-12-08 15:35 UTC).",
+        "const PLAIN_PR_WRITES = /^repos\\/[^/]+\\/[^/]+\\/pulls\\/\\d+\\/(ccr\\/convert_to_draft|ccr\\/comments\\/\\d+\\/resolve|requested_reviewers|comments\\/\\d+\\/replies)$/;",
+        "    // With fields and no -X, gh sends a POST; a method the hooks cannot read stays refused.",
+        "    if (PLAIN_PR_WRITES.test(path) && !methodDyn && ['POST', 'PUT'].includes(method ?? 'POST')) return;"
+      ]
+    },
+    {
+      "file": ".claude/hooks/rules.test.ts",
+      "reason": "Tests of P1 and P2: the planAudit PASS through notes commits (queue row KIT-fix, #133), the four plain pull request steps (owner card D2, 2026-12-08 15:35 UTC), and the previewLink marker where a repo has no preview job (owner card D1, 2026-12-08 15:35 UTC)",
+      "adds": [
+        "  test('previewLink: the marker in rules.json is the one the preview job writes; with no preview job, the check is watched', async () => {",
+        "    const rules = JSON.parse(readFileSync(`${HOOKS}/rules.json`, 'utf8'));",
+        "    const preview = join(HOOKS, '..', '..', 'scripts', 'preview.ts');",
+        "    if (existsSync(preview)) expect(rules.previewLink.marker).toBe((await import(preview)).bodyMarker);",
+        "    else {",
+        "      const watching: { check: string; mode: string }[] = JSON.parse(readFileSync(join(HOOKS, '..', 'kit', 'differences.json'), 'utf8')).watching;",
+        "      expect(watching.find((w) => w.check === 'previewLink')?.mode).toBe(rules.previewLink.mode);",
+        "  test('planAudit: its PASS carries through an audit commit and a live-state delete, not code (KIT-fix, #133)', () => {",
+        "    commit('docs/superpowers/live/feature.md', 'Task: x\\nLast commit: a\\nNext step: b\\nOpen decisions: none\\n');",
+        "    const pass = [`${head.slice(0, 7)} PASS`];",
+        "    const specs = { files: [{ path: 'docs/superpowers/specs/x.md' }] };",
+        "    commit('docs/superpowers/audits/x.md', 'audit');",
+        "    g('rm', '-q', 'docs/superpowers/live/feature.md'); g('commit', '-q', '-m', 'Live state gone\\n\\nChecked: none (test)');",
+        "    const notes = g('rev-parse', 'HEAD');",
+        "    for (const cmd of ['gh pr ready 5', 'gh pr merge 5 --merge']) expect([cmd, refused(bash(cmd, view(notes, pass, specs)))]).toEqual([cmd, false]);",
+        "    const code = commit('src/a.ts', 'a');",
+        "    for (const cmd of ['gh pr ready 5', 'gh pr merge 5 --merge']) expect([cmd, refused(bash(cmd, view(code, pass, specs)))]).toEqual([cmd, true]);",
+        "  test('bypassFlags: four plain pull request steps go over REST; every other write to pulls, merges or refs is refused (D2)', () => {",
+        "    for (const cmd of ['gh api -X POST repos/o/r/pulls/5/ccr/convert_to_draft', 'gh api -X PUT repos/o/r/pulls/5/ccr/convert_to_draft',",
+        "      'gh api -X POST repos/o/r/pulls/5/ccr/comments/123/resolve', 'gh api -X POST repos/o/r/pulls/5/requested_reviewers -f \"reviewers[]=mcthaydt\"',",
+        "      'gh api -X POST repos/o/r/pulls/5/comments/123/replies -f body=Fixed', 'gh api repos/o/r/pulls/5/requested_reviewers -f \"reviewers[]=mcthaydt\"',",
+        "      'gh api repos/o/r/pulls/5/comments/123/replies -f body=Fixed'])",
+        "      expect([cmd, refused(bash(cmd))]).toEqual([cmd, false]);",
+        "    for (const cmd of ['gh api -X DELETE repos/o/r/pulls/5/ccr/convert_to_draft', 'gh api -X DELETE repos/o/r/pulls/5/ccr/comments/123/resolve',",
+        "      'gh api -X DELETE repos/o/r/pulls/5/requested_reviewers -f \"reviewers[]=mcthaydt\"', 'gh api -X DELETE repos/o/r/pulls/5/comments/123/replies',",
+        "      'gh api -X PATCH repos/o/r/pulls/5/comments/123/replies -f body=x', 'gh api -X POST repos/o/r/pulls/5/reviews -f event=APPROVE',",
+        "      'gh api -X PUT repos/o/r/pulls/5/update-branch', 'gh api -X POST repos/o/r/merges -f base=main -f head=feature',",
+        "      'gh api -X POST repos/o/r/git/refs/heads/x -f sha=abc', 'gh api -X PATCH repos/o/r/pulls/5 -f state=closed',",
+        "      'gh api -X POST repos/o/r/pulls/5/comments/123/replies/x -f body=x', 'M=POST && gh api -X \"$M\" repos/o/r/pulls/5/requested_reviewers -f \"reviewers[]=mcthaydt\"']) {",
+        "      const r = bash(cmd);",
+        "      expect([cmd, refused(r)]).toEqual([cmd, true]);"
       ]
     }
   ],

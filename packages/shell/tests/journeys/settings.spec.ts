@@ -32,7 +32,16 @@ test('an arrow pressed the moment a screen opens is kept', async ({ page, game }
       // oxlint-disable-next-line no-await-in-loop -- only microtasks pass, never a frame
       await Promise.resolve()
     if (document.querySelector('h1')?.textContent !== 'Settings') return 'the settings screen never came'
+    // A tap: the arrow goes down and comes up again, as a person's key does. A key never let go is held, and a held
+    // arrow repeats after the shell's wait (`repeatDelayMs`): on a slow first frame (a cold WebKit worker) that repeat
+    // moved on to "Controls" before the check.
     document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+    document.activeElement?.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowDown', bubbles: true }))
+    // A frame slower than the repeat's wait, on purpose, so a held arrow would show here every time, not now and then.
+    const slowFrameEnds = performance.now() + 900
+    while (performance.now() < slowFrameEnds) {
+      // The page is kept busy, as on a slow machine.
+    }
     // Two frames later, the arrow's move must still stand.
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
     const e = document.activeElement

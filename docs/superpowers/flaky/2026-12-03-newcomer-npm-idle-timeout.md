@@ -15,5 +15,14 @@ meant it to.
 - Fix: not made here. The step the earlier record names is to stop the journey reaching the registry (a warm npm cache
   in CI), a CI workflow change (lane 3) of its own; reported to the coordinator for the queue.
 - Reopen the earlier record's line of work if `npm install` times out again.
+- Also seen: #137's `ci` run 47036634954 at 0580c3b, job "browser 1 of 6" (144014443544), the same `npm install`.
+- Fixed by #139 (`docs/superpowers/specs/2026-12-03-ci-npm-cache-design.md`): pnpm comes from our own setup step
+  (`.github/actions/setup-pnpm`), cached per version, in place of `pnpm/action-setup`; the browser job keeps the
+  journey's npm cache in `~/.npm-journey` and runs npm offline on an exact hit, so a warm run never asks the registry.
+  `tests/ci-caches.test.ts` keeps that shape. A cold cache still downloads once, bounded (30 s fetch timeout, 3-minute
+  step). On #139's warm run, `ci` 48049193685 at c418c4f, all six pieces hit the journey cache with
+  `npm_config_offline: true` and the journey passed on small phone, tablet and computer.
 
 Recorded: 2026-12-03 03:23 UTC.
+
+Closed: 2026-12-08, by #139 (merged as 6461152; offline journey in `ci` run 48049193685).

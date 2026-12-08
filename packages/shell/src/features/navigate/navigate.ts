@@ -211,10 +211,17 @@ export function createNavigator(options: {
           () => saveInto(which),
         )
     } else if (kind === 'delete-slot') {
+      // The focus lands on the card's place once it is gone, so keys and a pad go on from there.
+      const rows = [...options.root.querySelectorAll('.save-row')]
+      const at = rows.findIndex((row) => row.contains(document.activeElement))
       if (session.holds(which))
-        askFirst(options.word('askDelete', { save: saveName(which) }), 'askDeleteBody', 'keepIt', 'delete', () =>
-          session.remove(which),
-        )
+        askFirst(options.word('askDelete', { save: saveName(which) }), 'askDeleteBody', 'keepIt', 'delete', () => {
+          session.remove(which)
+          requestAnimationFrame(() => {
+            flushSync()
+            options.root.querySelectorAll<HTMLElement>('.save-row button.item')[Math.max(0, at)]?.focus()
+          })
+        })
     } else return false
     return true
   }

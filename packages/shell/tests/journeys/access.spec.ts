@@ -154,7 +154,7 @@ test('criterion 2: every button on every screen is 44 by 44 or more, named, labe
     a.send('lose')
   })
   await check('lose')
-  expect(checked).toHaveLength(14)
+  expect(checked).toHaveLength(15)
 })
 
 test('criterion 4: the sound sliders set the volumes, and Mute sets everything to 0', async ({ page, game }) => {
@@ -240,9 +240,13 @@ test('criterion 7: a save comes back the same after a reload and through a file;
   await choose(page, 'New game')
   await page.evaluate(() => window['__automata'].feed([{ down: [], sticks: { move: [1, 0.5] } }]))
   await ticks(page, 30)
+  // Pausing saves nothing: Save, then Save 1, keeps the game as it paused.
   await page.evaluate(() => window['__automata'].send('pause'))
   await screenIs(page, 'pause')
   const saved = await page.evaluate(() => window['__automata'].hash())
+  await send(page, 'save')
+  await screenIs(page, 'save')
+  await send(page, 'save-slot-1')
 
   await page.reload()
   await reopened(page)
@@ -251,16 +255,22 @@ test('criterion 7: a save comes back the same after a reload and through a file;
   await screenIs(page, 'play')
   expect(await page.evaluate(() => window['__automata'].loaded)).toBe(saved)
 
-  // Save a copy to this device, bring it back in: it lands in the first empty slot and loads the same. Pausing kept
-  // the game as it is now, so that is the newest save.
+  // Save a copy to this device, bring it back in: it lands in the first empty slot and loads the same. Saving over
+  // Save 1 keeps the game as it is now, so that is the newest save.
   const newest = await page.evaluate(() => {
-    const a = window['__automata']
-    a.send('pause')
-    const hash = a.hash()
-    a.send('main-menu')
-    a.send('ask-yes')
-    return hash
+    window['__automata'].send('pause')
+    return window['__automata'].hash()
   })
+  await send(page, 'save')
+  await screenIs(page, 'save')
+  await send(page, 'save-slot-1')
+  await expect(page.getByRole('heading', { name: 'Save over Save 1?' })).toBeVisible()
+  await page.getByRole('button', { name: 'Save over it' }).click()
+  await page.getByRole('button', { name: /^Save 1 Stars/ }).waitFor()
+  await send(page, 'back')
+  await screenIs(page, 'pause')
+  await send(page, 'main-menu')
+  await screenIs(page, 'menu')
   await send(page, 'continue')
   await screenIs(page, 'saves')
   const [download] = await Promise.all([
@@ -306,21 +316,24 @@ test('on a device with no save yet, the menu brings in a save from a file, and C
   page,
   game,
 }) => {
-  // On one device: play, pause (which saves), and keep a copy as a file.
+  // On one device: play, pause, save into Save 1, and keep a copy as a file.
   await open(page, game)
   await send(page, 'skip')
   await choose(page, 'New game')
   await page.evaluate(() => window['__automata'].feed([{ down: [], sticks: { move: [1, 0.5] } }]))
   await ticks(page, 30)
   const saved = await page.evaluate(() => {
-    const a = window['__automata']
-    a.send('pause')
-    const hash = a.hash()
-    a.send('main-menu')
-    a.send('ask-yes')
-    a.send('continue')
-    return hash
+    window['__automata'].send('pause')
+    return window['__automata'].hash()
   })
+  await send(page, 'save')
+  await screenIs(page, 'save')
+  await send(page, 'save-slot-1')
+  await send(page, 'back')
+  await screenIs(page, 'pause')
+  await send(page, 'main-menu')
+  await screenIs(page, 'menu')
+  await send(page, 'continue')
   await screenIs(page, 'saves')
   const [download] = await Promise.all([
     page.waitForEvent('download'),

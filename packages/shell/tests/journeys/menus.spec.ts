@@ -130,7 +130,7 @@ test('a menu of actions centres every label, the row that opens Settings too', a
   await screenIs(page, 'pause')
   await settle(page)
   const paused = await offCentre(page)
-  expect(paused.map((b) => b.name)).toEqual(['Resume', 'Settings', 'Main menu'])
+  expect(paused.map((b) => b.name)).toEqual(['Resume', 'Save', 'Load', 'Settings', 'Main menu'])
   expect(paused.filter((b) => b.off > 1)).toEqual([])
 })
 

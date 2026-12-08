@@ -292,11 +292,16 @@ test('a newcomer makes a game with one line, plays it, and puts it on a link', a
     await page.waitForFunction(() => (window as any)['__automata'].state().game.reached === 1)
     await page.mouse.up()
 
-    // The pause button on the screen saves the game. A reload, then Continue, brings back the same game.
+    // Reaching it was a checkpoint, so the game saved itself. The pause button on the screen pauses; Save, then Save 1,
+    // keeps the game as it paused. A reload, then Continue, brings back that newest save.
     await page.locator('.automata-shell .pausebtn').click()
     await screenIs(page, 'pause')
     const saved = await page.evaluate(() => (window as any)['__automata'].hash() as string)
     const goalThen = await thing(page, 'goal')
+    await page.getByRole('button', { name: 'Guardar' }).click()
+    await screenIs(page, 'save')
+    await page.getByRole('button', { name: /^Partida 1/ }).click()
+    await expect(page.getByRole('button', { name: /^Partida 1/ })).not.toContainText('Vacía')
     await page.reload()
     await page.waitForFunction(() => (window as any)['__automata']?.ready === true)
     await answerFirstQuestions(page)

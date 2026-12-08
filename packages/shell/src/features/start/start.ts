@@ -51,6 +51,7 @@ import { watchDevice } from '../device/device.ts'
 import { bannerHolder, openControlsBanner } from '../controls-banner/controls-banner.ts'
 import { createPadReader } from '../remap/pad.ts'
 import { createSaveFiles } from '../saves-screen/files.ts'
+import { createSavingSign } from '../saves-screen/sign.ts'
 import { addLook } from '../screens/look.ts'
 import Shell from '../screens/Shell.svelte'
 import { browserAsks, createSettings } from '../settings/settings.ts'
@@ -346,7 +347,7 @@ async function begin<GameState>(
     actions,
     saves,
     session,
-    saving: atom(false),
+    saving: createSavingSign(setup.events),
     navigator,
     capture,
     touch,

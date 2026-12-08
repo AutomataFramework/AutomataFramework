@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { findGaps, type Report } from '../../scripts/check-browser-shards.ts'
+import type { Manifest } from '../../scripts/select-browser-tests.ts'
 
 // A report shaped like Playwright's JSON reporter: suites hold specs and more suites; each spec holds one test per
 // project, and a test that ran has at least one result.
@@ -93,5 +94,73 @@ describe('the browser pieces together ran every test', () => {
 
   test('an empty list is a gap, so a broken list never passes', () => {
     expect(findGaps(report([]), [])).toEqual(['the list has no tests'])
+  })
+})
+
+// A manifest from `scripts/select-browser-tests.ts`, as each piece writes it.
+function manifest(mode: Manifest['mode'], pairs: string[]): Manifest {
+  return { mode, why: ['test'], pairs, pieces: [pairs, [], [], [], [], []] }
+}
+const six = (one: Manifest) => [one, one, one, one, one, one]
+const empty: Report = { suites: [] }
+const both = ['[small-phone] › shell/tests/journeys/shell.spec.ts', '[tablet] › shell/tests/journeys/shell.spec.ts']
+
+describe('with the manifests, every chosen file ran', () => {
+  const ranAll = report([
+    { id: 'a', project: 'small-phone', ran: true },
+    { id: 'a', project: 'tablet', ran: true },
+    { id: 'b', project: 'small-phone', ran: true },
+  ])
+
+  test('the list matches the manifest and everything ran: no gaps, and one empty piece among full ones is fine', () => {
+    expect(findGaps(list, [ranAll, empty], six(manifest('some', both)))).toEqual([])
+  })
+
+  test('manifests that differ are a gap', () => {
+    const other = manifest('some', both.slice(0, 1))
+    const manifests = [...six(manifest('some', both)).slice(0, 5), other]
+    expect(findGaps(list, [ranAll], manifests)).toContain(
+      'the pieces chose different tests: piece 6 differs from piece 1',
+    )
+  })
+
+  test('a list that holds a pair the manifest did not choose is a gap', () => {
+    expect(findGaps(list, [ranAll], six(manifest('some', both.slice(0, 1))))).toContain(
+      'the list has [tablet] › shell/tests/journeys/shell.spec.ts, which the manifest did not choose',
+    )
+  })
+
+  test('a chosen pair the list leaves out is a gap', () => {
+    const more = [...both, '[computer] › shell/tests/journeys/shell.spec.ts']
+    expect(findGaps(list, [ranAll], six(manifest('some', more)))).toContain(
+      'the manifest chose [computer] › shell/tests/journeys/shell.spec.ts, which is not in the list',
+    )
+  })
+
+  test('a chosen file with no test that has a result is a gap', () => {
+    const tabletNotRun = report([
+      { id: 'a', project: 'small-phone', ran: true },
+      { id: 'a', project: 'tablet', ran: false },
+      { id: 'b', project: 'small-phone', ran: true },
+    ])
+    expect(findGaps(list, [tabletNotRun], six(manifest('some', both)))).toContain(
+      '[tablet] › shell/tests/journeys/shell.spec.ts was chosen but no test in it has a result',
+    )
+  })
+
+  test('mode "none" with something run is a gap', () => {
+    expect(findGaps(empty, [ranAll], six(manifest('none', [])))).toContain(
+      'the manifest chose no tests, but test a [small-phone] (shell/tests/journeys/shell.spec.ts:1) ran',
+    )
+  })
+
+  test('six empty pieces in mode "none" pass', () => {
+    expect(findGaps(empty, [empty, empty, empty, empty, empty, empty], six(manifest('none', [])))).toEqual([])
+  })
+
+  test('six empty pieces in mode "some" fail, as an empty list always did', () => {
+    expect(findGaps(empty, [empty, empty, empty, empty, empty, empty], six(manifest('some', both)))).toContain(
+      'the list has no tests',
+    )
   })
 })

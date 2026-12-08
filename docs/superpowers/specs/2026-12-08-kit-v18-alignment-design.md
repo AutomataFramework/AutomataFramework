@@ -192,7 +192,8 @@ docs-only ones too: `ci.yml` 296-310 in Framework). Node 24. No new dependency.
 | `previewLink` | ready or merge with no link line | link line present: Framework 19 of 19 (#131 to #149), Examples 12 of 12 (#58 to #69), Site 12 of 12 (#154 to #165), Editors 0 of 8 (no preview job) | enforce in three; Editors D1 |
 | `bypassFlags` | `--no-verify`, `--admin`, and any `gh api` write to `pulls/`, `merges` or `git/refs` the hook has no route for | see D2 | enforce after D2 |
 
-- **O4 (new, 2026-12-08 15:33 UTC, the coordinator's relay of the owner's choice: one pulse an hour).** Pulse B
+- **O4 (new; the owner chose "One pulse an hour" at 2026-12-08 15:33 UTC on the card "Cut pulse cost while pulses
+  wrongly run on Opus?", thread "Find what is draining usage").** Pulse B
   (:43) is off and pulse A (:13) stays. The Settings line of `CLAUDE.md` becomes "Pulse: every hour, run by a Haiku
   5.5 checker. A pulse that finds nothing wrong says nothing." in all four repos, a project line over the kit's
   "every 30 minutes" (shorter, so the file stays at 160 rows). No other rule file names the interval. "Silent for
@@ -405,9 +406,12 @@ it is reported as likely, not as found. Also: "SUCCEEDED" on a task means it fir
   or fired more than 70 minutes ago, or the list cannot be read, say so in the recap." Read both back with
   `get_trigger` and compare with the text here. A task cannot judge its own run from inside it, so with one pulse
   the two tasks check each other: a dead recap is reported within the hour, a dead pulse by the evening.
-- [ ] **P2. The stale one-shots.** For each enabled `limit_wake` task: read its session (`get_session` on its
-  `persistent_session_id`). Delete the task when that session is a finished pulse run; a task that would wake a
-  work thread is left and reported. Then `list_triggers` with `recurring: false, enabled: true` shows none of them.
+- [ ] **P2. The stale one-shots.** The thread "Find what is draining usage" counted over 150 of them, found that
+  sessions cannot delete them, and asked the owner at 15:28 UTC to delete every task named "limit_wake 2026-12-08…"
+  (its report: `/mnt/project-files/usage-drain/bug-report.md`). It also confirms the cause above: the weekly limit
+  ran from 12-03 to 11:00 UTC on 12-08. So this step is only the check: `list_triggers` with `recurring: false,
+  enabled: true` shows none of them; until then the pulse's check 5 reports their count every hour. That thread
+  also found the pulses run on Opus though their model field says Haiku; that bug is its report's, not this plan's.
 - [ ] **P3. Tonight.** At the first wake after 2026-12-09 00:52 UTC the coordinator looks for the recap in the
   project chat. There: K-P is done. Not there: the owner is told, with the task's `last_run`.
 

@@ -1,5 +1,6 @@
 import type { createSaves } from '@automataframework/core'
-import { type SaveRow, exportName, importSlot } from './saves-screen.ts'
+import type { SaveRow } from '../host/host.ts'
+import { exportName, importSlot } from './saves-screen.ts'
 
 /**
  * A save the player brings in from the device, and a copy of the newest save written to it as a plain JSON file.

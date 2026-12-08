@@ -2,12 +2,17 @@ import type { ReadableAtom, WritableAtom } from 'nanostores'
 import type { Credits, Screen } from '../formats/formats.ts'
 import type { Look } from '../theme/default.ts'
 import type { SettingName, Settings, TouchPlace } from '../settings/settings.ts'
-import type { SaveRow } from '../saves-screen/saves-screen.ts'
 import type { Parts } from '../parts/parts.ts'
 import type { Access } from '../access/access.ts'
 import type { Report } from '../remap/remap.ts'
 import type { Has } from '../device/device.ts'
 import type { LayoutRow, TouchEdit } from '../remap/screen-types.ts'
+
+/**
+ * One row of the saves list: the slot, whether it is empty, when it was saved, and what its details read. `unread` is a
+ * slot that holds a save this game cannot read (from a newer version): it is kept, never written over.
+ */
+export type SaveRow = { slot: string; empty: boolean; unread?: boolean; savedAt: number; values: string[] }
 
 /** One row of the controls list: what it does, and the key that does it now. */
 export type ControlRow = {

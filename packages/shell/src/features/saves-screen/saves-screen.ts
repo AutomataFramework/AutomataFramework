@@ -1,8 +1,4 @@
-/**
- * One row of the saves list: the slot, whether it is empty, when it was saved, and what its details read. `unread` is a
- * slot that holds a save this game cannot read (from a newer version): it is kept, never written over.
- */
-export type SaveRow = { slot: string; empty: boolean; unread?: boolean; savedAt: number; values: string[] }
+import type { SaveRow } from '../host/host.ts'
 
 /** The order the saves screen shows: every save, the newest first, then the empty slots in slot order. */
 export function savesInOrder(rows: SaveRow[]): SaveRow[] {

@@ -60,7 +60,7 @@ import { lookOf, softLook } from '../theme/default.ts'
 import { createTouchState } from '../touch-controls/state.ts'
 import { type Messages, createWords, pageWords } from '../words/words.ts'
 import { type Api, createApi } from './api.ts'
-import { makeHost } from './host.ts'
+import { makeHost } from '../make-host/make-host.ts'
 import { type Files, loadFiles, openBox, readBlob, readText, say } from './page.ts'
 
 const pads = (): (Gamepad | null)[] => Array.from(globalThis.navigator.getGamepads?.() ?? [])

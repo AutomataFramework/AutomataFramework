@@ -1,4 +1,4 @@
-// The shell's parts: its feature folders grouped into eleven named parts, each with its own line budget. Both the
+// The shell's parts: its feature folders grouped into fourteen named parts, each with its own line budget. Both the
 // architecture test and `scripts/check-line-budgets.ts` read this table, so it is the one place the grouping lives.
 //
 // Two rules keep it true:
@@ -23,21 +23,15 @@ export const parts: Part[] = [
   {
     name: 'pieces',
     budget: 1200,
-    features: [
-      'parts',
-      'loading',
-      'saves-screen',
-      'error',
-      'host',
-      'hud',
-      'frame-counter',
-      'startup',
-      'controls-banner',
-    ],
+    features: ['parts', 'loading', 'error', 'host', 'hud', 'frame-counter', 'startup', 'controls-banner'],
   },
   { name: 'controls', budget: 700, features: ['touch-controls', 'controls-screen'] },
+  // Split out of `pieces`, `flow` and `start` for step 5's saves (owner card D4, 2026-12-08 19:41 UTC).
+  { name: 'saves', budget: 350, features: ['saves-screen'] },
   { name: 'screens', budget: 850, features: ['screens'] },
-  { name: 'flow', budget: 750, features: ['flow', 'next-episode', 'play', 'navigate'] },
+  { name: 'flow', budget: 300, features: ['flow', 'next-episode'] },
+  { name: 'play', budget: 650, features: ['play', 'navigate'] },
   { name: 'debug', budget: 350, features: ['debug'] },
-  { name: 'start', budget: 850, features: ['start'] },
+  { name: 'facade', budget: 250, features: ['make-host'] },
+  { name: 'start', budget: 700, features: ['start'] },
 ]

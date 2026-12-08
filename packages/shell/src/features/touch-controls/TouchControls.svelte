@@ -13,6 +13,13 @@
 
   let box: HTMLElement | undefined = $state()
   let pushes: Record<string, [number, number]> = $state({})
+  // What a finger holds now. When the controls go away (a menu opens, the game ends, a key hides them) the finger is
+  // lifted where no control hears it, so each one is let go here instead: a held stick never keeps walking.
+  const holding = new Map<string, 'button' | 'stick'>()
+  onMount(() => () => {
+    for (const [action, kind] of holding) host.touchInput(action, kind === 'stick' ? [0, 0] : false)
+    holding.clear()
+  })
 
   // The editor works on a draft: opened, it copies what is kept; left without Save, it keeps nothing.
   onMount(() => {
@@ -64,6 +71,7 @@
       touchPick.set(index)
       return
     }
+    holding.set(action, kind)
     if (kind === 'stick') stickAt(event, action)
     else host.touchInput(action, true)
   }
@@ -75,6 +83,7 @@
   }
   function up(action: string, kind: 'button' | 'stick'): void {
     if (editing) return
+    holding.delete(action)
     if (kind === 'stick') {
       pushes[action] = [0, 0]
       host.touchInput(action, [0, 0])

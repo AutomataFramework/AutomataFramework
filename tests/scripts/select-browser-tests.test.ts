@@ -3,12 +3,18 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   alone,
+  defaultWorkers,
+  estimate,
   gather,
   pack,
+  packBySum,
   pairKey,
+  playwrightOrder,
   reachedBy,
+  reportPairs,
   select,
   splitAlone,
+  startCost,
   type Input,
   type Manifest,
   type PackageJson,
@@ -44,6 +50,7 @@ const pairs: Pair[] = files.flatMap((file) => {
   return projects.map((project) => ({ project, file }))
 })
 const keys = pairs.map(pairKey).toSorted()
+const isAloneKey = (key: string) => (key.split(' › ')[1] ?? '') in alone
 
 function input(changed: string[], more: Partial<Input> = {}): Input {
   return {
@@ -280,6 +287,7 @@ describe('Safari stays: every profile of a chosen file comes with it (AC8)', () 
 })
 
 describe('even pieces (AC6)', () => {
+  // The sum filling, which `pack` falls back on, still balances the sums; the replay is held to its own properties below.
   test('no piece is heavier than the lightest plus the heaviest pair, for many sets of weights', () => {
     let seed = 7
     const random = () => {
@@ -290,7 +298,7 @@ describe('even pieces (AC6)', () => {
       const count = 1 + Math.floor(random() * 60)
       const chosen = keys.slice(0, count)
       const weights = Object.fromEntries(chosen.map((key) => [key, Math.floor(random() * 30_000)]))
-      const pieces = pack(chosen, weights, 6)
+      const pieces = packBySum(chosen, weights, 6)
       expect(pieces).toHaveLength(6)
       expect(pieces.flat().toSorted()).toEqual([...chosen].toSorted())
       const loads = pieces.map((piece) => pieceWeight(piece, weights))
@@ -332,6 +340,182 @@ describe('even pieces (AC6)', () => {
     expect(manifest.pieces.map((piece) => piece.filter((key) => key.includes('newcomer')).length)).toEqual([
       1, 1, 1, 0, 0, 0,
     ])
+  })
+})
+
+// More browser pieces (`docs/superpowers/specs/2026-12-08-more-browser-pieces-design.md`): a piece is filled by how
+// long it will really take, replaying the way Playwright runs it.
+describe('the estimate replays a piece the way Playwright runs it (AC1)', () => {
+  const [first = '', second = '', third = ''] = keys.filter((key) => !isAloneKey(key))
+  const together = [first, second, third]
+  const seconds = (values: number[]) =>
+    Object.fromEntries(together.map((key, index) => [key, (values[index] ?? 0) * 1000]))
+
+  test('the start cost is the measured build of the test game, 8 s, and two workers are the default', () => {
+    expect(startCost).toBe(8_000)
+    expect(defaultWorkers).toBe(2)
+  })
+
+  test('pairs of 60, 30 and 30 s in that order take 76 s on two workers', () => {
+    expect(estimate(together, together, seconds([60, 30, 30]), 2)).toBe(76_000)
+  })
+
+  test('the listed order is what counts, not a sorted one: 30, 30, 60 take 98 s', () => {
+    expect(estimate(together, together, seconds([30, 30, 60]), 2)).toBe(98_000)
+    // The same weights listed the other way round.
+    expect(estimate(together, [third, second, first], seconds([60, 30, 30]), 2)).toBe(98_000)
+  })
+
+  test('one pair alone takes its time plus the start', () => {
+    expect(estimate([first], together, seconds([45]), 2)).toBe(53_000)
+  })
+
+  test('alone pairs come after the rest, one at a time, after one more start', () => {
+    const lone = keys.filter(isAloneKey)
+    expect(lone.length).toBeGreaterThanOrEqual(2)
+    const [a = '', b = ''] = lone
+    const times = { ...seconds([60, 30, 30]), [a]: 20_000, [b]: 24_000 }
+    expect(estimate([...together, a, b], [...together, a, b], times, 2)).toBe(76_000 + 8_000 + 44_000)
+    // A piece of alone pairs only: one start, then each in a row.
+    expect(estimate([a, b], [a, b], times, 2)).toBe(8_000 + 44_000)
+  })
+
+  test('an empty piece takes nothing', () => {
+    expect(estimate([], together, seconds([60, 30, 30]), 2)).toBe(0)
+  })
+
+  test('a pair missing from the order comes after the listed ones, by name', () => {
+    expect(estimate(together, [first], seconds([60, 30, 30]), 2)).toBe(
+      estimate(together, together, seconds([60, 30, 30]), 2),
+    )
+  })
+})
+
+// A spec in a Playwright list report, with one test per project.
+const listedSpec = (file: string, projects: string[]) => ({
+  file,
+  tests: projects.map((projectName) => ({ projectName })),
+})
+
+describe("Playwright's order: every pair of the first project, then the next", () => {
+  test('pairs are ordered by the config’s projects, files kept in their listed order', () => {
+    const listed: Pair[] = [
+      { project: 'computer', file: 'a.spec.ts' },
+      { project: 'small-phone', file: 'a.spec.ts' },
+      { project: 'small-phone', file: 'b.spec.ts' },
+      { project: 'tablet', file: 'b.spec.ts' },
+      { project: 'unknown', file: 'c.spec.ts' },
+    ]
+    expect(playwrightOrder(listed, ['small-phone', 'tablet', 'computer']).map(pairKey)).toEqual([
+      '[small-phone] › a.spec.ts',
+      '[small-phone] › b.spec.ts',
+      '[tablet] › b.spec.ts',
+      '[computer] › a.spec.ts',
+      '[unknown] › c.spec.ts',
+    ])
+  })
+
+  test("a report's pairs come in that order when it names its projects", () => {
+    const report = {
+      config: { projects: [{ name: 'small-phone' }, { name: 'tablet' }] },
+      suites: [
+        { specs: [listedSpec('a.spec.ts', ['small-phone', 'tablet'])] },
+        { specs: [listedSpec('b.spec.ts', ['small-phone'])] },
+      ],
+    }
+    expect(reportPairs(report).map(pairKey)).toEqual([
+      '[small-phone] › a.spec.ts',
+      '[small-phone] › b.spec.ts',
+      '[tablet] › a.spec.ts',
+    ])
+  })
+})
+
+// A fixed-seed generator, so the properties below see the same thousands of weights on every run.
+function seeded(start: number) {
+  let seed = start
+  return () => {
+    seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648
+    return seed / 2_147_483_648
+  }
+}
+const order = pairs.map(pairKey)
+const highest = (pieces: string[][], weights: Record<string, number>, workers = 2) =>
+  Math.max(0, ...pieces.map((piece) => estimate(piece, order, weights, workers)))
+
+describe('filled by the replay: never worse, and the same everywhere (AC2)', () => {
+  test('for 1 to 12 pieces the highest estimate is never above the sum filling’s', () => {
+    const random = seeded(11)
+    for (let round = 0; round < 240; round++) {
+      const count = 1 + (round % 12)
+      const chosen = keys.filter(() => random() < 0.8)
+      const weights = Object.fromEntries(chosen.map((key) => [key, Math.floor(random() * 80_000)]))
+      const options = { order, workers: 2 }
+      const replayed = pack(chosen, weights, count, options)
+      const summed = packBySum(chosen, weights, count)
+      expect(replayed).toHaveLength(count)
+      expect(replayed.flat().toSorted()).toEqual([...chosen].toSorted())
+      expect(highest(replayed, weights)).toBeLessThanOrEqual(highest(summed, weights))
+      // The same input, in another order, gives the same pieces.
+      expect(pack([...chosen].toReversed(), weights, count, options)).toEqual(replayed)
+    }
+  })
+
+  test('a pair with no time weighs the median of the known ones', () => {
+    const chosen = keys.slice(0, 7)
+    const [missing = '', ...known] = chosen
+    const weights = Object.fromEntries(known.map((key, index) => [key, (index + 1) * 10_000]))
+    const median = 35_000
+    expect(pack(chosen, weights, 3, { order })).toEqual(pack(chosen, { ...weights, [missing]: median }, 3, { order }))
+  })
+
+  test('the selector packs with the listed order and the workers it is given', () => {
+    const weights = Object.fromEntries(keys.map((key, index) => [key, ((index * 7919) % 50) * 1000]))
+    const manifest = select(input(['pnpm-lock.yaml'], { times: weights, pieces: 10, workers: 3 }))
+    expect(manifest.pieces).toEqual(pack(manifest.pairs, weights, 10, { order, workers: 3 }))
+    expect(select(input(['pnpm-lock.yaml'], { times: weights })).pieces).toEqual(
+      pack(manifest.pairs, weights, 6, { order, workers: 2 }),
+    )
+  })
+})
+
+describe('better on the real times of one run (AC3)', () => {
+  // Made with `node scripts/browser-times.ts <out> --reports <folder> --pieces 6` from the twelve piece reports of `main`
+  // run 48160638366 (commit 254e5dc), the run the plan measured. The order is Playwright's: the config's projects in
+  // turn, each project's files by path.
+  const real = JSON.parse(
+    readFileSync(join(root, 'tests/scripts/fixtures/browser-times-run-48160638366.json'), 'utf8'),
+  ) as Record<string, number>
+  const projects = [...readFileSync(join(root, 'playwright.config.ts'), 'utf8').matchAll(/name: '([\w-]+)'/g)].map(
+    (match) => match[1] ?? '',
+  )
+  const realPairs = Object.keys(real).map((key) => {
+    const [project = '', file = ''] = key.slice(1).split('] › ')
+    return { project, file }
+  })
+  const realOrder = playwrightOrder(
+    realPairs.toSorted((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0)),
+    projects,
+  ).map(pairKey)
+  const realKeys = Object.keys(real).toSorted()
+  const highestReal = (pieces: string[][]) =>
+    Math.max(...pieces.map((piece) => estimate(piece, realOrder, real, defaultWorkers)))
+
+  test('the fixture holds the whole run: 85 pairs on the four profiles', () => {
+    expect(realKeys).toHaveLength(85)
+    expect(projects).toEqual(['small-phone', 'tablet', 'computer', 'phone-webkit'])
+  })
+
+  test('at 6 pieces the slowest piece is quicker than by the sum', () => {
+    const replayed = highestReal(pack(realKeys, real, 6, { order: realOrder }))
+    const summed = highestReal(packBySum(realKeys, real, 6))
+    expect(replayed).toBeLessThan(summed)
+  })
+
+  test('at 10 pieces the slowest piece is at least 15% quicker than by the sum', () => {
+    const replayed = highestReal(pack(realKeys, real, 10, { order: realOrder }))
+    const summed = highestReal(packBySum(realKeys, real, 10))
+    expect(replayed).toBeLessThanOrEqual(summed * 0.85)
   })
 })
 

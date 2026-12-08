@@ -7,8 +7,13 @@
 // not exactly the chosen pairs, when a chosen pair has no test with a result, or when a run that chose nothing ran
 // something. Without manifests it checks as it always did.
 //
-// Usage: node scripts/check-browser-shards.ts <list.json> <piece.json>... [--manifest <manifest.json>]...
-import { readFileSync } from 'node:fs'
+// Given the reports folder and the number of pieces (`--reports <folder> --pieces <n>`), it first fails on a missing
+// file, a file for a piece above n, or a manifest not split into n pieces, so a count that disagrees anywhere fails.
+//
+// Usage: node scripts/check-browser-shards.ts --reports <folder> --pieces <n>
+//    or: node scripts/check-browser-shards.ts <list.json> <piece.json>... [--manifest <manifest.json>]...
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { basename, join } from 'node:path'
 import type { Manifest } from './select-browser-tests.ts'
 
 interface Test {
@@ -106,10 +111,77 @@ export function findGaps(list: Report, pieces: Report[], manifests: Manifest[] =
 
 const read = <Shape>(file: string): Shape => JSON.parse(readFileSync(file, 'utf8')) as Shape
 
+const isCount = (pieces: number): boolean => Number.isInteger(pieces) && pieces >= 1
+
+/** The files `browser-all` reads from a reports folder for `pieces` pieces: each piece's report, then the alone ones. */
+export function folderFiles(folder: string, pieces: number): { list: string; reports: string[]; manifests: string[] } {
+  const each = (name: (piece: number) => string) =>
+    Array.from({ length: pieces }, (_, index) => join(folder, name(index + 1)))
+  return {
+    list: join(folder, 'list.json'),
+    reports: [...each((piece) => `piece-${piece}.json`), ...each((piece) => `piece-${piece}-alone.json`)],
+    manifests: each((piece) => `manifest-${piece}.json`),
+  }
+}
+
+/**
+ * Checks a reports folder for exactly `pieces` pieces: every file there, none for a piece above it, every manifest
+ * split into that many pieces, and then every test run once, as `findGaps` checks it. A count that disagrees anywhere
+ * fails; it never checks fewer tests.
+ */
+export function checkFolder(folder: string, pieces: number): { gaps: string[]; summary: string } {
+  if (!isCount(pieces)) return { gaps: [`--pieces ${pieces} is not a whole number of 1 or more`], summary: '' }
+  const files = folderFiles(folder, pieces)
+  const wanted = [files.list, ...files.reports, ...files.manifests]
+  const gaps = wanted.filter((file) => !existsSync(file)).map((file) => `${basename(file)} is missing`)
+  for (const name of readdirSync(folder).toSorted()) {
+    const piece = /^(?:piece-(\d+)(?:-alone)?|manifest-(\d+))\.json$/.exec(name)
+    if (piece !== null && Number(piece[1] ?? piece[2]) > pieces) gaps.push(`${name} is for a piece above ${pieces}`)
+  }
+  if (gaps.length > 0) return { gaps, summary: `${gaps.length} gaps: the reports folder is not ${pieces} pieces.` }
+
+  const manifests = files.manifests.map((file) => read<Manifest>(file))
+  manifests.forEach((manifest, index) => {
+    if (manifest.pieces.length !== pieces)
+      gaps.push(`manifest-${index + 1}.json split the tests into ${manifest.pieces.length} pieces, not ${pieces}`)
+  })
+  const list = read<Report>(files.list)
+  gaps.push(
+    ...findGaps(
+      list,
+      files.reports.map((file) => read<Report>(file)),
+      manifests,
+    ),
+  )
+  const mode = manifests[0] ? ` Mode ${manifests[0].mode}: ${manifests[0].why.join('; ')}` : ''
+  const summary =
+    gaps.length === 0
+      ? `All ${tests(list).size} browser tests ran once across ${pieces} pieces (${files.reports.length} reports).`
+      : `${gaps.length} gaps: the browser tests did not run as chosen.`
+  return { gaps, summary: `${summary}${mode}` }
+}
+
+const usage = [
+  'Usage: node scripts/check-browser-shards.ts --reports <folder> --pieces <n>',
+  '   or: node scripts/check-browser-shards.ts <list.json> <piece.json>... [--manifest <manifest.json>]...',
+].join('\n')
+
 if (import.meta.main) {
+  const args = process.argv.slice(2)
+  if (args.includes('--reports') || args.includes('--pieces')) {
+    const folder = args[args.indexOf('--reports') + 1]
+    const pieces = args[args.indexOf('--pieces') + 1]
+    if (!args.includes('--reports') || !args.includes('--pieces') || folder === undefined || pieces === undefined) {
+      console.error(usage)
+      process.exit(1)
+    }
+    const { gaps, summary } = checkFolder(folder, Number(pieces))
+    for (const gap of gaps) console.error(gap)
+    if (summary !== '') console.log(summary)
+    process.exit(gaps.length === 0 ? 0 : 1)
+  }
   const files: string[] = []
   const manifestFiles: string[] = []
-  const args = process.argv.slice(2)
   for (let index = 0; index < args.length; index++) {
     const arg = args[index] ?? ''
     if (arg === '--manifest') manifestFiles.push(args[++index] ?? '')
@@ -117,9 +189,7 @@ if (import.meta.main) {
   }
   const [listFile, ...pieceFiles] = files
   if (listFile === undefined || pieceFiles.length === 0 || manifestFiles.includes('')) {
-    console.error(
-      'Usage: node scripts/check-browser-shards.ts <list.json> <piece.json>... [--manifest <manifest.json>]...',
-    )
+    console.error(usage)
     process.exit(1)
   }
   const list = read<Report>(listFile)

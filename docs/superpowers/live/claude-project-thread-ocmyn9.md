@@ -1,0 +1,4 @@
+- Task: more browser pieces, pull request 1 (units 1 to 3 of `specs/2026-12-08-more-browser-pieces-design.md`), lane 2.
+- Last commit: 40dc0b4 (main, before the first commit of this branch), 2026-12-08 22:18 UTC.
+- Next step: commit scripts and tests, open the draft pull request, hand it to the coordinator's Fable 5.2 reviewer.
+- Open decisions: none (pull request 2 waits on the owner's card on the number of pieces).

@@ -1,9 +1,12 @@
-// Records how long each browser test pair took, from the six piece reports of a run on `main`. CI saves the file in
+// Records how long each browser test pair took, from every piece report of a run on `main`. CI saves the file in
 // its cache, and the next runs' pieces are filled evenly from it (`scripts/select-browser-tests.ts`). Only `main`
 // writes it; nothing is committed. A pair is one spec file on one Playwright project, named as `--test-list` names it.
 //
-// Usage: node scripts/browser-times.ts <out.json> <piece.json>...
-import { readFileSync, writeFileSync } from 'node:fs'
+// Usage: node scripts/browser-times.ts <out.json> --reports <folder> --pieces <n>
+//    or: node scripts/browser-times.ts <out.json> <piece.json>...
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { basename } from 'node:path'
+import { folderFiles } from './check-browser-shards.ts'
 
 interface Suite {
   specs?: { file: string; tests: { projectName: string; results: { duration?: number }[] }[] }[]
@@ -41,13 +44,29 @@ export function timesJson(times: Record<string, number>): string {
   return text
 }
 
+const readReport = (file: string): Report => JSON.parse(readFileSync(file, 'utf8')) as Report
+
+/** The times from a reports folder of `pieces` pieces: each piece's report and its alone report, none missing. */
+export function timesFromFolder(folder: string, pieces: number): Record<string, number> {
+  if (!Number.isInteger(pieces) || pieces < 1) throw new Error(`--pieces ${pieces} is not a whole number of 1 or more`)
+  const { reports } = folderFiles(folder, pieces)
+  const missing = reports.filter((file) => !existsSync(file)).map((file) => `${basename(file)} is missing`)
+  if (missing.length > 0) throw new Error(missing.join('; '))
+  return recordTimes(reports.map(readReport))
+}
+
 if (import.meta.main) {
-  const [out, ...pieceFiles] = process.argv.slice(2)
-  if (out === undefined || pieceFiles.length === 0) {
-    console.error('Usage: node scripts/browser-times.ts <out.json> <piece.json>...')
+  const [out, ...rest] = process.argv.slice(2)
+  const byFolder = rest.includes('--reports') || rest.includes('--pieces')
+  const folder = rest[rest.indexOf('--reports') + 1]
+  const pieces = rest[rest.indexOf('--pieces') + 1]
+  const badFolder = byFolder && (!rest.includes('--reports') || !rest.includes('--pieces') || !folder || !pieces)
+  if (out === undefined || rest.length === 0 || badFolder) {
+    console.error('Usage: node scripts/browser-times.ts <out.json> --reports <folder> --pieces <n>')
+    console.error('   or: node scripts/browser-times.ts <out.json> <piece.json>...')
     process.exit(1)
   }
-  const times = recordTimes(pieceFiles.map((file) => JSON.parse(readFileSync(file, 'utf8')) as Report))
+  const times = byFolder ? timesFromFolder(folder ?? '', Number(pieces)) : recordTimes(rest.map(readReport))
   writeFileSync(out, timesJson(times))
   console.log(`Recorded the times of ${Object.keys(times).length} browser test pairs in ${out}.`)
 }

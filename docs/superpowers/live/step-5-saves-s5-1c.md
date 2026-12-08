@@ -1,0 +1,4 @@
+- Task: S5-1c "what is drawn" (save cards, the sign, the bin, the save list, formats, save-cards journey), step 5 saves.
+- Last commit: 54ad15c (S5-1a, the slice branch's head when this part started, 2026-12-08T20:15Z).
+- Next: unit tests first for played.ts, sign.ts and the card order, then the drawn parts.
+- Open decisions: none.

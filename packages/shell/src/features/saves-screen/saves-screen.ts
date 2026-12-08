@@ -1,9 +1,26 @@
 import type { SaveRow } from '../host/host.ts'
 
-/** The order the saves screen shows: every save, the newest first, then the empty slots in slot order. */
+const kept = (row: SaveRow): boolean => !row.empty && row.unread !== true
+
+/**
+ * The order "Your saves" shows: the Autosave first when it holds a save (owner, D2: pinned to the top), then every
+ * other save, the newest first, then the saves this game cannot read, then the empty slots in slot order.
+ */
 export function savesInOrder(rows: SaveRow[]): SaveRow[] {
-  const kept = rows.filter((row) => !row.empty && !row.unread).toSorted((a, b) => b.savedAt - a.savedAt)
-  return [...kept, ...rows.filter((row) => row.unread === true), ...rows.filter((row) => row.empty)]
+  const saves = rows
+    .filter(kept)
+    .toSorted((a, b) => Number(b.slot === 'auto') - Number(a.slot === 'auto') || b.savedAt - a.savedAt)
+  return [...saves, ...rows.filter((row) => row.unread === true), ...rows.filter((row) => row.empty)]
+}
+
+/** What "Save your game" lists: Save 1 to 3 in slot order, never the Autosave, which only the game writes. */
+export const saveSlots = (rows: SaveRow[]): SaveRow[] =>
+  rows.filter((row) => row.slot !== 'auto').toSorted((a, b) => a.slot.localeCompare(b.slot))
+
+/** The slot "Save your game" points the player at: the first empty one, else the oldest save it may write over. */
+export function mainSaveSlot(rows: SaveRow[]): string | undefined {
+  const slots = saveSlots(rows)
+  return (slots.find((row) => row.empty) ?? slots.filter(kept).toSorted((a, b) => a.savedAt - b.savedAt)[0])?.slot
 }
 
 /** When a save was made, in plain words: "Today 14:05" today, the date and time on any other day. */

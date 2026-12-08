@@ -546,6 +546,9 @@ const API_VALUE_FLAGS = /^(-[XfFHqtp]|--method|--field|--raw-field|--header|--in
 const GATED_MUTATIONS = /\b(mergePullRequest|enablePullRequestAutoMerge|markPullRequestReadyForReview)\b/;
 const PR_MUTATIONS = /\b(createPullRequest|updatePullRequest|createRef|updateRef|deleteRef)\b/;
 const GATED_REST = /^(?:repos\/)?([^/]+)\/([^/]+)\/pulls\/(\d+)\/(merge|ccr\/auto_merge|ccr\/ready_for_review)$/;
+// Four plain pull request steps that hosts refusing GraphQL can take only over REST: back to draft, mark a review note
+// done, ask for a review, answer a review note. POST or PUT only (owner card D2, 2026-12-08 15:35 UTC).
+const PLAIN_PR_WRITES = /^repos\/[^/]+\/[^/]+\/pulls\/\d+\/(ccr\/convert_to_draft|ccr\/comments\/\d+\/resolve|requested_reviewers|comments\/\d+\/replies)$/;
 const CREATE_FIELDS = ['title', 'head', 'head_repo', 'base', 'body', 'draft', 'maintainer_can_modify'];
 // The only fields a session may change on its own open pull request over REST (the owner's card, 2026-12-04 15:39 UTC).
 const EDIT_FIELDS = ['title', 'body'];
@@ -663,6 +666,8 @@ function apiChecks(ctx, cwd, inRepo, ghRepo, given, givenDynamic, stdin, refuse)
   }
   if (!gated) {
     if (!inRepo) return;
+    // With fields and no -X, gh sends a POST; a method the hooks cannot read stays refused.
+    if (PLAIN_PR_WRITES.test(path) && !methodDyn && ['POST', 'PUT'].includes(method ?? 'POST')) return;
     if (/(^|\/)(pulls|merges|git\/refs)(\/|$)/.test(path)) refuse('bypassFlags', AROUND);
     return;
   }
@@ -787,12 +792,12 @@ export function judge(input, judged = null) {
 
 function checkSetup(root) {
   const blanks = [];
-  for (const file of ['CLAUDE.md', '.claude/hooks/rules.json'])
+  for (const file of ['CLAUDE.md', '.claude/hooks/rules.json', '.claude/settings.json'])
     for (const m of (readText(join(root, file)) ?? '').matchAll(/\[[A-Z][A-Z0-9 _-]{2,}\]/g)) blanks.push(`${file}: ${m[0]}`);
   const hooks = JSON.parse(readText(join(root, '.claude/settings.json')) ?? '{}').hooks ?? {};
   for (const event of ['SessionStart', 'PreToolUse', 'PostToolUse', 'Stop'])
     if (!JSON.stringify(hooks[event] ?? []).includes('.claude/hooks/rules.mjs')) blanks.push(`.claude/settings.json: no ${event} hook runs rules.mjs`);
-  console.log(blanks.length ? `Left to fill:\n- ${blanks.join('\n- ')}` : 'No blank left.');
+  console.log(blanks.length ? `Left to fill:\n- ${[...new Set(blanks)].join('\n- ')}` : 'No blank left.');
   return blanks.length ? 1 : 0;
 }
 

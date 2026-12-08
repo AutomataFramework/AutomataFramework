@@ -502,9 +502,14 @@ describe('ready and merge', () => {
     expect(refused(bash('gh pr ready 5', pass))).toBe(false);
     expect(refused(bash('gh pr merge 5 --merge', pass))).toBe(false);
   });
-  test('previewLink: the marker in rules.json is the one the preview job writes', async () => {
-    const { bodyMarker } = await import(join(HOOKS, '..', '..', 'scripts', 'preview.ts'));
-    expect(JSON.parse(readFileSync(`${HOOKS}/rules.json`, 'utf8')).previewLink.marker).toBe(bodyMarker);
+  test('previewLink: the marker in rules.json is the one the preview job writes; with no preview job, the check is watched', async () => {
+    const rules = JSON.parse(readFileSync(`${HOOKS}/rules.json`, 'utf8'));
+    const preview = join(HOOKS, '..', '..', 'scripts', 'preview.ts');
+    if (existsSync(preview)) expect(rules.previewLink.marker).toBe((await import(preview)).bodyMarker);
+    else {
+      const watching: { check: string; mode: string }[] = JSON.parse(readFileSync(join(HOOKS, '..', 'kit', 'differences.json'), 'utf8')).watching;
+      expect(watching.find((w) => w.check === 'previewLink')?.mode).toBe(rules.previewLink.mode);
+    }
   });
   test('planAudit: a spec or plan needs a PASS on the head to go ready or merge, in lane 1 too', () => {
     const lane1 = GOOD_BODY.replace('## Lane\n2', '## Lane\n1');
@@ -516,6 +521,34 @@ describe('ready and merge', () => {
       expect([cmd, refused(bash(cmd, view(head, [`${head.slice(0, 7)} PASS`, `${head.slice(0, 7)} FAIL: 1 important`], specs)))]).toEqual([cmd, true]);
       expect([cmd, refused(bash(cmd, view(head, [`${head.slice(0, 7)} PASS`], specs)))]).toEqual([cmd, false]);
       expect([cmd, refused(bash(cmd, view(head, [], { body: lane1, files: [{ path: 'docs/notes.md' }] })))]).toEqual([cmd, false]);
+    }
+  });
+  test('planAudit: its PASS carries through an audit commit and a live-state delete, not code (KIT-fix, #133)', () => {
+    commit('docs/superpowers/live/feature.md', 'Task: x\nLast commit: a\nNext step: b\nOpen decisions: none\n');
+    const head = commit('docs/superpowers/specs/x.md', 'spec');
+    const pass = [`${head.slice(0, 7)} PASS`];
+    const specs = { files: [{ path: 'docs/superpowers/specs/x.md' }] };
+    commit('docs/superpowers/audits/x.md', 'audit');
+    g('rm', '-q', 'docs/superpowers/live/feature.md'); g('commit', '-q', '-m', 'Live state gone\n\nChecked: none (test)');
+    const notes = g('rev-parse', 'HEAD');
+    for (const cmd of ['gh pr ready 5', 'gh pr merge 5 --merge']) expect([cmd, refused(bash(cmd, view(notes, pass, specs)))]).toEqual([cmd, false]);
+    const code = commit('src/a.ts', 'a');
+    for (const cmd of ['gh pr ready 5', 'gh pr merge 5 --merge']) expect([cmd, refused(bash(cmd, view(code, pass, specs)))]).toEqual([cmd, true]);
+  });
+  test('bypassFlags: four plain pull request steps go over REST; every other write to pulls, merges or refs is refused (D2)', () => {
+    for (const cmd of ['gh api -X POST repos/o/r/pulls/5/ccr/convert_to_draft', 'gh api -X PUT repos/o/r/pulls/5/ccr/convert_to_draft',
+      'gh api -X POST repos/o/r/pulls/5/ccr/comments/123/resolve', 'gh api -X POST repos/o/r/pulls/5/requested_reviewers -f "reviewers[]=mcthaydt"',
+      'gh api -X POST repos/o/r/pulls/5/comments/123/replies -f body=Fixed', 'gh api repos/o/r/pulls/5/requested_reviewers -f "reviewers[]=mcthaydt"',
+      'gh api repos/o/r/pulls/5/comments/123/replies -f body=Fixed'])
+      expect([cmd, refused(bash(cmd))]).toEqual([cmd, false]);
+    for (const cmd of ['gh api -X DELETE repos/o/r/pulls/5/ccr/convert_to_draft', 'gh api -X DELETE repos/o/r/pulls/5/ccr/comments/123/resolve',
+      'gh api -X DELETE repos/o/r/pulls/5/requested_reviewers -f "reviewers[]=mcthaydt"', 'gh api -X DELETE repos/o/r/pulls/5/comments/123/replies',
+      'gh api -X PATCH repos/o/r/pulls/5/comments/123/replies -f body=x', 'gh api -X POST repos/o/r/pulls/5/reviews -f event=APPROVE',
+      'gh api -X PUT repos/o/r/pulls/5/update-branch', 'gh api -X POST repos/o/r/merges -f base=main -f head=feature',
+      'gh api -X POST repos/o/r/git/refs/heads/x -f sha=abc', 'gh api -X PATCH repos/o/r/pulls/5 -f state=closed',
+      'gh api -X POST repos/o/r/pulls/5/comments/123/replies/x -f body=x', 'M=POST && gh api -X "$M" repos/o/r/pulls/5/requested_reviewers -f "reviewers[]=mcthaydt"']) {
+      const r = bash(cmd);
+      expect([cmd, refused(r)]).toEqual([cmd, true]);
     }
   });
 });
@@ -675,6 +708,12 @@ describe('setup', () => {
     const r = spawnSync('node', [script(), '--check'], { cwd: repo, encoding: 'utf8' });
     expect([r.status, r.stdout]).toEqual([1, expect.stringContaining('[COMMIT AUTHOR]')]);
     write('CLAUDE.md', CLAUDE_MD);
+    const settings = JSON.parse(readFileSync(SETTINGS, 'utf8'));
+    write('.claude/settings.json', JSON.stringify({ ...settings, permissions: { allow: ['Bash(gh api repos/[GITHUB OWNER]/*)', 'Bash(gh api "repos/[GITHUB OWNER]/*)'] } }));
+    const s = spawnSync('node', [script(), '--check'], { cwd: repo, encoding: 'utf8' });
+    expect([s.status, s.stdout]).toEqual([1, expect.stringContaining('.claude/settings.json: [GITHUB OWNER]')]);
+    expect(s.stdout.split('.claude/settings.json: [GITHUB OWNER]').length).toBe(2);
+    write('.claude/settings.json', JSON.stringify({ ...settings, permissions: { allow: ['Bash(gh api repos/ann/*)'] } }));
     expect(spawnSync('node', [script(), '--check'], { cwd: repo, encoding: 'utf8' }).stdout).toContain('No blank left.');
   });
   test('--install-user adds the launcher once and keeps other settings; the launcher runs the repo below', () => {

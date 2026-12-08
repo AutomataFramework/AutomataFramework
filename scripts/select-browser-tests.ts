@@ -99,6 +99,22 @@ export function reachedBy(packages: Record<string, PackageJson>): Map<string, Se
   return result
 }
 
+/**
+ * Spec files that must not share the machine: each piece runs them after the others, one at a time. Each names its
+ * record in `docs/superpowers/flaky/`. A file goes here only when two workers shake a test that measures real time
+ * (the design's "If two workers shake a test", step 2), and leaves once the test no longer does.
+ */
+export const alone: Record<string, string> = {
+  'shell/tests/journeys/menus.spec.ts': '2026-12-08-menus-stick-resume-two-workers.md',
+}
+
+const isAlone = (key: string): boolean => (key.split(' › ')[1] ?? '') in alone
+
+/** A piece's pairs split into those run two at a time and those run alone, every profile of an alone file alone. */
+export function splitAlone(keys: string[]): { together: string[]; alone: string[] } {
+  return { together: keys.filter((key) => !isAlone(key)), alone: keys.filter(isAlone) }
+}
+
 const median = (values: number[]): number => {
   const sorted = [...values].toSorted((a, b) => a - b)
   const middle = Math.floor(sorted.length / 2)
@@ -111,10 +127,14 @@ const median = (values: number[]): number => {
  * ones; with no times at all every pair weighs the same.
  */
 export function pack(pairs: string[], times: Record<string, number>, count: number): string[][] {
-  const known = pairs.map((key) => times[key]).filter((time): time is number => typeof time === 'number')
+  const timeOf = (key: string): number | undefined => {
+    const time = times[key]
+    return typeof time === 'number' && Number.isFinite(time) ? time : undefined
+  }
+  const known = pairs.map(timeOf).filter((time): time is number => time !== undefined)
   const fallback = known.length > 0 ? median(known) : 1
   const weighed = [...new Set(pairs)]
-    .map((key) => ({ key, weight: times[key] ?? fallback }))
+    .map((key) => ({ key, weight: timeOf(key) ?? fallback }))
     .toSorted((a, b) => b.weight - a.weight || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
   const pieces = Array.from({ length: count }, () => ({ keys: [] as string[], load: 0 }))
   for (const { key, weight } of weighed) {
@@ -166,7 +186,6 @@ export function select(input: Input): Manifest {
   const chosen = new Set<string>()
   const why: string[] = []
   const doubts: string[] = []
-  let reachFired = false
   let unitFired = false
   for (const file of input.changed) {
     const reason = classify(file, input.packages)
@@ -181,9 +200,10 @@ export function select(input: Input): Manifest {
       for (const pair of found) chosen.add(pairKey(pair))
       why.push(`${file}: itself, on ${found.length} profile(s)`)
     } else {
-      reachFired = true
       const by = [...(reachers.get(reason.name) ?? [reason.name])].toSorted()
       const found = input.pairs.filter((pair) => by.includes(pair.file.split('/')[0] ?? ''))
+      // A code change whose own reach finds no browser test is a doubt, whatever the other changes choose.
+      if (found.length === 0) doubts.push(`${file}: ${reason.name} code reaches no browser test`)
       for (const pair of found) chosen.add(pairKey(pair))
       why.push(`${file}: ${reason.name} code, reached by the specs of ${by.join(', ')}`)
     }
@@ -196,7 +216,6 @@ export function select(input: Input): Manifest {
   if (added.length > 0) why.push(`Playwright's import graph adds ${added.length} more pair(s)`)
 
   if (chosen.size === 0) {
-    if (reachFired) return everything([...why, 'a code change reaches no browser test, so everything runs'])
     if (unitFired) return { mode: 'none', why, pairs: [], pieces: pack([], {}, input.pieces) }
     return everything(['nothing in the diff says what to run'])
   }
@@ -284,6 +303,8 @@ function playwrightList(extra: string[]): Pair[] {
   return reportPairs(report)
 }
 
+const lines = (keys: string[]): string => keys.map((key) => `${key}\n`).join('')
+
 const git = (...args: string[]): string => execFileSync('git', args, { encoding: 'utf8' }).trim()
 
 function option(args: string[], name: string, otherwise?: string): string {
@@ -327,22 +348,30 @@ if (import.meta.main) {
   )
   const manifest = select(input)
   const mine = manifest.pieces[piece - 1] ?? []
+  const { together, alone: lone } = splitAlone(mine)
 
   mkdirSync(reportsDir, { recursive: true })
   mkdirSync(listsDir, { recursive: true })
   writeFileSync(join(reportsDir, `manifest-${piece}.json`), `${JSON.stringify(manifest, null, 2)}\n`)
-  writeFileSync(join(listsDir, 'piece.txt'), mine.map((key) => `${key}\n`).join(''))
-  writeFileSync(join(listsDir, 'all.txt'), manifest.pairs.map((key) => `${key}\n`).join(''))
-  // An empty piece calls no Playwright, so it writes the report itself; `browser-all` always finds six.
-  if (mine.length === 0) writeFileSync(join(reportsDir, `piece-${piece}.json`), emptyReport)
+  writeFileSync(join(listsDir, 'piece.txt'), lines(together))
+  writeFileSync(join(listsDir, 'alone.txt'), lines(lone))
+  writeFileSync(join(listsDir, 'all.txt'), lines(manifest.pairs))
+  // A list with nothing in it calls no Playwright, so its report is written here; `browser-all` always finds twelve.
+  if (together.length === 0) writeFileSync(join(reportsDir, `piece-${piece}.json`), emptyReport)
+  if (lone.length === 0) writeFileSync(join(reportsDir, `piece-${piece}-alone.json`), emptyReport)
   // With nothing chosen, piece 1's list of every chosen test is empty too.
   const list = piece === 1 && manifest.mode !== 'none'
   if (piece === 1 && !list) writeFileSync(join(reportsDir, 'list.json'), emptyReport)
   if (process.env.GITHUB_OUTPUT)
-    appendFileSync(process.env.GITHUB_OUTPUT, `run=${mine.length > 0}\nlist=${list}\nmode=${manifest.mode}\n`)
+    appendFileSync(
+      process.env.GITHUB_OUTPUT,
+      `run=${together.length > 0}\nalone=${lone.length > 0}\nlist=${list}\nmode=${manifest.mode}\n`,
+    )
 
   console.log(`Mode: ${manifest.mode}, ${manifest.pairs.length} of ${input.pairs.length} pairs chosen.`)
   for (const line of manifest.why) console.log(`  why: ${line}`)
-  console.log(`Piece ${piece} of ${count} runs ${mine.length} pair(s):`)
-  for (const key of mine) console.log(`  ${key}`)
+  console.log(`Piece ${piece} of ${count} runs ${together.length} pair(s) two at a time:`)
+  for (const key of together) console.log(`  ${key}`)
+  console.log(`then ${lone.length} pair(s) alone:`)
+  for (const key of lone) console.log(`  ${key}`)
 }

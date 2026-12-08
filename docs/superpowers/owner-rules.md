@@ -106,3 +106,13 @@ Every instruction the owner gives, one dated line each, written in the turn it i
 - 2026-12-08 19:47 UTC, card "Set the quality bar the save screens must beat before step 5 is done": "Just meet the plan's checks". And typed the same minute: "It's clear enough from the mockup". Step 5 has no comparison with other games; its bar is the spec's own checks and the mockup.
 - 2026-12-08 19:48 UTC: "You can have multiple threads going for the same step btw". A step may be built by several threads at once, each owning different files.
 - 2026-12-08 19:58 UTC, card "Choose how several builder threads share the save work's code branch": "All push to one shared branch". For S5-1 every builder thread pushes to the one slice branch, each only the files it owns; one branch, one pull request, no part branches.
+- 2026-12-08 20:51 UTC, card "Slow-phone notice covers pause, HUD and title: drop or fold?": "Fold into step 6 (Sound)". Rows 3-s, 4-p1 and PG-f N11 are built with step 6.
+- 2026-12-08 20:52 UTC, card "Debug window folding, dragging and steady buttons: drop or fold?": "Fold into step 8 (Replay)". PG-f N13 and DBG-b are built with step 8.
+- 2026-12-08 20:52 UTC, card "Pause button reads 'Paused' during play, plus debug licence banner: drop or fold?": "Fold into step 6 (Sound)". PG-f P1 and N10 are built with step 6.
+- 2026-12-08 20:52 UTC, card "Menu buttons below the fold on a sideways small phone: drop or fold?": "Fold into step 6 (Sound)". Row 4-m is built with step 6.
+- 2026-12-08 20:52 UTC, card "On-screen Jump and Run buttons overlap on a small phone: drop or fold?": "Fold into step 6 (Sound)". Row 4-o is built with step 6.
+- 2026-12-08 20:52 UTC, card "Two touch-finger fixes (cancelled finger, second finger lifted): drop or fold?": "Fold into step 6 (Sound)". Rows 4-h1 and 4-h2 are built with step 6.
+- 2026-12-08 20:53 UTC, card "Controls strip shows the wrong hint before the first screen: drop or fold?": "Fold into step 7 (Languages)". Row CB-p is built with step 7.
+- 2026-12-08 20:53 UTC, card "Four small step 4 notes (test gaps, palette names wrapping): drop or fold?": "Fold into step 7 (Languages)". Row 4-n is built with step 7.
+- 2026-12-08 20:53 UTC, card "Slow Playwright image pull in Framework CI: drop or fold?": "Drop it". The row leaves the queue; a new timeout on the pull comes back as a new row.
+- 2026-12-08 20:54 UTC, card "Editors rules say 'Tests: bun test' but there are no tests: drop or fold?": "Fold into step 5's retro". Step 5's retrospective rule-change pull request also sets that Editors line to "Tests: none yet", with the owner's yes on that pull request.

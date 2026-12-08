@@ -2,8 +2,14 @@
 // into pieces that run side by side (`--shard`); each piece writes a Playwright JSON report, and one piece also writes
 // the list of every test (`--list`). A test counts as run when it has a result, a skipped one included.
 //
-// Usage: node scripts/check-browser-shards.ts <list.json> <piece.json>...
+// When CI sizes the run (`scripts/select-browser-tests.ts`), each piece also writes the manifest it chose from, and
+// the list is made from the manifest's pairs. Then this also fails when the pieces chose differently, when the list is
+// not exactly the chosen pairs, when a chosen pair has no test with a result, or when a run that chose nothing ran
+// something. Without manifests it checks as it always did.
+//
+// Usage: node scripts/check-browser-shards.ts <list.json> <piece.json>... [--manifest <manifest.json>]...
 import { readFileSync } from 'node:fs'
+import type { Manifest } from './select-browser-tests.ts'
 
 interface Test {
   projectName: string
@@ -30,13 +36,13 @@ export interface Report {
  * Each test in a report, keyed by its title, project, file and line, with whether it ran. Playwright's spec id is not
  * the key: it differs between a sharded run and the list.
  */
-function tests(report: Report): Map<string, { name: string; ran: boolean }> {
-  const found = new Map<string, { name: string; ran: boolean }>()
+function tests(report: Report): Map<string, { name: string; ran: boolean; pair: string }> {
+  const found = new Map<string, { name: string; ran: boolean; pair: string }>()
   const walk = (suite: Suite): void => {
     for (const spec of suite.specs ?? [])
       for (const test of spec.tests) {
         const name = `${spec.title} [${test.projectName}] (${spec.file}:${spec.line})`
-        found.set(name, { name, ran: test.results.length > 0 })
+        found.set(name, { name, ran: test.results.length > 0, pair: `[${test.projectName}] › ${spec.file}` })
       }
     for (const child of suite.suites ?? []) walk(child)
   }
@@ -44,18 +50,51 @@ function tests(report: Report): Map<string, { name: string; ran: boolean }> {
   return found
 }
 
-/** Every way the pieces fall short of running each listed test once. Empty when they don't. */
-export function findGaps(list: Report, pieces: Report[]): string[] {
+/** What every piece must agree on. */
+const shape = (manifest: Manifest) => JSON.stringify([manifest.mode, manifest.pairs, manifest.pieces])
+
+/** Every way the manifests disagree with each other or with the list. */
+function manifestGaps(listed: Map<string, { pair: string }>, manifests: Manifest[]): string[] {
+  const [first] = manifests
+  if (first === undefined) return []
+  const gaps: string[] = []
+  manifests.forEach((manifest, index) => {
+    if (shape(manifest) !== shape(first))
+      gaps.push(`the pieces chose different tests: piece ${index + 1} differs from piece 1`)
+  })
+  const chosen = new Set(first.pairs)
+  const inList = new Set([...listed.values()].map((test) => test.pair))
+  for (const pair of [...inList].toSorted())
+    if (!chosen.has(pair)) gaps.push(`the list has ${pair}, which the manifest did not choose`)
+  for (const pair of first.pairs)
+    if (!inList.has(pair)) gaps.push(`the manifest chose ${pair}, which is not in the list`)
+  return gaps
+}
+
+/**
+ * Every way the pieces fall short of running each listed test once, and with manifests, each chosen pair. Empty when
+ * they don't.
+ */
+export function findGaps(list: Report, pieces: Report[], manifests: Manifest[] = []): string[] {
   const listed = tests(list)
-  if (listed.size === 0) return ['the list has no tests']
   const runs = new Map<string, { name: string; count: number }>()
+  const pairsRun = new Set<string>()
   for (const piece of pieces)
     for (const [key, test] of tests(piece)) {
       if (!test.ran) continue
       const seen = runs.get(key)
       runs.set(key, { name: test.name, count: (seen?.count ?? 0) + 1 })
+      pairsRun.add(test.pair)
     }
-  const gaps: string[] = []
+  if (manifests[0]?.mode === 'none') {
+    const gaps = manifestGaps(listed, manifests)
+    for (const run of runs.values()) gaps.push(`the manifest chose no tests, but ${run.name} ran`)
+    return gaps
+  }
+  if (listed.size === 0) return ['the list has no tests', ...manifestGaps(listed, manifests)]
+  const gaps: string[] = manifestGaps(listed, manifests)
+  for (const pair of manifests[0]?.pairs ?? [])
+    if (!pairsRun.has(pair)) gaps.push(`${pair} was chosen but no test in it has a result`)
   for (const [key, test] of listed) {
     const count = runs.get(key)?.count ?? 0
     if (count === 0) gaps.push(`${test.name} did not run`)
@@ -65,20 +104,37 @@ export function findGaps(list: Report, pieces: Report[]): string[] {
   return gaps
 }
 
+const read = <Shape>(file: string): Shape => JSON.parse(readFileSync(file, 'utf8')) as Shape
+
 if (import.meta.main) {
-  const [listFile, ...pieceFiles] = process.argv.slice(2)
-  if (listFile === undefined || pieceFiles.length === 0) {
-    console.error('Usage: node scripts/check-browser-shards.ts <list.json> <piece.json>...')
+  const files: string[] = []
+  const manifestFiles: string[] = []
+  const args = process.argv.slice(2)
+  for (let index = 0; index < args.length; index++) {
+    const arg = args[index] ?? ''
+    if (arg === '--manifest') manifestFiles.push(args[++index] ?? '')
+    else files.push(arg)
+  }
+  const [listFile, ...pieceFiles] = files
+  if (listFile === undefined || pieceFiles.length === 0 || manifestFiles.includes('')) {
+    console.error(
+      'Usage: node scripts/check-browser-shards.ts <list.json> <piece.json>... [--manifest <manifest.json>]...',
+    )
     process.exit(1)
   }
-  const read = (file: string): Report => JSON.parse(readFileSync(file, 'utf8')) as Report
-  const list = read(listFile)
-  const gaps = findGaps(list, pieceFiles.map(read))
+  const list = read<Report>(listFile)
+  const manifests = manifestFiles.map((file) => read<Manifest>(file))
+  const gaps = findGaps(
+    list,
+    pieceFiles.map((file) => read<Report>(file)),
+    manifests,
+  )
   for (const gap of gaps) console.error(gap)
+  const mode = manifests[0] ? ` Mode ${manifests[0].mode}: ${manifests[0].why.join('; ')}` : ''
   console.log(
     gaps.length === 0
-      ? `All ${tests(list).size} browser tests ran once across ${pieceFiles.length} pieces.`
-      : `${gaps.length} browser tests did not run exactly once.`,
+      ? `All ${tests(list).size} browser tests ran once across ${pieceFiles.length} pieces.${mode}`
+      : `${gaps.length} gaps: the browser tests did not run as chosen.${mode}`,
   )
   process.exit(gaps.length === 0 ? 0 : 1)
 }

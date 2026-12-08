@@ -25,6 +25,13 @@ function step(text: string, marker: string): string {
   return next < 0 ? text.slice(start) : text.slice(start, start + marker.length + next)
 }
 
+// The text of the one step that holds `content`.
+function stepHolding(text: string, content: string): string {
+  const steps = text.split(/\n {6}(?=- )/).filter((part) => part.includes(content))
+  if (steps.length !== 1) throw new Error(`${steps.length} steps hold ${content}`)
+  return steps[0] ?? ''
+}
+
 const browser = job(ci, 'browser')
 
 // How many steps use the setup step with its 3-minute bound.
@@ -66,7 +73,9 @@ describe("the newcomer journey's npm cache", () => {
   })
 
   test('is the folder npm uses in the tests, and npm goes offline on a hit', () => {
-    const tests = step(browser, '- run: pnpm test:browser --shard=')
+    // Found by what it holds, not by its command, which sized runs change.
+    const tests = stepHolding(browser, 'npm_config_offline:')
+    expect(tests).toMatch(/^- run: pnpm test:browser /)
     expect(tests).toContain('npm_config_cache: /github/home/.npm-journey')
     expect(tests).toContain("npm_config_offline: ${{ steps.journey-cache.outputs.cache-hit == 'true' }}")
   })

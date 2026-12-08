@@ -21,6 +21,16 @@
       ]
     },
     {
+      "file": "CLAUDE.md",
+      "reason": "O5: 10 browser test pieces (owner card \"Raise Framework's browser test pieces from 6 to how many?\": \"10 pieces, filled smarter\", 2026-12-08 22:25 UTC)",
+      "adds": [
+        "- Browser test pieces in CI: 10. Device matrix: small phone, tablet, computer, as browser profiles."
+      ],
+      "drops": [
+        "- Browser test pieces in CI: 6. Device matrix: small phone, tablet, computer, as browser profiles."
+      ]
+    },
+    {
       "file": ".claude/skills/review/SKILL.md",
       "reason": "O2: play is looked at twice, a few seconds apart, every number read at both (owner 2026-12-02 02:25 UTC); it meets the kit's \"It looks twice\"",
       "adds": [

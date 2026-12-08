@@ -1,4 +1,4 @@
-# `plan` says whether this run has code to test, and whether `browser` and `budgets` have their entry files. `lint`, `typecheck`, `test`, `build` and the 6 `browser` pieces run side by side, and
+# `plan` says whether this run has code to test, and whether `browser` and `budgets` have their entry files. `lint`, `typecheck`, `test`, `build` and the 10 `browser` pieces run side by side, and
 # `commit-authors` checks the names and words of a pull request, and `private-names` keeps private names out. `gate` is the one check `main` requires: it passes
 # only when every job that applies ran and passed. Every action is pinned to a commit.
 #
@@ -174,21 +174,21 @@ jobs:
 
   # The browser tests, in Playwright's own image for the locked version, pinned by digest, so the job installs no
   # browser or system library. `--user 1001` is the runner's own user, so the checkout stays writable, and
-  # `--ipc=host` keeps Chromium from running out of shared memory. They run in 6 pieces side by side (Settings in
+  # `--ipc=host` keeps Chromium from running out of shared memory. They run in 10 pieces side by side (Settings in
   # CLAUDE.md), each on its own machine, so the run takes about as long as its slowest piece instead of all of them in
-  # a row (6.4 minutes in one piece on main 7c74fdd). Each piece chooses the same tests and the same even split
-  # (`scripts/select-browser-tests.ts`), runs its share two files at a time and then its `alone` files one at a time,
-  # and keeps its reports and its manifest for `browser-all`. A list with nothing to run calls no Playwright and
+  # a row (6.4 minutes in one piece on main 7c74fdd). Each piece chooses the same tests and the same split, filled
+  # by how long each piece will really take (`scripts/select-browser-tests.ts`), runs its share two files at a time
+  # and then its `alone` files one at a time, and keeps its reports and its manifest for `browser-all`. A list with nothing to run calls no Playwright and
   # writes an empty report.
   browser:
     needs: plan
     if: needs.plan.outputs.docs != 'true' && needs.plan.outputs.browser == 'true'
-    name: browser ${{ matrix.piece }} of 6
+    name: browser ${{ matrix.piece }} of 10
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
       matrix:
-        piece: [1, 2, 3, 4, 5, 6]
+        piece: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     container:
       image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
       options: --user 1001 --ipc=host
@@ -217,7 +217,7 @@ jobs:
       - id: select
         run: |
           echo "cores: $(nproc)"
-          node scripts/select-browser-tests.ts --piece "$PIECE" --pieces 6 --reports reports --lists selected
+          node scripts/select-browser-tests.ts --piece "$PIECE" --pieces 10 --reports reports --lists selected
         env:
           PIECE: ${{ matrix.piece }}
           BROWSER_TIMES: ${{ needs.plan.outputs.times }}
@@ -262,7 +262,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  # The pieces together ran every chosen browser test exactly once, and all six chose the same
+  # The pieces together ran every chosen browser test exactly once, and all ten chose the same
   # (`scripts/check-browser-shards.ts`). On `main` it then records each test's time for the next runs' pieces.
   browser-all:
     needs: [plan, browser]
@@ -284,10 +284,10 @@ jobs:
           pattern: browser-report-*
           path: reports
           merge-multiple: true
-      - run: node scripts/check-browser-shards.ts reports/list.json reports/piece-1.json reports/piece-2.json reports/piece-3.json reports/piece-4.json reports/piece-5.json reports/piece-6.json reports/piece-1-alone.json reports/piece-2-alone.json reports/piece-3-alone.json reports/piece-4-alone.json reports/piece-5-alone.json reports/piece-6-alone.json --manifest reports/manifest-1.json --manifest reports/manifest-2.json --manifest reports/manifest-3.json --manifest reports/manifest-4.json --manifest reports/manifest-5.json --manifest reports/manifest-6.json
+      - run: node scripts/check-browser-shards.ts --reports reports --pieces 10
       # Only a push to `main` records times (one writer); its runs are never cancelled, and the save is the last step.
       - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: node scripts/browser-times.ts browser-times.json reports/piece-1.json reports/piece-2.json reports/piece-3.json reports/piece-4.json reports/piece-5.json reports/piece-6.json reports/piece-1-alone.json reports/piece-2-alone.json reports/piece-3-alone.json reports/piece-4-alone.json reports/piece-5-alone.json reports/piece-6-alone.json
+        run: node scripts/browser-times.ts browser-times.json --reports reports --pieces 10
       - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

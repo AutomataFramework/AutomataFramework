@@ -94,3 +94,41 @@ test('every action from outside the repo is pinned to a commit', () => {
   )
   expect(unpinned).toEqual([])
 })
+
+// Sized runs (`docs/superpowers/specs/2026-12-08-sized-ci-runs-design.md`): these keep `ci.yml` from drifting back.
+describe('sized browser runs', () => {
+  test('marking a draft ready starts no second run', () => {
+    const triggers = ci.slice(ci.indexOf('\non:\n'), ci.indexOf('\npermissions:')).replaceAll(/^\s*#.*$/gm, '')
+    expect(triggers).toContain('types: [opened, synchronize, reopened]')
+    expect(triggers).not.toContain('ready_for_review')
+  })
+
+  test("the browser job's checkout reaches the merge commit's first parent", () => {
+    expect(step(browser, '- uses: actions/checkout@')).toContain('fetch-depth: 2')
+  })
+
+  test('each piece runs the chosen tests from its list, two files at a time', () => {
+    expect(step(browser, '- id: select')).toContain('node scripts/select-browser-tests.ts --piece "$PIECE"')
+    const tests = stepHolding(browser, 'npm_config_offline:')
+    expect(tests).toContain('--test-list=selected/piece.txt')
+    expect(tests).toContain('--workers=2')
+    expect(tests).toContain("if: steps.select.outputs.run == 'true'")
+    expect(browser).not.toContain('--shard=')
+  })
+
+  test('browser-all checks all six manifests', () => {
+    const check = step(job(ci, 'browser-all'), '- run: node scripts/check-browser-shards.ts')
+    for (const piece of [1, 2, 3, 4, 5, 6]) expect(check).toContain(`--manifest reports/manifest-${piece}.json`)
+  })
+
+  test('only a push to main records the times', () => {
+    const all = job(ci, 'browser-all')
+    const save = step(
+      all,
+      "- if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n        uses: actions/cache/save@",
+    )
+    expect(save).toContain('key: browser-times-v1-${{ github.sha }}')
+    const saves = [...ci.matchAll(/uses: actions\/cache\/save@[\s\S]*?key: (\S+)/g)].map((match) => match[1])
+    expect(saves.filter((key) => key?.startsWith('browser-times'))).toHaveLength(1)
+  })
+})

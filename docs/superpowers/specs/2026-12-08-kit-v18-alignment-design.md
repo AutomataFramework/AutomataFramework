@@ -100,7 +100,7 @@ scheduled task change. The plan adds the steps, files and checks for each.
 | K-E | Examples | same files, plus `owner-rules.md` (G14) | K-F merged (reuses its test and hook code) |
 | K-D | Editors | same as K-E | K-F merged |
 | K-S | Site | same as K-E | K-F merged |
-| K-P | scheduled tasks | pulse A and B prompts (`update_trigger`) | nothing |
+| K-P | scheduled tasks | the pulse and the recap prompts (`update_trigger`) | nothing |
 
 K-E, K-D and K-S run side by side once K-F merges.
 
@@ -125,10 +125,11 @@ K-E, K-D and K-S run side by side once K-F merges.
    gap it closed (G-numbers).
 8. Framework `verify` and Site `verify` are filled: a fresh session following them starts the app and screenshots its
    main screen (the builder does it and attaches the shot). Editors `verify` has no `<...>` blank.
-9. K-P: both pulse prompts (read back with `get_trigger`) check, on every run, the last run of pulse A, pulse B and
-    the recap: a pulse whose last run is not SUCCEEDED or older than 70 minutes, or a recap with no SUCCEEDED run in
-    the last 25 hours after 00:52 UTC, is reported to the coordinator with its evidence; a list it cannot read is
-    reported as "could not read", never as fine. The "kit v8" words are gone.
+9. K-P: the pulse and the recap prompts (read back with `get_trigger`) check each other on every run (one pulse an
+    hour since the owner's choice of 15:33 UTC, O4 in the plan): the pulse reports a recap with no SUCCEEDED run in
+    the last 25 hours, the recap reports a pulse whose last run is not SUCCEEDED or older than 70 minutes, each to
+    the coordinator with its evidence; a list it cannot read is reported as "could not read", never as fine. The
+    "kit v8" words are gone.
 
 ## Edge cases
 
@@ -252,7 +253,8 @@ merges. Estimates: K-F 3 hours, K-E, K-D and K-S 90 minutes each, K-P 20 minutes
   rules.json,rules.mjs,rules.test.ts}` and the eight kit skills. Not `paste/`, not `docs/` (the repo's own content).
 - **Project lines:** `.claude/kit/differences.json`, a list of `{ "file", "reason", "adds": [lines the repo has and
   the kit lacks], "drops": [kit lines the repo lacks] }`, plus `"watching": [{ "check", "mode", "reason" }]` for any
-  hook check not on enforce. `reason` names the owner rule (with its date) or the project check (P1, P2).
+  hook check not on enforce. `reason` names the owner rule (with its date) or the project check (P1, P2). The
+  `rules.json` entry has no `adds` or `drops`; it has `"fills": [key paths]` and `"extraKeys": [key names]` (case 3).
 - **`.claude/hooks/kit-match.mjs`** exports `problems(file, kitText, repoText, { blanks, adds, drops }): string[]`.
   It diffs by line (longest common subsequence; the files are under 1000 lines). In each run of differing lines it
   first removes the lines found in `adds` and `drops`. What is left must be a blank fill: every left-over kit line
@@ -263,10 +265,16 @@ merges. Estimates: K-F 3 hours, K-E, K-D and K-S 90 minutes each, K-P 20 minutes
   `verify` it also reports any kit blank still in the repo's file ("blank left"), since `--check` does not read it.
 - **`.claude/hooks/kit-match.test.ts`** (imports from `vitest`, like `rules.test.ts`, so one file runs under Bun in
   all four). Cases, written before any gap is closed:
-  1. each kit-owned file: `problems(...)` is `[]`;
+  1. each kit-owned file but `rules.json`: `problems(...)` is `[]`. `rules.json` is never line-diffed: `pnpm lint`
+     (`bun fmt --check .`) spreads each check over three lines where the kit has one, so it is judged by case 3 only;
   2. every `adds` and `drops` line of `differences.json` was used by case 1 (a stale entry fails);
-  3. `rules.json`: every key of the kit's `rules.json` is there, and every `mode` is `enforce` except the checks
-     named in `watching`, whose `mode` must equal the one written there;
+  3. `rules.json`, both files parsed as JSON: every key of the kit's file is there, at every depth; every kit value
+     other than a `mode` is equal, except the fills named in `differences.json` under `"fills"` for this file
+     (`prFlow.reviewers`, the kit's `[OWNER GITHUB LOGIN]` blank, and `flakyCap.featurePaths`), which must hold no
+     square blank; every key the kit lacks is named there under `"extraKeys"` with its reason (`planAudit`,
+     `previewLink`: P1) and any other is a problem; and every `mode` is `enforce` except the checks named in
+     `watching`, whose `mode` must equal the one written there. A `fills` or `extraKeys` entry that matches nothing
+     fails, as in case 2;
   4. `kit-version.json` equals the pinned one, and `source.json` names `v18`;
   5. the test fails by itself: with the G1 sentence cut from a copy of `CLAUDE.md`, `problems` returns one line
      that names `CLAUDE.md`, its line number and the line; a fill that also changes kit words on its line is a
@@ -283,15 +291,19 @@ list of criterion 7), never a placeholder. Every commit carries its `Checked:` l
 
 - [ ] **F1. The test, red.** Add `.claude/kit/**` (copied from a clone of the kit at `v18`; check the commit is
   558b682), `kit-match.mjs`, `kit-match.test.ts` and a `differences.json` holding only the project lines that stay:
-  O1 (the Work sessions line of `CLAUDE.md`), O4 (its Pulse line, changed in F2), O2 (two `review` lines), O3 (the "Looks apart" section of
-  `visual-check`), the names line of `build`, the template-readers lesson of `REVIEW.md`, and the P1 lines of
-  `rules.mjs` and `rules.test.ts`. Run `bun test ./.claude/hooks/kit-match.test.ts`. Expected: case 5 passes; case 1
-  fails naming exactly G1, G2, G3 (`CLAUDE.md`), G4, G5, G6 (`release`), G8, G9, G10 (7 blanks left), G11, G12, G15;
-  case 3 fails naming the 8 checks on `observe`. A problem outside that list is a new gap: stop and report it.
-  Commit.
+  O1 (the Work sessions line of `CLAUDE.md`), O2 (two `review` lines), O3 (the "Looks apart" section of
+  `visual-check`), the names line of `build`, the template-readers lesson of `REVIEW.md`, the P1 lines of
+  `rules.mjs` and `rules.test.ts`, and the `rules.json` entry (`fills`: `prFlow.reviewers`,
+  `flakyCap.featurePaths`; `extraKeys`: `planAudit`, `previewLink`). O4's entry is not written yet: its line still
+  equals the kit's, so the entry would be stale; it comes in F2 step 1 with the line. Run
+  `bun test ./.claude/hooks/kit-match.test.ts`. Expected: cases 2, 4 and 5 pass; case 1 fails naming exactly G1,
+  G2, G3 (`CLAUDE.md`), G4, G5, G6 (`release`), G8, G9, G10 (7 blanks left), G11, G12, G15, and never `rules.json`;
+  case 3 fails naming only the 8 checks on `observe`. A problem outside that list is a new gap: stop and report
+  it. Commit.
 - [ ] **F2. The text.** Take each missing sentence from `.claude/kit/`, never retyped:
   1. `CLAUDE.md`: G1 (step 5), G2 (step 6), G3 (CLI first), and O4: "every 30 minutes" becomes "every hour" on
-     the Pulse line. 160 rows after (simulated).
+     the Pulse line, and O4's entry goes into `differences.json` in the same commit (the kit's Pulse line under
+     `drops`, the new one under `adds`). 160 rows after (simulated).
   2. `release`: G5 and G6 as the kit has them.
   3. `release`, the hooks line (G4): the kit's line, with `the last line` followed by `, the preview link line`,
      and `before a lane 2 or 3 merge,` followed by ` a plan audit's PASS before a spec or plan merges,`, and the
@@ -318,8 +330,10 @@ list of criterion 7), never a placeholder. Every commit carries its `Checked:` l
      them, `.../pulls/<n>/reviews`, `.../pulls/<n>/update-branch`, `.../merges` and `.../git/refs/heads/x` still
      are, and so is `PATCH .../pulls/<n> -f state=closed`. Then in `rules.mjs`, beside `GATED_REST`:
      `const PLAIN_PR_WRITES = /^repos\/[^/]+\/[^/]+\/pulls\/\d+\/(ccr\/convert_to_draft|ccr\/comments\/\d+\/resolve|requested_reviewers|comments\/\d+\/replies)$/`,
-     read at line 666 before the `bypassFlags` refusal, for `POST` and `PUT` only. If D2 says "keep watching",
-     skip this step and name `bypassFlags` in `watching` with the owner's line.
+     read at line 666 before the `bypassFlags` refusal, for `POST` and `PUT` only. A call with fields and no `-X`
+     is a `POST` to GitHub but leaves `method` null in `rules.mjs` 567-588: on these four routes it counts as
+     `POST` (test: `gh api repos/<this repo>/pulls/5/requested_reviewers -f "reviewers[]=mcthaydt"` is not
+     refused); a method the hook cannot read (a variable) stays refused, with its own test.
   4. `rules.json`: every `mode` to `enforce` (`bypassFlags` per D2). Case 3 of the kit-match test goes green.
   From this commit on the builder works under the blocking hooks: a refusal that looks wrong is reported, with the
   command, never worked around. Run all of `bun test ./.claude/hooks/`. Commit.
@@ -331,7 +345,8 @@ list of criterion 7), never a placeholder. Every commit carries its `Checked:` l
 - [ ] **F5. Notes, for the coordinator (said in the commit).** `owner-rules.md`: the lines of 2026-12-08 15:15 UTC
   ("YES": full v18 text in all four, every hook blocks, the pulse checks the pulse and the recap ran), 15:16 UTC
   (no newer work until the kit issue is fixed) and 15:17 UTC (no slice end for step 4; slices the kit's way from
-  step 5), and the 15:35 UTC answers to D1 (Editors only) and D2. The 14:44 and 15:14 UTC lines belong to the sized CI build.
+  step 5), and the 15:35 UTC answers to D1 (Editors only) and D2. The 14:44 and 15:14 UTC lines belong to the sized CI build
+  (#150), which also appends to this file: whichever merges second merges `main` first and keeps both sets of lines.
   `history.md`, Setup: one line correcting "from the v15 content it carried" (the files were v8 text; checked
   line by line against v18 on this date, commit from `git rev-parse --short HEAD`).
 - [ ] **F6. Finish.** Lint, typecheck, the hook tests; delete the live-state file in the last commit; the body's
@@ -348,13 +363,17 @@ in its prompt). Same order as K-F: the test red first, then green.
 - [ ] **X1. Copy from Framework, byte for byte:** `.claude/kit/**` except `differences.json`,
   `.claude/hooks/{kit-match.mjs,kit-match.test.ts,rules.mjs,rules.test.ts,permissions.test.ts}`. Write this repo's
   `differences.json`: Framework's entries for `rules.mjs`, `rules.test.ts` and the `release` hooks line (P1, P2),
-  O1, and only the project lines this repo has (Examples: O2, O3, its `build` names line; Editors and Site: none
-  more). Run the kit-match test: it names this repo's gaps. A problem outside the spec's table is reported first.
-- [ ] **X2. The text:** G1, G2, G3, O4, G5, G6, G8, G9 as in F2; the `release` hooks line in Framework's form (the
+  O1, the `rules.json` entry with only `fills` (its `extraKeys` come in X2 with the two checks), and only the
+  project lines this repo has (Examples: O2, O3, its `build` names line; Editors and Site: none more). Not O4 yet:
+  its entry comes in X2 with the line. Run the kit-match test: it names this repo's gaps and no stale entry. A
+  problem outside the spec's table is reported first.
+- [ ] **X2. The text:** G1, G2, G3, O4 (with its `differences.json` entry), G5, G6, G8, G9 as in F2; the `release` hooks line in Framework's form (the
   repo gains P1); G7 in Editors and Site (`review`, 80 rows after). `rules.json`: add `planAudit` (the same two
   paths) and `previewLink` (the marker of this repo's `scripts/preview.ts`: `<!-- automata-preview-link -->` in
   Examples and Site); every `mode` to `enforce`. The three repos take these two checks straight to enforce on the
   owner's word of 15:15 UTC, with the table above as the evidence the one-day watch would have given.
+  `previewLink` was measured in each repo; `planAudit` was measured on Framework's pull requests only, and is
+  taken on that: its one refusal is a spec or plan with no PASS on its head, which is the rule.
 - [ ] **X3. Own work.**
   - **K-E:** nothing more in the skills (`verify` is filled). 1 open flake stays under the cap.
   - **K-S:** fill `verify` (G10) for the site: the start is `playwright.config.ts` 37-50 (local D1 migrations, the
@@ -362,7 +381,8 @@ in its prompt). Same order as K-F: the test red first, then green.
     shot and attached as in F4.
   - **K-D:** `verify` in words, every blank filled: there is nothing to start yet; a session knows there is a
     screen when an `apps/` folder is on `main`, and the pull request that adds it fills this skill. `previewLink`:
-    `{ "mode": "off", "marker": "" }`, named in `watching` with D1's answer. Add
+    `{ "mode": "off", "marker": "" }`, named in `watching` with D1's answer. The pull request body says G1's
+    preview sentence and G6 are kit text Editors does not meet yet, waiting on its first screen (D1). Add
     `.claude/hooks/no-screen.test.ts`: while no `apps/` folder exists it passes; once one exists it fails unless
     `previewLink` is `enforce` with a marker and `verify` no longer says there is nothing to start. Show it fail
     by itself with a temporary `apps/` folder in a scratch copy.
@@ -402,8 +422,9 @@ it is reported as likely, not as found. Also: "SUCCEEDED" on a task means it fir
   is not SUCCEEDED, or fired more than 25 hours ago; either task is not enabled, or its model field is blank. Your
   own last run is this run and proves nothing, so do not judge it: the recap checks you. Then call `list_triggers`
   with `recurring: false, enabled: true`: more than 5 one-shot tasks whose `run_once_at` is over 24 hours old is
-  wrong; give the count. If you have no `list_triggers` tool, or a call fails, report "could not read the
-  scheduled tasks", never that they are fine.
+  wrong; give the count, but only once a day, on your first run after 12:00 UTC, and stay silent about it on
+  every other run. If you have no `list_triggers` tool, or a call fails, report "could not read the scheduled
+  tasks", never that they are fine.
   ```
 
   **The recap prompt** (`trig_01TEoATxdgunZ38SUwbC31ds`, model field left on `claude-opus-5-5`) gains one source:
@@ -415,7 +436,7 @@ it is reported as likely, not as found. Also: "SUCCEEDED" on a task means it fir
   sessions cannot delete them, and asked the owner at 15:28 UTC to delete every task named "limit_wake 2026-12-08…"
   (its report: `/mnt/project-files/usage-drain/bug-report.md`). It also confirms the cause above: the weekly limit
   ran from 12-03 to 11:00 UTC on 12-08. So this step is only the check: `list_triggers` with `recurring: false,
-  enabled: true` shows none of them; until then the pulse's check 5 reports their count every hour. That thread
+  enabled: true` shows none of them; until then the pulse's check 5 reports their count once a day. That thread
   also found the pulses run on Opus though their model field says Haiku; that bug is its report's, not this plan's.
 - [ ] **P3. Tonight.** At the first wake after 2026-12-09 00:52 UTC the coordinator looks for the recap in the
   project chat. There: K-P is done. Not there: the owner is told, with the task's `last_run`.

@@ -11,6 +11,16 @@
       ]
     },
     {
+      "file": "CLAUDE.md",
+      "reason": "O4: one pulse an hour (owner card \"Cut pulse cost while pulses wrongly run on Opus?\", 2026-12-08 15:33 UTC)",
+      "adds": [
+        "- Pulse: every hour, run by a Haiku 5.5 checker. A pulse that finds nothing wrong says nothing."
+      ],
+      "drops": [
+        "- Pulse: every 30 minutes, run by a Haiku 5.5 checker. A pulse that finds nothing wrong says nothing."
+      ]
+    },
+    {
       "file": ".claude/skills/review/SKILL.md",
       "reason": "O2: play is looked at twice, a few seconds apart, every number read at both (owner 2026-12-02 02:25 UTC); it meets the kit's \"It looks twice\"",
       "adds": [
@@ -175,6 +185,16 @@
       "extraKeys": [
         "planAudit",
         "previewLink"
+      ]
+    },
+    {
+      "file": ".claude/skills/release/SKILL.md",
+      "reason": "P1, owner 2026-12-03 01:08 UTC (the preview link line, a plan audit's PASS); the short Stop sentence keeps the file at 200 rows",
+      "adds": [
+        "The hooks refuse what a program can judge: identity, attribution, force-pushes, pushes to `main`, merge methods, bypass flags, pull request bodies (`## Lane`, `## Acceptance criteria`, `## Reaches`, the last line, the preview link line), drafts, the open pull request limit, a passing review naming the head, from a login in `prFlow.reviewers`, before a lane 2 or 3 merge, a plan audit's PASS before a spec or plan merges, the `Checked:` line on every commit, the live-state file's four lines and the flaky cap, and it refuses a merge whose changed pictures have no recorded approval. Each check is `off`, `observe` or `enforce` in `.claude/hooks/rules.json`. A new hook check watches for one day, then blocks: in `observe` it shows the session what it would have refused and lets the call through; once its false blocks are fixed it is set to `enforce`. There is no way past a blocking hook. The Stop hook lets go on the platform's loop guard (`stop_hook_active`), not a way past a blocking hook. A check run through `node .claude/hooks/check.mjs <name> -- <command>` is recorded, and the hooks read that record: the Stop hook stops a session from finishing while its last check failed."
+      ],
+      "drops": [
+        "The hooks refuse what a program can judge: identity, attribution, force-pushes, pushes to `main`, merge methods, bypass flags, pull request bodies (`## Lane`, `## Acceptance criteria`, `## Reaches`, the last line), drafts, the open pull request limit, a passing review naming the head, from a login in `prFlow.reviewers`, before a lane 2 or 3 merge, the `Checked:` line on every commit, the live-state file's four lines and the flaky cap, and it refuses a merge whose changed pictures have no recorded approval. Each check is `off`, `observe` or `enforce` in `.claude/hooks/rules.json`. A new hook check watches for one day, then blocks: in `observe` it shows the session what it would have refused and lets the call through; once its false blocks are fixed it is set to `enforce`. There is no way past a blocking hook. The Stop hook lets go when the platform says a stop hook is already active (`stop_hook_active`): that is the platform's loop guard, not a way past a blocking hook. A check run through `node .claude/hooks/check.mjs <name> -- <command>` is recorded, and the hooks read that record: the Stop hook stops a session from finishing while its last check failed."
       ]
     }
   ],

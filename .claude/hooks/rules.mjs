@@ -787,12 +787,12 @@ export function judge(input, judged = null) {
 
 function checkSetup(root) {
   const blanks = [];
-  for (const file of ['CLAUDE.md', '.claude/hooks/rules.json'])
+  for (const file of ['CLAUDE.md', '.claude/hooks/rules.json', '.claude/settings.json'])
     for (const m of (readText(join(root, file)) ?? '').matchAll(/\[[A-Z][A-Z0-9 _-]{2,}\]/g)) blanks.push(`${file}: ${m[0]}`);
   const hooks = JSON.parse(readText(join(root, '.claude/settings.json')) ?? '{}').hooks ?? {};
   for (const event of ['SessionStart', 'PreToolUse', 'PostToolUse', 'Stop'])
     if (!JSON.stringify(hooks[event] ?? []).includes('.claude/hooks/rules.mjs')) blanks.push(`.claude/settings.json: no ${event} hook runs rules.mjs`);
-  console.log(blanks.length ? `Left to fill:\n- ${blanks.join('\n- ')}` : 'No blank left.');
+  console.log(blanks.length ? `Left to fill:\n- ${[...new Set(blanks)].join('\n- ')}` : 'No blank left.');
   return blanks.length ? 1 : 0;
 }
 

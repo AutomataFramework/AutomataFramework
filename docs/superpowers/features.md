@@ -84,7 +84,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A frame that comes 2 seconds late runs at most the core cap of steps | `packages/shell/tests/journeys/loop.spec.ts` | "in a shell game, a 2-second gap runs at most the core cap of steps" |
 | A game hears pause, resume, win, lose and a lost pad on the shell events, in order | `packages/shell/tests/journeys/events.spec.ts` | "a game hears pause, resume, win, lose and a lost pad on the shell events, in order" |
 | When the game fails in its own code, the menus still work | `packages/shell/tests/journeys/files.spec.ts` | "when the game fails in its own code the menus, settings and Continue still work" |
-| The test game, built with an ECS world and systems, plays, saves on pause and loads to the same hash | `packages/shell/tests/journeys/things.spec.ts` | "C2: things move by a query, save on pause, and come back after a reload with the same hash" |
+| The test game, built with an ECS world and systems, plays, is saved by hand from pause and loads to the same hash | `packages/shell/tests/journeys/things.spec.ts` | "C2: things move by a query, are saved by hand from pause, and come back after a reload with the same hash" |
 | An arrow key tapped on a menu does not move the player when play starts | `packages/shell/tests/journeys/things.spec.ts` | "an arrow key tapped on the menu is the menu’s: the square does not move when play starts" |
 | A key pressed as play begins, before its first tick, still moves the player | `packages/shell/tests/journeys/things.spec.ts` | "a key pressed once play has begun, before its first tick, is the game’s; one tapped on the menu is not" |
 | Holding a direction walks the square to the edge of the picture and no further | `packages/shell/tests/journeys/things.spec.ts` | "the test game keeps the square in the picture when right, then down, is held" |
@@ -159,6 +159,16 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | The save cards fit at every size, text size and language, letters on or off, and Back is reached | `packages/shell/tests/journeys/save-cards.spec.ts` | "7: at each size, text size and language, with the letters on and off, nothing is cut off or overlaps" |
 | The saving sign shows for 350 ms after a Save by hand, says "Saving" to a screen reader, and covers no button | `packages/shell/tests/journeys/save-cards.spec.ts` | "8: a Save by hand shows the sign at once, for 350 ms, a ring with no words that covers no button" |
 | The saving sign turns, and holds still with Less motion | `packages/shell/tests/journeys/save-cards.spec.ts` | "8: the ring turns at full motion and holds still with Less motion" |
+| From pause, by touch, keys or pad: save into a slot, save over it after a question, load it, and delete it after a question | `packages/shell/tests/journeys/saves.spec.ts` | "13, 13a: by ${way}, save into a slot from pause, save over it, load it, and delete it" |
+| Pausing saves nothing; play that is not saved asks before Load and Main menu | `packages/shell/tests/journeys/saves.spec.ts` | "13b: pausing writes nothing; play that is not saved asks before Load and Main menu, and a save stops the asking" |
+| A checkpoint fills the Autosave with a picture, play time and the game's details, with the sign over play | `packages/shell/tests/journeys/saves.spec.ts` | "1, 2, 8, 13b: a star is a checkpoint: the Autosave keeps the picture, play time and stars, and the sign shows over play" |
+| The game never writes Save 1 to 3 by itself | `packages/shell/tests/journeys/saves.spec.ts` | "10, D6: five checkpoints and five pauses leave Save 1 to 3 as the player made them, byte for byte" |
+| A device that cannot keep saves says so, and play goes on | `packages/shell/tests/journeys/saves.spec.ts` | "9: a device that cannot keep saves says so on pause and on a Save, shows no sign, and play goes on" |
+| A brought-in save whose picture is a web address shows the dashed box and fetches nothing | `packages/shell/tests/journeys/saves.spec.ts` | "3: a save brought in with a picture that is an address shows the dashed box and asks that address for nothing" |
+| Offline, saves and their pictures still work | `packages/shell/tests/journeys/saves.spec.ts` | "edge case: offline, a checkpoint, then pause and load the Autosave: no request, and the pictures show" |
+| Leaving the page in play saves; a reload at once always reads the save | `packages/shell/tests/journeys/saves.spec.ts` | "edge case: hidden on the checkpoint frame or anywhere in play, then reloaded at once, 40 times: the save always reads" |
+| A checkpoint save is quick, and four full saves stay small | `packages/shell/tests/journeys/saves.spec.ts` | "11: a checkpoint holds the game up under two frames, and four full slots fit under 150,000 characters" |
+| The starter's keys alone reach Save and Load on pause, and Back returns to pause | `packages/shell/tests/journeys/saves.spec.ts` | "13: the starter-style keys alone reach Save and Load on pause, and Back from either is the pause screen again" |
 
 ## Running and drawing a game (`core`, `2d`)
 

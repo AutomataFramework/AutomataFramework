@@ -128,7 +128,7 @@ export function createNavigator(options: {
     focusDue = 0
     flushSync()
     options.root
-      .querySelector<HTMLElement>('button.item, button.key, button.step:not([disabled]), .splash')
+      .querySelector<HTMLElement>('button.item:enabled, button.key:enabled, button.step:enabled, .splash')
       ?.focus({ preventScroll: true })
   }
 
@@ -211,15 +211,17 @@ export function createNavigator(options: {
           () => saveInto(which),
         )
     } else if (kind === 'delete-slot') {
-      // The focus lands on the card's place once it is gone, so keys and a pad go on from there.
+      // Then the focus lands on the nearest card that can be pressed, below first, else on the screen's first part.
       const rows = [...options.root.querySelectorAll('.save-row')]
-      const at = rows.findIndex((row) => row.contains(document.activeElement))
+      const at = Math.max(0, rows.findIndex((row) => row.contains(document.activeElement)) as number)
       if (session.holds(which))
         askFirst(options.word('askDelete', { save: saveName(which) }), 'askDeleteBody', 'keepIt', 'delete', () => {
           session.remove(which)
           requestAnimationFrame(() => {
             flushSync()
-            options.root.querySelectorAll<HTMLElement>('.save-row button.item')[Math.max(0, at)]?.focus()
+            const left = [...options.root.querySelectorAll('.save-row button.item')] as HTMLButtonElement[]
+            const next = [...left.slice(at), ...left.slice(0, at).toReversed()].find((button) => !button.disabled)
+            void (next ? next.focus() : focusScreen())
           })
         })
     } else return false

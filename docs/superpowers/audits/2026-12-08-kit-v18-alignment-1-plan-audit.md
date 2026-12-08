@@ -108,4 +108,11 @@ add O4's entry in F2.1 (and X2) together with the line, or name "case 2: O4 unus
 Same auditor, 2026-12-08 15:38 UTC. Read only `git diff 1a94c08 6ff1363` (the spec file and one live-state line).
 
 - **I1 fixed.** Case 1 skips `rules.json`; case 3 parses both as JSON with `fills` and `extraKeys`, and a stale
-  entry of either fails. Checked by a script walking the kits
+  entry of either fails. Checked by a script walking the kit's `rules.json` against each repo's on `main`: the only
+  non-mode differences are `prFlow.reviewers` and `flakyCap.featurePaths` in all four, and the only keys the kit
+  lacks are `planAudit` and `previewLink`, in Framework only. So F1's case 3 names just the 8 observe checks, and
+  X1's `rules.json` entry with `fills` only is used in full in Examples, Editors and Site.
+- **I2 fixed.** O4's entry moves to F2 step 1 and X2, with its line; F1 and X1 say why it is not written yet.
+- **Nits.** N1 (implied POST on the four routes, with a test; a dynamic method stays refused), N2 (F5), N3 (X2),
+  N4 (K-D body), N5 (once a day, first run after 12:00 UTC; P2 matches), N6 (Units row, criterion 9) are all in.
+- Nothing else in the plan changed.

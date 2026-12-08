@@ -6,6 +6,7 @@ import { serialize } from '../game/serialize.ts'
 import { context } from '../context/context.ts'
 import { type Entities, restore } from '../world/snapshot.ts'
 import { upgrade } from '../upgrade/upgrade.ts'
+import { keptPicture, keptPlayed } from './picture.ts'
 import { moveForward, moveSaveForward } from './version.ts'
 
 /** Where saves go. The browser's version is `browserStore` in `@automataframework/core/browser`. */
@@ -37,6 +38,10 @@ const fileSchema = z.looseObject({
   /** For a game in episodes: the episode being played, and what the one before handed on (`Game.carry`). */
   episode: z.string().optional(),
   carried: z.unknown().optional(),
+  /** Ticks played over the whole playthrough, counted by the shell; a save without it reads as its `tick`. */
+  played: z.unknown().optional(),
+  /** A small picture of the game as it was saved: a JPEG or WebP data URL, checked by `keptPicture`. */
+  picture: z.unknown().optional(),
 })
 type SaveFile = z.infer<typeof fileSchema>
 
@@ -45,7 +50,7 @@ const cannotKeep = (): Problem[] => [
     'this device',
     1,
     "This device can't keep saves right now.",
-    'Free some space or leave private browsing, then save again.',
+    'Free some space or leave private browsing, then try again.',
   ),
 ]
 
@@ -58,8 +63,9 @@ const noSlot = (slot: string): Result<never> =>
 /** A saved state back into a running one: its entities go into the running game's world (`restore`), its game state into its store. */
 function rebuild(slot: string, saved: Record<string, unknown>): Result<State<unknown>> {
   const { entities, ...rest } = saved
-  // A press made before the load never counts after it.
+  // A press, or a checkpoint not yet saved, made before the load never counts after it.
   context().presses = []
+  context().checkpoint = false
   const back = restore(context().world, (entities ?? []) as Entities)
   if (!back.ok)
     return fail([
@@ -120,11 +126,16 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number, 
         : moveForward(gameId, 'carry', checked.data.carried, was, version, where)
     if (!carried.ok) return carried
     // The file is now at the running version, so a save brought in and kept is never moved forward twice.
-    const { version: _was, carried: _carried, ...rest } = checked.data
+    const { version: _was, carried: _carried, played: rawPlayed, picture: rawPicture, ...rest } = checked.data
+    // What a file holds is checked here, on the way in, so a bad play time or picture is dropped and the save reads.
+    const played = keptPlayed(rawPlayed)
+    const picture = keptPicture(rawPicture)
     return ok({
       ...rest,
       ...(version === 1 ? {} : { version }),
       ...(carried.value === undefined ? {} : { carried: carried.value }),
+      ...(played === undefined ? {} : { played }),
+      ...(picture === undefined ? {} : { picture }),
       // A save at the running version keeps its entities as they were, absent when absent.
       state:
         was === version
@@ -142,23 +153,47 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number, 
     }
   }
 
+  /** Writes `file`; when the device refuses it, tries once more without its picture, which is most of its size. */
+  function keep(slot: string, file: SaveFile): Result<true> {
+    const first = put(slot, file)
+    if (first.ok || file.picture === undefined) return first
+    const { picture: _picture, ...plain } = file
+    return put(slot, plain)
+  }
+
   return {
-    /** The slots that hold a save that can be read, in slot order. A damaged one is left out. */
-    list(): { slot: string; savedAt: number; tick: number }[] {
+    /**
+     * The slots that hold a save that can be read, in slot order, with each one's play time in ticks and its picture
+     * when it has one. A damaged one is left out.
+     */
+    list(): { slot: string; savedAt: number; tick: number; played: number; picture?: string }[] {
       return slots.flatMap((slot) => {
         const text = stored(slot)
         const file = text === null ? undefined : parse(slot, text)
-        return file?.ok ? [{ slot, savedAt: file.value.savedAt, tick: file.value.tick }] : []
+        if (!file?.ok) return []
+        const { savedAt, tick, played, picture } = file.value
+        const kept = keptPicture(picture)
+        return [
+          { slot, savedAt, tick, played: keptPlayed(played) ?? tick, ...(kept === undefined ? {} : { picture: kept }) },
+        ]
       })
     },
     /**
-     * `about` is the episode being played and what it started with. Version 1 and no episode are left out of the file,
-     * so a game with neither writes what it always wrote.
+     * `about` is the episode being played and what it started with, the ticks played in all, and a picture of the game
+     * (`keptPicture` checks it; one that fails is left out). Version 1 and anything not given are left out of the file,
+     * so a game that gives none of them writes what it always wrote. When the device refuses the save, it is tried once
+     * more without its picture.
      */
-    write(slot: string, state: State<unknown>, about: { episode?: string; carried?: unknown } = {}): Result<true> {
+    write(
+      slot: string,
+      state: State<unknown>,
+      about: { episode?: string; carried?: unknown; played?: number; picture?: string } = {},
+    ): Result<true> {
       const { episode, carried } = about
       if (!known(slot)) return noSlot(slot)
-      return put(slot, {
+      const played = keptPlayed(about.played)
+      const picture = keptPicture(about.picture)
+      return keep(slot, {
         format: 1,
         id: `${gameId}-${slot}`,
         game: gameId,
@@ -168,16 +203,22 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number, 
         ...(version === 1 ? {} : { version }),
         ...(episode === undefined ? {} : { episode }),
         ...(carried === undefined ? {} : { carried }),
+        ...(played === undefined ? {} : { played }),
+        ...(picture === undefined ? {} : { picture }),
       })
     },
-    /** The episode the slot's save was made in and what that episode started with, at the running version. */
-    aboutOf(slot: string): { episode?: string; carried?: unknown } {
+    /**
+     * The episode the slot's save was made in, what that episode started with (at the running version) and the ticks
+     * played in all; empty when the slot holds no save that reads.
+     */
+    aboutOf(slot: string): { episode?: string; carried?: unknown; played?: number } {
       const text = known(slot) ? stored(slot) : null
       const file = text === null ? undefined : parse(slot, text)
       if (!file?.ok) return {}
       return {
         ...(file.value.episode === undefined ? {} : { episode: file.value.episode }),
         ...(file.value.carried === undefined ? {} : { carried: file.value.carried }),
+        played: keptPlayed(file.value.played) ?? file.value.tick,
       }
     },
     read(slot: string): Result<State<unknown>> {
@@ -196,7 +237,17 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number, 
     importInto(slot: string, text: string): Result<true> {
       if (!known(slot)) return noSlot(slot)
       const file = parse(slot, text)
-      return file.ok ? put(slot, { ...file.value, id: `${gameId}-${slot}` }) : file
+      return file.ok ? keep(slot, { ...file.value, id: `${gameId}-${slot}` }) : file
+    },
+    /** Empties `slot`, and only it. An empty slot is fine; an unknown one, or a store that fails, is a plain problem. */
+    remove(slot: string): Result<true> {
+      if (!known(slot)) return noSlot(slot)
+      try {
+        store.remove(keyOf(slot))
+        return ok(true)
+      } catch {
+        return fail([problem(label(slot), 1, 'This save could not be deleted right now.', 'Try again.')])
+      }
     },
     canStore(): boolean {
       const key = `automata:${gameId}:probe`

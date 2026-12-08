@@ -40,6 +40,8 @@ test('property: save then read gives back the same state', () => {
       slot,
       savedAt: clock(),
       tick: saved.tick,
+      // Step 5, criterion 1: a save written with no play time reads its tick as its play time.
+      played: saved.tick,
     })
   })
 })

@@ -1,5 +1,5 @@
 import type { World } from 'koota'
-import { type Inputs, context, reset } from '../context/context.ts'
+import { type Context, type Inputs, context, reset } from '../context/context.ts'
 import { type GameStore, storeOf, withStore } from './store.ts'
 import { type Systems, runGroup } from './systems.ts'
 
@@ -129,3 +129,19 @@ export function takePress(action: string, player = 0): boolean {
   return true
 }
 export const stick = (action: string, player = 0): [number, number] => context().now[player]?.sticks[action] ?? [0, 0]
+
+/**
+ * Marks this step as a checkpoint: the player has reached something worth keeping (a star collected, a door passed).
+ * A game's `update` or a system calls it; the shell autosaves at the end of the step. Many calls in one step are one
+ * mark. It sets a mark in the running game's context, never in the state, so hashes and replays do not change.
+ */
+export function checkpoint(): void {
+  context().checkpoint = true
+}
+
+/** True once after a step that called `checkpoint()`, and clears the mark. The shell's play session asks it. */
+export function takeCheckpoint(own: Context = context()): boolean {
+  const marked = own.checkpoint
+  own.checkpoint = false
+  return marked
+}

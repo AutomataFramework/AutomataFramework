@@ -20,6 +20,11 @@ export type Context = {
   before: Inputs
   /** Each player's presses, for `takePress`. Not part of the state: a new game and a load start them empty. */
   presses: Presses[]
+  /**
+   * Set by `checkpoint()` when the game reaches something worth keeping; read and cleared by `takeCheckpoint()`. Not
+   * part of the state, so the hash and every replay are the same with or without it.
+   */
+  checkpoint: boolean
   /** Made on first use: Koota allows only 16 worlds at once, so a context that never needs one never takes one. */
   readonly world: World
   /** What a package keeps per game, under a key it owns. */
@@ -35,6 +40,7 @@ export function createContext(): Context {
     now: [],
     before: [],
     presses: [],
+    checkpoint: false,
     get world() {
       world ??= createWorld()
       return world
@@ -76,6 +82,7 @@ export function reset(target: Context = current): void {
   target.now = []
   target.before = []
   target.presses = []
+  target.checkpoint = false
   worlds.get(target)?.made()?.reset()
 }
 

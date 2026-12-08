@@ -53,8 +53,9 @@ test('a save remembers its episode and what it started with, and one with none h
   const saves = createSaves(memory(), 'version-test', clock)
   saves.write('1', state({}), { episode: 'two', carried: { stars: 3 } })
   saves.write('2', state({}))
-  expect(saves.aboutOf('1')).toEqual({ episode: 'two', carried: { stars: 3 } })
-  expect(saves.aboutOf('2')).toEqual({})
+  // Step 5, criterion 4: aboutOf also hands on the play time, which a save with none reads as its tick (3).
+  expect(saves.aboutOf('1')).toEqual({ episode: 'two', carried: { stars: 3 }, played: 3 })
+  expect(saves.aboutOf('2')).toEqual({ played: 3 })
   expect(saves.aboutOf('3')).toEqual({})
 })
 
@@ -70,7 +71,7 @@ test('what a save carried is moved forward to the running version, once', () => 
   const store = memory()
   createSaves(store, 'version-test', clock).write('1', state({ gold: 1 }), { episode: 'two', carried: { stars: 3 } })
   const newer = createSaves(store, 'version-test', clock, 2)
-  expect(newer.aboutOf('1')).toEqual({ episode: 'two', carried: { stars: 3, from: 'version 1' } })
+  expect(newer.aboutOf('1')).toEqual({ episode: 'two', carried: { stars: 3, from: 'version 1' }, played: 3 })
   // Brought in at version 2, the save is kept at version 2, so reading it again moves nothing twice.
   expect(newer.importInto('2', newer.exportSlot('1')).ok).toBe(true)
   expect(newer.aboutOf('2').carried).toEqual({ stars: 3, from: 'version 1' })

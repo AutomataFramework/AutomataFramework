@@ -6,7 +6,7 @@
 This spec is a doc (lane 1) and merges on green once its plan audit passes. It is the first slice run fully the
 kit's way (owner, 2026-12-08 15:17 UTC: "we start the right way on step 5"): built with the Gauntlet loop, closed
 by the slice end. The build is three units, one pull request each, in three repos, then five slice-end units (table
-under "Units"). Staged because the units wait on each other and owner decisions are open (D3 to D5; D1, D2 and D6 are answered). Spec and
+under "Units"). Staged because the units wait on each other and one owner decision is open (D3; D1, D2, D4, D5, D6 and D7 are answered). Spec and
 plan: this plan session (Fable 5.2, medium). Plan audit: Opus 5.5, medium, a fresh thread. Slice lead: Fable 5.2,
 medium. Builders, fixes and critics: Opus 5.5, medium. The one review of each lane 2 unit: Fable 5.2, medium. The
 owner's 2026-12-01 17:21 UTC rule covers the merges.
@@ -67,10 +67,10 @@ The spec may merge with them open; each build unit waits for the decisions its r
   today. The sign then shows in play (board "The saving sign, in play"). This brings the call itself forward
   from step 14 (part 28); step 14 keeps the checkpoint things a level holds (part 47), coming back at a
   checkpoint (42, 46) and its sound. What follows from it is in criterion 13b: leaving a game with play that is
-  not saved asks first. One thing the owner's sentence leaves open goes to them as a card: whether the game
-  also autosaves when the player leaves or hides the page in play. Recommended, and planned here: yes, as a
-  safety net, because a phone closes a page without asking and a browser cannot show a "you will lose your
-  game" question then; the other answer is no, and what was played since the last checkpoint is lost.
+  not saved asks first. One thing the owner's sentence left open went to them as a card, whether the game
+  also autosaves when the player leaves or hides the page in play, and they answered it 2026-12-08 19:10 UTC:
+  "Yes, save as they leave". It is a safety net, because a phone closes a page without asking and a browser
+  cannot show a "you will lose your game" question then.
 - **D2, the look of a save card: answered by the owner, 2026-12-08 19:01 UTC, typed: "Rows, keep auto save slot
   pinned to top".** The mockup (owner 2026-12-08 13:10 UTC "do a mockup of new ui before building"),
   https://claude.ai/artifact/F3pRdw7c2EVKCUSDu8Hubv, showed two: A, rows with the picture on the left, and B, tiles
@@ -93,23 +93,22 @@ The spec may merge with them open; each build unit waits for the decisions its r
   Proposed: "On each of the three sizes, in a blind side-by-side with the save screens of Zelda: Tears of the
   Kingdom and The Last of Us Part II (names and logos covered), a fresh critic finds ours at least as clear on
   three things: which save is newest, what each holds, and how to load one." The Gauntlet waits for the answer.
-- **D4, room in the shell (owner 2026-12-02 15:39 UTC: a part near its budget is split, not raised; a part over
-  its budget is a card naming the part).** Counted at b85c71c with `bun scripts/check-line-budgets.ts`: `pieces`
+- **D4, room in the shell: answered by the owner, 2026-12-08 19:41 UTC, card "Split the three parts", as
+  recommended (their rule of 2026-12-02 15:39 UTC: a part near its budget is split, not raised; a part over its
+  budget is a card naming the part).** Counted at b85c71c with `bun scripts/check-line-budgets.ts`: `pieces`
   1194 of 1200, `flow` 728 of 750, `start` 850 of 850, `screens` 815 of 850. Step 5 adds about 190 lines to the
-  shell (table under "The shell's parts"). Recommended, and planned here, three splits and no raise of a part
+  shell (table under "The shell's parts"). Answered, and planned here, three splits and no raise of a part
   that stays whole: a new part `saves` (the `saves-screen` feature moved up out of `pieces`, budget 350); `flow`
   split into `flow` (300) and `play` (650); `start` split into `facade` (the host builder, one file moved, 250)
   and `start` (700). The budgets in all go from 7650 to 8300
   (8150 before D1 was answered: Save and Load on pause add about 50 lines to `saves` and 40 to `play`, and D7's
-  checkpoints about 35 more to `play`). The other answers: raise `pieces`, `flow` and
-  `start` with no split, or trim step 5 (no pictures: criteria 2, 3, 5 and 9 leave this spec). S5-1 waits for it.
-- **D5, deleting a save (`REVIEW.md`'s standing rule: every journey creates, reads, updates and deletes what a
-  person can make in it).** A person makes saves and writes over them but cannot delete one today. Recommended,
+  checkpoints about 35 more to `play`).
+- **D5, deleting a save: answered by the owner, 2026-12-08 19:41 UTC, card "Yes, add delete now", as
+  recommended (`REVIEW.md`'s standing rule: every journey creates, reads, updates and deletes what a person can
+  make in it).** A person makes saves and writes over them but cannot delete one today. Answered,
   and planned here: delete joins step 5. Each kept save has a bin button beside it; pressing it asks "Delete Save
   2? You can't get it back." with "Keep it" as the main button and "Delete" beside it (criterion 13a). The big
-  games all let a player delete a save, behind a question. The other answer: leave delete out of step 5, with the
-  owner's word recorded here as the reason the standing rule is not met, and a queue row for it. S5-1's task
-  S5-1.9 waits for the answer.
+  games all let a player delete a save, behind a question.
 - Settled by the owner, not reopened: a picture and the play time on each save card (part 29, which said "from
   just before pausing"; D7 moves the moment to when the save is made); a small saving sign kept up at least 0.35 s (part 30); "Bring in a save" is a button a game lists in
   its own files, and the starter and the examples do not list it (2026-12-02 22:32 and 22:33 UTC); one example per
@@ -207,7 +206,7 @@ Unit S5-1, Framework:
    words, so there is one sentence; the core test that reads it is named in the pull request. A unit test with a
    store that refuses big values, and one that refuses all; a journey with a stand-in storage that throws.
 10. **Today's saving still holds, but for what D6 and D7 change.** The Autosave is written at a checkpoint, at
-    the next episode and (D7 as recommended) when the page is hidden in play, never on pause and never after a
+    the next episode and (D7's card, answered yes) when the page is hidden in play, never on pause and never after a
     win or lose; a save reads back the same after a reload and through a file; a version step still reaches a
     save. The journeys that say so today (`access.spec.ts`, `things.spec.ts`, `old-save.spec.ts`,
     `episodes.spec.ts`, `files.spec.ts`) pass; the steps that change are those that
@@ -256,7 +255,7 @@ Unit S5-1, Framework:
     play time) and the sign shows over play, covering no HUD part and no on-screen button at the three sizes
     (measured). Many calls in one step are one save; a call on a step that wins or loses saves nothing. Pausing
     writes nothing (a journey pauses and reads storage: unchanged). The next episode saves at its start, as
-    today. With D7's card as recommended, hiding the page in play writes the Autosave too. If an autosave
+    today. Hiding the page in play writes the Autosave too (D7's card, answered yes). If an autosave
     fails, play goes on and the notice of criterion 9 shows the next time the pause screen opens. The test game
     calls `checkpoint()` when its score goes up and the starter where its own score does, so Continue still
     appears after play; core's README says in three lines when to call it.
@@ -266,7 +265,7 @@ Unit S5-1, Framework:
     with the focus) and "Load" or "Leave"; "Keep playing", Escape, B and the browser's Back change nothing.
     When nothing ran since the last save, nothing is asked. A unit test of the session's mark (new game, a
     step, a checkpoint, a save by hand, a load) and a journey by touch, by keys alone and by pad.
-13a. **Deleting a save (D5 as recommended; struck if the owner keeps delete out).** In a `"from": "saves"` list
+13a. **Deleting a save (D5 as answered).** In a `"from": "saves"` list
     each kept save, and each save from a newer version, has a bin button beside its card (48 px or more each way,
     read aloud as "Delete Save 2"); an empty slot has none. Pressing it asks "Delete Save 2?" with "You can't get
     it back.", "Keep it" (the main button, with the focus) and "Delete". "Keep it", Escape, B and the browser's
@@ -289,7 +288,7 @@ Unit S5-2, Examples:
     feature map, on the three sizes: play is seen 0.5 s and 3.5 s apart and the square or the count changed; collecting a star
     shows the sign and writes the Autosave, and pausing writes nothing; after a reload Continue opens the saves, the card has a picture that is not blank, the star
     count and a play time, and picking it puts the square where it was with the same state hash; a second New game
-    makes a second save and both cards show, the Autosave first; from pause, Save into Save 2, play on, Load Save 2 and the square is back where it was saved; with D5 as recommended, a save is deleted and its
+    makes a second save and both cards show, the Autosave first; from pause, Save into Save 2, play on, Load Save 2 and the square is back where it was saved; a save is deleted and its
     slot reads "Empty". The controls strip cases cover it. The pull request
     has its playable preview link.
 
@@ -313,9 +312,8 @@ The slice end (units SE-1 to SE-5):
 - **The person leaves mid-save** (closes, hides or goes back while the game saves). The picture is taken and the
   file written in one synchronous step with no wait in it, so a save is whole or absent. Test: a journey reaches a
   checkpoint, hides the page on that same frame and reloads at once, 20 times with a fixed seed for when;
-  Continue always lists a save that reads, never "damaged". With D7's card as recommended, 20 more hide the page
-  in play away from any checkpoint (the hidden-page save); if the owner answers no, those 20 are struck and the
-  first 20 stand. A unit test: a store whose `set` throws half way leaves the old save readable.
+  Continue always lists a save that reads, never "damaged". Twenty more hide the page
+  in play away from any checkpoint (the hidden-page save, D7's card answered yes) and read the same. A unit test: a store whose `set` throws half way leaves the old save readable.
 - **A slow or failed network.** Saves use no network. Test: the journey of criterion 2 reaches a checkpoint, goes
   offline, pauses, opens "Your saves" and loads the Autosave; the request count while offline is 0, and the pictures
   show (they are data, not addresses).
@@ -331,8 +329,7 @@ The slice end (units SE-1 to SE-5):
 ## Boundaries
 
 - Not built: a Save button on the HUD or a quick-save key (saving by hand is from pause); renaming a save (a save has no
-  name of its own to change: its name is its slot); deleting a save only if the owner answers D5 that way, with
-  that answer written here;
+  name of its own to change: its name is its slot);
   checkpoint things in a level, their sound and coming back at one (step 14; the `checkpoint()` call itself is
   D7, here); the save before the newest and damaged saves' own words (step 10); cloud
   saves; a picture for a game drawn outside the shell's stage (`packages/2d`'s own `run` keeps no saves); a
@@ -349,7 +346,7 @@ The slice end (units SE-1 to SE-5):
 
 | Unit | Repo, lane | Waits on | Owns | Output | Check |
 |---|---|---|---|---|---|
-| S5-1 | Framework, lane 2 (`packages/core/`, `packages/shell/`) | this spec merged; D4 answered (D5 only for 13a; D7's card only for the hidden-page save) | the files under "Files, S5-1" | criteria 1 to 13b | 1 to 13b |
+| S5-1 | Framework, lane 2 (`packages/core/`, `packages/shell/`) | this spec merged; no owner decision | the files under "Files, S5-1" | criteria 1 to 13b | 1 to 13b |
 | S5-2 | Examples, lane 2 (root `package.json`) | S5-1 merged and its `preview` packages on npm | `examples/core/save-and-come-back/`, its harness cases and feature-map rows, the `@automataframework/*` versions | the example | 14 |
 | S5-3 | Site, lane 2 (`src/`) | S5-2 merged and on the Examples preview Worker | the row in `src/examples/list.ts` and its test | the row | 15 |
 | SE-1 | walk, a fresh thread (Opus 5.5, medium), never a builder | S5-1 to S5-3 merged and green | `audits/<date>-step-5-saves-e2e-walk.md` | every step PASS | 16 |
@@ -380,7 +377,7 @@ is open, or nothing was learned.
 - A critic is not the review. Each lane 2 pull request still gets its one fresh reviewer (Fable 5.2, medium) after
   the Gauntlet's last round, and a fix nobody judged never passes.
 
-## The shell's parts (D4 as recommended; `packages/shell/tests/parts.ts`, counted at b85c71c)
+## The shell's parts (D4 as answered; `packages/shell/tests/parts.ts`, counted at b85c71c)
 
 | Part | Features, in layer order | Lines today | After step 5, about | Budget |
 |---|---|---|---|---|
@@ -553,7 +550,7 @@ stars. Pause, reload the page, and carry on.", "Stars".
 - [ ] **S5-1.7 The sign.** Unit tests first for `sign.ts` with an injected clock (0, 349, 350 ms; two saves; a
   failed save sends no `saved`). Then `SavingSign.svelte`, mounted in `Shell.svelte`; the overlap measure.
 - [ ] **S5-1.8 A save that cannot be kept.** `save()` gives back how it went; the navigator's notice; the words.
-- [ ] **S5-1.9 Delete (D5 as recommended; skipped if the owner keeps it out).** Core unit tests first:
+- [ ] **S5-1.9 Delete (D5 as answered).** Core unit tests first:
   `remove` empties one slot, leaves the others, refuses an unknown slot, and gives a plain problem on a store that
   throws. Then the bin, the question and the event; the focus after a delete; the menu's Continue going when the
   last save goes.
@@ -562,7 +559,7 @@ stars. Pause, reload the page, and carry on.", "Stars".
   leaves the old save. `save()` writes the Autosave only, and a new game takes no slot.
   Then the save list, the question, the two pause buttons in the test game and the starter, and the journey of
   criterion 13 by touch, keys and pad. Existing journey steps that change are listed with why.
-- [ ] **S5-1.9b Checkpoints (D7; the page-hidden part waits for its card).** Core unit tests first:
+- [ ] **S5-1.9b Checkpoints (D7, with its card answered yes).** Core unit tests first:
   `checkpoint()` leaves the hash alone, `takeCheckpoint()` reads once. Then the session: a step that called it
   saves once, a winning step saves nothing, a pause saves nothing, the not-saved mark. Then the question on Load
   and Main menu, the test game's and the starter's calls, and every journey step that paused to make a save,
@@ -599,9 +596,8 @@ stars. Pause, reload the page, and carry on.", "Stars".
 - Every criterion names a check a program can run; 5, 7 and 8 also give the reviewer pictures; 16 names files.
 - No unit owns a file another owns alone; the three repos do not share a file.
 - The four edge cases each have a test, named under "Edge cases".
-- Open: D3 to D5 and D7's card on the hidden page (D1 answered 2026-12-08 18:55 UTC, D6 19:00 UTC, D2 19:01
-  UTC, D7's rule said 19:02 UTC). S5-1 waits for D4, its hidden-page save for D7's card, and its delete
-  task for D5; the Gauntlet for D3; nothing else waits
+- Open: D3 (D1 answered 2026-12-08 18:55 UTC, D6 19:00 UTC, D2 19:01 UTC, D7's rule said 19:02 UTC and
+  its card answered 19:10 UTC, D4 and D5 19:41 UTC). S5-1 waits on no owner decision; the Gauntlet for D3; nothing else waits
   on the owner.
 - Plan audit round 1 (`audits/2026-12-08-step-5-saves-1-plan-audit.md`, FAIL at 3e9579c): I1 is answered in
   criterion 2, the Safari edge case, Reaches, the Files table and task S5-1.2 (the journey runs on `tablet` and

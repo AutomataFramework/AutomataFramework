@@ -246,3 +246,9 @@ test changes are only S8-1c's rows. CI's 6 red pieces are all S8-1d's (in its ro
   somewhere else", "Especially on mobile". Board 4b redrawn (1796833397-2695): the capture buttons at the top right
   beside the cross, A (two buttons) or B (one Save that opens two), an owner card; criterion 11a updated. The
   owner-rules line for Mediabunny goes in with the build.
+- 2026-12-09T16:27Z: S8-1c's round 1 fixes, head 2e7320f: F1 5cc5f9d (Watch again icon; the bar widens to the box
+  less 16 px, then the speeds wrap; journey 13 measures the ended bar and every part inside, ja and pt added, 24 of
+  24); G8 15432ef (rise of at least 3, red with the drain dropping all); G14-1 touch walk by `touchscreen.tap`, drag
+  and cancel on computer and WebKit tablet (no touch drag in Playwright, so skipped on small-phone); G14-2 body lists
+  13 journeys; G14-3 update median 0.1 ms on `main` and branch (p90 0.2). Both critic B threads judge round 2.
+  New piece G9b (criterion 11a, Save video and Save picture) waits on the owner's placement card; its own 2 rounds.

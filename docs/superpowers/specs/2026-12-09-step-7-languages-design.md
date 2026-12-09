@@ -172,7 +172,11 @@ Unit S7-1, Framework. Languages:
    main button keeps the language. The other button, Escape, B, the browser's Back, and the count reaching 0 all put
    the language back to `{before}`. Either way the question closes and the focus is on the Language list's row of
    the language now on (for keys and a pad; a finger takes no focus). It is not asked on the start-up "Pick your
-   language" screen, nor for the language already on. A pure piece `keepLanguage` with an injected clock has unit
+   language" screen, nor for the language already on. The Language list calls `host.changeLanguage(code)`
+   in place of setting the language itself (`screens/List.svelte` line 59) and knows nothing else:
+   `changeLanguage` asks only once the start-up questions are done, which the keeper is handed as a function, and
+   before that it only sets the language (plan audit 1, I2; a unit case for each side). A pure piece `keepLanguage`
+   with an injected clock has unit
    cases: kept at 3 s; back at the button; back at exactly 10 s and not at 9.999 s; a second change cannot start
    while one is asked. The journey `languages.spec.ts` picks Español by touch, by keys alone and by pad, reads the
    count at two moments 3 s apart and sees it lower, keeps it, and in a second case lets it run out and reads
@@ -212,11 +216,29 @@ Unit S7-1, Framework. Languages:
    file's bytes and SHA-256, and the script that made them, `packages/shell/scripts/make-fonts.mjs`. A unit test
    fails when a letter of a pack is not in its language's letters file, when a font file's bytes or SHA-256
    differ from `fonts.json`, when the Latin files together pass 250,000 bytes, or when one language's two files
-   together pass 1,500,000 bytes; the measured sizes are in the shell's README. The default theme's title and
-   body fonts are both Noto Sans, so every screen, the top bar, the controls strip and the HUD are drawn in it. A
-   game whose theme file names its own `fonts` keeps them: they draw every letter they hold, and Noto Sans draws
-   the rest. The dyslexia-friendly letters still switch on, for the letters they hold. The Latin files load at
-   start-up behind the loading bar, as a game's own fonts do today. A Japanese, Chinese or Korean file is never
+   together pass 1,500,000 bytes; the measured sizes are in the shell's README (plan audit 1 measured these cuts
+   at 1,133,604 bytes for `ja`, 1,291,704 for `zh`, 388,484 for `ko` and 203,780 for the two Latin files). The
+   default theme's title and body fonts are both Noto Sans, so every screen, the top bar, the controls strip and
+   the HUD are drawn in it. A game whose theme file names its own `fonts` keeps them: they draw every letter they
+   hold, and Noto Sans draws the rest. The dyslexia-friendly letters still switch on, for the letters they hold.
+   **The font lists** (plan audit 1, I1) are built by one pure piece, `languages/fonts.ts`, and nothing else
+   spells a Noto family. It sets one custom property on the page's root, `--automata-letters`: `'Noto Sans'`,
+   then `'Noto Sans JP'`, `'Noto Sans SC'` and `'Noto Sans KR'` with the language that is on first of the three; a
+   change of language sets it again and touches nothing else. Its `fontList` turns each of the look's four lists
+   (`title`, `main`, `plain`, `readable`; the default's or a theme file's own) into: the families the list names,
+   in its order; then `var(--automata-letters)`; then the list's own tail from its first generic family on
+   (`sans-serif`, `monospace`, `system-ui` and the like), or the default's device letters when it has none. So the
+   default `title`, `main` and `plain` are Noto Sans, the language's letters, then the device's (the top contrast
+   level, which shows `plain`, is in Noto Sans too); `readable` is `'OpenDyslexic'` first, as `hasFontFace` needs,
+   then the same; and a theme's `"'Pixel', monospace"` is `'Pixel', var(--automata-letters), monospace`.
+   `start.ts` hands the look through `fontList` on the two lines where it calls `lookOf`; `theme/default.ts` only
+   loses the two old names; `look` gains no line. The top bar, the controls strip, "Tap to try" and the loading
+   notice, which each name the device's letters themselves today, put `var(--automata-letters, 'Noto Sans')`
+   before them in the line that is there. Unit cases for `fontList` on each of the default's four lists, on
+   `"'Pixel', monospace"`, on a list with no generic family and on a list that is only `monospace`, and for the
+   order of the three in each language. Only the `latin` file loads at start-up, behind the loading bar, as a
+   game's own fonts do today (35,820 bytes as measured); `latin-ext` is registered with its range of letters, so
+   the browser fetches it only when such a letter shows (plan audit 1, N2). A Japanese, Chinese or Korean file is never
    fetched at start-up unless that is the language the game starts in; it is fetched the first time its language
    is picked (before the question is answered, so the question itself is in the right letters when they arrive in
    time), each file once per visit, and stays for the rest of the visit. The font of the language that is on is
@@ -225,10 +247,16 @@ Unit S7-1, Framework. Languages:
    font imports gone, that the menu title's computed font names Noto Sans and `document.fonts` holds it loaded;
    counts 0 requests for any Japanese, Chinese or Korean file through start-up, the menu, the Language screen (its
    "日本語" row showing) and play in English; counts each Japanese file once on picking 日本語 and 0 on picking it
-   a second time; reads that the computed font of a Japanese title names Noto Sans JP; and after a reload in
+   a second time; reads that the computed font of a Japanese title names Noto Sans JP, and names it
+   after the list's first family with the top contrast level on and again with the dyslexia-friendly letters on;
+   and after a reload in
    Japanese counts each file once, at start-up. A tools test builds the template game with the starter's own
    build and reads what comes out: each font file and each of the four packs is a file of its own, and no file the
-   page loads first holds a Japanese word of the shell's or a font's bytes.
+   page loads first holds a Japanese word of the shell's or a font's bytes. The shell's code reaches each font
+   file and each pack through the package's own name (`@automataframework/shell/fonts/...` and
+   `.../messages/...`, both added to the package's `exports`), which the shell's build already leaves outside, so
+   the game's build writes each as a file of its own (plan audit 1, N1: the shell's library build would otherwise
+   put every file it reaches by a path inside its one built file).
 7. **Never a blank letter, never a wait.** After start-up the language changes at once whether or not its pack
    and its font have arrived; until the font has, and if it never does, the device's own letters show. No screen
    waits on either and no word is hidden while they load. A font that fails at start-up does not hold the game:
@@ -305,7 +333,7 @@ Unit S7-1, Framework. The folded fixes (CB-p, 4-n):
     cases under "Edge cases" each have their test. No existing journey step changes but those named, with why, in
     the pull request. The time from a press on a language to its words on screen is under 100 ms at the median of
     20 presses on the `computer` profile in CI, with the font and the pack already there (emulation evidence, not
-    a phone's budget). Start-up in English fetches no more than the Latin font files beyond what it fetches
+    a phone's budget). Start-up in English fetches no more than the one `latin` font file beyond what it fetches
     today, counted by the journey.
 
 Unit S7-2, Examples:
@@ -319,8 +347,10 @@ Unit S7-2, Examples:
     by a machine and not checked by a native speaker, what the example shows, how a game adds a language, and its
     patterns, in the form of step 6's. It has the top bar and "Click to try"; "Pick your language" on a first
     visit; a menu with Play and Language; play with a HUD that counts stars under the word for them in the
-    language on, and a greeting ("Hello! Collect the stars.") in the language on, drawn by the HUD or by
-    `drawText2D`, the builder's call, with no letter a blank box; pause with Resume, Language and Main menu.
+    language on, and a greeting ("Hello! Collect the stars.") in the language on, drawn by the HUD, so it is in the
+    shell's
+    letters (`drawText2D` draws in the device's own, which this step does not change), with no letter a blank box;
+    pause with Resume, Language and Main menu.
     Harness cases, each a row in the Examples feature map, on the three sizes: play is seen 0.5 s and 3.5 s apart
     and the square or the count changed; the menu title's computed font names Noto Sans; picking Español shows
     the question and its count lower 3 s later; Keep keeps Spanish on the HUD; picking 日本語 and waiting 10 s
@@ -380,7 +410,9 @@ The slice end (units SE-1 to SE-5):
   right-to-left languages; plural forms beyond what Paraglide gives a game's own words; a language per player;
   picking a language from the address; dates and numbers in a language's form beyond what is there; translating a
   game's content files (step 9); a setting for the count's length or for hiding the pointer; pausing on a touch
-  device's `blur`; the floating bar after the first tap (D7).
+  device's `blur`; the floating bar after the first tap (D7); Noto Sans in what a game draws itself with `drawText2D`,
+  and on
+  the plain error page that shows before the shell has started.
 - Not changed: how a game writes its own words; the start-up "Pick your language" screen (no count there); the
   device's language as the first pick; core's manifest and a game's font assets; a theme file's own `fonts`; the
   manifest's `format`; the page file's `format`; saves, state hashes and replays (nothing of language is in the
@@ -436,8 +468,8 @@ most 2 parts write at once: the slice lead takes one of the 3 code-writing place
 |---|---|---|---|---|
 | S7-1a, the ground | at once | `packages/shell/tests/parts.ts`, `tests/architecture.test.ts` (D3, D8); `settings/settings.ts` (`languageBefore`); `formats/formats.ts` (`pauseWhenAway` in the page file); `host/host.ts` (the members `changeLanguage` and `pauseWhenAway`) with their stand-in lines in `make-host/make-host.ts` and `start/start.ts`; `navigate/navigate.ts`'s new option `pauseWhenAway`, declared and unused; `start/api.ts` (the type of the test API's `languages()`); the first file of `packages/shell/src/features/languages/`; every word of the Words table in `packages/shell/messages/en.json` and `es.json`, and the files under `compiled/` their tool makes; `playwright.config.ts` (the two new journeys on `tablet` and `computer`) | S7-1.1 | the architecture test, the line budgets counted and compared with the table under "The shell's parts", typecheck, every shell unit test as before |
 | S7-1b, the packs, the letters and the READMEs | at once, beside S7-1a: the font files first, then the packs once S7-1a has reported (they follow `en.json` as S7-1a leaves it), then the fonts once more if a pack uses a letter outside a cut | `packages/shell/messages/pt.json`, `ja.json`, `zh.json`, `ko.json` and their test `packages/shell/tests/features/words/packs.test.ts`; everything in `packages/shell/fonts/`, `packages/shell/scripts/make-fonts.mjs` and their test `packages/shell/tests/fonts.test.ts`; `packages/shell/README.md`, `packages/core/README.md`, `packages/tools/README.md`, the starter's README lines; the tools test of criterion 7's README walk | S7-1.2 | the packs test, the fonts test, the tools' unit tests, the `newcomer` journey, typecheck, the budgets |
-| S7-1c, languages (owns the pull request) | when S7-1a has reported its checks green on the slice branch, beside S7-1b | the folder `packages/shell/src/features/languages/` after S7-1a's first file, and its tests; `words/words.ts` and its tests; `parts/parts.ts`, `parts/Dialog.svelte`; `make-host/make-host.ts` and `start/start.ts` after S7-1a's lines; the one font: `theme/default.ts`, `theme/css.ts`, the top bar's font, the shell's style sheets for the font lists, `packages/shell/package.json` (the two old font packages out, `fonts/` and `messages/` in what the package ships), the shell's build file only if a pack or a font does not come out as a file of its own, the test game's `src/main.ts` (its two font imports out), and the tools test of criterion 6's built game; the journey `languages.spec.ts` with its feature-map rows and its fixture files; the style of any screen no other part owns whose measure the wider letters break | S7-1.3, S7-1.4, S7-1.5, S7-1.8 | everything in S7-1.8, on the slice branch with all four parts in |
-| S7-1d, menus that help | when S7-1b has reported, beside S7-1c | `navigate/navigate.ts` after S7-1a's line, and its tests; everything under `play/` and its tests; everything under `controls-banner/` and its tests; `screens/List.svelte` and the Colours rows' styles (N3); the journeys `menus-help.spec.ts`, and the new cases in `controls-banner.spec.ts`, `letters.spec.ts` and `access.spec.ts`, with their feature-map rows | S7-1.6, S7-1.7 | its unit tests; its journeys on the three profiles; the measures of criteria 9 to 13 |
+| S7-1c, languages (owns the pull request) | when S7-1a has reported its checks green on the slice branch, beside S7-1b | the folder `packages/shell/src/features/languages/` after S7-1a's first file, and its tests; `words/words.ts` and its tests; `parts/parts.ts`, `parts/Dialog.svelte`; `make-host/make-host.ts` and `start/start.ts` after S7-1a's lines; the one font: `theme/default.ts`, the loading notice's line in `theme/classes.ts`, `top-bar/top-bar.ts`, `press-to-start/press-to-start.ts`, `packages/shell/package.json` (the two old font packages out, `fonts/` and `messages/` in what the package ships and in its `exports`), the shell's build file only if a pack or a font does not come out as a file of its own, the test game's `src/main.ts` (its two font imports out), and the tools test of criterion 6's built game; the journey `languages.spec.ts` with its feature-map rows and its fixture files; the style of any screen no other part owns whose measure the wider letters break | S7-1.3, S7-1.4, S7-1.5, S7-1.8 | everything in S7-1.8, on the slice branch with all four parts in |
+| S7-1d, menus that help | when S7-1b has reported, beside S7-1c | `navigate/navigate.ts` after S7-1a's line, and its tests; everything under `play/` and its tests; everything under `controls-banner/` and its tests; `screens/List.svelte` (the pick's one call to `host.changeLanguage`, its first commit, and N3) and the Colours rows' styles; the journeys `menus-help.spec.ts`, and the new cases in `controls-banner.spec.ts`, `letters.spec.ts` and `access.spec.ts`, with their feature-map rows | S7-1.6, S7-1.7 | its unit tests; its journeys on the three profiles; the measures of criteria 9 to 13 |
 
 - After S7-1a has reported, `make-host/make-host.ts` and `start/start.ts` are S7-1c's and `navigate/navigate.ts` is
   S7-1d's; `host/host.ts`, `start/api.ts`, `en.json`, `es.json`, `settings/settings.ts` and `formats/formats.ts`
@@ -450,6 +482,10 @@ most 2 parts write at once: the slice lead takes one of the 3 code-writing place
   two-word stand-in pack in its fixtures until the four packs are in.
 - The wider letters may break a measure on a screen another part owns (the list of a screen, the strip). S7-1c
   switches the font and runs every journey; a break in a file S7-1d owns goes to S7-1d through the coordinator.
+- The pick's call (plan audit 1, I2): `screens/List.svelte` is S7-1d's, so S7-1d changes its line 59 to
+  `host.changeLanguage(code)` in its first commit. S7-1a's stand-in sets the language as today, so that commit is
+  safe before the keeper is there; S7-1c's keeper in `make-host.ts` then decides whether to ask. The strip's two
+  font lines in `ControlsBanner.svelte` are S7-1d's too; every other font line is S7-1c's.
 - S7-1d needs nothing from `start/start.ts` or `make-host/make-host.ts` beyond S7-1a's lines: the window's `blur`
   and the pointer are listened to inside `navigate` and `play`, which already hold the page's root and the stage,
   and the floating bar is the strip's own.
@@ -494,22 +530,24 @@ packs, the font files and the font script are under `packages/shell/messages/`, 
 | Part | Features, in layer order | Lines after step 6, about | After step 7, about | Budget |
 |---|---|---|---|---|
 | `base` | formats, words, bus, settings | 756 | 773 (the page file's key 2, the setting 3, the pack in the lookup 12) | 800 |
-| `look` | theme | 550 | 550 (no line is added: the two font names change in lines that are there, and the place of the picked language's font in the font lists is one custom property the `languages` feature sets, named in those same lines or in a style sheet) | 550 |
+| `look` | theme | 550 | 550 (no line is added: the two old font names go from lines that are there, the loading notice's font changes in its own line, and the font lists are built in `languages`) | 550 |
 | `pieces` | parts, loading, error, host, hud, frame-counter, startup | 686 | 699 (the question's count and its second button's own words 10, the host's members 3) | 750 |
 | `banner` (new, D8) | controls-banner | 495 | 513 (a question first 6, the floating bar 12) | 550 |
-| `languages` (new, D3) | languages | 0 | 110 (the keeper 45, the packs and fonts asked for when picked 50, the Latin letters at start-up and the font's place 15) | 200 |
+| `languages` (new, D3) | languages | 0 | 135 (the keeper 45; the packs and fonts asked for when picked, and the Latin letters at start-up, 65; the font lists 25) | 200 |
 | `screens` | screens | 833 | 836 | 850 |
 | `play` | play | 272 | 300 (the pointer) | 350 |
 | `navigate` (new, D3) | navigate | 377 | 401 (the places kept 18, the window left 8, the option of N2 out 2) | 450 |
-| `facade` | make-host | 202 | 210 | 250 |
-| `start` | start | 688 | 694 | 700 |
+| `facade` | make-host | 202 | 215 (S7-1a's stand-in 2, S7-1c's wiring 11) | 250 |
+| `start` | start | 688 | 694 (S7-1a's 3: the page file's key handed on 1, the test API's type 2; S7-1c's 3 at most, the rest of its wiring being in `make-host`) | 700 |
 
 In the layer list of `tests/architecture.test.ts`, `languages` goes after `controls-banner` and before
 `touch-controls`: it imports only `formats`, `words`, `settings` and the `Dialog` type of `parts`, all below it,
 and its importers are `make-host` and `start`, above it. The first test's name, which spells the list out, changes
 with it. `controls-banner` is the last feature of `pieces`, and `play` and `navigate` are neighbours, so neither
-split moves a file. The parts not in the table gain no line. `start` has about 6 lines of room after its 6, and
-`look` has none: a part that would pass its budget is a new card naming the part, never a quiet move of lines. The
+split moves a file. The parts not in the table gain no line. `start` has about 6 lines of room after its 6 (S7-1a's
+9 lines are 3 in `host.ts`, 2 in `make-host.ts`, 3 in `start`, 1 in `navigate.ts`; S7-1.1's count says at once if
+`start` has less room than S7-1c's 3 need), and `look` has none: a part that would pass its budget is a new card
+naming the part, never a quiet move of lines. The
 budgets in all go from 8660 to 9100 (200 for `languages`, 150 from the `play` split, 90 from the `pieces` split).
 Core and the tools gain no counted line: their READMEs and tests change, not their `src`.
 
@@ -518,8 +556,12 @@ Core and the tools gain no counted line: their READMEs and tests change, not the
 - Shell `words/words.ts` `createWords`: called by `start/start.ts` `begin()` (line 180) and
   `tests/features/words/words.test.ts` (Graphify). `words/plugin.ts` is not changed: a game's own words compile
   as today.
-- Shell `theme/default.ts` (the two font names) and `theme/css.ts` `registerFonts`, whose one caller is `begin()`
-  (line 186) (Graphify); `hasFontFace` beside it reads the page's fonts for the dyslexia-friendly letters, which
+- Shell `theme/default.ts` (the two font names; `lookOf`'s callers, which test the fonts, are `begin()`,
+  `default.test.ts`, `palettes.test.ts` and `player-colours.test.ts`, Graphify) and `theme/css.ts`
+  `registerFonts`, whose one caller is `begin()` (line 186) (Graphify). The device's letters are spelled in
+  `top-bar/top-bar.ts` line 31, `press-to-start/press-to-start.ts` line 8, `ControlsBanner.svelte` lines 154 and
+  275 and `theme/classes.ts` line 107 (search); `hasFontFace` beside it reads the page's fonts for the
+  dyslexia-friendly letters, which
   must still be found. The top bar names its font itself (search): it changes with the theme's. Every screen,
   the strip, the HUD and the loading bar are drawn in the theme's fonts, so every picture of the shell changes.
 - The shell's test game, `packages/shell/tests/fixtures/test-game/src/main.ts`: the one place the two old font
@@ -568,6 +610,14 @@ Core and the tools gain no counted line: their READMEs and tests change, not the
   that turned it red (`REVIEW.md`).
 - No package gains a dependency; the shell loses two `devDependencies`. The font script's tools are fetched by
   exact version into a folder outside the repo when it is run by hand, never in CI and never at install.
+- DRY and KISS (owner, 2026-12-09 05:17 UTC, a standing rule for every planner and builder). Here: one loader
+  for packs and fonts (`languages/fetch.ts`), never one each; one builder of the font lists
+  (`languages/fonts.ts`), and no other file spells a Noto family; the question is the shell's own `Dialog`, not a
+  new card; the keeper's and the pointer's clocks are handed in the same way as each other (an option that gives the
+  time); the
+  device's letters are spelled where they are today and nowhere new; the places a screen remembers are one small
+  map, not a history; and a builder who finds a second copy of something this step touches folds it into the
+  first or says why not in the pull request.
 - Patterns, named in each pull request and in the example's README; one that does not fit is dropped with a line
   saying why, never forced in:
   - **Design:** **Proxy** (the pack and the font of a language stand behind one piece that fetches them when
@@ -601,15 +651,16 @@ Core and the tools gain no counted line: their READMEs and tests change, not the
 | `packages/core/README.md`, `packages/tools/README.md`, `packages/shell/README.md`, the starter's README; the tools test of the README's lines | b | adding a language; the six, who wrote four of them, the font, its licence and its measured sizes | words |
 | `packages/shell/src/features/languages/keep.ts` (new) | c | the keeper: the change, the count, the two answers, `languageBefore` | 45 |
 | `packages/shell/src/features/languages/fetch.ts` (new) | c | a language's pack and font files, asked for once when picked; what is there until then; the Latin letters at start-up; the picked language's font named first | 65 |
+| `packages/shell/src/features/languages/fonts.ts` (new) | c | the one builder of the font lists: `--automata-letters` for the language on, and `fontList` | 25 |
 | `packages/shell/src/features/words/words.ts` | c | a pack in the lookup, with `{name}`; a word in a named language | 12 |
 | `packages/shell/src/features/parts/parts.ts`, `parts/Dialog.svelte` | c | a question may show a count and may give a button its words ready-made | 10 |
 | `packages/shell/src/features/make-host/make-host.ts`, `start/start.ts` | c | `changeLanguage` goes through the keeper; the pack and the font of the starting language behind the loading bar; the test API | 14 |
-| `packages/shell/src/features/theme/default.ts`, `theme/css.ts`, the top bar's font, the style sheets | c | Noto Sans as the title and body font; the picked language's font in the font lists | 0 |
+| `packages/shell/src/features/theme/default.ts`, `theme/classes.ts` (the loading notice's line), `top-bar/top-bar.ts`, `press-to-start/press-to-start.ts` | c | the two old font names out; `var(--automata-letters, 'Noto Sans')` before the device's letters, each in the line that is there | 0 |
 | `packages/shell/package.json`, the test game's `src/main.ts`, the tools test of the built game | c | the two old font packages out; `fonts/` and `messages/` shipped; each pack and font a file of its own in a built game | 0 |
 | `packages/shell/src/features/navigate/navigate.ts` | d | each screen's place kept and given back; the window left; N2 | 24 |
 | `packages/shell/src/features/play/pointer.ts` (new), `play/session.ts` | d | when the pointer shows; the game box's `cursor` | 28 |
-| `packages/shell/src/features/controls-banner/hints.ts`, `controls-banner.ts`, `ControlsBanner.svelte` | d | a question first (CB-p); the floating bar before the first press | 18 |
-| `packages/shell/src/features/screens/List.svelte` or its style sheet | d | palette names on one line where they fit (N3) | 0 to 3 |
+| `packages/shell/src/features/controls-banner/hints.ts`, `controls-banner.ts`, `ControlsBanner.svelte` | d | a question first (CB-p); the floating bar before the first press; the strip's two font lines name `var(--automata-letters, 'Noto Sans')` first | 18 |
+| `packages/shell/src/features/screens/List.svelte` or its style sheet | d | the pick calls `host.changeLanguage(code)` (line 59, a changed line); palette names on one line where they fit (N3) | 0 to 3 |
 
 ## Words (the builder keeps the message files' own spelling and adds any small word in the same plain style)
 
@@ -633,7 +684,9 @@ its name "Say hello", "Play", "Stars", "Hello! Collect the stars.".
   Back, the count and a reload all go back (criteria 1 and 3).
 - Nothing waits on a font or a pack, and nothing is fetched for a language nobody picked: not by the Language
   list's rows, and not by a style sheet's font rule that a browser would follow by itself (5, 6, 7).
-- A game's own theme fonts still draw every letter they hold; the dyslexia-friendly letters still switch on.
+- A game's own theme fonts still draw every letter they hold; the dyslexia-friendly letters still switch on;
+  with either of them, or the top contrast level, Japanese is still in Noto Sans JP. No file but
+  `languages/fonts.ts` spells a Noto family, and one loader fetches both packs and fonts (DRY).
 - The font files are the ones `fonts.json` names, the licence text is beside them, and no package gained a
   dependency for them.
 - A measure that moved because the letters are wider was fixed in the screen, never loosened in the test (8).
@@ -671,17 +724,24 @@ its name "Say hello", "Play", "Stars", "Hello! Collect the stars.".
   the four new ones from `tests/fixtures/`. Confirm each case fails because the part is not there.
 - [ ] **S7-1.4 The keeper and the question (c).** Unit tests first for `keep.ts` (criterion 1's cases, criterion
   2's words for the narrator, criterion 3's start). Then the dialog's count and ready-made button words, the
-  keeper, `changeLanguage` in `make-host.ts`. Small phone first.
+  keeper, `changeLanguage` in `make-host.ts`, which asks only once the start-up questions are done (a unit case
+  for before and after). Small phone first.
 - [ ] **S7-1.5 One font, and packs and letters when picked (c).** Unit tests first for `fetch.ts` (asked once;
-  what is there until then; a failure warns once and may be tried again; the picked language's font named first)
-  and for the lookup order in `words.ts`. Then the theme's two names, the top bar's, the Latin files at start-up,
+  what is there until then; a failure warns once and may be tried again), for `fonts.ts` (criterion 6's cases
+  for `fontList` and the order of the three) and for the lookup order in `words.ts`. Then the theme's two old
+  names out, the look handed through `fontList` in `start.ts`, the font lines of the top bar, "Tap to try" and
+  the loading notice, the `latin` file at start-up and `latin-ext` registered with its range, the package's
+  `exports`,
   the test game's two imports and the two packages out, and the tools test of the built game. Then run every
   journey of the shell: each measure that moved is fixed in its screen, or sent to its owner through the
   coordinator; each golden that moved is listed for the screens page.
-- [ ] **S7-1.6 Menus that help (d).** The journey `menus-help.spec.ts` first, failing: criteria 9, 10 and 11.
+- [ ] **S7-1.6 Menus that help (d).** First, in a commit of its own, the Language list's pick calls
+  `host.changeLanguage(code)` (`List.svelte` line 59), with the screens' unit test that reads the call. Then the
+  journey `menus-help.spec.ts` first, failing: criteria 9, 10 and 11.
   Unit tests for the places piece and `pointer.ts`. Then `navigate.ts` and `play/`.
 - [ ] **S7-1.7 The folded fixes and the floating bar (d).** For each of criteria 12 and 13: the failing case
-  first, then the fix.
+  first, then the fix. The strip's two font lines name `var(--automata-letters, 'Noto Sans')` first, read by N1's
+  case in `letters.spec.ts`.
 - [ ] **S7-1.8 Finish (c).** Both new journeys pass on the device matrix; every journey of the shell and the
   tools' `newcomer` journey pass; `verify` drives new game, Settings, Language, a pick kept, a pick left to run
   out, a reload mid-count, Japanese and Korean kept, then Controls and Back, then play with the mouse still and a
@@ -704,8 +764,14 @@ its name "Say hello", "Play", "Stars", "Hello! Collect the stars.".
   Hangul): long-standing, public, and made for exactly this. Two weights, 400 and 700, because the shell's titles
   are bold and a faked bold reads badly in these letters. The limits in criterion 6 are ceilings, not measures:
   S7-1b measures first and says the true sizes.
+- A theme's font list keeps its own tail: `'Pixel', monospace` still ends in `monospace`, with the framework's
+  letters between the two. A browser never looks past a generic family, so Noto Sans has to sit before it.
+- Chinese measured 1,291,704 bytes for its two weights (plan audit 1), over the 1,200,000 the owner was told
+  about ("about 1 MB") and under the ceiling. The owner is told the measured sizes as a fact; nothing is cut
+  further without their word.
 - The Latin letters are Noto Sans's `latin` and `latin-ext` ranges, which cover English, Spanish and Portuguese
-  and most of Europe's languages besides. Greek, Cyrillic and the rest of Noto Sans are not shipped: no language
+  and most of Europe's languages besides. Only `latin` loads up front; the six languages need nothing else. Greek,
+  Cyrillic and the rest of Noto Sans are not shipped: no language
   the framework has words for needs them, and a game that does brings its own font as today.
 - The font files are kept in git and made by a script run by hand, with its tools fetched by exact version: no
   package gains a dependency, CI downloads nothing new, and anyone can make the same files again.
@@ -736,7 +802,12 @@ its name "Say hello", "Play", "Stars", "Hello! Collect the stars.".
   pull request and one audit round; parts by the files they own on one branch; the 640 by 360 page with a 212 px
   box; keys tapped, not held; a new check names what turned it red; a changed template's readers listed; the
   coordinator starts the critics when builders report.
-- Open: no product decision. Three risks are named where they bite: the font sizes are ceilings until S7-1b
-  measures (criterion 6, task S7-1.2); how a built game carries the packs and fonts as files of their own is
-  settled by the tools test, with the shell's build file S7-1c's to change if needed; and the wider letters may
+- Plan audit 1 (`audits/2026-12-09-step-7-languages-1-plan-audit.md`, "95ee89b FAIL: 3 important") is answered:
+  I1 the font lists (criterion 6, `languages/fonts.ts`, the parts and Files tables, task S7-1.5); I2 the pick's
+  call (criterion 1, S7-1d's row and task S7-1.6); I3 DRY and KISS (Global constraints); N1 to N5 (the package's
+  own name, `latin-ext` not loaded up front, `lookOf`'s callers, the greeting on the HUD, `start`'s lines split).
+- Open: no product decision. Three risks are named where they bite: the font sizes in the build may differ a
+  little from the audit's measure (criterion 6's ceilings hold either way, task S7-1.2); how a built game carries
+  the packs and fonts as files of their own is planned through the package's own name and proved by the tools
+  test; and the wider letters may
   move measures on screens of every part (criterion 8, task S7-1.5, the 10 hour budget).

@@ -572,6 +572,11 @@ break stays green: `overflow:hidden; max-height:1.5em` on the label shows only e
   are tested too. The lead asked for the general form if it is no longer: every rectangle of the name's own text
   lies inside the box that is left after every ancestor that hides or clips, the label included, and the lines are
   counted from the text's rectangles; one rule for every side. `letters.spec.ts` only.
+- R6-1 pushed by S7-1d (its own word, 2026-12-09T13:42Z): 04c7374, merged as 29860ac, `letters.spec.ts` only, in
+  the general form (the text's own rectangles inside what every hiding ancestor leaves; lines counted from them).
+  The rule exposed two things it then added: a wait for running moves before the measure, and each row scrolled
+  into view first. Seven breaks seen to fail. Sent by the lead to critic C at 13:43Z, with the two additions named
+  as the places to look for a check gone soft.
 
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins

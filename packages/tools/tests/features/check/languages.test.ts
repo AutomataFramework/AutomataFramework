@@ -1,4 +1,4 @@
-// Step 7, criterion 7: the READMEs' lines on adding one of the shell's six languages, followed on the starter. A game
+// Step 7, criterion 7: the README lines on adding one of the shell's six languages, followed on the starter. A game
 // lists the language in public/automata.json and writes its own words in messages/<language>.json; the menus' words
 // and the letters come with the framework, so nothing else is needed and `automata check` passes.
 import { expect, test } from 'bun:test'
@@ -26,7 +26,15 @@ function addLanguage(language: keyof typeof howToPlay, withWords: boolean): stri
   return dir
 }
 
-test.each(['core', 'tools'])("%s's README says how a game adds one of the six languages", (pack) => {
+test("core's README points to the tools README's section, which it does not repeat", () => {
+  const text = readme('core')
+  expect(text).toContain('## Adding a language')
+  expect(text).toContain('`@automataframework/tools`')
+  expect(text).not.toContain('messages/<language>.json')
+})
+
+test('the tools README says how a game adds one of the six languages', () => {
+  const pack = 'tools'
   const text = readme(pack)
   expect(text).toContain('## Adding a language')
   for (const words of ['public/automata.json', '"languages"', 'messages/<language>.json'])

@@ -101,13 +101,5 @@ beginning; effects asked for are dropped, not played late.
 
 ## Adding a language
 
-The framework speaks six languages: English (`en`), Spanish (`es`), Portuguese (`pt`), Japanese (`ja`), Chinese in
-simplified letters (`zh`) and Korean (`ko`). To add one to a game:
-
-1. List it in `public/automata.json`: `"languages": ["en", "ja"]`.
-2. Add `messages/<language>.json` with the game's own words in it, the same names as `messages/en.json`:
-   `messages/ja.json` holds `{ "howToPlay": "白い四角を黄色い四角まで、3回動かそう。" }`.
-
-The menus' words and the letters (Noto Sans) come with the framework. A player's device downloads a language's
-words and letters only when that language is picked. `automata check` names a words file that is missing, and a word
-missing from one.
+A game can speak any of the framework's six languages. The steps are in the README of `@automataframework/tools`,
+under "Adding a language", where `automata check` says what is missing.

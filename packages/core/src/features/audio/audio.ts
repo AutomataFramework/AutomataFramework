@@ -37,8 +37,14 @@ export function createAudio() {
     buses[bus].gain.value = level(bus)
   }
 
-  const wake = (): void => void context.resume().catch(() => {})
-  for (const type of ['pointerdown', 'keydown'] as const) globalThis.addEventListener?.(type, wake, { once: true })
+  // Every press, not only the first: a device can hold sound again later (a call, Safari's own pause). A finger's tap
+  // is let through on its way up too, where Safari on a phone or an iPad lets sound start.
+  const wake = (): void => {
+    if (context.state !== 'running') void context.resume().catch(() => {})
+  }
+  for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown'] as const) {
+    globalThis.addEventListener?.(type, wake)
+  }
 
   const warned = new Set<string>()
   /** A sound that is not loaded plays nothing, and says so once. */

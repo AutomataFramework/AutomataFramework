@@ -29,7 +29,8 @@ export const parts: Part[] = [
     features: ['parts', 'loading', 'error', 'host', 'hud', 'frame-counter', 'startup', 'controls-banner'],
   },
   // `touch` and `controls` were one part (700), split for step 6's touch (owner card D2, 2026-12-09 02:22 UTC).
-  { name: 'touch', budget: 450, features: ['touch-controls'] },
+  // 450 -> 460: the controls' places come from their own box's height, not the page's (owner's overnight go, 2026-12-09).
+  { name: 'touch', budget: 460, features: ['touch-controls'] },
   { name: 'controls', budget: 400, features: ['controls-screen'] },
   // Split out of `pieces`, `flow` and `start` for step 5's saves (owner card D4, 2026-12-08 19:41 UTC).
   { name: 'saves', budget: 350, features: ['saves-screen'] },

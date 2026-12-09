@@ -3,7 +3,7 @@ import { type ReadableAtom, atom, computed } from 'nanostores'
 import type { Device } from '../device/device.ts'
 import type { Settings, TouchPlace } from '../settings/settings.ts'
 import { createDraft } from './draft.ts'
-import { moved, placesFor, resized, touchActions } from './layout.ts'
+import { type BoxShape, moved, placesFor, resized, touchActions } from './layout.ts'
 
 type TouchSetting = {
   store: ReadableAtom<Settings>
@@ -21,10 +21,15 @@ export const wantsTouch = (search: string): boolean => new URLSearchParams(searc
 /** The on-screen controls: which actions get one, where they sit, and when they show. */
 export function createTouchState(actions: Action[], settings: TouchSetting, device: ReadableAtom<Device>) {
   const onTouch = touchActions(actions)
-  // A screen held upright starts its controls in other places than one held sideways; turning it moves them.
+  // A screen held upright, sideways, or sideways in a short box starts its controls in its own places; turning it moves
+  // them. Short is the controls' own box, as TouchControls measures it, not the page: a top bar can sit above it.
   const portrait = globalThis.matchMedia?.('(orientation: portrait)')
   const upright = atom(portrait?.matches === true)
   portrait?.addEventListener?.('change', (event) => upright.set(event.matches))
+  const boxHeight = atom(0)
+  const shape = computed([upright, boxHeight], (isUpright, height): BoxShape =>
+    isUpright ? 'upright' : height > 0 && height <= 260 ? 'short' : 'sideways',
+  )
   const draft = createDraft<Kept>(
     () => ({ touch: settings.get('touch'), tap: settings.get('bindings')[0]?.tap ?? [] }),
     (kept) => {
@@ -35,7 +40,7 @@ export function createTouchState(actions: Action[], settings: TouchSetting, devi
   )
   const change = (index: number, how: (place: TouchPlace) => TouchPlace): void =>
     draft.change((kept) => {
-      const all = [...placesFor(onTouch, kept.touch, upright.get())]
+      const all = [...placesFor(onTouch, kept.touch, shape.get())]
       const place = all[index]
       if (place) all[index] = how(place)
       return { ...kept, touch: all }
@@ -54,8 +59,9 @@ export function createTouchState(actions: Action[], settings: TouchSetting, devi
     usingPad: computed(device, (now) => now === 'pad'),
     usingMouse: computed(device, (now) => now === 'mouse'),
     pick: atom(0),
-    controls: computed([settings.store, draft.store, upright], (all, drafted, isUpright) => {
-      const at = placesFor(onTouch, (drafted ?? all).touch, isUpright)
+    boxHeight,
+    controls: computed([settings.store, draft.store, shape], (all, drafted, boxShape) => {
+      const at = placesFor(onTouch, (drafted ?? all).touch, boxShape)
       return onTouch.map((action, index) => ({
         action: action.id,
         label: action.label,

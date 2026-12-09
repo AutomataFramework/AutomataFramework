@@ -185,6 +185,7 @@ export function makeHost(parts: {
     touchControls: touch.controls,
     touchStick: parts.touchStick ?? 'fixed',
     touchPick: touch.pick,
+    touchBoxHeight: touch.boxHeight,
     moveTouch: touch.move,
     resizeTouch: touch.resize,
     resetTouch: touch.reset,

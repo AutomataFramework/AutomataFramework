@@ -254,10 +254,10 @@
     },
     {
       "file": ".claude/skills/staged-path/SKILL.md",
-      "reason": "O6: the slice end runs side by side and the next slice is planned meanwhile (owner 2026-12-09 02:06 UTC \"we've been working on this for too long\", 02:08 UTC \"one-thing-at-a-time refers to the slice\"; step 5 retrospective). Kit issue: goes upstream to mcthaydt/claude-md-kit",
+      "reason": "O6: the slice end runs side by side and the next slice is planned meanwhile (owner 2026-12-09 02:06 UTC \"we've been working on this for too long\", 02:08 UTC \"one-thing-at-a-time refers to the slice\"; step 5 retrospective). Kit issue: goes upstream to mcthaydt/claude-md-kit. Step 7 retrospective: the next slice is also built meanwhile and the retrospective no longer holds its build (owner 2026-12-09 14:03 UTC, speed rule 2)",
       "adds": [
-        "- **Slice end.** Every slice closes with an end-to-end walk and one design round side by side, the screens page once, the owner's walk, and the retrospective, begun once both have audits. The next slice is planned meanwhile, an exception to Settings' \"all on the current slice\". The walk is in `review`; the design round and screens page in `visual-check`.",
-        "- **Retrospective.** Every slice's, the first one included, begun as Slice end says. A fresh thread reviews every loop the slice ran (build and fix rounds, reviews, the walk, the design round, CI waits, flakes), turns each lesson into a test where it can, and proposes the rest as one rule-change pull request for the owner. It tests the reviewer on the bugs that got past it (each miss found after a merge, replayed against the reviewer's prompt), tidies project memory (merges duplicates, drops what the repo already records), and prunes rules, lessons and tests at each retrospective, as Prune under Verification in `build` says. The next slice's build starts once that pull request is open, or nothing was learned."
+        "- **Slice end.** Every slice closes with an end-to-end walk and one design round side by side, the screens page once, the owner's walk, and the retrospective once both have audits. The next slice is planned and built meanwhile, an exception to Settings' \"all on the current slice\". The walk is in `review`; the design round and screens page in `visual-check`.",
+        "- **Retrospective.** A fresh thread, every slice, reviews every loop the slice ran (build and fix rounds, reviews, the walk, the design round, CI waits, flakes), turns each lesson into a test where it can, and proposes the rest as one rule-change pull request for the owner. It tests the reviewer on the bugs that got past it (each miss found after a merge, replayed against its prompt), tidies project memory (merges duplicates, drops what the repo records), and prunes rules, lessons and tests, as Prune under Verification in `build` says. Its lessons go into the building slice's briefs."
       ],
       "drops": [
         "- **Slice end.** Every slice, the first one included, closes in this order: a fresh end-to-end walk, one design round, the screens page once, the owner's own walk, and last the retrospective. The walk is in `review`; the design round and the screens page are in `visual-check`.",
@@ -266,14 +266,25 @@
     },
     {
       "file": "REVIEW.md",
-      "reason": "Lessons from the step 5 Saves retrospective (audits/2026-12-09-step-5-saves-retrospective.md)",
+      "reason": "Lessons from the step 5 Saves, step 6 Sound and step 7 Languages retrospectives (audits/2026-12-09-step-5-saves-retrospective.md, audits/2026-12-09-step-6-sound-retrospective.md, audits/2026-12-09-step-7-languages-retrospective.md)",
       "adds": [
         "- A new or changed check in a test: the body names the change that turned it red; with none, Important. #162's",
         "  stat read an idle frame, #73's case checked only non-null, and the criterion-7 measure passed split words (step 5).",
         "- A journey that presses a key or pad button on a screen: it lets go before the next wait, or says why it holds; a hold",
         "  across frames races the 800 ms repeat on slow WebKit (seen on #152 and #170).",
         "- A shell screen or question (`packages/shell/src/`): measured in a real example's 212 px box (640 by 360), at Normal",
-        "  and Bigger text 2, dyslexia letters, English and Spanish; a word cut or broken mid-word is Important (E2, #186)."
+        "  and Bigger text 2, dyslexia letters, English and Spanish, each question asked both ways; every part whole inside each",
+        "  box that clips it (a card's fade too, not only the page); a word cut or broken mid-word is Important (E2, #186, 7-w)."
+      ]
+    },
+    {
+      "file": "CLAUDE.md",
+      "reason": "O7: a model at its usage limit is stood in for by Opus 5.5 (owner card 2026-12-09 19:44 UTC for Fable 5.2 until it resets; step 7 retrospective makes it standing). Kit issue: goes upstream to mcthaydt/claude-md-kit",
+      "adds": [
+        "- Models and effort: every session names its model and effort; a role not listed is Opus 5.5, medium. Nothing runs above high effort. Read-only helpers: Haiku 5.5. Coordinator: Opus 5.5, medium. Plan and advisor: Fable 5.2, medium. Plan audit: Opus 5.5, medium. Reviewer: Fable 5.2, medium. Builder and fixes: Opus 5.5, medium, then high (high for a job marked hard or after a medium try fails). Slice lead: Fable 5.2, medium. Slice critics and builders: Opus 5.5, medium. Retrospective: Opus 5.5, medium. A model at its usage limit is stood in for by Opus 5.5, same effort, until it resets."
+      ],
+      "drops": [
+        "- Models and effort: every session names its model and effort; a role not listed is Opus 5.5, medium. Nothing runs above high effort. Read-only helpers: Haiku 5.5. Coordinator: Opus 5.5, medium. Plan and advisor: Fable 5.2, medium. Plan audit: Opus 5.5, medium. Reviewer: Fable 5.2, medium. Builder and fixes: Opus 5.5, medium, then high (high for a job marked hard or after a medium try fails). Slice lead: Fable 5.2, medium. Slice critics and builders: Opus 5.5, medium. Retrospective: Opus 5.5, medium."
       ]
     }
   ],

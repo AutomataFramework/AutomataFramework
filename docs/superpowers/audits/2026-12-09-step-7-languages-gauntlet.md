@@ -477,6 +477,13 @@ Open for the menus pieces, none of it a fix a builder owes yet:
   name), else `List.svelte` is left alone; no name or swatch is made smaller, which would be a look the mockup does
   not draw. For the design round and the owner: on the small phone with the letters on the names wrap, unlike
   board 8; one line there needs smaller names or swatches, the owner's choice. Critic C judges it with N1.
+- N3 pushed by S7-1d (its own word, 2026-12-09T13:11Z): 0ba04cc, `letters.spec.ts` and its feature-map row only;
+  `List.svelte` unchanged (the tick keeps its place ticked or not, so nothing was to gain). The case runs at 360 and
+  460 wide in English and Spanish, asserts both branches ran and that a pick leaves every name's box the same;
+  broken three ways (`max-w-[60%]`, `break-all`, `truncate`) and seen to fail. With the letters off every name is
+  one line on `small-phone` in both languages. Shots for the screens page, beside board 8, with their caption:
+  `step-7-menus/shots/colours-letters-on-en-small-phone.png` and `...-es-small-phone.png` in the project files.
+  Sent by the lead to critic C at 13:12Z with N1, the strip at 568 px, and the `tablet` read.
 
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins

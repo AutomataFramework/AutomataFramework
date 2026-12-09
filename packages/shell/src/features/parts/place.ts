@@ -11,8 +11,8 @@ export function popupsPlace(stage: Box, things: Box[], { wanted, least, gap }: S
   // A screen that cannot fit with the pop-ups under it keeps its buttons whole: they go to its wider side, if 4em wide.
   const side = card ? Math.max(card.left - stage.left, stage.right - card.right) : 0
   const left = card && card.left - stage.left > side - 1
-  if (card && side - 2 * gap >= least / 4 && card.tall > stage.bottom - stage.top)
-    return { centre: left ? side / 2 : stage.right - stage.left - side / 2, width: side - 2 * gap, bottom: gap, side }
+  if (card && side - gap >= least / 4 && card.tall > stage.bottom - stage.top)
+    return { centre: left ? side / 2 : stage.right - stage.left - side / 2, width: side - gap, bottom: gap, side }
   const low = things.filter((one) => one.bottom > (stage.top + stage.bottom) / 2)
   const from = Math.max(stage.left, ...low.map((one) => (one.right <= middle ? one.right : 0))) + gap
   const to = Math.min(stage.right, ...low.map((one) => (one.left >= middle ? one.left : stage.right))) - gap

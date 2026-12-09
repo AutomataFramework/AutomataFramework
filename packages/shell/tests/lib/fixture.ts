@@ -204,7 +204,7 @@ const still = (page: Page): Promise<unknown> =>
 /** Pauses the way this profile does: a tap on the pause button, or the Esc key. */
 export async function pause(page: Page): Promise<void> {
   const touch = await page.evaluate(() => 'ontouchstart' in window)
-  if (touch) return page.getByRole('button', { name: 'Paused' }).tap()
+  if (touch) return page.getByRole('button', { name: 'Pause', exact: true }).tap()
   return page.keyboard.press('Escape')
 }
 

@@ -52,7 +52,7 @@ async function catchStar(page: Page, x: number, y: number, score: number): Promi
 }
 /** Pauses the way `way` does: a tap on the pause button, Esc, or Start on the pad. */
 async function pauseBy(page: Page, way: Way): Promise<void> {
-  if (way === 'touch') await page.getByRole('button', { name: 'Paused' }).tap()
+  if (way === 'touch') await page.getByRole('button', { name: 'Pause', exact: true }).tap()
   else if (way === 'pad') await padPress(page, 9)
   else await page.keyboard.press('Escape')
   await screenIs(page, 'pause')

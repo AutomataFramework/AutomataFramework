@@ -60,7 +60,7 @@
   {/each}
   <button
     class="chip pausebtn"
-    aria-label={$t('paused')}
+    aria-label={$t('pause')}
     use:shape={{ corner: host.look.corners.small }}
     onclick={() => host.send('pause')}
   >

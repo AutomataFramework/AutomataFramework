@@ -5,7 +5,7 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Page } from '@playwright/test'
-import { expect, keptSettings, open, ownCopy, pressBy, reopened, screenIs, test } from '../lib/fixture.ts'
+import { expect, framed, keptSettings, open, ownCopy, pressBy, reopened, screenIs, test } from '../lib/fixture.ts'
 
 const send = (page: Page, event: string): Promise<void> => page.evaluate((e) => window['__automata'].send(e), event)
 const way = async (page: Page): Promise<'touch' | 'keys'> =>
@@ -178,3 +178,59 @@ test('22: a game without the font has no letters switch, and Help seeing says wh
   expect((await keptSettings(page))['readableFont']).not.toBe(true)
   await copy.close()
 })
+
+// Step 7, criterion 13, N1 (4-n): the controls strip under a framed game follows the letters too, and without them it
+// is in the shell's one font, Noto Sans, first.
+test('22: the controls strip is in OpenDyslexic with the letters on, and in Noto Sans without', async ({
+  page,
+  served,
+}) => {
+  const copy = await framed(served.built, { controlsBanner: true }, { start: 'own' })
+  const strip = '.automata-controls-banner'
+  try {
+    await open(page, copy.url)
+    expect(await familyOf(page, strip)).toMatch(/Noto Sans/)
+    await toAccessibility(page)
+    await pressBy(page, await way(page), 'Dyslexia-friendly letters')
+    await expect(letters(page)).toHaveAttribute('aria-checked', 'true')
+    await expect.poll(() => familyOf(page, strip)).toMatch(/OpenDyslexic/)
+  } finally {
+    await copy.close()
+  }
+})
+
+// Step 7, criterion 13, N3 (4-n), mockup board 8: on the small phone with the letters on, each colour's name keeps to
+// one line where its row is wide enough, and none is cut.
+for (const language of ['en', 'es'])
+  test(`22: on a small phone with the letters on, each colour name is on one line, in ${language}`, async ({
+    page,
+    game,
+  }, info) => {
+    test.skip(info.project.name !== 'small-phone', 'the small phone is where the names wrapped')
+    await page.addInitScript(
+      (code) =>
+        localStorage.setItem(
+          'automata:test-game:settings',
+          JSON.stringify({ language: code, languagePicked: true, readableFont: true }),
+        ),
+      language,
+    )
+    await open(page, game)
+    // oxlint-disable-next-line no-await-in-loop -- one screen after the other
+    for (const event of ['skip', 'settings', 'accessibility', 'colours']) await send(page, event)
+    await screenIs(page, 'colours')
+    await page.evaluate(() => document.fonts.ready)
+    const names = await page.locator('.automata-shell [role=radio] .lbl').evaluateAll((labels) =>
+      labels.map((label) => {
+        const line = Number.parseFloat(getComputedStyle(label).lineHeight)
+        const box = label.getBoundingClientRect()
+        return {
+          text: label.textContent ?? '',
+          lines: Math.round(box.height / line),
+          cut: label.scrollWidth > label.clientWidth + 1,
+        }
+      }),
+    )
+    expect(names.length).toBeGreaterThan(3)
+    for (const name of names) expect(name, name.text).toEqual({ text: name.text, lines: 1, cut: false })
+  })

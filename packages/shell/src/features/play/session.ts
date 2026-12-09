@@ -23,7 +23,7 @@ import { rendererName2D } from '@automataframework/2d'
 import { atom } from 'nanostores'
 import type { Events } from '../bus/bus.ts'
 import { takePicture } from '../saves-screen/picture.ts'
-import { pointerShows } from './pointer.ts'
+import { padBusy, pointerShows } from './pointer.ts'
 
 /** True while the `?debug` window is on the page: the arrow stays, and leaving the window pauses nothing. */
 export const debugShowing = (): boolean => document.querySelector('.automata-debug') !== null
@@ -76,13 +76,16 @@ export function createSession<GameState>(options: {
   let used: 'mouse' | 'keys' | 'pad' = 'mouse'
   let moved = performance.now()
   let padBefore = false
-  stage.canvas.addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'mouse') [used, moved] = ['mouse', performance.now()]
-  })
+  // Anywhere on the page: a mouse used on the pause screen is the mouse in use when play comes back.
+  for (const type of ['pointermove', 'pointerdown'])
+    window.addEventListener(
+      type,
+      (e) => (e as PointerEvent).pointerType === 'mouse' && ([used, moved] = ['mouse', performance.now()]),
+    )
   window.addEventListener('keydown', () => void (used = 'keys'))
   // `playing` is asked only without the debug window, whose one-step hold a question would spend.
   const showPointer = (playing: () => boolean): void => {
-    const pad = reader?.lastUsed() === 'pad'
+    const pad = padBusy(navigator.getGamepads?.() ?? [])
     if (pad && !padBefore) used = 'pad'
     padBefore = pad
     const still = performance.now() - moved

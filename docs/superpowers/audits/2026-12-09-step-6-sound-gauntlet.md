@@ -117,6 +117,14 @@ dated line here:
   to 480, in `parts.ts` with a line in `owner-rules.md` ("if you need to raise a budget, do it"). **Used: `touch`
   went from 450 to 460** in 10430f1 (the part is at 457), with its line in `owner-rules.md`; read by the lead from
   `git diff 9720fe5 619e38b`. To undo it, the fix would have to lose 7 lines or the part be split.
+- 2026-12-09T06:13Z, the changed pictures of #177 (the review's finding I2): the spec asks that a changed picture go
+  on the screens page for the owner before the pull request merges. The owner is asleep, so the pictures merge under
+  the 04:55 UTC word, shown on the reviewer's page made at baaba9f, https://claude.ai/artifact/8ZD8sqL7rjVeySjAhgzzr4
+  (35 pictures: the menu, Settings and Sound with the notice, play 0.5 s and 3.5 s apart, pause, at 360 by 640, 667 by
+  375, 640 by 212, 810 by 1080 and 1280 by 720). They are built to the mockup the owner approved (D1). The owner
+  approves or reverses them on waking; the "Approved screens" line in `history.md` is written only after they look.
+- 2026-12-09T06:13Z, a rules file: #177 changes one line of the `verify` skill (the notice is at the bottom middle),
+  which follows the code it describes; merged under the same word, shown here.
 
 ## Round log
 

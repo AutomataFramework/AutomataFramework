@@ -13,7 +13,7 @@ type Audio = {
   playQueued(): void
   played(): number
   stop(id: string): void
-  state(): { time: number; music: TrackLevel[]; background: TrackLevel[]; effects: number }
+  state(): { time: number; tracks: { music: TrackLevel[]; background: TrackLevel[] }; effects: number }
 }
 type Bus = 'master' | 'music' | 'effects' | 'background'
 declare global {
@@ -227,7 +227,7 @@ test('criterion 8: music fades in on its own gain node, and a new track fades th
     const garden = window.made[4] as GainNode
     await window.until(begun + 0.75)
     const partWay = garden.gain.value
-    const stateWay = audio.state().music
+    const stateWay = audio.state().tracks.music
     await window.until(begun + 1.6)
     const full = garden.gain.value
     const changed = context.currentTime
@@ -235,10 +235,17 @@ test('criterion 8: music fades in on its own gain node, and a new track fades th
     audio.playQueued()
     const cave = window.made[5] as GainNode
     await window.until(changed + 0.75)
-    const both = [garden.gain.value, cave.gain.value, audio.state().music.length]
+    const both = [garden.gain.value, cave.gain.value, audio.state().tracks.music.length]
     await window.until(changed + 1.6)
     audio.playQueued()
-    return { partWay, stateWay, full, both, after: [garden.gain.value, cave.gain.value], end: audio.state().music }
+    return {
+      partWay,
+      stateWay,
+      full,
+      both,
+      after: [garden.gain.value, cave.gain.value],
+      end: audio.state().tracks.music,
+    }
   })
   expect(read.partWay).toBeGreaterThan(0)
   expect(read.partWay).toBeLessThan(1)
@@ -326,7 +333,7 @@ test('criterion 10: a track that is not loaded plays nothing, keeps what plays, 
       audio.playQueued()
     }
     return {
-      music: audio.state().music.map((track) => track.id),
+      music: audio.state().tracks.music.map((track) => track.id),
       more: audio.played() - played,
       warnings: window.warnings,
     }
@@ -359,7 +366,7 @@ test('criterion 11: before the first press music waits and starts from its begin
     const { audio, context } = window
     await window.until(context.currentTime + 1.6)
     audio.playQueued()
-    return { played: audio.played(), music: audio.state().music }
+    return { played: audio.played(), music: audio.state().tracks.music }
   })
   expect(after).toEqual({ played: 1, music: [{ id: 'garden', level: 1 }] })
 })
@@ -379,7 +386,7 @@ test('criterion 4: background sound plays on its own bus and never touches the m
     audio.playQueued()
     await window.until(context.currentTime + 1.6)
     audio.playQueued()
-    return audio.state()
+    return audio.state().tracks
   })
   expect(read.music).toEqual([])
   expect(read.background).toEqual([{ id: 'wind', level: 1 }])

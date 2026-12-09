@@ -7,7 +7,7 @@ type Bus = 'master' | 'music' | 'effects' | 'background'
 type TrackBus = 'music' | 'background'
 type TrackLevel = { id: string; level: number }
 /** What plays now: the time on the audio clock, each bus's tracks with their own level, and the effects playing. */
-export type AudioState = { time: number; music: TrackLevel[]; background: TrackLevel[]; effects: number }
+export type AudioState = { time: number; tracks: Record<TrackBus, TrackLevel[]>; effects: number }
 
 /**
  * Sound through the Web Audio API (Facade, and the adapter the director and the voices are carried out by): a master
@@ -171,8 +171,7 @@ export function createAudio() {
       const time = context.currentTime
       return {
         time,
-        music: directors.music.levels(time),
-        background: directors.background.levels(time),
+        tracks: { music: directors.music.levels(time), background: directors.background.levels(time) },
         effects: voices.count(),
       }
     },

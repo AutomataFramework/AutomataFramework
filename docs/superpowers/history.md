@@ -36,8 +36,8 @@ Lessons no test or diff can show, in the `review` skill's form. A plan carries t
   retrospective). DERIVED: ask every open choice as soon as the draft spec names it, back to back; keep the one spec
   pull request open while the answers come in, and run its plan audit once, after the last. TRIGGER: a spec with an
   open owner choice. LOOK FOR: one spec pull request and one audit round per step. LANDS IN: the plan's brief.
-- ACCEPTED: a CI change that ran more tests side by side (6 to 10 pieces, two workers; #165 to #167) turned `main`
-  red four times in three hours on timing tests (#169, #170, #172), each a pull request of its own while the slice
+- ACCEPTED: a CI change that ran more tests side by side (6 to 10 pieces, two workers; #165 to #167) gave four red
+  runs in three hours, on `main` and on pull requests, on timing tests (#169, #170, #172), each a pull request of its own while the slice
   waited. DERIVED: a CI change that adds pieces or workers runs the full browser suite three times on its own pull
   request before it merges, and each test that fails there gets its flaky record then, not after `main` goes red. These
   are stress runs that find flakes, not reruns to get green. TRIGGER: a change to `ci.yml`'s pieces, workers or

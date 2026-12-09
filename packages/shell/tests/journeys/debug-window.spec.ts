@@ -128,7 +128,21 @@ test('22 (DBG-b): Hold still, Step one tick and the game’s buttons are where t
   game,
 }) => {
   await withDebug(page, game)
-  await unfold(page)
+  // A button's place is given only once the window has laid its buttons out: not in the first frame after it opens
+  // (their widths are not known yet), and by the third.
+  const [first, third] = await page.evaluate(
+    () =>
+      new Promise<[boolean, boolean]>((done) => {
+        document.querySelector<HTMLButtonElement>('.automata-debug > button')?.click()
+        requestAnimationFrame(() => {
+          const one = window['__automata'].debug?.at('Hold still') !== undefined
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => done([one, window['__automata'].debug?.at('Hold still') !== undefined])),
+          )
+        })
+      }),
+  )
+  expect([first, third]).toEqual([false, true])
   await page.waitForFunction(() => window['__automata'].debug?.lines().includes('screen menu'))
   const labels = ['Hold still', 'Step one tick', 'Speed', 'Normal', 'new-game', 'pause']
   const before = await Promise.all(labels.map((label) => at(page, label)))
@@ -149,6 +163,16 @@ const press = async (page: Page, x: number, y: number): Promise<void> => {
   await page.mouse.up()
   await frames(page, 2)
 }
+/** Ticks a second over `ms`, both read inside the page, so no round trip to the test runner adds to the time. */
+const ticksPerSecond = (page: Page, ms: number): Promise<number> =>
+  page.evaluate(
+    (wait) =>
+      new Promise<number>((done) => {
+        const [from, time] = [window['__automata'].state().tick, performance.now()]
+        setTimeout(() => done(((window['__automata'].state().tick - from) * 1000) / (performance.now() - time)), wait)
+      }),
+    ms,
+  )
 const firstLine = async (page: Page): Promise<string> =>
   (await page.evaluate(() => window['__automata'].debug?.lines() ?? []))[0] ?? ''
 
@@ -173,14 +197,11 @@ test('22: the Speed line, set on the menu, runs the round at 25% and puts it bac
   expect(await firstLine(page)).toMatch(/^speed 2[2-8]%$/)
   await send(page, 'new-game')
   await screenIs(page, 'play')
-  const start = await tick(page)
-  await page.waitForTimeout(2000)
-  expect(Math.abs((await tick(page)) - start - 30)).toBeLessThanOrEqual(6)
+  // 30 in 2 s is 15 a second; read over 2 s, where one tick more or less is still inside the band.
+  expect(Math.abs((await ticksPerSecond(page, 2000)) - 15)).toBeLessThanOrEqual(3)
   await press(page, (await at(page, 'Normal'))?.x ?? 0, (await at(page, 'Normal'))?.y ?? 0)
   expect(await firstLine(page)).toMatch(/^fps /)
-  const back = await tick(page)
-  await page.waitForTimeout(1000)
-  expect(Math.abs((await tick(page)) - back - 60)).toBeLessThanOrEqual(12)
+  expect(Math.abs((await ticksPerSecond(page, 1000)) - 60)).toBeLessThanOrEqual(12)
 })
 
 test('22: the Speed line, set to 10 times on the menu, runs 180 ticks in the round’s first 0.3 s', async ({
@@ -191,12 +212,11 @@ test('22: the Speed line, set to 10 times on the menu, runs 180 ticks in the rou
   await unfold(page)
   await setSpeedOnMenu(page, 1000)
   expect(await firstLine(page)).toBe('speed 1000%')
-  // The test game's round is 360 ticks, so 2 s at 10 times would end it: 1,200 in 2 s is 180 in 0.3 s.
+  // The test game's round is 360 ticks, so 2 s at 10 times would end it: 1,200 in 2 s is 600 a second, read over the
+  // round's first 0.3 s (180 ticks).
   await send(page, 'new-game')
   await screenIs(page, 'play')
-  const start = await tick(page)
-  await page.waitForTimeout(300)
-  expect(Math.abs((await tick(page)) - start - 180)).toBeLessThanOrEqual(36)
+  expect(Math.abs((await ticksPerSecond(page, 300)) - 600)).toBeLessThanOrEqual(120)
 })
 
 test('a slow network: with the debug library’s request failed, the game still starts and plays', async ({

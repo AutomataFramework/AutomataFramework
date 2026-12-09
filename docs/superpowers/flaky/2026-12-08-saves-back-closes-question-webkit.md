@@ -20,4 +20,5 @@ place. The question stayed open: expected 0 dialogs, got 1.
 - Not checked here: WebKit itself (this container has only Chromium). The tablet pieces of the pull request's CI run
   are that check.
 
-Closed: 2026-12-08, by the pull request that changed `back.ts`, once its CI ran 13b on the tablet profile green.
+Closed: 2026-12-09, by #172: its CI run 48192964661 ran 13b on the tablet profile green (piece 8). Reopen if 13b
+fails on the tablet again: that is one green WebKit run.

@@ -13,4 +13,4 @@ same kind of late focus that `settleFocus` already handles for screens.
   pressed the moment a question opens are kept", opens "Leave the game?" and sends two arrow taps before the next
   frame. It failed every run on the old code ("Keep playing") and passes on the new ("Leave").
 
-Closed: 2026-12-09, by #172, once its CI ran green.
+Closed: 2026-12-09, by #172 (CI run 48192964661 green on 77609dc).

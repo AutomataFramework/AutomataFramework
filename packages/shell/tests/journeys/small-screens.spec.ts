@@ -4,7 +4,19 @@
 // size, on the small phone held sideways with the top bar and the controls strip on (667 by 375), and in the example's
 // short box (640 by 360, the game's box 212 px tall), with the pause screen under the can't-keep-saves notice there.
 import type { Page, TestInfo } from '@playwright/test'
-import { expect, framed, frames, open, padPress, padStandIn, reopened, screenIs, test, walkTo } from '../lib/fixture.ts'
+import {
+  changeFile,
+  expect,
+  framed,
+  frames,
+  open,
+  padPress,
+  padStandIn,
+  reopened,
+  screenIs,
+  test,
+  walkTo,
+} from '../lib/fixture.ts'
 
 type Size = { name: string; viewport?: { width: number; height: number }; page?: boolean }
 type Box = { left: number; top: number; right: number; bottom: number }
@@ -90,12 +102,17 @@ async function opened(
   page: Page,
   served: { built: string; url: string },
   size: Size,
-  { query = '', notice: kept = false }: { query?: string; notice?: boolean } = {},
+  {
+    query = '',
+    notice: kept = false,
+    change,
+  }: { query?: string; notice?: boolean; change?: (dir: string) => void } = {},
 ) {
   if (size.viewport) await page.setViewportSize(size.viewport)
   const copy = size.page
     ? await framed(served.built, { controlsBanner: true, topBar: {} }, { start: 'own' })
     : undefined
+  if (copy && change) change(copy.dir)
   await open(page, copy?.url ?? served.url, query, 'left')
   // oxlint-disable no-await-in-loop -- one question at a time, looking after each
   for (let tries = 0; tries < 40; tries += 1) {
@@ -470,9 +487,9 @@ test('5-e: a scrolled list under 6em tall has no top fade, so the top and bottom
   page,
   served,
 }, info) => {
-  await noGraphicsCard(page)
-  await noticeStays(page)
-  await opened(page, served, shortBox, { notice: true })
+  // A box short enough that the Sound screen's list is under 6em tall. (It was the 212 px box with the notice up under
+  // the screen; the notice now steps beside a screen that needs the whole box, so the list there is taller.)
+  await opened(page, served, { name: 'a 180 px box', viewport: { width: 640, height: 180 } })
   for (const event of ['skip', 'settings', 'sound']) await send(page, event) // oxlint-disable-line no-await-in-loop
   await screenIs(page, 'sound')
   await settled(page)
@@ -528,3 +545,116 @@ for (const language of ['en', 'es'])
     expect(view.fades, 'nothing is hidden under a fade').toBe(false)
     expect(view.backSeen, 'Back is in view').toBe(true)
   })
+
+// Gauntlet E2 (criteria 18 and 20): in the example's frame (640 by 360, with the top bar and the controls strip, the
+// game's box 212 px tall) with the "may run slowly" notice up, every button of the menu, pause and win shows whole
+// without scrolling, and the notice covers none of them, nor any title or Back. A menu with a line under its title too.
+// The menu says what the game is in a line under its title, as an example's menu does.
+const described = (dir: string): void =>
+  changeFile(dir, 'screens/menu.json', (menu) => ({
+    ...menu,
+    items: [{ type: 'text', words: 'easierSays' }, ...(menu['items'] as unknown[])],
+  }))
+const framedBox: Size = { name: "the example's framed 212 px box", viewport: { width: 640, height: 360 }, page: true }
+for (const language of ['en', 'es'])
+  test(`20 (E2): in the example's framed 212 px box with the notice up, in ${language}, every button of the menu, pause and win shows whole without scrolling`, async ({
+    page,
+    served,
+  }, info) => {
+    test.setTimeout(120_000)
+    await keep(page, { language, textSize: 0, readableFont: false })
+    await noGraphicsCard(page)
+    await noticeStays(page)
+    const copy = await opened(page, served, framedBox, { notice: true, change: described })
+    try {
+      expect(await page.locator('.automata-shell').evaluate((stage) => Math.round(stage.clientHeight))).toBe(212)
+      await expect(notice(page)).toHaveCount(1)
+      const found: string[] = []
+      const look = async (where: string): Promise<void> => {
+        await settled(page)
+        await frames(page, 2)
+        for (const button of await buttonsNow(page)) {
+          if (!button.seen) found.push(`${where}: "${button.name}" is not all in view`)
+          if (button.broken) found.push(`${where}: "${button.name}" is cut or broken mid-word`)
+        }
+        const scrolled = await page.evaluate(() => {
+          const list = document.querySelector('.automata-shell .view .items')
+          return list ? list.scrollHeight - list.clientHeight > 1 : false
+        })
+        if (scrolled) found.push(`${where}: the list scrolls`)
+        for (const problem of await noticeProblems(page)) found.push(`${where}: ${problem}`)
+        await shoot(page, info, `framed 212 ${language} ${where}`)
+      }
+      await send(page, 'skip')
+      await screenIs(page, 'menu')
+      await look('menu')
+      await send(page, 'new-game')
+      await screenIs(page, 'play')
+      await send(page, 'pause')
+      await screenIs(page, 'pause')
+      await look('pause')
+      await send(page, 'resume')
+      await win(page)
+      await look('win')
+      await send(page, 'main-menu')
+      await screenIs(page, 'menu')
+      await look('menu with Continue')
+      await expect(notice(page)).toHaveCount(1)
+      expect(found).toEqual([])
+    } finally {
+      await copy?.close()
+    }
+  })
+
+// Review I1 of Gauntlet E2: beside a screen the notice is a column only where it fits whole. At Bigger text, or in a box
+// a little narrower than the example's, the side is too thin and the notice keeps the bottom place, whole and closable.
+const thinSides: { name: string; size: Size; textSize: number }[] = [
+  { name: 'the framed 212 px box at Bigger text 1', size: framedBox, textSize: 1 },
+  { name: 'the framed 212 px box at Bigger text 2', size: framedBox, textSize: 2 },
+  { name: 'a 600 by 212 box', size: { name: '600 by 212', viewport: { width: 600, height: 212 } }, textSize: 0 },
+  { name: 'a 620 by 212 box', size: { name: '620 by 212', viewport: { width: 620, height: 212 } }, textSize: 0 },
+]
+for (const { name, size, textSize } of thinSides)
+  for (const language of ['en', 'es'])
+    test(`20 (E2, I1): in ${name}, in ${language}, the notice is whole in the box and can be closed on the menu, Settings and pause`, async ({
+      page,
+      served,
+    }, info) => {
+      test.setTimeout(120_000)
+      await keep(page, { language, textSize, readableFont: false })
+      await noGraphicsCard(page)
+      await noticeStays(page)
+      const copy = await opened(page, served, size, { notice: true })
+      try {
+        const found: string[] = []
+        const look = async (where: string): Promise<void> => {
+          await settled(page)
+          await frames(page, 2)
+          // Everything journey 18 checks, but one known gap: at Bigger text 2 in the framed 212 px box the Settings card
+          // has no room for even one row, so the notice covers its Back. Main does the same; it is a queue row, not I1.
+          const knownGap = textSize === 2 && where === 'Settings'
+          for (const problem of await noticeProblems(page))
+            if (!(knownGap && problem.startsWith('the notice covers'))) found.push(`${where}: ${problem}`)
+          await shoot(page, info, `${name} ${language} ${where}`)
+        }
+        await send(page, 'skip')
+        await screenIs(page, 'menu')
+        await look('menu')
+        await send(page, 'settings')
+        await screenIs(page, 'settings')
+        await look('Settings')
+        await send(page, 'back')
+        await send(page, 'new-game')
+        await screenIs(page, 'play')
+        await send(page, 'pause')
+        await screenIs(page, 'pause')
+        await look('pause')
+        expect(found).toEqual([])
+        await notice(page)
+          .getByRole('button', { name: said[language as 'en' | 'es'].close, exact: true })
+          .click()
+        await expect(notice(page)).toHaveCount(0)
+      } finally {
+        await copy?.close()
+      }
+    })

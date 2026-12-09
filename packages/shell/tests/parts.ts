@@ -22,10 +22,11 @@ export const parts: Part[] = [
   { name: 'sound', budget: 200, features: ['sound'] },
   { name: 'input', budget: 600, features: ['remap', 'device'] },
   { name: 'access', budget: 450, features: ['access'] },
-  // 1200 -> 1210 for step 6's notice at the bottom middle (owner card, 2026-12-09 04:35 UTC).
+  // 1200 -> 1210 for step 6's notice at the bottom middle (owner card, 2026-12-09 04:35 UTC); 1210 -> 1228 for the
+  // notice beside a screen that needs the whole short box (Gauntlet E2, owner's overnight go, 2026-12-09 04:55 UTC).
   {
     name: 'pieces',
-    budget: 1210,
+    budget: 1228,
     features: ['parts', 'loading', 'error', 'host', 'hud', 'frame-counter', 'startup', 'controls-banner'],
   },
   // `touch` and `controls` were one part (700), split for step 6's touch (owner card D2, 2026-12-09 02:22 UTC).

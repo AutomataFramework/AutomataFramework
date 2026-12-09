@@ -651,3 +651,14 @@ files (`step-7-menus/floating-bar.patch`).
 - For the screens page: S1's tighter notice padding (`frame/r2-notice-padding-{pt,es}-settings-text1.png`).
 - G14: built in by S7-1d at 2a0e1bf after the owner's card ("Raise it to 575", 14:05 UTC; `banner` 573 of 575).
   Sent to critic C at 14:12Z.
+
+### Round 1, judge (G14): critic C at 2a0e1bf (2026-12-09T14:32Z; report `audits-step-7-menus/critic-c-g14-round-1.md` in the project files). G14 NOT YET (one gap).
+
+- Meets criterion 12 and board 7 in the real frame: 288 of 288 cases (six languages, text 0 to 2, letters on and
+  off, keys and touch): the bar is 44 px, inside the box, words whole, clear of "Click/Tap to try", the strip
+  blank; after the first press the bar is gone and the strip shows its hints. ci 48320857419 whole green, tablet
+  test 12 upright and sideways. Tests 9 and 12 fail when broken on purpose. Nothing game-specific.
+- **F1 (blocks, "read aloud with it"):** the bar's `aria-label` wins over its words, so the cover is described as
+  "Controls". Sent to S7-1d at 14:33Z: drop the label, and test 12 reads the accessible description. Critic C
+  rechecks that fix only (round 2, the last).
+- Left, not holding: queue row 7-g.

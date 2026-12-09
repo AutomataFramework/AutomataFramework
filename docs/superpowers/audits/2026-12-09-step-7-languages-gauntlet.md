@@ -64,7 +64,7 @@ is a blank box, nothing is cut and every `{name}` is filled.
 | G16 the whole | S7-1c | 14 | lint, knip, typecheck, unit tests, budgets, feature-map rows; the median of 20 presses under 100 ms on `computer` in CI; start-up in English fetches one font file more and no other; every changed journey step named in the pull request; `tablet` (WebKit) runs of both new journeys read from CI |
 | G17 the example | S7-2 | 15; boards 4 and 5 | its harness cases; the preview played in six languages in the real frame; **every example's package versions and its live preview read**: each example's menu title names Noto Sans on the preview, so none is left pinned to an old build |
 | G18 the Site row | S7-3 | 16 | its test; the row's frame loads the example |
-| G19 the HUD chip's read-aloud name | S7-1d | 13 (N5, added 11:08Z) | the unit case on `hud/Hud.svelte` run in English and Spanish, broken and seen to fail; the chip's name read from a running game with menus read aloud on; `pieces` inside its budget |
+| G19 the HUD chip's read-aloud name | S7-1d | 13 (N5, added 11:08Z) | the unit case on `chipName` in `hud/chip.ts` (`chip.test.ts`; corrected 15:08Z after the spec's audit finding I1 at f03e956: the name is made there, `hud/Hud.svelte` only shows it, and the lines below that say `hud/Hud.svelte` mean both files) run in English and Spanish, broken and seen to fail; the chip's name read from a running game with menus read aloud on; `pieces` inside its budget |
 
 ## One piece outside the spec (G19)
 
@@ -673,3 +673,23 @@ files (`step-7-menus/floating-bar.patch`).
   #192 on `main` conflicted with the branch in `owner-rules.md`; the lead merged `main` to clear it.
 - G6's last fix (B2-1, S7-1c's 411a61f, with the merge of #191 in `top-bar.ts`, ca177e2) is with critic B since
   14:50Z, as the one recheck.
+
+### Round 2, the fix judged (G6), the last: critic B at 411a61f (2026-12-09T14:55Z; report `audits-step-7-languages/critic-b-recheck-411a61f.md` in the project files). **G6 MEETS THE BAR.**
+
+- B2-1: with the pack held 1.5 s (pt, ja, zh, ko) the question is said once, at 327 to 365 ms, and later focus
+  moves say only the button; on a normal line once, in the picked language, at 60 to 140 ms. With the fix undone
+  `languages.spec` line 322 goes red on `computer` and `small-phone`.
+- The merge of #191 in `top-bar.ts`: against `main` only the Noto Sans line and the small-page line height (1.15
+  to 18px) differ; #191's two 310 px cases pass; long names in en, pt, zh and ko take two whole lines, 36 px in the
+  52 px bar. For the screens page: `topbar/topbar-310-en.png`.
+- Left, not holding: B7 and B8 in queue row 7-b.
+- **Every S7-1 piece (G1 to G16, G19) now meets the bar**, each within the rounds allowed, every fix judged. What
+  is still owed before the one review: a whole green CI run on the head with `main` merged in (6ff3432 or after).
+- 15:30Z: ci 48329608802 on 6ff3432 was green by S7-1c's word; the review of #190 began. Then
+  `[computer] saves.spec.ts:539` (step 5's 40 hide-and-reload rounds) went red on 276dd52 (ci 48332316306) and on
+  92369f5 (ci 48335633758), both docs-only after 6ff3432. Not rerun. S7-1d found the cause (not criterion 11, no
+  race): rounds 20 to 39 load the Autosave and never start a new game, so the test game's 6-second level runs out
+  on a busy runner and the tick stops. Its record (`flaky/2026-12-09-saves-forty-reloads-out-of-time.md`) and fix
+  (a fresh game when under 120 ticks are left; 12 of 12 where it failed 1 of 4) are local at 1136e0d: the
+  auto-mode check refused the push because it changes a step 5 check, and S7-1d did not go around it. It waits on
+  the owner's word, asked through the coordinator. #190 cannot merge until then.

@@ -139,6 +139,19 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | The controls strip follows the dyslexia-friendly letters | `packages/shell/tests/journeys/letters.spec.ts` | "22: the controls strip is in OpenDyslexic with the letters on, and in Noto Sans without" |
 | With the letters on, colour names keep to one line where they fit and stay whole where not | `packages/shell/tests/journeys/letters.spec.ts` | "22: with the letters on, each colour name is on one line where it fits and whole where not" |
 | Under "Tap to try" a floating bar says what comes first (a question, or the first screen), clear of the words | `packages/shell/tests/journeys/controls-banner.spec.ts` | "the floating bar says what comes first" |
+| Watch the replay from the win screen by touch, keys or a pad: it plays the round, obeys each command and closes back to the win screen | `packages/shell/tests/journeys/replay.spec.ts` | "the replay opens from the win screen, shows the round, obeys each command and closes" |
+| The browser's Back closes a replay, and the flow stays put while it shows | `packages/shell/tests/journeys/replay.spec.ts` | "the browser's Back closes a replay, and the flow does not move while it shows" |
+| A replay's line has a dot for each checkpoint; watching writes no save, plays sounds at Normal only and leaves the music | `packages/shell/tests/journeys/replay.spec.ts` | "a dot for each star caught; a replay writes no save" |
+| A jump in a replay lands at once (under 100 ms on a computer) | `packages/shell/tests/journeys/replay.spec.ts` | "a jump lands in under 100 ms at the median of 20" |
+| A round played at a slower Game speed plays back the same | `packages/shell/tests/journeys/replay.spec.ts` | "a round played at 70% Game speed plays back to the same hash" |
+| A replay left when the page hides comes back paused where it was | `packages/shell/tests/journeys/replay.spec.ts` | "a page hidden 2 s into a replay comes back paused" |
+| A replay needs no network | `packages/shell/tests/journeys/replay.spec.ts` | "offline after the start, a round is played, watched with two jumps and closed" |
+| Dragging the replay's line ends where the finger last was, even let go outside or taken by the browser | `packages/shell/tests/journeys/replay.spec.ts` | "a drag let go outside the bar, or taken by the browser" |
+| The replay bar never covers the picture and is whole, in every size and language | `packages/shell/tests/journeys/replay.spec.ts` | "the bar never covers the picture and is whole" |
+| Game speed slows play to the pace picked | `packages/shell/tests/journeys/game-speed.spec.ts` | "ticks in 3 s, give or take a tenth" |
+| Menus keep their own speed at any Game speed | `packages/shell/tests/journeys/game-speed.spec.ts` | "the pause card comes in as fast at 50% as at 100%" |
+| Game speed changes no state: the same inputs give the same game, and a save loads the same at any speed | `packages/shell/tests/journeys/game-speed.spec.ts` | "the same inputs give the same state at 50% as at 100%" |
+| A game that offers no Game speed always runs at 100% | `packages/shell/tests/journeys/game-speed.spec.ts` | "a game that lists no Game speed slider runs at 100% whatever is kept" |
 
 ## Changing a game's files (`shell`, `core`)
 

@@ -145,9 +145,9 @@ test('8, 1, 2: episode two fades to its own track, menus keep it, a save from ep
     await screenIs(page, screen)
     expect((await sound(page)).tracks.music.map((track) => track.id)).toEqual(['music-two'])
     expect(await played(page)).toBe(copies)
-    // The sliders are loudnesses (60 is 8 dB down, 70 is 6 dB down), and off play 30% of that gain.
-    expect(await gain(page, 'music')).toBeCloseTo(10 ** -0.8 * 0.3)
-    expect(await gain(page, 'background')).toBeCloseTo(10 ** -0.6 * 0.3)
+    // The sliders are loudnesses (60 is 16 dB down, 70 is 12 dB down), and off play 30% of that gain.
+    expect(await gain(page, 'music')).toBeCloseTo(10 ** -0.8 * 0.3, 4)
+    expect(await gain(page, 'background')).toBeCloseTo(10 ** -0.6 * 0.3, 4)
     // oxlint-enable no-await-in-loop
   }
   await send(page, 'back')
@@ -282,7 +282,7 @@ for (const way of ways) {
     await expect.poll(async () => (await keptSettings(page)).background).toBe(wanted)
     // The slider is a loudness, 2 dB a step of 5 (20 is 32 dB down, 80 is 8 dB down), and off play (a menu) the
     // background bus gets 30% of that gain, as music does; the other buses do not move.
-    await expect.poll(() => gain(page, 'background')).toBeCloseTo(10 ** (2 * (wanted / 100 - 1)) * 0.3)
+    await expect.poll(() => gain(page, 'background')).toBeCloseTo(10 ** (2 * (wanted / 100 - 1)) * 0.3, 4)
     expect(await gain(page, 'effects')).toBe(effects)
     await pressBy(page, way, 'Mute all sound')
     await expect.poll(() => gain(page, 'master')).toBe(0)

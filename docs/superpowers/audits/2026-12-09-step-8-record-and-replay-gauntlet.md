@@ -300,3 +300,18 @@ in a drop-down). Nits to row 8-n3. All pieces of S8-1 meet the bar but G9b (buil
   `film` 298/300. Known gap: the strip still shows the replay keys while saving (board 4b draws "Stop Esc"). Critic
   "Critique step 8 save video" judges G9b at 26b50b4; it checks the strip gap, Mediabunny's age, and that the
   owner-rules line is in.
+
+### Round 1, judge: critic G9b at 26b50b4 (2026-12-09T18:03Z; `critic-g9b-round-1.md`). NOT YET, 3 Important, plus one of the lead's.
+
+The MP4 is right: H.264 High, 1120x630 (the canvas), 60 fps, 360 frames for 360 ticks, Opus stereo; decodes whole in
+ffmpeg, plays in Chromium; last frame against the end PNG 43.8 dB PSNR. Mediabunny 1.66.4 published 2026-11-24 (15
+days). Sent back to S8-1c:
+- F1: WebKit never makes a video (the case skips touch profiles though tablet shows the film camera); tablet's
+  picture case red in CI 48366961849 (WebKit names the file with underscores). `save-replay.spec.ts` only.
+- F2: nothing checks the video has sound (removing the track stayed green). The journey reads the audio track.
+- F3: the strip shows the replay hints while saving; board 4b draws Stop (Esc, B). `hints.ts`, its caller, tests.
+- F4 (lead): the chunk is 763 KB (192 KB gzipped), loaded at start by any game with a replay button, against the
+  "about 17 kB" the owner was told. Import only the MP4 writing and encoding pieces, load them on the first press of
+  the film camera (and keep the offline case: a game that is offline after load still saves), and state the chunk's
+  size in the body. If it cannot come near the documented size, say why with numbers; the lead tells the owner.
+Untested players (Safari, QuickTime, Windows Photos, phone galleries) with Opus in MP4 go in the owner's walk (SE-4).

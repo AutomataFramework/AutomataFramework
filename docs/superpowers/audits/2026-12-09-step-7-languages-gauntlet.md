@@ -1,9 +1,9 @@
 # Step 7 Languages: the Gauntlet
 
 - Task: lead the Gauntlet for step 7 (Languages); read-only on code, this file is the lead's only file.
-- Last commit: 0e4471e (S7-1a and S7-1b in), 2026-12-09T11:17Z.
-- Next step: S7-1b fixes F2 to F4 (G4), critic A judges them and reads CI's `newcomer` run (G5); critic B when S7-1c reports.
-- Open decisions: none (G19 taken in at 11:08Z, listed under the approvals).
+- Last commit: 1e21929 (S7-1a, S7-1b and S7-1d's milestone in), 2026-12-09T11:45Z.
+- Next step: critic C's verdict on G11 to G13, G15 and G19; critic B when S7-1c reports; one whole CI run for G5 and G16.
+- Open decisions: the owner's two cards (`languages` and `letters` split, built for now; `banner` 550 to 575, not taken).
 
 Lead: Fable 5.2, medium. Builders and critics: Opus 5.5, medium, each its own thread started by the coordinator.
 Spec: `docs/superpowers/specs/2026-12-09-step-7-languages-design.md` (merged in #180, `main` 8beaaf1).
@@ -300,6 +300,15 @@ run, so the coordinator is asked for a quiet head (no push for the length of one
   (the question, or the wider letters in the strip). It is an existing measure: it is fixed in the screen, never
   loosened in the test (criterion 8), and whichever part fixes it, critic B reads the journey's lines unchanged and
   measures the canvas before and after a pick in all six languages, in the real frame too.
+
+- S7-1d reported a milestone at 1e21929 (coordinator, 2026-12-09T11:45Z): everything but the floating bar, whose
+  patch waits in the project files (`step-7-menus/floating-bar.patch`) on the owner's card for `banner`. Critic C
+  (thread "Critique step 7 menus that help") judges G11, G12, G13, G15 and G19; G14 when the bar is in.
+- Owed by S7-1c before it reports (coordinator, 11:45Z); critic B reads each as fixed in the screen or the code,
+  with no journey line loosened: the dyslexia-friendly letters do not load after the font change (`letters.spec`
+  case 22 and S7-1d's N1 case; criterion 6: "the dyslexia-friendly letters still switch on"); two journeys fail at
+  the "Keep it?" step (existing journeys that pick a language now meet the question: each changed step is named in
+  the pull request with why, criterion 14); the fixed-height failure on `small-phone` above.
 
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins

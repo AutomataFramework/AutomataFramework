@@ -246,3 +246,26 @@ test changes are only S8-1c's rows. CI's 6 red pieces are all S8-1d's (in its ro
   somewhere else", "Especially on mobile". Board 4b redrawn (1796833397-2695): the capture buttons at the top right
   beside the cross, A (two buttons) or B (one Save that opens two), an owner card; criterion 11a updated. The
   owner-rules line for Mediabunny goes in with the build.
+- 2026-12-09T16:27Z: S8-1c's round 1 fixes, head 2e7320f: F1 5cc5f9d (Watch again icon; the bar widens to the box
+  less 16 px, then the speeds wrap; journey 13 measures the ended bar and every part inside, ja and pt added, 24 of
+  24); G8 15432ef (rise of at least 3, red with the drain dropping all); G14-1 touch walk by `touchscreen.tap`, drag
+  and cancel on computer and WebKit tablet (no touch drag in Playwright, so skipped on small-phone); G14-2 body lists
+  13 journeys; G14-3 update median 0.1 ms on `main` and branch (p90 0.2). Both critic B threads judge round 2.
+  New piece G9b (criterion 11a, Save video and Save picture) waits on the owner's placement card; its own 2 rounds.
+- 2026-12-09T16:34Z: S8-1d's round 1 fix 3a9c63c (pushed as 6e926b6): C1 no row word cut (a row keeps its longest
+  word whole and drops its setting below), short box top padding trimmed; C2 `look` and `motion` open their
+  sections; C3 a reveal in `fold/drop.ts` used by `navigate.ts` (449/450); C4 `lineOf` matches the id line, tests
+  assert 14 and 19. Two cases of criterion 19 no layout can meet; the lead's call, spec changed: a heading that cannot
+  fit one line breaks at a space, never mid-word; in the 212 px box with dyslexia letters at those sizes the heading
+  shows whole and the first row is one arrow or scroll away. S8-1d changes test 19 to the new words (named in the
+  pull request as a check changed with its criterion), then critic C judges round 2.
+
+### Round 2 (last), judge: critic B (bar) at 2e7320f, fix 5cc5f9d (2026-12-09T16:37Z; `critic-b-g9-round-2.md`). G9 MEETS THE BAR, one gap in its check.
+
+F1 fixed: the icon keeps its name; every part inside the bar, playing and ended, all sizes and text sizes; 2 rows on
+the upright phone, 1 in the 212 px box; journey 13 24 of 24 plus 12 of 12 at the tablet's size; two breaks went red.
+F2, Important, the check only: journey 13's ja and pt looks run in English (the test game lists en and es). The
+product was measured by the critic in real Japanese and Portuguese at four sizes: fine. Out of rounds; the lead's
+call: a check that does not test what it names may not ship, the fix is bounded and checks itself. Sent to S8-1c:
+those looks play `builtWithSix()` with `languagePicked`, and each first asserts Slow reads that language's word.
+Nit to row 8-n2: on a wide stage at the biggest text the line drops to 120 px and the dots crowd.

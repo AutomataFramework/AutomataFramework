@@ -4,6 +4,7 @@ import type { Events } from '../bus/bus.ts'
 import { somethingWentWrong } from '../error/error.ts'
 import { type createFlow, nextEpisodeName } from '../flow/flow.ts'
 import { createTimedScreen, takesFocus } from '../flow/timed.ts'
+import { reveal } from '../fold/drop.ts'
 import type { Hud, Screen } from '../formats/formats.ts'
 import type { Dialog } from '../parts/parts.ts'
 import type { View } from '../host/host.ts'
@@ -141,7 +142,7 @@ export function createNavigator(options: {
     const kept = comeBackTo > 0 ? (viewButtons()[comeBackTo] as HTMLButtonElement | undefined) : undefined
     comeBackTo = 0
     // A part given back low in a long list is scrolled clear of the list's fade, as an arrow press would.
-    if (kept && !kept.disabled) return (kept.focus({ preventScroll: true }), kept.scrollIntoView({ block: 'nearest' }))
+    if (kept && !kept.disabled) return (kept.focus({ preventScroll: true }), reveal(kept))
     options.root
       .querySelector<HTMLElement>('button.item:enabled, button.key:enabled, button.step:enabled, .splash')
       ?.focus({ preventScroll: true })

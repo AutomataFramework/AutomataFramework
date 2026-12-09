@@ -3,10 +3,30 @@ import type { Loaded } from './words.ts'
 
 type Row = { type?: unknown; id?: unknown; items?: unknown }
 
-/** The line of a screen file that names this row's id, else its first line. */
+/** The keys of the JSON object around the offset `at`, its own only, with every nested object and list left out. */
+function ownKeys(text: string, at: number): string {
+  let start = at
+  for (let depth = 0; start > 0; start -= 1) {
+    const char = text[start] ?? ''
+    if ('}]'.includes(char)) depth += 1
+    else if ('{['.includes(char) && depth-- === 0) break
+  }
+  let own = ''
+  for (let index = start + 1, depth = 0; index < text.length && depth >= 0; index += 1) {
+    const char = text[index] ?? ''
+    if ('{['.includes(char)) depth += 1
+    else if ('}]'.includes(char)) depth -= 1
+    else if (depth === 0) own += char
+  }
+  return own
+}
+
+/** The line of the drop-down's own `"id": "<id>"`, never a row's or a note's of the same name; else the first line. */
 const lineOf = (text: string, id: unknown): number => {
-  const at = text.split('\n').findIndex((line) => typeof id === 'string' && line.includes(`"${id}"`))
-  return at < 0 ? 1 : at + 1
+  const named = new RegExp(`"id"\\s*:\\s*"${String(id).replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`, 'g')
+  for (const found of text.matchAll(named))
+    if (/"type"\s*:\s*"section"/.test(ownKeys(text, found.index))) return text.slice(0, found.index).split('\n').length
+  return 1
 }
 
 /**

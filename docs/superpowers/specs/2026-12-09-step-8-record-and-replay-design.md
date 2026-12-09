@@ -366,9 +366,14 @@ Unit S8-1, Framework. Drop-downs (the owner, 2026-12-09 05:20 and 05:32 UTC):
     too short, the list scrolls so the open heading is its first whole row and as many of its rows as fit show.
     Measured at the three sizes and in the 212 px box, in English, Spanish, Portuguese and Japanese at Normal text
     and in English and Spanish at the biggest, with the dyslexia-friendly letters on and off: each heading is at
-    least 44 px tall and whole on one line; no word is cut or broken mid-word; no two parts overlap; closed, the
+    least 44 px tall and on one line, or, only where one line cannot hold it, broken at a space and never
+    mid-word (lead, 2026-12-09 16:34 UTC, below); no word is cut or broken mid-word; no two parts overlap; closed, the
     list's own height equals what it holds (but in the 212 px box, see above); open in the 212 px box, the heading and at least one whole row of it
-    show and Back can be reached.
+    show and Back can be reached, except where the dyslexia-friendly letters make that first row two lines tall
+    (en and es at Bigger 2, es and pt at Normal): there the heading shows whole and the first row is one arrow
+    press or one scroll away. (Lead, 2026-12-09 16:34 UTC, from S8-1d's measures: "Hearing and speech" in English
+    at Bigger 2 with those letters needs 319 px in a 311 px row, and in the 212 px box a heading, a gap and a
+    two-line row need more than the 103 to 123 px the list has. No layout meets the old words there.)
 20. **Accessibility and Controls fold, in the test game and wherever a screen is long.** The test game's
     Accessibility is four drop-downs: Quick help (the three Help switches), Seeing (Bigger text, More contrast,
     Colours, Dyslexia-friendly letters), Hearing and speech (Show sounds as words, Read menus out loud, Helper

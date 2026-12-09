@@ -36,9 +36,9 @@ const primary = 'text-primary-words [&>.shape_.body]:fill-primary'
 const wide = 'w-full min-h-35'
 /** A row that is not a button: a setting with its control on the right (steps, a slider, a key). */
 export const setting = `${row} ${plain} ${wide} items-center justify-between flex-wrap gap-y-3 gap-x-10 px-11`
-/** A row's label, and the label of a row that lines up on the left and grows to push its setting right. */
+/** A row's label; one lining up on the left grows, keeps its longest word whole, and lets its setting drop under it. */
 export const label = 'flex-[0_1_auto] min-w-0'
-const growing = 'flex-auto min-w-0'
+const growing = 'flex-[1_1_0] min-w-min'
 /**
  * A button row. A menu's button keeps its label in the middle; one that shows a setting (a switch, a choice, the
  * language) puts its label on the left and the setting on the right. A row that opens a screen keeps its ">" at the right
@@ -47,7 +47,7 @@ const growing = 'flex-auto min-w-0'
 type Row = { main?: boolean; lineUp?: boolean; opens?: boolean; small?: boolean }
 export function button(options: Row): Record<'button' | 'label', string> {
   const { main = false, lineUp = false, opens = false, small = false } = options
-  const look = `${row} ${main ? primary : plain} ${small ? 'flex-none w-auto min-h-[2.75em]' : wide} items-center flex-nowrap gap-y-3 gap-x-10`
+  const look = `${row} ${main ? primary : plain} ${small ? 'flex-none w-auto min-h-[2.75em]' : wide} items-center ${lineUp ? 'flex-wrap' : 'flex-nowrap'} gap-y-3 gap-x-10`
   const room = opens ? (lineUp ? 'pl-11 pr-24' : 'px-24 in-[.rows]:pl-11') : 'px-11'
   const side = lineUp
     ? 'justify-between text-left'
@@ -76,7 +76,7 @@ export const pip = (on: boolean): string => `block w-[16px] h-[6px] rounded-[3px
 export const key = `relative isolate flex flex-none items-center justify-center min-w-[5em] min-h-[44px] px-8 py-0 ${flat} ${outlined}`
 /** A stick's four keys after a swap: a long line of words, so it shrinks and wraps inside its row instead. */
 export const stickKeys = `relative isolate flex flex-initial min-w-0 items-center justify-center min-h-[44px] px-4 py-2 text-center leading-tight [overflow-wrap:anywhere] ${flat} ${outlined}`
-export const switchSide = 'flex flex-none items-center gap-6'
+export const switchSide = 'flex flex-none items-center gap-6 ml-auto'
 export const track = 'relative block w-[46px] h-[26px] rounded-[9px] bg-line in-aria-checked:bg-primary'
 export const knob =
   'absolute top-1/2 left-[3px] size-[20px] -mt-[10px] rounded-[6px] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.35)] in-aria-checked:[transform:translateX(20px)]'

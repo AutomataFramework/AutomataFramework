@@ -15,3 +15,7 @@ longer than 800 ms, so the stick repeated as designed and the focus moved to Set
   selector's `alone` list, and each piece runs its alone pairs after the others with one worker.
 - Reopen if it fails again with one worker; then the test itself must stop counting frames against a wall-time wait
   (step the page's clock, or let go of the stick before the wait ends).
+- Seen again with ONE worker (the reopen case above): CI run 48237942985, job "browser 9 of 10" (148077808904),
+  `[tablet]` (WebKit), on #177 head f93557b, 2026-12-09 05:46 UTC: menus.spec.ts ran alone after the piece's two-worker
+  pairs, and `menus.spec.ts:348` read "Settings ›" for Resume. So the alone list is not enough: the test itself must
+  stop holding the stick across a wall-time wait (step 3 above). Never retried to green.

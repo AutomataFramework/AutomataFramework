@@ -190,7 +190,20 @@ test('11a: the film camera makes the whole round a video: its size the canvas, a
             for (const value of samples) loudest = Math.max(loudest, Math.abs(value))
             sample.close()
           }
+        // DIAGNOSIS 2 (to be removed): the last frame and the end picture as PNGs at 320 by 180, for the log.
+        const big = new CanvasSink(track, { width: 320, height: 180, fit: 'fill' })
+        const lastBig = (await big.getCanvas(duration - 0.001))?.canvas as OffscreenCanvas | HTMLCanvasElement
+        const copy = new OffscreenCanvas(320, 180)
+        copy.getContext('2d')?.drawImage(lastBig, 0, 0)
+        const endBig = new OffscreenCanvas(320, 180)
+        endBig.getContext('2d')?.drawImage(endPicture, 0, 0, 320, 180)
+        // oxlint-disable-next-line consistent-function-scoping
+        const png = async (c: OffscreenCanvas): Promise<number[]> => [
+          ...new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer()),
+        ]
+        const shots = { last: await png(copy), end: await png(endBig), endSize: [endPicture.width, endPicture.height] }
         return {
+          shots,
           sound: sound && { codec: sound.codec, duration: await sound.computeDuration(), loudest },
           duration,
           size: [track.codedWidth, track.codedHeight],
@@ -203,6 +216,9 @@ test('11a: the film camera makes the whole round a video: its size the canvas, a
       },
       { video: [...(await bytesOf(file))], end: [...end] },
     )
+    for (const [name, bytesShot] of Object.entries({ last: read?.shots.last, end: read?.shots.end }))
+      console.log(`DIAGNOSIS2 ${test.info().project.name} ${name} ${Buffer.from(bytesShot ?? []).toString('base64')}`)
+    console.log(`DIAGNOSIS2 sizes end=${read?.shots.endSize} track=${read?.size}`)
     expect(read?.codec).toMatch(/^avc1\./)
     expect(read?.size).toEqual(await canvasSize(page))
     expect(read?.frames).toBe(last - first)

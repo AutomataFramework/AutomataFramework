@@ -84,16 +84,17 @@ function music(state: State<TestGameState>): void {
 }
 
 /**
- * Used by the tests, and never by a player: `soundBurst` asks for the long wind sound as an effect every eighth step,
- * that many times, so more than 16 would play at once; `asksEachStep` asks for that many effects every step, to time
- * playing a frame's list. Neither touches the state.
+ * Used by the tests, and never by a player: `soundBurst` asks for a long sound as an effect every fourth step, the
+ * wind and the second tune in turn (each then waits 8 steps, past the 0.1 s gap), that many times, so more than 16
+ * would play at once; `asksEachStep` asks for that many effects every step, to time playing a frame's list. Neither
+ * touches the state.
  */
 function soundTests(): void {
   const tests = globalThis as { soundBurst?: number; asksEachStep?: number; steps?: number }
   tests.steps = (tests.steps ?? 0) + 1
-  if ((tests.soundBurst ?? 0) > 0 && tests.steps % 8 === 0) {
+  if ((tests.soundBurst ?? 0) > 0 && tests.steps % 4 === 0) {
     tests.soundBurst = (tests.soundBurst ?? 0) - 1
-    playSound('wind', { pitch: 0 })
+    playSound(tests.steps % 8 === 0 ? 'wind' : 'music-two', { pitch: 0 })
   }
   for (let ask = 0; ask < (tests.asksEachStep ?? 0); ask += 1) playSound('point')
 }

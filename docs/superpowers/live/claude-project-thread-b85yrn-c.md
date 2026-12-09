@@ -1,4 +1,4 @@
-- Task: S6-1c shell sound (S6-1.5, S6-1.6, S6-1.10), owner of the S6-1 pull request.
-- Last commit: 2392c09 (before this one), 2026-12-09T03:18Z.
-- Next: the journey `sound.spec.ts` (criteria 8, 9, 12 and the edge cases), then the feature-map rows.
+- Task: S6-1c shell sound (S6-1.5, S6-1.6, S6-1.10), owner of the S6-1 pull request #177.
+- Last commit: d44f21d (before this one), 2026-12-09T03:28Z.
+- Next: S6-1e's fix for the Sound screen in the 212 px box (sound.spec "9: in the example's short box"), then all journeys on the matrix, verify, report.
 - Open decisions: none.

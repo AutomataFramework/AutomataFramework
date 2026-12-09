@@ -3,6 +3,7 @@ import { takeCues } from '@automataframework/core/browser'
 import { type ReadableAtom, atom, computed } from 'nanostores'
 import type { Events } from '../bus/bus.ts'
 import type { PresetName, SettingName, Settings, TouchPlace } from '../settings/settings.ts'
+import { loudness } from '../sound/sound.ts'
 import { type Speaker, browserSpeaker, createNarrator } from './narrate.ts'
 import { presetChanges } from './presets.ts'
 import { type Tone, createTones } from './tones.ts'
@@ -56,7 +57,7 @@ export function createAccess(parts: {
   const now = (): Settings => settings.store.get()
   const tones = createTones(() => {
     const all = now()
-    return all.soundCues && !all.mute ? (all.master / 100) * (all.effects / 100) : 0
+    return all.soundCues && !all.mute ? loudness(all.master) * loudness(all.effects) : 0
   })
   const tone = (which: Tone, side?: CueSide): void => {
     if (now().soundCues) tones.play(which, side)

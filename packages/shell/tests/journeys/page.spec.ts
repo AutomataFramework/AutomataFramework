@@ -294,14 +294,15 @@ test('criterion 8: music plays, quieter off play; a point plays an effect; Mute 
   await screenIs(page, 'play')
   // The music and the wind under it (step 6: the test game has background sound), then the point's effect.
   await page.waitForFunction(() => window['__automata'].played() >= 2)
-  expect(await page.evaluate(() => window['__automata'].gain('music'))).toBeCloseTo(0.6)
+  // The music slider's 60 is a loudness 8 dB down (step 6, owner: sound is logarithmic), a gain of 0.158.
+  expect(await page.evaluate(() => window['__automata'].gain('music'))).toBeCloseTo(10 ** -0.8)
   await walkTo(page, 300, 160)
   await page.waitForFunction(() => window['__automata'].state().game.score >= 1)
   await page.waitForFunction(() => window['__automata'].played() >= 3)
   await page.evaluate(() => window['__automata'].feed(null))
   await pause(page)
   await screenIs(page, 'pause')
-  expect(await page.evaluate(() => window['__automata'].gain('music'))).toBeCloseTo(0.6 * 0.3)
+  expect(await page.evaluate(() => window['__automata'].gain('music'))).toBeCloseTo(10 ** -0.8 * 0.3)
   await send(page, 'settings')
   await send(page, 'sound')
   await page.getByRole('switch', { name: /Mute all sound/ }).click()

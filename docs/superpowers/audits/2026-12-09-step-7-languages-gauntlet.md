@@ -3,7 +3,7 @@
 - Task: lead the Gauntlet for step 7 (Languages); read-only on code, this file is the lead's only file.
 - Last commit: df27703 (`main`, the slice branch's start), 2026-12-09T11:06Z.
 - Next step: critic A judges G1 and G2 when S7-1a reports, then G3 to G5 when S7-1b reports.
-- Open decisions: G19 (the HUD chip's read-aloud name) is outside the spec's file list; see "One piece outside the spec".
+- Open decisions: none (G19 taken in at 11:08Z, listed under the approvals).
 
 Lead: Fable 5.2, medium. Builders and critics: Opus 5.5, medium, each its own thread started by the coordinator.
 Spec: `docs/superpowers/specs/2026-12-09-step-7-languages-design.md` (merged in #180, `main` 8beaaf1).
@@ -63,7 +63,7 @@ is a blank box, nothing is cut and every `{name}` is filled.
 | G16 the whole | S7-1c | 14 | lint, knip, typecheck, unit tests, budgets, feature-map rows; the median of 20 presses under 100 ms on `computer` in CI; start-up in English fetches one font file more and no other; every changed journey step named in the pull request; `tablet` (WebKit) runs of both new journeys read from CI |
 | G17 the example | S7-2 | 15; boards 4 and 5 | its harness cases; the preview played in six languages in the real frame; **every example's package versions and its live preview read**: each example's menu title names Noto Sans on the preview, so none is left pinned to an old build |
 | G18 the Site row | S7-3 | 16 | its test; the row's frame loads the example |
-| G19 the HUD chip's read-aloud name (not in the spec) | see below | step 6's note | see below |
+| G19 the HUD chip's read-aloud name | S7-1d | 13 (N5, added 11:08Z) | the unit case on `hud/Hud.svelte` run in English and Spanish, broken and seen to fail; the chip's name read from a running game with menus read aloud on; `pieces` inside its budget |
 
 ## One piece outside the spec (G19)
 
@@ -77,6 +77,9 @@ leave: a short line added to the spec under criterion 13 as N5 (a doc, lane 1), 
 its test, with a unit case that an icon chip's read-aloud name is the item's word in the language on and the value,
 never the icon's own name. If taken while the owner sleeps it is a dated line below. If left, the row goes to
 `queue.md` at the slice end with its words. Until one of the two happens no builder touches `hud/`.
+
+**Taken, 2026-12-09T11:08Z** (the coordinator, under the owner's 04:55 UTC word): N5 is in the spec and `hud/Hud.svelte`
+with its test is S7-1d's. It is listed under the approvals below.
 
 ## Critics (three briefs for S7-1, one each for S7-2 and S7-3; at most two at once beside the two builders)
 
@@ -146,7 +149,10 @@ to show me in case I think it shouldn't be approved". It ends when the owner wak
 check, review or hook. The owner's 07:11 UTC words cover PASS lines and merges. Each use by the Gauntlet is a dated
 line here, with what it would take to undo:
 
-- (none yet)
+- 2026-12-09T11:08Z, the coordinator on the lead's proposal: G19 is taken in. The spec gains N5 under criterion 13
+  (an `icon` chip is read aloud as the item's word in the language on and its value, never the icon's own name) and
+  S7-1d gains `hud/Hud.svelte` and its test. Critic C judges it. To undo: take the N5 lines out of the spec, revert
+  S7-1d's commit to those two files, and put the row in `queue.md`.
 
 ## Round log
 

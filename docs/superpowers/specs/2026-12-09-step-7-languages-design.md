@@ -124,7 +124,7 @@ with what it would cost to reverse, so the owner sees them all in one place.
 
 | When taken (UTC) | What | Taken as | To reverse |
 |---|---|---|---|
-| (none yet) | | | |
+| 2026-12-09T11:08Z | N5 under criterion 13: the HUD chip's read-aloud name joins S7-1, with `hud/Hud.svelte` and its test given to S7-1d (step 6's Gauntlet note; no criterion or owner of the file before) | the coordinator's call on the Gauntlet lead's proposal, under the owner's 04:55 UTC word | take the N5 lines out of this spec and revert S7-1d's commit to `hud/Hud.svelte` and its test; the row then goes to `queue.md` |
 
 ## Outcome
 
@@ -326,7 +326,10 @@ Unit S7-1, Framework. The folded fixes (CB-p, 4-n):
     is left that nothing passes. N3: on the small phone with the dyslexia-friendly letters on, in English and
     Spanish, each palette name on the Colours screen is on one line where the row is wide enough for it, measured
     (the row's height is one line's), and no name is cut; mockup board 8. N4: `access.spec.ts`'s list of screens
-    includes Colours.
+    includes Colours. N5 (added 2026-12-09T11:08Z from step 6's Gauntlet note, "a HUD chip's icon is read by its
+    name"; taken under the owner's 04:55 UTC word, listed above): an `icon` chip of the HUD is read aloud as the
+    item's own word in the language on and its value, never as the icon's own name; a unit case on
+    `hud/Hud.svelte` reads the chip's name in English and in Spanish. S7-1d owns `hud/Hud.svelte` and its test.
 14. **The quality bar.** Every new word is in all six languages and follows a language change at once; each of
     1 to 13 that a person can see has a journey on the device matrix with a row in
     `docs/superpowers/features.md`. Lint, typecheck, the unit tests and the line budgets pass. The four edge

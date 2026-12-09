@@ -556,6 +556,9 @@ Sent back to S7-1d (round 1's fix for N3, by the lead at 13:28Z; critic C judges
 - For the design round, no fix asked: "Green is hard to see" wraps with the letters on at 600 to 667 px by 2 to
   3 px. The strip's "Change ← →" is its own scrolling line with a fade, as built: cut at 568 and 600 px with the
   letters off and at every width to 667 with them on; queue row CB-w is worded so.
+- R5-1 pushed by S7-1d (its own word, 2026-12-09T13:30Z): 6e5af55, `letters.spec.ts` only; broken three ways
+  (clipped by the row, a clip of 40%, the case cut to 360) and seen to fail each time. Sent by the lead to critic C
+  at 13:31Z.
 
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins

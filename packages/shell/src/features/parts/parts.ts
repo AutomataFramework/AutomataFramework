@@ -1,4 +1,4 @@
-import { atom } from 'nanostores'
+import { type ReadableAtom, atom } from 'nanostores'
 
 /** A button on a pop-up: its word and what it does. */
 export type PopupAction = { label: string; does(): void }
@@ -10,6 +10,11 @@ export type Dialog = {
   body?: string
   buttons: { id: string; label: string; main?: boolean }[]
   safe: string
+  /** Its words are written out, not message names: a question may speak two languages ("Back to English"). */
+  ready?: boolean
+  /** A count that goes down while it is asked, and the words read aloud once as it opens (never the count again). */
+  count?: ReadableAtom<number | null>
+  spoken?: string
 }
 type Timer = { set(run: () => void, ms: number): unknown; clear(id: unknown): void }
 

@@ -1,7 +1,8 @@
 import { expect, test } from 'bun:test'
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { fontLetters } from '../scripts/font-letters.ts'
 
 // The shell's one font, Noto Sans, in the files `scripts/make-fonts.mjs` made (step 7, criterion 6).
 const root = join(import.meta.dir, '..')
@@ -43,6 +44,12 @@ test('every font file is the one fonts.json names, byte for byte', () => {
   }
 })
 
+test('the folder holds the files fonts.json names, the licence and the letters files, and nothing else', () => {
+  const expected = [...list().map((font) => font.file), 'OFL.txt', 'fonts.json']
+  for (const language of languages) expected.push(`letters-${language}.txt`)
+  expect(readdirSync(fonts).toSorted()).toEqual(expected.toSorted())
+})
+
 test('the licence text sits beside the fonts', () => {
   expect(readFileSync(join(fonts, 'OFL.txt'), 'utf8')).toContain('SIL OPEN FONT LICENSE')
 })
@@ -66,13 +73,38 @@ test.each(languages)('%s is two weights of its own family, under 1,500,000 bytes
 // The standard lists' sizes, so a cut that lost its rows fails here and not on a player's screen.
 const atLeast = { ja: 2_965, zh: 3_755, ko: 2_350 }
 
+const lettersOf = (language: string): Set<string> =>
+  new Set(readFileSync(join(fonts, `letters-${language}.txt`), 'utf8').replaceAll('\n', ''))
+
+test('the font reader reads what a cut holds: Latin has A and no あ, Japanese has both', () => {
+  const latin = fontLetters(readFileSync(join(fonts, 'noto-sans-latin.woff2')))
+  const japanese = fontLetters(readFileSync(join(fonts, 'noto-sans-ja-400.woff2')))
+  expect([latin.has(0x41), latin.has(0x3042), japanese.has(0x41), japanese.has(0x3042)]).toEqual([
+    true,
+    false,
+    true,
+    true,
+  ])
+})
+
+test.each(languages)("%s's letters file lists exactly the letters each of its two cut files holds", (language) => {
+  const listed = [...lettersOf(language)].map((letter) => letter.codePointAt(0) ?? 0).toSorted((a, b) => a - b)
+  for (const font of list().filter((file) => file.language === language)) {
+    const held = [...fontLetters(readFileSync(join(fonts, font.file)))]
+      .filter((point) => point >= 0x20)
+      .toSorted((a, b) => a - b)
+    const notHeld = listed.filter((point) => !held.includes(point)).map((point) => point.toString(16))
+    const notListed = held.filter((point) => !listed.includes(point)).map((point) => point.toString(16))
+    expect({ file: font.file, notHeld, notListed }).toEqual({ file: font.file, notHeld: [], notListed: [] })
+  }
+})
+
 test.each(languages)("%s's letters file holds its standard list and every letter of the shell's pack", (language) => {
-  const letters = new Set(readFileSync(join(fonts, `letters-${language}.txt`), 'utf8').replaceAll('\n', ''))
+  const letters = lettersOf(language)
   expect(letters.size).toBeGreaterThanOrEqual(atLeast[language])
-  const pack = join(root, 'messages', `${language}.json`)
-  // The pack itself is checked by tests/features/words/packs.test.ts; here only its letters.
-  if (!existsSync(pack)) return
-  const words = Object.entries(JSON.parse(readFileSync(pack, 'utf8')) as Record<string, string>)
+  // The pack itself is checked by tests/features/words/packs.test.ts; here only its letters. A missing pack fails.
+  const pack = JSON.parse(readFileSync(join(root, 'messages', `${language}.json`), 'utf8')) as Record<string, string>
+  const words = Object.entries(pack)
     .filter(([name]) => !name.startsWith('$'))
     .map(([, word]) => word)
   const missing = [...new Set(words.join(''))].filter((letter) => letter.trim() && !letters.has(letter))

@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { createSettings } from '../../../src/features/settings/settings.ts'
 
 // The shell's own words in every language beyond English (step 7, criterion 4): each pack has every word English
 // has, no other, none empty, and the same `{name}` places in each.
@@ -30,4 +31,14 @@ test.each(packs)('each word of the %s pack names the same {name} places as Engli
     .filter(([name, word]) => name in pack && places(pack[name] ?? '').join() !== places(word).join())
     .map(([name]) => name)
   expect(differ).toEqual([])
+})
+
+test("a device in pt-BR or zh-TW starts a six-language game in that language's pack", () => {
+  const store = { get: () => null, set: () => undefined, remove: () => undefined }
+  const six = ['en', 'es', 'pt', 'ja', 'zh', 'ko']
+  const startsIn = (device: string): unknown =>
+    createSettings(store, 'g', six, { languages: [device], lessMotion: false, moreContrast: false, fontPx: 16 }).get(
+      'language',
+    )
+  expect(['pt-BR', 'zh-TW', 'ja-JP', 'ko-KR'].map(startsIn)).toEqual(['pt', 'zh', 'ja', 'ko'])
 })

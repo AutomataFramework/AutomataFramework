@@ -53,6 +53,8 @@ test('planted files are caught, and the shell words are let through', () => {
     'packages/shell/messages/es.json',
     'packages/create-automata/template/messages/en.json',
     'packages/shell/compiled/messages/en.js',
+    'packages/shell/fonts/noto-sans-latin.woff2',
+    'packages/shell/messages/pt.json',
     'packages/shell/tests/fixtures/test-game/messages/en.json',
     'packages/shell/src/hero.png',
     'packages/core/src/index.ts',

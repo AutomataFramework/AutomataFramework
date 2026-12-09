@@ -1,0 +1,4 @@
+- Current task: S7-1c, step 7 Languages: the keeper, the letters part, the one font (tasks S7-1.4, S7-1.5); next the languages journey (S7-1.3) and every shell journey with the new letters.
+- Last commit: (this commit) at 2026-12-09T11:27Z.
+- Next step: languages.spec.ts with the six-language test game copy; then run every shell journey and fix the measures the wider letters move; S7-1d's `asks` line in start.ts once its banner commit lands.
+- Open decisions: none.

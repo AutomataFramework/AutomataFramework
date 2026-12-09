@@ -151,7 +151,8 @@
     color: #fff;
     border-top: 1px solid #2e2e3a;
     font:
-      500 15px/1.2 system-ui,
+      500 15px/1.2 var(--automata-letters, 'Noto Sans'),
+      system-ui,
       -apple-system,
       'Segoe UI',
       sans-serif;
@@ -272,6 +273,7 @@
   .picture :global(.cut) {
     fill: #14141c;
     font-family:
+      var(--automata-letters, 'Noto Sans'),
       system-ui,
       -apple-system,
       'Segoe UI',

@@ -32,7 +32,7 @@ outside a cut shows in the device's own letters.
 | `noto-sans-ko-400.woff2`, `-700` | KS X 1001 (2,350 Hangul) and signs | 192,156 + 196,328 = 388,484 |
 
 `fonts/letters-<language>.txt` lists the letters each cut holds, and `fonts/fonts.json` each file's family, weight,
-bytes and SHA-256. They are made by `scripts/make-fonts.mjs`, run by hand with Node, which fetches its tool and its
+bytes and SHA-256. They are made by `scripts/make-fonts.mjs`, run by hand with Node 24, which fetches its tool and its
 sources by exact version into a folder outside the repo (`subset-font` 2.10.0, `@fontsource-variable/noto-sans`
 5.3.1, `@expo-google-fonts/noto-sans-jp`, `-sc` and `-kr` 0.4.4) and adds every letter of the shell's own packs to
 each cut. Run it again after a change to `messages/ja.json`, `zh.json` or `ko.json`: `tests/fonts.test.ts` fails when a

@@ -1,4 +1,4 @@
-// The shell's parts: its feature folders grouped into nineteen named parts, each with its own line budget. Both the
+// The shell's parts: its feature folders grouped into twenty named parts, each with its own line budget. Both the
 // architecture test and `scripts/check-line-budgets.ts` read this table, so it is the one place the grouping lives.
 //
 // Two rules keep it true:
@@ -29,6 +29,9 @@ export const parts: Part[] = [
   { name: 'pieces', budget: 768, features: ['parts', 'loading', 'error', 'host', 'hud', 'frame-counter', 'startup'] },
   { name: 'banner', budget: 550, features: ['controls-banner'] },
   // New for step 7 (owner card D3, 2026-12-09 05:04 UTC): the language a player picks, its words and its letters.
+  // The letters, split out of `languages` (200 -> two parts of 200; the fetching of words and fonts measured 311 lines
+  // with the question): the coordinator's call under the owner's overnight go, 2026-12-09 11:23 UTC.
+  { name: 'letters', budget: 200, features: ['letters'] },
   { name: 'languages', budget: 200, features: ['languages'] },
   // `touch` and `controls` were one part (700), split for step 6's touch (owner card D2, 2026-12-09 02:22 UTC).
   // 450 -> 460: the controls' places come from their own box's height, not the page's (owner's overnight go, 2026-12-09).

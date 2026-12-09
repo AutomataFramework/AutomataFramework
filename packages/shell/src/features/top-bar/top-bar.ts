@@ -28,7 +28,7 @@ const topBarHeight = 52
 const styles = `
 .automata-top-bar{position:absolute;top:0;left:0;right:0;height:${topBarHeight}px;box-sizing:border-box;display:flex;
 align-items:center;gap:8px;padding:0 8px 0 16px;background:#14141c;color:#fff;border-bottom:1px solid #2e2e3a;
-font:600 17px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;z-index:20}
+font:600 17px/1.2 var(--automata-letters,'Noto Sans'),system-ui,-apple-system,"Segoe UI",sans-serif;z-index:20}
 .automata-top-bar h1{flex:1 1 auto;min-width:0;margin:0;font:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .automata-top-bar .actions{display:flex;gap:4px;flex:none}
 .automata-top-bar button,.automata-top-bar a{display:inline-flex;align-items:center;gap:8px;min-width:44px;height:44px;

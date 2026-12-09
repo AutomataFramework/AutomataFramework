@@ -128,6 +128,14 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | The same sound twice within 0.1 s plays once | `packages/core/tests/features/audio/voices.test.ts` | "criterion 6: the same sound again within 0.1 s is dropped; at 0.1 s it plays" |
 | Sound never changes the game state, its hash or its replay | `packages/core/tests/features/audio/queue.test.ts` | "criterion 7: a game playing 50 sounds a step has the same state hash and replay as one playing none" |
 | Two games never share their music or background sound | `packages/core/tests/features/context/apart.test.ts` | "two games never share their music or background sound" |
+| Back to a screen puts the focus where you were, two levels deep | `packages/shell/tests/journeys/menus-help.spec.ts` | "Back to a screen puts the focus where you were, by" |
+| Pause opened fresh from play starts on its first part | `packages/shell/tests/journeys/menus-help.spec.ts` | "pause opened fresh from play starts on its first part" |
+| In play the mouse arrow hides, and shows when the mouse moves | `packages/shell/tests/journeys/menus-help.spec.ts` | "in play the mouse arrow hides after a key or a still mouse, and shows when it moves" |
+| Leaving the window pauses play on a computer, saving nothing | `packages/shell/tests/journeys/menus-help.spec.ts` | "on a computer, leaving the window pauses play and saves nothing" |
+| A game can turn pausing when the window is left off | `packages/shell/tests/journeys/menus-help.spec.ts` | "a game that turns it off in its page file goes on playing" |
+| On a phone, leaving the window changes nothing | `packages/shell/tests/journeys/menus-help.spec.ts` | "on a small phone, leaving the window changes nothing" |
+| The controls strip follows the dyslexia-friendly letters | `packages/shell/tests/journeys/letters.spec.ts` | "22: the controls strip is in OpenDyslexic with the letters on, and in Noto Sans without" |
+| Colour names keep to one line on a small phone with the letters on | `packages/shell/tests/journeys/letters.spec.ts` | "22: on a small phone with the letters on, each colour name is on one line, in" |
 
 ## Changing a game's files (`shell`, `core`)
 

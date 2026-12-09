@@ -104,7 +104,7 @@ export const popup = `relative isolate flex items-center gap-6 py-5.5 pr-5 pl-10
 export const close = 'flex-none size-[44px] text-[1.4em] leading-none text-inherit'
 /** The loading screen: words over a bar, black and white before any theme is read. */
 export const loading =
-  'absolute inset-0 z-5 flex items-center justify-center bg-black text-white [font:600_17px/1.4_system-ui,sans-serif]'
+  'absolute inset-0 z-5 flex items-center justify-center bg-black text-white [font:600_17px/1.4_var(--automata-letters,Noto_Sans),system-ui,sans-serif]'
 export const loadingBox = 'w-[min(100%_-_3em,20em)] text-center'
 export const loadingWords = 'mt-0 mx-0 mb-6'
 export const bar = 'h-[0.75em] rounded-full bg-[color-mix(in_srgb,currentColor_22%,transparent)] overflow-hidden'

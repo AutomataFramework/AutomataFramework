@@ -7,6 +7,7 @@ import {
   type Way,
   backBy,
   expect,
+  focusBy,
   framed,
   frames,
   keptSettings,
@@ -112,6 +113,33 @@ test('1: picking Español asks "Keep it?", counts down, and keeps it, by each wa
     await backBy(page, way)
     // oxlint-enable no-await-in-loop
   }
+})
+
+test('1: an arrow pressed in the frame after "Keep it?" is answered keeps its focus; the row is not put back over it', async ({
+  page,
+  game,
+}) => {
+  await open(page, game)
+  await toLanguage(page)
+  await pick(page, 'keys', 'es')
+  await expect(question(page)).toBeVisible()
+  await focusBy(page, 'keys', 'Seguir en Español')
+  // The answer by keys, then an arrow in the same task, before any frame: what the arrow reached must keep the focus.
+  const [reached, after] = await page.evaluate(async () => {
+    ;(document.activeElement as HTMLElement).click()
+    // The question leaves within the task (its microtasks), before the next frame.
+    for (let n = 0; n < 50 && document.querySelector('.automata-shell .modal'); n += 1)
+      // oxlint-disable-next-line no-await-in-loop -- one microtask at a time, never a frame
+      await Promise.resolve()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+    // Let go at once, as a person taps: a held arrow repeats after 800 ms, which a slow frame can reach.
+    window.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowDown', bubbles: true }))
+    const moved = document.activeElement
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+    return [moved, document.activeElement].map((e) => e?.textContent?.replace(/\s+/g, ' ').trim() ?? '')
+  })
+  expect(reached).toBe('English')
+  expect(after).toBe(reached)
 })
 
 test('1: left alone, the count runs out and every word of the Language screen is English again', async ({

@@ -24,9 +24,10 @@
     return typeof words === 'function' ? words() : translate(words)
   }
 
-  // The main answer takes the focus as the dialog opens, so keys, a pad and a screen reader start there; a frame late,
-  // so the key that opened it does not answer it too. Arrows pressed before that frame already put the focus inside it.
+  // The main answer takes the focus as the dialog opens, a frame late, so the key that opened it does not answer it too;
+  // arrows pressed before then put it inside already. The words read aloud are set once: read, they are not set again.
   function first(node: HTMLElement) {
+    if (dialog.spoken) node.dataset.spoken = say(dialog.spoken)
     requestAnimationFrame(() => {
       if (!node.contains(document.activeElement)) node.querySelector<HTMLElement>('button.primary, button')?.focus()
     })
@@ -56,7 +57,6 @@
   role="dialog"
   aria-modal="true"
   aria-labelledby="automata-dialog-title"
-  data-spoken={dialog.spoken && say(dialog.spoken)}
   use:shape={{ corner: look.corners.card }}
   use:enter={'card'}
   use:first

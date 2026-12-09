@@ -1,8 +1,8 @@
 # Step 7 Languages: the Gauntlet
 
 - Task: lead the Gauntlet for step 7 (Languages); read-only on code, this file is the lead's only file.
-- Last commit: 1e21929 (S7-1a, S7-1b and S7-1d's milestone in), 2026-12-09T11:45Z.
-- Next step: critic C's verdict on G11 to G13, G15 and G19; critic B when S7-1c reports; one whole CI run for G5 and G16.
+- Last commit: c641910 (S7-1a, S7-1b and S7-1d but the floating bar in; S7-1c building), 2026-12-09T12:35Z.
+- Next step: S7-1c reports (its owed fixes and C4), critic B judges G6 to G10 and G16; one whole CI run for G5 and every `tablet` read.
 - Open decisions: the owner's two cards (`languages` and `letters` split, built for now; `banner` 550 to 575, not taken).
 
 Lead: Fable 5.2, medium. Builders and critics: Opus 5.5, medium, each its own thread started by the coordinator.
@@ -406,6 +406,18 @@ moves, a mouse down and up, and a mouse `PointerEvent` each pause play with the 
 - Round 3's fix pushed by S7-1d (its own word, 2026-12-09T12:33Z): R3-1 in c641910, `menus-help.spec.ts` only,
   critic C's two lines as written (no condition can wait out the 800 ms: the device in use is not seen from the
   page); with the touch test undone the case failed on `small-phone`. Sent by the lead to critic C at 12:34Z.
+
+### Round 3, the fix judged: critic C at c641910 (2026-12-09T12:35Z; report `audits-step-7-menus/critic-c-round-4.md` in the project files). G11, G12, G13, G15's N2 and N4, and G19 MEET THE BAR on Chromium.
+
+R3-1 fixed: only `menus-help.spec.ts` changed, by 2 lines; with the touch test undone `[small-phone]
+menus-help.spec.ts:250` fails; as pushed `menus-help` passes on `computer` and `small-phone` (9 pass, 9 skipped by
+profile) and lint is clean. The menus pieces used their three rounds; every fix was judged by critic C.
+
+Open for the menus pieces, none of it a fix a builder owes yet:
+- WebKit: the `tablet` pieces were cancelled in ci 48294512410, 48299333033 and 48301941189, each time by a red
+  piece that was S7-1c's. G11's and G13's `tablet` cases are read from the first whole run.
+- G14, the floating bar: waits on the owner's card for `banner`.
+- G15's N1 and N3: wait on S7-1c's letters fix (C4).
 
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins

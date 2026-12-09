@@ -173,6 +173,9 @@ for (const way of ways) {
     await pressBy(page, way, /^Load$/)
     await screenIs(page, 'play')
     expect(await page.evaluate(() => window['__automata'].loaded)).toBe(second)
+    // A load leaves nothing to lose until a step runs, and a busy machine can pause before the first one; then Main
+    // menu below would leave without asking (flaky record 2026-12-09-saves-keys-leave-after-load).
+    await ticks(page, 5)
 
     // Delete: the bin asks first, Keep it keeps; Delete empties the slot, and with no save left Continue is gone.
     await pauseBy(page, way)

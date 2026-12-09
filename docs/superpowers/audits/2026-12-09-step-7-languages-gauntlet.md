@@ -431,6 +431,9 @@ Open for the menus pieces, none of it a fix a builder owes yet:
   S7-1d by the coordinator. It is G11's round 2 (G11 had one round, C1; rounds 2 and 3 of the menus pieces were
   G13's): a screen opened fresh, or with no place kept, lands where it did before step 7, and the journey's line is
   not changed. Critic C judges it, and says why its own round 1 did not see it.
+  S7-1d's answer (12:42Z): the fault was d5e454b's and was fixed in 1e21929 by the `comeBackTo > 0` guard; the case
+  passes on `computer` at d81a452 by its run, and it made no commit. Two builders' words differ, so the lead asked
+  critic C at 12:43Z to run the case at d81a452 and read ci 48304168991; no round is counted until it has.
 
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins

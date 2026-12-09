@@ -330,3 +330,10 @@ F2 red with the track removed; F3 red with the saving line removed, Stop in six 
 slice, and the unchanged check in CI on WebKit is the judge. Sent to S8-1c: attach the last frame and the end PNG as
 CI artifacts on WebKit, find which is wrong, fix at the source (`film/film.ts`, e.g. read the canvas straight after
 `draw()` or with `preserveDrawingBuffer`), check unchanged.
+- 2026-12-09T19:28Z: F1 on WebKit fixed at 1280b2a (WebKit flipped the GPU canvas; each tick is copied with
+  `drawImage` into an even-sized plain 2D canvas in the same task, and the copy is encoded); the tablet video case
+  passes in CI 48383855386 with the check unchanged. **G9b MEETS THE BAR. Every S8-1 piece meets the bar.** The gate
+  is red on three things outside 11a, each routed: the browser-shards unit test (`select-browser-tests` AC2, 5088 ms
+  against 5 s; green on `main`, red on the slice in CI and in every critic's run) and browser piece 4 cut at its
+  10-minute limit, both to S8-1c as the pull request's owner; `debug-window.spec` 21 failed once on small-phone, a
+  flake, to S8-1e's area (a file in `docs/superpowers/flaky/` and a fix, never a rerun).

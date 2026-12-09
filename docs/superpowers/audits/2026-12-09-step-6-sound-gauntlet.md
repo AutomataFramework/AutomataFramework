@@ -167,4 +167,36 @@ Left as notes (neither blocks; the first goes to round 2 if S6-1b has room, `dir
 S6-1d reported at 6035240 (coordinator, 03:32Z): `play` 650 of 650, `touch` 439 of 450; one helper of
 `inputs.spec.ts` changed (WebKit's `pointercancel` names the pointer). Critic C judges G9 to G12.
 
+### Round 1, judge: critic C at 6035240 (2026-12-09T03:41Z; full report and shots in the project files, `audits-step-6-touch/critic-c-round-1.md`)
+
+Ran: lint, knip, typecheck clean; `bun test` 920 pass; budgets inside; `touch-forgiving`, `inputs` and 2d's
+`run.spec` on `small-phone` and `computer`, 28 pass; `tablet` read from ci 48221575142 (success).
+
+| Piece | Verdict | Evidence |
+|---|---|---|
+| G9 | MEETS THE BAR | the tie and the ring, each broken, fail their tests; journey 13 on three profiles |
+| G10 | NOT YET | with `preventDefault()` taken out of `TouchControls`, journeys 13 and 14 still pass: nothing checks that the finger is not also the picture finger (broken, the square walks from (40,170) to (80,150)) |
+| G11 | NOT YET | Run sits flush on the bottom edge at 667 by 375 and 640 by 360, Jump flush on the right edge at 360 by 640; boards 2 to 4 draw 17 to 26 px of room |
+| G12 | MEETS THE BAR | journey 16 and `run.spec:86` each fail when their fix is broken |
+
+The changed `inputs.spec.ts` helper is not loosened (a real `pointercancel` carries its `pointerId`; the assertion is
+as it was).
+
+Sent back to S6-1d (round 1's fixes; critic C judges them):
+- C1, Important, criteria 13 and 14 ("not also read as the game's picture finger"): the check is missing. In
+  `touch-forgiving.spec.ts`, hold the floating stick still for about 10 ticks and read the square's place unchanged;
+  the same for a near miss that lands on the picture. Files: `touch-forgiving.spec.ts` only.
+- C2, Important, the mockup (boards 2 to 4): the starting places keep room from the box's edges. `firstPlaces` in
+  `layout.ts`, an edge-gap case in `layout.test.ts` and in journey 15 (at least 8 px, as between controls), with Jump
+  and Run still clear of the editor's panel; a kept layout is still not moved.
+- C3, Important, criterion 16 ("or the page loses focus") and 13: `blur` is heard with capture on the window, so any
+  element losing focus lets go of a near-miss or floating finger. Let go only when the window itself loses focus, with
+  a case that a control inside the page losing focus keeps the hold. Files: `TouchControls.svelte` (and
+  `play/session.ts` if it has the same listener), `touch-forgiving.spec.ts`.
+- C4, Important, criterion 13's "never" clauses have no check: a journey case each for the layout editor open and
+  for a finger that lands on the pause button beside a control's ring. Files: `touch-forgiving.spec.ts`.
+- Nit: the "drawn beats a ring" unit case cannot fail by its geometry; give it one that can.
+- Told to the coordinator: a hook refused `git checkout` in the critic's scratch worktree under `/tmp` (hookError);
+  the critic put the files back by hand. Reported, not worked around.
+
 (one entry per round and piece: the commit, the critic's verdict, the biggest gap, who fixes it, the judged fix)

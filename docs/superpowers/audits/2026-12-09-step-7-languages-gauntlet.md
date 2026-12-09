@@ -446,6 +446,13 @@ Open for the menus pieces, none of it a fix a builder owes yet:
   loaded. Fixed in ad2f5b0: the `newcomer` check and `look.spec`'s font checks take the name with or without
   quotes. A changed check: sent by the lead to critic B at 12:55Z (thread "Critique step 7 language switching") to
   see it still fail with C4 undone and with another family first, and to read the next run's WebKit pieces.
+- ci 48306511697 on ad2f5b0 (coordinator, 2026-12-09T13:05Z): the `tablet` `newcomer` red is gone by S7-1c's word;
+  the run failed at piece 5 (job 148312282526) on `letters.spec` case 22, "each colour name is on one line", in
+  English and Spanish: with OpenDyslexic now truly loading, the wider names wrap. It is N3 (G15), S7-1d's, not yet
+  judged, so it is the builder's own red and no round: the Colours rows are fixed in their style (`screens` has no
+  line of room), the case's measure is not changed, and a name only wraps where the row is truly too narrow for it
+  (criterion 13). Critic C then judges N1 and N3 in their first round, at each text size and in the real frame.
+  S7-1c holds its pushes until that fix is in.
 
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins

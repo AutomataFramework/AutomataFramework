@@ -1,10 +1,12 @@
 import type { Context as GameContext } from '../context/context.ts'
-import { type Order, createDirector } from './director.ts'
+import { type Order, createDirector, fadeLevel } from './director.ts'
 import { type QueuedSound, type QueuedTrack, takeSounds } from './queue.ts'
 import { createVoices, pitchSpread, seededRandom } from './voices.ts'
 
 type Bus = 'master' | 'music' | 'effects' | 'background'
 type TrackBus = 'music' | 'background'
+/** How many straight steps a fade's curve is drawn in on a gain node. */
+const fadeSteps = 24
 type TrackLevel = { id: string; level: number }
 /** What plays now: the time on the audio clock, each bus's tracks with their own level, and the effects playing. */
 export type AudioState = { time: number; tracks: Record<TrackBus, TrackLevel[]>; effects: number }
@@ -37,8 +39,14 @@ export function createAudio() {
     buses[bus].gain.value = level(bus)
   }
 
-  const wake = (): void => void context.resume().catch(() => {})
-  for (const type of ['pointerdown', 'keydown'] as const) globalThis.addEventListener?.(type, wake, { once: true })
+  // Every press, not only the first: a device can hold sound again later (a call, Safari's own pause). A finger's tap
+  // is let through on its way up too, where Safari on a phone or an iPad lets sound start.
+  const wake = (): void => {
+    if (context.state !== 'running') void context.resume().catch(() => {})
+  }
+  for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown'] as const) {
+    globalThis.addEventListener?.(type, wake)
+  }
 
   const warned = new Set<string>()
   /** A sound that is not loaded plays nothing, and says so once. */
@@ -115,7 +123,12 @@ export function createAudio() {
         const gain = tracks[bus].get(order.fade)?.gain.gain
         gain?.cancelScheduledValues(order.at)
         gain?.setValueAtTime(order.from, order.at)
-        gain?.linearRampToValueAtTime(order.to, order.until)
+        // The equal-power curve in short straight steps, which every browser ramps the same way.
+        for (let step = 1; step <= fadeSteps; step += 1) {
+          const progress = step / fadeSteps
+          const when = order.at + (order.until - order.at) * progress
+          gain?.linearRampToValueAtTime(fadeLevel(order.from, order.to, progress), when)
+        }
       } else {
         tracks[bus].get(order.stop)?.node.stop()
         tracks[bus].delete(order.stop)

@@ -292,11 +292,12 @@ test('criterion 8: music plays, quieter off play; a point plays an effect; Mute 
   await send(page, 'skip')
   await choose(page, 'New game')
   await screenIs(page, 'play')
-  await page.waitForFunction(() => window['__automata'].played() >= 1)
+  // The music and the wind under it (step 6: the test game has background sound), then the point's effect.
+  await page.waitForFunction(() => window['__automata'].played() >= 2)
   expect(await page.evaluate(() => window['__automata'].gain('music'))).toBeCloseTo(0.6)
   await walkTo(page, 300, 160)
   await page.waitForFunction(() => window['__automata'].state().game.score >= 1)
-  await page.waitForFunction(() => window['__automata'].played() >= 2)
+  await page.waitForFunction(() => window['__automata'].played() >= 3)
   await page.evaluate(() => window['__automata'].feed(null))
   await pause(page)
   await screenIs(page, 'pause')
@@ -308,7 +309,8 @@ test('criterion 8: music plays, quieter off play; a point plays an effect; Mute 
 })
 
 // Review finding 4 (#68): the test game asks for its looping music at the start of every game, and each new game
-// started another copy on top. Nothing else plays here, so the count of sounds started is the count of music copies.
+// started another copy on top. Nothing else plays here, so the count of sounds started is the count of copies of the
+// music and of the wind under it (step 6), one each.
 test('criterion 8: three new games in one visit play one copy of the looping music', async ({ page, game }) => {
   await open(page, game)
   await send(page, 'skip')
@@ -318,7 +320,7 @@ test('criterion 8: three new games in one visit play one copy of the looping mus
     // oxlint-disable-next-line no-await-in-loop
     await screenIs(page, 'play')
     // oxlint-disable-next-line no-await-in-loop
-    await page.waitForFunction(() => window['__automata'].played() >= 1)
+    await page.waitForFunction(() => window['__automata'].played() >= 2)
     // oxlint-disable-next-line no-await-in-loop
     await frames(page, 10)
     if (round === 3) break
@@ -331,7 +333,7 @@ test('criterion 8: three new games in one visit play one copy of the looping mus
     // oxlint-disable-next-line no-await-in-loop
     await screenIs(page, 'menu')
   }
-  expect(await page.evaluate(() => window['__automata'].played())).toBe(1)
+  expect(await page.evaluate(() => window['__automata'].played())).toBe(2)
 })
 
 // Review finding 3 (#68): where every level draws the same pixels (one device pixel per point), the row is not shown.

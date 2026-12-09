@@ -9,6 +9,8 @@ import {
   cue,
   isDown,
   lose,
+  playBackground,
+  playMusic,
   playSound,
   playing,
   position2D,
@@ -70,9 +72,30 @@ function spawn(state: State<TestGameState>): void {
     state.world.spawn(player({ number, jumping: 0 }), position2D({ x: 40, y: 170 + number * 60 }))
 }
 
-/** Music from the first tick. A sound only writes a line in a list, so a replay plays the same. */
+/**
+ * Each episode's music, and the wind under it, asked every step from the state: asking for what already plays does
+ * nothing, so after a load, a Continue or a retry the episode's own track plays by itself. A sound only writes a line in
+ * a list, so a replay plays the same.
+ */
 function music(state: State<TestGameState>): void {
-  if (state.tick === 0) playSound('music', { bus: 'music', loop: true })
+  playMusic(state.game.episode === 'two' ? 'music-two' : 'music')
+  playBackground('wind')
+  soundTests()
+}
+
+/**
+ * Used by the tests, and never by a player: `soundBurst` asks for the long wind sound as an effect every eighth step,
+ * that many times, so more than 16 would play at once; `asksEachStep` asks for that many effects every step, to time
+ * playing a frame's list. Neither touches the state.
+ */
+function soundTests(): void {
+  const tests = globalThis as { soundBurst?: number; asksEachStep?: number; steps?: number }
+  tests.steps = (tests.steps ?? 0) + 1
+  if ((tests.soundBurst ?? 0) > 0 && tests.steps % 8 === 0) {
+    tests.soundBurst = (tests.soundBurst ?? 0) - 1
+    playSound('wind', { pitch: 0 })
+  }
+  for (let ask = 0; ask < (tests.asksEachStep ?? 0); ask += 1) playSound('point')
 }
 
 /** Each player's square walks toward the finger (player 1) or along their own stick, and counts the ticks of Jump. */

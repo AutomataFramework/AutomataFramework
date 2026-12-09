@@ -15,6 +15,20 @@ Every criterion's own check passes when the critic runs it, and each changed scr
 (https://claude.ai/artifact/5ZS5h1xqmK4P8SCCQkXMb8, version 1796782309-cc9f), measured from the pixels. No other game
 is compared. Stop after 3 rounds and report the bar reached, the evidence and what is left.
 
+**Added by the owner, 2026-12-09 03:22 UTC: "reminder that sound is not linear, it's logarithmic".** It joins the bar
+of the pieces where a number becomes loudness:
+
+- G7 (the mixer, `sound/sound.ts` `mix`): a slider's place maps to its bus's gain along a loudness curve, not a
+  straight line. Judged by numbers: 0 gives 0 and 100 gives 1; the gain only rises with the slider; at 50 the gain is
+  well under 0.5 (a squared curve gives 0.25, a 40 dB taper about 0.1); each equal step of the slider changes the
+  level by about the same number of decibels over the top half. "30% off play" is a quieter level heard as such,
+  stated in the pull request as the gain it now gives. Every existing journey line that reads a gain and changes is
+  named with why. Applies to all four sliders, since one slider on another curve would be a fault.
+- G4 and G6 (the fade), the lead's reading of the same words: part way through a change of track the two together
+  are not heard to dip. Judged by numbers: at 0.75 s the squares of the two gains sum to between 0.9 and 1.1 (an
+  equal-power fade), still 0 and 1 at the ends, still no jump mid-fade. Criterion 1's test (both strictly between)
+  holds as written.
+
 A round is build, judge, fix, and the critic judges the fix. A fix nobody judged never passes. A critic is not the
 review: the one reviewer of the pull request comes after the last round.
 
@@ -96,5 +110,42 @@ goes in `Popups.svelte` (the spec's own table says so); one line over is a card 
   also changed three test files outside its list (`tests/scripts/check-line-budgets.test.ts`, shell
   `presets.test.ts`, `settings.test.ts`): critic A reads each and says whether it is the test of a file S6-1a owns
   (expected) or a loosened check (Important).
+- S6-1b reported at e72d2ea (coordinator, 03:12Z): green by its own word, WebKit left to CI; one existing line of
+  core's `audio.spec.ts` changed (blip twice in a frame became blip and chime, because of criterion 6).
+
+### Round 1, judge: critic A at e72d2ea (2026-12-09T03:17Z, thread "Critique step 6 ground and core sound")
+
+Ran: `bun test --isolate` 907 pass; typecheck and lint clean; budgets all inside (core 2933 of 3500); core's
+`audio.spec.ts` on `small-phone` (Chromium) 12 of 12. Each break was made in a scratch copy, seen to fail, put back.
+
+| Piece | Verdict | Evidence |
+|---|---|---|
+| G1 | MEETS THE BAR | nothing under `sound/` changed; a `touch` budget of 300 and the old layer order each failed their test |
+| G2 | MEETS THE BAR | default 50, range to 101, `background` out of the names, `touchStick` any string, the Spanish word deleted: each failed |
+| G3 | NOT YET | the lists are right as read, but `tablet` (WebKit) has never run: no WebKit in the container, no CI run on the branch |
+| G4 | MEETS THE BAR | levels 0, 0.5, 1 at 0, 0.75, 1.5 s; a change mid-fade starts from 0.5; pure; three breaks each failed |
+| G5 | MEETS THE BAR | a gap of `<=`, the newest thrown out, a spread three times too wide: each failed |
+| G6 | NOT YET | Chromium: gains part way then 1, speeds 0.95 to 1.05, one warning per id, the twin hash passes; WebKit not run |
+
+The four changed tests: none loosened (three are tests of S6-1a's own files; S6-1b's changed line was against
+criterion 6 and is named with why).
+
+Biggest gap (Important): criteria 8 and 11 and the Safari edge case have never run on WebKit. Fix: S6-1c opens the
+draft pull request so CI's `tablet` piece runs core's `audio.spec.ts`; red goes to S6-1b (core `audio/` and its tests
+only).
+
+Sent back with it, to S6-1b (the lead's call):
+- F1, Important, criterion 11 and "touch first": the spec's wake presses with a mouse even on the `tablet` profile, and
+  `createAudio`'s wake listens once. A finger's first tap must be shown to wake sound on WebKit: a case in
+  `audio.spec.ts` that wakes with `page.touchscreen.tap` on a touch profile; if it fails, the fix is in `audio.ts`'s
+  wake. Files: `packages/core/tests/features/audio/audio.spec.ts`, `packages/core/src/features/audio/audio.ts`.
+- F2, Important, to S6-1a's ground (critic A's addendum, 03:17Z): `pnpm knip` fails at e72d2ea with "Unused exported
+  types: TrackNow" at `packages/shell/src/features/start/api.ts:14`; round 1's "lint clean" was oxlint and the
+  formatter only. The lead's call: `start/api.ts` stays S6-1a's (the spec's ownership rule). If S6-1c's own files
+  come to read `TrackNow`, knip passes with no edit there; otherwise S6-1a's thread changes `api.ts`, not S6-1c.
+  Every later critic runs `pnpm knip` with lint.
+- N1, Nit: one browser line where the same sound twice in a frame counts as one (criterion 6 seen in a browser).
+- Notes, no change asked: `state()` settles ended fades when read; `resume` keeps the place at the start of the
+  fade-out (criterion 3's test reads it so).
 
 (one entry per round and piece: the commit, the critic's verdict, the biggest gap, who fixes it, the judged fix)

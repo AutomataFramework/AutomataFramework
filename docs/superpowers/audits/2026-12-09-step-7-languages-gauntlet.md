@@ -310,6 +310,45 @@ run, so the coordinator is asked for a quiet head (no push for the length of one
   the "Keep it?" step (existing journeys that pick a language now meet the question: each changed step is named in
   the pull request with why, criterion 14); the fixed-height failure on `small-phone` above.
 
+### Round 1, judge: critic C at 1e21929 (2026-12-09T12:06Z; report, shots and `frame-report.txt` in the project files, `audits-step-7-menus/critic-c-round-1.md`)
+
+Ran: lint, typecheck, knip clean; `pnpm test` 1012 pass; budgets inside; `menus-help.spec` on `computer` and
+`small-phone`, 7 pass and 7 skipped by profile; each check went red when its code was broken in a scratch copy.
+WebKit not judged: ci 48294512410 had 8 of its 10 browser pieces cancelled. The real frame: a scratch copy of
+Examples with the branch's packages, pages 568 to 667 by 360, the box 377 by 212, text sizes 0 to 2, the letters
+off and on.
+
+| Piece | Verdict | Evidence |
+|---|---|---|
+| G11 | NOT YET | a part given back comes back under the list's fade: at text size 2, at every width of the real frame, Settings, Colours, Back leaves "Colours" half hidden in a list that did not scroll (`w640-t2-plain-settings-back-from-colours.png`); `navigate.ts` gives the focus with `preventScroll: true` |
+| G12 | NOT YET | pad, a mouse move, pad: the arrow stays for 3 s (measured 3002 ms), because core's `lastUsed()` stays `pad` through a mouse move; and Escape, then Resume clicked with the mouse: the arrow is hidden at once, because `pointermove` is heard on the canvas only |
+| G13 | MEETS THE BAR | the `blur` cases, each broken and seen to fail |
+| G15 | open | N2 and N4 pass; N1 and N3 wait on S7-1c's letters fix |
+| G19 | MEETS THE BAR | N5's case in English and Spanish, broken and seen to fail |
+
+Sent back to S7-1d (round 1's fixes; critic C judges them):
+- C1, Important, criterion 9 and the real frame: the part given back is scrolled into view (the nearest edge),
+  never left under the fade, with a case at text size 2 in the 212 px box. Files: `navigate/navigate.ts`,
+  `menus-help.spec.ts`. `navigate` has its own budget to mind.
+- C2, Important, criterion 10 ("hidden while the device in use is the keyboard or a pad"): after a mouse move, a
+  pad or key press hides the arrow at once. The pointer piece is told of the mouse's moves itself and does not wait
+  for core's `lastUsed()`; core is not changed. A unit case in `pointer.ts`'s cases and a journey line. Files:
+  `play/pointer.ts`, `play/session.ts`, their tests, `menus-help.spec.ts`.
+- C3, Important, criterion 10 ("shows again the moment the mouse moves"; always shows on a screen): a mouse that
+  moved on the pause screen is a mouse in use when play comes back: moves are heard on the window, not the canvas
+  only. A journey line: Escape, Resume by a mouse click, the box's `cursor` is not `none`, and is `none` 3 s later.
+  Same files.
+
+Sent to S7-1c (it joins what it owes; critic B judges it):
+- C4, Important, criterion 6 and the real frame: in an example built against the packed packages
+  `--automata-letters` is empty, so every list `fontList` makes is not valid: the shell's screens draw in the
+  browser's serif letters even with the dyslexia-friendly letters off, and the strip does with them on. It is the
+  same red as `letters.spec` case 22. The property is set before the first screen is drawn in every way a game
+  starts, and a case reads it in a game built as a game is built (the tools test of the built game, or the journey
+  on the built template), not only in the test game. Files: S7-1c's (`letters/`, `start/start.ts`, its tests).
+- Told to the coordinator: a hook refused a plain `cp` in critic C's first scratch copy ("rule hooks were not
+  run"); reported, not worked around.
+
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins
   `allowedFolders` and `pt.json`, `ja.json`, `zh.json` and `ko.json` join `allowed`, with a comment naming D2 and D6;

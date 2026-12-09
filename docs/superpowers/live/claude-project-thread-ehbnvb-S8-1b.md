@@ -1,4 +1,0 @@
-- Task: S8-1b, core and 2D (S8-1.2, S8-1.3; criteria 1 to 6), step 8 Record and replay. Started 2026-12-09T14:09Z.
-- Last commit: 23383ea (slice branch head when started).
-- Next: unit tests first for the loop's speed and share, beforeStep, slowMotion; then the round; then 2D smooth drawing.
-- Open decisions: none.

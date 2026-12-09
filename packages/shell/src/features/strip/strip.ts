@@ -7,8 +7,8 @@ import type { Device } from '../device/device.ts'
 import type { PageFile } from '../formats/formats.ts'
 import { needsTurning } from '../page/sideways.ts'
 import type { Host, View } from '../host/host.ts'
-import ControlsBanner from './ControlsBanner.svelte'
-import { asksFirst, layoutOf, placeOf } from './hints.ts'
+import ControlsBanner from '../controls-banner/ControlsBanner.svelte'
+import { asksFirst, layoutOf, placeOf } from '../controls-banner/hints.ts'
 
 /** The strip's own page part, made first, so the device watcher and the remap can be told to ignore what lands on it. */
 export function bannerHolder(): { holder: HTMLElement; onStrip(event: Event): boolean } {

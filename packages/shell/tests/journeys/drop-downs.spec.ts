@@ -167,10 +167,15 @@ const measures: Measure[] = [
   ...['en', 'es'].flatMap((language) => [false, true].map((readableFont) => ({ language, textSize: 2, readableFont }))),
 ]
 
-/** What criterion 19 finds wrong on the screen as it stands now. */
-const problems = (page: Page, opening: boolean, inShortBox: boolean): Promise<string[]> =>
+const mayWait = ({ language, textSize, readableFont }: Measure): boolean =>
+  readableFont && (textSize === 2 ? ['en', 'es'] : ['es', 'pt']).includes(language)
+
+/** What criterion 19 finds wrong on the screen as it stands now. `rowMayWait`: in the 212 px box with the
+ * dyslexia-friendly letters (en and es at Bigger 2, es and pt at Normal), the open one's first row may be one scroll
+ * or arrow away (the lead, 16:34 UTC). */
+const problems = (page: Page, opening: boolean, inShortBox: boolean, rowMayWait = false): Promise<string[]> =>
   page.evaluate(
-    ([opened, inBox]) => {
+    ([opened, inBox, rowWaits]) => {
       const found: string[] = []
       const list = document.querySelector<HTMLElement>('.automata-shell .view .items')
       const stage = document.querySelector('.automata-shell')?.getBoundingClientRect()
@@ -183,10 +188,28 @@ const problems = (page: Page, opening: boolean, inShortBox: boolean): Promise<st
         if (own.bottom <= box.top || own.top >= box.bottom) continue
         if (own.height < 44 - 0.5) found.push(`"${name(part)}" is ${own.height} px tall`)
         const label = part.querySelector('.lbl')
-        const lines = new Set([...(label?.getClientRects() ?? [])].map((r) => Math.round(r.top)))
-        if (label && label.getBoundingClientRect().height > 1.9 * Number.parseFloat(getComputedStyle(label).lineHeight))
-          found.push(`"${name(part)}" takes more than one line`)
-        if (lines.size > 1) found.push(`"${name(part)}" breaks over lines`)
+        // Its lines: the tops of its words' boxes (a line height may be "normal", so it is not measured).
+        const words = document.createRange()
+        if (label) words.selectNodeContents(label)
+        const lines = new Set([...words.getClientRects()].map((r) => Math.round(r.top)))
+        // More than one line only where one line cannot hold it, the room being the heading's less its arrow; the
+        // break is at a space, since a word wider than its label shows as cut below.
+        const style = getComputedStyle(part)
+        const arrow = part.querySelector('svg.icon')?.getBoundingClientRect().width ?? 0
+        const room =
+          part.clientWidth -
+          Number.parseFloat(style.paddingLeft) -
+          Number.parseFloat(style.paddingRight) -
+          Number.parseFloat(style.columnGap) -
+          arrow
+        // Its width on one line: the same words, unwrapped, measured beside it.
+        const whole = label?.cloneNode(true) as HTMLElement | undefined
+        if (whole) Object.assign(whole.style, { position: 'absolute', whiteSpace: 'nowrap', width: 'auto' })
+        if (whole) label?.after(whole)
+        const needs = whole?.getBoundingClientRect().width ?? 0
+        whole?.remove()
+        if (lines.size > 1 && needs <= room + 1)
+          found.push(`"${name(part)}" takes more than one line, though one line holds it`)
       }
       // No two parts meet; no word in the list is cut at its edge.
       const parts = [...list.children].filter((part) => part.getClientRects().length > 0)
@@ -213,15 +236,17 @@ const problems = (page: Page, opening: boolean, inShortBox: boolean): Promise<st
         const row = head?.nextElementSibling?.getBoundingClientRect()
         const own = head?.getBoundingClientRect()
         if (!own || own.top < box.top - 1 || own.bottom > box.bottom + 1) found.push('the open heading is not whole')
-        if (!row || row.bottom > box.bottom + 1) found.push('no whole row of the open one shows')
+        if (inBox && rowWaits) {
+          if (!row || row.top >= box.bottom - 1) found.push("the open one's first row is not one scroll away")
+        } else if (!row || row.bottom > box.bottom + 1) found.push('no whole row of the open one shows')
       }
       return found
     },
-    [opening, inShortBox] as const,
+    [opening, inShortBox, rowMayWait] as const,
   )
 
 for (const size of ["this profile's size", "the example's 212 px box"])
-  test(`19: on ${size}, a card is as tall as its rows, each heading whole on one line, in every language measured`, async ({
+  test(`19: on ${size}, a card is as tall as its rows, each heading on one line or, where it cannot fit, broken at a space, in every language measured`, async ({
     page,
   }) => {
     test.setTimeout(240_000)
@@ -242,7 +267,7 @@ for (const size of ["this profile's size", "the example's 212 px box"])
         for (const name of await headings(page).evaluateAll((all) => all.map((e) => e.getAttribute('data-section')))) {
           await page.locator(`.automata-shell [data-section="${name}"]`).click()
           await settled(page)
-          seen[`${key} ${name} open`] = await problems(page, true, size !== "this profile's size")
+          seen[`${key} ${name} open`] = await problems(page, true, size !== "this profile's size", mayWait(measure))
         }
         await send(page, 'back')
         await send(page, 'back')

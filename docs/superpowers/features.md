@@ -167,7 +167,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A long screen folds into drop-downs: one open at a time, Back always leaves, the last one opens again | `packages/shell/tests/journeys/drop-downs.spec.ts` | "18: by touch or click, a heading opens its rows and closes any other; Back leaves; the last one opens again" |
 | Keys and a pad walk the headings and the open drop-down's rows; a heading is read as open or closed | `packages/shell/tests/journeys/drop-downs.spec.ts` | "18: by ${way} alone, up and down walk the headings and the open one's rows, a heading is read as open or closed, and Back leaves" |
 | Controls folds the key rows into "Your keys" ("Your buttons" after a pad) | `packages/shell/tests/journeys/drop-downs.spec.ts` | "20: Controls folds the key rows into "Your keys" ("Your buttons" after a pad); Tap instead of hold is a row of its own" |
-| A drop-down's card is as tall as its rows, in four languages and the 212 px box | `packages/shell/tests/journeys/drop-downs.spec.ts` | "19: on ${size}, a card is as tall as its rows, each heading whole on one line, in every language measured" |
+| A drop-down's card is as tall as its rows, in four languages and the 212 px box | `packages/shell/tests/journeys/drop-downs.spec.ts` | "19: on ${size}, a card is as tall as its rows, each heading on one line or, where it cannot fit, broken at a space, in every language measured" |
 | `automata check` names a drop-down inside a drop-down, an empty one, and a heading word nobody wrote | `packages/tools/tests/features/check/check.test.ts` | "check: a drop-down inside a drop-down fails, naming the screen file and its line" |
 
 ## Episodes and editions (`core`, `shell`)

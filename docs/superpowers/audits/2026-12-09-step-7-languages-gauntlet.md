@@ -441,6 +441,11 @@ Open for the menus pieces, none of it a fix a builder owes yet:
   tools newcomer.spec.ts:172`; the other nine pieces were cancelled. It is the `newcomer` journey's first run on
   this branch, and it is red on WebKit: G5 is NOT closed. Whose it is (S7-1b's README walk, or S7-1c's packs and
   fonts in a built game) is read from the job's log by S7-1c, who owns the pull request, and by critic B.
+  S7-1c's read (12:54Z): its own. The new C4 check asked for the title's font as "Noto Sans" in quotes; WebKit
+  writes the name without them (the job's log: `Noto Sans, Noto Sans JP, ...`); the letters were set and the font
+  loaded. Fixed in ad2f5b0: the `newcomer` check and `look.spec`'s font checks take the name with or without
+  quotes. A changed check: sent by the lead to critic B at 12:55Z (thread "Critique step 7 language switching") to
+  see it still fail with C4 undone and with another family first, and to read the next run's WebKit pieces.
 
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins

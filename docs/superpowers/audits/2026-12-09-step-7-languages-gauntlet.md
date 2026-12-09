@@ -468,6 +468,110 @@ Open for the menus pieces, none of it a fix a builder owes yet:
     scrolled inside the box before (a screen's list) is clipped now.
   - `.claude/skills/verify/SKILL.md`: one line added, the "Keep it?" walk. A rules file follows the code it
     describes, and step 6 did the same; it is listed under the approvals as made without the owner.
+- N3, the lead's and the coordinator's call (2026-12-09T13:08Z). S7-1d measured on `small-phone` with OpenDyslexic
+  truly loaded: a row holds 285.6 px, its label 248; English names are 290 to 315 px wide, Spanish 326 to 342; so
+  no name but "Normal" fits one line there. The red case had left out the criterion's "where the row is wide
+  enough". Taken: the check goes back to the criterion's words (fits: one line; does not fit: whole, not cut,
+  broken only at a space), with both branches made to run with the letters on so it cannot pass on the lenient one
+  alone; the empty tick takes no room only if the label's room is the same ticked or not (a pick never re-wraps a
+  name), else `List.svelte` is left alone; no name or swatch is made smaller, which would be a look the mockup does
+  not draw. For the design round and the owner: on the small phone with the letters on the names wrap, unlike
+  board 8; one line there needs smaller names or swatches, the owner's choice. Critic C judges it with N1.
+- N3 pushed by S7-1d (its own word, 2026-12-09T13:11Z): 0ba04cc, `letters.spec.ts` and its feature-map row only;
+  `List.svelte` unchanged (the tick keeps its place ticked or not, so nothing was to gain). The case runs at 360 and
+  460 wide in English and Spanish, asserts both branches ran and that a pick leaves every name's box the same;
+  broken three ways (`max-w-[60%]`, `break-all`, `truncate`) and seen to fail. With the letters off every name is
+  one line on `small-phone` in both languages. Shots for the screens page, beside board 8, with their caption:
+  `step-7-menus/shots/colours-letters-on-en-small-phone.png` and `...-es-small-phone.png` in the project files.
+  Sent by the lead to critic C at 13:12Z with N1, the strip at 568 px, and the `tablet` read.
+
+### Round 1, judge: critic B at d81a452 with ad2f5b0 (2026-12-09T13:13Z; report, shots and `frame/frame-report.txt` in the project files, `audits-step-7-languages/critic-b-round-1.md`)
+
+Ran: lint, typecheck, knip, exit 0; `bun test` 1014 pass; budgets inside (`letters` 161 of 200, `languages` 151 of
+200, `start` 699 of 700, `pieces` 764 of 768, `banner` 497 of 550, `screens` 850 of 850); eight journeys on
+`computer` and `small-phone`, 87 pass, 17 skipped, 2 fail (N3, S7-1d's). The real frame: a 640 by 360 page, the box
+377 by 212, widths 568 to 667, text sizes 0 to 2, six languages, 60 picks.
+
+| Piece | Verdict | Evidence |
+|---|---|---|
+| G6 | NOT YET | F1: on a first pick of `pt`, `ja`, `zh` or `ko` the question stays in English for its whole 10 s, read at 0.3 s and 3 s ("Keep 日本語? ... Back to English") while the strip is already Japanese |
+| G7 | NOT YET | F1 again: the words and the spoken words are fixed at the pick, the pack lands 52 to 78 ms later; requests counted right (the pack once, `ja`, `zh`, `ko` two fonts and a pack, each once) |
+| G8 | MEETS THE BAR on Chromium | C4 in the real frame: the property set, titles, buttons, the strip and the top bar in Noto Sans first; C4 undone turns `newcomer` red; Times put first turns 9 `look.spec` cases and `newcomer` red; WebKit's `look.spec` has not run |
+| G9 | MEETS THE BAR | the Latin file at start; each pack and font once and a file of its own in the build |
+| G10 | MEETS THE BAR, with a gap | the canvas 377 by 212 before, during and after all 60 picks; play the same 0.5 s and 3 s apart; the strip 96 px in every language. Gap: the strip's "Change ← →" is under the paging button at 568 and 600 px in `en`, `es`, `pt` (S2) |
+| G16 | NOT YET | CI red on ad2f5b0 and 285b3c2 (piece 5, N3); `[tablet] newcomer.spec.ts:172` green in ci 48308648194 (job 148319695019), **so G5 is closed**; `[phone-webkit] look.spec` has still not run |
+
+The split: each part inside 200, `letters` imports nothing of `languages`, the layer test fails with the order
+turned. ad2f5b0's pattern is right (quoted or not; refuses Noto Sans JP, Times, Noto Sans Mono). The journey steps
+changed for the question (`files`, `settings`, `cues`, `look`, `access`, `newcomer`): none loosened but S3.
+`overflow:clip`: right on Chromium, WebKit not read. The `verify` line is true. OpenDyslexic's order is right.
+
+Sent back to S7-1c (round 1's fixes, by the lead at 13:15Z; critic B judges them; the ids are the report's):
+- F1, Important, criteria 1 and 2: once the pack arrives the title, the line, the Keep button and the spoken words
+  are in the picked language; "Back to ..." stays in the language from before; a `languages.spec` case that holds
+  the pack's route, reads English, lets go and reads Japanese while the count goes on. Then S6: the short box's
+  whole-word check runs for `ja`. Files: `languages/languages.ts`, `parts/parts.ts`, `parts/Dialog.svelte`,
+  `languages.spec.ts`.
+- S1, Important, criterion 8 (a word shortened so a measure passes): the old Spanish notice covers "‹ Volver" in
+  the framed 212 px box at Bigger text 1 (`small-screens.spec:619`), and the Portuguese one does the same, unmeasured.
+  The screen makes room in all six languages at each text size, the case runs in all six, and the Spanish sentence
+  goes back (`es.json` is S7-1a's: the coordinator says who edits it).
+- S12, Important (the lead's call; separation of concerns, and no line parked in another part to make room):
+  `languages.ready()` registers the game's own fonts and ends the loading, start-up work moved out of `start` at
+  699 of 700. It goes where start-up lives; if nothing fits, it is a card, not a quiet move.
+- Checks that cannot fail or are missing, Important together: S3 (`document.fonts.check` is true for any family),
+  S4 (the hidden-page case cannot tell a count by frames from one by the clock), S5 (the pad's B as an answer),
+  S7 (a failed font tried again), S8 (a unit case for `changeLanguage` before and after start-up, which the spec
+  asks for).
+- Nits: S9 (`files.ts`'s map checked against `fonts.json`), S13 (`knip.json`'s stale entry). S11: the key caps'
+  least width went from 5.5em to 5em on approved screens: named in the pull request and on the screens page, or put
+  back.
+- Not sent to a builder: S2. The strip's cut "Change ← →" at 568 and 600 px was there for English on `main`
+  (df27703); Portuguese adds 14 px. A queue row at the slice end and a note for the design round (keep to the
+  request), unless critic C's read of N1 shows step 7 made it worse for a language `main` had.
+- Told to the coordinator: a hook refused `git -C` in critic B's scratch worktree; reported, not worked around.
+- The coordinator's answers (2026-12-09T13:14Z): S7-1c puts the Spanish sentence back itself with S1 (S7-1a's
+  thread is done; it undoes S7-1c's own change). S2 is queue row CB-w, written by the lead in `queue.md` with this
+  push. On S12 the coordinator would raise `start` by the least that fits under the 04:55 UTC word with no card,
+  if the work does not fit back. **The lead does not take that as an approval**: the owner wrote at 07:11 UTC, and
+  the automatic check already refused `banner`'s raise without the owner's word (11:35Z); `start` is the same kind
+  of raise. If S12 does not fit in `start` (1 line of room) nor honestly in `make-host`, it is the owner's card,
+  the third open one, and until it is answered the work stays where it is with S12 open, named in the pull request.
+
+### Round 1 (N1, N3), judge: critic C at 0ba04cc (2026-12-09T13:27Z; report `audits-step-7-menus/critic-c-round-5.md`, shots in `round-5/`, in the project files)
+
+**ci 48309567472 on 0ba04cc: all 10 browser pieces green, the first whole run on the slice branch.** `[tablet]
+inputs.spec.ts:504` passes, and so do the `tablet` cases of G11 (keys, pad, fresh from pause) and the touch-screen
+`blur` case. **G11 and G13 MEET THE BAR on WebKit too.**
+
+| Piece | Verdict | Evidence |
+|---|---|---|
+| G15, N1 | MEETS THE BAR | OpenDyslexic truly loads in the real frame; the strip is read in it with the letters on; the case fails with `ControlsBanner.svelte` line 100 taken out |
+| G15, N3 | NOT YET, the check only | the screen is right: in all 48 measures (`en`, `es`; 360 and 460; text sizes 0 to 2; the letters on and off) fitting goes with one line, and with the letters off every name is one line at 360; but two breaks stay green: a name clipped by its row, and a name 40% hidden by a clip |
+
+Sent back to S7-1d (round 1's fix for N3, by the lead at 13:28Z; critic C judges it):
+- R5-1, Important (a check that cannot fail), `letters.spec.ts` only: the label's right edge stays inside the row's
+  room and the label is not clipped by an ancestor or a clip; the label's own inline styles are put back after the
+  measure; the fitting branch is asserted at 460 (cutting the case to 360 alone stays green).
+- For the design round, no fix asked: "Green is hard to see" wraps with the letters on at 600 to 667 px by 2 to
+  3 px. The strip's "Change ← →" is its own scrolling line with a fade, as built: cut at 568 and 600 px with the
+  letters off and at every width to 667 with them on; queue row CB-w is worded so.
+- R5-1 pushed by S7-1d (its own word, 2026-12-09T13:30Z): 6e5af55, `letters.spec.ts` only; broken three ways
+  (clipped by the row, a clip of 40%, the case cut to 360) and seen to fail each time. Sent by the lead to critic C
+  at 13:31Z.
+
+### Round 1's fix judged (N3): critic C at 6e5af55 (2026-12-09T13:38Z; report `audits-step-7-menus/critic-c-round-6.md` in the project files). N3's check NOT YET; G15 not yet as a whole (N1, N2, N4 pass).
+
+Only `letters.spec.ts` changed; untouched it passes on `small-phone` and `computer` (12 pass); lint clean; **ci
+48313163493 on 6e5af55: all 10 browser pieces green, watched to its end.** Both of round 5's breaks now fail. A new
+break stays green: `overflow:hidden; max-height:1.5em` on the label shows only each wrapped name's first line
+("Red is hard to"; `round-6/break-one-line.png`; `scrollHeight` 48 against `clientHeight` 26).
+
+- R6-1, Important (a check that cannot fail), to S7-1d, N3's round 2 (sent by the lead, 13:39Z; critic C judges
+  it; round 3 would be N3's last): a label taller inside than its box is cut, and the parents' top and bottom edges
+  are tested too. The lead asked for the general form if it is no longer: every rectangle of the name's own text
+  lies inside the box that is left after every ancestor that hides or clips, the label included, and the lines are
+  counted from the text's rectangles; one rule for every side. `letters.spec.ts` only.
 
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins

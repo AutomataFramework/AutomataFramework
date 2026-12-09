@@ -418,6 +418,19 @@ Open for the menus pieces, none of it a fix a builder owes yet:
   piece that was S7-1c's. G11's and G13's `tablet` cases are read from the first whole run.
 - G14, the floating bar: waits on the owner's card for `banner`.
 - G15's N1 and N3: wait on S7-1c's letters fix (C4).
+- S7-1c reported a milestone at d81a452 (coordinator, 2026-12-09T12:41Z; ci 48304168991 running): the C4 font fix
+  with a check on the game built from the packed packages (red without the fix, by its word), `languages.spec`, the
+  strip's shift fixed, the focus back after "Keep it?", the two notes in the pull request's body; lint, typecheck,
+  1011 unit tests and the budgets by its own run. Critic B starts on G6 to G10 and G16 at d81a452, with, beside
+  its rows: the `languages` and `letters` split (the approvals list), C4 judged in the real frame, the canvas
+  measured before and after a pick, the strip's "Change ← →" at a box 568 px wide, `letters.spec` case 22, and each
+  existing journey step S7-1c changed for the question, named with why.
+- A regression in an existing journey, found by S7-1c at d81a452: `access.spec.ts` "with keys, the controls screen
+  starts on its first key cap" fails on `computer`: the focus lands on the Move row's reset icon (`button.step`),
+  because `navigate.ts`'s `focusScreen` sends a place of 0 to `viewButtons()[0]` (from d5e454b, S7-1d's). Sent to
+  S7-1d by the coordinator. It is G11's round 2 (G11 had one round, C1; rounds 2 and 3 of the menus pieces were
+  G13's): a screen opened fresh, or with no place kept, lands where it did before step 7, and the journey's line is
+  not changed. Critic C judges it, and says why its own round 1 did not see it.
 
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins

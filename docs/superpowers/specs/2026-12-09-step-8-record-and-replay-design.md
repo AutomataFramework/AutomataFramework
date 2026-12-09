@@ -371,7 +371,7 @@ Unit S8-1, Framework. The debug window (rows DBG-b and PG-f N13, with DBG-n1 and
     tick, above the lines, so nothing a person aims at moves when the lines grow: the journey reads where each
     button is on the menu and again 1 s into play, and they are the same to the pixel (DBG-b). A Speed line, from
     1% to 10 times, with a "Normal" button, sets the debug window's speed (criterion 7): at 25% the ticks in 2 s
-    are 30 give or take 6, at 10 times 1,200 give or take 240, and Normal puts it back. The window's first line
+    are 30 give or take 6, at 10 times 180 give or take 36 in 0.3 s from the round's start (the test game's round is 360 ticks, so 2 s at 10 times would end it; lead, 2026-12-09 15:00 UTC, critic D's finding), and Normal puts it back. The window's first line
     says the speed when it is not 1. With it, DBG-n1 (`things.spec.ts` waits for the window to show the menu's
     lines before it reads a place) and DBG-n2 (`page.spec.ts` waits for `tick === held + 1`).
 23. **The wiring moves, nothing else.** What `start.ts` does today to feed and steer the debug window (the Hold

@@ -155,3 +155,20 @@ Files outside the row each have their reason in the commit.
   Speed tick cases wait on S8-1c's `speedOf`. Critic D started on G13.
 - 2026-12-09T14:51Z: Nit 3 closed at 0df7919 (50bd2ff): the case goes red with the number check removed. Critic A
   is done: G1 to G5 MEET THE BAR, nothing open.
+
+### Round 1, judge: critic D at 4746339 (2026-12-09T15:00Z; report `/mnt/project-files/step-8-gauntlet/critic-d-round-1.md`)
+
+G13 MEETS THE BAR for all judged now: criterion 21 whole; 22's DBG-b, Speed line, first line, Normal, DBG-n1,
+DBG-n2; the slow network. Ran: lint, typecheck, knip; `bun test` 1062 pass, 1 fail (`select-browser-tests.test.ts`
+timeout, not S8-1e's, not rerun); `debug-window.spec` 10 of 12 (the two speed counts wait on `speedOf`); `things` and
+`page` 26 of 26. Folded bar clear of chip, pause and controls at four sizes and the 212 px box. S8-1e's "100 ms cap
+must scale" claim is false (`loop.ts` caps then multiplies); no change.
+- Important, against the spec: 1,200 ticks in 2 s at 10x cannot be read in a 360-tick round. Spec criterion 22 now
+  reads 180 give or take 36 in 0.3 s from the round's start (same rate and band). Sent to S8-1e: the Speed case sets
+  10x (and 25%) on the menu before New game. Round 2 judges that and the two counts once `speedOf` is in.
+- Nits to the queue (row DBG-n3): `follow()` forces a layout every frame while folded; a one-frame reflow of the
+  buttons on first open; the journey runs two sizes, not three (critic's tablet run passes). Budget note: `debug` 337
+  plus `debug-frame` 127 against a planned 290 (`wire.ts` came in at 74, not 45); inside the budgets.
+- 2026-12-09T14:58Z: S8-1c pushed bb7eb93 (merged slice 1221b7b and step 7's 6ff3432); new parts `strip` 100,
+  `round` 150, `watch` 100; `banner` 520. It wrote `parts.ts` and `check-line-budgets.test.ts`, S8-1a's: critic B
+  reads that each change is only the new rows.

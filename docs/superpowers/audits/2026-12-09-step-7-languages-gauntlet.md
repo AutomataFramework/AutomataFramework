@@ -174,6 +174,10 @@ line here, with what it would take to undo:
   lines there are S7-1a's thread's, or S7-1c's by the coordinator's word, said in the commit. Critic B judges the
   split with G6 to G10: each part inside 200 with the tidy done, `letters` importing nothing of `languages`, the
   layer test failing when the order is turned, and no line parked in another part to make room.
+- **2026-12-09T11:35Z: the line below is NOT taken** (the coordinator's correction). The automatic check refused
+  the raise without the owner's word, so it waits on the owner's answer to S7-1d's card. The floating bar stays
+  unpushed until then: G14 waits on it; G11, G12, G13, G15 and G19 do not, and critic C judges them when S7-1d
+  reports them. What was first written at 11:33Z, kept so the owner sees what was asked:
 - 2026-12-09T11:33Z, the coordinator, after 07:11 UTC and so a choice made without the owner like the ones above:
   `banner` raised from 550 to 575 for S7-1d's floating bar (board 7); the part stood at 574 after a DRY pass, D8's
   12 lines for the bar being too few. S7-1d changes `parts.ts` with a comment and a line in `owner-rules.md`. The

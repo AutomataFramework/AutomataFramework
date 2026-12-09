@@ -172,8 +172,8 @@ test('criterion 4: the sound sliders set the volumes, and Mute sets everything t
   await page.keyboard.press('ArrowLeft')
   // A slider is a loudness (step 6, owner: sound is logarithmic): 50 is 20 dB down, a gain of 0.1, and 80 is 0.398.
   // Off play the music plays at 30% of that gain, so a menu is quieter than the game.
-  expect(await page.evaluate(() => window['__automata'].gain('music'))).toBeCloseTo(0.1 * 0.3)
-  expect(await page.evaluate(() => window['__automata'].gain('master'))).toBeCloseTo(10 ** -0.4)
+  expect(await page.evaluate(() => window['__automata'].gain('music'))).toBeCloseTo(0.1 * 0.3, 4)
+  expect(await page.evaluate(() => window['__automata'].gain('master'))).toBeCloseTo(10 ** -0.4, 4)
   await page.getByRole('switch', { name: /Mute all sound/ }).click()
   expect(await page.evaluate(() => window['__automata'].gain('master'))).toBe(0)
 })

@@ -78,10 +78,9 @@ async function withPageFile(built: string, page: Record<string, boolean>) {
 }
 
 test('criterion 1: slow files show a loading bar that only rises, then the menu', async ({ page, game }) => {
-  // The sounds wait until the test has looked at the bar three times (or 5 s at most), so a slow machine that took
-  // long to show the bar still sees it part way, not only at the end.
+  // The sounds wait until the test has looked at the bar three times, so a slow machine that took long to show the
+  // bar still sees it part way, not only at the end. However the looks end, the sounds are let go after them.
   const { promise: held, resolve: letGo } = Promise.withResolvers<void>()
-  setTimeout(letGo, 5000)
   await page.route('**/sounds/*', async (route) => {
     await held
     await route.continue()
@@ -99,6 +98,7 @@ test('criterion 1: slow files show a loading bar that only rises, then the menu'
     // oxlint-disable-next-line no-await-in-loop
     await page.waitForTimeout(100)
   }
+  letGo()
   expect(seen.length).toBeGreaterThan(1)
   expect(seen.toSorted((a, b) => a - b)).toEqual(seen)
   expect(seen[0]).toBeLessThan(100)

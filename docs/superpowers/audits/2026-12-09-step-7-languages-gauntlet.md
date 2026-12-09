@@ -64,7 +64,7 @@ is a blank box, nothing is cut and every `{name}` is filled.
 | G16 the whole | S7-1c | 14 | lint, knip, typecheck, unit tests, budgets, feature-map rows; the median of 20 presses under 100 ms on `computer` in CI; start-up in English fetches one font file more and no other; every changed journey step named in the pull request; `tablet` (WebKit) runs of both new journeys read from CI |
 | G17 the example | S7-2 | 15; boards 4 and 5 | its harness cases; the preview played in six languages in the real frame; **every example's package versions and its live preview read**: each example's menu title names Noto Sans on the preview, so none is left pinned to an old build |
 | G18 the Site row | S7-3 | 16 | its test; the row's frame loads the example |
-| G19 the HUD chip's read-aloud name | S7-1d | 13 (N5, added 11:08Z) | the unit case on `hud/Hud.svelte` run in English and Spanish, broken and seen to fail; the chip's name read from a running game with menus read aloud on; `pieces` inside its budget |
+| G19 the HUD chip's read-aloud name | S7-1d | 13 (N5, added 11:08Z) | the unit case on `chipName` in `hud/chip.ts` (`chip.test.ts`; corrected 15:08Z after the spec's audit finding I1 at f03e956: the name is made there, `hud/Hud.svelte` only shows it, and the lines below that say `hud/Hud.svelte` mean both files) run in English and Spanish, broken and seen to fail; the chip's name read from a running game with menus read aloud on; `pieces` inside its budget |
 
 ## One piece outside the spec (G19)
 

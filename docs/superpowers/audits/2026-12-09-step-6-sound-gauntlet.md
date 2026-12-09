@@ -2,7 +2,7 @@
 
 - Task: lead the Gauntlet for step 6 (Sound); read-only on code, this file is the lead's only file.
 - Last commit: 2fd9a34 (2026-12-09T03:03Z), merged with a330b33 as e1768fa.
-- Next step: critic C's verdict on G9 to G12; critic B when S6-1c reports; critic D when S6-1e reports.
+- Next step: S6-1 has reached the bar at 619e38b; the review of #177 is next; then G18 (S6-2) and G19 (S6-3).
 - Open decisions: none.
 
 Lead: Fable 5.2, medium. Builders and critics: Opus 5.5, medium, each its own thread started by the coordinator.
@@ -109,10 +109,14 @@ goes in `Popups.svelte` (the spec's own table says so); one line over is a card 
 The owner, 2026-12-09 04:55 UTC: "I'm going to sleep, keep the work moving, I expect substantial progress; if you need
 to raise a budget, do it; do not let the work stop moving, but stick to one slice at a time; anything that needs to
 be approved is approved until I wake up, but have it ready to show me in case I think it shouldn't be approved". It
-ends when the owner next writes. It lowers no lane and removes no check, review or hook. Each use by the Gauntlet is a
+ends when the owner wakes. It lowers no lane and removes no check, review or hook. Each use by the Gauntlet is a
 dated line here:
 
-- (none yet)
+- 2026-12-09T05:35Z, the Gauntlet lead: if fix C6 (the touch controls' places chosen from the game box's own size)
+  cannot fit in the `touch` part's 1 free line (449 of 450), S6-1d may raise `touch` by the lines it needs, at most
+  to 480, in `parts.ts` with a line in `owner-rules.md` ("if you need to raise a budget, do it"). **Used: `touch`
+  went from 450 to 460** in 10430f1 (the part is at 457), with its line in `owner-rules.md`; read by the lead from
+  `git diff 9720fe5 619e38b`. To undo it, the fix would have to lose 7 lines or the part be split.
 
 ## Round log
 
@@ -242,5 +246,160 @@ same cases with touch and pad on `small-phone` and `computer`: 11 pass, 1 skippe
 right; Reaches names `access/access.ts`, `cues.spec` and `access.spec`. G7 MEETS THE BAR but for the board 1 shots;
 those, G8's criterion 11 on WebKit and the four-digit reads on WebKit wait for S6-1e's short-box fix and a whole CI
 run.
+
+### Round 2, judge: critic B at 9720fe5, ci 48229682853 (success) (2026-12-09T04:56Z; report `audits/step-6-critic-b-round-2.md`, shots in `audits-step-6-sound-critic-b/`, both in the project files)
+
+| Piece | Verdict | Evidence |
+|---|---|---|
+| G7 | MEETS THE BAR, with one gap against board 1 | four-digit gain reads pass on `tablet` (WebKit) and `computer`; shots at the three sizes and the 640 by 212 box, English and Spanish: board 1's order, no label cut, rows 44 px or more, the short box shows Everything whole with Back in view. Gap: on the computer 19 px of "Mute all sound" sits under the scroll fade (the list ends at y 624, Mute at 643); board 1 draws all five rows whole |
+| G8 | NOT YET | the shell's criterion 11 journey runs nowhere: `sound.spec.ts:440` skips when `sound().time > 0`, and headless WebKit and Chromium both let sound play before a press; skipped on all three profiles. The pull request's "it runs on WebKit in CI" is wrong. Core's criterion 11 does pass on WebKit. Both edge cases ran and passed on `computer` and `tablet` |
+
+Sent back (round 2's fixes):
+- B5, Important, criterion 11, to S6-1c: `sound.spec.ts` suspends each new `AudioContext` as it is made (an init
+  script), so the shell's own first press has to wake it; the skip goes; the pull request's body is put right.
+  Files: `packages/shell/tests/journeys/sound.spec.ts`, the body of #177. Critic B judges it.
+- B6, Important, the mockup (board 1), to S6-1e: at 1280 by 720, Normal text, all five rows of the Sound screen
+  show whole with Back, no row under the fade, with a line in the journey that measures it. Files:
+  `screens/Screen.svelte` and the journey that measures the Sound screen (S6-1c adds the line if it is in
+  `sound.spec.ts`). `look` has no line of room. Critic B judges it.
+
+### Round 1, the fixes judged: critic C at 9720fe5 (fixes 11f57d5 and 1ac0c65; 2026-12-09T04:59Z; report `audits-step-6-touch/critic-c-round-2.md` in the project files). C1 to C4 and the nit fixed.
+
+Ran: lint, knip, typecheck clean; `bun test` 929 pass; budgets inside (`touch` 442 of 450, `play` 650 of 650);
+`touch-forgiving`, `touch-editor` and 2d's `run.spec` on `small-phone` and `computer`, 15 pass; on `tablet` (ci
+48229682853) journeys 13, 14, 15, 16 and "13, never", `touch-editor` and `inputs` pass. Each fix, broken, fails its
+check. 1ac0c65 is not a loosened check. G9, G10, G11 and G12 MEET THE BAR at the device matrix's sizes (edges 28 to
+127 px at five boxes; the sideways shot matches board 3).
+
+For the owner's walk: on an iPad a tap just under Jump in the editor picks Jump by WebKit's own tap adjustment, not
+by the shell's near miss.
+
+Sent back, round 2 (the lead's call, taken):
+- C5, Important (`REVIEW.md`: no two controls overlap; the 212 px box lesson; the example of S6-2 is played there with
+  the floating stick), to S6-1d: in a 640 by 212 box Run is 0 px and the stick 1 px from an edge at Normal size, and
+  Jump touches the pause button at the biggest size (measured in a 640 by 212 viewport, not the Examples page).
+  `firstPlaces` keeps 8 px from every edge and from the pause button there too. Files: `touch-controls/layout.ts`,
+  `layout.test.ts` (a 640 by 212 row at each size level). Critic C judges it.
+
+### Round 1, judge: critic D at 9720fe5, ci 48229682853 (2026-12-09T05:07Z; report `audits/step-6-critic-d-round-1.md`, shots in `audits-step-6-small-screens/`, both in the project files)
+
+Ran: lint, knip, typecheck clean; `bun test` 927 pass (2 fail only because the scratch copy has no `.git`); budgets
+`look` 550 of 550, `pieces` 1208 of 1210, `screens` 850 of 850; `small-screens.spec` 28 of 28 on `small-phone` and
+`computer`, all 14 cases green on `tablet` in CI; the critic's own copy with 18 and E2 in Spanish and 18 at five
+sizes: 16 of 16.
+
+| Piece | Verdict | Evidence |
+|---|---|---|
+| G13 | MEETS THE BAR | the pop-ups' place taken out: all six cases of 18 fail; board 4 matches |
+| G14 | MEETS THE BAR | the word back to "paused": 19 fails |
+| G15 | MEETS THE BAR | pairs off: 20 fails sideways and in the short box, both languages, and both arrow cases; board 5 matches |
+| G16 | NOT YET | only the source path is tested: the tools test knows the library by its id; a game from npm gets the shell's `dist` chunks, known only by `code.startsWith(debugLicence)`, and with that branch removed every test stays green while the built chunks lose the line |
+
+Sent back to S6-1e (round 1's fix; critic D judges it):
+- D1, Important, criterion 21: a check that fails on the npm path: a case that builds the template game against the
+  shell's `dist/`, or a unit case for `keepDebugLicence` with a module that starts with the line and has no
+  `jsimgui` id. Files: `packages/tools/tests/features/commands/debug-licence.test.ts` (and
+  `tools/tests/lib/built-game.ts`), or a new `packages/shell/tests/features/debug/licence.test.ts`.
+- Nits: journeys 18 and E2 run in English only (they pass in Spanish in the critic's copy); a lone last button on
+  the win screen sits left; the pop-ups measure every frame; the licence line shifts the first line's source-map
+  columns. Named, not loosened: the `verify` skill's line changed outside the file list.
+- For the design round (SE-2): in the 212 px box with the slow notice up, pause shows Resume and half a faded row.
+- Round 2's fixes pushed (coordinator, 05:26Z): B5 9d0e5a9, C5 49b7738, B6 with D1 and the nit bb7218c; head
+  ba3c1a8 after a format commit. No budget raised.
+- `screens` is 850 of 850, so B6 has no line of room in `Screen.svelte`: it fits inside the lines there, or the
+  budget is raised under the owner's 04:55 word and listed above.
+
+### Round 2, the fix judged: critic C on C5 (49b7738) at ba3c1a8 (2026-12-09T05:34Z; report `audits-step-6-touch/critic-c-round-3.md` in the project files). G11 NOT YET.
+
+In the container at ba3c1a8: lint, knip, typecheck clean; 933 tests pass; the touch journeys pass on `small-phone`
+and `computer`; `touch` 449 of 450. CI: no whole green run on the head. ci 48236176297 (ba3c1a8) was cancelled by a
+newer push; ci 48236445021 (0e1d041, ba3c1a8 with `main`'s notes merged) FAILED at browser 2 of 10, `[computer]
+shell.spec.ts:5`, the heading "Leave the game?" not found (line 25); seven pieces were cancelled, so `tablet` has not
+run C5. That failure is outside touch and near the open flake `flaky/2026-12-09-shell-journey-lose-leave.md`.
+
+Finding (Important): the short set of places is picked by `matchMedia(max-height: 260px)`, which reads the page's
+height. On a real example the 212 px game box sits under the shell's top bar of about 52 px, so the page is about
+263 px and the query is false: with the top bar, a page of 640 by 263 gives a box of 640 by 211 with the stick, Jump
+and Run 1, 30 and 0 px from the edge. Journey 15 and the unit rows measure a 640 by 212 viewport, so they miss it.
+
+Sent back, round 3, the last (critic C judges it):
+- C6, Important, to S6-1d: the places are chosen from the touch box's own size, never the page's; journey 15
+  measures with the top bar on, at a page whose game box is 212 px tall. Files: `touch-controls/state.ts` or
+  `TouchControls.svelte`, `layout.ts` if needed, `touch-forgiving.spec.ts`. The budget: see the approvals list.
+- To the coordinator: the red `shell.spec.ts:5` on 0e1d041 is recorded and fixed as a flake by the flake-fixer's
+  thread (`build`), never rerun; the next push's run is the one that counts.
+
+### Round 2, the fix judged: critic D on D1 at ba3c1a8 (2026-12-09T05:35Z). G16 MEETS THE BAR on its own checks.
+
+In a plain copy of fdc6ed3: `licence.test`, `debug-licence.test` and `build.test`, 10 pass; with the
+`startsWith(debugLicence)` branch out, the npm case fails (round 1's gap is now caught); with the `/*!` guard out, the
+twice case fails. `small-screens.spec` 40 of 40 on `small-phone` and `computer`, journeys 18 and E2 now in English and
+Spanish (B6's nine cases are in that file too). CI is not green at the head: see critic C's entry (log: job
+148072827196). The same test passed on 9720fe5 and 5 times of 5 in the critic's copy.
+
+The lead's call on the red test (it changes the line above): it is not handed off as someone else's flake. `choose()`
+walks a screen's buttons with ArrowDown and Enter, and step 6 changed that very path (`Screen.svelte`,
+`Shell.svelte`: the pairs, `alongRow`, B6's gaps). So:
+- E1, Important until shown otherwise, to S6-1e: find why "Leave the game?" did not show after Main menu on pause in
+  job 148072827196 (read its trace and shots; run `shell.spec.ts:5` 20 times on `computer`). If step 6's arrows or
+  focus can race it, fix it in `Screen.svelte` or `Shell.svelte` with a case that fails without the fix. If not, it
+  gets its own file in `docs/superpowers/flaky/` with its `Cause:` line. Never a rerun to get green.
+
+### Round 2, the fixes judged: critic B on B5 and B6 at ba3c1a8 (2026-12-09T05:40Z; report `audits/step-6-critic-b-round-3.md` in the project files). G7 and G8 MEET THE BAR on the code; a whole green run is still owed.
+
+B5 fixed: the shell's criterion 11 runs on every profile and passed on `tablet` (WebKit) in ci 48236445021, piece 2;
+two breaks in a plain copy each fail it (effects let through before the press; no wake on a press). B6 fixed: with
+the three new classes out, "9 (B6)" in English and Spanish and `sound.spec`'s 1280 case fail on the Mute row. Its
+size range also covers the upright and sideways small phone, so every screen there is tighter.
+
+On the red test, measured by critic B: `shell.spec.ts:5` repeated 5 times on `computer` failed 3 of 5 at ba3c1a8 and
+1 of 5 with `Screen.svelte` put back to 9720fe5. When it fails the page is already on the menu, with no "Leave the
+game?" question seen. So the race was there before round 2 and B6 made it more likely. E1 stands, with this added
+for S6-1e: look for one Enter answering both Main menu and the question that follows (the fixture's `choose()` in
+`tests/lib/fixture.ts` and how a question takes its first focus), on slow frames.
+
+- D2, Important (`build`: a change does not quietly loosen its own check), to S6-1e: journey 18 now closes the
+  notice by `.locator('.close')`, which drops the check that the button has a name. Close it by its name again.
+  Files: `small-screens.spec.ts`. Critic D judges it.
+- From the coordinator (05:46Z): `menus.spec.ts:348` (a stick held while pausing, `tablet`) failed alone on #177 at
+  f93557b, the reopened case of the 2026-12-08 flaky record. Its test fix is with S6-1d beside C6; critic C reads
+  that it is a fix of the cause with the record updated, not a looser check.
+
+### Round 3 (touch) and the closing reads at 619e38b, ci 48239275894 (success, whole: all 10 browser pieces, browser-all, gate)
+
+- Critic B (05:59Z; `audits/step-6-critic-b-round-3.md`): G7, G8 and G17 MEET THE BAR. Nothing after ba3c1a8
+  touches sound's files; every `sound.spec` case passed on `small-phone`, `tablet` (WebKit) and `computer`,
+  criterion 11 included; "9 (B6)" passed in English and Spanish on all three; 7d817f1 closes the notice by its name
+  again (D2).
+- Critic C (06:01Z; `audits-step-6-touch/critic-c-round-4.md`): C6 (10430f1) fixed; G9 to G12 MEET THE BAR. In an
+  example's frame with the top bar, a page of 640 by 263 gives a box of 211 px and the stick, Jump and Run 37, 30 and
+  30 px from the edge (they were 1, 30, 0); boxes of 238 and 260 px and a page 568 wide keep 8 px or more from the
+  edges, each other and pause. Fed the page's height again, journey 15 fails in its framed 212 px box. `touch` 457
+  of 460. Note, no change asked: in a short box the controls show their sideways places for one frame, then move
+  once (for the design round).
+- Critic D (06:01Z): E1 and D2 fixed; G13 to G16 MEET THE BAR. E1's cause is shown by a run: `newGame()` sets
+  `playSaved` and only a step clears it, so a pause taken at tick 0 leaves with no question; the test paused before
+  any step on slow frames. A test race, not step 6's and not a product fault: the test now waits for a tick, and
+  the flaky record has its `Cause:` and `Closed:` lines. D2: with the close button's name fixed to English, the
+  Spanish case of 18 fails. Still open, a nit: the lone last button on the win screen sits left.
+
+## Result for S6-1 (Framework), 2026-12-09T06:02Z
+
+**The bar is reached: G1 to G17 all MEET THE BAR at 619e38b**, on ci 48239275894 (success, every job, read from
+GitHub by the three critics and by the lead), within 3 rounds (touch used all three; sound and small screens two).
+Every fix was judged by the critic that found it. What is left, none blocking:
+
+- Notes for the design round (SE-2): Mute's row and the fade on the computer are fixed, but the tighter spacing of
+  B6 reaches the small phone's screens too; the pause screen in the 212 px box with the slow notice shows Resume and
+  half a faded row; the controls move once after the first frame in a short box; the lone last button on the win
+  screen sits left.
+- Notes on sound: a second change of track asked mid-fade dips for a moment (about 0.6, worked out, not measured);
+  the wake listeners are never removed.
+- For the owner's walk (SE-4): what only ears and a real iPad can judge (the fade heard, a burst of stars, the
+  slider's steps heard as even, the silent switch, a real thumb) is "assumed to pass, not tested" until then; an
+  iPad's own tap adjustment picks Jump just under it in the editor.
+- To show the owner: the `touch` budget raise above (450 to 460), and the `pieces` raise they chose on a card
+  (1200 to 1210).
+- Next: the one review of #177 (Fable 5.2, medium) at the head; then S6-2 (G18) and S6-3 (G19), each with its critic.
 
 (one entry per round and piece: the commit, the critic's verdict, the biggest gap, who fixes it, the judged fix)

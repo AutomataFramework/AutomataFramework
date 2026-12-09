@@ -129,6 +129,15 @@ test('criterion 2: every button on every screen is 44 by 44 or more, named, labe
     await send(page, event)
     // oxlint-disable-next-line no-await-in-loop
     await check(screen)
+    // Step 7, criterion 13, N4 (4-n): Colours, reached from Accessibility, is read too.
+    if (screen === 'accessibility') {
+      // oxlint-disable-next-line no-await-in-loop
+      await send(page, 'colours')
+      // oxlint-disable-next-line no-await-in-loop
+      await check('colours')
+      // oxlint-disable-next-line no-await-in-loop
+      await send(page, 'back')
+    }
     if (screen !== 'controls')
       // oxlint-disable-next-line no-await-in-loop
       await send(page, 'back')
@@ -160,7 +169,7 @@ test('criterion 2: every button on every screen is 44 by 44 or more, named, labe
     a.send('lose')
   })
   await check('lose')
-  expect(checked).toHaveLength(15)
+  expect(checked).toHaveLength(16)
 })
 
 test('criterion 4: the sound sliders set the volumes, and Mute sets everything to 0', async ({ page, game }) => {

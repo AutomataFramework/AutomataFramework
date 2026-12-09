@@ -133,7 +133,7 @@ export function createNavigator(options: {
     cancelAnimationFrame(focusDue)
     focusDue = 0
     flushSync()
-    const kept = viewButtons()[comeBackTo] as HTMLButtonElement | undefined
+    const kept = comeBackTo > 0 ? (viewButtons()[comeBackTo] as HTMLButtonElement | undefined) : undefined
     comeBackTo = 0
     if (kept && !kept.disabled) return kept.focus({ preventScroll: true })
     options.root

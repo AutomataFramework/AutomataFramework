@@ -2,7 +2,23 @@
 // Accessibility, Playing) runs at the speed kept, 50% to 100%: the clock of play runs at that pace, the screens keep
 // their own, and the state is the same at every speed, so a save and a replay stay exact.
 import type { Page } from '@playwright/test'
-import { changeFile, continueNewest, expect, open, ownCopy, screenIs, test } from '../lib/fixture.ts'
+import {
+  type Way,
+  changeFile,
+  continueNewest,
+  expect,
+  focusBy,
+  keptSettings,
+  open,
+  openSection,
+  ownCopy,
+  padPress,
+  padStandIn,
+  pressBy,
+  reopened,
+  screenIs,
+  test,
+} from '../lib/fixture.ts'
 
 /** Keeps the settings in the browser before the game starts, as a visit before this one would have left them. */
 const keep = (page: Page, settings: Record<string, unknown>): Promise<unknown> =>
@@ -32,6 +48,45 @@ for (const [speed, ticks] of [
     const moved = (await tick(page)) - first
     expect(moved).toBeGreaterThanOrEqual(ticks * 0.9)
     expect(moved).toBeLessThanOrEqual(ticks * 1.1)
+  })
+
+const ways: Way[] = ['touch', 'keys', 'pad']
+for (const way of ways)
+  test(`8: by ${way} alone, Game speed is set to 50% under Accessibility, Playing, and reads 50% after a reload`, async ({
+    page,
+    game,
+  }) => {
+    await padStandIn(page)
+    await open(page, game)
+    test.skip(way === 'touch' && !(await page.evaluate(() => 'ontouchstart' in window)), 'no touch screen here')
+    await page.evaluate(() => window['__automata'].send('skip'))
+    await screenIs(page, 'menu')
+    await pressBy(page, way, 'Settings')
+    await screenIs(page, 'settings')
+    await pressBy(page, way, 'Accessibility')
+    await screenIs(page, 'accessibility')
+    await openSection(page, 'Playing', way)
+    const slider = page.getByRole('slider', { name: 'Game speed' })
+    await expect(slider).toHaveValue('100')
+    if (way === 'touch') {
+      // The lowest end of the slider's track is 50.
+      const box = await slider.boundingBox()
+      await slider.tap({ position: { x: 4, y: (box?.height ?? 0) / 2 } })
+    } else {
+      await focusBy(page, way, 'Game speed')
+      for (let step = 0; step < 5; step += 1)
+        // oxlint-disable-next-line no-await-in-loop -- one step at a time, each let go before the next
+        await (way === 'pad' ? padPress(page, 14) : page.keyboard.press('ArrowLeft'))
+    }
+    await expect.poll(async () => (await keptSettings(page)).gameSpeed).toBe(50)
+    await page.reload()
+    await reopened(page)
+    await page.evaluate(() => window['__automata'].send('skip'))
+    await page.evaluate(() => window['__automata'].send('settings'))
+    await page.evaluate(() => window['__automata'].send('accessibility'))
+    await screenIs(page, 'accessibility')
+    await openSection(page, 'Playing')
+    await expect(page.locator('.automata-shell .item').filter({ hasText: 'Game speed' })).toContainText('50%')
   })
 
 /** How long the pause card's move takes, read from the page as it comes in. */

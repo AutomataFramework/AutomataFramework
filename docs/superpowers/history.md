@@ -31,6 +31,12 @@ Closed milestones and standing permissions. Carried forward from
   mockup had it bottom right). Owner, 22:56 UTC: "Approved".
 - 2026-12-09, #173 at 4771372: step 5 design round fixes F1, F2, F3, F6 (save cards stack when narrow, both answers in
   a short box), shown on https://claude.ai/artifact/PpxEKTJUvHXhKqdTerygmu. Owner, 02:23 UTC: "approved".
+- 2026-12-09, #177 at baaba9f: step 6 Sound's changed pictures (the menu, Settings and Sound with the notice, play, pause
+  at five sizes), shown on https://claude.ai/artifact/8ZD8sqL7rjVeySjAhgzzr4; merged under the overnight word of
+  04:55 UTC. Owner, 2026-12-09 18:17 UTC: "Approved for all".
+- 2026-12-09, step 6 Sound's slice end at Framework ba090cb and Examples 93a29e9: the screens page
+  https://claude.ai/artifact/QoJP3Ys6QiJipMHKNu8pSt and the owner's walk on it (row 6-o). Owner, 2026-12-09 18:17 UTC: "Approved for all". The notice's
+  narrow side column is not part of this: the owner replaced it with a modal at 17:10 UTC (rows 6-p and 6-x).
 
 ## Lessons
 

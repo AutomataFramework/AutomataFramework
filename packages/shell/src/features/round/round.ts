@@ -1,4 +1,5 @@
 import {
+  type Ask,
   type Context,
   type Game,
   type Inputs,
@@ -104,17 +105,18 @@ export function keepRounds<GameState>(options: {
               'This round did not play back the same. A game that reads a clock or Math.random gives a different replay.',
             )
         },
-        drain(keep: boolean): void {
+        drain(keep: boolean): Ask[] {
           const sounds = takeSounds(own)
           const cues = takeCues(own)
           takeBuzzes(own)
           takePopups(own)
-          if (!keep) return
+          if (!keep) return sounds
           // The music plays on untouched: only the effects are asked again, and the cues are left to be shown.
           provide(own, () => {
             for (const ask of sounds) if (!('track' in ask)) playSound(ask.id, ask.options)
             for (const { words, ...where } of cues) cue(words, where as Parameters<typeof cue>[1])
           })
+          return sounds
         },
         close: () => seek(kept.last),
       }

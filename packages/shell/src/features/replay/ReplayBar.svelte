@@ -2,7 +2,7 @@
   import { getContext } from 'svelte'
   import type { Host } from '../host/host.ts'
   import { dotsFor } from './dots.ts'
-  import { speeds } from './viewer.ts'
+  import { clock, seconds, speeds } from './viewer.ts'
 
   const host = getContext<Host>('host')
   const { t, stageWidth } = host
@@ -10,9 +10,6 @@
   const speedWords = { slow: 'speedSlow', normal: 'speedNormal', fast: 'speedFast' } as const
   // Two rows (the line and the time, then the buttons) on a narrow stage; one row anywhere else.
   const wrap = $derived($stageWidth < 480)
-  const seconds = (ticks: number): number => Math.round(ticks / 60)
-  const clock = (ticks: number): string =>
-    `${Math.floor(seconds(ticks) / 60)}:${String(seconds(ticks) % 60).padStart(2, '0')}`
   const share = $derived($at.last > $at.first ? ($at.now - $at.first) / ($at.last - $at.first) : 1)
   let lineWidth = $state(0)
   const dots = $derived(dotsFor($marks, $at.first, $at.last, Math.max(0, lineWidth - 24)))

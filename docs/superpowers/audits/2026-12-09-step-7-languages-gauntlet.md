@@ -192,7 +192,7 @@ line here, with what it would take to undo:
   (no second copy of the strip's hint drawing for the bar).
 - 2026-12-09T13:06Z, read by the lead on the branch (ad2f5b0), made without the owner: one line added to the
   `verify` skill (the "Keep it?" walk: pick the other language, the count from 10, left alone it goes back). To
-  undo: take the line out.
+  undo: take the line out. **Kept, 2026-12-09T18:17Z**: Owner, 2026-12-09 18:17 UTC: "Approved for all".
 
 ## Round log
 

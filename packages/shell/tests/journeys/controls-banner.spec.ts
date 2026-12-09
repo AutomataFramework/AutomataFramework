@@ -422,6 +422,36 @@ for (const way of ['keys', 'pad'] as const)
     }
   })
 
+for (const way of ['keys', 'pad'] as const)
+  test(`11a: by ${way}, while a replay saves its video the strip says only Stop, and Stop ends it`, async ({
+    page,
+    served,
+  }, info) => {
+    test.skip(desktopOnly(info.project.name), 'keys and the pad are read on one profile')
+    test.setTimeout(60_000)
+    const copy = await framed(served.built, top)
+    try {
+      if (way === 'pad') await padStandIn(page)
+      await opened(page, copy.url)
+      await page.evaluate(() => window['__automata'].send('new-game'))
+      await page.evaluate(() => window['__automata'].feedRuns([[400, [{ down: [], sticks: {} }]]]))
+      await screenIs(page, 'lose')
+      await page.getByRole('button', { name: 'Watch the replay' }).click()
+      const slide = way === 'pad' ? 'pad' : 'desk'
+      if (way === 'pad') await padPress(page, 2)
+      else await page.getByRole('button', { name: 'Save the video', exact: true }).focus()
+      if (way === 'keys') await page.keyboard.press('Enter')
+      await expect(page.locator('.film-bar')).toBeVisible()
+      await expect.poll(() => hintText(page, slide)).toBe(way === 'pad' ? 'Stop B' : 'Stop Esc')
+      if (way === 'pad') await padPress(page, 1)
+      else await page.keyboard.press('Escape')
+      await expect(page.locator('.film-bar')).toHaveCount(0)
+      await expect.poll(() => hintText(page, slide)).toMatch(/^Play or pause/)
+    } finally {
+      await copy.close()
+    }
+  })
+
 test('9: on the splash, Skip; under "Click to try", what the first screen will show', async ({
   page,
   served,

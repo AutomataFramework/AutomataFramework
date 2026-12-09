@@ -1,10 +1,12 @@
 import { createRepeater } from './repeat.ts'
 
 /** What a pad press means on a screen. */
-export type PadCommand = 'up' | 'down' | 'left' | 'right' | 'press' | 'back' | 'start' | 'slower' | 'faster'
+export type PadCommand =
+  'up' | 'down' | 'left' | 'right' | 'press' | 'back' | 'start' | 'slower' | 'faster' | 'video' | 'picture'
 type Direction = 'up' | 'down' | 'left' | 'right'
 
-// The standard pad layout: A is 0, B is 1, the shoulder buttons 4 and 5, Start is 9, then the d-pad.
+// The standard pad layout: A is 0, B is 1, X is 2, Y is 3, the shoulder buttons 4 and 5, Start is 9, then the d-pad.
+// X and Y are a replay's film camera and camera only.
 const commands: [number, PadCommand][] = [
   [4, 'slower'],
   [5, 'faster'],
@@ -15,6 +17,8 @@ const commands: [number, PadCommand][] = [
   [0, 'press'],
   [1, 'back'],
   [9, 'start'],
+  [2, 'video'],
+  [3, 'picture'],
 ]
 const directions: Record<number, Direction> = { 12: 'up', 13: 'down', 14: 'left', 15: 'right' }
 

@@ -64,9 +64,10 @@ export function openControlsBanner(parts: {
       host.canSkip,
       host.settings,
       host.focusKind,
+      host.film.saving,
       resized,
     ],
-    (view, capturing, dialog, sideways, canSkip, settings, focus) =>
+    (view, capturing, dialog, sideways, canSkip, settings, focus, saving) =>
       placeOf({
         view,
         capturing,
@@ -76,6 +77,7 @@ export function openControlsBanner(parts: {
         flowBack: parts.flowBack(),
         canSkip,
         focus,
+        saving: saving !== null,
       }),
   )
   // Before the first press ("Tap to try" over the game), the hint floats in a bar in the box (D7).

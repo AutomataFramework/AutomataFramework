@@ -253,5 +253,13 @@
   "hintJump": "移動",
   "hintSpeed": "速さ",
   "hintOpen": "開く",
-  "replay": "リプレイ"
+  "replay": "リプレイ",
+  "saveVideo": "動画を保存",
+  "savePicture": "この場面の画像を保存",
+  "savingVideo": "動画を保存しています",
+  "stopSaving": "やめる",
+  "videoSavedHere": "動画をこの端末に保存しました",
+  "pictureSavedHere": "画像をこの端末に保存しました",
+  "videoSavedToHost": "動画を{host}に保存しました",
+  "pictureSavedToHost": "画像を{host}に保存しました"
 }

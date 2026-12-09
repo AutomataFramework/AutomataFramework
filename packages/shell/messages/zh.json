@@ -253,5 +253,13 @@
   "hintJump": "跳转",
   "hintSpeed": "速度",
   "hintOpen": "展开",
-  "replay": "回放"
+  "replay": "回放",
+  "saveVideo": "保存视频",
+  "savePicture": "保存这一刻的图片",
+  "savingVideo": "正在保存视频",
+  "stopSaving": "停止",
+  "videoSavedHere": "视频已保存到此设备",
+  "pictureSavedHere": "图片已保存到此设备",
+  "videoSavedToHost": "视频已保存到 {host}",
+  "pictureSavedToHost": "图片已保存到 {host}"
 }

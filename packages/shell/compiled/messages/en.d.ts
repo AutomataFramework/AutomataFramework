@@ -171,6 +171,8 @@
 /** @typedef {{}} Pausereplay1Inputs */
 /** @typedef {{}} PausedInputs */
 /** @typedef {{}} Picklanguage1Inputs */
+/** @typedef {{}} Picturesavedhere2Inputs */
+/** @typedef {{ host: NonNullable<unknown> }} Picturesavedtohost3Inputs */
 /** @typedef {{}} Pinchin1Inputs */
 /** @typedef {{}} Pinchout1Inputs */
 /** @typedef {{}} Playagain1Inputs */
@@ -202,10 +204,13 @@
 /** @typedef {{}} Savebroughtin2Inputs */
 /** @typedef {{}} Savenotread2Inputs */
 /** @typedef {{}} Saveoverit2Inputs */
+/** @typedef {{}} Savepicture1Inputs */
 /** @typedef {{}} Savetoonew2Inputs */
+/** @typedef {{}} Savevideo1Inputs */
 /** @typedef {{}} Saveyourgame2Inputs */
 /** @typedef {{}} SavesInputs */
 /** @typedef {{}} SavingInputs */
+/** @typedef {{}} Savingvideo1Inputs */
 /** @typedef {{}} Scrolldown1Inputs */
 /** @typedef {{}} Scrollleft1Inputs */
 /** @typedef {{}} Scrollright1Inputs */
@@ -232,6 +237,7 @@
 /** @typedef {{}} Startrefused1Inputs */
 /** @typedef {{}} StayInputs */
 /** @typedef {{ left: NonNullable<unknown>, right: NonNullable<unknown>, up: NonNullable<unknown>, down: NonNullable<unknown> }} Stickkeys1Inputs */
+/** @typedef {{}} Stopsaving1Inputs */
 /** @typedef {{ action: NonNullable<unknown>, other: NonNullable<unknown> }} SwappedInputs */
 /** @typedef {{}} Tabrefused1Inputs */
 /** @typedef {{}} Tapanywhere1Inputs */
@@ -247,6 +253,8 @@
 /** @typedef {{}} Turnsideways1Inputs */
 /** @typedef {{}} Turnsidewaysbody2Inputs */
 /** @typedef {{}} Uselayout1Inputs */
+/** @typedef {{}} Videosavedhere2Inputs */
+/** @typedef {{ host: NonNullable<unknown> }} Videosavedtohost3Inputs */
 /** @typedef {{}} Watchagain1Inputs */
 /** @typedef {{}} Watchreplay1Inputs */
 /** @typedef {{}} WinInputs */
@@ -425,6 +433,8 @@ export const pause: (inputs: PauseInputs) => LocalizedString;
 export const pausereplay1: (inputs: Pausereplay1Inputs) => LocalizedString;
 export const paused: (inputs: PausedInputs) => LocalizedString;
 export const picklanguage1: (inputs: Picklanguage1Inputs) => LocalizedString;
+export const picturesavedhere2: (inputs: Picturesavedhere2Inputs) => LocalizedString;
+export const picturesavedtohost3: (inputs: Picturesavedtohost3Inputs) => LocalizedString;
 export const pinchin1: (inputs: Pinchin1Inputs) => LocalizedString;
 export const pinchout1: (inputs: Pinchout1Inputs) => LocalizedString;
 export const playagain1: (inputs: Playagain1Inputs) => LocalizedString;
@@ -456,10 +466,13 @@ export const save: (inputs: SaveInputs) => LocalizedString;
 export const savebroughtin2: (inputs: Savebroughtin2Inputs) => LocalizedString;
 export const savenotread2: (inputs: Savenotread2Inputs) => LocalizedString;
 export const saveoverit2: (inputs: Saveoverit2Inputs) => LocalizedString;
+export const savepicture1: (inputs: Savepicture1Inputs) => LocalizedString;
 export const savetoonew2: (inputs: Savetoonew2Inputs) => LocalizedString;
+export const savevideo1: (inputs: Savevideo1Inputs) => LocalizedString;
 export const saveyourgame2: (inputs: Saveyourgame2Inputs) => LocalizedString;
 export const saves: (inputs: SavesInputs) => LocalizedString;
 export const saving: (inputs: SavingInputs) => LocalizedString;
+export const savingvideo1: (inputs: Savingvideo1Inputs) => LocalizedString;
 export const scrolldown1: (inputs: Scrolldown1Inputs) => LocalizedString;
 export const scrollleft1: (inputs: Scrollleft1Inputs) => LocalizedString;
 export const scrollright1: (inputs: Scrollright1Inputs) => LocalizedString;
@@ -486,6 +499,7 @@ export const speedslow1: (inputs: Speedslow1Inputs) => LocalizedString;
 export const startrefused1: (inputs: Startrefused1Inputs) => LocalizedString;
 export const stay: (inputs: StayInputs) => LocalizedString;
 export const stickkeys1: (inputs: Stickkeys1Inputs) => LocalizedString;
+export const stopsaving1: (inputs: Stopsaving1Inputs) => LocalizedString;
 export const swapped: (inputs: SwappedInputs) => LocalizedString;
 export const tabrefused1: (inputs: Tabrefused1Inputs) => LocalizedString;
 export const tapanywhere1: (inputs: Tapanywhere1Inputs) => LocalizedString;
@@ -501,6 +515,8 @@ export const tryagain1: (inputs: Tryagain1Inputs) => LocalizedString;
 export const turnsideways1: (inputs: Turnsideways1Inputs) => LocalizedString;
 export const turnsidewaysbody2: (inputs: Turnsidewaysbody2Inputs) => LocalizedString;
 export const uselayout1: (inputs: Uselayout1Inputs) => LocalizedString;
+export const videosavedhere2: (inputs: Videosavedhere2Inputs) => LocalizedString;
+export const videosavedtohost3: (inputs: Videosavedtohost3Inputs) => LocalizedString;
 export const watchagain1: (inputs: Watchagain1Inputs) => LocalizedString;
 export const watchreplay1: (inputs: Watchreplay1Inputs) => LocalizedString;
 export const win: (inputs: WinInputs) => LocalizedString;
@@ -711,6 +727,10 @@ export type PauseInputs = {};
 export type Pausereplay1Inputs = {};
 export type PausedInputs = {};
 export type Picklanguage1Inputs = {};
+export type Picturesavedhere2Inputs = {};
+export type Picturesavedtohost3Inputs = {
+    host: NonNullable<unknown>;
+};
 export type Pinchin1Inputs = {};
 export type Pinchout1Inputs = {};
 export type Playagain1Inputs = {};
@@ -754,10 +774,13 @@ export type SaveInputs = {};
 export type Savebroughtin2Inputs = {};
 export type Savenotread2Inputs = {};
 export type Saveoverit2Inputs = {};
+export type Savepicture1Inputs = {};
 export type Savetoonew2Inputs = {};
+export type Savevideo1Inputs = {};
 export type Saveyourgame2Inputs = {};
 export type SavesInputs = {};
 export type SavingInputs = {};
+export type Savingvideo1Inputs = {};
 export type Scrolldown1Inputs = {};
 export type Scrollleft1Inputs = {};
 export type Scrollright1Inputs = {};
@@ -797,6 +820,7 @@ export type Stickkeys1Inputs = {
     up: NonNullable<unknown>;
     down: NonNullable<unknown>;
 };
+export type Stopsaving1Inputs = {};
 export type SwappedInputs = {
     action: NonNullable<unknown>;
     other: NonNullable<unknown>;
@@ -815,6 +839,10 @@ export type Tryagain1Inputs = {};
 export type Turnsideways1Inputs = {};
 export type Turnsidewaysbody2Inputs = {};
 export type Uselayout1Inputs = {};
+export type Videosavedhere2Inputs = {};
+export type Videosavedtohost3Inputs = {
+    host: NonNullable<unknown>;
+};
 export type Watchagain1Inputs = {};
 export type Watchreplay1Inputs = {};
 export type WinInputs = {};

@@ -174,6 +174,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Pausereplay1Inputs */
 /** @typedef {{}} PausedInputs */
 /** @typedef {{}} Picklanguage1Inputs */
+/** @typedef {{}} Picturesavedhere2Inputs */
+/** @typedef {{ host: NonNullable<unknown> }} Picturesavedtohost3Inputs */
 /** @typedef {{}} Pinchin1Inputs */
 /** @typedef {{}} Pinchout1Inputs */
 /** @typedef {{}} Playagain1Inputs */
@@ -205,10 +207,13 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Savebroughtin2Inputs */
 /** @typedef {{}} Savenotread2Inputs */
 /** @typedef {{}} Saveoverit2Inputs */
+/** @typedef {{}} Savepicture1Inputs */
 /** @typedef {{}} Savetoonew2Inputs */
+/** @typedef {{}} Savevideo1Inputs */
 /** @typedef {{}} Saveyourgame2Inputs */
 /** @typedef {{}} SavesInputs */
 /** @typedef {{}} SavingInputs */
+/** @typedef {{}} Savingvideo1Inputs */
 /** @typedef {{}} Scrolldown1Inputs */
 /** @typedef {{}} Scrollleft1Inputs */
 /** @typedef {{}} Scrollright1Inputs */
@@ -235,6 +240,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Startrefused1Inputs */
 /** @typedef {{}} StayInputs */
 /** @typedef {{ left: NonNullable<unknown>, right: NonNullable<unknown>, up: NonNullable<unknown>, down: NonNullable<unknown> }} Stickkeys1Inputs */
+/** @typedef {{}} Stopsaving1Inputs */
 /** @typedef {{ action: NonNullable<unknown>, other: NonNullable<unknown> }} SwappedInputs */
 /** @typedef {{}} Tabrefused1Inputs */
 /** @typedef {{}} Tapanywhere1Inputs */
@@ -250,6 +256,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Turnsideways1Inputs */
 /** @typedef {{}} Turnsidewaysbody2Inputs */
 /** @typedef {{}} Uselayout1Inputs */
+/** @typedef {{}} Videosavedhere2Inputs */
+/** @typedef {{ host: NonNullable<unknown> }} Videosavedtohost3Inputs */
 /** @typedef {{}} Watchagain1Inputs */
 /** @typedef {{}} Watchreplay1Inputs */
 /** @typedef {{}} WinInputs */
@@ -2804,6 +2812,36 @@ export { picklanguage1 as "pickLanguage" }
 /**
 * | output |
 * | --- |
+* | "Picture saved to this device" |
+*
+* @param {Picturesavedhere2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const picturesavedhere2 = /** @type {((inputs?: Picturesavedhere2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Picturesavedhere2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.picturesavedhere2(inputs)
+	return __en.picturesavedhere2(inputs)
+});
+export { picturesavedhere2 as "pictureSavedHere" }
+/**
+* | output |
+* | --- |
+* | "Picture saved to {host}" |
+*
+* @param {Picturesavedtohost3Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const picturesavedtohost3 = /** @type {((inputs: Picturesavedtohost3Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Picturesavedtohost3Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.picturesavedtohost3(inputs)
+	return __en.picturesavedtohost3(inputs)
+});
+export { picturesavedtohost3 as "pictureSavedToHost" }
+/**
+* | output |
+* | --- |
 * | "Pinch" |
 *
 * @param {Pinchin1Inputs} inputs
@@ -3264,6 +3302,21 @@ export { saveoverit2 as "saveOverIt" }
 /**
 * | output |
 * | --- |
+* | "Save a picture of this moment" |
+*
+* @param {Savepicture1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const savepicture1 = /** @type {((inputs?: Savepicture1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Savepicture1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.savepicture1(inputs)
+	return __en.savepicture1(inputs)
+});
+export { savepicture1 as "savePicture" }
+/**
+* | output |
+* | --- |
 * | "From a newer version of the game" |
 *
 * @param {Savetoonew2Inputs} inputs
@@ -3276,6 +3329,21 @@ const savetoonew2 = /** @type {((inputs?: Savetoonew2Inputs, options?: { locale?
 	return __en.savetoonew2(inputs)
 });
 export { savetoonew2 as "saveTooNew" }
+/**
+* | output |
+* | --- |
+* | "Save the video" |
+*
+* @param {Savevideo1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const savevideo1 = /** @type {((inputs?: Savevideo1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Savevideo1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.savevideo1(inputs)
+	return __en.savevideo1(inputs)
+});
+export { savevideo1 as "saveVideo" }
 /**
 * | output |
 * | --- |
@@ -3319,6 +3387,21 @@ export const saving = /** @type {((inputs?: SavingInputs, options?: { locale?: "
 	if (locale === "es") return __es.saving(inputs)
 	return __en.saving(inputs)
 });
+/**
+* | output |
+* | --- |
+* | "Saving the video" |
+*
+* @param {Savingvideo1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const savingvideo1 = /** @type {((inputs?: Savingvideo1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Savingvideo1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.savingvideo1(inputs)
+	return __en.savingvideo1(inputs)
+});
+export { savingvideo1 as "savingVideo" }
 /**
 * | output |
 * | --- |
@@ -3705,6 +3788,21 @@ export { stickkeys1 as "stickKeys" }
 /**
 * | output |
 * | --- |
+* | "Stop" |
+*
+* @param {Stopsaving1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const stopsaving1 = /** @type {((inputs?: Stopsaving1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Stopsaving1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.stopsaving1(inputs)
+	return __en.stopsaving1(inputs)
+});
+export { stopsaving1 as "stopSaving" }
+/**
+* | output |
+* | --- |
 * | "{action} and {other} swapped." |
 *
 * @param {SwappedInputs} inputs
@@ -3925,6 +4023,36 @@ const uselayout1 = /** @type {((inputs?: Uselayout1Inputs, options?: { locale?: 
 	return __en.uselayout1(inputs)
 });
 export { uselayout1 as "useLayout" }
+/**
+* | output |
+* | --- |
+* | "Video saved to this device" |
+*
+* @param {Videosavedhere2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const videosavedhere2 = /** @type {((inputs?: Videosavedhere2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Videosavedhere2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.videosavedhere2(inputs)
+	return __en.videosavedhere2(inputs)
+});
+export { videosavedhere2 as "videoSavedHere" }
+/**
+* | output |
+* | --- |
+* | "Video saved to {host}" |
+*
+* @param {Videosavedtohost3Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const videosavedtohost3 = /** @type {((inputs: Videosavedtohost3Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Videosavedtohost3Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.videosavedtohost3(inputs)
+	return __en.videosavedtohost3(inputs)
+});
+export { videosavedtohost3 as "videoSavedToHost" }
 /**
 * | output |
 * | --- |

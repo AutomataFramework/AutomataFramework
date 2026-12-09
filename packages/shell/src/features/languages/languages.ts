@@ -103,9 +103,11 @@ export function openLanguages(
         const goBack = keeper.end(answer === 'keep' ? 'keep' : 'back')
         if (goBack) settings.set('language', goBack)
         settings.set('languageBefore', '')
+        // A frame late, and only while the focus is nowhere: an arrow pressed since the answer has moved it already.
         if (keys)
           requestAnimationFrame(() => {
             flushSync()
+            if (document.activeElement && document.activeElement !== document.body) return
             document.querySelector<HTMLElement>('.view [role="radio"][aria-checked="true"]')?.focus()
           })
       })

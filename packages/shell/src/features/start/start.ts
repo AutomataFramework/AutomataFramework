@@ -65,6 +65,7 @@ import { createTouchState } from '../touch-controls/state.ts'
 import { type Messages, createWords, pageWords } from '../words/words.ts'
 import { type Api, createApi } from './api.ts'
 import { makeHost } from '../make-host/make-host.ts'
+import { createFilm } from '../film/film.ts'
 import { type Files, loadFiles, openBox, readBlob, readText, say } from './page.ts'
 
 const pads = (): (Gamepad | null)[] => Array.from(globalThis.navigator.getGamepads?.() ?? [])
@@ -243,6 +244,8 @@ async function begin<GameState>(
     : undefined
   const bindings: Bindings[] = structuredClone(settings.get('bindings'))
   const players = atom(Math.max(1, bindings.length))
+  // A round is kept only for a game with a button that watches it.
+  const keepsRounds = lists(screens.values(), (item) => item.type === 'button' && item.does === 'watch-replay')
   const session = createSession({
     game,
     own: setup.own,
@@ -255,8 +258,7 @@ async function begin<GameState>(
     setState: setup.setState,
     loaded: (now) => void (setup.api.loaded = hashState(now as State<unknown>)),
     episodes,
-    // A round is kept only for a game with a button that watches it.
-    keepsRounds: lists(screens.values(), (item) => item.type === 'button' && item.does === 'watch-replay'),
+    keepsRounds,
   })
   const viewer = createViewer(() => navigator.replayClosed())
   // With `?debug`, the game state's changes are kept once the game has begun.
@@ -381,6 +383,7 @@ async function begin<GameState>(
     sideways,
     sharpScreen: levelsDiffer(window.devicePixelRatio || 1),
     canBuzz: page.buzz !== false && deviceCanBuzz(),
+    film: (where) => createFilm({ game, session, stage, viewer, settings, sound, where, name: manifest.id }),
   })
   const shell = mount(Shell, {
     target: box,

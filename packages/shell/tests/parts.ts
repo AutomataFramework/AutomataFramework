@@ -1,4 +1,4 @@
-// The shell's parts: its feature folders grouped into thirty-one named parts, each with its own line budget. Both the
+// The shell's parts: its feature folders grouped into thirty-two named parts, each with its own line budget. Both the
 // architecture test and `scripts/check-line-budgets.ts` read this table, so it is the one place the grouping lives.
 //
 // Two rules keep it true:
@@ -56,6 +56,9 @@ export const parts: Part[] = [
   // New for step 8 (D3, taken under the owner's overnight go, 2026-12-09): the drop-downs and a round's replay.
   { name: 'fold', budget: 150, features: ['fold'] },
   { name: 'replay', budget: 250, features: ['replay'] },
+  // New for step 8's saved video and picture (criterion 11a, owner 2026-12-09 16:14 to 17:07 UTC): a part of its own
+  // rather than room taken from `replay`, which was 241 of 250.
+  { name: 'film', budget: 300, features: ['film'] },
   // `screens` (850) split for step 8 (D3, taken under the owner's overnight go, 2026-12-09): `screens` 600 and a new
   // part `root` 350, which holds `Shell.svelte`, the frame around every screen.
   { name: 'screens', budget: 600, features: ['screens'] },

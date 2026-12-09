@@ -139,3 +139,111 @@
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
+
+/* --- saving a replay (board 4b, placement A): the film camera and the camera beside the cross, the saved sign, and
+   the saving bar in the replay bar's place --- */
+.automata-shell .film-buttons {
+  position: absolute;
+  top: calc(0.7em + env(safe-area-inset-top, 0px));
+  right: calc(0.7em + 48px + 0.5em + env(safe-area-inset-right, 0px));
+  display: flex;
+  gap: 0.5em;
+}
+.automata-shell .film-buttons .chip {
+  width: 48px;
+  height: 48px;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: auto;
+}
+.automata-shell .film-buttons .icon {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.automata-shell .film-buttons .chip:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+/* A game with something in the HUD's top right corner: it moves left of the two buttons in a replay. */
+.automata-shell .hud:has(.cross) .slot.top-right {
+  right: calc(0.7em + 3 * 48px + 1.5em);
+}
+.automata-shell .film-saved {
+  position: absolute;
+  left: 50%;
+  top: calc(0.7em + env(safe-area-inset-top, 0px));
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: 2.6em;
+  padding: 0 1em;
+  border-radius: 12px;
+  background: var(--page);
+  color: var(--words);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.automata-shell .film-saved::before {
+  content: '✓';
+  color: #2f9e44;
+}
+/* On a narrow stage the HUD's middle chip goes under the three corner buttons, and the sign under that chip. */
+@container (max-width: 599px) {
+  .automata-shell .hud:has(.cross) .slot.top {
+    top: calc(0.7em + 48px + 0.4em);
+  }
+  .automata-shell .film-saved {
+    top: calc(0.7em + 48px + 0.4em + 2.2em + 0.5em + env(safe-area-inset-top, 0px));
+  }
+}
+.automata-shell .film-bar .rec {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex: none;
+}
+.automata-shell .film-bar .rec i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #e5484d;
+}
+.automata-shell .film-bar .made {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 60px;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--line);
+}
+.automata-shell .film-bar .made i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--primary);
+}
+.automata-shell .film-bar .stop {
+  flex: none;
+  padding: 0 14px;
+}
+.automata-shell .film-bar {
+  padding-block: 2px;
+  min-height: 48px;
+}
+.automata-shell .film-bar.wrap .made {
+  order: 3;
+  flex: 1 1 100%;
+}
+.automata-shell .film-bar.wrap .time {
+  margin-left: auto;
+}

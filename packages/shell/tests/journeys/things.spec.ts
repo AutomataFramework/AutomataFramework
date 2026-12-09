@@ -136,6 +136,12 @@ test('a key pressed once play has begun, before its first tick, is the game’s;
   await page.waitForFunction(() => (window['__automata'].debug?.lines().length ?? 0) > 0)
   await send(page, 'skip')
   await screenIs(page, 'menu')
+  // The window starts folded: a click on its bar opens it. Its place is read once it shows the menu's lines (DBG-n1).
+  await page.locator('.automata-debug > button').click()
+  await page.waitForFunction(() => {
+    const debug = window['__automata'].debug
+    return debug?.lines().includes('screen menu') === true && debug.at('Hold still') !== undefined
+  })
   const hold = await page.evaluate(() => window['__automata'].debug?.at('Hold still'))
   await page.mouse.click(hold?.x ?? 0, hold?.y ?? 0)
   await page.waitForFunction(() => window['__automata'].debug?.at('Go on') !== undefined)

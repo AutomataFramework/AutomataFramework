@@ -14,7 +14,8 @@ import { openDebug } from './debug.ts'
 /**
  * What the page does to feed and steer the `?debug` window, in one place. Called before the game's loop runs, it puts
  * Hold still over the session's loop (Decorator over the loop's hooks): the loop also waits while `waiting()` says so
- * (before "Click to try" is pressed, the game stays on its first frame). `open` shows the window with its reads.
+ * (before "Click to try" is pressed, the game stays on its first frame). `open` shows the window with its reads; its
+ * Speed line sets `session.debugSpeed`.
  */
 export function wireDebug(parts: { own: Context; session: Session; waiting(): boolean }) {
   const { own, session } = parts
@@ -60,15 +61,21 @@ export function wireDebug(parts: { own: Context; session: Session; waiting(): bo
             groups: [...(reads.systemTimes?.().groups ?? [])],
             sets: [...(reads.systemTimes?.().sets ?? [])],
             timers: [...(reads.systemTimes?.().named ?? [])],
+            speed: session.debugSpeed.get(),
           }
         },
         actions: {
           freeze: (on) => void (held = on),
           stepOnce: () => void (oneTick = true),
           send: reads.send,
+          setSpeed: (speed) => session.debugSpeed.set(speed),
         },
         events: reads.events,
         changes: () => reads.changes?.() ?? [],
+        // A library that cannot be fetched leaves the game as it is, with no window: it is only for the maker.
+      }).catch((error: unknown) => {
+        console.warn('The debug window could not load.', error)
+        return null
       }),
   }
 }

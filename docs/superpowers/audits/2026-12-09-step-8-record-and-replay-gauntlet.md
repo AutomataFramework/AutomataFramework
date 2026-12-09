@@ -220,3 +220,6 @@ breaks caught). Sent back to S8-1c, Important F1 (13): speed buttons spill out o
 measured at open and the bar's own box. Fix: Watch again as board 4's icon (aria-label kept), the bar fits, the test
 measures after the end and every part inside. Nits to queue row 8-n2: no Replay chip, 48 vs 56 px, clock rounds not
 floors, speed radios are Tab stops, a long clock instead of reopening in "6, 15".
+- 2026-12-09T16:12Z, the owner: "for the replay one, we need a way of hiding and showing the UI so when people record
+  it's not in the way". Drawn first (owner's mockup-first rule) as board 4b of the mockup (version 1796832824-ff10)
+  and written as criterion 11a. It joins G9 and goes to S8-1c after F1, once the owner OKs board 4b.

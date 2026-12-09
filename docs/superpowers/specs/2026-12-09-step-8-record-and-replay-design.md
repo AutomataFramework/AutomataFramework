@@ -283,6 +283,17 @@ Unit S8-1, Framework. Game speed for the player (row 8-q) and replays in the she
     is 0:00; Watch again starts over; a speed change keeps the moment) and for the command table; the journey
     drives each command by touch, by keys and by pad and reads the tick, the speed picked and the play button's
     name.
+11a. **Hide the bar, for recording (owner, 2026-12-09 16:12 UTC: "we need a way of hiding and showing the UI so
+    when people record it's not in the way"; drawn as board 4b of the mockup, version 1796832824-ff10).** The bar's
+    last button, an eye with a line through it named "Hide the bar", hides the bar, the HUD and the cross; the
+    game's picture goes back to the size it has in play (criterion 13's room is given back) and the replay goes on
+    as it was. Keys H and pad Y hide and show it; a tap or click anywhere on the game's box shows it; Space or A,
+    the jumps, the speeds and Escape or B work as with the bar showing. The controls strip, outside the game's box,
+    says "Tap the game to show the bar" on touch and "Show the bar H" with keys. Each replay opens with the bar
+    showing; hiding is never kept. Two commands join the table of criterion 11 (hide, show). Viewer cases (hidden is
+    a flag beside the State, cleared on open and on close) and the journey: hide by touch, keys and pad, read that
+    no bar, chip or cross is on the page and the picture's box equals play's, the tick still rises, show each way
+    and the bar is back with the focus on the hide button for keys and pad.
 12. **Exact.** At the end of a replay the state's hash is the hash the round ended with, and the test API's
     `replay()` says so (`same`); when it is not (a game that reads a clock or `Math.random`), the replay still
     plays and one warning says the round did not play back the same and names those two causes. After a jump to

@@ -32,11 +32,15 @@ function standIn(options: { sandboxed?: boolean; ticks?: number; stopAfter?: num
   const viewer = createViewer(() => {})
   viewer.open(port)
   viewer.command('go-to', 130)
-  const canvas = {
-    width: 640,
-    height: 360,
-    toBlob: (done: (blob: Blob | null) => void, type: string) => done(new Blob([`${type} at ${tick}`], { type })),
+  // The picture is a 2D copy made at once: the copy's PNG says the tick the canvas was copied at.
+  let copied = -1
+  const still = {
+    width: 0,
+    height: 0,
+    getContext: () => ({ drawImage: () => void (copied = tick) }),
+    toBlob: (done: (blob: Blob | null) => void, type: string) => done(new Blob([`${type} at ${copied}`], { type })),
   }
+  const canvas = { width: 640, height: 360, ownerDocument: { createElement: () => still } }
   let film: ReturnType<typeof createFilm>
   let loads = 0
   const media = async () => ({

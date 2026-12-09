@@ -144,9 +144,14 @@ export function createFilm<GameState>(parts: {
     async savePicture(): Promise<void> {
       if (saving.get()) return
       const { first, now: at } = viewer.at.get()
-      // Drawn afresh and taken at once: a canvas the GPU draws keeps its picture only until the frame is shown.
+      // Drawn afresh and copied at once: a canvas the GPU draws keeps its picture only until the frame is shown, and
+      // WebKit's toBlob reads it later, when it is blank. The copy is a plain 2D canvas, which keeps its picture.
       draw()
-      const picture = await new Promise<Blob | null>((done) => stage.canvas.toBlob(done, 'image/png'))
+      const still = stage.canvas.ownerDocument.createElement('canvas')
+      still.width = stage.canvas.width
+      still.height = stage.canvas.height
+      still.getContext('2d')?.drawImage(stage.canvas, 0, 0)
+      const picture = await new Promise<Blob | null>((done) => still.toBlob(done, 'image/png'))
       if (!picture) return
       await parts.where.saveFile(picture, fileName(parts.name, now(), 'png', at - first))
       say('picture')

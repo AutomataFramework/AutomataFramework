@@ -93,6 +93,22 @@ for (const way of ways)
       // A PNG's own width and height, from its header.
       expect(bytes.subarray(1, 4).toString()).toBe('PNG')
       expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual(await canvasSize(page))
+      // The game is in it, not a blank: WebKit read a GPU canvas after its picture was cleared (G9b round 2).
+      const drawn = await page.evaluate(
+        async (png) => {
+          const shown = await createImageBitmap(new Blob([new Uint8Array(png)], { type: 'image/png' }))
+          const small = new OffscreenCanvas(160, 90).getContext('2d') as OffscreenCanvasRenderingContext2D
+          small.drawImage(shown, 0, 0, 160, 90)
+          const { data } = small.getImageData(0, 0, 160, 90)
+          let unlike = 0
+          for (let spot = 0; spot < data.length; spot += 4)
+            if ([0, 1, 2].reduce((sum, c) => sum + Math.abs((data[spot + c] ?? 0) - (data[c] ?? 0)), 0) > 90)
+              unlike += 1
+          return unlike
+        },
+        [...bytes],
+      )
+      expect(drawn).toBeGreaterThan(50)
       await expect(page.locator('.film-saved')).toHaveText('Picture saved to this device')
       expect((await replay(page))?.tick).toBe(at.tick)
       // The canvas holds only the game: the HUD, the cross, the buttons and the bar are the page's, over it.
@@ -174,27 +190,7 @@ test('11a: the film camera makes the whole round a video: its size the canvas, a
             for (const value of samples) loudest = Math.max(loudest, Math.abs(value))
             sample.close()
           }
-        // DIAGNOSIS (to be removed): the last 12 frames against the end, and each against the one before it.
-        const near: number[] = []
-        const steps: number[] = []
-        let after: Uint8ClampedArray | undefined
-        for (let back = 0; back < 12; back += 1) {
-          // oxlint-disable-next-line no-await-in-loop
-          const have = await pixels(duration - back / 60 - 0.001)
-          near.push(apart(have))
-          if (after) {
-            let differ = 0
-            for (let at = 0; at < have.length; at += 4) {
-              const off = [0, 1, 2].reduce((sum, c) => sum + Math.abs((have[at + c] ?? 0) - (after?.[at + c] ?? 0)), 0)
-              if (off > 90) differ += 1
-            }
-            steps.push(differ)
-          }
-          after = have
-        }
         return {
-          near,
-          steps,
           sound: sound && { codec: sound.codec, duration: await sound.computeDuration(), loudest },
           duration,
           size: [track.codedWidth, track.codedHeight],
@@ -207,7 +203,6 @@ test('11a: the film camera makes the whole round a video: its size the canvas, a
       },
       { video: [...(await bytesOf(file))], end: [...end] },
     )
-    console.log(`DIAGNOSIS ${test.info().project.name} near=${read?.near} steps=${read?.steps}`)
     expect(read?.codec).toMatch(/^avc1\./)
     expect(read?.size).toEqual(await canvasSize(page))
     expect(read?.frames).toBe(last - first)

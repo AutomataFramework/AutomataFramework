@@ -14,14 +14,18 @@ export function touchActions(actions: Action[]): Action[] {
   return [...(stick ? [stick] : []), ...buttons]
 }
 
-/** Where the controls sit at first: the stick low on the left, the buttons in a curve low on the right. */
+/**
+ * Where the controls sit at first: the stick low on the left, the first button on the right with the second low and to
+ * its left, as the mockup draws Jump and Run. No two overlap, with 8 px between, from a small phone held upright to a
+ * computer, at every size (4-o).
+ */
 export function firstPlaces(actions: Action[]): TouchPlace[] {
   let button = 0
   const curve: [number, number][] = [
-    [0.86, 0.8],
-    [0.72, 0.86],
-    [0.88, 0.58],
-    [0.72, 0.64],
+    [0.9, 0.65],
+    [0.7, 0.9],
+    [0.75, 0.25],
+    [0.45, 0.5],
   ]
   return actions.map((action) => {
     if (action.kind === 'stick') return { x: 0.15, y: 0.78, size: 1 }

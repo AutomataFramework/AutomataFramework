@@ -13,6 +13,7 @@ type Api = {
 declare global {
   interface Window {
     runGame(canvas?: HTMLCanvasElement): Api
+    runWalker(): Api
     games: Api[]
     pads: unknown[]
   }

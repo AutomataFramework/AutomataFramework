@@ -1,5 +1,22 @@
 import { expect, test } from 'bun:test'
-import { playSound } from '../../../src/index.ts'
+import {
+  type Game,
+  type Inputs,
+  createContext,
+  hashState,
+  isDown,
+  newState,
+  playBackground,
+  playMusic,
+  playSound,
+  provide,
+  random,
+  recordPlay,
+  replayPlay,
+  step,
+  stopBackground,
+  stopMusic,
+} from '../../../src/index.ts'
 import { takeSounds } from '../../../src/features/audio/queue.ts'
 
 test('playSound is silent in Node and only queues, with a limit so a long replay cannot fill memory', () => {
@@ -13,4 +30,74 @@ test('playSound is silent in Node and only queues, with a limit so a long replay
   expect(takeSounds()).toEqual([])
   for (let i = 0; i < 10_000; i += 1) playSound('jump')
   expect(takeSounds().length).toBeLessThanOrEqual(256)
+})
+
+test('criteria 1 and 4: music and background sound are asked for by name, and stopped, in the same list', () => {
+  takeSounds()
+  playMusic('garden')
+  playMusic('cave', { resume: true })
+  stopMusic()
+  playBackground('wind')
+  playBackground('drips', { resume: true })
+  stopBackground()
+  playSound('chime', { bus: 'background', pitch: 0 })
+  expect(takeSounds()).toEqual([
+    { track: 'music', id: 'garden', options: {} },
+    { track: 'music', id: 'cave', options: { resume: true } },
+    { track: 'music', id: undefined, options: {} },
+    { track: 'background', id: 'wind', options: {} },
+    { track: 'background', id: 'drips', options: { resume: true } },
+    { track: 'background', id: undefined, options: {} },
+    { id: 'chime', options: { bus: 'background', pitch: 0 } },
+  ])
+  for (let i = 0; i < 10_000; i += 1) playMusic('garden')
+  expect(takeSounds().length).toBeLessThanOrEqual(256)
+})
+
+// Criterion 7: nothing of sound reaches the game's state. A game that asks for 50 sounds a step (with pitch, music and
+// background) steps, hashes and replays exactly as one that asks for none.
+type Noisy = { x: number }
+const quiet: Game<Noisy> = {
+  init: () => ({ x: 0 }),
+  update(state) {
+    if (isDown('right')) state.game.x += 1 + Math.floor(random(state) * 3)
+    return state
+  },
+}
+const noisy: Game<Noisy> = {
+  init: quiet.init,
+  update(state, inputs) {
+    for (let n = 0; n < 50; n += 1) playSound(`sound-${n % 5}`, { pitch: n / 100 })
+    playMusic(state.game.x > 3 ? 'cave' : 'garden', { resume: true })
+    playBackground('wind')
+    return quiet.update(state, inputs)
+  },
+}
+
+test('criterion 7: a game playing 50 sounds a step has the same state hash and replay as one playing none', () => {
+  const inputs: Inputs[] = [
+    [{ down: ['right'], sticks: {} }],
+    [{ down: [], sticks: {} }],
+    [{ down: ['right'], sticks: {} }],
+    [{ down: ['right'], sticks: {} }],
+  ]
+  const start = { players: 1, seed: 9 }
+  // Each game in its own context: two games stepped in one context would share its store.
+  const hashes = (game: Game<Noisy>) =>
+    provide(createContext(), () => {
+      let state = newState(game, start)
+      return inputs.map((input) => hashState((state = step(game, state, structuredClone(input)))))
+    })
+  const quietHashes = hashes(quiet)
+  expect(hashes(noisy)).toEqual(quietHashes)
+  const play = provide(createContext(), () => {
+    const recorded = recordPlay(noisy, start)
+    for (const input of inputs) recorded.push(input)
+    return recorded.finish()
+  })
+  expect(play.end.hash).toBe(quietHashes.at(-1) as string)
+  const replay = (game: Game<Noisy>) => provide(createContext(), () => replayPlay(game, structuredClone(play)))
+  expect(replay(quiet).same).toBe(true)
+  expect(replay(noisy).same).toBe(true)
+  takeSounds()
 })

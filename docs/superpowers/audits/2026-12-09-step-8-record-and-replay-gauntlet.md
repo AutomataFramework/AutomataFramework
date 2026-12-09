@@ -294,3 +294,9 @@ C1 to C4 fixed. At 48697fa: lint, typecheck, knip clean; unit 1100 pass, 1 fail 
 computer. The two-line exception hides nothing (first rows 62 to 84 px in its 14 cases). Spare room in the 212 px box:
 13 px or more on every drop-down's first row; least anywhere 1 px on Controls' plain "Tap instead of hold" row (not
 in a drop-down). Nits to row 8-n3. All pieces of S8-1 meet the bar but G9b (building).
+- 2026-12-09T17:54Z: S8-1c reported G9b, work 99cd363, head 26b50b4: placement A; PNG at canvas size; MP4 H.264 60
+  fps at canvas size, 0.15 bits per pixel per frame (8.3 Mbit/s at 720p), sounds AAC or Opus; saving bar with Stop;
+  pad X video, Y picture; `host.files` seam; film icon hidden without H.264; Mediabunny 1.66.4 pinned; new part
+  `film` 298/300. Known gap: the strip still shows the replay keys while saving (board 4b draws "Stop Esc"). Critic
+  "Critique step 8 save video" judges G9b at 26b50b4; it checks the strip gap, Mediabunny's age, and that the
+  owner-rules line is in.

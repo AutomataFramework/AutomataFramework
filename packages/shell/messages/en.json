@@ -253,5 +253,13 @@
   "hintJump": "Jump",
   "hintSpeed": "Speed",
   "hintOpen": "Open",
-  "replay": "Replay"
+  "replay": "Replay",
+  "saveVideo": "Save the video",
+  "savePicture": "Save a picture of this moment",
+  "savingVideo": "Saving the video",
+  "stopSaving": "Stop",
+  "videoSavedHere": "Video saved to this device",
+  "pictureSavedHere": "Picture saved to this device",
+  "videoSavedToHost": "Video saved to {host}",
+  "pictureSavedToHost": "Picture saved to {host}"
 }

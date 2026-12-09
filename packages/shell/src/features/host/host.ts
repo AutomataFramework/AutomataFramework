@@ -152,7 +152,15 @@ export type Host = {
   hasReplay: ReadableAtom<boolean>
   /** What has the focus on a screen, so the controls strip says what it does: a drop-down's heading, a slider, else. */
   focusKind: WritableAtom<'open' | 'closed' | 'slider' | 'other'>
+  /** Where a saved video or picture of the replay goes. */
+  files: Files
 }
+
+/**
+ * The one seam for a file the player saves. Not sandboxed: the browser's downloads. Sandboxed (a game played inside
+ * a host such as Ruken): handed to the host only, never to the device; `hostName` is the name its words use.
+ */
+export type Files = { sandboxed: boolean; hostName?: string; saveFile(file: Blob, name: string): Promise<void> }
 
 /** A replay's bar: playing, paused or ended; the ticks it runs between and the one shown; its speed; its dots. */
 type Replay = {

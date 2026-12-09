@@ -253,5 +253,13 @@
   "hintJump": "이동",
   "hintSpeed": "속도",
   "hintOpen": "열기",
-  "replay": "리플레이"
+  "replay": "리플레이",
+  "saveVideo": "동영상 저장",
+  "savePicture": "이 순간의 사진 저장",
+  "savingVideo": "동영상을 저장하는 중",
+  "stopSaving": "그만",
+  "videoSavedHere": "동영상을 이 기기에 저장했어요",
+  "pictureSavedHere": "사진을 이 기기에 저장했어요",
+  "videoSavedToHost": "동영상을 {host}에 저장했어요",
+  "pictureSavedToHost": "사진을 {host}에 저장했어요"
 }

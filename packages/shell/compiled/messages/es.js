@@ -172,6 +172,8 @@
 /** @typedef {{}} Pausereplay1Inputs */
 /** @typedef {{}} PausedInputs */
 /** @typedef {{}} Picklanguage1Inputs */
+/** @typedef {{}} Picturesavedhere2Inputs */
+/** @typedef {{ host: NonNullable<unknown> }} Picturesavedtohost3Inputs */
 /** @typedef {{}} Pinchin1Inputs */
 /** @typedef {{}} Pinchout1Inputs */
 /** @typedef {{}} Playagain1Inputs */
@@ -203,10 +205,13 @@
 /** @typedef {{}} Savebroughtin2Inputs */
 /** @typedef {{}} Savenotread2Inputs */
 /** @typedef {{}} Saveoverit2Inputs */
+/** @typedef {{}} Savepicture1Inputs */
 /** @typedef {{}} Savetoonew2Inputs */
+/** @typedef {{}} Savevideo1Inputs */
 /** @typedef {{}} Saveyourgame2Inputs */
 /** @typedef {{}} SavesInputs */
 /** @typedef {{}} SavingInputs */
+/** @typedef {{}} Savingvideo1Inputs */
 /** @typedef {{}} Scrolldown1Inputs */
 /** @typedef {{}} Scrollleft1Inputs */
 /** @typedef {{}} Scrollright1Inputs */
@@ -233,6 +238,7 @@
 /** @typedef {{}} Startrefused1Inputs */
 /** @typedef {{}} StayInputs */
 /** @typedef {{ left: NonNullable<unknown>, right: NonNullable<unknown>, up: NonNullable<unknown>, down: NonNullable<unknown> }} Stickkeys1Inputs */
+/** @typedef {{}} Stopsaving1Inputs */
 /** @typedef {{ action: NonNullable<unknown>, other: NonNullable<unknown> }} SwappedInputs */
 /** @typedef {{}} Tabrefused1Inputs */
 /** @typedef {{}} Tapanywhere1Inputs */
@@ -248,6 +254,8 @@
 /** @typedef {{}} Turnsideways1Inputs */
 /** @typedef {{}} Turnsidewaysbody2Inputs */
 /** @typedef {{}} Uselayout1Inputs */
+/** @typedef {{}} Videosavedhere2Inputs */
+/** @typedef {{ host: NonNullable<unknown> }} Videosavedtohost3Inputs */
 /** @typedef {{}} Watchagain1Inputs */
 /** @typedef {{}} Watchreplay1Inputs */
 /** @typedef {{}} WinInputs */
@@ -944,6 +952,14 @@ export const picklanguage1 = /** @type {(inputs: Picklanguage1Inputs) => Localiz
 	return /** @type {LocalizedString} */ (`Elige tu idioma`)
 };
 
+export const picturesavedhere2 = /** @type {(inputs: Picturesavedhere2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Imagen guardada en este dispositivo`)
+};
+
+export const picturesavedtohost3 = /** @type {(inputs: Picturesavedtohost3Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Imagen guardada en ${i?.host}`)
+};
+
 export const pinchin1 = /** @type {(inputs: Pinchin1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Pellizcar`)
 };
@@ -1068,8 +1084,16 @@ export const saveoverit2 = /** @type {(inputs: Saveoverit2Inputs) => LocalizedSt
 	return /** @type {LocalizedString} */ (`Guardar encima`)
 };
 
+export const savepicture1 = /** @type {(inputs: Savepicture1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Guardar una imagen de este momento`)
+};
+
 export const savetoonew2 = /** @type {(inputs: Savetoonew2Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`De una versión más nueva del juego`)
+};
+
+export const savevideo1 = /** @type {(inputs: Savevideo1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Guardar el video`)
 };
 
 export const saveyourgame2 = /** @type {(inputs: Saveyourgame2Inputs) => LocalizedString} */ () => {
@@ -1082,6 +1106,10 @@ export const saves = /** @type {(inputs: SavesInputs) => LocalizedString} */ () 
 
 export const saving = /** @type {(inputs: SavingInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Guardando`)
+};
+
+export const savingvideo1 = /** @type {(inputs: Savingvideo1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Guardando el video`)
 };
 
 export const scrolldown1 = /** @type {(inputs: Scrolldown1Inputs) => LocalizedString} */ () => {
@@ -1188,6 +1216,10 @@ export const stickkeys1 = /** @type {(inputs: Stickkeys1Inputs) => LocalizedStri
 	return /** @type {LocalizedString} */ (`Izquierda ${i?.left}, derecha ${i?.right}, arriba ${i?.up}, abajo ${i?.down}`)
 };
 
+export const stopsaving1 = /** @type {(inputs: Stopsaving1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Parar`)
+};
+
 export const swapped = /** @type {(inputs: SwappedInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`${i?.action} y ${i?.other} se han cambiado.`)
 };
@@ -1246,6 +1278,14 @@ export const turnsidewaysbody2 = /** @type {(inputs: Turnsidewaysbody2Inputs) =>
 
 export const uselayout1 = /** @type {(inputs: Uselayout1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Usar estos controles`)
+};
+
+export const videosavedhere2 = /** @type {(inputs: Videosavedhere2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Video guardado en este dispositivo`)
+};
+
+export const videosavedtohost3 = /** @type {(inputs: Videosavedtohost3Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Video guardado en ${i?.host}`)
 };
 
 export const watchagain1 = /** @type {(inputs: Watchagain1Inputs) => LocalizedString} */ () => {

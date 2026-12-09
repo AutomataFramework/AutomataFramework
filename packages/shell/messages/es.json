@@ -253,5 +253,13 @@
   "hintJump": "Saltar",
   "hintSpeed": "Velocidad",
   "hintOpen": "Abrir",
-  "replay": "Repetición"
+  "replay": "Repetición",
+  "saveVideo": "Guardar el video",
+  "savePicture": "Guardar una imagen de este momento",
+  "savingVideo": "Guardando el video",
+  "stopSaving": "Parar",
+  "videoSavedHere": "Video guardado en este dispositivo",
+  "pictureSavedHere": "Imagen guardada en este dispositivo",
+  "videoSavedToHost": "Video guardado en {host}",
+  "pictureSavedToHost": "Imagen guardada en {host}"
 }

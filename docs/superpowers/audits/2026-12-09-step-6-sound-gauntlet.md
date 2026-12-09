@@ -196,7 +196,32 @@ Sent back to S6-1d (round 1's fixes; critic C judges them):
 - C4, Important, criterion 13's "never" clauses have no check: a journey case each for the layout editor open and
   for a finger that lands on the pause button beside a control's ring. Files: `touch-forgiving.spec.ts`.
 - Nit: the "drawn beats a ring" unit case cannot fail by its geometry; give it one that can.
+- (C1 to C4 and the nit went to S6-1d at 03:42Z.)
 - Told to the coordinator: a hook refused `git checkout` in the critic's scratch worktree under `/tmp` (hookError);
   the critic put the files back by hand. Reported, not worked around.
+
+### Round 1, judge: critic B at a208886 (S6-1c's code 9528a82; 2026-12-09T03:49Z; full report in the project files, `audits/step-6-critic-b-round-1.md`)
+
+Ran: lint, typecheck, 922 unit tests, knip, budgets clean (`access` 367 of 450, `sound` 115 of 200); the sound,
+access, page, cues and top-bar journeys on Chromium (18 pass, 2 fail on the 212 px case, which is S6-1e's);
+`tablet` read from ci 48222891176.
+
+| Piece | Verdict | Evidence |
+|---|---|---|
+| G7 | NOT YET | the curve meets the owner's numbers (0 at 0, 0.1 at 50, 1 at 100, 2 dB for each step of 5, off play 10.5 dB down), but no check reads the Effects bus off 100: a straight-line Effects bus passed every test |
+| G8 | MEETS THE BAR on what ran | `tablet` in CI passed criteria 8 (with hidden mid-fade), 5, the bytes and the slider; criterion 11 on WebKit has not run (its piece was cancelled when the 212 px case failed), nor the computer edge cases in CI (they pass in the container) |
+| G17 | MEETS THE BAR for S6-1c | the architecture test passes with `access` importing `sound` (downward); the rows are there |
+
+Sent back to S6-1c (round 1's fixes; critic B judges them):
+- B1, Important, the owner's loudness note (all four sliders on the curve): `sound.test.ts`'s settings have Effects
+  below 100 and the case reads `loudness(60)`. Files: `packages/shell/tests/features/sound/sound.test.ts`.
+- B2, Important (a check too loose to fail: off play at 0.27 passed three tests): the gain reads use four digits, in
+  `sound.test.ts`, `access.spec.ts` and `page.spec.ts`.
+- B3, Nit: two comments give the wrong decibels (`sound.spec.ts:148`, `page.spec.ts:297`: 60 is 16 dB down, 70 is 12).
+- B4, Important (`REVIEW.md`, Reaches): the pull request's Reaches names `access/access.ts`, `cues.spec.ts` and
+  `access.spec.ts`.
+- Owed by the judge, not a builder: board 1 was not shot this round. Critic B shoots the Sound screen at the three
+  sizes and the short box and sets it beside board 1 when it judges the fixes, after S6-1e's short-box fix is in; and
+  reads criterion 11 on WebKit from the first CI run that reaches it. G8 is not closed until both are read.
 
 (one entry per round and piece: the commit, the critic's verdict, the biggest gap, who fixes it, the judged fix)

@@ -29,6 +29,8 @@ export function wireReplay(parts: {
   viewer: Viewer
   settings: { get<Key extends keyof Settings>(name: Key): Settings[Key] }
   fit(): void
+  /** The game lists the Game speed slider: else it runs at 100% whatever is kept. */
+  offersSpeed: boolean
 }) {
   const { navigator, session, viewer, settings } = parts
   const replaying = (): boolean => navigator.view.get().kind === 'replay'
@@ -38,7 +40,7 @@ export function wireReplay(parts: {
     speed: (): number =>
       speedOf({
         replay: replaying() ? viewer.speed.get() : null,
-        gameSpeed: settings.get('gameSpeed'),
+        gameSpeed: parts.offersSpeed ? settings.get('gameSpeed') : 100,
         slow: session.slow(),
         lessMotion: settings.get('motion') !== 0,
         debug: session.debugSpeed.get(),

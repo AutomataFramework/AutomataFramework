@@ -15,6 +15,7 @@
 
 /* Only the files that use utilities on purpose are read, so a word like `fixed` in another file's class is never one. */
 @source '../*.svelte';
+@source '../../root/*.svelte';
 @source '../../theme/classes.ts';
 @source '../../parts/*.svelte';
 @source '../../loading/*.svelte';

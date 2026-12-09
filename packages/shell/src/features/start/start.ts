@@ -68,11 +68,13 @@ import { makeHost } from '../make-host/make-host.ts'
 import { type Files, loadFiles, openBox, readBlob, readText, say } from './page.ts'
 
 const pads = (): (Gamepad | null)[] => Array.from(globalThis.navigator.getGamepads?.() ?? [])
-/** A screen's rows (a drop-down's too) hold a button that watches the replay: only then is a round kept. */
-const watches = (items: Screen['items']): boolean =>
-  items.some(
-    (item) => (item.type === 'button' && item.does === 'watch-replay') || ('items' in item && watches(item.items)),
-  )
+type Row = Screen['items'][number]
+/** One of the game's screens (inside a drop-down too) has a row that `wanted` says yes to. */
+const lists = (screens: Iterable<Screen>, wanted: (item: Row) => boolean): boolean => {
+  const inside = (items: Row[]): boolean =>
+    items.some((item) => wanted(item) || ('items' in item && inside(item.items)))
+  return [...screens].some((screen) => inside(screen.items))
+}
 
 export type StartOptions = {
   /** Where the game goes. The whole page by default. */
@@ -253,7 +255,8 @@ async function begin<GameState>(
     setState: setup.setState,
     loaded: (now) => void (setup.api.loaded = hashState(now as State<unknown>)),
     episodes,
-    keepsRounds: [...screens.values()].some((screen) => watches(screen.items)),
+    // A round is kept only for a game with a button that watches it.
+    keepsRounds: lists(screens.values(), (item) => item.type === 'button' && item.does === 'watch-replay'),
   })
   const viewer = createViewer(() => navigator.replayClosed())
   // With `?debug`, the game state's changes are kept once the game has begun.
@@ -417,7 +420,9 @@ async function begin<GameState>(
   })
   for (const stepsMoved of [navigator.view, parts.dialog, capture.capturing]) stepsMoved.listen(() => back.sync())
   setup.api.hud = () => ({ values: navigator.hudValues.get(), sets: navigator.hudSets() })
-  Object.assign(setup.api, wireReplay({ navigator, session, viewer, settings, fit }))
+  // Game speed counts only in a game that offers its slider; any other runs at 100%.
+  const offersSpeed = lists(screens.values(), (item) => 'setting' in item && item.setting === 'gameSpeed')
+  Object.assign(setup.api, wireReplay({ navigator, session, viewer, settings, fit, offersSpeed }))
   await sound.loaded
   loading.finish()
   unmount(loadingScreen)

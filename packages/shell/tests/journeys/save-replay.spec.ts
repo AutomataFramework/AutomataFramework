@@ -1,0 +1,243 @@
+// Step 8, criterion 11a: a replay saved as a video, or one moment of it as a picture (board 4b, placement A: a film
+// camera and a camera beside the cross). The test game's round runs out on its lose card (6 s, a walk), the
+// replay opens, and each button is pressed by touch, keys or a pad. The files are caught as the browser's downloads
+// and read: the picture's size; the video's size, frame count and last frame, decoded with Mediabunny in the page.
+import type { Download, Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
+import { type Way, expect, open, ownCopy, padPress, padStandIn, screenIs, test } from '../lib/fixture.ts'
+
+type Replay = { tick: number; first: number; last: number }
+const replay = (page: Page): Promise<Replay | null> =>
+  page.evaluate(() => (window['__automata'] as unknown as { replay(): Replay | null }).replay())
+const isTouch = (page: Page): Promise<boolean> => page.evaluate(() => 'ontouchstart' in window)
+const canvasSize = (page: Page): Promise<[number, number]> =>
+  page
+    .locator('canvas')
+    .first()
+    .evaluate((canvas: HTMLCanvasElement) => [canvas.width, canvas.height])
+/** The browser can make an H.264 video of the game's canvas, as the film camera asks. */
+const canEncode = (page: Page): Promise<boolean> =>
+  page.evaluate(async () => {
+    const canvas = document.querySelector('canvas') as HTMLCanvasElement
+    if (typeof VideoEncoder === 'undefined') return false
+    const size = { width: canvas.width - (canvas.width % 2), height: canvas.height - (canvas.height % 2) }
+    return (await VideoEncoder.isConfigSupported({ codec: 'avc1.640034', ...size, framerate: 60 })).supported === true
+  })
+const mediabunny = join(
+  dirname(createRequire(import.meta.url).resolve('mediabunny', { paths: [join(import.meta.dirname, '../..')] })),
+  '../bundles/mediabunny.min.cjs',
+)
+
+/** A finger held on a point of the picture: the square walks to it. */
+const to = (x: number, y: number) => ({ down: ['pointer'], sticks: { pointer: [x, y] } })
+
+/** The test game's round, played until its 6 seconds run out, and its replay opened from the lose card. */
+async function openReplay(page: Page, built: string): Promise<{ close(): Promise<void> }> {
+  const copy = await ownCopy(built)
+  await open(page, copy.url)
+  await page.evaluate(() => window['__automata'].send('skip'))
+  await page.evaluate(() => window['__automata'].send('new-game'))
+  await screenIs(page, 'play')
+  // Half a second still, then back and forth until the time runs out: no two moments a little apart look alike.
+  const still = { down: [], sticks: {} }
+  const zigzag = Array.from({ length: 20 }, (_, n) => [20, [n % 2 === 0 ? to(600, 60) : to(80, 300)]])
+  await page.evaluate((runs) => window['__automata'].feedRuns(runs), [[30, [still]], ...zigzag])
+  await screenIs(page, 'lose')
+  await page.getByRole('button', { name: 'Watch the replay' }).click()
+  await expect(page.locator('.replay-bar')).toBeVisible()
+  return copy
+}
+
+/** Presses the button named `name` by `way`: a tap or a click; Tab until it has the focus and Enter; or X or Y. */
+async function pressSave(
+  page: Page,
+  way: Way,
+  name: 'Save the video' | 'Save a picture of this moment',
+): Promise<void> {
+  const button = page.getByRole('button', { name, exact: true })
+  if (way === 'touch') return (await isTouch(page)) ? button.tap() : button.click()
+  if (way === 'pad') return padPress(page, name === 'Save the video' ? 2 : 3)
+  for (let tries = 0; tries < 12; tries += 1) {
+    // oxlint-disable-next-line no-await-in-loop -- one step at a time, looking after each
+    if (await button.evaluate((part) => part === document.activeElement)) return page.keyboard.press('Enter')
+    // oxlint-disable-next-line no-await-in-loop
+    await page.keyboard.press('Tab')
+  }
+  throw new Error(`"${name}" could not be reached by Tab.`)
+}
+
+const bytesOf = async (download: Download): Promise<Buffer> => readFileSync(await download.path())
+
+const ways: Way[] = ['touch', 'keys', 'pad']
+for (const way of ways)
+  test(`11a: by ${way}, the camera saves the moment shown as a PNG at the canvas's size, the HUD and bar left out`, async ({
+    page,
+    served,
+  }) => {
+    test.setTimeout(60_000)
+    if (way === 'pad') await padStandIn(page)
+    const round = await openReplay(page, served.built)
+    try {
+      test.skip((await isTouch(page)) !== (way === 'touch'), 'touch on touch profiles, keys and the pad on the others')
+      // Paused half way: the picture is that moment, and the replay stays there, paused.
+      await page.keyboard.press('Space')
+      const at = (await replay(page)) as Replay
+      const picture = page.waitForEvent('download')
+      await pressSave(page, way, 'Save a picture of this moment')
+      const file = await picture
+      expect(file.suggestedFilename()).toMatch(/^[\w-]+ \d{4}-\d\d-\d\d \d\d-\d\d \d+-\d\d\.png$/)
+      const bytes = await bytesOf(file)
+      // A PNG's own width and height, from its header.
+      expect(bytes.subarray(1, 4).toString()).toBe('PNG')
+      expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual(await canvasSize(page))
+      await expect(page.locator('.film-saved')).toHaveText('Picture saved to this device')
+      expect((await replay(page))?.tick).toBe(at.tick)
+      // The canvas holds only the game: the HUD, the cross, the buttons and the bar are the page's, over it.
+      expect(await page.locator('canvas .hud, canvas .replay-bar, canvas .film-buttons').count()).toBe(0)
+    } finally {
+      await round.close()
+    }
+  })
+
+test('11a: the film camera makes the whole round a video: its size the canvas, a frame a tick, its last frame the end', async ({
+  page,
+  served,
+}) => {
+  test.setTimeout(120_000)
+  const round = await openReplay(page, served.built)
+  try {
+    test.skip(await isTouch(page), 'walked on the computer and the tablet')
+    if (!(await canEncode(page))) {
+      // Where the browser cannot encode H.264, the film camera is not there; the camera is.
+      await expect(page.getByRole('button', { name: 'Save a picture of this moment', exact: true })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Save the video', exact: true })).toHaveCount(0)
+      return
+    }
+    const { first, last } = (await replay(page)) as Replay
+    // At the end, the camera's picture: the canvas alone at the moment the video's last frame must show.
+    await expect.poll(async () => (await replay(page))?.tick, { timeout: 15_000 }).toBe(last)
+    const picture = page.waitForEvent('download')
+    await pressSave(page, 'touch', 'Save a picture of this moment')
+    const end = await bytesOf(await picture)
+    const video = page.waitForEvent('download', { timeout: 90_000 })
+    await pressSave(page, 'touch', 'Save the video')
+    // While it saves: the saving bar with Stop; the line, the speeds, the two buttons and the cross are put away.
+    await expect(page.locator('.film-bar')).toContainText('Saving the video')
+    await expect(page.locator('.replay-bar .line, .replay-bar .speeds, .replay-bar button.play')).toHaveCount(0)
+    await expect(page.locator('.film-buttons')).toHaveCount(0)
+    await expect(page.locator('.hud button[aria-label="Close"]')).toHaveCount(0)
+    const file = await video
+    expect(file.suggestedFilename()).toMatch(/^[\w-]+ \d{4}-\d\d-\d\d \d\d-\d\d\.mp4$/)
+    await expect(page.locator('.film-saved')).toHaveText('Video saved to this device')
+    await expect(page.locator('.replay-bar .line')).toBeVisible()
+    expect((await replay(page))?.tick).toBe(last)
+    // Read back in the page: its track's size and frames, and how near its last and first frames are to the end.
+    await page.addScriptTag({ content: readFileSync(mediabunny, 'utf8') })
+    const read = await page.evaluate(
+      async ({ video: bytes, end: shot }) => {
+        const { Input, BufferSource, ALL_FORMATS, CanvasSink } = (
+          window as unknown as { Mediabunny: typeof import('mediabunny') }
+        ).Mediabunny
+        const input = new Input({ source: new BufferSource(new Uint8Array(bytes)), formats: ALL_FORMATS })
+        const track = await input.getPrimaryVideoTrack()
+        if (!track) return null
+        const stats = await track.computePacketStats()
+        const sink = new CanvasSink(track, { width: 160, height: 90, fit: 'fill' })
+        const pixels = async (at: number): Promise<Uint8ClampedArray> => {
+          const frame = await sink.getCanvas(at)
+          const canvas = frame?.canvas as HTMLCanvasElement | OffscreenCanvas
+          return (canvas.getContext('2d') as CanvasRenderingContext2D).getImageData(0, 0, 160, 90).data
+        }
+        const endPicture = await createImageBitmap(new Blob([new Uint8Array(shot)], { type: 'image/png' }))
+        const scaled = new OffscreenCanvas(160, 90).getContext('2d') as OffscreenCanvasRenderingContext2D
+        scaled.drawImage(endPicture, 0, 0, 160, 90)
+        const want = scaled.getImageData(0, 0, 160, 90).data
+        // How many of the 160 by 90 pixels differ plainly from the end's look (compression moves each a little).
+        const apart = (have: Uint8ClampedArray): number => {
+          let differ = 0
+          for (let at = 0; at < have.length; at += 4) {
+            const off = [0, 1, 2].reduce((sum, c) => sum + Math.abs((have[at + c] ?? 0) - (want[at + c] ?? 0)), 0)
+            if (off > 90) differ += 1
+          }
+          return differ
+        }
+        const duration = await track.computeDuration()
+        return {
+          size: [track.codedWidth, track.codedHeight],
+          frames: stats.packetCount,
+          codec: await track.getCodecParameterString(),
+          lastApart: apart(await pixels(duration - 0.001)),
+          firstApart: apart(await pixels(0)),
+          fiveBefore: apart(await pixels(duration - 5 / 60 - 0.001)),
+        }
+      },
+      { video: [...(await bytesOf(file))], end: [...end] },
+    )
+    expect(read?.codec).toMatch(/^avc1\./)
+    expect(read?.size).toEqual(await canvasSize(page))
+    expect(read?.frames).toBe(last - first)
+    // The last frame is the end: nearer the end's picture than the frame five ticks before it, or the first, is.
+    expect(read?.lastApart ?? 999).toBeLessThan((read?.fiveBefore ?? 0) / 1.5)
+    expect(read?.lastApart ?? 999).toBeLessThan((read?.firstApart ?? 0) / 1.5)
+  } finally {
+    await round.close()
+  }
+})
+
+for (const way of ['touch', 'keys', 'pad'] as Way[])
+  test(`11a: by ${way}, Stop ends a video at once and saves nothing; the replay is as it was`, async ({
+    page,
+    served,
+  }) => {
+    test.setTimeout(60_000)
+    if (way === 'pad') await padStandIn(page)
+    const round = await openReplay(page, served.built)
+    try {
+      test.skip((await isTouch(page)) !== (way === 'touch'), 'touch on touch profiles, keys and the pad on the others')
+      test.skip(!(await canEncode(page)), 'no film camera where the browser cannot encode H.264')
+      await page.keyboard.press('Space')
+      const at = (await replay(page)) as Replay
+      let saved = 0
+      page.on('download', () => void (saved += 1))
+      await pressSave(page, way, 'Save the video')
+      await expect(page.locator('.film-bar')).toBeVisible()
+      if (way === 'touch') await page.getByRole('button', { name: 'Stop', exact: true }).tap()
+      else if (way === 'pad') await padPress(page, 1)
+      else await page.keyboard.press('Escape')
+      await expect(page.locator('.film-bar')).toHaveCount(0)
+      await expect(page.locator('.replay-bar .line')).toBeVisible()
+      await page.waitForTimeout(1500)
+      expect(saved).toBe(0)
+      await expect(page.locator('.film-saved')).toHaveCount(0)
+      expect((await replay(page))?.tick).toBe(at.tick)
+      // Escape or B stopped the video only: the replay is still open.
+      expect(await replay(page)).not.toBeNull()
+    } finally {
+      await round.close()
+    }
+  })
+
+test('11a: the two buttons are named for a screen reader, and the cross keeps its name beside them', async ({
+  page,
+  served,
+}) => {
+  const round = await openReplay(page, served.built)
+  try {
+    test.skip(await isTouch(page), 'walked once, on the computer')
+    await expect(page.getByRole('button', { name: 'Save a picture of this moment', exact: true })).toBeVisible()
+    if (await canEncode(page))
+      await expect(page.getByRole('button', { name: 'Save the video', exact: true })).toBeVisible()
+    await expect(page.locator('.hud button[aria-label="Close"]')).toBeVisible()
+    // Beside the cross, top right, never over it.
+    const cross = (await page.locator('.hud button[aria-label="Close"]').boundingBox()) as { x: number; y: number }
+    const camera = (await page
+      .getByRole('button', { name: 'Save a picture of this moment', exact: true })
+      .boundingBox()) as { x: number; y: number; width: number }
+    expect(camera.x + camera.width).toBeLessThanOrEqual(cross.x)
+    expect(Math.abs(camera.y - cross.y)).toBeLessThan(2)
+  } finally {
+    await round.close()
+  }
+})

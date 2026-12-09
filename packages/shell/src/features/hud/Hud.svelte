@@ -17,6 +17,7 @@
   }: { hud: Hud; values: Readable<string[]>; players?: number; replaying?: boolean } = $props()
   const host = getContext<Host>('host')
   const { t } = host
+  const { saving: filming } = host.film
   const places = ['top-left', 'top', 'top-right', 'bottom-left', 'bottom', 'bottom-right'] as const
   const at = (where: string) =>
     hud.items
@@ -63,12 +64,13 @@
       {/each}
     </div>
   {/each}
-  <button
-    class={['chip pausebtn', replaying && 'cross']}
-    aria-label={$t(replaying ? 'close' : 'pause')}
-    use:shape={{ corner: host.look.corners.small }}
-    onclick={() => (replaying ? host.replay.command('close') : host.send('pause'))}
-  >
-    <i></i><i></i>
-  </button>
+  <!-- Put away while a video of the replay is made: Stop is the one way out then. -->
+  {#if !$filming}<button
+      class={['chip pausebtn', replaying && 'cross']}
+      aria-label={$t(replaying ? 'close' : 'pause')}
+      use:shape={{ corner: host.look.corners.small }}
+      onclick={() => (replaying ? host.replay.command('close') : host.send('pause'))}
+    >
+      <i></i><i></i>
+    </button>{/if}
 </div>

@@ -2,7 +2,7 @@ import type { Action, Bindings, Layout, createSaves } from '@automataframework/c
 import { type ReadableAtom, atom, computed } from 'nanostores'
 import type { Events } from '../bus/bus.ts'
 import type { Credits } from '../formats/formats.ts'
-import type { Host, SaveRow } from '../host/host.ts'
+import type { Files, Film, Host, SaveRow } from '../host/host.ts'
 import { layoutName, layoutRow } from '../controls-screen/layouts.ts'
 import type { Parts } from '../parts/parts.ts'
 import type { Viewer } from '../replay/viewer.ts'
@@ -78,8 +78,11 @@ export function makeHost(parts: {
   canBuzz: boolean
   /** The controls file's `touchStick`: a stick that stays put (`fixed`, when it says nothing) or comes to the thumb. */
   touchStick?: Host['touchStick'] | undefined
+  /** Saves the replay, through where files go. */
+  film(files: Files): Film
 }): Host {
   const { settings, actions, saves, touch } = parts
+  const files = downloads()
   // A new function whenever the language changes, so every word on the screens is asked for again.
   const language = computed(settings.store, (all) => all.language)
   const arrived = parts.keeper.arrived
@@ -212,6 +215,7 @@ export function makeHost(parts: {
     replay: parts.viewer,
     hasReplay: parts.session.hasReplay,
     focusKind: atom('other'),
-    files: downloads(),
+    files,
+    film: parts.film(files),
   }
 }

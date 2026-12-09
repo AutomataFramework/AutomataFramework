@@ -1,3 +1,4 @@
+import type { Ask } from '@automataframework/core'
 import { atom } from 'nanostores'
 import type { ReplayCommand } from './commands.ts'
 
@@ -6,14 +7,19 @@ export const speeds = ['slow', 'normal', 'fast'] as const
 export type ReplaySpeed = (typeof speeds)[number]
 export type ReplayMode = 'playing' | 'paused' | 'ended'
 
+/** Ticks as whole seconds, and as the bar's clock reads them (`1:05`). */
+export const seconds = (ticks: number): number => Math.round(ticks / 60)
+export const clock = (ticks: number): string =>
+  `${Math.floor(seconds(ticks) / 60)}:${String(seconds(ticks) % 60).padStart(2, '0')}`
+
 /** How far a jump goes: 5 seconds of game time. */
 const jumpTicks = 300
 
 /**
  * What the viewer needs from the game it shows (a port the session fills): the round's first and last tick and its
  * marks; the game put at a tick, or stepped one tick on; what the steps asked for since the last `drain` (sounds and
- * cues kept when `keep`, else dropped; buzzes, pop-ups and checkpoints always dropped); and the game put back at the
- * round's end.
+ * cues kept when `keep`, else dropped; buzzes, pop-ups and checkpoints always dropped), handing the sounds back; and
+ * the game put back at the round's end.
  */
 export type ReplayPort = {
   first: number
@@ -21,7 +27,7 @@ export type ReplayPort = {
   marks: number[]
   seek(tick: number): void
   step(): void
-  drain(keep: boolean): void
+  drain(keep: boolean): Ask[]
   close(): void
 }
 

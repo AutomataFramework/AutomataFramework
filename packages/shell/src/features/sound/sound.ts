@@ -85,6 +85,8 @@ export function connectSound(parts: {
   )
   return {
     loaded: Promise.race([all, new Promise((done) => setTimeout(done, longestWait))]),
+    /** A loaded sound's own samples, for a saved video of a replay. */
+    buffer: (id: string): AudioBuffer | undefined => audio?.buffer(id),
     /** Once a frame: plays the sounds, buzzes and pop-ups the game asked for. None of them while hidden. */
     frame(): void {
       const buzzes = takeBuzzes(parts.own)

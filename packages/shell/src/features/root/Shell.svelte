@@ -19,6 +19,8 @@
   import SavingSign from '../saves-screen/SavingSign.svelte'
   import Screen from '../screens/Screen.svelte'
   import ReplayBar from '../replay/ReplayBar.svelte'
+  import SaveButtons from '../film/SaveButtons.svelte'
+  import SavingBar from '../film/SavingBar.svelte'
   import { keyCommand, padCommand } from '../replay/commands.ts'
   import type { Screen as ScreenFile } from '../formats/formats.ts'
 
@@ -60,6 +62,8 @@
   const { dialog } = host.parts
   // svelte-ignore state_referenced_locally
   const { asking: sideways } = host.sideways
+  // svelte-ignore state_referenced_locally
+  const { saving: filming } = host.film
   const turnIt: DialogFile = {
     title: 'turnSideways',
     body: 'turnSidewaysBody',
@@ -163,10 +167,14 @@
     if (host.focusKind.get() !== kind) host.focusKind.set(kind)
   }
   $effect(() => view.listen(() => requestAnimationFrame(noteFocus)))
-  /** In a replay the keys and the pad call the replay's commands; Tab and Enter still reach the bar's buttons. */
-  function replayCommand(command: ReturnType<typeof keyCommand>, event?: Event): void {
+  /** In a replay the keys and the pad call the replay's commands; Tab and Enter still reach the bar's buttons. While a
+   * video is made, Escape and B only stop it. */
+  function replayCommand(command: ReturnType<typeof padCommand>, event?: Event): void {
     if (!command) return
     event?.preventDefault()
+    if (host.film.saving.get()) return void (command === 'close' && host.film.stop())
+    if (command === 'save-video' || command === 'save-picture')
+      return void host.film[command === 'save-video' ? 'saveVideo' : 'savePicture']()
     host.replay.command(command)
   }
 
@@ -214,7 +222,7 @@
     host.noteKeyboard()
     requestAnimationFrame(noteFocus)
     if ($view.kind === 'replay' && !modal) return replayCommand(padCommand(command))
-    if (command === 'slower' || command === 'faster') return
+    if (['slower', 'faster', 'video', 'picture'].includes(command)) return
     if (modal) {
       if (command === 'back') return escapeModal()
       if (command === 'press') {
@@ -257,7 +265,7 @@
       host.capture(null)
       return host.reportControls({ word: 'leftAsItWas' })
     }
-    if ($view.kind === 'replay') return host.replay.command('close')
+    if ($view.kind === 'replay') return replayCommand('close')
     host.send($view.kind === 'play' ? 'pause' : 'back')
   }
   /** The right stick on a screen: scrolls its list of parts, if the list is longer than its card. */
@@ -295,7 +303,7 @@
     {:else if $view.kind === 'replay'}
       <!-- A replay: the HUD shows what it showed, with a cross where pause was, and the bar under the picture. -->
       {#if hud}<Hud {hud} values={hudValues} players={$players} replaying />{/if}
-      {#if !modal}<ReplayBar />{/if}
+      {#if !modal && $filming}<SavingBar />{:else if !modal}<SaveButtons /><ReplayBar />{/if}
     {:else if !modal && ($view.kind === 'screen' || $view.kind === 'ask')}
       <!-- Under a dialog the screen is not drawn: one question at a time, and nothing of it shows around the card. -->
       {@const screen = $view.kind === 'screen' ? $view.screen : asking($view.word)}

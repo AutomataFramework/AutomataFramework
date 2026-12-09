@@ -154,6 +154,24 @@ export type Host = {
   focusKind: WritableAtom<'open' | 'closed' | 'slider' | 'other'>
   /** Where a saved video or picture of the replay goes. */
   files: Files
+  /** Saves the replay as a video, or the moment shown as a picture. */
+  film: Film
+}
+
+/**
+ * Saving a replay (board 4b): the moment shown as a PNG, or the whole round as an MP4, through `files`. `saving` is how
+ * far a video has got, in ticks, or null; `saved` what was just saved, for two seconds.
+ */
+export type Film = {
+  /** The browser can make an H.264 video of the canvas: else the film camera is not shown. Known after `check`. */
+  canVideo: ReadableAtom<boolean>
+  saving: ReadableAtom<{ done: number; all: number } | null>
+  saved: ReadableAtom<'video' | 'picture' | null>
+  check(): Promise<void>
+  saveVideo(): Promise<void>
+  savePicture(): Promise<void>
+  /** Ends the video being made at once: nothing is saved. */
+  stop(): void
 }
 
 /**

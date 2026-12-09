@@ -18,7 +18,7 @@ function standIn(first = 100, last = 1600) {
     marks: [200, 400],
     seek: (tick) => void (heard.seeks.push(tick), (heard.tick = tick)),
     step: () => void (heard.tick += 1),
-    drain: (keep) => void heard.drains.push(keep),
+    drain: (keep) => (heard.drains.push(keep), []),
     close: () => void (heard.closed += 1),
   }
   let closed = 0

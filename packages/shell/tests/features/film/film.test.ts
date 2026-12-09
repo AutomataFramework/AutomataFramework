@@ -1,0 +1,146 @@
+// Criterion 11a: the film saves a picture of the moment shown, or the whole round as a video, through the one seam
+// for files (`Files`). Stand-ins here for the canvas, the game, the encoder and the host; the browsers' own encoding
+// is walked in `save-replay.spec.ts`.
+import { expect, test } from 'bun:test'
+import type { Files } from '../../../src/features/host/host.ts'
+import { createFilm } from '../../../src/features/film/film.ts'
+import { type ReplayPort, createViewer } from '../../../src/features/replay/viewer.ts'
+
+type Saved = { file: Blob; name: string }
+/** A stand-in for one of the encoder's parts that the film only hands on. */
+class Plain {
+  standIn = true
+}
+
+/** A stand-in round of `ticks` ticks from tick 100, a canvas, an encoder, and where the files go. */
+function standIn(options: { sandboxed?: boolean; ticks?: number; stopAfter?: number } = {}) {
+  const ticks = options.ticks ?? 90
+  let tick = 0
+  const drawn: number[] = []
+  const filmed: { at: number; tick: number }[] = []
+  const saved: Saved[] = []
+  let cancelled = 0
+  const port: ReplayPort = {
+    first: 100,
+    last: 100 + ticks,
+    marks: [],
+    seek: (to) => void (tick = to),
+    step: () => void (tick += 1),
+    drain: () => (tick === 101 ? [{ id: 'jump', options: {} }] : []),
+    close: () => {},
+  }
+  const viewer = createViewer(() => {})
+  viewer.open(port)
+  viewer.command('go-to', 130)
+  const canvas = {
+    width: 640,
+    height: 360,
+    toBlob: (done: (blob: Blob | null) => void, type: string) => done(new Blob([`${type} at ${tick}`], { type })),
+  }
+  let film: ReturnType<typeof createFilm>
+  const media = async () => ({
+    Output: class {
+      target = { buffer: new ArrayBuffer(8) }
+      addVideoTrack(): void {}
+      addAudioTrack(): void {}
+      async start(): Promise<void> {}
+      async cancel(): Promise<void> {
+        cancelled += 1
+      }
+      async finalize(): Promise<void> {}
+    },
+    Mp4OutputFormat: Plain,
+    BufferTarget: Plain,
+    Quality: Plain,
+    CanvasSource: class {
+      async add(at: number): Promise<void> {
+        filmed.push({ at, tick: drawn.at(-1) ?? -1 })
+        if (filmed.length === options.stopAfter) film.stop()
+      }
+    },
+    AudioBufferSource: Plain,
+    canEncodeVideo: async () => true,
+    getFirstEncodableAudioCodec: async () => null,
+  })
+  const files: Files = {
+    sandboxed: options.sandboxed === true,
+    ...(options.sandboxed ? { hostName: 'Ruken' } : {}),
+    saveFile: async (file, name) => void saved.push({ file, name }),
+  }
+  film = createFilm({
+    game: {} as never,
+    session: { state: () => ({ tick }) as never, replay: () => port },
+    stage: { canvas: canvas as never, draw: () => void drawn.push(tick) },
+    viewer,
+    settings: { all: () => ({ master: 100, music: 100, effects: 100, background: 100, mute: false }) as never },
+    sound: { buffer: () => undefined },
+    where: files,
+    name: 'gates',
+    media: media as never,
+    now: () => new Date(2026, 11, 9, 16, 5),
+  })
+  return { film, viewer, drawn, filmed, saved, cancelled: () => cancelled, tick: () => tick }
+}
+
+test('a picture is the moment shown, drawn afresh and saved as a PNG named after the game, the time and the moment', async () => {
+  const { film, drawn, saved, viewer } = standIn()
+  await film.savePicture()
+  expect(drawn).toEqual([130])
+  expect(saved).toHaveLength(1)
+  expect(saved[0]?.name).toBe('gates 2026-12-09 16-05 0-01.png')
+  expect(saved[0]?.file.type).toBe('image/png')
+  expect(await saved[0]?.file.text()).toBe('image/png at 130')
+  expect(film.saved.get()).toBe('picture')
+  // The replay stays as it was.
+  expect(viewer.at.get().now).toBe(130)
+})
+
+test('the same seam: sandboxed, the picture goes to the host and only there', async () => {
+  const { film, saved } = standIn({ sandboxed: true })
+  await film.savePicture()
+  expect(saved.map((one) => one.name)).toEqual(['gates 2026-12-09 16-05 0-01.png'])
+})
+
+test('a video is one frame a tick from the round start, the last its end, at 60 a second; then the replay is put back', async () => {
+  const { film, filmed, saved, viewer, tick } = standIn({ ticks: 90 })
+  viewer.command('play-or-pause')
+  expect(viewer.mode.get()).toBe('paused')
+  const making = film.saveVideo()
+  expect(film.saving.get()).toEqual({ done: 0, all: 90 })
+  await making
+  expect(filmed).toHaveLength(90)
+  expect(filmed[0]).toEqual({ at: 0, tick: 101 })
+  expect(filmed.at(-1)).toEqual({ at: 89 / 60, tick: 190 })
+  expect(saved.map((one) => [one.name, one.file.type])).toEqual([['gates 2026-12-09 16-05.mp4', 'video/mp4']])
+  expect(film.saving.get()).toBeNull()
+  expect(film.saved.get()).toBe('video')
+  expect(viewer.at.get().now).toBe(130)
+  expect(tick()).toBe(130)
+  expect(viewer.mode.get()).toBe('paused')
+})
+
+test('a replay playing when the video starts plays on from where it was once the video is made', async () => {
+  const { film, viewer } = standIn({ ticks: 60 })
+  expect(viewer.mode.get()).toBe('playing')
+  await film.saveVideo()
+  expect(viewer.mode.get()).toBe('playing')
+  expect(viewer.at.get().now).toBe(130)
+})
+
+test('Stop ends the video at once and saves nothing', async () => {
+  const { film, filmed, saved, cancelled, viewer } = standIn({ ticks: 600, stopAfter: 20 })
+  await film.saveVideo()
+  expect(filmed.length).toBeLessThan(30)
+  expect(cancelled()).toBe(1)
+  expect(saved).toEqual([])
+  expect(film.saving.get()).toBeNull()
+  expect(film.saved.get()).toBeNull()
+  expect(viewer.at.get().now).toBe(130)
+})
+
+test('the film camera shows only where the browser can make the video', async () => {
+  const { film } = standIn()
+  expect(film.canVideo.get()).toBe(false)
+  await film.check()
+  expect(film.canVideo.get()).toBe(true)
+})

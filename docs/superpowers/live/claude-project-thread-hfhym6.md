@@ -1,4 +1,4 @@
 - Current task: the spec and plan for roadmap step 6, Sound (`specs/2026-12-09-step-6-sound-design.md`), in its plan pull request.
-- Last commit: none yet (branch started from 86f838c), 2026-12-09 02:17 UTC.
-- Next step: open the draft pull request, ask the coordinator for the plan audit (Opus 5.5, medium), write D2 and D3 in as answered.
-- Open decisions: D2 room in the shell (card posted 02:15 UTC); D3 the Gauntlet bar (asked after D2).
+- Last commit: efc7d5d (the spec), 2026-12-09 02:23 UTC; this commit writes D2's and D3's answers in.
+- Next step: open the draft pull request once one of #171, #173, #174 merges (the open pull request limit), take the plan audit's findings.
+- Open decisions: none (D1, D2 and D3 are answered).

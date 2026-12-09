@@ -5,8 +5,8 @@
 
 This spec is a doc (lane 1) and merges on green once its plan audit passes. The slice is built the kit's way: the
 Gauntlet loop first, the slice end last. The build is three units, one pull request each, in three repos, then five
-slice-end units (table under "Units"). Staged because the units wait on each other and on three owner decisions
-(D1 to D3). Spec and plan: this plan session (Fable 5.2, medium). Plan audit: Opus 5.5, medium, a fresh thread.
+slice-end units (table under "Units"). Staged because the units wait on each other; its three owner decisions
+(D1 to D3) are answered. Spec and plan: this plan session (Fable 5.2, medium). Plan audit: Opus 5.5, medium, a fresh thread.
 Slice lead: Fable 5.2, medium. Builders, fixes and critics: Opus 5.5, medium. The one review of each lane 2 unit:
 Fable 5.2, medium. The owner's 2026-12-01 17:21 UTC rule covers the merges. **No unit starts building before step
 5's slice end is done** (row 5-r: its pull request open, or nothing learned); planning beside it is the owner's
@@ -55,16 +55,17 @@ recommendations. The spec may merge with them open; each build part waits for th
   example "Music and sounds". The owner asked of the near-miss board (02:12 UTC): "what happens if you press that
   overlap between r and j?"; the answer given is criterion 13's rule (the closest button wins, a drawn button
   always wins over a neighbour's ring, a tie goes to the button listed first).
-- **D2, room in the shell: open, card posted 2026-12-09 02:15 UTC, recommended "Split the two parts"** (the owner's rule of
+- **D2, room in the shell: answered by the owner, 2026-12-09 02:22 UTC, card "Split the two parts", as
+  recommended** (the owner's rule of
   2026-12-02 15:39 UTC: a part near its budget is split, not raised). Counted at 86f838c with
   `bun scripts/check-line-budgets.ts`: `page` 545 of 550 (86 of them the `sound` feature), `controls` 693 of 700
   (313 `touch-controls`, 380 `controls-screen`), `play` 646 of 650, `look` 546 of 550, `start` 680 of 700. Step 6
-  adds about 45 lines to `sound` and about 85 to `touch-controls` (table under "The shell's parts"). Recommended:
+  adds about 45 lines to `sound` and about 85 to `touch-controls` (table under "The shell's parts"). Answered, and planned here:
   a new part `sound` (the `sound` feature moved out of `page`, budget 200) and `controls` split into `touch`
   (`touch-controls`, 450) and `controls` (`controls-screen`, 400); no part that stays whole is raised. The budgets
   in all go from 8300 to 8650.
-- **D3, the Gauntlet bar: open, to be asked after D2, recommended "As step 5: the plan's checks and the
-  mockup"** (the owner's answer for step 5, 2026-12-08 19:47 UTC: "Just meet the plan's checks", "It's clear
+- **D3, the Gauntlet bar: answered by the owner, 2026-12-09 02:22 UTC, card "The plan's checks and the mockup",
+  as recommended** (the owner's answer for step 5, 2026-12-08 19:47 UTC: "Just meet the plan's checks", "It's clear
   enough from the mockup"). Sound has no picture to compare, so the bar proposed in one sentence is: every
   criterion's check passes and the screens match the mockup's boards, in at most 3 rounds.
 - Settled by the owner, not reopened: music fades between tracks over 1.5 s, the same track asked again does
@@ -129,7 +130,10 @@ Unit S6-1, Framework. Sound:
    strictly between, 1 and 0) and that a second change mid-fade starts from the levels as they are, with no jump.
 2. **The same track again does nothing.** `playMusic` of the track that plays, or that is fading in, makes no
    new copy and does not restart it: the count of sounds started does not move (a director test, and the journey
-   of criterion 8).
+   of criterion 8). **So a game asks every step, from its state, never only when something changes:** the ask is
+   free when nothing changed, and after a Load, a Continue or a retry the right track plays by itself, because
+   the state says which. Core's README says so in two lines, and the test game and the example do it (a system
+   that asks for the music of the episode or room the state is in, each step).
 3. **A track can resume where it was.** `playMusic(id, { resume: true })` starts the track at the place it had
    reached when it last stopped or faded out (kept per track, wrapped to its length); without `resume` it starts
    at its beginning. A director test: play 10 s of a 30 s track, change, come back with `resume`, and the start
@@ -155,7 +159,9 @@ Unit S6-1, Framework. Sound:
    second track (read from the shell's test API, new `sound()`: the tracks by bus with each one's level, and the
    count of effects playing): both are there part way, and only the new one after; pausing, Settings and the main
    menu keep the track (same id, no new copy, the music bus at 30% of its slider as today); a burst of 40 score
-   sounds leaves at most 16 playing; each wait is on the audio clock reaching a time (`waitForFunction`), never a
+   sounds leaves at most 16 playing; a save made in the first episode and loaded from the second brings the
+   first track back, and after a reload of the page Continue plays the track of the episode the save is in; each
+   wait is on the audio clock reaching a time (`waitForFunction`), never a
    sleep. Core's own `audio.spec.ts` reads the gain nodes: the track's own gain is strictly between 0 and 1 part
    way through a fade and 1 at its end, and a source's `playbackRate` is inside the spread.
 9. **The slider.** A new setting `background` (0 to 100, 70 at first) that a screen file lists like the other
@@ -206,8 +212,9 @@ Unit S6-1, Framework. Touch that forgives (row 6-q, with 4-o, 4-h1 and 4-h2):
     only when the pointer that started it is lifted or cancelled, or the page loses focus. A journey with two
     fingers: hold the picture, press and lift Jump, and the square still walks.
 17. **A cancelled finger stops a walk without the shell (4-h1).** `packages/2d`'s own `run` ends its picture
-    finger on `pointerup` of that pointer, on `pointercancel` and on `blur`. A browser test holds the picture,
-    cancels the finger and sees the square stand still.
+    finger on `pointerup` of that pointer, on `pointercancel` and on `blur`. A browser test, a new case in
+    `packages/2d/tests/features/run/run.spec.ts` (it runs on `small-phone`, the profile that runs every spec),
+    holds the picture, cancels the finger and sees the square stand still.
 
 Unit S6-1, Framework. Small screens (3-s, 4-p1, PG-f N11, P1 and N10, 4-m):
 
@@ -238,7 +245,8 @@ Unit S6-2, Examples:
 23. `examples/core/music-and-sounds` is a small game on the framework's own stack: the square and the stars are
     Koota entities with `position2D`, the star count and the room are in the store. Two rooms side by side; a
     content file `content/rooms.json` names each room's `music` and `background`, and one system asks for them
-    when the square changes room (`playMusic(room.music, { resume: true })`, `playBackground(room.background)`).
+    every step for the room the square is in (`playMusic(room.music, { resume: true })`,
+    `playBackground(room.background)`; criterion 2 makes the repeat free), so a load lands on the right track.
     A star chimes with `playSound`. Its controls file says `"touchStick": "floating"`, so the owner can feel it
     on the iPad. It has the top bar and "Click to try"; a menu; play with a HUD that counts stars and names the
     room whose music plays; pause with Resume, Sound and Main menu; the Sound screen with the four sliders and
@@ -247,7 +255,8 @@ Unit S6-2, Examples:
     how a game names its music and its patterns, in the form of step 5's. Harness cases, each a row in the
     Examples feature map, on the three sizes: play is seen 0.5 s and 3.5 s apart and the square or the count
     changed; crossing to the other room changes the room's name on the HUD and the track that plays, both heard
-    part way; crossing back resumes the first track where it was; the pause screen keeps the track; the
+    part way; crossing back resumes the first track where it was; a save made in the Garden, then a walk to the Cave, then
+    a load of that save, and the Garden's track plays; the pause screen keeps the track; the
     Background sound slider sets its bus and Mute silences all; a star's chime plays; the stick comes to the
     thumb. The controls strip cases cover it. The pull request has its playable preview link.
 
@@ -307,7 +316,7 @@ The slice end (units SE-1 to SE-5):
 
 | Unit | Repo, lane | Waits on | Owns | Output | Check |
 |---|---|---|---|---|---|
-| S6-1 | Framework, lane 2 (`packages/core/`, `packages/shell/`, `packages/2d/`) | this spec merged; step 5's slice end done; D2; D1 for parts S6-1d and S6-1e and for criterion 9's slider | the files under "Files, S6-1", shared out among five builder threads under "Building S6-1 in parallel" | criteria 1 to 22 | 1 to 22 |
+| S6-1 | Framework, lane 2 (`packages/core/`, `packages/shell/`, `packages/2d/`) | this spec merged; step 5's slice end done; no owner decision (D1 and D2 are answered) | the files under "Files, S6-1", shared out among five builder threads under "Building S6-1 in parallel" | criteria 1 to 22 | 1 to 22 |
 | S6-2 | Examples, lane 2 (root `package.json`) | S6-1 merged and its `preview` packages on npm; D1 | `examples/core/music-and-sounds/`, its harness cases and feature-map rows, the `@automataframework/*` versions | the example | 23 |
 | S6-3 | Site, lane 2 (`src/`) | S6-2 merged and on the Examples preview Worker | the row in `src/examples/list.ts` and its test; `tests/docs/feature-map.test.ts` | the row and the check | 24 |
 | SE-1 | walk, a fresh thread (Opus 5.5, medium), never a builder | S6-1 to S6-3 merged and green | `audits/<date>-step-6-sound-e2e-walk.md` | every step PASS | 25 |
@@ -340,7 +349,7 @@ one of the 3 code-writing places (`gauntlet`).
 
 | Part | Starts | Owns (and nothing else) | Tasks | Its own check before it reports |
 |---|---|---|---|---|
-| S6-1a, the ground | at once | `packages/shell/tests/parts.ts`, `tests/architecture.test.ts` (D2 as answered); `settings/settings.ts` (the `background` setting); `formats/formats.ts` (the setting's name); `host/host.ts` (the `touchStick` member) with its stand-in line in `make-host/make-host.ts`; `start/api.ts` (the type of `sound()`); every word of the Words table in `packages/shell/messages/en.json` and `es.json`, and the files under `compiled/messages/` their tool makes; core `input/controls.ts` (the `touchStick` key) and its test; `playwright.config.ts` (the three new journeys on `tablet` and `computer`) | S6-1.1 | the architecture test, the line budgets, typecheck, every shell and core unit test as before |
+| S6-1a, the ground | at once | `packages/shell/tests/parts.ts`, `tests/architecture.test.ts` (D2 as answered); `settings/settings.ts` (the `background` setting); `formats/formats.ts` (the setting's name); `host/host.ts` (the `touchStick` member) with its stand-in line in `make-host/make-host.ts`; `start/api.ts` (the type of `sound()`); every word of the Words table in `packages/shell/messages/en.json` and `es.json`, and the files under `compiled/messages/` their tool makes; core `input/controls.ts` (the `touchStick` key) and its test; `playwright.config.ts` (the three new journeys on `tablet` and `computer`, and core's `audio.spec.ts` on `tablet`, which is WebKit) | S6-1.1 | the architecture test, the line budgets, typecheck, every shell and core unit test as before |
 | S6-1b, core sound | at once, beside S6-1a | everything under `packages/core/src/features/audio/` and `packages/core/tests/features/audio/`; `packages/core/src/index.ts`, `browser.ts`; `packages/core/README.md` (sound, and the one line on `touchStick`); the two new cases in `tests/features/context/apart.test.ts` | S6-1.2, S6-1.3, S6-1.4 | core's unit tests and `audio.spec.ts`, typecheck, the budgets |
 | S6-1c, shell sound (owns the pull request) | when S6-1a and S6-1b have reported their checks green on the slice branch | `sound/sound.ts` and its test; `start/start.ts`; the test game's `src/game.ts`, `public/automata.json`, `public/screens/sound.json`, `public/sounds/`, and its message files; the journey `sound.spec.ts` and every changed step of an existing journey, with its feature-map rows | S6-1.5, S6-1.6, S6-1.10 | everything in S6-1.10, on the slice branch with all five parts in |
 | S6-1d, touch | when S6-1a has reported, beside S6-1c; and D1 answered | everything under `touch-controls/` and its tests; `make-host/make-host.ts` after S6-1a's line; `play/session.ts`; `packages/2d/src/features/run/controls.ts` and its test; the journey `touch-forgiving.spec.ts` with its feature-map rows | S6-1.7, S6-1.8 | its unit tests; its journey on the three profiles; the measures of criteria 13 to 15 |
@@ -352,8 +361,12 @@ one of the 3 code-writing places (`gauntlet`).
 - S6-1b fixes the names S6-1c reads (`playMusic`, `stopMusic`, `playBackground`, `stopBackground`, the
   `background` bus, and what `createAudio().state()` gives: the tracks by bus with their levels, and the count of
   effects playing); this spec fixes them too, so S6-1c can write its journey before S6-1b is in.
-- `docs/superpowers/features.md` is the one file three parts add rows to (S6-1c, S6-1d, S6-1e): each adds its own
-  rows at the end of its own journey's block, in a block of its own.
+- `docs/superpowers/features.md` is the one file three parts add rows to, each at the end of a different
+  section, so their lines never meet: S6-1c at the end of "Playing through the shell", S6-1d at the end of
+  "Running and drawing a game", S6-1e at the end of "The page around the game". S6-1b's core rows go to S6-1c,
+  who adds them with its own.
+- The five parts are the owner's choice to build a step with several threads (2026-12-08 19:48 UTC); the
+  Gauntlet's lead works inside them and does not cut the unit another way.
 - A part that finds it must change a file another part owns stops and tells the coordinator; it does not edit it.
 - The coordinator starts S6-1a and S6-1b together, then S6-1c and S6-1d together, then S6-1e when one of those
   reports. S6-1c opens the draft pull request from the slice branch when it starts, and is the one thread that
@@ -367,7 +380,7 @@ one of the 3 code-writing places (`gauntlet`).
   that never turn to noise, touch controls that forgive a near miss and can come to the thumb, five small-screen
   faults fixed, and the example `music-and-sounds`, as
   `docs/superpowers/specs/2026-12-09-step-6-sound-design.md` says."
-- `[OPTIONAL REFERENCES]`: D3 as answered. As recommended: the spec's criteria and the mockup,
+- `[OPTIONAL REFERENCES]`: D3 as answered: the spec's criteria and the mockup,
   https://claude.ai/artifact/5ZS5h1xqmK4P8SCCQkXMb8; no other game.
 - The line that travels with the lead: "Stop after 3 rounds and report the bar reached, the evidence and what is
   left."
@@ -380,7 +393,7 @@ one of the 3 code-writing places (`gauntlet`).
   the test API gives (levels, counts, speeds) and by listening where its runtime can; what only ears can judge
   is the owner's walk.
 
-## The shell's parts (D2 as recommended; `packages/shell/tests/parts.ts`, counted at 86f838c)
+## The shell's parts (D2 as answered; `packages/shell/tests/parts.ts`, counted at 86f838c)
 
 | Part | Features, in layer order | Lines today | After step 6, about | Budget |
 |---|---|---|---|---|
@@ -400,7 +413,8 @@ In the layer list of `tests/architecture.test.ts`, `sound` moves from after `pag
 `page` stays a run of neighbours; the first test's name, which spells the list out, changes with it. That move is
 sound: `sound/sound.ts` imports only core and the `Settings` type, and its one importer is `start/start.ts`
 (Graphify, `connectSound`; `top-bar.ts` names sound only in a comment and its own icon). `touch-controls` and
-`controls-screen` are already neighbours, so their split moves no file. Other parts keep their budgets. `play`
+`controls-screen` are already neighbours, so their split moves no file. The parts not in the table (`input` 540 of 600, `access` 366 of 450, `saves` 342 of
+350, `flow` 239 of 300, `debug` 188 of 350) gain no line and keep their budgets. `play`
 has 4 lines of room and criterion 16 is planned at 3: a part that would still pass its budget is a new card
 naming the part, never a quiet move of lines. Core goes from 2652 to about 2800 of 3500; `2d` from 796 to about
 800 of 1200.
@@ -425,7 +439,8 @@ naming the part, never a quiet move of lines. Core goes from 2652 to about 2800 
 - `packages/2d` `run/controls.ts` `readControls`: called by `run/run.ts`; its tests are 2d's run tests.
 - `tests/parts.ts` is read by `tests/architecture.test.ts` and `scripts/check-line-budgets.ts`.
 - `playwright.config.ts`: the `tablet` and `computer` profiles run fixed lists of shell journeys, so `sound`,
-  `touch-forgiving` and `small-screens` are added to both (`small-phone` runs every spec already). Its readers:
+  `touch-forgiving` and `small-screens` are added to both (`small-phone` runs every spec already), and core's `audio.spec.ts` to
+  `tablet`. Its readers:
   `scripts/select-browser-tests.ts` and `tests/scripts/select-browser-tests.test.ts`, which must pass as they are.
 - The starter template: only if N10's fix is in its build file; then `REVIEW.md`'s lesson applies and the builder
   lists and runs every reader (`scripts/check-line-budgets.ts`, `packages/tools/tests/lib/tools.ts`
@@ -471,7 +486,7 @@ naming the part, never a quiet move of lines. Core goes from 2652 to about 2800 
 | `packages/shell/src/features/host/host.ts`, `make-host/make-host.ts`, `start/api.ts` | a | `touchStick` on `Host` with a `'fixed'` stand-in; the type of the test API's `sound()` | 6 |
 | `packages/shell/messages/en.json`, `es.json`, `compiled/messages/` | a | the words below | data |
 | `packages/core/src/features/input/controls.ts` | a | `touchStick: 'fixed' | 'floating'`, optional, in the type and the schema | 4 |
-| `playwright.config.ts` | a | `sound`, `touch-forgiving` and `small-screens` join the `tablet` and `computer` lists | 2 |
+| `playwright.config.ts` | a | `sound`, `touch-forgiving` and `small-screens` join the `tablet` and `computer` lists; `**/core/tests/features/audio/audio.spec.ts` joins `tablet`'s `testMatch`, so core's sound runs on WebKit (today it runs on `small-phone` only) | 3 |
 | `packages/core/src/features/audio/queue.ts` | b | `playMusic`, `stopMusic`, `playBackground`, `stopBackground`; the `background` bus and `pitch` in `SoundOptions`; one bounded list of asks | 25 |
 | `packages/core/src/features/audio/director.ts` (new) | b | the tracks of one bus: what plays, the fade's levels at a time, where each track stopped | 55 |
 | `packages/core/src/features/audio/voices.ts` (new) | b | the 16, the 0.1 s gap, the speed of each copy | 35 |
@@ -479,7 +494,7 @@ naming the part, never a quiet move of lines. Core goes from 2652 to about 2800 
 | `packages/core/src/index.ts`, `README.md` | b | the four new calls exported; the README's sound section and the `touchStick` line | 4, words |
 | `packages/shell/src/features/sound/sound.ts` | c | the background bus in `mix` and `apply`; `state()` handed on | 12 |
 | `packages/shell/src/features/start/start.ts` | c | `setup.api.sound` | 2 |
-| the test game's `src/game.ts`, `public/automata.json`, `public/screens/sound.json`, `public/sounds/`, messages | c | music by `playMusic`, a second track on episode 2 and a background sound, each a small file made by a script kept beside them; the Background sound slider | data, 8 |
+| the test game's `src/game.ts`, `public/automata.json`, `public/screens/sound.json`, `public/sounds/`, messages | c | music by `playMusic`, asked every step from the episode the state is in (not only at tick 0, so a load plays the right track), a second track on episode 2 and a background sound, each a small file made by a script kept beside them; the Background sound slider | data, 8 |
 | `packages/shell/src/features/touch-controls/nearest.ts` (new) | d | `controlMeant(point, controls)`: the control a finger means, or none | 25 |
 | `packages/shell/src/features/touch-controls/floating.ts` (new) | d | whether a point is the stick's to take, and where the stick then sits | 25 |
 | `packages/shell/src/features/touch-controls/layout.ts` | d | starting places that never overlap (criterion 15) | 5 |
@@ -520,7 +535,8 @@ between the rooms and listen. Collect stars.", "Stars", "Garden", "Cave".
   Add the `background` setting with its unit cases (default 70; 0 and 100 kept; 101 and "loud" refused) and its
   name in `formats.ts`; `touchStick` on `Host` and in the controls schema with its cases (absent reads fixed;
   `"floating"` kept; `"wobbly"` named with its file and line); the words; the three journeys in the two profile
-  lists. Check: the architecture test, `bun scripts/check-line-budgets.ts`, typecheck, and every shell and core
+  lists and core's `audio.spec.ts` in `tablet`'s (it passes there as it is today, before S6-1b adds to it; if a
+  case of today's fails on WebKit, that is a finding told to the coordinator, not a test to loosen). Check: the architecture test, `bun scripts/check-line-budgets.ts`, typecheck, and every shell and core
   unit test as before.
 - [ ] **S6-1.2 The director (b).** Unit tests first in `packages/core/tests/features/audio/director.test.ts`,
   with an injected clock: criteria 1, 2 and 3's cases, a stop, a change mid-fade, two buses apart. Then
@@ -579,5 +595,10 @@ between the rooms and listen. Collect stars.", "Stars", "Garden", "Cave".
 - Every criterion names a check a program can run; 9, 18 and 20 also give the reviewer pictures; 25 names files.
 - No part owns a file another owns; the three repos do not share a file.
 - The four edge cases each have a test, named under "Edge cases".
-- Answered: D1 (2026-12-09 02:13 UTC, build it as drawn). Open: D2 (card posted 02:15 UTC) and D3 (asked after
-  it). S6-1a waits on D2; S6-1b on nothing of the owner's; the Gauntlet on D3.
+- Plan audit round 1 (`audits/2026-12-09-step-6-sound-1-plan-audit.md`, FAIL at efc7d5d): I1 is answered in
+  S6-1a's row, the Files table, task S6-1.1 and Reaches (core's `audio.spec.ts` joins the `tablet` list); I2
+  under "Building S6-1 in parallel" (a section of `features.md` for each part); I3 in criteria 2, 8 and 23 and
+  the test game's row (music is asked every step from the state). N1 is under "The shell's parts", N2 under
+  "Building S6-1 in parallel", N3 in criterion 17; N4 is done before this pull request merges.
+- Open: none. D1 answered 2026-12-09 02:13 UTC (build it as drawn), D2 02:22 UTC (split the two parts), D3
+  02:22 UTC (the plan's checks and the mockup). Nothing waits on the owner.

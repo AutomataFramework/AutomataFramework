@@ -59,6 +59,8 @@ export type { Edition, Episode, Episodes } from './features/episodes/episodes.ts
 export { hashState } from './features/plays/hash.ts'
 export { recordPlay, replayPlay } from './features/plays/plays.ts'
 export type { Play } from './features/plays/plays.ts'
+export { recordRound, seekRound } from './features/plays/round.ts'
+export type { Round } from './features/plays/round.ts'
 export { playBackground, playMusic, playSound, stopBackground, stopMusic } from './features/audio/queue.ts'
 export { buzz, takeBuzzes } from './features/haptics/buzz.ts'
 export { popup, takePopups } from './features/popups/popups.ts'

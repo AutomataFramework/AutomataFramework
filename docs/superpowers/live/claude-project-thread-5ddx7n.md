@@ -1,4 +1,0 @@
-- Current task: fit the "Keep it?" question in short boxes (7-w walk FAILs 1 and 2), lane 2, packages/shell; draft PR #202.
-- Last commit: d1a3238 (fix and test), 2026-12-09 19:34 UTC; this commit formats Dialog.svelte (CI lint).
-- Next step: CI green on the new head, then the Fable 5.2 review; delete this file before the review.
-- Open decisions: none.

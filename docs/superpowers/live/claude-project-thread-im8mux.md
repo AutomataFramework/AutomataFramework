@@ -1,0 +1,4 @@
+- Current task: slice-end row 6-r, the retrospective of step 6 Sound (Fable 5.2, medium), with its queue rows.
+- Last commit: 876a9a9 (the walk's audit, cherry-picked from 8f7179f), 2026-12-09T11:04Z.
+- Next step: write `audits/2026-12-09-step-6-sound-retrospective.md`, the five owed queue rows and the lessons.
+- Open decisions: the owner's yes on the one `REVIEW.md` lesson change (lane 3), asked on a card.

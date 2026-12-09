@@ -1,4 +1,4 @@
 - Task: S6-1e small screens (step 6 Sound): notice at bottom middle, "Pause" label, paired menu, 212 px box, 5-e fade, debug licence.
-- Last commit: 0fff161 (before S6-1e's commit), 04:13 UTC 2026-12-09.
-- Next step: commit, merge the shared branch, rerun checks and the journeys it reaches, push, report to the coordinator.
+- Last commit: 8570c92 (S6-1e 90dc4aa merged with the shared branch), 04:26 UTC 2026-12-09.
+- Next step: report to the coordinator; on the owner's budget answer, set pieces in packages/shell/tests/parts.ts.
 - Open decisions: owner card "Raise pieces to 1210" (pieces is 1208 of 1200; budget test red until answered).

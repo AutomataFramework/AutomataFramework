@@ -320,3 +320,13 @@ Untested players (Safari, QuickTime, Windows Photos, phone galleries) with Opus 
   Stop while saving (`banner` 514/520); F4 chunk 240,706 B (60,828 B gzipped), from 763 KB, loaded when a replay
   shows its buttons; the MP4 writing path cannot reach 17 kB (box writer, codec configs, encoder wrappers): the lead
   tells the owner. Sound mixdown split to `sound/mixdown.ts` (`film` 246/300, `sound` 192/200). Critic round 2.
+
+### Round 2 (last), judge: critic G9b at d63958f (2026-12-09T18:30Z; `critic-g9b-round-2.md`). F2, F3, F4 MEET THE BAR; F1 NOT YET on WebKit.
+
+F2 red with the track removed; F3 red with the saving line removed, Stop in six languages; F4 chunk 240,706 B
+(60,827 B gzipped); MP4 writing alone is 132 kB (33.8 kB gzipped), so 17 kB is not reachable. F1: names fixed (CI
+48373075127 piece 6); the video case on WebKit is red at `save-replay.spec.ts:198`, last frame against the end PNG
+154 apart (limit 100). Out of rounds; the lead's call: this may be a real fault on the owner's iPad, so it holds the
+slice, and the unchanged check in CI on WebKit is the judge. Sent to S8-1c: attach the last frame and the end PNG as
+CI artifacts on WebKit, find which is wrong, fix at the source (`film/film.ts`, e.g. read the canvas straight after
+`draw()` or with `preserveDrawingBuffer`), check unchanged.

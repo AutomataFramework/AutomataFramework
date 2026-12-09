@@ -262,6 +262,26 @@ Sent back to S7-1b (round 1's fixes; critic A judges them):
 - Nits, with the same commits if there is room: a unit case for `pt-BR` and `zh-TW` (N6); the core and tools
   READMEs say their "add a language" section twice between them: one says it, the other points to it (N7, DRY).
 
+### Round 1, the fixes judged: critic A at 5a8360a (2026-12-09T11:29Z; report `audits-step-7-ground/g4-round-2.md` in the project files). G4 MEETS THE BAR; G1, G2, G3 and G5 stand.
+
+Ran: lint, knip, typecheck and the budgets, exit 0 (with S7-1d's first commits merged in); `bun test` 984 pass (2
+fail only for want of `.git` in the scratch copy; CI's `test` job at 5a8360a is green). F2, F3 and F4 are fixed:
+the new reader `font-letters.ts` agrees with fontTools on all 8 files; each letters file is what both weights hold;
+no font byte changed and `make-fonts.mjs` run again gives the same files. Broken on purpose, each failing: an extra
+`.woff2` and a `.png` in `fonts/`, a letter the cut lacks added to a letters file, a held letter taken out,
+`ja.json` removed (no longer skipped), the device-language match, the `pt.json` allowance, the steps said twice in
+core's README. Every changed check asserts more; `no-content`'s old caught cases are as they were.
+
+Notes, neither blocks: `font-letters.ts` is a 94-line hand-written reader (cmap formats 4 and 12, throws on any
+other), taken because no package may gain a dependency; the script's "Node 24" is stricter than needed (it gave the
+same files on Node 22.23.5).
+
+Still owed for G5: ci 48291470323 at 5a8360a had every job green but the browser pieces, where the tools'
+`newcomer` journey runs, still going. Critic A, or the lead, reads its end from GitHub before G5 is closed.
+Read by the lead at 11:30Z: that run was cancelled at 11:29:56Z by the next push (6a260f7, ci 48291925568 queued).
+No whole run has ended on the slice branch yet: every push cancels the run before it. G5 and G16 need one whole
+run, so the coordinator is asked for a quiet head (no push for the length of one run) once S7-1c and S7-1d report.
+
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins
   `allowedFolders` and `pt.json`, `ja.json`, `zh.json` and `ko.json` join `allowed`, with a comment naming D2 and D6;

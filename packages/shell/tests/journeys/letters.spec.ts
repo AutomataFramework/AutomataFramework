@@ -229,17 +229,35 @@ const measureNames = (page: Page): Promise<Measure[]> =>
         Number.parseFloat(rowLook.paddingLeft) -
         Number.parseFloat(rowLook.paddingRight) -
         (tick > 0 ? tick + Number.parseFloat(rowLook.columnGap) : 0)
+      // Its right edge stays in that room, and nothing around it hides part of it (an overflow, a clip).
+      const start = row.getBoundingClientRect().left + row.clientLeft + Number.parseFloat(rowLook.paddingLeft)
+      const outOfRoom = box.left < start - 0.5 || box.right > start + room + 0.5
+      let clipped = false
+      for (let around: Element | null = label; around && !clipped; around = around.parentElement) {
+        const its = getComputedStyle(around)
+        const edge = around.getBoundingClientRect()
+        const hides = around !== label && (its.overflowX !== 'visible' || its.overflowY !== 'visible')
+        clipped =
+          its.clipPath !== 'none' ||
+          (hides &&
+            (box.left < edge.left - 0.5 || box.right > edge.left + around.clientLeft + around.clientWidth + 0.5))
+      }
+      const [wrapWas, flexWas] = [label.style.whiteSpace, label.style.flex]
       label.style.whiteSpace = 'nowrap'
       label.style.flex = 'none'
       const whole = label.scrollWidth
-      label.style.whiteSpace = ''
-      label.style.flex = ''
+      label.style.whiteSpace = wrapWas
+      label.style.flex = flexWas
       return {
         text: label.textContent ?? '',
         fits: whole <= room + 0.5,
         lines: Math.round(box.height / Number.parseFloat(look.lineHeight)),
         cut:
-          label.scrollWidth > label.clientWidth + 1 || look.textOverflow === 'ellipsis' || look.visibility === 'hidden',
+          label.scrollWidth > label.clientWidth + 1 ||
+          look.textOverflow === 'ellipsis' ||
+          look.visibility === 'hidden' ||
+          outOfRoom ||
+          clipped,
         midWord,
         box: `${Math.round(box.width)}x${Math.round(box.height)}`,
       }
@@ -264,7 +282,8 @@ for (const language of ['en', 'es'])
     for (const event of ['skip', 'settings', 'accessibility', 'colours']) await send(page, event)
     await screenIs(page, 'colours')
     await page.evaluate(() => document.fonts.ready)
-    const ran = { fits: 0, wraps: 0 }
+    // Each way runs at its own size: names too wide for the row at 360, names that fit at 460.
+    const ran: Record<string, number> = {}
     for (const width of [360, 460]) {
       // oxlint-disable-next-line no-await-in-loop -- one size after the other
       await page.setViewportSize({ width, height: 640 })
@@ -272,13 +291,14 @@ for (const language of ['en', 'es'])
       const names = await measureNames(page)
       expect(names.length).toBeGreaterThan(3)
       for (const name of names) {
-        ran[name.fits ? 'fits' : 'wraps'] += 1
+        const branch = `${name.fits ? 'fits' : 'wraps'} at ${width}`
+        ran[branch] = (ran[branch] ?? 0) + 1
         const want = name.fits ? { lines: 1 } : {}
         expect(name, `${name.text} at ${width}`).toEqual({ ...name, ...want, cut: false, midWord: false })
       }
     }
-    expect(ran.fits, 'a name that fits was measured').toBeGreaterThan(0)
-    expect(ran.wraps, 'a name too wide for its row was measured').toBeGreaterThan(0)
+    expect(ran['wraps at 360'], 'a name too wide for its row, at 360').toBeGreaterThan(0)
+    expect(ran['fits at 460'], 'a name that fits its row, at 460').toBeGreaterThan(3)
     // Picking a colour moves no name: each label's box is the same ticked or not.
     await page.setViewportSize({ width: 360, height: 640 })
     const before = (await measureNames(page)).map((name) => name.box)

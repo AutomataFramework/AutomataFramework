@@ -132,6 +132,8 @@ test('1: an arrow pressed in the frame after "Keep it?" is answered keeps its fo
       // oxlint-disable-next-line no-await-in-loop -- one microtask at a time, never a frame
       await Promise.resolve()
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+    // Let go at once, as a person taps: a held arrow repeats after 800 ms, which a slow frame can reach.
+    window.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowDown', bubbles: true }))
     const moved = document.activeElement
     await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
     return [moved, document.activeElement].map((e) => e?.textContent?.replace(/\s+/g, ' ').trim() ?? '')

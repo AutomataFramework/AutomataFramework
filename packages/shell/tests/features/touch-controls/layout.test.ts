@@ -44,6 +44,10 @@ test('kept places are used only when there is one for each control', () => {
     { x: 0.9, y: 0.9, size: 1.5 },
   ]
   expect(placesFor(actions, kept)).toBe(kept)
+  // A kept layout stays where it was kept, in a short box or an upright one too.
+  expect(placesFor(actions, kept, 'short')).toBe(kept)
+  expect(placesFor(actions, kept, 'upright')).toBe(kept)
+  expect(placesFor(actions, [], 'short')).toEqual(firstPlaces(actions, 'short'))
 })
 
 test('a stick reads nothing near its middle and at most a full push at its edge', () => {
@@ -65,16 +69,24 @@ type Drawn = ReturnType<typeof drawn>
 const gapBetween = (a: Drawn, b: Drawn): number =>
   Math.max(b.left - a.right, a.left - b.right, b.top - a.bottom, a.top - b.bottom)
 
+// In a short box four buttons and a stick fit in a row only at the two smaller sizes; one row of 100 px buttons and
+// more cannot hold them 8 px apart.
+const fits = (buttons: number, size: number, shape: string) => !(shape === 'short' && buttons === 4 && size > 1)
+
 test('first places: 8 px or more between any two, from the box edges and the pause button, at every box and size (4-o)', () => {
-  // Upright and sideways boxes, from a small phone to a computer; the pause button is the top right 64 by 68 px.
+  // Upright and sideways boxes, from a small phone to a computer, and short ones: an example's frame on a sideways
+  // small phone is 640 by 212. The pause button is the top right 64 by 68 px.
   const boxes = [
-    [360, 640, true],
-    [390, 844, true],
-    [768, 1024, true],
-    [667, 375, false],
-    [640, 360, false],
-    [1024, 768, false],
-    [1280, 720, false],
+    [360, 640, 'upright'],
+    [390, 844, 'upright'],
+    [768, 1024, 'upright'],
+    [667, 375, 'sideways'],
+    [640, 360, 'sideways'],
+    [1024, 768, 'sideways'],
+    [1280, 720, 'sideways'],
+    [640, 212, 'short'],
+    [760, 240, 'short'],
+    [700, 260, 'short'],
   ] as const
   const found: string[] = []
   for (let buttons = 1; buttons <= 4; buttons += 1) {
@@ -85,9 +97,9 @@ test('first places: 8 px or more between any two, from the box edges and the pau
         .split('')
         .map((id) => action(id, 'button')),
     ]
-    for (const [width, height, upright] of boxes)
-      for (const size of touchSizes) {
-        const drawnBoxes = firstPlaces(actions, upright).map((place, at) =>
+    for (const [width, height, shape] of boxes)
+      for (const size of touchSizes.filter((one) => fits(buttons, one, shape))) {
+        const drawnBoxes = firstPlaces(actions, shape).map((place, at) =>
           drawn(actions[at]?.kind ?? 'button', { ...place, size }, width, height),
         )
         const pause = { left: width - 64, top: 0, right: width, bottom: 68 }
@@ -112,7 +124,7 @@ test('upright, Jump and Run start below the layout editor panel (its top two thi
     [360, 640],
     [768, 1024],
   ] as const) {
-    const [, jump, run] = firstPlaces(actions, true).map((place, at) =>
+    const [, jump, run] = firstPlaces(actions, 'upright').map((place, at) =>
       drawn(actions[at]?.kind ?? 'button', place, width, height),
     )
     // The middle of each, where a finger presses it, is clear of the panel.

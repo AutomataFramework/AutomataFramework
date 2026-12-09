@@ -182,32 +182,49 @@ test('13: a finger 12 px past Jump jumps; where two rings meet the nearer button
   }
 })
 
-test('15: the on-screen controls start apart, 8 px or more between any two and from the edges (4-o)', async ({
+test('15: the on-screen controls start apart, 8 px or more between any two, from the edges and the pause button (4-o)', async ({
   page,
   served,
 }) => {
   const copy = await gameWithRun(served.built)
   try {
     await play(page, copy.url)
-    const boxes = await page
-      .locator('button.pad')
-      .evaluateAll((pads) => pads.map((pad) => pad.getBoundingClientRect().toJSON() as DOMRect))
-    expect(boxes).toHaveLength(3)
-    const gaps = boxes.flatMap((one, at) =>
-      boxes
-        .slice(at + 1)
-        .map((other) =>
-          Math.max(other.left - one.right, one.left - other.right, other.top - one.bottom, one.top - other.bottom),
-        ),
-    )
-    for (const gap of gaps) expect(gap).toBeGreaterThanOrEqual(8)
-    // And 8 px or more inside the box: nothing flush on an edge, where half a ring would fall off it.
-    const box = await page.locator('.automata-shell .touch').evaluate((touch) => touch.getBoundingClientRect().toJSON())
-    for (const one of boxes)
-      expect(
-        Math.min(one.left - box.left, one.top - box.top, box.right - one.right, box.bottom - one.bottom),
-      ).toBeGreaterThanOrEqual(8)
-    await test.info().attach('controls', { body: await page.screenshot(), contentType: 'image/png' })
+    // The profile's own screen, then an example's frame on a sideways small phone: a box 640 by 212.
+    for (const size of [null, { width: 640, height: 212 }]) {
+      // oxlint-disable-next-line no-await-in-loop -- the second look is at the smaller box
+      if (size) await page.setViewportSize(size)
+      // oxlint-disable-next-line no-await-in-loop
+      await frames(page, 2)
+      // oxlint-disable-next-line no-await-in-loop
+      const boxes = await page
+        .locator('button.pad')
+        .evaluateAll((pads) => pads.map((pad) => pad.getBoundingClientRect().toJSON() as DOMRect))
+      expect(boxes).toHaveLength(3)
+      // oxlint-disable-next-line no-await-in-loop
+      const pause = await page.locator('.pausebtn').evaluate((one) => one.getBoundingClientRect().toJSON() as DOMRect)
+      const gaps = [...boxes, pause].flatMap((one, at, all) =>
+        all
+          .slice(at + 1)
+          .map((other) =>
+            Math.max(other.left - one.right, one.left - other.right, other.top - one.bottom, one.top - other.bottom),
+          ),
+      )
+      for (const gap of gaps)
+        expect(gap, `gaps at ${page.viewportSize()?.width} by ${page.viewportSize()?.height}`).toBeGreaterThanOrEqual(8)
+      // And 8 px or more inside the box: nothing flush on an edge, where half a ring would fall off it.
+      // oxlint-disable-next-line no-await-in-loop
+      const box = await page
+        .locator('.automata-shell .touch')
+        .evaluate((touch) => touch.getBoundingClientRect().toJSON())
+      for (const one of boxes)
+        expect(
+          Math.min(one.left - box.left, one.top - box.top, box.right - one.right, box.bottom - one.bottom),
+        ).toBeGreaterThanOrEqual(8)
+      // oxlint-disable-next-line no-await-in-loop
+      const shot = await page.screenshot()
+      // oxlint-disable-next-line no-await-in-loop
+      await test.info().attach(`controls-${box.width}x${box.height}`, { body: shot, contentType: 'image/png' })
+    }
   } finally {
     await copy.close()
   }

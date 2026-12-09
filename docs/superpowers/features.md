@@ -217,7 +217,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A held picture the browser cancels, or a page left behind, stops a game with no shell | `packages/2d/tests/features/run/run.spec.ts` | "a held picture the browser cancels, or a page left behind, stops the walk (4-h1)" |
 | A finger just past a button presses it; where two rings meet the nearer wins; never a mouse | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "13: a finger 12 px past Jump jumps; where two rings meet the nearer button wins; a mouse never near-misses" |
 | A floating stick comes to the thumb and goes home when let go | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "14: a floating stick comes to the thumb, walks the square, and goes home when let go" |
-| The on-screen controls start 8 px apart or more, and 8 px inside the edges | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "15: the on-screen controls start apart, 8 px or more between any two and from the edges (4-o)" |
+| The on-screen controls start 8 px apart or more, 8 px inside the edges and clear of the pause button, a 640 by 212 box too | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "15: the on-screen controls start apart, 8 px or more between any two, from the edges and the pause button (4-o)" |
 | No near miss while the layout editor is open, or on the pause button | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "13, never: no near miss while the layout editor is open, or for a finger on the pause button in a ring" |
 | A second finger lifted does not stop a walk | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "16: holding the picture, a second finger pressing and lifting Jump does not stop the walk (4-h2)" |
 

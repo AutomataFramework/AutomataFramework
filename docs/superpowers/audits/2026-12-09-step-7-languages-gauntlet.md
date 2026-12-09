@@ -635,3 +635,19 @@ files (`step-7-menus/floating-bar.patch`).
   the planted `fr.json` case stays. Critic A judges it with G3 to G5: only those entries were let in, a file planted
   beside them (a seventh pack, a font outside `fonts.json`, content in `fonts/`) still fails, and the `fr.json` case
   still fails for the reason it did.
+
+### Round 1's fixes judged: critic B at 4507071 (2026-12-09T14:20Z; report `audits-step-7-languages/critic-b-round-2.md` in the project files). G7, G8, G9, G10 and G16 MEET THE BAR; G6 NOT YET (one gap).
+
+- Evidence: ci 48318933310 on 4507071 whole green (10 browser pieces, gate); `[phone-webkit] look.spec` 19 of 19;
+  tablet ran every shell journey, both new specs and `newcomer`; criterion 14's median-of-20 green; `overflow:clip`
+  on WebKit closed. F1 read in the real frame (640x360): the question is up at 40 to 73 ms in the picked language,
+  at most 353 ms on a 10 Mbit/s line; English and answerable when the pack never comes. S12: `start` 700 of 700,
+  `languages` 149, `letters` 161. S3, S4, S5 and S7 each went red when broken on purpose. S1 passes in six languages.
+- **B2-1 (G6, criterion 2, blocks):** with the pack later than 0.3 s the question is read aloud twice, English
+  then the picked language at the next focus move (`Dialog.svelte` writes `data-spoken` back when the words
+  change). Sent to S7-1c at 14:21Z: spoken words one-shot in `Dialog.svelte` and a failing-first case. Under the
+  owner's 14:03 UTC rule this is the last fix for G6: critic B rechecks that fix only.
+- Left, not holding the piece: queue row 7-b (six items) and CB-w (round 1's S2).
+- For the screens page: S1's tighter notice padding (`frame/r2-notice-padding-{pt,es}-settings-text1.png`).
+- G14: built in by S7-1d at 2a0e1bf after the owner's card ("Raise it to 575", 14:05 UTC; `banner` 573 of 575).
+  Sent to critic C at 14:12Z.

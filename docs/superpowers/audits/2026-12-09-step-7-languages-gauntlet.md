@@ -560,6 +560,19 @@ Sent back to S7-1d (round 1's fix for N3, by the lead at 13:28Z; critic C judges
   (clipped by the row, a clip of 40%, the case cut to 360) and seen to fail each time. Sent by the lead to critic C
   at 13:31Z.
 
+### Round 1's fix judged (N3): critic C at 6e5af55 (2026-12-09T13:38Z; report `audits-step-7-menus/critic-c-round-6.md` in the project files). N3's check NOT YET; G15 not yet as a whole (N1, N2, N4 pass).
+
+Only `letters.spec.ts` changed; untouched it passes on `small-phone` and `computer` (12 pass); lint clean; **ci
+48313163493 on 6e5af55: all 10 browser pieces green, watched to its end.** Both of round 5's breaks now fail. A new
+break stays green: `overflow:hidden; max-height:1.5em` on the label shows only each wrapped name's first line
+("Red is hard to"; `round-6/break-one-line.png`; `scrollHeight` 48 against `clientHeight` 26).
+
+- R6-1, Important (a check that cannot fail), to S7-1d, N3's round 2 (sent by the lead, 13:39Z; critic C judges
+  it; round 3 would be N3's last): a label taller inside than its box is cut, and the parents' top and bottom edges
+  are tested too. The lead asked for the general form if it is no longer: every rectangle of the name's own text
+  lies inside the box that is left after every ancestor that hides or clips, the label included, and the lines are
+  counted from the text's rectangles; one rule for every side. `letters.spec.ts` only.
+
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins
   `allowedFolders` and `pt.json`, `ja.json`, `zh.json` and `ko.json` join `allowed`, with a comment naming D2 and D6;

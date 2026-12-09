@@ -630,10 +630,11 @@ for (const { name, size, textSize } of thinSides)
         const look = async (where: string): Promise<void> => {
           await settled(page)
           await frames(page, 2)
-          // What I1 asks: the notice whole, its words unbroken. (At Bigger text 2 in this box the Settings card itself has
-          // no room for a row, on main too: a queue row, not this case.)
+          // Everything journey 18 checks, but one known gap: at Bigger text 2 in the framed 212 px box the Settings card
+          // has no room for even one row, so the notice covers its Back. Main does the same; it is a queue row, not I1.
+          const knownGap = textSize === 2 && where === 'Settings'
           for (const problem of await noticeProblems(page))
-            if (!problem.startsWith('the notice covers')) found.push(`${where}: ${problem}`)
+            if (!(knownGap && problem.startsWith('the notice covers'))) found.push(`${where}: ${problem}`)
           await shoot(page, info, `${name} ${language} ${where}`)
         }
         await send(page, 'skip')

@@ -296,3 +296,18 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A short scrolled list has no top fade | `packages/shell/tests/journeys/small-screens.spec.ts` | "5-e: a scrolled list under 6em tall has no top fade, so the top and bottom fades never meet over its row" |
 | In the example's 212 px frame with the notice up, every menu, pause and win button shows whole; the notice steps beside the screen | `packages/shell/tests/journeys/small-screens.spec.ts` | "with the notice up, in" |
 | A built game keeps the debug library's licence line | `packages/tools/tests/features/commands/debug-licence.test.ts` | "each chunk of the ?debug library in a built game starts with its licence line" |
+| After a language is picked, "Keep it?" counts down from 10 and keeps it, by each way of the device | `packages/shell/tests/journeys/languages.spec.ts` | "counts down, and keeps it, by each way of this profile" |
+| Left alone, the count runs out and the language from before comes back | `packages/shell/tests/journeys/languages.spec.ts` | "1: left alone, the count runs out" |
+| The other button, Escape and Back put the language from before back | `packages/shell/tests/journeys/languages.spec.ts` | "each put the language from before back" |
+| A reload during the count starts in the language from before | `packages/shell/tests/journeys/languages.spec.ts` | "3: a reload 3 s into the count starts in the language from before" |
+| A page hidden during the count comes back in the language from before | `packages/shell/tests/journeys/languages.spec.ts` | "edge: the page hidden 2 s into the count" |
+| English loads only the Latin letters; a language's words and letters are fetched once, when picked | `packages/shell/tests/journeys/languages.spec.ts` | "5, 6, 14: English fetches no pack and only the Latin letters" |
+| Japanese keeps Noto Sans JP with the top contrast and the dyslexia-friendly letters | `packages/shell/tests/journeys/languages.spec.ts` | "6: with the top contrast level and with the dyslexia-friendly letters" |
+| While the words and letters are on their way, words show at once in the letters there are | `packages/shell/tests/journeys/languages.spec.ts` | "7: while the pack and the letters are held back" |
+| Words or letters that fail to come show English, warn, and are tried again | `packages/shell/tests/journeys/languages.spec.ts` | "edge: a pack and letters that fail show English" |
+| The Latin letters failing at start-up still reach the menu | `packages/shell/tests/journeys/languages.spec.ts` | "edge: the Latin letters failing at start-up still reach the menu" |
+| Offline, a language already fetched changes without fetching | `packages/shell/tests/journeys/languages.spec.ts` | "edge: once a language is there, changing language offline fetches nothing" |
+| The Language screen with six languages fits at each text size and with the dyslexia-friendly letters | `packages/shell/tests/journeys/languages.spec.ts` | "8: the Language screen with six languages, at each text size" |
+| In the example's short box the language list and the question fit | `packages/shell/tests/journeys/languages.spec.ts` | "8: in the example's short box" |
+| A press on a language shows its words in under 100 ms | `packages/shell/tests/journeys/languages.spec.ts` | "14: a press on a language puts its words on screen in under 100 ms" |
+| A built game carries each font and each language pack as a file of its own, none of them loaded first | `packages/tools/tests/features/commands/languages-built.test.ts` | "each font and each pack of a built game is a file of its own" |

@@ -64,14 +64,14 @@ export async function loadFiles(
   return { ok: true, value: { manifest, ofKind, flow, screens, huds, episodes } }
 }
 
-/** The box the canvas and the shell sit in, filling `root` (the whole page by default). */
+/** The box the canvas and the shell sit in, filling `root`; clipped, so a focus never scrolls the game out of place. */
 export function openBox(root: HTMLElement): HTMLElement {
   if (root === document.body) {
     document.body.style.cssText = 'margin:0;background:#000'
     document.documentElement.style.cssText = 'background:#000'
   }
   const box = document.createElement('div')
-  box.style.cssText = `position:${root === document.body ? 'fixed' : 'absolute'};inset:0;overflow:hidden;background:#000;display:flex;align-items:center;justify-content:center`
+  box.style.cssText = `position:${root === document.body ? 'fixed' : 'absolute'};inset:0;overflow:clip;background:#000;display:flex;align-items:center;justify-content:center`
   root.replaceChildren(box)
   return box
 }

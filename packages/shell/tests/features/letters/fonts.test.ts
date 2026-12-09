@@ -6,23 +6,25 @@ const device = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 
 test("the default's title, main and plain lists: Noto Sans and the language's letters, then the device's", () => {
   for (const list of [softLook.fonts.title, softLook.fonts.main, softLook.fonts.plain])
-    expect(fontList(list)).toBe(`var(--automata-letters), ${device}`)
+    expect(fontList(list)).toBe(`var(--automata-letters, "Noto Sans"), ${device}`)
 })
 
 test("the default's readable list keeps the dyslexia-friendly letters first, as hasFontFace needs", () => {
-  expect(fontList(softLook.fonts.readable)).toBe(`'OpenDyslexic', var(--automata-letters), ${device}`)
+  expect(fontList(softLook.fonts.readable)).toBe(`'OpenDyslexic', var(--automata-letters, "Noto Sans"), ${device}`)
 })
 
 test("a theme's own list keeps its families and its own tail, with the framework's letters between", () => {
-  expect(fontList("'Pixel', monospace")).toBe("'Pixel', var(--automata-letters), monospace")
+  expect(fontList("'Pixel', monospace")).toBe(`'Pixel', var(--automata-letters, "Noto Sans"), monospace`)
 })
 
 test("a list with no generic family ends in the default's device letters", () => {
-  expect(fontList("'Pixel', 'Other Font'")).toBe(`'Pixel', 'Other Font', var(--automata-letters), ${device}`)
+  expect(fontList("'Pixel', 'Other Font'")).toBe(
+    `'Pixel', 'Other Font', var(--automata-letters, "Noto Sans"), ${device}`,
+  )
 })
 
 test('a list that is only a generic family gets the letters before it', () => {
-  expect(fontList('monospace')).toBe('var(--automata-letters), monospace')
+  expect(fontList('monospace')).toBe(`var(--automata-letters, "Noto Sans"), monospace`)
 })
 
 test("a look's four lists all go through fontList, and nothing else changes", () => {
@@ -32,10 +34,10 @@ test("a look's four lists all go through fontList, and nothing else changes", ()
   }
   const lettered = withLetters(look)
   expect(lettered.fonts).toEqual({
-    title: "'Pixel', var(--automata-letters), monospace",
-    main: `var(--automata-letters), ${device}`,
-    plain: `var(--automata-letters), ${device}`,
-    readable: `'OpenDyslexic', var(--automata-letters), ${device}`,
+    title: `'Pixel', var(--automata-letters, "Noto Sans"), monospace`,
+    main: `var(--automata-letters, "Noto Sans"), ${device}`,
+    plain: `var(--automata-letters, "Noto Sans"), ${device}`,
+    readable: `'OpenDyslexic', var(--automata-letters, "Noto Sans"), ${device}`,
   })
   expect({ ...lettered, fonts: look.fonts }).toEqual(look)
 })

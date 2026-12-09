@@ -1,0 +1,9 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "gameName": "テストゲーム",
+  "stars": "スター",
+  "time": "タイム",
+  "move": "移動",
+  "jump": "ジャンプ",
+  "starCaught": "スターをゲット"
+}

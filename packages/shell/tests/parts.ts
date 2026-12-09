@@ -1,4 +1,4 @@
-// The shell's parts: its feature folders grouped into twenty-four named parts, each with its own line budget. Both the
+// The shell's parts: its feature folders grouped into twenty-six named parts, each with its own line budget. Both the
 // architecture test and `scripts/check-line-budgets.ts` read this table, so it is the one place the grouping lives.
 //
 // Two rules keep it true:
@@ -15,7 +15,10 @@ export type Part = { name: string; budget: number; features: string[] }
 
 /** The shell's parts, lowest first. A part uses only itself and the parts before it. */
 export const parts: Part[] = [
-  { name: 'base', budget: 800, features: ['formats', 'words', 'bus', 'settings'] },
+  // Split for step 8 (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do not ask me"): the
+  // Game speed setting and the drop-down row took `base` to 803 of 800, so the settings are a part of their own.
+  { name: 'base', budget: 600, features: ['formats', 'words', 'bus'] },
+  { name: 'settings', budget: 400, features: ['settings'] },
   { name: 'look', budget: 550, features: ['theme'] },
   { name: 'page', budget: 550, features: ['graphics', 'page', 'top-bar', 'press-to-start'] },
   // Split out of `page` for step 6's sound (owner card D2, 2026-12-09 02:22 UTC).
@@ -52,6 +55,10 @@ export const parts: Part[] = [
   { name: 'root', budget: 350, features: ['root'] },
   { name: 'flow', budget: 300, features: ['flow', 'next-episode'] },
   // `play` (650) split in two for step 7 (owner card D3, 2026-12-09 05:04 UTC).
+  // Split for step 8 (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do not ask me"):
+  // `play` was 321 of 350 before step 8's game speed and round, so the speed a step runs at (`speedOf`) is a part of
+  // its own below it.
+  { name: 'speed', budget: 100, features: ['speed'] },
   { name: 'play', budget: 350, features: ['play'] },
   { name: 'navigate', budget: 450, features: ['navigate'] },
   { name: 'debug', budget: 350, features: ['debug'] },

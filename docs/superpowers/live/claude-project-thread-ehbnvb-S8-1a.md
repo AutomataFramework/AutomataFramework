@@ -1,4 +1,4 @@
 - Task: S8-1a, the ground of step 8 (spec task S8-1.1), on the shared slice branch.
-- Last commit: the two moves and the parts (fold, replay, root; pieces split into pieces and host), 2026-12-09T14:30Z.
-- Next step: the gameSpeed setting, formats, host members and stand-ins, api types, the words, playwright.config.ts.
-- Open decisions: none. `play` (321 of 350) is S8-1c's to split if its lines go over (owner rule 2026-12-09 14:23 UTC).
+- Last commit: gameSpeed, formats (sliderRanges, section, has-replay, has-buttons, tap), splits of base and play, 2026-12-09T14:31Z.
+- Next step: host members and stand-ins, api.ts types, the words in six languages, playwright.config.ts.
+- Open decisions: none.

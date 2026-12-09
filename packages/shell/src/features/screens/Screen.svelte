@@ -167,7 +167,7 @@
             value={$settings[item.setting] as boolean}
             onchange={(v) => host.set(item.setting, v as never)}
           />
-        {:else}
+        {:else if item.type === 'list'}
           <List {item} />
         {/if}
       {/each}

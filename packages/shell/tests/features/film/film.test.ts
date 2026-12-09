@@ -32,7 +32,7 @@ function standIn(options: { sandboxed?: boolean; ticks?: number; stopAfter?: num
   const viewer = createViewer(() => {})
   viewer.open(port)
   viewer.command('go-to', 130)
-  // The picture is a 2D copy made at once: the copy's PNG says the tick the canvas was copied at.
+  // The picture and each video frame are 2D copies, made at once: each says the tick the canvas was copied at.
   let copied = -1
   const still = {
     width: 0,
@@ -60,7 +60,7 @@ function standIn(options: { sandboxed?: boolean; ticks?: number; stopAfter?: num
     Quality: Plain,
     CanvasSource: class {
       async add(at: number): Promise<void> {
-        filmed.push({ at, tick: drawn.at(-1) ?? -1 })
+        filmed.push({ at, tick: copied })
         if (filmed.length === options.stopAfter) film.stop()
       }
     },

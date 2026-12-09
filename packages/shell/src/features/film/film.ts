@@ -19,6 +19,18 @@ const savedFor = 2000
 const even = (size: number): number => size - (size % 2)
 
 /**
+ * A plain 2D canvas that the stage's canvas is copied into, in the same task as it is drawn. Read straight from a
+ * canvas the GPU draws, WebKit gives a video frame upside down; a copy drawn with `drawImage` is the right way up.
+ */
+function plainCanvas(like: HTMLCanvasElement, width: number, height: number) {
+  const canvas = like.ownerDocument.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const pen = canvas.getContext('2d')
+  return { canvas, copy: (): void => pen?.drawImage(like, 0, 0) }
+}
+
+/**
  * The film: saves the replay the viewer shows as a picture of its moment, or its whole round as a video, through the
  * one seam for files. A video steps the round from its first tick, one frame a tick at 60 a second, drawn by the
  * stage onto its own canvas (so no HUD, cross or bar), with the round's sounds mixed in; then the replay is put back
@@ -67,11 +79,10 @@ export function createFilm<GameState>(parts: {
     const kit = await loaded()
     const [width, height] = [stage.canvas.width, stage.canvas.height]
     const output = new kit.Output({ format: new kit.Mp4OutputFormat(), target: new kit.BufferTarget() })
-    const odd = width !== even(width) || height !== even(height)
-    const video = new kit.CanvasSource(stage.canvas, {
+    const frame = plainCanvas(stage.canvas, even(width), even(height))
+    const video = new kit.CanvasSource(frame.canvas, {
       codec: 'avc',
       quality: new kit.Quality({ bitrate: bitrateFor(width, height) }),
-      ...(odd ? { transform: { width: even(width), height: even(height), fit: 'fill' as const } } : {}),
     })
     output.addVideoTrack(video, { frameRate: 60 })
     const codec = await kit.getFirstEncodableAudioCodec(['aac', 'opus'], { numberOfChannels: 2, sampleRate })
@@ -91,6 +102,7 @@ export function createFilm<GameState>(parts: {
       port.step()
       asks.push(port.drain(false))
       draw()
+      frame.copy()
       // oxlint-disable-next-line no-await-in-loop -- one frame at a time, as the encoder takes them
       await video.add(done / 60, 1 / 60)
       saving.set({ done: done + 1, all })
@@ -144,14 +156,11 @@ export function createFilm<GameState>(parts: {
     async savePicture(): Promise<void> {
       if (saving.get()) return
       const { first, now: at } = viewer.at.get()
-      // Drawn afresh and copied at once: a canvas the GPU draws keeps its picture only until the frame is shown, and
-      // WebKit's toBlob reads it later, when it is blank. The copy is a plain 2D canvas, which keeps its picture.
+      // Drawn afresh and copied at once: a canvas the GPU draws keeps its picture only until the frame is shown.
+      const still = plainCanvas(stage.canvas, stage.canvas.width, stage.canvas.height)
       draw()
-      const still = stage.canvas.ownerDocument.createElement('canvas')
-      still.width = stage.canvas.width
-      still.height = stage.canvas.height
-      still.getContext('2d')?.drawImage(stage.canvas, 0, 0)
-      const picture = await new Promise<Blob | null>((done) => still.toBlob(done, 'image/png'))
+      still.copy()
+      const picture = await new Promise<Blob | null>((done) => still.canvas.toBlob(done, 'image/png'))
       if (!picture) return
       await parts.where.saveFile(picture, fileName(parts.name, now(), 'png', at - first))
       say('picture')

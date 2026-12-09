@@ -6,7 +6,8 @@ type Events = Pick<EventTarget, 'addEventListener' | 'removeEventListener'>
  * opened, a question or dialog, an action waiting for its key. Back takes one step; the shell's own ways back take
  * their entries away (one `go`, whose own popstate is skipped). Before the first press nothing is pushed, as a browser
  * would skip entries made without one; off, it leaves the history alone. After a reload the page starts over on its
- * first screen, so the entries left from before are gone back over at once.
+ * first screen, so the entries left from before are gone back over at once. One `go` at a time: in WebKit a push or a `go`
+ * made before the last `go` lands drops it, its popstate never comes, and the next Back would be skipped in its place.
  */
 export function followBack(options: {
   on: boolean
@@ -19,7 +20,7 @@ export function followBack(options: {
   let pushed = 0
   let skip = 0
   function sync(): void {
-    if (!options.on || !armed) return
+    if (!options.on || !armed || skip > 0) return
     const want = options.depth()
     while (pushed < want) options.history.pushState({ automataStep: (pushed += 1) }, '')
     if (want >= pushed) return
@@ -34,7 +35,10 @@ export function followBack(options: {
     sync()
   }
   const popped = (event: Event): void => {
-    if (skip > 0) return void (skip -= 1)
+    if (skip > 0) {
+      skip -= 1
+      return sync()
+    }
     const step = (event as PopStateEvent).state as { automataStep?: number } | null
     pushed = step?.automataStep ?? 0
     options.back()

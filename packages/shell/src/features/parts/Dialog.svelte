@@ -19,9 +19,12 @@
     answer(id: string): void
   } = $props()
 
-  // The main answer takes the focus as the dialog opens, so keys, a pad and a screen reader start there.
+  // The main answer takes the focus as the dialog opens, so keys, a pad and a screen reader start there; a frame late,
+  // so the key that opened it does not answer it too. Arrows pressed before that frame already put the focus inside it.
   function first(node: HTMLElement) {
-    requestAnimationFrame(() => node.querySelector<HTMLElement>('button.primary, button')?.focus())
+    requestAnimationFrame(() => {
+      if (!node.contains(document.activeElement)) node.querySelector<HTMLElement>('button.primary, button')?.focus()
+    })
   }
 </script>
 

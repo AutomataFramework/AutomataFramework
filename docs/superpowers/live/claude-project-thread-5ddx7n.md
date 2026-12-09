@@ -1,0 +1,4 @@
+- Current task: fit the "Keep it?" question in short boxes (7-w walk FAILs 1 and 2), lane 2, packages/shell.
+- Last commit: 03d8861 (main), 2026-12-09 19:10 UTC; the fix and its test are the next commit.
+- Next step: open the draft pull request with its preview link, then the Fable 5.2 review.
+- Open decisions: none.

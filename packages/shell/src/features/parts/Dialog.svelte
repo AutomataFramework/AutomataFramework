@@ -48,8 +48,11 @@
       },
     }
   }
-  // In a short box (a phone held sideways, a game in a small frame) the card comes in and the answers sit side by
-  // side, so both show at once; they fall back under each other when the box is too narrow for two.
+  // In a short box (a phone held sideways, a game in a small frame) the card comes in, the title and count are smaller
+  // on one line, and the answers sit side by side, under each other when the box is too narrow for two.
+  const shortTitle = '[@container(max-height:24em)]:text-[length:min(1.3em,7cqw)]'
+  const titleRow = 'flex flex-col items-center gap-8 [@container(max-height:24em)]:flex-row [@container(max-height:24em)]:items-baseline [@container(max-height:24em)]:justify-center [@container(max-height:24em)]:gap-x-6'
+  const countLook = `count m-0 flex-none text-center font-title font-bold leading-none ${ui.bigTitle} ${shortTitle}`
 </script>
 
 <div
@@ -61,17 +64,12 @@
   use:enter={'card'}
   use:first
 >
-  <header class={ui.header}>
-    <h1 id="automata-dialog-title" class="{ui.title} {ui.bigTitle} in-[.readable]:leading-[1.3]">
+  <header class="{ui.header} {titleRow}">
+    <h1 id="automata-dialog-title" class="{ui.title} {ui.bigTitle} {shortTitle} in-[.readable]:leading-[1.3]">
       {say(dialog.title)}
     </h1>
+    {#if $count != null}<p class={countLook} aria-hidden="true">{$count}</p>{/if}
   </header>
-  {#if $count != null}<p
-      class="count m-0 text-center font-title font-bold leading-none {ui.bigTitle}"
-      aria-hidden="true"
-    >
-      {$count}
-    </p>{/if}
   {#if dialog.body}<p class="text {ui.question}">{say(dialog.body)}</p>{/if}
   <div
     class={[

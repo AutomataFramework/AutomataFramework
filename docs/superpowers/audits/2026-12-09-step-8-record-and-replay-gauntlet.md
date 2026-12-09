@@ -252,3 +252,10 @@ test changes are only S8-1c's rows. CI's 6 red pieces are all S8-1d's (in its ro
   and cancel on computer and WebKit tablet (no touch drag in Playwright, so skipped on small-phone); G14-2 body lists
   13 journeys; G14-3 update median 0.1 ms on `main` and branch (p90 0.2). Both critic B threads judge round 2.
   New piece G9b (criterion 11a, Save video and Save picture) waits on the owner's placement card; its own 2 rounds.
+- 2026-12-09T16:34Z: S8-1d's round 1 fix 3a9c63c (pushed as 6e926b6): C1 no row word cut (a row keeps its longest
+  word whole and drops its setting below), short box top padding trimmed; C2 `look` and `motion` open their
+  sections; C3 a reveal in `fold/drop.ts` used by `navigate.ts` (449/450); C4 `lineOf` matches the id line, tests
+  assert 14 and 19. Two cases of criterion 19 no layout can meet; the lead's call, spec changed: a heading that cannot
+  fit one line breaks at a space, never mid-word; in the 212 px box with dyslexia letters at those sizes the heading
+  shows whole and the first row is one arrow or scroll away. S8-1d changes test 19 to the new words (named in the
+  pull request as a check changed with its criterion), then critic C judges round 2.

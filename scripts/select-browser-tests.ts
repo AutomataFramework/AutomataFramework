@@ -117,22 +117,26 @@ export function splitAlone(keys: string[]): { together: string[]; alone: string[
   return { together: keys.filter((key) => !isAlone(key)), alone: keys.filter(isAlone) }
 }
 
-const median = (values: number[]): number => {
+/**
+ * The 90th percentile of `values`, by nearest rank. A pair with no recorded time is a spec `main` has not run yet,
+ * usually a new and long one: weighed as the median, new specs were packed together beside a long one and ran a piece
+ * past its time (owner, 2026-12-09 19:44 UTC).
+ */
+const ninetieth = (values: number[]): number => {
   const sorted = [...values].toSorted((a, b) => a - b)
-  const middle = Math.floor(sorted.length / 2)
-  return sorted.length % 2 === 1 ? (sorted[middle] ?? 0) : ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2
+  return sorted[Math.min(sorted.length - 1, Math.floor(0.9 * sorted.length))] ?? 0
 }
 
 const byName = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
 
-/** Each pair's weight: its recorded time, or the median of the known ones, or 1 each when no time is known. */
+/** Each pair's weight: its recorded time, or the 90th percentile of the known ones, or 1 each when none is known. */
 function weigh(pairs: string[], times: Record<string, number>): { key: string; weight: number }[] {
   const timeOf = (key: string): number | undefined => {
     const time = times[key]
     return typeof time === 'number' && Number.isFinite(time) ? time : undefined
   }
   const known = pairs.map(timeOf).filter((time): time is number => time !== undefined)
-  const fallback = known.length > 0 ? median(known) : 1
+  const fallback = known.length > 0 ? ninetieth(known) : 1
   return [...new Set(pairs)]
     .map((key) => ({ key, weight: timeOf(key) ?? fallback }))
     .toSorted((a, b) => b.weight - a.weight || byName(a.key, b.key))
@@ -232,7 +236,8 @@ function packByReplay(
 /**
  * Splits pairs into `count` pieces that finish as close together as they can. Both fillings are worked out and the one
  * whose slowest piece is quicker by `estimate` is kept, the replay on a tie, so the replay can never make it worse.
- * A pair with no recorded time weighs the median of the known ones; with no times at all every pair weighs the same.
+ * A pair with no recorded time weighs the 90th percentile of the known ones; with no times at all every pair weighs
+ * the same.
  * `order` is Playwright's listed order (sorted by name when not given). Every input is fixed by the commit, so every
  * machine gets the same answer.
  */

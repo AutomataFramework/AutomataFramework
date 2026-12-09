@@ -100,7 +100,7 @@ export const skip = 'absolute inset-x-0 bottom-16 text-[0.9em] text-muted'
 /** A pop-up: a small card at the bottom middle of the stage, its words, maybe a button, and a ×. */
 export const popups =
   'absolute z-4 left-1/2 bottom-[calc(0.7em+env(safe-area-inset-bottom,0px))] [transform:translateX(-50%)] flex flex-col gap-5 w-[min(100%_-_1.4em,26em)] pointer-events-none'
-export const popup = `relative isolate flex items-center gap-6 py-5.5 pr-5 pl-10 [@container(max-height:24em)]:py-3 text-words font-semibold pointer-events-auto ${flat} [&>.shape_.body]:stroke-words [&>.shape_.body]:[stroke-width:var(--outline)] [&>.shape]:[filter:drop-shadow(0_0.4em_1em_rgba(0,0,0,0.35))]`
+export const popup = `relative isolate flex items-center gap-6 py-5.5 pr-5 pl-10 short-box:py-3 text-words font-semibold pointer-events-auto ${flat} [&>.shape_.body]:stroke-words [&>.shape_.body]:[stroke-width:var(--outline)] [&>.shape]:[filter:drop-shadow(0_0.4em_1em_rgba(0,0,0,0.35))]`
 export const close = 'flex-none size-[44px] text-[1.4em] leading-none text-inherit'
 /** The loading screen: words over a bar, black and white before any theme is read. */
 export const loading =

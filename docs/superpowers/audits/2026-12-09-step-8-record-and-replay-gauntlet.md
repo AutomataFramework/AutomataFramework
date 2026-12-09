@@ -130,3 +130,12 @@ coordinator.
   queue row: after an in-page load `context().now` keeps the old game's inputs (`wasPressed` on the first tick).
 - For step 7, to the coordinator: #190's branch conflicts with `main` in `top-bar/top-bar.ts` (#191).
 - G3, G4 wait for S8-1b's removal commit; G1, G2 for S8-1a.
+- 2026-12-09T14:29Z: S8-1b's removal at 9d070f1: `packages/2d` back to 23383ea; criteria 1, 5, 6 kept; Nit 1's case
+  added; core 3137 of 3500. S8-1e started (coordinator).
+
+### Round 1, the fixes judged: critic A at 9d070f1 (2026-12-09T14:30Z). G3, G4, G5 MEET THE BAR. S8-1b is done.
+
+Ran: core and 2d unit tests 265 pass; lint, typecheck, knip, budgets clean. No `stepShare`, `beforeStep` or
+`restarts` left; core tests only added. Breaks: loop 6 of 6 caught; slow motion 5 of 6 (the one missed, removing
+the cap at 1, changes nothing: the mark starts at 1 and keeps the slower); Nit 1's case red with either clearing
+line removed. G1, G2 wait for S8-1a's full report.

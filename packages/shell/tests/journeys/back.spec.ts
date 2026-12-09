@@ -46,6 +46,9 @@ test('16: Back goes back one screen per press, pauses play, leaves a waiting act
   await screenIs(page, 'pause')
   await page.getByRole('button', { name: 'Resume' }).click()
   await screenIs(page, 'play')
+  // A step must run first, or a new game has nothing to lose and Main menu below would not ask (a busy machine can
+  // pause before the first step; flaky record 2026-12-09-saves-keys-leave-after-load).
+  await page.waitForFunction(() => window['__automata'].state().tick > 0)
   await page.keyboard.press('Escape')
   await screenIs(page, 'pause')
   // A question is a step: Back closes it and stays (play is not saved, so Main menu asks first).

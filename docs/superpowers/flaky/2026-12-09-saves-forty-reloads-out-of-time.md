@@ -1,0 +1,28 @@
+# `saves.spec.ts` forty reloads: the game runs out of time in the last rounds
+
+Cause: the test's own play time, not the shell. Rounds 20 to 39 of "hidden on the checkpoint frame or anywhere in
+play, then reloaded at once, 40 times" never start a new game: each one loads the Autosave and plays on, so the test
+game's 6 second level timer (`level.json` `"seconds": 6`, 360 ticks) keeps counting down across all twenty rounds.
+Each round plays 1 to 30 ticks on purpose (`ticks(page, 1 + (next() % 30))`), plus whatever runs while the test opens
+the saves screen, presses the card, and waits for play. On a busy machine those extra ticks are more, the 360 run out,
+and the game shows "Out of time": the tick stops, so `ticks()` at line 575 waits its 15 s and fails (or, when the loss
+lands first, `screenIs(page, 'play')` sees "lose"). Not step 7's window pause (criterion 11): no blur fires in the
+test, and the loss is the game's own timer.
+
+- Seen: CI run 48332316306 (`ci`), job "browser 1 of 10" (148404167041), `[computer]` (Chromium), on the step 7
+  branch head 276dd52 (docs only after 6ff3432, where it passed), 2026-12-09 15:11 UTC.
+  `page.waitForFunction: Timeout 15000ms exceeded` at `saves.spec.ts:575` via line 25. No report was kept for piece 1.
+- Reproduced here on 276dd52: `--repeat-each 4 --workers 4` (computer) failed 1 of 4 with "Waited for the screen
+  "play" but the game showed "lose"" and the page showing "Out of time".
+- Measured (one worker, it passed): the time left after each Autosave load, in ticks: rounds 0 to 19 at 358 to 360
+  (a new game each round); then 347, 324, 313 … 79, 74, 67 at round 39. Twenty rounds spend 293 of the 360 ticks on a
+  quiet machine, leaving 67; four workers on four cores spend the rest.
+- Before step 7: the test (step 5, 9e15484, 2026-12-08) and the 6 s level (2026-12-03) are both older than step 7,
+  so `main` has had the same risk since step 5. Not the `saves.spec.ts:90` flake seen on main earlier today.
+- Never retried to green.
+- Fix (not made: `saves.spec.ts` is not S7-1d's file; for its owner): the second half starts a new game every few
+  rounds as the first half does, or loads from a fresh game at round 30, so no run of reloads can spend the timer;
+  or the test checks `ticksLeft` and starts a new game when under 120. Any of these keeps what the test proves (each
+  reload after a hide still reads the Autosave).
+
+Open.

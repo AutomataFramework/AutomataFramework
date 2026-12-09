@@ -17,7 +17,7 @@
   import type { Dialog as DialogFile } from '../parts/parts.ts'
   import Captions from '../access/Captions.svelte'
   import SavingSign from '../saves-screen/SavingSign.svelte'
-  import Screen from './Screen.svelte'
+  import Screen from '../screens/Screen.svelte'
   import type { Screen as ScreenFile } from '../formats/formats.ts'
 
   let {

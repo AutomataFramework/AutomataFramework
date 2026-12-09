@@ -9,7 +9,6 @@ import {
   createSaves,
   defaultBindings,
   editionOf,
-  entityCounts,
   hashState,
   provide,
   recordChanges,
@@ -21,7 +20,8 @@ import { mount, unmount } from 'svelte'
 import { atom } from 'nanostores'
 import * as shellMessages from '../../../compiled/messages.js'
 import { type Events, createEvents } from '../bus/bus.ts'
-import { openDebug, wantsDebug } from '../debug/debug.ts'
+import { wantsDebug } from '../debug/debug.ts'
+import { wireDebug } from '../debug/wire.ts'
 import { questionScreen } from '../error/error.ts'
 import { createAccess } from '../access/access.ts'
 import { type Credits, type PageFile, type Theme, pauseWhenAway } from '../formats/formats.ts'
@@ -53,7 +53,7 @@ import { createPadReader } from '../remap/pad.ts'
 import { createSaveFiles } from '../saves-screen/files.ts'
 import { createSavingSign } from '../saves-screen/sign.ts'
 import { addLook } from '../screens/look.ts'
-import Shell from '../screens/Shell.svelte'
+import Shell from '../root/Shell.svelte'
 import { browserAsks, createSettings } from '../settings/settings.ts'
 import { connectSound } from '../sound/sound.ts'
 import { cssVars, hasFontFace, registerFonts } from '../theme/css.ts'
@@ -417,23 +417,9 @@ async function begin<GameState>(
   const guard = guardPage(window, () => navigator.fail())
   setup.events.on('send', (event) => (event === 'retry' || event === 'main-menu') && guard.clear())
 
-  // The game's loop, held still by the debug window when it asks (Decorator over the loop's hooks).
-  let held = false
-  let oneTick = false
-  // Before "Click to try" is pressed, the game stays on its first frame.
+  // The game's loop, held still by the debug window when it asks, and on its first frame until "Click to try".
   let waitingForPress = page.pressToStart === true
-  const start = session.start
-  session.start = (hooks) =>
-    start({
-      ...hooks,
-      playing: () => {
-        if (waitingForPress || !hooks.playing()) return false
-        if (!held) return true
-        const go = oneTick
-        oneTick = false
-        return go
-      },
-    })
+  const debug = wireDebug({ own: setup.own, session, waiting: () => waitingForPress })
   navigator.run()
 
   const newVersion = watchVersion({
@@ -494,34 +480,15 @@ async function begin<GameState>(
   }
   setup.api.started = true
 
-  if (wantsDebug(location.search)) {
-    const debug = await openDebug({
+  if (wantsDebug(location.search))
+    setup.api.debug = await debug.open({
       box,
-      read: () => {
-        const stats = provide(setup.own, frameStats)
-        return {
-          fps: stats.fps,
-          lowest: stats.lowest,
-          worstMs: stats.worstMs,
-          tick: session.state().tick,
-          hash: hashState(session.state() as State<unknown>),
-          screen: setup.api.screen(),
-          graphics: ['auto', 'low', 'medium', 'high'][graphics.level.get()] ?? '',
-          sounds: sound.played(),
-          ...entityCounts(session.state().world),
-          groups: [...(systemTimes?.().groups ?? [])],
-          sets: [...(systemTimes?.().sets ?? [])],
-          timers: [...(systemTimes?.().named ?? [])],
-        }
-      },
-      actions: {
-        freeze: (on) => void (held = on),
-        stepOnce: () => void (oneTick = true),
-        send: (event) => setup.events.emit('send', event),
-      },
+      screen: () => setup.api.screen(),
+      graphics: () => ['auto', 'low', 'medium', 'high'][graphics.level.get()] ?? '',
+      sounds: () => sound.played(),
+      systemTimes,
+      changes,
+      send: (event) => setup.events.emit('send', event),
       events: [...new Set(Object.values(flowFile.screens).flatMap((screen) => Object.keys(screen.on)))].toSorted(),
-      changes: () => changes?.() ?? [],
     })
-    setup.api.debug = debug
-  }
 }

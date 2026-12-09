@@ -69,7 +69,7 @@
   // box starts again from one column.
   let pairs = $state(false)
   const resized = (): void => void (pairs = false)
-  const menu = $derived(!rows && items.length > 2 && items.every((item) => item.type === 'button'))
+  const menu = $derived(!rows && items.filter((item) => item.type === 'button').length > 2)
   // The last 2.2em of the list fades while more is hidden below, and the first 2.2em while some is hidden above, unless
   // the list is under 6em tall, where the two fades would meet over its one row.
   function fade(node: HTMLElement) {
@@ -135,7 +135,7 @@
         ui.list,
         short.list,
         { more, rows, pairs },
-        pairs && 'grid! grid-cols-2 gap-x-5.5 [&>.item:not(.primary)]:px-6 [&>.primary]:col-span-2',
+        pairs && 'grid! grid-cols-2 gap-x-5.5 [&>.item:not(.primary)]:px-6 [&>.primary]:col-span-2 [&>p]:col-span-2',
         above ? (more ? ui.fadesBoth : ui.fadesAbove) : more && ui.fades,
       ]}
       use:fade

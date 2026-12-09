@@ -4,7 +4,19 @@
 // size, on the small phone held sideways with the top bar and the controls strip on (667 by 375), and in the example's
 // short box (640 by 360, the game's box 212 px tall), with the pause screen under the can't-keep-saves notice there.
 import type { Page, TestInfo } from '@playwright/test'
-import { expect, framed, frames, open, padPress, padStandIn, reopened, screenIs, test, walkTo } from '../lib/fixture.ts'
+import {
+  changeFile,
+  expect,
+  framed,
+  frames,
+  open,
+  padPress,
+  padStandIn,
+  reopened,
+  screenIs,
+  test,
+  walkTo,
+} from '../lib/fixture.ts'
 
 type Size = { name: string; viewport?: { width: number; height: number }; page?: boolean }
 type Box = { left: number; top: number; right: number; bottom: number }
@@ -90,12 +102,17 @@ async function opened(
   page: Page,
   served: { built: string; url: string },
   size: Size,
-  { query = '', notice: kept = false }: { query?: string; notice?: boolean } = {},
+  {
+    query = '',
+    notice: kept = false,
+    change,
+  }: { query?: string; notice?: boolean; change?: (dir: string) => void } = {},
 ) {
   if (size.viewport) await page.setViewportSize(size.viewport)
   const copy = size.page
     ? await framed(served.built, { controlsBanner: true, topBar: {} }, { start: 'own' })
     : undefined
+  if (copy && change) change(copy.dir)
   await open(page, copy?.url ?? served.url, query, 'left')
   // oxlint-disable no-await-in-loop -- one question at a time, looking after each
   for (let tries = 0; tries < 40; tries += 1) {
@@ -527,4 +544,64 @@ for (const language of ['en', 'es'])
     expect(view.rows, 'each row shows whole above the list edge').toEqual([true, true, true, true, true])
     expect(view.fades, 'nothing is hidden under a fade').toBe(false)
     expect(view.backSeen, 'Back is in view').toBe(true)
+  })
+
+// Gauntlet E2 (criteria 18 and 20): in the example's frame (640 by 360, with the top bar and the controls strip, the
+// game's box 212 px tall) with the "may run slowly" notice up, every button of the menu, pause and win shows whole
+// without scrolling, and the notice covers none of them, nor any title or Back. A menu with a line under its title too.
+// The menu says what the game is in a line under its title, as an example's menu does.
+const described = (dir: string): void =>
+  changeFile(dir, 'screens/menu.json', (menu) => ({
+    ...menu,
+    items: [{ type: 'text', words: 'easierSays' }, ...(menu['items'] as unknown[])],
+  }))
+const framedBox: Size = { name: "the example's framed 212 px box", viewport: { width: 640, height: 360 }, page: true }
+for (const language of ['en', 'es'])
+  test(`20 (E2): in the example's framed 212 px box with the notice up, in ${language}, every button of the menu, pause and win shows whole without scrolling`, async ({
+    page,
+    served,
+  }, info) => {
+    test.setTimeout(120_000)
+    await keep(page, { language, textSize: 0, readableFont: false })
+    await noGraphicsCard(page)
+    await noticeStays(page)
+    const copy = await opened(page, served, framedBox, { notice: true, change: described })
+    try {
+      expect(await page.locator('.automata-shell').evaluate((stage) => Math.round(stage.clientHeight))).toBe(212)
+      await expect(notice(page)).toHaveCount(1)
+      const found: string[] = []
+      const look = async (where: string): Promise<void> => {
+        await settled(page)
+        await frames(page, 2)
+        for (const button of await buttonsNow(page)) {
+          if (!button.seen) found.push(`${where}: "${button.name}" is not all in view`)
+          if (button.broken) found.push(`${where}: "${button.name}" is cut or broken mid-word`)
+        }
+        const scrolled = await page.evaluate(() => {
+          const list = document.querySelector('.automata-shell .view .items')
+          return list ? list.scrollHeight - list.clientHeight > 1 : false
+        })
+        if (scrolled) found.push(`${where}: the list scrolls`)
+        for (const problem of await noticeProblems(page)) found.push(`${where}: ${problem}`)
+        await shoot(page, info, `framed 212 ${language} ${where}`)
+      }
+      await send(page, 'skip')
+      await screenIs(page, 'menu')
+      await look('menu')
+      await send(page, 'new-game')
+      await screenIs(page, 'play')
+      await send(page, 'pause')
+      await screenIs(page, 'pause')
+      await look('pause')
+      await send(page, 'resume')
+      await win(page)
+      await look('win')
+      await send(page, 'main-menu')
+      await screenIs(page, 'menu')
+      await look('menu with Continue')
+      await expect(notice(page)).toHaveCount(1)
+      expect(found).toEqual([])
+    } finally {
+      await copy?.close()
+    }
   })

@@ -14,23 +14,33 @@
   const { popups } = parts
   // Controls come, go and move under a pop-up, so its place is found each frame. A screen keeps `--popups` free below.
   const around = '.touch .pad, .hud .slot[class*=bottom] .chip'
+  // Beside a screen the pop-ups are a narrow column: smaller words under their close button.
+  const beside =
+    '[&.side_.popup]:flex-col [&.side_.popup]:items-end [&.side_.popup]:py-3 [&.side_.popup]:px-4 [&.side_.popup]:text-[0.7em] [&.side_.close]:order-first'
   function placed(box: HTMLElement) {
     const stage = box.parentElement as HTMLElement
+    let wide = 0
     let frame = requestAnimationFrame(function measure() {
       const em = parseFloat(getComputedStyle(stage).fontSize)
       const at = stage.getBoundingClientRect()
       const size = { wanted: Math.min(at.width - 1.4 * em, 26 * em), least: 16 * em, gap: 0.7 * em }
       const things = Array.from(stage.querySelectorAll(around), (one) => one.getBoundingClientRect())
-      const place = popupsPlace(at, things, size)
+      // A screen as tall as it is with nothing scrolled, and the pop-ups under it as tall as they were there last.
+      const card = stage.querySelector('.view .screen:not(.panel)')
+      const list = card?.querySelector('.items')
+      const tall = card && list ? card.clientHeight + list.scrollHeight - list.clientHeight + wide + 2 * size.gap : 0
+      const place = popupsPlace(at, things, size, card && { ...card.getBoundingClientRect().toJSON(), tall })
       Object.assign(box.style, { left: `${place.centre}px`, width: `${place.width}px`, bottom: `${place.bottom}px` })
-      stage.style.setProperty('--popups', `${box.childElementCount ? box.offsetHeight + place.bottom + size.gap : 0}px`)
+      box.classList.toggle('side', 'side' in place)
+      wide = 'side' in place ? wide : box.childElementCount && box.offsetHeight
+      stage.style.setProperty('--popups', `${'side' in place ? 0 : wide && wide + place.bottom + size.gap}px`)
       frame = requestAnimationFrame(measure)
     })
     return () => cancelAnimationFrame(frame)
   }
 </script>
 
-<div class="popups {ui.popups}" role="status" aria-live="polite" {@attach placed}>
+<div class="popups {ui.popups} {beside}" role="status" aria-live="polite" {@attach placed}>
   {#each $popups as popup (popup.id)}
     <div class="popup {ui.popup}" use:shape={{ corner: look.corners.button }} use:enter={'pop'}>
       <span class="lbl flex-auto">{$t(popup.word, popup.inputs)}</span>

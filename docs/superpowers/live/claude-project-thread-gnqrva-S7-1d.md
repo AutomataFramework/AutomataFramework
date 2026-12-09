@@ -1,4 +1,0 @@
-- Task: S7-1d, menus that help (criteria 9 to 13, N5) on the step 7 slice branch; criterion 12, the floating bar, after the owner raised banner to 575.
-- Last commit: a357c26 (N3 round 3), 2026-12-09T14:15Z; the floating bar committing now.
-- Next step: critic C judges G14 (the floating bar); then report done once a full CI run on the branch is green.
-- Open decisions: none (owner card answered 14:05 UTC: banner 550 -> 575).

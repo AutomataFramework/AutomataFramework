@@ -198,3 +198,15 @@ the same file, else to row DBG-n3.
   `computer` and `small-phone`; WebKit is CI's. New parts `round` 150, `strip` 100, `watch` 100. Critic B is split
   in two to judge at once: "replay and speed" (G7, G8, G14) and "replay bar" (G9, G10). CI reds S8-1c saw at 411c38e
   (`letters.spec` 22, `small-screens` 20 ko) are step 7's files, read against `main`'s run at ba090cb.
+
+### Round 1, judge: critic C at 26c3a52 (2026-12-09T16:08Z; `critic-c-round-1.md`). G11 NOT YET, G12 NOT YET.
+
+Clean: lint, typecheck, knip, budgets; `pnpm test` 1101 pass. S8-1d saw green because 897f7cc lacked 9525dc4 (text
+stuck at 16 px); at real sizes `drop-downs.spec` criterion 19 is red in 3 of 4 runs. Sent back to S8-1d, all
+Important: C1 (19) a heading on two lines at 360 wide, Bigger 2 and dyslexia letters; row words cut (en, es, pt); in
+the 212 px box no whole row under the open heading at Bigger 2 and es/pt dyslexia (5 px short). C2 (20) `look.spec`
+and `motion.spec` red, new: steps inside closed drop-downs with no `openSection`. C3 `menus-help:75` red, new (Colours
+2.5 px under the fade). C4 (17) `sections.ts` `lineOf` can name the wrong line; tests match only `line \d+`.
+`controls` 400/400 and `look` 550/550 full: S8-1a splits first if C1 needs a line there. The 8 letters and languages
+failures at b3ddf30 are green at 26c3a52 (the 16 px cause). For S8-2: Examples `move-with-anything` and
+`settings-for-everyone` lose "Tap instead of hold" on this shell (no `"from": "tap"` row): S8-2 adds it.

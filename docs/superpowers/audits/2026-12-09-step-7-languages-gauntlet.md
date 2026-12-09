@@ -187,6 +187,9 @@ line here, with what it would take to undo:
   so there was nothing left to split. The budgets in all: 9353 with the `languages` and `letters` split. To undo:
   25 lines out of `controls-banner`, or the owner's word on another cut. Critic C reads that the DRY pass was real
   (no second copy of the strip's hint drawing for the bar).
+- 2026-12-09T13:06Z, read by the lead on the branch (ad2f5b0), made without the owner: one line added to the
+  `verify` skill (the "Keep it?" walk: pick the other language, the count from 10, left alone it goes back). To
+  undo: take the line out.
 
 ## Round log
 
@@ -453,6 +456,18 @@ Open for the menus pieces, none of it a fix a builder owes yet:
   line of room), the case's measure is not changed, and a name only wraps where the row is truly too narrow for it
   (criterion 13). Critic C then judges N1 and N3 in their first round, at each text size and in the real frame.
   S7-1c holds its pushes until that fix is in.
+- Read by the lead in `git diff b974dd2 ad2f5b0` (2026-12-09T13:06Z), three changes outside what the spec lists,
+  each for critic B to judge and for S7-1c to name in the pull request:
+  - `packages/shell/messages/es.json`, S7-1a's file: an existing word, `noGraphicsCard`, was made shorter ("no
+    tiene tarjeta gráfica para el juego"). If it was shortened so a measure passes in the wider letters, that is a
+    copy change standing in for a screen fix (criterion 8: the screen's style is fixed); critic B says which
+    measure it was and whether the screen holds the old sentence, and the four packs and English are read for
+    the same word.
+  - `start/page.ts` `openBox`: `overflow:hidden` became `overflow:clip` (the canvas drop after a pick: a focus
+    scrolled the game's box). Critic B reads it on WebKit in CI and in the real frame, and that nothing which
+    scrolled inside the box before (a screen's list) is clipped now.
+  - `.claude/skills/verify/SKILL.md`: one line added, the "Keep it?" walk. A rules file follows the code it
+    describes, and step 6 did the same; it is listed under the approvals as made without the owner.
 
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins

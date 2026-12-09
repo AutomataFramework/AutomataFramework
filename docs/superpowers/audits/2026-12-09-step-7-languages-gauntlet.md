@@ -167,7 +167,13 @@ line here, with what it would take to undo:
   raised, and the spec says a part over its budget is a new card. The lead put one card to the owner in this
   thread: split into `languages` (the keeper and its wiring) and `letters` (the files, the loader, the font lists),
   200 each (recommended); or one part at 330; or hold at 200. Until it is answered S7-1c builds toward the split,
-  which a rename of one folder undoes.
+  which a rename of one folder undoes. The coordinator agreed at 11:23Z: the split is built for now, the card stays
+  open, and it is the owner's to keep or reverse. S7-1c tidies first (one table for the eight font files and four
+  packs; no wiring said twice), then the features are `languages` and `letters`, `letters` below `languages` in the
+  layer list, the budgets in all 9328. `tests/parts.ts` and `tests/architecture.test.ts` are S7-1a's files: the two
+  lines there are S7-1a's thread's, or S7-1c's by the coordinator's word, said in the commit. Critic B judges the
+  split with G6 to G10: each part inside 200 with the tidy done, `letters` importing nothing of `languages`, the
+  layer test failing when the order is turned, and no line parked in another part to make room.
 
 ## Round log
 

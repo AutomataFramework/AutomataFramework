@@ -19,8 +19,9 @@ Closed milestones and standing permissions. Carried forward from
   every pull request"): in any of the four repos, a builder may post its reviewer's own `<sha> PASS` verdict line word
   for word, at the head that line names, and queue the merge, with no card. Never a PASS no reviewer gave, and never a
   line for a head the reviewer did not name. It lowers no lane and skips no check. The owner again, typed 2026-12-09
-  07:11 UTC after one more card for #177's pass line: "Do not wait for me to approve things like that". A session the
-  auto-mode check refuses cites both lines, and reports the refusal's own words to the coordinator.
+  07:11 UTC after one more card for #177's pass line: "Do not wait for me to approve things like that", then
+  "Approve them on your own". A session the auto-mode check refuses cites both, the 02:22 UTC card and these 07:11 UTC
+  words, and reports the refusal's own words to the coordinator.
 
 ## Approved screens
 

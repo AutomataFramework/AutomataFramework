@@ -13,7 +13,8 @@ Read: Framework `CLAUDE.md`, `owner-rules.md`, `staged-path` (Retrospective), `r
 Gauntlet file; #177's and #186's implementation audits; Examples' audit of #75 and its flaky record (Examples `main`);
 the walk `2026-12-09-step-6-sound-e2e-walk.md`; the design round's first look (3ee38f0 on `claude/project-thread-xmw3ut`,
 not carried here: the fix pull request carries it); the flaky records dated 2026-12-09; step 5's retrospective.
-Times are read from GitHub (pull request created and merged, comment times) and from `git log`; a time that is the
+This thread ran on Fable 5.2, medium, while Settings and row 6-r name Opus 5.5, medium, for the retrospective: the
+coordinator's slip, by its own word. Times are read from GitHub (pull request created and merged, comment times) and from `git log`; a time that is the
 coordinator's word says so. Graphify: not used; this change holds no code.
 
 ## The slice in one line
@@ -48,12 +49,12 @@ owner's walk. Step 5 took 8 h 05 to a point with less finished, with no Gauntlet
    strip, and has its own menu line; E2 showed only there. #177's reviewer said so in its own "Not run here". Cut: the
    critic of a shell screen also drives a real example's frame, built against the branch, before the bar is called
    reached. Home: the widened `REVIEW.md` lesson (rule PR) and a `history.md` lesson for the lead's brief.
-2. **A pass line waited 56 minutes (06:14 to 07:10).** The auto-mode check refused the reviewer's PASS line on #177
-   though the owner's standing permission of 02:22 UTC covers it; it was posted at 07:10 after one more owner card
-   (the coordinator's record), and the owner then typed, 07:11 UTC, "Do not wait for me to approve things like
-   that". The same happened on #175. The gap also holds the recheck of the two document fixes, not measured apart.
-   Cut: a session that is refused cites both owner lines at once, and reports the refusal's own words. Home:
-   `history.md` Standing permissions (the 07:11 words added).
+2. **A pass line waited at most 56 minutes (06:14 to 07:10).** The auto-mode check refused the reviewer's PASS line
+   on #177 though the owner's standing permission of 02:22 UTC covers it; it was posted at 07:10 after one more
+   owner card (the coordinator's record), and the owner then typed, 07:11 UTC, "Do not wait for me to approve things
+   like that" and "Approve them on your own". The same happened on #175. The gap also holds the recheck of the two
+   document fixes, not measured apart. Cut: a session that is refused cites the 02:22 UTC card and the 07:11 UTC
+   words at once, and reports the refusal's own words. Home: `history.md` Standing permissions (the words added).
 3. **The lead could not start threads (about 15 minutes, the coordinator's measure).** The Gauntlet lead wakes only
    on a message; when builders reported, nothing told it, and the critics its brief named did not start. Cut: the
    coordinator sends the lead each part's report with its commit, and starts the critic in the same turn. Home:
@@ -133,7 +134,8 @@ Until the owner's walk, what only ears and a real iPad can judge is "assumed to 
 
 Framework #189, one change: `REVIEW.md`'s short-box lesson, reworded in its two rows, with its
 `.claude/kit/differences.json` entry: a shell screen is measured in a real example's 212 px box, at Normal and
-Bigger text 2, and a word cut or broken mid-word is Important.
+Bigger text 2, with the dyslexia-friendly letters, in English and Spanish, and a word cut or broken mid-word is
+Important.
 
 Lane 1 in the same pull request: this file, the walk's audit, the queue rows, `history.md` (four lessons and the
 07:11 UTC words under Standing permissions) and one `owner-rules.md` line. Checks run: `kit-match.test.ts` and
@@ -142,7 +144,7 @@ Lane 1 in the same pull request: this file, the walk's audit, the queue rows, `h
 ## Queue rows added
 
 Framework `queue.md`, under step 6: 6-f (the first touch after a key press is spent switching device), 6-i (a HUD
-chip's icon is read by its name; step 7), 6-p (the notice over Back and the buttons at bigger text in short boxes;
+chip's icon is read by its name; now note N5 of step 7's spec, built in draft #190), 6-p (the notice over Back and the buttons at bigger text in short boxes;
 design round P1), 6-n (place the notice again when the controls change), 6-x (the notice in the Site's 310 by 174
 frame; joins the Site's held small-phone row). Rows 6, 6-t, 6-q, 3-s, 4-p1, PG-f, 4-m, 4-o, 4-h1, 4-h2, 5-e, 5-m,
 6-w, 6-d and 6-r brought up to date from GitHub.

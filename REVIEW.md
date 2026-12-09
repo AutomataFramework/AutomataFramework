@@ -45,5 +45,5 @@ One line each, with its trigger (the paths or the kind of change a diff shows), 
   stat read an idle frame, #73's case checked only non-null, and the criterion-7 measure passed split words (step 5).
 - A journey that presses a key or pad button on a screen: it lets go before the next wait, or says why it holds; a hold
   across frames races the 800 ms repeat on slow WebKit (seen on #152 and #170).
-- A shell screen or question (`packages/shell/src/`): measured in a real example's 212 px box (640 by 360) too, at
-  Normal and Bigger text 2; a word cut or broken mid-word is Important. Steps 5 and 6: F1, F2, E2 and P1 hid there.
+- A shell screen or question (`packages/shell/src/`): measured in a real example's 212 px box (640 by 360), at Normal
+  and Bigger text 2, dyslexia letters, English and Spanish; a word cut or broken mid-word is Important (E2, #186).

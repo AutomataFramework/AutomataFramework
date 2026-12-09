@@ -21,7 +21,9 @@ function built(modules: Record<string, string>): string[] {
 }
 
 test("from npm: a shell dist/ chunk that starts with the line, its id naming no 'jsimgui', keeps the line", () => {
-  const [chunk] = built({ '/game/node_modules/@automataframework/shell/dist/chunk-a1b2.js': `${debugLicence}\nvar G=1` })
+  const [chunk] = built({
+    '/game/node_modules/@automataframework/shell/dist/chunk-a1b2.js': `${debugLicence}\nvar G=1`,
+  })
   expect(chunk?.startsWith(debugLicence)).toBe(true)
 })
 

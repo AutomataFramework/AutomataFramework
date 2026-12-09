@@ -119,3 +119,14 @@ coordinator.
 - 2026-12-09T14:23Z, the owner: "Everywhere, if it goes over budget split it, do not ask me". A part over its
   budget is split, never raised or asked about (S8-1a is splitting `pieces` and `play` instead of the 14:20 raise).
   In the builder briefs' shared part.
+
+### Round 1, judge: critic A at 4dbee3f, first half (2026-12-09T14:25Z; report `/mnt/project-files/step-8-gauntlet/critic-a-round-1.md`)
+
+- G5 MEETS THE BAR: 285 core and 2d cases pass; lint, typecheck, knip, budgets clean (core 3183 of 3500); 7 breaks,
+  6 caught. S8-1b stayed in its row (the 10 other files are step 7's, through the merge ac1e2e2); READMEs merge clean.
+- Sent back to S8-1b with the 2D removal: Nit 1, one `round.test.ts` case that a checkpoint or slow moment asked
+  during a jump is cleared by `seekRound` (the one break not caught).
+- Left: Nit 2 (d7f9951 alone not formatted; the head is clean), no change. Out of the row, to the coordinator for a
+  queue row: after an in-page load `context().now` keeps the old game's inputs (`wasPressed` on the first tick).
+- For step 7, to the coordinator: #190's branch conflicts with `main` in `top-bar/top-bar.ts` (#191).
+- G3, G4 wait for S8-1b's removal commit; G1, G2 for S8-1a.

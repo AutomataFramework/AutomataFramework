@@ -15,6 +15,10 @@ Closed milestones and standing permissions. Carried forward from
   production data, and running fork code on RunPod pods. It never lowers a lane or removes a check.
 - The kit v8 setup (the owner, 2026-12-01 15:44 UTC): the owner's request is the standing permission for the setup check
   (first-time setup is lane 2).
+- Posting a reviewer's pass line (the owner, decision card 2026-12-09 02:22 UTC in "Wrap up step 5 Saves": "Yes, for
+  every pull request"): in any of the four repos, a builder may post its reviewer's own `<sha> PASS` verdict line word
+  for word, at the head that line names, and queue the merge, with no card. Never a PASS no reviewer gave, and never a
+  line for a head the reviewer did not name. It lowers no lane and skips no check.
 
 ## Approved screens
 

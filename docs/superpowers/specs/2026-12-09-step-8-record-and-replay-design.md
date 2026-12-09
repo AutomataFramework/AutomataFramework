@@ -122,6 +122,8 @@ up, but have it ready to show me in case I think it shouldn't be approved"). Eac
 that word for this step (the build's picture approvals are the likely one, criterion 27) is added here as a dated
 line.
 
+**Kept by the owner 2026-12-09 18:17 UTC ("Approved for all", recorded in #199): D2 to D5 below stand.**
+
 | When taken (UTC) | What | Taken as | To reverse |
 |---|---|---|---|
 | 2026-12-09 06:40 | D2, the dots on the replay line | one dot per `checkpoint()`. The trade to see: dots and the Autosave share that one call, so a game cannot have one without the other (a game that autosaves often gets many dots) | before the build: delete criterion 14 and the marks in criterion 5 (the line stays plain). After: about 30 lines out of core and the bar |

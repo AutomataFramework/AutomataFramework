@@ -282,3 +282,58 @@ pull request's running CI (three runs lost); the lead now commits its log locall
 push window or at a milestone.
 - 2026-12-09T17:07Z, the owner (card): "A: two buttons beside the cross". G9b (criterion 11a) starts: words and the
   host member by S8-1a, the build by S8-1c; then one critic, at most 2 rounds.
+- 2026-12-09T17:10Z: S8-1a's G9b part at 365520e: eight words in six languages ("Ruken" a `{host}` input), seam
+  `Host.files = { sandboxed, hostName?, saveFile(file, name) }` with a download stand-in at
+  `make-host/downloads.ts`; tests first; `host` 402/450, `facade` 237/250. S8-1c building.
+
+### Round 2 (last), judge: critic C at 65f883f (2026-12-09T17:15Z; `critic-c-round-2.md`). G11, G12 MEET THE BAR.
+
+C1 to C4 fixed. At 48697fa: lint, typecheck, knip clean; unit 1100 pass, 1 fail (the known AC2 timeout); `look`,
+`motion`, `menus-help`, `drop-downs` 45 pass; the 14 journeys the row classes reach 160 pass. At 65f883f:
+`drop-downs` and `menus-help` 19 pass; CI 48355871793 all green, criterion 19 on small-phone, tablet (WebKit),
+computer. The two-line exception hides nothing (first rows 62 to 84 px in its 14 cases). Spare room in the 212 px box:
+13 px or more on every drop-down's first row; least anywhere 1 px on Controls' plain "Tap instead of hold" row (not
+in a drop-down). Nits to row 8-n3. All pieces of S8-1 meet the bar but G9b (building).
+- 2026-12-09T17:54Z: S8-1c reported G9b, work 99cd363, head 26b50b4: placement A; PNG at canvas size; MP4 H.264 60
+  fps at canvas size, 0.15 bits per pixel per frame (8.3 Mbit/s at 720p), sounds AAC or Opus; saving bar with Stop;
+  pad X video, Y picture; `host.files` seam; film icon hidden without H.264; Mediabunny 1.66.4 pinned; new part
+  `film` 298/300. Known gap: the strip still shows the replay keys while saving (board 4b draws "Stop Esc"). Critic
+  "Critique step 8 save video" judges G9b at 26b50b4; it checks the strip gap, Mediabunny's age, and that the
+  owner-rules line is in.
+
+### Round 1, judge: critic G9b at 26b50b4 (2026-12-09T18:03Z; `critic-g9b-round-1.md`). NOT YET, 3 Important, plus one of the lead's.
+
+The MP4 is right: H.264 High, 1120x630 (the canvas), 60 fps, 360 frames for 360 ticks, Opus stereo; decodes whole in
+ffmpeg, plays in Chromium; last frame against the end PNG 43.8 dB PSNR. Mediabunny 1.66.4 published 2026-11-24 (15
+days). Sent back to S8-1c:
+- F1: WebKit never makes a video (the case skips touch profiles though tablet shows the film camera); tablet's
+  picture case red in CI 48366961849 (WebKit names the file with underscores). `save-replay.spec.ts` only.
+- F2: nothing checks the video has sound (removing the track stayed green). The journey reads the audio track.
+- F3: the strip shows the replay hints while saving; board 4b draws Stop (Esc, B). `hints.ts`, its caller, tests.
+- F4 (lead): the chunk is 763 KB (192 KB gzipped), loaded at start by any game with a replay button, against the
+  "about 17 kB" the owner was told. Import only the MP4 writing and encoding pieces, load them on the first press of
+  the film camera (and keep the offline case: a game that is offline after load still saves), and state the chunk's
+  size in the body. If it cannot come near the documented size, say why with numbers; the lead tells the owner.
+Untested players (Safari, QuickTime, Windows Photos, phone galleries) with Opus in MP4 go in the owner's walk (SE-4).
+- 2026-12-09T18:23Z: S8-1c's G9b fixes at 0a45005 (head d63958f): F1 video case on tablet, names accept space or
+  underscore; F2 audio track read (codec, length, loudness), red without it and with silence; F3 the strip shows only
+  Stop while saving (`banner` 514/520); F4 chunk 240,706 B (60,828 B gzipped), from 763 KB, loaded when a replay
+  shows its buttons; the MP4 writing path cannot reach 17 kB (box writer, codec configs, encoder wrappers): the lead
+  tells the owner. Sound mixdown split to `sound/mixdown.ts` (`film` 246/300, `sound` 192/200). Critic round 2.
+
+### Round 2 (last), judge: critic G9b at d63958f (2026-12-09T18:30Z; `critic-g9b-round-2.md`). F2, F3, F4 MEET THE BAR; F1 NOT YET on WebKit.
+
+F2 red with the track removed; F3 red with the saving line removed, Stop in six languages; F4 chunk 240,706 B
+(60,827 B gzipped); MP4 writing alone is 132 kB (33.8 kB gzipped), so 17 kB is not reachable. F1: names fixed (CI
+48373075127 piece 6); the video case on WebKit is red at `save-replay.spec.ts:198`, last frame against the end PNG
+154 apart (limit 100). Out of rounds; the lead's call: this may be a real fault on the owner's iPad, so it holds the
+slice, and the unchanged check in CI on WebKit is the judge. Sent to S8-1c: attach the last frame and the end PNG as
+CI artifacts on WebKit, find which is wrong, fix at the source (`film/film.ts`, e.g. read the canvas straight after
+`draw()` or with `preserveDrawingBuffer`), check unchanged.
+- 2026-12-09T19:28Z: F1 on WebKit fixed at 1280b2a (WebKit flipped the GPU canvas; each tick is copied with
+  `drawImage` into an even-sized plain 2D canvas in the same task, and the copy is encoded); the tablet video case
+  passes in CI 48383855386 with the check unchanged. **G9b MEETS THE BAR. Every S8-1 piece meets the bar.** The gate
+  is red on three things outside 11a, each routed: the browser-shards unit test (`select-browser-tests` AC2, 5088 ms
+  against 5 s; green on `main`, red on the slice in CI and in every critic's run) and browser piece 4 cut at its
+  10-minute limit, both to S8-1c as the pull request's owner; `debug-window.spec` 21 failed once on small-phone, a
+  flake, to S8-1e's area (a file in `docs/superpowers/flaky/` and a fix, never a rerun).

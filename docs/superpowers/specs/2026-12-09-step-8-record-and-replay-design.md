@@ -283,6 +283,29 @@ Unit S8-1, Framework. Game speed for the player (row 8-q) and replays in the she
     is 0:00; Watch again starts over; a speed change keeps the moment) and for the command table; the journey
     drives each command by touch, by keys and by pad and reads the tick, the speed picked and the play button's
     name.
+11a. **Save the replay as a video, or one moment as a picture (owner, 2026-12-09 16:14 to 16:16 UTC, in place of
+    a hide button: "a save button that saves to device or Ruken if it's on Ruken"; "Video, it should be an mp4 in the
+    resolution and fps it was taken at with compression, but not so much it affects quality, we should have a save
+    video and save screenshot option for the specific frame"; "sandbox vs no sandbox ... sandbox is like Xbox live
+    where it only sends it to Xbox, non sandbox is where it goes to device"). Drawn as board 4b of the mockup,
+    version 1796833397-2695.** Two icon buttons sit at the top right beside the cross, where nothing sat before
+    (owner 16:22 UTC: the bar placement was "unelegant", "especially on mobile"; placement A or B on board 4b is
+    the owner's card): a camera, "Save a picture of this moment", and a film camera, "Save the video". The bar
+    keeps only play, the line, the time and the speeds. The picture is a PNG of the game's canvas at its own pixel size at the moment shown,
+    saved at once, the replay playing or paused as it was. The video is an MP4 (H.264, made frame by frame with WebCodecs and Mediabunny, the one new dependency, owner
+    16:22 UTC "Add mediabunny") of the whole round at the
+    canvas's pixel size and 60 frames a second, one frame per tick, with the round's sounds, at a bit rate high
+    enough that it looks like play; while it is made the bar shows "Saving the video", a line of how far, the time
+    and Stop (Escape, B), and Stop saves nothing; the capture buttons and the cross are put away meanwhile. Neither file shows the bar, the HUD, the cross or any shell part.
+    Where it goes is one seam, `saveFile(file, name)`, with two cases: not sandboxed (the default, the open web)
+    saves to the device as a download; sandboxed (a host such as Ruken, like a console that keeps its own clips)
+    hands the file to the host and never to the device. Ruken's case ships as the hook only. A sign says "Picture
+    saved to this device", "Video saved to this device" or, sandboxed, "... saved to Ruken". Names:
+    "<game> <date> <time>.mp4" and "<game> <date> <time> <moment>.png". A browser that cannot make an MP4 does not
+    show the film camera. Keys, pad and the read-aloud names follow criterion 11's table (two more commands).
+    Cases: the seam's two cases with stand-ins; the PNG's size equals the canvas's; the video's frame count equals
+    the round's ticks, its size the canvas's, and its last frame's picture the round's end (journey, Chromium and
+    WebKit); Stop leaves no file; the HUD and bar are in neither file.
 12. **Exact.** At the end of a replay the state's hash is the hash the round ended with, and the test API's
     `replay()` says so (`same`); when it is not (a game that reads a clock or `Math.random`), the replay still
     plays and one warning says the round did not play back the same and names those two causes. After a jump to

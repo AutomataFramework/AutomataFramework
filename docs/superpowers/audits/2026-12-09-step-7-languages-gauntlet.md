@@ -615,6 +615,16 @@ English and Spanish; at 260 names under the band are cut, as they should be (`ro
 `tablet` cases, on WebKit (ci 48309567472 and after), each inside 3 rounds, every fix judged by critic C. G14, the
 floating bar, is not built in: it waits on the owner's card for `banner` (550 to 575); its patch is in the project
 files (`step-7-menus/floating-bar.patch`).
+- Round 1's fixes pushed by S7-1c (its own word, 2026-12-09T14:03Z): 545e33c, the head 4507071. F1: the question
+  is asked once the language's words arrive, or after 0.3 s without them, and its words follow the pack when it
+  lands; a dialog's words are a message name or a function. S1: the Spanish sentence is back; a pop-up in a box
+  24em high or less has less padding above and below (a changed look of a step 6 screen: for the screens page);
+  the case runs in all six; words whole but in Japanese and Chinese. S12: the game's fonts are back in `start`, now
+  700 of 700, no raise, so no card. S3 to S9 and S13 as asked; S11's 5em kept and named, with shots. Its checks:
+  lint, typecheck, knip, budgets, 166 journey cases on `small-phone` and `computer`; unit tests 1015 pass and 1
+  fail, `select-browser-tests` "for 1 to 12 pieces", a 5 s timeout in its container, passing alone and in CI by
+  its word (if it fails again anywhere it is recorded as a flake with its cause, never rerun). Sent by the lead to
+  critic B at 14:04Z, with F1's 0.3 s wait, S1's new padding and the broken-on-purpose runs as the things to judge.
 
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins

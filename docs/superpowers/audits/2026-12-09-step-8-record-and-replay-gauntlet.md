@@ -210,3 +210,13 @@ and `motion.spec` red, new: steps inside closed drop-downs with no `openSection`
 `controls` 400/400 and `look` 550/550 full: S8-1a splits first if C1 needs a line there. The 8 letters and languages
 failures at b3ddf30 are green at 26c3a52 (the 16 px cause). For S8-2: Examples `move-with-anything` and
 `settings-for-everyone` lose "Tap instead of hold" on this shell (no `"from": "tap"` row): S8-2 adds it.
+
+### Round 1, judge: critic B (bar) at c6435a3 (2026-12-09T16:09Z; `critic-b-g9-g10-round-1.md`). G10 MEETS THE BAR, G9 NOT YET.
+
+G10: unit cases and a break caught; `controls-banner.spec` 19 pass, 2 skipped; case 16 10 of 10 with `--repeat-each 5`;
+"6, 15" hides no bug (the lose card's second button is now Watch the replay). G9: viewer, commands, dots sound (3 of 3
+breaks caught). Sent back to S8-1c, Important F1 (13): speed buttons spill out of the bar (computer en ended 987 vs
+960; es biggest 1016; 212 px box es biggest Rápido off screen; upright small phone es ended three rows); the test only
+measured at open and the bar's own box. Fix: Watch again as board 4's icon (aria-label kept), the bar fits, the test
+measures after the end and every part inside. Nits to queue row 8-n2: no Replay chip, 48 vs 56 px, clock rounds not
+floors, speed radios are Tab stops, a long clock instead of reopening in "6, 15".

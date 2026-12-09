@@ -288,12 +288,15 @@ Unit S8-1, Framework. Game speed for the player (row 8-q) and replays in the she
     resolution and fps it was taken at with compression, but not so much it affects quality, we should have a save
     video and save screenshot option for the specific frame"; "sandbox vs no sandbox ... sandbox is like Xbox live
     where it only sends it to Xbox, non sandbox is where it goes to device"). Drawn as board 4b of the mockup,
-    version 1796833001-a055.** Two icon buttons end the bar: a camera, "Save a picture of this moment", and a film
-    camera, "Save the video". The picture is a PNG of the game's canvas at its own pixel size at the moment shown,
-    saved at once, the replay playing or paused as it was. The video is an MP4 (H.264) of the whole round at the
+    version 1796833397-2695.** Two icon buttons sit at the top right beside the cross, where nothing sat before
+    (owner 16:22 UTC: the bar placement was "unelegant", "especially on mobile"; placement A or B on board 4b is
+    the owner's card): a camera, "Save a picture of this moment", and a film camera, "Save the video". The bar
+    keeps only play, the line, the time and the speeds. The picture is a PNG of the game's canvas at its own pixel size at the moment shown,
+    saved at once, the replay playing or paused as it was. The video is an MP4 (H.264, made frame by frame with WebCodecs and Mediabunny, the one new dependency, owner
+    16:22 UTC "Add mediabunny") of the whole round at the
     canvas's pixel size and 60 frames a second, one frame per tick, with the round's sounds, at a bit rate high
     enough that it looks like play; while it is made the bar shows "Saving the video", a line of how far, the time
-    and Stop (Escape, B), and Stop saves nothing. Neither file shows the bar, the HUD, the cross or any shell part.
+    and Stop (Escape, B), and Stop saves nothing; the capture buttons and the cross are put away meanwhile. Neither file shows the bar, the HUD, the cross or any shell part.
     Where it goes is one seam, `saveFile(file, name)`, with two cases: not sandboxed (the default, the open web)
     saves to the device as a download; sandboxed (a host such as Ruken, like a console that keeps its own clips)
     hands the file to the host and never to the device. Ruken's case ships as the hook only. A sign says "Picture

@@ -242,3 +242,7 @@ test changes are only S8-1c's rows. CI's 6 red pieces are all S8-1d's (in its ro
 - Joined to F1: "Watch again" is text, board 4 draws an icon; three rows at the biggest text on the upright phone.
 - Nits to row 8-n2: no feature-map row for the by-way plus reload case; the jump-to-0:05 HUD check reads the replayed
   state, not a value noted during the round.
+- 2026-12-09T16:22Z, the owner: "Add mediabunny, but the layout is unelegant; put the record and screenshot icon
+  somewhere else", "Especially on mobile". Board 4b redrawn (1796833397-2695): the capture buttons at the top right
+  beside the cross, A (two buttons) or B (one Save that opens two), an owner card; criterion 11a updated. The
+  owner-rules line for Mediabunny goes in with the build.

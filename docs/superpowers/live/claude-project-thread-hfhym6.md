@@ -1,4 +1,0 @@
-- Current task: the spec and plan for roadmap step 6, Sound (`specs/2026-12-09-step-6-sound-design.md`), in its plan pull request.
-- Last commit: efc7d5d (the spec), 2026-12-09 02:23 UTC; this commit writes D2's and D3's answers in.
-- Next step: open the draft pull request once one of #171, #173, #174 merges (the open pull request limit), take the plan audit's findings.
-- Open decisions: none (D1, D2 and D3 are answered).

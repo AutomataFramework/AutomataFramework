@@ -141,41 +141,62 @@ test('22 (DBG-b): Hold still, Step one tick and the game’s buttons are where t
   expect(await Promise.all(labels.map((label) => at(page, label)))).toEqual(before)
 })
 
-test('22: the Speed line sets the speed, the first line says it, and Normal puts it back', async ({ page, game }) => {
-  await withDebug(page, game)
-  await unfold(page)
+const press = async (page: Page, x: number, y: number): Promise<void> => {
+  await page.mouse.move(x, y)
+  await frames(page, 2)
+  await page.mouse.down()
+  await frames(page, 2)
+  await page.mouse.up()
+  await frames(page, 2)
+}
+const firstLine = async (page: Page): Promise<string> =>
+  (await page.evaluate(() => window['__automata'].debug?.lines() ?? []))[0] ?? ''
+
+/** Sets the debug window's Speed on the menu by a press on its slider at `percent` (logarithmic, 1% to 1000%). */
+async function setSpeedOnMenu(page: Page, percent: number): Promise<void> {
   const slider = await at(page, 'Speed')
   if (!slider) throw new Error('no Speed line')
-  // The slider is logarithmic from 1% to 1000%, its handle 12 px wide inside 2 px of padding (Dear ImGui's look).
+  // Dear ImGui's slider handle is 12 px wide inside 2 px of padding; a press past the track's end inside the frame
+  // holds it at 1000%.
   const [low, high] = [slider.left + 8, slider.right - 8]
-  const press = async (x: number): Promise<void> => {
-    await page.mouse.move(x, slider.y)
-    await frames(page, 2)
-    await page.mouse.down()
-    await frames(page, 2)
-    await page.mouse.up()
-    await frames(page, 2)
-  }
-  const ticksIn = async (ms: number): Promise<number> => {
-    const first = await tick(page)
-    await page.waitForTimeout(ms)
-    return (await tick(page)) - first
-  }
-  const firstLine = async (): Promise<string> =>
-    (await page.evaluate(() => window['__automata'].debug?.lines() ?? []))[0] ?? ''
-  // Set on the menu, so play starts at it.
-  await press(low + (Math.log(25) / Math.log(1000)) * (high - low))
-  expect(await firstLine()).toMatch(/^speed 2[2-8]%$/)
+  const x = percent >= 1000 ? slider.right - 3 : low + (Math.log(percent) / Math.log(1000)) * (high - low)
+  await press(page, x, slider.y)
+}
+
+test('22: the Speed line, set on the menu, runs the round at 25% and puts it back with Normal', async ({
+  page,
+  game,
+}) => {
+  await withDebug(page, game)
+  await unfold(page)
+  await setSpeedOnMenu(page, 25)
+  expect(await firstLine(page)).toMatch(/^speed 2[2-8]%$/)
   await send(page, 'new-game')
   await screenIs(page, 'play')
-  expect(Math.abs((await ticksIn(2000)) - 30)).toBeLessThanOrEqual(6)
-  await press((await at(page, 'Normal'))?.x ?? 0)
-  expect(await firstLine()).toMatch(/^fps /)
-  expect(Math.abs((await ticksIn(1000)) - 60)).toBeLessThanOrEqual(12)
-  // The test game's round is 6 s (360 ticks) at Normal, so 10 times is read over 0.3 s: 1,200 in 2 s is 180 in 0.3 s.
-  await press(high + 20)
-  expect(await firstLine()).toBe('speed 1000%')
-  expect(Math.abs((await ticksIn(300)) - 180)).toBeLessThanOrEqual(36)
+  const start = await tick(page)
+  await page.waitForTimeout(2000)
+  expect(Math.abs((await tick(page)) - start - 30)).toBeLessThanOrEqual(6)
+  await press(page, (await at(page, 'Normal'))?.x ?? 0, (await at(page, 'Normal'))?.y ?? 0)
+  expect(await firstLine(page)).toMatch(/^fps /)
+  const back = await tick(page)
+  await page.waitForTimeout(1000)
+  expect(Math.abs((await tick(page)) - back - 60)).toBeLessThanOrEqual(12)
+})
+
+test('22: the Speed line, set to 10 times on the menu, runs 180 ticks in the round’s first 0.3 s', async ({
+  page,
+  game,
+}) => {
+  await withDebug(page, game)
+  await unfold(page)
+  await setSpeedOnMenu(page, 1000)
+  expect(await firstLine(page)).toBe('speed 1000%')
+  // The test game's round is 360 ticks, so 2 s at 10 times would end it: 1,200 in 2 s is 180 in 0.3 s.
+  await send(page, 'new-game')
+  await screenIs(page, 'play')
+  const start = await tick(page)
+  await page.waitForTimeout(300)
+  expect(Math.abs((await tick(page)) - start - 180)).toBeLessThanOrEqual(36)
 })
 
 test('a slow network: with the debug library’s request failed, the game still starts and plays', async ({

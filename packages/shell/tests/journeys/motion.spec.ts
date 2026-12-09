@@ -2,7 +2,7 @@
 // is a CSS transition or keyframe. At Normal the card rises (or grows) and fades in, at Less it only fades in, in 0.4
 // of the time, and at None nothing moves; a switch's knob slides at Normal and jumps at None.
 import type { Page } from '@playwright/test'
-import { expect, open, screenIs, test } from '../lib/fixture.ts'
+import { expect, open, openSection, screenIs, test } from '../lib/fixture.ts'
 
 type Seen = { css: number; moves: { target: string; properties: string[]; duration: number }[] }
 
@@ -95,6 +95,7 @@ test('Less motion 2: nothing moves, and the switch knob jumps', async ({ page, g
   await page.evaluate(() => window['__automata'].send('settings'))
   expect(await running(page)).toEqual({ css: 0, moves: [] })
   await page.evaluate(() => window['__automata'].send('accessibility'))
+  await openSection(page, 'Hearing and speech')
   await page.locator('.automata-shell button.switch').first().dispatchEvent('click')
   expect(await running(page)).toEqual({ css: 0, moves: [] })
 })
@@ -103,6 +104,7 @@ test('Less motion 0: a switch knob slides over, through anime.js', async ({ page
   await atMotion(page, game, 0)
   await page.evaluate(() => window['__automata'].send('settings'))
   await page.evaluate(() => window['__automata'].send('accessibility'))
+  await openSection(page, 'Hearing and speech')
   await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
   await page.locator('.automata-shell button.switch:not(.preset)').first().dispatchEvent('click')
   const seen = await running(page)
@@ -126,6 +128,7 @@ test('Less motion 0: a move leaves no style behind, so a knob turned on and off 
   await atMotion(page, game, 0)
   await page.evaluate(() => window['__automata'].send('settings'))
   await page.evaluate(() => window['__automata'].send('accessibility'))
+  await openSection(page, 'Hearing and speech')
   const switched = page.locator('.automata-shell button.switch:not(.preset)').first()
   const settled = () => page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
   await settled()

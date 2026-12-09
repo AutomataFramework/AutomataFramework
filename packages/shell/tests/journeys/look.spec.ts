@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Page } from '@playwright/test'
-import { choose, expect, open, screenIs, test } from '../lib/fixture.ts'
+import { choose, expect, open, openSection, screenIs, test } from '../lib/fixture.ts'
 
 const themes = fileURLToPath(new URL('../fixtures/themes/', import.meta.url))
 const sizes = [
@@ -318,6 +318,9 @@ for (const textSize of [0, 1, 2] as const) {
     await withSettings(page, { textSize })
     await open(page, game)
     await go(page, 'skip', 'settings', 'accessibility')
+    // The three steps are under Seeing.
+    await openSection(page, 'Seeing')
+    await settle(page)
     const look = await levels(page)
     expect(look.base).toBeCloseTo(17 * ([1, 1.15, 1.3][textSize] ?? 0), 1)
     expect(look.titleFont).toMatch(/^"?Noto Sans"?,/)
@@ -354,6 +357,8 @@ for (const contrast of [0, 1, 2] as const) {
     await withSettings(page, { contrast })
     await open(page, game)
     await go(page, 'skip', 'settings', 'accessibility')
+    await openSection(page, 'Seeing')
+    await settle(page)
     const look = await levels(page)
     for (const [words, on] of [
       [look.words, look.card],

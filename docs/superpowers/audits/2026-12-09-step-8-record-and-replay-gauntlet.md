@@ -269,3 +269,5 @@ product was measured by the critic in real Japanese and Portuguese at four sizes
 call: a check that does not test what it names may not ship, the fix is bounded and checks itself. Sent to S8-1c:
 those looks play `builtWithSix()` with `languagePicked`, and each first asserts Slow reads that language's word.
 Nit to row 8-n2: on a wide stage at the biggest text the line drops to 120 px and the dots crowd.
+- 2026-12-09T16:42Z: F2 fixed at d165977 (head 1d6f033), `replay.spec.ts` only: on the two-language build the ja look
+  fails ("Slow" against "おそい"); with the fix 24 of 24 on computer and small-phone. G9 closed.

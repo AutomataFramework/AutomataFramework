@@ -4,19 +4,32 @@
 import { expect, test } from '@playwright/test'
 import { openCorePage } from '../../lib/browser-page.ts'
 
+type TrackLevel = { id: string; level: number }
 type Audio = {
   setGain(bus: string, value: number): void
   mute(on: boolean): void
   gain(bus: string): number
   load(id: string, bytes: ArrayBuffer): Promise<void>
   playQueued(): void
+  played(): number
+  stop(id: string): void
+  state(): { time: number; music: TrackLevel[]; background: TrackLevel[]; effects: number }
 }
-type Bus = 'master' | 'music' | 'effects'
+type Bus = 'master' | 'music' | 'effects' | 'background'
 declare global {
   interface Window {
     audio: Audio
     /** The gain nodes, once the audio thread has caught up with what was last set on them. */
     settled(): Promise<Record<Bus, number>>
+    /** Every gain node and sound source made, in order: the four buses come first. */
+    made: GainNode[]
+    sources: { node: AudioBufferSourceNode; started: number[] }[]
+    context: AudioContext
+    /** `seconds` of silence as a WAV file: 16-bit, mono, 8000 samples a second. */
+    wav(seconds: number): ArrayBuffer
+    /** Resolves once the audio clock has reached `time`. */
+    until(time: number): Promise<void>
+    warnings: string[]
   }
 }
 
@@ -25,16 +38,61 @@ test.beforeEach(async ({ page }) => {
   await page.evaluate(async () => {
     // Keeps the gain nodes `createAudio` makes, in the order it makes them: master, then music, then effects.
     const made: GainNode[] = []
+    window.made = made
     const createGain = AudioContext.prototype.createGain
     AudioContext.prototype.createGain = function (this: AudioContext) {
       const node = createGain.call(this)
       made.push(node)
       return node
     }
+    window.sources = []
+    const createBufferSource = AudioContext.prototype.createBufferSource
+    AudioContext.prototype.createBufferSource = function (this: AudioContext) {
+      const node = createBufferSource.call(this)
+      const kept = { node, started: [] as number[] }
+      const start = node.start.bind(node)
+      node.start = (when?: number, offset?: number) => {
+        kept.started = [when ?? 0, offset ?? 0]
+        start(when, offset)
+      }
+      window.sources.push(kept)
+      return node
+    }
+    window.warnings = []
+    const warn = console.warn
+    console.warn = (...words: unknown[]) => {
+      window.warnings.push(words.join(' '))
+      warn(...words)
+    }
+    window.wav = (seconds: number) => {
+      const samples = Math.round(8000 * seconds)
+      const bytes = new ArrayBuffer(44 + samples * 2)
+      const view = new DataView(bytes)
+      const text = (at: number, value: string) => [...value].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)))
+      text(0, 'RIFF')
+      view.setUint32(4, 36 + samples * 2, true)
+      text(8, 'WAVEfmt ')
+      view.setUint32(16, 16, true)
+      view.setUint16(20, 1, true)
+      view.setUint16(22, 1, true)
+      view.setUint32(24, 8000, true)
+      view.setUint32(28, 16000, true)
+      view.setUint16(32, 2, true)
+      view.setUint16(34, 16, true)
+      text(36, 'data')
+      view.setUint32(40, samples * 2, true)
+      return bytes
+    }
     const { createAudio } = await import(`${'/src/browser.ts'}`)
     window.audio = createAudio()
-    const [master, music, effects] = made as [GainNode, GainNode, GainNode]
+    const [master, music, effects, background] = made as [GainNode, GainNode, GainNode, GainNode]
     const context = master.context as AudioContext
+    window.context = context
+    window.until = (time: number) =>
+      new Promise((resolve) => {
+        const look = (): void => void (context.currentTime >= time ? resolve() : setTimeout(look, 5))
+        look()
+      })
     window.settled = async () => {
       // Three blocks of sound after now, the audio thread has taken in every value set before now. A stopped context
       // has no audio thread, so its nodes already read what was set.
@@ -44,7 +102,12 @@ test.beforeEach(async ({ page }) => {
           ? new Promise((r) => setTimeout(r, 1)).then(wait)
           : Promise.resolve()
       await wait()
-      return { master: master.gain.value, music: music.gain.value, effects: effects.gain.value }
+      return {
+        master: master.gain.value,
+        music: music.gain.value,
+        effects: effects.gain.value,
+        background: background.gain.value,
+      }
     }
   })
 })
@@ -57,7 +120,21 @@ test("setGain('music', 0.3) reads back 0.3 from the gain node, and the other bus
   expect(read[0]).toBeCloseTo(0.3, 5)
   expect(read.slice(1)).toEqual([1, 1])
   expect(nodes.music).toBeCloseTo(0.3, 5)
-  expect([nodes.effects, nodes.master]).toEqual([1, 1])
+  expect([nodes.effects, nodes.master, nodes.background]).toEqual([1, 1, 1])
+})
+
+test("criterion 4: setGain('background', 0.4) moves the background bus alone", async ({ page }) => {
+  const { read, nodes } = await page.evaluate(async () => {
+    window.audio.setGain('background', 0.4)
+    return {
+      read: ['background', 'music', 'effects'].map((bus) => window.audio.gain(bus)),
+      nodes: await window.settled(),
+    }
+  })
+  expect(read[0]).toBeCloseTo(0.4, 5)
+  expect(read.slice(1)).toEqual([1, 1])
+  expect(nodes.background).toBeCloseTo(0.4, 5)
+  expect([nodes.music, nodes.effects, nodes.master]).toEqual([1, 1, 1])
 })
 
 test('mute(true) puts the master at 0 and mute(false) brings back the volume it had', async ({ page }) => {
@@ -90,26 +167,8 @@ test('a volume stays between 0 and 1', async ({ page }) => {
 
 test('a loaded sound plays what the game asked for, and the list is emptied', async ({ page }) => {
   const left = await page.evaluate(async () => {
-    const { takeSounds } = await import(`${'/src/features/audio/queue.ts'}`)
-    const { playSound } = await import(`${'/src/features/audio/queue.ts'}`)
-    // A tenth of a second of silence as a WAV file: 16-bit, mono, 8000 samples a second.
-    const samples = 800
-    const bytes = new ArrayBuffer(44 + samples * 2)
-    const view = new DataView(bytes)
-    const text = (at: number, value: string) => [...value].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)))
-    text(0, 'RIFF')
-    view.setUint32(4, 36 + samples * 2, true)
-    text(8, 'WAVEfmt ')
-    view.setUint32(16, 16, true)
-    view.setUint16(20, 1, true)
-    view.setUint16(22, 1, true)
-    view.setUint32(24, 8000, true)
-    view.setUint32(28, 16000, true)
-    view.setUint16(32, 2, true)
-    view.setUint16(34, 16, true)
-    text(36, 'data')
-    view.setUint32(40, samples * 2, true)
-    await window.audio.load('blip', bytes)
+    const { takeSounds, playSound } = await import(`${'/src/features/audio/queue.ts'}`)
+    await window.audio.load('blip', window.wav(0.1))
     playSound('blip')
     playSound('missing')
     window.audio.playQueued()
@@ -119,37 +178,24 @@ test('a loaded sound plays what the game asked for, and the list is emptied', as
 })
 
 // Review finding 4 (#68): music asked for with `loop` at the start of every game stacked a copy per game.
+// Step 6 changed this case: it played 'blip' twice in one frame and counted two. Criterion 6 now makes that one
+// sound, so the two effects are two different sounds; what the case checks (each effect plays) is the same.
 test('a looping sound asked for again while it loops is left playing, once; an effect plays each time', async ({
   page,
 }) => {
   const counts = await page.evaluate(async () => {
     const { playSound } = await import(`${'/src/features/audio/queue.ts'}`)
-    const samples = 800
-    const bytes = new ArrayBuffer(44 + samples * 2)
-    const view = new DataView(bytes)
-    const text = (at: number, value: string) => [...value].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)))
-    text(0, 'RIFF')
-    view.setUint32(4, 36 + samples * 2, true)
-    text(8, 'WAVEfmt ')
-    view.setUint32(16, 16, true)
-    view.setUint16(20, 1, true)
-    view.setUint16(22, 1, true)
-    view.setUint32(24, 8000, true)
-    view.setUint32(28, 16000, true)
-    view.setUint16(32, 2, true)
-    view.setUint16(34, 16, true)
-    text(36, 'data')
-    view.setUint32(40, samples * 2, true)
-    const audio = window.audio as Audio & { played(): number; stop(id: string): void }
-    await audio.load('blip', bytes.slice(0))
-    await audio.load('song', bytes)
+    const { audio } = window
+    await audio.load('blip', window.wav(0.1))
+    await audio.load('chime', window.wav(0.1))
+    await audio.load('song', window.wav(0.1))
     for (let game = 0; game < 3; game += 1) {
       playSound('song', { loop: true, bus: 'music' })
       audio.playQueued()
     }
     const music = audio.played()
     playSound('blip')
-    playSound('blip')
+    playSound('chime')
     audio.playQueued()
     const withEffects = audio.played()
     audio.stop('song')
@@ -158,4 +204,183 @@ test('a looping sound asked for again while it loops is left playing, once; an e
     return [music, withEffects, audio.played()]
   })
   expect(counts).toEqual([1, 3, 4])
+})
+
+/** A real press, the way a person wakes sound (WebKit keeps it off until one), then waits for the audio clock to run. */
+async function wake(page: import('@playwright/test').Page): Promise<void> {
+  await page.mouse.click(5, 5)
+  await page.waitForFunction(() => window.context.state === 'running' && window.context.currentTime > 0)
+}
+
+// Criterion 8, read on the gain nodes: a track's own gain is part way through a fade, then 1, and the old track's goes
+// to 0 and it is stopped. Every wait is on the audio clock, never a sleep.
+test('criterion 8: music fades in on its own gain node, and a new track fades the old one out', async ({ page }) => {
+  await wake(page)
+  const read = await page.evaluate(async () => {
+    const { playMusic } = await import(`${'/src/features/audio/queue.ts'}`)
+    const { audio, context } = window
+    await audio.load('garden', window.wav(6))
+    await audio.load('cave', window.wav(6))
+    const begun = context.currentTime
+    playMusic('garden')
+    audio.playQueued()
+    const garden = window.made[4] as GainNode
+    await window.until(begun + 0.75)
+    const partWay = garden.gain.value
+    const stateWay = audio.state().music
+    await window.until(begun + 1.6)
+    const full = garden.gain.value
+    const changed = context.currentTime
+    playMusic('cave')
+    audio.playQueued()
+    const cave = window.made[5] as GainNode
+    await window.until(changed + 0.75)
+    const both = [garden.gain.value, cave.gain.value, audio.state().music.length]
+    await window.until(changed + 1.6)
+    audio.playQueued()
+    return { partWay, stateWay, full, both, after: [garden.gain.value, cave.gain.value], end: audio.state().music }
+  })
+  expect(read.partWay).toBeGreaterThan(0)
+  expect(read.partWay).toBeLessThan(1)
+  expect(read.stateWay).toHaveLength(1)
+  expect(read.full).toBeCloseTo(1, 5)
+  expect(read.both[0]).toBeGreaterThan(0)
+  expect(read.both[0]).toBeLessThan(1)
+  expect(read.both[1]).toBeGreaterThan(0)
+  expect(read.both[1]).toBeLessThan(1)
+  expect(read.both[2]).toBe(2)
+  expect(read.after[0]).toBeCloseTo(0, 5)
+  expect(read.after[1]).toBeCloseTo(1, 5)
+  expect(read.end).toEqual([{ id: 'cave', level: 1 }])
+})
+
+test('criteria 2 and 3: the same track asked every frame makes one copy; resume starts where it was', async ({
+  page,
+}) => {
+  await wake(page)
+  const read = await page.evaluate(async () => {
+    const { playMusic } = await import(`${'/src/features/audio/queue.ts'}`)
+    const { audio, context } = window
+    await audio.load('garden', window.wav(20))
+    await audio.load('cave', window.wav(20))
+    const before = audio.played()
+    for (let frame = 0; frame < 30; frame += 1) {
+      playMusic('garden')
+      audio.playQueued()
+    }
+    const copies = audio.played() - before
+    const left = context.currentTime
+    await window.until(left + 0.5)
+    playMusic('cave')
+    audio.playQueued()
+    const reached = context.currentTime - left
+    await window.until(context.currentTime + 1.6)
+    playMusic('garden', { resume: true })
+    audio.playQueued()
+    const last = window.sources.at(-1)
+    return { copies, reached, offset: last?.started[1] ?? -1 }
+  })
+  expect(read.copies).toBe(1)
+  expect(Math.abs(read.offset - read.reached)).toBeLessThanOrEqual(0.05)
+})
+
+test('criteria 5 and 7: 40 effects at once leave 16 playing, each a little higher or lower; pitch 0 is none', async ({
+  page,
+}) => {
+  await wake(page)
+  const read = await page.evaluate(async () => {
+    const { playSound } = await import(`${'/src/features/audio/queue.ts'}`)
+    const { audio } = window
+    const ids = [...Array.from({ length: 40 }, (_, n) => `star-${n}`), 'voice']
+    await Promise.all(ids.map((id) => audio.load(id, window.wav(4))))
+    const first = window.sources.length
+    for (let n = 0; n < 40; n += 1) playSound(`star-${n}`)
+    audio.playQueued()
+    const rates = window.sources.slice(first).map((source) => source.node.playbackRate.value)
+    const effects = audio.state().effects
+    playSound('voice', { pitch: 0 })
+    audio.playQueued()
+    return { rates, effects, plain: window.sources.at(-1)?.node.playbackRate.value }
+  })
+  expect(read.effects).toBe(16)
+  expect(read.rates).toHaveLength(40)
+  expect(read.rates.every((rate) => rate >= 0.95 && rate <= 1.05)).toBe(true)
+  expect(new Set(read.rates).size).toBeGreaterThan(1)
+  expect(read.plain).toBe(1)
+})
+
+test('criterion 10: a track that is not loaded plays nothing, keeps what plays, and warns once naming it', async ({
+  page,
+}) => {
+  await wake(page)
+  const read = await page.evaluate(async () => {
+    const { playMusic, playSound } = await import(`${'/src/features/audio/queue.ts'}`)
+    const { audio } = window
+    await audio.load('garden', window.wav(6))
+    playMusic('garden')
+    audio.playQueued()
+    const played = audio.played()
+    for (let frame = 0; frame < 5; frame += 1) {
+      playMusic('nowhere')
+      playSound('ghost')
+      audio.playQueued()
+    }
+    return {
+      music: audio.state().music.map((track) => track.id),
+      more: audio.played() - played,
+      warnings: window.warnings,
+    }
+  })
+  expect(read.music).toEqual(['garden'])
+  expect(read.more).toBe(0)
+  expect(read.warnings.filter((line) => line.includes('"nowhere"'))).toHaveLength(1)
+  expect(read.warnings.filter((line) => line.includes('"ghost"'))).toHaveLength(1)
+})
+
+// Criterion 11. Chromium in the tests lets sound play before a press, so the case holds the clock itself, as a
+// browser that waits for a press does (WebKit already does).
+test('criterion 11: before the first press music waits and starts from its beginning; effects are dropped', async ({
+  page,
+}) => {
+  const before = await page.evaluate(async () => {
+    const { playMusic, playSound } = await import(`${'/src/features/audio/queue.ts'}`)
+    const { audio, context } = window
+    await context.suspend()
+    await audio.load('garden', window.wav(6))
+    await audio.load('chime', window.wav(1))
+    playMusic('garden')
+    playSound('chime')
+    audio.playQueued()
+    return { played: audio.played(), effects: audio.state().effects, offset: window.sources.at(-1)?.started[1] }
+  })
+  expect(before).toEqual({ played: 1, effects: 0, offset: 0 })
+  await wake(page)
+  const after = await page.evaluate(async () => {
+    const { audio, context } = window
+    await window.until(context.currentTime + 1.6)
+    audio.playQueued()
+    return { played: audio.played(), music: audio.state().music }
+  })
+  expect(after).toEqual({ played: 1, music: [{ id: 'garden', level: 1 }] })
+})
+
+test('criterion 4: background sound plays on its own bus and never touches the music', async ({ page }) => {
+  await wake(page)
+  const read = await page.evaluate(async () => {
+    const { playMusic, playBackground, stopMusic } = await import(`${'/src/features/audio/queue.ts'}`)
+    const { audio, context } = window
+    await audio.load('garden', window.wav(6))
+    await audio.load('wind', window.wav(6))
+    playMusic('garden')
+    playBackground('wind')
+    audio.playQueued()
+    await window.until(context.currentTime + 1.6)
+    stopMusic()
+    audio.playQueued()
+    await window.until(context.currentTime + 1.6)
+    audio.playQueued()
+    return audio.state()
+  })
+  expect(read.music).toEqual([])
+  expect(read.background).toEqual([{ id: 'wind', level: 1 }])
 })

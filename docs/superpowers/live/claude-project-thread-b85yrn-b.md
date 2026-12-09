@@ -1,0 +1,4 @@
+- Task: S6-1b, core sound (step 6 Sound, spec 2026-12-09-step-6-sound-design.md, tasks S6-1.2 to S6-1.4)
+- Last commit: 8a43f40 (main), 2026-12-09T03:09Z
+- Next: commit director, voices, the adapter, tests and README; merge the slice branch; push; report
+- Open decisions: none

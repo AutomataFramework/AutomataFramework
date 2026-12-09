@@ -1,4 +1,4 @@
-- Task: S7-1d, menus that help (criteria 9 to 13, N5) on the step 7 slice branch.
-- Last commit: dd7070c (criteria 9 to 11), 2026-12-09T11:44Z; 4-n N1 to N5 committing now.
-- Next step: the floating bar (criterion 12), kept in /mnt/project-files/step-7-menus/floating-bar.patch, once the owner answers the banner budget card.
+- Task: S7-1d, menus that help (criteria 9 to 13, N5) on the step 7 slice branch; critic C round 1 fixes C1 to C3.
+- Last commit: 1e21929 (4-n), 2026-12-09T12:12Z; C1 to C3 committing now.
+- Next step: critic C judges C1 to C3; the floating bar (criterion 12), kept in /mnt/project-files/step-7-menus/floating-bar.patch, once the owner answers the banner budget card.
 - Open decisions: banner 550 -> 575 (owner card in the thread "Build step 7 menus that help").

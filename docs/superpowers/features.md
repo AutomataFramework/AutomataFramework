@@ -129,6 +129,8 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Sound never changes the game state, its hash or its replay | `packages/core/tests/features/audio/queue.test.ts` | "criterion 7: a game playing 50 sounds a step has the same state hash and replay as one playing none" |
 | Two games never share their music or background sound | `packages/core/tests/features/context/apart.test.ts` | "two games never share their music or background sound" |
 | Back to a screen puts the focus where you were, two levels deep | `packages/shell/tests/journeys/menus-help.spec.ts` | "Back to a screen puts the focus where you were, by" |
+| A part given back in a short box is scrolled clear of the list's fade | `packages/shell/tests/journeys/menus-help.spec.ts` | "a part given back in a short box at the biggest text size is whole and clear of the fade" |
+| A pad press after a mouse move hides the arrow at once | `packages/shell/tests/journeys/menus-help.spec.ts` | "a pad press after a mouse move hides the arrow at once" |
 | Pause opened fresh from play starts on its first part | `packages/shell/tests/journeys/menus-help.spec.ts` | "pause opened fresh from play starts on its first part" |
 | In play the mouse arrow hides, and shows when the mouse moves | `packages/shell/tests/journeys/menus-help.spec.ts` | "in play the mouse arrow hides after a key or a still mouse, and shows when it moves" |
 | Leaving the window pauses play on a computer, saving nothing | `packages/shell/tests/journeys/menus-help.spec.ts` | "on a computer, leaving the window pauses play and saves nothing" |

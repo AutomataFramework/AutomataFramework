@@ -135,7 +135,8 @@ export function createNavigator(options: {
     flushSync()
     const kept = comeBackTo > 0 ? (viewButtons()[comeBackTo] as HTMLButtonElement | undefined) : undefined
     comeBackTo = 0
-    if (kept && !kept.disabled) return kept.focus({ preventScroll: true })
+    // A part given back low in a long list is scrolled clear of the list's fade, as an arrow press would.
+    if (kept && !kept.disabled) return (kept.focus({ preventScroll: true }), kept.scrollIntoView({ block: 'nearest' }))
     options.root
       .querySelector<HTMLElement>('button.item:enabled, button.key:enabled, button.step:enabled, .splash')
       ?.focus({ preventScroll: true })

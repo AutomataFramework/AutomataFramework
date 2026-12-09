@@ -18,7 +18,7 @@ flaky records dated 2026-12-08 and 2026-12-09; project memory `step-5-plan.md`. 
 
 ## The slice in one line
 
-Started 2026-12-08 at 18:11 UTC (the spec thread opened, after #157 lifted the freeze at 17:59), still open at
+Started 2026-12-08 at 18:11 UTC (the spec thread opened, after #157 merged at 18:04 by GitHub and lifted the freeze), still open at
 02:16 UTC 12-09 (commit a0124c5): 8 h 05 by then, with #173 (the design round's fixes), the screens page and the owner's walk
 left. The parts that were merged work: the walk passed 102 of 102 steps.
 

@@ -1,8 +1,8 @@
 # Step 7 Languages: the Gauntlet
 
 - Task: lead the Gauntlet for step 7 (Languages); read-only on code, this file is the lead's only file.
-- Last commit: b8b1841 (S7-1a in), 2026-12-09T11:11Z.
-- Next step: critic A's verdict on G1 and G2 at b8b1841; then G3 to G5 when S7-1b reports.
+- Last commit: 0e4471e (S7-1a and S7-1b in), 2026-12-09T11:17Z.
+- Next step: S7-1b fixes F2 to F4 (G4), critic A judges them and reads CI's `newcomer` run (G5); critic B when S7-1c reports.
 - Open decisions: none (G19 taken in at 11:08Z, listed under the approvals).
 
 Lead: Fable 5.2, medium. Builders and critics: Opus 5.5, medium, each its own thread started by the coordinator.
@@ -46,7 +46,7 @@ is a blank box, nothing is cut and every `{name}` is filled.
 | Piece | Part | Criteria | Judged by |
 |---|---|---|---|
 | G1 parts and layers | S7-1a | D3, D8, 14 (budgets) | the architecture test and `check-line-budgets.ts` run by the critic and set beside the spec's parts table; `play`, `navigate`, `pieces` and `banner` split with no file moved |
-| G2 the ground: `languageBefore`, `pauseWhenAway`, the host's two members, the five words, the profile lists | S7-1a | 3 (setting), 11 (key), Words, Safari's engine | unit cases run, each broken on purpose in a scratch copy and seen to fail; `"pauseWhenAway": "no"` named with file and line; the stand-in only sets the language; `playwright.config.ts` lists read; `select-browser-tests` passes as it is |
+| G2 the ground: `languageBefore`, `pauseWhenAway` (the page file's key, handed to the navigator), the host's `changeLanguage`, the five words, the profile lists | S7-1a | 3 (setting), 11 (key), Words, Safari's engine | unit cases run, each broken on purpose in a scratch copy and seen to fail; `"pauseWhenAway": "no"` named with file and line; the stand-in only sets the language; `playwright.config.ts` lists read; `select-browser-tests` passes as it is |
 | G3 the four packs | S7-1b | 4 | `packs.test.ts` run; a name taken out, an empty word and a wrong `{name}` each fail; `pt-BR` picks `pt`, `zh-TW` picks `zh`; the five words of the question read in all six |
 | G4 the font files | S7-1b | 6 (files), D6 | `fonts.test.ts` run; bytes and SHA-256 of each file measured by the critic against `fonts.json`; Latin under 250,000 and each language under 1,500,000 bytes; a pack's letter taken out of a letters file fails; `OFL.txt` there; no package gained a dependency; the script names exact versions |
 | G5 the READMEs and their walk | S7-1b | 4 (README), 7 (README), 6 (sizes) | the tools test run; the README's lines followed by hand on the template game for `pt` and `ja`; `automata check` names a missing words file; the sizes in the README are the measured ones |
@@ -179,6 +179,72 @@ line here, with what it would take to undo:
 - S7-1b's fonts are in at b9b6984 (coordinator, 11:11Z), sizes by its word as the plan audit measured; read by the
   lead from the merge's file list: `ja` 561,184 + 572,420, `zh` 637,924 + 653,780, `ko` 192,156 + 196,328, Latin
   35,820 + 167,960 bytes. Its packs are still being written. S7-1c started ("Build step 7 language switching").
+- S7-1b reported at 0e4471e (coordinator, 2026-12-09T11:16Z; its commits b9b6984, 6a13c6f, 9841ede): 967 unit tests
+  pass by its own word. The fonts were cut again once the packs were in: `ja` 1,133,820 and `zh` 1,292,052 bytes by
+  its word, `ko` as before; critic A measures them against `fonts.json` (G4) and the README (G5). `zh` is over the
+  1,200,000 the spec says is told to the owner as a fact: it goes in the morning catch-up, nothing is cut further.
+  The tools' `newcomer` journey has not run anywhere yet: its first run is CI's on S7-1c's pull request, so G5 is
+  not closed until critic A has read that run. Critic A now judges G3 to G5. S7-1d started ("Build step 7 menus
+  that help"), with N5 and the `screens` and `pauseWhenAway` limits in its brief.
+
+### Round 1, judge: critic A at b8b1841 (2026-12-09T11:17Z; report `audits-step-7-ground/g1-g2-round-1.md` in the project files). G1 and G2 MEET THE BAR.
+
+Ran: lint, knip, typecheck and the budgets, all exit 0; `compile:words` gives the committed files. Eight checks were
+broken on purpose in a scratch copy and each failed.
+
+| Piece | Verdict | Evidence |
+|---|---|---|
+| G1 | MEETS THE BAR | none of `pieces`' 18 lines is `banner`'s: ff47ec8 and 05c450e changed only `parts/Popups.svelte` and `parts/place.ts`, and `banner` counts 495, the spec's figure; 9128 is 9100 plus those 18 plus `touch`'s 10 |
+| G2 | MEETS THE BAR | `pauseWhenAway` off `Host` stands: `start.ts` line 184 reads the page file and line 323 hands `pauseWhenAway(page)` to `createNavigator` (`navigate.ts` line 53); the spec's Files table lists only `changeLanguage` on `Host` |
+
+The three changed checks: none loosened (the budgets test names 19 rows in order where it named 16; the settings
+"added since" object is compared whole; the presets fixture is a typed object).
+
+- F1, Important, already fixed and still to be judged: the branch's head was red. ci 48288995569 at e338ee2, job
+  `test`, failed in `tests/no-content.test.ts` on the shell's `.woff2` files. The fix is S7-1b's (the entry below);
+  critic A judges it with G3 to G5. The lead's note: e338ee2 was the lead's own push of this file on top of
+  S7-1b's fonts; the red was the fonts', not the file's.
+- N1, taken by the lead: G2's row and the spec's ownership cell said `Host` has two members. G2's row is right as
+  it now reads below; the spec's cell is left as merged, with this line as its correction.
+- N2, already in the builders' briefs: `screens` 850 of 850, `start` 697 of 700.
+- N3, a nit, to S7-1b if it has room (`packs.test.ts` only): no test catches a wrong `{name}` in `es.json`; the
+  packs test could read `es` too. Critic A says with G3 whether it is done.
+
+### Round 1, judge: critic A at 4863e5d (2026-12-09T11:20Z; report `audits-step-7-ground/g3-g5-round-1.md` in the project files)
+
+Ran: lint, knip, typecheck and the budgets, all exit 0; 965 unit tests pass (2 fail only because the scratch copy
+has no `.git`); all 8 font files' bytes and SHA-256 measured against `fonts.json`, the sizes as the README gives
+them; `make-fonts.mjs` run again gave every file byte for byte; fontTools finds every pack letter in its cut at both
+weights; the README's lines followed by hand for `ja`, `pt`, an empty file and a missing file. 14 breaks on purpose;
+all failed but the two of F2.
+
+| Piece | Verdict | Evidence |
+|---|---|---|
+| G3 | MEETS THE BAR | the packs test fails on a missing name, an empty word and a wrong `{name}`; `pt-BR` picks `pt`, `zh-TW` picks `zh`; the `es.json` nit is closed |
+| G4 | NOT YET | an extra file in `packages/shell/fonts/` passes every check: with `extra.woff2` planted, `fonts.test` stays 9 of 9 and `no-content` 2 of 2; `hero.png` passes `no-content` too |
+| G5 | MEETS THE BAR on what ran | the walk gives what the READMEs say; the tools' `newcomer` journey has not run (ci at 4863e5d cancelled, 87e172c queued), so it is closed only when critic A has read that run |
+
+The `no-content` check (round 1's F1) is fixed: it passes on the head, and a planted `shell/messages/fr.json` and
+`tools/fonts/a.woff2` still fail.
+
+Sent back to S7-1b (round 1's fixes; critic A judges them):
+- F2, Important, criterion 6 ("the font files are the ones `fonts.json` names", Review focus) and `build` (a check
+  that cannot fail): nothing compares the folder with the list. In `packages/shell/tests/fonts.test.ts`, the sorted
+  list of the files in `fonts/` equals `fonts.json`'s files plus `OFL.txt`, `fonts.json` and the three letters
+  files. In `tests/no-content.test.ts`, planted cases: the Latin `.woff2` and `pt.json` are let through, `fr.json`
+  is still caught. Files: those two tests only.
+- F3, Important (the lead's call on critic A's N4; criterion 6: a letters file "lists the letters each cut
+  holds"): the letters files name code points the cuts do not hold (`zh` 123 private-use ones, `ko` 34 Latin signs,
+  `ja` "≒"). A letter listed but not held passes the pack test and would draw a blank box or the device's letter.
+  `make-fonts.mjs` writes each letters file from what its cut holds, and `fonts.test.ts` gains a case that fails
+  when a listed letter is not in its font file (read from the file's own table, no new dependency; if that cannot
+  be read without one, the case compares with a list the script writes beside `fonts.json`, and says so). Files:
+  `scripts/make-fonts.mjs`, `fonts/letters-*.txt`, `fonts/fonts.json` if a byte moves, `tests/fonts.test.ts`.
+- F4, Important (`CLAUDE.md`: a check that did not start does not count; critic A's N5): `fonts.test.ts` no longer
+  skips when a pack is missing; all four packs are there now, so a missing pack fails.
+- Nits, with the same commits if there is room: a unit case for `pt-BR` and `zh-TW` (N6); the core and tools
+  READMEs say their "add a language" section twice between them: one says it, the other points to it (N7, DRY).
+
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins
   `allowedFolders` and `pt.json`, `ja.json`, `zh.json` and `ko.json` join `allowed`, with a comment naming D2 and D6;

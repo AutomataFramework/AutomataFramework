@@ -23,6 +23,10 @@ import { rendererName2D } from '@automataframework/2d'
 import { atom } from 'nanostores'
 import type { Events } from '../bus/bus.ts'
 import { takePicture } from '../saves-screen/picture.ts'
+import { pointerShows } from './pointer.ts'
+
+/** True while the `?debug` window is on the page: the arrow stays, and leaving the window pauses nothing. */
+export const debugShowing = (): boolean => document.querySelector('.automata-debug') !== null
 
 /** A seed for a new game: different each time, never 0. */
 const newSeed = (): number => Date.now() & 0x7fffffff || 1
@@ -68,6 +72,24 @@ export function createSession<GameState>(options: {
   stage.canvas.addEventListener('pointermove', (e) => pointer && e.pointerId === finger && held(e))
   for (const ends of ['pointerup', 'pointercancel', 'blur'])
     window.addEventListener(ends, (e) => (!(e instanceof PointerEvent) || e.pointerId === finger) && (pointer = null))
+  // The mouse arrow over the game in play: what was used last, and when the mouse last moved.
+  let used: 'mouse' | 'keys' | 'pad' = 'mouse'
+  let moved = performance.now()
+  let padBefore = false
+  stage.canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'mouse') [used, moved] = ['mouse', performance.now()]
+  })
+  window.addEventListener('keydown', () => void (used = 'keys'))
+  // `playing` is asked only without the debug window, whose one-step hold a question would spend.
+  const showPointer = (playing: () => boolean): void => {
+    const pad = reader?.lastUsed() === 'pad'
+    if (pad && !padBefore) used = 'pad'
+    padBefore = pad
+    const still = performance.now() - moved
+    const debug = debugShowing()
+    const cursor = pointerShows({ playing: !debug && playing(), debug, used, still }) ? '' : 'none'
+    if (stage.canvas.style.cursor !== cursor) stage.canvas.style.cursor = cursor
+  }
   const real = (): Inputs => {
     const inputs = reader?.read() ?? [{ down: [], sticks: {} }]
     const first = inputs[0]
@@ -262,6 +284,7 @@ export function createSession<GameState>(options: {
         },
         draw(): void {
           stage.draw(game, current)
+          showPointer(hooks.playing)
           hooks.drawn()
         },
         onError: (error) => hooks.failed(error),

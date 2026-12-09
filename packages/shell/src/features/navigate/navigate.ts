@@ -3,13 +3,14 @@ import { atom } from 'nanostores'
 import type { Events } from '../bus/bus.ts'
 import { somethingWentWrong } from '../error/error.ts'
 import { type createFlow, nextEpisodeName } from '../flow/flow.ts'
-import { type Clock, createTimedScreen, takesFocus } from '../flow/timed.ts'
+import { createTimedScreen, takesFocus } from '../flow/timed.ts'
 import type { Hud, Screen } from '../formats/formats.ts'
 import type { Dialog } from '../parts/parts.ts'
 import type { View } from '../host/host.ts'
 import { readPath } from '../hud/read-path.ts'
-import type { Session } from '../play/session.ts'
+import { type Session, debugShowing } from '../play/session.ts'
 import type { PadCommand, createPadReader } from '../remap/pad.ts'
+import { createPlaces } from './places.ts'
 
 // Until the screens hand over what a pad press does, a press does nothing.
 const nothing = (): void => {}
@@ -38,8 +39,6 @@ export function createNavigator(options: {
   padGone(player: number): string
   /** True while the device in use is a touch screen: a screen that opens by itself then takes no focus. */
   touchScreen(): boolean
-  /** What a timed screen waits on; the page's own timers unless a test gives its own. */
-  clock?: Clock
   setPlace(name: string): void
   /** Told after each frame is drawn. */
   drawn(): void
@@ -60,13 +59,16 @@ export function createNavigator(options: {
   let playing = false
   let failed = false
   let keyboard = false
-  const timed = createTimedScreen(options.clock)
+  const timed = createTimedScreen()
   // True while the screen that opens is the one a timeout opened.
   let byTime = false
   let padPress: (command: PadCommand) => void = nothing
   let padScroll: (pixels: number) => void = nothing
   let loop: { pause(): void; resume(): void } | undefined
   let hudSets = 0
+  const places = createPlaces()
+  // The part the next screen's focus goes to: the one kept for it when Back brought the player there, else its first.
+  let comeBackTo = 0
 
   /** Reads what the HUD shows from the state, and sets its values only when one of them changed. */
   function refreshHud(): void {
@@ -96,6 +98,7 @@ export function createNavigator(options: {
         // so the game's first tick does not see it. A key or pad button pressed on the menu and still held is a button
         // only once let go and pressed again; a stick takes it at once, and a key held since play stays held.
         if (!playing) session.reader?.forget()
+        places.forget()
         playing = true
         view.set({ kind: 'play' })
       } else {
@@ -117,6 +120,7 @@ export function createNavigator(options: {
     cancelAnimationFrame(focusDue)
     const focuses = takesFocus({ keyboard, byTime, touchScreen: options.touchScreen() })
     focusDue = focuses && !playing ? requestAnimationFrame(focusScreen) : 0
+    if (focusDue === 0) comeBackTo = 0
   }
 
   /** The one place a screen is chosen: one the shell makes now, else the game's file of that name. */
@@ -129,6 +133,9 @@ export function createNavigator(options: {
     cancelAnimationFrame(focusDue)
     focusDue = 0
     flushSync()
+    const kept = viewButtons()[comeBackTo] as HTMLButtonElement | undefined
+    comeBackTo = 0
+    if (kept && !kept.disabled) return kept.focus({ preventScroll: true })
     options.root
       .querySelector<HTMLElement>('button.item:enabled, button.key:enabled, button.step:enabled, .splash')
       ?.focus({ preventScroll: true })
@@ -269,8 +276,11 @@ export function createNavigator(options: {
     // Only on the next-episode screen is `next-episode` the shell's; a game may use the name for its own button elsewhere.
     if (event === 'next-episode' && flow.place().screen === nextEpisodeName && !session.canPlayNext()) return
     const before = flow.place()
+    const leftAt = viewButtons().indexOf(document.activeElement as HTMLElement)
     if (!flow.send(event)) return
     const after = flow.place()
+    if (after.at !== before.at && !before.play) places.leave(before.at, leftAt)
+    if (after.at !== before.at) comeBackTo = places.arrive(after.at, event === 'back')
     const starts = after.play && !before.play
     if (starts && event === 'new-game') session.newGame()
     if (starts && event === 'retry') session.retry()
@@ -283,6 +293,12 @@ export function createNavigator(options: {
     if (before.play && !after.play && event === 'pause' && session.cannotKeep.get()) cannotSave()
   }
   events.on('send', send)
+  // With a mouse, play pauses when the window is left (a click on another window), saving nothing; it never resumes
+  // by itself. Not on touch, where a hidden page already pauses, and not while the `?debug` window is open.
+  window.addEventListener('blur', () => {
+    if (options.pauseWhenAway !== false && playing && !failed && !options.touchScreen() && !debugShowing())
+      send('pause')
+  })
 
   // The pad on the screens, and a pad that goes away in play.
   const gone = new Set<number>()

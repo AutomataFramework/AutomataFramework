@@ -56,7 +56,7 @@
       aria-checked={$settings.language === code}
       lang={code}
       use:shape={{ corner: host.look.corners.button }}
-      onclick={() => host.set('language', code)}
+      onclick={() => host.changeLanguage(code)}
     >
       <span class="lbl {lined.label}">{languageName(code)}</span>
       <span class="tick {ui.tick}" aria-hidden="true">{$settings.language === code ? '✓' : ''}</span>

@@ -403,6 +403,9 @@ moves, a mouse down and up, and a mouse `PointerEvent` each pause play with the 
   inputs.spec.ts:504` and the new `tablet` case did not run. WebKit is still not judged for G11 and G13.
 - For the owner's walk (SE-4), not a finding: a laptop with a touch screen now never pauses when its window is
   left, even when used with a mouse; the spec's words hold ("never on a touch device").
+- Round 3's fix pushed by S7-1d (its own word, 2026-12-09T12:33Z): R3-1 in c641910, `menus-help.spec.ts` only,
+  critic C's two lines as written (no condition can wait out the 800 ms: the device in use is not seen from the
+  page); with the touch test undone the case failed on `small-phone`. Sent by the lead to critic C at 12:34Z.
 
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins

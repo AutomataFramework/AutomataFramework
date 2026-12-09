@@ -596,6 +596,9 @@ stops, the lead's call and the coordinator's (13:49Z, KISS and YAGNI):** the scr
 after this round the check answers for the ways of hiding text the shell itself uses (overflow, a clip, a mask,
 `truncate`, a list that cannot scroll). A further made-up break outside those is a note for the review and a queue
 row, never another round, and does not keep G15 open.
+- Round 3's fix pushed by S7-1d (its own word, 2026-12-09T13:53Z): R7-1 and R7-2 in a357c26, `letters.spec.ts`
+  only; five breaks seen to fail. Its own limit: the fade's allowance has not been seen to run on a list that truly
+  scrolls. Sent by the lead to critic C at 13:54Z for N3's last judgement, with that one run asked for.
 
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins

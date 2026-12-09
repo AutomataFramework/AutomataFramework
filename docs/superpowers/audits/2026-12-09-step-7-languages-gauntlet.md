@@ -530,6 +530,13 @@ Sent back to S7-1c (round 1's fixes, by the lead at 13:15Z; critic B judges them
   (df27703); Portuguese adds 14 px. A queue row at the slice end and a note for the design round (keep to the
   request), unless critic C's read of N1 shows step 7 made it worse for a language `main` had.
 - Told to the coordinator: a hook refused `git -C` in critic B's scratch worktree; reported, not worked around.
+- The coordinator's answers (2026-12-09T13:14Z): S7-1c puts the Spanish sentence back itself with S1 (S7-1a's
+  thread is done; it undoes S7-1c's own change). S2 is queue row CB-w, written by the lead in `queue.md` with this
+  push. On S12 the coordinator would raise `start` by the least that fits under the 04:55 UTC word with no card,
+  if the work does not fit back. **The lead does not take that as an approval**: the owner wrote at 07:11 UTC, and
+  the automatic check already refused `banner`'s raise without the owner's word (11:35Z); `start` is the same kind
+  of raise. If S12 does not fit in `start` (1 line of room) nor honestly in `make-host`, it is the owner's card,
+  the third open one, and until it is answered the work stays where it is with S12 open, named in the pull request.
 
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins

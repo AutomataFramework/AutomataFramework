@@ -68,6 +68,11 @@ const hintText = (page: Page, slide: string): Promise<string> =>
     .evaluate((line) => (line as HTMLElement).innerText.replace(/\s+/g, ' ').trim())
 
 const top = { controlsBanner: true, topBar: {} }
+
+/** The floating bar's words (step 7, criterion 12), read as a person reads them. */
+const floating = (page: Page): Locator => page.locator('.automata-floating-hint')
+const floatingText = (page: Page): Promise<string> =>
+  floating(page).evaluate((bar) => (bar as HTMLElement).innerText.replace(/\s+/g, ' ').trim())
 const desktopOnly = (name: string): boolean => name !== 'computer'
 
 test('1, 5: asked for, the strip shows under the game on the slide of the device in use', async ({
@@ -370,7 +375,9 @@ test('9: on the splash, Skip; under "Click to try", what the first screen will s
   try {
     await page.goto(copy.url)
     await page.waitForFunction(() => window['__automata']?.ready === true)
-    expect(await hintText(page, 'desk')).toBe('Move ↑ ↓ Choose Enter')
+    // Step 7, D7: before the first press the hint floats in its bar; the strip keeps its place with no hint.
+    await expect.poll(() => floatingText(page)).toBe('Move ↑ ↓ Choose Enter')
+    expect(await hintText(page, 'desk')).toBe('')
     await page.getByRole('button', { name: 'Click to try' }).click()
     await answerStartup(page)
     await screenIs(page, 'splash')
@@ -586,3 +593,52 @@ test('14: Tab reaches Previous and Next with a focus ring; a screen reader hears
     await copy.close()
   }
 })
+
+// Step 7, criterion 12 (CB-p and the owner's floating bar, D7): under "Tap to try" the hint floats at the bottom of the
+// game's box and says what comes first; after the first tap it is gone and the strip shows its hints.
+for (const held of ['upright', 'sideways'] as const)
+  test(`12: under "Tap to try", held ${held}, the floating bar says what comes first`, async ({
+    page,
+    served,
+  }, info) => {
+    test.skip(info.project.name === 'computer', 'a touch screen held upright or sideways')
+    const size = page.viewportSize() ?? { width: 360, height: 640 }
+    const [short, long] = [Math.min(size.width, size.height), Math.max(size.width, size.height)]
+    await page.setViewportSize(held === 'upright' ? { width: short, height: long } : { width: long, height: short })
+    // Held sideways nothing is asked first: the language was picked and the warning seen on an earlier visit.
+    if (held === 'sideways')
+      await page.addInitScript(() =>
+        localStorage.setItem('automata:test-game:settings', JSON.stringify({ languagePicked: true, flashSeen: true })),
+      )
+    const copy = await framed(served.built, { ...top, pressToStart: true })
+    try {
+      await page.goto(copy.url)
+      await page.waitForFunction(() => window['__automata']?.ready === true)
+      const cover = page.getByRole('button', { name: 'Tap to try' })
+      const says = held === 'upright' ? 'Tap a button' : 'Use the buttons on the screen'
+      await expect.poll(() => floatingText(page)).toBe(says)
+      expect(await hintText(page, 'touch')).toBe('')
+      const gameBox = page.locator('.automata-shell').locator('xpath=..')
+      const [bar] = await boxes(floating(page))
+      const [area] = await boxes(gameBox)
+      const [play] = await boxes(cover.locator('.play'))
+      const [words] = await boxes(cover.locator('.words'))
+      if (!bar || !area || !play || !words) throw new Error('the bar, the box or "Tap to try" is not on the page')
+      expect(bar.height).toBeGreaterThanOrEqual(44)
+      expect(bar.x).toBeGreaterThanOrEqual(area.x)
+      expect(bar.x + bar.width).toBeLessThanOrEqual(area.x + area.width)
+      expect(bar.y).toBeGreaterThanOrEqual(area.y)
+      expect(bar.y + bar.height).toBeLessThanOrEqual(area.y + area.height)
+      expect(overlap(bar, play) || overlap(bar, words)).toBe(false)
+      expect(await cover.getAttribute('aria-describedby')).toBe(await floating(page).getAttribute('id'))
+
+      await cover.tap()
+      await expect(floating(page)).toHaveCount(0)
+      await answerStartup(page)
+      expect(await hintText(page, 'touch')).not.toBe('')
+      const [after] = await boxes(gameBox)
+      expect(after).toEqual(area)
+    } finally {
+      await copy.close()
+    }
+  })

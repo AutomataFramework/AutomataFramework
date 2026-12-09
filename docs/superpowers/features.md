@@ -138,6 +138,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | On a touch screen, leaving the window changes nothing, even after a mouse | `packages/shell/tests/journeys/menus-help.spec.ts` | "on a touch screen, leaving the window changes nothing" |
 | The controls strip follows the dyslexia-friendly letters | `packages/shell/tests/journeys/letters.spec.ts` | "22: the controls strip is in OpenDyslexic with the letters on, and in Noto Sans without" |
 | With the letters on, colour names keep to one line where they fit and stay whole where not | `packages/shell/tests/journeys/letters.spec.ts` | "22: with the letters on, each colour name is on one line where it fits and whole where not" |
+| Under "Tap to try" a floating bar says what comes first (a question, or the first screen), clear of the words | `packages/shell/tests/journeys/controls-banner.spec.ts` | "the floating bar says what comes first" |
 
 ## Changing a game's files (`shell`, `core`)
 

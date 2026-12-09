@@ -394,8 +394,8 @@ async function begin<GameState>(
       host,
       device: currentDevice.device,
       view: navigator.view,
-      startsInPlay: manifest.start === 'play',
       flowBack: () => flow.handles('back'),
+      game: { page, manifest },
     })
   navigator.setPadPress((command) => shell.padPress(command))
   navigator.setPadScroll((pixels) => shell.padScroll(pixels))

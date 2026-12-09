@@ -1,4 +1,5 @@
 import type { Device } from '../device/device.ts'
+import type { PageFile } from '../formats/formats.ts'
 import type { ControlRow, View } from '../host/host.ts'
 import { padPicture } from './pad-pictures.ts'
 
@@ -14,10 +15,18 @@ export type Place =
   | { kind: 'splash'; skippable: boolean }
   | { kind: 'remap' }
 
+type Marks = { languagePicked: boolean; flashSeen: boolean }
+
 /** One way to give a hint's action: a pad picture, the text on a key cap, or a message name. */
 export type HintInput = { picture: string } | { cap: string } | { word: string }
 /** `label` is a message name; an empty `inputs` is a hint that is only its words. */
 export type Hint = { label: string; inputs: HintInput[] }
+
+/** A question comes before the first screen: turn sideways (`turned`: held the wrong way), the language, or flashing. */
+export const asksFirst = (seen: Marks, languages: number, page: Partial<PageFile>, turned: boolean): boolean =>
+  (page.turnSideways !== false && turned) ||
+  (languages > 1 && !seen.languagePicked) ||
+  (page.flashingWarning !== false && !seen.flashSeen)
 
 /** The place the player is now, read from what the shell shows. */
 export function placeOf(now: {
@@ -25,6 +34,7 @@ export function placeOf(now: {
   capturing: string | null
   dialog: boolean
   startsInPlay: boolean
+  questionFirst: boolean
   /** True when the flow gives the place now a `back` (`flow.handles('back')`), as the pause screen has. */
   flowBack: boolean
   /** False while a splash holds its skip. */
@@ -34,8 +44,9 @@ export function placeOf(now: {
   if (now.capturing !== null) return { kind: 'remap' }
   if (now.dialog || view.kind === 'ask') return { kind: 'menu', back: true, changes: false }
   if (view.kind === 'play') return { kind: 'play' }
-  // Before the first screen (under "Click to try"), what the first screen will be.
-  if (view.kind === 'none') return now.startsInPlay ? { kind: 'play' } : { kind: 'menu', back: false, changes: false }
+  // Before the first screen (under "Click to try"), what comes first: a question, else the first screen.
+  if (view.kind === 'none')
+    return now.startsInPlay && !now.questionFirst ? { kind: 'play' } : { kind: 'menu', back: false, changes: false }
   if (view.screen.layout === 'splash') return { kind: 'splash', skippable: now.canSkip }
   // On a screen the arrows and the d-pad change a value only on a slider; steps are buttons, reached with Move.
   const changes = view.screen.items.some((item) => item.type === 'slider')

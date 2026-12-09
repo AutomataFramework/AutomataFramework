@@ -1,4 +1,4 @@
-// The shell's parts: its feature folders grouped into thirty-one named parts, each with its own line budget. Both the
+// The shell's parts: its feature folders grouped into thirty named parts, each with its own line budget. Both the
 // architecture test and `scripts/check-line-budgets.ts` read this table, so it is the one place the grouping lives.
 //
 // Two rules keep it true:

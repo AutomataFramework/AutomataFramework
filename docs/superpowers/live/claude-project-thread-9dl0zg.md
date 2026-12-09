@@ -1,0 +1,4 @@
+- Current task: queue row 5-l, the flaky lose-round "Leave" in `shell.spec.ts` (choose read the page's words with no focus).
+- Last commit: d9a29b1 (main, before the fix's commit), 2026-12-09T02:57Z.
+- Next step: open the draft pull request, watch CI, then close the flaky record once #173 lands it on `main`.
+- Open decisions: none.

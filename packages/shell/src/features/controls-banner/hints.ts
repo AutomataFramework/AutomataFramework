@@ -14,6 +14,8 @@ export type FocusKind = 'open' | 'closed' | 'slider' | 'other'
 export type Place =
   | { kind: 'play' }
   | { kind: 'replay' }
+  /** A replay's video being saved: only Stop does anything. */
+  | { kind: 'saving' }
   | { kind: 'menu'; back: boolean; focus: FocusKind }
   | { kind: 'splash'; skippable: boolean }
   | { kind: 'remap' }
@@ -43,9 +45,12 @@ export function placeOf(now: {
   /** False while a splash holds its skip. */
   canSkip: boolean
   focus: FocusKind
+  /** True while a replay's video is being saved. */
+  saving: boolean
 }): Place {
   const { view } = now
   if (now.capturing !== null) return { kind: 'remap' }
+  if (now.saving && view.kind === 'replay') return { kind: 'saving' }
   if (now.dialog || view.kind === 'ask') return { kind: 'menu', back: true, focus: 'other' }
   if (view.kind === 'play' || view.kind === 'replay') return { kind: view.kind }
   // Before the first screen (under "Click to try"), what comes first: a question, else the first screen.
@@ -91,6 +96,7 @@ export function hintsFor(slide: Slide, place: Place, rows: readonly ControlRow[]
   const sideways = pad ? drawn('button:14', 'button:15') : caps('←', '→')
   const back = pad ? drawn('button:1') : caps('Esc')
   const press = pad ? drawn('button:0') : caps('Enter')
+  if (place.kind === 'saving') return [{ label: 'stopSaving', inputs: back }]
   if (place.kind === 'replay')
     return [
       { label: 'hintPlayPause', inputs: pad ? drawn('button:0') : caps('Space') },

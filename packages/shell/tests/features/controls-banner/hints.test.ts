@@ -58,6 +58,7 @@ const now = {
   flowBack: false,
   canSkip: true,
   focus: 'other' as const,
+  saving: false,
 }
 
 test('placeOf: play, a menu, a splash and a waiting remap', () => {
@@ -195,6 +196,16 @@ test('hints in a replay: Tap a button on touch; play or pause, jump, speed and c
     { label: 'hintSpeed', inputs: [{ cap: '↑' }, { cap: '↓' }] },
     { label: 'close', inputs: [{ cap: 'Esc' }] },
   ])
+})
+
+test('while a replay saves its video, only Stop: Esc on the keys, B on the pad, Tap a button on touch', () => {
+  expect(placeOf({ ...now, view: { kind: 'replay' }, saving: true })).toEqual({ kind: 'saving' })
+  // Off the replay, saving says nothing of where the player is.
+  expect(placeOf({ ...now, view: { kind: 'play' }, saving: true })).toEqual({ kind: 'play' })
+  const saving: Place = { kind: 'saving' }
+  expect(hintsFor('touch', saving, rows)).toEqual([{ label: 'hintTapAButton', inputs: [] }])
+  expect(hintsFor('pad', saving, rows)).toEqual([{ label: 'stopSaving', inputs: [{ picture: 'button:1' }] }])
+  expect(hintsFor('desk', saving, rows)).toEqual([{ label: 'stopSaving', inputs: [{ cap: 'Esc' }] }])
 })
 
 test('hints on a splash and in a waiting remap', () => {

@@ -38,7 +38,9 @@ function standIn(options: { sandboxed?: boolean; ticks?: number; stopAfter?: num
     toBlob: (done: (blob: Blob | null) => void, type: string) => done(new Blob([`${type} at ${tick}`], { type })),
   }
   let film: ReturnType<typeof createFilm>
+  let loads = 0
   const media = async () => ({
+    loads: (loads += 1),
     Output: class {
       target = { buffer: new ArrayBuffer(8) }
       addVideoTrack(): void {}
@@ -79,7 +81,7 @@ function standIn(options: { sandboxed?: boolean; ticks?: number; stopAfter?: num
     media: media as never,
     now: () => new Date(2026, 11, 9, 16, 5),
   })
-  return { film, viewer, drawn, filmed, saved, cancelled: () => cancelled, tick: () => tick }
+  return { film, viewer, drawn, filmed, saved, cancelled: () => cancelled, tick: () => tick, loads: () => loads }
 }
 
 test('a picture is the moment shown, drawn afresh and saved as a PNG named after the game, the time and the moment', async () => {
@@ -143,4 +145,25 @@ test('the film camera shows only where the browser can make the video', async ()
   expect(film.canVideo.get()).toBe(false)
   await film.check()
   expect(film.canVideo.get()).toBe(true)
+})
+
+test('the encoder is not loaded with the game: once, when a replay first shows its buttons, and never offline', async () => {
+  const { film, loads } = standIn()
+  expect(loads()).toBe(0)
+  await film.check()
+  await film.check()
+  await film.savePicture()
+  await film.saveVideo()
+  expect(loads()).toBe(1)
+  const away = standIn()
+  const was = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+  Object.defineProperty(globalThis, 'navigator', { value: { onLine: false }, configurable: true })
+  try {
+    await away.film.check()
+  } finally {
+    if (was) Object.defineProperty(globalThis, 'navigator', was)
+    else Reflect.deleteProperty(globalThis, 'navigator')
+  }
+  expect(away.loads()).toBe(0)
+  expect(away.film.canVideo.get()).toBe(false)
 })

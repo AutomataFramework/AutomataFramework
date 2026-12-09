@@ -68,6 +68,7 @@ async function pressSave(
   throw new Error(`"${name}" could not be reached by Tab.`)
 }
 
+/** The file names have spaces; WebKit's downloads write them as underscores, which the checks of a name allow. */
 const bytesOf = async (download: Download): Promise<Buffer> => readFileSync(await download.path())
 
 const ways: Way[] = ['touch', 'keys', 'pad']
@@ -87,7 +88,7 @@ for (const way of ways)
       const picture = page.waitForEvent('download')
       await pressSave(page, way, 'Save a picture of this moment')
       const file = await picture
-      expect(file.suggestedFilename()).toMatch(/^[\w-]+ \d{4}-\d\d-\d\d \d\d-\d\d \d+-\d\d\.png$/)
+      expect(file.suggestedFilename()).toMatch(/^[\w-]+[ _]\d{4}-\d\d-\d\d[ _]\d\d-\d\d[ _]\d+-\d\d\.png$/)
       const bytes = await bytesOf(file)
       // A PNG's own width and height, from its header.
       expect(bytes.subarray(1, 4).toString()).toBe('PNG')
@@ -108,7 +109,7 @@ test('11a: the film camera makes the whole round a video: its size the canvas, a
   test.setTimeout(120_000)
   const round = await openReplay(page, served.built)
   try {
-    test.skip(await isTouch(page), 'walked on the computer and the tablet')
+    test.skip(test.info().project.name === 'small-phone', 'walked on the computer (Chromium) and the tablet (WebKit)')
     if (!(await canEncode(page))) {
       // Where the browser cannot encode H.264, the film camera is not there; the camera is.
       await expect(page.getByRole('button', { name: 'Save a picture of this moment', exact: true })).toBeVisible()
@@ -129,7 +130,7 @@ test('11a: the film camera makes the whole round a video: its size the canvas, a
     await expect(page.locator('.film-buttons')).toHaveCount(0)
     await expect(page.locator('.hud button[aria-label="Close"]')).toHaveCount(0)
     const file = await video
-    expect(file.suggestedFilename()).toMatch(/^[\w-]+ \d{4}-\d\d-\d\d \d\d-\d\d\.mp4$/)
+    expect(file.suggestedFilename()).toMatch(/^[\w-]+[ _]\d{4}-\d\d-\d\d[ _]\d\d-\d\d\.mp4$/)
     await expect(page.locator('.film-saved')).toHaveText('Video saved to this device')
     await expect(page.locator('.replay-bar .line')).toBeVisible()
     expect((await replay(page))?.tick).toBe(last)
@@ -137,7 +138,7 @@ test('11a: the film camera makes the whole round a video: its size the canvas, a
     await page.addScriptTag({ content: readFileSync(mediabunny, 'utf8') })
     const read = await page.evaluate(
       async ({ video: bytes, end: shot }) => {
-        const { Input, BufferSource, ALL_FORMATS, CanvasSink } = (
+        const { Input, BufferSource, ALL_FORMATS, CanvasSink, AudioSampleSink } = (
           window as unknown as { Mediabunny: typeof import('mediabunny') }
         ).Mediabunny
         const input = new Input({ source: new BufferSource(new Uint8Array(bytes)), formats: ALL_FORMATS })
@@ -164,7 +165,18 @@ test('11a: the film camera makes the whole round a video: its size the canvas, a
           return differ
         }
         const duration = await track.computeDuration()
+        // Its sound: the loudest sample of the whole track (0 is silence, 1 the loudest a sample can be).
+        const sound = await input.getPrimaryAudioTrack()
+        let loudest = 0
+        if (sound)
+          for await (const sample of new AudioSampleSink(sound).samples()) {
+            const samples = sample.toAudioBuffer().getChannelData(0)
+            for (const value of samples) loudest = Math.max(loudest, Math.abs(value))
+            sample.close()
+          }
         return {
+          sound: sound && { codec: sound.codec, duration: await sound.computeDuration(), loudest },
+          duration,
           size: [track.codedWidth, track.codedHeight],
           frames: stats.packetCount,
           codec: await track.getCodecParameterString(),
@@ -178,6 +190,10 @@ test('11a: the film camera makes the whole round a video: its size the canvas, a
     expect(read?.codec).toMatch(/^avc1\./)
     expect(read?.size).toEqual(await canvasSize(page))
     expect(read?.frames).toBe(last - first)
+    // The round's sound is in it: AAC where the browser can make it, else Opus; as long as the picture; not silent.
+    expect(read?.sound?.codec).toMatch(/^(aac|opus)$/)
+    expect(Math.abs((read?.sound?.duration ?? 0) - (read?.duration ?? 99))).toBeLessThan(0.1)
+    expect(read?.sound?.loudest ?? 0).toBeGreaterThan(0.01)
     // The last frame is the end: nearer the end's picture than the frame five ticks before it, or the first, is.
     expect(read?.lastApart ?? 999).toBeLessThan((read?.fiveBefore ?? 0) / 1.5)
     expect(read?.lastApart ?? 999).toBeLessThan((read?.firstApart ?? 0) / 1.5)

@@ -383,8 +383,7 @@ async function begin<GameState>(
     sideways,
     sharpScreen: levelsDiffer(window.devicePixelRatio || 1),
     canBuzz: page.buzz !== false && deviceCanBuzz(),
-    film: (where) =>
-      createFilm({ game, session, stage, viewer, settings, sound, where, name: manifest.id, keepsRounds }),
+    film: (where) => createFilm({ game, session, stage, viewer, settings, sound, where, name: manifest.id }),
   })
   const shell = mount(Shell, {
     target: box,

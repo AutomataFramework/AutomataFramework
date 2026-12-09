@@ -3,14 +3,13 @@ import { atom } from 'nanostores'
 import type { Files, Film } from '../host/host.ts'
 import type { ReplayPort, Viewer } from '../replay/viewer.ts'
 import type { Settings } from '../settings/settings.ts'
+import { mixDown, sampleRate, soundPlan } from '../sound/mixdown.ts'
 import { mix } from '../sound/sound.ts'
-import { bitrateFor, fileName, soundPlan } from './plan.ts'
+import { bitrateFor, fileName } from './plan.ts'
 
-type Media = typeof import('mediabunny')
-/** Mediabunny is loaded the first time a replay shows its buttons, never with the game. */
-const loadMedia = (): Promise<Media> => import('mediabunny')
-/** The sample rate of a video's sound. */
-const rate = 48_000
+type Media = typeof import('./encode.ts')
+/** The MP4 pieces of Mediabunny, loaded the first time a replay shows its buttons, never with the game. */
+const loadMedia = (): Promise<Media> => import('./encode.ts')
 /** How many frames are made between two looks at the page, so the bar moves and Stop can be pressed. */
 const framesAWait = 4
 /** How long "saved" shows. */
@@ -18,30 +17,6 @@ const savedFor = 2000
 
 /** H.264 wants an even width and height: an odd canvas loses its last row or column of pixels. */
 const even = (size: number): number => size - (size % 2)
-
-/** The round's sounds, each at its tick, mixed down for its video (`soundPlan` says where each goes). */
-async function mixSounds(
-  plan: ReturnType<typeof soundPlan>,
-  buffer: (id: string) => AudioBuffer | undefined,
-  ticks: number,
-) {
-  const audio = new OfflineAudioContext(2, Math.max(1, Math.ceil((ticks / 60) * rate)), rate)
-  for (const played of plan) {
-    const samples = buffer(played.id)
-    if (!samples) continue
-    const source = new AudioBufferSourceNode(audio, { buffer: samples, loop: played.loop })
-    const gain = new GainNode(audio, { gain: played.fadeIn ? 0 : played.volume })
-    if (played.fadeIn) gain.gain.linearRampToValueAtTime(played.volume, played.at + 1.5)
-    if (played.stop !== undefined) {
-      gain.gain.setValueAtTime(played.volume, played.stop)
-      gain.gain.linearRampToValueAtTime(0, played.stop + 1.5)
-      source.stop(played.stop + 1.5)
-    }
-    source.connect(gain).connect(audio.destination)
-    source.start(played.at)
-  }
-  return audio.startRendering()
-}
 
 /**
  * The film: saves the replay the viewer shows as a picture of its moment, or its whole round as a video, through the
@@ -60,18 +35,21 @@ export function createFilm<GameState>(parts: {
   where: Files
   /** The game's id, which starts each file's name. */
   name: string
-  /** The game keeps its rounds to watch again: its film's encoder is loaded with it, so a video saves offline too. */
-  keepsRounds?: boolean
   media?: () => Promise<Media>
   now?: () => Date
 }): Film {
   const { stage, viewer } = parts
   const media = parts.media ?? loadMedia
   const now = parts.now ?? (() => new Date())
-  // Asked for once, as the game starts: a game played offline after it has loaded still makes its videos.
-  const early = parts.keepsRounds === true ? media() : undefined
-  void early?.catch(() => {})
-  const loaded = (): Promise<Media> => early ?? media()
+  // Asked for when a replay first shows its buttons, and kept; asked for again only if that load failed.
+  let asked: Promise<Media> | undefined
+  const loaded = (): Promise<Media> =>
+    (asked ??= media().catch((error: unknown) => {
+      asked = undefined
+      throw error
+    }))
+  /** Offline, with the encoder not loaded yet: no request is made and the film camera stays hidden. */
+  const offline = (): boolean => asked === undefined && globalThis.navigator?.onLine === false
   const canVideo = atom(false)
   const saving = atom<{ done: number; all: number } | null>(null)
   const saved = atom<'video' | 'picture' | null>(null)
@@ -96,7 +74,7 @@ export function createFilm<GameState>(parts: {
       ...(odd ? { transform: { width: even(width), height: even(height), fit: 'fill' as const } } : {}),
     })
     output.addVideoTrack(video, { frameRate: 60 })
-    const codec = await kit.getFirstEncodableAudioCodec(['aac', 'opus'], { numberOfChannels: 2, sampleRate: rate })
+    const codec = await kit.getFirstEncodableAudioCodec(['aac', 'opus'], { numberOfChannels: 2, sampleRate })
     const sound = codec ? new kit.AudioBufferSource({ codec, quality: new kit.Quality('high') }) : undefined
     if (sound) output.addAudioTrack(sound)
     await output.start()
@@ -121,7 +99,7 @@ export function createFilm<GameState>(parts: {
     }
     if (stopped) return cancel()
     const levels = mix(parts.settings.all(), { playing: true, hidden: false })
-    if (sound) await sound.add(await mixSounds(soundPlan(asks, levels), parts.sound.buffer, all))
+    if (sound) await sound.add(await mixDown(soundPlan(asks, levels), parts.sound.buffer, all))
     await output.finalize()
     return new Blob([output.target.buffer as ArrayBuffer], { type: 'video/mp4' })
   }
@@ -131,6 +109,10 @@ export function createFilm<GameState>(parts: {
     saving,
     saved,
     async check(): Promise<void> {
+      if (offline()) {
+        canVideo.set(false)
+        return
+      }
       const { width, height } = stage.canvas
       const size = { width: even(width), height: even(height), frameRate: 60 }
       canVideo.set(

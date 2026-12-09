@@ -41,3 +41,9 @@ One line each, with its trigger (the paths or the kind of change a diff shows), 
 - A changed template (`packages/create-automata/template/`): `## Reaches` lists every reader of the template, such as
   `scripts/check-line-budgets.ts` and `packages/tools/tests/lib/tools.ts` (`templateGame`); #122 left both out (owner,
   2026-12-02).
+- A new or changed check in a test: the body names the change that turned it red; with none, Important. #162's
+  stat read an idle frame, #73's case checked only non-null, and the criterion-7 measure passed split words (step 5).
+- A journey that presses a key or pad button on a screen: it lets go before the next wait, or says why it holds; a hold
+  across frames races the 800 ms repeat on slow WebKit (#152, #170 went red on `main`).
+- A shell screen or question (`packages/shell/src/`): measured at 640 by 360 inside the Examples' 212 px game box too,
+  and a word broken mid-word is a cut word (Important). Step 5's F1 and F2 hid there; #162's review called F1 a nit.

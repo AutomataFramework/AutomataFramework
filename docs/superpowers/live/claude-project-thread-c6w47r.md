@@ -1,0 +1,4 @@
+- Current task: SE-5, step 5 Saves retrospective, and its one rule-change pull request (Opus 5.5, medium).
+- Last commit: 628f61f (branch base, from claude/project-thread-nm59te), 2026-12-09 02:12 UTC.
+- Next step: write `audits/2026-12-09-step-5-saves-retrospective.md`, the queue rows and the rule changes.
+- Open decisions: the owner's yes on the rule changes (lane 3).

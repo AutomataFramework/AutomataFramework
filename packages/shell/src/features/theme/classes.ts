@@ -23,9 +23,13 @@ export const picture = 'max-w-full self-center'
  */
 export const list =
   'flex flex-col gap-5.5 min-h-0 overflow-y-auto overscroll-contain [scrollbar-width:thin] p-[10px] -m-[10px] scroll-pt-[10px] scroll-px-[10px] scroll-pb-[calc(2.2em+10px)]'
-/** The last 2.2em of the list fades while more is hidden below. */
+/** The last 2.2em of the list fades while more is hidden below; the first 2.2em too (above, both) once scrolled. */
 export const fades =
   '[-webkit-mask-image:linear-gradient(#000_calc(100%_-_2.2em),transparent)] [mask-image:linear-gradient(#000_calc(100%_-_2.2em),transparent)]'
+export const fadesAbove =
+  'scroll-pt-[calc(2.2em+10px)] [-webkit-mask-image:linear-gradient(transparent,#000_2.2em)] [mask-image:linear-gradient(transparent,#000_2.2em)]'
+export const fadesBoth =
+  'scroll-pt-[calc(2.2em+10px)] [-webkit-mask-image:linear-gradient(transparent,#000_2.2em,#000_calc(100%_-_2.2em),transparent)] [mask-image:linear-gradient(transparent,#000_2.2em,#000_calc(100%_-_2.2em),transparent)]'
 const row = `relative isolate flex flex-none py-4 font-semibold ${outlined}`
 const plain = 'text-button-words [&>.shape_.body]:fill-button'
 const primary = 'text-primary-words [&>.shape_.body]:fill-primary'

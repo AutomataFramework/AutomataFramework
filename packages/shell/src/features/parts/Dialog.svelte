@@ -26,10 +26,28 @@
       if (!node.contains(document.activeElement)) node.querySelector<HTMLElement>('button.primary, button')?.focus()
     })
   }
+
+  // If the answers still do not all fit, the list's last 2.2em fades while more is hidden below, as a screen's list does.
+  let more = $state(false)
+  function fade(node: HTMLElement) {
+    const check = (): void => void (more = node.scrollHeight - node.clientHeight - node.scrollTop > 6)
+    node.addEventListener('scroll', check)
+    const watcher = new ResizeObserver(check)
+    watcher.observe(node)
+    check()
+    return {
+      destroy(): void {
+        node.removeEventListener('scroll', check)
+        watcher.disconnect()
+      },
+    }
+  }
+  // In a short box (a phone held sideways, a game in a small frame) the card comes in and the answers sit side by
+  // side, so both show at once; they fall back under each other when the box is too narrow for two.
 </script>
 
 <div
-  class="screen dialog {ui.card} {ui.tall}"
+  class="screen dialog {ui.card} {ui.tall} [@container(max-height:24em)]:gap-3 [@container(max-height:24em)]:pt-6 [@container(max-height:24em)]:pb-6"
   role="dialog"
   aria-modal="true"
   aria-labelledby="automata-dialog-title"
@@ -38,13 +56,26 @@
   use:first
 >
   <header class={ui.header}>
-    <h1 id="automata-dialog-title" class="{ui.title} {ui.bigTitle}">{$t(dialog.title)}</h1>
+    <h1 id="automata-dialog-title" class="{ui.title} {ui.bigTitle} in-[.readable]:leading-[1.3]">{$t(dialog.title)}</h1>
   </header>
   {#if dialog.body}<p class="text {ui.question}">{$t(dialog.body)}</p>{/if}
-  <div class="items {ui.list}">
+  <div
+    class={[
+      'items',
+      ui.list,
+      '[@container(max-height:24em)]:flex-row [@container(max-height:24em)]:flex-wrap',
+      more && ui.fades,
+    ]}
+    use:fade
+  >
     {#each dialog.buttons as button (button.id)}
       <button
-        class={['item', ui.button({ main: button.main === true }).button, { primary: button.main === true }]}
+        class={[
+          'item',
+          ui.button({ main: button.main === true }).button,
+          '[@container(max-height:24em)]:flex-[1_1_9em]',
+          { primary: button.main === true },
+        ]}
         use:shape={{ corner: look.corners.button }}
         onclick={() => answer(button.id)}>{$t(button.label)}</button
       >

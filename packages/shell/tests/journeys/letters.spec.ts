@@ -200,69 +200,87 @@ test('22: the controls strip is in OpenDyslexic with the letters on, and in Noto
 })
 
 // Step 7, criterion 13, N3 (4-n), mockup board 8: with the letters on, each colour's name keeps to one line where its
-// row is wide enough for it; where it is not, it is whole: not cut, no ellipsis, broken only at a space. The small
-// phone upright (360) is too narrow for any name but Normal; at 460 every name fits. Both ways must run.
+// row is wide enough for it; where it is not, it is whole: every piece of its text shows, broken only at a space. The
+// small phone upright (360) is too narrow for any name but Normal; at 460 every name fits. Both ways must run.
 type Measure = { text: string; fits: boolean; lines: number; cut: boolean; midWord: boolean; box: string }
-const measureNames = (page: Page): Promise<Measure[]> =>
-  page.locator('.automata-shell [role=radio] .lbl').evaluateAll((labels) =>
-    labels.map((label) => {
-      const look = getComputedStyle(label)
-      const box = label.getBoundingClientRect()
-      const text = [...label.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim())
-      const words = text?.textContent ?? ''
-      const range = document.createRange()
-      const top = (at: number): number => (
-        range.setStart(text as Node, at),
-        range.setEnd(text as Node, at + 1),
-        range.getBoundingClientRect().top
-      )
-      // A line that starts at a letter whose letter before is not a space was broken inside a word.
-      const midWord = [...words].some(
-        (letter, at) => at > 0 && top(at) > top(at - 1) + 1 && words[at - 1] !== ' ' && letter !== ' ',
-      )
-      // The row's room for its name: its width inside its padding, less the tick's place, held ticked or not.
-      const row = label.parentElement as HTMLElement
-      const rowLook = getComputedStyle(row)
-      const tick = (row.querySelector('.tick') as HTMLElement).getBoundingClientRect().width
-      const room =
-        row.clientWidth -
-        Number.parseFloat(rowLook.paddingLeft) -
-        Number.parseFloat(rowLook.paddingRight) -
-        (tick > 0 ? tick + Number.parseFloat(rowLook.columnGap) : 0)
-      // Its right edge stays in that room, and nothing around it hides part of it (an overflow, a clip).
-      const start = row.getBoundingClientRect().left + row.clientLeft + Number.parseFloat(rowLook.paddingLeft)
-      const outOfRoom = box.left < start - 0.5 || box.right > start + room + 0.5
-      let clipped = false
-      for (let around: Element | null = label; around && !clipped; around = around.parentElement) {
-        const its = getComputedStyle(around)
-        const edge = around.getBoundingClientRect()
-        const hides = around !== label && (its.overflowX !== 'visible' || its.overflowY !== 'visible')
-        clipped =
-          its.clipPath !== 'none' ||
-          (hides &&
-            (box.left < edge.left - 0.5 || box.right > edge.left + around.clientLeft + around.clientWidth + 0.5))
-      }
-      const [wrapWas, flexWas] = [label.style.whiteSpace, label.style.flex]
-      label.style.whiteSpace = 'nowrap'
-      label.style.flex = 'none'
-      const whole = label.scrollWidth
-      label.style.whiteSpace = wrapWas
-      label.style.flex = flexWas
-      return {
-        text: label.textContent ?? '',
-        fits: whole <= room + 0.5,
-        lines: Math.round(box.height / Number.parseFloat(look.lineHeight)),
-        cut:
-          label.scrollWidth > label.clientWidth + 1 ||
-          look.textOverflow === 'ellipsis' ||
-          look.visibility === 'hidden' ||
-          outOfRoom ||
-          clipped,
-        midWord,
-        box: `${Math.round(box.width)}x${Math.round(box.height)}`,
-      }
-    }),
-  )
+// Measured once nothing is sliding in: a screen rising from the bottom is not cut by the window, only late.
+const measureNames = async (page: Page): Promise<Measure[]> =>
+  (await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running')), page)
+    .locator('.automata-shell [role=radio] .lbl')
+    .evaluateAll((labels) =>
+      labels.map((label) => {
+        const row = label.parentElement as HTMLElement
+        // A row a long list has scrolled away is not cut: it is brought into view first, as an arrow press would.
+        row.scrollIntoView({ block: 'nearest' })
+        const rowLook = getComputedStyle(row)
+        const rowBox = row.getBoundingClientRect()
+        // The room the name may show in: the row inside its side padding, less the tick's place (held ticked or not),
+        // cut down by every box from the label up that hides what overflows it.
+        const tick = (row.querySelector('.tick') as HTMLElement).getBoundingClientRect().width
+        const room =
+          row.clientWidth -
+          Number.parseFloat(rowLook.paddingLeft) -
+          Number.parseFloat(rowLook.paddingRight) -
+          (tick > 0 ? tick + Number.parseFloat(rowLook.columnGap) : 0)
+        const left = rowBox.left + row.clientLeft + Number.parseFloat(rowLook.paddingLeft)
+        const seen = {
+          left,
+          right: left + room,
+          top: rowBox.top + row.clientTop,
+          bottom: rowBox.top + row.clientTop + row.clientHeight,
+        }
+        let clipped = false
+        // Up to the page's body, whose own clip is the window's and never holds the shell's boxes.
+        for (let around: Element | null = label; around && around !== document.body; around = around.parentElement) {
+          const its = getComputedStyle(around)
+          clipped ||= its.clipPath !== 'none' || its.visibility === 'hidden'
+          if (its.overflowX === 'visible' && its.overflowY === 'visible') continue
+          const edge = around.getBoundingClientRect()
+          seen.left = Math.max(seen.left, edge.left + around.clientLeft)
+          seen.right = Math.min(seen.right, edge.left + around.clientLeft + around.clientWidth)
+          seen.top = Math.max(seen.top, edge.top + around.clientTop)
+          seen.bottom = Math.min(seen.bottom, edge.top + around.clientTop + around.clientHeight)
+        }
+        // The name's own text, piece by piece as it is laid out: each piece must lie inside what shows.
+        const text = [...label.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim())
+        const words = text?.textContent ?? ''
+        const range = document.createRange()
+        range.selectNodeContents(text as Node)
+        const pieces = [...range.getClientRects()].filter((piece) => piece.width > 0)
+        const hidden = pieces.some(
+          (piece) =>
+            piece.left < seen.left - 0.5 ||
+            piece.right > seen.right + 0.5 ||
+            piece.top < seen.top - 0.5 ||
+            piece.bottom > seen.bottom + 0.5,
+        )
+        const lines = new Set(pieces.map((piece) => Math.round(piece.top))).size
+        const top = (at: number): number => (
+          range.setStart(text as Node, at),
+          range.setEnd(text as Node, at + 1),
+          range.getBoundingClientRect().top
+        )
+        // A line that starts at a letter whose letter before is not a space was broken inside a word.
+        const midWord = [...words].some(
+          (letter, at) => at > 0 && top(at) > top(at - 1) + 1 && words[at - 1] !== ' ' && letter !== ' ',
+        )
+        const box = label.getBoundingClientRect()
+        const [wrapWas, flexWas] = [label.style.whiteSpace, label.style.flex]
+        label.style.whiteSpace = 'nowrap'
+        label.style.flex = 'none'
+        const whole = label.scrollWidth
+        label.style.whiteSpace = wrapWas
+        label.style.flex = flexWas
+        return {
+          text: label.textContent ?? '',
+          fits: whole <= room + 0.5,
+          lines,
+          cut: clipped || hidden || pieces.length === 0,
+          midWord,
+          box: `${Math.round(box.width)}x${Math.round(box.height)}`,
+        }
+      }),
+    )
 for (const language of ['en', 'es'])
   test(`22: with the letters on, each colour name is on one line where it fits and whole where not, in ${language}`, async ({
     page,

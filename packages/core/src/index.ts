@@ -4,14 +4,16 @@ export {
   isDown,
   lose,
   newState,
+  slowMotion,
   stick,
   takeCheckpoint,
   takePress,
+  takeSlowMotion,
   wasPressed,
   win,
 } from './features/game/game.ts'
 export { random } from './features/game/random.ts'
-export { drawFrame, step } from './features/game/tick.ts'
+export { beforeStep, drawFrame, step, stepShare } from './features/game/tick.ts'
 export { orderProblemDetails, orderProblems, over, playing, set, timed, timeSystems } from './features/game/systems.ts'
 export { recordChanges } from './features/game/changes.ts'
 export type { Change } from './features/game/changes.ts'
@@ -25,7 +27,7 @@ export type {
   Systems,
 } from './features/game/systems.ts'
 export type { GameStore } from './features/game/store.ts'
-export { serialize } from './features/game/serialize.ts'
+export { restoreState, serialize } from './features/game/serialize.ts'
 export type { Serialized } from './features/game/serialize.ts'
 export { context, createContext, partOf, provide, release, reset } from './features/context/context.ts'
 export type { Context } from './features/context/context.ts'

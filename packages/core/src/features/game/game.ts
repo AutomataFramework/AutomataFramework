@@ -139,6 +139,23 @@ export function checkpoint(): void {
   context().checkpoint = true
 }
 
+/**
+ * Asks that the step after this one run at `speed`, a share of the game's speed from 0.01 to 1: a slow moment. A game's
+ * `update` or a system calls it on every tick the moment lasts. Like `checkpoint()` it is a mark in the running game's
+ * context, never in the state, so hashes and replays do not change; the slowest asked in a step wins.
+ */
+export function slowMotion(speed: number): void {
+  const own = context()
+  own.slowMotion = Math.min(own.slowMotion, Math.min(1, Math.max(0.01, speed)))
+}
+
+/** The slowest speed `slowMotion()` asked for since this was last called, or 1, and clears it. The shell asks it. */
+export function takeSlowMotion(own: Context = context()): number {
+  const asked = own.slowMotion
+  own.slowMotion = 1
+  return asked
+}
+
 /** True once after a step that called `checkpoint()`, and clears the mark. The shell's play session asks it. */
 export function takeCheckpoint(own: Context = context()): boolean {
   const marked = own.checkpoint

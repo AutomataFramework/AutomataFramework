@@ -1,6 +1,18 @@
 /** How long music or background sound takes to fade in or out, in seconds. */
 export const fadeSeconds = 1.5
 
+/**
+ * The level `progress` (0 to 1) of the way through a fade from `from` to `to`. Loudness is heard on a log scale, so a
+ * straight line from 1 to 0 under one from 0 to 1 dips in the middle. This is equal-power: the level is the sine of an
+ * angle that moves evenly, so two tracks crossing keep the sum of their squared levels at 1. A fade from part way picks
+ * up at the angle of its level, so it never jumps.
+ */
+export function fadeLevel(from: number, to: number, progress: number): number {
+  const start = Math.asin(Math.min(1, Math.max(0, from)))
+  const end = Math.asin(Math.min(1, Math.max(0, to)))
+  return Math.sin(start + (end - start) * Math.min(1, Math.max(0, progress)))
+}
+
 export type TrackOptions = {
   /** Start where the track had got to when it last stopped or faded out, instead of from its beginning. */
   resume?: boolean
@@ -34,8 +46,7 @@ export function createDirector(lengthOf: (id: string) => number) {
   const places = new Map<string, number>()
 
   const levelOf = (track: Track, now: number): number => {
-    const done = Math.min(1, Math.max(0, (now - track.at) / fadeSeconds))
-    return track.from + (track.to - track.from) * done
+    return fadeLevel(track.from, track.to, (now - track.at) / fadeSeconds)
   }
   const placeOf = (id: string, track: Track, now: number): number => {
     const length = lengthOf(id)

@@ -214,6 +214,11 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A game draws with WebGPU where the browser has it, else WebGL | `packages/2d/tests/features/run/webgpu.spec.ts` | "with WebGPU on, the game draws with WebGPU, and keeps drawing its shape" |
 | Things with a shape, picture or words are drawn by the draw system, as by hand | `packages/2d/tests/features/draw/draw.spec.ts` | "things drawn by the draw system match the hand-drawn twin, pixel for pixel" |
 | A game keeps its things in an ECS world, and replays and saves keep them | `packages/core/tests/features/world/world.test.ts` | "property: a game with 200 entities, added and removed as it plays, replays to the same hash ten times" |
+| A held picture the browser cancels, or a page left behind, stops a game with no shell | `packages/2d/tests/features/run/run.spec.ts` | "a held picture the browser cancels, or a page left behind, stops the walk (4-h1)" |
+| A finger just past a button presses it; where two rings meet the nearer wins; never a mouse | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "13: a finger 12 px past Jump jumps; where two rings meet the nearer button wins; a mouse never near-misses" |
+| A floating stick comes to the thumb and goes home when let go | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "14: a floating stick comes to the thumb, walks the square, and goes home when let go" |
+| The on-screen controls start 8 px apart or more | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "15: the on-screen controls start apart, at least 8 px between any two (4-o)" |
+| A second finger lifted does not stop a walk | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "16: holding the picture, a second finger pressing and lifting Jump does not stop the walk (4-h2)" |
 
 ## Making art (`art`)
 

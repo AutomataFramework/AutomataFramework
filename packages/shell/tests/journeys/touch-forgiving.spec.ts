@@ -1,0 +1,276 @@
+// Step 6, criteria 13 to 16: touch that forgives. A finger just past a button presses it, the nearer of two rings wins,
+// the stick can come to the thumb, the buttons start where they never overlap, and lifting a second finger does not stop
+// a walk. Chromium's fingers are real (its touch driver); WebKit's are pointer events sent where a finger would land.
+import type { Page } from '@playwright/test'
+import { changeFile, expect, frames, open, ownCopy, players, reopened, screenIs, test } from '../lib/fixture.ts'
+
+type Point = { x: number; y: number }
+type Circle = Point & { radius: number }
+
+const send = (page: Page, event: string): Promise<void> => page.evaluate((e) => window['__automata'].send(e), event)
+const isTouch = (page: Page): Promise<boolean> => page.evaluate(() => 'ontouchstart' in window)
+const ticks = (page: Page, n: number): Promise<void> =>
+  page
+    .evaluate(() => window['__automata'].state().tick)
+    .then((from) => page.waitForFunction(([f, m]) => window['__automata'].state().tick >= f + m, [from, n] as const))
+    .then(() => undefined)
+
+// The test game with a second button, Run, after Jump; `floating` brings the stick to the thumb.
+const jump = {
+  id: 'jump',
+  label: 'jump',
+  kind: 'button',
+  keys: ['Space'],
+  pad: ['button:0'],
+  canTap: true,
+  mouse: ['click:right'],
+}
+const run = { id: 'run', label: 'Run', kind: 'button', keys: ['ShiftLeft'], pad: ['button:1'] }
+const move = {
+  id: 'move',
+  label: 'move',
+  kind: 'stick',
+  keys: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'],
+  pad: ['stick:left', 'dpad'],
+}
+async function gameWithRun(built: string, touchStick?: 'floating') {
+  const copy = await ownCopy(built)
+  changeFile(copy.dir, 'config/controls.json', (file) => ({
+    ...file,
+    actions: [move, jump, run],
+    ...(touchStick ? { touchStick } : {}),
+  }))
+  return copy
+}
+
+/** Opens the game with the on-screen controls showing (`?touch` on a computer) and starts a new one. */
+async function play(page: Page, url: string): Promise<void> {
+  await open(page, url, '?touch')
+  await send(page, 'skip')
+  await send(page, 'new-game')
+  await screenIs(page, 'play')
+  await expect(page.locator('button.pad.stick')).toBeVisible()
+}
+
+/** Each on-screen control where it is drawn, in page pixels, in the controls file's order. */
+const circles = (page: Page): Promise<Circle[]> =>
+  page.locator('button.pad').evaluateAll((pads) =>
+    pads.map((pad) => {
+      const r = pad.getBoundingClientRect()
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2, radius: r.width / 2 }
+    }),
+  )
+/** A place in pixels as a share of the box across, as a kept layout holds it. */
+const share = (px: number, across: number): number => Number((px / across).toFixed(4))
+const held = (page: Page, nth: number): Promise<boolean> =>
+  page
+    .locator('button.pad')
+    .nth(nth)
+    .evaluate((pad) => pad.hasAttribute('data-held'))
+
+/**
+ * Fingers, each by its own number. In Chromium they are real touches; in WebKit, which lets no test hold a finger,
+ * pointer events of kind touch go to whatever is under the point, as a browser sends them.
+ */
+async function fingers(page: Page, browserName: string) {
+  if (browserName === 'chromium') {
+    const cdp = await page.context().newCDPSession(page)
+    const down = new Map<number, Point>()
+    // A start or a move lists every finger down; an end lists only the fingers it lifts.
+    const touches = (points: [number, Point][]) => points.map(([id, at]) => ({ ...at, id }))
+    const sendAll = (type: 'touchStart' | 'touchMove') =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: touches([...down]) })
+    return {
+      press: (id: number, at: Point) => (down.set(id, at), sendAll('touchStart')),
+      move: (id: number, at: Point) => (down.set(id, at), sendAll('touchMove')),
+      lift: (id: number) => {
+        const at = down.get(id) ?? { x: 0, y: 0 }
+        down.delete(id)
+        return cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: touches([[id, at]]) })
+      },
+    }
+  }
+  const fire = (type: string, id: number, at: Point) =>
+    page.evaluate(
+      ({ kind, pointerId, x, y }) => {
+        const own = window as unknown as { underFinger?: Record<number, Element | null> }
+        own.underFinger ??= {}
+        if (kind === 'pointerdown') own.underFinger[pointerId] = document.elementFromPoint(x, y)
+        const init = { pointerId, pointerType: 'touch', bubbles: true, cancelable: true, clientX: x, clientY: y }
+        own.underFinger[pointerId]?.dispatchEvent(new PointerEvent(kind, init))
+      },
+      { kind: type, pointerId: id, x: at.x, y: at.y },
+    )
+  const last = new Map<number, Point>()
+  return {
+    press: (id: number, at: Point) => (last.set(id, at), fire('pointerdown', id, at)),
+    move: (id: number, at: Point) => (last.set(id, at), fire('pointermove', id, at)),
+    lift: (id: number) => fire('pointerup', id, last.get(id) ?? { x: 0, y: 0 }),
+  }
+}
+
+test('13: a finger 12 px past Jump jumps; where two rings meet the nearer button wins; a mouse never near-misses', async ({
+  page,
+  served,
+  browserName,
+}) => {
+  const copy = await gameWithRun(served.built)
+  try {
+    await play(page, copy.url)
+    const [, jumpAt] = await circles(page)
+    const outside = { x: jumpAt?.x ?? 0, y: (jumpAt?.y ?? 0) - (jumpAt?.radius ?? 0) - 12 }
+    const before = (await players(page))[0]?.jumping ?? 0
+    if (!(await isTouch(page))) {
+      // A mouse click just past Jump is a click on the picture, never Jump.
+      await page.mouse.click(outside.x, outside.y)
+      await ticks(page, 5)
+      expect((await players(page))[0]?.jumping).toBe(before)
+      return
+    }
+    const finger = await fingers(page, browserName)
+    await finger.press(1, outside)
+    await ticks(page, 3)
+    expect(await held(page, 1)).toBe(true)
+    await finger.lift(1)
+    await ticks(page, 1)
+    expect((await players(page))[0]?.jumping).toBeGreaterThan(before)
+    expect(await held(page, 1)).toBe(false)
+
+    // A layout the player kept, Jump and Run side by side 20 px apart, so their rings meet between them.
+    const box = await page.locator('.automata-shell .touch').evaluate((touch) => touch.getBoundingClientRect().toJSON())
+    const middle = { x: box.width / 2, y: box.height / 2 }
+    const touch = [
+      { x: 0.15, y: 0.78, size: 1 },
+      { x: share(middle.x + 50, box.width), y: 0.5, size: 1 },
+      { x: share(middle.x - 50, box.width), y: 0.5, size: 1 },
+    ]
+    await page.evaluate((kept) => localStorage.setItem('automata:test-game:settings', JSON.stringify(kept)), { touch })
+    await page.reload()
+    await reopened(page)
+    await send(page, 'skip')
+    await send(page, 'new-game')
+    await screenIs(page, 'play')
+    const [, jumpNow, runNow] = await circles(page)
+    // 8 px left of the middle: 2 px past Run's edge, 18 px past Jump's; inside both rings, on neither button.
+    const between = { x: ((jumpNow?.x ?? 0) + (runNow?.x ?? 0)) / 2 - 8, y: runNow?.y ?? 0 }
+    expect(Math.hypot(between.x - (runNow?.x ?? 0), between.y - (runNow?.y ?? 0))).toBeGreaterThan(runNow?.radius ?? 0)
+    const jumped = (await players(page))[0]?.jumping ?? 0
+    const again = await fingers(page, browserName)
+    await again.press(2, between)
+    await ticks(page, 3)
+    expect([await held(page, 1), await held(page, 2)]).toEqual([false, true])
+    await again.lift(2)
+    await ticks(page, 1)
+    expect((await players(page))[0]?.jumping).toBe(jumped)
+    expect(await held(page, 2)).toBe(false)
+  } finally {
+    await copy.close()
+  }
+})
+
+test('15: the on-screen controls start apart, at least 8 px between any two (4-o)', async ({ page, served }) => {
+  const copy = await gameWithRun(served.built)
+  try {
+    await play(page, copy.url)
+    const boxes = await page
+      .locator('button.pad')
+      .evaluateAll((pads) => pads.map((pad) => pad.getBoundingClientRect().toJSON() as DOMRect))
+    expect(boxes).toHaveLength(3)
+    const gaps = boxes.flatMap((one, at) =>
+      boxes
+        .slice(at + 1)
+        .map((other) =>
+          Math.max(other.left - one.right, one.left - other.right, other.top - one.bottom, one.top - other.bottom),
+        ),
+    )
+    for (const gap of gaps) expect(gap).toBeGreaterThanOrEqual(8)
+    await test.info().attach('controls', { body: await page.screenshot(), contentType: 'image/png' })
+  } finally {
+    await copy.close()
+  }
+})
+
+test('16: holding the picture, a second finger pressing and lifting Jump does not stop the walk (4-h2)', async ({
+  page,
+  game,
+  browserName,
+}) => {
+  await play(page, game)
+  test.skip(!(await isTouch(page)), 'this profile has no touch screen')
+  const canvas = await page.locator('canvas').boundingBox()
+  const square = (await players(page))[0]
+  // To the right of the square, on the picture, clear of every control's ring.
+  const pictureAt = {
+    x: (canvas?.x ?? 0) + (canvas?.width ?? 0) * 0.6,
+    y: (canvas?.y ?? 0) + (canvas?.height ?? 0) * 0.3,
+  }
+  const finger = await fingers(page, browserName)
+  await finger.press(1, pictureAt)
+  await ticks(page, 10)
+  const walking = (await players(page))[0]?.x ?? 0
+  expect(walking).toBeGreaterThan(square?.x ?? 0)
+  const [, jumpAt] = await circles(page)
+  const jumpPoint = { x: jumpAt?.x ?? 0, y: jumpAt?.y ?? 0 }
+  const jumped = (await players(page))[0]?.jumping ?? 0
+  if (browserName === 'chromium') {
+    await finger.press(2, jumpPoint)
+    await ticks(page, 2)
+    await finger.lift(2)
+  } else await page.locator('button.pad.button').first().tap()
+  await ticks(page, 2)
+  // Jump was pressed and let go: it jumped, and is held no more.
+  expect((await players(page))[0]?.jumping ?? 0).toBeGreaterThan(jumped)
+  expect(await held(page, 1)).toBe(false)
+  const lifted = (await players(page))[0]?.x ?? 0
+  await ticks(page, 8)
+  expect((await players(page))[0]?.x ?? 0).toBeGreaterThan(lifted)
+  await finger.lift(1)
+  await ticks(page, 2)
+  const stopped = (await players(page))[0]?.x ?? 0
+  await ticks(page, 10)
+  expect((await players(page))[0]?.x).toBe(stopped)
+})
+
+test('14: a floating stick comes to the thumb, walks the square, and goes home when let go', async ({
+  page,
+  served,
+  browserName,
+}) => {
+  const copy = await gameWithRun(served.built, 'floating')
+  try {
+    await play(page, copy.url)
+    test.skip(!(await isTouch(page)), 'this profile has no touch screen')
+    const box = await page.locator('.automata-shell .touch').evaluate((touch) => touch.getBoundingClientRect().toJSON())
+    const [home] = await circles(page)
+    const thumb = { x: box.left + box.width * 0.25, y: box.top + box.height * 0.45 }
+    const finger = await fingers(page, browserName)
+    await finger.press(1, thumb)
+    await frames(page, 2)
+    const [there] = await circles(page)
+    expect(Math.abs((there?.x ?? 0) - thumb.x)).toBeLessThan(2)
+    expect(Math.abs((there?.y ?? 0) - thumb.y)).toBeLessThan(2)
+    const from = (await players(page))[0]?.x ?? 0
+    await finger.move(1, { x: thumb.x + (home?.radius ?? 40), y: thumb.y })
+    await ticks(page, 10)
+    expect((await players(page))[0]?.x ?? 0).toBeGreaterThan(from)
+    await test.info().attach('stick-under-thumb', { body: await page.screenshot(), contentType: 'image/png' })
+    await finger.lift(1)
+    await ticks(page, 1)
+    const stopped = (await players(page))[0]?.x ?? 0
+    // Looked at 0.5 s and 3 s after letting go: the stick is home and the square stands still.
+    for (const wait of [500, 2500]) {
+      // oxlint-disable-next-line no-await-in-loop -- real time must pass between the two looks
+      await page.waitForTimeout(wait)
+      // oxlint-disable-next-line no-await-in-loop
+      const [now] = await circles(page)
+      expect(Math.abs((now?.x ?? 0) - (home?.x ?? 0))).toBeLessThan(2)
+      expect(Math.abs((now?.y ?? 0) - (home?.y ?? 0))).toBeLessThan(2)
+      // oxlint-disable-next-line no-await-in-loop
+      expect((await players(page))[0]?.x).toBe(stopped)
+      // oxlint-disable-next-line no-await-in-loop
+      await test.info().attach(`let-go-${wait}`, { body: await page.screenshot(), contentType: 'image/png' })
+    }
+  } finally {
+    await copy.close()
+  }
+})

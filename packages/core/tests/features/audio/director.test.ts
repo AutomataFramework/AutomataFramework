@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { createDirector, fadeSeconds } from '../../../src/features/audio/director.ts'
+import { createDirector, fadeLevel, fadeSeconds } from '../../../src/features/audio/director.ts'
 
 // The director decides what one bus of tracks does (music, or background sound). It knows no Web Audio and reads no
 // clock of its own: each call is given the time, so these tests are the clock.
@@ -7,6 +7,12 @@ const lengths: Record<string, number> = { garden: 30, cave: 20, wind: 8 }
 const director = () => createDirector((id) => lengths[id] ?? 0)
 const level = (d: ReturnType<typeof director>, id: string, now: number): number | undefined =>
   d.levels(now).find((track) => track.id === id)?.level
+/** Half way through a fade from 0 or 1, an equal-power fade is at the sine of 45 degrees, not at 0.5. */
+const half = Math.sin(Math.PI / 4)
+/** The one fade order for `id` in `orders`. */
+const fadeOf = (orders: ReturnType<ReturnType<typeof director>['play']>, id: string) =>
+  orders.find((order) => 'fade' in order && order.fade === id) as
+    { fade: string; from: number; to: number; at: number; until: number } | undefined
 const starts = (orders: ReturnType<ReturnType<typeof director>['play']>) => orders.filter((order) => 'start' in order)
 
 test('a fade lasts a second and a half', () => {
@@ -20,7 +26,9 @@ test('criterion 1: with nothing playing, the track starts and fades in over 1.5 
     { start: 'garden', offset: 0, at: 0 },
     { fade: 'garden', from: 0, to: 1, at: 0, until: 1.5 },
   ])
-  expect([0, 0.75, 1.5, 4].map((now) => level(d, 'garden', now))).toEqual([0, 0.5, 1, 1])
+  const heard = [0, 0.75, 1.5, 4].map((now) => level(d, 'garden', now) ?? Number.NaN)
+  expect([heard[0], heard[2], heard[3]]).toEqual([0, 1, 1])
+  expect(heard[1]).toBeCloseTo(half, 10)
 })
 
 test('criterion 1: a new track fades in while the old fades out, both heard part way, and the old one stops', () => {
@@ -39,21 +47,52 @@ test('criterion 1: a new track fades in while the old fades out, both heard part
   expect(d.levels(11.5)).toEqual([{ id: 'cave', level: 1 }])
 })
 
+// The owner, 2026-12-09 03:22 UTC: "sound is not linear, it's logarithmic". Two tracks crossing over at 0.5 each are
+// heard as a dip; an equal-power fade keeps the sum of the squares of the two levels at 1 the whole way.
+test('criterion 1: a crossfade is equal-power, so the two tracks never dip in loudness part way', () => {
+  const d = director()
+  d.play('garden', {}, 0)
+  d.play('cave', {}, 10)
+  for (const now of [10, 10.1, 10.375, 10.75, 11.125, 11.4, 11.5]) {
+    const power = (level(d, 'garden', now) ?? 0) ** 2 + (level(d, 'cave', now) ?? 0) ** 2
+    expect(power).toBeGreaterThanOrEqual(0.9)
+    expect(power).toBeLessThanOrEqual(1.1)
+  }
+  // Each level only moves one way through its fade, from its start to its end.
+  const times = Array.from({ length: 31 }, (_, n) => 10 + n * 0.05)
+  const garden = times.map((now) => level(d, 'garden', now) ?? 0)
+  const cave = times.map((now) => level(d, 'cave', now) ?? 0)
+  expect(garden.every((value, n) => n === 0 || value <= (garden[n - 1] as number))).toBe(true)
+  expect(cave.every((value, n) => n === 0 || value >= (cave[n - 1] as number))).toBe(true)
+})
+
+test('fadeLevel starts at its from, ends at its to, and from part way it keeps going without a jump', () => {
+  expect([fadeLevel(0, 1, 0), fadeLevel(0, 1, 1), fadeLevel(1, 0, 0), fadeLevel(1, 0, 1)]).toEqual([0, 1, 1, 0])
+  expect(fadeLevel(0, 1, 0.5)).toBeCloseTo(half, 10)
+  expect(fadeLevel(1, 0, 0.5)).toBeCloseTo(half, 10)
+  expect(fadeLevel(0.3, 1, 0)).toBeCloseTo(0.3, 10)
+  expect(fadeLevel(0.3, 0, 0)).toBeCloseTo(0.3, 10)
+  expect(fadeLevel(0, 1, -1)).toBe(0)
+  expect(fadeLevel(0, 1, 2)).toBe(1)
+})
+
 test('criterion 1: a change mid-fade starts from the levels as they are, with no jump', () => {
   const d = director()
   d.play('garden', {}, 0)
   d.play('cave', {}, 10)
   const before = d.levels(10.75)
   const orders = d.play('wind', {}, 10.75)
-  // The garden was already fading out: it keeps its own fade, which ends at 11.5. The cave turns round from 0.5.
-  expect(orders.some((order) => 'fade' in order && order.fade === 'garden')).toBe(false)
-  expect(orders).toContainEqual({ fade: 'cave', from: 0.5, to: 0, at: 10.75, until: 12.25 })
+  // The garden was already fading out: it keeps its own fade, which ends at 11.5. The cave turns round from where
+  // it was, half way up its equal-power fade.
+  expect(fadeOf(orders, 'garden')).toBeUndefined()
+  expect(fadeOf(orders, 'cave')).toMatchObject({ to: 0, at: 10.75, until: 12.25 })
+  expect(fadeOf(orders, 'cave')?.from).toBeCloseTo(half, 10)
   expect(d.levels(10.75)).toEqual([...before, { id: 'wind', level: 0 }])
-  expect(d.levels(11.5)).toEqual([
-    { id: 'garden', level: 0 },
-    { id: 'cave', level: 0.25 },
-    { id: 'wind', level: 0.5 },
-  ])
+  const at = d.levels(11.5)
+  expect(at.map((track) => track.id)).toEqual(['garden', 'cave', 'wind'])
+  expect(at[0]?.level).toBe(0)
+  expect(at[1]?.level).toBeCloseTo(fadeLevel(half, 0, 0.5), 10)
+  expect(at[2]?.level).toBeCloseTo(half, 10)
   expect(d.settle(11.5)).toEqual([{ stop: 'garden' }])
   expect(d.levels(12.25)).toEqual([
     { id: 'cave', level: 0 },
@@ -66,7 +105,7 @@ test('criterion 1: stop fades the track out over 1.5 s, then stops it', () => {
   const d = director()
   d.play('garden', {}, 0)
   expect(d.stop(5)).toEqual([{ fade: 'garden', from: 1, to: 0, at: 5, until: 6.5 }])
-  expect(level(d, 'garden', 5.75)).toBe(0.5)
+  expect(level(d, 'garden', 5.75)).toBeCloseTo(half, 10)
   expect(d.settle(6.5)).toEqual([{ stop: 'garden' }])
   expect(d.levels(7)).toEqual([])
   expect(d.stop(8)).toEqual([])
@@ -86,8 +125,10 @@ test('criterion 2: a track fading out, asked again, fades back in from where its
   d.play('cave', {}, 10)
   const orders = d.play('garden', {}, 10.75)
   expect(starts(orders)).toEqual([])
-  expect(orders).toContainEqual({ fade: 'garden', from: 0.5, to: 1, at: 10.75, until: 12.25 })
-  expect(orders).toContainEqual({ fade: 'cave', from: 0.5, to: 0, at: 10.75, until: 12.25 })
+  expect(fadeOf(orders, 'garden')).toMatchObject({ to: 1, at: 10.75, until: 12.25 })
+  expect(fadeOf(orders, 'garden')?.from).toBeCloseTo(half, 10)
+  expect(fadeOf(orders, 'cave')).toMatchObject({ to: 0, at: 10.75, until: 12.25 })
+  expect(fadeOf(orders, 'cave')?.from).toBeCloseTo(half, 10)
   expect(d.settle(12.25)).toEqual([{ stop: 'cave' }])
   expect(d.levels(12.25)).toEqual([{ id: 'garden', level: 1 }])
 })

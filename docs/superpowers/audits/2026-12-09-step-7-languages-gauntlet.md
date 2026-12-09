@@ -179,6 +179,13 @@ line here, with what it would take to undo:
 - S7-1b's fonts are in at b9b6984 (coordinator, 11:11Z), sizes by its word as the plan audit measured; read by the
   lead from the merge's file list: `ja` 561,184 + 572,420, `zh` 637,924 + 653,780, `ko` 192,156 + 196,328, Latin
   35,820 + 167,960 bytes. Its packs are still being written. S7-1c started ("Build step 7 language switching").
+- S7-1b reported at 0e4471e (coordinator, 2026-12-09T11:16Z; its commits b9b6984, 6a13c6f, 9841ede): 967 unit tests
+  pass by its own word. The fonts were cut again once the packs were in: `ja` 1,133,820 and `zh` 1,292,052 bytes by
+  its word, `ko` as before; critic A measures them against `fonts.json` (G4) and the README (G5). `zh` is over the
+  1,200,000 the spec says is told to the owner as a fact: it goes in the morning catch-up, nothing is cut further.
+  The tools' `newcomer` journey has not run anywhere yet: its first run is CI's on S7-1c's pull request, so G5 is
+  not closed until critic A has read that run. Critic A now judges G3 to G5. S7-1d started ("Build step 7 menus
+  that help"), with N5 and the `screens` and `pauseWhenAway` limits in its brief.
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins
   `allowedFolders` and `pt.json`, `ja.json`, `zh.json` and `ko.json` join `allowed`, with a comment naming D2 and D6;

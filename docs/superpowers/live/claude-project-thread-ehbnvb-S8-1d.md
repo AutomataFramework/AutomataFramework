@@ -1,4 +1,0 @@
-- Task: S8-1d drop-downs (S8-1.7, S8-1.8; criteria 17 to 20 and the has-replay line of criterion 10).
-- Last commit: b3ddf30 (slice head before this push), 2026-12-09 15:24 UTC.
-- Next: S8-1a adds the `shows` part and layer; then the full report to the Gauntlet lead.
-- Open decisions: criterion 19's "closed list does not scroll" cannot hold in the 212 px box (four 44 px headings).

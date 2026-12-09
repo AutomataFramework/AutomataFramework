@@ -174,6 +174,8 @@ line here, with what it would take to undo:
   lines there are S7-1a's thread's, or S7-1c's by the coordinator's word, said in the commit. Critic B judges the
   split with G6 to G10: each part inside 200 with the tidy done, `letters` importing nothing of `languages`, the
   layer test failing when the order is turned, and no line parked in another part to make room.
+  Built at a3acfff (coordinator, 11:35Z): `letters` 166 of 200, `languages` 145 of 200, by S7-1c's word. It stays
+  here for the owner to keep or reverse on the open card.
 - **2026-12-09T11:35Z: the line below is NOT taken** (the coordinator's correction). The automatic check refused
   the raise without the owner's word, so it waits on the owner's answer to S7-1d's card. The floating bar stays
   unpushed until then: G14 waits on it; G11, G12, G13, G15 and G19 do not, and critic C judges them when S7-1d

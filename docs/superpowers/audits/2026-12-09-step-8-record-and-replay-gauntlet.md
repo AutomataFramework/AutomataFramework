@@ -259,3 +259,15 @@ test changes are only S8-1c's rows. CI's 6 red pieces are all S8-1d's (in its ro
   fit one line breaks at a space, never mid-word; in the 212 px box with dyslexia letters at those sizes the heading
   shows whole and the first row is one arrow or scroll away. S8-1d changes test 19 to the new words (named in the
   pull request as a check changed with its criterion), then critic C judges round 2.
+
+### Round 2 (last), judge: critic B (bar) at 2e7320f, fix 5cc5f9d (2026-12-09T16:37Z; `critic-b-g9-round-2.md`). G9 MEETS THE BAR, one gap in its check.
+
+F1 fixed: the icon keeps its name; every part inside the bar, playing and ended, all sizes and text sizes; 2 rows on
+the upright phone, 1 in the 212 px box; journey 13 24 of 24 plus 12 of 12 at the tablet's size; two breaks went red.
+F2, Important, the check only: journey 13's ja and pt looks run in English (the test game lists en and es). The
+product was measured by the critic in real Japanese and Portuguese at four sizes: fine. Out of rounds; the lead's
+call: a check that does not test what it names may not ship, the fix is bounded and checks itself. Sent to S8-1c:
+those looks play `builtWithSix()` with `languagePicked`, and each first asserts Slow reads that language's word.
+Nit to row 8-n2: on a wide stage at the biggest text the line drops to 120 px and the dots crowd.
+- 2026-12-09T16:42Z: F2 fixed at d165977 (head 1d6f033), `replay.spec.ts` only: on the two-language build the ja look
+  fails ("Slow" against "おそい"); with the fix 24 of 24 on computer and small-phone. G9 closed.

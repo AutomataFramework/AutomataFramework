@@ -29,3 +29,7 @@ and put the word `"reached": "Reached"` in `messages/en.json` so it shows in pla
 
 The game's own words go in `messages/`, one file for each language, such as `messages/en.json`. It already holds
 `howToPlay`, the line on the menu that says what to do: change it when the game changes.
+
+To add a language, list it in `public/automata.json` (`"languages": ["en", "ja"]`) and add its file with the same
+words, such as `messages/ja.json`. The menus and the letters already come in English (`en`), Spanish (`es`),
+Portuguese (`pt`), Japanese (`ja`), Chinese (`zh`) and Korean (`ko`). `npm run check` names a word that is missing.

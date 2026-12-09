@@ -179,3 +179,9 @@ line here, with what it would take to undo:
 - S7-1b's fonts are in at b9b6984 (coordinator, 11:11Z), sizes by its word as the plan audit measured; read by the
   lead from the merge's file list: `ja` 561,184 + 572,420, `zh` 637,924 + 653,780, `ko` 192,156 + 196,328, Latin
   35,820 + 167,960 bytes. Its packs are still being written. S7-1c started ("Build step 7 language switching").
+- A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
+  and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins
+  `allowedFolders` and `pt.json`, `ja.json`, `zh.json` and `ko.json` join `allowed`, with a comment naming D2 and D6;
+  the planted `fr.json` case stays. Critic A judges it with G3 to G5: only those entries were let in, a file planted
+  beside them (a seventh pack, a font outside `fonts.json`, content in `fonts/`) still fails, and the `fr.json` case
+  still fails for the reason it did.

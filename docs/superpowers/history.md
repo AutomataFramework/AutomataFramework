@@ -69,7 +69,10 @@ Lessons no test or diff can show, in the `review` skill's form. A plan carries t
   shell fix that an example shows ends with the Examples pin moved to the fix's preview, named as a step in the fix's
   own brief; the walk and the design round read the example's pin against npm's `preview` tag before they judge.
   TRIGGER: a Framework fix merged after its step's example. LOOK FOR: the pin's version in the walk's first lines.
-  LANDS IN: the fix builder's brief; the walk's and the design round's brief.
+  LANDS IN: the fix builder's brief; the walk's and the design round's brief. SEEN AGAIN in step 7: #198 (the red
+  `main` fix) merged at 17:58 UTC after Examples #79 at 17:27, its brief named no pin, and the example stayed on
+  preview 175; the walk and the design round read the pin, as asked, and caught it (design round F2). Also LANDS IN:
+  the pulse, which reads the Examples pin against npm's `preview` tag.
 - ACCEPTED: the Gauntlet lead cannot start threads and wakes only on a message; when builders reported, the critics
   its brief named did not start for about 15 minutes (the coordinator's measure, step 6). DERIVED: when a part
   reports, the coordinator sends the lead the report with its commit and starts the critic that part's row names, in
@@ -79,7 +82,35 @@ Lessons no test or diff can show, in the `review` skill's form. A plan carries t
   review failed on it alone (I1: readers and changed checks of four parts left out). DERIVED: on a shared branch,
   the part that owns the pull request rewrites the body after the last part's last fix and before the review is
   asked. TRIGGER: a pull request built by more than one thread. LOOK FOR: every part's readers under `## Reaches`
-  and every changed check named. LANDS IN: the owning builder's brief.
+  and every changed check named. LANDS IN: the owning builder's brief. SEEN AGAIN in step 7: #190's review failed on
+  `## Reaches` (I2: callers and the template's readers left out, the 15:18 UTC body edit dropped them), while
+  Graphify's index stood at 69c248d (05:53 UTC) for the whole step, 14 hours behind; its docs say a push re-indexes.
+  Also DERIVED: a builder reads the index's commit before `## Reaches`; when it is behind the branch's base, each
+  changed export's callers are found by search and the body says so.
+- ACCEPTED: step 7's critics drove the real 212 px frame at every text size but measured the wrong thing: critic B's
+  frame log read the canvas and the strip while the question was up, never the card's parts, and asked only from
+  English; G17's critic took `short667-09-keep-japanese-question.png`, with both answers under the card's fade, and
+  reported MEETS. The walk found both cuts after every merge (7-w, two FAILs). DERIVED: a critic brief names what is
+  measured on each screen (every part whole inside each box that clips it, as `REVIEW.md`'s short-box lesson says),
+  and every shot in a report is measured by the script that took it, never only taken. TRIGGER: a Gauntlet critic of
+  a screen piece. LOOK FOR: a measure beside each shot in the critic's report. LANDS IN: the lead's critic brief.
+- ACCEPTED: the walk's FIX lines named only its two failing cases at Normal text; #202 was built to them and its
+  first review failed on Bigger text 2 (122dac5, the same cut the design round found as F1). DERIVED: a finding or
+  fix brief on a shell screen in a short box names the short-box lesson's whole list (Normal and Bigger 2, dyslexia
+  letters, English and Spanish, each question both ways) as the fix's own criteria. TRIGGER: a FAIL or finding on a
+  shell screen's fit. LOOK FOR: that list in the fix's acceptance criteria. LANDS IN: the walk's and the design
+  round's FIX lines; the fix builder's brief.
+- ACCEPTED: Fable 5.2 hit its usage limit on 2026-12-09; the design round stopped at 18:48 UTC with its pictures and
+  no audit, it was seen at 19:19 (the coordinator's record), the owner's card came at 19:44 and the Opus stand-in wrote the audit at 20:02
+  (1 h 14 lost); #202's review waited too. DERIVED: a stand-in model by rule (`CLAUDE.md` Settings, the rule-change
+  pull request), and a thread stopped by a usage limit is started again on the stand-in in the same turn, from its
+  files. TRIGGER: a thread reports or is found stopped by a usage limit. LOOK FOR: the new thread within the turn.
+  LANDS IN: the coordinator's own loop.
+- ACCEPTED: #197's builder cherry-picked the reviewer's audit and git kept the session's committer; `commit-authors`
+  failed, and with no force-push the same work moved to a new branch and pull request (#198, opened 17:35, merged 17:58 UTC). DERIVED: a
+  builder sets `user.name` and `user.email` to McThayDT in the checkout before its first commit or cherry-pick, and
+  reads `git log --format="%an | %cn"` before each push. A second sighting makes it a pre-push hook. TRIGGER: a
+  commit or cherry-pick in any session. LOOK FOR: McThayDT on both sides. LANDS IN: every builder's brief.
 
 ## Budgets
 

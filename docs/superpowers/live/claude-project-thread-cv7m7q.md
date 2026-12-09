@@ -1,0 +1,4 @@
+- Current task: 7-r, step 7 Languages retrospective and its one rule-change pull request (Opus 5.5, medium).
+- Last commit: the first commit of this branch on 03d8861 (2026-12-09 20:16 UTC).
+- Next step: open the draft pull request once #201 or #202 merges (Framework is at 3 open); then its plan audit.
+- Open decisions: the owner's yes on the three rule changes (REVIEW.md lesson, stand-in model, staged-path tidy).

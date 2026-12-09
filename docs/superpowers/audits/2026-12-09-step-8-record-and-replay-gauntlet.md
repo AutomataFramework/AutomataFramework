@@ -285,3 +285,12 @@ push window or at a milestone.
 - 2026-12-09T17:10Z: S8-1a's G9b part at 365520e: eight words in six languages ("Ruken" a `{host}` input), seam
   `Host.files = { sandboxed, hostName?, saveFile(file, name) }` with a download stand-in at
   `make-host/downloads.ts`; tests first; `host` 402/450, `facade` 237/250. S8-1c building.
+
+### Round 2 (last), judge: critic C at 65f883f (2026-12-09T17:15Z; `critic-c-round-2.md`). G11, G12 MEET THE BAR.
+
+C1 to C4 fixed. At 48697fa: lint, typecheck, knip clean; unit 1100 pass, 1 fail (the known AC2 timeout); `look`,
+`motion`, `menus-help`, `drop-downs` 45 pass; the 14 journeys the row classes reach 160 pass. At 65f883f:
+`drop-downs` and `menus-help` 19 pass; CI 48355871793 all green, criterion 19 on small-phone, tablet (WebKit),
+computer. The two-line exception hides nothing (first rows 62 to 84 px in its 14 cases). Spare room in the 212 px box:
+13 px or more on every drop-down's first row; least anywhere 1 px on Controls' plain "Tap instead of hold" row (not
+in a drop-down). Nits to row 8-n3. All pieces of S8-1 meet the bar but G9b (building).

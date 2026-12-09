@@ -7,9 +7,13 @@ import {
   cue,
   defineKind,
   loadGame,
+  playBackground,
+  playMusic,
   playSound,
   popup,
   provide,
+  stopBackground,
+  stopMusic,
   takeBuzzes,
   takePopups,
 } from '../../../src/index.ts'
@@ -81,4 +85,34 @@ test('each game reads its own content files, and a context that loaded none says
   expect(provide(a, () => content<{ goal: number[] }>('level').goal)).toEqual([1, 1])
   expect(provide(b, () => content<{ goal: number[] }>('level').goal)).toEqual([2, 2])
   expect(() => provide(createContext(), () => content('level'))).toThrow('No content file "level" is loaded')
+})
+
+const tracks = () => takeSounds().map((asked) => ['track' in asked ? asked.track : 'effect', asked.id])
+
+test('two games never share their music or background sound', () => {
+  const a = createContext()
+  const b = createContext()
+  provide(a, () => {
+    playMusic('a-music')
+    playBackground('a-wind')
+  })
+  provide(b, () => {
+    stopMusic()
+    stopBackground()
+  })
+  expect(provide(a, tracks)).toEqual([
+    ['music', 'a-music'],
+    ['background', 'a-wind'],
+  ])
+  expect(provide(b, tracks)).toEqual([
+    ['music', undefined],
+    ['background', undefined],
+  ])
+})
+
+test("music asked for inside a game's context is not seen from outside it, and is seen with the context", () => {
+  const own = createContext()
+  provide(own, () => playMusic('garden', { resume: true }))
+  expect(takeSounds()).toEqual([])
+  expect(takeSounds(own)).toEqual([{ track: 'music', id: 'garden', options: { resume: true } }])
 })

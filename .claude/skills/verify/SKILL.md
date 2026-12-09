@@ -36,7 +36,7 @@ One line each, from a person's side: where it starts, the steps, and what they s
 
 - Play: menu, "New game": "Stars 0" and "Time" counting down at the top; hold an arrow key and the blue square moves
   that way. Look at play twice, 3 s apart: Time must change (6, then 3).
-- Pause: in play, press Escape: "Paused" with "Resume", "Settings ›" and "Main menu".
+- Pause: in play, press Escape: "Paused" with "Resume", "Save ›", "Load ›", "Settings ›" and "Main menu".
 - Settings: from the menu or the pause screen, "Settings ›": Language, Sound, Controls, Accessibility, Full screen and
   "‹ Back".
 - Language: a fresh browser, pick Español, then the big button: the next screen reads "Luces que parpadean".

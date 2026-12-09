@@ -146,7 +146,7 @@ Small phone, upright (360 by 640)         Computer (1280 by 720)
 |            < Back              |        |                 < Back                     |
 +--------------------------------+        +--------------------------------------------+
 Main action: the Autosave, pinned on top (first row, the dark one); with no Autosave, the newest save. Way back: Back, Escape, B, the browser's Back.
-The saving sign: a 36 px ring in the bottom right corner of the game's box, over whatever screen shows.
+The saving sign: a 36 px ring with no words, bottom right of the page area in play and top right over a menu screen (owner, #162 at 0f09b76, 2026-12-08 22:56 UTC).
 ```
 
 ## Acceptance criteria (the stop condition; each is a test, a measured number, or a picture the reviewer reads)
@@ -289,8 +289,8 @@ Unit S5-2, Examples:
     turn the file buttons on, and its patterns, in the form of step 4's. Harness cases, each a row in the Examples
     feature map, on the three sizes: play is seen 0.5 s and 3.5 s apart and the square or the count changed; collecting a star
     shows the sign and writes the Autosave, and pausing writes nothing; after a reload Continue opens the saves, the card has a picture that is not blank, the star
-    count and a play time, and picking it puts the square where it was with the same state hash; a second New game
-    makes a second save and both cards show, the Autosave first; from pause, Save into Save 2, play on, Load Save 2 and the square is back where it was saved; a save is deleted and its
+    count and a play time, and picking it puts the square where it was with the same state hash; a Save by hand
+    newer than the Autosave lists both cards, the Autosave first (D6: a new game takes no slot); from pause, Save into Save 2, play on, Load Save 2 and the square is back where it was saved; a save is deleted and its
     slot reads "Empty". The controls strip cases cover it. The pull request
     has its playable preview link.
 
@@ -623,7 +623,7 @@ stars. Pause, reload the page, and carry on.", "Stars".
   disagree, and a copy to the device carries it. The cost is about 8,000 to 20,000 characters a save.
 - Play time is counted by the session, not read from the game's `tick`, which starts again with each episode and
   each retry. It counts only steps that ran, so time on a menu or on pause is not play.
-- The sign is the same everywhere and has no words; it sits in the bottom right of the game's box. After D7 it shows in
+- The sign has no words; it sits bottom right of the page area in play and top right over a menu screen (owner, #162). After D7 it shows in
   play at a checkpoint, so criterion 13b measures it against the HUD and the on-screen buttons at each size.
 - The example lists no file buttons and has no Settings screen: it shows saves and as little else as possible.
   Its README says in two lines how a game lists "Save a copy to this device" and "Bring in a save".

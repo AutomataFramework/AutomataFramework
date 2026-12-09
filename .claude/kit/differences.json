@@ -251,6 +251,30 @@
         "      const r = bash(cmd);",
         "      expect([cmd, refused(r)]).toEqual([cmd, true]);"
       ]
+    },
+    {
+      "file": ".claude/skills/staged-path/SKILL.md",
+      "reason": "O6: the slice end runs side by side and the next slice is planned meanwhile (owner 2026-12-09 02:06 UTC \"we've been working on this for too long\", 02:08 UTC \"one-thing-at-a-time refers to the slice\"; step 5 retrospective). Kit issue: goes upstream to mcthaydt/claude-md-kit",
+      "adds": [
+        "- **Slice end.** Every slice closes with an end-to-end walk and one design round side by side, the screens page once, the owner's walk, and the retrospective, begun once both have audits. The next slice is planned meanwhile, an exception to Settings' \"all on the current slice\". The walk is in `review`; the design round and screens page in `visual-check`.",
+        "- **Retrospective.** Every slice's, the first one included, begun as Slice end says. A fresh thread reviews every loop the slice ran (build and fix rounds, reviews, the walk, the design round, CI waits, flakes), turns each lesson into a test where it can, and proposes the rest as one rule-change pull request for the owner. It tests the reviewer on the bugs that got past it (each miss found after a merge, replayed against the reviewer's prompt), tidies project memory (merges duplicates, drops what the repo already records), and prunes rules, lessons and tests at each retrospective, as Prune under Verification in `build` says. The next slice's build starts once that pull request is open, or nothing was learned."
+      ],
+      "drops": [
+        "- **Slice end.** Every slice, the first one included, closes in this order: a fresh end-to-end walk, one design round, the screens page once, the owner's own walk, and last the retrospective. The walk is in `review`; the design round and the screens page are in `visual-check`.",
+        "- **Retrospective.** The last stage of every slice, the first one included. A fresh thread reviews every loop the slice ran (build and fix rounds, reviews, the walk, the design round, CI waits, flakes), turns each lesson into a test where it can, and proposes the rest as one rule-change pull request for the owner. It tests the reviewer on the bugs that got past it (each miss found after a merge, replayed against the reviewer's prompt), tidies project memory (merges duplicates, drops what the repo already records), and prunes rules, lessons and tests at each retrospective, as Prune under Verification in `build` says. The next slice starts once that pull request is open, or nothing was learned."
+      ]
+    },
+    {
+      "file": "REVIEW.md",
+      "reason": "Lessons from the step 5 Saves retrospective (audits/2026-12-09-step-5-saves-retrospective.md)",
+      "adds": [
+        "- A new or changed check in a test: the body names the change that turned it red; with none, Important. #162's",
+        "  stat read an idle frame, #73's case checked only non-null, and the criterion-7 measure passed split words (step 5).",
+        "- A journey that presses a key or pad button on a screen: it lets go before the next wait, or says why it holds; a hold",
+        "  across frames races the 800 ms repeat on slow WebKit (seen on #152 and #170).",
+        "- A shell screen or question (`packages/shell/src/`): measured at 640 by 360 inside the Examples' 212 px game box too,",
+        "  and a word broken mid-word is a cut word (Important). Step 5's F1 and F2 hid there; #162's review called F1 a nit."
+      ]
     }
   ],
   "watching": []

@@ -15,6 +15,10 @@ Closed milestones and standing permissions. Carried forward from
   production data, and running fork code on RunPod pods. It never lowers a lane or removes a check.
 - The kit v8 setup (the owner, 2026-12-01 15:44 UTC): the owner's request is the standing permission for the setup check
   (first-time setup is lane 2).
+- Posting a reviewer's pass line (the owner, decision card 2026-12-09 02:22 UTC in "Wrap up step 5 Saves": "Yes, for
+  every pull request"): in any of the four repos, a builder may post its reviewer's own `<sha> PASS` verdict line word
+  for word, at the head that line names, and queue the merge, with no card. Never a PASS no reviewer gave, and never a
+  line for a head the reviewer did not name. It lowers no lane and skips no check.
 
 ## Approved screens
 
@@ -22,6 +26,26 @@ Closed milestones and standing permissions. Carried forward from
 - 2026-12-08, #162 at 0f09b76: step 5 Saves, the reviewer's 57 pictures at three sizes
   (https://claude.ai/artifact/Gvx7YCdELTGpxBhGjK2o3t), including the saving sign top right over a screen (the
   mockup had it bottom right). Owner, 22:56 UTC: "Approved".
+
+## Lessons
+
+Lessons no test or diff can show, in the `review` skill's form. A plan carries those whose trigger its work matches.
+
+- ACCEPTED: step 5's seven owner answers came one card at a time after its spec had merged, and each reopened it:
+  four spec pull requests (#158 to #161) and five plan-audit rounds took 2 h of the step's first 8 (step 5
+  retrospective). DERIVED: ask every open choice as soon as the draft spec names it, back to back; keep the one spec
+  pull request open while the answers come in, and run its plan audit once, after the last. TRIGGER: a spec with an
+  open owner choice. LOOK FOR: one spec pull request and one audit round per step. LANDS IN: the plan's brief.
+- ACCEPTED: a CI change that ran more tests side by side (6 to 10 pieces, two workers; #165 to #167) gave four red
+  runs in three hours, on `main` and on pull requests, on timing tests (#169, #170, #172), each a pull request of its own while the slice
+  waited. DERIVED: a CI change that adds pieces or workers runs the full browser suite three times on its own pull
+  request before it merges, and each test that fails there gets its flaky record then, not after `main` goes red. These
+  are stress runs that find flakes, not reruns to get green. TRIGGER: a change to `ci.yml`'s pieces, workers or
+  selection. LOOK FOR: three full runs named in the body. LANDS IN: the plan's brief.
+- ACCEPTED: S5-1 was built by four threads on one shared branch (owner, 2026-12-08 19:58 UTC) in 2 h 36 min, with
+  no file clash. DERIVED: keep it: split a step's build by the files each part owns, one branch, one pull request.
+  TRIGGER: a step with parts that own separate files. LOOK FOR: each part's files named in the spec. LANDS IN: the
+  plan's brief.
 
 ## Budgets
 

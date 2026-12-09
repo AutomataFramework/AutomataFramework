@@ -106,3 +106,8 @@ coordinator.
 ## Round log
 
 - 2026-12-09T14:10Z: slice branch cut at 4507071; S8-1a and S8-1b asked of the coordinator.
+- 2026-12-09T14:21Z: S8-1b reported at 4dbee3f (coordinator): G3 to G6, criteria 1 to 6, local checks green, WebKit
+  left to CI. For S8-1c: `Round = { first, last, marks, end, parts }`; `recordRound(state)` gives `{ note, stepped,
+  finish(state) }`; `seekRound` leaves queued sounds and cues for the session to drop (D5).
+- 2026-12-09T14:20Z, the owner (card "Raise both"): `pieces` 768 to 780 and `play` 350 to 365; S8-1a writes it.
+- 2026-12-09T14:23Z: critic A asked for G3 to G6 at 4dbee3f now; G1 and G2 when S8-1a reports.

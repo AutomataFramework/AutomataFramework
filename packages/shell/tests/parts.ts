@@ -1,4 +1,4 @@
-// The shell's parts: its feature folders grouped into twenty-six named parts, each with its own line budget. Both the
+// The shell's parts: its feature folders grouped into twenty-seven named parts, each with its own line budget. Both the
 // architecture test and `scripts/check-line-budgets.ts` read this table, so it is the one place the grouping lives.
 //
 // Two rules keep it true:
@@ -61,6 +61,9 @@ export const parts: Part[] = [
   { name: 'speed', budget: 100, features: ['speed'] },
   { name: 'play', budget: 350, features: ['play'] },
   { name: 'navigate', budget: 450, features: ['navigate'] },
+  // Split for step 8's debug window (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do not
+  // ask me"): the window's frame and where it sits are a part of their own below it.
+  { name: 'debug-frame', budget: 150, features: ['debug-frame'] },
   { name: 'debug', budget: 350, features: ['debug'] },
   { name: 'facade', budget: 250, features: ['make-host'] },
   { name: 'start', budget: 700, features: ['start'] },

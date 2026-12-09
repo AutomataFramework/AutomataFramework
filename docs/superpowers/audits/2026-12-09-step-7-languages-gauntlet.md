@@ -538,6 +538,25 @@ Sent back to S7-1c (round 1's fixes, by the lead at 13:15Z; critic B judges them
   of raise. If S12 does not fit in `start` (1 line of room) nor honestly in `make-host`, it is the owner's card,
   the third open one, and until it is answered the work stays where it is with S12 open, named in the pull request.
 
+### Round 1 (N1, N3), judge: critic C at 0ba04cc (2026-12-09T13:27Z; report `audits-step-7-menus/critic-c-round-5.md`, shots in `round-5/`, in the project files)
+
+**ci 48309567472 on 0ba04cc: all 10 browser pieces green, the first whole run on the slice branch.** `[tablet]
+inputs.spec.ts:504` passes, and so do the `tablet` cases of G11 (keys, pad, fresh from pause) and the touch-screen
+`blur` case. **G11 and G13 MEET THE BAR on WebKit too.**
+
+| Piece | Verdict | Evidence |
+|---|---|---|
+| G15, N1 | MEETS THE BAR | OpenDyslexic truly loads in the real frame; the strip is read in it with the letters on; the case fails with `ControlsBanner.svelte` line 100 taken out |
+| G15, N3 | NOT YET, the check only | the screen is right: in all 48 measures (`en`, `es`; 360 and 460; text sizes 0 to 2; the letters on and off) fitting goes with one line, and with the letters off every name is one line at 360; but two breaks stay green: a name clipped by its row, and a name 40% hidden by a clip |
+
+Sent back to S7-1d (round 1's fix for N3, by the lead at 13:28Z; critic C judges it):
+- R5-1, Important (a check that cannot fail), `letters.spec.ts` only: the label's right edge stays inside the row's
+  room and the label is not clipped by an ancestor or a clip; the label's own inline styles are put back after the
+  measure; the fitting branch is asserted at 460 (cutting the case to 360 alone stays green).
+- For the design round, no fix asked: "Green is hard to see" wraps with the letters on at 600 to 667 px by 2 to
+  3 px. The strip's "Change ← →" is its own scrolling line with a fade, as built: cut at 568 and 600 px with the
+  letters off and at every width to 667 with them on; queue row CB-w is worded so.
+
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins
   `allowedFolders` and `pt.json`, `ja.json`, `zh.json` and `ko.json` join `allowed`, with a comment naming D2 and D6;

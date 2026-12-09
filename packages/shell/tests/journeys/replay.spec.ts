@@ -17,6 +17,7 @@ import {
   screenIs,
   test,
 } from '../lib/fixture.ts'
+import { builtWithSix, closeSix, shellWords } from '../lib/six-languages.ts'
 
 type Replay = { tick: number; first: number; last: number; speed: 'slow' | 'normal' | 'fast'; same: boolean | null }
 const replay = (page: Page): Promise<Replay | null> =>
@@ -413,6 +414,8 @@ const boxes = [
   { name: "this profile's size", viewport: null },
   { name: "the example's 212 px box", viewport: { width: 640, height: 212 } },
 ]
+// The test game lists English and Spanish; the other languages are played on its six-language build.
+test.afterAll(closeSix)
 for (const { language, textSize } of looks)
   for (const box of boxes)
     test(`13: on ${box.name}, in ${language} at text ${textSize}, the bar never covers the picture and is whole`, async ({
@@ -422,13 +425,18 @@ for (const { language, textSize } of looks)
       if (box.viewport) await page.setViewportSize(box.viewport)
       await page.addInitScript(
         (settings) => localStorage.setItem('automata:test-game:settings', JSON.stringify(settings)),
-        { language, textSize },
+        { language, languagePicked: true, textSize },
       )
-      const round = await playRound(page, served.built)
+      const built = ['en', 'es'].includes(language) ? served.built : (await builtWithSix()).built
+      const round = await playRound(page, built)
       try {
         const before = await measure(page)
         await page.evaluate(() => window['__automata'].send('watch-replay'))
         await expect(page.locator('.replay-bar')).toBeVisible()
+        // The bar speaks this look's language, or the measure below would be of English.
+        await expect(page.locator('.replay-bar .speeds button').first()).toHaveText(
+          shellWords(language)['speedSlow'] ?? '',
+        )
         await frames(page, 4)
         const now = await measure(page)
         const picture = now.picture as DOMRect

@@ -121,6 +121,8 @@ export type Host = {
   touchStick: 'fixed' | 'floating'
   /** Which on-screen control the move-and-resize panel works on. */
   touchPick: WritableAtom<number>
+  /** The on-screen controls' box height in px, as measured: a short one (260 or less) starts them in a row. */
+  touchBoxHeight: WritableAtom<number>
   moveTouch(index: number, x: number, y: number): void
   resizeTouch(index: number, by: number): void
   resetTouch(): void

@@ -2,7 +2,7 @@
 // the stick can come to the thumb, the buttons start where they never overlap, and lifting a second finger does not stop
 // a walk. Chromium's fingers are real (its touch driver); WebKit's are pointer events sent where a finger would land.
 import type { Page } from '@playwright/test'
-import { changeFile, expect, frames, open, ownCopy, players, reopened, screenIs, test } from '../lib/fixture.ts'
+import { changeFile, expect, framed, frames, open, ownCopy, players, reopened, screenIs, test } from '../lib/fixture.ts'
 
 type Point = { x: number; y: number }
 type Circle = Point & { radius: number }
@@ -182,51 +182,57 @@ test('13: a finger 12 px past Jump jumps; where two rings meet the nearer button
   }
 })
 
+/** What keeps the on-screen controls from being 8 px apart, from the box's edges and from the pause button. */
+const crowded = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    // oxlint-disable-next-line consistent-function-scoping -- it runs in the page, so it must be written inside it
+    const rect = (one: Element | null) => one?.getBoundingClientRect() ?? new DOMRect()
+    const box = rect(document.querySelector('.automata-shell .touch'))
+    const pads = [...document.querySelectorAll('.automata-shell .touch button.pad')].map((pad) => rect(pad))
+    const all = [...pads, rect(document.querySelector('.pausebtn'))]
+    const found = [`${pads.length} pads`]
+    pads.forEach((one, at) => {
+      const edge = Math.min(one.left - box.left, one.top - box.top, box.right - one.right, box.bottom - one.bottom)
+      if (edge < 8) found.push(`${at} is ${edge} px from an edge`)
+      for (const other of all.slice(at + 1)) {
+        const gap = Math.max(
+          other.left - one.right,
+          one.left - other.right,
+          other.top - one.bottom,
+          one.top - other.bottom,
+        )
+        if (gap < 8) found.push(`${at} and ${all.indexOf(other)} are ${gap} px apart`)
+      }
+    })
+    return found
+  })
+
 test('15: the on-screen controls start apart, 8 px or more between any two, from the edges and the pause button (4-o)', async ({
   page,
   served,
 }) => {
   const copy = await gameWithRun(served.built)
+  // The same game shown as an example is: the top bar above it, and the page sized so the game's box is 212 px tall,
+  // as an example's frame on a sideways small phone gives it.
+  const example = await framed(served.built, { topBar: {} }, { actions: [move, jump, run] })
   try {
     await play(page, copy.url)
-    // The profile's own screen, then an example's frame on a sideways small phone: a box 640 by 212.
-    for (const size of [null, { width: 640, height: 212 }]) {
-      // oxlint-disable-next-line no-await-in-loop -- the second look is at the smaller box
-      if (size) await page.setViewportSize(size)
-      // oxlint-disable-next-line no-await-in-loop
-      await frames(page, 2)
-      // oxlint-disable-next-line no-await-in-loop
-      const boxes = await page
-        .locator('button.pad')
-        .evaluateAll((pads) => pads.map((pad) => pad.getBoundingClientRect().toJSON() as DOMRect))
-      expect(boxes).toHaveLength(3)
-      // oxlint-disable-next-line no-await-in-loop
-      const pause = await page.locator('.pausebtn').evaluate((one) => one.getBoundingClientRect().toJSON() as DOMRect)
-      const gaps = [...boxes, pause].flatMap((one, at, all) =>
-        all
-          .slice(at + 1)
-          .map((other) =>
-            Math.max(other.left - one.right, one.left - other.right, other.top - one.bottom, one.top - other.bottom),
-          ),
-      )
-      for (const gap of gaps)
-        expect(gap, `gaps at ${page.viewportSize()?.width} by ${page.viewportSize()?.height}`).toBeGreaterThanOrEqual(8)
-      // And 8 px or more inside the box: nothing flush on an edge, where half a ring would fall off it.
-      // oxlint-disable-next-line no-await-in-loop
-      const box = await page
-        .locator('.automata-shell .touch')
-        .evaluate((touch) => touch.getBoundingClientRect().toJSON())
-      for (const one of boxes)
-        expect(
-          Math.min(one.left - box.left, one.top - box.top, box.right - one.right, box.bottom - one.bottom),
-        ).toBeGreaterThanOrEqual(8)
-      // oxlint-disable-next-line no-await-in-loop
-      const shot = await page.screenshot()
-      // oxlint-disable-next-line no-await-in-loop
-      await test.info().attach(`controls-${box.width}x${box.height}`, { body: shot, contentType: 'image/png' })
-    }
+    expect(await crowded(page)).toEqual(['3 pads'])
+    await test.info().attach('controls', { body: await page.screenshot(), contentType: 'image/png' })
+
+    await page.setViewportSize({ width: 640, height: 360 })
+    await open(page, example.url, '?touch')
+    await screenIs(page, 'play')
+    const tall = await page.locator('.automata-shell .touch').evaluate((touch) => touch.clientHeight)
+    await page.setViewportSize({ width: 640, height: 360 - tall + 212 })
+    await expect.poll(() => page.locator('.automata-shell .touch').evaluate((touch) => touch.clientHeight)).toBe(212)
+    await expect(page.getByRole('banner')).toBeVisible()
+    await frames(page, 2)
+    expect(await crowded(page)).toEqual(['3 pads'])
+    await test.info().attach('controls-in-the-212-px-box', { body: await page.screenshot(), contentType: 'image/png' })
   } finally {
     await copy.close()
+    await example.close()
   }
 })
 

@@ -21,11 +21,15 @@ export const wantsTouch = (search: string): boolean => new URLSearchParams(searc
 /** The on-screen controls: which actions get one, where they sit, and when they show. */
 export function createTouchState(actions: Action[], settings: TouchSetting, device: ReadableAtom<Device>) {
   const onTouch = touchActions(actions)
-  // A screen held upright, sideways, or sideways and short starts its controls in its own places; turning it moves them.
-  const media = ['(orientation: portrait)', '(max-height: 260px)'].map((query) => globalThis.matchMedia?.(query))
-  const shapeNow = (): BoxShape => (media[0]?.matches ? 'upright' : media[1]?.matches ? 'short' : 'sideways')
-  const shape = atom(shapeNow())
-  for (const query of media) query?.addEventListener?.('change', () => shape.set(shapeNow()))
+  // A screen held upright, sideways, or sideways in a short box starts its controls in its own places; turning it moves
+  // them. Short is the controls' own box, as TouchControls measures it, not the page: a top bar can sit above it.
+  const portrait = globalThis.matchMedia?.('(orientation: portrait)')
+  const upright = atom(portrait?.matches === true)
+  portrait?.addEventListener?.('change', (event) => upright.set(event.matches))
+  const boxHeight = atom(0)
+  const shape = computed([upright, boxHeight], (isUpright, height): BoxShape =>
+    isUpright ? 'upright' : height > 0 && height <= 260 ? 'short' : 'sideways',
+  )
   const draft = createDraft<Kept>(
     () => ({ touch: settings.get('touch'), tap: settings.get('bindings')[0]?.tap ?? [] }),
     (kept) => {
@@ -55,6 +59,7 @@ export function createTouchState(actions: Action[], settings: TouchSetting, devi
     usingPad: computed(device, (now) => now === 'pad'),
     usingMouse: computed(device, (now) => now === 'mouse'),
     pick: atom(0),
+    boxHeight,
     controls: computed([settings.store, draft.store, shape], (all, drafted, boxShape) => {
       const at = placesFor(onTouch, (drafted ?? all).touch, boxShape)
       return onTouch.map((action, index) => ({

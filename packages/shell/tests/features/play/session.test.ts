@@ -1,14 +1,25 @@
-import { beforeEach, expect, test } from 'bun:test'
+import { afterEach, beforeEach, expect, test } from 'bun:test'
 import {
   type Game,
   type KeyValue,
+  buzz,
   checkpoint,
   createContext,
   createFeed,
   createSaves,
+  cue,
   hashState,
+  playMusic,
+  playSound,
+  popup,
+  release,
+  slowMotion,
+  takeBuzzes,
+  takePopups,
+  takeSounds,
   win,
 } from '@automataframework/core'
+import { takeCues } from '@automataframework/core/browser'
 import { createEvents } from '../../../src/features/bus/bus.ts'
 import { createSession } from '../../../src/features/play/session.ts'
 
@@ -50,15 +61,22 @@ const memory = (
 }
 
 const picture = 'data:image/jpeg;base64,QUJD'
-function make(store = memory(), shot: () => string | undefined = () => picture) {
+function make(
+  store = memory(),
+  shot: () => string | undefined = () => picture,
+  more: { game?: Game<Plain>; keepsRounds?: boolean } = {},
+) {
   const events = createEvents()
   const saved: string[] = []
   events.on('saved', ({ slot }) => saved.push(slot))
   const drawn: number[] = []
   const saves = createSaves(store, 'game', () => Date.now())
+  const own = createContext()
+  made.push(own)
   const session = createSession({
-    game,
-    own: createContext(),
+    game: more.game ?? game,
+    keepsRounds: more.keepsRounds === true,
+    own,
     stage: {
       canvas: { addEventListener() {} } as unknown as HTMLCanvasElement,
       pointAt: () => [0, 0],
@@ -77,10 +95,15 @@ function make(store = memory(), shot: () => string | undefined = () => picture) 
       return shot()
     },
   })
-  return { session, saves, store, saved, drawn }
+  return { session, saves, store, saved, drawn, own }
 }
 
+// Each session has its own world, and a test run may hold only so many worlds: each test lets go of its own.
+const made: ReturnType<typeof createContext>[] = []
 beforeEach(() => void (next = 'none'))
+afterEach(() => {
+  for (const own of made.splice(0)) release(own)
+})
 
 test('play time: a new game starts at 0, each step counts one, a retry keeps counting, a load takes the save', () => {
   const { session, saves } = make()
@@ -237,4 +260,182 @@ test('remove empties one slot and tells the list; the menu has no save once the 
   expect(session.savesChanged.get()).toBeGreaterThan(changes)
   expect(session.hasSave.get()).toBe(false)
   expect(session.remove('9')).toBe(false)
+})
+
+// Step 8 criteria 9, 12, 15 and 24: a round is kept only for a game that can show it, and a replay of it is exact,
+// hears only what D5 lets through, and saves nothing.
+
+/** Counts its ticks; asks for a sound, music, a cue, a buzz and a pop-up every step; marks ticks 10 and 20; wins at 50. */
+const counter: Game<Plain> = {
+  init: () => ({ score: 0 }),
+  update(state) {
+    state.store.setKey('score', state.game.score + 1)
+    playSound('point')
+    playMusic('music')
+    cue('step')
+    buzz(10)
+    popup('hello')
+    if (state.game.score === 10 || state.game.score === 20) checkpoint()
+    if (state.game.score === 30) slowMotion(0.5)
+    if (state.game.score === 50) win(state)
+    return state
+  },
+}
+const round = (more: { keepsRounds?: boolean } = {}) => make(memory(), () => picture, { game: counter, ...more })
+const playTo = (session: ReturnType<typeof round>['session']): void => {
+  while (session.state().outcome === null) session.advance()
+}
+
+test('no watch-replay button: no round is begun, nothing is noted and no Memento is made', () => {
+  const real = globalThis.structuredClone
+  let mementos = 0
+  // A spy on every copy made: a Memento is the only copy of a whole state with its tick.
+  globalThis.structuredClone = ((value: unknown, options?: StructuredSerializeOptions) => {
+    if (typeof value === 'object' && value !== null && 'state' in value && 'tick' in value) mementos += 1
+    return real(value, options)
+  }) as typeof structuredClone
+  try {
+    const without = round()
+    without.session.newGame()
+    playTo(without.session)
+    expect(mementos).toBe(0)
+    expect(without.session.hasReplay.get()).toBe(false)
+    expect(without.session.replay()).toBeUndefined()
+    const kept = round({ keepsRounds: true })
+    kept.session.newGame()
+    playTo(kept.session)
+    expect(mementos).toBeGreaterThan(0)
+  } finally {
+    globalThis.structuredClone = real
+  }
+})
+
+test('a round after a win, with its marks; a second round replaces the first', () => {
+  const { session } = round({ keepsRounds: true })
+  session.newGame()
+  expect(session.hasReplay.get()).toBe(false)
+  playTo(session)
+  expect(session.hasReplay.get()).toBe(true)
+  const first = session.replay()
+  expect(first?.marks).toEqual([10, 20])
+  expect([first?.first, first?.last]).toEqual([0, 50])
+  session.retry()
+  expect(session.hasReplay.get()).toBe(false)
+  for (let n = 0; n < 5; n += 1) session.advance()
+  playTo(session)
+  expect(session.replay()?.last).toBe(50)
+  expect(session.replay()).not.toBe(first)
+})
+
+test('a round begun by a load replays from the load', () => {
+  const { session } = round({ keepsRounds: true })
+  session.newGame()
+  for (let n = 0; n < 12; n += 1) session.advance()
+  expect(session.saveInto('1')).toBe(true)
+  session.newGame()
+  expect(session.load('1').ok).toBe(true)
+  playTo(session)
+  expect(session.replay()?.first).toBe(12)
+  expect(session.replay()?.marks).toEqual([20])
+})
+
+test('a replay steps the round again exactly: the end is the round own hash, and closing puts the game back', () => {
+  const { session } = round({ keepsRounds: true })
+  session.newGame()
+  playTo(session)
+  const end = hashState(session.state())
+  const played = session.played()
+  const port = session.replay()
+  if (!port) throw new Error('no round kept')
+  port.seek(port.first)
+  expect(session.state().tick).toBe(0)
+  for (let n = 0; n < 25; n += 1) port.step()
+  expect(session.state().game.score).toBe(25)
+  port.seek(40)
+  for (let n = 0; n < 10; n += 1) port.step()
+  expect(session.state().tick).toBe(50)
+  expect(hashState(session.state())).toBe(end)
+  expect(session.same()).toBe(true)
+  port.seek(3)
+  port.close()
+  expect(hashState(session.state())).toBe(end)
+  expect(session.played()).toBe(played)
+})
+
+test('a round that does not play back the same (Math.random): one warning at its end, naming a clock and Math.random', () => {
+  // A stand-in for a game that reads Math.random: each run of its steps gives another score.
+  let draw = 0
+  const chancy: Game<Plain> = {
+    init: () => ({ score: 0 }),
+    update(state) {
+      draw += 1
+      state.store.setKey('score', state.game.score + draw)
+      if (state.tick >= 20) win(state)
+      return state
+    },
+  }
+  const { session } = make(memory(), () => picture, { game: chancy, keepsRounds: true })
+  session.newGame()
+  playTo(session)
+  const port = session.replay()
+  if (!port) throw new Error('no round kept')
+  const warned: string[] = []
+  const real = console.warn
+  console.warn = (line: string) => void warned.push(line)
+  try {
+    port.seek(port.first)
+    while (session.state().tick < port.last) port.step()
+  } finally {
+    console.warn = real
+  }
+  expect(session.same()).toBe(false)
+  expect(warned).toHaveLength(1)
+  expect(warned[0]).toContain('clock')
+  expect(warned[0]).toContain('Math.random')
+  port.close()
+})
+
+test('what a replay does not do (D5): at Normal only the sounds and cues go on; never music, buzzes, pop-ups, saves', () => {
+  const { session, own, saved, saves } = round({ keepsRounds: true })
+  session.newGame()
+  playTo(session)
+  for (const drain of [takeSounds, takeCues, takeBuzzes, takePopups]) drain(own)
+  const before = JSON.stringify(saves.list())
+  const port = session.replay()
+  if (!port) throw new Error('no round kept')
+  port.seek(port.first)
+  saved.length = 0
+  port.step()
+  port.step()
+  port.drain(true)
+  expect(takeSounds(own)).toEqual([
+    { id: 'point', options: {} },
+    { id: 'point', options: {} },
+  ])
+  expect(takeCues(own)).toHaveLength(2)
+  expect(takeBuzzes(own)).toEqual([])
+  expect(takePopups(own)).toEqual([])
+  for (let n = 0; n < 15; n += 1) port.step()
+  port.drain(false)
+  for (const drain of [takeSounds, takeCues, takeBuzzes, takePopups]) expect(drain(own)).toEqual([])
+  // Two checkpoints were stepped through, and still nothing was saved.
+  expect(saved).toEqual([])
+  expect(JSON.stringify(saves.list())).toBe(before)
+})
+
+test('the slow moment a game asks for is taken after each step, in play and in a replay; a jump clears it', () => {
+  const { session } = round({ keepsRounds: true })
+  session.newGame()
+  for (let n = 0; n < 30; n += 1) session.advance()
+  expect(session.slow()).toBe(0.5)
+  session.advance()
+  expect(session.slow()).toBe(1)
+  playTo(session)
+  const port = session.replay()
+  if (!port) throw new Error('no round kept')
+  port.seek(29)
+  port.step()
+  expect(session.slow()).toBe(0.5)
+  port.seek(10)
+  expect(session.slow()).toBe(1)
 })

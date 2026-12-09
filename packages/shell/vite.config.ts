@@ -18,6 +18,8 @@ export const external = [
   '@nanostores/persistent',
   'mitt',
   'smol-toml',
+  // A replay's video is made with Mediabunny, loaded only when a replay shows its buttons.
+  'mediabunny',
   // The Vite plugin (`dist/vite.js`) runs in Node, at a game's build: Node's own modules and Paraglide stay outside.
   /^node:/,
   /^@inlang\//,

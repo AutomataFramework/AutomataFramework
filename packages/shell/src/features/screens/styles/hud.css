@@ -89,6 +89,17 @@
   background: currentColor;
   margin: 0 2.5px;
 }
+/* In a replay the pause button is a cross that closes it. */
+.automata-shell .pausebtn.cross i {
+  position: absolute;
+  margin: 0;
+  height: 20px;
+  width: 4px;
+  transform: rotate(45deg);
+}
+.automata-shell .pausebtn.cross i + i {
+  transform: rotate(-45deg);
+}
 /* On a narrow stage with big words, the middle chip goes under the corner ones, so no two chips overlap. */
 @container (max-width: 599px) {
   .automata-shell.text-2 .slot.top {

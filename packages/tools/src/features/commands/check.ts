@@ -6,6 +6,7 @@ import { fail, ok } from '../../lib/result.ts'
 import { z } from 'zod'
 import { themeProblems } from '../check/contrast.ts'
 import { layoutProblems } from '../check/layout.ts'
+import { sectionProblems } from '../check/sections.ts'
 import { skillProblems } from '../check/skills.ts'
 import { playProblems, startProblems } from '../check/start.ts'
 import { systemProblems } from '../check/systems.ts'
@@ -74,6 +75,7 @@ export const check = {
         .filter((file) => file.kind === 'theme')
         .flatMap((file) => themeProblems(file.path, file.text, file.value)),
       ...(gated.manifest ? wordProblems(io.cwd, gated.manifest, files) : []),
+      ...sectionProblems(files),
       ...playProblems(files),
       ...startProblems(io.cwd),
       ...skillProblems(io.cwd, input.fix === true, undefined, io.say),

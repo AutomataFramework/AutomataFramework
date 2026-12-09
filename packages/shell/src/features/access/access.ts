@@ -50,7 +50,7 @@ export function createAccess(parts: {
   root: HTMLElement
   events: Events
   notice: ReadableAtom<string>
-  word(name: string): string
+  word(name: string, inputs?: Record<string, string>): string
   speaker?: Speaker
 }): Access {
   const { settings, events } = parts

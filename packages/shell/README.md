@@ -37,3 +37,14 @@ sources by exact version into a folder outside the repo (`subset-font` 2.10.0, `
 5.3.1, `@expo-google-fonts/noto-sans-jp`, `-sc` and `-kr` 0.4.4) and adds every letter of the shell's own packs to
 each cut. Run it again after a change to `messages/ja.json`, `zh.json` or `ko.json`: `tests/fonts.test.ts` fails when a
 pack uses a letter its cut lacks, or when a file differs from `fonts.json`.
+
+## Drop-downs: folding a long screen
+
+A screen file can fold its rows under headings that open and close: a row `{ "type": "section", "id", "label",
+"items": [...] }`, with an optional `"padLabel"` (the heading's word once a pad is in use) and an optional `"when"`
+(`has-buttons` shows it only with keys or a pad). Its `items` are any rows but another drop-down. One is open at a
+time, all are closed on a first visit, and the one last opened is open again on coming back. A drop-down none of
+whose rows show is not shown.
+
+Fold a screen that has more than about eight rows, or that grows with the game (one row for each action, for
+example). Accessibility and Controls fold; Settings, Sound, Language, Colours, the saves and the menus do not.

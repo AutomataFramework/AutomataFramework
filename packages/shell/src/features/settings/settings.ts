@@ -50,6 +50,8 @@ export type Settings = {
   layout: string
   /** How much the on-screen buttons show when they fade, from 30 to 100 (per cent). */
   touchOpacity: number
+  /** How fast the game runs, from 50 to 100 in tens (per cent); nothing in the game changes but the time it takes. */
+  gameSpeed: number
 }
 /** Per preset that is on: the values it replaced and the values it set, one for each part it changes. */
 export type PresetKept = Partial<Record<PresetName, { before: unknown[]; set: unknown[] }>>
@@ -137,6 +139,7 @@ const fits: { [Key in SettingName]: (value: unknown) => boolean } = {
     ),
   layout: (v) => typeof v === 'string',
   touchOpacity: (v) => typeof v === 'number' && Number.isInteger(v) && v >= 30 && v <= 100,
+  gameSpeed: (v) => typeof v === 'number' && v % 10 === 0 && v >= 50 && v <= 100,
 }
 
 /** True when a value can stand for this setting, as a kept one is checked when it is read back. */
@@ -199,6 +202,7 @@ export function createSettings(
     presetKept: {},
     layout: '',
     touchOpacity: 100,
+    gameSpeed: 100,
   }
   /** Stored text back to settings: every value is checked, and anything that does not fit is the base's own. */
   const decode = (raw: string): Settings => {

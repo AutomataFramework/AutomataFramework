@@ -414,3 +414,16 @@ export async function looksApart(
   const two = await look(one.at + apart, 2)
   return [one, two]
 }
+
+/**
+ * Opens the drop-down whose heading says `name` (step 8: Accessibility and Controls fold), unless it is open already,
+ * and waits until its rows are on the page: by a bare click event, which leaves the device the page last saw as it was
+ * (a real click would make the key caps show the mouse), or the way `way` presses (`pressBy`). The one way a test
+ * reaches a row inside a drop-down.
+ */
+export async function openSection(page: Page, name: string, way?: Way): Promise<void> {
+  const heading = page.locator('.automata-shell [data-fold]').filter({ hasText: new RegExp(`^\\s*${name}\\s*$`) })
+  if ((await heading.getAttribute('data-fold')) === 'closed')
+    await (way === undefined ? heading.dispatchEvent('click') : pressBy(page, way, name))
+  await expect(heading).toHaveAttribute('data-fold', 'open')
+}

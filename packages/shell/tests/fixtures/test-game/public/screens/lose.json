@@ -14,6 +14,13 @@
     },
     {
       "type": "button",
+      "id": "watch-replay",
+      "label": "watchReplay",
+      "does": "watch-replay",
+      "when": "has-replay"
+    },
+    {
+      "type": "button",
       "id": "main-menu",
       "label": "mainMenu",
       "does": "main-menu"

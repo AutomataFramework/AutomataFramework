@@ -7,8 +7,32 @@
   "back": true,
   "items": [
     {
+      "type": "section",
+      "id": "layouts",
+      "label": "readyMadeLayouts",
+      "items": [
+        {
+          "type": "list",
+          "from": "layouts"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "id": "keys",
+      "label": "yourKeys",
+      "items": [
+        {
+          "type": "list",
+          "from": "controls"
+        }
+      ],
+      "padLabel": "yourButtons",
+      "when": "has-buttons"
+    },
+    {
       "type": "list",
-      "from": "controls"
+      "from": "tap"
     },
     {
       "type": "button",

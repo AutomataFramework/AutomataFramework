@@ -96,8 +96,19 @@ test('a pad press on the screens counts once, when it starts, and the stick work
   expect(reader.poll().commands).toEqual(['up'])
   set([0])
   expect(reader.poll()).toEqual({ commands: ['press'], button: 0 })
+  // A button with no command still says which it is (for a new key); 3 (Y) became a replay's camera in step 8.
+  set([7])
+  expect(reader.poll()).toEqual({ commands: [], button: 7 })
+  // Step 8: X and Y save a replay's video and picture.
+  set([2])
+  expect(reader.poll()).toEqual({ commands: ['video'], button: 2 })
   set([3])
-  expect(reader.poll()).toEqual({ commands: [], button: 3 })
+  expect(reader.poll()).toEqual({ commands: ['picture'], button: 3 })
+  // Step 8: the shoulder buttons change a replay's speed.
+  set([4])
+  expect(reader.poll()).toEqual({ commands: ['slower'], button: 4 })
+  set([5])
+  expect(reader.poll()).toEqual({ commands: ['faster'], button: 5 })
   expect(createPadReader(() => [null]).poll()).toEqual({ commands: [], button: undefined })
 })
 

@@ -7,60 +7,94 @@
   "back": true,
   "items": [
     {
-      "type": "list",
-      "from": "presets"
+      "type": "section",
+      "id": "quick-help",
+      "label": "quickHelp",
+      "items": [
+        {
+          "type": "list",
+          "from": "presets"
+        }
+      ]
     },
     {
-      "type": "steps",
-      "id": "text-size",
-      "label": "textSize",
-      "setting": "textSize",
-      "levels": ["textNormal", "textBig", "textBigger"]
+      "type": "section",
+      "id": "seeing",
+      "label": "seeing",
+      "items": [
+        {
+          "type": "steps",
+          "id": "text-size",
+          "label": "textSize",
+          "setting": "textSize",
+          "levels": ["textNormal", "textBig", "textBigger"]
+        },
+        {
+          "type": "steps",
+          "id": "contrast",
+          "label": "contrast",
+          "setting": "contrast",
+          "levels": ["contrastNormal", "contrastMore", "contrastMost"]
+        },
+        {
+          "type": "button",
+          "id": "colours",
+          "label": "colours",
+          "does": "colours",
+          "opens": true
+        },
+        {
+          "type": "switch",
+          "id": "readable-font",
+          "label": "readableFont",
+          "setting": "readableFont"
+        }
+      ]
     },
     {
-      "type": "steps",
-      "id": "contrast",
-      "label": "contrast",
-      "setting": "contrast",
-      "levels": ["contrastNormal", "contrastMore", "contrastMost"]
+      "type": "section",
+      "id": "hearing",
+      "label": "hearingAndSpeech",
+      "items": [
+        {
+          "type": "switch",
+          "id": "captions",
+          "label": "captions",
+          "setting": "captions"
+        },
+        {
+          "type": "switch",
+          "id": "narrate",
+          "label": "narrate",
+          "setting": "narrate"
+        },
+        {
+          "type": "switch",
+          "id": "sound-cues",
+          "label": "soundCues",
+          "setting": "soundCues"
+        }
+      ]
     },
     {
-      "type": "steps",
-      "id": "motion",
-      "label": "motion",
-      "setting": "motion",
-      "levels": ["motionNormal", "motionLess", "motionNone"]
-    },
-    {
-      "type": "switch",
-      "id": "narrate",
-      "label": "narrate",
-      "setting": "narrate"
-    },
-    {
-      "type": "switch",
-      "id": "captions",
-      "label": "captions",
-      "setting": "captions"
-    },
-    {
-      "type": "switch",
-      "id": "sound-cues",
-      "label": "soundCues",
-      "setting": "soundCues"
-    },
-    {
-      "type": "switch",
-      "id": "readable-font",
-      "label": "readableFont",
-      "setting": "readableFont"
-    },
-    {
-      "type": "button",
-      "id": "colours",
-      "label": "colours",
-      "does": "colours",
-      "opens": true
+      "type": "section",
+      "id": "playing",
+      "label": "playing",
+      "items": [
+        {
+          "type": "steps",
+          "id": "motion",
+          "label": "motion",
+          "setting": "motion",
+          "levels": ["motionNormal", "motionLess", "motionNone"]
+        },
+        {
+          "type": "slider",
+          "id": "game-speed",
+          "label": "gameSpeed",
+          "setting": "gameSpeed"
+        }
+      ]
     }
   ]
 }

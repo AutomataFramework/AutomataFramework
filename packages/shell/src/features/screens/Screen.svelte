@@ -1,5 +1,11 @@
+<script lang="ts" module>
+  import { createFolds } from '../fold/open.ts'
+  // The drop-down open on each screen, for this visit of the page (criterion 18).
+  const folds = createFolds()
+</script>
+
 <script lang="ts">
-  import { getContext } from 'svelte'
+  import { getContext, tick } from 'svelte'
   import { shape } from '../theme/shape.ts'
   import { enter } from '../theme/moves.ts'
   import type { Curved } from '../theme/corner.ts'
@@ -13,32 +19,57 @@
   import Switch from './Switch.svelte'
   import Text from './Text.svelte'
   import * as ui from '../theme/classes.ts'
-  import { deviceShows } from './when.ts'
+  import { type Now, shows } from '../shows/shows.ts'
+  import Section from '../fold/Section.svelte'
+  import { before, settle } from '../fold/drop.ts'
+  import Status from '../controls-screen/Status.svelte'
+  import { usableLayouts } from '../controls-screen/layouts.ts'
 
   // In a short box (16em: a phone sideways under a page's bars, a small frame) a smaller title, no line above it and rows
   // 44 px tall show a row between title and Back. Up to 46em (720 px) the card packs a little, so Sound shows all rows.
+  // There the list's top room is cut to the focus ring and a row's label sits closer to its setting, so the row under
+  // an open drop-down's heading stays on one line and shows whole.
   const short = {
     card: '[@container(max-height:16em)]:max-h-full [@container(max-height:16em)]:gap-7 [@container(max-height:16em)]:pt-5 [@container(max-height:16em)]:pb-5 [@container(16em<height<=46em)]:pt-8 [@container(16em<height<=46em)]:pb-8',
     hidden: '[@container(max-height:16em)]:hidden',
     title: '[@container(max-height:16em)]:text-[length:min(1.3em,7cqw)]',
-    list: '[@container(max-height:16em)]:gap-3 [@container(max-height:16em)]:[&>.item]:min-h-[44px] [@container(max-height:16em)]:[&>.item]:py-1 [@container(16em<height<=46em)]:gap-4',
+    list: '[@container(max-height:16em)]:gap-3 [@container(max-height:16em)]:pt-[4px] [@container(max-height:16em)]:[&>.item]:min-h-[44px] [@container(max-height:16em)]:[&>.item]:py-1 [@container(max-height:16em)]:[&>.item]:gap-x-6 [@container(16em<height<=46em)]:gap-4',
   }
   let { screen }: { screen: Screen } = $props()
   const host = getContext<Host>('host')
-  const { t, settings, hasSave, stageWidth, notice, canSkip, has } = host
+  const { t, settings, hasSave, hasReplay, controls, stageWidth, notice, canSkip, has } = host
 
-  const shows = (item: Item, saved: boolean): boolean => {
-    const device = deviceShows(item.when, $has)
-    if (device !== undefined) return device
-    if (item.type === 'steps') return item.when !== 'sharp-screen' || host.sharpScreen
-    // The letters switch would do nothing without the font: where the game has none, it is not there.
-    if (item.type === 'switch' && item.setting === 'readableFont' && !host.readableFont) return false
-    if (item.type === 'switch') return item.when !== 'can-buzz' || host.canBuzz
-    if (item.type !== 'button' || item.when === undefined) return true
-    if (item.when === 'can-fullscreen') return host.fullscreen.can
-    return (item.when === 'has-save') === saved
+  const now: Now = $derived({
+    has: $has,
+    saved: $hasSave,
+    replay: $hasReplay,
+    sharpScreen: host.sharpScreen,
+    readableFont: host.readableFont,
+    canBuzz: host.canBuzz,
+    fullscreen: host.fullscreen.can,
+    layouts: usableLayouts(host.layouts, $has).length > 0,
+    canTap: $controls.some((row) => row.canTap),
+  })
+  const items = $derived(screen.items.filter((item) => shows(item, now)))
+  type Row = Exclude<Item, { type: 'section' }>
+  const controlsList = (item: Item): boolean =>
+    item.type === 'section'
+      ? item.items.some(controlsList)
+      : item.type === 'list' && ['controls', 'layouts'].includes(item.from)
+  // A press on a heading opens it and closes the other; then its rows fade in and the list makes room (`fold/`).
+  let pressedAt = $state(0)
+  const open = $derived((void pressedAt, folds.openOn(screen.id)))
+  async function press(id: string): Promise<void> {
+    if (!list) return
+    const was = before(list)
+    const closed = open
+    folds.press(screen.id, id)
+    pressedAt += 1
+    await tick()
+    const heading = (name: string | undefined) => list?.querySelector<HTMLElement>(`[data-section="${name}"]`) ?? null
+    const pressed = heading(id)
+    if (list && pressed) settle(list, was, pressed, closed === id ? null : heading(closed))
   }
-  const items = $derived(screen.items.filter((item) => shows(item, $hasSave)))
   // A screen with a row that shows a setting is a list of settings: its rows line up on the left. Else it is a menu of
   // actions, and every label sits in the middle of its button.
   const rows = $derived(
@@ -94,6 +125,29 @@
   }
 </script>
 
+{#snippet row(item: Row, main: boolean)}
+  {#if item.type === 'button'}
+    <Button {item} {main} />
+  {:else if item.type === 'text'}
+    <Text {item} />
+  {:else if item.type === 'image'}
+    <Image {item} />
+  {:else if item.type === 'slider'}
+    <Slider {item} value={$settings[item.setting] as number} onchange={(v) => host.set(item.setting, v as never)} />
+  {:else if item.type === 'steps'}
+    <Steps
+      label={item.label}
+      levels={item.levels}
+      value={$settings[item.setting] as number}
+      onchange={(v) => host.set(item.setting, v as never)}
+    />
+  {:else if item.type === 'switch'}
+    <Switch {item} value={$settings[item.setting] as boolean} onchange={(v) => host.set(item.setting, v as never)} />
+  {:else if item.type === 'list'}
+    <List {item} />
+  {/if}
+{/snippet}
+
 {#if screen.layout === 'splash'}
   <!-- svelte-ignore a11y_click_events_have_key_events -- any key skips the splash: the shell listens for keys on the window -->
   <div
@@ -142,36 +196,20 @@
       bind:this={list}
     >
       {#each items as item, i (`${item.type}-${'id' in item ? item.id : i}`)}
-        {#if item.type === 'button'}
-          <Button {item} main={i === mainIndex} />
-        {:else if item.type === 'text'}
-          <Text {item} />
-        {:else if item.type === 'image'}
-          <Image {item} />
-        {:else if item.type === 'slider'}
-          <Slider
-            {item}
-            value={$settings[item.setting] as number}
-            onchange={(v) => host.set(item.setting, v as never)}
-          />
-        {:else if item.type === 'steps'}
-          <Steps
-            label={item.label}
-            levels={item.levels}
-            value={$settings[item.setting] as number}
-            onchange={(v) => host.set(item.setting, v as never)}
-          />
-        {:else if item.type === 'switch'}
-          <Switch
-            {item}
-            value={$settings[item.setting] as boolean}
-            onchange={(v) => host.set(item.setting, v as never)}
-          />
+        {#if item.type === 'section'}
+          <Section {item} open={open === item.id} onpress={() => press(item.id)}>
+            {#snippet rows()}
+              {#each item.items.filter((one) => shows(one, now)) as one, j (`${one.type}-${'id' in one ? one.id : j}`)}
+                {@render row(one, false)}
+              {/each}
+            {/snippet}
+          </Section>
         {:else}
-          <List {item} />
+          {@render row(item, i === mainIndex)}
         {/if}
       {/each}
     </div>
+    {#if screen.items.some(controlsList)}<Status />{/if}
     {#if screen.back}
       <button class="back {ui.back}" onclick={() => host.send('back')}>‹ {$t('back')}</button>
     {/if}

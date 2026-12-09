@@ -25,6 +25,11 @@ export type Context = {
    * part of the state, so the hash and every replay are the same with or without it.
    */
   checkpoint: boolean
+  /**
+   * The slowest speed `slowMotion()` asked for since `takeSlowMotion()` last took it, or 1. A mark like `checkpoint`,
+   * not part of the state.
+   */
+  slowMotion: number
   /** Made on first use: Koota allows only 16 worlds at once, so a context that never needs one never takes one. */
   readonly world: World
   /** What a package keeps per game, under a key it owns. */
@@ -41,6 +46,7 @@ export function createContext(): Context {
     before: [],
     presses: [],
     checkpoint: false,
+    slowMotion: 1,
     get world() {
       world ??= createWorld()
       return world
@@ -83,6 +89,7 @@ export function reset(target: Context = current): void {
   target.before = []
   target.presses = []
   target.checkpoint = false
+  target.slowMotion = 1
   worlds.get(target)?.made()?.reset()
 }
 

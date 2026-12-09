@@ -25,6 +25,13 @@ every line count below is `main`'s plus what their specs plan, and S8-1a counts 
 S8-1.1). After they merge, the planner's successor reads `main`'s new rules and lessons against this spec before
 the build starts (`history.md`-style lesson from step 6's audit 3).
 
+**Owner change, 2026-12-09 14:23 UTC: "Wait until 2D because 3D needs that too".** Smooth drawing (row 8-i) leaves
+step 8 for the 2D batch, built once for 2D and 3D. Out of step 8: criteria 2 (`stepShare`, the share handed to
+`draw`), 3 (`beforeStep`, whose only user was the 2D stage) and 4 (everything in `packages/2d`, `draw.spec.ts`, the
+2D README); in criterion 7, the sentence on the share handed to the stage; in criterion 24, the 2d spy case; in
+board 7 of the mockup. Criteria 1, 5 and 6 (game speed, the round, slow motion) stay. "Moving things glide" in the
+goal and outcome below waits with 8-i.
+
 **Goal:** a player can watch the round they just played, exactly as it went, and move about in it. A game runs at
 any speed from 1% to 10 times without changing what happens in it, so a player who wants a slower game gets one, a
 game can slow a moment down, and a replay can be slow or fast. Moving things glide on every screen and at every
@@ -114,6 +121,8 @@ up, but have it ready to show me in case I think it shouldn't be approved"). Eac
 "Plan step 8 Record and replay": a tap on another answer reverses it. Any approval a later session takes under
 that word for this step (the build's picture approvals are the likely one, criterion 27) is added here as a dated
 line.
+
+**Kept by the owner 2026-12-09 18:17 UTC ("Approved for all", recorded in #199): D2 to D5 below stand.**
 
 | When taken (UTC) | What | Taken as | To reverse |
 |---|---|---|---|
@@ -276,6 +285,29 @@ Unit S8-1, Framework. Game speed for the player (row 8-q) and replays in the she
     is 0:00; Watch again starts over; a speed change keeps the moment) and for the command table; the journey
     drives each command by touch, by keys and by pad and reads the tick, the speed picked and the play button's
     name.
+11a. **Save the replay as a video, or one moment as a picture (owner, 2026-12-09 16:14 to 16:16 UTC, in place of
+    a hide button: "a save button that saves to device or Ruken if it's on Ruken"; "Video, it should be an mp4 in the
+    resolution and fps it was taken at with compression, but not so much it affects quality, we should have a save
+    video and save screenshot option for the specific frame"; "sandbox vs no sandbox ... sandbox is like Xbox live
+    where it only sends it to Xbox, non sandbox is where it goes to device"). Drawn as board 4b of the mockup,
+    version 1796833397-2695.** Two icon buttons sit at the top right beside the cross, where nothing sat before
+    (owner 16:22 UTC: the bar placement was "unelegant", "especially on mobile"; owner card 17:07 UTC: "A: two buttons
+    beside the cross", board 4b): a camera, "Save a picture of this moment", and a film camera, "Save the video". The bar
+    keeps only play, the line, the time and the speeds. The picture is a PNG of the game's canvas at its own pixel size at the moment shown,
+    saved at once, the replay playing or paused as it was. The video is an MP4 (H.264, made frame by frame with WebCodecs and Mediabunny, the one new dependency, owner
+    16:22 UTC "Add mediabunny") of the whole round at the
+    canvas's pixel size and 60 frames a second, one frame per tick, with the round's sounds, at a bit rate high
+    enough that it looks like play; while it is made the bar shows "Saving the video", a line of how far, the time
+    and Stop (Escape, B), and Stop saves nothing; the capture buttons and the cross are put away meanwhile. Neither file shows the bar, the HUD, the cross or any shell part.
+    Where it goes is one seam, `saveFile(file, name)`, with two cases: not sandboxed (the default, the open web)
+    saves to the device as a download; sandboxed (a host such as Ruken, like a console that keeps its own clips)
+    hands the file to the host and never to the device. Ruken's case ships as the hook only. A sign says "Picture
+    saved to this device", "Video saved to this device" or, sandboxed, "... saved to Ruken". Names:
+    "<game> <date> <time>.mp4" and "<game> <date> <time> <moment>.png". A browser that cannot make an MP4 does not
+    show the film camera. Keys, pad and the read-aloud names follow criterion 11's table (two more commands).
+    Cases: the seam's two cases with stand-ins; the PNG's size equals the canvas's; the video's frame count equals
+    the round's ticks, its size the canvas's, and its last frame's picture the round's end (journey, Chromium and
+    WebKit); Stop leaves no file; the HUD and bar are in neither file.
 12. **Exact.** At the end of a replay the state's hash is the hash the round ended with, and the test API's
     `replay()` says so (`same`); when it is not (a game that reads a clock or `Math.random`), the replay still
     plays and one warning says the round did not play back the same and names those two causes. After a jump to
@@ -330,13 +362,20 @@ Unit S8-1, Framework. Drop-downs (the owner, 2026-12-09 05:20 and 05:32 UTC):
     screen; what a press on a heading does) has unit cases for each sentence. The journey `drop-downs.spec.ts`
     walks it by touch, by keys alone and by pad.
 19. **A card is as tall as its rows.** With every drop-down closed the card ends under its last row and Back: its
-    list does not scroll and no blank space is left in it. Open, the card grows to fit; where the game's box is
+    list does not scroll and no blank space is left in it (in the 212 px box, where four 44 px headings do not fit
+    the room left, about 106 px, the closed list scrolls as board 6 draws, and every heading and Back are reached
+    by scrolling and by keys: lead, 2026-12-09 15:29 UTC, from S8-1d's measure). Open, the card grows to fit; where the game's box is
     too short, the list scrolls so the open heading is its first whole row and as many of its rows as fit show.
     Measured at the three sizes and in the 212 px box, in English, Spanish, Portuguese and Japanese at Normal text
     and in English and Spanish at the biggest, with the dyslexia-friendly letters on and off: each heading is at
-    least 44 px tall and whole on one line; no word is cut or broken mid-word; no two parts overlap; closed, the
-    list's own height equals what it holds; open in the 212 px box, the heading and at least one whole row of it
-    show and Back can be reached.
+    least 44 px tall and on one line, or, only where one line cannot hold it, broken at a space and never
+    mid-word (lead, 2026-12-09 16:34 UTC, below); no word is cut or broken mid-word; no two parts overlap; closed, the
+    list's own height equals what it holds (but in the 212 px box, see above); open in the 212 px box, the heading and at least one whole row of it
+    show and Back can be reached, except where the dyslexia-friendly letters make that first row two lines tall
+    (en and es at Bigger 2, es and pt at Normal): there the heading shows whole and the first row is one arrow
+    press or one scroll away. (Lead, 2026-12-09 16:34 UTC, from S8-1d's measures: "Hearing and speech" in English
+    at Bigger 2 with those letters needs 319 px in a 311 px row, and in the 212 px box a heading, a gap and a
+    two-line row need more than the 103 to 123 px the list has. No layout meets the old words there.)
 20. **Accessibility and Controls fold, in the test game and wherever a screen is long.** The test game's
     Accessibility is four drop-downs: Quick help (the three Help switches), Seeing (Bigger text, More contrast,
     Colours, Dyslexia-friendly letters), Hearing and speech (Show sounds as words, Read menus out loud, Helper
@@ -364,7 +403,7 @@ Unit S8-1, Framework. The debug window (rows DBG-b and PG-f N13, with DBG-n1 and
     tick, above the lines, so nothing a person aims at moves when the lines grow: the journey reads where each
     button is on the menu and again 1 s into play, and they are the same to the pixel (DBG-b). A Speed line, from
     1% to 10 times, with a "Normal" button, sets the debug window's speed (criterion 7): at 25% the ticks in 2 s
-    are 30 give or take 6, at 10 times 1,200 give or take 240, and Normal puts it back. The window's first line
+    are 30 give or take 6, at 10 times 180 give or take 36 in 0.3 s from the round's start (the test game's round is 360 ticks, so 2 s at 10 times would end it; lead, 2026-12-09 15:00 UTC, critic D's finding), and Normal puts it back. The window's first line
     says the speed when it is not 1. With it, DBG-n1 (`things.spec.ts` waits for the window to show the menu's
     lines before it reads a place) and DBG-n2 (`page.spec.ts` waits for `tick === held + 1`).
 23. **The wiring moves, nothing else.** What `start.ts` does today to feed and steer the debug window (the Hold

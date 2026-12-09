@@ -23,6 +23,7 @@ import { rendererName2D } from '@automataframework/2d'
 import { atom } from 'nanostores'
 import type { Events } from '../bus/bus.ts'
 import { takePicture } from '../saves-screen/picture.ts'
+import { keepRounds } from '../round/round.ts'
 import { padBusy, pointerShows } from './pointer.ts'
 
 /** True while the `?debug` window is on the page: the arrow stays, and leaving the window pauses nothing. */
@@ -60,6 +61,8 @@ export function createSession<GameState>(options: {
   episodes?: { file: Episodes; edition: Edition } | undefined
   /** Draws the frame with `draw` and gives back its picture for a save; the stage's own canvas, read at once, by default. */
   picture?(draw: () => void): string | undefined
+  /** One of the game's screens has a `watch-replay` button: only then is each round kept. */
+  keepsRounds?: boolean
 }) {
   const { game, own, stage, bindings, saves, feed, events } = options
   const reader = options.controls ? readInputs(options.controls, bindings, { surface: stage.canvas }) : undefined
@@ -126,6 +129,12 @@ export function createSession<GameState>(options: {
   }
 
   let current = begin(1)
+  const rounds = keepRounds({
+    game,
+    own,
+    on: options.keepsRounds === true,
+    state: { get: () => current, set: (next) => void (current = set(next)) },
+  })
   // Ticks played in this playthrough: one per step that ran, so time on a menu or on pause is not play. It travels
   // with the save, never in the state, so the hash and every replay stay as they are.
   let played = 0
@@ -186,15 +195,26 @@ export function createSession<GameState>(options: {
 
   /** One step of the game, the play time with it, and the Autosave when the step called `checkpoint()`. */
   function advance(): void {
-    current = set(provide(own, () => step(game, current, feed.next(real))))
+    const inputs = feed.next(real)
+    rounds.note(inputs)
+    current = set(provide(own, () => step(game, current, inputs)))
     played += 1
     playSaved.set(false)
-    if (takeCheckpoint(own)) save()
+    const marked = takeCheckpoint(own)
+    rounds.stepped(marked)
+    if (marked) save()
   }
 
   return {
     reader,
+    /** The debug window's speed, 1 until it sets another: one factor of the speed the game runs at. */
+    debugSpeed: atom(1),
     hasSave,
+    // The round kept for a replay, and the slow moment of the last step (`keepRounds` says what each is).
+    hasReplay: rounds.hasReplay,
+    replay: rounds.port,
+    slow: rounds.slow,
+    same: rounds.same,
     savesChanged,
     playSaved,
     cannotKeep,
@@ -210,6 +230,7 @@ export function createSession<GameState>(options: {
       carried = undefined
       played = 0
       current = begin(newSeed())
+      rounds.begin()
       playSaved.set(true)
     },
     /** Play that was left on purpose (Main menu): nothing is lost any more by loading another save. */
@@ -217,6 +238,7 @@ export function createSession<GameState>(options: {
     /** Plays the same episode again, with what it started with; the play time goes on. */
     retry(): void {
       current = begin(newSeed())
+      rounds.begin()
     },
     /** The episode being played, for a game in episodes. */
     episode: (): string | undefined => episode,
@@ -232,6 +254,7 @@ export function createSession<GameState>(options: {
       carried = game.carry ? structuredClone(game.carry(current)) : undefined
       episode = next.id
       current = begin(newSeed())
+      rounds.begin()
       save()
       return true
     },
@@ -266,6 +289,7 @@ export function createSession<GameState>(options: {
       episode = run ? (about.episode ?? firstEpisode) : undefined
       carried = about.carried
       current = set(read.value as State<GameState>)
+      rounds.begin()
       playSaved.set(true)
       options.loaded(current)
       return { ok: true, value: true }
@@ -273,13 +297,18 @@ export function createSession<GameState>(options: {
     /** Starts the loop: steps only while `playing()` says so; the screens above keep working when the game fails. */
     start(hooks: {
       playing(): boolean
+      /** One tick of a replay, asked for each step of game time while the game itself does not play. */
+      replay(): void
+      /** How fast game time runs now (`speedOf`). */
+      speed(): number
       ended(outcome: 'win' | 'lose'): void
       drawn(): void
       failed(error: unknown): void
     }) {
       return startLoop({
+        speed: hooks.speed,
         step(): void {
-          if (!hooks.playing()) return
+          if (!hooks.playing()) return hooks.replay()
           const begun = performance.now()
           advance()
           stage.timeUpdate(performance.now() - begun)

@@ -4,6 +4,9 @@ export type LoopEnv = { frame(callback: (time: number) => void): number; cancel(
 const stepMs = 1000 / 60
 // A frame that comes late (a hidden tab, a long pause) counts as at most this long, so nothing runs a burst of missed steps.
 const longestFrameMs = 100
+// Game speed is held between these: a hundredth, and ten times.
+const slowestSpeed = 0.01
+const fastestSpeed = 10
 
 const browserEnv = (): LoopEnv => ({
   frame: (callback) => requestAnimationFrame(callback),
@@ -11,10 +14,13 @@ const browserEnv = (): LoopEnv => ({
 })
 
 /**
- * Calls `step` 60 times a second and `draw` once a frame. An error in either goes to `onError` once and stops the loop.
+ * Calls `step` 60 times a second of game time and `draw` once a frame (Game Loop). `speed`, asked once a frame, is how
+ * fast game time runs (1 is normal, held between 0.01 and 10): the frame's time counts that many times over, and the
+ * step stays 1/60 s of game time, so a game does the very same at any speed. An error in either goes to `onError`
+ * once and stops the loop.
  */
 export function startLoop(
-  run: { step(): void; draw(): void; onError(error: unknown): void },
+  run: { step(): void; draw(): void; onError(error: unknown): void; speed?(): number },
   env: LoopEnv = browserEnv(),
 ): { pause(): void; resume(): void } {
   let id: number | undefined
@@ -23,7 +29,8 @@ export function startLoop(
 
   const frame = (time: number): void => {
     id = undefined
-    owed += Math.min(longestFrameMs, last === undefined ? 0 : time - last)
+    const speed = Math.min(fastestSpeed, Math.max(slowestSpeed, run.speed?.() ?? 1))
+    owed += Math.min(longestFrameMs, last === undefined ? 0 : time - last) * speed
     last = time
     try {
       while (owed >= stepMs) {

@@ -79,22 +79,16 @@ Call `checkpoint()` in `update` or a system when the player reaches something wo
 door passed, a boss beaten. The shell autosaves at the end of that step; many calls in one step are one save, and
 the mark is never part of the state, so hashes and replays stay the same. Pausing does not save.
 
-## Game speed, slow moments, smooth drawing and rounds
+## Game speed, slow moments and rounds
 
 The game steps 60 times a second of game time, always (Game Loop). What changes is how fast game time runs, so a
 game does the very same at any speed, and its hash, saves and replays never change.
 
 - `startLoop({ step, draw, onError, speed })` (from `@automataframework/core/browser`): `speed()` is asked once a
-  frame; 1 is normal, 0.5 half, 10 ten times, held between 0.01 and 10. `draw(share)` is handed how far along the
-  next step the frame is, from 0 up to but not 1.
+  frame; 1 is normal, 0.5 half, 10 ten times, held between 0.01 and 10.
 - `slowMotion(0.25)`: a slow moment. Call it in `update` or a system on every tick the moment lasts; the next step
   runs at that share of the speed (0.01 to 1, the slowest asked wins). `takeSlowMotion()` reads it once, for the
   shell. Like `checkpoint()`, it is a mark beside the state, not in it.
-- `stepShare()`: inside a draw, how far along the next step the frame is (1 outside a draw, and for a still
-  picture). A game that draws by hand can draw a moving thing between its place a tick ago and its place now by it;
-  2D things are already drawn that way.
-- `beforeStep(listener)`: hears the state at the start of each step, before its systems (Observer). It gives back
-  the call that takes it off.
 - `recordRound(state)` keeps a round from where it begins (a new game, a retry, a load) as its inputs, in runs, with
   a copy of the state every 300 ticks and the ticks `checkpoint()` was called on; at most its last 10 minutes.
   `note(inputs)` before each step, `stepped(state, marked)` after, `finish(state)` at the end. `seekRound(game,

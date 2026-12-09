@@ -30,15 +30,6 @@ export type Context = {
    * not part of the state.
    */
   slowMotion: number
-  /** How far along the next step a drawn frame is, from 0 to 1; 1 outside a draw. Read with `stepShare()`. */
-  share: number
-  /** What hears the state before each step (`beforeStep`). It stays across new games and loads. */
-  readonly beforeStep: Set<(state: never) => void>
-  /**
-   * Raised each time the state is made new or put back (`reset`, `restoreState`), so a part that noted something of
-   * the last state, such as where things were a tick ago, knows it no longer holds.
-   */
-  restarts: number
   /** Made on first use: Koota allows only 16 worlds at once, so a context that never needs one never takes one. */
   readonly world: World
   /** What a package keeps per game, under a key it owns. */
@@ -56,9 +47,6 @@ export function createContext(): Context {
     presses: [],
     checkpoint: false,
     slowMotion: 1,
-    share: 1,
-    beforeStep: new Set(),
-    restarts: 0,
     get world() {
       world ??= createWorld()
       return world
@@ -102,7 +90,6 @@ export function reset(target: Context = current): void {
   target.presses = []
   target.checkpoint = false
   target.slowMotion = 1
-  target.restarts += 1
   worlds.get(target)?.made()?.reset()
 }
 

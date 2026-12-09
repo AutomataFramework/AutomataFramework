@@ -1,5 +1,4 @@
 import { type Game, type Manifest, type State, context, drawFrame, provide } from '@automataframework/core'
-import { noteDrawnPlaces2D } from '../draw/draw.ts'
 import { frameCounter } from '../frame-count/frame-count.ts'
 import { fitScale } from '../renderer/fit.ts'
 import { beginFrame, present, setResolution, startRenderer } from '../renderer/renderer.ts'
@@ -31,8 +30,6 @@ export async function openStage2D(options: {
     options.read,
     own,
   )
-  // Where each thing was a tick ago, for smooth drawing; for as long as the stage is open.
-  noteDrawnPlaces2D(own)
   let box: [number, number] | undefined
   let cap = Number.POSITIVE_INFINITY
   const fit = (boxWidth: number, boxHeight: number): void => {
@@ -53,15 +50,11 @@ export async function openStage2D(options: {
       cap = next
       if (box) fit(...box)
     },
-    /**
-     * One frame: clears the draw calls, runs the game's `draw` and its `draw` group, shows the picture. `share` is how
-     * far along the next step the frame is (the loop's); moving things are drawn that far between ticks. A still
-     * picture is drawn at 1, the newest tick.
-     */
-    draw<GameState>(game: Game<GameState>, state: State<GameState>, share = 1): void {
+    /** One frame: clears the draw calls, runs the game's `draw` and its `draw` group, shows the picture. */
+    draw<GameState>(game: Game<GameState>, state: State<GameState>): void {
       provide(own, () => {
         beginFrame()
-        drawFrame(game, state, share)
+        drawFrame(game, state)
         present()
       })
     },

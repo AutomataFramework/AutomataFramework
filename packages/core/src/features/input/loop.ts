@@ -7,8 +7,6 @@ const longestFrameMs = 100
 // Game speed is held between these: a hundredth, and ten times.
 const slowestSpeed = 0.01
 const fastestSpeed = 10
-// Frame times add up with rounding; this much short of a whole step still counts as one, so 1/120 s twice is a step.
-const roundingMs = 1e-6
 
 const browserEnv = (): LoopEnv => ({
   frame: (callback) => requestAnimationFrame(callback),
@@ -18,12 +16,11 @@ const browserEnv = (): LoopEnv => ({
 /**
  * Calls `step` 60 times a second of game time and `draw` once a frame (Game Loop). `speed`, asked once a frame, is how
  * fast game time runs (1 is normal, held between 0.01 and 10): the frame's time counts that many times over, and the
- * step stays 1/60 s of game time, so a game does the very same at any speed. `draw` is handed the share of the next
- * step already owed, from 0 up to but not 1, for drawing between ticks. An error in either goes to `onError` once and
- * stops the loop.
+ * step stays 1/60 s of game time, so a game does the very same at any speed. An error in either goes to `onError`
+ * once and stops the loop.
  */
 export function startLoop(
-  run: { step(): void; draw(share: number): void; onError(error: unknown): void; speed?(): number },
+  run: { step(): void; draw(): void; onError(error: unknown): void; speed?(): number },
   env: LoopEnv = browserEnv(),
 ): { pause(): void; resume(): void } {
   let id: number | undefined
@@ -36,11 +33,11 @@ export function startLoop(
     owed += Math.min(longestFrameMs, last === undefined ? 0 : time - last) * speed
     last = time
     try {
-      while (owed >= stepMs - roundingMs) {
+      while (owed >= stepMs) {
         run.step()
-        owed = Math.max(0, owed - stepMs)
+        owed -= stepMs
       }
-      run.draw(owed / stepMs)
+      run.draw()
     } catch (error) {
       owed = 0
       run.onError(error)

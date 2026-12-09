@@ -174,6 +174,13 @@ line here, with what it would take to undo:
   lines there are S7-1a's thread's, or S7-1c's by the coordinator's word, said in the commit. Critic B judges the
   split with G6 to G10: each part inside 200 with the tidy done, `letters` importing nothing of `languages`, the
   layer test failing when the order is turned, and no line parked in another part to make room.
+- 2026-12-09T11:33Z, the coordinator, after 07:11 UTC and so a choice made without the owner like the ones above:
+  `banner` raised from 550 to 575 for S7-1d's floating bar (board 7); the part stood at 574 after a DRY pass, D8's
+  12 lines for the bar being too few. S7-1d changes `parts.ts` with a comment and a line in `owner-rules.md`. The
+  owner's rule is to split a full part, not raise it; `banner` is one feature, split from `pieces` this very step,
+  so there was nothing left to split. The budgets in all: 9353 with the `languages` and `letters` split. To undo:
+  25 lines out of `controls-banner`, or the owner's word on another cut. Critic C reads that the DRY pass was real
+  (no second copy of the strip's hint drawing for the bar).
 
 ## Round log
 
@@ -281,6 +288,12 @@ Still owed for G5: ci 48291470323 at 5a8360a had every job green but the browser
 Read by the lead at 11:30Z: that run was cancelled at 11:29:56Z by the next push (6a260f7, ci 48291925568 queued).
 No whole run has ended on the slice branch yet: every push cancels the run before it. G5 and G16 need one whole
 run, so the coordinator is asked for a quiet head (no push for the length of one run) once S7-1c and S7-1d report.
+
+- Found by S7-1d at 6a260f7 (coordinator, 2026-12-09T11:33Z): `controls-banner.spec.ts` "2, 3 … fixed height"
+  fails on `small-phone`: the game's canvas drops 47 px after Español is picked. Sent to S7-1c as likely its own
+  (the question, or the wider letters in the strip). It is an existing measure: it is fixed in the screen, never
+  loosened in the test (criterion 8), and whichever part fixes it, critic B reads the journey's lines unchanged and
+  measures the canvas before and after a pick in all six languages, in the real frame too.
 
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins

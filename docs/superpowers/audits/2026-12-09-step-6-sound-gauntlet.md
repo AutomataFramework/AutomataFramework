@@ -15,6 +15,20 @@ Every criterion's own check passes when the critic runs it, and each changed scr
 (https://claude.ai/artifact/5ZS5h1xqmK4P8SCCQkXMb8, version 1796782309-cc9f), measured from the pixels. No other game
 is compared. Stop after 3 rounds and report the bar reached, the evidence and what is left.
 
+**Added by the owner, 2026-12-09 03:22 UTC: "reminder that sound is not linear, it's logarithmic".** It joins the bar
+of the pieces where a number becomes loudness:
+
+- G7 (the mixer, `sound/sound.ts` `mix`): a slider's place maps to its bus's gain along a loudness curve, not a
+  straight line. Judged by numbers: 0 gives 0 and 100 gives 1; the gain only rises with the slider; at 50 the gain is
+  well under 0.5 (a squared curve gives 0.25, a 40 dB taper about 0.1); each equal step of the slider changes the
+  level by about the same number of decibels over the top half. "30% off play" is a quieter level heard as such,
+  stated in the pull request as the gain it now gives. Every existing journey line that reads a gain and changes is
+  named with why. Applies to all four sliders, since one slider on another curve would be a fault.
+- G4 and G6 (the fade), the lead's reading of the same words: part way through a change of track the two together
+  are not heard to dip. Judged by numbers: at 0.75 s the squares of the two gains sum to between 0.9 and 1.1 (an
+  equal-power fade), still 0 and 1 at the ends, still no jump mid-fade. Criterion 1's test (both strictly between)
+  holds as written.
+
 A round is build, judge, fix, and the critic judges the fix. A fix nobody judged never passes. A critic is not the
 review: the one reviewer of the pull request comes after the last round.
 

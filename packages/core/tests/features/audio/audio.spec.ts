@@ -256,6 +256,11 @@ test('criterion 8: music fades in on its own gain node, and a new track fades th
   expect(read.both[1]).toBeGreaterThan(0)
   expect(read.both[1]).toBeLessThan(1)
   expect(read.both[2]).toBe(2)
+  // Equal-power on the gain nodes themselves (the owner: loudness is heard on a log scale): no dip half way.
+  const [gardenHalf = 0, caveHalf = 0] = read.both
+  const power = gardenHalf ** 2 + caveHalf ** 2
+  expect(power).toBeGreaterThanOrEqual(0.9)
+  expect(power).toBeLessThanOrEqual(1.1)
   expect(read.after[0]).toBeCloseTo(0, 5)
   expect(read.after[1]).toBeCloseTo(1, 5)
   expect(read.end).toEqual([{ id: 'cave', level: 1 }])

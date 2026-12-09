@@ -685,3 +685,11 @@ files (`step-7-menus/floating-bar.patch`).
 - Left, not holding: B7 and B8 in queue row 7-b.
 - **Every S7-1 piece (G1 to G16, G19) now meets the bar**, each within the rounds allowed, every fix judged. What
   is still owed before the one review: a whole green CI run on the head with `main` merged in (6ff3432 or after).
+- 15:30Z: ci 48329608802 on 6ff3432 was green by S7-1c's word; the review of #190 began. Then
+  `[computer] saves.spec.ts:539` (step 5's 40 hide-and-reload rounds) went red on 276dd52 (ci 48332316306) and on
+  92369f5 (ci 48335633758), both docs-only after 6ff3432. Not rerun. S7-1d found the cause (not criterion 11, no
+  race): rounds 20 to 39 load the Autosave and never start a new game, so the test game's 6-second level runs out
+  on a busy runner and the tick stops. Its record (`flaky/2026-12-09-saves-forty-reloads-out-of-time.md`) and fix
+  (a fresh game when under 120 ticks are left; 12 of 12 where it failed 1 of 4) are local at 1136e0d: the
+  auto-mode check refused the push because it changes a step 5 check, and S7-1d did not go around it. It waits on
+  the owner's word, asked through the coordinator. #190 cannot merge until then.

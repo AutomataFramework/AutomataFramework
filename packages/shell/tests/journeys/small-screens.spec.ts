@@ -487,9 +487,9 @@ test('5-e: a scrolled list under 6em tall has no top fade, so the top and bottom
   page,
   served,
 }, info) => {
-  await noGraphicsCard(page)
-  await noticeStays(page)
-  await opened(page, served, shortBox, { notice: true })
+  // A box short enough that the Sound screen's list is under 6em tall. (It was the 212 px box with the notice up under
+  // the screen; the notice now steps beside a screen that needs the whole box, so the list there is taller.)
+  await opened(page, served, { name: 'a 180 px box', viewport: { width: 640, height: 180 } })
   for (const event of ['skip', 'settings', 'sound']) await send(page, event) // oxlint-disable-line no-await-in-loop
   await screenIs(page, 'sound')
   await settled(page)

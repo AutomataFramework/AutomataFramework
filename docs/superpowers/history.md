@@ -22,6 +22,8 @@ Closed milestones and standing permissions. Carried forward from
 - 2026-12-08, #162 at 0f09b76: step 5 Saves, the reviewer's 57 pictures at three sizes
   (https://claude.ai/artifact/Gvx7YCdELTGpxBhGjK2o3t), including the saving sign top right over a screen (the
   mockup had it bottom right). Owner, 22:56 UTC: "Approved".
+- 2026-12-09, #173 at 4771372: step 5 design round fixes F1, F2, F3, F6 (save cards stack when narrow, both answers in
+  a short box), shown on https://claude.ai/artifact/PpxEKTJUvHXhKqdTerygmu. Owner, 02:23 UTC: "approved".
 
 ## Budgets
 

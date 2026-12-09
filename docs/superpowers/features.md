@@ -137,7 +137,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A game can turn pausing when the window is left off | `packages/shell/tests/journeys/menus-help.spec.ts` | "a game that turns it off in its page file goes on playing" |
 | On a touch screen, leaving the window changes nothing, even after a mouse | `packages/shell/tests/journeys/menus-help.spec.ts` | "on a touch screen, leaving the window changes nothing" |
 | The controls strip follows the dyslexia-friendly letters | `packages/shell/tests/journeys/letters.spec.ts` | "22: the controls strip is in OpenDyslexic with the letters on, and in Noto Sans without" |
-| Colour names keep to one line on a small phone with the letters on | `packages/shell/tests/journeys/letters.spec.ts` | "22: on a small phone with the letters on, each colour name is on one line, in" |
+| With the letters on, colour names keep to one line where they fit and stay whole where not | `packages/shell/tests/journeys/letters.spec.ts` | "22: with the letters on, each colour name is on one line where it fits and whole where not" |
 
 ## Changing a game's files (`shell`, `core`)
 

@@ -1,8 +1,8 @@
 # Step 7 Languages: the Gauntlet
 
 - Task: lead the Gauntlet for step 7 (Languages); read-only on code, this file is the lead's only file.
-- Last commit: df27703 (`main`, the slice branch's start), 2026-12-09T11:06Z.
-- Next step: critic A judges G1 and G2 when S7-1a reports, then G3 to G5 when S7-1b reports.
+- Last commit: b8b1841 (S7-1a in), 2026-12-09T11:11Z.
+- Next step: critic A's verdict on G1 and G2 at b8b1841; then G3 to G5 when S7-1b reports.
 - Open decisions: none (G19 taken in at 11:08Z, listed under the approvals).
 
 Lead: Fable 5.2, medium. Builders and critics: Opus 5.5, medium, each its own thread started by the coordinator.
@@ -154,6 +154,28 @@ line here, with what it would take to undo:
   S7-1d gains `hud/Hud.svelte` and its test. Critic C judges it. To undo: take the N5 lines out of the spec, revert
   S7-1d's commit to those two files, and put the row in `queue.md`.
 
+- 2026-12-09T11:11Z, S7-1a (b8b1841): `pieces` is budgeted at 768, not the 750 of the owner's card D8, because the
+  18 lines step 6 raised after that card (1210 to 1228 by `parts.ts`'s own comment, for E2, under the 04:55 UTC
+  word) were spent in `pieces` and stay there; the budgets in all are 9128, not 9100. To undo: `pieces` back to 750 would need 18 lines taken out of it, or the owner's word on another split.
+
 ## Round log
 
-- (nothing has reported yet)
+- S7-1a reported at 8e6b19a, merged as b8b1841 (coordinator, 2026-12-09T11:11Z): its checks green by its own word.
+  Budgets by its word: `play` 350, `navigate` 450, `pieces` 768, `banner` 550, `languages` 200, 9128 in all; `start`
+  697 of 700; `screens` 850 of 850. Critic A (thread "Critique step 7 ground and fonts") judges G1 and G2 and reads,
+  beside its rows:
+  - `pieces` is 768, not D8's 750: read by the lead in `git diff df27703 b8b1841 -- packages/shell/tests/parts.ts`,
+    the 18 lines step 6 raised after the card (1210 to 1228, E2, an overnight raise) stay with `pieces`. So the total
+    is 9128, not the spec's 9100. Critic A says whether `pieces` and `banner` each hold their own lines with that
+    split, or whether part of the 18 belongs to `banner`. Listed under the approvals, since it rests on one.
+  - `pauseWhenAway` was left off `Host` (YAGNI, S7-1a's call). The spec names it both ways (the ownership row says a
+    member of `Host`; the Files table says it is handed from the page file to the navigator). Critic A reads that the
+    page file's key reaches `createNavigator`'s option with no member needed; if so the call stands and S7-1d reads
+    the option, never `Host`.
+  - The tests S7-1a changed outside its list (`tests/scripts/check-line-budgets.test.ts`, `access/presets.test.ts`,
+    `settings.test.ts`, `formats/page.test.ts`): each is the test of a file it owns, or a loosened check (Important).
+  - No room: `start` has 3 lines, which is all S7-1c's wiring may take there; `screens` has none, so S7-1d's change
+    to `List.svelte` (the pick's call and N3) adds no line. One line over is told to the coordinator first.
+- S7-1b's fonts are in at b9b6984 (coordinator, 11:11Z), sizes by its word as the plan audit measured; read by the
+  lead from the merge's file list: `ja` 561,184 + 572,420, `zh` 637,924 + 653,780, `ko` 192,156 + 196,328, Latin
+  35,820 + 167,960 bytes. Its packs are still being written. S7-1c started ("Build step 7 language switching").

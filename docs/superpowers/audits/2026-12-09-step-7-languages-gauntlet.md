@@ -387,6 +387,23 @@ Sent back to S7-1d, round 2 (by the lead, 12:26Z; critic C judges it):
   `padBusy` stays a second copy of core's busy test (`read.ts` lines 110 to 119, not exported; core is not touched
   for it): S7-1c says so in the pull request's body.
 
+### Round 2, the fix judged: critic C at 1db547f (2026-12-09T12:32Z; report `audits-step-7-menus/critic-c-round-3.md` in the project files). R2-1's code is right; its check cannot fail yet.
+
+Lint clean; `navigate` 418 of 450; `menus-help` and `inputs` on `computer` and `small-phone`, 26 pass; a `blur` on
+`computer` still pauses. With the fix undone the new case still passes, because its mouse moves fall inside
+`device.ts`'s 800 ms in which a mouse after a touch is taken as the browser's own. 900 ms after the tap, the two
+moves, a mouse down and up, and a mouse `PointerEvent` each pause play with the fix undone, and pass with it in.
+
+- R3-1, Important (a check that cannot fail), to S7-1d, round 3 and the last for the menus pieces (sent by the
+  lead, 12:33Z; critic C judges it): the case lets the 800 ms pass before its first mouse move, by the spec's own
+  way of letting time pass if one fits, else by a 900 ms wait with its reason in a comment; the fix undone once and
+  the case seen to fail on `small-phone`. Files: `menus-help.spec.ts` only.
+- CI, read by critic C: ci 48301941189 on 1db547f failed only at browser 7 of 10 (job 148296360688), `[phone-webkit]
+  look.spec.ts`, 10 cases, S7-1c's known font red; the other nine pieces were cancelled. `[tablet]
+  inputs.spec.ts:504` and the new `tablet` case did not run. WebKit is still not judged for G11 and G13.
+- For the owner's walk (SE-4), not a finding: a laptop with a touch screen now never pauses when its window is
+  left, even when used with a mouse; the spec's words hold ("never on a touch device").
+
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins
   `allowedFolders` and `pt.json`, `ja.json`, `zh.json` and `ko.json` join `allowed`, with a comment naming D2 and D6;

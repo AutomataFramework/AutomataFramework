@@ -135,7 +135,7 @@
         ui.list,
         short.list,
         { more, rows, pairs },
-        pairs && 'grid! grid-cols-2 gap-x-5.5 [&>.item:not(.primary)]:px-6 [&>.primary]:col-span-2 [&>p]:col-span-2',
+        pairs && 'grid! grid-cols-2 gap-x-5.5 [&>.item:not(.primary)]:px-6 [&>:not(.item:not(.primary))]:col-span-2',
         above ? (more ? ui.fadesBoth : ui.fadesAbove) : more && ui.fades,
       ]}
       use:fade

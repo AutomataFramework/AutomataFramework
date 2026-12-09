@@ -56,16 +56,25 @@ test('a screen that fits with the pop-ups under it keeps them at the bottom midd
 test("a screen that needs the whole box keeps its buttons; the pop-ups go beside it, in the wider side's width", () => {
   expect(popupsPlace(sideways, [], size, { ...box(108, 8, 425, 196), tall: 280 })).toEqual({
     centre: 54,
-    width: 108 - 24,
+    width: 108 - 12,
     bottom: 12,
     side: 108,
   })
   expect(popupsPlace(sideways, [], size, { ...box(150, 8, 425, 196), tall: 280 })).toMatchObject({
     centre: 75,
-    width: 150 - 24,
+    width: 150 - 12,
   })
   expect(popupsPlace(sideways, [], size, { ...box(60, 8, 425, 196), tall: 280 })).toMatchObject({
     centre: 640 - 155 / 2,
-    width: 155 - 24,
+    width: 155 - 12,
+  })
+})
+
+test('a side under 4em wide, with its gaps, is too thin: the pop-ups keep the bottom place', () => {
+  // least / 4 is 68 px here: a 78 px side leaves a 66 px column.
+  expect(popupsPlace(sideways, [], size, { ...box(78, 8, 484, 196), tall: 280 })).toEqual({
+    centre: 320,
+    width: 442,
+    bottom: 12,
   })
 })

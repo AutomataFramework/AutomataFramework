@@ -134,19 +134,12 @@ describe('sized browser runs', () => {
     const all = job(ci, 'browser-all')
     const check = step(all, '- run: node scripts/check-browser-shards.ts')
     const times = step(all, "- if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n        run:")
-    // Either told the folder and the count, or given every file by name, as before the count was a Settings line.
+    // Told the folder and the Settings count only: a list of files by name is how a piece went missing before.
     const byFolder = `--reports reports --pieces ${pieces}`
-    if (check.includes('--reports')) expect(check).toContain(byFolder)
-    if (times.includes('--reports')) expect(times).toContain(byFolder)
-    for (const piece of pieceNumbers) {
-      if (!check.includes('--reports')) expect(check).toContain(`--manifest reports/manifest-${piece}.json`)
-      for (const report of [`reports/piece-${piece}.json`, `reports/piece-${piece}-alone.json`]) {
-        if (!check.includes('--reports')) expect(check).toContain(report)
-        if (!times.includes('--reports')) expect(times).toContain(report)
-      }
+    for (const text of [check, times]) {
+      expect(text).toContain(byFolder)
+      expect(text).not.toMatch(/--manifest |reports\/piece-\d|reports\/manifest-\d/)
     }
-    for (const text of [check, times])
-      expect(text).not.toMatch(new RegExp(`piece-${pieces + 1}[.-]|manifest-${pieces + 1}\\.`))
   })
 
   test('only a push to main records the times', () => {

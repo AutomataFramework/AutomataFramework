@@ -1,17 +1,21 @@
 import { expect, test } from 'bun:test'
 import { z } from 'zod'
 import {
+  type Game,
+  beforeStep,
   buzz,
   content,
   createContext,
   cue,
   defineKind,
   loadGame,
+  newState,
   playBackground,
   playMusic,
   playSound,
   popup,
   provide,
+  step,
   stopBackground,
   stopMusic,
   takeBuzzes,
@@ -115,4 +119,22 @@ test("music asked for inside a game's context is not seen from outside it, and i
   provide(own, () => playMusic('garden', { resume: true }))
   expect(takeSounds()).toEqual([])
   expect(takeSounds(own)).toEqual([{ track: 'music', id: 'garden', options: { resume: true } }])
+})
+
+test('step 8, criterion 3: two games in two contexts each hear only their own steps before they run', () => {
+  const one = createContext()
+  const two = createContext()
+  const heardOne: number[] = []
+  const heardTwo: number[] = []
+  const counting: Game<{ n: number }> = { init: () => ({ n: 0 }), update: (state) => state }
+  const none = [{ down: [], sticks: {} }]
+  provide(one, () => beforeStep((before) => heardOne.push(before.tick)))
+  beforeStep((before) => heardTwo.push(before.tick), two)
+  provide(one, () => {
+    const state = step(counting, newState(counting, { players: 1, seed: 1 }), none)
+    step(counting, state, none)
+  })
+  provide(two, () => step(counting, newState(counting, { players: 1, seed: 1 }), none))
+  expect(heardOne).toEqual([0, 1])
+  expect(heardTwo).toEqual([0])
 })

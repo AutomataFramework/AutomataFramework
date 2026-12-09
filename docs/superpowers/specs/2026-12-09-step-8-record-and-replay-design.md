@@ -25,6 +25,13 @@ every line count below is `main`'s plus what their specs plan, and S8-1a counts 
 S8-1.1). After they merge, the planner's successor reads `main`'s new rules and lessons against this spec before
 the build starts (`history.md`-style lesson from step 6's audit 3).
 
+**Owner change, 2026-12-09 14:23 UTC: "Wait until 2D because 3D needs that too".** Smooth drawing (row 8-i) leaves
+step 8 for the 2D batch, built once for 2D and 3D. Out of step 8: criteria 2 (`stepShare`, the share handed to
+`draw`), 3 (`beforeStep`, whose only user was the 2D stage) and 4 (everything in `packages/2d`, `draw.spec.ts`, the
+2D README); in criterion 7, the sentence on the share handed to the stage; in criterion 24, the 2d spy case; in
+board 7 of the mockup. Criteria 1, 5 and 6 (game speed, the round, slow motion) stay. "Moving things glide" in the
+goal and outcome below waits with 8-i.
+
 **Goal:** a player can watch the round they just played, exactly as it went, and move about in it. A game runs at
 any speed from 1% to 10 times without changing what happens in it, so a player who wants a slower game gets one, a
 game can slow a moment down, and a replay can be slow or fast. Moving things glide on every screen and at every

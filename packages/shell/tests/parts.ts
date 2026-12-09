@@ -30,7 +30,8 @@ export const parts: Part[] = [
   // -> `pieces` 450 (398 used) and a new part `host` 450 (369 used), for the host's replay members and the HUD's cross.
   { name: 'pieces', budget: 450, features: ['parts', 'loading', 'error'] },
   { name: 'host', budget: 450, features: ['host', 'hud', 'frame-counter', 'startup'] },
-  { name: 'banner', budget: 550, features: ['controls-banner'] },
+  // 550 -> 575 for step 7's floating hint bar under "Tap to try" (owner card, 2026-12-09 14:05 UTC).
+  { name: 'banner', budget: 575, features: ['controls-banner'] },
   // New for step 7 (owner card D3, 2026-12-09 05:04 UTC): the language a player picks, its words and its letters.
   // The letters, split out of `languages` (200 -> two parts of 200; the fetching of words and fonts measured 311 lines
   // with the question): the coordinator's call under the owner's overnight go, 2026-12-09 11:23 UTC.

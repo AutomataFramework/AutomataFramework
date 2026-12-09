@@ -138,6 +138,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | On a touch screen, leaving the window changes nothing, even after a mouse | `packages/shell/tests/journeys/menus-help.spec.ts` | "on a touch screen, leaving the window changes nothing" |
 | The controls strip follows the dyslexia-friendly letters | `packages/shell/tests/journeys/letters.spec.ts` | "22: the controls strip is in OpenDyslexic with the letters on, and in Noto Sans without" |
 | With the letters on, colour names keep to one line where they fit and stay whole where not | `packages/shell/tests/journeys/letters.spec.ts` | "22: with the letters on, each colour name is on one line where it fits and whole where not" |
+| Under "Tap to try" a floating bar says what comes first (a question, or the first screen), clear of the words | `packages/shell/tests/journeys/controls-banner.spec.ts` | "the floating bar says what comes first" |
 
 ## Changing a game's files (`shell`, `core`)
 
@@ -230,6 +231,12 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | The on-screen controls start 8 px apart or more, 8 px inside the edges and clear of the pause button, in a 212 px game box under the top bar too | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "15: the on-screen controls start apart, 8 px or more between any two, from the edges and the pause button (4-o)" |
 | No near miss while the layout editor is open, or on the pause button | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "13, never: no near miss while the layout editor is open, or for a finger on the pause button in a ring" |
 | A second finger lifted does not stop a walk | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "16: holding the picture, a second finger pressing and lifting Jump does not stop the walk (4-h2)" |
+| A game runs at any speed from 1% to 10 times, and plays the very same | `packages/core/tests/features/input/loop.test.ts` | "one fixture of inputs played through the loop at 0.5, 1 and 2 reads the same hash at tick 600" |
+| A game can ask for a slow moment, and its hash is the same with or without it | `packages/core/tests/features/game/slow-motion.test.ts` | "the hash of a play is the same with and without the calls" |
+| Any moment of a round just played is found again exactly | `packages/core/tests/features/plays/round.test.ts` | "a seek to every 37th tick gives that tick hash" |
+| A long round keeps only its last 10 minutes | `packages/core/tests/features/plays/round.test.ts` | "a round of 40,000 ticks holds 36,000 or fewer, and every seek inside it agrees" |
+| Moving things glide between steps; a new game, a load and a jump never slide them | `packages/2d/tests/features/draw/places.test.ts` | "a state put back on exactly the noted tick plus 1 draws everything at its place" |
+| A moving square is drawn half way between its last two places | `packages/2d/tests/features/draw/draw.spec.ts` | "at share 0.5 a moving square is drawn half way between its last two places" |
 
 ## Making art (`art`)
 

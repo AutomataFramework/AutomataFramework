@@ -106,3 +106,16 @@ coordinator.
 ## Round log
 
 - 2026-12-09T14:10Z: slice branch cut at 4507071; S8-1a and S8-1b asked of the coordinator.
+- 2026-12-09T14:21Z: S8-1b reported at 4dbee3f (coordinator): G3 to G6, criteria 1 to 6, local checks green, WebKit
+  left to CI. For S8-1c: `Round = { first, last, marks, end, parts }`; `recordRound(state)` gives `{ note, stepped,
+  finish(state) }`; `seekRound` leaves queued sounds and cues for the session to drop (D5).
+- 2026-12-09T14:20Z, the owner (card "Raise both"): `pieces` 768 to 780 and `play` 350 to 365; S8-1a writes it.
+- 2026-12-09T14:23Z: critic A asked for G3 to G6 at 4dbee3f now; G1 and G2 when S8-1a reports.
+- 2026-12-09T14:23Z, the owner: "Wait until 2D because 3D needs that too". Smooth drawing leaves step 8 (spec note
+  at its top; queue row 8-i now waits on Pre-11; owner-rules line). G6 is dropped; G3 is game speed only (criterion
+  1); G4 is slow motion only (criterion 6). S8-1b takes out of 4dbee3f: all of `packages/2d` and its README and
+  feature-map rows, `stepShare`, the share in `startLoop`'s `draw` and `drawFrame`, `beforeStep`, and the restart
+  count, with their tests, unless the round or slow motion needs one (then it says which and why).
+- 2026-12-09T14:23Z, the owner: "Everywhere, if it goes over budget split it, do not ask me". A part over its
+  budget is split, never raised or asked about (S8-1a is splitting `pieces` and `play` instead of the 14:20 raise).
+  In the builder briefs' shared part.

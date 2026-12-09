@@ -252,5 +252,6 @@
   "hintPlayPause": "再生・一時停止",
   "hintJump": "移動",
   "hintSpeed": "速さ",
-  "hintOpen": "開く"
+  "hintOpen": "開く",
+  "replay": "リプレイ"
 }

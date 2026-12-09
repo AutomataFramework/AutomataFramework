@@ -65,7 +65,7 @@ test("the shell's rows add up to the whole", () => {
   expect(shellRows.reduce((sum, row) => sum + row.lines, 0)).toBe(22)
 })
 
-test("the shell has twenty-six rows, in the table's order", () => {
+test("the shell has twenty-seven rows, in the table's order", () => {
   expect(
     counts(plant(0))
       .filter((row) => row.name.startsWith('shell'))
@@ -94,6 +94,7 @@ test("the shell has twenty-six rows, in the table's order", () => {
     'shell/speed',
     'shell/play',
     'shell/navigate',
+    'shell/debug-frame',
     'shell/debug',
     'shell/facade',
     'shell/start',

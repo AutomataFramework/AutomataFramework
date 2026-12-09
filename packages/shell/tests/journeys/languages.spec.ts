@@ -319,6 +319,42 @@ test('1, 7: a question asked before the pack comes is in Japanese once it comes,
   expect(await count(page)).toBeGreaterThan(0)
 })
 
+test('1 (B2-1): a question asked before the pack comes is read aloud once, though its words change when it comes', async ({
+  page,
+}) => {
+  const six6 = await builtWithSix()
+  const held = Promise.withResolvers<void>()
+  await page.route(/\/ja-[\w-]+\.js$/, async (route) => {
+    await held.promise
+    await route.continue()
+  })
+  await keep(page, { narrate: true })
+  // A stand-in voice that writes down every line it is given.
+  await page.addInitScript(() => {
+    const said: string[] = []
+    Object.assign(window, { said })
+    Object.defineProperty(window, 'speechSynthesis', {
+      value: { speak: (line: SpeechSynthesisUtterance) => said.push(line.text), cancel: () => {} },
+    })
+  })
+  const said = (): Promise<string[]> => page.evaluate(() => (window as unknown as { said: string[] }).said)
+  const japanese = (shellWords('ja')['keepLanguage'] ?? '').replace('{language}', '日本語')
+  const asked = async (): Promise<string[]> =>
+    (await said()).filter((line) => line.includes('Keep 日本語?') || line.includes(japanese))
+  await open(page, six6.url)
+  await toLanguage(page)
+  await page.getByRole('radio', { name: '日本語', exact: true }).dispatchEvent('click')
+  await expect.poll(async () => (await asked()).length).toBe(1)
+  held.resolve()
+  await expect(question(page).getByRole('heading')).toHaveText(japanese)
+  // The focus moves twice inside the question: each answer is said, the question is not said again.
+  const before = (await said()).length
+  await question(page).getByRole('button').last().focus()
+  await question(page).locator('button.primary').focus()
+  await expect.poll(async () => (await said()).length).toBeGreaterThanOrEqual(before + 2)
+  expect(await asked(), JSON.stringify(await said())).toHaveLength(1)
+})
+
 test('7: while the pack and the letters are held back, the words show at once; once they come, Japanese', async ({
   page,
 }) => {

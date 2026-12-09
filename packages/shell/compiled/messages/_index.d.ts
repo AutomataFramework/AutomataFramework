@@ -547,6 +547,20 @@ export const playing: ((inputs?: PlayingInputs, options?: {
 /**
 * | output |
 * | --- |
+* | "Replay" |
+*
+* @param {ReplayInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const replay: ((inputs?: ReplayInputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<ReplayInputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
 * | "Resume" |
 *
 * @param {ResumeInputs} inputs
@@ -984,6 +998,7 @@ export type Putcontrolsback2Inputs = {};
 export type Quickhelp1Inputs = {};
 export type Readablefont1Inputs = {};
 export type Readymadelayouts2Inputs = {};
+export type ReplayInputs = {};
 export type Replayat1Inputs = {
     now: NonNullable<unknown>;
     all: NonNullable<unknown>;

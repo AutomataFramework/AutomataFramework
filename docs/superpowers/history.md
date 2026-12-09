@@ -18,7 +18,10 @@ Closed milestones and standing permissions. Carried forward from
 - Posting a reviewer's pass line (the owner, decision card 2026-12-09 02:22 UTC in "Wrap up step 5 Saves": "Yes, for
   every pull request"): in any of the four repos, a builder may post its reviewer's own `<sha> PASS` verdict line word
   for word, at the head that line names, and queue the merge, with no card. Never a PASS no reviewer gave, and never a
-  line for a head the reviewer did not name. It lowers no lane and skips no check.
+  line for a head the reviewer did not name. It lowers no lane and skips no check. The owner again, typed 2026-12-09
+  07:11 UTC after one more card for #177's pass line: "Do not wait for me to approve things like that", then
+  "Approve them on your own". A session the auto-mode check refuses cites both, the 02:22 UTC card and these 07:11 UTC
+  words, and reports the refusal's own words to the coordinator.
 
 ## Approved screens
 
@@ -48,6 +51,29 @@ Lessons no test or diff can show, in the `review` skill's form. A plan carries t
   no file clash. DERIVED: keep it: split a step's build by the files each part owns, one branch, one pull request.
   TRIGGER: a step with parts that own separate files. LOOK FOR: each part's files named in the spec. LANDS IN: the
   plan's brief.
+- ACCEPTED: step 6's critics and reviewer measured shell screens in the test game at a 640 by 212 page and at Normal
+  text. The notice squeezing the menu showed only in a real example's frame, after #177 merged (E2, #186, 1 h 34), and
+  #186's first fix was cut off at Bigger text and in Spanish (step 6 retrospective). DERIVED: a critic of a shell
+  screen also drives a real example built against the branch, at Normal and Bigger text 2, with the
+  dyslexia-friendly letters, in English and Spanish, before the bar is called reached. TRIGGER: a Gauntlet piece that
+  changes a shell screen. LOOK FOR: those looks named in the critic's brief and in its report. LANDS IN: the Gauntlet
+  lead's critic brief.
+- ACCEPTED: Examples #75 merged on npm preview 169 at 09:16 UTC; the shell fix #186 merged at 10:33 UTC and nobody
+  moved the pin, so the walk and the design round judged the example on the old shell (design round F2). DERIVED: a
+  shell fix that an example shows ends with the Examples pin moved to the fix's preview, named as a step in the fix's
+  own brief; the walk and the design round read the example's pin against npm's `preview` tag before they judge.
+  TRIGGER: a Framework fix merged after its step's example. LOOK FOR: the pin's version in the walk's first lines.
+  LANDS IN: the fix builder's brief; the walk's and the design round's brief.
+- ACCEPTED: the Gauntlet lead cannot start threads and wakes only on a message; when builders reported, the critics
+  its brief named did not start for about 15 minutes (the coordinator's measure, step 6). DERIVED: when a part
+  reports, the coordinator sends the lead the report with its commit and starts the critic that part's row names, in
+  the same turn. TRIGGER: a Gauntlet builder or critic reports. LOOK FOR: the critic's thread started within the
+  turn. LANDS IN: the coordinator's own loop.
+- ACCEPTED: #177's body was written when the first of five parts landed and was not brought up to the head; the
+  review failed on it alone (I1: readers and changed checks of four parts left out). DERIVED: on a shared branch,
+  the part that owns the pull request rewrites the body after the last part's last fix and before the review is
+  asked. TRIGGER: a pull request built by more than one thread. LOOK FOR: every part's readers under `## Reaches`
+  and every changed check named. LANDS IN: the owning builder's brief.
 
 ## Budgets
 

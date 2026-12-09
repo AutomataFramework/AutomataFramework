@@ -139,3 +139,19 @@ Ran: core and 2d unit tests 265 pass; lint, typecheck, knip, budgets clean. No `
 `restarts` left; core tests only added. Breaks: loop 6 of 6 caught; slow motion 5 of 6 (the one missed, removing
 the cap at 1, changes nothing: the mark starts at 1 and keeps the slower); Nit 1's case red with either clearing
 line removed. G1, G2 wait for S8-1a's full report.
+
+### Round 1, judge: critic A at b3ddf30, second half (2026-12-09T14:45Z). G1, G2 MEET THE BAR.
+
+S8-1a reported in full at b3ddf30. Ran: `pnpm test` 1054 pass; lint, typecheck, knip clean; journeys `things`,
+`page`, `loop` on `small-phone` and `computer` 49 pass, 9 skipped, none edited; compiled messages match a fresh
+compile. Moves are own commits (4954ee3, 5bd9344). Splits under the owner's 14:23 rule: `base` 505/600 + `settings`
+298/400, `pieces` 398/450 + `host` 387/450, new `speed` 0/100. 15 breaks, 14 caught. 22 words in six languages.
+Files outside the row each have their reason in the commit.
+- Sent back to S8-1a: Nit 3, a `gameSpeed` kept as the text "70" loads back as text (no test catches the number
+  check): add `"70"` to the odd values in `settings.test.ts`.
+- Budgets ahead: `banner` 573/575 with S8-1c's ~16 lines, `debug` 288/350 with S8-1e's ~57: S8-1a splits both
+  before they are hit. S8-1c added core's `takeSounds` export in its own commit (critic B checks it).
+- 2026-12-09T14:48Z: S8-1e reported, work 628b57e, head 4746339 (`debug-frame` 127/150, `debug` 338/350); its two
+  Speed tick cases wait on S8-1c's `speedOf`. Critic D started on G13.
+- 2026-12-09T14:51Z: Nit 3 closed at 0df7919 (50bd2ff): the case goes red with the number check removed. Critic A
+  is done: G1 to G5 MEET THE BAR, nothing open.

@@ -117,7 +117,7 @@ line.
 
 | When taken (UTC) | What | Taken as | To reverse |
 |---|---|---|---|
-| 2026-12-09 06:40 | D2, the dots on the replay line | one dot per `checkpoint()` | before the build: delete criterion 14 and the marks in criterion 5 (the line stays plain). After: about 30 lines out of core and the bar |
+| 2026-12-09 06:40 | D2, the dots on the replay line | one dot per `checkpoint()`. The trade to see: dots and the Autosave share that one call, so a game cannot have one without the other (a game that autosaves often gets many dots) | before the build: delete criterion 14 and the marks in criterion 5 (the line stays plain). After: about 30 lines out of core and the bar |
 | 2026-12-09 06:40 | D3, room in the shell | new parts `replay` and `fold`; `screens` split into `screens` and `root`; the debug wiring moved to `debug` | before the build: change the parts table only. After: a file move back and two budget lines |
 | 2026-12-09 06:40 | D4, the Gauntlet bar | the plan's checks and the mockup, 3 rounds | add a comparison round with named games before the slice end |
 | 2026-12-09 06:40 | D5, sound in a replay | effects at Normal speed only; music untouched | one rule in the viewer (criterion 15): a few lines either way |
@@ -197,7 +197,11 @@ Unit S8-1, Framework. Core and 2D (rows 8-t, 8-i):
    its place; after `newState` and after a `restore` everything is at its place whatever the share; 350 degrees to
    10 passes 0, not 180; two steps in one frame blend between the last two ticks; a thing with no `position2D` is
    untouched; the state's hash is the same with the stage open or not. `draw.spec.ts` (Chromium and WebKit) reads
-   the picture: at share 0.5 a square's left edge is half way, to the pixel.
+   the picture: at share 0.5 a square's left edge is half way, to the pixel. The tick check alone is not enough
+   (a save loaded on exactly the noted tick plus 1 would blend from the old world's things), so `places.ts` also
+   forgets every noted place when the state is made new or put back; how it hears of that (the world it noted is
+   no longer the state's, or a count core raises in `newState` and `restoreState`) is the builder's, inside
+   S8-1b's files. Unit case: a state restored at the noted tick plus 1 draws everything at its place.
 5. **A round kept, and any moment of it found (event sourcing).** New core file `plays/round.ts`, pure and run in
    Node: `recordRound(state, options)` begins from a Memento of the state it is handed (so a round begun by a load
    works as one begun new), then `note(inputs)` before each step and `stepped(state, marked)` after it. It keeps
@@ -245,7 +249,9 @@ Unit S8-1, Framework. Game speed for the player (row 8-q) and replays in the she
    the old; a pause does not break it; it ends when the game has an outcome. `session.test.ts`: no round without
    the button; a round after a win; a second round replaces the first; a round begun by a load.
 10. **Watching the replay.** A button with `"does": "watch-replay"` shows only while a finished round is kept
-    (`"when": "has-replay"`). Pressing it shows the round from its start: the shell's view is `replay`, the game's
+    (`"when": "has-replay"`): `Screen.svelte`'s `shows` reads `host.hasReplay` for it, as it reads the saves for
+    `has-save` (S8-1d writes that line; unit cases: hidden with no round kept though a save exists, shown with a
+    round kept and no save). Pressing it shows the round from its start: the shell's view is `replay`, the game's
     picture and its HUD show what they showed (the HUD reads the replayed state), the on-screen controls are not
     drawn, the HUD's pause button is a cross named "Close" in the same place, and the bar of criterion 11 is at the
     bottom. It starts playing at Normal. At the round's last tick it stops and stays, and the play button becomes
@@ -289,7 +295,9 @@ Unit S8-1, Framework. Game speed for the player (row 8-q) and replays in the she
     replay has passed it; a round with none has a plain line. A dot is not a button: a tap on it moves the replay
     there as a tap anywhere on the line does. A dot that would sit within 12 px of the one drawn before it is not
     drawn. A pure `dotsFor(marks, first, last, width)` with unit cases (none; three; two too close; a mark dropped
-    with the round's head). The journey counts the test game's dots against the stars caught in the round.
+    with the round's head). The journey's fed round catches its stars far enough apart that none is within 12 px
+    on the narrowest line, and it counts the dots drawn against `dotsFor` of the round's marks, which there equals
+    the stars caught.
 15. **What a replay does not do (D5).** While a replay steps the game: at Normal, playing forward, the sounds and
     cues the game asks for go on as in play; at Slow, at Fast and in a jump they are taken and dropped; buzzes,
     pop-ups and checkpoints are always dropped; the saves are never written and the saving sign never shows; the
@@ -299,14 +307,16 @@ Unit S8-1, Framework. Game speed for the player (row 8-q) and replays in the she
 16. **The strip follows the focus.** The controls strip's hint for a screen says what the focused part does:
     "Open" or "Close" on a drop-down's heading, "Change" with left and right on a slider, "Choose" otherwise;
     today "Change" shows on any screen that has a slider, whatever has the focus. Unit cases in `hints.test.ts`;
-    `controls-banner.spec.ts` gains a case on Accessibility by keys and by pad.
+    `controls-banner.spec.ts` gains a case on Accessibility by keys and by pad (the whole file is S8-1c's, see
+    "Building S8-1 in parallel").
 
 Unit S8-1, Framework. Drop-downs (the owner, 2026-12-09 05:20 and 05:32 UTC):
 
 17. **A drop-down is a row in a screen file.** `{ "type": "section", "id", "label", "items": [...] }`, with an
     optional `"padLabel"` (the heading's word once a pad is in use) and an optional `"when"` (a device, as other
     rows have). Its `items` are any rows but another section. `automata check` names, with file and line: a
-    section inside a section, a section with no items, and a heading word the game never wrote. A section none of
+    section inside a section, a section with no items, and a heading word (`label` or `padLabel`) the game never
+    wrote. A section none of
     whose rows show is not shown. A new device `when`, `has-buttons` (keys or a pad), serves "Your keys".
 18. **How it behaves.** On a first visit every drop-down is closed. A tap, Enter or A on a heading opens it and
     closes any other; again closes it. The heading has a down arrow that points up while open. A closed
@@ -367,9 +377,13 @@ Unit S8-1, Framework. The whole:
 24. **The quality bar.** Every new word is in all six languages and follows a language change at once; each of 7
     to 22 that a person can see has a journey on the device matrix with a row in `docs/superpowers/features.md`.
     Lint, typecheck, the unit tests and the line budgets pass. The four edge cases under "Edge cases" each have
-    their test. No existing journey step changes but those named, with why, in the pull request. With no replay
-    button, no Game speed row and no `?debug`, a game's tick costs what it did: the test game's update time at the
-    median of 600 ticks on the `computer` profile is within 10% of `main`'s, measured in the same CI run.
+    their test. No existing journey step changes but those named, with why, in the pull request. A game that asks
+    for none of this does none of its work, shown by cases that fail by themselves, not by a clock:
+    `session.test.ts` spies that with no `watch-replay` button no round is begun, nothing is noted and no Memento
+    is serialized; `loop.test.ts` that with no `speed` the loop calls `step` exactly as today (criterion 1); a 2d
+    unit case that the stage's listener writes one entry for each thing with `position2D` and nothing else (the
+    one cost every 2D game now has, criterion 4). The test game's update time at the median of 600 ticks on the
+    `computer` profile, before and after, is a number in the pull request body, not a gate.
 
 Unit S8-2, Examples:
 
@@ -493,10 +507,10 @@ most 2 parts write at once: the slice lead takes one of the 3 code-writing place
 
 | Part | Starts | Owns (and nothing else) | Tasks | Its own check before it reports |
 |---|---|---|---|---|
-| S8-1a, the ground | at once | `packages/shell/tests/parts.ts`, `tests/architecture.test.ts` (D3); the move of `screens/Shell.svelte` to `root/Shell.svelte` and of the debug wiring from `start/start.ts` to a new `debug/wire.ts`, each its own commit with no behaviour changed; `settings/settings.ts` (`gameSpeed`); `formats/formats.ts` (the setting's name, `sliderRanges`, the `section` row, `has-buttons`, `has-replay`); `host/host.ts` (the members under "Files") with their stand-in lines in `make-host/make-host.ts`, `start/start.ts` and `play/session.ts`; `start/api.ts` (the types of the test API's `replay()` and `speed()`); the first file of each new feature folder (`replay/`, `fold/`); every word of the Words table in all six of `packages/shell/messages/*.json`, the files under `compiled/` their tool makes, and, only if a new word's letter is outside a cut, `packages/shell/fonts/` made again by its script; `playwright.config.ts` | S8-1.1 | the architecture test, the line budgets counted and compared with the table under "The shell's parts", typecheck, every shell unit test and the journeys `things`, `page` and `loop` as before, the packs and fonts tests |
+| S8-1a, the ground | at once | `packages/shell/tests/parts.ts`, `tests/architecture.test.ts` (D3); the move of `screens/Shell.svelte` to `root/Shell.svelte` and of the debug wiring from `start/start.ts` to a new `debug/wire.ts`, each its own commit with no behaviour changed; `settings/settings.ts` (`gameSpeed`); `formats/formats.ts` (the setting's name, `sliderRanges`, the `section` row, `has-buttons`, `has-replay`, `tap` in a list's `from`); `host/host.ts` (the members under "Files") with their stand-in lines in `make-host/make-host.ts`, `start/start.ts` and `play/session.ts`; `start/api.ts` (the types of the test API's `replay()` and `speed()`); the first file of each new feature folder (`replay/`, `fold/`); every word of the Words table in all six of `packages/shell/messages/*.json`, the files under `compiled/` their tool makes, and, only if a new word's letter is outside a cut, `packages/shell/fonts/` made again by its script; `playwright.config.ts` | S8-1.1 | the architecture test, the line budgets counted and compared with the table under "The shell's parts", typecheck, every shell unit test and the journeys `things`, `page` and `loop` as before, the packs and fonts tests |
 | S8-1b, core and 2D | at once, beside S8-1a | `packages/core/src/features/input/loop.ts`, `game/tick.ts`, `game/game.ts`, `game/serialize.ts`, `context/context.ts`, `saves/saves.ts` (the one call to `restoreState`), `plays/plays.ts` (the shared run helper), new `plays/round.ts`, `packages/core/src/index.ts`, `packages/core/README.md`, and their tests; `packages/2d/src/features/draw/draw.ts`, new `draw/places.ts`, `stage/stage.ts`, `run/run.ts`, `packages/2d/README.md`, and their tests, with `draw.spec.ts` | S8-1.2, S8-1.3 | core's and 2d's unit tests, `draw.spec.ts`, typecheck, the budgets, `node-only.test.ts` |
-| S8-1c, replay and speed in the shell (owns the pull request) | when S8-1a and S8-1b have reported their checks green on the slice branch | the folder `replay/` after S8-1a's first file, and its tests; everything under `play/` after S8-1a's line, with new `play/speed.ts`, and its tests; `navigate/navigate.ts` and its tests; `hud/Hud.svelte`; `root/Shell.svelte` after its move; `controls-banner/hints.ts`, `controls-banner.ts` and their tests; `remap/pad.ts` (two commands) and its test; `make-host/make-host.ts` and `start/start.ts` after S8-1a's lines; the test game's `public/screens/win.json` and `lose.json`; the journeys `replay.spec.ts` and `game-speed.spec.ts`, the new cases in `loop.spec.ts` and `controls-banner.spec.ts`, with their feature-map rows | S8-1.4, S8-1.5, S8-1.6, S8-1.10 | everything in S8-1.10, on the slice branch with all five parts in |
-| S8-1d, drop-downs | when S8-1a has reported and a writing place is free | the folder `fold/` after S8-1a's first file, and its tests; `screens/Screen.svelte`, `Slider.svelte`, `List.svelte`, `when.ts` and their tests; everything under `controls-screen/` and its tests; the heading's words in `access/narrate.ts`; the test game's `public/screens/access.json` and `controls-screen.json`; the tools' check of a section (`packages/tools/src/features/check/`) and its test; `packages/shell/README.md`; `packages/shell/tests/lib/` (the helper `openSection`); the journey `drop-downs.spec.ts`, and every step of an existing journey that must open a drop-down first, with their feature-map rows | S8-1.7, S8-1.8 | its unit tests; its journey and every changed journey on the three profiles; the measures of criteria 19 and 20 |
+| S8-1c, replay and speed in the shell (owns the pull request) | when S8-1a and S8-1b have reported their checks green on the slice branch | the folder `replay/` after S8-1a's first file, and its tests; everything under `play/` after S8-1a's line, with new `play/speed.ts`, and its tests; `navigate/navigate.ts` and its tests; `hud/Hud.svelte`; `root/Shell.svelte` after its move; `controls-banner/hints.ts`, `controls-banner.ts` and their tests; `remap/pad.ts` (two commands) and its test; `make-host/make-host.ts` and `start/start.ts` after S8-1a's lines; the test game's `public/screens/win.json` and `lose.json`; the journeys `replay.spec.ts` and `game-speed.spec.ts`, the new cases in `loop.spec.ts`, and the whole of `controls-banner.spec.ts` (criterion 16's case, and the `openSection` steps S8-1d lists for it), with their feature-map rows | S8-1.4, S8-1.5, S8-1.6, S8-1.10 | everything in S8-1.10, on the slice branch with all five parts in |
+| S8-1d, drop-downs | when S8-1a has reported and a writing place is free | the folder `fold/` after S8-1a's first file, and its tests; `screens/Screen.svelte` (with the `has-replay` line in `shows`, criterion 10), `Slider.svelte`, `List.svelte`, `when.ts` and their tests; everything under `controls-screen/` and its tests; the heading's words in `access/narrate.ts`; the test game's `public/screens/access.json` and `controls-screen.json`; the tools' check of a section (`packages/tools/src/features/check/`) and its test; `packages/shell/README.md`; `packages/shell/tests/lib/` (the helper `openSection`); the journey `drop-downs.spec.ts`, and every step of an existing journey that must open a drop-down first, but for `controls-banner.spec.ts`, which is S8-1c's: S8-1d lists that file's steps that need the helper in its report and does not edit it; with their feature-map rows | S8-1.7, S8-1.8 | its unit tests; its journey and every changed journey on the three profiles (`controls-banner.spec.ts` is red at its key rows until S8-1c adds the listed steps, and S8-1d's report says so); the measures of criteria 19 and 20 |
 | S8-1e, the debug window | when S8-1a has reported and a writing place is free | everything under `debug/` after S8-1a's move, and its tests; the journey `debug-window.spec.ts`, and the debug steps of `things.spec.ts` and `page.spec.ts` (DBG-n1, DBG-n2), with their feature-map rows | S8-1.9 | its unit tests; its journeys on `small-phone` and `computer`; the measures of criteria 21 and 22 |
 
 - After S8-1a has reported, `make-host/make-host.ts`, `start/start.ts`, `play/session.ts` and `root/Shell.svelte`
@@ -514,6 +528,9 @@ most 2 parts write at once: the slice lead takes one of the 3 code-writing place
   `step()`, `first`, `last`, `marks`, `taken()`), which `play/session.ts` fills. The bar reads the viewer through
   `host.replay`.
 - `packages/tools/` gains only S8-1d's check of a section and its test; no other part writes there.
+- `packages/shell/tests/journeys/controls-banner.spec.ts` has one writer, S8-1c: it reads key rows on Controls
+  (lines 224 to 229, and the same shape at 274, 353 and 396) that "Your keys" now folds away, so S8-1d's report
+  lists those steps, and S8-1c adds the `openSection` calls as soon as S8-1d reports, with criterion 16's case.
 - `docs/superpowers/features.md` is the one file four parts add rows to, each at the end of a different section,
   so their lines never meet: S8-1c at the end of "Playing through the shell", S8-1d at the end of "Changing a
   game's files", S8-1e at the end of "The page around the game", S8-1b at the end of "Running and drawing a game".
@@ -557,6 +574,7 @@ branch first. A style sheet and the message files are not counted.
 | `pieces` | parts, loading, error, host, hud, frame-counter, startup | 699 | 709 (the host's members 6, the HUD's cross 4) | 750 |
 | `banner` | controls-banner | 513 | 529 (the replay's hints 10, the focus's hint 6) | 550 |
 | `controls` | controls-screen | 380 | 392 (the tap switch as its own list) | 400 |
+| `access` | access | 366 at ff44f30, plus what step 6 adds | 3 more (a heading's "open" or "closed" in `narrate.ts`) | 450 |
 | `fold` (new, D3) | fold | 0 | 110 (`open.ts` 30, `Section.svelte` 80) | 150 |
 | `replay` (new, D3) | replay | 0 | 205 (`viewer.ts` 75, `commands.ts` 25, `dots.ts` 15, `ReplayBar.svelte` 90) | 250 |
 | `screens` | screens, less `Shell.svelte` | 541 | 559 (a section drawn through a snippet 12, the slider's range 2, the `tap` list 4) | 600 |
@@ -572,7 +590,7 @@ In the layer list of `tests/architecture.test.ts`, `fold` and `replay` go after 
 `screens` and before `flow`: it imports `screens`, `hud`, `touch-controls`, `parts`, `access`, `saves-screen` and
 `replay`, all below it, and its one importer is `start`. `debug/wire.ts` imports `play` and `navigate` types,
 which are below `debug` already. The first test's name, which spells the list out, changes with it. The parts not
-in the table gain no line. A part that would pass its budget is a new card naming the part, never a quiet move of
+in the table gain no line. Outside the shell, `packages/tools` gains about 12 lines (1612 of 3000 at 6321f84). A part that would pass its budget is a new card naming the part, never a quiet move of
 lines. The budgets in all go from 9100 to 9600 (250 for `replay`, 150 for `fold`, 100 from the `screens` split).
 Core (2652 of 3500 at ff44f30, about 2,810 after step 6) gains about 150 lines and 2d (796 of 1200) about 60.
 
@@ -619,7 +637,8 @@ Core (2652 of 3500 at ff44f30, about 2,810 after step 6) gains about 150 lines a
   `packages/tools/tests/lib/tools.ts` `templateGame`, the tools' `newcomer` journey, `automata check`).
 - Journeys reached: every journey that opens Accessibility or Controls (`access`, `settings`, `presets`,
   `letters`, `palettes`, `motion`, `cues`, `remap-extras`, `layouts`, `device-sections`, `touch-editor`,
-  `controls-banner`, `back`, and step 7's `menus-help` and `languages` where they pass through them); every
+  `controls-banner` (written only by S8-1c), `back`, and step 7's `menus-help` and `languages` where they pass
+  through them); every
   journey that reads the debug window (`things`, `page`, `loop`); every journey that plays, since the session and
   the loop change (they must pass as they are). Screens reached: Accessibility, Controls, win and lose (one
   button), the replay (new), the debug window.
@@ -673,7 +692,7 @@ Core (2652 of 3500 at ff44f30, about 2,810 after step 6) gains about 150 lines a
 | `packages/shell/src/features/root/Shell.svelte` (moved from `screens/`), `start/start.ts` line 56 | a | a move, and its one import | 0 |
 | `packages/shell/src/features/debug/wire.ts` (new), `start/start.ts` | a | the Hold still decorator and the `openDebug` call with its reads, moved as one function; its call | 45 in, 45 out, 8 |
 | `packages/shell/src/features/settings/settings.ts` | a | `gameSpeed` (50 to 100 in tens, 100) | 3 |
-| `packages/shell/src/features/formats/formats.ts` | a | `gameSpeed` in `settingNames`; `sliderRanges`; the `section` row; `has-buttons`; `has-replay` | 14 |
+| `packages/shell/src/features/formats/formats.ts` | a | `gameSpeed` in `settingNames`; `sliderRanges`; the `section` row; `has-buttons`; `has-replay`; `tap` in a list's `from` | 14 |
 | `packages/shell/src/features/host/host.ts`, `make-host/make-host.ts`, `play/session.ts`, `start/api.ts` | a | `replay`, `hasReplay` and `focusKind` on `Host`, and `kind: 'replay'` on `View`, with stand-ins; `session.debugSpeed`; the test API's types | 12 |
 | `packages/shell/messages/*.json` (six), `compiled/` | a | the words below | data |
 | `playwright.config.ts` | a | the lists under "Reaches" | 3 |
@@ -695,11 +714,11 @@ Core (2652 of 3500 at ff44f30, about 2,810 after step 6) gains about 150 lines a
 | `packages/shell/src/features/make-host/make-host.ts`, `start/start.ts` | c | the viewer made and handed on; the picture fitted above the bar | 11 |
 | the test game's `public/screens/win.json`, `lose.json` | c | "Watch the replay" (the main button on neither: the test game's own stay first) | data |
 | `packages/shell/src/features/fold/open.ts`, `Section.svelte` (new) | d | criteria 17 to 19 | 110 |
-| `packages/shell/src/features/screens/Screen.svelte`, `Slider.svelte`, `List.svelte`, `when.ts` | d | a row drawn through one snippet, so a section draws its rows the same way; the slider's range from the table; the `tap` list; `has-buttons` | 18 |
+| `packages/shell/src/features/screens/Screen.svelte`, `Slider.svelte`, `List.svelte`, `when.ts` | d | a row drawn through one snippet, so a section draws its rows the same way; the slider's range from the table; the `tap` list; `has-buttons`; `has-replay` read from `host.hasReplay` in `shows` | 18 |
 | `packages/shell/src/features/controls-screen/ControlRows.svelte`, new `TapSwitch.svelte` | d | the tap switch on its own | 12 |
 | `packages/shell/src/features/access/narrate.ts` | d | a heading's "open" or "closed" | 3 |
 | the test game's `public/screens/access.json`, `controls-screen.json` | d | folded as criterion 20 says | data |
-| `packages/tools/src/features/check/` (the file that checks a screen's words) and its test | d | a section's heading and its rows are checked; the three faults named | 12 |
+| `packages/tools/src/features/check/` (the file that checks a screen's words) and its test | d | a section's heading (`label` and `padLabel`, which `words.ts` does not read today) and its rows are checked; the three faults named | 12 |
 | `packages/shell/src/features/debug/debug.ts`, new `place.ts`, `wire.ts` | e | folded, dragged, the buttons up, the Speed line | 57 |
 
 ## Words (the builder keeps the message files' own spelling and adds any small word in the same plain style)
@@ -728,7 +747,8 @@ own words, in its six languages: its name "Record and replay", "Gates", and its 
 
 - The state, its hash, a save and a `Play` are byte for byte what they were: speed, the share, the places a tick
   ago, the slow moment and the round are all outside the state. A replay ends on the round's hash.
-- With no listener, no button and no row, nothing costs more (criterion 24's measure).
+- With no button, no round is kept and no Memento made; the 2D stage's listener writes only the places
+  (criterion 24's spy cases; the measured update time in the body is a number to read, not a gate).
 - A still picture is drawn at share 1; a new game, a load and a jump never slide a thing.
 - A replay saves nothing, sends no flow event, buzzes nothing, and closes back to the very screen and state it
   left; the session's own round is not harmed by being watched twice.
@@ -750,7 +770,7 @@ own words, in its six languages: its name "Record and replay", "Gates", and its 
   debug wiring moves to `debug/wire.ts` (the same three journeys). Then: the first file of `replay/` and `fold/`;
   `gameSpeed` with its unit cases (100 at first; 70 kept; 55 and "fast" read as 100); `sliderRanges` and the
   `section` row with their cases (a section in a section and an empty one refused; `padLabel` and `when` kept);
-  the two `when`s; the host's stand-ins; the words in six files and the packs and fonts tests; the journeys in the
+  the two `when`s; `tap` in a list's `from` (a schema case: a list from `tap` is read); the host's stand-ins; the words in six files and the packs and fonts tests; the journeys in the
   profile lists.
 - [ ] **S8-1.2 Core: speed, the share, the hook, the slow moment (b).** Unit tests first, failing, for criteria 1,
   2, 3 and 6. Then `loop.ts`, `tick.ts`, `context.ts`, `game.ts` and the exports. `node-only.test.ts` and every
@@ -768,14 +788,17 @@ own words, in its six languages: its name "Record and replay", "Gates", and its 
 - [ ] **S8-1.6 The viewer, the bar and the way in and out (c).** Unit tests first for `viewer.ts`, `commands.ts`
   and `dots.ts`. Then the viewer; the bar, small phone first, then the 212 px box; `watch-replay` and the view in
   `navigate.ts`; the cross on the HUD; the keys and the pad in `Shell.svelte` and `pad.ts`; the strip's hints and
-  the focus's hint (criterion 16); the picture fitted above the bar; the test game's two buttons.
+  the focus's hint (criterion 16); the picture fitted above the bar; the test game's two buttons. Once S8-1d
+  reports: the `openSection` steps it lists for `controls-banner.spec.ts`, and criterion 16's case there.
 - [ ] **S8-1.7 The drop-down (d).** The journey `drop-downs.spec.ts` first, failing. Unit tests for `open.ts`.
-  Then `Section.svelte`, the row snippet in `Screen.svelte`, the heading's words for the narrator, the tools'
-  check with its three faults.
+  Then `Section.svelte`, the row snippet in `Screen.svelte`, the `has-replay` line in its `shows` with its two
+  unit cases (criterion 10), the heading's words for the narrator, the tools' check with its three faults
+  (`padLabel` read as `label` is).
 - [ ] **S8-1.8 The two screens folded, and the slider (d).** The helper `openSection`; the test game's
   Accessibility and Controls files; the tap switch on its own; the slider's range from the table and the Game
   speed row under Playing. Then every journey under "Reaches" is run: a step that must open a drop-down first
-  gains the helper's call and is listed; the measures of criterion 19.
+  gains the helper's call and is listed (the steps of `controls-banner.spec.ts` are listed for S8-1c, not
+  edited); the measures of criterion 19.
 - [ ] **S8-1.9 The debug window (e).** Unit tests first for `place.ts`. The journey `debug-window.spec.ts`,
   failing. Then folded and dragged, the buttons above the lines, the Speed line through `session.debugSpeed`,
   DBG-n1 and DBG-n2.

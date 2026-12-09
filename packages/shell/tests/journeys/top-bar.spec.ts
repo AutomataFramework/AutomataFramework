@@ -1,9 +1,7 @@
 // The top bar and "Click to try": a game shown on a web page (an example on the site) can ask, in its `page` file, for
 // a bar with its name, Full screen, Mute and a link to its code, and to wait, its first frame dimmed, until a press.
-import { readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
 import type { Page } from '@playwright/test'
-import { answerStartup, expect, frames, framed, padPress, padStandIn, test } from '../lib/fixture.ts'
+import { answerStartup, changeFile, expect, frames, framed, padPress, padStandIn, test } from '../lib/fixture.ts'
 
 const source = 'https://github.com/AutomataFramework/AutomataFrameworkExamples/tree/main/examples/core/open-a-window'
 
@@ -212,46 +210,45 @@ test('a pad alone presses Click to try: any button, counted once it is let go', 
   }
 })
 
-test('on a narrow page (310 px) a three-word name shows whole: it may wrap at a space, never "…" mid-word', async ({
-  page,
-  served,
-}) => {
-  const copy = await framed(served.built, { topBar: { source } })
-  try {
-    const listPath = join(copy.dir, 'automata.json')
-    const list = JSON.parse(readFileSync(listPath, 'utf8')) as { name: string }
-    list.name = 'Music and sounds'
-    writeFileSync(listPath, JSON.stringify(list))
-    await page.setViewportSize({ width: 310, height: 560 })
-    await firstFrame(page, copy.url)
-    const name = page.getByRole('banner').getByRole('heading', { name: 'Music and sounds' })
-    await expect(name).toBeVisible()
-    const shown = await name.evaluate((heading) => {
-      const text = heading.firstChild as Text
-      const range = document.createRange()
-      const lines: number[] = []
-      let at = 0
-      for (const word of (text.textContent ?? '').split(' ')) {
-        range.setStart(text, at)
-        range.setEnd(text, at + word.length)
-        lines.push(new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size)
-        at += word.length + 1
-      }
-      const box = heading.getBoundingClientRect()
-      const bar = (heading.closest('header') as HTMLElement).getBoundingClientRect()
-      return {
-        clipped: heading.scrollWidth > heading.clientWidth || heading.scrollHeight > heading.clientHeight,
-        lines,
-        inside: box.top >= bar.top && box.bottom <= bar.bottom,
-        height: Math.round(heading.getBoundingClientRect().height),
-        lineHeight: Number.parseFloat(getComputedStyle(heading).lineHeight),
-      }
-    })
-    expect(shown.clipped).toBe(false)
-    expect(shown.lines).toEqual([1, 1, 1])
-    expect(shown.inside).toBe(true)
-    expect(shown.height).toBeLessThanOrEqual(Math.ceil(shown.lineHeight * 2))
-  } finally {
-    await copy.close()
-  }
-})
+for (const title of ['Music and sounds', 'The page around the game']) {
+  test(`on a narrow page (310 px) the name "${title}" shows whole: it may wrap at a space, never cut`, async ({
+    page,
+    served,
+  }) => {
+    const copy = await framed(served.built, { topBar: { source } })
+    try {
+      changeFile(copy.dir, 'automata.json', (list) => ({ ...list, name: title }))
+      await page.setViewportSize({ width: 310, height: 560 })
+      await firstFrame(page, copy.url)
+      const name = page.getByRole('banner').getByRole('heading', { name: title })
+      await expect(name).toBeVisible()
+      const shown = await name.evaluate((heading) => {
+        const text = heading.firstChild as Text
+        const range = document.createRange()
+        const lines: number[] = []
+        let at = 0
+        for (const word of (text.textContent ?? '').split(' ')) {
+          range.setStart(text, at)
+          range.setEnd(text, at + word.length)
+          lines.push(new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size)
+          at += word.length + 1
+        }
+        const box = heading.getBoundingClientRect()
+        const bar = (heading.closest('header') as HTMLElement).getBoundingClientRect()
+        return {
+          clipped: heading.scrollWidth > heading.clientWidth || heading.scrollHeight > heading.clientHeight,
+          lines,
+          inside: box.top >= bar.top && box.bottom <= bar.bottom,
+          height: Math.round(box.height),
+          lineHeight: Number.parseFloat(getComputedStyle(heading).lineHeight),
+        }
+      })
+      expect(shown.clipped).toBe(false)
+      expect(shown.lines).toEqual(title.split(' ').map(() => 1))
+      expect(shown.inside).toBe(true)
+      expect(shown.height).toBeLessThanOrEqual(Math.ceil(shown.lineHeight * 2))
+    } finally {
+      await copy.close()
+    }
+  })
+}

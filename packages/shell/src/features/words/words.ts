@@ -20,26 +20,36 @@ export function languageName(code: string): string {
   return name.charAt(0).toLocaleUpperCase(code) + name.slice(1)
 }
 
+/** A pack's word as a message: its `{name}` places filled from the inputs. */
+const fill =
+  (words: string): Message =>
+  (inputs = {}) =>
+    words.replace(/\{(\w+)\}/g, (place, key: string) => String(inputs[key] ?? place))
+
 /**
- * Looks a word up by its message name in the language now chosen: first in the game's own words, then in the shell's.
- * Paraglide gives the English words wherever a language has none, so a missing word is never blank. A name nobody wrote
- * comes back as the name itself (or the plain text the game gave for it, such as its name); `automata check` names that file and word before a game ships.
+ * Looks a word up by its message name in the language now chosen (or in `locale`, when named): first in the game's own
+ * words, then in the shell's pack for that language (fetched when picked), then in the shell's built-in words. Paraglide
+ * gives the English words wherever a language has none, so a missing word is never blank. A name nobody wrote comes back
+ * as the name itself (or the plain text the game gave for it, such as its name); `automata check` names that file and word before a game ships.
  */
 export function createWords(
   sources: { game?: Messages | undefined; shell: Messages; plain?: Record<string, string> },
   language: () => string,
+  pack: (language: string) => Record<string, string> | undefined = () => undefined,
 ) {
-  const find = (name: string): Message | undefined => {
+  const find = (name: string, locale: string): Message | undefined => {
     const own = sources.game?.[name]
     if (isMessage(own)) return own
+    const packed = pack(locale)?.[name]
+    if (packed) return fill(packed)
     const shell = sources.shell[name]
     return isMessage(shell) ? shell : undefined
   }
   return {
-    word(name: string, inputs: Record<string, unknown> = {}): string {
-      const message = find(name)
-      return message ? message(inputs, { locale: language() }) : (sources.plain?.[name] ?? name)
+    word(name: string, inputs: Record<string, unknown> = {}, locale = language()): string {
+      const message = find(name, locale)
+      return message ? message(inputs, { locale }) : (sources.plain?.[name] ?? name)
     },
-    has: (name: string): boolean => find(name) !== undefined || sources.plain?.[name] !== undefined,
+    has: (name: string): boolean => find(name, language()) !== undefined || sources.plain?.[name] !== undefined,
   }
 }

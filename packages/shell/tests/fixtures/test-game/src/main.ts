@@ -1,5 +1,3 @@
-import '@fontsource-variable/bricolage-grotesque/opsz.css'
-import '@fontsource-variable/figtree/index.css'
 import '@fontsource/opendyslexic/400.css'
 import '@fontsource/opendyslexic/700.css'
 import { events, startGame } from '@automataframework/shell'

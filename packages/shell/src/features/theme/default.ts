@@ -2,7 +2,7 @@ import { atom, type ReadableAtom } from 'nanostores'
 import type { Theme } from '../formats/formats.ts'
 import { paletteNames, shellPalettes } from './palettes.ts'
 
-const plain = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+export const plain = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 
 /** What a game with no theme file looks like: the light Soft look with crisp corners. Code, not a content file. */
 export const softLook = {
@@ -19,10 +19,10 @@ export const softLook = {
     player: ['#2f5bff', '#c2410c'],
   },
   fonts: {
-    title: `'Bricolage Grotesque Variable', ${plain}`,
-    main: `'Figtree Variable', ${plain}`,
+    title: plain,
+    main: plain,
     plain,
-    // Letters made for dyslexia, which the game brings (the shell ships no font); the plain font stands in without it.
+    // Letters made for dyslexia, which the game brings (the shell ships only Noto Sans); plain stands in without it.
     readable: `'OpenDyslexic', ${plain}`,
   },
   corners: {

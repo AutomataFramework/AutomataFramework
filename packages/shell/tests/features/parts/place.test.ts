@@ -69,3 +69,12 @@ test("a screen that needs the whole box keeps its buttons; the pop-ups go beside
     width: 155 - 24,
   })
 })
+
+test('a side under 4em wide, with its gaps, is too thin: the pop-ups keep the bottom place', () => {
+  // least / 4 is 68 px here: a 90 px side leaves a 66 px column.
+  expect(popupsPlace(sideways, [], size, { ...box(90, 8, 460, 196), tall: 280 })).toEqual({
+    centre: 320,
+    width: 442,
+    bottom: 12,
+  })
+})

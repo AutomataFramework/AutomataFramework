@@ -172,3 +172,15 @@ must scale" claim is false (`loop.ts` caps then multiplies); no change.
 - 2026-12-09T14:58Z: S8-1c pushed bb7eb93 (merged slice 1221b7b and step 7's 6ff3432); new parts `strip` 100,
   `round` 150, `watch` 100; `banner` 520. It wrote `parts.ts` and `check-line-budgets.test.ts`, S8-1a's: critic B
   reads that each change is only the new rows.
+
+### Round 2 (last), judge: critic D at 411c38e, fix b246963 (2026-12-09T15:12Z; `critic-d-round-2.md`). NOT YET, one Important.
+
+The fix is right (spec line 374, `debug-window.spec` 14 of 14 on both profiles, both Speed cases red without the
+debug factor). Important: the 10x count is flaky, 17 of 18 with `--repeat-each 3` (40 off, band 36), because the
+runner times the 0.3 s across two round trips. Out of critique rounds, so the lead's call: a flake may not ship, the
+fix is bounded, and a program can judge it. S8-1e times the window inside the page (one evaluate: tick and
+`performance.now()`, a 0.3 s `setTimeout`, ticks and elapsed back; 600 ± 120 a second at 10x, 15 ± 3 at 25%, 60 ±
+12 at Normal; spec line unchanged), files `debug-window.spec.ts`'s two Speed cases only. Its check is the program:
+`--repeat-each 5` on `small-phone` and `computer`, every run green, the counts in the report. The pull request's one
+reviewer reads that fix as part of the whole. Nit (second-frame gate has no steady check) goes with it if it fits in
+the same file, else to row DBG-n3.

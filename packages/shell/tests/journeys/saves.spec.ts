@@ -258,6 +258,30 @@ test('13b: pausing writes nothing; play that is not saved asks before Load and M
   expect(before['2']).not.toBe((await kept(page))['2'])
 })
 
+// A question takes the focus on its next frame. Arrows pressed before that frame must stand: the late focus used to put
+// it back on "Keep playing", so "Save over it" by keys sometimes kept the old save (13 by keys, CI run 48191374148).
+test('13b: arrows pressed the moment a question opens are kept', async ({ page, game }) => {
+  await newGame(page, game)
+  await ticks(page, 5)
+  await send(page, 'pause')
+  await screenIs(page, 'pause')
+  const focused = await page.evaluate(async () => {
+    window['__automata'].send('main-menu')
+    for (let n = 0; n < 20 && !document.querySelector('[role=dialog]'); n += 1)
+      // oxlint-disable-next-line no-await-in-loop -- only microtasks pass, never a frame
+      await Promise.resolve()
+    if (!document.querySelector('[role=dialog]')) return 'the question never came'
+    // Two taps: the first reaches the question's first answer, the second the next one.
+    for (const _ of [1, 2]) {
+      document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+      document.activeElement?.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowDown', bubbles: true }))
+    }
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+    return (document.activeElement?.textContent ?? '').replace(/\s+/g, ' ').trim()
+  })
+  expect(focused).toBe('Leave')
+})
+
 test('1, 2, 8, 13b: a star is a checkpoint: the Autosave keeps the picture, play time and stars, and the sign shows over play', async ({
   page,
   game,

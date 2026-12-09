@@ -378,6 +378,14 @@ Sent back to S7-1d, round 2 (by the lead, 12:26Z; critic C judges it):
   for N1 and critic B: at a box 568 px wide the strip's "Change ← →" is cut at the right arrow.
 - On CI: one red browser piece cancels the others, so `tablet` has still not run whole on this branch. Until
   R2-1 and S7-1c's owed fixes are in, no WebKit verdict can be read; G11's and every `tablet` read wait for it.
+- Round 2's fix pushed by S7-1d (its own word, 2026-12-09T12:28Z): R2-1 in 1db547f, `navigate.ts` only (the
+  screen is tested for touch, not the device in use; `navigate` 418 of 450); the touch case of `menus-help.spec.ts`
+  now runs on `small-phone` and `tablet` and moves the mouse twice before the `blur`; `inputs.spec.ts` untouched.
+  Its own limit: the new case passed on `small-phone` before the fix too, so it has not been seen to fail; `tablet`
+  runs first in CI on 1db547f. Sent by the lead to critic C at 12:29Z with that as the thing to judge: a case that
+  fails on Chromium if one can be written (a mouse press, as `inputs.spec.ts:504` makes), and CI's `tablet` read.
+  `padBusy` stays a second copy of core's busy test (`read.ts` lines 110 to 119, not exported; core is not touched
+  for it): S7-1c says so in the pull request's body.
 
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins

@@ -673,3 +673,15 @@ files (`step-7-menus/floating-bar.patch`).
   #192 on `main` conflicted with the branch in `owner-rules.md`; the lead merged `main` to clear it.
 - G6's last fix (B2-1, S7-1c's 411a61f, with the merge of #191 in `top-bar.ts`, ca177e2) is with critic B since
   14:50Z, as the one recheck.
+
+### Round 2, the fix judged (G6), the last: critic B at 411a61f (2026-12-09T14:55Z; report `audits-step-7-languages/critic-b-recheck-411a61f.md` in the project files). **G6 MEETS THE BAR.**
+
+- B2-1: with the pack held 1.5 s (pt, ja, zh, ko) the question is said once, at 327 to 365 ms, and later focus
+  moves say only the button; on a normal line once, in the picked language, at 60 to 140 ms. With the fix undone
+  `languages.spec` line 322 goes red on `computer` and `small-phone`.
+- The merge of #191 in `top-bar.ts`: against `main` only the Noto Sans line and the small-page line height (1.15
+  to 18px) differ; #191's two 310 px cases pass; long names in en, pt, zh and ko take two whole lines, 36 px in the
+  52 px bar. For the screens page: `topbar/topbar-310-en.png`.
+- Left, not holding: B7 and B8 in queue row 7-b.
+- **Every S7-1 piece (G1 to G16, G19) now meets the bar**, each within the rounds allowed, every fix judged. What
+  is still owed before the one review: a whole green CI run on the head with `main` merged in (6ff3432 or after).

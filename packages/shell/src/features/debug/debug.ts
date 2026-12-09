@@ -121,6 +121,8 @@ export async function openDebug(parts: {
   const buttons = new Map<string, { x: number; y: number; left: number; right: number }>()
   /** Each button's width in the window, kept from the frame before (the library's text measure reads 0 here). */
   const widths = new Map<string, number>()
+  /** Frames drawn since it opened: the first lays the buttons out with no widths yet, so places count from the second. */
+  let drawn = 0
   /**
    * Draws a button (or a tab, a row or the slider) and notes where it sits under `name`, in page pixels, so a test can
    * press it with the mouse.
@@ -133,7 +135,7 @@ export async function openDebug(parts: {
     const box = canvas.getBoundingClientRect()
     const scale = box.width / (canvas.clientWidth || 1)
     const [left, right] = [box.left + min.x * scale, box.left + max.x * scale]
-    buttons.set(name, { x: (left + right) / 2, y: box.top + ((min.y + max.y) / 2) * scale, left, right })
+    if (drawn > 1) buttons.set(name, { x: (left + right) / 2, y: box.top + ((min.y + max.y) / 2) * scale, left, right })
     return pressed
   }
   /** The next button goes beside the last one when it fits in the window, else on a new line. */
@@ -174,7 +176,8 @@ export async function openDebug(parts: {
     buttons.clear()
     // `###` keeps a row's id to its place, so a row whose count goes up every tick can still be clicked.
     rows = parts.changes().map((change, index) => ({ change, label: `${changeRow(change)}###row ${index}` }))
-    if (onPage.open()) draw()
+    drawn = onPage.open() ? drawn + 1 : 0
+    if (drawn > 0) draw()
     requestAnimationFrame(frame)
   }
   const draw = (): void => {

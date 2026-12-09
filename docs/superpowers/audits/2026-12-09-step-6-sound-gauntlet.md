@@ -104,6 +104,16 @@ file of it: `git diff --stat 8a43f40 a330b33 -- packages/shell/src`), 4 more tha
 S6-1e has no line of room in `look`: the pop-ups' place changes inside the lines `theme/classes.ts` has, or the class
 goes in `Popups.svelte` (the spec's own table says so); one line over is a card naming the part, never a quiet move.
 
+## Approvals taken while the owner sleeps (to show them when they wake)
+
+The owner, 2026-12-09 04:55 UTC: "I'm going to sleep, keep the work moving, I expect substantial progress; if you need
+to raise a budget, do it; do not let the work stop moving, but stick to one slice at a time; anything that needs to
+be approved is approved until I wake up, but have it ready to show me in case I think it shouldn't be approved". It
+ends when the owner next writes. It lowers no lane and removes no check, review or hook. Each use by the Gauntlet is a
+dated line here:
+
+- (none yet)
+
 ## Round log
 
 - S6-1a reported at a330b33 (coordinator, 2026-12-09T03:04Z): its checks green by its own word; WebKit left to CI. It

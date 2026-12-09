@@ -224,4 +224,13 @@ Sent back to S6-1c (round 1's fixes; critic B judges them):
   sizes and the short box and sets it beside board 1 when it judges the fixes, after S6-1e's short-box fix is in; and
   reads criterion 11 on WebKit from the first CI run that reaches it. G8 is not closed until both are read.
 
+### Round 1, the fixes judged: critic B at 20b1ffa and pull request #177's body (2026-12-09T03:54Z). B1 to B4 fixed.
+
+In a plain file copy: Effects made straight-line fails `sound.test` 3 of 5; off play at 0.29 (which passed before)
+now fails `sound.test`, `access.spec` criterion 4, `page.spec` criterion 8 and two `sound.spec` cases. On 20b1ffa the
+same cases with touch and pad on `small-phone` and `computer`: 11 pass, 1 skipped; lint clean. The comments are
+right; Reaches names `access/access.ts`, `cues.spec` and `access.spec`. G7 MEETS THE BAR but for the board 1 shots;
+those, G8's criterion 11 on WebKit and the four-digit reads on WebKit wait for S6-1e's short-box fix and a whole CI
+run.
+
 (one entry per round and piece: the commit, the critic's verdict, the biggest gap, who fixes it, the judged fix)

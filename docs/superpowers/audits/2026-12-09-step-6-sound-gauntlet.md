@@ -2,7 +2,7 @@
 
 - Task: lead the Gauntlet for step 6 (Sound); read-only on code, this file is the lead's only file.
 - Last commit: 2fd9a34 (2026-12-09T03:03Z), merged with a330b33 as e1768fa.
-- Next step: critic A starts when S6-1b reports; then judge round 1 of G1 to G6.
+- Next step: critic C's verdict on G9 to G12; critic B when S6-1c reports; critic D when S6-1e reports.
 - Open decisions: none.
 
 Lead: Fable 5.2, medium. Builders and critics: Opus 5.5, medium, each its own thread started by the coordinator.
@@ -145,7 +145,92 @@ Sent back with it, to S6-1b (the lead's call):
   come to read `TrackNow`, knip passes with no edit there; otherwise S6-1a's thread changes `api.ts`, not S6-1c.
   Every later critic runs `pnpm knip` with lint.
 - N1, Nit: one browser line where the same sound twice in a frame counts as one (criterion 6 seen in a browser).
+- F3, to S6-1b, from the owner's loudness note (03:22 UTC, the bar above): the fade is equal-power.
 - Notes, no change asked: `state()` settles ended fades when read; `resume` keeps the place at the start of the
   fade-out (criterion 3's test reads it so).
+
+### Round 1, the fixes judged: critic A at 6035240 (2026-12-09T03:36Z). G1 to G6 all MEET THE BAR.
+
+Fix commits 06f1459, 7953c27 (F2, by S6-1a's thread) and 8e03c51. Ran: `bun test --isolate packages/core
+packages/shell` 490 pass; `pnpm knip` clean; core's `audio.spec.ts` on `small-phone` 14 of 14. CI run 48221575142
+(pull request #177) on 6035240 is success, read from GitHub by the critic and by the lead; its log has all 14
+`[tablet]` cases of `audio.spec.ts` passing on WebKit, the touch wake and the twice-in-a-frame case among them, with
+no retry. Each fix was broken in a scratch copy and seen to fail: the wake back to once (the touch case timed out);
+a straight-line level in the director (5 tests failed, the power one at 0.876); straight ramps in the adapter
+(criterion 8's power at 0.50).
+
+Left as notes (neither blocks; the first goes to round 2 if S6-1b has room, `director.ts` only):
+- A change asked mid-fade still dips: the squares sum to about 0.60 to 0.65 for a moment (worked out by the critic
+  from `fadeLevel`, not measured in a browser). The bar's own check, a plain change read at 0.75 s, passes.
+- `createAudio`'s wake listeners on the window are never removed; one per page today.
+
+S6-1d reported at 6035240 (coordinator, 03:32Z): `play` 650 of 650, `touch` 439 of 450; one helper of
+`inputs.spec.ts` changed (WebKit's `pointercancel` names the pointer). Critic C judges G9 to G12.
+
+### Round 1, judge: critic C at 6035240 (2026-12-09T03:41Z; full report and shots in the project files, `audits-step-6-touch/critic-c-round-1.md`)
+
+Ran: lint, knip, typecheck clean; `bun test` 920 pass; budgets inside; `touch-forgiving`, `inputs` and 2d's
+`run.spec` on `small-phone` and `computer`, 28 pass; `tablet` read from ci 48221575142 (success).
+
+| Piece | Verdict | Evidence |
+|---|---|---|
+| G9 | MEETS THE BAR | the tie and the ring, each broken, fail their tests; journey 13 on three profiles |
+| G10 | NOT YET | with `preventDefault()` taken out of `TouchControls`, journeys 13 and 14 still pass: nothing checks that the finger is not also the picture finger (broken, the square walks from (40,170) to (80,150)) |
+| G11 | NOT YET | Run sits flush on the bottom edge at 667 by 375 and 640 by 360, Jump flush on the right edge at 360 by 640; boards 2 to 4 draw 17 to 26 px of room |
+| G12 | MEETS THE BAR | journey 16 and `run.spec:86` each fail when their fix is broken |
+
+The changed `inputs.spec.ts` helper is not loosened (a real `pointercancel` carries its `pointerId`; the assertion is
+as it was).
+
+Sent back to S6-1d (round 1's fixes; critic C judges them):
+- C1, Important, criteria 13 and 14 ("not also read as the game's picture finger"): the check is missing. In
+  `touch-forgiving.spec.ts`, hold the floating stick still for about 10 ticks and read the square's place unchanged;
+  the same for a near miss that lands on the picture. Files: `touch-forgiving.spec.ts` only.
+- C2, Important, the mockup (boards 2 to 4): the starting places keep room from the box's edges. `firstPlaces` in
+  `layout.ts`, an edge-gap case in `layout.test.ts` and in journey 15 (at least 8 px, as between controls), with Jump
+  and Run still clear of the editor's panel; a kept layout is still not moved.
+- C3, Important, criterion 16 ("or the page loses focus") and 13: `blur` is heard with capture on the window, so any
+  element losing focus lets go of a near-miss or floating finger. Let go only when the window itself loses focus, with
+  a case that a control inside the page losing focus keeps the hold. Files: `TouchControls.svelte` (and
+  `play/session.ts` if it has the same listener), `touch-forgiving.spec.ts`.
+- C4, Important, criterion 13's "never" clauses have no check: a journey case each for the layout editor open and
+  for a finger that lands on the pause button beside a control's ring. Files: `touch-forgiving.spec.ts`.
+- Nit: the "drawn beats a ring" unit case cannot fail by its geometry; give it one that can.
+- (C1 to C4 and the nit went to S6-1d at 03:42Z.)
+- Told to the coordinator: a hook refused `git checkout` in the critic's scratch worktree under `/tmp` (hookError);
+  the critic put the files back by hand. Reported, not worked around.
+
+### Round 1, judge: critic B at a208886 (S6-1c's code 9528a82; 2026-12-09T03:49Z; full report in the project files, `audits/step-6-critic-b-round-1.md`)
+
+Ran: lint, typecheck, 922 unit tests, knip, budgets clean (`access` 367 of 450, `sound` 115 of 200); the sound,
+access, page, cues and top-bar journeys on Chromium (18 pass, 2 fail on the 212 px case, which is S6-1e's);
+`tablet` read from ci 48222891176.
+
+| Piece | Verdict | Evidence |
+|---|---|---|
+| G7 | NOT YET | the curve meets the owner's numbers (0 at 0, 0.1 at 50, 1 at 100, 2 dB for each step of 5, off play 10.5 dB down), but no check reads the Effects bus off 100: a straight-line Effects bus passed every test |
+| G8 | MEETS THE BAR on what ran | `tablet` in CI passed criteria 8 (with hidden mid-fade), 5, the bytes and the slider; criterion 11 on WebKit has not run (its piece was cancelled when the 212 px case failed), nor the computer edge cases in CI (they pass in the container) |
+| G17 | MEETS THE BAR for S6-1c | the architecture test passes with `access` importing `sound` (downward); the rows are there |
+
+Sent back to S6-1c (round 1's fixes; critic B judges them):
+- B1, Important, the owner's loudness note (all four sliders on the curve): `sound.test.ts`'s settings have Effects
+  below 100 and the case reads `loudness(60)`. Files: `packages/shell/tests/features/sound/sound.test.ts`.
+- B2, Important (a check too loose to fail: off play at 0.27 passed three tests): the gain reads use four digits, in
+  `sound.test.ts`, `access.spec.ts` and `page.spec.ts`.
+- B3, Nit: two comments give the wrong decibels (`sound.spec.ts:148`, `page.spec.ts:297`: 60 is 16 dB down, 70 is 12).
+- B4, Important (`REVIEW.md`, Reaches): the pull request's Reaches names `access/access.ts`, `cues.spec.ts` and
+  `access.spec.ts`.
+- Owed by the judge, not a builder: board 1 was not shot this round. Critic B shoots the Sound screen at the three
+  sizes and the short box and sets it beside board 1 when it judges the fixes, after S6-1e's short-box fix is in; and
+  reads criterion 11 on WebKit from the first CI run that reaches it. G8 is not closed until both are read.
+
+### Round 1, the fixes judged: critic B at 20b1ffa and pull request #177's body (2026-12-09T03:54Z). B1 to B4 fixed.
+
+In a plain file copy: Effects made straight-line fails `sound.test` 3 of 5; off play at 0.29 (which passed before)
+now fails `sound.test`, `access.spec` criterion 4, `page.spec` criterion 8 and two `sound.spec` cases. On 20b1ffa the
+same cases with touch and pad on `small-phone` and `computer`: 11 pass, 1 skipped; lint clean. The comments are
+right; Reaches names `access/access.ts`, `cues.spec` and `access.spec`. G7 MEETS THE BAR but for the board 1 shots;
+those, G8's criterion 11 on WebKit and the four-digit reads on WebKit wait for S6-1e's short-box fix and a whole CI
+run.
 
 (one entry per round and piece: the commit, the critic's verdict, the biggest gap, who fixes it, the judged fix)

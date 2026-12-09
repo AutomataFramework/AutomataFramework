@@ -188,3 +188,8 @@ the same file, else to row DBG-n3.
   `ticksPerSecond` timed in the page (15±3 at 25%, 60±12 Normal, 600±120 at 10x) and the second-frame nit. Program
   check: `--repeat-each 5` on `small-phone` and `computer`, 70 of 70 twice; the break turned it red. G13 MEETS THE
   BAR. S8-1e done. S8-1c: the base-text 16 px red was `shell.css`'s `@source` missing `root/`, fixed in 9525dc4.
+- 2026-12-09T15:29Z: S8-1d reported, work 897f7cc, head 26c3a52: `bun test` 1100 pass, 1 fail (select-browser-tests
+  AC2, the same at b3ddf30); `drop-downs.spec` green; 4 journey failures it says also fail at b3ddf30 (critic C names
+  each and checks that claim at b3ddf30); budgets `screens` 578/600, `controls` 400/400, `fold` 96/150, `shows`
+  53/100. The lead's call on criterion 19: in the 212 px box the closed list may scroll (four 44 px headings do not
+  fit about 106 px; board 6 draws it so); spec line changed, every heading and Back reachable. Critic C started.

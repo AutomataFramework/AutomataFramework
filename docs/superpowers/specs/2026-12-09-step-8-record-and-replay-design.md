@@ -337,12 +337,14 @@ Unit S8-1, Framework. Drop-downs (the owner, 2026-12-09 05:20 and 05:32 UTC):
     screen; what a press on a heading does) has unit cases for each sentence. The journey `drop-downs.spec.ts`
     walks it by touch, by keys alone and by pad.
 19. **A card is as tall as its rows.** With every drop-down closed the card ends under its last row and Back: its
-    list does not scroll and no blank space is left in it. Open, the card grows to fit; where the game's box is
+    list does not scroll and no blank space is left in it (in the 212 px box, where four 44 px headings do not fit
+    the room left, about 106 px, the closed list scrolls as board 6 draws, and every heading and Back are reached
+    by scrolling and by keys: lead, 2026-12-09 15:29 UTC, from S8-1d's measure). Open, the card grows to fit; where the game's box is
     too short, the list scrolls so the open heading is its first whole row and as many of its rows as fit show.
     Measured at the three sizes and in the 212 px box, in English, Spanish, Portuguese and Japanese at Normal text
     and in English and Spanish at the biggest, with the dyslexia-friendly letters on and off: each heading is at
     least 44 px tall and whole on one line; no word is cut or broken mid-word; no two parts overlap; closed, the
-    list's own height equals what it holds; open in the 212 px box, the heading and at least one whole row of it
+    list's own height equals what it holds (but in the 212 px box, see above); open in the 212 px box, the heading and at least one whole row of it
     show and Back can be reached.
 20. **Accessibility and Controls fold, in the test game and wherever a screen is long.** The test game's
     Accessibility is four drop-downs: Quick help (the three Help switches), Seeing (Bigger text, More contrast,

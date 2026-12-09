@@ -102,10 +102,10 @@ const measure = (page: Page) =>
         return filter !== '' && filter !== 'none'
       }).length,
       transitions: [...new Set(transitions)],
-      fontsLoaded: {
-        title: document.fonts.check("700 20px 'Noto Sans'"),
-        main: document.fonts.check("600 20px 'Noto Sans'"),
-      },
+      // Read from the fonts themselves: document.fonts.check() is true for a family the page never named.
+      fontsLoaded: [...document.fonts].some(
+        (font) => font.family.replaceAll('"', '') === 'Noto Sans' && font.status === 'loaded',
+      ),
     }
   })
 
@@ -146,7 +146,7 @@ for (const size of sizes) {
     expect(look.titleWeight).toBe('700')
     expect(look.labelFont).toMatch(/^"?Noto Sans"?,/)
     expect(look.labelWeight).toBe('600')
-    expect(look.fontsLoaded).toEqual({ title: true, main: true })
+    expect(look.fontsLoaded).toBe(true)
 
     // Colour: each part takes its own token, and no part holds a colour of its own.
     expect(toRgb(look.cardFill)).toEqual(hexRgb('#f4f6f8'))

@@ -2,12 +2,11 @@ import { atom } from 'nanostores'
 import { flushSync } from 'svelte'
 import type { Parts } from '../parts/parts.ts'
 import type { Settings } from '../settings/settings.ts'
-import { registerFonts } from '../theme/css.ts'
 import { languageName } from '../words/words.ts'
 import { createFetcher } from '../letters/fetch.ts'
 import { fontFiles, readPack } from '../letters/files.ts'
 import { lettersOf, withLetters } from '../letters/fonts.ts'
-import { keepLanguage, spokenQuestion } from './keep.ts'
+import { keepLanguage, keepSeconds, spokenQuestion } from './keep.ts'
 
 /** The languages the shell has its own words in (step 7): English and Spanish built in, the other four fetched. */
 export const shellLanguages = ['en', 'es', 'pt', 'ja', 'zh', 'ko'] as const
@@ -24,7 +23,6 @@ export function openLanguages(
     set<Key extends keyof Settings>(name: Key, value: Settings[Key]): void
     subscribe(listener: (all: Settings) => void): unknown
   },
-  loading: { done(path: string): void },
   api: { started: boolean },
 ) {
   const fetcher = createFetcher({
@@ -58,14 +56,9 @@ export function openLanguages(
     arrived,
     /** A look whose font lists carry the framework's letters. */
     look: withLetters,
-    /** At start-up, behind the loading bar: the game's fonts, the Latin letters, and the starting language's pack and letters. */
-    async ready(assets: { id: string; kind: string; path: string }[]): Promise<void> {
-      await Promise.all([
-        registerFonts(assets, document.fonts),
-        fetcher.latin(),
-        fetcher.want(settings.get('language')),
-      ])
-      for (const font of assets.filter((asset) => asset.kind === 'font')) loading.done(font.path)
+    /** At start-up, behind the loading bar: the Latin letters, and the starting language's pack and letters. */
+    async ready(): Promise<void> {
+      await Promise.all([fetcher.latin(), fetcher.want(settings.get('language'))])
       starting = false
     },
     /**
@@ -80,8 +73,9 @@ export function openLanguages(
       keeper.start(was)
       settings.set('languageBefore', was)
       const [language, back] = [languageName(code), languageName(was)]
-      const title = word('keepLanguage', { language })
-      const body = word('keepLanguageBody', { before: back })
+      // Written again as the language's words arrive; the way back stays in the language from before.
+      const title = (): string => word('keepLanguage', { language })
+      const body = (): string => word('keepLanguageBody', { before: back })
       count.set(keeper.secondsLeft())
       // Keys or a pad in the question: the focus goes back to the language's row after it, never for a finger.
       let keys = false
@@ -94,11 +88,15 @@ export function openLanguages(
         if (keeper.due()) parts.answer('back')
       }, 100)
       const buttons = [
-        { id: 'keep', label: word('keepLanguageYes', { language }), main: true },
-        { id: 'back', label: word('keepLanguageBack', { before: back }, was) },
+        { id: 'keep', label: (): string => word('keepLanguageYes', { language }), main: true },
+        { id: 'back', label: (): string => word('keepLanguageBack', { before: back }, was) },
       ]
-      const spoken = spokenQuestion({ title, seconds: word('secondsLeft', { seconds: count.get() }), body })
-      void parts.ask({ title, body, buttons, safe: 'back', ready: true, count, spoken }).then((answer) => {
+      const seconds = (): string => word('secondsLeft', { seconds: keepSeconds })
+      const spoken = (): string => spokenQuestion({ title: title(), seconds: seconds(), body: body() })
+      // Asked once the language's words are here, or after 0.3 s without them, so it is said in the language picked.
+      const here = Promise.race([fetcher.want(code), new Promise((done) => setTimeout(done, 300))])
+      const asked = here.then(() => parts.ask({ title, body, buttons, safe: 'back', count, spoken }))
+      void asked.then((answer) => {
         clearInterval(ticking)
         document.removeEventListener('focusin', noteKeys)
         count.set(null)

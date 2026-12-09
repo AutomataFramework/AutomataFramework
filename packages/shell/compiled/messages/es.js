@@ -746,7 +746,7 @@ export const nextlayout1 = /** @type {(inputs: Nextlayout1Inputs) => LocalizedSt
 };
 
 export const nographicscard2 = /** @type {(inputs: Nographicscard2Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Este aparato no tiene tarjeta gráfica para el juego, así que puede ir lento.`)
+	return /** @type {LocalizedString} */ (`Este aparato no tiene una tarjeta gráfica que el juego pueda usar, así que puede ir lento.`)
 };
 
 export const nomoreepisodes2 = /** @type {(inputs: Nomoreepisodes2Inputs) => LocalizedString} */ () => {

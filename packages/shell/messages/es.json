@@ -86,7 +86,7 @@
   "flashingOk": "Vale, a jugar",
   "newVersion": "Hay una versión nueva del juego.",
   "getNewVersion": "Usarla ya",
-  "noGraphicsCard": "Este aparato no tiene tarjeta gráfica para el juego, así que puede ir lento.",
+  "noGraphicsCard": "Este aparato no tiene una tarjeta gráfica que el juego pueda usar, así que puede ir lento.",
   "turnSideways": "Pon la pantalla de lado",
   "turnSidewaysBody": "Este juego se ve mejor en una pantalla ancha.",
   "playUpright": "Jugar así de todos modos",

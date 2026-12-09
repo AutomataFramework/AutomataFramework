@@ -56,7 +56,7 @@ import { addLook } from '../screens/look.ts'
 import Shell from '../screens/Shell.svelte'
 import { browserAsks, createSettings } from '../settings/settings.ts'
 import { connectSound } from '../sound/sound.ts'
-import { cssVars, hasFontFace } from '../theme/css.ts'
+import { cssVars, hasFontFace, registerFonts } from '../theme/css.ts'
 import { lookOf, softLook } from '../theme/default.ts'
 import { openLanguages } from '../languages/languages.ts'
 import { createTouchState } from '../touch-controls/state.ts'
@@ -177,7 +177,7 @@ async function begin<GameState>(
     controls ? defaultBindings(controls) : [],
     (layout) => layoutsBindings(controls, layout),
   )
-  const languages = openLanguages(settings, loading, setup.api)
+  const languages = openLanguages(settings, setup.api)
   const look = languages.look(lookOf(theme))
   const words = createWords(
     { game: options.messages ?? pageWords(), shell: shellMessages, plain: { gameName: manifest.name } },
@@ -185,7 +185,8 @@ async function begin<GameState>(
     languages.pack,
   )
   const page: Partial<PageFile> = ofKind<PageFile>('page')[0] ?? {}
-  await languages.ready(manifest.assets)
+  await Promise.all([registerFonts(manifest.assets, document.fonts), languages.ready()])
+  for (const font of manifest.assets) if (font.kind === 'font') loading.done(font.path)
   // The letters switch shows only where the game brought the font its theme names (the shell ships only Noto Sans).
   const readableFont = hasFontFace(document.fonts, look.fonts.readable)
 
@@ -393,8 +394,8 @@ async function begin<GameState>(
       host,
       device: currentDevice.device,
       view: navigator.view,
-      startsInPlay: manifest.start === 'play',
       flowBack: () => flow.handles('back'),
+      game: { page, manifest },
     })
   navigator.setPadPress((command) => shell.padPress(command))
   navigator.setPadScroll((pixels) => shell.padScroll(pixels))

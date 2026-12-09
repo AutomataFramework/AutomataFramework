@@ -6,12 +6,9 @@
   import { padPicture } from './pad-pictures.ts'
 
   /** The strip under the game: one slide per way to play, on the device in use, with the controls for where it is. */
-  let {
-    host,
-    device,
-    place,
-    height,
-  }: { host: Host; device: ReadableAtom<Device>; place: ReadableAtom<Place>; height: ReadableAtom<number> } = $props()
+  let { host, device, place, height, box, waiting }: Props & { box: HTMLElement; waiting: ReadableAtom<boolean> } =
+    $props()
+  type Props = { host: Host; device: ReadableAtom<Device>; place: ReadableAtom<Place>; height: ReadableAtom<number> }
   // svelte-ignore state_referenced_locally
   const { t, controls, settings } = host
   const names: Record<Slide, string> = { touch: 'deviceTouch', pad: 'devicePad', desk: 'deviceDesk' }
@@ -65,6 +62,13 @@
     turn(event.key === 'ArrowLeft' ? -1 : 1)
   }
 
+  /** Until the first press (`waiting`) the hint floats in `box`, read with "Tap to try"; the strip is blank (D7). */
+  function inBox(bar: HTMLElement) {
+    box.append(bar)
+    box.querySelector('.automata-press-to-start')?.setAttribute('aria-describedby', bar.id)
+    return { destroy: () => bar.remove() }
+  }
+
   /** A line too long for its slide fades at its right edge while there is more of it to scroll to. */
   // `watched` is what the line is drawn from: when it changes, the check runs again.
   function fades(line: HTMLElement, watched: unknown) {
@@ -77,6 +81,24 @@
     return { update: check, destroy: () => sizes.disconnect() }
   }
 </script>
+
+{#snippet hints(slide: Slide)}
+  {#each hintsFor(slide, $place, $controls) as hint, index (index)}
+    <span class="hint">
+      <span>{$t(hint.label)}</span>
+      {#each hint.inputs as input, inputIndex (inputIndex)}
+        {#if 'picture' in input}
+          {@const picture = padPicture(input.picture)}
+          <span class="picture" role="img" aria-label={$t(picture?.word ?? '')}>{@html picture?.svg}</span>
+        {:else if 'cap' in input}
+          <kbd>{input.cap}</kbd>
+        {:else}
+          <span class="words">{$t(input.word)}</span>
+        {/if}
+      {/each}
+    </span>
+  {/each}
+{/snippet}
 
 {#snippet arrow(step: -1 | 1)}
   <button
@@ -117,30 +139,30 @@
           >{$t(names[slide])}{#if slide === inUse}<span class="dot" role="img" aria-label={$t('deviceInUse')}
             ></span>{/if}</span
         >
-        <span class="line" use:fades={[$place, $controls, $t]}>
-          {#each hintsFor(slide, $place, $controls) as hint, index (index)}
-            <span class="hint">
-              <span>{$t(hint.label)}</span>
-              {#each hint.inputs as input, inputIndex (inputIndex)}
-                {#if 'picture' in input}
-                  {@const picture = padPicture(input.picture)}
-                  <span class="picture" role="img" aria-label={$t(picture?.word ?? '')}>{@html picture?.svg}</span>
-                {:else if 'cap' in input}
-                  <kbd>{input.cap}</kbd>
-                {:else}
-                  <span class="words">{$t(input.word)}</span>
-                {/if}
-              {/each}
-            </span>
-          {/each}
+        <span class="line" use:fades={[$place, $controls, $t, $waiting]}>
+          {#if !$waiting}{@render hints(slide)}{/if}
         </span>
       </div>
     {/each}
   </div>
   {@render arrow(1)}
 </section>
+{#if $waiting}
+  <div id="automata-floating-hint" class="automata-floating-hint" use:inBox role="note">
+    <i aria-hidden="true"></i>{@render hints(inUse)}
+  </div>
+{/if}
 
 <style>
+  .automata-controls-banner,
+  .automata-floating-hint {
+    font:
+      500 15px/1.2 var(--automata-letters, 'Noto Sans'),
+      system-ui,
+      -apple-system,
+      'Segoe UI',
+      sans-serif;
+  }
   .automata-controls-banner {
     box-sizing: border-box;
     display: flex;
@@ -150,12 +172,40 @@
     background: #14141c;
     color: #fff;
     border-top: 1px solid #2e2e3a;
-    font:
-      500 15px/1.2 var(--automata-letters, 'Noto Sans'),
-      system-ui,
-      -apple-system,
-      'Segoe UI',
-      sans-serif;
+  }
+  /* Board 7: a white pill at the bottom middle of the game's box, over the dimmed picture; taps go through to it. */
+  .automata-floating-hint {
+    position: absolute;
+    z-index: 31;
+    left: 50%;
+    bottom: 10px;
+    transform: translateX(-50%);
+    pointer-events: none;
+    box-sizing: border-box;
+    max-width: calc(100% - 16px);
+    min-height: 44px;
+    padding: 8px 18px 8px 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #fff;
+    color: #131a22;
+    box-shadow: 0 6px 24px #0006;
+    font-weight: 600;
+  }
+  .automata-floating-hint i {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid;
+  }
+  /* "Tap to try" keeps clear of the bar: its middle moves up by the bar's room. */
+  :global(.automata-press-to-start:has(~ .automata-floating-hint)) {
+    padding-bottom: 64px;
   }
   .turn {
     flex: none;

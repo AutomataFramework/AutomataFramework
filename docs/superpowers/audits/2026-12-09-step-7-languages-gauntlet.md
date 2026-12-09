@@ -434,6 +434,13 @@ Open for the menus pieces, none of it a fix a builder owes yet:
   S7-1d's answer (12:42Z): the fault was d5e454b's and was fixed in 1e21929 by the `comeBackTo > 0` guard; the case
   passes on `computer` at d81a452 by its run, and it made no commit. Two builders' words differ, so the lead asked
   critic C at 12:43Z to run the case at d81a452 and read ci 48304168991; no round is counted until it has.
+  **Settled by critic C (12:46Z): S7-1d is right, and no round is counted.** All of `access.spec` passed three
+  times on `computer` and `small-phone` at d81a452 (57 pass, 3 skipped by profile), line 551 among them; with the
+  guard taken out, line 551 fails on `computer`. S7-1c's red was most likely from a tree without 1e21929.
+- ci 48304168991 on d81a452 (read by critic C, 12:46Z): browser 4 of 10 (job 148304162622) failed only on `[tablet]
+  tools newcomer.spec.ts:172`; the other nine pieces were cancelled. It is the `newcomer` journey's first run on
+  this branch, and it is red on WebKit: G5 is NOT closed. Whose it is (S7-1b's README walk, or S7-1c's packs and
+  fonts in a built game) is read from the job's log by S7-1c, who owns the pull request, and by critic B.
 
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins

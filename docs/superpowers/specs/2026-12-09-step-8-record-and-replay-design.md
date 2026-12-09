@@ -289,8 +289,8 @@ Unit S8-1, Framework. Game speed for the player (row 8-q) and replays in the she
     video and save screenshot option for the specific frame"; "sandbox vs no sandbox ... sandbox is like Xbox live
     where it only sends it to Xbox, non sandbox is where it goes to device"). Drawn as board 4b of the mockup,
     version 1796833397-2695.** Two icon buttons sit at the top right beside the cross, where nothing sat before
-    (owner 16:22 UTC: the bar placement was "unelegant", "especially on mobile"; placement A or B on board 4b is
-    the owner's card): a camera, "Save a picture of this moment", and a film camera, "Save the video". The bar
+    (owner 16:22 UTC: the bar placement was "unelegant", "especially on mobile"; owner card 17:07 UTC: "A: two buttons
+    beside the cross", board 4b): a camera, "Save a picture of this moment", and a film camera, "Save the video". The bar
     keeps only play, the line, the time and the speeds. The picture is a PNG of the game's canvas at its own pixel size at the moment shown,
     saved at once, the replay playing or paused as it was. The video is an MP4 (H.264, made frame by frame with WebCodecs and Mediabunny, the one new dependency, owner
     16:22 UTC "Add mediabunny") of the whole round at the

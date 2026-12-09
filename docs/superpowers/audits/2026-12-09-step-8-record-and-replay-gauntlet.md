@@ -280,3 +280,5 @@ at 48697fa (same `replay.spec`): on tablet the touch walk, drag and cancel (`rep
 19, 212 px box), S8-1d's, in its round 2 fix. Lead lesson: each lead-file push to the slice branch cancelled the
 pull request's running CI (three runs lost); the lead now commits its log locally and pushes it only with a builder's
 push window or at a milestone.
+- 2026-12-09T17:07Z, the owner (card): "A: two buttons beside the cross". G9b (criterion 11a) starts: words and the
+  host member by S8-1a, the build by S8-1c; then one critic, at most 2 rounds.

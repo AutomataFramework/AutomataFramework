@@ -122,8 +122,6 @@ line.
 | 2026-12-09 06:40 | D4, the Gauntlet bar | the plan's checks and the mockup, 3 rounds | add a comparison round with named games before the slice end |
 | 2026-12-09 06:40 | D5, sound in a replay | effects at Normal speed only; music untouched | one rule in the viewer (criterion 15): a few lines either way |
 
-Kept, 2026-12-09 18:17 UTC: D2 to D5 are the owner's own choices now (Owner, 2026-12-09 18:17 UTC: "Approved for all").
-
 ## Outcome
 
 A player steers a square through three gates to a flag. The game slows for a moment as they reach it, then the win

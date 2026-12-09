@@ -223,3 +223,7 @@ floors, speed radios are Tab stops, a long clock instead of reopening in "6, 15"
 - 2026-12-09T16:12Z, the owner: "for the replay one, we need a way of hiding and showing the UI so when people record
   it's not in the way". Drawn first (owner's mockup-first rule) as board 4b of the mockup (version 1796832824-ff10)
   and written as criterion 11a. It joins G9 and goes to S8-1c after F1, once the owner OKs board 4b.
+- 2026-12-09T16:14-16:16Z, the owner, in place of the hide button: a Save that goes to the device, or to the host
+  when sandboxed (Ruken, hook only); an MP4 at the size and frame rate played, well compressed, plus a picture of one
+  moment. Board 4b redrawn (mockup version 1796833001-a055); criterion 11a rewritten. How the MP4 is made is an
+  owner card (a new dependency is the owner's).

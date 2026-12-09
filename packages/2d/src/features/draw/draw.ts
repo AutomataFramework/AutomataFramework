@@ -1,5 +1,4 @@
-import { type Context, type State, type Trait, entitiesOf, position2D, set, trait } from '@automataframework/core'
-import { drawnPlace2D, notePlaces2D } from './places.ts'
+import { type State, type Trait, entitiesOf, position2D, set, trait } from '@automataframework/core'
 import { drawCircle2D, drawRect2D } from '../shapes/shapes.ts'
 import { drawSprite2D } from '../sprites/sprites.ts'
 import { drawText2D } from '../text/text.ts'
@@ -21,33 +20,24 @@ const labelFields = { text: '', size: 16, color: '#ffffff', align: 'left' as 'le
 export const label2D: Trait<typeof labelFields> = trait('label2D', labelFields)
 
 /**
- * Notes where each thing was a tick ago, before each step of the running game, so `drawEntities2D` can draw it
- * gliding between ticks. The 2D stage calls it once when it opens. Gives back the call that stops it.
- */
-export const noteDrawnPlaces2D = (own?: Context): (() => void) =>
-  notePlaces2D((entity) => entity.get(sprite2D)?.rotation, own)
-
-/**
  * Draws every thing that has a `position2D` and a `shape2D`, `sprite2D` or `label2D`, in the order the things were
- * made, and on each its shape, then its picture, then its words (Facade over the draw calls). Each is drawn between
- * where it was a tick ago and where it is by `stepShare()` (`drawnPlace2D`), so moving things glide. A game that only
- * shows things needs no `draw` of its own; one that also draws by hand still can.
+ * made, and on each its shape, then its picture, then its words (Facade over the draw calls). A game that only shows
+ * things needs no `draw` of its own; one that also draws by hand still can.
  */
 export function drawEntities2D(state: State<unknown>): void {
   for (const entity of entitiesOf(state.world)) {
-    const place = entity.get(position2D)
-    if (place === undefined) continue
-    const picture = entity.get(sprite2D)
-    const at = drawnPlace2D(state, entity, { x: place.x, y: place.y, rotation: picture?.rotation })
+    const at = entity.get(position2D)
+    if (at === undefined) continue
     const form = entity.get(shape2D)
     if (form !== undefined) {
       if (form.kind === 'circle') drawCircle2D(at.x, at.y, form.radius, form.color)
       else drawRect2D(at.x, at.y, form.width, form.height, form.color)
     }
+    const picture = entity.get(sprite2D)
     if (picture !== undefined)
       drawSprite2D(picture.id, at.x, at.y, {
         scale: picture.scale,
-        rotation: at.rotation ?? picture.rotation,
+        rotation: picture.rotation,
         flipX: picture.flipX,
         alpha: picture.alpha,
         ...(picture.frame >= 0 ? { frame: picture.frame } : {}),

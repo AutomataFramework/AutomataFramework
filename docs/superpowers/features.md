@@ -235,8 +235,6 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A game can ask for a slow moment, and its hash is the same with or without it | `packages/core/tests/features/game/slow-motion.test.ts` | "the hash of a play is the same with and without the calls" |
 | Any moment of a round just played is found again exactly | `packages/core/tests/features/plays/round.test.ts` | "a seek to every 37th tick gives that tick hash" |
 | A long round keeps only its last 10 minutes | `packages/core/tests/features/plays/round.test.ts` | "a round of 40,000 ticks holds 36,000 or fewer, and every seek inside it agrees" |
-| Moving things glide between steps; a new game, a load and a jump never slide them | `packages/2d/tests/features/draw/places.test.ts` | "a state put back on exactly the noted tick plus 1 draws everything at its place" |
-| A moving square is drawn half way between its last two places | `packages/2d/tests/features/draw/draw.spec.ts` | "at share 0.5 a moving square is drawn half way between its last two places" |
 
 ## Making art (`art`)
 

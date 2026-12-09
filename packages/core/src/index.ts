@@ -13,7 +13,7 @@ export {
   win,
 } from './features/game/game.ts'
 export { random } from './features/game/random.ts'
-export { beforeStep, drawFrame, step, stepShare } from './features/game/tick.ts'
+export { drawFrame, step } from './features/game/tick.ts'
 export { orderProblemDetails, orderProblems, over, playing, set, timed, timeSystems } from './features/game/systems.ts'
 export { recordChanges } from './features/game/changes.ts'
 export type { Change } from './features/game/changes.ts'

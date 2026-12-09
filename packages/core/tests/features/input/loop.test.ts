@@ -151,31 +151,6 @@ test('with no speed, the loop is as it was: 60 steps a second', () => {
   expect(Math.abs(steps - 600)).toBeLessThanOrEqual(1)
 })
 
-// Step 8, criterion 2: draw is told how far along the next step is, from 0 up to but not 1.
-test('frames of 1/120 s hand draw shares of 0.5, 0, 0.5, 0', () => {
-  const fake = fakeEnv()
-  const shares: number[] = []
-  startLoop({ step: () => {}, draw: (share) => shares.push(share), onError: () => {} }, fake.env)
-  fake.frame(0)
-  for (let n = 1; n <= 8; n += 1) fake.frame((n * 1000) / 120)
-  const expected = [0, 0.5, 0, 0.5, 0, 0.5, 0, 0.5, 0]
-  expect(shares).toHaveLength(expected.length)
-  shares.forEach((share, index) => {
-    expect(Math.abs(share - (expected[index] as number))).toBeLessThanOrEqual(0.01)
-    expect(share).toBeGreaterThanOrEqual(0)
-    expect(share).toBeLessThan(1)
-  })
-})
-
-test('at half speed, frames of 1/60 s hand draw shares of 0, 0.5, 0, 0.5', () => {
-  const fake = fakeEnv()
-  const shares: number[] = []
-  startLoop({ step: () => {}, draw: (share) => shares.push(share), onError: () => {}, speed: () => 0.5 }, fake.env)
-  fake.frame(0)
-  for (let n = 1; n <= 3; n += 1) fake.frame((n * 1000) / 60)
-  expect(shares.map((share) => Math.round(share * 100) / 100)).toEqual([0, 0.5, 0, 0.5])
-})
-
 // Criterion 1: a play is the same at any speed. One fixture of inputs, by tick, through the loop at 0.5, 1 and 2.
 type Walker = { x: number; y: number }
 const walker: Game<Walker> = {

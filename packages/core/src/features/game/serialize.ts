@@ -30,6 +30,5 @@ export function restoreState<GameState>(
   own.slowMotion = 1
   const back = restore(own.world, entities ?? [])
   if (!back.ok) return back
-  own.restarts += 1
   return { ok: true, state: attach<GameState>(rest) }
 }

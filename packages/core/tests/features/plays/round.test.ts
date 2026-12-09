@@ -13,8 +13,10 @@ import {
   restoreState,
   seekRound,
   serialize,
+  slowMotion,
   step,
   takeCheckpoint,
+  takeSlowMotion,
   takePress,
   wasPressed,
 } from '../../../src/index.ts'
@@ -39,7 +41,10 @@ const runner: Game<Runner> = {
       entity.set(position2D, { x: at.x + (state.game.jumps % 3), y: (at.y + state.tick) % 97 })
     }
     if (state.tick % 400 === 399) state.world.spawn(position2D({ x: state.tick, y: 1 }))
-    if (state.tick % 250 === 120) checkpoint()
+    if (state.tick % 250 === 120) {
+      checkpoint()
+      slowMotion(0.5)
+    }
     return state
   },
 }
@@ -215,4 +220,18 @@ test('a step after the outcome is not kept', () => {
   const round = recorder.finish(state)
   expect(round.last).toBe(6)
   expect(ticksKept(round)).toBe(6)
+})
+
+test('a checkpoint or slow moment asked during a jump is cleared: a jump is not play', () => {
+  const { round } = fixture()
+  // The step from tick 120 to 121 calls checkpoint() and slowMotion(0.5); a seek to 121 ends on that very step.
+  seekRound(runner, round, 121)
+  expect(takeCheckpoint()).toBe(false)
+  expect(takeSlowMotion()).toBe(1)
+  // Played as it was, the same step marks both.
+  let state = seekRound(runner, round, 120)
+  state = step(runner, state, structuredClone(inputsFor(2000, 3)[120] as Inputs))
+  expect(state.tick).toBe(121)
+  expect(takeCheckpoint()).toBe(true)
+  expect(takeSlowMotion()).toBe(0.5)
 })

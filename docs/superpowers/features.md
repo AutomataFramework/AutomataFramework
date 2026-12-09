@@ -302,6 +302,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | In the example's 212 px frame with the notice up, every menu, pause and win button shows whole; the notice steps beside the screen | `packages/shell/tests/journeys/small-screens.spec.ts` | "with the notice up, in" |
 | A built game keeps the debug library's licence line | `packages/tools/tests/features/commands/debug-licence.test.ts` | "each chunk of the ?debug library in a built game starts with its licence line" |
 | After a language is picked, "Keep it?" counts down from 10 and keeps it, by each way of the device | `packages/shell/tests/journeys/languages.spec.ts` | "counts down, and keeps it, by each way of this profile" |
+| An arrow pressed the moment "Keep it?" is answered keeps its focus; the language's row is not put back over it | `packages/shell/tests/journeys/languages.spec.ts` | "an arrow pressed in the frame after "Keep it?" is answered keeps its focus" |
 | Left alone, the count runs out and the language from before comes back | `packages/shell/tests/journeys/languages.spec.ts` | "1: left alone, the count runs out" |
 | The other button, Escape and Back put the language from before back | `packages/shell/tests/journeys/languages.spec.ts` | "each put the language from before back" |
 | A reload during the count starts in the language from before | `packages/shell/tests/journeys/languages.spec.ts` | "3: a reload 3 s into the count starts in the language from before" |

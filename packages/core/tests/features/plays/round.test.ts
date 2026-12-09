@@ -100,7 +100,10 @@ const fixture = (): Played => playRound(newState(runner, { players: 1, seed: 7 }
 test('a seek to every 37th tick gives that tick hash', () => {
   const { round, hashes } = fixture()
   for (let tick = 0; tick <= 2000; tick += 37) {
-    expect({ tick, hash: hashState(seekRound(runner, round, tick)) }).toEqual({ tick, hash: hashes.get(tick) ?? 'not noted' })
+    expect({ tick, hash: hashState(seekRound(runner, round, tick)) }).toEqual({
+      tick,
+      hash: hashes.get(tick) ?? 'not noted',
+    })
   }
 })
 
@@ -116,7 +119,10 @@ test("a seek to the end gives the end's hash and tick", () => {
 test('seeks back and forth in any order agree', () => {
   const { round, hashes } = fixture()
   for (const tick of [1999, 3, 1200, 1199, 300, 299, 301, 0, 1650, 600, 2000, 17]) {
-    expect({ tick, hash: hashState(seekRound(runner, round, tick)) }).toEqual({ tick, hash: hashes.get(tick) ?? 'not noted' })
+    expect({ tick, hash: hashState(seekRound(runner, round, tick)) }).toEqual({
+      tick,
+      hash: hashes.get(tick) ?? 'not noted',
+    })
   }
 })
 
@@ -140,7 +146,10 @@ test('a round begun from a loaded state agrees', () => {
   expect(round.first).toBe(500)
   expect(round.last).toBe(1500)
   for (const tick of [500, 501, 777, 1100, 1500]) {
-    expect({ tick, hash: hashState(seekRound(runner, round, tick)) }).toEqual({ tick, hash: hashes.get(tick) ?? 'not noted' })
+    expect({ tick, hash: hashState(seekRound(runner, round, tick)) }).toEqual({
+      tick,
+      hash: hashes.get(tick) ?? 'not noted',
+    })
   }
 })
 
@@ -158,7 +167,10 @@ test('a round of 40,000 ticks holds 36,000 or fewer, and every seek inside it ag
   expect(ticksKept(round)).toBe(round.last - round.first)
   expect(round.parts[0]?.memento.tick).toBe(round.first)
   for (const tick of sampled) {
-    expect({ tick, hash: hashState(seekRound(runner, round, tick)) }).toEqual({ tick, hash: hashes.get(tick) ?? 'not noted' })
+    expect({ tick, hash: hashState(seekRound(runner, round, tick)) }).toEqual({
+      tick,
+      hash: hashes.get(tick) ?? 'not noted',
+    })
   }
   expect(round.marks.length).toBeGreaterThan(0)
   expect(round.marks.every((tick) => tick >= round.first)).toBe(true)

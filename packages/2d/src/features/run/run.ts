@@ -115,10 +115,10 @@ async function start<GameState>(
       state = setState(provide(own, () => step(game, state, feed.next(reader.read))))
       updateMs += performance.now() - begun
     },
-    draw() {
+    draw(share) {
       stage.timeUpdate(updateMs)
       updateMs = 0
-      stage.draw(game, state)
+      stage.draw(game, state, share)
       api.ready = true
     },
     // The game's own code failed: the loop stops, and the browser reports it as it would any error on the page.

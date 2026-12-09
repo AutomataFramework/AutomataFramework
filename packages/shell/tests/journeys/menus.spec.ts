@@ -343,6 +343,13 @@ test('a stick held while walking does not run the focus off Resume when the game
   await watchMoves(page)
   await padPress(page, 9)
   await screenIs(page, 'pause')
+  // Still held for the pause screen's first frames, where a repeat that kept counting in play would fire at once; then
+  // let go, before the screen's own wait (800 ms of real time) could end on a slow machine (flaky record 12-08).
+  await frames(page, 3)
+  await page.evaluate(() => {
+    const pad = (window as unknown as Record<string, { axes: number[] }>)['__pad']
+    if (pad) pad.axes = [0, 0, 0, 0]
+  })
   await landed(page, 'Paused')
   await frames(page, 20)
   expect(await page.evaluate(() => document.activeElement?.textContent?.trim()), 'the focus stays on Resume').toBe(

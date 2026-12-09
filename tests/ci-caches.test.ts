@@ -176,3 +176,10 @@ describe('the number of browser pieces is the Settings line', () => {
     expect(tests).toContain(`--workers=${packedFor} `)
   })
 })
+
+// Owner, 14:03 UTC 2026-12-09: one red browser piece must not cancel the others, so one run names every failure.
+describe('every browser piece runs to its end', () => {
+  test('the browser matrix does not fail fast', () => {
+    expect(browser).toMatch(/\n {4}strategy:\n {6}fail-fast: false\n {6}matrix:\n/)
+  })
+})

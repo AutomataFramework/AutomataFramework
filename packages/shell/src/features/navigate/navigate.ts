@@ -49,6 +49,8 @@ export function createNavigator(options: {
   answer(id: string): void
   /** A word by its message name, in the language now chosen. */
   word(name: string, inputs?: Record<string, unknown>): string
+  /** On a device with a mouse, play pauses when the window is left; false when the page file turns it off. */
+  pauseWhenAway?: boolean
 }) {
   const { flow, session, events } = options
   const view = atom<View>({ kind: 'none' })

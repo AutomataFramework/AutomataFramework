@@ -92,6 +92,7 @@ export function makeHost(parts: {
     t,
     settings: settings.store,
     set: (name, value) => settings.set(name, value),
+    changeLanguage: (code) => settings.set('language', code),
     send: (event) => parts.events.emit('send', event),
     hasSave: parts.session.hasSave,
     languages: parts.languages,

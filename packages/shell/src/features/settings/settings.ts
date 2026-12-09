@@ -30,6 +30,8 @@ export type Settings = {
   buzz: boolean
   /** The player has answered "Pick your language" (or played before it was asked). */
   languagePicked: boolean
+  /** While "Keep it?" asks: the language the player came from, so a page closed mid-count starts in it; '' is none. */
+  languageBefore: string
   /** The player has seen the flashing-lights warning. */
   flashSeen: boolean
   /** The player has been told this device has no graphics card the game can use: once is enough. */
@@ -116,6 +118,7 @@ const fits: { [Key in SettingName]: (value: unknown) => boolean } = {
   graphics: (v) => levelOf(v, 3),
   buzz: (v) => typeof v === 'boolean',
   languagePicked: (v) => typeof v === 'boolean',
+  languageBefore: (v) => typeof v === 'string',
   flashSeen: (v) => typeof v === 'boolean',
   gpuNoted: (v) => typeof v === 'boolean',
   narrate: (v) => typeof v === 'boolean',
@@ -186,6 +189,7 @@ export function createSettings(
     graphics: 0,
     buzz: true,
     languagePicked: false,
+    languageBefore: '',
     flashSeen: false,
     gpuNoted: false,
     narrate: false,
@@ -209,6 +213,7 @@ export function createSettings(
         if (fits[name](saved[name])) (current as Record<string, unknown>)[name] = saved[name]
       }
       if (!languages.includes(current.language)) current.language = base.language
+      if (!languages.includes(current.languageBefore)) current.languageBefore = ''
       // Bindings from another version of the controls file are only kept when there is one for each player.
       if (current.bindings.length !== base.bindings.length) current.bindings = base.bindings
       // Bindings kept from before the mouse take the controls file's mouse inputs.

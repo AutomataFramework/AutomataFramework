@@ -86,6 +86,10 @@
 /** @typedef {{}} Importsave1Inputs */
 /** @typedef {{}} Inuse1Inputs */
 /** @typedef {{}} Keepit1Inputs */
+/** @typedef {{ language: NonNullable<unknown> }} Keeplanguage1Inputs */
+/** @typedef {{ before: NonNullable<unknown> }} Keeplanguageback2Inputs */
+/** @typedef {{ before: NonNullable<unknown> }} Keeplanguagebody2Inputs */
+/** @typedef {{ language: NonNullable<unknown> }} Keeplanguageyes2Inputs */
 /** @typedef {{}} Keepplaying1Inputs */
 /** @typedef {{}} LanguageInputs */
 /** @typedef {{}} Layoutnormal1Inputs */
@@ -195,6 +199,7 @@
 /** @typedef {{}} Scrollright1Inputs */
 /** @typedef {{}} Scrolltwofingers2Inputs */
 /** @typedef {{}} Scrollup1Inputs */
+/** @typedef {{ seconds: NonNullable<unknown> }} Secondsleft1Inputs */
 /** @typedef {{}} Seethecode2Inputs */
 /** @typedef {{}} SettingsInputs */
 /** @typedef {{}} Sizebig1Inputs */
@@ -570,6 +575,22 @@ export const inuse1 = /** @type {(inputs: Inuse1Inputs) => LocalizedString} */ (
 
 export const keepit1 = /** @type {(inputs: Keepit1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Conservarla`)
+};
+
+export const keeplanguage1 = /** @type {(inputs: Keeplanguage1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`¿Seguir en ${i?.language}?`)
+};
+
+export const keeplanguageback2 = /** @type {(inputs: Keeplanguageback2Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Volver a ${i?.before}`)
+};
+
+export const keeplanguagebody2 = /** @type {(inputs: Keeplanguagebody2Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Si no eliges, el juego vuelve a ${i?.before}.`)
+};
+
+export const keeplanguageyes2 = /** @type {(inputs: Keeplanguageyes2Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Seguir en ${i?.language}`)
 };
 
 export const keepplaying1 = /** @type {(inputs: Keepplaying1Inputs) => LocalizedString} */ () => {
@@ -1006,6 +1027,10 @@ export const scrolltwofingers2 = /** @type {(inputs: Scrolltwofingers2Inputs) =>
 
 export const scrollup1 = /** @type {(inputs: Scrollup1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Desplazar arriba`)
+};
+
+export const secondsleft1 = /** @type {(inputs: Secondsleft1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.seconds} segundos`)
 };
 
 export const seethecode2 = /** @type {(inputs: Seethecode2Inputs) => LocalizedString} */ () => {

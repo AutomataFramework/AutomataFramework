@@ -234,6 +234,8 @@ const pageSchema = z.strictObject({
    * such as an example.
    */
   controlsBanner: z.boolean().optional(),
+  /** On unless false. On a device with a mouse, play pauses when the game's window is left (its `blur`). */
+  pauseWhenAway: z.boolean().optional(),
 })
 
 /** The `credits` content kind. Formats may change. */
@@ -251,6 +253,8 @@ export type Flow = z.infer<typeof flowSchema>
 export type Theme = z.infer<typeof themeSchema>
 export type Credits = z.infer<typeof creditsSchema>
 export type PageFile = z.infer<typeof pageSchema>
+/** On unless the page file says false: on a device with a mouse, play pauses when the window is left. */
+export const pauseWhenAway = (page: Partial<PageFile>): boolean => page.pauseWhenAway !== false
 
 let defined = false
 /** Teaches `/core` the shell's content kinds, so a mistake in one of its files is named with its file and line. */

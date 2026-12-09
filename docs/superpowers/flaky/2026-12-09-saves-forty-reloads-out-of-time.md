@@ -20,9 +20,9 @@ test, and the loss is the game's own timer.
 - Before step 7: the test (step 5, 9e15484, 2026-12-08) and the 6 s level (2026-12-03) are both older than step 7,
   so `main` has had the same risk since step 5. Not the `saves.spec.ts:90` flake seen on main earlier today.
 - Never retried to green.
-- Fix (not made: `saves.spec.ts` is not S7-1d's file; for its owner): the second half starts a new game every few
-  rounds as the first half does, or loads from a fresh game at round 30, so no run of reloads can spend the timer;
-  or the test checks `ticksLeft` and starts a new game when under 120. Any of these keeps what the test proves (each
-  reload after a hide still reads the Autosave).
+- Fix: in the second half, a game with under 120 ticks (2 s) left when the round ends is started afresh in the next
+  round (Back and New game from the saves screen, as the first half does) instead of loading the Autosave. Every
+  round still hides, reloads and reads the Autosave; nothing the test asserts changed. After the fix, 12 of 12 passed
+  (`--repeat-each 4 --workers 4`, then `--repeat-each 8 --workers 4`, computer), where it had failed 1 of 4.
 
-Open.
+Closed: 2026-12-09, by the step 7 commit that changed `saves.spec.ts` (Gauntlet lead's word, review I1 of #190).

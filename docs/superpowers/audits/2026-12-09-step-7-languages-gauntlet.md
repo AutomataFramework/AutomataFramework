@@ -13,7 +13,8 @@ Slice branch for S7-1: `claude/project-thread-gnqrva`, cut from df27703. S7-1c o
 
 Every criterion's own check passes when the critic runs it, and each changed screen matches its board of the mockup
 (https://claude.ai/artifact/1s8zkHn2rR3F1C9K5ZuTru, version 1796793146-fd70, approved "as drawn", then "Step 7
-approved" at 05:13 UTC), measured from the pixels. No other game is compared. Stop after 3 rounds and report the bar
+approved" at 05:13 UTC), measured from the pixels. No other game is compared. (Owner, 14:03 UTC 12-09: at most 2 critique rounds per piece from now on; what is left
+after round 2 becomes a queue row and does not hold the step open.) Stop after 3 rounds and report the bar
 reached, the evidence and what is left.
 
 The owner's words that join the bar, each judged where it bites:
@@ -162,6 +163,8 @@ line here, with what it would take to undo:
   07:11 UTC, so the 04:55 UTC word ("until I wake up") may have ended then; the retrospective's thread reads it so.
   N5 (11:08Z) and the `pieces` carry (11:11Z) were taken after 07:11. Neither is an owner's approval until the owner
   says so: both are shown to them as choices made without them, each with its way back above.
+- 2026-12-09T14:05Z, **answered by the owner**: on the card below the owner chose "Split into two parts of 200".
+  The split built at a3acfff stands as the owner's choice; nothing is left to reverse. Owed: an owner-rules.md line.
 - 2026-12-09T11:23Z, **not taken, asked**: S7-1c's `languages` part is at 311 lines against a budget of 200 (the
   spec estimated 135) and asked for 330. The owner's rule (2026-12-02 15:39 UTC) is that a full part is split, not
   raised, and the spec says a part over its budget is a new card. The lead put one card to the owner in this

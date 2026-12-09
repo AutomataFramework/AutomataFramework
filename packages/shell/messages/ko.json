@@ -252,5 +252,6 @@
   "hintPlayPause": "재생 또는 일시 정지",
   "hintJump": "이동",
   "hintSpeed": "속도",
-  "hintOpen": "열기"
+  "hintOpen": "열기",
+  "replay": "리플레이"
 }

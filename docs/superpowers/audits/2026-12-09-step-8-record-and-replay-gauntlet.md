@@ -282,3 +282,6 @@ pull request's running CI (three runs lost); the lead now commits its log locall
 push window or at a milestone.
 - 2026-12-09T17:07Z, the owner (card): "A: two buttons beside the cross". G9b (criterion 11a) starts: words and the
   host member by S8-1a, the build by S8-1c; then one critic, at most 2 rounds.
+- 2026-12-09T17:10Z: S8-1a's G9b part at 365520e: eight words in six languages ("Ruken" a `{host}` input), seam
+  `Host.files = { sandboxed, hostName?, saveFile(file, name) }` with a download stand-in at
+  `make-host/downloads.ts`; tests first; `host` 402/450, `facade` 237/250. S8-1c building.

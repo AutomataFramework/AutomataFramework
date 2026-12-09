@@ -2,9 +2,6 @@
 // the shell's words in six languages and one font, Noto Sans, with a language's pack and letters fetched only when it is
 // picked; never a blank letter and never a wait. The test game lists two languages, so most cases play a copy built with
 // all six listed and the game's own words for the four new ones from `tests/fixtures/languages/`.
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import type { Page, Request, TestInfo } from '@playwright/test'
 import {
   type Way,
@@ -14,52 +11,16 @@ import {
   frames,
   keptSettings,
   open,
+  padPress,
   padStandIn,
   pressBy,
   reopened,
   screenIs,
   test,
 } from '../lib/fixture.ts'
-import { buildGame, gameDir, oneAtATime, serve } from '../lib/test-game.ts'
+import { builtWithSix, closeSix, names, shellWords, six } from '../lib/six-languages.ts'
 
-const shellDir = fileURLToPath(new URL('../../', import.meta.url))
-const six = ['en', 'es', 'pt', 'ja', 'zh', 'ko'] as const
-const names: Record<string, string> = {
-  en: 'English',
-  es: 'Español',
-  pt: 'Português',
-  ja: '日本語',
-  zh: '中文',
-  ko: '한국어',
-}
-/** The shell's own words in a language, as its pack (or built-in file) has them. */
-const shellWords = (language: string): Record<string, string> =>
-  JSON.parse(readFileSync(join(shellDir, 'messages', `${language}.json`), 'utf8')) as Record<string, string>
-
-/** The test game built with all six languages listed, and served, once for each worker. */
-let sixGame: { built: string; url: string; close(): Promise<void> } | undefined
-async function builtWithSix(): Promise<{ built: string; url: string }> {
-  if (sixGame) return sixGame
-  // Beside the shell's own node_modules, so the copy finds the same packages the test game does.
-  const dir = mkdtempSync(join(shellDir, 'node_modules', '.six-languages-'))
-  cpSync(gameDir, dir, { recursive: true, filter: (path) => !path.includes('node_modules') })
-  for (const language of ['pt', 'ja', 'zh', 'ko'])
-    cpSync(join(shellDir, 'tests/fixtures/languages', `${language}.json`), join(dir, 'messages', `${language}.json`))
-  const listPath = join(dir, 'public/automata.json')
-  const list = JSON.parse(readFileSync(listPath, 'utf8')) as { languages: string[] }
-  list.languages = [...six]
-  writeFileSync(listPath, JSON.stringify(list))
-  const built = join(dir, 'dist')
-  mkdirSync(built, { recursive: true })
-  await oneAtATime(join(dir, 'node_modules', '.lock'), () => buildGame(dir, built))
-  const server = await serve(built)
-  sixGame = { built, ...server, close: async () => (await server.close(), rmSync(dir, { recursive: true })) }
-  return sixGame
-}
-test.afterAll(async () => {
-  await sixGame?.close()
-  sixGame = undefined
-})
+test.afterAll(closeSix)
 
 const send = (page: Page, event: string): Promise<void> => page.evaluate((e) => window['__automata'].send(e), event)
 const languages = (page: Page): Promise<{ fetched: string[]; count: number | null }> =>
@@ -169,18 +130,19 @@ test('1: left alone, the count runs out and every word of the Language screen is
   expect(await keptSettings(page)).toMatchObject({ language: 'en', languageBefore: '' })
 })
 
-test("1: the other button, Escape and the browser's Back each put the language from before back", async ({
+test("1: the other button, Escape, a pad's B and the browser's Back each put the language from before back", async ({
   page,
   game,
 }) => {
+  const touch = test.info().project.name !== 'computer'
+  if (!touch) await padStandIn(page)
   await open(page, game)
   await toLanguage(page)
-  const touch = await isTouch(page)
   const answers: [string, () => Promise<unknown>][] = [
     ['the other button', () => question(page).getByRole('button', { name: 'Back to English' }).click()],
     ["the browser's Back", () => page.goBack()],
   ]
-  if (!touch) answers.push(['Escape', () => page.keyboard.press('Escape')])
+  if (!touch) answers.push(['Escape', () => page.keyboard.press('Escape')], ["a pad's B", () => padPress(page, 1)])
   for (const [name, answer] of answers) {
     // oxlint-disable no-await-in-loop -- one answer after another
     await page.getByRole('radio', { name: 'Español', exact: true }).click()
@@ -212,6 +174,22 @@ test('edge: the page hidden 2 s into the count and shown 10 s later is back in t
   page,
   game,
 }) => {
+  // A hidden page's timers are slowed to one call a second and it draws no frames, as browsers do in the background:
+  // a count by timer ticks or frames would then be near 3 s, while a count by the clock is past its 10.
+  await page.addInitScript(() => {
+    const every = window.setInterval
+    window.setInterval = ((run: () => void, ms?: number) => {
+      let last = 0
+      return every(() => {
+        if (document.hidden && performance.now() - last < 1000) return
+        last = performance.now()
+        run()
+      }, ms)
+    }) as typeof window.setInterval
+    const frame = window.requestAnimationFrame
+    window.requestAnimationFrame = (run) =>
+      frame((time) => (document.hidden ? window.requestAnimationFrame(run) : run(time)))
+  })
   await open(page, game)
   await toLanguage(page)
   await page.getByRole('radio', { name: 'Español', exact: true }).click()
@@ -315,6 +293,32 @@ test('6: with the top contrast level and with the dyslexia-friendly letters, Jap
   }
 })
 
+test('1, 7: a question asked before the pack comes is in Japanese once it comes, and its way back stays English', async ({
+  page,
+}) => {
+  const six6 = await builtWithSix()
+  const held = Promise.withResolvers<void>()
+  await page.route(/\/ja-[\w-]+\.js$/, async (route) => {
+    await held.promise
+    await route.continue()
+  })
+  await open(page, six6.url)
+  await toLanguage(page)
+  await page.getByRole('radio', { name: '日本語', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Keep 日本語?' })).toBeVisible()
+  const before = await count(page)
+  held.resolve()
+  const ja = shellWords('ja')
+  const fill = (name: string, inputs: Record<string, string>): string =>
+    Object.entries(inputs).reduce((words, [key, value]) => words.replace(`{${key}}`, value), ja[name] ?? name)
+  await expect(question(page).getByRole('heading')).toHaveText(fill('keepLanguage', { language: '日本語' }))
+  await expect(question(page).locator('button.primary')).toHaveText(fill('keepLanguageYes', { language: '日本語' }))
+  await expect(question(page).getByRole('button', { name: 'Back to English' })).toBeVisible()
+  // The count goes on as it was: the words changed, the question did not start again.
+  expect(await count(page)).toBeLessThanOrEqual(before ?? 0)
+  expect(await count(page)).toBeGreaterThan(0)
+})
+
 test('7: while the pack and the letters are held back, the words show at once; once they come, Japanese', async ({
   page,
 }) => {
@@ -369,6 +373,18 @@ test("edge: a pack and letters that fail show English and the device's letters, 
   await send(page, 'back')
   await expect(page.getByRole('heading', { name: '設定' })).toBeVisible()
   expect(files.seen.filter((file) => file === 'pack ja').length).toBeGreaterThanOrEqual(2)
+  // The letters too: each Japanese font file asked for again, and loaded this time.
+  for (const weight of ['400', '700']) {
+    expect(files.seen.filter((file) => file === `noto-sans-ja-${weight}`).length, weight).toBeGreaterThanOrEqual(2)
+  }
+  const loadedJapanese = (): Promise<number> =>
+    page.evaluate(
+      () =>
+        [...document.fonts].filter(
+          (font) => font.family.replaceAll('"', '') === 'Noto Sans JP' && font.status === 'loaded',
+        ).length,
+    )
+  await expect.poll(loadedJapanese).toBeGreaterThanOrEqual(1)
 })
 
 test('edge: the Latin letters failing at start-up still reach the menu', async ({ page, game }) => {
@@ -419,7 +435,7 @@ test('8: the Language screen with six languages, at each text size and with the 
       await page.getByRole('radio', { name: nameOf(other), exact: true }).dispatchEvent('click')
       await expect(question(page)).toBeVisible()
       await frames(page, 2)
-      expect(await questionProblems(page, ['en', 'es', 'pt'].includes(other)), `${at}, the question`).toEqual([])
+      expect(await questionProblems(page), `${at}, the question`).toEqual([])
       if (textSize === 0 && !readableFont) await shoot(page, info, `keep-question-${other}-from-${language}`)
       await question(page).locator('button.primary').dispatchEvent('click')
       // oxlint-enable no-await-in-loop
@@ -443,7 +459,7 @@ test("8: in the example's short box (640 by 360, the game's box 212 px), the lis
       await page.getByRole('radio', { name: nameOf(other), exact: true }).dispatchEvent('click')
       await expect(question(page)).toBeVisible()
       await frames(page, 2)
-      expect(await questionProblems(page, language !== 'ja'), `${language}, the question`).toEqual([])
+      expect(await questionProblems(page), `${language}, the question`).toEqual([])
       await shoot(page, info, `short-box-keep-question-${other}-from-${language}`)
       await question(page).locator('button.primary').dispatchEvent('click')
       // oxlint-enable no-await-in-loop
@@ -546,8 +562,8 @@ const languageProblems = async (page: Page, back: string, short = false): Promis
  * What is wrong with the question as it shows: a part (title, count, line, a button) not whole inside the page, words
  * cut at the side, or (`wordsWhole`, for languages written with spaces) a word broken across two lines.
  */
-const questionProblems = async (page: Page, wordsWhole: boolean): Promise<string[]> =>
-  (await settled(page), page).evaluate((whole) => {
+const questionProblems = async (page: Page): Promise<string[]> =>
+  (await settled(page), page).evaluate(() => {
     const problems: string[] = []
     const card = document.querySelector('.automata-shell .modal [role="dialog"]')
     const parts = [...(card?.querySelectorAll<HTMLElement>('h1, .count, p.text, button') ?? [])]
@@ -558,15 +574,14 @@ const questionProblems = async (page: Page, wordsWhole: boolean): Promise<string
       if (box.top < -0.5 || box.bottom > innerHeight + 0.5 || box.left < -0.5 || box.right > innerWidth + 0.5)
         problems.push(`"${words}" is not whole on the page`)
       if (part.scrollWidth > part.clientWidth + 1) problems.push(`"${words}" is cut at the side`)
-      if (!whole) continue
       const text = [...part.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim())
       if (!text?.textContent) continue
       let at = 0
       for (const word of text.textContent.split(/\s+/)) {
         const start = text.textContent.indexOf(word, at)
         at = start + word.length
-        // Japanese, Chinese and Korean may break between any two letters.
-        if (!word || /[\u3000-\u9fff\uac00-\ud7af]/.test(word)) continue
+        // Japanese and Chinese may break between any two letters; Korean keeps its words whole, as English does.
+        if (!word || /[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]/.test(word)) continue
         const range = document.createRange()
         range.setStart(text, start)
         range.setEnd(text, at)
@@ -575,4 +590,4 @@ const questionProblems = async (page: Page, wordsWhole: boolean): Promise<string
       }
     }
     return problems
-  }, wordsWhole)
+  })

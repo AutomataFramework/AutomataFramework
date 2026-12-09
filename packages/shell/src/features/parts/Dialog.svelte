@@ -3,7 +3,7 @@
   import { shape } from '../theme/shape.ts'
   import { enter } from '../theme/moves.ts'
   import type { Look } from '../theme/default.ts'
-  import type { Dialog } from './parts.ts'
+  import type { Dialog, Words } from './parts.ts'
   import * as ui from '../theme/classes.ts'
 
   /** A question in a card the player must answer: its title, its line, and a button for each answer. */
@@ -19,7 +19,10 @@
     answer(id: string): void
   } = $props()
   const count = $derived(dialog.count)
-  const say = (words: string): string => (dialog.ready ? words : $t(words))
+  const say = (words: Words): string => {
+    const translate = $t
+    return typeof words === 'function' ? words() : translate(words)
+  }
 
   // The main answer takes the focus as the dialog opens, so keys, a pad and a screen reader start there; a frame late,
   // so the key that opened it does not answer it too. Arrows pressed before that frame already put the focus inside it.
@@ -53,7 +56,7 @@
   role="dialog"
   aria-modal="true"
   aria-labelledby="automata-dialog-title"
-  data-spoken={dialog.spoken}
+  data-spoken={dialog.spoken && say(dialog.spoken)}
   use:shape={{ corner: look.corners.card }}
   use:enter={'card'}
   use:first

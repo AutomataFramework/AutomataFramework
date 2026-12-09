@@ -17,6 +17,7 @@ import {
   test,
   walkTo,
 } from '../lib/fixture.ts'
+import { builtWithSix, closeSix, shellWords, six } from '../lib/six-languages.ts'
 
 type Size = { name: string; viewport?: { width: number; height: number }; page?: boolean }
 type Box = { left: number; top: number; right: number; bottom: number }
@@ -39,6 +40,8 @@ const said = {
     buttons: ['Seguir jugando', 'Guardar', 'Cargar', 'Ajustes', 'Menú principal'],
   },
 }
+
+test.afterAll(closeSix)
 
 const send = (page: Page, event: string): Promise<void> => page.evaluate((e) => window['__automata'].send(e), event)
 const settled = (page: Page): Promise<unknown> =>
@@ -175,6 +178,8 @@ const noticeProblems = (page: Page): Promise<string[]> =>
       const walker = document.createTreeWalker(words ?? popup, NodeFilter.SHOW_TEXT)
       for (let text = walker.nextNode(); text; text = walker.nextNode())
         for (const word of (text.textContent ?? '').matchAll(/\S+/g)) {
+          // Japanese and Chinese have no spaces and break between any two letters, as their readers expect.
+          if (/[\u3040-\u30ff\u3400-\u9fff]/.test(word[0])) continue
           const range = document.createRange()
           range.setStart(text, word.index)
           range.setEnd(text, word.index + word[0].length)
@@ -615,7 +620,7 @@ const thinSides: { name: string; size: Size; textSize: number }[] = [
   { name: 'a 620 by 212 box', size: { name: '620 by 212', viewport: { width: 620, height: 212 } }, textSize: 0 },
 ]
 for (const { name, size, textSize } of thinSides)
-  for (const language of ['en', 'es'])
+  for (const language of six)
     test(`20 (E2, I1): in ${name}, in ${language}, the notice is whole in the box and can be closed on the menu, Settings and pause`, async ({
       page,
       served,
@@ -624,7 +629,9 @@ for (const { name, size, textSize } of thinSides)
       await keep(page, { language, textSize, readableFont: false })
       await noGraphicsCard(page)
       await noticeStays(page)
-      const copy = await opened(page, served, size, { notice: true })
+      // English and Spanish are the test game's own; the other four need the copy that lists all six.
+      const game = language === 'en' || language === 'es' ? served : await builtWithSix()
+      const copy = await opened(page, game, size, { notice: true })
       try {
         const found: string[] = []
         const look = async (where: string): Promise<void> => {
@@ -651,7 +658,7 @@ for (const { name, size, textSize } of thinSides)
         await look('pause')
         expect(found).toEqual([])
         await notice(page)
-          .getByRole('button', { name: said[language as 'en' | 'es'].close, exact: true })
+          .getByRole('button', { name: shellWords(language)['close'] ?? 'Close', exact: true })
           .click()
         await expect(notice(page)).toHaveCount(0)
       } finally {

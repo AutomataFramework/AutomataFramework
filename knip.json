@@ -9,7 +9,7 @@
       "entry": ["src/index.ts", "src/browser.ts", "src/bin.ts", "tests/**/*.test.ts", "tests/**/*.spec.ts"],
       "project": ["src/**/*.{ts,svelte}", "tests/**/*.ts"],
       "ignore": ["tests/fixtures/**"],
-      "ignoreDependencies": ["@fontsource-variable/*", "@fontsource/*", "@inlang/plugin-message-format", "tailwindcss"]
+      "ignoreDependencies": ["@fontsource/*", "@inlang/plugin-message-format", "tailwindcss"]
     }
   },
   "ignore": [".claude/**"],

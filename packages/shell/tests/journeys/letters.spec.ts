@@ -199,10 +199,54 @@ test('22: the controls strip is in OpenDyslexic with the letters on, and in Noto
   }
 })
 
-// Step 7, criterion 13, N3 (4-n), mockup board 8: on the small phone with the letters on, each colour's name keeps to
-// one line where its row is wide enough, and none is cut.
+// Step 7, criterion 13, N3 (4-n), mockup board 8: with the letters on, each colour's name keeps to one line where its
+// row is wide enough for it; where it is not, it is whole: not cut, no ellipsis, broken only at a space. The small
+// phone upright (360) is too narrow for any name but Normal; at 460 every name fits. Both ways must run.
+type Measure = { text: string; fits: boolean; lines: number; cut: boolean; midWord: boolean; box: string }
+const measureNames = (page: Page): Promise<Measure[]> =>
+  page.locator('.automata-shell [role=radio] .lbl').evaluateAll((labels) =>
+    labels.map((label) => {
+      const look = getComputedStyle(label)
+      const box = label.getBoundingClientRect()
+      const text = [...label.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim())
+      const words = text?.textContent ?? ''
+      const range = document.createRange()
+      const top = (at: number): number => (
+        range.setStart(text as Node, at),
+        range.setEnd(text as Node, at + 1),
+        range.getBoundingClientRect().top
+      )
+      // A line that starts at a letter whose letter before is not a space was broken inside a word.
+      const midWord = [...words].some(
+        (letter, at) => at > 0 && top(at) > top(at - 1) + 1 && words[at - 1] !== ' ' && letter !== ' ',
+      )
+      // The row's room for its name: its width inside its padding, less the tick's place, held ticked or not.
+      const row = label.parentElement as HTMLElement
+      const rowLook = getComputedStyle(row)
+      const tick = (row.querySelector('.tick') as HTMLElement).getBoundingClientRect().width
+      const room =
+        row.clientWidth -
+        Number.parseFloat(rowLook.paddingLeft) -
+        Number.parseFloat(rowLook.paddingRight) -
+        (tick > 0 ? tick + Number.parseFloat(rowLook.columnGap) : 0)
+      label.style.whiteSpace = 'nowrap'
+      label.style.flex = 'none'
+      const whole = label.scrollWidth
+      label.style.whiteSpace = ''
+      label.style.flex = ''
+      return {
+        text: label.textContent ?? '',
+        fits: whole <= room + 0.5,
+        lines: Math.round(box.height / Number.parseFloat(look.lineHeight)),
+        cut:
+          label.scrollWidth > label.clientWidth + 1 || look.textOverflow === 'ellipsis' || look.visibility === 'hidden',
+        midWord,
+        box: `${Math.round(box.width)}x${Math.round(box.height)}`,
+      }
+    }),
+  )
 for (const language of ['en', 'es'])
-  test(`22: on a small phone with the letters on, each colour name is on one line, in ${language}`, async ({
+  test(`22: with the letters on, each colour name is on one line where it fits and whole where not, in ${language}`, async ({
     page,
     game,
   }, info) => {
@@ -220,17 +264,25 @@ for (const language of ['en', 'es'])
     for (const event of ['skip', 'settings', 'accessibility', 'colours']) await send(page, event)
     await screenIs(page, 'colours')
     await page.evaluate(() => document.fonts.ready)
-    const names = await page.locator('.automata-shell [role=radio] .lbl').evaluateAll((labels) =>
-      labels.map((label) => {
-        const line = Number.parseFloat(getComputedStyle(label).lineHeight)
-        const box = label.getBoundingClientRect()
-        return {
-          text: label.textContent ?? '',
-          lines: Math.round(box.height / line),
-          cut: label.scrollWidth > label.clientWidth + 1,
-        }
-      }),
-    )
-    expect(names.length).toBeGreaterThan(3)
-    for (const name of names) expect(name, name.text).toEqual({ text: name.text, lines: 1, cut: false })
+    const ran = { fits: 0, wraps: 0 }
+    for (const width of [360, 460]) {
+      // oxlint-disable-next-line no-await-in-loop -- one size after the other
+      await page.setViewportSize({ width, height: 640 })
+      // oxlint-disable-next-line no-await-in-loop -- one size after the other
+      const names = await measureNames(page)
+      expect(names.length).toBeGreaterThan(3)
+      for (const name of names) {
+        ran[name.fits ? 'fits' : 'wraps'] += 1
+        const want = name.fits ? { lines: 1 } : {}
+        expect(name, `${name.text} at ${width}`).toEqual({ ...name, ...want, cut: false, midWord: false })
+      }
+    }
+    expect(ran.fits, 'a name that fits was measured').toBeGreaterThan(0)
+    expect(ran.wraps, 'a name too wide for its row was measured').toBeGreaterThan(0)
+    // Picking a colour moves no name: each label's box is the same ticked or not.
+    await page.setViewportSize({ width: 360, height: 640 })
+    const before = (await measureNames(page)).map((name) => name.box)
+    await page.locator('.automata-shell [role=radio]').nth(1).click()
+    await expect(page.locator('.automata-shell [role=radio]').nth(1)).toHaveAttribute('aria-checked', 'true')
+    expect((await measureNames(page)).map((name) => name.box)).toEqual(before)
   })

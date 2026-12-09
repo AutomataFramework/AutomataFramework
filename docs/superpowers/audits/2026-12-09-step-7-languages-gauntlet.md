@@ -662,3 +662,14 @@ files (`step-7-menus/floating-bar.patch`).
   "Controls". Sent to S7-1d at 14:33Z: drop the label, and test 12 reads the accessible description. Critic C
   rechecks that fix only (round 2, the last).
 - Left, not holding: queue row 7-g.
+
+### Round 2, the fix judged (G14), the last: critic C at a222ebc (2026-12-09T14:53Z; report `audits-step-7-menus/critic-c-g14-round-2.md` in the project files). **G14 MEETS THE BAR.**
+
+- F1 fixed by S7-1d in 517eb2f: no `aria-label` on the bar; test 12 reads the accessible description. In the real
+  frame (640x360, the 212 px box) the cover is described by the bar's own words: keys en "Move ↑ ↓ Choose Enter",
+  keys ja "移動 ↑ ↓ 決定 Enter", touch en "Tap a button", touch ja "ボタンをタップ". With the label put back test 12
+  fails upright and sideways. `controls-banner.spec` 25 pass on `small-phone` and `computer`.
+- Still to read: the tablet piece of the first CI run on this head. No run started on 411a61f or a222ebc, because
+  #192 on `main` conflicted with the branch in `owner-rules.md`; the lead merged `main` to clear it.
+- G6's last fix (B2-1, S7-1c's 411a61f, with the merge of #191 in `top-bar.ts`, ca177e2) is with critic B since
+  14:50Z, as the one recheck.

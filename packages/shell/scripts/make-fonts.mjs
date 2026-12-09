@@ -1,6 +1,6 @@
 // Makes the shell's one font, Noto Sans, into `fonts/`: the Latin letters whole, and Japanese, Chinese and Korean
-// each cut to that language's everyday letters, two weights each. Run by hand, with Node (its text decoders know
-// the three old encodings): `node packages/shell/scripts/make-fonts.mjs`. It fetches its tool and its sources by
+// each cut to that language's everyday letters, two weights each. Run by hand, with Node 24 (its text decoders know
+// the three old encodings, and it reads `font-letters.ts` as it is): `node packages/shell/scripts/make-fonts.mjs`. It fetches its tool and its sources by
 // exact version into a folder outside the repo, so no package of ours depends on them; the files it makes are kept
 // in git, and `tests/fonts.test.ts` fails when one differs from `fonts/fonts.json`.
 import { execFileSync } from 'node:child_process'
@@ -10,6 +10,7 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { fontLetters } from './font-letters.ts'
 
 const tools = {
   'subset-font': '2.10.0',
@@ -76,7 +77,7 @@ function standardLetters({ encoding, rows }) {
   return letters
 }
 
-/** The letters a language's cut holds: its standard list, plain ASCII, and every letter of the shell's pack. */
+/** The letters a language's cut is asked for: its standard list, plain ASCII, and every letter of the shell's pack. */
 function lettersOf(code, language) {
   const ascii = Array.from({ length: 0x7f - 0x20 }, (_, index) => String.fromCodePoint(0x20 + index))
   const packFile = join(shell, 'messages', `${code}.json`)
@@ -86,8 +87,18 @@ function lettersOf(code, language) {
   return [...letters].toSorted((a, b) => a.codePointAt(0) - b.codePointAt(0))
 }
 
-/** One line per 64 letters, so the file reads in a diff. */
-function lines(letters) {
+/**
+ * What a language's two cut files really hold, one line per 64 letters so the file reads in a diff. A letter asked
+ * for that the source font lacks is not held, so it is not listed; the two weights must hold the same letters.
+ */
+function heldLines(code) {
+  const [regular, bold] = Object.keys(weights).map((weight) =>
+    [...fontLetters(readFileSync(join(out, `noto-sans-${code}-${weight}.woff2`)))]
+      .filter((point) => point >= 0x20)
+      .toSorted((a, b) => a - b),
+  )
+  if (regular.join() !== bold.join()) throw new Error(`The two ${code} cuts hold different letters.`)
+  const letters = regular.map((point) => String.fromCodePoint(point))
   const rows = []
   for (let index = 0; index < letters.length; index += 64) rows.push(letters.slice(index, index + 64).join(''))
   return `${rows.join('\n')}\n`
@@ -141,10 +152,10 @@ async function cut(code, language, letters, weight, name) {
 
 const cuts = Object.entries(languages).flatMap(([code, language]) => {
   const letters = lettersOf(code, language)
-  writeFileSync(join(out, `letters-${code}.txt`), lines(letters))
   return Object.entries(weights).map(([weight, name]) => cut(code, language, letters, weight, name))
 })
 fonts.push(...(await Promise.all(cuts)))
+for (const code of Object.keys(languages)) writeFileSync(join(out, `letters-${code}.txt`), heldLines(code))
 
 // One licence, OFL 1.1, with each source's own copyright line above it.
 const licence = (file) => readFileSync(file, 'utf8').trimEnd()

@@ -6,9 +6,9 @@
 This spec is a doc (lane 1) and merges on green once its plan audit passes (KIT-a). The slice is built the kit's way:
 the Gauntlet loop first, the slice end last. The build is three units, one pull request each, in three repos, then
 five slice-end units (table under "Units"). Staged because the units wait on each other. Spec and plan: this plan
-session, **Opus 5.5, high, standing in for Fable 5.2** (the owner's card of 2026-12-09 19:15 UTC asks Opus for every
+session, **Opus 5.5, standing in for Fable 5.2** (the owner's card of 2026-12-09 19:15 UTC asks Opus for every
 Fable role while Fable is at its usage limit; the coordinator's brief of 19:45 UTC names this session's model and
-effort). Plan audit: Opus 5.5, medium, a fresh thread. Slice lead: Fable 5.2, medium, or Opus 5.5 under the same
+effort; the session ran at high where Settings name medium for plans, noted by plan audit 1 as N7). Plan audit: Opus 5.5, medium, a fresh thread. Slice lead: Fable 5.2, medium, or Opus 5.5 under the same
 card. Builders, fixes and critics: Opus 5.5, medium. The one review of each lane 2 unit: Fable 5.2, medium, or Opus
 5.5 under the same card. The owner's 2026-12-01 17:21 UTC rule covers the merges. **No unit starts building before
 step 8's S8-1 pull request (#193) has merged.** Step 8's slice end and retrospective run beside step 9's build (the
@@ -144,16 +144,23 @@ Unit S9-1, Framework. Core and the tools (row 9):
 1. **A game's kinds are JSON Schema files.** `automata.json` gains an optional `"kinds"`, a list of `{ "kind",
    "path" }`; each path is a JSON Schema file under `content/kinds/` (`content/kinds/level.json`). `loadGame` reads the
    kinds before the content, turns each into a checker with `z.fromJSONSchema`, and checks every listed file of that
-   kind against it after its first three lines. The kinds a game lists are kept in that game's context, not in a
+   kind against it. A kind's schema describes the file without its first three lines: `checkFile` checks `format`,
+   `id` and `kind` itself (as today) and takes them off before the shape check, so a schema with
+   `"additionalProperties": false` need not list them (plan audit N1; the core README and the starter's kind file say
+   so). The kinds a game lists are kept in that game's context, not in a
    module-wide map, so two games on one page each check with their own (`apart.test.ts`). The keywords read are the
    ones a game needs: `type` (with `integer`), `properties`, `required`, `additionalProperties`, `items`, `minimum`,
    `maximum`, `minLength`, `maxLength`, `minItems`, `maxItems`, `pattern`, `enum`, `const`, `description` and
    `examples`; a kind file that uses another is a mistake named with its line ("This file uses "oneOf", which the game
-   cannot check yet."). A kind file that is not JSON, a kind listed twice, a kind the framework already has (`screen`,
-   `level` is the game's), and a kind path outside `content/kinds/` are each a mistake with the line in
+   cannot check yet."). A kind file that is not JSON, a kind listed twice, a kind the framework already has (one of
+   core's own, or of the framework kinds the caller hands `loadGame`, criterion 6: `screen` is the shell's, `level` is
+   the game's), and a kind path outside `content/kinds/` are each a mistake with the line in
    `automata.json` that lists it. A file whose kind has no schema is still read as today (first three lines only); see
-   criterion 6 for what `automata check` says about it. `defineKind` stays for the framework's own kinds and is not a
-   game's way any more (the core README says so). Unit cases in `kinds.test.ts`: a level that fits passes; each keyword
+   criterion 6 for what `automata check` says about it. The framework's kinds are no longer a module-wide map filled by
+   `defineKind`: core's own (`controls`, `episodes`) are a plain list in core, and a caller hands `loadGame` any others
+   it has (`{ kinds: shellKinds }`, criterion 6), so the same check runs in the shell and in the tools. `defineKind` and
+   the shell's `defineShellKinds` go; their callers (core `input/controls.ts`, shell `start/page.ts`, the tests
+   `isolation-a`, `isolation-b`, `load`, `apart`, `episodes`, `page`) move to the list or the handed kinds. Unit cases in `kinds.test.ts`: a level that fits passes; each keyword
    above refuses its own breaking value; an unknown keyword; the five mistakes about the kind file; two contexts with
    two different `level` kinds each refuse the other's file.
 2. **Every mistake in plain words.** One pure table, `content/say.ts`, turns what a check found into one sentence and
@@ -178,13 +185,15 @@ Unit S9-1, Framework. Core and the tools (row 9):
    A unit case reads every sentence the table can make, over a fixture set of twelve broken files, and fails on any of
    these words: "invalid", "expected", "received", "schema", "zod", "type", "undefined", "NaN", "object", "array",
    "string", "boolean" (a check that fails by itself; `say.test.ts`). Every sentence starts with a capital or a quote
-   and ends with a full stop. The tests of today that read the old words (`load.test.ts`, `episodes.test.ts`,
-   `page.test.ts`, the tools' `check` tests, the shell's `page.spec.ts` mistake case) change to the new words, and each
-   is named in the pull request. The words are English, as `automata check`'s are today (calls made in writing).
-3. **JSON only (D2, the owner's answer).** `toml.ts`, its tests and fixtures, the `.toml` branch in
+   and ends with a full stop. The tests of today that read the old words change to the new words, and each is named in
+   the pull request: a search at 03d8861 for "is not right" and "I did not understand" finds them in core's
+   `load.test.ts` only; the builder searches again on the slice branch and names what it finds (plan audit N5). The words are English, as `automata check`'s are today (calls made in writing).
+3. **JSON only (D2, the owner's answer).** `toml.ts`, its tests and fixtures (core's, and the shell's
+   `tests/features/formats/toml.test.ts` and `tests/fixtures/toml/`, deleted in the same commit, plan audit I4), the `.toml` branch in
    `load.ts`, smol-toml in core's `package.json` and the lockfile, `'smol-toml'` in the shell's `external` list and in
    `build.test.ts`'s runtime list, `node-only.test.ts`'s list, and the TOML row of `features.md` go; the `this-repo`
-   skill's stack line says "Zod 4 + JSON for content" (a lane 1 edit of the repo's own skill). A path in
+   skill's stack line says "Zod 4 + JSON for content" (an edit of the repo's own skill made with the code it
+   describes, so it takes S9-1's lane 2; plan audit N4). A path in
    `automata.json` that does not end in `.json` is a mistake: `content/level.toml is not a JSON file.` Fix: `Write it as
    JSON, in content/level.json.` (unit case). `tests/scripts/select-browser-tests.test.ts` names `toml.test.ts` as a
    sample path: its two cases are changed to another test file of the same kind, and that change is named (a check
@@ -207,27 +216,38 @@ Unit S9-1, Framework. Core and the tools (row 9):
    one read. `episodeLoaded(episode, own)` says whether it is in. `content(id)` of a file whose episode is not read yet
    throws `"level-2" belongs to episode "two", which is not loaded yet.` An `episode` that the game's episodes file
    does not name, or an `episode` in a game with no episodes file, is a mistake with its line in `automata.json`. Unit
-   cases for each sentence, with a read counter.
+   cases for each sentence, with a read counter. Reading must come before a state is made: a game's `init` and start
+   systems read `content(id)` (the test game's `game.ts` lines 69 and 188), so nothing in the shell makes a state for
+   an episode before `loadEpisode` for it has finished (criteria 11, 13, 14).
 
 Unit S9-1, Framework. `automata check` and the starter (row 9):
 
-6. **`automata check` checks a game's own files.** Through `loadGame` it now checks every file of a kind the game
-   lists against its schema (criterion 1), with the words of criterion 2. A listed file of a kind that is neither the
+6. **`automata check` checks a game's own files.** The shell gains a third entry, `@automataframework/shell/kinds`
+   (`src/kinds.ts`, built as `dist/kinds.js`), which exports `shellKinds`, the shell's kinds by name (`screen`, `hud`,
+   `flow`, `theme`, `credits`, `page`) as `formats.ts` defines them; it imports only core and Zod, so it runs in Node
+   (the build test reads that `dist/kinds.js` imports no Svelte). The shell's `loadFiles` hands it to `loadGame` as `{
+   kinds: shellKinds }`. The tools find the shell beside the game as `check/words.ts` finds its words today (one helper,
+   `check/shell.ts` `findShell(cwd)`, which `words.ts` then uses too: DRY), import its `kinds` entry (else, in this
+   repo's own tests, `packages/shell/src/kinds.ts`), and hand the same kinds to `loadGame`; a game with no shell gets
+   core's kinds only. Through `loadGame` `automata check` now checks every file of a kind the game lists against its
+   schema (criterion 1), with the words of criterion 2. A listed file of a kind that is neither the
    framework's nor in `"kinds"` is a mistake: `"level" files have no shape written down yet.` Fix: `Write one in
    public/content/kinds/level.json (run automata content to see what it starts with).` The folder check
-   (`check/layout.ts`) also places each kind file in `content/kinds/`. `automata content` reads the kinds from
-   `automata.json` and no longer runs the game's code (its answer keeps its form: each file with its id, kind, path
-   and shape). The starter template gains `public/content/kinds/level.json` for its level, listed in its
+   (`check/layout.ts`) also places each kind file in `content/kinds/`. `automata content` reads the game's kinds from
+   `automata.json` and the framework's from core and `findShell`, and no longer runs the game's code (its answer keeps
+   its form: each file with its id, kind, path and shape). The starter template gains `public/content/kinds/level.json` for its level, listed in its
    `automata.json`, and the shell's test game gains the same for its `level` and `level-2`, so both pass `automata
    check`; every reader of the template is run (`scripts/check-line-budgets.ts`, the tools' `templateGame`, the
    `newcomer` journey, `automata check`, `REVIEW.md`'s rule for a changed template). Unit cases in the tools' check
    tests: a level with a typo in the starter is named with its line; a kind with no schema is named; a kind file in
-   `content/` is moved by the layout check's fix.
+   `content/` is moved by the layout check's fix; `automata check` on the test game names no screen, HUD, flow, theme,
+   credits or page file; `automata content` on the test game gives a screen file's shape as today (plan audit I1).
 
 Unit S9-1, Framework. The shell (rows 9 and 9-t, and board 2):
 
 7. **One port for a change.** `startGame` gives back `{ events, changeContent }`, where `changeContent(id, text)`
-   calls core's `replaceContent` for the game and returns its problems or `ok`. After a good change, on the next frame
+   calls core's `replaceContent` for the game and returns its problems or `ok`; the same function is on the game's
+   `window.__automata` (the handle the tools and tests already drive a game by), where the plugin's script finds it. After a good change, on the next frame
    the session takes it (`takeReloaded`) and, if a game is in play or paused, runs the `reload` group once, between
    two steps, then draws; on a menu the change is kept and the next play uses it. A good change also drops the round
    kept for a replay (step 8: `host.hasReplay` is false after it), because the round would no longer play back the
@@ -237,12 +257,18 @@ Unit S9-1, Framework. The shell (rows 9 and 9-t, and board 2):
    watch while the game runs with `npm run dev`, and only then (the plugin part has `apply: 'serve'`): when a file
    under `public/` that `automata.json` lists as content changes, and its kind is one of the game's own kinds (in
    `"kinds"`) or one with no schema, the plugin sends its id and text to the page, where a small script the plugin
-   adds hands it to `changeContent`. A change to `automata.json`, to a kind file, or to a screen, HUD, flow, page,
+   adds hands it to `window.__automata.changeContent`. That script and the card of criterion 9 live in a fourth shell
+   entry, `@automataframework/shell/live` (`src/live.ts`, built as `dist/live.js`: `live/client.ts`,
+   `live/MistakeCard.svelte` and `live/words.ts`, the card's three words in six languages), which only the plugin's
+   `serve` script imports (as `transformIndexHtml` adds the words script today); nothing that `src/index.ts` imports
+   reaches it (an architecture case reads the import graph). The card finds the game's box by a mark the shell puts on
+   it (`data-automata="box"` on what `openBox` makes) and the language by the page's `lang`, which the shell sets. A change to `automata.json`, to a kind file, or to a screen, HUD, flow, page,
    theme, controls, credits or episodes file loads the page again, as a words file does today. The script the plugin
    adds and the card of criterion 9 are not in a game's build: a test builds the test game and finds neither the
-   plugin's event name nor the card's words in its output. Unit cases on the plugin with a stand-in server: which
+   plugin's event name nor the card's words nor `live.js` in its output. Unit cases on the plugin with a stand-in server: which
    change is sent, which loads the page, which is ignored (a file not listed). The journey `live-content.spec.ts` runs
-   the test game on Vite's dev server, plays, writes a changed `content/level.json` (a star moved) and reads within 2 s
+   the test game on Vite's dev server (a Playwright project of its own with its own `webServer`, started only when that
+   project runs, so no other piece pays for it; its CI time named in the pull request; plan audit N6), plays, writes a changed `content/level.json` (a star moved) and reads within 2 s
    that the star is where the file says, that the page was not loaded again (a mark left on `window` is still there),
    and that the tick went on from where it was.
 9. **The card for a mistake (board 2).** When a sent file fails, a card shows at the bottom of the game, over it:
@@ -267,13 +293,20 @@ Unit S9-1, Framework. The shell (rows 9 and 9-t, and board 2):
     is whole, under the bar, and no word is cut or broken mid-word. The journey `loading-tip.spec.ts` slows the test
     game's files on the network, reads a tip from the test game's list under the bar, and reads the menu once the
     files are in.
-11. **Episode files read when the episode starts.** The shell loads with `later: true` (criterion 5). New game,
+11. **Episode files read when the episode starts.** The shell loads with `later: true` (criterion 5), then reads the
+    first episode the edition opens (`loadEpisode`) before it makes the session, still behind the first loading screen,
+    because `createSession` makes its first state at once (`let current = begin(1)`, `play/session.ts` line 128) and a
+    game's `init` reads its level. New game,
     Continue, a load from the saves and the next episode first read the episode they play, if it is not read yet,
     behind the loading screen (with its tip; nothing shows for a read under 300 ms). A file that fails to read is said
     on the page as any file's mistake is today. The test game lists `content/level.json` as episode `one` and
     `content/level-2.json` as episode `two`. The journey `episode-files.spec.ts` reads the network: `level-2.json` is
     not fetched before episode two is played in the ultimate edition, then fetched once; playing episode two again
     fetches nothing. A game whose files name no episode is read as today (unit case: the same reads, in the same order).
+    So `session.load(slot)` and `session.nextEpisode()` become async: each awaits its episode's read, then makes the
+    state; `navigate.ts` awaits them. Unit case (`session.test.ts`, plan audit I3): a stand-in game whose `init` and
+    start system read its episode's file starts under `later: true` from the menu, by New game, by Continue into
+    episode two, and by the next episode, with no throw, each reading its file once.
 
 Unit S9-1, Framework. Quiet preloading (row 9-p):
 
@@ -281,7 +314,8 @@ Unit S9-1, Framework. Quiet preloading (row 9-p):
     else `new-game`, the same rule the menu uses for its main button. Unit cases.
 13. **The pick made before the press (9-p b).** Once the menu has drawn its first frame, the shell makes the guessed
     pick ready once, while nothing else is being done (the browser's idle time, or a short timer where Safari has no
-    idle callback): for New game, the new game's state, made with the seed the press will use, its start systems run;
+    idle callback): for New game, the new game's state, its seed drawn when the pick is made (`newSeed`, `session.ts` line 32) and
+    kept for the press, its start systems run;
     for Continue, the newest save read, checked and put back into a state. The press of that button hands the ready
     state over, so the first step runs on the next frame. One helper in `play/`, `startPlay(pick, ready?)`, is behind
     New game, Continue and the guess (DRY: not three ways to start). A ready pick is dropped and made fresh when what
@@ -292,11 +326,13 @@ Unit S9-1, Framework. Quiet preloading (row 9-p):
     and not guessed, both ways, and writes the four numbers into the pull request body (a number to read, not a gate);
     it reads that the guessed pick starts within 2 frames of the press.
 14. **The guessed episode's files read on the menu (9-p d).** After the menu's first frame, the guessed pick's
-    episode files (criterion 5) are read one at a time, after the pick of criterion 13 is made, through the same
-    `loadEpisode` (one loader: a read done is kept, never done twice). No sign, no bar, no wait: if a read is not done
-    by the press, the press shows the loading screen as criterion 11 says. `episode-files.spec.ts`: with no save,
-    `content/level.json` is fetched after the menu shows and before New game is pressed, and New game shows no loading
-    screen; with a save in episode two, `level-2.json` is fetched on the menu instead.
+    episode files (criterion 5) are read one at a time through the same `loadEpisode` (one loader: a read done is
+    kept, never done twice), and only once they are in is the pick of criterion 13 made (no state before its files,
+    criterion 5). No sign, no bar, no wait: if a read is not done by the press, the press shows the loading screen as
+    criterion 11 says. `episode-files.spec.ts`: with no save, New game's episode (one) was read before the menu
+    (criterion 11), so nothing is fetched on the menu and New game shows no loading screen; with a save in episode two,
+    `level-2.json` is fetched after the menu shows and before Continue is pressed, and Continue shows no loading
+    screen.
     Row 9-p's part (c), sending pictures to the screen's memory before the first frame needs them, moves to the 2D
     batch as row 12-p (step 12, sprites), where pictures are the thing being built.
 
@@ -434,16 +470,21 @@ at once: the slice lead takes one of the 3 code-writing places (`gauntlet`).
 
 | Part | Starts | Owns (and nothing else) | Tasks | Its own check before it reports |
 |---|---|---|---|---|
-| S9-1a, core and the tools | at once | everything under `packages/core/src/features/content/` (with new `say.ts`; `toml.ts` deleted), `content/manifest.ts`'s `kinds` and `episode`, `game/systems.ts` (the `reload` group), `game/game.ts` (`runReload`), `context/context.ts` (the kinds, the reloaded ids and the episodes read, per game), `packages/core/src/index.ts`, `packages/core/package.json`, `pnpm-lock.yaml`, `packages/core/README.md`, and their tests (with `node-only.test.ts`, `apart.test.ts`, `episodes.test.ts`); `packages/tools/src/features/check/` and `commands/check.ts`, `commands/content.ts`, `packages/tools/README.md` and their tests; the starter's `public/automata.json` and new `public/content/kinds/level.json`; the test game's `public/automata.json` (its `kinds`, each file's `episode`, and a listed page file), new `public/content/kinds/level.json` and new `public/config/page.json` with its `loadingTips` (criterion 10); the tools' check of the tip words (`check/words.ts`); `tests/scripts/select-browser-tests.test.ts` (criterion 3); `.claude/skills/this-repo/SKILL.md`'s stack line | S9-1.1 (its count), S9-1.2, S9-1.3 | core's and the tools' unit tests, typecheck, the budgets, the `newcomer` journey, `automata check` on the starter and the test game |
-| S9-1b, the shell's live change and tip | at once, beside S9-1a | `packages/shell/tests/parts.ts`, `tests/architecture.test.ts` (the parts below); new feature folder `live/` (`live.ts`, `MistakeCard.svelte`, `client.ts`, `plugin.ts`) and its tests; `src/vite.ts`; `loading/` and its tests; `formats/formats.ts` (`loadingTips` on the page); `start/page.ts` (`later: true`); `start/start.ts` and `make-host/make-host.ts` for the port, the card and the tip (its lines first, see below); `vite.config.ts` and `tests/build.test.ts` (criteria 3 and 8); the six `packages/shell/messages/*.json` and `compiled/`, and only if a new word's letter is outside a cut, `packages/shell/fonts/` made again by its script; the test game's own words for the two tips in its `messages/`; the journeys `live-content.spec.ts` and `loading-tip.spec.ts` with their feature-map rows; `playwright.config.ts` | S9-1.1 (its count), S9-1.4, S9-1.5 | the architecture test, the line budgets counted and compared with "The shell's parts", typecheck, every shell unit test, its two journeys, the packs and fonts tests, the build test |
+| S9-1a, core and the tools | at once | everything under `packages/core/src/features/content/` (with new `say.ts`; `toml.ts` deleted), `content/manifest.ts`'s `kinds` and `episode`, `game/systems.ts` (the `reload` group), `game/game.ts` (`runReload`), `context/context.ts` (the kinds, the reloaded ids and the episodes read, per game), `packages/core/src/index.ts`, `packages/core/package.json`, `pnpm-lock.yaml`, `packages/core/README.md`, `input/controls.ts` (its kind into core's list), and their tests (with `node-only.test.ts`, `apart.test.ts`, `episodes.test.ts`, `isolation-a.test.ts`, `isolation-b.test.ts`); the shell's `tests/features/formats/toml.test.ts` and `tests/fixtures/toml/`, deleted with TOML (I4); `packages/tools/src/features/check/` (with new `shell.ts`), `packages/tools/src/features/commands/check.ts` and `commands/content.ts`, `packages/tools/README.md` and their tests; the starter's `public/automata.json` and new `public/content/kinds/level.json`; the test game's `public/automata.json` (its `kinds`, each file's `episode`, and a listed page file), new `public/content/kinds/level.json` and new `public/config/page.json` with its `loadingTips` (criterion 10); the tools' check of the tip words (`check/words.ts`); `tests/scripts/select-browser-tests.test.ts` (criterion 3); `.claude/skills/this-repo/SKILL.md`'s stack line | S9-1.1 (its count), S9-1.2, S9-1.3 | core's and the tools' unit tests, typecheck, the budgets, the `newcomer` journey, `automata check` on the starter and the test game |
+| S9-1b, the shell's live change and tip | at once, beside S9-1a | `packages/shell/tests/parts.ts`, `tests/architecture.test.ts` (the parts below); new feature folder `live/` (`live.ts`, `client.ts`, `MistakeCard.svelte`, `words.ts`, `plugin.ts`) and its tests; the new entries `src/kinds.ts` and `src/live.ts`, `src/vite.ts`, and the `exports` of `packages/shell/package.json`; `formats/formats.ts` (`shellKinds` in place of `defineShellKinds`, and `loadingTips` on the page); `start/page.ts` (`later: true` and the kinds handed to `loadGame`) and `tests/features/formats/page.test.ts`; `loading/` and its tests; `start/start.ts` and `make-host/make-host.ts` for the port, the card and the tip (its lines first, see below); `vite.config.ts` (the two new entries; smol-toml out) and `tests/build.test.ts` (criteria 3, 6 and 8); the test game's own words for the two tips in its `messages/`; the journeys `live-content.spec.ts` and `loading-tip.spec.ts` with their feature-map rows; `playwright.config.ts` | S9-1.1 (its count), S9-1.4, S9-1.5 | the architecture test, the line budgets counted and compared with "The shell's parts", typecheck, every shell unit test, its two journeys, the build test |
 | S9-1c, episodes and preloading in the shell (owns the pull request) | when S9-1a and S9-1b have reported their checks green on the slice branch | new feature folder `preload/` (`guess.ts`, `prepare.ts`) and its tests; everything under `play/` (`startPlay`, the ready pick taken, the reload run, the kept round dropped) and its tests; `navigate/navigate.ts` (the reads before New game, Continue, a load and the next episode); `next-episode/`; `start/start.ts` and `make-host/make-host.ts` after S9-1b's lines; the journeys `episode-files.spec.ts` and `preload.spec.ts` with their feature-map rows | S9-1.6, S9-1.7, S9-1.8 | everything in S9-1.8, on the slice branch with all three parts in |
 
-- After S9-1b has reported, `start/start.ts` and `make-host/make-host.ts` are S9-1c's; `parts.ts`, the six message
-  files, `formats/formats.ts`, `playwright.config.ts` and `live/` stay S9-1b's, and no later part edits them: a word, a
+- After S9-1b has reported, `start/start.ts` and `make-host/make-host.ts` are S9-1c's; `parts.ts`,
+  `formats/formats.ts`, `playwright.config.ts` and `live/` stay S9-1b's, and no later part edits them: a word, a
   part or a profile found missing goes to the coordinator, who has S9-1b's thread add it.
+- S9-1b's first commit is the `kinds` entry: `src/kinds.ts`, `shellKinds` in `formats.ts`, the entry in
+  `vite.config.ts` and `package.json`, and `page.ts` handing `{ kinds: shellKinds }` to `loadGame` (with core's
+  `kinds` option, which S9-1a lands first in its own first commit). S9-1a removes `defineKind` only after that commit
+  is merged into its branch, so the slice branch is never red between the two; its tools helper `findShell` reads the
+  entry this spec names.
 - This spec fixes what the parts read from each other, so they can start from its words: core's new exports are
   `checkFile`, `replaceContent`, `takeReloaded`, `runReload`, `loadEpisode`, `episodeLoaded` and `loadGame`'s third
-  argument `{ later?: boolean }`, as criteria 1 to 5 word them, and `Systems` gains `reload`. Until S9-1a's commits are
+  argument `{ later?: boolean; kinds?: Record<string, ZodType> }`, as criteria 1 to 5 word them, and `Systems` gains `reload`. Until S9-1a's commits are
   on the slice branch, S9-1b builds against a stand-in for `replaceContent` in its own tests only.
 - `docs/superpowers/features.md` is the one file all three parts add rows to, each at the end of a different section,
   so their lines never meet: S9-1a at the end of "Changing a game's files", S9-1b at the end of "The page around the
@@ -489,7 +530,7 @@ again on the slice branch first. A style sheet and the message files are not cou
 | `base` | formats, words, bus, settings | 774 | 790 | 793 (`loadingTips` 3) | 800 |
 | `pieces` | parts, error, host, hud, frame-counter, startup (`loading` leaves) | 767 | 777 | 705 (`loading` out, 72) | 768 |
 | `loading` (new) | loading | 0 | 0 | 90 (moved in 72, the tip 18) | 120 |
-| `live` (new) | live | 0 | 0 | 165 (`live.ts` 35, `MistakeCard.svelte` 60, `client.ts` 20, `plugin.ts` 50) | 200 |
+| `live` (new) | live | 0 | 0 | 180 (`live.ts` 30, `client.ts` 25, `MistakeCard.svelte` 60, `words.ts` 15, `plugin.ts` 50) | 200 |
 | `preload` (new) | preload | 0 | 0 | 60 (`guess.ts` 10, `prepare.ts` 50) | 100 |
 | `play` | play | 321 | 330 | 345 (`startPlay` 10, the reload run and the round dropped 5) | 350 |
 | `navigate` | navigate, next-episode | 418 | 425 | 437 (the episode read before each start 12) | 450 |
@@ -498,7 +539,8 @@ again on the slice branch first. A style sheet and the message files are not cou
 
 In the layer list of `tests/architecture.test.ts`, `loading` stays where `pieces` puts it today (it imports only
 `parts` and `theme`); `live` goes after `pieces` and before `screens` (it imports `formats`, `theme`, `host`, `parts`
-and core's types); `preload` goes after `saves-screen` and before `play` (it imports core and `settings`, all below
+and core's types); `live/client.ts`, `MistakeCard.svelte` and `words.ts` are imported only by `src/live.ts`, and an
+architecture case reads that nothing `src/index.ts` imports reaches them (criterion 8); `preload` goes after `saves-screen` and before `play` (it imports core and `settings`, all below
 it). `live/plugin.ts` runs in Node at a game's dev server and imports only Vite's types and Node's modules, as
 `words/plugin.ts` does. The first test's name, which spells the list out, changes with it. The parts not in the table
 gain no line. The budgets in all go up by 420 (120 for `loading`, 200 for `live`, 100 for `preload`); `pieces` keeps its
@@ -515,8 +557,13 @@ after step 8) gains about 190 lines and loses 48 (`toml.ts`), about 3,250; the t
   (Graphify). Its third argument is optional, so each caller but the shell's is unchanged.
 - Core `content/kinds.ts` `defineKind`: called by core `input/controls.ts` (line 169), shell `formats/formats.ts`
   `defineShellKinds` (lines 259 to 270), and the tests `isolation-a`, `isolation-b`, `load`, `apart`, `episodes`
-  (Graphify). Its `schemas` map is read by tools `commands/content.ts` (search). The framework's kinds keep this path;
-  a game's kinds take the new one beside it.
+  (Graphify). Its `schemas` map is read by tools `commands/content.ts` (search). Both go (criterion 1): `controls` and
+  `episodes` into core's list, the shell's kinds into `shellKinds`, handed to `loadGame` by the shell's `loadFiles` and
+  by the tools through `findShell` (criterion 6); each caller and test named here moves with them.
+- Shell `formats/formats.ts` `defineShellKinds`: called by shell `loadFiles`, `page.test.ts` and `toml.test.ts`
+  (Graphify at 03d8861, as plan audit 1 read it); it becomes the exported record `shellKinds`. The shell's
+  `package.json` `exports` gains `./kinds` and `./live`: their readers are the tools (`findShell`) and the plugin's
+  `serve` script; `tests/build.test.ts` reads the built files.
 - Core `content/problems.ts` `fromZod`: called only by `load.ts` (search); replaced by `say.ts`. Every test that reads a
   mistake's words is reached: core `load.test.ts`, `episodes.test.ts`; shell `page.test.ts`; tools `check` tests; the
   shell journey `page.spec.ts` (search for "is not right" and "is missing").
@@ -532,10 +579,11 @@ after step 8) gains about 190 lines and loses 48 (`toml.ts`), about 3,250; the t
   `session.test.ts`; journeys `saves`, `episodes`, `shell`, `back`, `old-save`.
 - Shell `loading/` (`createLoading`, `Loading.svelte`): read by `start.ts` (search); journeys `loading` and `page`.
 - Shell `src/vite.ts` `automata`: used by the test game's and the starter's `vite.config.ts` and every example's
-  (search).
+  (search). Its new watch has `apply: 'serve'`, so `vite build` of each is unchanged.
 - `tests/parts.ts` is read by `tests/architecture.test.ts` and `scripts/check-line-budgets.ts`.
   `playwright.config.ts`: `preload`, `loading-tip` and `episode-files` join the `tablet` and `computer` lists,
-  `live-content` joins `computer`'s and runs under Vite's dev server (its own `webServer` entry). Its readers:
+  `live-content` is a project of its own on `computer`, with a `webServer` for Vite's dev server that starts only
+  when that project runs (plan audit N6). Its readers:
   `scripts/select-browser-tests.ts` and `tests/scripts/select-browser-tests.test.ts`.
 - The starter template changes (a kind file and its line): its readers are run (`scripts/check-line-budgets.ts`,
   `packages/tools/tests/lib/tools.ts` `templateGame`, the tools' `newcomer` journey, `automata check`).
@@ -585,22 +633,22 @@ after step 8) gains about 190 lines and loses 48 (`toml.ts`), about 3,250; the t
 | File | Part | Change | Lines |
 |---|---|---|---|
 | `packages/core/src/features/content/manifest.ts` | a | `kinds` on the manifest; `episode` on a content entry | 4 |
-| `packages/core/src/features/content/kinds.ts` | a | a game's kinds read from their files with `z.fromJSONSchema`, the keywords checked, kept per context | 40 |
+| `packages/core/src/features/content/kinds.ts`, `input/controls.ts` | a | core's own kinds as a plain list (`defineKind` and the `schemas` map go, after S9-1b's first commit); the caller's kinds taken by `loadGame`; a game's kinds read from their files with `z.fromJSONSchema`, the keywords checked, kept per context | 40 |
 | `packages/core/src/features/content/say.ts` (new), `problems.ts` | a | criterion 2's table; `fromZod` gone | 90, less 15 |
 | `packages/core/src/features/content/load.ts` | a | `checkFile`; the kinds read first; `later`; `loadEpisode`, `episodeLoaded`; `replaceContent`, `takeReloaded`; the `.toml` branch out | 60 |
 | `packages/core/src/features/content/toml.ts` | a | deleted (D2) | less 48 |
 | `packages/core/src/features/game/systems.ts`, `game/game.ts`, `context/context.ts` | a | the `reload` group; `runReload`; the per-game kinds, reloaded ids and episodes read | 16 |
 | `packages/core/src/index.ts`, `package.json`, `README.md`, `pnpm-lock.yaml` | a | the exports; smol-toml out; a section on kinds, words, live changes and episodes | 6, words |
-| `packages/tools/src/features/check/layout.ts`, `systems.ts`, `words.ts`, `commands/check.ts`, `commands/content.ts` | a | the kind folder; `reload` known; the tip words; a kind with no shape named; `content` reads the kinds without the game's code | 30 |
+| `packages/tools/src/features/check/shell.ts` (new), `layout.ts`, `systems.ts`, `words.ts`, `packages/tools/src/features/commands/check.ts`, `commands/content.ts` | a | `findShell` and the shell's kinds read (I1); the kind folder; `reload` known; the tip words; a kind with no shape named; `content` reads the kinds without the game's code | 30 |
 | the starter's `public/automata.json`, `public/content/kinds/level.json` (new) | a | its level's shape | data |
 | the test game's `public/automata.json`, `public/content/kinds/level.json` (new) | a | `kinds`, and `episode` on `level` and `level-2` | data |
 | `packages/shell/tests/parts.ts`, `tests/architecture.test.ts` | b | `loading`, `live`, `preload` and the layer list | 10 |
-| `packages/shell/src/features/live/live.ts`, `MistakeCard.svelte`, `client.ts`, `plugin.ts` (new), `src/vite.ts` | b | the port's shell side, the card, the dev script's listener, the watch | 165 |
+| `packages/shell/src/features/live/live.ts`, `client.ts`, `MistakeCard.svelte`, `words.ts`, `plugin.ts` (new), `src/live.ts` (new), `src/vite.ts` | b | the port's shell side (in `index.js`); the dev script's listener, the card and its words (only in `live.js`); the watch | 180 |
+| `packages/shell/src/kinds.ts` (new), `formats/formats.ts`, `package.json` `exports` | b | `shellKinds`, the Node-safe `kinds` entry; `defineShellKinds` gone | 6 |
 | `packages/shell/src/features/loading/loading.ts`, `Loading.svelte` | b | the tip | 18 |
 | `packages/shell/src/features/formats/formats.ts` | b | `loadingTips` on the page | 3 |
-| `packages/shell/src/features/start/page.ts`, `start/start.ts`, `make-host/make-host.ts` | b | `later: true`; the port given back; the card mounted; the tip handed to the loading screen | 14 |
-| `packages/shell/vite.config.ts`, `tests/build.test.ts` | b | smol-toml out; nothing of the dev script in a build | 2 |
-| `packages/shell/messages/*.json` (six), `compiled/` | b | the words below | data |
+| `packages/shell/src/features/start/page.ts`, `start/start.ts`, `make-host/make-host.ts` | b | `later: true` and the kinds handed on; the port given back and put on `__automata`; the box marked; the tip handed to the loading screen | 14 |
+| `packages/shell/vite.config.ts`, `tests/build.test.ts` | b | the `kinds` and `live` entries; smol-toml out; `kinds.js` imports no Svelte; nothing of `live.js` in a game's build | 2 |
 | the test game's `public/config/page.json` (new, listed) | a | `loadingTips` | data |
 | the test game's `messages/` | b | the two tips' words | data |
 | `playwright.config.ts` | b | the lists under "Reaches"; `live-content`'s dev server | 8 |
@@ -611,7 +659,10 @@ after step 8) gains about 190 lines and loses 48 (`toml.ts`), about 3,250; the t
 
 ## Words (the builder keeps the message files' own spelling and adds any small word in the same plain style)
 
-The four languages beyond English and Spanish are a machine's words, as step 7's and 8's are.
+The four languages beyond English and Spanish are a machine's words, as step 7's and 8's are. The card's three words
+are not in the shell's message files, which are compiled into every game: they sit in `live/words.ts`, in six
+languages, and reach the page only through `live.js` (criterion 8). No word is added to `packages/shell/messages/`, and the fonts' cut is not made again for them: a
+letter outside the cut in the dev-only card falls back to the page's next font.
 
 | Use | Name | English | Spanish |
 |---|---|---|---|
@@ -619,9 +670,9 @@ The four languages beyond English and Spanish are a machine's words, as step 7's
 | The card's place line | `fileAndLine` | {file}, line {line} | {file}, línea {line} |
 | The card's last line | `keepsLastGoodFile` | The game keeps the last good file. | El juego sigue con el último archivo bueno. |
 
-The card's cross uses the shell's `close`, which is there. The loading screen's word stays `loading`. The test game's
+The card's cross is named "Close" from the same `live/words.ts` (a fourth word, `close`). The loading screen's word stays `loading`. The test game's
 own words gain two tips (`tipEdges` "Stars near the edges are worth the trip.", `tipPause` "You can pause any time.")
-in its two languages. The example's own words, in its six languages: its name "Change it live", "Stars", its goal
+in its two languages. No other shell message changes. The example's own words, in its six languages: its name "Change it live", "Stars", its goal
 line, the drop-down's name "Pick a file", the four file names, "All good.", "The game is using this now.", "Line
 {line}:" and "The game keeps the last good file." (its own copy: the example does not reach into the shell's words).
 
@@ -646,18 +697,20 @@ line, the drop-down's name "Pick a file", the four file names, "All good.", "The
   with "The shell's parts" and core's line; a part with less room than the table needs is split into smaller parts
   with their own budgets, named in the pull request, with no card (the owner's rule of 2026-12-09 14:23 UTC).
 - [ ] **S9-1.2 Kinds and words (a).** Unit tests first, failing: `kinds.test.ts` (criterion 1), `say.test.ts` with its
-  twelve broken fixtures and the banned words (criterion 2), the `.toml` path case (criterion 3). Then `manifest.ts`,
-  `kinds.ts`, `say.ts`, `checkFile` in `load.ts`, TOML out with its every named reader, the tests of today moved to the
+  twelve broken fixtures and the banned words (criterion 2), the `.toml` path case (criterion 3). First commit: `loadGame`'s `kinds` option (so S9-1b's
+  first commit can hand the shell's kinds). Then `manifest.ts`, `kinds.ts`, `say.ts`, `checkFile` in `load.ts`, TOML out with its every named reader, the tests of today moved to the
   new words (each named). The starter's and the test game's level kinds, so `automata check` passes on both.
 - [ ] **S9-1.3 Live changes and episodes in core; the tools (a).** Unit tests first for criteria 4 and 5. Then
   `replaceContent`, `takeReloaded`, the `reload` group and `runReload`, `later`, `loadEpisode`, `episodeLoaded`, the
-  test game's `episode` lines. Then the tools' cases for criterion 6 and criterion 10's word check, `layout.ts`, `systems.ts`, `words.ts`,
+  test game's `episode` lines; once S9-1b's `kinds` entry is merged in, `defineKind` and `schemas` out and `controls`
+  into core's list. Then the tools' cases for criterion 6 (with its two framework-kind cases) and criterion 10's word check, `layout.ts`, `systems.ts`, `words.ts`,
   `check.ts`, `content.ts`; the test game's page file with `loadingTips`; the READMEs. `node-only.test.ts`, `newcomer` and every core and tools test pass.
 - [ ] **S9-1.4 The port, the watch and the card (b).** The journey `live-content.spec.ts` first, failing, with its own
-  dev server in `playwright.config.ts`. Unit tests for `plugin.ts` with a stand-in server and for `live.ts`. Then the
-  parts and the layer list, `live/`, `vite.ts`, the port given back by `startGame`, the card mounted (small phone
-  first, then the 212 px box), the words in six files with the packs and fonts tests, the build test's new case and
-  smol-toml out of `vite.config.ts` and `build.test.ts`.
+  dev server in `playwright.config.ts`. Unit tests for `plugin.ts` with a stand-in server and for `live.ts`. First commit: the
+  `kinds` entry (`src/kinds.ts`, `shellKinds`, the entry and export, `page.ts` handing the kinds; `page.test.ts`).
+  Then the parts and the layer list with the import-graph case, `live/`, the `live` entry, `vite.ts`, the port given
+  back by `startGame` and put on `__automata`, the box's mark, the card (small phone first, then the 212 px box) with
+  its words in `live/words.ts`, the build test's new cases and smol-toml out of `vite.config.ts` and `build.test.ts`.
 - [ ] **S9-1.5 The tip (b).** The journey `loading-tip.spec.ts` first, failing. Unit tests for the pick and for "no
   wait". Then `loading/` moved into its own part, the tip, `loadingTips` in `formats.ts`, the test game's two tip
   words, `later: true` in `page.ts`. (The test game's page file and `automata check`'s reading of the tip words are

@@ -181,6 +181,8 @@ export function makeHost(parts: {
     tapping: computed(settings.store, (all) => tappable && (all.bindings[0]?.tap.length ?? 0) > 0),
     setTapping: (on) => settings.set('bindings', setTap(settings.get('bindings') as Bindings[], actions, on)),
     touchControls: touch.controls,
+    // A stand-in until the controls file's own `touchStick` is read here (step 6, part S6-1d).
+    touchStick: 'fixed',
     touchPick: touch.pick,
     moveTouch: touch.move,
     resizeTouch: touch.resize,

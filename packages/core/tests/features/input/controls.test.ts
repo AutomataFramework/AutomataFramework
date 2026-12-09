@@ -1,4 +1,6 @@
 import { expect, test } from 'bun:test'
+import { parseJson } from '../../../src/features/content/locate.ts'
+import { fromZod } from '../../../src/features/content/problems.ts'
 import { type Controls, defaultBindings, schemas } from '../../../src/index.ts'
 
 const controls: Controls = {
@@ -22,6 +24,26 @@ test('the controls kind refuses a stick without four keys, a repeated action and
   expect(schema()?.safeParse(stick).success).toBe(false)
   expect(schema()?.safeParse({ ...controls, actions: [controls.actions[1], controls.actions[1]] }).success).toBe(false)
   expect(schema()?.safeParse({ ...controls, actions: [] }).success).toBe(false)
+})
+
+test('touchStick: none reads as fixed, "floating" is kept, any other word is named with its file and line', () => {
+  expect(schema()?.safeParse(controls).success).toBe(true)
+  expect((controls as Controls).touchStick ?? 'fixed').toBe('fixed')
+  const floating = schema()?.safeParse({ ...controls, touchStick: 'floating' })
+  expect(floating?.success).toBe(true)
+  expect((floating?.data as Controls | undefined)?.touchStick).toBe('floating')
+  expect(schema()?.safeParse({ ...controls, touchStick: 'fixed' }).success).toBe(true)
+  const text = JSON.stringify({ ...controls, touchStick: 'wobbly' }, null, 2)
+  const parsed = parseJson(text)
+  if (!parsed.ok) throw new Error(parsed.message)
+  const wobbly = schema()?.safeParse(parsed.value)
+  expect(wobbly?.success).toBe(false)
+  if (!wobbly || wobbly.success) return
+  const [found] = fromZod('config/controls.json', wobbly.error, parsed.lineOf)
+  const line = text.split('\n').findIndex((row) => row.includes('"touchStick"')) + 1
+  expect(found?.file).toBe('config/controls.json')
+  expect(found?.line).toBe(line)
+  expect(found?.message).toContain('"touchStick"')
 })
 
 test("default bindings: one per player, each player's own keys where given, nothing set to tap", () => {

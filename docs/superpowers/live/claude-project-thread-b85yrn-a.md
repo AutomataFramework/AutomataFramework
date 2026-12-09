@@ -1,4 +1,0 @@
-- Task: S6-1a, the ground (step 6 Sound, spec 2026-12-09-step-6-sound-design.md, task S6-1.1)
-- Last commit: 8a43f40 (main), 2026-12-09T02:58Z
-- Next: failing tests for parts, the background setting, touchStick; then the change
-- Open decisions: none

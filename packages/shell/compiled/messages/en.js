@@ -18,6 +18,7 @@
 /** @typedef {{}} Asksaveoverbody3Inputs */
 /** @typedef {{}} AutosaveInputs */
 /** @typedef {{}} BackInputs */
+/** @typedef {{}} BackgroundInputs */
 /** @typedef {{}} BiggerInputs */
 /** @typedef {{}} BuzzInputs */
 /** @typedef {{}} CancelInputs */
@@ -157,6 +158,7 @@
 /** @typedef {{}} Palettegreen1Inputs */
 /** @typedef {{}} Palettenormal1Inputs */
 /** @typedef {{}} Palettered1Inputs */
+/** @typedef {{}} PauseInputs */
 /** @typedef {{}} PausedInputs */
 /** @typedef {{}} Picklanguage1Inputs */
 /** @typedef {{}} Pinchin1Inputs */
@@ -296,6 +298,10 @@ export const autosave = /** @type {(inputs: AutosaveInputs) => LocalizedString} 
 
 export const back = /** @type {(inputs: BackInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Back`)
+};
+
+export const background = /** @type {(inputs: BackgroundInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Background sound`)
 };
 
 export const bigger = /** @type {(inputs: BiggerInputs) => LocalizedString} */ () => {
@@ -852,6 +858,10 @@ export const palettenormal1 = /** @type {(inputs: Palettenormal1Inputs) => Local
 
 export const palettered1 = /** @type {(inputs: Palettered1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Red is hard to see`)
+};
+
+export const pause = /** @type {(inputs: PauseInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pause`)
 };
 
 export const paused = /** @type {(inputs: PausedInputs) => LocalizedString} */ () => {

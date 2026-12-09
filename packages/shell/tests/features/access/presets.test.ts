@@ -12,6 +12,7 @@ const start: Settings = {
   master: 80,
   music: 60,
   effects: 80,
+  background: 70,
   mute: false,
   textSize: 0,
   contrast: 0,

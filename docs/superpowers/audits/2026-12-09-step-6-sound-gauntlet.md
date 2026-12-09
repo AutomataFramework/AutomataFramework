@@ -1,0 +1,100 @@
+# Step 6 Sound: the Gauntlet
+
+- Task: lead the Gauntlet for step 6 (Sound); read-only on code, this file is the lead's only file.
+- Last commit: 2fd9a34 (2026-12-09T03:03Z), merged with a330b33 as e1768fa.
+- Next step: critic A starts when S6-1b reports; then judge round 1 of G1 to G6.
+- Open decisions: none.
+
+Lead: Fable 5.2, medium. Builders and critics: Opus 5.5, medium, each its own thread started by the coordinator.
+Spec: `docs/superpowers/specs/2026-12-09-step-6-sound-design.md` (merged in #175, `main` 8a43f40).
+Slice branch for S6-1: `claude/project-thread-b85yrn`, cut from 8a43f40.
+
+## The bar (owner, D3, 2026-12-09 02:22 UTC)
+
+Every criterion's own check passes when the critic runs it, and each changed screen matches its board of the mockup
+(https://claude.ai/artifact/5ZS5h1xqmK4P8SCCQkXMb8, version 1796782309-cc9f), measured from the pixels. No other game
+is compared. Stop after 3 rounds and report the bar reached, the evidence and what is left.
+
+A round is build, judge, fix, and the critic judges the fix. A fix nobody judged never passes. A critic is not the
+review: the one reviewer of the pull request comes after the last round.
+
+## Pieces (the smallest that can be judged alone; each stays inside its part's files)
+
+| Piece | Part | Criteria | Judged by |
+|---|---|---|---|
+| G1 parts and layers | S6-1a | D2, 22 (budgets) | the architecture test and `check-line-budgets.ts` run by the critic; `sound` moved with no change of its own |
+| G2 setting, words, `touchStick` key | S6-1a | 9 (setting), 14 (key), Words | unit cases run; each broken on purpose in a scratch copy and seen to fail |
+| G3 the journeys' profiles | S6-1a | 8, Safari's engine | `playwright.config.ts` lists read; core's `audio.spec.ts` run on `tablet` |
+| G4 the director | S6-1b | 1, 2, 3, 4 | `director.test.ts` run; levels at 0, 0.75, 1.5 s; no jump mid-fade; purity (no Web Audio, `Date`, `Math.random`) |
+| G5 the voices | S6-1b | 5, 6, 7 | `voices.test.ts` run; 40 asks leave the newest 16; 0, 0.099, 0.1 s; five speeds |
+| G6 the adapter | S6-1b | 7 (hash), 8 (node reads), 10, 11 | `audio.spec.ts` on Chromium and WebKit; the state-hash twin test; one warning per id |
+| G7 the mixer and the slider | S6-1c | 9 | `mix` cases; the slider by touch, keys and pad; the Sound screen measured against board 1, the short box too |
+| G8 the test game heard | S6-1c | 8, 12, edge cases 1 and 2 | `sound.spec.ts` on the three profiles; the test API's levels and counts read by the critic in a running game |
+| G9 a near miss | S6-1d | 13 | `controlMeant` cases; the journey; board 3's overlap case tried by hand |
+| G10 the stick to the thumb | S6-1d | 14 | `floating.ts` cases; the journey; shots 0.5 s and 3 s apart against board 2 |
+| G11 the starting places | S6-1d | 15 | `firstPlaces` cases; boxes measured on the upright small phone; a kept layout not moved |
+| G12 the fingers | S6-1d | 16, 17 | the two-finger journey; 2d's cancelled-finger case |
+| G13 the notice | S6-1e | 18 | overlap measured on four sizes and the short box against board 4 |
+| G14 the pause word | S6-1e | 19 | the button's read-aloud name in English and Spanish |
+| G15 the paired menu | S6-1e | 20 | measured on the sideways small phone and the short box against board 5; arrows by keys and pad; E2 |
+| G16 the licence line | S6-1e | 21 | the tools test run; the chunks read |
+| G17 the whole | S6-1c | 22 | lint, typecheck, unit tests, budgets, feature-map rows, changed journey steps named |
+| G18 the example | S6-2 | 23 | its harness cases; the preview played; board 6 |
+| G19 the Site row | S6-3 | 24 | its two tests |
+
+## Critics (four briefs; at most two at once beside the two builders)
+
+Each critic is a fresh thread, read-only: it commits nothing and pushes nothing, works in a scratch copy, and reports
+to the lead by message. The brief each gets:
+
+> You are a Gauntlet critic for step 6 (Sound) in AutomataFramework/AutomataFramework, on Opus 5.5 medium, with fresh
+> context. You did not build this. Read `CLAUDE.md`, the skills `this-repo`, `build`, `review`, `visual-check` and
+> `verify`, `REVIEW.md`, `docs/superpowers/owner-rules.md`, the spec
+> `docs/superpowers/specs/2026-12-09-step-6-sound-design.md` and your rows of
+> `docs/superpowers/audits/2026-12-09-step-6-sound-gauntlet.md`. Use Graphify. One command per Bash call, no pipes or
+> chains; run gh and git from inside the checkout.
+>
+> Judge pieces [PIECES] on branch `claude/project-thread-b85yrn` at the commit you name. The bar is the owner's: the
+> spec's own checks and the mockup (https://claude.ai/artifact/5ZS5h1xqmK4P8SCCQkXMb8), no other game. Inspect the real
+> output, never only the code: run each criterion's check yourself; break the code on purpose in your scratch copy to
+> see the check fail, then put it back; where a screen changed, shoot it at the three sizes (and 640 by 360 with the
+> game's box 212 px tall), measure it and set it beside its mockup board; play is looked at 0.5 s and 3 s apart. A
+> word broken mid-word is a cut word. Sound is judged by the numbers the test API and the gain nodes give.
+>
+> You change no file in the repo, commit nothing and push nothing. Report to the Gauntlet lead (thread "Lead the step
+> 6 Sound Gauntlet"): per piece, MEETS THE BAR or NOT YET, the commit, what you ran and its result, and the one
+> biggest gap as a finding (UNIT, TAG, REQUIREMENT, REASON, EVIDENCE, EXPECTED, FIX and the only files the fix may
+> touch). Smaller gaps follow as a short list. When the lead sends you a fix commit, judge only the fix and report
+> again.
+
+| Critic | Pieces | Starts when |
+|---|---|---|
+| A, ground and core sound | G1 to G6 | S6-1a and S6-1b have reported their checks green on the slice branch |
+| B, shell sound | G7, G8, G17 | S6-1c reports |
+| C, touch | G9 to G12 | S6-1d reports |
+| D, small screens | G13 to G16 | S6-1e reports |
+
+G18 and G19 are judged by one more critic each when S6-2 and S6-3 report, with the same brief and their repo's skills.
+
+## Before round 1
+
+`main`'s push run on 8a43f40 (ci 48217142046) ended in success at 2026-12-09T03:01:19Z, read from GitHub: rules,
+private-names, plan, budgets, build, lint, typecheck, test, browser 1 to 10 of 10, browser-all and gate all success;
+commit-authors skipped (a push to `main`). The preview run on the same commit (48217142095) is success. So a red check
+on the slice branch is the slice's own.
+
+Budgets counted by the lead at a330b33 with `bun scripts/check-line-budgets.ts` (S6-1a in): `look` 550 of 550,
+`pieces` 1177 of 1200, `screens` 812 of 850, `play` 646 of 650, `start` 687 of 700, `saves` 346 of 350, `sound` 86 of
+200, `touch` 313 of 450, `facade` 201 of 250, core 2655 of 3500. `look` was already 550 on `main` (S6-1a changed no
+file of it: `git diff --stat 8a43f40 a330b33 -- packages/shell/src`), 4 more than the spec counted at 86f838c. So
+S6-1e has no line of room in `look`: the pop-ups' place changes inside the lines `theme/classes.ts` has, or the class
+goes in `Popups.svelte` (the spec's own table says so); one line over is a card naming the part, never a quiet move.
+
+## Round log
+
+- S6-1a reported at a330b33 (coordinator, 2026-12-09T03:04Z): its checks green by its own word; WebKit left to CI. It
+  also changed three test files outside its list (`tests/scripts/check-line-budgets.test.ts`, shell
+  `presets.test.ts`, `settings.test.ts`): critic A reads each and says whether it is the test of a file S6-1a owns
+  (expected) or a loosened check (Important).
+
+(one entry per round and piece: the commit, the critic's verdict, the biggest gap, who fixes it, the judged fix)

@@ -117,6 +117,8 @@ export type Host = {
   setTapping(on: boolean): void
   /** The on-screen controls, where they sit now. */
   touchControls: ReadableAtom<TouchControl[]>
+  /** Where the on-screen stick sits, from the controls file: at its home, or under the thumb for each hold. */
+  touchStick: 'fixed' | 'floating'
   /** Which on-screen control the move-and-resize panel works on. */
   touchPick: WritableAtom<number>
   moveTouch(index: number, x: number, y: number): void

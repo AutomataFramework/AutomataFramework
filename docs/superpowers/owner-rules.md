@@ -163,3 +163,4 @@ Every instruction the owner gives, one dated line each, written in the turn it i
 - 2026-12-09 16:08 UTC: "We can do 10a-c": the core examples go live on the site together after steps 10a to 10c.
 - 2026-12-09 16:09 UTC: step 9's example is "a drop down and a text preview and show how that hot reloads the game"; mockup first.
 - 2026-12-09 18:52 UTC, card on the step 9 mockup: "Yes, build it as drawn". Step 9's new screens are built to https://claude.ai/artifact/Npx9wMqGZxuxMDLC9A6pWY (the example "Change it live", the card "A file has a mistake" in a game being made, a loading tip); preloading has no picture.
+- 2026-12-09 20:16 UTC, card "Drop TOML so game content files are JSON only?": "Yes, JSON only". TOML reading and smol-toml go in step 9 (spec criterion 3); a `.toml` path in `automata.json` is named as a mistake.

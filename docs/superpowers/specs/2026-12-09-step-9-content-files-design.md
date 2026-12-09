@@ -80,12 +80,9 @@ No package gains a dependency; core loses one, smol-toml, if the owner says JSON
   card "A file has a mistake" over a game being made (dev only, at the bottom, with a close button); 3 the loading
   screen with one tip under the bar. Preloading has no picture: no sign, no bar, no wait. It was drawn after the
   owner's words of 16:09 UTC.
-- **D2, JSON only: asked 2026-12-09 at about 19:48 UTC as a card in the thread "Plan step 9 Content files", recommended "Yes,
-  JSON only"; the owner's answer is pending.** The spec is written on the recommended answer: TOML reading and
-  smol-toml go, and a `.toml` path in `automata.json` is named as a mistake (criterion 3). The other answer, "No, keep
-  TOML too", deletes criterion 3, adds `.toml` cases to criteria 1, 2 and 4 (the line finder in `toml.ts` stays), and
-  keeps smol-toml in the shell's `external` list. Either way the rest of the spec stands. Under the lesson of step 5
-  (one spec pull request, one audit round), the plan audit waits for this answer and the spec is set to it first.
+- **D2, JSON only: answered by the owner, 2026-12-09 20:16 UTC, card "Drop TOML so game content files are JSON
+  only?": "Yes, JSON only".** TOML reading and smol-toml go, and a `.toml` path in `automata.json` is named as a
+  mistake (criterion 3). The other answer was "No, keep TOML too".
 - Settled by the owner, not reopened: content files are plain JSON plus a schema, checked by `automata check` (03:42
   UTC); the example is a drop-down, a text view and the game changing live (16:09 UTC, drawn as board 1); a loading
   tip from the game's own words with no forced minimum time (old template part 19, card 2026-12-02 15:14 UTC); quiet
@@ -184,7 +181,7 @@ Unit S9-1, Framework. Core and the tools (row 9):
    and ends with a full stop. The tests of today that read the old words (`load.test.ts`, `episodes.test.ts`,
    `page.test.ts`, the tools' `check` tests, the shell's `page.spec.ts` mistake case) change to the new words, and each
    is named in the pull request. The words are English, as `automata check`'s are today (calls made in writing).
-3. **JSON only (D2, on the recommended answer).** `toml.ts`, its tests and fixtures, the `.toml` branch in
+3. **JSON only (D2, the owner's answer).** `toml.ts`, its tests and fixtures, the `.toml` branch in
    `load.ts`, smol-toml in core's `package.json` and the lockfile, `'smol-toml'` in the shell's `external` list and in
    `build.test.ts`'s runtime list, `node-only.test.ts`'s list, and the TOML row of `features.md` go; the `this-repo`
    skill's stack line says "Zod 4 + JSON for content" (a lane 1 edit of the repo's own skill). A path in
@@ -718,7 +715,7 @@ line, the drop-down's name "Pick a file", the four file names, "All good.", "The
   `features.md` is added to in three different sections; the three repos do not share a file.
 - The edge cases each have a test, named under "Edge cases".
 - The lessons whose trigger this work matches are carried: every open choice asked as soon as it was named, with one
-  spec pull request and one audit round (D2 waits for its answer before the audit); parts by the files they own on one
+  spec pull request and one audit round (D2 was answered before the audit); parts by the files they own on one
   branch; the 640 by 360 page with a 212 px box; keys tapped, not held; a new check names what turned it red; a
   changed template's readers listed and run; a critic of a shell screen drives a real example; the example's pin read
   against npm's `preview` tag; the coordinator starts the critics when a part reports; the owning builder rewrites the
@@ -726,7 +723,7 @@ line, the drop-down's name "Pick a file", the four file names, "All good.", "The
   speed rules (2 critique rounds a piece; the build beside step 8's wrap-up) and 14:23 UTC rule (split, never ask for a
   budget).
 - The principles are named where they bite (Global constraints), with the patterns of all three kinds.
-- Open: D2 awaits the owner's tap. Three risks are named where they bite: `z.fromJSONSchema` is new in Zod 4 and its
+- Open: nothing; D2 was answered 2026-12-09 20:16 UTC. Three risks are named where they bite: `z.fromJSONSchema` is new in Zod 4 and its
   exact handling of each keyword is tried first in S9-1.2's cases (a keyword it reads wrongly is dropped from the list
   with a line in the pull request, not worked around); `start` has the least room of any part (S9-1.1 counts first and splits it if needed);
   and the live journey needs Vite's dev server inside Playwright, which S9-1b sets up first in S9-1.4.

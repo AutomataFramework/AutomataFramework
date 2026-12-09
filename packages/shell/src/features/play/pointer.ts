@@ -16,3 +16,7 @@ export function pointerShows(now: {
   if (!now.playing || now.debug) return true
   return now.used === 'mouse' && now.still < stillMouseMs
 }
+
+/** True while any pad has a button held or a stick pushed: a new press hides the arrow at once. */
+export const padBusy = (pads: readonly (Gamepad | null)[]): boolean =>
+  pads.some((pad) => pad?.buttons.some((button) => button.pressed) || pad?.axes.some((axis) => Math.abs(axis) > 0.5))

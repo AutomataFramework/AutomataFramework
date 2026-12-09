@@ -20,14 +20,15 @@ export const lettersOf = (language: string): string =>
 const generic = /^(serif|sans-serif|monospace|cursive|fantasy|math|emoji|fangsong|system-ui|ui-[a-z]+)$/
 
 /**
- * A font list with the framework's letters in it: the families it names, then `var(--automata-letters)`, then its own
- * tail from its first generic family on (a browser never looks past one), or the device's letters when it has none.
+ * A font list with the framework's letters in it: the families it names, then `--automata-letters` (Noto Sans if a
+ * page wipes it), then its own tail from its first generic family (a browser never looks past one), or the device's.
  */
 export function fontList(list: string): string {
   const families = list.split(',').map((family) => family.trim())
   const tail = families.findIndex((family) => generic.test(family))
   const named = tail === -1 ? families : families.slice(0, tail)
-  return [...named, 'var(--automata-letters)', tail === -1 ? plain : families.slice(tail).join(', ')].join(', ')
+  const own = tail === -1 ? plain : families.slice(tail).join(', ')
+  return [...named, 'var(--automata-letters, "Noto Sans")', own].join(', ')
 }
 
 /** A look whose four font lists carry the framework's letters. */

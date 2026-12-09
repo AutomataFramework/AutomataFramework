@@ -68,6 +68,47 @@ for (const way of ['keys', 'pad'] as const) {
   })
 }
 
+// Critic C, round 1, C1: in the Examples' short box (640 by 360, the game's box about 212 px) at the biggest text size, a
+// part given back lower in a long list is scrolled into view, whole and clear of the list's bottom fade.
+test('a part given back in a short box at the biggest text size is whole and clear of the fade', async ({
+  page,
+  served,
+}, info) => {
+  test.skip(info.project.name !== 'computer', 'keys in the short box')
+  await page.setViewportSize({ width: 640, height: 360 })
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'automata:test-game:settings',
+      JSON.stringify({ textSize: 2, languagePicked: true, flashSeen: true }),
+    ),
+  )
+  const copy = await framed(served.built, { topBar: {}, controlsBanner: true }, { start: 'own' })
+  try {
+    await open(page, copy.url)
+    await page.keyboard.press('Enter')
+    await screenIs(page, 'menu')
+    await pressBy(page, 'keys', 'Settings')
+    await pressBy(page, 'keys', 'Accessibility')
+    await pressBy(page, 'keys', 'Colours')
+    await screenIs(page, 'colours')
+    await backBy(page, 'keys')
+    await screenIs(page, 'accessibility')
+    await focusIs(page, /^Colours/)
+    const place = await page.evaluate(() => {
+      const part = document.activeElement as HTMLElement
+      const list = part.closest('.items') as HTMLElement
+      // The bottom fade shows only while more of the list is hidden below.
+      const more = list.scrollHeight - list.clientHeight - list.scrollTop > 6
+      const fade = more ? 2.2 * Number.parseFloat(getComputedStyle(list).fontSize) : 0
+      return { part: part.getBoundingClientRect().toJSON(), list: list.getBoundingClientRect().toJSON(), fade }
+    })
+    expect(place.part.top).toBeGreaterThanOrEqual(place.list.top - 1)
+    expect(place.part.bottom).toBeLessThanOrEqual(place.list.bottom - place.fade + 1)
+  } finally {
+    await copy.close()
+  }
+})
+
 test('pause opened fresh from play starts on its first part', async ({ page, game }, info) => {
   test.skip(info.project.name === 'small-phone', 'a finger takes no focus')
   await open(page, game)
@@ -123,6 +164,34 @@ test('in play the mouse arrow hides after a key or a still mouse, and shows when
   await pause(page)
   await screenIs(page, 'pause')
   await expect.poll(() => cursor(page)).not.toBe('none')
+
+  // Critic C, round 1, C3: the mouse used on the pause screen is the mouse in use: Resume clicked brings the arrow back.
+  await page.waitForTimeout(3200)
+  await page.getByRole('button', { name: 'Resume', exact: true }).click()
+  await screenIs(page, 'play')
+  await page.waitForTimeout(100)
+  expect(await cursor(page)).not.toBe('none')
+})
+
+// Critic C, round 1, C2: a pad pressed after the mouse moved hides the arrow at once, as a key does.
+test('a pad press after a mouse move hides the arrow at once', async ({ page, game }, info) => {
+  test.skip(info.project.name !== 'computer', 'the mouse arrow is a computer’s')
+  await padStandIn(page)
+  await open(page, game)
+  await screenIs(page, 'splash')
+  await page.keyboard.press('Enter')
+  await screenIs(page, 'menu')
+  await choose(page, 'New game')
+  await screenIs(page, 'play')
+  const box = await page.locator('canvas').boundingBox()
+  if (!box) throw new Error('the game has no picture')
+  await padPress(page, 0)
+  await expect.poll(() => cursor(page)).toBe('none')
+  await page.mouse.move(box.x + 40, box.y + 40)
+  await page.mouse.move(box.x + 60, box.y + 50)
+  await expect.poll(() => cursor(page)).not.toBe('none')
+  await padPress(page, 0)
+  await expect.poll(() => cursor(page), { timeout: 1000 }).toBe('none')
 })
 
 const tick = (page: Page): Promise<number> => page.evaluate(() => window['__automata'].state().tick)
@@ -178,14 +247,23 @@ test('a game that turns it off in its page file goes on playing', async ({ page,
   }
 })
 
-test('on a small phone, leaving the window changes nothing', async ({ page, game }, info) => {
-  test.skip(info.project.name !== 'small-phone', 'the touch side of criterion 11')
+test('on a touch screen, leaving the window changes nothing, even after a mouse was used', async ({
+  page,
+  game,
+}, info) => {
+  test.skip(info.project.name === 'computer', 'the touch side of criterion 11')
   await open(page, game)
   await screenIs(page, 'splash')
   await page.getByRole('button', { name: /Test Game/ }).tap()
   await screenIs(page, 'menu')
   await choose(page, 'New game')
   await screenIs(page, 'play')
+  // A mouse on an iPad (or a test that holds the picture with one) makes the device in use a mouse; the screen still
+  // has touch.
+  // Past the 800 ms in which device.ts takes a mouse after a touch as made up by the browser, so the mouse counts.
+  await page.waitForTimeout(900)
+  await page.mouse.move(40, 40)
+  await page.mouse.move(60, 60)
   await leaveWindow(page)
   const went = await tick(page)
   await expect.poll(() => tick(page)).toBeGreaterThan(went)

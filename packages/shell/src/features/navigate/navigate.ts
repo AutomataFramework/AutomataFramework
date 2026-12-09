@@ -135,7 +135,8 @@ export function createNavigator(options: {
     flushSync()
     const kept = comeBackTo > 0 ? (viewButtons()[comeBackTo] as HTMLButtonElement | undefined) : undefined
     comeBackTo = 0
-    if (kept && !kept.disabled) return kept.focus({ preventScroll: true })
+    // A part given back low in a long list is scrolled clear of the list's fade, as an arrow press would.
+    if (kept && !kept.disabled) return (kept.focus({ preventScroll: true }), kept.scrollIntoView({ block: 'nearest' }))
     options.root
       .querySelector<HTMLElement>('button.item:enabled, button.key:enabled, button.step:enabled, .splash')
       ?.focus({ preventScroll: true })
@@ -294,10 +295,11 @@ export function createNavigator(options: {
   }
   events.on('send', send)
   // With a mouse, play pauses when the window is left (a click on another window), saving nothing; it never resumes
-  // by itself. Not on touch, where a hidden page already pauses, and not while the `?debug` window is open.
+  // by itself. Never on a touch screen, even one a mouse is used on (a hidden page already pauses there), and not
+  // while the `?debug` window is open.
+  const hasTouch = 'ontouchstart' in window || globalThis.navigator.maxTouchPoints > 0
   window.addEventListener('blur', () => {
-    if (options.pauseWhenAway !== false && playing && !failed && !options.touchScreen() && !debugShowing())
-      send('pause')
+    if (options.pauseWhenAway !== false && playing && !failed && !hasTouch && !debugShowing()) send('pause')
   })
 
   // The pad on the screens, and a pad that goes away in play.

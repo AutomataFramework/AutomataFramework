@@ -1,0 +1,9 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "gameName": "테스트 게임",
+  "stars": "별",
+  "time": "시간",
+  "move": "이동",
+  "jump": "점프",
+  "starCaught": "별을 잡았어요"
+}

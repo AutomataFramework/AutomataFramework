@@ -1,4 +1,4 @@
-- Task: S7-1d, menus that help (criteria 9 to 13, N5) on the step 7 slice branch.
-- Last commit: dd7070c (criteria 9 to 11), 2026-12-09T11:44Z; 4-n N1 to N5 committing now.
-- Next step: the floating bar (criterion 12), kept in /mnt/project-files/step-7-menus/floating-bar.patch, once the owner answers the banner budget card.
+- Task: S7-1d, menus that help (criteria 9 to 13, N5) on the step 7 slice branch; critic C round 2 fix R2-1.
+- Last commit: aa17761 (C1 to C3 passed), 2026-12-09T12:28Z; R2-1 (blur pause by touch screen, not device in use) committing now.
+- Next step: critic C judges R2-1 (tablet case runs only in CI); the floating bar (criterion 12), kept in /mnt/project-files/step-7-menus/floating-bar.patch, once the owner answers the banner budget card.
 - Open decisions: banner 550 -> 575 (owner card in the thread "Build step 7 menus that help").

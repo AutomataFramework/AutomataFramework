@@ -103,8 +103,8 @@ const measure = (page: Page) =>
       }).length,
       transitions: [...new Set(transitions)],
       fontsLoaded: {
-        title: document.fonts.check("700 20px 'Bricolage Grotesque Variable'"),
-        main: document.fonts.check("600 20px 'Figtree Variable'"),
+        title: document.fonts.check("700 20px 'Noto Sans'"),
+        main: document.fonts.check("600 20px 'Noto Sans'"),
       },
     }
   })
@@ -141,10 +141,10 @@ for (const size of sizes) {
     }
     expect(points(look.buttonPath)).toBe(4 * 19)
 
-    // Type: Bricolage Grotesque 700 for titles, Figtree 600 for buttons.
-    expect(look.titleFont).toContain('Bricolage Grotesque Variable')
+    // Type: Noto Sans, 700 for titles and 600 for buttons (step 7, D6: one font for every language).
+    expect(look.titleFont).toMatch(/^"?Noto Sans"?,/)
     expect(look.titleWeight).toBe('700')
-    expect(look.labelFont).toContain('Figtree Variable')
+    expect(look.labelFont).toMatch(/^"?Noto Sans"?,/)
     expect(look.labelWeight).toBe('600')
     expect(look.fontsLoaded).toEqual({ title: true, main: true })
 
@@ -235,7 +235,7 @@ for (const name of ['dark', 'pixel'] as const) {
       expect(look.titleFont).toContain('monospace')
     } else {
       expect(points(look.cardPath)).toBe(4 * 19)
-      expect(look.titleFont).toContain('Bricolage Grotesque Variable')
+      expect(look.titleFont).toMatch(/^"?Noto Sans"?,/)
     }
     await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== 'running'))
     await page.screenshot({ path: info.outputPath(`theme-${name}-menu.png`) })
@@ -320,7 +320,7 @@ for (const textSize of [0, 1, 2] as const) {
     await go(page, 'skip', 'settings', 'accessibility')
     const look = await levels(page)
     expect(look.base).toBeCloseTo(17 * ([1, 1.15, 1.3][textSize] ?? 0), 1)
-    expect(look.titleFont).toContain('Bricolage Grotesque Variable')
+    expect(look.titleFont).toMatch(/^"?Noto Sans"?,/)
     expect(look.stepsDirection).toBe('row')
   })
 }
@@ -382,7 +382,7 @@ for (const contrast of [0, 1, 2] as const) {
       expect(toRgb(look.buttonWords)).toEqual([0, 0, 0])
       expect(toRgb(look.cardStroke)).toEqual([255, 255, 255])
       expect(look.cardStrokeWidth).toBe('2px')
-      expect(look.titleFont).toMatch(/^system-ui/)
+      expect(look.titleFont).toMatch(/^"?Noto Sans"?,.*system-ui/)
       // The main button and the focus ring are yellow.
       await go(page, 'back', 'back')
       const main = await page.evaluate(

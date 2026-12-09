@@ -1,0 +1,9 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "gameName": "Jogo de Teste",
+  "stars": "Estrelas",
+  "time": "Tempo",
+  "move": "Mover",
+  "jump": "Pular",
+  "starCaught": "Estrela pega"
+}

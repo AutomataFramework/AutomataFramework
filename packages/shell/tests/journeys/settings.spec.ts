@@ -97,12 +97,14 @@ for (const way of ['touch', 'pad', 'keys'] as const) {
     await pressBy(page, way, 'Settings')
     await screenIs(page, 'settings')
 
-    // Language: Spanish, then back to English.
+    // Language: Spanish, then back to English, each kept when "Keep it?" asks (step 7).
     await pressBy(page, way, 'Language')
     await screenIs(page, 'language')
     await pressBy(page, way, 'Español')
+    await pressBy(page, way, 'Seguir en Español')
     await expect(page.getByRole('heading', { name: 'Idioma' })).toBeVisible()
     await pressBy(page, way, 'English')
+    await pressBy(page, way, 'Keep English')
     await expect(page.getByRole('heading', { name: 'Language' })).toBeVisible()
     await backBy(page, way)
     await screenIs(page, 'settings')

@@ -43,10 +43,12 @@ export function openLanguages(
   const keeper = keepLanguage(() => performance.now())
   let starting = true
   let shown = ''
+  // In a style sheet of its own, not on the root's style, which the page's box sets whole.
+  const sheet = globalThis.document?.head.appendChild(document.createElement('style'))
   settings.subscribe(({ language }) => {
     if (language === shown) return
     shown = language
-    globalThis.document?.documentElement.style.setProperty('--automata-letters', lettersOf(language))
+    if (sheet) sheet.textContent = `:root{--automata-letters:${lettersOf(language)}}`
     if (!starting) void fetcher.want(language).then(() => arrived.set(arrived.get() + 1))
   })
   Object.assign(api, { languages: () => ({ fetched: fetcher.fetched(), count: count.get() }) })
@@ -83,8 +85,11 @@ export function openLanguages(
       count.set(keeper.secondsLeft())
       // Keys or a pad in the question: the focus goes back to the language's row after it, never for a finger.
       let keys = false
+      const noteKeys = ({ target }: FocusEvent): void => {
+        if (target instanceof Element && target.closest('.dialog')) keys = target.matches(':focus-visible')
+      }
+      document.addEventListener('focusin', noteKeys)
       const ticking = setInterval(() => {
-        keys = globalThis.document?.activeElement?.matches(':focus-visible') === true
         count.set(keeper.secondsLeft())
         if (keeper.due()) parts.answer('back')
       }, 100)
@@ -95,6 +100,7 @@ export function openLanguages(
       const spoken = spokenQuestion({ title, seconds: word('secondsLeft', { seconds: count.get() }), body })
       void parts.ask({ title, body, buttons, safe: 'back', ready: true, count, spoken }).then((answer) => {
         clearInterval(ticking)
+        document.removeEventListener('focusin', noteKeys)
         count.set(null)
         const goBack = keeper.end(answer === 'keep' ? 'keep' : 'back')
         if (goBack) settings.set('language', goBack)

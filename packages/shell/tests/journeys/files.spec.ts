@@ -169,6 +169,7 @@ test('the language the player picks survives a reload, and every screen speaks i
   await page.evaluate(() => window['__automata'].send('settings'))
   await page.evaluate(() => window['__automata'].send('language'))
   await page.getByRole('radio', { name: 'Español' }).click()
+  await page.getByRole('button', { name: 'Seguir en Español' }).click()
   await expect(page.getByRole('heading', { name: 'Idioma' })).toBeVisible()
   await page.reload()
   await reopened(page)

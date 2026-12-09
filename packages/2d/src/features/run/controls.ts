@@ -32,10 +32,16 @@ export function readControls(
   const chosen = controls ?? defaultControls
   const reader = readInputs(chosen, bindingsOf(chosen))
   let pointer: [number, number] | null = null
+  let finger = -1
   const at = (e: PointerEvent): [number, number] => stage.pointAt(e.clientX, e.clientY)
-  stage.canvas.addEventListener('pointerdown', (e) => (pointer = at(e)))
-  stage.canvas.addEventListener('pointermove', (e) => pointer && (pointer = at(e)))
-  window.addEventListener('pointerup', () => (pointer = null))
+  stage.canvas.addEventListener('pointerdown', (e) => ((finger = e.pointerId), (pointer = at(e))))
+  stage.canvas.addEventListener('pointermove', (e) => pointer && e.pointerId === finger && (pointer = at(e)))
+  // Only the finger holding the picture lets it go; one the browser takes for a gesture ends in a cancel, never an up,
+  // and a page left behind ends in a blur (4-h1).
+  const lift = (e: PointerEvent): void => void (e.pointerId === finger && (pointer = null))
+  window.addEventListener('pointerup', lift)
+  window.addEventListener('pointercancel', lift)
+  window.addEventListener('blur', () => (pointer = null))
   return {
     read(): Inputs {
       return reader.read().map((one, player) => {

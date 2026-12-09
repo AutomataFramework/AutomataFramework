@@ -11,6 +11,7 @@
   import Steps from './Steps.svelte'
   import ControlRows from '../controls-screen/ControlRows.svelte'
   import Layouts from '../controls-screen/Layouts.svelte'
+  import TapSwitch from '../controls-screen/TapSwitch.svelte'
   import { paletteNames } from '../theme/palettes.ts'
 
   let { item }: { item: Extract<Item, { type: 'list' }> } = $props()
@@ -70,6 +71,8 @@
   <ControlRows />
 {:else if item.from === 'layouts'}
   <Layouts />
+{:else if item.from === 'tap'}
+  <TapSwitch />
 {:else if item.from === 'presets'}
   {#each Object.entries(presetWords) as [name, word] (name)}
     {@const on = $presets.includes(name as keyof typeof presetWords)}
@@ -82,7 +85,10 @@
       use:shape={{ corner: host.look.corners.button }}
       onclick={() => host.access.setPreset(name as keyof typeof presetWords, !on)}
     >
-      <span class="lbl {lined.label}">{$t(word)} <small class={ui.says}>{$t(says)}</small></span>
+      <!-- In a short box (the example's 212 px) the line under it gives way, so the open drop-down shows a whole row. -->
+      <span class="lbl {lined.label}"
+        >{$t(word)} <small class="{ui.says} [@container(max-height:16em)]:hidden">{$t(says)}</small></span
+      >
       {@render turned(on)}
     </button>
   {/each}

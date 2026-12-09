@@ -6,6 +6,7 @@ import {
   expect,
   keptSettings,
   open,
+  openSection,
   ownCopy,
   padPress,
   padStandIn,
@@ -36,14 +37,13 @@ const layouts = [
   { id: 'easier', label: 'easier', says: 'easierSays', tap: ['jump'], early: { jump: 0.2 } },
 ]
 
-/** A copy of the test game whose controls file lists the layouts and whose Controls screen shows the picker first. */
+/**
+ * A copy of the test game whose controls file lists the layouts. Its Controls screen holds the picker already, in the
+ * "Ready-made layouts" drop-down, which shows once there is a layout to pick (step 8).
+ */
 async function withLayouts(built: string) {
   const copy = await ownCopy(built)
   changeFile(copy.dir, 'config/controls.json', (file) => ({ ...file, layouts }))
-  changeFile(copy.dir, 'screens/controls-screen.json', (file) => ({
-    ...file,
-    items: [{ type: 'list', from: 'layouts' }, ...(file.items as unknown[])],
-  }))
   return copy
 }
 
@@ -51,6 +51,7 @@ async function toControls(page: Page): Promise<void> {
   // oxlint-disable-next-line no-await-in-loop -- one screen after another
   for (const event of ['skip', 'settings', 'controls']) await send(page, event)
   await screenIs(page, 'controls')
+  await openSection(page, 'Ready-made layouts', (await isTouch(page)) ? 'touch' : undefined)
 }
 
 test('8, 9: the picker flips the layouts with a preview, and "Use this layout" gives player 1 its keys, after a reload too', async ({
@@ -78,6 +79,7 @@ test('8, 9: the picker flips the layouts with a preview, and "Use this layout" g
     await picker(page).getByRole('button', { name: 'Use this layout' }).focus()
     await page.keyboard.press('Enter')
     await expect(page.locator('.controls-status')).toHaveText('Now using Letter keys.')
+    await openSection(page, 'Your keys', 'keys')
     await expect(page.getByRole('button', { name: 'Jump: J' })).toBeVisible()
     await page.reload()
     await reopened(page)
@@ -161,7 +163,9 @@ test("8: once a pad was used the preview names the pad's inputs, as the strip do
     await expect(picker(page).locator('.preview')).toContainText('Space')
     // The d-pad moves the focus on the screen; it is a pad press all the same.
     await padPress(page, 13)
+    await openSection(page, 'Your buttons', 'pad')
     await expect(page.getByRole('button', { name: 'Jump: Pad 1' })).toBeVisible()
+    await openSection(page, 'Ready-made layouts', 'pad')
     const preview = picker(page).locator('.preview')
     await expect(preview).toContainText('Left stick')
     await expect(preview).toContainText('A')

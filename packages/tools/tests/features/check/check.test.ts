@@ -111,6 +111,43 @@ test('check: a screen whose small line over the title (above) names a word nobod
   expect(result.said).toContain('public/screens/menu.json, line 5: It names the word "notAWord"')
 })
 
+/** The menu screen holding one drop-down (step 8, criterion 17), and what `automata check` says of it. */
+async function checkedSection(section: Record<string, unknown>): Promise<{ code: number; said: string }> {
+  const dir = gameWith('#000000')
+  write(dir, 'public/screens/menu.json', { format: 1, id: 'menu', kind: 'screen', items: [section] })
+  return cli(dir, ['check'])
+}
+const playRow = { type: 'button', id: 'go', label: 'play', does: 'new-game' }
+
+test('check: a drop-down inside a drop-down fails, naming the screen file and its line', async () => {
+  const inner = { type: 'section', id: 'inner', label: 'play', items: [playRow] }
+  const result = await checkedSection({ type: 'section', id: 'outer', label: 'play', items: [inner] })
+  expect(result.code).toBe(1)
+  expect(result.said).toMatch(/public\/screens\/menu\.json, line \d+: .*drop-down/)
+})
+
+test('check: a drop-down with no rows fails, naming the screen file and its line', async () => {
+  const result = await checkedSection({ type: 'section', id: 'empty', label: 'play', items: [] })
+  expect(result.code).toBe(1)
+  expect(result.said).toMatch(/public\/screens\/menu\.json, line \d+: .*a drop-down needs at least one row/)
+})
+
+test("check: a drop-down's heading word (label or padLabel) nobody wrote fails at its line", async () => {
+  const label = await checkedSection({ type: 'section', id: 'keys', label: 'notAWord', items: [playRow] })
+  expect(label.code).toBe(1)
+  expect(label.said).toContain('public/screens/menu.json, line 9: It names the word "notAWord"')
+  const pad = await checkedSection({
+    type: 'section',
+    id: 'keys',
+    label: 'play',
+    padLabel: 'padWord',
+    items: [playRow],
+  })
+  expect(pad.code).toBe(1)
+  expect(pad.said).toContain('It names the word "padWord"')
+  expect((await checkedSection({ type: 'section', id: 'keys', label: 'play', items: [playRow] })).code).toBe(0)
+})
+
 test('check: a skill changed by hand fails, and --fix puts it back', () => {
   const source = mkdtempSync(join(tmpdir(), 'skills-'))
   write(source, 'make-a-game/SKILL.md', '# Make a game\n')

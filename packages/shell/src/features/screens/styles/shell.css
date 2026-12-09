@@ -20,6 +20,7 @@
 @source '../../access/*.svelte';
 @source '../../controls-screen/*.svelte';
 @source '../../saves-screen/*.svelte';
+@source '../../fold/*.svelte';
 @source '../../theme/shape.ts';
 
 @theme inline {

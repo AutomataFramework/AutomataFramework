@@ -6,7 +6,7 @@
   20:06 UTC.
 - Next step: the owner's yes on the three rule changes (lane 3), their plan audit and their one review. The design
   round's last look, #202's recheck, the Examples bump, the screens page and the owner's walk are still to come.
-- Open decisions: the owner's yes on the rule changes, listed at the end.
+- Open decisions: none. The owner said "Yes, all three" to the rule changes (card, 2026-12-09 20:16 UTC).
 
 Read: Framework `CLAUDE.md`, `owner-rules.md`, `staged-path` (Retrospective), `gauntlet`, `REVIEW.md`, `history.md`;
 the spec `specs/2026-12-09-step-7-languages-design.md`; the Gauntlet file; #190's review (`2026-12-09-step-7-languages-

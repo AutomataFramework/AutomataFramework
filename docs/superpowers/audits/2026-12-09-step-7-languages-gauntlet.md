@@ -158,6 +158,17 @@ line here, with what it would take to undo:
   18 lines step 6 raised after that card (1210 to 1228 by `parts.ts`'s own comment, for E2, under the 04:55 UTC
   word) were spent in `pieces` and stay there; the budgets in all are 9128, not 9100. To undo: `pieces` back to 750 would need 18 lines taken out of it, or the owner's word on another split.
 
+- **A correction to the three lines above (the lead, 2026-12-09T11:23Z).** The owner wrote in the project chat at
+  07:11 UTC, so the 04:55 UTC word ("until I wake up") may have ended then; the retrospective's thread reads it so.
+  N5 (11:08Z) and the `pieces` carry (11:11Z) were taken after 07:11. Neither is an owner's approval until the owner
+  says so: both are shown to them as choices made without them, each with its way back above.
+- 2026-12-09T11:23Z, **not taken, asked**: S7-1c's `languages` part is at 311 lines against a budget of 200 (the
+  spec estimated 135) and asked for 330. The owner's rule (2026-12-02 15:39 UTC) is that a full part is split, not
+  raised, and the spec says a part over its budget is a new card. The lead put one card to the owner in this
+  thread: split into `languages` (the keeper and its wiring) and `letters` (the files, the loader, the font lists),
+  200 each (recommended); or one part at 330; or hold at 200. Until it is answered S7-1c builds toward the split,
+  which a rename of one folder undoes.
+
 ## Round log
 
 - S7-1a reported at 8e6b19a, merged as b8b1841 (coordinator, 2026-12-09T11:11Z): its checks green by its own word.

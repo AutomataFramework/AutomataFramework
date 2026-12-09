@@ -271,3 +271,12 @@ those looks play `builtWithSix()` with `languagePicked`, and each first asserts 
 Nit to row 8-n2: on a wide stage at the biggest text the line drops to 120 px and the dots crowd.
 - 2026-12-09T16:42Z: F2 fixed at d165977 (head 1d6f033), `replay.spec.ts` only: on the two-language build the ja look
   fails ("Slow" against "おそい"); with the fix 24 of 24 on computer and small-phone. G9 closed.
+
+### Round 2 (last), judge: critic B (replay and speed) at 2e7320f (2026-12-09T16:53Z; `critic-b-round-2.md`). G8, G14 MEET THE BAR.
+
+G8: red with the drain dropping every sound (expected at least 8, got 5), green put back. G14-1 from CI 48352630681
+at 48697fa (same `replay.spec`): on tablet the touch walk, drag and cancel (`replay.spec:333`), criterion 13 12/12,
+`game-speed` 8/8 pass. G14-2 and G14-3 in the body. That run's two red pieces are `drop-downs.spec:249` (criterion
+19, 212 px box), S8-1d's, in its round 2 fix. Lead lesson: each lead-file push to the slice branch cancelled the
+pull request's running CI (three runs lost); the lead now commits its log locally and pushes it only with a builder's
+push window or at a milestone.

@@ -193,3 +193,8 @@ the same file, else to row DBG-n3.
   each and checks that claim at b3ddf30); budgets `screens` 578/600, `controls` 400/400, `fold` 96/150, `shows`
   53/100. The lead's call on criterion 19: in the 212 px box the closed list may scroll (four 44 px headings do not
   fit about 106 px; board 6 draws it so); spec line changed, every heading and Back reachable. Critic C started.
+- 2026-12-09T15:57Z: S8-1c reported, report 1f7ecc7, head c6435a3 (slice and `main` merged; step 7's #190 landed).
+  lint, types, shell unit 408, knip, budgets pass; `controls-banner` 42, `game-speed` 16, `replay`/`loop` 38 on
+  `computer` and `small-phone`; WebKit is CI's. New parts `round` 150, `strip` 100, `watch` 100. Critic B is split
+  in two to judge at once: "replay and speed" (G7, G8, G14) and "replay bar" (G9, G10). CI reds S8-1c saw at 411c38e
+  (`letters.spec` 22, `small-screens` 20 ko) are step 7's files, read against `main`'s run at ba090cb.

@@ -315,3 +315,8 @@ days). Sent back to S8-1c:
   the film camera (and keep the offline case: a game that is offline after load still saves), and state the chunk's
   size in the body. If it cannot come near the documented size, say why with numbers; the lead tells the owner.
 Untested players (Safari, QuickTime, Windows Photos, phone galleries) with Opus in MP4 go in the owner's walk (SE-4).
+- 2026-12-09T18:23Z: S8-1c's G9b fixes at 0a45005 (head d63958f): F1 video case on tablet, names accept space or
+  underscore; F2 audio track read (codec, length, loudness), red without it and with silence; F3 the strip shows only
+  Stop while saving (`banner` 514/520); F4 chunk 240,706 B (60,828 B gzipped), from 763 KB, loaded when a replay
+  shows its buttons; the MP4 writing path cannot reach 17 kB (box writer, codec configs, encoder wrappers): the lead
+  tells the owner. Sound mixdown split to `sound/mixdown.ts` (`film` 246/300, `sound` 192/200). Critic round 2.

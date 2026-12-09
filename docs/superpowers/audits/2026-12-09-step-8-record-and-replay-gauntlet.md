@@ -1,0 +1,108 @@
+# Step 8 Record and replay: the Gauntlet
+
+- Task: lead the Gauntlet for step 8 (Record and replay); read-only on code, this file is the lead's only file.
+- Last commit: this file's first commit, on the slice branch at 4507071 (main df27703 plus step 7's #190 head).
+- Next step: the coordinator starts S8-1a and S8-1b; critic A judges G1 to G6 when both report.
+- Open decisions: none of the lead's. D2 to D5 stand as taken overnight unless the owner reverses one.
+
+Lead: Opus 5.5, medium (started by the coordinator). Builders and critics: Opus 5.5, medium, each its own thread
+started by the coordinator. One reviewer after the last round: Fable 5.2, medium.
+Spec: `docs/superpowers/specs/2026-12-09-step-8-record-and-replay-design.md` (merged in #185, `main` 0c00173).
+Slice branch for S8-1: `claude/project-thread-ehbnvb`. S8-1c owns the pull request.
+
+## Building beside step 7 (owner, 2026-12-09 14:03 UTC: "Yes", to building step 8 while step 7 wraps up)
+
+The spec waited on step 7's retrospective; the owner's word lifts that wait. Step 7 (#190, branch
+`claude/project-thread-gnqrva`) is not merged, and S8-1a must write files step 7 also changed (the six message
+files, `parts.ts`, `formats.ts`, `host.ts`, `settings.ts`, `api.ts`, `start.ts`, `session.ts`, `Shell.svelte`,
+`playwright.config.ts`). So the slice branch starts from step 7's head (4507071, a fast-forward of `main` df27703),
+and the line counts are step 7's. The rules:
+
+- Before each push a part fetches and merges, with a merge commit, both the slice branch and
+  `claude/project-thread-gnqrva`. A merge that is not clean is a stop: the part tells the coordinator and edits
+  nothing of step 7's.
+- When #190 merges, the next part to push merges `main` instead. S8-1's pull request cannot merge before #190.
+- No part fixes anything of step 7's. A step 7 bug found on the way goes to the coordinator for step 7's threads.
+- Step 7's live-state files and Gauntlet file ride along until `main` brings their deletion; no part touches them.
+
+## The bar (D4, taken 2026-12-09 06:40 UTC under the owner's overnight word)
+
+Every criterion's own check passes when the critic runs it, and each changed screen matches its board of the mockup
+(https://claude.ai/artifact/PgJPmYXJ5LUUBFUuRpTeES, the fourth version), measured from the pixels. No other game is
+compared. **Rounds: at most 2 critique rounds per piece (owner, 2026-12-09 14:03 UTC).** A gap left after round 2
+that is not Important becomes a queue row and does not hold the step. An Important gap left after round 2 is
+reported to the coordinator as the slice incomplete, with the bar reached, the evidence and what is left.
+
+A round is build, judge, fix, and the critic judges the fix. A fix nobody judged never passes. A critic is not the
+review.
+
+## Budgets at the start (counted by the lead at 4507071, `bun scripts/check-line-budgets.ts`)
+
+`screens` 850 of 850, `start` 700 of 700, `pieces` 767 of 768, `look` 550 of 550, `touch` 457 of 460, `saves` 346 of
+350, `play` 321 of 350, `navigate` 418 of 450, `debug` 214 of 350, `base` 774 of 800, core 2957 of 3500, 2d 802 of
+1200. D3's split (`replay` 250, `fold` 150, `screens` 600 plus `root` 350, debug wiring out of `start`) is S8-1a's
+first job; nothing else lands in `screens` or `start` before it.
+
+## Pieces (each stays inside its part's files, as the spec's "Building S8-1 in parallel" table)
+
+| Piece | Part | Criteria | Judged by |
+|---|---|---|---|
+| G1 parts and moves | S8-1a | D3, 23 | architecture test, budgets against the spec's parts table; `Shell.svelte` and `debug/wire.ts` moves each their own commit, `things`, `page`, `loop` journeys unchanged and green |
+| G2 settings, formats, host, words | S8-1a | 8 (setting), 17 (row form), 24 (six languages) | unit cases run, each broken in a scratch copy and seen to fail; every new word in all six message files |
+| G3 the loop's speed and share | S8-1b | 1, 2 | `loop.test.ts` counts at 1, 0.5, 0.01, 10; the same hash at tick 600 at 0.5, 1, 2 |
+| G4 before-step and slow motion | S8-1b | 3, 6 | unit cases; `apart.test.ts`; hash unchanged with the calls |
+| G5 the round | S8-1b | 5 | `round.test.ts`: every 37th tick, back and forth, from a load, 40,000 ticks bounded; `restoreState` used by `saves.ts` |
+| G6 smooth drawing 2D | S8-1b | 4 | `places.ts` cases (15 px at 0.25, short turn, reset on new and restore); `draw.spec.ts` on Chromium and WebKit |
+| G7 speed for the player | S8-1c | 7, 8 | `speedOf` cases; `game-speed.spec.ts` on three profiles: 90 ticks in 3 s at 50%, same hash, reload keeps 50% |
+| G8 the replay | S8-1c | 9, 10, 12, 15 | `session.test.ts` spies; `replay.spec.ts`: HUD count rises, closes four ways, focus back, end hash `same`, saves untouched |
+| G9 the bar | S8-1c | 11, 13, 14 | viewer and command-table cases; the bar measured at three sizes and the 212 px box against board 4; dots against `dotsFor` |
+| G10 the strip | S8-1c | 16 | `hints.test.ts`; `controls-banner.spec.ts` by keys and pad |
+| G11 drop-downs | S8-1d | 17, 18 | `fold/open.ts` cases; `drop-downs.spec.ts` by touch, keys, pad; the tools' check of a section |
+| G12 the folded cards | S8-1d | 19, 20 | measured in four languages and two text sizes against board 6; every changed journey step named |
+| G13 the debug window | S8-1e | 21, 22 | `place.ts` cases; `debug-window.spec.ts` on `small-phone` and `computer`; buttons the same to the pixel; Speed line counts |
+| G14 the whole | S8-1c | 24 | lint, knip, typecheck, unit tests, budgets, feature-map rows, the four edge cases, update time before and after |
+| G15 the example | S8-2 | 25 | its harness cases on three sizes; the preview played; boards 1 to 5 |
+| G16 the Site row | S8-3 | 26 | its two tests |
+
+## Critics (fresh threads, Opus 5.5 medium, read-only)
+
+| Critic | Pieces | Starts when |
+|---|---|---|
+| A, ground and core | G1 to G6 | S8-1a and S8-1b have reported their checks green on the slice branch |
+| B, replay and speed | G7 to G10, G14 | S8-1c reports with all five parts in |
+| C, drop-downs | G11, G12 | S8-1d reports |
+| D, debug window | G13 | S8-1e reports |
+
+G15 and G16 get one critic each when S8-2 and S8-3 report, with the same brief and their repo's skills.
+
+The brief each critic gets:
+
+> You are a Gauntlet critic for step 8 (Record and replay) in AutomataFramework/AutomataFramework, on Opus 5.5
+> medium, with fresh context. You did not build this. Read `CLAUDE.md`, the skills `this-repo`, `build`, `review`,
+> `visual-check` and `verify`, `REVIEW.md`, `docs/superpowers/owner-rules.md`, the spec
+> `docs/superpowers/specs/2026-12-09-step-8-record-and-replay-design.md` and your rows of
+> `docs/superpowers/audits/2026-12-09-step-8-record-and-replay-gauntlet.md`. Use Graphify. One command per Bash
+> call, no pipes or chains; run gh and git from inside the checkout.
+>
+> Judge pieces [PIECES] on branch `claude/project-thread-ehbnvb` at the commit you name. The bar: the spec's own
+> checks and the mockup (https://claude.ai/artifact/PgJPmYXJ5LUUBFUuRpTeES), no other game. Inspect the real output,
+> never only the code: run each criterion's check yourself, with lint and `pnpm knip`; break the code on purpose in a
+> scratch copy to see the check fail, then put it back; where a screen changed, shoot it at the three sizes and at
+> 640 by 360 with the game's box 212 px tall, measure it and set it beside its mockup board; play is looked at 0.5 s
+> and 3 s apart. A word broken mid-word is a cut word. Step 7's files are not yours to judge.
+>
+> You change no file in the repo, commit nothing and push nothing. Report to the Gauntlet lead (thread "Build step
+> 8 Record and replay"): per piece, MEETS THE BAR or NOT YET, the commit, what you ran and its result, and the one
+> biggest gap as a finding (UNIT, TAG, REQUIREMENT, REASON, EVIDENCE, EXPECTED, FIX and the only files the fix may
+> touch). Smaller gaps follow as a short list, each marked Important or Nit. There are at most 2 rounds per piece:
+> when the lead sends you a fix commit, judge only the fix and report again.
+
+## Approvals taken while the owner sleeps
+
+The spec's table stands (D2 to D5). The owner is awake as of 2026-12-09 14:03 UTC, so the overnight word no longer
+covers new approvals: a changed picture or a budget raise from here goes to the owner as a card through the
+coordinator.
+
+## Round log
+
+- 2026-12-09T14:10Z: slice branch cut at 4507071; S8-1a and S8-1b asked of the coordinator.

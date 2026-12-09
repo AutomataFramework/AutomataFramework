@@ -26,13 +26,14 @@
   import { usableLayouts } from '../controls-screen/layouts.ts'
 
   // In a short box (16em: a phone sideways under a page's bars, a small frame) a smaller title, no line above it and rows
-  // The list's top room is cut to the focus ring there, so under an open drop-down's heading a whole row shows.
   // 44 px tall show a row between title and Back. Up to 46em (720 px) the card packs a little, so Sound shows all rows.
+  // There the list's top room is cut to the focus ring and a row's label sits closer to its setting, so the row under
+  // an open drop-down's heading stays on one line and shows whole.
   const short = {
     card: '[@container(max-height:16em)]:max-h-full [@container(max-height:16em)]:gap-7 [@container(max-height:16em)]:pt-5 [@container(max-height:16em)]:pb-5 [@container(16em<height<=46em)]:pt-8 [@container(16em<height<=46em)]:pb-8',
     hidden: '[@container(max-height:16em)]:hidden',
     title: '[@container(max-height:16em)]:text-[length:min(1.3em,7cqw)]',
-    list: '[@container(max-height:16em)]:gap-3 [@container(max-height:16em)]:pt-[4px] [@container(max-height:16em)]:[&>.item]:min-h-[44px] [@container(max-height:16em)]:[&>.item]:py-1 [@container(16em<height<=46em)]:gap-4',
+    list: '[@container(max-height:16em)]:gap-3 [@container(max-height:16em)]:pt-[4px] [@container(max-height:16em)]:[&>.item]:min-h-[44px] [@container(max-height:16em)]:[&>.item]:py-1 [@container(max-height:16em)]:[&>.item]:gap-x-6 [@container(16em<height<=46em)]:gap-4',
   }
   let { screen }: { screen: Screen } = $props()
   const host = getContext<Host>('host')

@@ -348,6 +348,10 @@ Sent to S7-1c (it joins what it owes; critic B judges it):
   on the built template), not only in the test game. Files: S7-1c's (`letters/`, `start/start.ts`, its tests).
 - Told to the coordinator: a hook refused a plain `cp` in critic C's first scratch copy ("rule hooks were not
   run"); reported, not worked around.
+- Round 1's fixes pushed by S7-1d (its own word, 2026-12-09T12:13Z): C1, C2 and C3 in 08ea7eb, merged as aa17761;
+  each new case failed before its fix (C1: Colours 714 px below the list); `menus-help` 9 pass on `computer` and
+  `small-phone`, `bun test` 1013 pass; `play` 321 of 350, `navigate` 417 of 450; `tablet` not run. Sent by the lead
+  to critic C at 12:14Z to judge only the fixes.
 
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins

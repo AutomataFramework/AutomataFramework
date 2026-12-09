@@ -186,7 +186,7 @@ export async function choose(page: Page, name: string): Promise<void> {
   await button.waitFor()
   for (let tries = 0; tries < 12; tries += 1) {
     // oxlint-disable-next-line no-await-in-loop -- one key at a time, looking after each
-    const focused = await page.evaluate(() => (document.activeElement?.textContent ?? '').replace(/\s+/g, ' ').trim())
+    const focused = await focusedName(page)
     if (focused.startsWith(name) || focused.startsWith(`‹ ${name}`)) return page.keyboard.press('Enter')
     // oxlint-disable-next-line no-await-in-loop
     await page.keyboard.press('ArrowDown')
@@ -320,11 +320,16 @@ export async function padPress(page: Page, button: number): Promise<void> {
   await padHold(page, button, false)
 }
 
-/** What a person reads as the name of the part that has focus: its own label, else its words. */
+/**
+ * What a person reads as the name of the part that has focus: its own label, else its words. Nothing, while the page
+ * itself has the focus (a screen or dialog gives it a frame late): the page's words are every word on it, and they can
+ * begin with the name sought ("Leave the game?" for "Leave"), so Enter would press nothing.
+ */
 const focusedName = (page: Page): Promise<string> =>
   page.evaluate(() => {
     const e = document.activeElement
-    return (e?.getAttribute('aria-label') ?? e?.textContent ?? '').replace(/\s+/g, ' ').trim()
+    if (!e || e === document.body || e === document.documentElement) return ''
+    return (e.getAttribute('aria-label') ?? e.textContent ?? '').replace(/\s+/g, ' ').trim()
   })
 
 /**

@@ -25,11 +25,13 @@ test('between two rings the nearer control wins', () => {
   expect(controlMeant([160, 100], [jump, run])).toBe(1)
 })
 
-test('a drawn control beats a neighbour whose ring is also there', () => {
-  // Run is big (radius 80): this point is 30 px inside Jump's drawn edge and inside Run's ring.
+test('a drawn control beats a neighbour whose ring is also there, though the neighbour’s middle is nearer', () => {
+  // A small Jump (radius 20) and a big Run (radius 80), 10 px apart. This point is 5 px inside Run's drawn edge and in
+  // Jump's ring, 35 px from Jump's middle and 75 px from Run's: measured to the middles, Jump would wrongly win.
+  const small = { x: 150, y: 100, radius: 20 }
   const bigRun = { x: 260, y: 100, radius: 80 }
-  expect(controlMeant([130, 100], [jump, bigRun])).toBe(0)
-  expect(controlMeant([130, 100], [bigRun, jump])).toBe(1)
+  expect(controlMeant([185, 100], [small, bigRun])).toBe(1)
+  expect(controlMeant([185, 100], [bigRun, small])).toBe(0)
 })
 
 test('an exact tie goes to the control listed first, every time', () => {

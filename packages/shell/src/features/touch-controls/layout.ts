@@ -14,30 +14,29 @@ export function touchActions(actions: Action[]): Action[] {
   return [...(stick ? [stick] : []), ...buttons]
 }
 
+/** First places, x then y of the stick and then of each button, for a box held upright and for one held sideways. */
+const places = {
+  upright: [0.24, 0.84, 0.81, 0.69, 0.65, 0.89, 0.8, 0.47, 0.44, 0.61],
+  sideways: [0.14, 0.75, 0.89, 0.6, 0.66, 0.81, 0.46, 0.81, 0.68, 0.45],
+}
+
 /**
- * Where the controls sit at first: the stick low on the left, the first button on the right with the second low and to
- * its left, as the mockup draws Jump and Run, both below the layout editor's panel on a phone held upright. No two
- * overlap, with 8 px between, from a small phone held upright to a computer, at every size (4-o).
+ * Where the controls sit at first: the stick low on the left, Jump on the right and Run low and to its left, as the
+ * mockup draws them; upright, Jump and Run show below the layout editor's panel. At every size, from a small phone to
+ * a computer, each is 8 px or more from the others, the box's edges and the pause button (4-o).
  */
-export function firstPlaces(actions: Action[]): TouchPlace[] {
+export function firstPlaces(actions: Action[], upright = false): TouchPlace[] {
+  const shares = upright ? places.upright : places.sideways
   let button = 0
-  const curve: [number, number][] = [
-    [0.9, 0.7],
-    [0.7, 0.92],
-    [0.78, 0.32],
-    [0.46, 0.54],
-  ]
   return actions.map((action) => {
-    if (action.kind === 'stick') return { x: 0.15, y: 0.78, size: 1 }
-    const [x, y] = curve[button] ?? [0.86, 0.8]
-    button += 1
-    return { x, y, size: 1 }
+    const at = action.kind === 'stick' ? 0 : (button += 1)
+    return { x: shares[at * 2] ?? 0.5, y: shares[at * 2 + 1] ?? 0.5, size: 1 }
   })
 }
 
 /** The places kept in settings when there is one for each control, else the first places. */
-export function placesFor(actions: Action[], kept: TouchPlace[]): TouchPlace[] {
-  return kept.length === actions.length ? kept : firstPlaces(actions)
+export function placesFor(actions: Action[], kept: TouchPlace[], upright = false): TouchPlace[] {
+  return kept.length === actions.length ? kept : firstPlaces(actions, upright)
 }
 
 const clamp = (n: number): number => Math.min(1, Math.max(0, n))

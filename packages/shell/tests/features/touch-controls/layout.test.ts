@@ -65,12 +65,16 @@ type Drawn = ReturnType<typeof drawn>
 const gapBetween = (a: Drawn, b: Drawn): number =>
   Math.max(b.left - a.right, a.left - b.right, b.top - a.bottom, a.top - b.bottom)
 
-test('first places never overlap: at least 8 px between any two controls, at every box and size (4-o)', () => {
+test('first places: 8 px or more between any two, from the box edges and the pause button, at every box and size (4-o)', () => {
+  // Upright and sideways boxes, from a small phone to a computer; the pause button is the top right 64 by 68 px.
   const boxes = [
-    [360, 640],
-    [667, 375],
-    [768, 1024],
-    [1280, 720],
+    [360, 640, true],
+    [390, 844, true],
+    [768, 1024, true],
+    [667, 375, false],
+    [640, 360, false],
+    [1024, 768, false],
+    [1280, 720, false],
   ] as const
   const found: string[] = []
   for (let buttons = 1; buttons <= 4; buttons += 1) {
@@ -81,20 +85,40 @@ test('first places never overlap: at least 8 px between any two controls, at eve
         .split('')
         .map((id) => action(id, 'button')),
     ]
-    for (const [width, height] of boxes)
+    for (const [width, height, upright] of boxes)
       for (const size of touchSizes) {
-        const boxesDrawn = firstPlaces(actions).map((place, at) =>
+        const drawnBoxes = firstPlaces(actions, upright).map((place, at) =>
           drawn(actions[at]?.kind ?? 'button', { ...place, size }, width, height),
         )
-        for (let one = 0; one < boxesDrawn.length; one += 1)
-          for (let other = one + 1; other < boxesDrawn.length; other += 1) {
-            const gap = gapBetween(boxesDrawn[one] as Drawn, boxesDrawn[other] as Drawn)
-            if (gap < 8)
-              found.push(`${buttons} buttons, ${width} by ${height}, size ${size}: ${one} and ${other}, ${gap}`)
+        const pause = { left: width - 64, top: 0, right: width, bottom: 68 }
+        const at = `${buttons} buttons, ${width} by ${height}, size ${size}`
+        drawnBoxes.forEach((one, index) => {
+          const edge = Math.min(one.left, one.top, width - one.right, height - one.bottom)
+          if (edge < 8) found.push(`${at}: ${index} is ${edge} px from an edge`)
+          if (index > 0 && gapBetween(one, pause) < 8) found.push(`${at}: ${index} by the pause button`)
+          for (const other of drawnBoxes.slice(index + 1)) {
+            const gap = gapBetween(one, other)
+            if (gap < 8) found.push(`${at}: ${index} and ${drawnBoxes.indexOf(other)}, ${gap}`)
           }
+        })
       }
   }
   expect(found).toEqual([])
+})
+
+test('upright, Jump and Run start below the layout editor panel (its top two thirds) at the first size', () => {
+  const actions = [action('move', 'stick'), action('jump', 'button'), action('run', 'button')]
+  for (const [width, height] of [
+    [360, 640],
+    [768, 1024],
+  ] as const) {
+    const [, jump, run] = firstPlaces(actions, true).map((place, at) =>
+      drawn(actions[at]?.kind ?? 'button', place, width, height),
+    )
+    // The middle of each, where a finger presses it, is clear of the panel.
+    expect(((jump?.top ?? 0) + (jump?.bottom ?? 0)) / 2).toBeGreaterThan(height * 0.66 + 8)
+    expect(((run?.top ?? 0) + (run?.bottom ?? 0)) / 2).toBeGreaterThan(height * 0.66 + 8)
+  }
 })
 
 test('a control moved in the editor sits on the grid: every 4% of the stage', () => {

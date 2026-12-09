@@ -139,8 +139,9 @@
     pushes[control.action] = push
     host.touchInput(control.action, push)
   }
-  /** A finger lifted or cancelled lets go of what it held; a page left behind lets go of every finger. */
+  /** A finger lifted or cancelled lets go of what it held; the page left behind (not a part of it) lets go of all. */
   function lifted(event: Event): void {
+    if (!(event instanceof PointerEvent) && event.target !== window) return
     for (const [finger, control] of followed) {
       if (event instanceof PointerEvent && event.pointerId !== finger) continue
       followed.delete(finger)

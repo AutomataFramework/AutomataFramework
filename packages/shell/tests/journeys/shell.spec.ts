@@ -28,6 +28,7 @@ test('splash to menu to play to pause to menu, then a win and a lose', async ({ 
   await choose(page, 'Resume')
   await screenIs(page, 'play')
   await pause(page)
+  await screenIs(page, 'pause')
   await choose(page, 'Main menu')
   await choose(page, 'Leave')
   await screenIs(page, 'menu')
@@ -66,7 +67,30 @@ test('splash to menu to play to pause to menu, then a win and a lose', async ({ 
   await choose(page, 'Try again')
   await screenIs(page, 'play')
   await page.evaluate(() => window['__automata'].send('pause'))
+  await screenIs(page, 'pause')
   await choose(page, 'Main menu')
+  await choose(page, 'Leave')
+  await screenIs(page, 'menu')
+})
+
+// A dialog gives its main answer the focus a frame late; until then the page itself has it, and the page's words begin
+// with the question's title ("Leave the game?"). Pressing "Leave" in that moment must still reach the Leave button
+// (flaky record 2026-12-09-shell-journey-lose-leave).
+test('a button is pressed by keys even before the dialog has given out its focus', async ({ page, game }) => {
+  test.skip(await page.evaluate(() => 'ontouchstart' in window), 'keys only: a finger needs no focus')
+  await open(page, game)
+  await page.getByRole('button', { name: /Test Game/ }).click()
+  await screenIs(page, 'menu')
+  await choose(page, 'New game')
+  await screenIs(page, 'play')
+  // A step must run, so leaving would lose play and asks first.
+  await page.waitForFunction(() => window['__automata'].state().tick > 0)
+  await pause(page)
+  await screenIs(page, 'pause')
+  await choose(page, 'Main menu')
+  await page.getByRole('button', { name: 'Leave', exact: true }).waitFor()
+  // As in the frame before the dialog's focus lands: nothing on the page has it.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
   await choose(page, 'Leave')
   await screenIs(page, 'menu')
 })

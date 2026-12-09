@@ -578,6 +578,25 @@ break stays green: `overflow:hidden; max-height:1.5em` on the label shows only e
   into view first. Seven breaks seen to fail. Sent by the lead to critic C at 13:43Z, with the two additions named
   as the places to look for a check gone soft.
 
+### Round 2's fix judged (N3): critic C at 29860ac (2026-12-09T13:49Z; report `audits-step-7-menus/critic-c-round-7.md` in the project files). N3's check NOT YET.
+
+Untouched, `letters.spec` passes on `small-phone` and `computer` (12 pass); lint clean; **ci 48315313184 on 29860ac:
+all 10 browser pieces green.** The three earlier breaks all fail now. The wait for moves is not lenient (a screen
+that never settles fails on the timeout). Two gaps:
+
+- R7-2, Important: the scroll into view is lenient. With the screens' list made unable to scroll (`classes.ts`
+  line 25: hidden overflow and a max height) only Normal and Red show and the case stays green, the hidden box
+  being scrolled by script. A row is brought into view only through boxes a player can scroll.
+- R7-1, Important: a mask on the label that leaves half of each name unpainted stays green, and the list's own
+  fade is a mask. A mask from the label up counts as cut, but for the list's fade where the text is clear of its
+  bottom 2.2em band.
+
+Sent to S7-1d as N3's round 3, the last (the lead, 13:50Z; `letters.spec.ts` only; critic C judges it). **Where it
+stops, the lead's call and the coordinator's (13:49Z, KISS and YAGNI):** the screen is right in all 48 measures;
+after this round the check answers for the ways of hiding text the shell itself uses (overflow, a clip, a mask,
+`truncate`, a list that cannot scroll). A further made-up break outside those is a note for the review and a queue
+row, never another round, and does not keep G15 open.
+
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins
   `allowedFolders` and `pt.json`, `ja.json`, `zh.json` and `ko.json` join `allowed`, with a comment naming D2 and D6;

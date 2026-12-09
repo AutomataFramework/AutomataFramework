@@ -186,6 +186,9 @@ for (const size of sizes)
         const found: string[] = []
         const look = async (where: string): Promise<void> => {
           await settled(page)
+          // The notice finds its place at the next frame, before it is drawn: controls that came since are not yet
+          // stepped round when read between the two, so it is read as drawn, after a frame.
+          await frames(page, 2)
           for (const problem of await noticeProblems(page)) found.push(`${where}: ${problem}`)
           await shoot(page, info, `${size.name} ${language} ${where}`)
         }

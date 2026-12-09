@@ -1,4 +1,4 @@
 - Current task: S8-1c, replay and speed in the shell (criteria 7 to 16, 24); owns PR #193.
-- Last commit: cf8f90b (parts split) at 2026-12-09T14:55Z; this commit adds speed, the round, the viewer and the bar.
-- Next step: merge the slice branch and step 7, push, then the journeys replay, game-speed, loop and controls-banner.
+- Last commit: bb7eb93 (merges and the budget test) at 2026-12-09T15:14Z; this commit adds the replay and game-speed journeys.
+- Next step: when S8-1d reports, its `has-replay` line, Game speed row and `openSection` turn the journeys green; then the game-speed UI cases, controls-banner.spec.ts, feature map, verify, report.
 - Open decisions: none.

@@ -77,7 +77,7 @@ export function createNavigator(options: {
 
   /** Reads what the HUD shows from the state, and sets its values only when one of them changed. */
   function refreshHud(): void {
-    if (!playing) return
+    if (!playing && view.get().kind !== 'replay') return
     const next = (hud?.items ?? []).map((item) => readPath(session.state(), item.shows))
     if (next.join('\u0000') === hudValues.get().join('\u0000')) return
     hudSets += 1

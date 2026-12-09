@@ -13,7 +13,8 @@ Slice branch for S7-1: `claude/project-thread-gnqrva`, cut from df27703. S7-1c o
 
 Every criterion's own check passes when the critic runs it, and each changed screen matches its board of the mockup
 (https://claude.ai/artifact/1s8zkHn2rR3F1C9K5ZuTru, version 1796793146-fd70, approved "as drawn", then "Step 7
-approved" at 05:13 UTC), measured from the pixels. No other game is compared. Stop after 3 rounds and report the bar
+approved" at 05:13 UTC), measured from the pixels. No other game is compared. (Owner, 14:03 UTC 12-09: at most 2 critique rounds per piece from now on; what is left
+after round 2 becomes a queue row and does not hold the step open.) Stop after 3 rounds and report the bar
 reached, the evidence and what is left.
 
 The owner's words that join the bar, each judged where it bites:
@@ -162,6 +163,8 @@ line here, with what it would take to undo:
   07:11 UTC, so the 04:55 UTC word ("until I wake up") may have ended then; the retrospective's thread reads it so.
   N5 (11:08Z) and the `pieces` carry (11:11Z) were taken after 07:11. Neither is an owner's approval until the owner
   says so: both are shown to them as choices made without them, each with its way back above.
+- 2026-12-09T14:05Z, **answered by the owner**: on the card below the owner chose "Split into two parts of 200".
+  The split built at a3acfff stands as the owner's choice; nothing is left to reverse. Owed: an owner-rules.md line.
 - 2026-12-09T11:23Z, **not taken, asked**: S7-1c's `languages` part is at 311 lines against a budget of 200 (the
   spec estimated 135) and asked for 330. The owner's rule (2026-12-02 15:39 UTC) is that a full part is split, not
   raised, and the spec says a part over its budget is a new card. The lead put one card to the owner in this
@@ -615,6 +618,16 @@ English and Spanish; at 260 names under the band are cut, as they should be (`ro
 `tablet` cases, on WebKit (ci 48309567472 and after), each inside 3 rounds, every fix judged by critic C. G14, the
 floating bar, is not built in: it waits on the owner's card for `banner` (550 to 575); its patch is in the project
 files (`step-7-menus/floating-bar.patch`).
+- Round 1's fixes pushed by S7-1c (its own word, 2026-12-09T14:03Z): 545e33c, the head 4507071. F1: the question
+  is asked once the language's words arrive, or after 0.3 s without them, and its words follow the pack when it
+  lands; a dialog's words are a message name or a function. S1: the Spanish sentence is back; a pop-up in a box
+  24em high or less has less padding above and below (a changed look of a step 6 screen: for the screens page);
+  the case runs in all six; words whole but in Japanese and Chinese. S12: the game's fonts are back in `start`, now
+  700 of 700, no raise, so no card. S3 to S9 and S13 as asked; S11's 5em kept and named, with shots. Its checks:
+  lint, typecheck, knip, budgets, 166 journey cases on `small-phone` and `computer`; unit tests 1015 pass and 1
+  fail, `select-browser-tests` "for 1 to 12 pieces", a 5 s timeout in its container, passing alone and in CI by
+  its word (if it fails again anywhere it is recorded as a flake with its cause, never rerun). Sent by the lead to
+  critic B at 14:04Z, with F1's 0.3 s wait, S1's new padding and the broken-on-purpose runs as the things to judge.
 
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins
@@ -622,3 +635,41 @@ files (`step-7-menus/floating-bar.patch`).
   the planted `fr.json` case stays. Critic A judges it with G3 to G5: only those entries were let in, a file planted
   beside them (a seventh pack, a font outside `fonts.json`, content in `fonts/`) still fails, and the `fr.json` case
   still fails for the reason it did.
+
+### Round 1's fixes judged: critic B at 4507071 (2026-12-09T14:20Z; report `audits-step-7-languages/critic-b-round-2.md` in the project files). G7, G8, G9, G10 and G16 MEET THE BAR; G6 NOT YET (one gap).
+
+- Evidence: ci 48318933310 on 4507071 whole green (10 browser pieces, gate); `[phone-webkit] look.spec` 19 of 19;
+  tablet ran every shell journey, both new specs and `newcomer`; criterion 14's median-of-20 green; `overflow:clip`
+  on WebKit closed. F1 read in the real frame (640x360): the question is up at 40 to 73 ms in the picked language,
+  at most 353 ms on a 10 Mbit/s line; English and answerable when the pack never comes. S12: `start` 700 of 700,
+  `languages` 149, `letters` 161. S3, S4, S5 and S7 each went red when broken on purpose. S1 passes in six languages.
+- **B2-1 (G6, criterion 2, blocks):** with the pack later than 0.3 s the question is read aloud twice, English
+  then the picked language at the next focus move (`Dialog.svelte` writes `data-spoken` back when the words
+  change). Sent to S7-1c at 14:21Z: spoken words one-shot in `Dialog.svelte` and a failing-first case. Under the
+  owner's 14:03 UTC rule this is the last fix for G6: critic B rechecks that fix only.
+- Left, not holding the piece: queue row 7-b (six items) and CB-w (round 1's S2).
+- For the screens page: S1's tighter notice padding (`frame/r2-notice-padding-{pt,es}-settings-text1.png`).
+- G14: built in by S7-1d at 2a0e1bf after the owner's card ("Raise it to 575", 14:05 UTC; `banner` 573 of 575).
+  Sent to critic C at 14:12Z.
+
+### Round 1, judge (G14): critic C at 2a0e1bf (2026-12-09T14:32Z; report `audits-step-7-menus/critic-c-g14-round-1.md` in the project files). G14 NOT YET (one gap).
+
+- Meets criterion 12 and board 7 in the real frame: 288 of 288 cases (six languages, text 0 to 2, letters on and
+  off, keys and touch): the bar is 44 px, inside the box, words whole, clear of "Click/Tap to try", the strip
+  blank; after the first press the bar is gone and the strip shows its hints. ci 48320857419 whole green, tablet
+  test 12 upright and sideways. Tests 9 and 12 fail when broken on purpose. Nothing game-specific.
+- **F1 (blocks, "read aloud with it"):** the bar's `aria-label` wins over its words, so the cover is described as
+  "Controls". Sent to S7-1d at 14:33Z: drop the label, and test 12 reads the accessible description. Critic C
+  rechecks that fix only (round 2, the last).
+- Left, not holding: queue row 7-g.
+
+### Round 2, the fix judged (G14), the last: critic C at a222ebc (2026-12-09T14:53Z; report `audits-step-7-menus/critic-c-g14-round-2.md` in the project files). **G14 MEETS THE BAR.**
+
+- F1 fixed by S7-1d in 517eb2f: no `aria-label` on the bar; test 12 reads the accessible description. In the real
+  frame (640x360, the 212 px box) the cover is described by the bar's own words: keys en "Move ↑ ↓ Choose Enter",
+  keys ja "移動 ↑ ↓ 決定 Enter", touch en "Tap a button", touch ja "ボタンをタップ". With the label put back test 12
+  fails upright and sideways. `controls-banner.spec` 25 pass on `small-phone` and `computer`.
+- Still to read: the tablet piece of the first CI run on this head. No run started on 411a61f or a222ebc, because
+  #192 on `main` conflicted with the branch in `owner-rules.md`; the lead merged `main` to clear it.
+- G6's last fix (B2-1, S7-1c's 411a61f, with the merge of #191 in `top-bar.ts`, ca177e2) is with critic B since
+  14:50Z, as the one recheck.

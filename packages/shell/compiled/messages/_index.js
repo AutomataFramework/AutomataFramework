@@ -193,6 +193,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Quickhelp1Inputs */
 /** @typedef {{}} Readablefont1Inputs */
 /** @typedef {{}} Readymadelayouts2Inputs */
+/** @typedef {{}} ReplayInputs */
 /** @typedef {{ now: NonNullable<unknown>, all: NonNullable<unknown> }} Replayat1Inputs */
 /** @typedef {{}} ResumeInputs */
 /** @typedef {{}} Rightstickdown2Inputs */
@@ -3083,6 +3084,20 @@ const readymadelayouts2 = /** @type {((inputs?: Readymadelayouts2Inputs, options
 	return __en.readymadelayouts2(inputs)
 });
 export { readymadelayouts2 as "readyMadeLayouts" }
+/**
+* | output |
+* | --- |
+* | "Replay" |
+*
+* @param {ReplayInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const replay = /** @type {((inputs?: ReplayInputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<ReplayInputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.replay(inputs)
+	return __en.replay(inputs)
+});
 /**
 * | output |
 * | --- |

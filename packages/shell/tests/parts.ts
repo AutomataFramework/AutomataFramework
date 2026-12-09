@@ -1,4 +1,4 @@
-// The shell's parts: its feature folders grouped into twenty-six named parts, each with its own line budget. Both the
+// The shell's parts: its feature folders grouped into thirty named parts, each with its own line budget. Both the
 // architecture test and `scripts/check-line-budgets.ts` read this table, so it is the one place the grouping lives.
 //
 // Two rules keep it true:
@@ -34,7 +34,11 @@ export const parts: Part[] = [
   { name: 'pieces', budget: 450, features: ['parts', 'loading', 'error'] },
   { name: 'host', budget: 450, features: ['host', 'hud', 'frame-counter', 'startup'] },
   // 550 -> 575 for step 7's floating hint bar under "Tap to try" (owner card, 2026-12-09 14:05 UTC).
-  { name: 'banner', budget: 575, features: ['controls-banner'] },
+  // Split for step 8 (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do not ask me"): 573
+  // of 575 before the replay's hints and the focus's hint, so the strip's opener is a part of its own above it: 575 ->
+  // `banner` 520 and `strip` 100.
+  { name: 'banner', budget: 520, features: ['controls-banner'] },
+  { name: 'strip', budget: 100, features: ['strip'] },
   // New for step 7 (owner card D3, 2026-12-09 05:04 UTC): the language a player picks, its words and its letters.
   // The letters, split out of `languages` (200 -> two parts of 200; the fetching of words and fonts measured 311 lines
   // with the question): the coordinator's call under the owner's overnight go, 2026-12-09 11:23 UTC.
@@ -59,9 +63,17 @@ export const parts: Part[] = [
   // `play` was 321 of 350 before step 8's game speed and round, so the speed a step runs at (`speedOf`) is a part of
   // its own below it.
   { name: 'speed', budget: 100, features: ['speed'] },
+  // Split for step 8 (the same word of the owner): the round kept for a replay, and its port, did not fit in `play`.
+  { name: 'round', budget: 150, features: ['round'] },
   { name: 'play', budget: 350, features: ['play'] },
   { name: 'navigate', budget: 450, features: ['navigate'] },
+  // Split for step 8's debug window (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do not
+  // ask me"): the window's frame and where it sits are a part of their own below it.
+  { name: 'debug-frame', budget: 150, features: ['debug-frame'] },
   { name: 'debug', budget: 350, features: ['debug'] },
+  // New for step 8 (the owner's word of 2026-12-09 14:23 UTC, split, never raise): `start` was 680 of 700 before the
+  // replay's wiring, so the page's side of a replay (its speed, its fit, its test API) is a part of its own.
+  { name: 'watch', budget: 100, features: ['watch'] },
   { name: 'facade', budget: 250, features: ['make-host'] },
   { name: 'start', budget: 700, features: ['start'] },
 ]

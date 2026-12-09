@@ -148,7 +148,7 @@
   {@render arrow(1)}
 </section>
 {#if $waiting}
-  <div id="automata-floating-hint" class="automata-floating-hint" use:inBox role="note" aria-label={$t('controls')}>
+  <div id="automata-floating-hint" class="automata-floating-hint" use:inBox role="note">
     <i aria-hidden="true"></i>{@render hints(inUse)}
   </div>
 {/if}

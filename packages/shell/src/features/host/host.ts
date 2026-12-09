@@ -172,3 +172,4 @@ export type View =
   | { kind: 'screen'; screen: Screen; asking?: undefined }
   | { kind: 'ask'; word: string }
   | { kind: 'play' }
+  | { kind: 'replay' }

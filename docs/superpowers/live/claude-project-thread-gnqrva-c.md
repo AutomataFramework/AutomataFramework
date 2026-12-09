@@ -1,4 +1,0 @@
-- Current task: S7-1c, critic B round 1 fixes (F1, S1, S3 to S9, S11 to S13).
-- Last commit: (this commit) at 2026-12-09T14:01Z.
-- Next step: push, watch one full CI run, report the commits to the Gauntlet lead.
-- Open decisions: none.

@@ -5,6 +5,7 @@ import type { Credits } from '../formats/formats.ts'
 import type { Host, SaveRow } from '../host/host.ts'
 import { layoutName, layoutRow } from '../controls-screen/layouts.ts'
 import type { Parts } from '../parts/parts.ts'
+import type { Viewer } from '../replay/viewer.ts'
 import { readPath } from '../hud/read-path.ts'
 import type { Access } from '../access/access.ts'
 import { type Report, keyName, mouseWord, padName, resetAction, setTap, stickWayWord } from '../remap/remap.ts'
@@ -40,8 +41,11 @@ export function makeHost(parts: {
     savesChanged: ReadableAtom<number>
     playSaved: ReadableAtom<boolean>
     cannotKeep: ReadableAtom<boolean>
+    hasReplay: ReadableAtom<boolean>
     remove(slot: string): boolean
   }
+  /** The replay's viewer: the bar reads it and calls its commands. */
+  viewer: Viewer
   /** True while the saving sign shows. */
   saving: ReadableAtom<boolean>
   navigator: {
@@ -204,15 +208,8 @@ export function makeHost(parts: {
     sideways: parts.sideways,
     sharpScreen: parts.sharpScreen,
     canBuzz: parts.canBuzz,
-    // Stand-ins until the replay is built: no round is kept, so there is nothing to watch.
-    replay: {
-      mode: atom('paused'),
-      at: atom({ first: 0, now: 0, last: 0 }),
-      speed: atom('normal'),
-      marks: atom([]),
-      command() {},
-    },
-    hasReplay: atom(false),
+    replay: parts.viewer,
+    hasReplay: parts.session.hasReplay,
     focusKind: atom('other'),
   }
 }

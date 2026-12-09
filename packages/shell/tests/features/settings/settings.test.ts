@@ -319,7 +319,7 @@ test('Game speed starts at 100, keeps 50 to 100 in tens across visits, and reads
   expect(createSettings(store, 'g', ['en'], asks(), one).get('gameSpeed')).toBe(70)
   settings.set('gameSpeed', 50)
   expect(createSettings(store, 'g', ['en'], asks(), one).get('gameSpeed')).toBe(50)
-  for (const odd of ['55', '"fast"', '40', '110', '0']) {
+  for (const odd of ['55', '"fast"', '"70"', '40', '110', '0']) {
     const kept = memory({ 'automata:g:settings': `{"gameSpeed":${odd}}` })
     expect(createSettings(kept, 'g', ['en'], asks(), one).get('gameSpeed')).toBe(100)
   }

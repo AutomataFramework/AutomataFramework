@@ -252,5 +252,6 @@
   "hintPlayPause": "播放或暂停",
   "hintJump": "跳转",
   "hintSpeed": "速度",
-  "hintOpen": "展开"
+  "hintOpen": "展开",
+  "replay": "回放"
 }

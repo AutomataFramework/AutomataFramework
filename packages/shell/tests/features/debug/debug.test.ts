@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { changeDetail, changeRow, debugLines, wantsDebug } from '../../../src/features/debug/debug.ts'
+import { changeDetail, changeRow, debugLines, speedPercent, wantsDebug } from '../../../src/features/debug/debug.ts'
 
 test('the debug window shows its lines in order, rounded, with the hash cut to 12 characters', () => {
   const lines = debugLines({
@@ -16,6 +16,7 @@ test('the debug window shows its lines in order, rounded, with the hash cut to 1
     groups: [],
     sets: [],
     timers: [],
+    speed: 1,
   })
   expect(lines).toEqual([
     'fps 60 (lowest 41, worst frame 33 ms)',
@@ -56,6 +57,7 @@ test('with things and systems, it shows the count per trait and each group and s
       ['start/spawn', 0.5],
     ],
     timers: [['find a path', 2.5]],
+    speed: 1,
   })
   expect(lines.slice(6)).toEqual([
     'entities 4',
@@ -69,6 +71,36 @@ test('with things and systems, it shows the count per trait and each group and s
     '  draw things 0.90 ms',
     'timer find a path 2.50 ms',
   ])
+})
+
+test('the first line says the speed when it is not Normal, as a whole percent', () => {
+  const now = {
+    fps: 60,
+    lowest: 60,
+    worstMs: 17,
+    tick: 1,
+    hash: '0',
+    screen: 'play',
+    graphics: 'High',
+    sounds: 0,
+    entities: 0,
+    traits: [],
+    groups: [],
+    sets: [],
+    timers: [],
+    speed: 1,
+  }
+  expect(debugLines({ ...now, speed: 0.25 })[0]).toBe('speed 25%')
+  expect(debugLines({ ...now, speed: 10 })[0]).toBe('speed 1000%')
+  expect(debugLines({ ...now, speed: 0.01 })[0]).toBe('speed 1%')
+  expect(debugLines({ ...now, speed: 1 })[0]).toBe('fps 60 (lowest 60, worst frame 17 ms)')
+})
+
+test('the Speed line goes from 1% to 10 times, and a value from outside is held inside', () => {
+  expect(speedPercent(0.25)).toBe(25)
+  expect(speedPercent(0.001)).toBe(1)
+  expect(speedPercent(40)).toBe(1000)
+  expect(speedPercent(1)).toBe(100)
 })
 
 test('only ?debug in the address asks for the debug window', () => {

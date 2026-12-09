@@ -139,6 +139,19 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | The controls strip follows the dyslexia-friendly letters | `packages/shell/tests/journeys/letters.spec.ts` | "22: the controls strip is in OpenDyslexic with the letters on, and in Noto Sans without" |
 | With the letters on, colour names keep to one line where they fit and stay whole where not | `packages/shell/tests/journeys/letters.spec.ts` | "22: with the letters on, each colour name is on one line where it fits and whole where not" |
 | Under "Tap to try" a floating bar says what comes first (a question, or the first screen), clear of the words | `packages/shell/tests/journeys/controls-banner.spec.ts` | "the floating bar says what comes first" |
+| Watch the replay from the win screen by touch, keys or a pad: it plays the round, obeys each command and closes back to the win screen | `packages/shell/tests/journeys/replay.spec.ts` | "the replay opens from the win screen, shows the round, obeys each command and closes" |
+| The browser's Back closes a replay, and the flow stays put while it shows | `packages/shell/tests/journeys/replay.spec.ts` | "the browser's Back closes a replay, and the flow does not move while it shows" |
+| A replay's line has a dot for each checkpoint; watching writes no save, plays sounds at Normal only and leaves the music | `packages/shell/tests/journeys/replay.spec.ts` | "a dot for each star caught; a replay writes no save" |
+| A jump in a replay lands at once (under 100 ms on a computer) | `packages/shell/tests/journeys/replay.spec.ts` | "a jump lands in under 100 ms at the median of 20" |
+| A round played at a slower Game speed plays back the same | `packages/shell/tests/journeys/replay.spec.ts` | "a round played at 70% Game speed plays back to the same hash" |
+| A replay left when the page hides comes back paused where it was | `packages/shell/tests/journeys/replay.spec.ts` | "a page hidden 2 s into a replay comes back paused" |
+| A replay needs no network | `packages/shell/tests/journeys/replay.spec.ts` | "offline after the start, a round is played, watched with two jumps and closed" |
+| Dragging the replay's line ends where the finger last was, even let go outside or taken by the browser | `packages/shell/tests/journeys/replay.spec.ts` | "a drag let go outside the bar, or taken by the browser" |
+| The replay bar never covers the picture and is whole, in every size and language | `packages/shell/tests/journeys/replay.spec.ts` | "the bar never covers the picture and is whole" |
+| Game speed slows play to the pace picked | `packages/shell/tests/journeys/game-speed.spec.ts` | "ticks in 3 s, give or take a tenth" |
+| Menus keep their own speed at any Game speed | `packages/shell/tests/journeys/game-speed.spec.ts` | "the pause card comes in as fast at 50% as at 100%" |
+| Game speed changes no state: the same inputs give the same game, and a save loads the same at any speed | `packages/shell/tests/journeys/game-speed.spec.ts` | "the same inputs give the same state at 50% as at 100%" |
+| A game that offers no Game speed always runs at 100% | `packages/shell/tests/journeys/game-speed.spec.ts` | "a game that lists no Game speed slider runs at 100% whatever is kept" |
 
 ## Changing a game's files (`shell`, `core`)
 
@@ -325,3 +338,9 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | In the example's short box the language list and the question fit | `packages/shell/tests/journeys/languages.spec.ts` | "8: in the example's short box" |
 | A press on a language shows its words in under 100 ms | `packages/shell/tests/journeys/languages.spec.ts` | "14: a press on a language puts its words on screen in under 100 ms" |
 | A built game carries each font and each language pack as a file of its own, none of them loaded first | `packages/tools/tests/features/commands/languages-built.test.ts` | "each font and each pack of a built game is a file of its own" |
+| ?debug starts folded as a slim "Debug" bar, clear of the HUD's chip, the pause button and the on-screen controls, at its own size and in the 212 px box | `packages/shell/tests/journeys/debug-window.spec.ts` | "21: folded in" |
+| A tap opens the debug window, a drag moves it and it stays whole on the page, another tap folds it | `packages/shell/tests/journeys/debug-window.spec.ts` | "21: a tap opens it with its lines, a drag to the far corner keeps it whole on the page, a tap folds it" |
+| The debug window's buttons sit above its lines, where they were on the menu, in play | `packages/shell/tests/journeys/debug-window.spec.ts` | "22 (DBG-b): Hold still, Step one tick and the game’s buttons are where they were on the menu, 1 s into play" |
+| The debug window's Speed line runs the game at 25%, says so on its first line, and Normal puts it back | `packages/shell/tests/journeys/debug-window.spec.ts` | "22: the Speed line, set on the menu, runs the round at 25% and puts it back with Normal" |
+| The debug window's Speed line runs the game at 10 times | `packages/shell/tests/journeys/debug-window.spec.ts` | "22: the Speed line, set to 10 times on the menu, runs 180 ticks in the round’s first 0.3 s" |
+| With the debug library's fetch failed, the game still starts and plays | `packages/shell/tests/journeys/debug-window.spec.ts` | "a slow network: with the debug library’s request failed, the game still starts and plays" |

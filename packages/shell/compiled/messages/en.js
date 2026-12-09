@@ -191,6 +191,7 @@
 /** @typedef {{}} Quickhelp1Inputs */
 /** @typedef {{}} Readablefont1Inputs */
 /** @typedef {{}} Readymadelayouts2Inputs */
+/** @typedef {{}} ReplayInputs */
 /** @typedef {{ now: NonNullable<unknown>, all: NonNullable<unknown> }} Replayat1Inputs */
 /** @typedef {{}} ResumeInputs */
 /** @typedef {{}} Rightstickdown2Inputs */
@@ -1017,6 +1018,10 @@ export const readablefont1 = /** @type {(inputs: Readablefont1Inputs) => Localiz
 
 export const readymadelayouts2 = /** @type {(inputs: Readymadelayouts2Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Ready-made layouts`)
+};
+
+export const replay = /** @type {(inputs: ReplayInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Replay`)
 };
 
 export const replayat1 = /** @type {(inputs: Replayat1Inputs) => LocalizedString} */ (i) => {

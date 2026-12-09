@@ -98,6 +98,11 @@ test('a pad press on the screens counts once, when it starts, and the stick work
   expect(reader.poll()).toEqual({ commands: ['press'], button: 0 })
   set([3])
   expect(reader.poll()).toEqual({ commands: [], button: 3 })
+  // Step 8: the shoulder buttons change a replay's speed.
+  set([4])
+  expect(reader.poll()).toEqual({ commands: ['slower'], button: 4 })
+  set([5])
+  expect(reader.poll()).toEqual({ commands: ['faster'], button: 5 })
   expect(createPadReader(() => [null]).poll()).toEqual({ commands: [], button: undefined })
 })
 

@@ -190,6 +190,7 @@
 /** @typedef {{}} Quickhelp1Inputs */
 /** @typedef {{}} Readablefont1Inputs */
 /** @typedef {{}} Readymadelayouts2Inputs */
+/** @typedef {{}} ReplayInputs */
 /** @typedef {{ now: NonNullable<unknown>, all: NonNullable<unknown> }} Replayat1Inputs */
 /** @typedef {{}} ResumeInputs */
 /** @typedef {{}} Rightstickdown2Inputs */
@@ -443,6 +444,7 @@ export const putcontrolsback2: (inputs: Putcontrolsback2Inputs) => LocalizedStri
 export const quickhelp1: (inputs: Quickhelp1Inputs) => LocalizedString;
 export const readablefont1: (inputs: Readablefont1Inputs) => LocalizedString;
 export const readymadelayouts2: (inputs: Readymadelayouts2Inputs) => LocalizedString;
+export const replay: (inputs: ReplayInputs) => LocalizedString;
 export const replayat1: (inputs: Replayat1Inputs) => LocalizedString;
 export const resume: (inputs: ResumeInputs) => LocalizedString;
 export const rightstickdown2: (inputs: Rightstickdown2Inputs) => LocalizedString;
@@ -735,6 +737,7 @@ export type Putcontrolsback2Inputs = {};
 export type Quickhelp1Inputs = {};
 export type Readablefont1Inputs = {};
 export type Readymadelayouts2Inputs = {};
+export type ReplayInputs = {};
 export type Replayat1Inputs = {
     now: NonNullable<unknown>;
     all: NonNullable<unknown>;

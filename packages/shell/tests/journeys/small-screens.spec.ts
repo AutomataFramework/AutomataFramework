@@ -16,11 +16,13 @@ const sizes: Size[] = [{ name: "this profile's size" }, sideways, shortBox]
 const said = {
   en: {
     slow: 'no graphics card',
+    close: 'Close',
     saves: "can't keep saves",
     buttons: ['Resume', 'Save', 'Load', 'Settings', 'Main menu'],
   },
   es: {
     slow: 'tarjeta gráfica',
+    close: 'Cerrar',
     saves: 'no puede guardar partidas',
     buttons: ['Seguir jugando', 'Guardar', 'Cargar', 'Ajustes', 'Menú principal'],
   },
@@ -204,7 +206,7 @@ for (const size of sizes)
         await look('pause')
         expect(found).toEqual([])
         // It still closes by its own button.
-        await notice(page).locator('.close').click()
+        await notice(page).getByRole('button', { name: said[language].close, exact: true }).click()
         await expect(notice(page)).toHaveCount(0)
       } finally {
         await copy?.close()

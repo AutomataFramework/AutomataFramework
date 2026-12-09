@@ -37,7 +37,9 @@
     'relative isolate flex flex-none items-center justify-center min-w-[48px] min-h-[48px] w-[2.6em] text-button-words [&>.shape_.body]:fill-button in-[.contrast-1]:[&>.shape_.body]:stroke-words in-[.contrast-1]:[&>.shape_.body]:stroke-2'
 </script>
 
-<div class="save-row flex items-stretch gap-3 min-w-0">
+<!-- When the row is narrow (a small phone, bigger text), the picture sits above the words and the card's sides come in,
+  so a name wraps only between its words (criterion 7). -->
+<div class="save-row @container flex items-stretch gap-3 min-w-0">
   <!-- The card keeps its row look (which never shrinks), so its own box is what gives the bin room beside it. -->
   <div class="flex flex-auto min-w-0">
     <button
@@ -45,13 +47,15 @@
         'item save',
         look,
         { primary: main && !shut },
-        'flex-auto min-w-0 disabled:opacity-60 disabled:cursor-default',
+        'flex-auto min-w-0 disabled:opacity-60 disabled:cursor-default @max-[17em]:px-5',
       ]}
       disabled={shut}
       use:shape={{ corner: host.look.corners.button }}
       onclick={() => host.send(saving ? `save-slot-${row.slot}` : `slot-${row.slot}`)}
     >
-      <span class="card flex w-full min-w-0 items-center gap-6">
+      <span
+        class="card flex w-full min-w-0 items-center gap-6 @max-[17em]:flex-col @max-[17em]:items-start @max-[17em]:gap-2"
+      >
         {#if row.picture}
           <img class="picture {box} h-auto object-cover" src={row.picture} alt="" width="160" height="90" />
         {:else}

@@ -630,7 +630,7 @@ for (const held of ['upright', 'sideways'] as const)
       expect(bar.y).toBeGreaterThanOrEqual(area.y)
       expect(bar.y + bar.height).toBeLessThanOrEqual(area.y + area.height)
       expect(overlap(bar, play) || overlap(bar, words)).toBe(false)
-      expect(await cover.getAttribute('aria-describedby')).toBe(await floating(page).getAttribute('id'))
+      await expect(cover).toHaveAccessibleDescription(says)
 
       await cover.tap()
       await expect(floating(page)).toHaveCount(0)

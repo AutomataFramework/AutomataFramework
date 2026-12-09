@@ -151,3 +151,7 @@ Files outside the row each have their reason in the commit.
   check): add `"70"` to the odd values in `settings.test.ts`.
 - Budgets ahead: `banner` 573/575 with S8-1c's ~16 lines, `debug` 288/350 with S8-1e's ~57: S8-1a splits both
   before they are hit. S8-1c added core's `takeSounds` export in its own commit (critic B checks it).
+- 2026-12-09T14:48Z: S8-1e reported, work 628b57e, head 4746339 (`debug-frame` 127/150, `debug` 338/350); its two
+  Speed tick cases wait on S8-1c's `speedOf`. Critic D started on G13.
+- 2026-12-09T14:51Z: Nit 3 closed at 0df7919 (50bd2ff): the case goes red with the number check removed. Critic A
+  is done: G1 to G5 MEET THE BAR, nothing open.

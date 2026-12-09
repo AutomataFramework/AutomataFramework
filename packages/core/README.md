@@ -98,3 +98,16 @@ plays does nothing, and after a load, a Continue or a retry the right track then
 A sound that did not load plays nothing, keeps what plays and is named once in a warning. Before the person first
 touches or presses (browsers keep sound off until then), music and background sound wait and start from their
 beginning; effects asked for are dropped, not played late.
+
+## Adding a language
+
+The framework speaks six languages: English (`en`), Spanish (`es`), Portuguese (`pt`), Japanese (`ja`), Chinese in
+simplified letters (`zh`) and Korean (`ko`). To add one to a game:
+
+1. List it in `public/automata.json`: `"languages": ["en", "ja"]`.
+2. Add `messages/<language>.json` with the game's own words in it, the same names as `messages/en.json`:
+   `messages/ja.json` holds `{ "howToPlay": "白い四角を黄色い四角まで、3回動かそう。" }`.
+
+The menus' words and the letters (Noto Sans) come with the framework. A player's device downloads a language's
+words and letters only when that language is picked. `automata check` names a words file that is missing, and a word
+missing from one.

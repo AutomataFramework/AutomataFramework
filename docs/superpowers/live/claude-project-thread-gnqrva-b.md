@@ -1,4 +1,0 @@
-- Current task: S7-1b, step 7 Languages: the fonts are made (task S7-1.2); next the four packs once S7-1a reports.
-- Last commit: (this commit) at 2026-12-09T11:09Z.
-- Next step: packs test failing, then pt, ja, zh, ko packs; the fonts again if a pack letter is outside a cut; READMEs.
-- Open decisions: none.

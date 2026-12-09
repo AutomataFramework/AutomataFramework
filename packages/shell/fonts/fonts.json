@@ -20,32 +20,32 @@
     "family": "Noto Sans JP",
     "weight": "400",
     "language": "ja",
-    "bytes": 561184,
-    "sha256": "cf9ae30958f2041652f404e0aa78eb3ef1cbd74804d5213babb0c322dbf61eea"
+    "bytes": 561148,
+    "sha256": "63299b5211327b63161217861623894e1a400af5168164f9de8dbc771bf3ad3c"
   },
   {
     "file": "noto-sans-ja-700.woff2",
     "family": "Noto Sans JP",
     "weight": "700",
     "language": "ja",
-    "bytes": 572420,
-    "sha256": "e48cb9af85b8eafeba80e26bd07d6953d858a0964e0bed27b4f18ec8202c08a2"
+    "bytes": 572672,
+    "sha256": "d235bb253ba4c995210adf072cad3f55f43f822be3e21d7e4acb3328707b9969"
   },
   {
     "file": "noto-sans-zh-400.woff2",
     "family": "Noto Sans SC",
     "weight": "400",
     "language": "zh",
-    "bytes": 637924,
-    "sha256": "c093a15056170add803aae190d9bbc5a89e3f46cddc20db4d5223810d8321cde"
+    "bytes": 638136,
+    "sha256": "65c43ff1031fa102b5bcabba433c13f706e6ba108f73557cc095520b8d79723b"
   },
   {
     "file": "noto-sans-zh-700.woff2",
     "family": "Noto Sans SC",
     "weight": "700",
     "language": "zh",
-    "bytes": 653780,
-    "sha256": "0d2519e245b0f38f0c9ec9f4ed1c43cf5c546f007be1c3a3cb4e1377ef09390f"
+    "bytes": 653916,
+    "sha256": "dfb713a1a8458a15330b2e992e709213ea8db2eab62f535243806447f5a9e36f"
   },
   {
     "file": "noto-sans-ko-400.woff2",

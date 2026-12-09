@@ -2,7 +2,7 @@
 
 - Task: lead the Gauntlet for step 6 (Sound); read-only on code, this file is the lead's only file.
 - Last commit: 2fd9a34 (2026-12-09T03:03Z), merged with a330b33 as e1768fa.
-- Next step: critic A starts when S6-1b reports; then judge round 1 of G1 to G6.
+- Next step: critic C's verdict on G9 to G12; critic B when S6-1c reports; critic D when S6-1e reports.
 - Open decisions: none.
 
 Lead: Fable 5.2, medium. Builders and critics: Opus 5.5, medium, each its own thread started by the coordinator.
@@ -145,7 +145,26 @@ Sent back with it, to S6-1b (the lead's call):
   come to read `TrackNow`, knip passes with no edit there; otherwise S6-1a's thread changes `api.ts`, not S6-1c.
   Every later critic runs `pnpm knip` with lint.
 - N1, Nit: one browser line where the same sound twice in a frame counts as one (criterion 6 seen in a browser).
+- F3, to S6-1b, from the owner's loudness note (03:22 UTC, the bar above): the fade is equal-power.
 - Notes, no change asked: `state()` settles ended fades when read; `resume` keeps the place at the start of the
   fade-out (criterion 3's test reads it so).
+
+### Round 1, the fixes judged: critic A at 6035240 (2026-12-09T03:36Z). G1 to G6 all MEET THE BAR.
+
+Fix commits 06f1459, 7953c27 (F2, by S6-1a's thread) and 8e03c51. Ran: `bun test --isolate packages/core
+packages/shell` 490 pass; `pnpm knip` clean; core's `audio.spec.ts` on `small-phone` 14 of 14. CI run 48221575142
+(pull request #177) on 6035240 is success, read from GitHub by the critic and by the lead; its log has all 14
+`[tablet]` cases of `audio.spec.ts` passing on WebKit, the touch wake and the twice-in-a-frame case among them, with
+no retry. Each fix was broken in a scratch copy and seen to fail: the wake back to once (the touch case timed out);
+a straight-line level in the director (5 tests failed, the power one at 0.876); straight ramps in the adapter
+(criterion 8's power at 0.50).
+
+Left as notes (neither blocks; the first goes to round 2 if S6-1b has room, `director.ts` only):
+- A change asked mid-fade still dips: the squares sum to about 0.60 to 0.65 for a moment (worked out by the critic
+  from `fadeLevel`, not measured in a browser). The bar's own check, a plain change read at 0.75 s, passes.
+- `createAudio`'s wake listeners on the window are never removed; one per page today.
+
+S6-1d reported at 6035240 (coordinator, 03:32Z): `play` 650 of 650, `touch` 439 of 450; one helper of
+`inputs.spec.ts` changed (WebKit's `pointercancel` names the pointer). Critic C judges G9 to G12.
 
 (one entry per round and piece: the commit, the critic's verdict, the biggest gap, who fixes it, the judged fix)

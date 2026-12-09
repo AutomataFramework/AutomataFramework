@@ -11,7 +11,7 @@ import { frameStats, rendererName2D } from '@automataframework/2d'
 import type { Events } from '../bus/bus.ts'
 
 /** One track playing (music or background sound): its id, and its own level from 0 to 1 (part way through a fade). */
-export type TrackNow = { id: string; level: number }
+type TrackNow = { id: string; level: number }
 /** What the test API's `sound()` reads: the audio clock in seconds, the tracks by bus, the count of effects playing. */
 export type SoundNow = { time: number; tracks: { music: TrackNow[]; background: TrackNow[] }; effects: number }
 

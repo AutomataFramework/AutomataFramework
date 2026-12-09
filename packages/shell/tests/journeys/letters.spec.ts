@@ -210,8 +210,18 @@ const measureNames = async (page: Page): Promise<Measure[]> =>
     .evaluateAll((labels) =>
       labels.map((label) => {
         const row = label.parentElement as HTMLElement
-        // A row a long list has scrolled away is not cut: it is brought into view first, as an arrow press would.
-        row.scrollIntoView({ block: 'nearest' })
+        // A row a long list has scrolled away is not cut: it is brought clear of the fade as an arrow press would, but
+        // only by boxes a player can scroll (auto or scroll); a box that hides or clips stays where it is and cuts.
+        for (let around = row.parentElement; around && around !== document.body; around = around.parentElement) {
+          const its = getComputedStyle(around)
+          if (its.overflowY !== 'auto' && its.overflowY !== 'scroll') continue
+          const [edge, at] = [around.getBoundingClientRect(), row.getBoundingClientRect()]
+          const top = edge.top + around.clientTop + Number.parseFloat(its.scrollPaddingTop || '0')
+          const bottom =
+            edge.top + around.clientTop + around.clientHeight - Number.parseFloat(its.scrollPaddingBottom || '0')
+          if (at.bottom > bottom) around.scrollTop += at.bottom - bottom
+          else if (at.top < top) around.scrollTop -= top - at.top
+        }
         const rowLook = getComputedStyle(row)
         const rowBox = row.getBoundingClientRect()
         // The room the name may show in: the row inside its side padding, less the tick's place (held ticked or not),
@@ -230,10 +240,16 @@ const measureNames = async (page: Page): Promise<Measure[]> =>
           bottom: rowBox.top + row.clientTop + row.clientHeight,
         }
         let clipped = false
+        const fades: Element[] = []
         // Up to the page's body, whose own clip is the window's and never holds the shell's boxes.
         for (let around: Element | null = label; around && around !== document.body; around = around.parentElement) {
           const its = getComputedStyle(around)
           clipped ||= its.clipPath !== 'none' || its.visibility === 'hidden'
+          // A mask leaves part unpainted. The one allowed is the list's own fade, on its first and last 2.2em only.
+          if (its.maskImage !== 'none' || its.webkitMaskImage !== 'none') {
+            if (around.classList.contains('items')) fades.push(around)
+            else clipped = true
+          }
           if (its.overflowX === 'visible' && its.overflowY === 'visible') continue
           const edge = around.getBoundingClientRect()
           seen.left = Math.max(seen.left, edge.left + around.clientLeft)
@@ -254,6 +270,15 @@ const measureNames = async (page: Page): Promise<Measure[]> =>
             piece.top < seen.top - 0.5 ||
             piece.bottom > seen.bottom + 0.5,
         )
+        const inFade = fades.some((list) => {
+          // The fade is on the side where more of the list is hidden: below while more is below, above once scrolled.
+          const [edge, band] = [list.getBoundingClientRect(), 2.2 * Number.parseFloat(getComputedStyle(list).fontSize)]
+          const [above, below] = [list.scrollTop > 0, list.scrollTop + list.clientHeight < list.scrollHeight - 1]
+          return pieces.some(
+            (piece) =>
+              (above && piece.top < edge.top + band - 0.5) || (below && piece.bottom > edge.bottom - band + 0.5),
+          )
+        })
         const lines = new Set(pieces.map((piece) => Math.round(piece.top))).size
         const top = (at: number): number => (
           range.setStart(text as Node, at),
@@ -275,7 +300,7 @@ const measureNames = async (page: Page): Promise<Measure[]> =>
           text: label.textContent ?? '',
           fits: whole <= room + 0.5,
           lines,
-          cut: clipped || hidden || pieces.length === 0,
+          cut: clipped || hidden || inFade || pieces.length === 0,
           midWord,
           box: `${Math.round(box.width)}x${Math.round(box.height)}`,
         }

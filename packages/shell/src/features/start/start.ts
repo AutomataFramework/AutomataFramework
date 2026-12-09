@@ -115,7 +115,7 @@ async function begin<GameState>(
     events: Events
     api: Pick<
       Api,
-      'ready' | 'started' | 'waiting' | 'loaded' | 'gain' | 'played' | 'graphics' | 'debug' | 'screen' | 'hud'
+      'ready' | 'started' | 'waiting' | 'loaded' | 'gain' | 'played' | 'sound' | 'graphics' | 'debug' | 'screen' | 'hud'
     >
     setState(state: State<GameState>): void
   },
@@ -264,6 +264,7 @@ async function begin<GameState>(
   })
   setup.api.gain = sound.gain
   setup.api.played = sound.played
+  setup.api.sound = sound.state
   settings.subscribe((all) => {
     bindings.splice(0, bindings.length, ...structuredClone(all.bindings))
     document.documentElement.lang = all.language
@@ -352,6 +353,7 @@ async function begin<GameState>(
     capture,
     touch,
     has: currentDevice.has,
+    touchStick: controls?.touchStick ?? 'fixed',
     layouts: controls?.layouts ?? [],
     layoutBindings: (id) => layoutsBindings(controls, id) ?? settings.defaultBindings(),
     touchInput: (action, value) => session.reader?.touch(action, value),

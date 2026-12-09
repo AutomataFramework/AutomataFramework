@@ -2,16 +2,27 @@ import { type Context, takeBuzzes, takePopups } from '@automataframework/core'
 import { createAudio } from '@automataframework/core/browser'
 import type { Settings } from '../settings/settings.ts'
 
-type Sliders = Pick<Settings, 'master' | 'music' | 'effects' | 'mute'>
-/** Under a pause or a menu, music plays at this share of its slider. */
+type Sliders = Pick<Settings, 'master' | 'music' | 'effects' | 'background' | 'mute'>
+/** Under a pause or a menu, music and background sound play at this share of their sliders. */
 const offPlay = 0.3
+/** A sound file slower than this does not hold the game up: it plays from when it arrives, as the game asks again. */
+const longestWait = 6000
+/** The name of the time it took to play a frame's list. */
+const timing = 'automata sound'
+type SoundNow = ReturnType<ReturnType<typeof createAudio>['state']>
+const silent: SoundNow = { time: 0, tracks: { music: [], background: [] }, effects: 0 }
 
-/** What each bus is set to: the sliders, music lower off play, and nothing at all muted or while the page is hidden. */
+/**
+ * What each bus is set to: the sliders, music and background sound lower off play, and nothing at all muted or while
+ * the page is hidden.
+ */
 export function mix(sliders: Sliders, now: { playing: boolean; hidden: boolean }) {
+  const share = now.playing ? 1 : offPlay
   return {
     master: sliders.master / 100,
-    music: (sliders.music / 100) * (now.playing ? 1 : offPlay),
+    music: (sliders.music / 100) * share,
     effects: sliders.effects / 100,
+    background: (sliders.background / 100) * share,
     mute: sliders.mute || now.hidden,
   }
 }
@@ -46,10 +57,11 @@ export function connectSound(parts: {
     audio.setGain('master', levels.master)
     audio.setGain('music', levels.music)
     audio.setGain('effects', levels.effects)
+    audio.setGain('background', levels.background)
     audio.mute(levels.mute)
   }
   parts.settings.subscribe(apply)
-  const loaded = Promise.all(
+  const all = Promise.all(
     parts.sounds.map(async (sound) => {
       try {
         await audio?.load(sound.id, await (await parts.read(sound.path)).arrayBuffer())
@@ -61,12 +73,16 @@ export function connectSound(parts: {
     }),
   )
   return {
-    loaded,
+    loaded: Promise.race([all, new Promise((done) => setTimeout(done, longestWait))]),
     /** Once a frame: plays the sounds, buzzes and pop-ups the game asked for. None of them while hidden. */
     frame(): void {
       const buzzes = takeBuzzes(parts.own)
       const popups = takePopups(parts.own)
+      const began = performance.now()
       audio?.playQueued(parts.own)
+      // Named, so a test or the browser's own tools can time it; only the newest is kept, an observer hears every one.
+      performance.clearMeasures(timing)
+      performance.measure(timing, { start: began })
       if (now.hidden) return
       const longest = Math.max(0, ...buzzes)
       if (longest > 0 && parts.canBuzz && parts.settings.get().buzz) globalThis.navigator?.vibrate?.(longest)
@@ -82,5 +98,7 @@ export function connectSound(parts: {
     },
     gain: (bus: string): number => audio?.gain(bus) ?? 0,
     played: (): number => audio?.played() ?? 0,
+    /** What plays now: each bus's tracks with their own level, and the count of effects playing. */
+    state: (): SoundNow => audio?.state() ?? silent,
   }
 }

@@ -25,6 +25,12 @@
       "setting": "effects"
     },
     {
+      "type": "slider",
+      "id": "background",
+      "label": "background",
+      "setting": "background"
+    },
+    {
       "type": "switch",
       "id": "mute",
       "label": "mute",

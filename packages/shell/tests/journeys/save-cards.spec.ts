@@ -239,7 +239,24 @@ const layoutProblems = (page: Page): Promise<string[]> =>
       })
       if (cut || button.scrollWidth > button.clientWidth + 1) problems.push(`cut off: "${outer.name}"`)
       if (outer.height < 44) problems.push(`under 44 px tall: "${outer.name}"`)
+      // A word is never broken over two lines: all its letters share one line.
+      const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT)
+      for (let text = walker.nextNode(); text; text = walker.nextNode())
+        for (const word of (text.textContent ?? '').matchAll(/\S+/g)) {
+          const range = document.createRange()
+          range.setStart(text, word.index)
+          range.setEnd(text, word.index + word[0].length)
+          const tops = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top / 4)))
+          if (tops.size > 1) problems.push(`a word broken over lines: "${word[0]}" in "${outer.name}"`)
+        }
     }
+    // Held upright, a save card leaves room for the next one: none is taller than half the list it is in.
+    if (innerHeight > innerWidth)
+      for (const card of document.querySelectorAll('.automata-shell .view button.item.save')) {
+        const list = card.closest('.items')
+        if (list && card.getBoundingClientRect().height > list.clientHeight / 2)
+          problems.push(`a card taller than half its list: "${box(card).name}"`)
+      }
     for (const picture of document.querySelectorAll('.automata-shell .view .picture')) {
       const { width, height } = picture.getBoundingClientRect()
       if (Math.abs(width / height - 16 / 9) > 0.03) problems.push(`picture not 16 by 9: ${width} by ${height}`)

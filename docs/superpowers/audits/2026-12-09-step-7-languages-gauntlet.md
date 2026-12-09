@@ -1,8 +1,8 @@
 # Step 7 Languages: the Gauntlet
 
 - Task: lead the Gauntlet for step 7 (Languages); read-only on code, this file is the lead's only file.
-- Last commit: b8b1841 (S7-1a in), 2026-12-09T11:11Z.
-- Next step: critic A's verdict on G1 and G2 at b8b1841; then G3 to G5 when S7-1b reports.
+- Last commit: 0e4471e (S7-1a and S7-1b in), 2026-12-09T11:17Z.
+- Next step: critic A's verdict on G3 to G5 and the `no-content` check at 0e4471e; critic B when S7-1c reports.
 - Open decisions: none (G19 taken in at 11:08Z, listed under the approvals).
 
 Lead: Fable 5.2, medium. Builders and critics: Opus 5.5, medium, each its own thread started by the coordinator.
@@ -46,7 +46,7 @@ is a blank box, nothing is cut and every `{name}` is filled.
 | Piece | Part | Criteria | Judged by |
 |---|---|---|---|
 | G1 parts and layers | S7-1a | D3, D8, 14 (budgets) | the architecture test and `check-line-budgets.ts` run by the critic and set beside the spec's parts table; `play`, `navigate`, `pieces` and `banner` split with no file moved |
-| G2 the ground: `languageBefore`, `pauseWhenAway`, the host's two members, the five words, the profile lists | S7-1a | 3 (setting), 11 (key), Words, Safari's engine | unit cases run, each broken on purpose in a scratch copy and seen to fail; `"pauseWhenAway": "no"` named with file and line; the stand-in only sets the language; `playwright.config.ts` lists read; `select-browser-tests` passes as it is |
+| G2 the ground: `languageBefore`, `pauseWhenAway` (the page file's key, handed to the navigator), the host's `changeLanguage`, the five words, the profile lists | S7-1a | 3 (setting), 11 (key), Words, Safari's engine | unit cases run, each broken on purpose in a scratch copy and seen to fail; `"pauseWhenAway": "no"` named with file and line; the stand-in only sets the language; `playwright.config.ts` lists read; `select-browser-tests` passes as it is |
 | G3 the four packs | S7-1b | 4 | `packs.test.ts` run; a name taken out, an empty word and a wrong `{name}` each fail; `pt-BR` picks `pt`, `zh-TW` picks `zh`; the five words of the question read in all six |
 | G4 the font files | S7-1b | 6 (files), D6 | `fonts.test.ts` run; bytes and SHA-256 of each file measured by the critic against `fonts.json`; Latin under 250,000 and each language under 1,500,000 bytes; a pack's letter taken out of a letters file fails; `OFL.txt` there; no package gained a dependency; the script names exact versions |
 | G5 the READMEs and their walk | S7-1b | 4 (README), 7 (README), 6 (sizes) | the tools test run; the README's lines followed by hand on the template game for `pt` and `ja`; `automata check` names a missing words file; the sizes in the README are the measured ones |
@@ -186,6 +186,30 @@ line here, with what it would take to undo:
   The tools' `newcomer` journey has not run anywhere yet: its first run is CI's on S7-1c's pull request, so G5 is
   not closed until critic A has read that run. Critic A now judges G3 to G5. S7-1d started ("Build step 7 menus
   that help"), with N5 and the `screens` and `pauseWhenAway` limits in its brief.
+
+### Round 1, judge: critic A at b8b1841 (2026-12-09T11:17Z; report `audits-step-7-ground/g1-g2-round-1.md` in the project files). G1 and G2 MEET THE BAR.
+
+Ran: lint, knip, typecheck and the budgets, all exit 0; `compile:words` gives the committed files. Eight checks were
+broken on purpose in a scratch copy and each failed.
+
+| Piece | Verdict | Evidence |
+|---|---|---|
+| G1 | MEETS THE BAR | none of `pieces`' 18 lines is `banner`'s: ff47ec8 and 05c450e changed only `parts/Popups.svelte` and `parts/place.ts`, and `banner` counts 495, the spec's figure; 9128 is 9100 plus those 18 plus `touch`'s 10 |
+| G2 | MEETS THE BAR | `pauseWhenAway` off `Host` stands: `start.ts` line 184 reads the page file and line 323 hands `pauseWhenAway(page)` to `createNavigator` (`navigate.ts` line 53); the spec's Files table lists only `changeLanguage` on `Host` |
+
+The three changed checks: none loosened (the budgets test names 19 rows in order where it named 16; the settings
+"added since" object is compared whole; the presets fixture is a typed object).
+
+- F1, Important, already fixed and still to be judged: the branch's head was red. ci 48288995569 at e338ee2, job
+  `test`, failed in `tests/no-content.test.ts` on the shell's `.woff2` files. The fix is S7-1b's (the entry below);
+  critic A judges it with G3 to G5. The lead's note: e338ee2 was the lead's own push of this file on top of
+  S7-1b's fonts; the red was the fonts', not the file's.
+- N1, taken by the lead: G2's row and the spec's ownership cell said `Host` has two members. G2's row is right as
+  it now reads below; the spec's cell is left as merged, with this line as its correction.
+- N2, already in the builders' briefs: `screens` 850 of 850, `start` 697 of 700.
+- N3, a nit, to S7-1b if it has room (`packs.test.ts` only): no test catches a wrong `{name}` in `es.json`; the
+  packs test could read `es` too. Critic A says with G3 whether it is done.
+
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins
   `allowedFolders` and `pt.json`, `ja.json`, `zh.json` and `ko.json` join `allowed`, with a comment naming D2 and D6;

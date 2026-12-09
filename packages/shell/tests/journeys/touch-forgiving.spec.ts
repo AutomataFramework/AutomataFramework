@@ -326,7 +326,13 @@ test('13, never: no near miss while the layout editor is open, or for a finger o
     })
     await screenIs(page, 'move-controls')
     const [, editing] = await circles(page)
-    await page.touchscreen.tap(editing?.x ?? 0, (editing?.y ?? 0) + (editing?.radius ?? 0) + 12)
+    // A finger, not a tap: WebKit moves a tap's own click onto the nearest button (its fat-finger aid), which picks
+    // Jump through the browser and says nothing about the shell's near miss.
+    const finger = await fingers(page, browserName)
+    await finger.press(1, { x: editing?.x ?? 0, y: (editing?.y ?? 0) + (editing?.radius ?? 0) + 12 })
+    await frames(page, 2)
+    expect(await held(page, 1)).toBe(false)
+    await finger.lift(1)
     await frames(page, 2)
     expect(await held(page, 1)).toBe(false)
     await expect(page.locator('button.pad').nth(0)).toHaveClass(/picked/)
@@ -344,7 +350,6 @@ test('13, never: no near miss while the layout editor is open, or for a finger o
     )
     // A finger held on the pause button: Jump is never held, never jumps; lifted, it is a press of the pause button.
     const jumped = (await players(page))[0]?.jumping ?? 0
-    const finger = await fingers(page, browserName)
     await finger.press(1, onPause)
     await ticks(page, 10)
     expect(await held(page, 1)).toBe(false)

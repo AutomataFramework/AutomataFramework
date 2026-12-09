@@ -247,14 +247,21 @@ test('a game that turns it off in its page file goes on playing', async ({ page,
   }
 })
 
-test('on a small phone, leaving the window changes nothing', async ({ page, game }, info) => {
-  test.skip(info.project.name !== 'small-phone', 'the touch side of criterion 11')
+test('on a touch screen, leaving the window changes nothing, even after a mouse was used', async ({
+  page,
+  game,
+}, info) => {
+  test.skip(info.project.name === 'computer', 'the touch side of criterion 11')
   await open(page, game)
   await screenIs(page, 'splash')
   await page.getByRole('button', { name: /Test Game/ }).tap()
   await screenIs(page, 'menu')
   await choose(page, 'New game')
   await screenIs(page, 'play')
+  // A mouse on an iPad (or a test that holds the picture with one) makes the device in use a mouse; the screen still
+  // has touch.
+  await page.mouse.move(40, 40)
+  await page.mouse.move(60, 60)
   await leaveWindow(page)
   const went = await tick(page)
   await expect.poll(() => tick(page)).toBeGreaterThan(went)

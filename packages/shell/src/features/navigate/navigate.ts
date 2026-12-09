@@ -295,10 +295,11 @@ export function createNavigator(options: {
   }
   events.on('send', send)
   // With a mouse, play pauses when the window is left (a click on another window), saving nothing; it never resumes
-  // by itself. Not on touch, where a hidden page already pauses, and not while the `?debug` window is open.
+  // by itself. Never on a touch screen, even one a mouse is used on (a hidden page already pauses there), and not
+  // while the `?debug` window is open.
+  const hasTouch = 'ontouchstart' in window || globalThis.navigator.maxTouchPoints > 0
   window.addEventListener('blur', () => {
-    if (options.pauseWhenAway !== false && playing && !failed && !options.touchScreen() && !debugShowing())
-      send('pause')
+    if (options.pauseWhenAway !== false && playing && !failed && !hasTouch && !debugShowing()) send('pause')
   })
 
   // The pad on the screens, and a pad that goes away in play.

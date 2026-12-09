@@ -204,5 +204,15 @@ export function makeHost(parts: {
     sideways: parts.sideways,
     sharpScreen: parts.sharpScreen,
     canBuzz: parts.canBuzz,
+    // Stand-ins until the replay is built: no round is kept, so there is nothing to watch.
+    replay: {
+      mode: atom('paused'),
+      at: atom({ first: 0, now: 0, last: 0 }),
+      speed: atom('normal'),
+      marks: atom([]),
+      command() {},
+    },
+    hasReplay: atom(false),
+    focusKind: atom('other'),
   }
 }

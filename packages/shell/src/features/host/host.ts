@@ -146,6 +146,24 @@ export type Host = {
   sharpScreen: boolean
   /** The page lets the game buzz and the device can: a phone or tablet whose browser can vibrate it. */
   canBuzz: boolean
+  /** The replay's viewer: what its bar reads, and the one table of commands the bar, keys and pad call. */
+  replay: Replay
+  /** True while a finished round is kept to watch again: a button whose `when` is `has-replay` shows. */
+  hasReplay: ReadableAtom<boolean>
+  /** What has the focus on a screen, so the controls strip says what it does: a drop-down's heading, a slider, else. */
+  focusKind: WritableAtom<'open' | 'closed' | 'slider' | 'other'>
+}
+
+/** A replay's bar: playing, paused or ended; the ticks it runs between and the one shown; its speed; its dots. */
+type Replay = {
+  mode: ReadableAtom<'playing' | 'paused' | 'ended'>
+  at: ReadableAtom<{ first: number; now: number; last: number }>
+  speed: ReadableAtom<'slow' | 'normal' | 'fast'>
+  marks: ReadableAtom<number[]>
+  command(
+    name: 'play-or-pause' | 'jump-back' | 'jump-forward' | 'slower' | 'faster' | 'close' | 'go-to',
+    tick?: number,
+  ): void
 }
 
 /** What the shell shows right now. */

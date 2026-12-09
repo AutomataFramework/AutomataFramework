@@ -194,6 +194,8 @@ export function createSession<GameState>(options: {
 
   return {
     reader,
+    /** The debug window's speed, 1 until it sets another: one factor of the speed the game runs at. */
+    debugSpeed: atom(1),
     hasSave,
     savesChanged,
     playSaved,

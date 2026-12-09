@@ -338,7 +338,7 @@ async function begin<GameState>(
     root: box,
     events: setup.events,
     notice: navigator.notice,
-    word: (name) => words.word(name),
+    word: (name, inputs) => words.word(name, inputs),
   })
   const host = makeHost({
     settings,

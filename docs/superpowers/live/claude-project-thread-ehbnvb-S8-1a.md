@@ -1,4 +1,0 @@
-- Task: S8-1a, the ground of step 8 (spec task S8-1.1), on the shared slice branch.
-- Last commit: gameSpeed, formats (sliderRanges, section, has-replay, has-buttons, tap), splits of base and play, 2026-12-09T14:31Z.
-- Next step: host members and stand-ins, api.ts types, the words in six languages, playwright.config.ts.
-- Open decisions: none.

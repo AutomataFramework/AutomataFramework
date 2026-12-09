@@ -118,9 +118,10 @@ export function splitAlone(keys: string[]): { together: string[]; alone: string[
 }
 
 /**
- * The 90th percentile of `values`, by nearest rank. A pair with no recorded time is a spec `main` has not run yet,
- * usually a new and long one: weighed as the median, new specs were packed together beside a long one and ran a piece
- * past its time (owner, 2026-12-09 19:44 UTC).
+ * About the 90th percentile of `values`: the value at place floor(0.9 n) when sorted, one place above the nearest
+ * rank when 0.9 n is whole. A pair with no recorded time is a spec `main` has not run yet, usually a new and long one:
+ * weighed as the median, new specs were packed together beside a long one and ran a piece past its time (owner,
+ * 2026-12-09 20:15 UTC).
  */
 const ninetieth = (values: number[]): number => {
   const sorted = [...values].toSorted((a, b) => a - b)
@@ -160,7 +161,10 @@ export function playwrightOrder(pairs: Pair[], projects: string[]): Pair[] {
   return pairs.toSorted((a, b) => rank(a.project) - rank(b.project))
 }
 
-/** Each listed order's places, worked out once: `pack` asks `estimate` thousands of times with the same order. */
+/**
+ * Each listed order's places, worked out once: `pack` asks `estimate` thousands of times with the same order. Kept by
+ * the array itself, so an order must not be changed after its first use (none is: `pack` makes or takes each whole).
+ */
 const places = new WeakMap<string[], Map<string, number>>()
 function placesIn(order: string[]): Map<string, number> {
   let place = places.get(order)

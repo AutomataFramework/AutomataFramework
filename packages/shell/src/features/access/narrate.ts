@@ -42,6 +42,9 @@ function describe(part: Element, word: Word): string {
   if (value) return `${name}, ${value}`
   if (part.getAttribute('role') === 'radio' && checked === 'true') return `${name}, ${word('chosen')}`
   if (part instanceof HTMLInputElement && part.type === 'range') return `${name}, ${part.value}`
+  // A slider drawn by hand (the replay's line) says its value in words, as a screen reader reads it.
+  const valueText = part.getAttribute('aria-valuetext')
+  if (valueText) return `${name}, ${valueText}`
   const level = part.closest('.steps')?.querySelector('.stepval span')?.textContent?.trim()
   return level ? `${name}. ${level}` : name
 }

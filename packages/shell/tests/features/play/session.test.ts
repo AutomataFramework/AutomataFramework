@@ -362,6 +362,39 @@ test('a replay steps the round again exactly: the end is the round own hash, and
   expect(session.played()).toBe(played)
 })
 
+test('a round that does not play back the same (Math.random): one warning at its end, naming a clock and Math.random', () => {
+  // A stand-in for a game that reads Math.random: each run of its steps gives another score.
+  let draw = 0
+  const chancy: Game<Plain> = {
+    init: () => ({ score: 0 }),
+    update(state) {
+      draw += 1
+      state.store.setKey('score', state.game.score + draw)
+      if (state.tick >= 20) win(state)
+      return state
+    },
+  }
+  const { session } = make(memory(), () => picture, { game: chancy, keepsRounds: true })
+  session.newGame()
+  playTo(session)
+  const port = session.replay()
+  if (!port) throw new Error('no round kept')
+  const warned: string[] = []
+  const real = console.warn
+  console.warn = (line: string) => void warned.push(line)
+  try {
+    port.seek(port.first)
+    while (session.state().tick < port.last) port.step()
+  } finally {
+    console.warn = real
+  }
+  expect(session.same()).toBe(false)
+  expect(warned).toHaveLength(1)
+  expect(warned[0]).toContain('clock')
+  expect(warned[0]).toContain('Math.random')
+  port.close()
+})
+
 test('what a replay does not do (D5): at Normal only the sounds and cues go on; never music, buzzes, pop-ups, saves', () => {
   const { session, own, saved, saves } = round({ keepsRounds: true })
   session.newGame()

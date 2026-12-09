@@ -138,6 +138,53 @@ for (const way of ['keys', 'pad'] as const)
     await expect(heading(page, 'Playing')).toHaveAttribute('data-fold', 'open')
   })
 
+test('18: a row with the focus whose drop-down closes hands the focus to that heading', async ({ page, game }) => {
+  await open(page, game)
+  test.skip(await isTouch(page), 'the focus is walked by keys on the computer and the tablet')
+  await toScreen(page, 'accessibility')
+  await focusBy(page, 'keys', 'Seeing')
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('ArrowDown')
+  await expect(page.getByRole('switch', { name: /^Bigger text/ }).or(page.locator(':focus'))).toBeFocused()
+  // Playing opened by a press that takes no focus (as a tap on WebKit does): Seeing closes under the focused row.
+  await heading(page, 'Playing').evaluate((part) => (part as HTMLElement).click())
+  await expect(heading(page, 'Seeing')).toHaveAttribute('data-fold', 'closed')
+  await expect(heading(page, 'Seeing')).toBeFocused()
+})
+
+for (const motion of [0, 2])
+  test(`18: rows that open fade in with the shell's own move${motion ? ', and at once with Less motion' : ''}`, async ({
+    page,
+    game,
+  }) => {
+    await keep(page, { motion })
+    await open(page, game)
+    await toScreen(page, 'accessibility')
+    // The least opacity the first new row shows over the frames after the press.
+    const least = await heading(page, 'Seeing').evaluate(async (part) => {
+      ;(part as HTMLElement).click()
+      let lowest = 1
+      for (let frame = 0; frame < 20; frame += 1) {
+        // oxlint-disable-next-line no-await-in-loop -- one frame after another
+        await new Promise((next) => requestAnimationFrame(next))
+        const row = part.nextElementSibling
+        if (row) lowest = Math.min(lowest, Number(getComputedStyle(row).opacity))
+      }
+      return lowest
+    })
+    if (motion === 0) expect(least).toBeLessThan(0.9)
+    else expect(least).toBe(1)
+  })
+
+test("18: the browser's Back leaves the screen with a drop-down open", async ({ page, game }) => {
+  await open(page, game)
+  await toScreen(page, 'accessibility')
+  await heading(page, 'Seeing').click()
+  await expect(heading(page, 'Seeing')).toHaveAttribute('data-fold', 'open')
+  await page.goBack()
+  await screenIs(page, 'settings')
+})
+
 test('20: Controls folds the key rows into "Your keys" ("Your buttons" after a pad); Tap instead of hold is a row of its own', async ({
   page,
   game,

@@ -105,7 +105,8 @@ This decides the design, and it changes one line of the first draft.
    `[tablet] › shell/tests/journeys/look.spec.ts`, so one long file on three profiles spreads over three pieces.
    Longest first, each into the
    lightest piece, ties broken by name, so the answer is the same everywhere. A pair with no recorded time gets the
-   90th percentile of the known ones (the median until the owner's change, 2026-12-09 20:15 UTC); with no times at all, every pair weighs the same. Always six pieces (Settings in
+   90th percentile of the known ones (the median until the owner's change, 2026-12-09 20:15 UTC); with no times at
+   all, every pair weighs the same. Always six pieces (Settings in
    CLAUDE.md); in a small run some pieces have nothing to do and end after setup. A piece with no pairs does not
    call Playwright: the selector writes its manifest and an empty report (`{"suites":[]}`) as `piece-N.json`, so
    the upload and `browser-all` always find the files they expect.

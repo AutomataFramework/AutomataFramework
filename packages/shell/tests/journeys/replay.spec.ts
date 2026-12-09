@@ -48,6 +48,9 @@ const kept = (page: Page): Promise<Record<string, string>> =>
     ),
   )
 
+/** The parts of the test game's flow file a test changes. */
+type FlowFile = { screens: Record<string, { on: Record<string, string> }> }
+
 const still = { down: [], sticks: {} }
 /** A finger held on a point of the picture: the square walks to it. */
 const to = (x: number, y: number) => ({ down: ['pointer'], sticks: { pointer: [x, y] } })
@@ -57,9 +60,15 @@ const to = (x: number, y: number) => ({ down: ['pointer'], sticks: { pointer: [x
  * win: 150 ticks standing still, then a walk to each star in turn. The stars are caught far apart in time, so the dots
  * are more than 12 px apart on the narrowest line.
  */
-async function playRound(page: Page, built: string, query = ''): Promise<{ close(): Promise<void>; hash: string }> {
+async function playRound(
+  page: Page,
+  built: string,
+  query = '',
+  flow?: (flow: FlowFile) => FlowFile,
+): Promise<{ close(): Promise<void>; hash: string }> {
   const copy = await ownCopy(built)
   changeFile(copy.dir, 'content/level.json', (level) => ({ ...level, seconds: 20 }))
+  if (flow) changeFile(copy.dir, 'screens/flow.json', (file) => flow(file as FlowFile))
   await open(page, copy.url, query)
   await page.evaluate(() => window['__automata'].send('skip'))
   await page.evaluate(() => window['__automata'].send('new-game'))
@@ -88,6 +97,57 @@ const tickIs = (page: Page, wanted: (now: Replay) => boolean): Promise<unknown> 
       { timeout: 15_000 },
     )
     .toBe(true)
+
+test('11: the line is a slider read as "N seconds of M", and with Read menus out loud it is said as it takes the focus', async ({
+  page,
+  served,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('automata:test-game:settings', JSON.stringify({ narrate: true }))
+    const said: string[] = []
+    Object.assign(window, { said })
+    Object.defineProperty(window, 'speechSynthesis', {
+      value: { speak: (line: SpeechSynthesisUtterance) => said.push(line.text), cancel: () => {} },
+    })
+  })
+  const round = await playRound(page, served.built)
+  try {
+    test.skip(test.info().project.name !== 'computer', 'read on one profile')
+    await page.getByRole('button', { name: 'Watch the replay' }).click()
+    await page.keyboard.press('Space')
+    const line = page.getByRole('slider', { name: 'Replay' })
+    const at = (await replay(page)) as Replay
+    const all = Math.round((at.last - at.first) / 60)
+    await expect(line).toHaveAttribute('aria-valuetext', new RegExp(`^\\d+ seconds of ${all}$`))
+    await line.focus()
+    const words = await line.getAttribute('aria-valuetext')
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { said: string[] }).said.at(-1) ?? ''))
+      .toBe(`Replay, ${words}`)
+  } finally {
+    await round.close()
+  }
+})
+
+test('10: a game whose flow handles watch-replay itself keeps the event: its own screen shows, and no replay opens', async ({
+  page,
+  served,
+}) => {
+  const round = await playRound(page, served.built, '', (flow) => {
+    const win = flow.screens['win']
+    if (win) win.on['watch-replay'] = 'credits'
+    return flow
+  })
+  try {
+    test.skip(test.info().project.name !== 'computer', 'the flow is read the same on every profile')
+    await page.getByRole('button', { name: 'Watch the replay' }).click()
+    await screenIs(page, 'credits')
+    await expect(page.locator('.replay-bar')).toHaveCount(0)
+    expect(await replay(page)).toBeNull()
+  } finally {
+    await round.close()
+  }
+})
 
 const ways: Way[] = ['touch', 'keys', 'pad']
 for (const way of ways)

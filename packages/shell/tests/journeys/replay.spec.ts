@@ -373,6 +373,20 @@ const measure = (page: Page) =>
     const words = [...(bar?.querySelectorAll('button, .time') ?? [])].map((e) => ({
       cut: e.scrollWidth > e.clientWidth + 1,
     }))
+    // Every part of the bar inside the bar, and the bar inside the game's box: named, so a miss says which.
+    const outer = box(bar)
+    const game = box(document.querySelector('.automata-shell'))
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- runs in the page, which has no outer scope to share
+    const inside = (inner: DOMRect, around: DOMRect | null): boolean =>
+      around !== null &&
+      inner.left >= around.left - 0.5 &&
+      inner.right <= around.right + 0.5 &&
+      inner.top >= around.top - 0.5 &&
+      inner.bottom <= around.bottom + 0.5
+    const spilled = [...(bar?.querySelectorAll('button, .line, .time, .speeds') ?? [])]
+      .filter((part) => !inside(part.getBoundingClientRect(), outer))
+      .map((part) => (part.getAttribute('aria-label') ?? part.textContent ?? part.className).trim())
+    if (outer && !inside(outer, game)) spilled.push('the bar, out of the game')
     return {
       picture: box(document.querySelector('canvas')),
       game: box(document.querySelector('.automata-shell')),
@@ -380,6 +394,7 @@ const measure = (page: Page) =>
       line: box(bar?.querySelector('.line') ?? null),
       controls: controls.map((r) => ({ width: r.width, height: r.height })),
       rows,
+      spilled,
       cut: words.some((word) => word.cut),
     }
   })
@@ -389,6 +404,8 @@ const looks = [
   { language: 'es', textSize: 0 },
   { language: 'ja', textSize: 0 },
   { language: 'es', textSize: 2 },
+  { language: 'ja', textSize: 2 },
+  { language: 'pt', textSize: 2 },
 ]
 const boxes = [
   { name: "this profile's size", viewport: null },
@@ -427,10 +444,31 @@ for (const { language, textSize } of looks)
         }
         expect((now.line as DOMRect).width).toBeGreaterThanOrEqual(120)
         expect(now.cut).toBe(false)
+        expect(now.spilled).toEqual([])
         // One row in the 212 px box; two on a stage under 480 wide (the line and the time, then the buttons).
         const width = await page.evaluate(() => document.querySelector('canvas')?.parentElement?.clientWidth ?? 0)
         if (box.viewport) expect(now.rows).toBe(1)
         else if (width < 480) expect(now.rows).toBe(2)
+        // Ended (a press at the line's right end), "Watch again" in place of play: the same holds.
+        const line = now.line as DOMRect
+        await page.mouse.click(line.right - 2, line.top + line.height / 2)
+        await expect
+          .poll(async () => {
+            const at = await replay(page)
+            return at !== null && at.tick >= at.last
+          })
+          .toBe(true)
+        await frames(page, 4)
+        const ended = await measure(page)
+        expect(ended.spilled).toEqual([])
+        expect(ended.cut).toBe(false)
+        for (const control of ended.controls) {
+          expect(control.width).toBeGreaterThanOrEqual(44)
+          expect(control.height).toBeGreaterThanOrEqual(44)
+        }
+        expect((ended.picture as DOMRect).bottom).toBeLessThanOrEqual((ended.bar as DOMRect).top)
+        if (box.viewport) expect(ended.rows).toBe(1)
+        else if (width < 480) expect(ended.rows).toBe(2)
         // Closed, the picture is the size it was.
         await page.keyboard.press('Escape')
         await expect(page.locator('.replay-bar')).toHaveCount(0)

@@ -4,8 +4,13 @@
   left: 50%;
   top: var(--replay-top, auto);
   transform: translateX(-50%);
-  width: min(calc(100% - 16px), 640px);
+  /* 640 px wide, or as wide as its parts need up to the box less 16 px; past that, the speeds wrap under. */
+  width: max-content;
+  min-width: min(calc(100% - 16px), 640px);
+  max-width: calc(100% - 16px);
+  box-sizing: border-box;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   padding: 2px 8px;
@@ -27,7 +32,6 @@
 }
 .automata-shell .replay-bar.wrap .speeds {
   order: 3;
-  margin-left: auto;
 }
 .automata-shell .replay-bar button {
   min-width: 44px;
@@ -58,6 +62,15 @@
   width: 5px;
   height: 16px;
   background: currentColor;
+}
+.automata-shell .replay-bar .again {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .automata-shell .replay-bar .triangle {
   border-left: 15px solid currentColor;
@@ -110,6 +123,7 @@
   color: var(--muted);
 }
 .automata-shell .replay-bar .speeds {
+  margin-left: auto;
   display: flex;
   gap: 4px;
   flex: none;

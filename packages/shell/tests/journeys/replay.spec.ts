@@ -139,7 +139,7 @@ for (const way of ways)
         const box = (await page.locator('.replay-bar .line').boundingBox()) as { x: number; width: number; y: number }
         const target = Math.min(now.last, Math.max(now.first, now.tick + (command === 'right' ? 300 : -300)))
         const along = (target - now.first) / (now.last - now.first)
-        return page.mouse.click(box.x + 12 + along * (box.width - 24), box.y + 10)
+        return page.touchscreen.tap(box.x + 12 + along * (box.width - 24), box.y + 10)
       }
       // Watch again starts over and plays; the next press pauses.
       await press('play')
@@ -206,14 +206,15 @@ test('14, 15: a dot for each star caught; a replay writes no save, plays sounds 
     test.skip(await isTouch(page), 'walked once, on the computer')
     const before = await kept(page)
     const music = await musicIds(page)
+    // Every sound started since the page opened, music included: counted from here, the replay's own.
+    const beforeReplay = await page.evaluate(() => window['__automata'].played())
     await page.getByRole('button', { name: 'Watch the replay' }).click()
     await expect(page.locator('.replay-bar')).toBeVisible()
     // Three stars, three checkpoints, three dots: far enough apart that none is left out.
     await expect(page.locator('.replay-bar .dot')).toHaveCount(3)
-    // At Normal the stars' sounds play again.
+    // At Normal the three stars' sounds play again.
     await tickIs(page, (now) => now.tick === now.last)
-    const atNormal = await page.evaluate(() => window['__automata'].played())
-    expect(atNormal).toBeGreaterThan(0)
+    expect(await page.evaluate(() => window['__automata'].played())).toBeGreaterThanOrEqual(beforeReplay + 3)
     // At Fast, from the start again, none play.
     await page.keyboard.press('ArrowUp')
     const playedBefore = await page.evaluate(() => window['__automata'].played())
@@ -334,7 +335,8 @@ test('edge: a drag let go outside the bar, or taken by the browser, ends at the 
 }) => {
   const round = await playRound(page, served.built)
   try {
-    test.skip(await isTouch(page), 'walked once, on the computer')
+    // On the computer and on the tablet, where Safari's engine holds the handle with pointer capture: real presses.
+    test.skip(test.info().project.name === 'small-phone', 'run on the computer and on the tablet')
     await page.getByRole('button', { name: 'Watch the replay' }).click()
     await page.keyboard.press('Space')
     const line = (await page.locator('.replay-bar .line').boundingBox()) as { x: number; y: number; width: number }
@@ -373,6 +375,20 @@ const measure = (page: Page) =>
     const words = [...(bar?.querySelectorAll('button, .time') ?? [])].map((e) => ({
       cut: e.scrollWidth > e.clientWidth + 1,
     }))
+    // Every part of the bar inside the bar, and the bar inside the game's box: named, so a miss says which.
+    const outer = box(bar)
+    const game = box(document.querySelector('.automata-shell'))
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- runs in the page, which has no outer scope to share
+    const inside = (inner: DOMRect, around: DOMRect | null): boolean =>
+      around !== null &&
+      inner.left >= around.left - 0.5 &&
+      inner.right <= around.right + 0.5 &&
+      inner.top >= around.top - 0.5 &&
+      inner.bottom <= around.bottom + 0.5
+    const spilled = [...(bar?.querySelectorAll('button, .line, .time, .speeds') ?? [])]
+      .filter((part) => !inside(part.getBoundingClientRect(), outer))
+      .map((part) => (part.getAttribute('aria-label') ?? part.textContent ?? part.className).trim())
+    if (outer && !inside(outer, game)) spilled.push('the bar, out of the game')
     return {
       picture: box(document.querySelector('canvas')),
       game: box(document.querySelector('.automata-shell')),
@@ -380,6 +396,7 @@ const measure = (page: Page) =>
       line: box(bar?.querySelector('.line') ?? null),
       controls: controls.map((r) => ({ width: r.width, height: r.height })),
       rows,
+      spilled,
       cut: words.some((word) => word.cut),
     }
   })
@@ -389,6 +406,8 @@ const looks = [
   { language: 'es', textSize: 0 },
   { language: 'ja', textSize: 0 },
   { language: 'es', textSize: 2 },
+  { language: 'ja', textSize: 2 },
+  { language: 'pt', textSize: 2 },
 ]
 const boxes = [
   { name: "this profile's size", viewport: null },
@@ -427,10 +446,31 @@ for (const { language, textSize } of looks)
         }
         expect((now.line as DOMRect).width).toBeGreaterThanOrEqual(120)
         expect(now.cut).toBe(false)
+        expect(now.spilled).toEqual([])
         // One row in the 212 px box; two on a stage under 480 wide (the line and the time, then the buttons).
         const width = await page.evaluate(() => document.querySelector('canvas')?.parentElement?.clientWidth ?? 0)
         if (box.viewport) expect(now.rows).toBe(1)
         else if (width < 480) expect(now.rows).toBe(2)
+        // Ended (a press at the line's right end), "Watch again" in place of play: the same holds.
+        const line = now.line as DOMRect
+        await page.mouse.click(line.right - 2, line.top + line.height / 2)
+        await expect
+          .poll(async () => {
+            const at = await replay(page)
+            return at !== null && at.tick >= at.last
+          })
+          .toBe(true)
+        await frames(page, 4)
+        const ended = await measure(page)
+        expect(ended.spilled).toEqual([])
+        expect(ended.cut).toBe(false)
+        for (const control of ended.controls) {
+          expect(control.width).toBeGreaterThanOrEqual(44)
+          expect(control.height).toBeGreaterThanOrEqual(44)
+        }
+        expect((ended.picture as DOMRect).bottom).toBeLessThanOrEqual((ended.bar as DOMRect).top)
+        if (box.viewport) expect(ended.rows).toBe(1)
+        else if (width < 480) expect(ended.rows).toBe(2)
         // Closed, the picture is the size it was.
         await page.keyboard.press('Escape')
         await expect(page.locator('.replay-bar')).toHaveCount(0)

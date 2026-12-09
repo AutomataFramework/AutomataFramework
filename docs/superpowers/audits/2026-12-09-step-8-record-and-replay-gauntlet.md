@@ -198,3 +198,57 @@ the same file, else to row DBG-n3.
   `computer` and `small-phone`; WebKit is CI's. New parts `round` 150, `strip` 100, `watch` 100. Critic B is split
   in two to judge at once: "replay and speed" (G7, G8, G14) and "replay bar" (G9, G10). CI reds S8-1c saw at 411c38e
   (`letters.spec` 22, `small-screens` 20 ko) are step 7's files, read against `main`'s run at ba090cb.
+
+### Round 1, judge: critic C at 26c3a52 (2026-12-09T16:08Z; `critic-c-round-1.md`). G11 NOT YET, G12 NOT YET.
+
+Clean: lint, typecheck, knip, budgets; `pnpm test` 1101 pass. S8-1d saw green because 897f7cc lacked 9525dc4 (text
+stuck at 16 px); at real sizes `drop-downs.spec` criterion 19 is red in 3 of 4 runs. Sent back to S8-1d, all
+Important: C1 (19) a heading on two lines at 360 wide, Bigger 2 and dyslexia letters; row words cut (en, es, pt); in
+the 212 px box no whole row under the open heading at Bigger 2 and es/pt dyslexia (5 px short). C2 (20) `look.spec`
+and `motion.spec` red, new: steps inside closed drop-downs with no `openSection`. C3 `menus-help:75` red, new (Colours
+2.5 px under the fade). C4 (17) `sections.ts` `lineOf` can name the wrong line; tests match only `line \d+`.
+`controls` 400/400 and `look` 550/550 full: S8-1a splits first if C1 needs a line there. The 8 letters and languages
+failures at b3ddf30 are green at 26c3a52 (the 16 px cause). For S8-2: Examples `move-with-anything` and
+`settings-for-everyone` lose "Tap instead of hold" on this shell (no `"from": "tap"` row): S8-2 adds it.
+
+### Round 1, judge: critic B (bar) at c6435a3 (2026-12-09T16:09Z; `critic-b-g9-g10-round-1.md`). G10 MEETS THE BAR, G9 NOT YET.
+
+G10: unit cases and a break caught; `controls-banner.spec` 19 pass, 2 skipped; case 16 10 of 10 with `--repeat-each 5`;
+"6, 15" hides no bug (the lose card's second button is now Watch the replay). G9: viewer, commands, dots sound (3 of 3
+breaks caught). Sent back to S8-1c, Important F1 (13): speed buttons spill out of the bar (computer en ended 987 vs
+960; es biggest 1016; 212 px box es biggest Rápido off screen; upright small phone es ended three rows); the test only
+measured at open and the bar's own box. Fix: Watch again as board 4's icon (aria-label kept), the bar fits, the test
+measures after the end and every part inside. Nits to queue row 8-n2: no Replay chip, 48 vs 56 px, clock rounds not
+floors, speed radios are Tab stops, a long clock instead of reopening in "6, 15".
+- 2026-12-09T16:12Z, the owner: "for the replay one, we need a way of hiding and showing the UI so when people record
+  it's not in the way". Drawn first (owner's mockup-first rule) as board 4b of the mockup (version 1796832824-ff10)
+  and written as criterion 11a. It joins G9 and goes to S8-1c after F1, once the owner OKs board 4b.
+- 2026-12-09T16:14-16:16Z, the owner, in place of the hide button: a Save that goes to the device, or to the host
+  when sandboxed (Ruken, hook only); an MP4 at the size and frame rate played, well compressed, plus a picture of one
+  moment. Board 4b redrawn (mockup version 1796833001-a055); criterion 11a rewritten. How the MP4 is made is an
+  owner card (a new dependency is the owner's).
+
+### Round 1, judge: critic B (replay and speed) at c6435a3 (2026-12-09T16:19Z; `critic-b-round-1.md`). G7 MEETS THE BAR, G8 and G14 NOT YET.
+
+G7: `speed.test` 7 cases; `game-speed.spec` 8/8 on computer and small-phone, 8/8 on tablet in CI (run 48342991508;
+c6435a3's own run was cancelled by a later push). 45217a7 is only the `takeSounds` line; `parts.ts` and the budget
+test changes are only S8-1c's rows. CI's 6 red pieces are all S8-1d's (in its round 1 fix). Sent back to S8-1c:
+- G8 Important: `replay.spec` 14,15 "sounds rise at Normal" cannot fail (counts since load, music included; a drain
+  that drops all stayed green). Read `played()` before opening and expect a rise.
+- G14 Important: (1) on tablet 9 of 18 replay cases skip, the drag and cancel among them, and the touch walk jumps
+  with a mouse click: WebKit pointer capture is untested; (2) the pull request names one changed journey, 13 more
+  changed against `main`; (3) the update-time median before and after is not in the body. The body also names the
+  wrong file for 45217a7.
+- Joined to F1: "Watch again" is text, board 4 draws an icon; three rows at the biggest text on the upright phone.
+- Nits to row 8-n2: no feature-map row for the by-way plus reload case; the jump-to-0:05 HUD check reads the replayed
+  state, not a value noted during the round.
+- 2026-12-09T16:22Z, the owner: "Add mediabunny, but the layout is unelegant; put the record and screenshot icon
+  somewhere else", "Especially on mobile". Board 4b redrawn (1796833397-2695): the capture buttons at the top right
+  beside the cross, A (two buttons) or B (one Save that opens two), an owner card; criterion 11a updated. The
+  owner-rules line for Mediabunny goes in with the build.
+- 2026-12-09T16:27Z: S8-1c's round 1 fixes, head 2e7320f: F1 5cc5f9d (Watch again icon; the bar widens to the box
+  less 16 px, then the speeds wrap; journey 13 measures the ended bar and every part inside, ja and pt added, 24 of
+  24); G8 15432ef (rise of at least 3, red with the drain dropping all); G14-1 touch walk by `touchscreen.tap`, drag
+  and cancel on computer and WebKit tablet (no touch drag in Playwright, so skipped on small-phone); G14-2 body lists
+  13 journeys; G14-3 update median 0.1 ms on `main` and branch (p90 0.2). Both critic B threads judge round 2.
+  New piece G9b (criterion 11a, Save video and Save picture) waits on the owner's placement card; its own 2 rounds.

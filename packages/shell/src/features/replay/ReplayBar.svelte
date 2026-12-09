@@ -43,7 +43,9 @@
 
 <div class={['replay-bar', wrap && 'wrap']}>
   <button class="play" aria-label={$t(playName)} onclick={() => host.replay.command('play-or-pause')}>
-    {#if $mode === 'ended'}<span>{$t('watchAgain')}</span>
+    {#if $mode === 'ended'}<svg class="again" viewBox="0 0 24 24" aria-hidden="true"
+        ><path d="M4 12a8 8 0 1 0 2.6-5.9" /><path d="M3.5 3.5v5h5" /></svg
+      >
     {:else if $mode === 'playing'}<i class="bars"><b></b><b></b></i>
     {:else}<i class="triangle"></i>{/if}
   </button>

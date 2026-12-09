@@ -1,0 +1,159 @@
+# Step 7 Languages: the Gauntlet
+
+- Task: lead the Gauntlet for step 7 (Languages); read-only on code, this file is the lead's only file.
+- Last commit: df27703 (`main`, the slice branch's start), 2026-12-09T11:06Z.
+- Next step: critic A judges G1 and G2 when S7-1a reports, then G3 to G5 when S7-1b reports.
+- Open decisions: none (G19 taken in at 11:08Z, listed under the approvals).
+
+Lead: Fable 5.2, medium. Builders and critics: Opus 5.5, medium, each its own thread started by the coordinator.
+Spec: `docs/superpowers/specs/2026-12-09-step-7-languages-design.md` (merged in #180, `main` 8beaaf1).
+Slice branch for S7-1: `claude/project-thread-gnqrva`, cut from df27703. S7-1c owns the pull request.
+
+## The bar (owner, D4, 2026-12-09 05:04 UTC)
+
+Every criterion's own check passes when the critic runs it, and each changed screen matches its board of the mockup
+(https://claude.ai/artifact/1s8zkHn2rR3F1C9K5ZuTru, version 1796793146-fd70, approved "as drawn", then "Step 7
+approved" at 05:13 UTC), measured from the pixels. No other game is compared. Stop after 3 rounds and report the bar
+reached, the evidence and what is left.
+
+The owner's words that join the bar, each judged where it bites:
+
+- Noto Sans for all six languages (en, es, pt, ja, zh, ko); the Japanese, Chinese and Korean letters are cut to
+  everyday letters and fetched only when picked (D6): G4, G7, G8, G9.
+- No game-specific HUD in the shell (05:32 UTC): G17 reads that the example's star count and greeting are the game's
+  own HUD items and words, and that nothing of them is in `packages/shell`.
+- Drop-downs, not tabs, on long screens (05:32 UTC): step 7 adds no tab; a critic that finds one says so.
+- Mockup first for any new look (2026-12-08 13:10 UTC): a look on screen that no board draws is a finding, not a call
+  the builder makes.
+- KISS, DRY, YAGNI, SOLID and separation of concerns: one loader (`languages/fetch.ts`), one builder of the font lists
+  (`languages/fonts.ts`), the shell's own `Dialog` for the question; a second copy is a finding.
+
+Two lessons of step 6's Gauntlet are part of how every screen piece is judged (they were its two misses):
+
+- **The real frame.** The short box is judged in the Examples' own frame, never only in a small viewport: a page of
+  640 by 360 with the game's box 212 px tall under the top bar, built in a scratch copy of AutomataFrameworkExamples
+  with the slice branch's packages packed in. A 640 by 212 viewport of the test game alone does not count as measured.
+- **Every text size.** A screen piece is measured at each text size, with the dyslexia-friendly letters on, in each
+  language the criterion names, and at box widths from 568 to 667 px, not only at Normal on the three sizes.
+
+A round is build, judge, fix, and the critic judges the fix. A fix nobody judged never passes. A critic is not the
+review: the one reviewer of each pull request comes after the last round. Whether the Portuguese, Japanese, Chinese
+and Korean words read well to a native speaker is nobody's to judge here (the spec); a critic judges that no letter
+is a blank box, nothing is cut and every `{name}` is filled.
+
+## Pieces (the smallest that can be judged alone; each stays inside its part's files)
+
+| Piece | Part | Criteria | Judged by |
+|---|---|---|---|
+| G1 parts and layers | S7-1a | D3, D8, 14 (budgets) | the architecture test and `check-line-budgets.ts` run by the critic and set beside the spec's parts table; `play`, `navigate`, `pieces` and `banner` split with no file moved |
+| G2 the ground: `languageBefore`, `pauseWhenAway`, the host's two members, the five words, the profile lists | S7-1a | 3 (setting), 11 (key), Words, Safari's engine | unit cases run, each broken on purpose in a scratch copy and seen to fail; `"pauseWhenAway": "no"` named with file and line; the stand-in only sets the language; `playwright.config.ts` lists read; `select-browser-tests` passes as it is |
+| G3 the four packs | S7-1b | 4 | `packs.test.ts` run; a name taken out, an empty word and a wrong `{name}` each fail; `pt-BR` picks `pt`, `zh-TW` picks `zh`; the five words of the question read in all six |
+| G4 the font files | S7-1b | 6 (files), D6 | `fonts.test.ts` run; bytes and SHA-256 of each file measured by the critic against `fonts.json`; Latin under 250,000 and each language under 1,500,000 bytes; a pack's letter taken out of a letters file fails; `OFL.txt` there; no package gained a dependency; the script names exact versions |
+| G5 the READMEs and their walk | S7-1b | 4 (README), 7 (README), 6 (sizes) | the tools test run; the README's lines followed by hand on the template game for `pt` and `ja`; `automata check` names a missing words file; the sizes in the README are the measured ones |
+| G6 the keeper and the question | S7-1c | 1, 2, 3; edge case "leaves mid-request" | `keep.ts` cases (3 s, the button, 10 s and not 9.999 s, no second change); purity (no `Date`, timers or DOM); `languages.spec.ts` by touch, keys and pad; the count read 3 s apart; a reload 3 s in; the page hidden 2 s in; the narrator handed the words once; board 1 at every size |
+| G7 a pack fetched only when picked | S7-1c | 5 | the lookup-order cases; requests counted by the critic in a running game: 0 in English, 1 on 日本語, 0 the second time; "設定" read; a reload in Japanese shows no English first; a failed pack warns once and is tried again |
+| G8 one font | S7-1c | 6 (the lists, the loading, the built game) | `fontList` cases; no file but `languages/fonts.ts` spells a Noto family (searched); computed fonts read with the top contrast level and with the dyslexia-friendly letters; font requests counted; the built template game read: each pack and font a file of its own, none in what the page loads first; a game theme's own fonts kept |
+| G9 never a blank, never a wait | S7-1c | 7; edge cases "slow or failed network" | requests held 3 s by a route, words read meanwhile and 0.5 s and 3 s after; a font aborted at start-up still reaches the menu; offline after both are there, three changes, 0 requests |
+| G10 the Language screen and every screen in the new letters | S7-1c | 8; boards 2 and 3 | measured in all six languages at each text size and with the letters on: one line a name, rows 44 px, the last row and Back reached by touch, keys and pad; every test-game screen shot in Japanese and Korean on the small phone; the real frame in en, es, pt and ja; no measure of an existing journey loosened (each changed line of a journey read) |
+| G11 a screen remembers where you were | S7-1d | 9; board 6 | the places piece's cases; `menus-help.spec.ts` by keys and pad, two levels deep, fresh from pause; a part that is gone falls to the first; a finger gets no ring |
+| G12 the pointer | S7-1d | 10 | `pointer.ts` cases (3 s and not 2.999 s); the game box's computed `cursor` read in a running game; never hidden on a screen, the top bar, the strip or with `?debug` |
+| G13 the window left | S7-1d | 11 | a `blur` in play on `computer`: pause, the tick still 0.5 s and 3 s apart, nothing saved; the key off; nothing on `small-phone`; `automata check` names a wrong value |
+| G14 the hint before the first tap | S7-1d | 12 (CB-p, D7); board 7 | `placeOf` cases for the three questions; the bar measured at the three sizes and in the real frame: 44 px or more, whole in the box, clear of "Tap to try"; gone after the first press with the box the size it was; read aloud with it |
+| G15 the four notes | S7-1d | 13 (4-n); board 8 | N1's read of the strip's font; N2's option gone or used; N3 measured on the small phone with the letters on in English and Spanish; N4's list |
+| G16 the whole | S7-1c | 14 | lint, knip, typecheck, unit tests, budgets, feature-map rows; the median of 20 presses under 100 ms on `computer` in CI; start-up in English fetches one font file more and no other; every changed journey step named in the pull request; `tablet` (WebKit) runs of both new journeys read from CI |
+| G17 the example | S7-2 | 15; boards 4 and 5 | its harness cases; the preview played in six languages in the real frame; **every example's package versions and its live preview read**: each example's menu title names Noto Sans on the preview, so none is left pinned to an old build |
+| G18 the Site row | S7-3 | 16 | its test; the row's frame loads the example |
+| G19 the HUD chip's read-aloud name | S7-1d | 13 (N5, added 11:08Z) | the unit case on `hud/Hud.svelte` run in English and Spanish, broken and seen to fail; the chip's name read from a running game with menus read aloud on; `pieces` inside its budget |
+
+## One piece outside the spec (G19)
+
+Step 6's Gauntlet left a row for step 7: "a HUD chip's icon is read by its name" (found on `music-and-sounds`, whose
+chip reads "♫ Garden"). In `hud/Hud.svelte` a chip's read-aloud name is `$t(item.label)`; an `icon` chip shows only
+its value. The lead's reading of the spec: **it does not take the row in as written.** `hud/` is in the `pieces` part
+and no S7-1 part owns a file of it; the spec has no criterion for it; and the row is not in `queue.md` on `main`, so
+its exact words are only in step 6's Gauntlet file. It does belong with languages (a read-aloud name must be in the
+language on, and G17's example has a HUD in six languages). So the lead proposes, for the coordinator to take or
+leave: a short line added to the spec under criterion 13 as N5 (a doc, lane 1), giving S7-1d `hud/Hud.svelte` and
+its test, with a unit case that an icon chip's read-aloud name is the item's word in the language on and the value,
+never the icon's own name. If taken while the owner sleeps it is a dated line below. If left, the row goes to
+`queue.md` at the slice end with its words. Until one of the two happens no builder touches `hud/`.
+
+**Taken, 2026-12-09T11:08Z** (the coordinator, under the owner's 04:55 UTC word): N5 is in the spec and `hud/Hud.svelte`
+with its test is S7-1d's. It is listed under the approvals below.
+
+## Critics (three briefs for S7-1, one each for S7-2 and S7-3; at most two at once beside the two builders)
+
+Each critic is a fresh thread, read-only: it commits nothing and pushes nothing, works in a scratch copy, and reports
+to the lead by message. The brief each gets:
+
+> You are a Gauntlet critic for step 7 (Languages) in AutomataFramework/AutomataFramework, on Opus 5.5 medium, with
+> fresh context. You did not build this. Read `CLAUDE.md`, the skills `this-repo`, `build`, `review`, `visual-check`
+> and `verify`, `REVIEW.md`, `docs/superpowers/owner-rules.md`, the spec
+> `docs/superpowers/specs/2026-12-09-step-7-languages-design.md` and your rows of
+> `docs/superpowers/audits/2026-12-09-step-7-languages-gauntlet.md` (the bar and its two lessons included). Use
+> Graphify; its index may be behind the branch, so read the file itself where the branch changed it. One command per
+> Bash call, no pipes or chains; run gh and git from inside the checkout. A hook that refuses a command is reported,
+> never worked around: make your scratch copy as a plain file copy.
+>
+> Judge pieces [PIECES] on branch `claude/project-thread-gnqrva` at the commit you name. The bar is the owner's: the
+> spec's own checks and the mockup (https://claude.ai/artifact/1s8zkHn2rR3F1C9K5ZuTru), no other game. Inspect the
+> real output, never only the code: run each criterion's check yourself, lint, `pnpm knip`, typecheck and the budgets
+> with it; break the code on purpose in your scratch copy to see the check fail, then put it back; a check that
+> cannot fail is a finding. Where a screen changed, shoot it at the three sizes, measure it and set it beside its
+> mockup board, at each text size, with the dyslexia-friendly letters on, in each language its criterion names, and
+> at box widths 568 to 667 px. The short box is judged in the Examples' real frame: pack the branch's packages into a
+> scratch copy of AutomataFramework/AutomataFrameworkExamples, build one example, and open it in the Examples page's
+> frame at 640 by 360 with the game's box 212 px tall under the top bar; a small viewport of the test game alone does
+> not count. Play is looked at 0.5 s and 3 s apart. A word broken mid-word is a cut word (Japanese, Chinese and
+> Korean may break between any two letters); a blank box for a letter is a fault. Requests for packs and fonts are
+> counted from the network, not read from the code. WebKit is read from CI's `tablet` piece on the pull request,
+> named by its run. You do not judge whether the four new languages read well to a native speaker.
+>
+> You change no file in the repo, commit nothing and push nothing. Shots and your full report go in the project
+> files under `audits-step-7-[NAME]/`. Report to the Gauntlet lead (thread "Lead the step 7 Languages Gauntlet"): per
+> piece, MEETS THE BAR or NOT YET, the commit, what you ran and its result, and the one biggest gap as a finding
+> (UNIT, TAG, REQUIREMENT, REASON, EVIDENCE, EXPECTED, FIX and the only files the fix may touch). Smaller gaps follow
+> as a short list. When the lead sends you a fix commit, judge only the fix and report again.
+
+| Critic | Pieces | Starts when |
+|---|---|---|
+| A, the ground, the packs and the letters (`audits-step-7-ground/`) | G1, G2; then G3 to G5 in the same thread | S7-1a has reported its checks green on the slice branch (G1, G2, so S7-1c builds on judged ground); the coordinator messages it again when S7-1b reports (G3 to G5) |
+| B, languages (`audits-step-7-languages/`) | G6 to G10, G16 | S7-1c reports with its journeys passing; G16 and the real frame are closed on the head with all four parts in |
+| C, menus that help (`audits-step-7-menus/`) | G11 to G15 (and G19 if taken) | S7-1d reports |
+
+G17 and G18 are judged by one more critic each when S7-2 and S7-3 report, with the same brief and their repo's
+skills; G17's critic gets the line of its row in bold above as its first duty. Critic A is done before B or C
+starts, so there are never more than two critics beside two builders and the lead.
+
+## Before round 1
+
+`main` at df27703, read from GitHub by the lead at 2026-12-09T11:06Z: the push run ci 48282325500 ended in success
+(10:37:46Z), the merge-queue run ci 48281522363 in success, preview 48282325381 and publish 48283105330 in success.
+So a red check on the slice branch is the slice's own. The slice branch stood at df27703 when this file was written.
+
+Graphify's index is at 69c248d (built 2026-12-09T05:53Z), behind df27703: step 6's merges after it (#177, #186) are
+not in it. Asked at 69c248d by the lead: `navigate/navigate.ts`'s one caller is `start/start.ts` `begin()`, and it
+imports `flow`, `formats`, `remap/pad`, `bus`, `error`, `host`, `hud/read-path`, `parts` and `play/session`, as the
+spec's Reaches says; `controls-banner/hints.ts` `placeOf` is called by `controls-banner.ts` and `hints.test.ts`, and
+`keyInput` is also read by `controls-screen/ControlRows.svelte` (not named in the spec's Reaches: S7-1d leaves
+`keyInput` as it is, and critic C reads the Controls screen's rows after CB-p's change). Where the branch changed a
+file, critics read the file.
+
+The budgets are counted by critic A on S7-1a's commit and set beside the spec's table; `look` has no line of room
+and `start` about 6. A part that would pass its budget is told to the coordinator before it is raised.
+
+## Approvals taken while the owner sleeps (to show them when they wake)
+
+The owner, 2026-12-09 04:55 UTC: "anything that needs to be approved is approved until I wake up, but have it ready
+to show me in case I think it shouldn't be approved". It ends when the owner wakes. It lowers no lane and removes no
+check, review or hook. The owner's 07:11 UTC words cover PASS lines and merges. Each use by the Gauntlet is a dated
+line here, with what it would take to undo:
+
+- 2026-12-09T11:08Z, the coordinator on the lead's proposal: G19 is taken in. The spec gains N5 under criterion 13
+  (an `icon` chip is read aloud as the item's word in the language on and its value, never the icon's own name) and
+  S7-1d gains `hud/Hud.svelte` and its test. Critic C judges it. To undo: take the N5 lines out of the spec, revert
+  S7-1d's commit to those two files, and put the row in `queue.md`.
+
+## Round log
+
+- (nothing has reported yet)

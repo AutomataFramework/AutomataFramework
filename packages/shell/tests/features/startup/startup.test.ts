@@ -48,8 +48,8 @@ test('a game with one language never asks', () => {
 
 test('the flashing-lights warning shows once per device, and never when the game turns it off', async () => {
   const settings = settingsWith({ languagePicked: true, flashSeen: false })
-  const asked: string[] = []
-  const ask = (dialog: { title: string }) => {
+  const asked: unknown[] = []
+  const ask = (dialog: { title: unknown }) => {
     asked.push(dialog.title)
     return Promise.resolve('ok')
   }

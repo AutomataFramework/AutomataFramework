@@ -3,7 +3,7 @@
   import { shape } from '../theme/shape.ts'
   import { enter } from '../theme/moves.ts'
   import type { Look } from '../theme/default.ts'
-  import type { Dialog } from './parts.ts'
+  import type { Dialog, Words } from './parts.ts'
   import * as ui from '../theme/classes.ts'
 
   /** A question in a card the player must answer: its title, its line, and a button for each answer. */
@@ -18,10 +18,16 @@
     look: Look
     answer(id: string): void
   } = $props()
+  const count = $derived(dialog.count)
+  const say = (words: Words): string => {
+    const translate = $t
+    return typeof words === 'function' ? words() : translate(words)
+  }
 
-  // The main answer takes the focus as the dialog opens, so keys, a pad and a screen reader start there; a frame late,
-  // so the key that opened it does not answer it too. Arrows pressed before that frame already put the focus inside it.
+  // The main answer takes the focus as the dialog opens, a frame late, so the key that opened it does not answer it too;
+  // arrows pressed before then put it inside already. The words read aloud are set once: read, they are not set again.
   function first(node: HTMLElement) {
+    if (dialog.spoken) node.dataset.spoken = say(dialog.spoken)
     requestAnimationFrame(() => {
       if (!node.contains(document.activeElement)) node.querySelector<HTMLElement>('button.primary, button')?.focus()
     })
@@ -56,9 +62,17 @@
   use:first
 >
   <header class={ui.header}>
-    <h1 id="automata-dialog-title" class="{ui.title} {ui.bigTitle} in-[.readable]:leading-[1.3]">{$t(dialog.title)}</h1>
+    <h1 id="automata-dialog-title" class="{ui.title} {ui.bigTitle} in-[.readable]:leading-[1.3]">
+      {say(dialog.title)}
+    </h1>
   </header>
-  {#if dialog.body}<p class="text {ui.question}">{$t(dialog.body)}</p>{/if}
+  {#if $count != null}<p
+      class="count m-0 text-center font-title font-bold leading-none {ui.bigTitle}"
+      aria-hidden="true"
+    >
+      {$count}
+    </p>{/if}
+  {#if dialog.body}<p class="text {ui.question}">{say(dialog.body)}</p>{/if}
   <div
     class={[
       'items',
@@ -77,7 +91,7 @@
           { primary: button.main === true },
         ]}
         use:shape={{ corner: look.corners.button }}
-        onclick={() => answer(button.id)}>{$t(button.label)}</button
+        onclick={() => answer(button.id)}>{say(button.label)}</button
       >
     {/each}
   </div>

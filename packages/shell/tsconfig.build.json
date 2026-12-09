@@ -10,5 +10,5 @@
     "types": [],
     "paths": {}
   },
-  "include": ["src/index.ts", "src/vite.ts", "src/svelte.d.ts", "src/lib/css.d.ts"]
+  "include": ["src/index.ts", "src/vite.ts", "src/svelte.d.ts", "src/lib/css.d.ts", "src/features/letters/shipped.d.ts"]
 }

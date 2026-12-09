@@ -40,6 +40,14 @@ function describe(part: Element, word: (name: string) => string): string {
   return level ? `${name}. ${level}` : name
 }
 
+/** A question's own words, read once as it opens, before its first part (its count is not said again). */
+function opening(part: Element): string {
+  const question = part.closest<HTMLElement>('[data-spoken]')
+  const words = question?.dataset.spoken ?? ''
+  question?.removeAttribute('data-spoken')
+  return words ? `${words} ` : ''
+}
+
 /**
  * Read menus aloud (Observer on the focus and the screens): each screen's title when it opens, and each part as it
  * takes the focus, in the language chosen. The title goes with the first part to take the focus; with no focus (a
@@ -59,7 +67,7 @@ export function createNarrator(parts: {
     if (parts.on() && words) speaker?.say(words, parts.language())
   }
   root.addEventListener('focusin', (event) => {
-    const said = describe(event.target as Element, parts.word)
+    const said = opening(event.target as Element) + describe(event.target as Element, parts.word)
     clearTimeout(titleDue)
     say(title ? `${title}. ${said}` : said)
     title = ''

@@ -98,3 +98,8 @@ plays does nothing, and after a load, a Continue or a retry the right track then
 A sound that did not load plays nothing, keeps what plays and is named once in a warning. Before the person first
 touches or presses (browsers keep sound off until then), music and background sound wait and start from their
 beginning; effects asked for are dropped, not played late.
+
+## Adding a language
+
+A game can speak any of the framework's six languages. The steps are in the README of `@automataframework/tools`,
+under "Adding a language", where `automata check` says what is missing.

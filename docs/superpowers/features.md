@@ -128,6 +128,17 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | The same sound twice within 0.1 s plays once | `packages/core/tests/features/audio/voices.test.ts` | "criterion 6: the same sound again within 0.1 s is dropped; at 0.1 s it plays" |
 | Sound never changes the game state, its hash or its replay | `packages/core/tests/features/audio/queue.test.ts` | "criterion 7: a game playing 50 sounds a step has the same state hash and replay as one playing none" |
 | Two games never share their music or background sound | `packages/core/tests/features/context/apart.test.ts` | "two games never share their music or background sound" |
+| Back to a screen puts the focus where you were, two levels deep | `packages/shell/tests/journeys/menus-help.spec.ts` | "Back to a screen puts the focus where you were, by" |
+| A part given back in a short box is scrolled clear of the list's fade | `packages/shell/tests/journeys/menus-help.spec.ts` | "a part given back in a short box at the biggest text size is whole and clear of the fade" |
+| A pad press after a mouse move hides the arrow at once | `packages/shell/tests/journeys/menus-help.spec.ts` | "a pad press after a mouse move hides the arrow at once" |
+| Pause opened fresh from play starts on its first part | `packages/shell/tests/journeys/menus-help.spec.ts` | "pause opened fresh from play starts on its first part" |
+| In play the mouse arrow hides, and shows when the mouse moves | `packages/shell/tests/journeys/menus-help.spec.ts` | "in play the mouse arrow hides after a key or a still mouse, and shows when it moves" |
+| Leaving the window pauses play on a computer, saving nothing | `packages/shell/tests/journeys/menus-help.spec.ts` | "on a computer, leaving the window pauses play and saves nothing" |
+| A game can turn pausing when the window is left off | `packages/shell/tests/journeys/menus-help.spec.ts` | "a game that turns it off in its page file goes on playing" |
+| On a touch screen, leaving the window changes nothing, even after a mouse | `packages/shell/tests/journeys/menus-help.spec.ts` | "on a touch screen, leaving the window changes nothing" |
+| The controls strip follows the dyslexia-friendly letters | `packages/shell/tests/journeys/letters.spec.ts` | "22: the controls strip is in OpenDyslexic with the letters on, and in Noto Sans without" |
+| With the letters on, colour names keep to one line where they fit and stay whole where not | `packages/shell/tests/journeys/letters.spec.ts` | "22: with the letters on, each colour name is on one line where it fits and whole where not" |
+| Under "Tap to try" a floating bar says what comes first (a question, or the first screen), clear of the words | `packages/shell/tests/journeys/controls-banner.spec.ts` | "the floating bar says what comes first" |
 
 ## Changing a game's files (`shell`, `core`)
 
@@ -290,3 +301,18 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A short scrolled list has no top fade | `packages/shell/tests/journeys/small-screens.spec.ts` | "5-e: a scrolled list under 6em tall has no top fade, so the top and bottom fades never meet over its row" |
 | In the example's 212 px frame with the notice up, every menu, pause and win button shows whole; the notice steps beside the screen | `packages/shell/tests/journeys/small-screens.spec.ts` | "with the notice up, in" |
 | A built game keeps the debug library's licence line | `packages/tools/tests/features/commands/debug-licence.test.ts` | "each chunk of the ?debug library in a built game starts with its licence line" |
+| After a language is picked, "Keep it?" counts down from 10 and keeps it, by each way of the device | `packages/shell/tests/journeys/languages.spec.ts` | "counts down, and keeps it, by each way of this profile" |
+| Left alone, the count runs out and the language from before comes back | `packages/shell/tests/journeys/languages.spec.ts` | "1: left alone, the count runs out" |
+| The other button, Escape and Back put the language from before back | `packages/shell/tests/journeys/languages.spec.ts` | "each put the language from before back" |
+| A reload during the count starts in the language from before | `packages/shell/tests/journeys/languages.spec.ts` | "3: a reload 3 s into the count starts in the language from before" |
+| A page hidden during the count comes back in the language from before | `packages/shell/tests/journeys/languages.spec.ts` | "edge: the page hidden 2 s into the count" |
+| English loads only the Latin letters; a language's words and letters are fetched once, when picked | `packages/shell/tests/journeys/languages.spec.ts` | "5, 6, 14: English fetches no pack and only the Latin letters" |
+| Japanese keeps Noto Sans JP with the top contrast and the dyslexia-friendly letters | `packages/shell/tests/journeys/languages.spec.ts` | "6: with the top contrast level and with the dyslexia-friendly letters" |
+| While the words and letters are on their way, words show at once in the letters there are | `packages/shell/tests/journeys/languages.spec.ts` | "7: while the pack and the letters are held back" |
+| Words or letters that fail to come show English, warn, and are tried again | `packages/shell/tests/journeys/languages.spec.ts` | "edge: a pack and letters that fail show English" |
+| The Latin letters failing at start-up still reach the menu | `packages/shell/tests/journeys/languages.spec.ts` | "edge: the Latin letters failing at start-up still reach the menu" |
+| Offline, a language already fetched changes without fetching | `packages/shell/tests/journeys/languages.spec.ts` | "edge: once a language is there, changing language offline fetches nothing" |
+| The Language screen with six languages fits at each text size and with the dyslexia-friendly letters | `packages/shell/tests/journeys/languages.spec.ts` | "8: the Language screen with six languages, at each text size" |
+| In the example's short box the language list and the question fit | `packages/shell/tests/journeys/languages.spec.ts` | "8: in the example's short box" |
+| A press on a language shows its words in under 100 ms | `packages/shell/tests/journeys/languages.spec.ts` | "14: a press on a language puts its words on screen in under 100 ms" |
+| A built game carries each font and each language pack as a file of its own, none of them loaded first | `packages/tools/tests/features/commands/languages-built.test.ts` | "each font and each pack of a built game is a file of its own" |

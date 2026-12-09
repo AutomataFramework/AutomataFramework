@@ -5,7 +5,7 @@
 const styles = `
 .automata-press-to-start{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;
 justify-content:center;gap:16px;margin:0;padding:0;border:0;background:rgba(0,0,0,.6);color:#fff;cursor:pointer;
-font:700 clamp(20px,4vmin,30px)/1.2 system-ui,-apple-system,"Segoe UI",sans-serif}
+font:700 clamp(20px,4vmin,30px)/1.2 var(--automata-letters,'Noto Sans'),system-ui,-apple-system,"Segoe UI",sans-serif}
 .automata-press-to-start .play{display:flex;align-items:center;justify-content:center;width:clamp(72px,18vmin,112px);
 aspect-ratio:1;border-radius:50%;background:#ffd23f;color:#101820;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 .automata-press-to-start:hover .play{background:#ffe27a}

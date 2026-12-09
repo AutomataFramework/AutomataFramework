@@ -1,0 +1,39 @@
+# @automataframework/shell
+
+The game shell: the splash, the menus, pause, the end screens and the HUD around a game, drawn from its content
+files. Formats may change.
+
+## Languages
+
+The shell has its own words (the menus, the questions, the controls) in six languages: English (`en`), Spanish
+(`es`), Portuguese (`pt`), Japanese (`ja`), Chinese in simplified letters (`zh`) and Korean (`ko`), in
+`messages/<language>.json`. A game that lists one of them in `public/automata.json` gets the menus in it with nothing
+to write; a game's own word of the same name wins. A language the shell does not have shows the shell's English.
+
+The Portuguese, Japanese, Chinese and Korean words were written by a machine and have not yet been checked by a
+native speaker. A wrong word is a small fix to its file.
+
+English and Spanish come with every game. The other four are each fetched the first time a player picks that
+language, or when the game starts in it.
+
+## Letters: Noto Sans
+
+Every screen is drawn in one font family, Noto Sans, kept in `fonts/` under the SIL Open Font License 1.1
+(`fonts/OFL.txt`). The Latin letters come with every game; Japanese, Chinese and Korean are each cut to that
+language's everyday letters, in two weights (400 and 700), and fetched only when that language is picked. A letter
+outside a cut shows in the device's own letters.
+
+| File | Letters | Bytes |
+|---|---|---|
+| `noto-sans-latin.woff2` | Latin, loaded at start-up | 35,820 |
+| `noto-sans-latin-ext.woff2` | more Latin letters, fetched only when one shows | 167,960 |
+| `noto-sans-ja-400.woff2`, `-700` | JIS X 0208 level 1 (2,965 kanji), kana and signs | 561,148 + 572,672 = 1,133,820 |
+| `noto-sans-zh-400.woff2`, `-700` | GB 2312 level 1 (3,755 letters) and signs | 638,136 + 653,916 = 1,292,052 |
+| `noto-sans-ko-400.woff2`, `-700` | KS X 1001 (2,350 Hangul) and signs | 192,156 + 196,328 = 388,484 |
+
+`fonts/letters-<language>.txt` lists the letters each cut holds, and `fonts/fonts.json` each file's family, weight,
+bytes and SHA-256. They are made by `scripts/make-fonts.mjs`, run by hand with Node 24, which fetches its tool and its
+sources by exact version into a folder outside the repo (`subset-font` 2.10.0, `@fontsource-variable/noto-sans`
+5.3.1, `@expo-google-fonts/noto-sans-jp`, `-sc` and `-kr` 0.4.4) and adds every letter of the shell's own packs to
+each cut. Run it again after a change to `messages/ja.json`, `zh.json` or `ko.json`: `tests/fonts.test.ts` fails when a
+pack uses a letter its cut lacks, or when a file differs from `fonts.json`.

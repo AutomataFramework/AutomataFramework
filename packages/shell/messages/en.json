@@ -225,5 +225,10 @@
   "askLeave": "Leave the game?",
   "notSavedBody": "What you did since your last save will be lost.",
   "keepPlaying": "Keep playing",
-  "leave": "Leave"
+  "leave": "Leave",
+  "keepLanguage": "Keep {language}?",
+  "keepLanguageBody": "If you do not choose, the game goes back to {before}.",
+  "keepLanguageYes": "Keep {language}",
+  "keepLanguageBack": "Back to {before}",
+  "secondsLeft": "{seconds} seconds"
 }

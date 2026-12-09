@@ -1,0 +1,66 @@
+[
+  {
+    "file": "noto-sans-latin.woff2",
+    "family": "Noto Sans",
+    "weight": "100 900",
+    "unicodeRange": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",
+    "bytes": 35820,
+    "sha256": "51ca196f49a33e79e7870ff88ebd2829a3f627a51e7d690986618f0e7ad2b52d"
+  },
+  {
+    "file": "noto-sans-latin-ext.woff2",
+    "family": "Noto Sans",
+    "weight": "100 900",
+    "unicodeRange": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF",
+    "bytes": 167960,
+    "sha256": "6d5a79315528df191b9d86f97b0c4272a8b588fcb166773fe6588ac795de0613"
+  },
+  {
+    "file": "noto-sans-ja-400.woff2",
+    "family": "Noto Sans JP",
+    "weight": "400",
+    "language": "ja",
+    "bytes": 561148,
+    "sha256": "63299b5211327b63161217861623894e1a400af5168164f9de8dbc771bf3ad3c"
+  },
+  {
+    "file": "noto-sans-ja-700.woff2",
+    "family": "Noto Sans JP",
+    "weight": "700",
+    "language": "ja",
+    "bytes": 572672,
+    "sha256": "d235bb253ba4c995210adf072cad3f55f43f822be3e21d7e4acb3328707b9969"
+  },
+  {
+    "file": "noto-sans-zh-400.woff2",
+    "family": "Noto Sans SC",
+    "weight": "400",
+    "language": "zh",
+    "bytes": 638136,
+    "sha256": "65c43ff1031fa102b5bcabba433c13f706e6ba108f73557cc095520b8d79723b"
+  },
+  {
+    "file": "noto-sans-zh-700.woff2",
+    "family": "Noto Sans SC",
+    "weight": "700",
+    "language": "zh",
+    "bytes": 653916,
+    "sha256": "dfb713a1a8458a15330b2e992e709213ea8db2eab62f535243806447f5a9e36f"
+  },
+  {
+    "file": "noto-sans-ko-400.woff2",
+    "family": "Noto Sans KR",
+    "weight": "400",
+    "language": "ko",
+    "bytes": 192156,
+    "sha256": "0404acf6e7b498aeaa3cce4993320970d8b7f9da301481525294aaf2f1868e7a"
+  },
+  {
+    "file": "noto-sans-ko-700.woff2",
+    "family": "Noto Sans KR",
+    "weight": "700",
+    "language": "ko",
+    "bytes": 196328,
+    "sha256": "6652ac58b8924283607ad990a906c3b5111a563cf06ad2bac6856fdfe800de2b"
+  }
+]

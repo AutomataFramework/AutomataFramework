@@ -53,6 +53,8 @@ export type Host = {
   t: ReadableAtom<(name: string, inputs?: Record<string, unknown>) => string>
   settings: ReadableAtom<Settings>
   set<Key extends SettingName>(name: Key, value: Settings[Key]): void
+  /** The player picked a language on the Language screen: changes it, and after start-up asks "Keep it?". */
+  changeLanguage(code: string): void
   send(event: string): void
   hasSave: ReadableAtom<boolean>
   languages: string[]

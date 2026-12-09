@@ -40,6 +40,8 @@ One line each, from a person's side: where it starts, the steps, and what they s
 - Settings: from the menu or the pause screen, "Settings ›": Language, Sound, Controls, Accessibility, Full screen and
   "‹ Back".
 - Language: a fresh browser, pick Español, then the big button: the next screen reads "Luces que parpadean".
+- Keep it?: after start-up, Settings, Language, pick the other one: "Keep English?" counts down from 10 with "Keep
+  English" and "Volver a Español"; left alone 10 s, the screen is in Español again.
 - These run as `pnpm test:browser` (Playwright, `packages/shell/tests/journeys/`).
 
 ## Stop it

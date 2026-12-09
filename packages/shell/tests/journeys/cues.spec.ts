@@ -45,6 +45,10 @@ test('with Read menus out loud, each screen title and each part with the focus i
   await page.evaluate(() => window['__automata'].send('language'))
   await screenIs(page, 'language')
   await page.getByRole('radio', { name: 'Español' }).press('Enter')
+  // "Keep it?" is said whole, its count with it, in the language picked; Enter keeps it (step 7).
+  await expect.poll(() => lastSaid(page)).toMatch(/^¿Seguir en Español\? 10 segundos\. .*Seguir en Español$/)
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('radio', { name: 'Español' })).toBeFocused()
   await page.keyboard.press('ArrowUp')
   await page.keyboard.press('ArrowDown')
   await expect.poll(async () => (await said(page)).at(-1)).toEqual(['Español, elegido', 'es'])

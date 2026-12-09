@@ -1,4 +1,4 @@
-import { atom } from 'nanostores'
+import { type ReadableAtom, atom } from 'nanostores'
 
 /** A button on a pop-up: its word and what it does. */
 export type PopupAction = { label: string; does(): void }
@@ -6,11 +6,16 @@ export type PopupAction = { label: string; does(): void }
 export type Popup = { id: number; word: string; inputs?: Record<string, unknown>; action?: PopupAction }
 /** A question in a box the player must answer before going on. `safe` is the answer Escape or B gives. */
 export type Dialog = {
-  title: string
-  body?: string
-  buttons: { id: string; label: string; main?: boolean }[]
+  title: Words
+  body?: Words
+  buttons: { id: string; label: Words; main?: boolean }[]
   safe: string
+  /** A count that goes down while it is asked, and the words read aloud once as it opens (never the count again). */
+  count?: ReadableAtom<number | null>
+  spoken?: Words
 }
+/** A message name, or words written out and written again as a language's words arrive ("Back to English"). */
+export type Words = string | (() => string)
 type Timer = { set(run: () => void, ms: number): unknown; clear(id: unknown): void }
 
 const browserTimer: Timer = {

@@ -85,6 +85,10 @@
 /** @typedef {{}} Importsave1Inputs */
 /** @typedef {{}} Inuse1Inputs */
 /** @typedef {{}} Keepit1Inputs */
+/** @typedef {{ language: NonNullable<unknown> }} Keeplanguage1Inputs */
+/** @typedef {{ before: NonNullable<unknown> }} Keeplanguageback2Inputs */
+/** @typedef {{ before: NonNullable<unknown> }} Keeplanguagebody2Inputs */
+/** @typedef {{ language: NonNullable<unknown> }} Keeplanguageyes2Inputs */
 /** @typedef {{}} Keepplaying1Inputs */
 /** @typedef {{}} LanguageInputs */
 /** @typedef {{}} Layoutnormal1Inputs */
@@ -194,6 +198,7 @@
 /** @typedef {{}} Scrollright1Inputs */
 /** @typedef {{}} Scrolltwofingers2Inputs */
 /** @typedef {{}} Scrollup1Inputs */
+/** @typedef {{ seconds: NonNullable<unknown> }} Secondsleft1Inputs */
 /** @typedef {{}} Seethecode2Inputs */
 /** @typedef {{}} SettingsInputs */
 /** @typedef {{}} Sizebig1Inputs */
@@ -311,6 +316,10 @@ export const holdtap1: (inputs: Holdtap1Inputs) => LocalizedString;
 export const importsave1: (inputs: Importsave1Inputs) => LocalizedString;
 export const inuse1: (inputs: Inuse1Inputs) => LocalizedString;
 export const keepit1: (inputs: Keepit1Inputs) => LocalizedString;
+export const keeplanguage1: (inputs: Keeplanguage1Inputs) => LocalizedString;
+export const keeplanguageback2: (inputs: Keeplanguageback2Inputs) => LocalizedString;
+export const keeplanguagebody2: (inputs: Keeplanguagebody2Inputs) => LocalizedString;
+export const keeplanguageyes2: (inputs: Keeplanguageyes2Inputs) => LocalizedString;
 export const keepplaying1: (inputs: Keepplaying1Inputs) => LocalizedString;
 export const language: (inputs: LanguageInputs) => LocalizedString;
 export const layoutnormal1: (inputs: Layoutnormal1Inputs) => LocalizedString;
@@ -420,6 +429,7 @@ export const scrollleft1: (inputs: Scrollleft1Inputs) => LocalizedString;
 export const scrollright1: (inputs: Scrollright1Inputs) => LocalizedString;
 export const scrolltwofingers2: (inputs: Scrolltwofingers2Inputs) => LocalizedString;
 export const scrollup1: (inputs: Scrollup1Inputs) => LocalizedString;
+export const secondsleft1: (inputs: Secondsleft1Inputs) => LocalizedString;
 export const seethecode2: (inputs: Seethecode2Inputs) => LocalizedString;
 export const settings: (inputs: SettingsInputs) => LocalizedString;
 export const sizebig1: (inputs: Sizebig1Inputs) => LocalizedString;
@@ -551,6 +561,18 @@ export type Holdtap1Inputs = {};
 export type Importsave1Inputs = {};
 export type Inuse1Inputs = {};
 export type Keepit1Inputs = {};
+export type Keeplanguage1Inputs = {
+    language: NonNullable<unknown>;
+};
+export type Keeplanguageback2Inputs = {
+    before: NonNullable<unknown>;
+};
+export type Keeplanguagebody2Inputs = {
+    before: NonNullable<unknown>;
+};
+export type Keeplanguageyes2Inputs = {
+    language: NonNullable<unknown>;
+};
 export type Keepplaying1Inputs = {};
 export type LanguageInputs = {};
 export type Layoutnormal1Inputs = {};
@@ -679,6 +701,9 @@ export type Scrollleft1Inputs = {};
 export type Scrollright1Inputs = {};
 export type Scrolltwofingers2Inputs = {};
 export type Scrollup1Inputs = {};
+export type Secondsleft1Inputs = {
+    seconds: NonNullable<unknown>;
+};
 export type Seethecode2Inputs = {};
 export type SettingsInputs = {};
 export type Sizebig1Inputs = {};

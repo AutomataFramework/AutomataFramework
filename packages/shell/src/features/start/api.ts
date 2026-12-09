@@ -55,6 +55,8 @@ export function createApi<GameState>(own: Context, feed: ReturnType<typeof creat
     graphics: (): { level: number; resolution: number } => ({ level: 0, resolution: 1 }),
     /** What the HUD shows now, and how many times its values were set (only when one changed). */
     hud: (): { values: string[]; sets: number } => ({ values: [], sets: 0 }),
+    /** The language files fetched so far (packs and fonts, each by its file name, once), and the "Keep it?" count. */
+    languages: (): { fetched: string[]; count: number | null } => ({ fetched: [], count: null }),
     /** With `?debug`: the lines the debug window shows, and where each of its buttons is on the page. */
     debug: null as null | {
       lines(): string[]

@@ -250,7 +250,7 @@
 <svelte:window onkeydown={keydown} onkeyup={letGo} onblur={letGo} onpointerdown={() => host.noteKeyboard(false)} />
 
 <div
-  class="automata-shell {levels.classes}"
+  class="automata-shell {levels.classes} [&:not(:lang(ja),:lang(zh))]:[word-break:keep-all]"
   style="{vars};{levels.vars}"
   bind:this={root}
   bind:clientWidth={width}

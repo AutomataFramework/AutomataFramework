@@ -1,7 +1,9 @@
 // Criterion 13: no generated content and no boilerplate in the packages. Art, sound and font files, and message
 // (words) files, do not belong in `packages/`. The exceptions are the shell's own words in English and Spanish, those
 // words compiled (`packages/shell/compiled/`), the shell's test game, whose words are test words, and the starter's one
-// English words file, which tells a new player what to do (owner, 2026-12-02: "Yes, allow that one file").
+// English words file, which tells a new player what to do (owner, 2026-12-02: "Yes, allow that one file"). Step 7
+// adds the shell's own words in four more languages (owner, D2, 2026-12-09: "The framework ships them") and its one
+// font, Noto Sans, in `packages/shell/fonts/` (owner, D6, 2026-12-09: "Yes one font").
 import { expect, test } from 'bun:test'
 import { readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -11,9 +13,13 @@ const words = /(^|\/)(messages|locales|i18n|translations)\/|\.(po|xlf|ftl)$/i
 const allowed = new Set([
   'packages/shell/messages/en.json',
   'packages/shell/messages/es.json',
+  'packages/shell/messages/pt.json',
+  'packages/shell/messages/ja.json',
+  'packages/shell/messages/zh.json',
+  'packages/shell/messages/ko.json',
   'packages/create-automata/template/messages/en.json',
 ])
-const allowedFolders = ['packages/shell/compiled/', 'packages/shell/tests/fixtures/test-game/']
+const allowedFolders = ['packages/shell/compiled/', 'packages/shell/fonts/', 'packages/shell/tests/fixtures/test-game/']
 
 /** Which of these paths (relative to the repo, with `/`) do not belong in `packages/`. */
 export function contentProblems(paths: string[]): string[] {
@@ -47,6 +53,8 @@ test('planted files are caught, and the shell words are let through', () => {
     'packages/shell/messages/es.json',
     'packages/create-automata/template/messages/en.json',
     'packages/shell/compiled/messages/en.js',
+    'packages/shell/fonts/noto-sans-latin.woff2',
+    'packages/shell/messages/pt.json',
     'packages/shell/tests/fixtures/test-game/messages/en.json',
     'packages/shell/src/hero.png',
     'packages/core/src/index.ts',

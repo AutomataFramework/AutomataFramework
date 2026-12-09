@@ -4,9 +4,11 @@
 import { mount } from 'svelte'
 import { type ReadableAtom, atom, computed } from 'nanostores'
 import type { Device } from '../device/device.ts'
+import type { PageFile } from '../formats/formats.ts'
+import { needsTurning } from '../page/sideways.ts'
 import type { Host, View } from '../host/host.ts'
 import ControlsBanner from './ControlsBanner.svelte'
-import { layoutOf, placeOf } from './hints.ts'
+import { asksFirst, layoutOf, placeOf } from './hints.ts'
 
 /** The strip's own page part, made first, so the device watcher and the remap can be told to ignore what lands on it. */
 export function bannerHolder(): { holder: HTMLElement; onStrip(event: Event): boolean } {
@@ -27,16 +29,19 @@ export function openControlsBanner(parts: {
   host: Host
   device: ReadableAtom<Device>
   view: ReadableAtom<View>
-  startsInPlay: boolean
   /** True when the flow gives the place now a `back`. */
   flowBack(): boolean
+  /** The page file and the game's start and size: whether play or a question comes before the first screen. */
+  game: { page: Partial<PageFile>; manifest: { start?: string; size: readonly [number, number] } }
 }): void {
   const { holder, root, box, host } = parts
   const body = root === document.body
   holder.style.cssText = `position:${body ? 'fixed' : 'absolute'};left:0;right:0;bottom:0;z-index:20`
   root.append(holder)
   const height = atom(96)
+  const resized = atom(0)
   const fit = (): void => {
+    resized.set(resized.get() + 1)
     const width = body ? document.documentElement.clientWidth : root.clientWidth
     const room = (body ? document.documentElement.clientHeight : root.clientHeight) - parts.barHeight
     const layout = layoutOf(width, room)
@@ -47,17 +52,27 @@ export function openControlsBanner(parts: {
   if (body) window.addEventListener('resize', fit)
   else new ResizeObserver(fit).observe(root)
   fit()
+  const { page, manifest } = parts.game
+  const coarse = globalThis.matchMedia?.('(pointer: coarse)').matches === true
+  const turned = (): boolean => needsTurning(manifest.size, { width: innerWidth, height: innerHeight, coarse })
   const place = computed(
-    [parts.view, host.capturing, host.parts.dialog, host.sideways.asking, host.canSkip],
-    (view, capturing, dialog, sideways, canSkip) =>
+    [parts.view, host.capturing, host.parts.dialog, host.sideways.asking, host.canSkip, host.settings, resized],
+    (view, capturing, dialog, sideways, canSkip, settings) =>
       placeOf({
         view,
         capturing,
         dialog: dialog !== null || sideways,
-        startsInPlay: parts.startsInPlay,
+        startsInPlay: manifest.start === 'play',
+        questionFirst: asksFirst(settings, host.languages.length, page, turned()),
         flowBack: parts.flowBack(),
         canSkip,
       }),
   )
-  mount(ControlsBanner, { target: holder, props: { host, device: parts.device, place, height } })
+  // Before the first press ("Tap to try" over the game), the hint floats in a bar in the box (D7).
+  const covered = (): boolean => box.querySelector('.automata-press-to-start') !== null
+  const waiting = atom(covered())
+  const cover = new MutationObserver(() => waiting.set(covered()))
+  cover.observe(box, { childList: true })
+  waiting.listen((now) => void (now || cover.disconnect()))
+  mount(ControlsBanner, { target: holder, props: { host, device: parts.device, place, height, box, waiting } })
 }

@@ -24,7 +24,7 @@ import { type Events, createEvents } from '../bus/bus.ts'
 import { openDebug, wantsDebug } from '../debug/debug.ts'
 import { questionScreen } from '../error/error.ts'
 import { createAccess } from '../access/access.ts'
-import type { Credits, PageFile, Theme } from '../formats/formats.ts'
+import { type Credits, type PageFile, type Theme, pauseWhenAway } from '../formats/formats.ts'
 import { createFlow } from '../flow/flow.ts'
 import { createGraphics, levelsDiffer, pixelRatioCap } from '../graphics/graphics.ts'
 import { createLoading } from '../loading/loading.ts'
@@ -58,6 +58,7 @@ import { browserAsks, createSettings } from '../settings/settings.ts'
 import { connectSound } from '../sound/sound.ts'
 import { cssVars, hasFontFace, registerFonts } from '../theme/css.ts'
 import { lookOf, softLook } from '../theme/default.ts'
+import { openLanguages } from '../languages/languages.ts'
 import { createTouchState } from '../touch-controls/state.ts'
 import { type Messages, createWords, pageWords } from '../words/words.ts'
 import { type Api, createApi } from './api.ts'
@@ -164,7 +165,6 @@ async function begin<GameState>(
   if (edition && !edition.ok) return say(root, edition.problems)
   const episodes = episodesFile && edition?.ok ? { file: episodesFile, edition: edition.value } : undefined
   const theme = ofKind<Theme>('theme')[0]
-  const look = lookOf(theme)
   const store = browserStore()
   const saves = createSaves(store, manifest.id, () => Date.now(), version)
   const controls = ofKind<Controls>('controls')[0]
@@ -177,16 +177,18 @@ async function begin<GameState>(
     controls ? defaultBindings(controls) : [],
     (layout) => layoutsBindings(controls, layout),
   )
+  const languages = openLanguages(settings, setup.api)
+  const look = languages.look(lookOf(theme))
   const words = createWords(
     { game: options.messages ?? pageWords(), shell: shellMessages, plain: { gameName: manifest.name } },
     () => settings.get('language'),
+    languages.pack,
   )
   const page: Partial<PageFile> = ofKind<PageFile>('page')[0] ?? {}
-  const fonts = manifest.assets.filter((asset) => asset.kind === 'font')
-  await registerFonts(manifest.assets, document.fonts)
-  // The letters switch shows only where the game brought the font its theme names (the shell ships none).
+  await Promise.all([registerFonts(manifest.assets, document.fonts), languages.ready()])
+  for (const font of manifest.assets) if (font.kind === 'font') loading.done(font.path)
+  // The letters switch shows only where the game brought the font its theme names (the shell ships only Noto Sans).
   const readableFont = hasFontFace(document.fonts, look.fonts.readable)
-  for (const font of fonts) loading.done(font.path)
 
   const box = openBox(root)
   let barHeight = 0
@@ -320,6 +322,7 @@ async function begin<GameState>(
     ask: (dialog) => parts.ask(dialog),
     answer: (id) => parts.answer(id),
     word: (name, inputs) => words.word(name, inputs),
+    pauseWhenAway: pauseWhenAway(page),
     drawn: () => {
       setup.api.ready = true
       sound.frame()
@@ -340,9 +343,10 @@ async function begin<GameState>(
   const host = makeHost({
     settings,
     words,
+    keeper: languages,
     events: setup.events,
     look,
-    lookAt: (palette) => lookOf(theme, palette),
+    lookAt: (palette) => languages.look(lookOf(theme, palette)),
     readableFont,
     languages: manifest.languages,
     actions,
@@ -390,8 +394,8 @@ async function begin<GameState>(
       host,
       device: currentDevice.device,
       view: navigator.view,
-      startsInPlay: manifest.start === 'play',
       flowBack: () => flow.handles('back'),
+      game: { page, manifest },
     })
   navigator.setPadPress((command) => shell.padPress(command))
   navigator.setPadScroll((pixels) => shell.padScroll(pixels))

@@ -57,7 +57,9 @@ test('Spanish changes every word on every screen of the test game', async () => 
 })
 
 test('a word with no Spanish shows the English, and a name nobody wrote shows the plain text or the name', () => {
-  const only = { hello: (_i?: unknown, o?: { locale?: string }) => (o?.locale === 'es' ? 'hello' : 'hello') }
+  const only = {
+    hello: (_i?: unknown, o?: { locale?: string }) => (o?.locale === 'es' ? 'hello' : 'hello'),
+  }
   const words = createWords({ shell: only, plain: { gameName: 'My Game' } }, () => 'es')
   expect(words.word('hello')).toBe('hello')
   expect(words.word('gameName')).toBe('My Game')
@@ -88,7 +90,9 @@ test('review focus 5: a word missing in Spanish shows the English one, never a b
         baseLocale: 'en',
         locales: ['en', 'es'],
         modules: [join(root, 'node_modules/@inlang/plugin-message-format/dist/index.js')],
-        'plugin.inlang.messageFormat': { pathPattern: './messages/{locale}.json' },
+        'plugin.inlang.messageFormat': {
+          pathPattern: './messages/{locale}.json',
+        },
       }),
     )
     writeFileSync(join(dir, 'messages/en.json'), JSON.stringify({ hello: 'Hello', bye: 'Bye' }))
@@ -154,4 +158,54 @@ test('the words fit every device: the sideways prompt shows on a tablet too, and
   expect(es.turnSideways).not.toMatch(/tel[eé]fono/i)
   expect(en.skip).toMatch(/key/i)
   expect(es.skip).toMatch(/tecla/i)
+})
+
+test("the lookup order: the game's word, then the language's pack, then the shell's built-in words, then the plain text", () => {
+  const language = { value: 'pt' }
+  const packs: Record<string, Record<string, string>> = {
+    pt: { settings: 'Configurações', paused: 'Pausado' },
+  }
+  const game = {
+    paused: (_inputs: unknown, options?: { locale?: string }) => `game paused (${options?.locale})`,
+  }
+  const words = createWords(
+    { game, shell, plain: { gameName: 'Jogo' } },
+    () => language.value,
+    (code) => packs[code],
+  )
+  expect(words.word('paused')).toBe('game paused (pt)')
+  expect(words.word('settings')).toBe('Configurações')
+  // A word the pack lacks: the shell's own, in English, as for any language it has no words in.
+  expect(words.word('resume')).toBe('Resume')
+  expect(words.word('gameName')).toBe('Jogo')
+  expect(words.has('settings')).toBe(true)
+})
+
+test("a pack's word fills its {name} places, and a language with no pack yet shows the shell's English", () => {
+  const packs: Record<string, Record<string, string>> = {
+    ja: { keepLanguage: '{language}のままにしますか？' },
+  }
+  const language = { value: 'ja' }
+  const words = createWords(
+    { shell },
+    () => language.value,
+    (code) => packs[code],
+  )
+  expect(words.word('keepLanguage', { language: '日本語' })).toBe('日本語のままにしますか？')
+  language.value = 'ko'
+  expect(words.word('keepLanguage', { language: '한국어' })).toBe('Keep 한국어?')
+})
+
+test('a word in a named language, not the one on: the way back is written in the language the player came from', () => {
+  const packs: Record<string, Record<string, string>> = {
+    ja: { keepLanguageBack: '{before}に戻る' },
+  }
+  const words = createWords(
+    { shell },
+    () => 'es',
+    (code) => packs[code],
+  )
+  expect(words.word('keepLanguageBack', { before: 'English' }, 'en')).toBe('Back to English')
+  expect(words.word('keepLanguageBack', { before: 'Español' }, 'es')).toBe('Volver a Español')
+  expect(words.word('keepLanguageBack', { before: '日本語' }, 'ja')).toBe('日本語に戻る')
 })

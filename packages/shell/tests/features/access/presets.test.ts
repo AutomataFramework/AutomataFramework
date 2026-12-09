@@ -25,6 +25,7 @@ const start: Settings = {
   graphics: 0,
   buzz: true,
   languagePicked: true,
+  languageBefore: '',
   flashSeen: true,
   gpuNoted: false,
   narrate: false,

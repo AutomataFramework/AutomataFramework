@@ -1,0 +1,9 @@
+{
+  "$schema": "https://inlang.com/schema/inlang-message-format",
+  "gameName": "测试游戏",
+  "stars": "星星",
+  "time": "时间",
+  "move": "移动",
+  "jump": "跳",
+  "starCaught": "抓到星星"
+}

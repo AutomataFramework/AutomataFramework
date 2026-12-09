@@ -546,6 +546,10 @@ test('edge case: hidden on the checkpoint frame or anywhere in play, then reload
   let seed = 7
   const next = (): number => (seed = (seed * 48_271) % 2_147_483_647)
   await newGame(page, game)
+  // The second half plays on from the Autosave each round, so the level's 6 s timer runs on across rounds; a game
+  // with under 2 s left is started afresh, or a busy machine runs it out of time (flaky record
+  // 2026-12-09-saves-forty-reloads-out-of-time.md).
+  let lowOnTime = false
   // oxlint-disable no-await-in-loop -- one hide and reload after another
   for (let round = 0; round < 40; round += 1) {
     const atStar = round < 20
@@ -585,12 +589,13 @@ test('edge case: hidden on the checkpoint frame or anywhere in play, then reload
     await screenIs(page, 'saves')
     await expect(card(page, 'Autosave'), `round ${round}`).not.toContainText('Empty')
     await expect(card(page, 'Autosave'), `round ${round}`).not.toContainText('damaged')
-    if (atStar) {
+    if (atStar || lowOnTime) {
       // A new game each time, so there is a star to catch.
       await send(page, 'back')
       await send(page, 'new-game')
     } else await card(page, 'Autosave').click()
     await screenIs(page, 'play')
+    lowOnTime = (await page.evaluate(() => window['__automata'].state().game.ticksLeft)) < 120
   }
   // oxlint-enable no-await-in-loop
 })

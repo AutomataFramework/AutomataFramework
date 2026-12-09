@@ -73,7 +73,7 @@ export const level = 'flex flex-col items-center gap-2.5 min-w-[4.4em] text-cent
 export const pips = 'flex gap-[4px]'
 export const pip = (on: boolean): string => `block w-[16px] h-[6px] rounded-[3px] ${on ? 'bg-primary' : 'bg-line'}`
 /** A key cap: the key, pad button or click an action is on; a switch's word, track and knob (right when on). */
-export const key = `relative isolate flex flex-none items-center justify-center min-w-[5.5em] min-h-[44px] px-8 py-0 ${flat} ${outlined}`
+export const key = `relative isolate flex flex-none items-center justify-center min-w-[5em] min-h-[44px] px-8 py-0 ${flat} ${outlined}`
 /** A stick's four keys after a swap: a long line of words, so it shrinks and wraps inside its row instead. */
 export const stickKeys = `relative isolate flex flex-initial min-w-0 items-center justify-center min-h-[44px] px-4 py-2 text-center leading-tight [overflow-wrap:anywhere] ${flat} ${outlined}`
 export const switchSide = 'flex flex-none items-center gap-6'
@@ -100,11 +100,11 @@ export const skip = 'absolute inset-x-0 bottom-16 text-[0.9em] text-muted'
 /** A pop-up: a small card at the bottom middle of the stage, its words, maybe a button, and a ×. */
 export const popups =
   'absolute z-4 left-1/2 bottom-[calc(0.7em+env(safe-area-inset-bottom,0px))] [transform:translateX(-50%)] flex flex-col gap-5 w-[min(100%_-_1.4em,26em)] pointer-events-none'
-export const popup = `relative isolate flex items-center gap-6 py-5.5 pr-5 pl-10 text-words font-semibold pointer-events-auto ${flat} [&>.shape_.body]:stroke-words [&>.shape_.body]:[stroke-width:var(--outline)] [&>.shape]:[filter:drop-shadow(0_0.4em_1em_rgba(0,0,0,0.35))]`
+export const popup = `relative isolate flex items-center gap-6 py-5.5 pr-5 pl-10 [@container(max-height:24em)]:py-3 text-words font-semibold pointer-events-auto ${flat} [&>.shape_.body]:stroke-words [&>.shape_.body]:[stroke-width:var(--outline)] [&>.shape]:[filter:drop-shadow(0_0.4em_1em_rgba(0,0,0,0.35))]`
 export const close = 'flex-none size-[44px] text-[1.4em] leading-none text-inherit'
 /** The loading screen: words over a bar, black and white before any theme is read. */
 export const loading =
-  'absolute inset-0 z-5 flex items-center justify-center bg-black text-white [font:600_17px/1.4_system-ui,sans-serif]'
+  'absolute inset-0 z-5 flex items-center justify-center bg-black text-white [font:600_17px/1.4_var(--automata-letters,Noto_Sans),system-ui,sans-serif]'
 export const loadingBox = 'w-[min(100%_-_3em,20em)] text-center'
 export const loadingWords = 'mt-0 mx-0 mb-6'
 export const bar = 'h-[0.75em] rounded-full bg-[color-mix(in_srgb,currentColor_22%,transparent)] overflow-hidden'

@@ -10,6 +10,7 @@ import type { Access } from '../access/access.ts'
 import { type Report, keyName, mouseWord, padName, resetAction, setTap, stickWayWord } from '../remap/remap.ts'
 import type { SettingName, Settings } from '../settings/settings.ts'
 import type { Look } from '../theme/default.ts'
+import type { Languages } from '../languages/languages.ts'
 import type { createTouchState } from '../touch-controls/state.ts'
 
 const arrowKeys = 'ArrowLeft,ArrowRight,ArrowUp,ArrowDown'
@@ -24,7 +25,9 @@ type SettingsApi = {
 /** The Facade the screens see: one object over the settings, the saves, the remapping and the on-screen controls. */
 export function makeHost(parts: {
   settings: SettingsApi
-  words: { word(name: string, inputs?: Record<string, unknown>): string }
+  words: { word(name: string, inputs?: Record<string, unknown>, locale?: string): string }
+  /** The language change that asks "Keep it?", and a count that goes up as a language's pack arrives. */
+  keeper: Pick<Languages, 'change' | 'arrived'>
   events: Events
   look: Look
   lookAt(palette: number): Look
@@ -74,7 +77,8 @@ export function makeHost(parts: {
   const { settings, actions, saves, touch } = parts
   // A new function whenever the language changes, so every word on the screens is asked for again.
   const language = computed(settings.store, (all) => all.language)
-  const t = computed(language, () => (name: string, inputs?: Record<string, unknown>) => parts.words.word(name, inputs))
+  const arrived = parts.keeper.arrived
+  const t = computed([language, arrived], () => (name: string, inputs?: Record<string, unknown>) => word(name, inputs))
   const width = atom(0)
   const tappable = actions.some((action) => action.canTap === true)
   const word = (name: string, inputs?: Record<string, unknown>): string => parts.words.word(name, inputs)
@@ -92,6 +96,7 @@ export function makeHost(parts: {
     t,
     settings: settings.store,
     set: (name, value) => settings.set(name, value),
+    changeLanguage: (code) => parts.keeper.change(code, parts.parts, parts.words.word),
     send: (event) => parts.events.emit('send', event),
     hasSave: parts.session.hasSave,
     languages: parts.languages,

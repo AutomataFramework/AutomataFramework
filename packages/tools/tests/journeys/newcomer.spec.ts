@@ -248,6 +248,17 @@ test('a newcomer makes a game with one line, plays it, and puts it on a link', a
     await page.waitForFunction(() => (window as any)['__automata']?.ready === true)
     await answerFirstQuestions(page)
     await expect(page.locator('.automata-shell').getByText(howToPlay.en)).toBeVisible()
+    // Step 7 (C4): built from the packed packages, the shell's words are in Noto Sans, loaded, and the letters are set
+    // (WebKit writes the family without quotes).
+    const letters = await page.evaluate(() => ({
+      set: getComputedStyle(document.documentElement).getPropertyValue('--automata-letters').trim() !== '',
+      // From the fonts themselves: document.fonts.check() is true for a family the page never named.
+      loaded: [...document.fonts].some(
+        (font) => font.family.replaceAll('"', '') === 'Noto Sans' && font.status === 'loaded',
+      ),
+      title: getComputedStyle(document.querySelector('.automata-shell h1') as Element).fontFamily,
+    }))
+    expect(letters).toMatchObject({ set: true, loaded: true, title: expect.stringMatching(/^"?Noto Sans"?,/) })
     await page.evaluate(() => localStorage.clear())
   } finally {
     asMade.close()

@@ -146,6 +146,7 @@ test('settings written by the shell before Nano Stores (main ea60b9d) read back 
     graphics: 0,
     buzz: true,
     languagePicked: true,
+    languageBefore: '',
     flashSeen: false,
     gpuNoted: false,
     narrate: false,
@@ -296,4 +297,15 @@ test('Background sound starts at 70, keeps 0 and 100, and throws away 101 and "l
   const kept = memory({ 'automata:g:settings': '{"background":101}' })
   expect(createSettings(kept, 'g', ['en'], asks(), one).get('background')).toBe(70)
   expect(settingNames).toContain('background')
+})
+
+test('languageBefore starts empty, keeps a listed language, and drops one the game does not list at start', () => {
+  const store = memory()
+  const settings = createSettings(store, 'g', ['en', 'es'], asks())
+  expect(settings.get('languageBefore')).toBe('')
+  settings.set('languageBefore', 'es')
+  expect(createSettings(store, 'g', ['en', 'es'], asks()).get('languageBefore')).toBe('es')
+  expect(createSettings(store, 'g', ['en'], asks()).get('languageBefore')).toBe('')
+  expect(fitsSetting('languageBefore', 3)).toBe(false)
+  expect(settingNames).not.toContain('languageBefore')
 })

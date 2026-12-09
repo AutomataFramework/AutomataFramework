@@ -5,6 +5,7 @@
   import type { Hud } from '../formats/formats.ts'
   import type { Host } from '../host/host.ts'
   import Mark from './Mark.svelte'
+  import { chipName } from './chip.ts'
 
   /** `players` is how many play now: an item for a player who is not there is left out. */
   let { hud, values, players = 1 }: { hud: Hud; values: Readable<string[]>; players?: number } = $props()
@@ -24,10 +25,8 @@
       {#each at(where) as { item, index } (index)}
         <span
           class="chip {item.type}"
-          role={item.type === 'bar' ? 'meter' : undefined}
-          aria-label={item.player === undefined
-            ? $t(item.label)
-            : `${$t('player', { number: item.player + 1 })}: ${$t(item.label)}`}
+          role={item.type === 'bar' ? 'meter' : item.type === 'icon' ? 'img' : undefined}
+          aria-label={chipName(item, $values[index] ?? '', $t)}
           aria-valuenow={item.type === 'bar' ? share($values[index] ?? '') : undefined}
           aria-valuemin={item.type === 'bar' ? 0 : undefined}
           aria-valuemax={item.type === 'bar' ? 1 : undefined}

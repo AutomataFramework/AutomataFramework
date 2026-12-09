@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import {
   type Place,
+  asksFirst,
   hintsFor,
   keyInput,
   layoutOf,
@@ -49,7 +50,14 @@ const steps: Screen['items'][number] = {
   setting: 'textSize',
   levels: ['a', 'b', 'c'],
 }
-const now = { capturing: null, dialog: false, startsInPlay: false, flowBack: false, canSkip: true }
+const now = {
+  capturing: null,
+  dialog: false,
+  startsInPlay: false,
+  questionFirst: false,
+  flowBack: false,
+  canSkip: true,
+}
 
 test('placeOf: play, a menu, a splash and a waiting remap', () => {
   expect(placeOf({ ...now, view: { kind: 'play' } })).toEqual({ kind: 'play' })
@@ -72,6 +80,29 @@ test('placeOf: play, a menu, a splash and a waiting remap', () => {
     changes: false,
   })
   expect(placeOf({ ...now, view: screen([button]), capturing: 'jump' })).toEqual({ kind: 'remap' })
+})
+
+// CB-p (step 7, criterion 12): before the first screen, a question that comes first is what the hint shows.
+const seen = { languagePicked: true, flashSeen: true }
+test('asksFirst: turn your screen sideways, pick your language and the flashing-lights warning each come first', () => {
+  expect(asksFirst(seen, 2, {}, false)).toBe(false)
+  expect(asksFirst(seen, 2, {}, true)).toBe(true)
+  expect(asksFirst(seen, 2, { turnSideways: false }, true)).toBe(false)
+  expect(asksFirst({ ...seen, languagePicked: false }, 2, {}, false)).toBe(true)
+  expect(asksFirst({ ...seen, languagePicked: false }, 1, {}, false)).toBe(false)
+  expect(asksFirst({ ...seen, flashSeen: false }, 2, {}, false)).toBe(true)
+  expect(asksFirst({ ...seen, flashSeen: false }, 2, { flashingWarning: false }, false)).toBe(false)
+})
+
+test("placeOf: a game that starts in play shows a question's hints when a question comes first", () => {
+  const before = { ...now, view: { kind: 'none' } as View, startsInPlay: true }
+  expect(placeOf({ ...before, questionFirst: true })).toEqual({ kind: 'menu', back: false, changes: false })
+  expect(placeOf({ ...before, questionFirst: false })).toEqual({ kind: 'play' })
+  expect(placeOf({ ...before, startsInPlay: false, questionFirst: true })).toEqual({
+    kind: 'menu',
+    back: false,
+    changes: false,
+  })
 })
 
 test('placeOf: Back where the screen has its own Back or the flow gives one; Change only with a slider', () => {

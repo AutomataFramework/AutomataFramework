@@ -1,4 +1,4 @@
-// The shell's parts: its feature folders grouped into twenty-one named parts, each with its own line budget. Both the
+// The shell's parts: its feature folders grouped into twenty-four named parts, each with its own line budget. Both the
 // architecture test and `scripts/check-line-budgets.ts` read this table, so it is the one place the grouping lives.
 //
 // Two rules keep it true:
@@ -26,7 +26,10 @@ export const parts: Part[] = [
   // notice beside a screen that needs the whole short box (Gauntlet E2, owner's overnight go, 2026-12-09 04:55 UTC).
   // Split for step 7 (owner card D8, 2026-12-09 05:09 UTC): 1210 -> 750 and a new part `banner` (550); the 18 lines
   // raised after the card stay with `pieces`, where they were spent.
-  { name: 'pieces', budget: 768, features: ['parts', 'loading', 'error', 'host', 'hud', 'frame-counter', 'startup'] },
+  // Split for step 8 (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do not ask me"): 768
+  // -> `pieces` 450 (398 used) and a new part `host` 450 (369 used), for the host's replay members and the HUD's cross.
+  { name: 'pieces', budget: 450, features: ['parts', 'loading', 'error'] },
+  { name: 'host', budget: 450, features: ['host', 'hud', 'frame-counter', 'startup'] },
   { name: 'banner', budget: 550, features: ['controls-banner'] },
   // New for step 7 (owner card D3, 2026-12-09 05:04 UTC): the language a player picks, its words and its letters.
   // The letters, split out of `languages` (200 -> two parts of 200; the fetching of words and fonts measured 311 lines
@@ -39,6 +42,9 @@ export const parts: Part[] = [
   { name: 'controls', budget: 400, features: ['controls-screen'] },
   // Split out of `pieces`, `flow` and `start` for step 5's saves (owner card D4, 2026-12-08 19:41 UTC).
   { name: 'saves', budget: 350, features: ['saves-screen'] },
+  // New for step 8 (D3, taken under the owner's overnight go, 2026-12-09): the drop-downs and a round's replay.
+  { name: 'fold', budget: 150, features: ['fold'] },
+  { name: 'replay', budget: 250, features: ['replay'] },
   // `screens` (850) split for step 8 (D3, taken under the owner's overnight go, 2026-12-09): `screens` 600 and a new
   // part `root` 350, which holds `Shell.svelte`, the frame around every screen.
   { name: 'screens', budget: 600, features: ['screens'] },

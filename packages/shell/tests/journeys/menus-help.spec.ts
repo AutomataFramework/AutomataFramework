@@ -260,6 +260,8 @@ test('on a touch screen, leaving the window changes nothing, even after a mouse 
   await screenIs(page, 'play')
   // A mouse on an iPad (or a test that holds the picture with one) makes the device in use a mouse; the screen still
   // has touch.
+  // Past the 800 ms in which device.ts takes a mouse after a touch as made up by the browser, so the mouse counts.
+  await page.waitForTimeout(900)
   await page.mouse.move(40, 40)
   await page.mouse.move(60, 60)
   await leaveWindow(page)

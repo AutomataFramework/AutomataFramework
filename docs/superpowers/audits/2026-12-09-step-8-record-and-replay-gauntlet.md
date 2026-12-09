@@ -184,3 +184,7 @@ fix is bounded, and a program can judge it. S8-1e times the window inside the pa
 `--repeat-each 5` on `small-phone` and `computer`, every run green, the counts in the report. The pull request's one
 reviewer reads that fix as part of the whole. Nit (second-frame gate has no steady check) goes with it if it fits in
 the same file, else to row DBG-n3.
+- 2026-12-09T15:21Z: S8-1e's last fix e5dc263 (head 8607faf), `debug-window.spec.ts` only: one helper
+  `ticksPerSecond` timed in the page (15±3 at 25%, 60±12 Normal, 600±120 at 10x) and the second-frame nit. Program
+  check: `--repeat-each 5` on `small-phone` and `computer`, 70 of 70 twice; the break turned it red. G13 MEETS THE
+  BAR. S8-1e done. S8-1c: the base-text 16 px red was `shell.css`'s `@source` missing `root/`, fixed in 9525dc4.

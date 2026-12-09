@@ -2,7 +2,7 @@
 
 - Task: 7-w, the slice-end walk of step 7 Languages (spec `specs/2026-12-09-step-7-languages-design.md`, criterion 17).
 - Last commit: walked Framework main 03d8861 (its built game is 4cc906a's: the two commits since touch only five docs files), Examples main 4c44b10 (framework pin `0.0.1-preview.175.sha-ba090cb`), Site main fe0d614; each main preview deployed from that commit, its `preview` run green.
-- Next step: the builder of the fixes takes the two FAILs below; the walk then reruns on the Language question in short boxes (`walk.cjs test keys box es` and `walk.cjs ex touch sideways en`) until both pass.
+- Next step: FAIL 1 passes on the fix's preview (Framework #202 at d1a3238, recheck below); FAIL 2 waits on the Examples bump after #202 merges, then `walk.cjs ex touch sideways en` reruns.
 - Open decisions: none.
 
 Walker: a fresh thread (Opus 5.5, medium) that built nothing in step 7. Walked 2026-12-09 18:51 to 18:54 UTC (final run; the
@@ -36,6 +36,22 @@ Words are read from the shipped message files, never typed by hand.
    18:52 UTC). The Korean question in the same box passes (`ex-sideways-touch-en-12-keep-ko.png`). EXPECTED: both
    answers whole in view. FIX: as 1 (one style change covers both); the short-box test gains the Japanese question
    (it now asks only "¿Seguir en Español?" and "Keep English?").
+
+## Recheck of the fix, Framework #202 at d1a3238 (2026-12-09 19:19 to 19:21 UTC)
+
+The test game on #202's preview (`https://pr-202-automata-framework-preview.ruken-beta.workers.dev`, its `preview` run
+green at d1a3238), every test-game run above again, the same script: **154 steps, 154 PASS, 0 FAIL.**
+
+- FAIL 1: **PASS on #202.** At 640x212, playing in Spanish and picking English, "Keep English?" shows its count beside
+  the title, and its line and both answers are whole in view: "Keep English? 24.3px / 7 22.09px / If you do not choose,
+  the game 44.19px / Keep English 59.5px / Volver a Español 59.5px"; shot
+  `walk-recheck-202/test-box-keys-es-07-keep-question-3s.png`. It stays open here until #202 merges and main's preview
+  shows the same.
+- FAIL 2: **waits on the Examples bump.** The example pins framework `preview.175.sha-ba090cb`, so #202 reaches it only
+  after #202 merges and Examples moves to the new preview; then `walk.cjs ex touch sideways en` reruns.
+- Every other Keep-question step of the test game (keep it, let it run out, Escape, B, the Back button, the browser's
+  Back, a reload mid-count) passes again at computer, tablet, small phone, sideways phone and the short box, by keys, pad
+  and touch. Shots: `/mnt/project-files/step-7-slice-end/walk-recheck-202/`.
 
 ## Notes (no FAIL)
 
@@ -474,3 +490,197 @@ Words are read from the shipped message files, never typed by hand.
 | 한국어 (5, 6) | from pause, 한국어 picked again fetches nothing; going back to it keeps the square and the count | PASS | 0 new requests; state the same: {"p":{"x":40,"y":164},"g":{"stars":0}} |
 | Reload (5, 6) | a reload starts in 한국어, the language kept, fetching its files once at start-up, no English word first | PASS | menu "인사하기"; words seen first: 탭해서 해 보기/버튼을 탭하세요/ ; cover 탭해서 해 보기 / bar 버튼을 탭하세요 ; menu 인사하기; fetched {"noto-sans-latin":1,"noto-sans-ko-400":1,"noto-sans-ko-700":1,"pack ko":1}; site-sideways-touch-en-13-reload-ko.png |
 | Warnings | no page error on the whole walk | PASS | 7 console warnings/errors; not about the machine: No available adapters. ; No available adapters. ; No available adapters. |
+
+### Recheck on #202: test game, short box, keys, Spanish
+
+| Journey (criterion) | Step | Result | Evidence |
+|---|---|---|---|
+| Start | "Pick your language" picks Español by keys, no "Keep it?" asked | PASS | title "Elige tu idioma"; Go on read "Seguir"; test-box-keys-es-01-pick-language.png |
+| Font (6) | the menu title is drawn in Noto Sans, loaded | PASS | title "Juego de prueba"; font "Noto Sans", "Noto Sans JP", "Noto Sans SC", "Noto Sans KR",...; --automata-letters 'Noto Sans', 'Noto Sans JP', 'Noto Sans SC', 'Noto Sans KR'; loaded: Noto Sans |
+| Fetch (5, 6, 14) | start-up in Español fetched only the packs and letters it needs | PASS | requests so far: noto-sans-latin |
+| Play | "Juego nuevo" starts play; looked at 0.5 s and 3.5 s apart, it moves on | PASS | tick 36 -> 221; HUD "Estrellas 0 / Tiempo 6 / " -> "Estrellas 0 / Tiempo 3 / "; square 133,170 -> 624,170; test-box-keys-es-02-play-0.5s.png, test-box-keys-es-03-play-3.5s.png |
+| Focus (9) | pausing fresh from play puts the focus on the first part | PASS | focus on "Seguir jugando" |
+| Focus (9) | Settings, Controls, Back: the focus is back on Controls | PASS | focus on "Controles ›"; test-box-keys-es-04-focus-controls.png |
+| Focus (9) | two levels deep: Accessibility, Colours, Back, Back: Colours, then Accessibility | PASS | focus "Colores ›", then "Accesibilidad ›" |
+| Language screen (8) | every row whole on one line, 44 px or taller, Back in reach (Español) | PASS | 2 rows (English 44px, Español ✓ 44px), 2 whole in view; Back whole; test-box-keys-es-05-language-Español.png |
+| Language screen (8) | the last row (Español ✓) and Back reached by keys | PASS | focus reached "Español ✓" and "‹ Volver" |
+| Keep it? (1) | picking English by keys changes the words at once and asks "Keep it?" in them | PASS | "Keep English?" / count 10 / "If you do not choose, the game goes back to Español." / "Keep English" / "Volver a Español" (lang en); shown 79 ms after the press; test-box-keys-es-06-keep-question.png |
+| Keep it? (1) | the count goes down: read twice, 3 s apart | PASS | count 10 -> 7 (shown "7"); test-box-keys-es-07-keep-question-3s.png |
+| Keep it? (1) | the main button has the focus | PASS | focus on "Keep English" |
+| Keep it? (1, 8) | title, count, line and both answers whole in the box, no word cut | PASS | Keep English? 24.3px / 7 22.09px / If you do not choose, the game 44.19px / Keep English 59.5px / Volver a Español 59.5px |
+| Keep it? (1) | the main button keeps English; the question closes; the focus is on its row | PASS | title "Language"; page lang en; focus en |
+| Keep it? (1) | picking Español and doing nothing: at 10 s English comes back, every word of the Language screen in it | PASS | closed 10015 ms after it showed; title "Language", buttons "English ✓ / Español / ‹ Back"; test-box-keys-es-08-ran-out.png |
+| Keep it? (1) | picking Español and answering with Escape: English comes back | PASS | title "Language" |
+| Keep it? (1) | picking Español and pressing the "Back to" button by keys: English comes back | PASS | title "Language" |
+| Keep it? (1) | picking Español and the browser's Back: English comes back, still on the Language screen | PASS | title "Language", screen language |
+| Keep it? (3) | a reload 3 s into the count starts in English, the language from before | PASS | menu "Test Game": New game / Settings   › / Bring in a save; question after the reload ""; kept language/languageBefore en/; first words seen (none before the menu) |
+| Warnings | no page error on the whole walk | PASS | 6 console warnings/errors; not about the machine: No available adapters. ; No available adapters. |
+
+### Recheck on #202: test game, short box, keys, English
+
+| Journey (criterion) | Step | Result | Evidence |
+|---|---|---|---|
+| Start | "Pick your language" picks English by keys, no "Keep it?" asked | PASS | title "Pick your language"; Go on read "Go on"; test-box-keys-en-01-pick-language.png |
+| Font (6) | the menu title is drawn in Noto Sans, loaded | PASS | title "Test Game"; font "Noto Sans", "Noto Sans JP", "Noto Sans SC", "Noto Sans KR",...; --automata-letters 'Noto Sans', 'Noto Sans JP', 'Noto Sans SC', 'Noto Sans KR'; loaded: Noto Sans |
+| Fetch (5, 6, 14) | start-up in English fetched only the packs and letters it needs | PASS | requests so far: noto-sans-latin |
+| Play | "New game" starts play; looked at 0.5 s and 3.5 s apart, it moves on | PASS | tick 35 -> 222; HUD "Stars 0 / Time 6 / " -> "Stars 0 / Time 3 / "; square 133,170 -> 624,170; test-box-keys-en-02-play-0.5s.png, test-box-keys-en-03-play-3.5s.png |
+| Focus (9) | pausing fresh from play puts the focus on the first part | PASS | focus on "Resume" |
+| Focus (9) | Settings, Controls, Back: the focus is back on Controls | PASS | focus on "Controls ›"; test-box-keys-en-04-focus-controls.png |
+| Focus (9) | two levels deep: Accessibility, Colours, Back, Back: Colours, then Accessibility | PASS | focus "Colours ›", then "Accessibility ›" |
+| Language screen (8) | every row whole on one line, 44 px or taller, Back in reach (English) | PASS | 2 rows (English ✓ 44px, Español 44px), 2 whole in view; Back whole; test-box-keys-en-05-language-English.png |
+| Language screen (8) | the last row (Español) and Back reached by keys | PASS | focus reached "Español" and "‹ Back" |
+| Keep it? (1) | picking Español by keys changes the words at once and asks "Keep it?" in them | PASS | "¿Seguir en Español?" / count 10 / "Si no eliges, el juego vuelve a English." / "Seguir en Español" / "Back to English" (lang es); shown 145 ms after the press; test-box-keys-en-06-keep-question.png |
+| Keep it? (1) | the count goes down: read twice, 3 s apart | PASS | count 10 -> 7 (shown "7"); test-box-keys-en-07-keep-question-3s.png |
+| Keep it? (1) | the main button has the focus | PASS | focus on "Seguir en Español" |
+| Keep it? (1, 8) | title, count, line and both answers whole in the box, no word cut | PASS | ¿Seguir en Español? 24.3px / 7 22.09px / Si no eliges, el juego vuelve  22.09px / Seguir en Español 59.5px / Back to English 59.5px |
+| Keep it? (1) | the main button keeps Español; the question closes; the focus is on its row | PASS | title "Idioma"; page lang es; focus es |
+| Keep it? (1) | picking English and doing nothing: at 10 s Español comes back, every word of the Language screen in it | PASS | closed 9969 ms after it showed; title "Idioma", buttons "English / Español ✓ / ‹ Volver"; test-box-keys-en-08-ran-out.png |
+| Keep it? (1) | picking English and answering with Escape: Español comes back | PASS | title "Idioma" |
+| Keep it? (1) | picking English and pressing the "Back to" button by keys: Español comes back | PASS | title "Idioma" |
+| Keep it? (1) | picking English and the browser's Back: Español comes back, still on the Language screen | PASS | title "Idioma", screen language |
+| Keep it? (3) | a reload 3 s into the count starts in Español, the language from before | PASS | menu "Juego de prueba": Juego nuevo / Ajustes   › / Traer una partida; question after the reload ""; kept language/languageBefore es/; first words seen (none before the menu) |
+| Warnings | no page error on the whole walk | PASS | 6 console warnings/errors; not about the machine: No available adapters. ; No available adapters. |
+
+### Recheck on #202: test game, computer, keys, English
+
+| Journey (criterion) | Step | Result | Evidence |
+|---|---|---|---|
+| Start | "Pick your language" picks English by keys, no "Keep it?" asked | PASS | title "Pick your language"; Go on read "Go on"; test-computer-keys-en-01-pick-language.png |
+| Font (6) | the menu title is drawn in Noto Sans, loaded | PASS | title "Test Game"; font "Noto Sans", "Noto Sans JP", "Noto Sans SC", "Noto Sans KR",...; --automata-letters 'Noto Sans', 'Noto Sans JP', 'Noto Sans SC', 'Noto Sans KR'; loaded: Noto Sans |
+| Fetch (5, 6, 14) | start-up in English fetched only the packs and letters it needs | PASS | requests so far: noto-sans-latin |
+| Play | "New game" starts play; looked at 0.5 s and 3.5 s apart, it moves on | PASS | tick 39 -> 231; HUD "Stars 0 / Time 6 / " -> "Stars 0 / Time 3 / "; square 136,170 -> 624,170; test-computer-keys-en-02-play-0.5s.png, test-computer-keys-en-03-play-3.5s.png |
+| Pointer (10) | in play the arrow hides after a key, shows on a mouse move, hides again 3 s later | PASS | after a key: none; after a move: auto; hidden again 3019 ms after the move (waited for, not slept) |
+| Pointer (10) | on the pause screen the arrow shows | PASS | cursor "auto" on pause, 3.3 s after the last mouse move; test-computer-keys-en-04-pause-cursor.png |
+| Away (11) | leaving the window in play pauses it; the tick stands still 0.5 s and 3 s on; coming back does not resume | PASS | window blur in play -> pause; tick 213 at 0.5 s and 213 at 3 s; still paused after focus came back; test-computer-keys-en-05-away-paused.png |
+| Focus (9) | pausing fresh from play puts the focus on the first part | PASS | focus on "Resume" |
+| Focus (9) | Settings, Controls, Back: the focus is back on Controls | PASS | focus on "Controls ›"; test-computer-keys-en-06-focus-controls.png |
+| Focus (9) | two levels deep: Accessibility, Colours, Back, Back: Colours, then Accessibility | PASS | focus "Colours ›", then "Accessibility ›" |
+| Language screen (8) | every row whole on one line, 44 px or taller, Back in reach (English) | PASS | 2 rows (English ✓ 77px, Español 77px), 2 whole in view; Back whole; test-computer-keys-en-07-language-English.png |
+| Language screen (8) | the last row (Español) and Back reached by keys | PASS | focus reached "Español" and "‹ Back" |
+| Keep it? (1) | picking Español by keys changes the words at once and asks "Keep it?" in them | PASS | "¿Seguir en Español?" / count 10 / "Si no eliges, el juego vuelve a English." / "Seguir en Español" / "Back to English" (lang es); shown 222 ms after the press; test-computer-keys-en-08-keep-question.png |
+| Keep it? (1) | the count goes down: read twice, 3 s apart | PASS | count 10 -> 7 (shown "7"); test-computer-keys-en-09-keep-question-3s.png |
+| Keep it? (1) | the main button has the focus | PASS | focus on "Seguir en Español" |
+| Keep it? (1, 8) | title, count, line and both answers whole in the box, no word cut | PASS | ¿Seguir en Español? 45.97px / 6 41.8px / Si no eliges, el juego vuelve  28.59px / Seguir en Español 77px / Back to English 77px |
+| Keep it? (1) | the main button keeps Español; the question closes; the focus is on its row | PASS | title "Idioma"; page lang es; focus es |
+| Keep it? (1) | picking English and doing nothing: at 10 s Español comes back, every word of the Language screen in it | PASS | closed 9934 ms after it showed; title "Idioma", buttons "English / Español ✓ / ‹ Volver"; test-computer-keys-en-10-ran-out.png |
+| Keep it? (1) | picking English and answering with Escape: Español comes back | PASS | title "Idioma" |
+| Keep it? (1) | picking English and pressing the "Back to" button by keys: Español comes back | PASS | title "Idioma" |
+| Keep it? (1) | picking English and the browser's Back: Español comes back, still on the Language screen | PASS | title "Idioma", screen language |
+| Keep it? (3) | a reload 3 s into the count starts in Español, the language from before | PASS | menu "Juego de prueba": Juego nuevo / Ajustes   › / Traer una partida; question after the reload ""; kept language/languageBefore es/; first words seen (none before the menu) |
+| Warnings | no page error on the whole walk | PASS | 6 console warnings/errors; not about the machine: No available adapters. ; No available adapters. |
+
+### Recheck on #202: test game, computer, pad, English
+
+| Journey (criterion) | Step | Result | Evidence |
+|---|---|---|---|
+| Start | "Pick your language" picks English by pad, no "Keep it?" asked | PASS | title "Pick your language"; Go on read "Go on"; test-computer-pad-en-01-pick-language.png |
+| Font (6) | the menu title is drawn in Noto Sans, loaded | PASS | title "Test Game"; font "Noto Sans", "Noto Sans JP", "Noto Sans SC", "Noto Sans KR",...; --automata-letters 'Noto Sans', 'Noto Sans JP', 'Noto Sans SC', 'Noto Sans KR'; loaded: Noto Sans |
+| Fetch (5, 6, 14) | start-up in English fetched only the packs and letters it needs | PASS | requests so far: noto-sans-latin |
+| Play | "New game" starts play; looked at 0.5 s and 3.5 s apart, it moves on | PASS | tick 41 -> 234; HUD "Stars 0 / Time 6 / " -> "Stars 0 / Time 3 / "; square 133,170 -> 624,170; test-computer-pad-en-02-play-0.5s.png, test-computer-pad-en-03-play-3.5s.png |
+| Focus (9) | pausing fresh from play puts the focus on the first part | PASS | focus on "Resume" |
+| Focus (9) | Settings, Controls, Back: the focus is back on Controls | PASS | focus on "Controls ›"; test-computer-pad-en-04-focus-controls.png |
+| Focus (9) | two levels deep: Accessibility, Colours, Back, Back: Colours, then Accessibility | PASS | focus "Colours ›", then "Accessibility ›" |
+| Language screen (8) | every row whole on one line, 44 px or taller, Back in reach (English) | PASS | 2 rows (English ✓ 77px, Español 77px), 2 whole in view; Back whole; test-computer-pad-en-05-language-English.png |
+| Language screen (8) | the last row (Español) and Back reached by pad | PASS | focus reached "Español" and "‹ Back" |
+| Keep it? (1) | picking Español by pad changes the words at once and asks "Keep it?" in them | PASS | "¿Seguir en Español?" / count 10 / "Si no eliges, el juego vuelve a English." / "Seguir en Español" / "Back to English" (lang es); shown 518 ms after the press; test-computer-pad-en-06-keep-question.png |
+| Keep it? (1) | the count goes down: read twice, 3 s apart | PASS | count 10 -> 7 (shown "7"); test-computer-pad-en-07-keep-question-3s.png |
+| Keep it? (1) | the main button has the focus | PASS | focus on "Seguir en Español" |
+| Keep it? (1, 8) | title, count, line and both answers whole in the box, no word cut | PASS | ¿Seguir en Español? 45.97px / 6 41.8px / Si no eliges, el juego vuelve  28.59px / Seguir en Español 77px / Back to English 77px |
+| Keep it? (1) | the main button keeps Español; the question closes; the focus is on its row | PASS | title "Idioma"; page lang es; focus es |
+| Keep it? (1) | picking English and doing nothing: at 10 s Español comes back, every word of the Language screen in it | PASS | closed 9812 ms after it showed; title "Idioma", buttons "English / Español ✓ / ‹ Volver"; test-computer-pad-en-08-ran-out.png |
+| Keep it? (1) | picking English and answering with B: Español comes back | PASS | title "Idioma" |
+| Keep it? (1) | picking English and pressing the "Back to" button by pad: Español comes back | PASS | title "Idioma" |
+| Keep it? (1) | picking English and the browser's Back: Español comes back, still on the Language screen | PASS | title "Idioma", screen language |
+| Keep it? (3) | a reload 3 s into the count starts in Español, the language from before | PASS | menu "Juego de prueba": Juego nuevo / Ajustes   › / Traer una partida; question after the reload ""; kept language/languageBefore es/; first words seen (none before the menu) |
+| Warnings | no page error on the whole walk | PASS | 6 console warnings/errors; not about the machine: No available adapters. ; No available adapters. |
+
+### Recheck on #202: test game, computer, keys, Spanish
+
+| Journey (criterion) | Step | Result | Evidence |
+|---|---|---|---|
+| Start | "Pick your language" picks Español by keys, no "Keep it?" asked | PASS | title "Elige tu idioma"; Go on read "Seguir"; test-computer-keys-es-01-pick-language.png |
+| Font (6) | the menu title is drawn in Noto Sans, loaded | PASS | title "Juego de prueba"; font "Noto Sans", "Noto Sans JP", "Noto Sans SC", "Noto Sans KR",...; --automata-letters 'Noto Sans', 'Noto Sans JP', 'Noto Sans SC', 'Noto Sans KR'; loaded: Noto Sans |
+| Fetch (5, 6, 14) | start-up in Español fetched only the packs and letters it needs | PASS | requests so far: noto-sans-latin |
+| Play | "Juego nuevo" starts play; looked at 0.5 s and 3.5 s apart, it moves on | PASS | tick 40 -> 238; HUD "Estrellas 0 / Tiempo 6 / " -> "Estrellas 0 / Tiempo 3 / "; square 136,170 -> 624,170; test-computer-keys-es-02-play-0.5s.png, test-computer-keys-es-03-play-3.5s.png |
+| Pointer (10) | in play the arrow hides after a key, shows on a mouse move, hides again 3 s later | PASS | after a key: none; after a move: auto; hidden again 3033 ms after the move (waited for, not slept) |
+| Pointer (10) | on the pause screen the arrow shows | PASS | cursor "auto" on pause, 3.3 s after the last mouse move; test-computer-keys-es-04-pause-cursor.png |
+| Away (11) | leaving the window in play pauses it; the tick stands still 0.5 s and 3 s on; coming back does not resume | PASS | window blur in play -> pause; tick 214 at 0.5 s and 214 at 3 s; still paused after focus came back; test-computer-keys-es-05-away-paused.png |
+| Focus (9) | pausing fresh from play puts the focus on the first part | PASS | focus on "Seguir jugando" |
+| Focus (9) | Settings, Controls, Back: the focus is back on Controls | PASS | focus on "Controles ›"; test-computer-keys-es-06-focus-controls.png |
+| Focus (9) | two levels deep: Accessibility, Colours, Back, Back: Colours, then Accessibility | PASS | focus "Colores ›", then "Accesibilidad ›" |
+| Language screen (8) | every row whole on one line, 44 px or taller, Back in reach (Español) | PASS | 2 rows (English 77px, Español ✓ 77px), 2 whole in view; Back whole; test-computer-keys-es-07-language-Español.png |
+| Language screen (8) | the last row (Español ✓) and Back reached by keys | PASS | focus reached "Español ✓" and "‹ Volver" |
+| Keep it? (1) | picking English by keys changes the words at once and asks "Keep it?" in them | PASS | "Keep English?" / count 10 / "If you do not choose, the game goes back to Español." / "Keep English" / "Volver a Español" (lang en); shown 146 ms after the press; test-computer-keys-es-08-keep-question.png |
+| Keep it? (1) | the count goes down: read twice, 3 s apart | PASS | count 10 -> 7 (shown "7"); test-computer-keys-es-09-keep-question-3s.png |
+| Keep it? (1) | the main button has the focus | PASS | focus on "Keep English" |
+| Keep it? (1, 8) | title, count, line and both answers whole in the box, no word cut | PASS | Keep English? 45.97px / 7 41.8px / If you do not choose, the game 57.19px / Keep English 77px / Volver a Español 77px |
+| Keep it? (1) | the main button keeps English; the question closes; the focus is on its row | PASS | title "Language"; page lang en; focus en |
+| Keep it? (1) | picking Español and doing nothing: at 10 s English comes back, every word of the Language screen in it | PASS | closed 9972 ms after it showed; title "Language", buttons "English ✓ / Español / ‹ Back"; test-computer-keys-es-10-ran-out.png |
+| Keep it? (1) | picking Español and answering with Escape: English comes back | PASS | title "Language" |
+| Keep it? (1) | picking Español and pressing the "Back to" button by keys: English comes back | PASS | title "Language" |
+| Keep it? (1) | picking Español and the browser's Back: English comes back, still on the Language screen | PASS | title "Language", screen language |
+| Keep it? (3) | a reload 3 s into the count starts in English, the language from before | PASS | menu "Test Game": New game / Settings   › / Bring in a save; question after the reload ""; kept language/languageBefore en/; first words seen (none before the menu) |
+| Warnings | no page error on the whole walk | PASS | 6 console warnings/errors; not about the machine: No available adapters. ; No available adapters. |
+
+### Recheck on #202: test game, small phone, touch, English
+
+| Journey (criterion) | Step | Result | Evidence |
+|---|---|---|---|
+| Start | "Pick your language" picks English by touch, no "Keep it?" asked | PASS | title "Pick your language"; Go on read "Go on"; test-phone-touch-en-01-pick-language.png |
+| Font (6) | the menu title is drawn in Noto Sans, loaded | PASS | title "Test Game"; font "Noto Sans", "Noto Sans JP", "Noto Sans SC", "Noto Sans KR",...; --automata-letters 'Noto Sans', 'Noto Sans JP', 'Noto Sans SC', 'Noto Sans KR'; loaded: Noto Sans |
+| Fetch (5, 6, 14) | start-up in English fetched only the packs and letters it needs | PASS | requests so far: noto-sans-latin |
+| Play | "New game" starts play; looked at 0.5 s and 3.5 s apart, it moves on | PASS | tick 38 -> 233; HUD "Stars 0 / Time 6 / " -> "Stars 0 / Time 3 / "; square 40,170 -> 40,170; test-phone-touch-en-02-play-0.5s.png, test-phone-touch-en-03-play-3.5s.png |
+| Away (11) | on a touch device a window blur in play changes nothing | PASS | still play, tick 248 -> 300 |
+| Language screen (8) | every row whole on one line, 44 px or taller, Back in reach (English) | PASS | 2 rows (English ✓ 59.5px, Español 59.5px), 2 whole in view; Back whole; test-phone-touch-en-04-language-English.png |
+| Language screen (8) | the last row (Español) scrolls into reach and can be tapped | PASS | last row "Español" in view after scrolling |
+| Keep it? (1) | picking Español by touch changes the words at once and asks "Keep it?" in them | PASS | "¿Seguir en Español?" / count 10 / "Si no eliges, el juego vuelve a English." / "Seguir en Español" / "Back to English" (lang es); shown 421 ms after the press; test-phone-touch-en-05-keep-question.png |
+| Keep it? (1) | the count goes down: read twice, 3 s apart | PASS | count 10 -> 7 (shown "7"); test-phone-touch-en-06-keep-question-3s.png |
+| Keep it? (1, 8) | title, count, line and both answers whole in the box, no word cut | PASS | ¿Seguir en Español? 35.52px / 6 32.3px / Si no eliges, el juego vuelve  22.09px / Seguir en Español 59.5px / Back to English 59.5px |
+| Keep it? (1) | the main button keeps Español; the question closes; a finger takes no focus | PASS | title "Idioma"; page lang es; focus BODY |
+| Keep it? (1) | picking English and doing nothing: at 10 s Español comes back, every word of the Language screen in it | PASS | closed 9952 ms after it showed; title "Idioma", buttons "English / Español ✓ / ‹ Volver"; test-phone-touch-en-07-ran-out.png |
+| Keep it? (1) | picking English and answering with the "Back to" button: Español comes back | PASS | title "Idioma" |
+| Keep it? (1) | picking English and the browser's Back: Español comes back, still on the Language screen | PASS | title "Idioma", screen language |
+| Keep it? (3) | a reload 3 s into the count starts in Español, the language from before | PASS | menu "Juego de prueba": Juego nuevo / Ajustes   › / Traer una partida; question after the reload ""; kept language/languageBefore es/; first words seen Pon la pantalla de lado |
+| Warnings | no page error on the whole walk | PASS | 6 console warnings/errors; not about the machine: No available adapters. ; No available adapters. |
+
+### Recheck on #202: test game, tablet, touch, English
+
+| Journey (criterion) | Step | Result | Evidence |
+|---|---|---|---|
+| Start | "Pick your language" picks English by touch, no "Keep it?" asked | PASS | title "Pick your language"; Go on read "Go on"; test-tablet-touch-en-01-pick-language.png |
+| Font (6) | the menu title is drawn in Noto Sans, loaded | PASS | title "Test Game"; font "Noto Sans", "Noto Sans JP", "Noto Sans SC", "Noto Sans KR",...; --automata-letters 'Noto Sans', 'Noto Sans JP', 'Noto Sans SC', 'Noto Sans KR'; loaded: Noto Sans |
+| Fetch (5, 6, 14) | start-up in English fetched only the packs and letters it needs | PASS | requests so far: noto-sans-latin |
+| Play | "New game" starts play; looked at 0.5 s and 3.5 s apart, it moves on | PASS | tick 41 -> 262; HUD "Stars 0 / Time 6 / " -> "Stars 0 / Time 2 / "; square 40,170 -> 40,170; test-tablet-touch-en-02-play-0.5s.png, test-tablet-touch-en-03-play-3.5s.png |
+| Away (11) | on a touch device a window blur in play changes nothing | PASS | still play, tick 287 -> 340 |
+| Language screen (8) | every row whole on one line, 44 px or taller, Back in reach (English) | PASS | 2 rows (English ✓ 73.5px, Español 73.5px), 2 whole in view; Back whole; test-tablet-touch-en-04-language-English.png |
+| Language screen (8) | the last row (Español) scrolls into reach and can be tapped | PASS | last row "Español" in view after scrolling |
+| Keep it? (1) | picking Español by touch changes the words at once and asks "Keep it?" in them | PASS | "¿Seguir en Español?" / count 10 / "Si no eliges, el juego vuelve a English." / "Seguir en Español" / "Back to English" (lang es); shown 754 ms after the press; test-tablet-touch-en-05-keep-question.png |
+| Keep it? (1) | the count goes down: read twice, 3 s apart | PASS | count 9 -> 6 (shown "6"); test-tablet-touch-en-06-keep-question-3s.png |
+| Keep it? (1, 8) | title, count, line and both answers whole in the box, no word cut | PASS | ¿Seguir en Español? 43.89px / 6 39.91px / Si no eliges, el juego vuelve  27.3px / Seguir en Español 73.5px / Back to English 73.5px |
+| Keep it? (1) | the main button keeps Español; the question closes; a finger takes no focus | PASS | title "Idioma"; page lang es; focus BODY |
+| Keep it? (1) | picking English and doing nothing: at 10 s Español comes back, every word of the Language screen in it | PASS | closed 9904 ms after it showed; title "Idioma", buttons "English / Español ✓ / ‹ Volver"; test-tablet-touch-en-07-ran-out.png |
+| Keep it? (1) | picking English and answering with the "Back to" button: Español comes back | PASS | title "Idioma" |
+| Keep it? (1) | picking English and the browser's Back: Español comes back, still on the Language screen | PASS | title "Idioma", screen language |
+| Keep it? (3) | a reload 3 s into the count starts in Español, the language from before | PASS | menu "Juego de prueba": Juego nuevo / Ajustes   › / Traer una partida; question after the reload ""; kept language/languageBefore es/; first words seen (none before the menu) |
+| Warnings | no page error on the whole walk | PASS | 6 console warnings/errors; not about the machine: No available adapters. ; No available adapters. |
+
+### Recheck on #202: test game, sideways phone, touch, Spanish
+
+| Journey (criterion) | Step | Result | Evidence |
+|---|---|---|---|
+| Start | "Pick your language" picks Español by touch, no "Keep it?" asked | PASS | title "Elige tu idioma"; Go on read "Seguir"; test-sideways-touch-es-01-pick-language.png |
+| Font (6) | the menu title is drawn in Noto Sans, loaded | PASS | title "Juego de prueba"; font "Noto Sans", "Noto Sans JP", "Noto Sans SC", "Noto Sans KR",...; --automata-letters 'Noto Sans', 'Noto Sans JP', 'Noto Sans SC', 'Noto Sans KR'; loaded: Noto Sans |
+| Fetch (5, 6, 14) | start-up in Español fetched only the packs and letters it needs | PASS | requests so far: noto-sans-latin |
+| Play | "Juego nuevo" starts play; looked at 0.5 s and 3.5 s apart, it moves on | PASS | tick 38 -> 240; HUD "Estrellas 0 / Tiempo 6 / " -> "Estrellas 0 / Tiempo 2 / "; square 40,170 -> 40,170; test-sideways-touch-es-02-play-0.5s.png, test-sideways-touch-es-03-play-3.5s.png |
+| Away (11) | on a touch device a window blur in play changes nothing | PASS | still play, tick 271 -> 323 |
+| Language screen (8) | every row whole on one line, 44 px or taller, Back in reach (Español) | PASS | 2 rows (English 59.5px, Español ✓ 59.5px), 2 whole in view; Back whole; test-sideways-touch-es-04-language-Español.png |
+| Language screen (8) | the last row (Español ✓) scrolls into reach and can be tapped | PASS | last row "Español ✓" in view after scrolling |
+| Keep it? (1) | picking English by touch changes the words at once and asks "Keep it?" in them | PASS | "Keep English?" / count 10 / "If you do not choose, the game goes back to Español." / "Keep English" / "Volver a Español" (lang en); shown 521 ms after the press; test-sideways-touch-es-05-keep-question.png |
+| Keep it? (1) | the count goes down: read twice, 3 s apart | PASS | count 10 -> 7 (shown "7"); test-sideways-touch-es-06-keep-question-3s.png |
+| Keep it? (1, 8) | title, count, line and both answers whole in the box, no word cut | PASS | Keep English? 24.3px / 6 22.09px / If you do not choose, the game 44.19px / Keep English 59.5px / Volver a Español 59.5px |
+| Keep it? (1) | the main button keeps English; the question closes; a finger takes no focus | PASS | title "Language"; page lang en; focus BODY |
+| Keep it? (1) | picking Español and doing nothing: at 10 s English comes back, every word of the Language screen in it | PASS | closed 9972 ms after it showed; title "Language", buttons "English ✓ / Español / ‹ Back"; test-sideways-touch-es-07-ran-out.png |
+| Keep it? (1) | picking Español and answering with the "Back to" button: English comes back | PASS | title "Language" |
+| Keep it? (1) | picking Español and the browser's Back: English comes back, still on the Language screen | PASS | title "Language", screen language |
+| Keep it? (3) | a reload 3 s into the count starts in English, the language from before | PASS | menu "Test Game": New game / Settings   › / Bring in a save; question after the reload ""; kept language/languageBefore en/; first words seen (none before the menu) |
+| Warnings | no page error on the whole walk | PASS | 6 console warnings/errors; not about the machine: No available adapters. ; No available adapters. |

@@ -227,3 +227,18 @@ floors, speed radios are Tab stops, a long clock instead of reopening in "6, 15"
   when sandboxed (Ruken, hook only); an MP4 at the size and frame rate played, well compressed, plus a picture of one
   moment. Board 4b redrawn (mockup version 1796833001-a055); criterion 11a rewritten. How the MP4 is made is an
   owner card (a new dependency is the owner's).
+
+### Round 1, judge: critic B (replay and speed) at c6435a3 (2026-12-09T16:19Z; `critic-b-round-1.md`). G7 MEETS THE BAR, G8 and G14 NOT YET.
+
+G7: `speed.test` 7 cases; `game-speed.spec` 8/8 on computer and small-phone, 8/8 on tablet in CI (run 48342991508;
+c6435a3's own run was cancelled by a later push). 45217a7 is only the `takeSounds` line; `parts.ts` and the budget
+test changes are only S8-1c's rows. CI's 6 red pieces are all S8-1d's (in its round 1 fix). Sent back to S8-1c:
+- G8 Important: `replay.spec` 14,15 "sounds rise at Normal" cannot fail (counts since load, music included; a drain
+  that drops all stayed green). Read `played()` before opening and expect a rise.
+- G14 Important: (1) on tablet 9 of 18 replay cases skip, the drag and cancel among them, and the touch walk jumps
+  with a mouse click: WebKit pointer capture is untested; (2) the pull request names one changed journey, 13 more
+  changed against `main`; (3) the update-time median before and after is not in the body. The body also names the
+  wrong file for 45217a7.
+- Joined to F1: "Watch again" is text, board 4 draws an icon; three rows at the biggest text on the upright phone.
+- Nits to row 8-n2: no feature-map row for the by-way plus reload case; the jump-to-0:05 HUD check reads the replayed
+  state, not a value noted during the round.

@@ -170,7 +170,11 @@ Unit S6-1, Framework. Sound:
    sound simply does not list it. Mute and a hidden page silence it with the rest. The journey moves the slider
    by touch, by keys alone and by pad and reads the bus. Measured at the three sizes, in English and Spanish, at
    each text size and with the dyslexia-friendly letters on: no word of the five rows is cut off, nothing
-   overlaps, every row is at least 44 px tall, and Back can be reached.
+   overlaps, every row is at least 44 px tall, and Back can be reached. Measured too in the short box
+   (`REVIEW.md`'s lesson from step 5: a page of 640 by 360 with the game's box 212 px tall, as an example's
+   frame gives a sideways small phone; the journey sets the box's height itself), in English and Spanish at
+   Normal text: no word is cut, a word broken mid-word counts as cut, at least one whole row shows between the
+   title and Back, the rest scroll, and Back is in view.
 10. **Sound that cannot play never stops the game.** A track or sound that did not load, or an id the game never
     listed, plays nothing, changes nothing that is playing (asking for a missing track keeps the old one) and
     logs one warning that names the id, once per id. A browser with no Web Audio plays the game silent, as today.
@@ -222,7 +226,8 @@ Unit S6-1, Framework. Small screens (3-s, 4-p1, PG-f N11, P1 and N10, 4-m):
     with the no-graphics-card notice up, on the three sizes and the sideways small phone, on the menu, Settings,
     the pause screen and in play with the on-screen controls: the notice overlaps no title, no HUD part, no
     button, no on-screen control and not Back, and the pause button can be pressed while it shows. It still
-    closes by its button and is still read aloud once.
+    closes by its button and is still read aloud once. The same measure is taken in the short box of criterion
+    9 (640 by 360, the game's box 212 px tall), and no word of the notice is cut or broken mid-word there.
 19. **The pause button says what it does (P1).** In play the HUD's pause button is read aloud as "Pause"
     ("Pausa"), a new word; "Paused" stays the pause screen's title.
 20. **The menu fits a sideways small phone (4-m).** When a menu's buttons in one column would not fit the game's
@@ -231,6 +236,11 @@ Unit S6-1, Framework. Small screens (3-s, 4-p1, PG-f N11, P1 and N10, 4-m):
     without scrolling, at Normal text in English and Spanish. Taller boxes keep one column, as today. Up and Down
     walk every button in reading order, Left and Right move within a row, by keys and by pad; the focus ring
     shows only for keyboard focus. A screen whose buttons still do not fit scrolls inside its panel, as today.
+    The short box of criterion 9 (640 by 360, the game's box 212 px tall) is measured too, in English and
+    Spanish at Normal text: every button of the menu, pause and win screens is whole and in view without
+    scrolling, and no word is cut or broken mid-word. With it, design round E2 of step 5 (queue row 4-m): with
+    the can't-keep-saves notice on, the pause screen in that box shows its title, the notice and the whole of
+    Resume, and every other button is reached without the notice covering it.
 21. **A game's build keeps the debug library's licence line (N10).** After a game is built with the starter's own
     build, each chunk of the `?debug` library still starts with its licence line. A tools test builds the
     template game and reads the chunks.
@@ -290,7 +300,9 @@ The slice end (units SE-1 to SE-5):
   journey aborts the second track's request). After loading, sound uses no network: the journey goes offline in
   play and changes track; the request count is 0.
 - **The smallest phone.** Criteria 9, 13, 14, 15, 18 and 20 are measured on the small phone, upright and
-  sideways, the Sound screen also at the biggest text size in Spanish.
+  sideways, the Sound screen also at the biggest text size in Spanish. Criteria 9, 18 and 20 are measured as
+  well at 640 by 360 inside the Examples' 212 px game box (`REVIEW.md`), where a word broken mid-word is a cut
+  word; 20 there includes the pause screen with the can't-keep-saves notice on (E2).
 - **Safari's engine.** Sound wakes only on a real press there, a fade is a ramp on a gain and pitch a
   `playbackRate`: `sound.spec.ts` and core's `audio.spec.ts` run on the `tablet` profile (an iPad on WebKit) in
   CI's browser job, named in the pull request. Touch events differ too: `touch-forgiving.spec.ts` and
@@ -323,14 +335,14 @@ The slice end (units SE-1 to SE-5):
 | SE-2 | design round, a fresh reviewer (Fable 5.2, medium); fixes by the unit's builder | S6-1 to S6-3 merged; runs beside SE-1 | its findings; the fixes in one pull request per repo touched | every screenshot checked, fixes looked at again | 25 |
 | SE-3 | screens page (the coordinator) | SE-1 and SE-2 done | one link, grouped by flow, each screen at each size with its name and commit, old beside new | the owner has the link | 25 |
 | SE-4 | the owner's walk | SE-3, and every step of SE-1 passing | steps written for the owner (iPad and Mac, sound on, on the preview links): hear the fade between rooms, hear that a burst of stars is not noise, move the Background sound slider, miss a button by a little, let the stick come to the thumb | the owner's word, and the "Approved screens" line | 25 |
-| SE-5 | retrospective, a fresh thread (Opus 5.5, medium) | SE-4 | `audits/<date>-step-6-sound-retrospective.md`; at most one rule-change pull request (lane 3, the owner's yes) | lessons homed, memory tidied, rules pruned | 25 |
+| SE-5 | retrospective, a fresh thread (Opus 5.5, medium) | SE-1 and SE-2 each have their audit (`staged-path`, Slice end); it does not wait for SE-3 or SE-4 | `audits/<date>-step-6-sound-retrospective.md`; at most one rule-change pull request (lane 3, the owner's yes) | lessons homed, memory tidied, rules pruned | 25 |
 
 S6-1 is one pull request, S6-2 one, S6-3 one. S6-2 and S6-3 are small and their approach is plain: each builder
 writes its own short plan in its pull request body from criteria 23 and 24, following step 5's example
 (`save-and-come-back`, Examples #73) and its Site row (Site #169), with its repo's `this-repo` and `verify`
 skills. A changed picture in S6-1 goes on the screens page for the owner before that pull request merges
-(`visual-check`); SE-3 is the whole slice's page. Step 7 starts when SE-5's pull request is open, or nothing was
-learned.
+(`visual-check`); SE-3 is the whole slice's page. Step 7 is planned while step 6 wraps up; step 7's build starts
+when SE-5's pull request is open, or nothing was learned.
 
 ## Building S6-1 in parallel (owner, 2026-12-08 19:48 UTC and card 19:58 UTC: one shared branch)
 
@@ -549,8 +561,9 @@ between the rooms and listen. Collect stars.", "Stars", "Garden", "Cave".
   11, on Chromium and WebKit. The README.
 - [ ] **S6-1.5 The outer journey, failing (c).** New `packages/shell/tests/journeys/sound.spec.ts` with its
   feature-map rows: criteria 8 and 9, the edge cases (hidden mid-fade, a late sound, a failed track, offline),
-  criterion 12's time. It may be written before S6-1b is in, against the names this spec fixes. Confirm each
-  fails because the part is not there.
+  criterion 12's time, and criterion 9's short-box case (640 by 360, the game's box 212 px tall). It may be
+  written before S6-1b is in, against the names this spec fixes. Confirm each fails because the part is not
+  there.
 - [ ] **S6-1.6 The shell's mixer and the test game (c).** `mix`'s unit cases first (the background share, 30%
   off play, mute, hidden). Then `sound.ts`, `start.ts`, the test game's tracks, its second episode's music, its
   background sound and its slider. Existing journey steps that change are listed with why.
@@ -561,7 +574,8 @@ between the rooms and listen. Collect stars.", "Stars", "Garden", "Cave".
   slide home, `make-host.ts`; the journey for criterion 14 with a controls file that says `"floating"` (the test
   game's own file stays fixed; the journey hands the page a copy with the key).
 - [ ] **S6-1.9 Small screens (e).** The journey `small-screens.spec.ts` first, failing: criteria 18, 19 and 20
-  on the three sizes and the sideways small phone. Then the pop-ups' place, the pause word, the paired buttons
+  on the three sizes and the sideways small phone, and 18 and 20 in the short box (640 by 360, the game's box
+  212 px tall) with E2's pause screen under the can't-keep-saves notice. Then the pop-ups' place, the pause word, the paired buttons
   and their arrows. Then N10: the tools test first, failing, then the fix.
 - [ ] **S6-1.10 Finish (c).** All three new journeys pass on the device matrix; the journeys under "Reaches"
   pass; `verify` drives new game, the second episode's fade, pause, the Sound screen and its new slider, then on
@@ -590,7 +604,7 @@ between the rooms and listen. Collect stars.", "Stars", "Garden", "Cave".
 ## Self-review
 
 - Every queue row is covered: 6 (criteria 23, 24), 6-t (1 to 9), 6-q (13, 14), 3-s, 4-p1 and PG-f N11 (18), PG-f
-  P1 (19), PG-f N10 (21), 4-m (20), 4-o (15), 4-h1 (17), 4-h2 (16), the Site's feature-map row (24), and the
+  P1 (19), PG-f N10 (21), 4-m (20, with design round E2 and the 212 px box), 4-o (15), 4-h1 (17), 4-h2 (16), the Site's feature-map row (24), and the
   slice end (25).
 - Every criterion names a check a program can run; 9, 18 and 20 also give the reviewer pictures; 25 names files.
 - No part owns a file another owns; the three repos do not share a file.
@@ -600,5 +614,10 @@ between the rooms and listen. Collect stars.", "Stars", "Garden", "Cave".
   under "Building S6-1 in parallel" (a section of `features.md` for each part); I3 in criteria 2, 8 and 23 and
   the test game's row (music is asked every step from the state). N1 is under "The shell's parts", N2 under
   "Building S6-1 in parallel", N3 in criterion 17; N4 is done before this pull request merges.
+- Plan audit round 3 (`audits/2026-12-09-step-6-sound-3-plan-audit.md`, FAIL at e683008, after `main` brought in
+  step 5's retrospective rules): J1 is answered in SE-5's row, the line under the Units table and queue row 6-r
+  (the retrospective begins once the walk and the design round have audits; only step 7's build waits); J2 in
+  criteria 9, 18 and 20, the smallest-phone edge case, tasks S6-1.5 and S6-1.9 and the 4-m line above (the
+  212 px box and E2).
 - Open: none. D1 answered 2026-12-09 02:13 UTC (build it as drawn), D2 02:22 UTC (split the two parts), D3
   02:22 UTC (the plan's checks and the mockup). Nothing waits on the owner.

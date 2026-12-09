@@ -693,3 +693,81 @@ test('13: the starter-style keys alone reach Save and Load on pause, and Back fr
   expect(await page.evaluate(() => window['__automata'].hash())).not.toBe('')
   expect(paused).not.toBe('')
 })
+
+/** Where each answer of the question showing is, and whether all of it can be seen: inside the page and its list. */
+const answersSeen = (page: Page): Promise<{ name: string; seen: boolean }[]> =>
+  page.evaluate(() => {
+    const list = document.querySelector('.automata-shell .modal .items')?.getBoundingClientRect()
+    return [...document.querySelectorAll('.automata-shell .modal button')].map((button) => {
+      const box = button.getBoundingClientRect()
+      const inside = (outer: { top: number; bottom: number; left: number; right: number }): boolean =>
+        box.top >= outer.top - 1 &&
+        box.bottom <= outer.bottom + 1 &&
+        box.left >= outer.left - 1 &&
+        box.right <= outer.right + 1
+      const view = { top: 0, bottom: innerHeight, left: 0, right: innerWidth }
+      return { name: (button.textContent ?? '').trim(), seen: inside(view) && (!list || inside(list)) }
+    })
+  })
+
+test('13, 13a, 13b: in a short game box both answers of every question show without scrolling', async ({
+  page,
+  game,
+}) => {
+  test.setTimeout(180_000)
+  const found: string[] = []
+  // A phone held sideways, at the normal and the biggest text with the letters on, and the example's 212 px game box.
+  for (const [width, height, textSize, readableFont] of [
+    [640, 360, 0, false],
+    [640, 360, 2, true],
+    [640, 212, 0, false],
+  ] as const) {
+    // oxlint-disable no-await-in-loop -- one size after the other, the four questions in turn
+    await page.setViewportSize({ width, height })
+    await page.evaluate(() => localStorage.clear()).catch(() => {})
+    await page.addInitScript(
+      ([text, font]) =>
+        localStorage.setItem(
+          'automata:test-game:settings',
+          JSON.stringify({
+            ...JSON.parse(localStorage.getItem('automata:test-game:settings') ?? '{}'),
+            textSize: text,
+            readableFont: font,
+          }),
+        ),
+      [textSize, readableFont] as const,
+    )
+    await newGame(page, game)
+    await send(page, 'pause')
+    await send(page, 'save')
+    await send(page, 'save-slot-1')
+    await send(page, 'back')
+    await send(page, 'resume')
+    await ticks(page, 5)
+    await send(page, 'pause')
+    const at = `${width}x${height} text ${textSize}${readableFont ? ' letters' : ''}`
+    const look = async (question: string): Promise<void> => {
+      await expect(page.getByRole('heading', { name: question })).toBeVisible()
+      await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+      for (const answer of await answersSeen(page))
+        if (!answer.seen) found.push(`${at} "${question}": "${answer.name}" cannot be seen`)
+      await test.info().attach(`${at} ${question}`, { body: await page.screenshot(), contentType: 'image/png' })
+      await send(page, 'ask-no')
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+    }
+    await send(page, 'save')
+    await send(page, 'save-slot-1')
+    await look('Save over Save 1?')
+    await send(page, 'back')
+    await send(page, 'load')
+    await send(page, 'slot-1')
+    await look('Load Save 1?')
+    await send(page, 'delete-slot-1')
+    await look('Delete Save 1?')
+    await send(page, 'back')
+    await send(page, 'main-menu')
+    await look('Leave the game?')
+    // oxlint-enable no-await-in-loop
+  }
+  expect(found).toEqual([])
+})

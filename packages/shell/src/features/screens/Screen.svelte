@@ -56,9 +56,13 @@
   })
 
   let more = $state(false)
-  // The last 2.2em of the list fades while more is hidden below.
+  let above = $state(false)
+  // The last 2.2em of the list fades while more is hidden below, and the first 2.2em while some is hidden above.
   function fade(node: HTMLElement) {
-    const check = (): void => void (more = node.scrollHeight - node.clientHeight - node.scrollTop > 6)
+    const check = (): void => {
+      more = node.scrollHeight - node.clientHeight - node.scrollTop > 6
+      above = node.scrollTop > 6
+    }
     node.addEventListener('scroll', check)
     const watcher = new ResizeObserver(check)
     watcher.observe(node)
@@ -108,7 +112,11 @@
       </header>
     {/if}
     {#if $notice}<p class="notice {ui.notice}" role="alert" use:enter={'pop'}>{$notice}</p>{/if}
-    <div class={['items', ui.list, { more, rows }, more && ui.fades]} use:fade bind:this={list}>
+    <div
+      class={['items', ui.list, { more, rows }, above ? (more ? ui.fadesBoth : ui.fadesAbove) : more && ui.fades]}
+      use:fade
+      bind:this={list}
+    >
       {#each items as item, i (`${item.type}-${'id' in item ? item.id : i}`)}
         {#if item.type === 'button'}
           <Button {item} main={i === mainIndex} />

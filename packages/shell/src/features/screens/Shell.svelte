@@ -273,7 +273,7 @@
     {/if}
     {#if modal}
       <div
-        class="modal absolute inset-0 z-3 flex items-end justify-center pointer-events-auto @min-[600px]:items-center"
+        class="modal absolute inset-0 z-3 [container-type:size] flex items-end justify-center pointer-events-auto @min-[600px]:items-center"
       >
         <div class="scrim absolute inset-0 bg-(--scrim)" use:enter={'scrim'}></div>
         {#key modal}<Dialog dialog={modal} {t} look={host.look} answer={answerModal} />{/key}

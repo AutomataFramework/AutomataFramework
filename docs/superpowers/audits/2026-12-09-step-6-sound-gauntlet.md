@@ -442,6 +442,10 @@ More approvals taken while the owner sleeps (they join the list above):
 - 2026-12-09T09:05Z: a new look the owner has not seen, the notice as a narrow side column in the short box (#186),
   its words 11.9 px against 17 px elsewhere; before and after shots in `step-6-e2/` go on the screens page.
 
+Kept, 2026-12-09T18:17Z, Owner, 2026-12-09 18:17 UTC: "Approved for all": `touch` 460, `pieces` 1228 (1226 here, 2 more in review),
+#177's changed pictures and its `verify` line are the owner's own now. The narrow side column (09:05Z) is not kept:
+the owner chose a modal at 17:10 UTC (rows 6-p and 6-x).
+
 ## Result for the slice's build, 2026-12-09T09:31Z
 
 G1 to G19 each met the bar inside 3 rounds, every fix judged by the critic that found it: G1 to G17 at 619e38b

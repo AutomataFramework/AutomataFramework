@@ -116,3 +116,6 @@ coordinator.
   1); G4 is slow motion only (criterion 6). S8-1b takes out of 4dbee3f: all of `packages/2d` and its README and
   feature-map rows, `stepShare`, the share in `startLoop`'s `draw` and `drawFrame`, `beforeStep`, and the restart
   count, with their tests, unless the round or slow motion needs one (then it says which and why).
+- 2026-12-09T14:23Z, the owner: "Everywhere, if it goes over budget split it, do not ask me". A part over its
+  budget is split, never raised or asked about (S8-1a is splitting `pieces` and `play` instead of the 14:20 raise).
+  In the builder briefs' shared part.

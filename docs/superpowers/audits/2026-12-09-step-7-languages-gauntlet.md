@@ -468,6 +468,15 @@ Open for the menus pieces, none of it a fix a builder owes yet:
     scrolled inside the box before (a screen's list) is clipped now.
   - `.claude/skills/verify/SKILL.md`: one line added, the "Keep it?" walk. A rules file follows the code it
     describes, and step 6 did the same; it is listed under the approvals as made without the owner.
+- N3, the lead's and the coordinator's call (2026-12-09T13:08Z). S7-1d measured on `small-phone` with OpenDyslexic
+  truly loaded: a row holds 285.6 px, its label 248; English names are 290 to 315 px wide, Spanish 326 to 342; so
+  no name but "Normal" fits one line there. The red case had left out the criterion's "where the row is wide
+  enough". Taken: the check goes back to the criterion's words (fits: one line; does not fit: whole, not cut,
+  broken only at a space), with both branches made to run with the letters on so it cannot pass on the lenient one
+  alone; the empty tick takes no room only if the label's room is the same ticked or not (a pick never re-wraps a
+  name), else `List.svelte` is left alone; no name or swatch is made smaller, which would be a look the mockup does
+  not draw. For the design round and the owner: on the small phone with the letters on the names wrap, unlike
+  board 8; one line there needs smaller names or swatches, the owner's choice. Critic C judges it with N1.
 
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins

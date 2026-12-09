@@ -391,3 +391,34 @@ test('criterion 4: background sound plays on its own bus and never touches the m
   expect(read.music).toEqual([])
   expect(read.background).toEqual([{ id: 'wind', level: 1 }])
 })
+
+// Gauntlet round 1, F1 (touch first): on a phone or a tablet the first press is a finger, not a mouse. A finger's tap
+// wakes sound, and wakes it again if the device held it after (a call, Safari's own pause), not only the first time.
+test('criterion 11, touch: a finger tap wakes sound, and wakes it again after the device held it', async ({
+  page,
+  hasTouch,
+}) => {
+  test.skip(!hasTouch, 'a finger needs a touch screen: the touch profiles run this case')
+  await page.evaluate(() => window.context.suspend())
+  await page.touchscreen.tap(5, 5)
+  await page.waitForFunction(() => window.context.state === 'running')
+  await page.evaluate(() => window.context.suspend())
+  await page.touchscreen.tap(5, 5)
+  await page.waitForFunction(() => window.context.state === 'running')
+})
+
+// Gauntlet round 1, N1, criterion 6 in a browser: two asks for one sound in one frame make one sound.
+test('criterion 6: the same sound asked twice in one frame plays once', async ({ page }) => {
+  await wake(page)
+  const more = await page.evaluate(async () => {
+    const { playSound } = await import(`${'/src/features/audio/queue.ts'}`)
+    const { audio } = window
+    await audio.load('blip', window.wav(1))
+    const before = audio.played()
+    playSound('blip')
+    playSound('blip')
+    audio.playQueued()
+    return audio.played() - before
+  })
+  expect(more).toBe(1)
+})

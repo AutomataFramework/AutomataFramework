@@ -1,4 +1,4 @@
-// The shell's parts: its feature folders grouped into thirty named parts, each with its own line budget. Both the
+// The shell's parts: its feature folders grouped into thirty-one named parts, each with its own line budget. Both the
 // architecture test and `scripts/check-line-budgets.ts` read this table, so it is the one place the grouping lives.
 //
 // Two rules keep it true:
@@ -24,6 +24,9 @@ export const parts: Part[] = [
   // Split out of `page` for step 6's sound (owner card D2, 2026-12-09 02:22 UTC).
   { name: 'sound', budget: 200, features: ['sound'] },
   { name: 'input', budget: 600, features: ['remap', 'device'] },
+  // Split out of `screens` for step 8 (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do
+  // not ask me"): the drop-downs took `screens` to 631 of 600, so the rules for which rows show are a part of their own.
+  { name: 'shows', budget: 100, features: ['shows'] },
   { name: 'access', budget: 450, features: ['access'] },
   // 1200 -> 1210 for step 6's notice at the bottom middle (owner card, 2026-12-09 04:35 UTC); 1210 -> 1228 for the
   // notice beside a screen that needs the whole short box (Gauntlet E2, owner's overnight go, 2026-12-09 04:55 UTC).

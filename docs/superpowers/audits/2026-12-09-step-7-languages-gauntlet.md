@@ -2,7 +2,7 @@
 
 - Task: lead the Gauntlet for step 7 (Languages); read-only on code, this file is the lead's only file.
 - Last commit: 0e4471e (S7-1a and S7-1b in), 2026-12-09T11:17Z.
-- Next step: critic A's verdict on G3 to G5 and the `no-content` check at 0e4471e; critic B when S7-1c reports.
+- Next step: S7-1b fixes F2 to F4 (G4), critic A judges them and reads CI's `newcomer` run (G5); critic B when S7-1c reports.
 - Open decisions: none (G19 taken in at 11:08Z, listed under the approvals).
 
 Lead: Fable 5.2, medium. Builders and critics: Opus 5.5, medium, each its own thread started by the coordinator.
@@ -209,6 +209,41 @@ The three changed checks: none loosened (the budgets test names 19 rows in order
 - N2, already in the builders' briefs: `screens` 850 of 850, `start` 697 of 700.
 - N3, a nit, to S7-1b if it has room (`packs.test.ts` only): no test catches a wrong `{name}` in `es.json`; the
   packs test could read `es` too. Critic A says with G3 whether it is done.
+
+### Round 1, judge: critic A at 4863e5d (2026-12-09T11:20Z; report `audits-step-7-ground/g3-g5-round-1.md` in the project files)
+
+Ran: lint, knip, typecheck and the budgets, all exit 0; 965 unit tests pass (2 fail only because the scratch copy
+has no `.git`); all 8 font files' bytes and SHA-256 measured against `fonts.json`, the sizes as the README gives
+them; `make-fonts.mjs` run again gave every file byte for byte; fontTools finds every pack letter in its cut at both
+weights; the README's lines followed by hand for `ja`, `pt`, an empty file and a missing file. 14 breaks on purpose;
+all failed but the two of F2.
+
+| Piece | Verdict | Evidence |
+|---|---|---|
+| G3 | MEETS THE BAR | the packs test fails on a missing name, an empty word and a wrong `{name}`; `pt-BR` picks `pt`, `zh-TW` picks `zh`; the `es.json` nit is closed |
+| G4 | NOT YET | an extra file in `packages/shell/fonts/` passes every check: with `extra.woff2` planted, `fonts.test` stays 9 of 9 and `no-content` 2 of 2; `hero.png` passes `no-content` too |
+| G5 | MEETS THE BAR on what ran | the walk gives what the READMEs say; the tools' `newcomer` journey has not run (ci at 4863e5d cancelled, 87e172c queued), so it is closed only when critic A has read that run |
+
+The `no-content` check (round 1's F1) is fixed: it passes on the head, and a planted `shell/messages/fr.json` and
+`tools/fonts/a.woff2` still fail.
+
+Sent back to S7-1b (round 1's fixes; critic A judges them):
+- F2, Important, criterion 6 ("the font files are the ones `fonts.json` names", Review focus) and `build` (a check
+  that cannot fail): nothing compares the folder with the list. In `packages/shell/tests/fonts.test.ts`, the sorted
+  list of the files in `fonts/` equals `fonts.json`'s files plus `OFL.txt`, `fonts.json` and the three letters
+  files. In `tests/no-content.test.ts`, planted cases: the Latin `.woff2` and `pt.json` are let through, `fr.json`
+  is still caught. Files: those two tests only.
+- F3, Important (the lead's call on critic A's N4; criterion 6: a letters file "lists the letters each cut
+  holds"): the letters files name code points the cuts do not hold (`zh` 123 private-use ones, `ko` 34 Latin signs,
+  `ja` "≒"). A letter listed but not held passes the pack test and would draw a blank box or the device's letter.
+  `make-fonts.mjs` writes each letters file from what its cut holds, and `fonts.test.ts` gains a case that fails
+  when a listed letter is not in its font file (read from the file's own table, no new dependency; if that cannot
+  be read without one, the case compares with a list the script writes beside `fonts.json`, and says so). Files:
+  `scripts/make-fonts.mjs`, `fonts/letters-*.txt`, `fonts/fonts.json` if a byte moves, `tests/fonts.test.ts`.
+- F4, Important (`CLAUDE.md`: a check that did not start does not count; critic A's N5): `fonts.test.ts` no longer
+  skips when a pack is missing; all four packs are there now, so a missing pack fails.
+- Nits, with the same commits if there is room: a unit case for `pt-BR` and `zh-TW` (N6); the core and tools
+  READMEs say their "add a language" section twice between them: one says it, the other points to it (N7, DRY).
 
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins

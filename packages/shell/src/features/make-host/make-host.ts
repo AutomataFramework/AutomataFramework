@@ -68,6 +68,8 @@ export function makeHost(parts: {
   sideways: Host['sideways']
   sharpScreen: boolean
   canBuzz: boolean
+  /** The controls file's `touchStick`: a stick that stays put (`fixed`, when it says nothing) or comes to the thumb. */
+  touchStick?: Host['touchStick'] | undefined
 }): Host {
   const { settings, actions, saves, touch } = parts
   // A new function whenever the language changes, so every word on the screens is asked for again.
@@ -181,7 +183,9 @@ export function makeHost(parts: {
     tapping: computed(settings.store, (all) => tappable && (all.bindings[0]?.tap.length ?? 0) > 0),
     setTapping: (on) => settings.set('bindings', setTap(settings.get('bindings') as Bindings[], actions, on)),
     touchControls: touch.controls,
+    touchStick: parts.touchStick ?? 'fixed',
     touchPick: touch.pick,
+    touchBoxHeight: touch.boxHeight,
     moveTouch: touch.move,
     resizeTouch: touch.resize,
     resetTouch: touch.reset,

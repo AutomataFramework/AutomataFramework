@@ -1,22 +1,37 @@
 import type { Context as GameContext } from '../context/context.ts'
-import { type SoundOptions, takeSounds } from './queue.ts'
+import { type Order, createDirector, fadeLevel } from './director.ts'
+import { type QueuedSound, type QueuedTrack, takeSounds } from './queue.ts'
+import { createVoices, pitchSpread, seededRandom } from './voices.ts'
 
-type Bus = 'master' | 'music' | 'effects'
+type Bus = 'master' | 'music' | 'effects' | 'background'
+type TrackBus = 'music' | 'background'
+/** How many straight steps a fade's curve is drawn in on a gain node. */
+const fadeSteps = 24
+type TrackLevel = { id: string; level: number }
+/** What plays now: the time on the audio clock, each bus's tracks with their own level, and the effects playing. */
+export type AudioState = { time: number; tracks: Record<TrackBus, TrackLevel[]>; effects: number }
 
 /**
- * Sound through the Web Audio API: a master volume with a music bus and an effects bus under it. Browsers keep sound
- * off until the person first touches or presses something, so it wakes on the first one.
+ * Sound through the Web Audio API (Facade, and the adapter the director and the voices are carried out by): a master
+ * volume with a music, an effects and a background bus under it. Browsers keep sound off until the person first touches
+ * or presses something, so it wakes on the first one; music and background sound asked for before then start at it,
+ * and effects asked for before then are dropped.
  */
 export function createAudio() {
   const context = new AudioContext()
   const master = context.createGain()
   master.connect(context.destination)
-  const buses: Record<Bus, GainNode> = { master, music: context.createGain(), effects: context.createGain() }
-  for (const bus of [buses.music, buses.effects]) bus.connect(master)
+  const buses: Record<Bus, GainNode> = {
+    master,
+    music: context.createGain(),
+    effects: context.createGain(),
+    background: context.createGain(),
+  }
+  for (const bus of [buses.music, buses.effects, buses.background]) bus.connect(master)
   const sounds = new Map<string, AudioBuffer>()
   // The volumes as they were last set. `gain` answers from these, not from the nodes: while sound is running, reading a
   // node's `gain.value` straight after setting it can give the value from before, because the audio thread writes it too.
-  const levels: Record<Bus, number> = { master: 1, music: 1, effects: 1 }
+  const levels: Record<Bus, number> = { master: 1, music: 1, effects: 1, background: 1 }
   let muted = false
   let started = 0
   const level = (bus: Bus): number => (bus === 'master' && muted ? 0 : levels[bus])
@@ -24,33 +39,111 @@ export function createAudio() {
     buses[bus].gain.value = level(bus)
   }
 
-  const wake = (): void => void context.resume().catch(() => {})
-  for (const type of ['pointerdown', 'keydown'] as const) globalThis.addEventListener?.(type, wake, { once: true })
+  // Every press, not only the first: a device can hold sound again later (a call, Safari's own pause). A finger's tap
+  // is let through on its way up too, where Safari on a phone or an iPad lets sound start.
+  const wake = (): void => {
+    if (context.state !== 'running') void context.resume().catch(() => {})
+  }
+  for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown'] as const) {
+    globalThis.addEventListener?.(type, wake)
+  }
+
+  const warned = new Set<string>()
+  /** A sound that is not loaded plays nothing, and says so once. */
+  const ready = (id: string): AudioBuffer | undefined => {
+    const buffer = sounds.get(id)
+    if (!buffer && !warned.has(id)) {
+      warned.add(id)
+      console.warn(`The sound "${id}" is not loaded, so it plays nothing.`)
+    }
+    return buffer
+  }
+  const source = (buffer: AudioBuffer, volume: number, bus: Bus) => {
+    const node = context.createBufferSource()
+    node.buffer = buffer
+    const gain = context.createGain()
+    gain.gain.value = volume
+    node.connect(gain).connect(buses[bus])
+    started += 1
+    return { node, gain }
+  }
 
   const playing = new Map<string, Set<AudioBufferSourceNode>>()
   /** The sounds looping now, by id: one copy each, so music asked for at the start of every game never stacks. */
   const looping = new Map<string, AudioBufferSourceNode>()
+  const voices = createVoices({ random: seededRandom(0x50f7) })
+  const sources = new Map<number, AudioBufferSourceNode>()
 
-  function play(id: string, options: SoundOptions = {}): void {
-    const buffer = sounds.get(id)
+  function play(id: string, options: QueuedSound['options'] = {}): void {
+    const buffer = ready(id)
     if (!buffer) return
-    if (options.loop === true && looping.has(id)) return
-    const source = context.createBufferSource()
-    source.buffer = buffer
-    source.loop = options.loop === true
-    const volume = context.createGain()
-    volume.gain.value = options.volume ?? 1
-    source.connect(volume).connect(buses[options.bus ?? 'effects'])
-    const voices = playing.get(id) ?? new Set<AudioBufferSourceNode>()
-    playing.set(id, voices)
-    voices.add(source)
-    if (source.loop) looping.set(id, source)
-    source.addEventListener('ended', () => {
-      voices.delete(source)
-      if (looping.get(id) === source) looping.delete(id)
+    const loop = options.loop === true
+    if (loop && looping.has(id)) return
+    // Before the first press an effect would only wait and then play late, in a burst with the rest.
+    if (!loop && context.state !== 'running') return
+    const voice = loop ? undefined : voices.start(id, context.currentTime, options.pitch ?? pitchSpread)
+    if (!loop && !voice) return
+    const { node } = source(buffer, options.volume ?? 1, options.bus ?? 'effects')
+    node.loop = loop
+    const copies = playing.get(id) ?? new Set<AudioBufferSourceNode>()
+    playing.set(id, copies)
+    copies.add(node)
+    if (loop) looping.set(id, node)
+    if (voice) {
+      node.playbackRate.value = voice.rate
+      sources.set(voice.voice, node)
+      for (const old of voice.evict) sources.get(old)?.stop()
+    }
+    node.addEventListener('ended', () => {
+      copies.delete(node)
+      if (looping.get(id) === node) looping.delete(id)
+      if (voice) {
+        voices.end(voice.voice)
+        sources.delete(voice.voice)
+      }
     })
-    source.start()
-    started += 1
+    node.start()
+  }
+
+  const lengthOf = (id: string): number => sounds.get(id)?.duration ?? 0
+  const directors = { music: createDirector(lengthOf), background: createDirector(lengthOf) }
+  const tracks: Record<TrackBus, Map<string, { node: AudioBufferSourceNode; gain: GainNode }>> = {
+    music: new Map(),
+    background: new Map(),
+  }
+  /** Carries out what a bus's director decided: gain ramps, start places and stops. */
+  function carry(bus: TrackBus, orders: Order[]): void {
+    for (const order of orders) {
+      if ('start' in order) {
+        const track = source(sounds.get(order.start) as AudioBuffer, 0, bus)
+        track.node.loop = true
+        track.node.start(order.at, order.offset)
+        tracks[bus].set(order.start, track)
+      } else if ('fade' in order) {
+        const gain = tracks[bus].get(order.fade)?.gain.gain
+        gain?.cancelScheduledValues(order.at)
+        gain?.setValueAtTime(order.from, order.at)
+        // The equal-power curve in short straight steps, which every browser ramps the same way.
+        for (let step = 1; step <= fadeSteps; step += 1) {
+          const progress = step / fadeSteps
+          const when = order.at + (order.until - order.at) * progress
+          gain?.linearRampToValueAtTime(fadeLevel(order.from, order.to, progress), when)
+        }
+      } else {
+        tracks[bus].get(order.stop)?.node.stop()
+        tracks[bus].delete(order.stop)
+      }
+    }
+  }
+  function ask(track: QueuedTrack): void {
+    const director = directors[track.track]
+    const now = context.currentTime
+    if (track.id === undefined) carry(track.track, director.stop(now))
+    // A track that is not loaded keeps what plays.
+    else if (ready(track.id)) carry(track.track, director.play(track.id, track.options, now))
+  }
+  const settle = (): void => {
+    for (const bus of ['music', 'background'] as const) carry(bus, directors[bus].settle(context.currentTime))
   }
 
   return {
@@ -59,13 +152,17 @@ export function createAudio() {
     async load(id: string, bytes: ArrayBuffer): Promise<void> {
       sounds.set(id, await context.decodeAudioData(bytes))
     },
-    /** Plays what the game whose context is `own` asked for with `playSound` since the last call. Once a frame. */
+    /** Plays what the game whose context is `own` asked for since the last call: sounds, music, background. Once a frame. */
     playQueued(own?: GameContext): void {
-      for (const sound of takeSounds(own)) play(sound.id, sound.options)
+      settle()
+      for (const asked of takeSounds(own)) {
+        if ('track' in asked) ask(asked)
+        else play(asked.id, asked.options)
+      }
     },
     /** Stops every copy of a sound, a looping one too; asked for again, it starts afresh. */
     stop(id: string): void {
-      for (const source of playing.get(id) ?? []) source.stop()
+      for (const node of playing.get(id) ?? []) node.stop()
       playing.get(id)?.clear()
       looping.delete(id)
     },
@@ -81,5 +178,15 @@ export function createAudio() {
     played: (): number => started,
     /** The volume a bus is set to, between 0 and 1: what its gain node is given. The master reads 0 while muted. */
     gain: (bus: string): number => (Object.hasOwn(levels, bus) ? level(bus as Bus) : 0),
+    /** What plays now, for the tests: each track's own level (before its bus), and how many effects play. */
+    state(): AudioState {
+      settle()
+      const time = context.currentTime
+      return {
+        time,
+        tracks: { music: directors.music.levels(time), background: directors.background.levels(time) },
+        effects: voices.count(),
+      }
+    },
   }
 }

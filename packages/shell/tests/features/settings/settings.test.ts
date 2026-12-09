@@ -157,6 +157,7 @@ test('settings written by the shell before Nano Stores (main ea60b9d) read back 
     touchOpacity: 100,
     palette: 0,
     readableFont: false,
+    background: 70,
   }
   const now = {
     ...old,
@@ -280,4 +281,19 @@ test('stored early times are whole ticks from 0 to 30; anything else throws the 
   expect(fitsSetting('bindings', [{ ...one[0], early: { jump: 1.5 } }])).toBe(false)
   expect(fitsSetting('bindings', [{ ...one[0], early: { jump: -1 } }])).toBe(false)
   expect(fitsSetting('bindings', [{ ...one[0], early: 'soon' }])).toBe(false)
+})
+
+test('Background sound starts at 70, keeps 0 and 100, and throws away 101 and "loud"; a screen file may name it', () => {
+  const store = memory()
+  const settings = createSettings(store, 'g', ['en'], asks(), one)
+  expect(settings.get('background')).toBe(70)
+  settings.set('background', 0)
+  expect(createSettings(store, 'g', ['en'], asks(), one).get('background')).toBe(0)
+  settings.set('background', 100)
+  expect(createSettings(store, 'g', ['en'], asks(), one).get('background')).toBe(100)
+  expect(fitsSetting('background', 101)).toBe(false)
+  expect(fitsSetting('background', 'loud')).toBe(false)
+  const kept = memory({ 'automata:g:settings': '{"background":101}' })
+  expect(createSettings(kept, 'g', ['en'], asks(), one).get('background')).toBe(70)
+  expect(settingNames).toContain('background')
 })

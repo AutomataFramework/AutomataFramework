@@ -12,6 +12,7 @@ export const settingNames = [
   'master',
   'music',
   'effects',
+  'background',
   'mute',
   'textSize',
   'contrast',

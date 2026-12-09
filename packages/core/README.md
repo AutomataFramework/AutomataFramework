@@ -14,6 +14,9 @@ A game names its actions in its controls file (`config/controls.json`). Each tic
 
 Each takes the player as a last number, from 0 for player 1: `isDown('jump', 1)` is player 2's.
 
+On a touch screen the stick stays in its place. A controls file that says `"touchStick": "floating"` has the stick
+come to the thumb wherever it lands on the stick's half of the screen; `"fixed"`, the same as leaving it out, keeps it.
+
 ### A press a little early: `takePress`
 
 A player often presses Jump a moment before their character lands. `wasPressed` is true only on the tick the press
@@ -75,3 +78,23 @@ gives one plain problem and the save already in the slot is kept. `remove(slot)`
 Call `checkpoint()` in `update` or a system when the player reaches something worth keeping: a star collected, a
 door passed, a boss beaten. The shell autosaves at the end of that step; many calls in one step are one save, and
 the mark is never part of the state, so hashes and replays stay the same. Pausing does not save.
+
+## Sound
+
+`update` only asks for sound; the page plays what was asked once a frame, so sound never changes the state, a hash,
+a save or a replay. Sounds are named in the game's manifest.
+
+- `playMusic('garden')`: music by name. It fades in over 1.5 s while what played before fades out, and it loops.
+  `playMusic('garden', { resume: true })` picks up where the track had got to. `stopMusic()` fades it out.
+- `playBackground('wind')` and `stopBackground()`: background sound (wind, a crowd) under the music, on its own
+  volume. It behaves as music does.
+- `playSound('chime')`: an effect. At most 16 play at once, the oldest stopping first; the same one asked again
+  within 0.1 s plays once; each copy is a little higher or lower. `{ pitch: 0 }` plays it as it is (a voice line, a
+  tune), and `{ pitch: 0.2 }` lets it vary more, up to 0.5.
+
+Ask for the music every step, from the state, not only when something changes: asking for the track that already
+plays does nothing, and after a load, a Continue or a retry the right track then plays by itself.
+
+A sound that did not load plays nothing, keeps what plays and is named once in a warning. Before the person first
+touches or presses (browsers keep sound off until then), music and background sound wait and start from their
+beginning; effects asked for are dropped, not played late.

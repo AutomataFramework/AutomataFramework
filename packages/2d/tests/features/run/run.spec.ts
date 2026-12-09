@@ -82,3 +82,39 @@ test('with no WebGPU the game draws with WebGL, and says so', async ({ page }) =
   expect(await page.evaluate(() => window.games[0]?.stats().renderer)).toBe('webgl')
   expect(await pixelOf(page, 'canvas', 28, 28)).toEqual([255, 210, 63])
 })
+
+test('a held picture the browser cancels, or a page left behind, stops the walk (4-h1)', async ({ page }) => {
+  await openRunPage(page)
+  await page.evaluate(() => (window.games = [window.runWalker()]))
+  await page.waitForFunction(() => window.games[0]?.ready)
+  const finger = (type: string, pointerId = 1) =>
+    page.evaluate(
+      ([kind, id]) => {
+        const canvas = document.querySelector('canvas') as HTMLCanvasElement
+        const at = canvas.getBoundingClientRect()
+        const init = { pointerId: id, pointerType: 'touch', bubbles: true, clientX: at.x + 20, clientY: at.y + 20 }
+        canvas.dispatchEvent(new PointerEvent(kind, init))
+      },
+      [type, pointerId] as const,
+    )
+  const x = () => page.evaluate(() => window.games[0]?.state().game.x ?? 0)
+  const walksThenStops = async (end: () => Promise<unknown>) => {
+    await finger('pointerdown')
+    const from = await x()
+    await page.waitForFunction((f) => (window.games[0]?.state().game.x ?? 0) > f + 5, from)
+    await end()
+    // Taken a few frames apart, the square stands still once the finger is gone.
+    await page.waitForTimeout(100)
+    const stopped = await x()
+    await page.waitForTimeout(300)
+    expect(await x()).toBe(stopped)
+  }
+  await walksThenStops(() => finger('pointercancel'))
+  await walksThenStops(() => page.evaluate(() => window.dispatchEvent(new Event('blur'))))
+  // A second finger lifted is not the one holding the picture: the walk goes on until that one lifts.
+  await finger('pointerdown')
+  await finger('pointerup', 2)
+  const still = await x()
+  await page.waitForFunction((f) => (window.games[0]?.state().game.x ?? 0) > f + 5, still)
+  await finger('pointerup')
+})

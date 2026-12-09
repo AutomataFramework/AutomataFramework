@@ -106,6 +106,28 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | The browser's Back goes back one step at a time, pauses play, and leaves the page from the first screen | `packages/shell/tests/journeys/back.spec.ts` | "16: Back goes back one screen per press, pauses play, leaves a waiting action, and leaves the page from the menu" |
 | A game that turns the Back gesture off leaves the page history alone | `packages/shell/tests/journeys/back.spec.ts` | "16: with "backGesture": false the shell pushes nothing, so Back leaves the page at once" |
 | In a frame the shell leaves the page history alone | `packages/shell/tests/journeys/back.spec.ts` | "16: inside a frame the shell leaves the page history alone" |
+| The next episode fades to its own music, menus keep it, and a save brings its own track back, after a reload too | `packages/shell/tests/journeys/sound.spec.ts` | "episode two fades to its own track, menus keep it, a save from episode one brings its track back, also after a reload" |
+| A burst of effects never has more than 16 playing, and the music and wind are never stopped for room | `packages/shell/tests/journeys/sound.spec.ts` | "5: a burst of 40 effects never has more than 16 playing at once" |
+| Playing a frame's sounds stays under 1 ms, and the test game's sound files stay small | `packages/shell/tests/journeys/sound.spec.ts` | "12: playing a frame's list of 64 asks takes under 1 ms at the median of 100 frames" |
+| The test game sound files stay under 400,000 bytes | `packages/shell/tests/journeys/sound.spec.ts` | "12: the test game sound files together stay under 400,000 bytes" |
+| The Background sound slider by touch, keys or a pad sets its own bus; Mute silences it | `packages/shell/tests/journeys/sound.spec.ts` | "alone sets its own bus, and Mute silences it with the rest" |
+| The Sound screen fits at every size, text size and language, with the letters on and off | `packages/shell/tests/journeys/sound.spec.ts` | "9: at each size, text size and language, with the letters on and off, no row is cut, short or overlapping, and Back is reached" |
+| The Sound screen in an example's short box shows a whole row and Back | `packages/shell/tests/journeys/sound.spec.ts` | "9: in the example's short box (640 by 360, the game's box 212 px tall), a whole row shows and Back is in view" |
+| Before the first press music waits and effects are dropped | `packages/shell/tests/journeys/sound.spec.ts` | "11: before the first press music and wind wait and effects are dropped; at the press they start from the beginning" |
+| A sound file that is slow does not hold the game up, and plays once it arrives | `packages/shell/tests/journeys/sound.spec.ts` | "edge case: a sound file that never answers does not hold the game up, and plays from when it arrives" |
+| A second track that fails keeps the first playing and is named once; nothing is fetched offline | `packages/shell/tests/journeys/sound.spec.ts` | "edge case: a second track that fails keeps the first playing, says so once by name, and nothing is fetched offline" |
+| A slider is a loudness: 0 silent, 100 full, the same step in decibels | `packages/shell/tests/features/sound/sound.test.ts` | "a slider sets a loudness, not a linear gain: 0 is silent, 100 is full, and each step is the same change in decibels" |
+| Music fades between tracks on real gain nodes | `packages/core/tests/features/audio/audio.spec.ts` | "criterion 8: music fades in on its own gain node, and a new track fades the old one out" |
+| The same track asked every frame is one copy; resume starts where it was | `packages/core/tests/features/audio/audio.spec.ts` | "criteria 2 and 3: the same track asked every frame makes one copy; resume starts where it was" |
+| 40 effects at once leave 16 playing, each a little higher or lower | `packages/core/tests/features/audio/audio.spec.ts` | "criteria 5 and 7: 40 effects at once leave 16 playing, each a little higher or lower; pitch 0 is none" |
+| A track that is not loaded keeps what plays and warns once | `packages/core/tests/features/audio/audio.spec.ts` | "criterion 10: a track that is not loaded plays nothing, keeps what plays, and warns once naming it" |
+| Before the first press music waits; effects are dropped (core) | `packages/core/tests/features/audio/audio.spec.ts` | "criterion 11: before the first press music waits and starts from its beginning; effects are dropped" |
+| Background sound plays on its own bus | `packages/core/tests/features/audio/audio.spec.ts` | "criterion 4: background sound plays on its own bus and never touches the music" |
+| A change of music mid-fade never jumps | `packages/core/tests/features/audio/director.test.ts` | "criterion 1: a change mid-fade starts from the levels as they are, with no jump" |
+| A track can resume where it was | `packages/core/tests/features/audio/director.test.ts` | "criterion 3: a track can resume where it was, wrapped to its length; without resume it starts again" |
+| The same sound twice within 0.1 s plays once | `packages/core/tests/features/audio/voices.test.ts` | "criterion 6: the same sound again within 0.1 s is dropped; at 0.1 s it plays" |
+| Sound never changes the game state, its hash or its replay | `packages/core/tests/features/audio/queue.test.ts` | "criterion 7: a game playing 50 sounds a step has the same state hash and replay as one playing none" |
+| Two games never share their music or background sound | `packages/core/tests/features/context/apart.test.ts` | "two games never share their music or background sound" |
 
 ## Changing a game's files (`shell`, `core`)
 
@@ -192,6 +214,12 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A game draws with WebGPU where the browser has it, else WebGL | `packages/2d/tests/features/run/webgpu.spec.ts` | "with WebGPU on, the game draws with WebGPU, and keeps drawing its shape" |
 | Things with a shape, picture or words are drawn by the draw system, as by hand | `packages/2d/tests/features/draw/draw.spec.ts` | "things drawn by the draw system match the hand-drawn twin, pixel for pixel" |
 | A game keeps its things in an ECS world, and replays and saves keep them | `packages/core/tests/features/world/world.test.ts` | "property: a game with 200 entities, added and removed as it plays, replays to the same hash ten times" |
+| A held picture the browser cancels, or a page left behind, stops a game with no shell | `packages/2d/tests/features/run/run.spec.ts` | "a held picture the browser cancels, or a page left behind, stops the walk (4-h1)" |
+| A finger just past a button presses it; where two rings meet the nearer wins; never a mouse | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "13: a finger 12 px past Jump jumps; where two rings meet the nearer button wins; a mouse never near-misses" |
+| A floating stick comes to the thumb and goes home when let go | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "14: a floating stick comes to the thumb, walks the square, and goes home when let go" |
+| The on-screen controls start 8 px apart or more, 8 px inside the edges and clear of the pause button, in a 212 px game box under the top bar too | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "15: the on-screen controls start apart, 8 px or more between any two, from the edges and the pause button (4-o)" |
+| No near miss while the layout editor is open, or on the pause button | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "13, never: no near miss while the layout editor is open, or for a finger on the pause button in a ring" |
+| A second finger lifted does not stop a walk | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "16: holding the picture, a second finger pressing and lifting Jump does not stop the walk (4-h2)" |
 
 ## Making art (`art`)
 
@@ -253,3 +281,11 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | The strip follows a change to Spanish at once | `packages/shell/tests/journeys/controls-banner.spec.ts` | "13: in Spanish at once, with the words of every slide" |
 | Long Spanish hints on a 320 px page scroll inside their slide, and nothing overlaps | `packages/shell/tests/journeys/controls-banner.spec.ts` | "13: eight long Spanish actions on a 320 px page scroll inside their slide, and nothing overlaps" |
 | The strip works with the keyboard alone and is read out by a screen reader | `packages/shell/tests/journeys/controls-banner.spec.ts` | "14: Tab reaches Previous and Next with a focus ring; a screen reader hears the region, each slide and which is in use" |
+| The "may run slowly" notice sits at the bottom middle and covers no title, HUD part, button, control or Back, at every size | `packages/shell/tests/journeys/small-screens.spec.ts` | "notice covers nothing on the menu, Settings, pause and play" |
+| In play the pause button is read aloud as "Pause" | `packages/shell/tests/journeys/small-screens.spec.ts` | "19: in play the pause button is read aloud as" |
+| On a sideways small phone and in the 212 px box every menu, pause and win button shows without scrolling | `packages/shell/tests/journeys/small-screens.spec.ts` | "every button of the menu, pause and win screens shows whole without scrolling" |
+| Taller boxes keep menus in one column | `packages/shell/tests/journeys/small-screens.spec.ts` | "20: at this profile's size a menu keeps one column" |
+| With buttons two to a row, Up and Down walk them in order and Left and Right stay in a row | `packages/shell/tests/journeys/small-screens.spec.ts` | "Up and Down walk them in reading order and Left and Right stay in a row" |
+| In the 212 px box the pause screen under "can't keep saves" shows the title, the notice and all of Resume | `packages/shell/tests/journeys/small-screens.spec.ts` | "the pause screen under the can't-keep-saves notice shows its title, the notice and the whole of Resume" |
+| A short scrolled list has no top fade | `packages/shell/tests/journeys/small-screens.spec.ts` | "5-e: a scrolled list under 6em tall has no top fade, so the top and bottom fades never meet over its row" |
+| A built game keeps the debug library's licence line | `packages/tools/tests/features/commands/debug-licence.test.ts` | "each chunk of the ?debug library in a built game starts with its licence line" |

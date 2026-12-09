@@ -17,6 +17,7 @@
 /** @typedef {{}} Asksaveoverbody3Inputs */
 /** @typedef {{}} AutosaveInputs */
 /** @typedef {{}} BackInputs */
+/** @typedef {{}} BackgroundInputs */
 /** @typedef {{}} BiggerInputs */
 /** @typedef {{}} BuzzInputs */
 /** @typedef {{}} CancelInputs */
@@ -156,6 +157,7 @@
 /** @typedef {{}} Palettegreen1Inputs */
 /** @typedef {{}} Palettenormal1Inputs */
 /** @typedef {{}} Palettered1Inputs */
+/** @typedef {{}} PauseInputs */
 /** @typedef {{}} PausedInputs */
 /** @typedef {{}} Picklanguage1Inputs */
 /** @typedef {{}} Pinchin1Inputs */
@@ -241,6 +243,7 @@ export const asksaveover2: (inputs: Asksaveover2Inputs) => LocalizedString;
 export const asksaveoverbody3: (inputs: Asksaveoverbody3Inputs) => LocalizedString;
 export const autosave: (inputs: AutosaveInputs) => LocalizedString;
 export const back: (inputs: BackInputs) => LocalizedString;
+export const background: (inputs: BackgroundInputs) => LocalizedString;
 export const bigger: (inputs: BiggerInputs) => LocalizedString;
 export const buzz: (inputs: BuzzInputs) => LocalizedString;
 export const cancel: (inputs: CancelInputs) => LocalizedString;
@@ -380,6 +383,7 @@ export const paletteblue1: (inputs: Paletteblue1Inputs) => LocalizedString;
 export const palettegreen1: (inputs: Palettegreen1Inputs) => LocalizedString;
 export const palettenormal1: (inputs: Palettenormal1Inputs) => LocalizedString;
 export const palettered1: (inputs: Palettered1Inputs) => LocalizedString;
+export const pause: (inputs: PauseInputs) => LocalizedString;
 export const paused: (inputs: PausedInputs) => LocalizedString;
 export const picklanguage1: (inputs: Picklanguage1Inputs) => LocalizedString;
 export const pinchin1: (inputs: Pinchin1Inputs) => LocalizedString;
@@ -474,6 +478,7 @@ export type Asksaveover2Inputs = {
 export type Asksaveoverbody3Inputs = {};
 export type AutosaveInputs = {};
 export type BackInputs = {};
+export type BackgroundInputs = {};
 export type BiggerInputs = {};
 export type BuzzInputs = {};
 export type CancelInputs = {};
@@ -628,6 +633,7 @@ export type Paletteblue1Inputs = {};
 export type Palettegreen1Inputs = {};
 export type Palettenormal1Inputs = {};
 export type Palettered1Inputs = {};
+export type PauseInputs = {};
 export type PausedInputs = {};
 export type Picklanguage1Inputs = {};
 export type Pinchin1Inputs = {};

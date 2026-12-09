@@ -63,8 +63,10 @@ describe('the built shell', async () => {
     expect(shipped).toContain('THIRD_PARTY_NOTICES.md')
     for (const holder of ['Copyright (c) 2025 Mori', 'Omar Cornut']) expect(notices).toContain(holder)
     expect(notices).toContain('The above copyright notice and this permission notice shall be included')
+    // `vite.js` is the Node plugin, which holds the licence line to put back in a game's build (PG-f N10), not the library.
     const library = files.filter(
-      (file) => file.endsWith('.js') && file !== 'index.js' && /jsimgui|Dear ImGui/.test(read(file)),
+      (file) =>
+        file.endsWith('.js') && !['index.js', 'vite.js'].includes(file) && /jsimgui|Dear ImGui/.test(read(file)),
     )
     expect(library.length).toBeGreaterThanOrEqual(2)
     for (const file of library) expect(read(file).slice(0, 300)).toMatch(/MIT.*THIRD_PARTY_NOTICES\.md/s)

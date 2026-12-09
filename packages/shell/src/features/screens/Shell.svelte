@@ -104,6 +104,18 @@
     const now = all.indexOf(document.activeElement as HTMLElement)
     focus(all[now < 0 ? (step > 0 ? 0 : all.length - 1) : (now + step + all.length) % all.length])
   }
+  /** In a menu of two buttons to a row, Left and Right move only to the button beside, on the same row. */
+  function alongRow(step: 1 | -1): boolean {
+    const now = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const list = now?.closest('.items.pairs')
+    if (!now || !list) return false
+    const top = now.getBoundingClientRect().top
+    const beside = [...list.querySelectorAll<HTMLElement>(':scope > button')].filter(
+      (one) => Math.abs(one.getBoundingClientRect().top - top) < 2,
+    )
+    focus(beside[beside.indexOf(now) + step])
+    return true
+  }
   const onSplash = (): boolean => $view.kind === 'screen' && $view.screen.layout === 'splash'
 
   /** A slider keeps left and right for its value; every other arrow moves focus along the list. */
@@ -117,6 +129,7 @@
     }
     // In play the arrows are the game's; while an action waits for its new key, the arrow is that key.
     if ($view.kind === 'play' || $capturing !== null || onSplash() || slides(document.activeElement, key)) return false
+    if ((key === 'ArrowLeft' || key === 'ArrowRight') && alongRow(key === 'ArrowLeft' ? -1 : 1)) return true
     moveFocus(key === 'ArrowUp' || key === 'ArrowLeft' ? -1 : 1)
     return true
   }
@@ -212,6 +225,7 @@
       else moveFocus(1)
       return
     }
+    if ((command === 'left' || command === 'right') && alongRow(command === 'left' ? -1 : 1)) return
     moveFocus(command === 'up' || command === 'left' ? -1 : 1)
   }
   /** One step back, as Escape takes it: a dialog closed, a waiting action left as it was, play paused, a screen back. */
@@ -254,7 +268,7 @@
       {#if editing}<TouchControls editing />{/if}
       <div
         class={[
-          'view absolute inset-0',
+          'view absolute inset-0 pb-(--popups)',
           screen.layout === 'splash'
             ? 'splashing block pointer-events-auto'
             : screen.layout === 'panel'
@@ -273,7 +287,7 @@
     {/if}
     {#if modal}
       <div
-        class="modal absolute inset-0 z-3 [container-type:size] flex items-end justify-center pointer-events-auto @min-[600px]:items-center"
+        class="modal absolute inset-0 z-3 pb-(--popups) [container-type:size] flex items-end justify-center pointer-events-auto @min-[600px]:items-center"
       >
         <div class="scrim absolute inset-0 bg-(--scrim)" use:enter={'scrim'}></div>
         {#key modal}<Dialog dialog={modal} {t} look={host.look} answer={answerModal} />{/key}

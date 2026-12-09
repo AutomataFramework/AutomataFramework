@@ -2,6 +2,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte'
 import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
+import { debugLicence } from './src/features/debug/licence.ts'
 
 // `dist/index.js` and the Vite plugin `dist/vite.js`, with the screens' Svelte compiled in and their styles (Tailwind's too) carried inside it, plus the
 // `?debug` window's own chunks (below). The other packages, Svelte's runtime and every runtime package (anime.js for the
@@ -33,9 +34,7 @@ export const debugAliases = [
 
 /** Atop each chunk of the `?debug` library: its licence, which goes with every copy (the full text ships beside it). */
 export const debugBanner = (chunk: { moduleIds: string[] }): string =>
-  chunk.moduleIds.some((id) => id.includes('jsimgui'))
-    ? '/*! jsimgui (c) 2025 Mori and Dear ImGui (c) Omar Cornut, MIT licence: see THIRD_PARTY_NOTICES.md */'
-    : ''
+  chunk.moduleIds.some((id) => id.includes('jsimgui')) ? debugLicence : ''
 
 export default defineConfig({
   resolve: { alias: debugAliases },

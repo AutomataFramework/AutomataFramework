@@ -28,7 +28,7 @@ Open it in a real browser: the Chromium and Playwright the container already has
 Open http://127.0.0.1:8123/ at 1280 by 720. A new browser first asks "Pick your language" (English, Español, then
 "Go on"), then warns about flashing lights ("OK, let's play"), then shows the splash ("Tap or press any key to skip").
 The main screen is the menu: "Test Game" over the big "New game", "Settings ›" and "Bring in a save" buttons, the game
-dimmed behind it. In a container a note at the top says the device has no graphics card; its × closes it.
+dimmed behind it. In a container a note at the bottom middle says the device has no graphics card; its × closes it.
 
 ## The journeys
 

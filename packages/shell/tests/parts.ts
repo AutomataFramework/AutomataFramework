@@ -1,4 +1,4 @@
-// The shell's parts: its feature folders grouped into fourteen named parts, each with its own line budget. Both the
+// The shell's parts: its feature folders grouped into sixteen named parts, each with its own line budget. Both the
 // architecture test and `scripts/check-line-budgets.ts` read this table, so it is the one place the grouping lives.
 //
 // Two rules keep it true:
@@ -17,15 +17,21 @@ export type Part = { name: string; budget: number; features: string[] }
 export const parts: Part[] = [
   { name: 'base', budget: 800, features: ['formats', 'words', 'bus', 'settings'] },
   { name: 'look', budget: 550, features: ['theme'] },
-  { name: 'page', budget: 550, features: ['graphics', 'page', 'sound', 'top-bar', 'press-to-start'] },
+  { name: 'page', budget: 550, features: ['graphics', 'page', 'top-bar', 'press-to-start'] },
+  // Split out of `page` for step 6's sound (owner card D2, 2026-12-09 02:22 UTC).
+  { name: 'sound', budget: 200, features: ['sound'] },
   { name: 'input', budget: 600, features: ['remap', 'device'] },
   { name: 'access', budget: 450, features: ['access'] },
+  // 1200 -> 1210 for step 6's notice at the bottom middle (owner card, 2026-12-09 04:35 UTC).
   {
     name: 'pieces',
-    budget: 1200,
+    budget: 1210,
     features: ['parts', 'loading', 'error', 'host', 'hud', 'frame-counter', 'startup', 'controls-banner'],
   },
-  { name: 'controls', budget: 700, features: ['touch-controls', 'controls-screen'] },
+  // `touch` and `controls` were one part (700), split for step 6's touch (owner card D2, 2026-12-09 02:22 UTC).
+  // 450 -> 460: the controls' places come from their own box's height, not the page's (owner's overnight go, 2026-12-09).
+  { name: 'touch', budget: 460, features: ['touch-controls'] },
+  { name: 'controls', budget: 400, features: ['controls-screen'] },
   // Split out of `pieces`, `flow` and `start` for step 5's saves (owner card D4, 2026-12-08 19:41 UTC).
   { name: 'saves', budget: 350, features: ['saves-screen'] },
   { name: 'screens', budget: 850, features: ['screens'] },

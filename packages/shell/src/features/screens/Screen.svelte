@@ -15,6 +15,14 @@
   import * as ui from '../theme/classes.ts'
   import { deviceShows } from './when.ts'
 
+  // In a short box (16em: a phone sideways under a page's bars, a small frame) a smaller title, no line above it and rows
+  // 44 px tall show a row between title and Back. Up to 46em (720 px) the card packs a little, so Sound shows all rows.
+  const short = {
+    card: '[@container(max-height:16em)]:max-h-full [@container(max-height:16em)]:gap-7 [@container(max-height:16em)]:pt-5 [@container(max-height:16em)]:pb-5 [@container(16em<height<=46em)]:pt-8 [@container(16em<height<=46em)]:pb-8',
+    hidden: '[@container(max-height:16em)]:hidden',
+    title: '[@container(max-height:16em)]:text-[length:min(1.3em,7cqw)]',
+    list: '[@container(max-height:16em)]:gap-3 [@container(max-height:16em)]:[&>.item]:min-h-[44px] [@container(max-height:16em)]:[&>.item]:py-1 [@container(16em<height<=46em)]:gap-4',
+  }
   let { screen }: { screen: Screen } = $props()
   const host = getContext<Host>('host')
   const { t, settings, hasSave, stageWidth, notice, canSkip, has } = host
@@ -57,13 +65,21 @@
 
   let more = $state(false)
   let above = $state(false)
-  // The last 2.2em of the list fades while more is hidden below, and the first 2.2em while some is hidden above.
+  // A menu whose buttons in one column do not fit the box puts them two to a row after its main button. A new size of
+  // box starts again from one column.
+  let pairs = $state(false)
+  const resized = (): void => void (pairs = false)
+  const menu = $derived(!rows && items.length > 2 && items.every((item) => item.type === 'button'))
+  // The last 2.2em of the list fades while more is hidden below, and the first 2.2em while some is hidden above, unless
+  // the list is under 6em tall, where the two fades would meet over its one row.
   function fade(node: HTMLElement) {
     const check = (): void => {
+      if (menu && node.scrollHeight - node.clientHeight > 1) pairs = true
       more = node.scrollHeight - node.clientHeight - node.scrollTop > 6
-      above = node.scrollTop > 6
+      above = node.scrollTop > 6 && node.clientHeight > 6 * parseFloat(getComputedStyle(node).fontSize)
     }
     node.addEventListener('scroll', check)
+    addEventListener('resize', resized)
     const watcher = new ResizeObserver(check)
     watcher.observe(node)
     for (const child of node.children) watcher.observe(child)
@@ -71,6 +87,7 @@
     return {
       destroy(): void {
         node.removeEventListener('scroll', check)
+        removeEventListener('resize', resized)
         watcher.disconnect()
       },
     }
@@ -100,20 +117,27 @@
   </div>
 {:else}
   <section
-    class={['screen', ui.card, panel ? ['panel', ui.short] : ui.tall]}
+    class={['screen', ui.card, panel ? ['panel', ui.short] : [ui.tall, short.card]]}
     aria-label={screen.title ? $t(screen.title) : undefined}
     use:shape={{ corner: host.look.corners.card, curved }}
     use:enter={'card'}
   >
     {#if screen.title}
       <header class={ui.header}>
-        {#if screen.above}<p class="eyebrow {ui.eyebrow}">{$t(screen.above)}</p>{/if}
-        <h1 class={[ui.title, panel ? ui.smallTitle : ui.bigTitle]}>{$t(screen.title)}</h1>
+        {#if screen.above}<p class="eyebrow {ui.eyebrow} {short.hidden}">{$t(screen.above)}</p>{/if}
+        <h1 class={[ui.title, panel ? ui.smallTitle : [ui.bigTitle, short.title]]}>{$t(screen.title)}</h1>
       </header>
     {/if}
     {#if $notice}<p class="notice {ui.notice}" role="alert" use:enter={'pop'}>{$notice}</p>{/if}
     <div
-      class={['items', ui.list, { more, rows }, above ? (more ? ui.fadesBoth : ui.fadesAbove) : more && ui.fades]}
+      class={[
+        'items',
+        ui.list,
+        short.list,
+        { more, rows, pairs },
+        pairs && 'grid! grid-cols-2 gap-x-5.5 [&>.item:not(.primary)]:px-6 [&>.primary]:col-span-2',
+        above ? (more ? ui.fadesBoth : ui.fadesAbove) : more && ui.fades,
+      ]}
       use:fade
       bind:this={list}
     >

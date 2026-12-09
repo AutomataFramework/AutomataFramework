@@ -11,6 +11,8 @@ export type Settings = {
   master: number
   music: number
   effects: number
+  /** Background sound (wind, a crowd), on its own bus under the music. */
+  background: number
   mute: boolean
   textSize: 0 | 1 | 2
   contrast: 0 | 1 | 2
@@ -101,6 +103,7 @@ const fits: { [Key in SettingName]: (value: unknown) => boolean } = {
   master: (v) => typeof v === 'number' && v >= 0 && v <= 100,
   music: (v) => typeof v === 'number' && v >= 0 && v <= 100,
   effects: (v) => typeof v === 'number' && v >= 0 && v <= 100,
+  background: (v) => typeof v === 'number' && v >= 0 && v <= 100,
   mute: (v) => typeof v === 'boolean',
   textSize: (v) => levelOf(v, 2),
   contrast: (v) => levelOf(v, 2),
@@ -170,6 +173,7 @@ export function createSettings(
     master: 80,
     music: 60,
     effects: 80,
+    background: 70,
     mute: false,
     textSize: asks.fontPx > 20 ? 2 : asks.fontPx > 16 ? 1 : 0,
     contrast: asks.moreContrast ? 1 : 0,

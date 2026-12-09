@@ -17,6 +17,8 @@ test('splash to menu to play to pause to menu, then a win and a lose', async ({ 
   await choose(page, 'New game')
   await screenIs(page, 'play')
   await expect(page.getByText('Stars')).toBeVisible()
+  // A game not yet stepped has nothing to lose, so Main menu would leave without asking: play one step first.
+  await page.waitForFunction(() => window['__automata'].state().tick > 0)
 
   // Pause, and leaving for the main menu asks first: play since the last save would be lost.
   await pause(page)

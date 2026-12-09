@@ -60,10 +60,14 @@ export function createSession<GameState>(options: {
   const { game, own, stage, bindings, saves, feed, events } = options
   const reader = options.controls ? readInputs(options.controls, bindings, { surface: stage.canvas }) : undefined
   let pointer: [number, number] | null = null
-  stage.canvas.addEventListener('pointerdown', (e) => (pointer = stage.pointAt(e.clientX, e.clientY)))
-  stage.canvas.addEventListener('pointermove', (e) => pointer && (pointer = stage.pointAt(e.clientX, e.clientY)))
-  // A finger the browser takes for a scroll or a gesture ends in a cancel, never an up; a page left behind ends in a blur.
-  for (const ends of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(ends, () => (pointer = null))
+  let finger = -1
+  // A finger a touch control took comes here handled; only the picture's own finger lifted or cancelled lets go (4-h2).
+  const held = (e: PointerEvent): unknown =>
+    !e.defaultPrevented && ((finger = e.pointerId), (pointer = stage.pointAt(e.clientX, e.clientY)))
+  stage.canvas.addEventListener('pointerdown', held)
+  stage.canvas.addEventListener('pointermove', (e) => pointer && e.pointerId === finger && held(e))
+  for (const ends of ['pointerup', 'pointercancel', 'blur'])
+    window.addEventListener(ends, (e) => (!(e instanceof PointerEvent) || e.pointerId === finger) && (pointer = null))
   const real = (): Inputs => {
     const inputs = reader?.read() ?? [{ down: [], sticks: {} }]
     const first = inputs[0]

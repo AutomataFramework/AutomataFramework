@@ -1,0 +1,530 @@
+// Step 6, criteria 18 to 20: small screens. The "may run slowly" notice sits at the bottom middle and covers no title,
+// HUD part, button, on-screen control or Back; the pause button is read aloud as "Pause"; and a menu whose buttons in one
+// column would not fit the game's box puts them two to a row after its main button. Each is measured at this profile's
+// size, on the small phone held sideways with the top bar and the controls strip on (667 by 375), and in the example's
+// short box (640 by 360, the game's box 212 px tall), with the pause screen under the can't-keep-saves notice there.
+import type { Page, TestInfo } from '@playwright/test'
+import { expect, framed, frames, open, padPress, padStandIn, reopened, screenIs, test, walkTo } from '../lib/fixture.ts'
+
+type Size = { name: string; viewport?: { width: number; height: number }; page?: boolean }
+type Box = { left: number; top: number; right: number; bottom: number }
+
+const sideways: Size = { name: 'the small phone held sideways', viewport: { width: 667, height: 375 }, page: true }
+const shortBox: Size = { name: "the example's 212 px box", viewport: { width: 640, height: 212 } }
+const sizes: Size[] = [{ name: "this profile's size" }, sideways, shortBox]
+/** The words tests 18 and 20 (E2) look for, in each language they run in. */
+const said = {
+  en: {
+    slow: 'no graphics card',
+    close: 'Close',
+    saves: "can't keep saves",
+    buttons: ['Resume', 'Save', 'Load', 'Settings', 'Main menu'],
+  },
+  es: {
+    slow: 'tarjeta gráfica',
+    close: 'Cerrar',
+    saves: 'no puede guardar partidas',
+    buttons: ['Seguir jugando', 'Guardar', 'Cargar', 'Ajustes', 'Menú principal'],
+  },
+}
+
+const send = (page: Page, event: string): Promise<void> => page.evaluate((e) => window['__automata'].send(e), event)
+const settled = (page: Page): Promise<unknown> =>
+  page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+const notice = (page: Page) => page.locator('.automata-shell .popup')
+
+/** A picture of the page, kept as a file beside the test's results and on its report, for the screens page. */
+async function shoot(page: Page, info: TestInfo, name: string): Promise<void> {
+  const path = info.outputPath(`${name.replaceAll(/[^\w-]+/g, '-')}.png`)
+  await page.screenshot({ path })
+  await info.attach(name, { path, contentType: 'image/png' })
+}
+
+/**
+ * A pop-up with no button leaves after 5 seconds. Here it stays, as for a player who has not read it yet, so each
+ * screen is measured with it up.
+ */
+const noticeStays = (page: Page): Promise<unknown> =>
+  page.addInitScript(() => {
+    const later = window.setTimeout
+    window.setTimeout = ((run: TimerHandler, ms?: number, ...rest: unknown[]) =>
+      ms === 5000 ? 0 : later(run, ms, ...rest)) as typeof window.setTimeout
+  })
+
+/** WebGL names a software renderer, as on a device with no graphics card, so the notice shows on every browser. */
+const noGraphicsCard = (page: Page): Promise<unknown> =>
+  page.addInitScript(() => {
+    const renderer = 0x92_46
+    const proto = WebGLRenderingContext.prototype
+    const parameter = proto.getParameter
+    const extension = proto.getExtension
+    proto.getParameter = function getParameter(this: WebGLRenderingContext, name: number) {
+      return name === renderer ? 'SwiftShader' : parameter.call(this, name)
+    } as typeof parameter
+    proto.getExtension = function getExtension(this: WebGLRenderingContext, name: string) {
+      const found = extension.call(this, name as 'WEBGL_multi_draw')
+      return found ?? (name === 'WEBGL_debug_renderer_info' ? { UNMASKED_RENDERER_WEBGL: renderer } : null)
+    } as typeof extension
+  })
+
+/** Keeps these settings before the game reads them. */
+const keep = (page: Page, settings: Record<string, unknown>): Promise<unknown> =>
+  page.addInitScript((kept) => localStorage.setItem('automata:test-game:settings', JSON.stringify(kept)), settings)
+
+/** A device that cannot keep saves from the moment the test says so, as a full device or private browsing. */
+const savesRefused = (page: Page): Promise<unknown> =>
+  page.addInitScript(() => {
+    const set = Storage.prototype.setItem
+    Storage.prototype.setItem = function setItem(key: string, value: string) {
+      if ((window as unknown as { refuse?: boolean }).refuse && key.includes(':save:'))
+        throw new DOMException('The quota has been exceeded.', 'QuotaExceededError')
+      set.call(this, key, value)
+    }
+  })
+
+/**
+ * Opens the game at `size` and answers the start-up questions as a player does, leaving the pop-ups up. With `page`,
+ * the game is shown as an example is, with the top bar above it and the controls strip under it.
+ */
+async function opened(
+  page: Page,
+  served: { built: string; url: string },
+  size: Size,
+  { query = '', notice: kept = false }: { query?: string; notice?: boolean } = {},
+) {
+  if (size.viewport) await page.setViewportSize(size.viewport)
+  const copy = size.page
+    ? await framed(served.built, { controlsBanner: true, topBar: {} }, { start: 'own' })
+    : undefined
+  await open(page, copy?.url ?? served.url, query, 'left')
+  // oxlint-disable no-await-in-loop -- one question at a time, looking after each
+  for (let tries = 0; tries < 40; tries += 1) {
+    const now = await page.evaluate(() => ({
+      started: window['__automata'].started,
+      screen: window['__automata'].screen(),
+      modal: document.querySelector('.automata-shell .modal button.primary') !== null,
+    }))
+    if (now.started && !now.modal && now.screen !== 'pick-language') break
+    if (now.modal) await page.locator('.automata-shell .modal button.primary').click()
+    else if (now.screen === 'pick-language') await page.getByRole('button', { name: 'Go on', exact: true }).click()
+    await frames(page, 2)
+  }
+  await frames(page, 2)
+  // Where the test is not about the notice, the player closes it.
+  if (!kept && (await notice(page).count()) > 0) await notice(page).locator('.close').click()
+  // oxlint-enable no-await-in-loop
+  return copy
+}
+
+/** What the notice covers now, and whether all of it shows whole inside the game's box, its words unbroken. */
+const noticeProblems = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const problems: string[] = []
+    // oxlint-disable-next-line consistent-function-scoping -- it runs in the page, so it must be written inside it
+    const named = (part: Element): string =>
+      (part.getAttribute('aria-label') ?? part.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40)
+    // oxlint-disable-next-line consistent-function-scoping -- it runs in the page, so it must be written inside it
+    const meets = (a: Box, b: Box): boolean =>
+      a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1
+    const stage = document.querySelector('.automata-shell')?.getBoundingClientRect()
+    const list = document.querySelector('.automata-shell .view .items')?.getBoundingClientRect()
+    // A row scrolled out of its list is hidden by the list: only the part of it that shows counts.
+    const seen = (part: Element): Box | undefined => {
+      const own = part.getBoundingClientRect()
+      const inList = list !== undefined && part.closest('.items') !== null
+      const top = inList ? Math.max(own.top, list.top) : own.top
+      const bottom = inList ? Math.min(own.bottom, list.bottom) : own.bottom
+      return bottom - top > 1 && own.width > 0 ? { top, bottom, left: own.left, right: own.right } : undefined
+    }
+    const parts = document.querySelectorAll(
+      '.automata-shell .view h1, .automata-shell .view .eyebrow, .automata-shell .view button, .automata-shell .view .notice, .automata-shell .hud .chip, .automata-shell .touch .pad, .automata-shell .modal button',
+    )
+    for (const popup of document.querySelectorAll('.automata-shell .popup')) {
+      const box = popup.getBoundingClientRect()
+      if (
+        stage &&
+        (box.top < stage.top - 1 ||
+          box.bottom > stage.bottom + 1 ||
+          box.left < stage.left - 1 ||
+          box.right > stage.right + 1)
+      )
+        problems.push('the notice is not whole inside the game box')
+      for (const part of parts) {
+        const shows = seen(part)
+        if (shows && meets(box, shows)) problems.push(`the notice covers "${named(part)}"`)
+      }
+      const words = popup.querySelector('.lbl')
+      if (words && words.scrollWidth > words.clientWidth + 1) problems.push('the notice is cut off')
+      const walker = document.createTreeWalker(words ?? popup, NodeFilter.SHOW_TEXT)
+      for (let text = walker.nextNode(); text; text = walker.nextNode())
+        for (const word of (text.textContent ?? '').matchAll(/\S+/g)) {
+          const range = document.createRange()
+          range.setStart(text, word.index)
+          range.setEnd(text, word.index + word[0].length)
+          const tops = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top / 4)))
+          if (tops.size > 1) problems.push(`the notice breaks "${word[0]}" over two lines`)
+        }
+    }
+    return problems
+  })
+
+for (const size of sizes)
+  for (const language of ['en', 'es'] as const)
+    test(`18: on ${size.name}, in ${language}, the "may run slowly" notice covers nothing on the menu, Settings, pause and play`, async ({
+      page,
+      served,
+    }, info) => {
+      test.setTimeout(120_000)
+      await keep(page, { language })
+      await noGraphicsCard(page)
+      await noticeStays(page)
+      const copy = await opened(page, served, size, { query: '?touch', notice: true })
+      try {
+        // Read aloud once: one polite live region holds it.
+        await expect(page.locator('.automata-shell .popups[role=status]')).toContainText(said[language].slow)
+        await expect(notice(page)).toHaveCount(1)
+        const found: string[] = []
+        const look = async (where: string): Promise<void> => {
+          await settled(page)
+          // The notice finds its place at the next frame, before it is drawn: controls that came since are not yet
+          // stepped round when read between the two, so it is read as drawn, after a frame.
+          await frames(page, 2)
+          for (const problem of await noticeProblems(page)) found.push(`${where}: ${problem}`)
+          await shoot(page, info, `${size.name} ${language} ${where}`)
+        }
+        await send(page, 'skip')
+        await screenIs(page, 'menu')
+        await look('menu')
+        await send(page, 'settings')
+        await screenIs(page, 'settings')
+        await look('Settings')
+        await send(page, 'back')
+        await send(page, 'new-game')
+        await screenIs(page, 'play')
+        await expect(page.locator('.automata-shell .touch .pad').first()).toBeVisible()
+        await look('play')
+        // The pause button can be pressed while the notice shows: a press where it is drawn reaches it.
+        await page.locator('.automata-shell .pausebtn').click()
+        await screenIs(page, 'pause')
+        await look('pause')
+        expect(found).toEqual([])
+        // It still closes by its own button.
+        await notice(page).getByRole('button', { name: said[language].close, exact: true }).click()
+        await expect(notice(page)).toHaveCount(0)
+      } finally {
+        await copy?.close()
+      }
+    })
+
+test('19: in play the pause button is read aloud as "Pause", in Spanish "Pausa"; the pause screen is still "Paused"', async ({
+  page,
+  game,
+}) => {
+  await open(page, game)
+  await send(page, 'skip')
+  await send(page, 'new-game')
+  await screenIs(page, 'play')
+  await expect(page.locator('.automata-shell .pausebtn')).toHaveAccessibleName('Pause')
+  await page.getByRole('button', { name: 'Pause', exact: true }).click()
+  await screenIs(page, 'pause')
+  await expect(page.getByRole('heading', { name: 'Paused' })).toBeVisible()
+  // The words follow a change of language at once.
+  await page.evaluate(() => {
+    const key = 'automata:test-game:settings'
+    localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key) ?? '{}'), language: 'es' }))
+  })
+  await page.reload()
+  await reopened(page)
+  await send(page, 'skip')
+  await send(page, 'new-game')
+  await screenIs(page, 'play')
+  await expect(page.locator('.automata-shell .pausebtn')).toHaveAccessibleName('Pausa')
+})
+
+/** The buttons of the screen showing, each with where it is and whether all of it shows without scrolling. */
+const buttonsNow = (page: Page) =>
+  page.evaluate(() => {
+    const list = document.querySelector('.automata-shell .view .items')?.getBoundingClientRect()
+    const stage = document.querySelector('.automata-shell')?.getBoundingClientRect()
+    return [...document.querySelectorAll('.automata-shell .view .items button')].map((button) => {
+      const box = button.getBoundingClientRect()
+      const inside = (outer?: DOMRect): boolean =>
+        !outer ||
+        (box.top >= outer.top - 1 &&
+          box.bottom <= outer.bottom + 1 &&
+          box.left >= outer.left - 1 &&
+          box.right <= outer.right + 1)
+      const label = button.querySelector('.lbl') ?? button
+      let broken = label.scrollWidth > label.clientWidth + 1
+      const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT)
+      for (let text = walker.nextNode(); text; text = walker.nextNode())
+        for (const word of (text.textContent ?? '').matchAll(/\S+/g)) {
+          const range = document.createRange()
+          range.setStart(text, word.index)
+          range.setEnd(text, word.index + word[0].length)
+          if (
+            new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top / 4))).size > 1
+          )
+            broken = true
+        }
+      return {
+        name: (button.textContent ?? '').replace(/[›\s]+/g, ' ').trim(),
+        left: Math.round(box.left),
+        top: Math.round(box.top),
+        width: Math.round(box.width),
+        seen: inside(list) && inside(stage),
+        broken,
+      }
+    })
+  })
+
+/** Wins the test game: catches its three stars. */
+async function win(page: Page): Promise<void> {
+  // oxlint-disable no-await-in-loop -- the stars are caught one after another
+  for (const [score, [x, y]] of [
+    [1, [300, 160]],
+    [2, [420, 250]],
+    [3, [520, 90]],
+  ] as const) {
+    await walkTo(page, x, y)
+    await page.waitForFunction(
+      (n) => window['__automata'].state().game.score >= n || window['__automata'].state().outcome !== null,
+      score,
+    )
+  }
+  // oxlint-enable no-await-in-loop
+  await screenIs(page, 'win')
+}
+
+for (const size of [sideways, shortBox])
+  for (const language of ['en', 'es'])
+    test(`20: on ${size.name}, in ${language}, every button of the menu, pause and win screens shows whole without scrolling`, async ({
+      page,
+      served,
+    }, info) => {
+      test.setTimeout(120_000)
+      await keep(page, { language, textSize: 0, readableFont: false })
+      const copy = await opened(page, served, size)
+      try {
+        const found: string[] = []
+        const look = async (where: string): Promise<void> => {
+          await settled(page)
+          for (const button of await buttonsNow(page)) {
+            if (!button.seen) found.push(`${where}: "${button.name}" is not all in view`)
+            if (button.broken) found.push(`${where}: "${button.name}" is cut or broken mid-word`)
+          }
+          await shoot(page, info, `${size.name} ${language} ${where}`)
+        }
+        await send(page, 'skip')
+        await screenIs(page, 'menu')
+        await look('menu')
+        await send(page, 'new-game')
+        await screenIs(page, 'play')
+        await send(page, 'pause')
+        await screenIs(page, 'pause')
+        await look('pause')
+        await send(page, 'resume')
+        await win(page)
+        await look('win')
+        await send(page, 'main-menu')
+        await screenIs(page, 'menu')
+        await look('menu with Continue')
+        expect(found).toEqual([])
+      } finally {
+        await copy?.close()
+      }
+    })
+
+test("20: at this profile's size a menu keeps one column", async ({ page, game }) => {
+  await open(page, game)
+  await send(page, 'skip')
+  await send(page, 'new-game')
+  await send(page, 'pause')
+  await screenIs(page, 'pause')
+  await settled(page)
+  const buttons = await buttonsNow(page)
+  expect(new Set(buttons.map((button) => button.left)).size).toBe(1)
+  expect(new Set(buttons.map((button) => button.top)).size).toBe(buttons.length)
+})
+
+const focused = (page: Page): Promise<string> =>
+  page.evaluate(() => (document.activeElement?.textContent ?? '').replace(/[›\s]+/g, ' ').trim())
+
+for (const way of ['keys', 'pad'] as const)
+  test(`20: with the buttons two to a row, Up and Down walk them in reading order and Left and Right stay in a row, by ${way}`, async ({
+    page,
+    served,
+  }) => {
+    if (way === 'pad') await padStandIn(page)
+    const copy = await opened(page, served, sideways)
+    try {
+      const press = async (direction: 'up' | 'down' | 'left' | 'right'): Promise<void> => {
+        if (way === 'pad') return padPress(page, { up: 12, down: 13, left: 14, right: 15 }[direction])
+        const key = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' }[direction]
+        return page.keyboard.press(key)
+      }
+      await send(page, 'skip')
+      await send(page, 'new-game')
+      await send(page, 'pause')
+      await screenIs(page, 'pause')
+      await settled(page)
+      const rows = await buttonsNow(page)
+      // Resume keeps a full row; the four after it pair up.
+      expect(rows[0]?.name).toBe('Resume')
+      // Two buttons share a row when their tops are within a pixel or so (a row can fall between whole pixels).
+      const sameRow = (one: number, other: number): boolean =>
+        Math.abs((rows[one]?.top ?? 0) - (rows[other]?.top ?? 0)) < 2
+      expect([sameRow(1, 2), sameRow(3, 4), sameRow(0, 1), sameRow(2, 3)]).toEqual([true, true, false, false])
+      expect(rows[1]?.top).toBeGreaterThan(rows[0]?.top ?? 0)
+      const order: string[] = []
+      // oxlint-disable no-await-in-loop -- one press at a time, looking after each
+      for (let step = 0; step < 5; step += 1) {
+        await press('down')
+        order.push(await focused(page))
+      }
+      expect(order).toEqual(['Resume', 'Save', 'Load', 'Settings', 'Main menu'])
+      for (const [direction, after] of [
+        ['up', 'Settings'],
+        ['up', 'Load'],
+        ['left', 'Save'],
+        ['left', 'Save'],
+        ['right', 'Load'],
+        ['right', 'Load'],
+        ['up', 'Save'],
+        ['up', 'Resume'],
+        ['right', 'Resume'],
+      ] as const) {
+        await press(direction)
+        expect(await focused(page), `after ${direction}`).toBe(after)
+      }
+      // oxlint-enable no-await-in-loop
+      expect(await page.evaluate(() => document.activeElement?.matches(':focus-visible'))).toBe(true)
+    } finally {
+      await copy?.close()
+    }
+  })
+
+test('20: a pressed button shows no focus ring; one reached by a key does', async ({ page, served }) => {
+  const copy = await opened(page, served, sideways)
+  try {
+    await send(page, 'skip')
+    await screenIs(page, 'menu')
+    await settled(page)
+    await page.getByRole('button', { name: 'Settings', exact: true }).click()
+    await screenIs(page, 'settings')
+    await send(page, 'back')
+    await screenIs(page, 'menu')
+    await settled(page)
+    expect(await page.evaluate(() => document.querySelector('.automata-shell :focus-visible'))).toBeNull()
+    await page.keyboard.press('ArrowDown')
+    expect(await page.evaluate(() => document.activeElement?.matches(':focus-visible'))).toBe(true)
+  } finally {
+    await copy?.close()
+  }
+})
+
+for (const language of ['en', 'es'] as const)
+  test(`20 (E2): in the example's 212 px box, in ${language}, the pause screen under the can't-keep-saves notice shows its title, the notice and the whole of Resume, and every other button is reached`, async ({
+    page,
+    served,
+  }, info) => {
+    const [resume, ...others] = said[language].buttons
+    await keep(page, { language })
+    await savesRefused(page)
+    await opened(page, served, shortBox)
+    await send(page, 'skip')
+    await send(page, 'new-game')
+    await screenIs(page, 'play')
+    await page.evaluate(() => Object.assign(window, { refuse: true }))
+    await walkTo(page, 300, 160)
+    await page.waitForFunction(() => window['__automata'].state().game.score >= 1)
+    await page.keyboard.press('Escape')
+    await screenIs(page, 'pause')
+    await expect(page.getByRole('alert')).toContainText(said[language].saves)
+    await settled(page)
+    await shoot(page, info, `pause under the notice ${language}`)
+    const inView = (selector: string): Promise<boolean> =>
+      page.evaluate((chosen) => {
+        const box = document.querySelector(chosen)?.getBoundingClientRect()
+        return box !== undefined && box.height > 0 && box.top >= -1 && box.bottom <= innerHeight + 1
+      }, selector)
+    expect(await inView('.automata-shell .view h1')).toBe(true)
+    expect(await inView('.automata-shell .view .notice')).toBe(true)
+    const buttons = await buttonsNow(page)
+    expect(buttons[0]).toMatchObject({ name: resume, seen: true })
+    // Each of the others, reached by the arrows, scrolls whole into view under the notice.
+    if ((await focused(page)) !== resume) await page.keyboard.press('ArrowDown')
+    expect(await focused(page)).toBe(resume)
+    // oxlint-disable no-await-in-loop -- one press at a time, looking after each
+    for (const name of others) {
+      await page.keyboard.press('ArrowDown')
+      await settled(page)
+      expect(await focused(page)).toBe(name)
+      const now = (await buttonsNow(page)).find((button) => button.name === name)
+      expect(now?.seen, `${name} is all in view once reached`).toBe(true)
+    }
+    // oxlint-enable no-await-in-loop
+  })
+
+test('5-e: a scrolled list under 6em tall has no top fade, so the top and bottom fades never meet over its row', async ({
+  page,
+  served,
+}, info) => {
+  await noGraphicsCard(page)
+  await noticeStays(page)
+  await opened(page, served, shortBox, { notice: true })
+  for (const event of ['skip', 'settings', 'sound']) await send(page, event) // oxlint-disable-line no-await-in-loop
+  await screenIs(page, 'sound')
+  await settled(page)
+  const list = page.locator('.automata-shell .view .items')
+  const fades = (): Promise<{ tall: number; em: number; mask: string; scrolled: number }> =>
+    list.evaluate((node) => {
+      const style = getComputedStyle(node)
+      return {
+        tall: node.clientHeight,
+        em: parseFloat(style.fontSize),
+        mask: style.maskImage || style.webkitMaskImage,
+        scrolled: node.scrollTop,
+      }
+    })
+  await list.evaluate((node) => node.scrollBy({ top: 30, behavior: 'instant' }))
+  await frames(page, 3)
+  const now = await fades()
+  await shoot(page, info, 'short list scrolled')
+  expect(now.tall, 'the list is under 6em tall here').toBeLessThan(6 * now.em)
+  expect(now.scrolled).toBeGreaterThan(6)
+  // A top fade starts the mask at clear: rgba(0, 0, 0, 0) or transparent.
+  expect(now.mask).not.toMatch(/^linear-gradient\((rgba\(0, 0, 0, 0\)|transparent)/)
+})
+
+// Gauntlet round 2, B6: mockup board 1 draws the computer's Sound screen with all five rows and Back at once.
+for (const language of ['en', 'es'])
+  test(`9 (B6): on a computer (1280 by 720), in ${language}, the Sound screen shows all five rows and Back whole, with no fade`, async ({
+    page,
+    served,
+  }, info) => {
+    await keep(page, { language })
+    await opened(page, served, { name: 'computer', viewport: { width: 1280, height: 720 } })
+    for (const event of ['skip', 'settings', 'sound']) await send(page, event) // oxlint-disable-line no-await-in-loop
+    await screenIs(page, 'sound')
+    await settled(page)
+    await frames(page, 3)
+    const view = await page.evaluate(() => {
+      const list = document.querySelector('.automata-shell .view .items')
+      const items = list?.getBoundingClientRect()
+      const back = document.querySelector('.automata-shell .view .back')?.getBoundingClientRect()
+      const rows = [...document.querySelectorAll('.automata-shell .view .items > .item')].map((row) => {
+        const box = row.getBoundingClientRect()
+        return items !== undefined && box.top >= items.top - 1 && box.bottom <= items.bottom - 9
+      })
+      return {
+        rows,
+        fades: list?.classList.contains('more') === true,
+        backSeen: back !== undefined && back.top >= 0 && back.bottom <= innerHeight + 1,
+      }
+    })
+    await shoot(page, info, `computer sound ${language}`)
+    expect(view.rows, 'each row shows whole above the list edge').toEqual([true, true, true, true, true])
+    expect(view.fades, 'nothing is hidden under a fade').toBe(false)
+    expect(view.backSeen, 'Back is in view').toBe(true)
+  })

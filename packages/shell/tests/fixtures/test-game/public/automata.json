@@ -127,6 +127,16 @@
       "id": "music",
       "kind": "sound",
       "path": "sounds/music.wav"
+    },
+    {
+      "id": "music-two",
+      "kind": "sound",
+      "path": "sounds/music-two.wav"
+    },
+    {
+      "id": "wind",
+      "kind": "sound",
+      "path": "sounds/wind.wav"
     }
   ]
 }

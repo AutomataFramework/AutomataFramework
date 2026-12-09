@@ -10,6 +10,11 @@ import {
 import { frameStats, rendererName2D } from '@automataframework/2d'
 import type { Events } from '../bus/bus.ts'
 
+/** One track playing (music or background sound): its id, and its own level from 0 to 1 (part way through a fade). */
+type TrackNow = { id: string; level: number }
+/** What the test API's `sound()` reads: the audio clock in seconds, the tracks by bus, the count of effects playing. */
+export type SoundNow = { time: number; tracks: { music: TrackNow[]; background: TrackNow[] }; effects: number }
+
 /**
  * What the tools and the tests drive a game with: `window.__automata` (Facade over the game's context, feed and bus).
  * `setState` is the shell's own way in; the rest is the api.
@@ -44,6 +49,8 @@ export function createApi<GameState>(own: Context, feed: ReturnType<typeof creat
     gain: (_bus: string): number => 0,
     /** How many of the game's sounds have started playing. */
     played: (): number => 0,
+    /** What plays now: the tracks on each bus, each with its own level, the effects playing, and the audio clock. */
+    sound: (): SoundNow => ({ time: 0, tracks: { music: [], background: [] }, effects: 0 }),
     /** The graphics level drawn now (1 Low, 2 Medium, 3 High) and the canvas's pixels per game pixel. */
     graphics: (): { level: number; resolution: number } => ({ level: 0, resolution: 1 }),
     /** What the HUD shows now, and how many times its values were set (only when one changed). */

@@ -402,13 +402,24 @@ async function holdAt(page: Page, browserName: string, at: { x: number; y: numbe
     }
   }
   await page.mouse.move(at.x, at.y)
+  // The cancel names the pointer that went down, as a browser's does: only that one lets the picture go (4-h2).
+  await page.evaluate(() =>
+    window.addEventListener('pointerdown', (e) => void Object.assign(window, { heldPointer: e.pointerId }), {
+      capture: true,
+      once: true,
+    }),
+  )
   await page.mouse.down()
   return {
     lift: async (drift = 0) => {
       if (drift > 0) await page.mouse.move(at.x - drift, at.y)
       await page.mouse.up()
     },
-    cancel: () => page.evaluate(() => void window.dispatchEvent(new PointerEvent('pointercancel'))),
+    cancel: () =>
+      page.evaluate(() => {
+        const pointerId = (window as { heldPointer?: number }).heldPointer ?? 1
+        window.dispatchEvent(new PointerEvent('pointercancel', { pointerId }))
+      }),
   }
 }
 

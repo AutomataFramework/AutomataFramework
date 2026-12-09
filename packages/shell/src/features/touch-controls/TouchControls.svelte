@@ -1,9 +1,13 @@
 <script lang="ts">
-  import { getContext, onMount } from 'svelte'
+  import { waapi } from 'animejs/waapi'
+  import { getContext, onMount, tick } from 'svelte'
+  import { SvelteMap } from 'svelte/reactivity'
   import type { Host } from '../host/host.ts'
-  import { fadeTo } from '../theme/moves.ts'
+  import { easeOf, fadeTo } from '../theme/moves.ts'
   import { fadeAfterMs, strengthOf } from './fade.ts'
+  import { stickPlace, stickTakes } from './floating.ts'
   import { buttonPx, moved, sizeLevel, stickPush, stickPx } from './layout.ts'
+  import { type Spot, controlMeant } from './nearest.ts'
 
   /** `editing` is the move-and-resize panel: a drag moves a control instead of pressing it. */
   let { editing = false }: { editing?: boolean } = $props()
@@ -15,11 +19,15 @@
   let pushes: Record<string, [number, number]> = $state({})
   // What a finger holds now. When the controls go away (a menu opens, the game ends, a key hides them) the finger is
   // lifted where no control hears it, so each one is let go here instead: a held stick never keeps walking.
-  const holding = new Map<string, 'button' | 'stick'>()
+  const holding = new SvelteMap<string, 'button' | 'stick'>()
   onMount(() => () => {
     for (const [action, kind] of holding) host.touchInput(action, kind === 'stick' ? [0, 0] : false)
     holding.clear()
   })
+  // Fingers that missed every control but meant one, or brought the floating stick, by their pointer; and where the
+  // floating stick sits now, in the box's pixels.
+  const followed = new Map<number, { action: string; kind: 'button' | 'stick' }>()
+  let floatAt: [number, number] | null = $state(null)
 
   // The editor works on a draft: opened, it copies what is kept; left without Save, it keeps nothing.
   onMount(() => {
@@ -89,6 +97,79 @@
       host.touchInput(action, [0, 0])
     } else host.touchInput(action, false)
   }
+
+  const pressable = 'button, a, input, select, textarea, [role="button"], [role="slider"], [role="switch"]'
+  const pads = (): HTMLElement[] => [...(box?.querySelectorAll<HTMLElement>('button.pad') ?? [])]
+  const middleOf = (r: DOMRect, from = { left: 0, top: 0 }): Spot => ({
+    x: r.left + r.width / 2 - from.left,
+    y: r.top + r.height / 2 - from.top,
+    radius: r.width / 2,
+  })
+  // A finger that lands on no control and on nothing else a person can press: a near miss presses the control it
+  // meant; else a floating stick comes under it on its half. Handled here, it is not also the game's picture finger.
+  function landed(event: PointerEvent): void {
+    const target = event.target instanceof Element ? event.target : null
+    if (editing || !box || event.pointerType !== 'touch' || target?.closest(pressable)) return
+    const r = box.getBoundingClientRect()
+    const point: [number, number] = [event.clientX - r.left, event.clientY - r.top]
+    if (point[0] < 0 || point[1] < 0 || point[0] > r.width || point[1] > r.height) return
+    const all = pads().map((pad) => middleOf(pad.getBoundingClientRect(), r))
+    const controls = host.touchControls.get()
+    const at = controls.findIndex((control) => control.kind === 'stick')
+    const meant = controlMeant(point, all) ?? -1
+    const home = all[at]
+    const floats = meant < 0 && host.touchStick === 'floating' && home !== undefined && stickTakes(point, r, home, all)
+    const control = controls[floats ? at : meant]
+    if (!control) return
+    event.preventDefault()
+    if (floats && home) floatAt = stickPlace(point, r, home.radius)
+    followed.set(event.pointerId, control)
+    holding.set(control.action, control.kind)
+    if (control.kind === 'button') host.touchInput(control.action, true)
+    else pushed(event)
+  }
+  /** A followed finger on the stick pushes it from its middle: where it floats, else where it is drawn. */
+  function pushed(event: PointerEvent): void {
+    const control = followed.get(event.pointerId)
+    const pad = pads().find((one) => one.classList.contains('stick'))
+    const r = box?.getBoundingClientRect()
+    if (control?.kind !== 'stick' || !pad || !r) return
+    const middle = floatAt ? { x: r.left + floatAt[0], y: r.top + floatAt[1] } : middleOf(pad.getBoundingClientRect())
+    const push = stickPush(event.clientX - middle.x, event.clientY - middle.y, pad.offsetWidth / 2)
+    pushes[control.action] = push
+    host.touchInput(control.action, push)
+  }
+  /** A finger lifted or cancelled lets go of what it held; the page left behind (not a part of it) lets go of all. */
+  function lifted(event: Event): void {
+    if (!(event instanceof PointerEvent) && event.target !== window) return
+    for (const [finger, control] of followed) {
+      if (event instanceof PointerEvent && event.pointerId !== finger) continue
+      followed.delete(finger)
+      up(control.action, control.kind)
+      if (control.kind === 'stick' && floatAt) void slideHome()
+    }
+  }
+  /** The floating stick goes home, sliding on anime.js, or there at once with Less motion. */
+  async function slideHome(): Promise<void> {
+    const stick = pads().find((pad) => pad.classList.contains('stick'))
+    const from = { left: stick?.style.left ?? '', top: stick?.style.top ?? '' }
+    floatAt = null
+    await tick()
+    if (!stick || !(Number.parseFloat(getComputedStyle(stick).getPropertyValue('--mo')) >= 1)) return
+    const to = getComputedStyle(stick)
+    const frames = { left: [from.left, to.left], top: [from.top, to.top] }
+    waapi.animate(stick, { ...frames, duration: 220, ease: easeOf('ease'), onComplete: (slide) => void slide.revert() })
+  }
+  onMount(() => {
+    const measure = new ResizeObserver(() => box && host.touchBoxHeight.set(box.clientHeight))
+    if (box) measure.observe(box)
+    const heard = { pointerdown: landed, pointermove: pushed, pointerup: lifted, pointercancel: lifted, blur: lifted }
+    for (const [name, then] of Object.entries(heard)) window.addEventListener(name, then as EventListener, true)
+    return () => {
+      measure.disconnect()
+      for (const [name, then] of Object.entries(heard)) window.removeEventListener(name, then as EventListener, true)
+    }
+  })
 </script>
 
 <div class="touch" class:editing bind:this={box}>
@@ -103,8 +184,13 @@
       aria-label={$t(control.label)}
       style:width="{px}px"
       style:height="{px}px"
-      style:left="clamp({px / 2}px, {control.place.x * 100}%, 100% - {px / 2}px)"
-      style:top="clamp({px / 2}px, {control.place.y * 100}%, 100% - {px / 2}px)"
+      data-held={holding.has(control.action) ? '' : undefined}
+      style:left={floatAt && control.kind === 'stick'
+        ? `${floatAt[0]}px`
+        : `clamp(${px / 2}px, ${control.place.x * 100}%, 100% - ${px / 2}px)`}
+      style:top={floatAt && control.kind === 'stick'
+        ? `${floatAt[1]}px`
+        : `clamp(${px / 2}px, ${control.place.y * 100}%, 100% - ${px / 2}px)`}
       onpointerdown={(e) => down(e, index, control.action, control.kind)}
       onpointermove={(e) => move(e, index, control.action, control.kind)}
       onpointerup={() => up(control.action, control.kind)}

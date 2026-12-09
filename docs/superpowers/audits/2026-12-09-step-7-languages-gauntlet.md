@@ -353,6 +353,32 @@ Sent to S7-1c (it joins what it owes; critic B judges it):
   `small-phone`, `bun test` 1013 pass; `play` 321 of 350, `navigate` 417 of 450; `tablet` not run. Sent by the lead
   to critic C at 12:14Z to judge only the fixes.
 
+### Round 1, the fixes judged: critic C at aa17761 (2026-12-09T12:25Z; report `audits-step-7-menus/critic-c-round-2.md`, shots in `round-2/`, in the project files). C1, C2 and C3 fixed; G13 reopened.
+
+Ran: lint, typecheck, knip clean; `pnpm test` 1013 pass; `menus-help` 9 pass; `play` 321 of 350 and `navigate` 417
+of 450 by the critic's own count; core, 2d and the tools unchanged since 1e21929. The three new cases fail on
+1e21929's code and again with each fix undone. Probes: a key after a mouse move hides the arrow in 114 ms; after a
+click on Resume the arrow shows, then hides about 3 s later; it shows over the top bar, the strip, the pause screen
+and with `?debug`. The real frame, 568 to 667 by 360, text sizes 0 to 2, the letters off and on: in all 24 runs
+the part given back is whole and clear of the fade. A hook refused the finer undo of C3 in the scratch copy; the
+critic undid it coarsely and reported it.
+
+| Piece | Verdict | Evidence |
+|---|---|---|
+| G11 | MEETS THE BAR on Chromium | C1 fixed; WebKit not judged (ci 48299333033 cancelled 8 of 10 browser pieces) |
+| G12 | MEETS THE BAR | C2 and C3 fixed (a computer's piece: Chromium is its profile) |
+| G13 | NOT YET | ci 48299333033 on aa17761, browser 6 of 10: `[tablet] inputs.spec.ts:504` "a finger on the game when the page loses focus" times out. On WebKit the test holds the picture with `page.mouse`, the device in use turns to mouse, and the new `blur` listener pauses play on an iPad |
+
+Sent back to S7-1d, round 2 (by the lead, 12:26Z; critic C judges it):
+- R2-1, Important, criterion 11 ("It never happens on a touch device"): the pause on the window's `blur` is decided
+  by whether the device has a touch screen (as `start.ts` line 288 tests it), never by the device in use; a
+  `tablet` case in `menus-help.spec.ts` where a `blur` in play changes nothing, even after a mouse was used;
+  `inputs.spec.ts` is left exactly as it is. Files: `navigate/navigate.ts`, `menus-help.spec.ts`.
+- Notes: `padBusy` repeats core's busy test from `read.ts` (said in the pull request, or core's export reused);
+  for N1 and critic B: at a box 568 px wide the strip's "Change ← →" is cut at the right arrow.
+- On CI: one red browser piece cancels the others, so `tablet` has still not run whole on this branch. Until
+  R2-1 and S7-1c's owed fixes are in, no WebKit verdict can be read; G11's and every `tablet` read wait for it.
+
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins
   `allowedFolders` and `pt.json`, `ja.json`, `zh.json` and `ko.json` join `allowed`, with a comment naming D2 and D6;

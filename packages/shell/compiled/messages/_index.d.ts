@@ -57,6 +57,20 @@ export const back: ((inputs?: BackInputs, options?: {
 /**
 * | output |
 * | --- |
+* | "Background sound" |
+*
+* @param {BackgroundInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const background: ((inputs?: BackgroundInputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<BackgroundInputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
 * | "Bigger" |
 *
 * @param {BiggerInputs} inputs
@@ -477,6 +491,20 @@ export const oops: ((inputs?: OopsInputs, options?: {
 /**
 * | output |
 * | --- |
+* | "Pause" |
+*
+* @param {PauseInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const pause: ((inputs?: PauseInputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<PauseInputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
 * | "Paused" |
 *
 * @param {PausedInputs} inputs
@@ -725,6 +753,7 @@ export type Asksaveover2Inputs = {
 export type Asksaveoverbody3Inputs = {};
 export type AutosaveInputs = {};
 export type BackInputs = {};
+export type BackgroundInputs = {};
 export type BiggerInputs = {};
 export type BuzzInputs = {};
 export type CancelInputs = {};
@@ -879,6 +908,7 @@ export type Paletteblue1Inputs = {};
 export type Palettegreen1Inputs = {};
 export type Palettenormal1Inputs = {};
 export type Palettered1Inputs = {};
+export type PauseInputs = {};
 export type PausedInputs = {};
 export type Picklanguage1Inputs = {};
 export type Pinchin1Inputs = {};

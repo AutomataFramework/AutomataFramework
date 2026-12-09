@@ -38,6 +38,8 @@ export type Controls = {
   actions: Action[]
   players: { keys?: Record<string, string[]> }[]
   layouts?: Layout[]
+  /** Where the on-screen stick sits: at its home (`fixed`, when the file says nothing) or under the thumb (`floating`). */
+  touchStick?: 'fixed' | 'floating'
 }
 /**
  * One player's bindings (Command: each action is a command, and these say which inputs give it): key codes, pad
@@ -107,6 +109,7 @@ export const controlsSchema = z
       .min(1),
     players: z.array(z.object({ keys: z.record(z.string(), z.array(z.string())).optional() })),
     layouts: z.array(layout).optional(),
+    touchStick: z.enum(['fixed', 'floating']).optional(),
   })
   .superRefine((controls, context) => {
     const seen = new Set<string>()

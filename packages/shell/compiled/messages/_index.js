@@ -20,6 +20,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Asksaveoverbody3Inputs */
 /** @typedef {{}} AutosaveInputs */
 /** @typedef {{}} BackInputs */
+/** @typedef {{}} BackgroundInputs */
 /** @typedef {{}} BiggerInputs */
 /** @typedef {{}} BuzzInputs */
 /** @typedef {{}} CancelInputs */
@@ -159,6 +160,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Palettegreen1Inputs */
 /** @typedef {{}} Palettenormal1Inputs */
 /** @typedef {{}} Palettered1Inputs */
+/** @typedef {{}} PauseInputs */
 /** @typedef {{}} PausedInputs */
 /** @typedef {{}} Picklanguage1Inputs */
 /** @typedef {{}} Pinchin1Inputs */
@@ -493,6 +495,20 @@ export const back = /** @type {((inputs?: BackInputs, options?: { locale?: "en" 
 	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
 	if (locale === "es") return __es.back(inputs)
 	return __en.back(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Background sound" |
+*
+* @param {BackgroundInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const background = /** @type {((inputs?: BackgroundInputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<BackgroundInputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.background(inputs)
+	return __en.background(inputs)
 });
 /**
 * | output |
@@ -2549,6 +2565,20 @@ const palettered1 = /** @type {((inputs?: Palettered1Inputs, options?: { locale?
 	return __en.palettered1(inputs)
 });
 export { palettered1 as "paletteRed" }
+/**
+* | output |
+* | --- |
+* | "Pause" |
+*
+* @param {PauseInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const pause = /** @type {((inputs?: PauseInputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<PauseInputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.pause(inputs)
+	return __en.pause(inputs)
+});
 /**
 * | output |
 * | --- |

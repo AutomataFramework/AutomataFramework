@@ -1,4 +1,4 @@
 - Task: S7-1d, menus that help (criteria 9 to 13, N5) on the step 7 slice branch.
-- Last commit: 0e4471e (start), 2026-12-09T11:19Z.
-- Next step: the Language list's pick calls host.changeLanguage (first commit), then menus-help.spec.ts failing.
+- Last commit: b9bc35b (the pick's call), 2026-12-09T11:24Z; criteria 9 to 11 and N2 committing now.
+- Next step: criterion 12 (the floating bar, CB-p), then 13 (N1, N3, N4, N5).
 - Open decisions: none.

@@ -428,23 +428,63 @@ test("9: in the example's short box (640 by 360, the game's box 212 px tall), a 
   expect(found).toEqual([])
 })
 
+test('9: on a computer screen (1280 by 720) all five rows and Back show whole at once, as board 1 draws them', async ({
+  page,
+  game,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await open(page, game)
+  const found: string[] = []
+  // oxlint-disable no-await-in-loop -- one language after the other
+  for (const language of ['en', 'es']) {
+    await soundScreenWith(page, { language, textSize: 0, readableFont: false })
+    const view = await page.evaluate(() => {
+      const items = document.querySelector('.automata-shell .view .items')?.getBoundingClientRect()
+      const back = document.querySelector('.automata-shell .view .back')?.getBoundingClientRect()
+      const rows = [...document.querySelectorAll('.automata-shell .view .items > .item')]
+      const cut = rows
+        .filter((row) => {
+          const box = row.getBoundingClientRect()
+          return items === undefined || box.top < items.top - 1 || box.bottom > items.bottom + 1
+        })
+        .map((row) => (row.textContent ?? '').trim().slice(0, 30))
+      return { rows: rows.length, cut, backSeen: back !== undefined && back.top >= 0 && back.bottom <= innerHeight + 1 }
+    })
+    if (view.rows !== 5) found.push(`${language}: ${view.rows} rows, not 5`)
+    for (const row of view.cut) found.push(`${language}: "${row}" is not whole`)
+    if (!view.backSeen) found.push(`${language}: Back is not in view`)
+  }
+  // oxlint-enable no-await-in-loop
+  expect(found).toEqual([])
+})
+
 test('11: before the first press music and wind wait and effects are dropped; at the press they start from the beginning', async ({
   page,
   game,
 }) => {
+  // Headless browsers let sound play before a press, so each new AudioContext is held as a browser that waits for a
+  // press holds it; only the shell's own wake on the press below can start it.
+  await page.addInitScript(() => {
+    const Made = globalThis.AudioContext
+    globalThis.AudioContext = class extends Made {
+      constructor(...options: ConstructorParameters<typeof AudioContext>) {
+        super(...options)
+        void this.suspend()
+      }
+    }
+  })
   await open(page, game)
   // No press yet: the menu and the new game are reached by events alone.
   await send(page, 'skip')
   await send(page, 'new-game')
   await screenIs(page, 'play')
-  test.skip(
-    await page.evaluate(() => (window['__automata'] as unknown as Tests).sound().time > 0),
-    'this browser lets sound play before a press',
-  )
+  const held = (await sound(page)).time
   await page.evaluate(() => Object.assign(globalThis, { asksEachStep: 1 }))
   await walkTo(page, 300, 160)
   await page.waitForFunction(() => window['__automata'].state().game.score >= 1)
   await page.evaluate(() => Object.assign(globalThis, { asksEachStep: 0 }))
+  // Sound's clock stood still the whole time: nothing was let through before the press.
+  expect((await sound(page)).time).toBe(held)
   // The music and the wind were asked for; no effect was made while sound was off.
   expect(await played(page)).toBe(2)
   expect((await sound(page)).effects).toBe(0)

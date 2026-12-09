@@ -11,15 +11,21 @@
 @import './base.css' layer(base);
 @import './levels.css';
 @import './hud.css';
+@import './replay.css';
+
+/* A short box: a phone held sideways, or a game in a small frame (the example's box is 212 px tall). */
+@custom-variant short-box (@container (max-height: 24em));
 
 /* Only the files that use utilities on purpose are read, so a word like `fixed` in another file's class is never one. */
 @source '../*.svelte';
+@source '../../root/*.svelte';
 @source '../../theme/classes.ts';
 @source '../../parts/*.svelte';
 @source '../../loading/*.svelte';
 @source '../../access/*.svelte';
 @source '../../controls-screen/*.svelte';
 @source '../../saves-screen/*.svelte';
+@source '../../fold/*.svelte';
 @source '../../theme/shape.ts';
 
 @theme inline {

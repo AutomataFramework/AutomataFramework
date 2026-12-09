@@ -1,7 +1,7 @@
 // Cues in sight and sound, and menus read out loud. The browser's voice and its sounds are stood in for, so the test
 // reads what was said, in which language, and which tones played.
 import type { Page } from '@playwright/test'
-import { expect, open, screenIs, test, walkTo } from '../lib/fixture.ts'
+import { expect, open, openSection, screenIs, test, walkTo } from '../lib/fixture.ts'
 
 /** Starts the page with these settings kept, and with a stand-in voice and stand-in tones that write down what they do. */
 async function standIns(page: Page, settings: Record<string, unknown>): Promise<void> {
@@ -62,6 +62,7 @@ test('with Read menus out loud, each screen title and each part with the focus i
     a.send('accessibility')
   })
   await screenIs(page, 'accessibility')
+  await openSection(page, 'Oído y voz')
   await page.getByRole('switch', { name: /^Leer los menús en voz alta/ }).press('Enter')
   const count = (await said(page)).length
   await page.keyboard.press('ArrowDown')

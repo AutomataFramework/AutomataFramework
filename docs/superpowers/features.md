@@ -47,7 +47,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | The sound sliders set the volumes, and Mute sets everything to 0 | `packages/shell/tests/journeys/access.spec.ts` | "criterion 4: the sound sliders set the volumes, and Mute sets everything to 0" |
 | A remapped key still works after a reload, and tap holds an action | `packages/shell/tests/journeys/access.spec.ts` | "criterion 5: Jump remapped to J still works after a reload, and set to tap a single press holds it" |
 | With no save yet, the menu brings a save in from a file, and Continue plays it | `packages/shell/tests/journeys/access.spec.ts` | "on a device with no save yet, the menu brings in a save from a file, and Continue plays it" |
-| With keys, the controls screen starts on its first key cap | `packages/shell/tests/journeys/access.spec.ts` | "with keys, the controls screen starts on its first key cap, and the move panel on its first step" |
+| With keys, the controls screen starts on its first part, the Your keys heading | `packages/shell/tests/journeys/access.spec.ts` | "with keys, the controls screen starts on its first part, the Your keys heading, and the move panel on its first step" |
 | A save comes back after a reload and through a file; a broken file is told plainly | `packages/shell/tests/journeys/access.spec.ts` | "criterion 7: a save comes back the same after a reload and through a file; a broken file is told plainly" |
 | The autosave is written when the page is hidden in play, never after a win or lose | `packages/shell/tests/journeys/access.spec.ts` | "the autosave is written when the page is hidden in play, never once the game is won or lost" |
 | Two players move with their own keys | `packages/shell/tests/journeys/access.spec.ts` | "criterion 10: two players move with their own keys and have different marks" |
@@ -139,6 +139,19 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | The controls strip follows the dyslexia-friendly letters | `packages/shell/tests/journeys/letters.spec.ts` | "22: the controls strip is in OpenDyslexic with the letters on, and in Noto Sans without" |
 | With the letters on, colour names keep to one line where they fit and stay whole where not | `packages/shell/tests/journeys/letters.spec.ts` | "22: with the letters on, each colour name is on one line where it fits and whole where not" |
 | Under "Tap to try" a floating bar says what comes first (a question, or the first screen), clear of the words | `packages/shell/tests/journeys/controls-banner.spec.ts` | "the floating bar says what comes first" |
+| Watch the replay from the win screen by touch, keys or a pad: it plays the round, obeys each command and closes back to the win screen | `packages/shell/tests/journeys/replay.spec.ts` | "the replay opens from the win screen, shows the round, obeys each command and closes" |
+| The browser's Back closes a replay, and the flow stays put while it shows | `packages/shell/tests/journeys/replay.spec.ts` | "the browser's Back closes a replay, and the flow does not move while it shows" |
+| A replay's line has a dot for each checkpoint; watching writes no save, plays sounds at Normal only and leaves the music | `packages/shell/tests/journeys/replay.spec.ts` | "a dot for each star caught; a replay writes no save" |
+| A jump in a replay lands at once (under 100 ms on a computer) | `packages/shell/tests/journeys/replay.spec.ts` | "a jump lands in under 100 ms at the median of 20" |
+| A round played at a slower Game speed plays back the same | `packages/shell/tests/journeys/replay.spec.ts` | "a round played at 70% Game speed plays back to the same hash" |
+| A replay left when the page hides comes back paused where it was | `packages/shell/tests/journeys/replay.spec.ts` | "a page hidden 2 s into a replay comes back paused" |
+| A replay needs no network | `packages/shell/tests/journeys/replay.spec.ts` | "offline after the start, a round is played, watched with two jumps and closed" |
+| Dragging the replay's line ends where the finger last was, even let go outside or taken by the browser | `packages/shell/tests/journeys/replay.spec.ts` | "a drag let go outside the bar, or taken by the browser" |
+| The replay bar never covers the picture and is whole, in every size and language | `packages/shell/tests/journeys/replay.spec.ts` | "the bar never covers the picture and is whole" |
+| Game speed slows play to the pace picked | `packages/shell/tests/journeys/game-speed.spec.ts` | "ticks in 3 s, give or take a tenth" |
+| Menus keep their own speed at any Game speed | `packages/shell/tests/journeys/game-speed.spec.ts` | "the pause card comes in as fast at 50% as at 100%" |
+| Game speed changes no state: the same inputs give the same game, and a save loads the same at any speed | `packages/shell/tests/journeys/game-speed.spec.ts` | "the same inputs give the same state at 50% as at 100%" |
+| A game that offers no Game speed always runs at 100% | `packages/shell/tests/journeys/game-speed.spec.ts` | "a game that lists no Game speed slider runs at 100% whatever is kept" |
 
 ## Changing a game's files (`shell`, `core`)
 
@@ -151,6 +164,11 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A mistake in a listed file names the file, the line and the fix | `packages/core/tests/features/content/load.test.ts` | "a mistake in a listed file names the file, the line and the fix" |
 | A content file can be TOML, and its mistakes name the file and line too | `packages/core/tests/features/content/load.test.ts` | "a mistake in a .toml file names the file, the line and the fix, as a JSON mistake does" |
 | An old file is upgraded to the current format, and a newer one is refused | `packages/core/tests/features/upgrade/upgrade.test.ts` | "a file from a newer version is refused" |
+| A long screen folds into drop-downs: one open at a time, Back always leaves, the last one opens again | `packages/shell/tests/journeys/drop-downs.spec.ts` | "18: by touch or click, a heading opens its rows and closes any other; Back leaves; the last one opens again" |
+| Keys and a pad walk the headings and the open drop-down's rows; a heading is read as open or closed | `packages/shell/tests/journeys/drop-downs.spec.ts` | "18: by ${way} alone, up and down walk the headings and the open one's rows, a heading is read as open or closed, and Back leaves" |
+| Controls folds the key rows into "Your keys" ("Your buttons" after a pad) | `packages/shell/tests/journeys/drop-downs.spec.ts` | "20: Controls folds the key rows into "Your keys" ("Your buttons" after a pad); Tap instead of hold is a row of its own" |
+| A drop-down's card is as tall as its rows, in four languages and the 212 px box | `packages/shell/tests/journeys/drop-downs.spec.ts` | "19: on ${size}, a card is as tall as its rows, each heading on one line or, where it cannot fit, broken at a space, in every language measured" |
+| `automata check` names a drop-down inside a drop-down, an empty one, and a heading word nobody wrote | `packages/tools/tests/features/check/check.test.ts` | "check: a drop-down inside a drop-down fails, naming the screen file and its line" |
 
 ## Episodes and editions (`core`, `shell`)
 
@@ -231,6 +249,10 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | The on-screen controls start 8 px apart or more, 8 px inside the edges and clear of the pause button, in a 212 px game box under the top bar too | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "15: the on-screen controls start apart, 8 px or more between any two, from the edges and the pause button (4-o)" |
 | No near miss while the layout editor is open, or on the pause button | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "13, never: no near miss while the layout editor is open, or for a finger on the pause button in a ring" |
 | A second finger lifted does not stop a walk | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "16: holding the picture, a second finger pressing and lifting Jump does not stop the walk (4-h2)" |
+| A game runs at any speed from 1% to 10 times, and plays the very same | `packages/core/tests/features/input/loop.test.ts` | "one fixture of inputs played through the loop at 0.5, 1 and 2 reads the same hash at tick 600" |
+| A game can ask for a slow moment, and its hash is the same with or without it | `packages/core/tests/features/game/slow-motion.test.ts` | "the hash of a play is the same with and without the calls" |
+| Any moment of a round just played is found again exactly | `packages/core/tests/features/plays/round.test.ts` | "a seek to every 37th tick gives that tick hash" |
+| A long round keeps only its last 10 minutes | `packages/core/tests/features/plays/round.test.ts` | "a round of 40,000 ticks holds 36,000 or fewer, and every seek inside it agrees" |
 
 ## Making art (`art`)
 
@@ -317,3 +339,9 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | In the example's short box the language list and the question fit | `packages/shell/tests/journeys/languages.spec.ts` | "8: in the example's short box" |
 | A press on a language shows its words in under 100 ms | `packages/shell/tests/journeys/languages.spec.ts` | "14: a press on a language puts its words on screen in under 100 ms" |
 | A built game carries each font and each language pack as a file of its own, none of them loaded first | `packages/tools/tests/features/commands/languages-built.test.ts` | "each font and each pack of a built game is a file of its own" |
+| ?debug starts folded as a slim "Debug" bar, clear of the HUD's chip, the pause button and the on-screen controls, at its own size and in the 212 px box | `packages/shell/tests/journeys/debug-window.spec.ts` | "21: folded in" |
+| A tap opens the debug window, a drag moves it and it stays whole on the page, another tap folds it | `packages/shell/tests/journeys/debug-window.spec.ts` | "21: a tap opens it with its lines, a drag to the far corner keeps it whole on the page, a tap folds it" |
+| The debug window's buttons sit above its lines, where they were on the menu, in play | `packages/shell/tests/journeys/debug-window.spec.ts` | "22 (DBG-b): Hold still, Step one tick and the game’s buttons are where they were on the menu, 1 s into play" |
+| The debug window's Speed line runs the game at 25%, says so on its first line, and Normal puts it back | `packages/shell/tests/journeys/debug-window.spec.ts` | "22: the Speed line, set on the menu, runs the round at 25% and puts it back with Normal" |
+| The debug window's Speed line runs the game at 10 times | `packages/shell/tests/journeys/debug-window.spec.ts` | "22: the Speed line, set to 10 times on the menu, runs 180 ticks in the round’s first 0.3 s" |
+| With the debug library's fetch failed, the game still starts and plays | `packages/shell/tests/journeys/debug-window.spec.ts` | "a slow network: with the debug library’s request failed, the game still starts and plays" |

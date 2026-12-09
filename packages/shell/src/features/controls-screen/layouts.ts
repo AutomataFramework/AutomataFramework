@@ -1,6 +1,7 @@
 import { type Action, type Bindings, type Controls, type Layout, layoutBindings } from '@automataframework/core'
 import type { LayoutRow } from '../remap/screen-types.ts'
 import { keyName } from '../remap/remap.ts'
+import type { Has } from '../device/device.ts'
 
 /** A layout's bindings by its id ('' is the first), or nothing when the controls file has no such layout. */
 export function layoutsBindings(controls: Controls | undefined, layout: string): Bindings[] | undefined {
@@ -30,3 +31,7 @@ export function layoutRow(layout: Layout, at: number, actions: Action[], binding
     })),
   }
 }
+
+/** The layouts a page can use: where it has no keys, a layout that changes only keys is no use, so it is left out. */
+export const usableLayouts = <Row extends { keysOnly: boolean }>(layouts: Row[], has: Has): Row[] =>
+  layouts.filter((layout) => has.keys || !layout.keysOnly)

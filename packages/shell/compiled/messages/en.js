@@ -58,6 +58,7 @@
 /** @typedef {{}} Framecounter1Inputs */
 /** @typedef {{ fps: NonNullable<unknown>, lowest: NonNullable<unknown> }} Framesnow1Inputs */
 /** @typedef {{}} FullscreenInputs */
+/** @typedef {{}} Gamespeed1Inputs */
 /** @typedef {{}} Getnewversion2Inputs */
 /** @typedef {{}} Goon1Inputs */
 /** @typedef {{}} GraphicsInputs */
@@ -65,6 +66,7 @@
 /** @typedef {{}} Graphicshigh1Inputs */
 /** @typedef {{}} Graphicslow1Inputs */
 /** @typedef {{}} Graphicsmedium1Inputs */
+/** @typedef {{}} Hearingandspeech2Inputs */
 /** @typedef {{}} Helpbuttons1Inputs */
 /** @typedef {{}} Helpbuttonssays2Inputs */
 /** @typedef {{}} Helphearing1Inputs */
@@ -75,12 +77,16 @@
 /** @typedef {{}} Hintback1Inputs */
 /** @typedef {{}} Hintchange1Inputs */
 /** @typedef {{}} Hintchoose1Inputs */
+/** @typedef {{}} Hintjump1Inputs */
 /** @typedef {{}} Hintkeepkey2Inputs */
 /** @typedef {{}} Hintmove1Inputs */
+/** @typedef {{}} Hintopen1Inputs */
 /** @typedef {{}} Hintor1Inputs */
 /** @typedef {{}} Hintpause1Inputs */
+/** @typedef {{}} Hintplaypause2Inputs */
 /** @typedef {{}} Hintscreenbuttons2Inputs */
 /** @typedef {{}} Hintskip1Inputs */
+/** @typedef {{}} Hintspeed1Inputs */
 /** @typedef {{}} Hinttapabutton3Inputs */
 /** @typedef {{}} Holdtap1Inputs */
 /** @typedef {{}} Importsave1Inputs */
@@ -163,23 +169,32 @@
 /** @typedef {{}} Palettenormal1Inputs */
 /** @typedef {{}} Palettered1Inputs */
 /** @typedef {{}} PauseInputs */
+/** @typedef {{}} Pausereplay1Inputs */
 /** @typedef {{}} PausedInputs */
 /** @typedef {{}} Picklanguage1Inputs */
+/** @typedef {{}} Picturesavedhere2Inputs */
+/** @typedef {{ host: NonNullable<unknown> }} Picturesavedtohost3Inputs */
 /** @typedef {{}} Pinchin1Inputs */
 /** @typedef {{}} Pinchout1Inputs */
 /** @typedef {{}} Playagain1Inputs */
 /** @typedef {{}} Playnextepisode2Inputs */
+/** @typedef {{}} Playreplay1Inputs */
 /** @typedef {{}} Playupright1Inputs */
 /** @typedef {{ hours: NonNullable<unknown>, minutes: NonNullable<unknown> }} Playedhours1Inputs */
 /** @typedef {{ minutes: NonNullable<unknown> }} Playedminutes1Inputs */
 /** @typedef {{}} Playedunderminute2Inputs */
 /** @typedef {{ number: NonNullable<unknown> }} PlayerInputs */
+/** @typedef {{}} PlayingInputs */
 /** @typedef {{}} Presskey1Inputs */
 /** @typedef {{}} Previouscontrols1Inputs */
 /** @typedef {{}} Previouslayout1Inputs */
 /** @typedef {{}} Putback1Inputs */
 /** @typedef {{}} Putcontrolsback2Inputs */
+/** @typedef {{}} Quickhelp1Inputs */
 /** @typedef {{}} Readablefont1Inputs */
+/** @typedef {{}} Readymadelayouts2Inputs */
+/** @typedef {{}} ReplayInputs */
+/** @typedef {{ now: NonNullable<unknown>, all: NonNullable<unknown> }} Replayat1Inputs */
 /** @typedef {{}} ResumeInputs */
 /** @typedef {{}} Rightstickdown2Inputs */
 /** @typedef {{}} Rightstickleft2Inputs */
@@ -190,17 +205,23 @@
 /** @typedef {{}} Savebroughtin2Inputs */
 /** @typedef {{}} Savenotread2Inputs */
 /** @typedef {{}} Saveoverit2Inputs */
+/** @typedef {{}} Savepicture1Inputs */
 /** @typedef {{}} Savetoonew2Inputs */
+/** @typedef {{}} Savevideo1Inputs */
 /** @typedef {{}} Saveyourgame2Inputs */
 /** @typedef {{}} SavesInputs */
 /** @typedef {{}} SavingInputs */
+/** @typedef {{}} Savingvideo1Inputs */
 /** @typedef {{}} Scrolldown1Inputs */
 /** @typedef {{}} Scrollleft1Inputs */
 /** @typedef {{}} Scrollright1Inputs */
 /** @typedef {{}} Scrolltwofingers2Inputs */
 /** @typedef {{}} Scrollup1Inputs */
 /** @typedef {{ seconds: NonNullable<unknown> }} Secondsleft1Inputs */
+/** @typedef {{ name: NonNullable<unknown> }} Sectionclosed1Inputs */
+/** @typedef {{ name: NonNullable<unknown> }} Sectionopen1Inputs */
 /** @typedef {{}} Seethecode2Inputs */
+/** @typedef {{}} SeeingInputs */
 /** @typedef {{}} SettingsInputs */
 /** @typedef {{}} Sizebig1Inputs */
 /** @typedef {{}} Sizebiggest1Inputs */
@@ -211,9 +232,13 @@
 /** @typedef {{}} SmallerInputs */
 /** @typedef {{}} SoundInputs */
 /** @typedef {{}} Soundcues1Inputs */
+/** @typedef {{}} Speedfast1Inputs */
+/** @typedef {{}} Speednormal1Inputs */
+/** @typedef {{}} Speedslow1Inputs */
 /** @typedef {{}} Startrefused1Inputs */
 /** @typedef {{}} StayInputs */
 /** @typedef {{ left: NonNullable<unknown>, right: NonNullable<unknown>, up: NonNullable<unknown>, down: NonNullable<unknown> }} Stickkeys1Inputs */
+/** @typedef {{}} Stopsaving1Inputs */
 /** @typedef {{ action: NonNullable<unknown>, other: NonNullable<unknown> }} SwappedInputs */
 /** @typedef {{}} Tabrefused1Inputs */
 /** @typedef {{}} Tapanywhere1Inputs */
@@ -229,8 +254,14 @@
 /** @typedef {{}} Turnsideways1Inputs */
 /** @typedef {{}} Turnsidewaysbody2Inputs */
 /** @typedef {{}} Uselayout1Inputs */
+/** @typedef {{}} Videosavedhere2Inputs */
+/** @typedef {{ host: NonNullable<unknown> }} Videosavedtohost3Inputs */
+/** @typedef {{}} Watchagain1Inputs */
+/** @typedef {{}} Watchreplay1Inputs */
 /** @typedef {{}} WinInputs */
 /** @typedef {{}} YesInputs */
+/** @typedef {{}} Yourbuttons1Inputs */
+/** @typedef {{}} Yourkeys1Inputs */
 
 
 export const accessibility = /** @type {(inputs: AccessibilityInputs) => LocalizedString} */ () => {
@@ -465,6 +496,10 @@ export const fullscreen = /** @type {(inputs: FullscreenInputs) => LocalizedStri
 	return /** @type {LocalizedString} */ (`Full screen`)
 };
 
+export const gamespeed1 = /** @type {(inputs: Gamespeed1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Game speed`)
+};
+
 export const getnewversion2 = /** @type {(inputs: Getnewversion2Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Get it now`)
 };
@@ -491,6 +526,10 @@ export const graphicslow1 = /** @type {(inputs: Graphicslow1Inputs) => Localized
 
 export const graphicsmedium1 = /** @type {(inputs: Graphicsmedium1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Medium`)
+};
+
+export const hearingandspeech2 = /** @type {(inputs: Hearingandspeech2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Hearing and speech`)
 };
 
 export const helpbuttons1 = /** @type {(inputs: Helpbuttons1Inputs) => LocalizedString} */ () => {
@@ -533,12 +572,20 @@ export const hintchoose1 = /** @type {(inputs: Hintchoose1Inputs) => LocalizedSt
 	return /** @type {LocalizedString} */ (`Choose`)
 };
 
+export const hintjump1 = /** @type {(inputs: Hintjump1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Jump`)
+};
+
 export const hintkeepkey2 = /** @type {(inputs: Hintkeepkey2Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Leave it as it was`)
 };
 
 export const hintmove1 = /** @type {(inputs: Hintmove1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Move`)
+};
+
+export const hintopen1 = /** @type {(inputs: Hintopen1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Open`)
 };
 
 export const hintor1 = /** @type {(inputs: Hintor1Inputs) => LocalizedString} */ () => {
@@ -549,12 +596,20 @@ export const hintpause1 = /** @type {(inputs: Hintpause1Inputs) => LocalizedStri
 	return /** @type {LocalizedString} */ (`Pause`)
 };
 
+export const hintplaypause2 = /** @type {(inputs: Hintplaypause2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Play or pause`)
+};
+
 export const hintscreenbuttons2 = /** @type {(inputs: Hintscreenbuttons2Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Use the buttons on the screen`)
 };
 
 export const hintskip1 = /** @type {(inputs: Hintskip1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Skip`)
+};
+
+export const hintspeed1 = /** @type {(inputs: Hintspeed1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Speed`)
 };
 
 export const hinttapabutton3 = /** @type {(inputs: Hinttapabutton3Inputs) => LocalizedString} */ () => {
@@ -885,12 +940,24 @@ export const pause = /** @type {(inputs: PauseInputs) => LocalizedString} */ () 
 	return /** @type {LocalizedString} */ (`Pause`)
 };
 
+export const pausereplay1 = /** @type {(inputs: Pausereplay1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pause`)
+};
+
 export const paused = /** @type {(inputs: PausedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Paused`)
 };
 
 export const picklanguage1 = /** @type {(inputs: Picklanguage1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Pick your language`)
+};
+
+export const picturesavedhere2 = /** @type {(inputs: Picturesavedhere2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Picture saved to this device`)
+};
+
+export const picturesavedtohost3 = /** @type {(inputs: Picturesavedtohost3Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Picture saved to ${i?.host}`)
 };
 
 export const pinchin1 = /** @type {(inputs: Pinchin1Inputs) => LocalizedString} */ () => {
@@ -907,6 +974,10 @@ export const playagain1 = /** @type {(inputs: Playagain1Inputs) => LocalizedStri
 
 export const playnextepisode2 = /** @type {(inputs: Playnextepisode2Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Play next episode`)
+};
+
+export const playreplay1 = /** @type {(inputs: Playreplay1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Play`)
 };
 
 export const playupright1 = /** @type {(inputs: Playupright1Inputs) => LocalizedString} */ () => {
@@ -929,6 +1000,10 @@ export const player = /** @type {(inputs: PlayerInputs) => LocalizedString} */ (
 	return /** @type {LocalizedString} */ (`Player ${i?.number}`)
 };
 
+export const playing = /** @type {(inputs: PlayingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Playing`)
+};
+
 export const presskey1 = /** @type {(inputs: Presskey1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Press a key…`)
 };
@@ -949,8 +1024,24 @@ export const putcontrolsback2 = /** @type {(inputs: Putcontrolsback2Inputs) => L
 	return /** @type {LocalizedString} */ (`Put the controls back`)
 };
 
+export const quickhelp1 = /** @type {(inputs: Quickhelp1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Quick help`)
+};
+
 export const readablefont1 = /** @type {(inputs: Readablefont1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Dyslexia-friendly letters`)
+};
+
+export const readymadelayouts2 = /** @type {(inputs: Readymadelayouts2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ready-made layouts`)
+};
+
+export const replay = /** @type {(inputs: ReplayInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Replay`)
+};
+
+export const replayat1 = /** @type {(inputs: Replayat1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.now} seconds of ${i?.all}`)
 };
 
 export const resume = /** @type {(inputs: ResumeInputs) => LocalizedString} */ () => {
@@ -993,8 +1084,16 @@ export const saveoverit2 = /** @type {(inputs: Saveoverit2Inputs) => LocalizedSt
 	return /** @type {LocalizedString} */ (`Save over it`)
 };
 
+export const savepicture1 = /** @type {(inputs: Savepicture1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Save a picture of this moment`)
+};
+
 export const savetoonew2 = /** @type {(inputs: Savetoonew2Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`From a newer version of the game`)
+};
+
+export const savevideo1 = /** @type {(inputs: Savevideo1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Save the video`)
 };
 
 export const saveyourgame2 = /** @type {(inputs: Saveyourgame2Inputs) => LocalizedString} */ () => {
@@ -1007,6 +1106,10 @@ export const saves = /** @type {(inputs: SavesInputs) => LocalizedString} */ () 
 
 export const saving = /** @type {(inputs: SavingInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Saving`)
+};
+
+export const savingvideo1 = /** @type {(inputs: Savingvideo1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Saving the video`)
 };
 
 export const scrolldown1 = /** @type {(inputs: Scrolldown1Inputs) => LocalizedString} */ () => {
@@ -1033,8 +1136,20 @@ export const secondsleft1 = /** @type {(inputs: Secondsleft1Inputs) => Localized
 	return /** @type {LocalizedString} */ (`${i?.seconds} seconds`)
 };
 
+export const sectionclosed1 = /** @type {(inputs: Sectionclosed1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.name}, closed`)
+};
+
+export const sectionopen1 = /** @type {(inputs: Sectionopen1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.name}, open`)
+};
+
 export const seethecode2 = /** @type {(inputs: Seethecode2Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`See the code`)
+};
+
+export const seeing = /** @type {(inputs: SeeingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Seeing`)
 };
 
 export const settings = /** @type {(inputs: SettingsInputs) => LocalizedString} */ () => {
@@ -1077,6 +1192,18 @@ export const soundcues1 = /** @type {(inputs: Soundcues1Inputs) => LocalizedStri
 	return /** @type {LocalizedString} */ (`Helper sounds`)
 };
 
+export const speedfast1 = /** @type {(inputs: Speedfast1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Fast`)
+};
+
+export const speednormal1 = /** @type {(inputs: Speednormal1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Normal`)
+};
+
+export const speedslow1 = /** @type {(inputs: Speedslow1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Slow`)
+};
+
 export const startrefused1 = /** @type {(inputs: Startrefused1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Start can't be used: it pauses the game. Press another button.`)
 };
@@ -1087,6 +1214,10 @@ export const stay = /** @type {(inputs: StayInputs) => LocalizedString} */ () =>
 
 export const stickkeys1 = /** @type {(inputs: Stickkeys1Inputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Left ${i?.left}, right ${i?.right}, up ${i?.up}, down ${i?.down}`)
+};
+
+export const stopsaving1 = /** @type {(inputs: Stopsaving1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Stop`)
 };
 
 export const swapped = /** @type {(inputs: SwappedInputs) => LocalizedString} */ (i) => {
@@ -1149,10 +1280,34 @@ export const uselayout1 = /** @type {(inputs: Uselayout1Inputs) => LocalizedStri
 	return /** @type {LocalizedString} */ (`Use this layout`)
 };
 
+export const videosavedhere2 = /** @type {(inputs: Videosavedhere2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Video saved to this device`)
+};
+
+export const videosavedtohost3 = /** @type {(inputs: Videosavedtohost3Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Video saved to ${i?.host}`)
+};
+
+export const watchagain1 = /** @type {(inputs: Watchagain1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Watch again`)
+};
+
+export const watchreplay1 = /** @type {(inputs: Watchreplay1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Watch the replay`)
+};
+
 export const win = /** @type {(inputs: WinInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`You did it!`)
 };
 
 export const yes = /** @type {(inputs: YesInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Yes`)
+};
+
+export const yourbuttons1 = /** @type {(inputs: Yourbuttons1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Your buttons`)
+};
+
+export const yourkeys1 = /** @type {(inputs: Yourkeys1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Your keys`)
 };

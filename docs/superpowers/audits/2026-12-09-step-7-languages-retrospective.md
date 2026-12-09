@@ -4,8 +4,8 @@
   built nothing in the slice; this file, its queue rows, its `history.md` lessons and its one rule-change pull request.
 - Last commit: written on branch `claude/project-thread-cv7m7q` from Framework `main` 03d8861; thread start 2026-12-09
   20:06 UTC.
-- Next step: the owner's yes on the three rule changes (lane 3), their plan audit and their one review. The design
-  round's last look, #202's recheck, the Examples bump, the screens page and the owner's walk are still to come.
+- Next step: the rule changes' plan audit and their one review. #202 merged (21:13 UTC, b52a409); the design
+  round's last look, the Examples bump, the screens page and the owner's walk are still to come.
 - Open decisions: none. The owner said "Yes, all three" to the rule changes (card, 2026-12-09 20:16 UTC).
 
 Read: Framework `CLAUDE.md`, `owner-rules.md`, `staged-path` (Retrospective), `gauntlet`, `REVIEW.md`, `history.md`;
@@ -23,8 +23,8 @@ built 05:53 UTC, before step 7 (`graphify_find openLanguages` finds nothing), so
 Spec merged 05:39 UTC (#180, 16 minutes after it opened, every owner choice D1 to D8 answered before). The build
 waited for step 6's retrospective pull request (#189, opened 11:04) and ran 11:06 to 14:57 (the Gauntlet's last
 verdict, G6); #190 merged at 15:55, the example (Examples #79) at 17:27 and the Site row (#172) at 18:14. The walk
-passed 337 of 339 steps; its 2 FAILs and the design round's F1 are the same cut card, and its fix (#202) is in its
-second review round. Build start to merge: 4 h 49.
+passed 337 of 339 steps; its 2 FAILs and the design round's F1 are the same cut card, and its fix (#202) merged at
+21:13 UTC (b52a409). Build start to merge: 4 h 49.
 
 ## Every loop the slice ran
 
@@ -39,9 +39,9 @@ second review round. Build start to merge: 4 h 49.
 | S7-3 Site #172 | 17:36 to 18:14 | review b795b6d PASS; merged | #172's comments |
 | Queue-row pull requests | 18:45 to 18:47 | Framework #200, Site #173, Examples #80: merged | GitHub |
 | 7-w walk | 18:21 to 18:56 | 337 of 339 PASS; 2 FAIL: the Keep question cut in a 212 px box ("Keep English?" from Spanish at 640 by 212; 日本語 from English in the example's box). Recheck on #202 d1a3238: 154 of 154 | the walk file |
-| #202 fit fix | 19:12 to now | d1a3238 built to the walk's two cases at Normal; review round 1 (Opus standing in) 122dac5 FAIL 1: answers still cut at Bigger text 2 in 212 px boxes. Round 2 open | b372cc6 |
+| #202 fit fix | 19:12 to 21:13 | d1a3238 built to the walk's two cases at Normal; review round 1 (Opus standing in) 122dac5 FAIL 1: answers still cut at Bigger text 2 in 212 px boxes. Round 2 414c1a0 PASS; merged as b52a409 | b372cc6 |
 | 7-d design round | 18:21 to 20:02 | Fable stopped at 18:48 at its usage limit with 2,393 pictures and no audit; seen at 19:19 (the coordinator's record); the owner's card at 19:44 put Opus 5.5 in its place; first look 03d8861 FAIL 2 at 20:02 (F1 = #202's Bigger 2 cut, F2 the Examples pin). Last look owed | the design round file |
-| 7-s, 7-o | not yet | wait on the last look and #202 | |
+| 7-s, 7-o | not yet | wait on the last look (#202 merged) | |
 | 7-r this file | from 20:06 | | |
 
 ## What slowed step 7, and the cut
@@ -131,4 +131,4 @@ and `history.md`. Checks: `kit-match.test.ts` and `rules-length.test.ts`.
 ## Queue rows
 
 Framework `queue.md`: 7-fr widened (one late-focus helper and a source test), 7-v added (one "whole in view" measure
-for the journeys, after #202 merges), 7-r brought up to date.
+for the journeys; #202 has merged), 7-r brought up to date.

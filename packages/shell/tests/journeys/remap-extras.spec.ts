@@ -6,6 +6,7 @@ import {
   frames,
   keptSettings,
   open,
+  openSection,
   padHold,
   padPress,
   padStandIn,
@@ -24,11 +25,12 @@ const ticks = (page: Page, n: number): Promise<void> =>
 const isTouch = (page: Page): Promise<boolean> => page.evaluate(() => 'ontouchstart' in window)
 const status = (page: Page) => page.locator('.automata-shell .controls-status')
 
-/** Opens the Controls screen by the flow's own events. */
-async function toControls(page: Page): Promise<void> {
+/** Opens the Controls screen by the flow's own events, and its key rows' drop-down (`heading`, step 8). */
+async function toControls(page: Page, heading = 'Your keys'): Promise<void> {
   // oxlint-disable-next-line no-await-in-loop -- one screen after another
   for (const event of ['skip', 'settings', 'controls']) await send(page, event)
   await screenIs(page, 'controls')
+  await openSection(page, heading)
 }
 
 /** From the Controls screen into play, and how many ticks Jump was held while `key` was held. */
@@ -167,7 +169,7 @@ for (const [language, textSize] of [
     await open(page, game)
     // A key pressed tells a phone it has keys, so the key rows show there too.
     await page.keyboard.press('Shift')
-    await toControls(page)
+    await toControls(page, language === 'es' ? 'Tus teclas' : 'Your keys')
     // Jump's row as it first opens: Space and "Add a key".
     await expect(page.locator('.item.bind').nth(1).locator('.key')).toHaveCount(2)
     expectPlaced(await rowsDrawn(page))

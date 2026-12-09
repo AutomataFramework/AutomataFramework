@@ -48,12 +48,21 @@
       },
     }
   }
-  // In a short box (a phone held sideways, a game in a small frame) the card comes in and the answers sit side by
-  // side, so both show at once; they fall back under each other when the box is too narrow for two.
+  // In a short box (a phone held sideways, a game in a small frame) the card comes in, the title and count are smaller
+  // on one line (`ui.smallTitle`'s size; Tailwind needs it written out), and the answers are 44 px rows side by side, as
+  // a screen's rows are in a short box, under each other when the box is too narrow for two.
+  const short = {
+    card: 'short-box:max-h-full short-box:gap-3 short-box:pt-6 short-box:pb-6',
+    header: 'short-box:flex-row short-box:items-baseline short-box:justify-center short-box:gap-x-6',
+    title: 'short-box:text-[length:min(1.3em,7cqw)]',
+    list: 'short-box:flex-row short-box:flex-wrap short-box:gap-3',
+    item: 'short-box:flex-[1_1_9em] short-box:min-h-[44px] short-box:py-1',
+  }
+  const countLook = `count m-0 flex-none text-center font-title font-bold leading-none ${ui.bigTitle} ${short.title}`
 </script>
 
 <div
-  class="screen dialog {ui.card} {ui.tall} [@container(max-height:24em)]:gap-3 [@container(max-height:24em)]:pt-6 [@container(max-height:24em)]:pb-6"
+  class="screen dialog {ui.card} {ui.tall} {short.card}"
   role="dialog"
   aria-modal="true"
   aria-labelledby="automata-dialog-title"
@@ -61,33 +70,20 @@
   use:enter={'card'}
   use:first
 >
-  <header class={ui.header}>
-    <h1 id="automata-dialog-title" class="{ui.title} {ui.bigTitle} in-[.readable]:leading-[1.3]">
+  <header class="{ui.header} flex flex-col items-center gap-8 {short.header}">
+    <h1 id="automata-dialog-title" class="{ui.title} {ui.bigTitle} {short.title} in-[.readable]:leading-[1.3]">
       {say(dialog.title)}
     </h1>
+    {#if $count != null}<p class={countLook} aria-hidden="true">{$count}</p>{/if}
   </header>
-  {#if $count != null}<p
-      class="count m-0 text-center font-title font-bold leading-none {ui.bigTitle}"
-      aria-hidden="true"
-    >
-      {$count}
-    </p>{/if}
   {#if dialog.body}<p class="text {ui.question}">{say(dialog.body)}</p>{/if}
-  <div
-    class={[
-      'items',
-      ui.list,
-      '[@container(max-height:24em)]:flex-row [@container(max-height:24em)]:flex-wrap',
-      more && ui.fades,
-    ]}
-    use:fade
-  >
+  <div class={['items', ui.list, short.list, more && ui.fades]} use:fade>
     {#each dialog.buttons as button (button.id)}
       <button
         class={[
           'item',
           ui.button({ main: button.main === true }).button,
-          '[@container(max-height:24em)]:flex-[1_1_9em]',
+          short.item,
           { primary: button.main === true },
         ]}
         use:shape={{ corner: look.corners.button }}

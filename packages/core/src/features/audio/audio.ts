@@ -160,6 +160,8 @@ export function createAudio() {
         else play(asked.id, asked.options)
       }
     },
+    /** A loaded sound's own samples, by its id: what a saved video of a replay mixes its sound from. */
+    buffer: (id: string): AudioBuffer | undefined => sounds.get(id),
     /** Stops every copy of a sound, a looping one too; asked for again, it starts afresh. */
     stop(id: string): void {
       for (const node of playing.get(id) ?? []) node.stop()

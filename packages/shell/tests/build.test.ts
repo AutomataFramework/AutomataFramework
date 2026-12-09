@@ -9,7 +9,17 @@ import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
 
 const shell = fileURLToPath(new URL('../', import.meta.url))
-const runtime = ['animejs', 'koota', 'nanostores', '@nanostores/persistent', 'mitt', 'smol-toml', 'zod', 'svelte']
+const runtime = [
+  'animejs',
+  'koota',
+  'nanostores',
+  '@nanostores/persistent',
+  'mitt',
+  'smol-toml',
+  'zod',
+  'svelte',
+  'mediabunny',
+]
 
 describe('the built shell', async () => {
   const outDir = join(mkdtempSync(join(tmpdir(), 'shell-build-')), 'dist')

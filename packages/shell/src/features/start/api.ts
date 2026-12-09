@@ -57,6 +57,19 @@ export function createApi<GameState>(own: Context, feed: ReturnType<typeof creat
     hud: (): { values: string[]; sets: number } => ({ values: [], sets: 0 }),
     /** The language files fetched so far (packs and fonts, each by its file name, once), and the "Keep it?" count. */
     languages: (): { fetched: string[]; count: number | null } => ({ fetched: [], count: null }),
+    /**
+     * While a replay shows: the tick shown, the round's first and last, the speed picked, and `same` once it has ended
+     * on the round's own hash (false when it did not; null before its end). Null with no replay showing.
+     */
+    replay: (): null | {
+      tick: number
+      first: number
+      last: number
+      speed: 'slow' | 'normal' | 'fast'
+      same: boolean | null
+    } => null,
+    /** The speed the game runs at now, as a share of Normal (1): Game speed, a slow moment and the debug window's. */
+    speed: (): number => 1,
     /** With `?debug`: the lines the debug window shows, and where each of its buttons is on the page. */
     debug: null as null | {
       lines(): string[]

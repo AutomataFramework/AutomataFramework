@@ -57,11 +57,12 @@ const now = {
   questionFirst: false,
   flowBack: false,
   canSkip: true,
+  focus: 'other' as const,
 }
 
 test('placeOf: play, a menu, a splash and a waiting remap', () => {
   expect(placeOf({ ...now, view: { kind: 'play' } })).toEqual({ kind: 'play' })
-  expect(placeOf({ ...now, view: { kind: 'none' } })).toEqual({ kind: 'menu', back: false, changes: false })
+  expect(placeOf({ ...now, view: { kind: 'none' } })).toEqual({ kind: 'menu', back: false, focus: 'other' })
   expect(placeOf({ ...now, view: { kind: 'none' }, startsInPlay: true })).toEqual({ kind: 'play' })
   expect(placeOf({ ...now, view: screen([button], { layout: 'splash' }) })).toEqual({ kind: 'splash', skippable: true })
   // A splash that holds its skip (`skipAfter`) is a splash that cannot be skipped yet.
@@ -72,12 +73,12 @@ test('placeOf: play, a menu, a splash and a waiting remap', () => {
   expect(placeOf({ ...now, view: { kind: 'ask', word: 'askMainMenu' } })).toEqual({
     kind: 'menu',
     back: true,
-    changes: false,
+    focus: 'other',
   })
   expect(placeOf({ ...now, view: { kind: 'play' }, dialog: true })).toEqual({
     kind: 'menu',
     back: true,
-    changes: false,
+    focus: 'other',
   })
   expect(placeOf({ ...now, view: screen([button]), capturing: 'jump' })).toEqual({ kind: 'remap' })
 })
@@ -96,29 +97,37 @@ test('asksFirst: turn your screen sideways, pick your language and the flashing-
 
 test("placeOf: a game that starts in play shows a question's hints when a question comes first", () => {
   const before = { ...now, view: { kind: 'none' } as View, startsInPlay: true }
-  expect(placeOf({ ...before, questionFirst: true })).toEqual({ kind: 'menu', back: false, changes: false })
+  expect(placeOf({ ...before, questionFirst: true })).toEqual({ kind: 'menu', back: false, focus: 'other' })
   expect(placeOf({ ...before, questionFirst: false })).toEqual({ kind: 'play' })
   expect(placeOf({ ...before, startsInPlay: false, questionFirst: true })).toEqual({
     kind: 'menu',
     back: false,
-    changes: false,
+    focus: 'other',
   })
 })
 
-test('placeOf: Back where the screen has its own Back or the flow gives one; Change only with a slider', () => {
+test('placeOf: Back where the screen has its own Back or the flow gives one; the focused part, and a replay', () => {
   // Steps are two buttons, reached with Move and pressed with Choose: no Change.
-  expect(placeOf({ ...now, view: screen([button, steps]) })).toEqual({ kind: 'menu', back: false, changes: false })
-  expect(placeOf({ ...now, view: screen([button, slider]) })).toEqual({ kind: 'menu', back: false, changes: true })
+  expect(placeOf({ ...now, view: screen([button, steps]) })).toEqual({ kind: 'menu', back: false, focus: 'other' })
+  // A slider on the screen with the focus elsewhere is no Change (criterion 16); a slider with the focus is.
+  expect(placeOf({ ...now, view: screen([button, slider]) })).toEqual({ kind: 'menu', back: false, focus: 'other' })
+  expect(placeOf({ ...now, view: screen([slider]), focus: 'slider' })).toEqual({
+    kind: 'menu',
+    back: false,
+    focus: 'slider',
+  })
+  expect(placeOf({ ...now, view: { kind: 'replay' } })).toEqual({ kind: 'replay' })
+  expect(placeOf({ ...now, view: { kind: 'replay' }, dialog: true }).kind).toBe('menu')
   expect(placeOf({ ...now, view: screen([button], { back: true }) })).toEqual({
     kind: 'menu',
     back: true,
-    changes: false,
+    focus: 'other',
   })
   // The pause screen has no Back button, but its flow has a `back`.
   expect(placeOf({ ...now, view: screen([button]), flowBack: true })).toEqual({
     kind: 'menu',
     back: true,
-    changes: false,
+    focus: 'other',
   })
 })
 
@@ -131,7 +140,7 @@ test('slideOf: the slides are touch, then the pad, then keys and mouse; the keys
 })
 
 const play: Place = { kind: 'play' }
-const menu = (back: boolean, changes: boolean): Place => ({ kind: 'menu', back, changes })
+const menu = (back: boolean, focus: 'open' | 'closed' | 'slider' | 'other'): Place => ({ kind: 'menu', back, focus })
 
 test('hints in play: the screen buttons on touch; each action and Pause on the pad and the keys', () => {
   expect(hintsFor('touch', play, rows)).toEqual([{ label: 'hintScreenButtons', inputs: [] }])
@@ -147,27 +156,44 @@ test('hints in play: the screen buttons on touch; each action and Pause on the p
   ])
 })
 
-test('hints on a menu: Move and Choose, Back where there is one, Change where there is a slider', () => {
-  expect(hintsFor('touch', menu(true, true), rows)).toEqual([{ label: 'hintTapAButton', inputs: [] }])
-  expect(hintsFor('pad', menu(false, false), rows)).toEqual([
+test('hints on a menu: Move, then what the focused part does, then Back where there is one (criterion 16)', () => {
+  expect(hintsFor('touch', menu(true, 'slider'), rows)).toEqual([{ label: 'hintTapAButton', inputs: [] }])
+  expect(hintsFor('pad', menu(false, 'other'), rows)).toEqual([
     { label: 'hintMove', inputs: [{ picture: 'dpad' }] },
     { label: 'hintChoose', inputs: [{ picture: 'button:0' }] },
   ])
-  expect(hintsFor('pad', menu(true, true), rows)).toEqual([
+  expect(hintsFor('pad', menu(true, 'slider'), rows)).toEqual([
     { label: 'hintMove', inputs: [{ picture: 'dpad' }] },
-    { label: 'hintChoose', inputs: [{ picture: 'button:0' }] },
-    { label: 'hintBack', inputs: [{ picture: 'button:1' }] },
     { label: 'hintChange', inputs: [{ picture: 'button:14' }, { picture: 'button:15' }] },
+    { label: 'hintBack', inputs: [{ picture: 'button:1' }] },
   ])
-  expect(hintsFor('desk', menu(true, true), rows)).toEqual([
+  expect(hintsFor('desk', menu(true, 'slider'), rows)).toEqual([
     { label: 'hintMove', inputs: [{ cap: '↑' }, { cap: '↓' }] },
-    { label: 'hintChoose', inputs: [{ cap: 'Enter' }] },
-    { label: 'hintBack', inputs: [{ cap: 'Esc' }] },
     { label: 'hintChange', inputs: [{ cap: '←' }, { cap: '→' }] },
+    { label: 'hintBack', inputs: [{ cap: 'Esc' }] },
   ])
-  expect(hintsFor('desk', menu(false, false), rows)).toEqual([
+  expect(hintsFor('desk', menu(true, 'closed'), rows)[1]).toEqual({ label: 'hintOpen', inputs: [{ cap: 'Enter' }] })
+  expect(hintsFor('pad', menu(true, 'open'), rows)[1]).toEqual({ label: 'close', inputs: [{ picture: 'button:0' }] })
+  expect(hintsFor('desk', menu(false, 'other'), rows)).toEqual([
     { label: 'hintMove', inputs: [{ cap: '↑' }, { cap: '↓' }] },
     { label: 'hintChoose', inputs: [{ cap: 'Enter' }] },
+  ])
+})
+
+test('hints in a replay: Tap a button on touch; play or pause, jump, speed and close on the pad and the keys', () => {
+  const replay: Place = { kind: 'replay' }
+  expect(hintsFor('touch', replay, rows)).toEqual([{ label: 'hintTapAButton', inputs: [] }])
+  expect(hintsFor('pad', replay, rows)).toEqual([
+    { label: 'hintPlayPause', inputs: [{ picture: 'button:0' }] },
+    { label: 'hintJump', inputs: [{ picture: 'button:14' }, { picture: 'button:15' }] },
+    { label: 'hintSpeed', inputs: [{ picture: 'button:4' }, { picture: 'button:5' }] },
+    { label: 'close', inputs: [{ picture: 'button:1' }] },
+  ])
+  expect(hintsFor('desk', replay, rows)).toEqual([
+    { label: 'hintPlayPause', inputs: [{ cap: 'Space' }] },
+    { label: 'hintJump', inputs: [{ cap: '←' }, { cap: '→' }] },
+    { label: 'hintSpeed', inputs: [{ cap: '↑' }, { cap: '↓' }] },
+    { label: 'close', inputs: [{ cap: 'Esc' }] },
   ])
 })
 

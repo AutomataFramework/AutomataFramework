@@ -1,11 +1,13 @@
 import { createRepeater } from './repeat.ts'
 
 /** What a pad press means on a screen. */
-export type PadCommand = 'up' | 'down' | 'left' | 'right' | 'press' | 'back' | 'start'
+export type PadCommand = 'up' | 'down' | 'left' | 'right' | 'press' | 'back' | 'start' | 'slower' | 'faster'
 type Direction = 'up' | 'down' | 'left' | 'right'
 
-// The standard pad layout: A is 0, B is 1, Start is 9, then the d-pad's up, down, left and right.
+// The standard pad layout: A is 0, B is 1, the shoulder buttons 4 and 5, Start is 9, then the d-pad.
 const commands: [number, PadCommand][] = [
+  [4, 'slower'],
+  [5, 'faster'],
   [12, 'up'],
   [13, 'down'],
   [14, 'left'],

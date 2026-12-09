@@ -24,7 +24,7 @@ import { wantsDebug } from '../debug/debug.ts'
 import { wireDebug } from '../debug/wire.ts'
 import { questionScreen } from '../error/error.ts'
 import { createAccess } from '../access/access.ts'
-import { type Credits, type PageFile, type Theme, pauseWhenAway } from '../formats/formats.ts'
+import { type Credits, type PageFile, type Screen, type Theme, pauseWhenAway } from '../formats/formats.ts'
 import { createFlow } from '../flow/flow.ts'
 import { createGraphics, levelsDiffer, pixelRatioCap } from '../graphics/graphics.ts'
 import { createLoading } from '../loading/loading.ts'
@@ -41,6 +41,8 @@ import { watchVersion } from '../page/version.ts'
 import { createParts } from '../parts/parts.ts'
 import { askFlashing, askLanguage, runSteps, waitSideways } from '../startup/startup.ts'
 import { createNavigator } from '../navigate/navigate.ts'
+import { createViewer } from '../replay/viewer.ts'
+import { fitAboveBar, wireReplay } from '../watch/watch.ts'
 import { nextEpisodeName } from '../flow/flow.ts'
 import { nextEpisodeScreen } from '../next-episode/next-episode.ts'
 import { createSession } from '../play/session.ts'
@@ -66,6 +68,11 @@ import { makeHost } from '../make-host/make-host.ts'
 import { type Files, loadFiles, openBox, readBlob, readText, say } from './page.ts'
 
 const pads = (): (Gamepad | null)[] => Array.from(globalThis.navigator.getGamepads?.() ?? [])
+/** A screen's rows (a drop-down's too) hold a button that watches the replay: only then is a round kept. */
+const watches = (items: Screen['items']): boolean =>
+  items.some(
+    (item) => (item.type === 'button' && item.does === 'watch-replay') || ('items' in item && watches(item.items)),
+  )
 
 export type StartOptions = {
   /** Where the game goes. The whole page by default. */
@@ -114,10 +121,7 @@ async function begin<GameState>(
     own: Context
     feed: ReturnType<typeof createFeed>
     events: Events
-    api: Pick<
-      Api,
-      'ready' | 'started' | 'waiting' | 'loaded' | 'gain' | 'played' | 'sound' | 'graphics' | 'debug' | 'screen' | 'hud'
-    >
+    api: Api
     setState(state: State<GameState>): void
   },
 ): Promise<void> {
@@ -217,7 +221,7 @@ async function begin<GameState>(
   const stage = await provide(setup.own, () =>
     openStage2D({ manifest, pixelArt: look.pixelArt, parent: box, read: readAsset }),
   )
-  const fit = (): void => stage.fit(box.clientWidth, box.clientHeight)
+  const fit = (): void => fitAboveBar(box, stage)
   new ResizeObserver(fit).observe(box)
   fit()
   const graphics = createGraphics({
@@ -249,7 +253,9 @@ async function begin<GameState>(
     setState: setup.setState,
     loaded: (now) => void (setup.api.loaded = hashState(now as State<unknown>)),
     episodes,
+    keepsRounds: [...screens.values()].some((screen) => watches(screen.items)),
   })
+  const viewer = createViewer(() => navigator.replayClosed())
   // With `?debug`, the game state's changes are kept once the game has begun.
   const changes = wantsDebug(location.search)
     ? provide(setup.own, () => recordChanges(() => session.state().tick))
@@ -323,6 +329,8 @@ async function begin<GameState>(
     answer: (id) => parts.answer(id),
     word: (name, inputs) => words.word(name, inputs),
     pauseWhenAway: pauseWhenAway(page),
+    viewer,
+    speed: () => setup.api.speed(),
     drawn: () => {
       setup.api.ready = true
       sound.frame()
@@ -352,6 +360,7 @@ async function begin<GameState>(
     actions,
     saves,
     session,
+    viewer,
     saving: createSavingSign(setup.events),
     navigator,
     capture,
@@ -408,6 +417,7 @@ async function begin<GameState>(
   })
   for (const stepsMoved of [navigator.view, parts.dialog, capture.capturing]) stepsMoved.listen(() => back.sync())
   setup.api.hud = () => ({ values: navigator.hudValues.get(), sets: navigator.hudSets() })
+  Object.assign(setup.api, wireReplay({ navigator, session, viewer, settings, fit }))
   await sound.loaded
   loading.finish()
   unmount(loadingScreen)

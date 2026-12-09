@@ -18,6 +18,8 @@
   import Captions from '../access/Captions.svelte'
   import SavingSign from '../saves-screen/SavingSign.svelte'
   import Screen from '../screens/Screen.svelte'
+  import ReplayBar from '../replay/ReplayBar.svelte'
+  import { keyCommand, padCommand } from '../replay/commands.ts'
   import type { Screen as ScreenFile } from '../formats/formats.ts'
 
   let {
@@ -153,8 +155,25 @@
   // An arrow held into a new screen waits the whole delay again there, the same as the pad.
   $effect(() => view.listen(() => heldArrows.restart(performance.now())))
 
+  /** What has the focus, for the strip's hint: a drop-down's heading (`data-fold`), a slider, or anything else. */
+  function noteFocus(): void {
+    const part = document.activeElement
+    const fold = part?.getAttribute('data-fold')
+    const kind = fold === 'open' || fold === 'closed' ? fold : slides(part, 'ArrowLeft') ? 'slider' : 'other'
+    if (host.focusKind.get() !== kind) host.focusKind.set(kind)
+  }
+  $effect(() => view.listen(() => requestAnimationFrame(noteFocus)))
+  /** In a replay the keys and the pad call the replay's commands; Tab and Enter still reach the bar's buttons. */
+  function replayCommand(command: ReturnType<typeof keyCommand>, event?: Event): void {
+    if (!command) return
+    event?.preventDefault()
+    host.replay.command(command)
+  }
+
   function keydown(event: KeyboardEvent): void {
     host.noteKeyboard()
+    requestAnimationFrame(noteFocus)
+    if ($view.kind === 'replay' && !modal) return replayCommand(keyCommand(event.key), event)
     // The computer's own repeat still steps a slider's value; everywhere else the shell's beat repeats the arrow.
     if (event.repeat && event.key.startsWith('Arrow') && $view.kind !== 'play')
       return void (slides(event.target as Element, event.key) || event.preventDefault())
@@ -193,6 +212,9 @@
   /** A pad press on a screen: the d-pad moves the focus, A presses, B goes back, Start pauses or goes on. */
   export function padPress(command: PadCommand): void {
     host.noteKeyboard()
+    requestAnimationFrame(noteFocus)
+    if ($view.kind === 'replay' && !modal) return replayCommand(padCommand(command))
+    if (command === 'slower' || command === 'faster') return
     if (modal) {
       if (command === 'back') return escapeModal()
       if (command === 'press') {
@@ -235,11 +257,12 @@
       host.capture(null)
       return host.reportControls({ word: 'leftAsItWas' })
     }
+    if ($view.kind === 'replay') return host.replay.command('close')
     host.send($view.kind === 'play' ? 'pause' : 'back')
   }
   /** The right stick on a screen: scrolls its list of parts, if the list is longer than its card. */
   export function padScroll(pixels: number): void {
-    if (modal || $view.kind === 'play') return
+    if (modal || $view.kind !== 'screen') return
     root?.querySelector<HTMLElement>('.view .items')?.scrollBy({ top: pixels, behavior: 'instant' })
   }
   const editing = $derived(
@@ -247,7 +270,13 @@
   )
 </script>
 
-<svelte:window onkeydown={keydown} onkeyup={letGo} onblur={letGo} onpointerdown={() => host.noteKeyboard(false)} />
+<svelte:window
+  onkeydown={keydown}
+  onkeyup={letGo}
+  onblur={letGo}
+  onpointerdown={() => host.noteKeyboard(false)}
+  onpointerup={() => requestAnimationFrame(noteFocus)}
+/>
 
 <div
   class="automata-shell {levels.classes} [&:not(:lang(ja),:lang(zh))]:[word-break:keep-all]"
@@ -255,6 +284,7 @@
   bind:this={root}
   bind:clientWidth={width}
   use:moves
+  onfocusin={noteFocus}
 >
   <div
     class="layer absolute inset-0 font-main text-words text-[length:calc(17px*var(--ts))] @min-[900px]:text-[length:calc(21px*var(--ts))] @min-[1200px]:text-[length:calc(22px*var(--ts))]"
@@ -262,6 +292,10 @@
     {#if $view.kind === 'play'}
       {#if hud}<Hud {hud} values={hudValues} players={$players} />{/if}
       {#if $touchShown}<TouchControls />{/if}
+    {:else if $view.kind === 'replay'}
+      <!-- A replay: the HUD shows what it showed, with a cross where pause was, and the bar under the picture. -->
+      {#if hud}<Hud {hud} values={hudValues} players={$players} replaying />{/if}
+      {#if !modal}<ReplayBar />{/if}
     {:else if !modal && ($view.kind === 'screen' || $view.kind === 'ask')}
       <!-- Under a dialog the screen is not drawn: one question at a time, and nothing of it shows around the card. -->
       {@const screen = $view.kind === 'screen' ? $view.screen : asking($view.word)}

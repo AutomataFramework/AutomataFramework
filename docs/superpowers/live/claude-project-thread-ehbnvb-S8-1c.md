@@ -1,0 +1,4 @@
+- Current task: S8-1c, replay and speed in the shell (criteria 7 to 16, 24); owns PR #193.
+- Last commit: cf8f90b (parts split) at 2026-12-09T14:55Z; this commit adds speed, the round, the viewer and the bar.
+- Next step: merge the slice branch and step 7, push, then the journeys replay, game-speed, loop and controls-banner.
+- Open decisions: none.

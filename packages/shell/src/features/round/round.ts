@@ -1,0 +1,123 @@
+import {
+  type Context,
+  type Game,
+  type Inputs,
+  type Round,
+  type State,
+  cue,
+  hashState,
+  playSound,
+  provide,
+  recordRound,
+  seekRound,
+  step,
+  takeBuzzes,
+  takeCheckpoint,
+  takePopups,
+  takeSlowMotion,
+  takeSounds,
+} from '@automataframework/core'
+import { takeCues } from '@automataframework/core/browser'
+import { atom } from 'nanostores'
+import type { ReplayPort } from '../replay/viewer.ts'
+
+/** The inputs the step to `tick` was handed, read from the round's runs. */
+function inputsAt(round: Round, tick: number): Inputs {
+  const part = round.parts.findLast((one) => one.memento.tick < tick) ?? round.parts[0]
+  let left = tick - 1 - (part?.memento.tick ?? 0)
+  for (const [ticks, inputs] of part?.runs ?? []) {
+    if (left < ticks) return structuredClone(inputs)
+    left -= ticks
+  }
+  return [{ down: [], sticks: {} }]
+}
+
+/**
+ * The last round played, kept as events for a game that can show it (`on`: one of its screens has a `watch-replay`
+ * button), and the slow moment the game asked for on its last step, in play or in a replay. The session calls `begin`
+ * as play begins from a whole state, `note` and `stepped` around each step; `port` is the round for the replay's
+ * viewer (ports and adapters), stepping the session's own game through `game`'s `get` and `set`.
+ */
+export function keepRounds<GameState>(options: {
+  game: Game<GameState>
+  own: Context
+  on: boolean
+  state: { get(): State<GameState>; set(next: State<GameState>): void }
+}) {
+  const { game, own, state } = options
+  let recording: ReturnType<typeof recordRound> | undefined
+  let round: Round | undefined
+  let slow = 1
+  // Whether the last replay ended on the round's own hash; null before it ends.
+  let same: boolean | null = null
+  const hasReplay = atom(false)
+  const at = (next: State<GameState>): void => {
+    state.set(next)
+    slow = takeSlowMotion(own)
+  }
+  return {
+    hasReplay,
+    /** The slowest speed the game asked for on its last step, or 1. */
+    slow: (): number => slow,
+    same: (): boolean | null => same,
+    /** Play begins from a whole state (a new game, a retry, the next episode, a load): a new round replaces the last. */
+    begin(): void {
+      slow = 1
+      if (!options.on) return
+      round = undefined
+      hasReplay.set(false)
+      recording = provide(own, () => recordRound(state.get() as State<unknown>))
+    },
+    note: (inputs: Inputs): void => recording?.note(structuredClone(inputs)),
+    /** After each step of play, with whether it called `checkpoint()`; the round is kept once the game has an outcome. */
+    stepped(marked: boolean): void {
+      slow = takeSlowMotion(own)
+      const now = state.get()
+      if (!recording) return
+      recording.stepped(now as State<unknown>, marked)
+      if (now.outcome === null) return
+      round = recording.finish(now as State<unknown>)
+      recording = undefined
+      hasReplay.set(true)
+    },
+    /** The kept round for the viewer, or undefined while none is kept. */
+    port(): ReplayPort | undefined {
+      const kept = round
+      if (!kept) return undefined
+      const seek = (tick: number): void => {
+        same = null
+        at(provide(own, () => seekRound(game, kept, tick)))
+      }
+      return {
+        first: kept.first,
+        last: kept.last,
+        marks: kept.marks,
+        seek,
+        step(): void {
+          const inputs = inputsAt(kept, state.get().tick + 1)
+          at(provide(own, () => step(game, state.get(), inputs)))
+          takeCheckpoint(own)
+          if (state.get().tick < kept.last) return
+          same = hashState(state.get() as State<unknown>) === kept.end?.hash
+          if (!same)
+            console.warn(
+              'This round did not play back the same. A game that reads a clock or Math.random gives a different replay.',
+            )
+        },
+        drain(keep: boolean): void {
+          const sounds = takeSounds(own)
+          const cues = takeCues(own)
+          takeBuzzes(own)
+          takePopups(own)
+          if (!keep) return
+          // The music plays on untouched: only the effects are asked again, and the cues are left to be shown.
+          provide(own, () => {
+            for (const ask of sounds) if (!('track' in ask)) playSound(ask.id, ask.options)
+            for (const { words, ...where } of cues) cue(words, where as Parameters<typeof cue>[1])
+          })
+        },
+        close: () => seek(kept.last),
+      }
+    },
+  }
+}

@@ -1,0 +1,123 @@
+/* The replay's bar: play or pause, the line with its dots and handle, the time and the three speeds (step 8). */
+.automata-shell .replay-bar {
+  position: absolute;
+  left: 50%;
+  top: var(--replay-top, auto);
+  transform: translateX(-50%);
+  width: min(calc(100% - 16px), 640px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 8px;
+  border-radius: 16px;
+  background: var(--page);
+  color: var(--words);
+  pointer-events: auto;
+}
+.automata-shell .replay-bar.wrap {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 4px 10px 8px;
+}
+.automata-shell .replay-bar.wrap .line {
+  flex: 1 1 60%;
+}
+.automata-shell .replay-bar.wrap .play {
+  order: 2;
+}
+.automata-shell .replay-bar.wrap .speeds {
+  order: 3;
+  margin-left: auto;
+}
+.automata-shell .replay-bar button {
+  min-width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  font: inherit;
+  font-weight: 600;
+  background: var(--button);
+  color: var(--button-words);
+  border: 0;
+}
+.automata-shell .replay-bar .play,
+.automata-shell .replay-bar .on {
+  background: var(--primary);
+  color: var(--primary-words);
+}
+.automata-shell .replay-bar .play {
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0 10px;
+}
+.automata-shell .replay-bar .bars {
+  display: flex;
+  gap: 5px;
+}
+.automata-shell .replay-bar .bars b {
+  width: 5px;
+  height: 16px;
+  background: currentColor;
+}
+.automata-shell .replay-bar .triangle {
+  border-left: 15px solid currentColor;
+  border-block: 9px solid transparent;
+  margin-left: 4px;
+}
+.automata-shell .replay-bar .line {
+  position: relative;
+  flex: 1;
+  min-width: 120px;
+  height: 44px;
+  touch-action: none;
+  cursor: pointer;
+}
+.automata-shell .replay-bar .line::before {
+  content: '';
+  position: absolute;
+  inset: 26px 0 auto;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--primary) calc(12px + (100% - 24px) * var(--share)), var(--line) 0);
+}
+.automata-shell .replay-bar .handle {
+  position: absolute;
+  top: 18px;
+  left: calc((100% - 24px) * var(--share));
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: var(--page);
+  border: 2px solid var(--primary);
+  box-sizing: border-box;
+}
+.automata-shell .replay-bar .dot {
+  position: absolute;
+  top: 7px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.automata-shell .replay-bar .dot.passed {
+  background: var(--primary);
+}
+.automata-shell .replay-bar .time {
+  flex: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.automata-shell .replay-bar .speeds {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+.automata-shell .replay-bar .speeds button {
+  padding: 0 11px;
+}
+.automata-shell .replay-bar :focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}

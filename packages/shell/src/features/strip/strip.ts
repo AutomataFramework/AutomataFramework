@@ -56,8 +56,17 @@ export function openControlsBanner(parts: {
   const coarse = globalThis.matchMedia?.('(pointer: coarse)').matches === true
   const turned = (): boolean => needsTurning(manifest.size, { width: innerWidth, height: innerHeight, coarse })
   const place = computed(
-    [parts.view, host.capturing, host.parts.dialog, host.sideways.asking, host.canSkip, host.settings, resized],
-    (view, capturing, dialog, sideways, canSkip, settings) =>
+    [
+      parts.view,
+      host.capturing,
+      host.parts.dialog,
+      host.sideways.asking,
+      host.canSkip,
+      host.settings,
+      host.focusKind,
+      resized,
+    ],
+    (view, capturing, dialog, sideways, canSkip, settings, focus) =>
       placeOf({
         view,
         capturing,
@@ -66,6 +75,7 @@ export function openControlsBanner(parts: {
         questionFirst: asksFirst(settings, host.languages.length, page, turned()),
         flowBack: parts.flowBack(),
         canSkip,
+        focus,
       }),
   )
   // Before the first press ("Tap to try" over the game), the hint floats in a bar in the box (D7).

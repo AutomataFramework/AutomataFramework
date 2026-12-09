@@ -100,7 +100,7 @@ running a fresh reviewer on the old diff.
   and #198's bodies; the held key, #197 I1; the short box, #202 round 1). All kept. The short-box lesson grows by
   one row; the file is at 60 of 60.
 - `history.md` Lessons: step 5's three and step 6's four were followed or caught a repeat; two marked seen again,
-  five added. None dropped.
+  four added. None dropped.
 - `staged-path`: the Retrospective line loses its repeat of Slice end ("the first one included, begun as Slice end
   says") and "at each retrospective"; "The next slice's build starts once that pull request is open" goes, by the
   owner's 14:03 UTC rule. The file stays at 90 of 90.

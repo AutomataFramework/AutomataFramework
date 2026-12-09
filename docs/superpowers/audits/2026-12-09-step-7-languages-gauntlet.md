@@ -485,6 +485,52 @@ Open for the menus pieces, none of it a fix a builder owes yet:
   `step-7-menus/shots/colours-letters-on-en-small-phone.png` and `...-es-small-phone.png` in the project files.
   Sent by the lead to critic C at 13:12Z with N1, the strip at 568 px, and the `tablet` read.
 
+### Round 1, judge: critic B at d81a452 with ad2f5b0 (2026-12-09T13:13Z; report, shots and `frame/frame-report.txt` in the project files, `audits-step-7-languages/critic-b-round-1.md`)
+
+Ran: lint, typecheck, knip, exit 0; `bun test` 1014 pass; budgets inside (`letters` 161 of 200, `languages` 151 of
+200, `start` 699 of 700, `pieces` 764 of 768, `banner` 497 of 550, `screens` 850 of 850); eight journeys on
+`computer` and `small-phone`, 87 pass, 17 skipped, 2 fail (N3, S7-1d's). The real frame: a 640 by 360 page, the box
+377 by 212, widths 568 to 667, text sizes 0 to 2, six languages, 60 picks.
+
+| Piece | Verdict | Evidence |
+|---|---|---|
+| G6 | NOT YET | F1: on a first pick of `pt`, `ja`, `zh` or `ko` the question stays in English for its whole 10 s, read at 0.3 s and 3 s ("Keep 日本語? ... Back to English") while the strip is already Japanese |
+| G7 | NOT YET | F1 again: the words and the spoken words are fixed at the pick, the pack lands 52 to 78 ms later; requests counted right (the pack once, `ja`, `zh`, `ko` two fonts and a pack, each once) |
+| G8 | MEETS THE BAR on Chromium | C4 in the real frame: the property set, titles, buttons, the strip and the top bar in Noto Sans first; C4 undone turns `newcomer` red; Times put first turns 9 `look.spec` cases and `newcomer` red; WebKit's `look.spec` has not run |
+| G9 | MEETS THE BAR | the Latin file at start; each pack and font once and a file of its own in the build |
+| G10 | MEETS THE BAR, with a gap | the canvas 377 by 212 before, during and after all 60 picks; play the same 0.5 s and 3 s apart; the strip 96 px in every language. Gap: the strip's "Change ← →" is under the paging button at 568 and 600 px in `en`, `es`, `pt` (S2) |
+| G16 | NOT YET | CI red on ad2f5b0 and 285b3c2 (piece 5, N3); `[tablet] newcomer.spec.ts:172` green in ci 48308648194 (job 148319695019), **so G5 is closed**; `[phone-webkit] look.spec` has still not run |
+
+The split: each part inside 200, `letters` imports nothing of `languages`, the layer test fails with the order
+turned. ad2f5b0's pattern is right (quoted or not; refuses Noto Sans JP, Times, Noto Sans Mono). The journey steps
+changed for the question (`files`, `settings`, `cues`, `look`, `access`, `newcomer`): none loosened but S3.
+`overflow:clip`: right on Chromium, WebKit not read. The `verify` line is true. OpenDyslexic's order is right.
+
+Sent back to S7-1c (round 1's fixes, by the lead at 13:15Z; critic B judges them; the ids are the report's):
+- F1, Important, criteria 1 and 2: once the pack arrives the title, the line, the Keep button and the spoken words
+  are in the picked language; "Back to ..." stays in the language from before; a `languages.spec` case that holds
+  the pack's route, reads English, lets go and reads Japanese while the count goes on. Then S6: the short box's
+  whole-word check runs for `ja`. Files: `languages/languages.ts`, `parts/parts.ts`, `parts/Dialog.svelte`,
+  `languages.spec.ts`.
+- S1, Important, criterion 8 (a word shortened so a measure passes): the old Spanish notice covers "‹ Volver" in
+  the framed 212 px box at Bigger text 1 (`small-screens.spec:619`), and the Portuguese one does the same, unmeasured.
+  The screen makes room in all six languages at each text size, the case runs in all six, and the Spanish sentence
+  goes back (`es.json` is S7-1a's: the coordinator says who edits it).
+- S12, Important (the lead's call; separation of concerns, and no line parked in another part to make room):
+  `languages.ready()` registers the game's own fonts and ends the loading, start-up work moved out of `start` at
+  699 of 700. It goes where start-up lives; if nothing fits, it is a card, not a quiet move.
+- Checks that cannot fail or are missing, Important together: S3 (`document.fonts.check` is true for any family),
+  S4 (the hidden-page case cannot tell a count by frames from one by the clock), S5 (the pad's B as an answer),
+  S7 (a failed font tried again), S8 (a unit case for `changeLanguage` before and after start-up, which the spec
+  asks for).
+- Nits: S9 (`files.ts`'s map checked against `fonts.json`), S13 (`knip.json`'s stale entry). S11: the key caps'
+  least width went from 5.5em to 5em on approved screens: named in the pull request and on the screens page, or put
+  back.
+- Not sent to a builder: S2. The strip's cut "Change ← →" at 568 and 600 px was there for English on `main`
+  (df27703); Portuguese adds 14 px. A queue row at the slice end and a note for the design round (keep to the
+  request), unless critic C's read of N1 shows step 7 made it worse for a language `main` had.
+- Told to the coordinator: a hook refused `git -C` in critic B's scratch worktree; reported, not worked around.
+
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins
   `allowedFolders` and `pt.json`, `ja.json`, `zh.json` and `ko.json` join `allowed`, with a comment naming D2 and D6;

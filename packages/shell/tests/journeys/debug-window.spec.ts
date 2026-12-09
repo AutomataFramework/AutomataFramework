@@ -75,17 +75,26 @@ for (const size of [
     await screenIs(page, 'play')
     await expect(bar(page)).toHaveText('▶ Debug')
     await expect(canvas(page)).toBeHidden()
+    // The controls settle into place as play starts (their box takes its size), and the bar follows the page from one
+    // frame to the next (`frame.ts`), so it is looked at until it is clear; a bar that stays on something fails.
+    const clashes = async (): Promise<string[]> => {
+      const folded = await boxOf(page, '.automata-debug')
+      const pads = await Promise.all(
+        (await page.locator('.automata-shell .touch .pad').all()).map((pad) => pad.boundingBox()),
+      )
+      const others = [
+        await boxOf(page, '.automata-shell .hud .slot.top-left .chip'),
+        await boxOf(page, '.automata-shell .pausebtn'),
+        ...pads.filter((pad): pad is Box => pad !== null),
+      ]
+      return others
+        .filter((other) => meet(folded, other))
+        .map((other) => `${JSON.stringify(folded)} meets ${JSON.stringify(other)}`)
+    }
+    await expect.poll(clashes).toEqual([])
     const folded = await boxOf(page, '.automata-debug')
     const touch = info.project.name === 'small-phone'
     if (touch) expect(folded.height).toBeGreaterThanOrEqual(44)
-    const chip = await boxOf(page, '.automata-shell .hud .slot.top-left .chip')
-    expect(meet(folded, chip), `the bar ${JSON.stringify(folded)} meets the chip ${JSON.stringify(chip)}`).toBe(false)
-    expect(meet(folded, await boxOf(page, '.automata-shell .pausebtn'))).toBe(false)
-    const pads = await Promise.all(
-      (await page.locator('.automata-shell .touch .pad').all()).map((pad) => pad.boundingBox()),
-    )
-    for (const padBox of pads)
-      if (padBox) expect(meet(folded, padBox), `the bar meets a control ${JSON.stringify(padBox)}`).toBe(false)
     await info.attach(`folded ${size.name}`, { body: await page.screenshot(), contentType: 'image/png' })
     // The chip can be read (the bar is clear of it, above) and the pause button pressed.
     await expect(page.locator('.automata-shell .hud .slot.top-left .chip')).toBeVisible()

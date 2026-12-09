@@ -156,6 +156,14 @@ export function playwrightOrder(pairs: Pair[], projects: string[]): Pair[] {
   return pairs.toSorted((a, b) => rank(a.project) - rank(b.project))
 }
 
+/** Each listed order's places, worked out once: `pack` asks `estimate` thousands of times with the same order. */
+const places = new WeakMap<string[], Map<string, number>>()
+function placesIn(order: string[]): Map<string, number> {
+  let place = places.get(order)
+  if (!place) places.set(order, (place = new Map(order.map((key, index) => [key, index]))))
+  return place
+}
+
 /**
  * How long a piece takes, replaying how Playwright runs it rather than adding up its times: its pairs in the listed
  * `order` (a pair the order leaves out comes after, by name), each to the worker that is free first, every worker
@@ -163,7 +171,7 @@ export function playwrightOrder(pairs: Pair[], projects: string[]): Pair[] {
  * their times in a row. `times` is in milliseconds; a pair with none weighs nothing here (`pack` fills them in).
  */
 export function estimate(keys: string[], order: string[], times: Record<string, number>, workers: number): number {
-  const place = new Map(order.map((key, index) => [key, index]))
+  const place = placesIn(order)
   const listed = (a: string, b: string): number =>
     (place.get(a) ?? order.length) - (place.get(b) ?? order.length) || byName(a, b)
   const { together, alone: lone } = splitAlone([...new Set(keys)].toSorted(listed))

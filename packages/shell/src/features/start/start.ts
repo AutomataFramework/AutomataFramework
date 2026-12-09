@@ -24,7 +24,7 @@ import { type Events, createEvents } from '../bus/bus.ts'
 import { openDebug, wantsDebug } from '../debug/debug.ts'
 import { questionScreen } from '../error/error.ts'
 import { createAccess } from '../access/access.ts'
-import type { Credits, PageFile, Theme } from '../formats/formats.ts'
+import { type Credits, type PageFile, type Theme, pauseWhenAway } from '../formats/formats.ts'
 import { createFlow } from '../flow/flow.ts'
 import { createGraphics, levelsDiffer, pixelRatioCap } from '../graphics/graphics.ts'
 import { createLoading } from '../loading/loading.ts'
@@ -320,6 +320,7 @@ async function begin<GameState>(
     ask: (dialog) => parts.ask(dialog),
     answer: (id) => parts.answer(id),
     word: (name, inputs) => words.word(name, inputs),
+    pauseWhenAway: pauseWhenAway(page),
     drawn: () => {
       setup.api.ready = true
       sound.frame()

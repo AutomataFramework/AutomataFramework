@@ -1,4 +1,4 @@
-// The shell's parts: its feature folders grouped into sixteen named parts, each with its own line budget. Both the
+// The shell's parts: its feature folders grouped into nineteen named parts, each with its own line budget. Both the
 // architecture test and `scripts/check-line-budgets.ts` read this table, so it is the one place the grouping lives.
 //
 // Two rules keep it true:
@@ -24,11 +24,12 @@ export const parts: Part[] = [
   { name: 'access', budget: 450, features: ['access'] },
   // 1200 -> 1210 for step 6's notice at the bottom middle (owner card, 2026-12-09 04:35 UTC); 1210 -> 1228 for the
   // notice beside a screen that needs the whole short box (Gauntlet E2, owner's overnight go, 2026-12-09 04:55 UTC).
-  {
-    name: 'pieces',
-    budget: 1228,
-    features: ['parts', 'loading', 'error', 'host', 'hud', 'frame-counter', 'startup', 'controls-banner'],
-  },
+  // Split for step 7 (owner card D8, 2026-12-09 05:09 UTC): 1210 -> 750 and a new part `banner` (550); the 18 lines
+  // raised after the card stay with `pieces`, where they were spent.
+  { name: 'pieces', budget: 768, features: ['parts', 'loading', 'error', 'host', 'hud', 'frame-counter', 'startup'] },
+  { name: 'banner', budget: 550, features: ['controls-banner'] },
+  // New for step 7 (owner card D3, 2026-12-09 05:04 UTC): the language a player picks, its words and its letters.
+  { name: 'languages', budget: 200, features: ['languages'] },
   // `touch` and `controls` were one part (700), split for step 6's touch (owner card D2, 2026-12-09 02:22 UTC).
   // 450 -> 460: the controls' places come from their own box's height, not the page's (owner's overnight go, 2026-12-09).
   { name: 'touch', budget: 460, features: ['touch-controls'] },
@@ -37,7 +38,9 @@ export const parts: Part[] = [
   { name: 'saves', budget: 350, features: ['saves-screen'] },
   { name: 'screens', budget: 850, features: ['screens'] },
   { name: 'flow', budget: 300, features: ['flow', 'next-episode'] },
-  { name: 'play', budget: 650, features: ['play', 'navigate'] },
+  // `play` (650) split in two for step 7 (owner card D3, 2026-12-09 05:04 UTC).
+  { name: 'play', budget: 350, features: ['play'] },
+  { name: 'navigate', budget: 450, features: ['navigate'] },
   { name: 'debug', budget: 350, features: ['debug'] },
   { name: 'facade', budget: 250, features: ['make-host'] },
   { name: 'start', budget: 700, features: ['start'] },

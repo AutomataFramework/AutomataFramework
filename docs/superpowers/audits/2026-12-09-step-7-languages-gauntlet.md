@@ -600,6 +600,22 @@ row, never another round, and does not keep G15 open.
   only; five breaks seen to fail. Its own limit: the fade's allowance has not been seen to run on a list that truly
   scrolls. Sent by the lead to critic C at 13:54Z for N3's last judgement, with that one run asked for.
 
+### Round 3's fix judged (N3), the last: critic C at a357c26 (2026-12-09T14:00Z; report `audits-step-7-menus/critic-c-round-8.md` in the project files). N3 and **G15 as a whole MEET THE BAR.**
+
+Untouched, `letters.spec` passes on `small-phone` and `computer` (12 pass); lint clean; **ci 48317265943 on a357c26:
+all 10 browser pieces green, watched to its end.** All five breaks fail (the half mask, the list that cannot
+scroll, the max height, the row's overflow, the clip). The fade's allowance on a list that truly scrolls: at pages
+380, 330 and 290 px high (scrolled 52, 99 and 137 px, the fade on) every name is brought clear and passes in
+English and Spanish; at 260 names under the band are cut, as they should be (`round-8/h260-360.png`).
+
+- R8-1, Minor, not a round: the case counts the fade sooner than the shell draws it; strict only, and only below
+  the device matrix's heights. Queue row 7-n (N1), written by the lead.
+
+**The menus pieces, S7-1d, at a357c26: G11, G12, G13, G15 and G19 all MEET THE BAR**, on Chromium and, for the
+`tablet` cases, on WebKit (ci 48309567472 and after), each inside 3 rounds, every fix judged by critic C. G14, the
+floating bar, is not built in: it waits on the owner's card for `banner` (550 to 575); its patch is in the project
+files (`step-7-menus/floating-bar.patch`).
+
 - A changed check, routed by the coordinator (2026-12-09T11:14Z): `tests/no-content.test.ts` was in no part's list
   and failed on the step 7 fonts and the four new packs. It is S7-1b's: `packages/shell/fonts/` joins
   `allowedFolders` and `pt.json`, `ja.json`, `zh.json` and `ko.json` join `allowed`, with a comment naming D2 and D6;

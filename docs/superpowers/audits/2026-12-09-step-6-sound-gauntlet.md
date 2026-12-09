@@ -2,7 +2,7 @@
 
 - Task: lead the Gauntlet for step 6 (Sound); read-only on code, this file is the lead's only file.
 - Last commit: 2fd9a34 (2026-12-09T03:03Z), merged with a330b33 as e1768fa.
-- Next step: S6-1 has reached the bar at 619e38b; the review of #177 is next; then G18 (S6-2) and G19 (S6-3).
+- Next step: none for the Gauntlet but #186's fix (E2), judged by critic D, then its review; then the slice end.
 - Open decisions: none.
 
 Lead: Fable 5.2, medium. Builders and critics: Opus 5.5, medium, each its own thread started by the coordinator.
@@ -410,4 +410,42 @@ Every fix was judged by the critic that found it. What is left, none blocking:
   (1200 to 1210).
 - Next: the one review of #177 (Fable 5.2, medium) at the head; then S6-2 (G18) and S6-3 (G19), each with its critic.
 
-(one entry per round and piece: the commit, the critic's verdict, the biggest gap, who fixes it, the judged fix)
+## After #177 (the verdicts below reached the lead through the coordinator and the critics' threads)
+
+- #177: the review's "baaba9f FAIL: 2 important" (both in documents) became "1eed291 PASS"; merged as 46812cb
+  (07:39 UTC, the coordinator's word).
+- G18, the example (Examples #75). Round 1, "064516f FAIL": the example's own pointer pull fought the floating
+  stick (Important). Added by the lead from the critic's note, against board 6: the chip reads "♫ Garden", the stars
+  are yellow star shapes, the square is white. Round 2, "9d9b6cc PASS": touch fixed, board 6 matches, the fade
+  equal-power. Reviewed ("5c27476 PASS") and merged as a0ccc7a (09:16 UTC). Notes placed: `tune` kept beside `room`
+  in the store (a nit for the review); a queue row for step 7, "a HUD chip's icon is read by its name"; a queue row
+  for the next touch-controls step, "the first touch after a key press is spent switching device, so a floating
+  stick only comes on the second touch" (also a note for the iPad walk).
+- E2, found on the real example by critic D (640 by 360, the 212 px box): with the slow-device notice up, the
+  screens' padding squeezed the menu so its one button showed 33 of 44 px and the list scrolled; criterion 18's
+  measure passed only because the list clipped the button, and criterion 20 was measured with the notice closed.
+  Round 3 for small screens, Framework #186: in the short box the notice moves beside the screen as a narrow column.
+  Critic D: MEETS THE BAR at 5c6a4ae (ci 48266189271 success; the rule switched off fails both languages; shots
+  before and after in the project files, `step-6-e2/`). **The review then failed it: "5c6a4ae FAIL: 1 important"**:
+  at Bigger text the column is 13 to 48 px wide with its close button cut off, and it breaks in Spanish at a box 600
+  to 620 px wide. The fix asked: go beside only when the column fits, else keep the bottom place. **Open at the time
+  of writing**; critic D judges the fix at every text size, with the dyslexia-friendly letters, in both languages
+  and at box widths 568 to 667 before the reviewer's recheck. The critic's miss is a lesson for the retrospective:
+  the critic's brief names the three sizes and the short box but not the text sizes.
+- G19, the Site row (Site #170). Round 1, "2eb6be3 PASS". Notes placed: `titlesIn` misses tests that are not
+  `async` and parked `test.fixme` / `test.skip` (fixed in #170's fix round, the same one file); the example's top
+  bar cuts "Music and soun…" mid-word in a 340 px frame (the design round judges it first; by `REVIEW.md` a word
+  broken mid-word is a cut word).
+
+More approvals taken while the owner sleeps (they join the list above):
+- 2026-12-09T09:00Z: the shell's `pieces` budget went from 1210 to 1226 for E2 (#186).
+- 2026-12-09T09:05Z: a new look the owner has not seen, the notice as a narrow side column in the short box (#186),
+  its words 11.9 px against 17 px elsewhere; before and after shots in `step-6-e2/` go on the screens page.
+
+## Result for the slice's build, 2026-12-09T09:31Z
+
+G1 to G19 each met the bar inside 3 rounds, every fix judged by the critic that found it: G1 to G17 at 619e38b
+(merged in #177), G18 at 9d9b6cc (merged in Examples #75), G19 at 2eb6be3 (Site #170, in review). Not closed: #186
+(E2), which the Gauntlet's critic passed and the review failed; it must merge before the walk and the design round
+begin. The bar itself, the plan's checks and the mockup, is the owner's (D3); what only ears and a real iPad can
+judge waits for the owner's walk and is "assumed to pass, not tested" until then.

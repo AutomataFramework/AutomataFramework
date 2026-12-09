@@ -1,8 +1,8 @@
 # Step 6 Sound: the Gauntlet
 
 - Task: lead the Gauntlet for step 6 (Sound); read-only on code, this file is the lead's only file.
-- Last commit: none yet (file begun at `main` 8a43f40, 2026-12-09T02:59Z).
-- Next step: hand the coordinator the critic briefs; judge round 1 when S6-1a and S6-1b report.
+- Last commit: 2fd9a34 (2026-12-09T03:03Z), merged with a330b33 as e1768fa.
+- Next step: critic A starts when S6-1b reports; then judge round 1 of G1 to G6.
 - Open decisions: none.
 
 Lead: Fable 5.2, medium. Builders and critics: Opus 5.5, medium, each its own thread started by the coordinator.
@@ -83,6 +83,18 @@ private-names, plan, budgets, build, lint, typecheck, test, browser 1 to 10 of 1
 commit-authors skipped (a push to `main`). The preview run on the same commit (48217142095) is success. So a red check
 on the slice branch is the slice's own.
 
+Budgets counted by the lead at a330b33 with `bun scripts/check-line-budgets.ts` (S6-1a in): `look` 550 of 550,
+`pieces` 1177 of 1200, `screens` 812 of 850, `play` 646 of 650, `start` 687 of 700, `saves` 346 of 350, `sound` 86 of
+200, `touch` 313 of 450, `facade` 201 of 250, core 2655 of 3500. `look` was already 550 on `main` (S6-1a changed no
+file of it: `git diff --stat 8a43f40 a330b33 -- packages/shell/src`), 4 more than the spec counted at 86f838c. So
+S6-1e has no line of room in `look`: the pop-ups' place changes inside the lines `theme/classes.ts` has, or the class
+goes in `Popups.svelte` (the spec's own table says so); one line over is a card naming the part, never a quiet move.
+
 ## Round log
+
+- S6-1a reported at a330b33 (coordinator, 2026-12-09T03:04Z): its checks green by its own word; WebKit left to CI. It
+  also changed three test files outside its list (`tests/scripts/check-line-budgets.test.ts`, shell
+  `presets.test.ts`, `settings.test.ts`): critic A reads each and says whether it is the test of a file S6-1a owns
+  (expected) or a loosened check (Important).
 
 (one entry per round and piece: the commit, the critic's verdict, the biggest gap, who fixes it, the judged fix)

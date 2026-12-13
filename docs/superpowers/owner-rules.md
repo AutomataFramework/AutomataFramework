@@ -2,6 +2,8 @@
 
 Every instruction the owner gives, one dated line each, written in the turn it is given (time from `date`), in the owner's words where they are short. Every session loads this file. A rule that changes how work runs also goes into the owner's own rule-change pull request that turn.
 
+- 2026-12-13 18:00 UTC (Framework and editors) — “**every game feature available through an editor should also be usable entirely through code**”. Define the shared JSON scene format in Framework before building World. Game data is JSON. TOML is allowed only for local editor settings. See [the roadmap and its checks](queue.md#game-features-in-code-and-in-editors).
+
 - 2026-11-27 04:32 UTC: Sessions may merge any pull request in Framework, Examples, Editors and Site once its reviews pass and CI is green, and report after (full scope in `history.md`).
 - 2026-12-01 (handoff): Short, plain updates. Decision cards only when needed. Speed matters, but look and scale matter more.
 - 2026-12-01 (handoff): The owner won't run commands. Use the owner's Mac (Remote Control, or the browser) for owner-side steps; never ask the owner to type secrets into a page.

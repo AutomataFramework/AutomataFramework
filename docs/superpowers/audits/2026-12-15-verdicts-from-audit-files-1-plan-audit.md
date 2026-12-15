@@ -1,8 +1,8 @@
-58c803a FAIL: 3 important
+51386e1 PASS
 Task: plan audit of docs/superpowers/specs/2026-12-15-verdicts-from-audit-files-design.md (spec and "## Plan").
-Last commit: 58c803a (the commit examined; this file is committed on top of it, notes-only).
-Next step: the planner fixes I1-I3; the same auditor rechecks only the fix diff and rewrites line 1.
-Open decisions: I1 holds a residual risk the owner should see in words (one line in the spec, no card needed).
+Last commit: 51386e1 (the fix commit rechecked, branch claude/project-thread-9gect2).
+Next step: none for the auditor; the plan goes on to its builder (unit K).
+Open decisions: none; the residual risk (I1) is now said in words in Design 2 for the owner to read.
 
 # Plan audit 1: verdicts from audit files
 
@@ -121,3 +121,25 @@ may grant by name later. Files: the spec only.
 
 `58c803a FAIL: 3 important` (I1 forgery scope and honest claim, I2 time across clocks, I3 reviewer push to another
 branch). Nits N1-N5 for the planner to fold in where cheap.
+
+## Recheck at 51386e1
+
+Old line 1: `58c803a FAIL: 3 important`. Read only the fix diff `git diff 83b62f6 51386e1` (spec file only) on
+`claude/project-thread-9gect2`, 2026-12-15 11:45 UTC.
+
+- I1 fixed. Design 2 states the open risk plainly (one author for every session; the guards left are the brief, the
+  reviewer's file and an owner FAIL comment no file can outvote). `verdictPaths` is now `*-plan-audit.md` and
+  `*-implementation-audit.md` (Design 1, hook step 5). `fileVerdicts` counts a file only when its last commit in
+  `<mainRef>..<head>` changes `verdictPaths` files and nothing else; an empty `diff-tree` list (a merge) counts for
+  nothing. Uses the existing `lines` helper. Tests added (gauntlet file, code-plus-audit commit both ways, merge).
+- I2 fixed. Design 3, P8 and hook step 3: comment and file sources each give their own newest covering verdict, never
+  compared across clocks; FAIL in either refuses, else PASS in either passes. Criterion 5 and test 5 rewritten,
+  including the future-dated file PASS against a comment FAIL. Comment sort untouched, so the existing planAudit and
+  prFlow tests keep their meaning (criterion 11).
+- I3 fixed. Design 6 and unit F step 5: reviewer commits on its own branch, builder cherry-picks with McThayDT as
+  committer and checks `%an | %cn`; a direct push only with the owner's named grant. Review verdict line says so.
+- Nits: N1 done (release line 31 measured here at 1187 characters, 10 rows; the new wording is 24 shorter, rows
+  kept). N2 noted, CLAUDE.md untouched. N3 written into unit F step 3. N4 and N5 in the Units notes.
+- Rows: new verdict line 345 characters, release gate line 317, both 3 rows as before. Budgets still hold.
+
+Nothing new found in the fix diff. `51386e1 PASS`.

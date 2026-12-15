@@ -12,7 +12,14 @@
     word,
     vars,
     tip,
-  }: { progress: ReadableAtom<number>; word: string; vars: string; tip: ReadableAtom<string> } = $props()
+    look,
+  }: {
+    progress: ReadableAtom<number>
+    word: ReadableAtom<string>
+    vars: string
+    tip: ReadableAtom<string>
+    look: ReadableAtom<string>
+  } = $props()
   let shown = $state(false)
   $effect(() => {
     const timer = setTimeout(() => (shown = true), 300)
@@ -20,11 +27,14 @@
   })
 </script>
 
-<div class="automata-shell automata-loading {ui.loading}" style={vars}>
+<div
+  class="automata-shell automata-loading {ui.loading} [&:not(:lang(ja),:lang(zh))]:[word-break:keep-all]"
+  style="{vars};{$look}"
+>
   {#if shown}
     <div class="loading {ui.loadingBox}">
-      <p class={ui.loadingWords}>{word}</p>
-      <Progress value={$progress} label={word} />
+      <p class={ui.loadingWords}>{$word}</p>
+      <Progress value={$progress} label={$word} />
       {#if $tip}
         <!-- Lighter words, lines of even length, never cut mid-word. -->
         <p class="tip mt-6 mb-0 mx-0 font-normal text-balance">{$tip}</p>

@@ -60,7 +60,7 @@ import { createSaveFiles } from '../saves-screen/files.ts'
 import { createSavingSign } from '../saves-screen/sign.ts'
 import { addLook } from '../screens/look.ts'
 import Shell from '../root/Shell.svelte'
-import { browserAsks, createSettings } from '../settings/settings.ts'
+import { browserAsks, createSettings, levelStyle } from '../settings/settings.ts'
 import { connectSound } from '../sound/sound.ts'
 import { cssVars, hasFontFace, registerFonts } from '../theme/css.ts'
 import { lookOf, softLook } from '../theme/default.ts'
@@ -126,13 +126,14 @@ export function startGame<GameState>(
 }
 
 /** The loading screen, in the shell's own look, over `into`: the first one, and one for an episode's files. */
-const showLoading = (into: HTMLElement, wait: ReturnType<typeof createLoading>, word: string) =>
+const showLoading = (into: HTMLElement, wait: ReturnType<typeof createLoading>) =>
   mount(Loading, {
     target: into,
     props: {
       progress: wait.progress,
       tip: wait.tip,
-      word,
+      word: wait.word,
+      look: wait.look,
       vars: Object.entries(cssVars(softLook))
         .map(([name, value]) => `${name}:${value}`)
         .join(';'),
@@ -158,7 +159,8 @@ async function begin<GameState>(
   holder.style.cssText = 'position:absolute;inset:0;z-index:5;pointer-events:none'
   root.append(holder)
   const device = globalThis.navigator?.language?.toLowerCase().startsWith('es') ? 'es' : 'en'
-  const loadingScreen = showLoading(holder, loading, shellMessages.loading({}, { locale: device }))
+  loading.word.set(shellMessages.loading({}, { locale: device }))
+  const loadingScreen = showLoading(holder, loading)
   let firstList = ''
   const read = loading.track((path: string) =>
     readText(path).then((text) => (path === 'automata.json' ? (firstList = text) : text)),
@@ -210,8 +212,14 @@ async function begin<GameState>(
     languages.pack,
   )
   const page: Partial<PageFile> = ofKind<PageFile>('page')[0] ?? {}
-  const tip = pickTip(page.loadingTips)
-  if (tip) loading.tip.set(words.word(tip))
+  // From here a loading screen speaks the player's language, at their text size, with one of the game's tips.
+  const dress = (wait: ReturnType<typeof createLoading>): void => {
+    const tip = pickTip(page.loadingTips)
+    if (tip) wait.tip.set(words.word(tip))
+    wait.word.set(words.word('loading'))
+    wait.look.set(levelStyle(settings.all()).vars)
+  }
+  dress(loading)
   await Promise.all([registerFonts(manifest.assets, document.fonts), languages.ready()])
   for (const font of manifest.assets) if (font.kind === 'font') loading.done(font.path)
   // The letters switch shows only where the game brought the font its theme names (the shell ships only Noto Sans).
@@ -284,12 +292,11 @@ async function begin<GameState>(
     async readEpisode(episode, quietly = false) {
       if (quietly || episodeLoaded(episode, setup.own)) return loadEpisode(readText, episode, setup.own)
       const wait = createLoading()
-      const picked = pickTip(page.loadingTips)
-      if (picked) wait.tip.set(words.word(picked))
+      dress(wait)
       const over = document.createElement('div')
       over.style.cssText = holder.style.cssText
       box.append(over)
-      const screen = showLoading(over, wait, words.word('loading'))
+      const screen = showLoading(over, wait)
       const done = await loadEpisode(readText, episode, setup.own)
       void unmount(screen)
       over.remove()

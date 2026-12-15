@@ -14,14 +14,46 @@
     watch.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] })
     return () => watch.disconnect()
   })
+  // Each frame: the shell's text size (Bigger text), and how far to lift the card so no touch control is under it.
+  let room: HTMLElement
+  let textScale = $state('1')
+  let lift = $state(0)
+  let gap = $state<{ left: number; width: number } | undefined>()
+  $effect(() => {
+    let frame = 0
+    const measure = (): void => {
+      const shell = document.querySelector('.automata-shell')
+      textScale = (shell && getComputedStyle(shell).getPropertyValue('--ts').trim()) || '1'
+      const box = room.getBoundingClientRect()
+      const pads = [...document.querySelectorAll('.automata-shell .touch .pad')]
+        .map((pad) => pad.getBoundingClientRect())
+        .filter((pad) => pad.width > 0 && pad.top < box.bottom && pad.bottom > box.top)
+      // Room between the controls on the left and those on the right (a sideways phone): the card sits there, low.
+      const middle = box.left + box.width / 2
+      const from = Math.max(box.left, ...pads.filter((pad) => pad.right <= middle).map((pad) => pad.right))
+      const to = Math.min(box.right, ...pads.filter((pad) => pad.left >= middle).map((pad) => pad.left))
+      const between = pads.every((pad) => pad.right <= middle || pad.left >= middle) && to - from >= 300
+      gap = between ? { left: from - box.left + 8, width: to - from - 16 } : undefined
+      const tops = between ? [] : pads.map((pad) => pad.top)
+      lift = tops.length > 0 ? Math.max(0, box.bottom - Math.min(...tops)) : 0
+      frame = requestAnimationFrame(measure)
+    }
+    measure()
+    return () => cancelAnimationFrame(frame)
+  })
 </script>
 
-<div class="room">
-  <div class="card" role="alert" lang={language}>
+<div class="room" bind:this={room} style="--ts:{textScale};--lift:{lift}px">
+  <div
+    class="card"
+    role="alert"
+    lang={language}
+    style={gap ? `left:${gap.left}px;width:${gap.width}px;transform:none` : undefined}
+  >
     <div class="words">
       <h3>{liveWord(language, 'fileHasMistake')}</h3>
       <div class="where">{liveWord(language, 'fileAndLine', { file: problem.file, line: problem.line })}</div>
-      <div>{problem.message} {problem.fix}</div>
+      <div lang="en">{problem.message} {problem.fix}</div>
       <div class="keep">{liveWord(language, 'keepsLastGoodFile')}</div>
     </div>
     <button type="button" class="close" aria-label={liveWord(language, 'close')} onclick={close}>
@@ -42,7 +74,7 @@
   .card {
     position: absolute;
     left: 50%;
-    bottom: 8px;
+    bottom: calc(8px + var(--lift, 0px));
     transform: translateX(-50%);
     box-sizing: border-box;
     width: min(100% - 16px, 31em);
@@ -55,10 +87,11 @@
     color: #131a22;
     box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
     font:
-      15px/1.35 'Noto Sans',
+      calc(15px * var(--ts, 1)) / 1.35 'Noto Sans',
       system-ui,
       sans-serif;
     overflow-wrap: normal;
+    word-break: keep-all;
     pointer-events: auto;
   }
   .words {
@@ -68,7 +101,7 @@
   h3 {
     margin: 0 0 2px;
     font:
-      800 17px/1.25 'Noto Sans',
+      800 calc(17px * var(--ts, 1)) / 1.25 'Noto Sans',
       system-ui,
       sans-serif;
   }
@@ -105,13 +138,17 @@
   /* A short box: smaller words and less room around them, so the card stays clear of the HUD and the pause button. */
   @container (max-height: 300px) {
     .card {
-      bottom: 6px;
+      bottom: calc(6px + var(--lift, 0px));
       padding: 8px 6px 8px 12px;
-      font-size: 13px;
+      font-size: calc(13px * var(--ts, 1));
       line-height: 1.3;
     }
     h3 {
-      font-size: 14px;
+      font-size: calc(14px * var(--ts, 1));
     }
+  }
+  .card:lang(ja),
+  .card:lang(zh) {
+    word-break: normal;
   }
 </style>

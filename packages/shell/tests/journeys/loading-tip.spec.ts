@@ -63,3 +63,32 @@ test('a game that lists no tips shows the bar alone, as before', async ({ page, 
   letGo()
   await copy.close()
 })
+
+// Critic A, I2 and I3: "Loading" speaks the player's language, as the tip does, and Bigger text grows both.
+test('a Spanish player at the biggest text, on an English device: the whole screen is Spanish and bigger', async ({
+  page,
+  served,
+}) => {
+  const copy = await framed(served.built, { loadingTips: ['tipEdges', 'tipPause'] }, { start: 'own' })
+  const sizes: number[] = []
+  for (const textSize of [0, 2]) {
+    // oxlint-disable no-await-in-loop -- Normal text, then the biggest, on a fresh page each
+    await page.addInitScript((kept) => localStorage.setItem('automata:test-game:settings', JSON.stringify(kept)), {
+      language: 'es',
+      textSize,
+    })
+    const letGo = await holdSounds(page)
+    await page.goto(copy.url)
+    const tip = page.locator('.automata-loading .tip')
+    await expect(tip).toBeVisible()
+    expect(spanish).toContain((await tip.textContent())?.trim())
+    await expect(page.locator('.automata-loading p').first()).toHaveText('Cargando')
+    sizes.push(await tip.evaluate((e) => Number.parseFloat(getComputedStyle(e).fontSize)))
+    expect(await tip.evaluate((e) => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight)).toBe(true)
+    letGo()
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
+    // oxlint-enable no-await-in-loop
+  }
+  expect(sizes[1]).toBeGreaterThan(sizes[0] ?? 0)
+  await copy.close()
+})

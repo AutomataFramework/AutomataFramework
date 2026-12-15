@@ -23,6 +23,10 @@ export function createLoading() {
     progress,
     /** The tip in the player's words, set once the page file is read; empty for none. The screen never waits on it. */
     tip: atom(''),
+    /** "Loading", in the device's language until the player's is known, then in theirs, as the tip is. */
+    word: atom(''),
+    /** The player's text size (`--ts`), once the settings are read: Bigger text grows the words and the tip. */
+    look: atom(''),
     /** Wraps the reader of the game's files so each one is counted when it arrives. */
     track<Value>(read: (path: string) => Promise<Value>): (path: string) => Promise<Value> {
       return (path) =>

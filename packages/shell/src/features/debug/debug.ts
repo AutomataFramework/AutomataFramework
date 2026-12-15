@@ -111,6 +111,11 @@ export async function openDebug(parts: {
   const canvas = document.createElement('canvas')
   const onPage = debugFrame(parts.box, canvas)
   await ImGuiImplWeb.Init({ canvas, backend: 'webgl2' })
+  // A finger has no move before its down, and the library's pointerdown sends no place, so the place goes in first
+  // (capture runs before the library's listener); Dear ImGui holds the press a frame, and the tap lands where it is.
+  const place = (down: PointerEvent, box = canvas.getBoundingClientRect()): void =>
+    ImGui.GetIO().AddMousePosEvent(down.clientX - box.left, down.clientY - box.top)
+  canvas.addEventListener('pointerdown', (down) => place(down), { capture: true })
   const fixed =
     ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoSavedSettings
   let frozen = false

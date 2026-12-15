@@ -141,10 +141,12 @@ jobs:
               )
             }
 
-            // Files: every `.png` a journey saved under test-results/, by its path there.
+            // Files: every `.png` a journey saved under test-results/, by its path there. A file attached by path is
+            // also copied into `attachments/` under a name holding its own hash, so only the original is compared.
             function files(run) {
               const base = join(run, 'test-results')
-              return new Map(walk(base).filter((path) => path.endsWith('.png')).map((path) => [relative(base, path), hash(readFileSync(path))]))
+              const pictures = walk(base).filter((path) => path.endsWith('.png') && !path.includes('/attachments/'))
+              return new Map(pictures.map((path) => [relative(base, path), hash(readFileSync(path))]))
             }
 
             // Attachments: every `image/png` kept in memory (a `body`), which Playwright writes to no file, read from the report.
@@ -202,7 +204,7 @@ jobs:
                 ok = false
               }
             }
-            if (!steadyKeys.some((key) => key.includes('languages'))) { console.log('NO steady picture from languages.spec.ts'); ok = false }
+            if (!steadyKeys.some((key) => key.includes('journeys-langu'))) { console.log('NO steady picture from languages.spec.ts'); ok = false }
             process.exit(ok ? 0 : 1)
         run: node --input-type=module -e "$COMPARE"
       - if: always()

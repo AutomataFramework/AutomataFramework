@@ -94,9 +94,15 @@ runs:
         key: ${{ steps.packages.outputs.cache-primary-key }}
 
     # The runner has Google Chrome, and the tools try a person's own Chrome first; the tests must use Playwright's.
+    # It also has fonts Playwright's image lacks (DejaVu, Lato), which a page's fallback text would pick, so the
+    # pictures would differ from the image's (pictures-compare run 49649187849); the fonts the browsers see are the
+    # image's.
     - shell: bash
       run: |
         set -euo pipefail
         sudo rm -rf /opt/google/chrome
         if [ -e /opt/google/chrome/chrome ]; then echo "Google Chrome is still on the runner" >&2; exit 1; fi
+        sudo rm -rf /usr/share/fonts/truetype/dejavu /usr/share/fonts/truetype/lato
+        sudo fc-cache -f
+        if fc-list | grep -qiE 'dejavu|lato'; then echo "DejaVu or Lato is still on the runner" >&2; exit 1; fi
         echo "Only Playwright's browsers: $(ls "$HOME/.cache/ms-playwright")"

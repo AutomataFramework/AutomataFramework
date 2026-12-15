@@ -21,7 +21,8 @@ Closed milestones and standing permissions. Carried forward from
   line for a head the reviewer did not name. It lowers no lane and skips no check. The owner again, typed 2026-12-09
   07:11 UTC after one more card for #177's pass line: "Do not wait for me to approve things like that", then
   "Approve them on your own". A session the auto-mode check refuses cites both, the 02:22 UTC card and these 07:11 UTC
-  words, and reports the refusal's own words to the coordinator.
+  words, and reports the refusal's own words to the coordinator. No longer needed once "verdicts from audit files"
+  merges (owner 2026-12-15 11:28 UTC): the hooks read the reviewer's verdict from its audit file, so nobody posts it.
 
 ## Approved screens
 

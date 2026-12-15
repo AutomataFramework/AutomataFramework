@@ -1,4 +1,0 @@
-- Task: spec and plan for cached Playwright browsers in Framework CI (`docs/superpowers/specs/2026-12-15-cached-browsers-design.md`), lane 3; owner 2026-12-15 19:43 UTC, "can we do both".
-- Last commit: 722f8c4 (plan audit 1 cherry-picked), 2026-12-15 20:01 UTC.
-- Next step: the same auditor rechecks the fix of I1 and I2; on PASS delete this file, mark ready, queue the merge.
-- Open decisions: none (D1 answered 2026-12-15 19:57 UTC: "Yes, change both lines").

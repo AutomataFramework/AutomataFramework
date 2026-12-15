@@ -1,4 +1,0 @@
-- Task: step 9 S9-1a (core and the tools) done; next S9-1c (episodes and preloading in the shell), lead of the step 9 slice
-- Last commit: 09cff31, 2026-12-15T23:02Z
-- Next: tip word check committed; then delete core's transitional defineKind once S9-1b drops defineShellKinds; S9-1c
-- Open decisions: none

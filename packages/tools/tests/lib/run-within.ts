@@ -5,7 +5,7 @@
 // not even the test's own limit can fire: the CI piece runs out of time and is cancelled with nothing said.
 import { type ExecFileException, execFile, execFileSync } from 'node:child_process'
 
-/** The newcomer journey's own limit. Both of its runs (tablet, computer) can share one CI piece of 10 minutes. */
+/** The newcomer journey's own limit. Both of its runs (tablet, computer) fit in one CI browser piece (its `timeout-minutes` in `ci.yml`, which `run-within.test.ts` reads). */
 export const journeyLimit = 180_000
 /** One command's limit. The whole journey, every command in it, took 33.4 s on the tablet in CI (main dfa7538). */
 export const commandLimit = 90_000

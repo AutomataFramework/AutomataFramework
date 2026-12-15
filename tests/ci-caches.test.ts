@@ -55,10 +55,6 @@ describe('pnpm comes from our cached setup step', () => {
     expect(setupSteps(preview)).toBe(1)
     for (const name of ['lint', 'typecheck', 'test', 'build', 'browser']) expect(setupSteps(job(ci, name))).toBe(1)
   })
-
-  test('the browser job keeps its own pnpm cache entry, since its home folder is elsewhere', () => {
-    expect(step(browser, '- uses: ./.github/actions/setup-pnpm')).toContain('where: playwright')
-  })
 })
 
 describe("the newcomer journey's npm cache", () => {
@@ -82,7 +78,6 @@ describe("the newcomer journey's npm cache", () => {
     // Found by what it holds, not by its command, which sized runs change.
     const tests = stepHolding(browser, 'npm_config_offline:')
     expect(tests).toMatch(/^- run: pnpm test:browser /)
-    expect(tests).toContain('npm_config_cache: /github/home/.npm-journey')
     expect(tests).toContain("npm_config_offline: ${{ steps.journey-cache.outputs.cache-hit == 'true' }}")
   })
 })

@@ -1,7 +1,7 @@
-- Task: critic B, one round, on Framework draft #217 (step 9 S9-1): preloading and episode reads, criteria 7, 11-14.
-- Last commit judged: 21b32bf (branch claude/project-thread-wxkxlr). This file is the critic's only commit.
-- Next step: the lead fixes I1-I3 (or takes I1 to the owner); the same critic rechecks only those fixes.
-- Open decisions: I1 may be the owner's (what the menu shows behind it once a pick is ready).
+- Task: critic B on Framework draft #217 (step 9 S9-1): preloading and episode reads; recheck of the fixes done.
+- Last commit judged: 6f02213 (fix 41d01b0). The critic commits only this file.
+- Next step: the lead fixes R1 and R2; the same critic rechecks only those two.
+- Open decisions: none (R1's fix is bounded; an owner card only if neither way works).
 
 # Step 9 critic B: preloading and episode reads (21b32bf)
 
@@ -99,3 +99,38 @@ anything; I2's "abort once" step, with the press made while the first read is he
   a save in episode two fetches `level-2.json` on the menu once and Continue shows no loading screen (journeys pass).
 - `load` and `nextEpisode` await their read; `navigate.ts` awaits `load` before play; `reading` holds the loop during
   `nextEpisode`'s read.
+
+## Recheck of the fixes at 6f02213 (fix 41d01b0)
+
+**Verdict: 6f02213 FAIL: 2 Important (R1, R2).** I3 and N8 hold; I2 holds except for the step R2 names.
+
+What ran at 6f02213: `bun test` `session.test.ts` + `preload.test.ts` 34 pass; `episode-files.spec.ts` (5 tests) and
+`preload.spec.ts` on small-phone and computer, all pass (preload counts 1/3-4/1/3); two throwaway journeys (kept as
+`/mnt/project-files/step-9-critic-b/zz-scratch.spec.ts`, not committed). Tablet (WebKit) not run here.
+
+- **I1, drawing a ready pick: fixed for the case found, with a new hole (R1).** `draw()` skips `stage.draw` while a pick
+  is ready; the unit case "a ready pick is never drawn" holds.
+- **I2, edge-case journeys: in.** The 2 s read shows the loading screen with a tip, and the failed read names
+  `content/level-2.json`. Both pass on small-phone and computer. The third step is R2.
+- **I3, reading once more: fixed.** Checked by a program: a throwaway journey holds the first `level-2.json` request,
+  presses Continue, waits for `.automata-loading`, then lets the request fail. With the fix it plays episode two after 2
+  requests (small-phone and computer). With the retry line taken out it fails ("Waited for the screen play but the game
+  showed saves").
+- **N8: in the body** under "Choices made in the build".
+
+**R1 (Important). The game behind the menu goes blank after a resize while a pick is ready.** A resize clears the
+canvas (`fitAboveBar` on the box's `ResizeObserver`), and `draw()` now draws nothing until the press. Evidence: a
+throwaway journey on small-phone, no save, menu, a quiet moment, then the viewport set to 640 by 360 (turning the
+phone, or Full screen, or a window resize). Before: the level drawn behind the menu (`scratch-menu-before.png`). After:
+black behind the menu until New game (`scratch-menu-resized.png`), both in `/mnt/project-files/step-9-critic-b/`.
+Expected: the picture behind the menu stays whole. Fix: draw once after each resize even while a pick is ready (a
+resize repaints the whole picture anyway), or drop the ready pick on a resize. A unit case: a ready pick and a stage
+resize, then one draw. Or a journey: resize while a pick is ready, and the canvas is not blank.
+
+**R2 (Important). The journey for I3 passes without the fix.** "a quiet read on the menu that failed is read again by
+the press" aborts the first request at once and waits for `tries` to be 1, so the quiet read has already failed and
+left the cache before Continue. That path read again before 41d01b0 too. Evidence: with `if (!done.ok && shared) done =
+await readIt()` taken out of `start.ts`, the step still passes on small-phone. Expected (I3's check): the press is made
+while the first read is still going. Fix: hold the first `level-2.json` request in the route until
+`.automata-loading` is attached after Continue's press, then abort it. The throwaway journey above does exactly that,
+and it is red without the fix and green with it.

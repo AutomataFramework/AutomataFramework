@@ -90,7 +90,7 @@ function make(
     ...(more.readEpisode ? { readEpisode: more.readEpisode } : {}),
     own,
     stage: {
-      canvas: { addEventListener() {} } as unknown as HTMLCanvasElement,
+      canvas: { addEventListener() {}, style: {} } as unknown as HTMLCanvasElement,
       pointAt: () => [0, 0],
       timeUpdate() {},
       draw: () => void drawn.push(1),
@@ -749,4 +749,36 @@ test('a file changed live on the menu drops the ready pick', async () => {
   provide(two.own, () => replaceContent('level', levelFile(6)))
   two.session.newGame()
   expect(two.session.state()).not.toBe(stale)
+})
+
+const failed = (error: unknown): never => {
+  throw error
+}
+test('a ready pick is never drawn: the picture behind the menu stays until the press (critic B, I1)', async () => {
+  const frames: FrameRequestCallback[] = []
+  const real = globalThis.requestAnimationFrame
+  const [realDocument, realNavigator] = [globalThis.document, globalThis.navigator]
+  Object.assign(globalThis, {
+    requestAnimationFrame: (run: FrameRequestCallback) => frames.push(run),
+    document: { querySelector: () => null },
+    navigator: {},
+  })
+  try {
+    const { session, drawn } = make(memory(), () => picture, { game: drifter })
+    session.start({ playing: () => false, replay() {}, speed: () => 1, ended() {}, drawn() {}, failed })
+    const frame = (): void => frames.splice(0).forEach((run) => run(performance.now()))
+    frame()
+    frame()
+    const before = drawn.length
+    expect(before).toBeGreaterThan(0)
+    await session.prepare('new-game')
+    frame()
+    frame()
+    expect(drawn.length).toBe(before)
+    session.newGame()
+    frame()
+    expect(drawn.length).toBeGreaterThan(before)
+  } finally {
+    Object.assign(globalThis, { requestAnimationFrame: real, document: realDocument, navigator: realNavigator })
+  }
 })

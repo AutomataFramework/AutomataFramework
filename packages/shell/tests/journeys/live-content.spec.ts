@@ -168,13 +168,16 @@ test('a changed screen file loads the page again, as a words file does', async (
 const apart = (a: { x: number; y: number; width: number; height: number }, b: typeof a): boolean =>
   b.x + b.width <= a.x || a.x + a.width <= b.x || b.y + b.height <= a.y || a.y + a.height <= b.y
 
-// Critic A, I1 and I2: on a phone the card rises above the touch controls, and Bigger text grows its words.
+// Critic A, I1, I2 and R1: the card rises above or sits between the touch controls, and Bigger text grows its words
+// where the box has room (not in the 212 px box, whose HUD row it would reach). In Spanish, the longest words.
 for (const [name, size] of [
   ['an upright small phone', { width: 360, height: 740 }],
   ['a sideways small phone', { width: 740, height: 360 }],
   ['a tablet', { width: 820, height: 1180 }],
+  ["the example's 212 px box", { width: 640, height: 212 }],
+  ["the example's 212 px box, no touch controls", { width: 640, height: 212 }],
 ] as const)
-  test(`on ${name} with touch controls, the card covers no control, HUD chip or pause; Bigger text grows it`, async ({
+  test(`on ${name}, the card covers no control, HUD chip or pause; Bigger text grows it where there is room`, async ({
     page,
     live,
   }) => {
@@ -186,18 +189,18 @@ for (const [name, size] of [
         (kept) => {
           localStorage.setItem('automata:test-game:settings', JSON.stringify(kept))
         },
-        { textSize },
+        { textSize, language: 'es' },
       )
-      await open(page, `${live.url}?touch`)
+      await open(page, name.includes('no touch') ? live.url : `${live.url}?touch`)
       await page.evaluate(() => window['__automata'].send('skip'))
       await screenIs(page, 'menu')
       await page.evaluate(() => window['__automata'].send('new-game'))
       await screenIs(page, 'play')
       const good = readFileSync(levelPath(live), 'utf8')
       saveLevel(live, good.replace('"kind": "level",', '"kind": "level"'))
-      await expect(card(page)).toBeVisible({ timeout: 2000 })
+      await expect(page.getByRole('alert')).toBeVisible({ timeout: 2000 })
       await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
-      const shown = await card(page).boundingBox()
+      const shown = await page.getByRole('alert').boundingBox()
       const box = await page.locator('[data-automata="box"]').boundingBox()
       if (!shown || !box) throw new Error('The card or the game box has no place on the page.')
       expect(shown.y).toBeGreaterThanOrEqual(box.y)
@@ -205,21 +208,24 @@ for (const [name, size] of [
       const others = [
         ...(await page.locator('.automata-shell .touch .pad').all()),
         ...(await page.locator('.hud .chip').all()),
-        page.getByRole('button', { name: 'Pause', exact: true }),
+        page.getByRole('button', { name: 'Pausa', exact: true }),
       ]
-      expect(others.length).toBeGreaterThan(2)
+      expect(others.length).toBeGreaterThan(name.includes('no touch') ? 1 : 2)
       for (const other of others) {
         const place = await other.boundingBox()
         if (place) expect(apart(shown, place)).toBe(true)
       }
       heights.push(
-        await card(page)
+        await page
+          .getByRole('alert')
           .locator('h3')
           .evaluate((heading) => Number.parseFloat(getComputedStyle(heading).fontSize)),
       )
       saveLevel(live, good)
-      await expect(card(page)).toBeHidden({ timeout: 2000 })
+      await expect(page.getByRole('alert')).toBeHidden({ timeout: 2000 })
       // oxlint-enable no-await-in-loop
     }
-    expect(heights[1]).toBeGreaterThan(heights[0] ?? 0)
+    // A short box keeps the card's size, so it stays below the HUD row.
+    if (size.height > 300) expect(heights[1]).toBeGreaterThan(heights[0] ?? 0)
+    else expect(heights[1]).toBe(heights[0])
   })

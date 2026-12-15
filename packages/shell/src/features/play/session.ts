@@ -337,7 +337,7 @@ export function createSession<GameState>(options: {
         },
         draw(): void {
           takeChanges()
-          stage.draw(game, current)
+          if (ready === undefined) stage.draw(game, current) // a ready pick is not shown until its press (9-p)
           pointer.show(hooks.playing)
           hooks.drawn()
         },

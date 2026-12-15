@@ -3,6 +3,7 @@ import {
   type Context,
   type Controls,
   type Game,
+  type Result,
   type State,
   createContext,
   createFeed,
@@ -274,6 +275,7 @@ async function begin<GameState>(
   const players = atom(Math.max(1, bindings.length))
   // A round is kept only for a game with a button that watches it.
   const keepsRounds = lists(screens.values(), (item) => item.type === 'button' && item.does === 'watch-replay')
+  const quietReads = new Set<string>()
   const session = createSession({
     game,
     own: setup.own,
@@ -290,14 +292,22 @@ async function begin<GameState>(
     // Another episode's files, read when it is played: behind the loading screen (none for a read under 300 ms), or
     // quietly while the menu makes its likely pick ready. A file that cannot be read is said as any file's mistake.
     async readEpisode(episode, quietly = false) {
-      if (quietly || episodeLoaded(episode, setup.own)) return loadEpisode(readText, episode, setup.own)
+      const readIt = (): Promise<Result<void>> => loadEpisode(readText, episode, setup.own)
+      if (quietly) {
+        quietReads.add(episode)
+        return readIt().finally(() => quietReads.delete(episode))
+      }
+      if (episodeLoaded(episode, setup.own)) return readIt()
       const wait = createLoading()
       dress(wait)
       const over = document.createElement('div')
       over.style.cssText = holder.style.cssText
       box.append(over)
       const screen = showLoading(over, wait)
-      const done = await loadEpisode(readText, episode, setup.own)
+      // A press during a quiet read shares it; if that read failed, the press reads once more for itself.
+      const shared = quietReads.has(episode)
+      let done = await readIt()
+      if (!done.ok && shared) done = await readIt()
       void unmount(screen)
       over.remove()
       if (!done.ok) say(root, done.problems)

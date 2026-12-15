@@ -135,16 +135,17 @@
     stroke-linecap: round;
     fill: none;
   }
-  /* A short box: smaller words and less room around them, so the card stays clear of the HUD and the pause button. */
+  /* A short box: smaller words and less room around them, so the card stays clear of the HUD and the pause button.
+     Bigger text does not grow them here: the box has no room above for a taller card. */
   @container (max-height: 300px) {
     .card {
       bottom: calc(6px + var(--lift, 0px));
       padding: 8px 6px 8px 12px;
-      font-size: calc(13px * var(--ts, 1));
+      font-size: 13px;
       line-height: 1.3;
     }
     h3 {
-      font-size: calc(14px * var(--ts, 1));
+      font-size: 14px;
     }
   }
   .card:lang(ja),

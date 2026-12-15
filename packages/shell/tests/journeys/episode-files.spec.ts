@@ -2,7 +2,7 @@
 // guessed pick's episode is read quietly on the menu. The test game lists content/level.json as episode one and
 // content/level-2.json as episode two.
 import type { Page } from '@playwright/test'
-import { continueNewest, expect, open, reopened, screenIs, test } from '../lib/fixture.ts'
+import { continueNewest, expect, framed, open, reopened, screenIs, test } from '../lib/fixture.ts'
 
 /** Counts the requests for episode two's level from now on. */
 function countLevelTwo(page: Page): () => number {
@@ -95,4 +95,70 @@ test('episode files: with a save in episode two, the menu reads level-2.json bef
   expect(await episodeOf(page)).toBe('two')
   expect(await sawLoading(page)).toBe(false)
   expect(levelTwo()).toBe(1)
+})
+
+// The edge cases (spec S9-1.6, critic B I2): a slow read shows the loading screen with a tip, a failed read is said
+// with its file, and a quiet read on the menu that failed is read again by the press.
+
+/** From the menu of a copy with tips, in the Ultimate Edition, to the win screen of episode one. */
+async function toWinOfOne(page: Page, url: string): Promise<void> {
+  await open(page, `${url}?edition=ultimate`)
+  await page.evaluate(() => window['__automata'].send('skip'))
+  await screenIs(page, 'menu')
+  await page.evaluate(() => window['__automata'].send('new-game'))
+  await screenIs(page, 'play')
+  await winEpisode(page)
+  await screenIs(page, 'win')
+  await page.evaluate(() => window['__automata'].send('next'))
+  await screenIs(page, 'next')
+}
+
+test('episode files: a read that takes 2 s shows the loading screen with a tip, then plays', async ({
+  page,
+  served,
+}) => {
+  const copy = await framed(served.built, { loadingTips: ['tipEdges', 'tipPause'] }, { start: 'own' })
+  await page.route('**/content/level-2.json', async (route) => {
+    await new Promise((done) => setTimeout(done, 2000))
+    await route.continue()
+  })
+  await toWinOfOne(page, copy.url)
+  await page.evaluate(() => window['__automata'].send('next-episode'))
+  await expect(page.locator('.automata-loading .loading')).toBeVisible()
+  await expect(page.locator('.automata-loading .tip')).not.toBeEmpty()
+  await expect(page.locator('.automata-loading')).toHaveCount(0, { timeout: 5000 })
+  await expect.poll(() => episodeOf(page)).toBe('two')
+  await copy.close()
+})
+
+test('episode files: a read that fails names the file on the page', async ({ page, served }) => {
+  const copy = await framed(served.built, {}, { start: 'own' })
+  await page.route('**/content/level-2.json', (route) => route.abort())
+  await toWinOfOne(page, copy.url)
+  await page.evaluate(() => window['__automata'].send('next-episode'))
+  await expect(page.getByText('content/level-2.json').first()).toBeVisible()
+  await copy.close()
+})
+
+test('episode files: a quiet read on the menu that failed is read again by the press', async ({ page, game }) => {
+  await open(page, `${game}?edition=ultimate`)
+  await page.evaluate(() => window['__automata'].send('skip'))
+  await screenIs(page, 'menu')
+  await page.evaluate(() => window['__automata'].send('new-game'))
+  await screenIs(page, 'play')
+  await winEpisode(page)
+  await screenIs(page, 'win')
+  await toEpisodeTwo(page)
+  // A new page whose first read of episode two fails: the menu's quiet read is lost, Continue reads it again.
+  let tries = 0
+  await page.route('**/content/level-2.json', (route) => ((tries += 1), tries === 1 ? route.abort() : route.continue()))
+  await page.reload()
+  await reopened(page)
+  await page.evaluate(() => window['__automata'].send('skip'))
+  await screenIs(page, 'menu')
+  await expect.poll(() => tries).toBe(1)
+  await continueNewest(page)
+  await screenIs(page, 'play')
+  expect(await episodeOf(page)).toBe('two')
+  expect(tries).toBe(2)
 })

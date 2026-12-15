@@ -4,15 +4,21 @@ import {
   type KeyValue,
   buzz,
   checkpoint,
+  content,
   createContext,
   createFeed,
   createSaves,
   cue,
   hashState,
+  loadEpisode,
+  loadGame,
   playMusic,
   playSound,
   popup,
+  provide,
   release,
+  replaceContent,
+  set,
   slowMotion,
   takeBuzzes,
   takePopups,
@@ -64,18 +70,24 @@ const picture = 'data:image/jpeg;base64,QUJD'
 function make(
   store = memory(),
   shot: () => string | undefined = () => picture,
-  more: { game?: Game<Plain>; keepsRounds?: boolean } = {},
+  more: Pick<Parameters<typeof createSession<Plain>>[0], 'episodes' | 'readEpisode'> & {
+    game?: Game<Plain>
+    keepsRounds?: boolean
+    own?: ReturnType<typeof createContext>
+  } = {},
 ) {
   const events = createEvents()
   const saved: string[] = []
   events.on('saved', ({ slot }) => saved.push(slot))
   const drawn: number[] = []
   const saves = createSaves(store, 'game', () => Date.now())
-  const own = createContext()
+  const own = more.own ?? createContext()
   made.push(own)
   const session = createSession({
     game: more.game ?? game,
     keepsRounds: more.keepsRounds === true,
+    episodes: more.episodes,
+    ...(more.readEpisode ? { readEpisode: more.readEpisode } : {}),
     own,
     stage: {
       canvas: { addEventListener() {} } as unknown as HTMLCanvasElement,
@@ -105,7 +117,7 @@ afterEach(() => {
   for (const own of made.splice(0)) release(own)
 })
 
-test('play time: a new game starts at 0, each step counts one, a retry keeps counting, a load takes the save', () => {
+test('play time: a new game starts at 0, each step counts one, a retry keeps counting, a load takes the save', async () => {
   const { session, saves } = make()
   session.newGame()
   expect(session.played()).toBe(0)
@@ -116,7 +128,7 @@ test('play time: a new game starts at 0, each step counts one, a retry keeps cou
   session.retry()
   session.advance()
   expect(session.played()).toBe(4)
-  expect(session.load('1').ok).toBe(true)
+  expect((await session.load('1')).ok).toBe(true)
   expect(session.played()).toBe(3)
   session.newGame()
   expect(session.played()).toBe(0)
@@ -227,7 +239,7 @@ test('a save with no picture (the canvas could not be read) is still written', (
   expect(saves.list()[0]?.picture).toBeUndefined()
 })
 
-test('whether play is saved: a new game is, a step is not, a checkpoint or a save by hand is again, so is a load', () => {
+test('whether play is saved: a new game is, a step is not, a checkpoint or a save by hand is again, so is a load', async () => {
   const { session } = make()
   session.newGame()
   expect(session.playSaved.get()).toBe(true)
@@ -242,7 +254,7 @@ test('whether play is saved: a new game is, a step is not, a checkpoint or a sav
   session.saveInto('1')
   expect(session.playSaved.get()).toBe(true)
   session.advance()
-  expect(session.load('1').ok).toBe(true)
+  expect((await session.load('1')).ok).toBe(true)
   expect(session.playSaved.get()).toBe(true)
   session.advance()
   session.forget()
@@ -327,13 +339,13 @@ test('a round after a win, with its marks; a second round replaces the first', (
   expect(session.replay()).not.toBe(first)
 })
 
-test('a round begun by a load replays from the load', () => {
+test('a round begun by a load replays from the load', async () => {
   const { session } = round({ keepsRounds: true })
   session.newGame()
   for (let n = 0; n < 12; n += 1) session.advance()
   expect(session.saveInto('1')).toBe(true)
   session.newGame()
-  expect(session.load('1').ok).toBe(true)
+  expect((await session.load('1')).ok).toBe(true)
   playTo(session)
   expect(session.replay()?.first).toBe(12)
   expect(session.replay()?.marks).toEqual([20])
@@ -438,4 +450,212 @@ test('the slow moment a game asks for is taken after each step, in play and in a
   expect(session.slow()).toBe(0.5)
   port.seek(10)
   expect(session.slow()).toBe(1)
+})
+
+// Step 9 criterion 7: a good change is taken on the next frame; the `reload` group runs once, between two steps of
+// play (a change made in pause runs it on resume), never for a menu; the kept round is dropped; nothing is saved.
+
+const levelFile = (speed: number) => JSON.stringify({ format: 1, id: 'level', kind: 'level', speed })
+const files: Record<string, string> = {
+  'automata.json': JSON.stringify({
+    format: 1,
+    id: 'live-game',
+    name: 'Live game',
+    size: [320, 180],
+    languages: ['en'],
+    start: 'menu',
+    content: [{ id: 'level', kind: 'level', path: 'content/level.json' }],
+    assets: [],
+  }),
+  'content/level.json': levelFile(1),
+}
+/** Counts its `reload` runs and saves at each one, to show nothing is written; wins at 20 for a kept round. */
+let reloads = 0
+const live: Game<Plain> = {
+  ...counter,
+  systems: {
+    reload: [
+      set('count', [
+        (state) => {
+          reloads += 1
+          state.store.setKey('score', content<{ speed: number }>('level').speed)
+          checkpoint()
+        },
+      ]),
+    ],
+  },
+}
+async function liveSession() {
+  reloads = 0
+  const one = make(memory(), () => picture, { game: live, keepsRounds: true })
+  const loaded = await loadGame((path) => Promise.resolve(files[path] ?? ''), one.own)
+  if (!loaded.ok) throw new Error('the live game did not load')
+  return one
+}
+
+test('a change taken in play runs reload once, before the next step, and drops the kept round; nothing is saved', async () => {
+  const { session, own, saved } = await liveSession()
+  session.newGame()
+  playTo(session)
+  expect(session.hasReplay.get()).toBe(true)
+  session.retry()
+  session.advance()
+  // The round played to its win autosaved at its checkpoints; from here, nothing more is written.
+  const before = saved.length
+  expect(provide(own, () => replaceContent('level', levelFile(70))).ok).toBe(true)
+  session.takeChanges()
+  expect(reloads).toBe(0)
+  session.advance()
+  expect(reloads).toBe(1)
+  // The reload set the score to 70 (past the game's own checkpoints); the step after it counted one more.
+  expect(session.state().game.score).toBe(71)
+  session.advance()
+  session.takeChanges()
+  session.advance()
+  expect(reloads).toBe(1)
+  expect(saved).toHaveLength(before)
+  expect(session.hasReplay.get()).toBe(false)
+})
+
+test('a change on the end screen drops the kept round at once', async () => {
+  const { session, own } = await liveSession()
+  session.newGame()
+  playTo(session)
+  expect(session.hasReplay.get()).toBe(true)
+  provide(own, () => replaceContent('level', levelFile(3)))
+  session.takeChanges()
+  expect(session.hasReplay.get()).toBe(false)
+  expect(session.replay()).toBeUndefined()
+})
+
+test('a change made in pause runs reload once on resume; one made on a menu never runs it', async () => {
+  const { session, own } = await liveSession()
+  session.newGame()
+  session.advance()
+  // Paused: frames are drawn, no step runs.
+  provide(own, () => replaceContent('level', levelFile(5)))
+  session.takeChanges()
+  session.takeChanges()
+  expect(reloads).toBe(0)
+  session.advance()
+  expect(reloads).toBe(1)
+  // Main menu, then a change, then a new game: the new game starts from the new file; no reload runs.
+  session.forget()
+  provide(own, () => replaceContent('level', levelFile(9)))
+  session.takeChanges()
+  session.newGame()
+  session.advance()
+  expect(reloads).toBe(1)
+})
+
+test('no change, no reload: frames that take nothing run nothing and keep the round', async () => {
+  const { session } = await liveSession()
+  session.newGame()
+  playTo(session)
+  session.takeChanges()
+  expect(reloads).toBe(0)
+  expect(session.hasReplay.get()).toBe(true)
+})
+
+// Step 9 criterion 11 (plan audit I3): under `later: true` only the first episode is read before the session; New
+// game, Continue into episode two and the next episode each read their episode's file once, before its state is made.
+
+const episodesFile = {
+  format: 1,
+  id: 'episodes',
+  kind: 'episodes',
+  episodes: [
+    { id: 'one', name: 'One', status: 'out' },
+    { id: 'two', name: 'Two', status: 'out' },
+  ],
+  editions: [{ id: 'standard', name: 'Standard', opens: [] }],
+}
+const inEpisodes: Record<string, string> = {
+  'automata.json': JSON.stringify({
+    format: 1,
+    id: 'episode-game',
+    name: 'Episode game',
+    size: [320, 180],
+    languages: ['en'],
+    start: 'menu',
+    content: [
+      { id: 'episodes', kind: 'episodes', path: 'content/episodes.json' },
+      { id: 'level-one', kind: 'level', path: 'content/one.json', episode: 'one' },
+      { id: 'level-two', kind: 'level', path: 'content/two.json', episode: 'two' },
+    ],
+    assets: [],
+  }),
+  'content/episodes.json': JSON.stringify(episodesFile),
+  'content/one.json': JSON.stringify({ format: 1, id: 'level-one', kind: 'level', speed: 1 }),
+  'content/two.json': JSON.stringify({ format: 1, id: 'level-two', kind: 'level', speed: 2 }),
+}
+/** Reads its episode's level in `init` and in a start system, and wins on its first step so the next episode opens. */
+type Reader = Plain & { episode: string }
+const reader: Game<Reader> = {
+  init: (start) => ({
+    episode: start.episode ?? 'one',
+    score: content<{ speed: number }>(`level-${start.episode ?? 'one'}`).speed,
+  }),
+  update: (state) => (win(state), state),
+  systems: { start: [set('read', [(state) => void content(`level-${state.game.episode}`)])] },
+}
+
+test('episode files are read when their episode starts, each once, and never before its state is made', async () => {
+  const fetched: string[] = []
+  const read = (path: string): Promise<string> => (fetched.push(path), Promise.resolve(inEpisodes[path] ?? ''))
+  const twos = (): number => fetched.filter((path) => path === 'content/two.json').length
+  const own = createContext()
+  if (!(await loadGame(read, own, { later: true })).ok) throw new Error('the episode game did not load')
+  expect(twos()).toBe(0)
+  // The shell reads the first episode before it makes the session, whose first state is made at once.
+  expect((await loadEpisode(read, 'one', own)).ok).toBe(true)
+  const edition = { id: 'standard', name: 'Standard', opens: [] }
+  const { session } = make(memory(), () => picture, {
+    game: reader as unknown as Game<Plain>,
+    own,
+    episodes: { file: episodesFile as never, edition: edition as never },
+    readEpisode: (episode) => loadEpisode(read, episode, own),
+  })
+  session.newGame()
+  expect(session.state().game.score).toBe(1)
+  session.advance()
+  expect(twos()).toBe(0)
+  // The next episode reads its file, once, before its state is made.
+  expect(await session.nextEpisode()).toBe(true)
+  expect(session.state().game.score).toBe(2)
+  expect(twos()).toBe(1)
+  // Continue into episode two (the Autosave the next episode wrote), then New game, then the next episode again.
+  expect((await session.load('auto')).ok).toBe(true)
+  expect(session.episode()).toBe('two')
+  session.newGame()
+  session.advance()
+  expect(await session.nextEpisode()).toBe(true)
+  expect(twos()).toBe(1)
+})
+
+const read = (path: string): Promise<string> => Promise.resolve(inEpisodes[path] ?? '')
+test('a fresh session continuing straight into episode two reads its file first', async () => {
+  const store = memory()
+  const edition = { id: 'standard', name: 'Standard', opens: [] }
+  const begin = async () => {
+    const own = createContext()
+    await loadGame(read, own, { later: true })
+    await loadEpisode(read, 'one', own)
+    return make(store, () => picture, {
+      game: reader as unknown as Game<Plain>,
+      own,
+      episodes: { file: episodesFile as never, edition: edition as never },
+      readEpisode: (episode) => loadEpisode(read, episode, own),
+    })
+  }
+  const first = await begin()
+  first.session.newGame()
+  first.session.advance()
+  await first.session.nextEpisode()
+  // A new page: only episode one is read; Continue reads two before the save is put back.
+  const second = await begin()
+  expect((await second.session.load('auto')).ok).toBe(true)
+  expect(second.session.state().game.score).toBe(2)
+  // Its start systems and its next steps read episode two's file: it is there.
+  expect(provide(second.own, () => content<{ speed: number }>('level-two')).speed).toBe(2)
 })

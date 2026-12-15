@@ -15,8 +15,10 @@ import {
   newState,
   nextAfter,
   provide,
+  runReload,
   step,
   takeCheckpoint,
+  takeReloaded,
 } from '@automataframework/core'
 import { readInputs, startLoop } from '@automataframework/core/browser'
 import { rendererName2D } from '@automataframework/2d'
@@ -24,10 +26,9 @@ import { atom } from 'nanostores'
 import type { Events } from '../bus/bus.ts'
 import { takePicture } from '../saves-screen/picture.ts'
 import { keepRounds } from '../round/round.ts'
-import { padBusy, pointerShows } from './pointer.ts'
+import { watchPointer } from '../pointer/pointer.ts'
 
-/** True while the `?debug` window is on the page: the arrow stays, and leaving the window pauses nothing. */
-export const debugShowing = (): boolean => document.querySelector('.automata-debug') !== null
+export { debugShowing } from '../pointer/pointer.ts'
 
 /** A seed for a new game: different each time, never 0. */
 const newSeed = (): number => Date.now() & 0x7fffffff || 1
@@ -63,46 +64,16 @@ export function createSession<GameState>(options: {
   picture?(draw: () => void): string | undefined
   /** One of the game's screens has a `watch-replay` button: only then is each round kept. */
   keepsRounds?: boolean
+  /** Reads an episode's files if they are not read yet (`loadEpisode`), behind the loading screen; none: all are read. */
+  readEpisode?(episode: string): Promise<Result<void>>
 }) {
   const { game, own, stage, bindings, saves, feed, events } = options
   const reader = options.controls ? readInputs(options.controls, bindings, { surface: stage.canvas }) : undefined
-  let pointer: [number, number] | null = null
-  let finger = -1
-  // A finger a touch control took comes here handled; only the picture's own finger lifted or cancelled lets go (4-h2).
-  const held = (e: PointerEvent): unknown =>
-    !e.defaultPrevented && ((finger = e.pointerId), (pointer = stage.pointAt(e.clientX, e.clientY)))
-  stage.canvas.addEventListener('pointerdown', held)
-  stage.canvas.addEventListener('pointermove', (e) => pointer && e.pointerId === finger && held(e))
-  for (const ends of ['pointerup', 'pointercancel', 'blur'])
-    window.addEventListener(ends, (e) => (!(e instanceof PointerEvent) || e.pointerId === finger) && (pointer = null))
-  // The mouse arrow over the game in play: what was used last, and when the mouse last moved.
-  let used: 'mouse' | 'keys' | 'pad' = 'mouse'
-  let moved = performance.now()
-  let padBefore = false
-  // Anywhere on the page: a mouse used on the pause screen is the mouse in use when play comes back.
-  for (const type of ['pointermove', 'pointerdown'])
-    window.addEventListener(
-      type,
-      (e) => (e as PointerEvent).pointerType === 'mouse' && ([used, moved] = ['mouse', performance.now()]),
-    )
-  window.addEventListener('keydown', () => void (used = 'keys'))
-  // `playing` is asked only without the debug window, whose one-step hold a question would spend.
-  const showPointer = (playing: () => boolean): void => {
-    const pad = padBusy(navigator.getGamepads?.() ?? [])
-    if (pad && !padBefore) used = 'pad'
-    padBefore = pad
-    const still = performance.now() - moved
-    const debug = debugShowing()
-    const cursor = pointerShows({ playing: !debug && playing(), debug, used, still }) ? '' : 'none'
-    if (stage.canvas.style.cursor !== cursor) stage.canvas.style.cursor = cursor
-  }
+  const pointer = watchPointer(stage.canvas, stage.pointAt)
   const real = (): Inputs => {
     const inputs = reader?.read() ?? [{ down: [], sticks: {} }]
-    const first = inputs[0]
-    if (first && pointer) {
-      first.down = [...first.down, 'pointer']
-      first.sticks = { ...first.sticks, pointer }
-    }
+    const [first, at] = [inputs[0], pointer.at()]
+    if (first && at) [first.down, first.sticks] = [[...first.down, 'pointer'], { ...first.sticks, pointer: at }]
     return inputs
   }
 
@@ -117,11 +88,21 @@ export function createSession<GameState>(options: {
   const firstEpisode = run?.file.episodes.find((e) => isOpen(run.edition, e))?.id ?? run?.file.episodes[0]?.id
   let episode = firstEpisode
   let carried: unknown
+  // A file changed live waits here for the next step of play; a new state, read from the new file, needs none.
+  let reloadDue = false
   const begin = (seed: number): State<GameState> => {
+    reloadDue = false
     const start: Start = { players: players(), seed }
     if (episode !== undefined) start.episode = episode
     if (carried !== undefined) start.carried = structuredClone(carried)
     return set(provide(own, () => newState(game, start)))
+  }
+  // True while the episode about to be played is read: the loop steps nothing until its state is made.
+  let reading = false
+  const readOf = async (which: string | undefined): Promise<Result<void>> => {
+    if (which === undefined || !options.readEpisode) return { ok: true, value: undefined }
+    reading = true
+    return options.readEpisode(which).finally(() => void (reading = false))
   }
   const nextOpen = () => {
     const next = run && episode !== undefined ? nextAfter(run.file, episode) : undefined
@@ -195,6 +176,12 @@ export function createSession<GameState>(options: {
 
   /** One step of the game, the play time with it, and the Autosave when the step called `checkpoint()`. */
   function advance(): void {
+    if (reloadDue) {
+      reloadDue = false
+      provide(own, () => runReload(game, current))
+      takeCheckpoint(own)
+      rounds.begin()
+    }
     const inputs = feed.next(real)
     rounds.note(inputs)
     current = set(provide(own, () => step(game, current, inputs)))
@@ -203,6 +190,13 @@ export function createSession<GameState>(options: {
     const marked = takeCheckpoint(own)
     rounds.stepped(marked)
     if (marked) save()
+  }
+
+  /** Each drawn frame: a file changed live drops the kept round, and the next step of play runs `reload` first. */
+  function takeChanges(): void {
+    if (takeReloaded(own).length === 0) return
+    reloadDue = true
+    rounds.begin()
   }
 
   return {
@@ -224,6 +218,7 @@ export function createSession<GameState>(options: {
     /** Ticks played in this playthrough. */
     played: (): number => played,
     advance,
+    takeChanges,
     /** A fresh game from the first episode, with a new seed. It takes no slot: the game writes only the Autosave. */
     newGame(): void {
       episode = firstEpisode
@@ -246,11 +241,11 @@ export function createSession<GameState>(options: {
     canPlayNext: (): boolean => nextOpen() !== undefined,
     /**
      * Starts the next episode with what the won one hands on (`Game.carry`), and autosaves at once, so
-     * Continue comes back to it. False when the next one is not open here.
+     * Continue comes back to it, once its files are read. False when the next one is not open here or cannot be read.
      */
-    nextEpisode(): boolean {
+    async nextEpisode(): Promise<boolean> {
       const next = nextOpen()
-      if (!next) return false
+      if (!next || !(await readOf(next.id)).ok) return false
       carried = game.carry ? structuredClone(game.carry(current)) : undefined
       episode = next.id
       current = begin(newSeed())
@@ -280,15 +275,18 @@ export function createSession<GameState>(options: {
     reads: (which: string): boolean => saves.list().some((row) => row.slot === which),
     /** True when the slot holds something, even a save this game cannot read. */
     holds: (which: string): boolean => saves.exportSlot(which) !== '',
-    /** Loads a slot into the game (its world, episode and carry too); the plain problem when it cannot be read. */
-    load(which: string): Result<true> {
+    /** Loads a slot into the game (its world, episode and carry too), its episode's files read first; else the problem. */
+    async load(which: string): Promise<Result<true>> {
+      const about = saves.aboutOf(which)
+      const files = await readOf(run ? (about.episode ?? firstEpisode) : undefined)
+      if (!files.ok) return files
       const read = provide(own, () => saves.read(which))
       if (!read.ok) return read
-      const about = saves.aboutOf(which)
       played = about.played ?? 0
       episode = run ? (about.episode ?? firstEpisode) : undefined
       carried = about.carried
       current = set(read.value as State<GameState>)
+      reloadDue = false
       rounds.begin()
       playSaved.set(true)
       options.loaded(current)
@@ -308,15 +306,16 @@ export function createSession<GameState>(options: {
       return startLoop({
         speed: hooks.speed,
         step(): void {
-          if (!hooks.playing()) return hooks.replay()
+          if (reading || !hooks.playing()) return hooks.replay()
           const begun = performance.now()
           advance()
           stage.timeUpdate(performance.now() - begun)
           if (current.outcome !== null) hooks.ended(current.outcome)
         },
         draw(): void {
+          takeChanges()
           stage.draw(game, current)
-          showPointer(hooks.playing)
+          pointer.show(hooks.playing)
           hooks.drawn()
         },
         onError: (error) => hooks.failed(error),

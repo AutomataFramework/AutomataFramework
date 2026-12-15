@@ -1,8 +1,8 @@
-3309d13 FAIL: 1 important
+5af0da2 PASS
 Task: the one review of draft Framework #212, browser job limit 10 -> 15 minutes in `ci.yml`, lane 3.
-Last commit: 3309d13 (the pull request's head, branch claude/project-thread-k7yojv), examined 2026-12-15 20:01 UTC.
-Next step: the builder fixes I1; this reviewer rechecks only the fix diff, then waits for CI at that head.
-Open decisions: none for the owner if the builder takes fix (a); fix (b) is an owner card.
+Last commit: 5af0da2 (the fix rechecked, branch claude/project-thread-k7yojv), 2026-12-15 20:19 UTC.
+Next step: none for the reviewer; the builder cherry-picks this file and opens the lane 1 follow-up after the merge.
+Open decisions: none.
 
 # Implementation audit 1: 15-minute browser limit
 
@@ -92,3 +92,33 @@ will: the recheck lists every job at the head it judges and reads the log of eac
 ## Verdict
 
 `3309d13 FAIL: 1 important` (I1). The change itself, 15 minutes on the `browser` job only, is right and checked.
+
+## Recheck at 5af0da2
+
+Old line 1: `3309d13 FAIL: 1 important`. Read only the fix: `git diff 3309d13 5af0da2` (6d80c26 the fix, 5af0da2 this
+audit cherry-picked, the same bytes as e013469; both authored and committed by McThayDT) and the pull request body
+at 5af0da2, 2026-12-15 20:19 UTC.
+
+- I1 fixed, by fix (a). `tests/ci-caches.test.ts` and `packages/tools/tests/lib/run-within.ts` are back to `main`'s
+  text, and the "Kit: how a workflow's pin tests move with it" row is gone from `queue.md`. The diff against `main`
+  is now `ci.yml`, `owner-rules.md`, `queue.md` (the image-pull row) and the two audit files: a workflow file and
+  docs, no test and no product code. The body drops "A second departure", says the pin and the comment follow in a
+  lane 1 pull request as #167 and #171 did, moves those criteria to the follow-up, and fixes Reaches and `Checked:`.
+- The check this pull request keeps: every test that reads `ci.yml` passes at 15. CI's `test` job at 5af0da2 ran
+  them (success), and the 92-pass run above covered the same code plus the pin.
+- Owed after the merge, not blocking: the lane 1 follow-up (the pin, seen failing at 10 above; the `run-within.ts`
+  comment, wrapped at 120 columns). Until then that comment still says "10 minutes"; the body says so.
+- Nits N1 and N3 stay open; N2 and N4 are gone with the fix.
+
+### CI at 5af0da2 (every job ended, read 20:19 UTC)
+
+- `ci` run 49636124594: plan, rules, private-names, commit-authors, lint, typecheck, test, build, budgets: success.
+  browser 1 to 10 of 10: success, each, 5 min 34 s to 6 min 34 s from start to end, so no slow download on this run.
+  browser-all: success. gate: success. The browser pieces ran the small-phone, tablet and computer profiles, WebKit
+  among them.
+- `preview` run 49636124592: success.
+- Run 49636124623 (the pull request's words): its `private-names` job success; its `commit-authors` job cancelled
+  13 s in, replaced by run 49636178338 for a newer event on the same head (the body edit), where both jobs ended
+  in success. Not a failure; nothing was rerun by hand.
+
+Nothing new found in the fix. `5af0da2 PASS`.

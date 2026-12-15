@@ -1,4 +1,4 @@
 - Task: step 9 S9-1b (the shell's live change and tip); spec docs/superpowers/specs/2026-12-09-step-9-content-files-design.md
-- Last commit: acb7c82 (S9-1a's kinds option), 2026-12-15T22:47Z
-- Next: first commit, the kinds entry; then the count, S9-1.4, S9-1.5
-- Open decisions: none
+- Last commit: c8fc2a7 (the count: `api` split out of start), 2026-12-15T22:56Z
+- Next: commit the tip (S9-1.5); then S9-1.4, the plugin's watch, the card and the port (waits on core's replaceContent)
+- Open decisions: who adds the test game's `reload` system (asked the coordinator)

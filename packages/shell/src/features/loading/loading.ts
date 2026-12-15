@@ -2,6 +2,10 @@ import { atom } from 'nanostores'
 
 type Listed = { content?: { path?: unknown }[]; assets?: { path?: unknown }[] }
 
+/** One of the game's tips (`loadingTips` in its page file), by `random`: a tip is not the game, so not its seeded random. */
+export const pickTip = (names: readonly string[] | undefined, random = Math.random): string | undefined =>
+  names && names.length > 0 ? names[Math.floor(random() * names.length)] : undefined
+
 /**
  * How much of the game has arrived, from 0 to 1 (Observer: the loading screen reads `progress`). The total is known
  * once `automata.json` is read: the list itself, each content file and each asset. A file that fails still counts, so
@@ -17,6 +21,8 @@ export function createLoading() {
   }
   return {
     progress,
+    /** The tip in the player's words, set once the page file is read; empty for none. The screen never waits on it. */
+    tip: atom(''),
     /** Wraps the reader of the game's files so each one is counted when it arrives. */
     track<Value>(read: (path: string) => Promise<Value>): (path: string) => Promise<Value> {
       return (path) =>

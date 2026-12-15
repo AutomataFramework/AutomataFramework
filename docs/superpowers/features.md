@@ -351,3 +351,6 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | The debug window's Speed line runs the game at 25%, says so on its first line, and Normal puts it back | `packages/shell/tests/journeys/debug-window.spec.ts` | "22: the Speed line, set on the menu, runs the round at 25% and puts it back with Normal" |
 | The debug window's Speed line runs the game at 10 times | `packages/shell/tests/journeys/debug-window.spec.ts` | "22: the Speed line, set to 10 times on the menu, runs 180 ticks in the round’s first 0.3 s" |
 | With the debug library's fetch failed, the game still starts and plays | `packages/shell/tests/journeys/debug-window.spec.ts` | "a slow network: with the debug library’s request failed, the game still starts and plays" |
+| A game that lists loading tips shows one under the loading bar, then the menu as soon as the files are in | `packages/shell/tests/journeys/loading-tip.spec.ts` | "slow files: one of the game's tips shows under the bar" |
+| The loading tip is in the player's language | `packages/shell/tests/journeys/loading-tip.spec.ts` | "the tip is in the player's language" |
+| A game with no loading tips shows the bar alone | `packages/shell/tests/journeys/loading-tip.spec.ts` | "a game that lists no tips shows the bar alone" |

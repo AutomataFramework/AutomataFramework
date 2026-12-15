@@ -184,8 +184,9 @@ jobs:
     needs: plan
     if: needs.plan.outputs.docs != 'true' && needs.plan.outputs.browser == 'true'
     name: browser ${{ matrix.piece }} of 10
+    # The image download below counts against the limit and has stalled for minutes (owner, 2026-12-15).
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     # One red piece never cancels the others, so one run names every failure (owner, 2026-12-09).
     strategy:
       fail-fast: false

@@ -1,4 +1,0 @@
-- Task: browser job limit 10 -> 15 minutes in `ci.yml` (owner 2026-12-15 19:43 UTC, "can we do both"), lane 3.
-- Last commit: 026f982 (main), 2026-12-15 19:44 UTC.
-- Next step: open the draft pull request, then its plan audit (Opus 5.5) and one review (Fable 5.2).
-- Open decisions: none.

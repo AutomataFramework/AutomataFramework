@@ -31,6 +31,11 @@ package exists, with its exact version, when the piece that uses it is planned.
 
 - `scripts/check-line-budgets.ts`, `scripts/fresh-agent-report.ts` with `fresh-agent/` (Claude and OpenCode), `scripts/check-private-names.ts`, `scripts/check-commit-authors.ts`, `scripts/publish-preview.ts` (after each merge to `main`, npm `preview` dist-tag; only the owner sets `latest`).
 - npm trusted publishing names `.github/workflows/publish.yml`: keep that file name.
+- The browser job runs on `ubuntu-24.04`, no container, with `.github/actions/setup-browsers`: Playwright's browsers
+  are cached by Playwright version, their system packages by runner image version, and the runner's Google Chrome is
+  removed so the tools use Playwright's Chromium. Raise `v1` in a key to drop a bad entry; never delete one by hand.
+  A Playwright version change is the three `package.json` lines (root `@playwright/test`, tools and art
+  `playwright-core`, kept equal) and nothing in `ci.yml`.
 
 ## Keys (names only)
 

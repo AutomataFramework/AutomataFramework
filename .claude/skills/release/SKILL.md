@@ -57,7 +57,7 @@ Choose where work runs by what it needs, not by habit.
 - A pull request's run is sized to its change (Sized runs). A draft's run is the same but stops at the first failure, so its green stands when it is marked ready. Every push to `main` gets the full run.
 - Screenshots are taken automatically when the diff touches screens, with no label needed, and compared with the approved pictures (`visual-check`).
 - Each pull request gets its own preview link, atop its text and as a deployment (Default stack); private stays private.
-- Browser tests run in the pieces set in Settings (CLAUDE.md), with the browsers in the job's image and installs cached.
+- Browser tests run in the pieces set in Settings (CLAUDE.md), with the browsers and installs restored from caches.
 - A newer push to a pull request cancels its older run. A run on `main` is never cancelled, so each merge gets one.
 - Watch the run in the foreground until it ends (`gh pr checks <number> --watch` or `gh run watch`, with a long timeout, repeated until the run ends), and never end the turn to wait for it. Read a log only when a check fails. Where GitHub's GraphQL API is blocked, poll `gh api repos/<owner>/<repo>/commits/<sha>/check-runs` in one foreground loop instead.
 
@@ -66,7 +66,7 @@ Choose where work runs by what it needs, not by habit.
 - The aim: a pull request gets its result in under 1 minute at the median and under 2 minutes at p95, without letting CI lie. Never hide a failure: no test, check or job is rerun, anywhere, no wider timeouts, no skipped tests; a check that needs a retry has a bug. Never check less: lint rules and required checks only stay or grow.
 - Audit first, at the setup check and whenever the median misses the aim: pull the last 150 runs and split every job into waiting, setup and running, at p50 and p95. Fix the biggest bucket first.
 - The toolchain is the one the Default stack names. Before a switch, run old and new side by side and list anything the new one misses.
-- Lint, typecheck, build and tests run in parallel; only the final gate job waits, to collect them. Shards are filled by the test times `main` records, and together are shown to have run every file they were given. Nothing a job can be given ready-made is installed in it: a browser job runs in an image pinned by digest.
+- Lint, typecheck, build and tests run in parallel; only the final gate job waits, to collect them. Shards are filled by the test times `main` records, and together are shown to have run every file they were given. Nothing a job can be given ready-made is installed in it: a browser job restores its browsers from a cache.
 
 ## Sized runs
 

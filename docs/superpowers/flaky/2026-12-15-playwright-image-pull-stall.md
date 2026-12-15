@@ -15,5 +15,8 @@ inside the job's `timeout-minutes: 10`, and that step has no limit of its own. O
   Its queue row was dropped on 2026-12-08 (owner: "a new timeout on the pull comes back as a new row"), so this one
   comes back as a new row in `queue.md` ("CI: the Playwright image pull can stall").
 - Fix: not made here. Any fix edits `ci.yml` (lane 3) and needs the owner's word; the queue row holds it.
+- What changed: each piece got 15 minutes (#212, owner 2026-12-15 19:43 UTC), and #215 takes the image away: the
+  browser job runs on `ubuntu-24.04` and `.github/actions/setup-browsers` restores Playwright's browsers and their
+  system packages from caches, each cold download bounded inside a 5-minute step that names itself.
 
 Recorded: 2026-12-15 19:16 UTC.

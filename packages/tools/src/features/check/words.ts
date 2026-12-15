@@ -64,7 +64,8 @@ const fileOf = (area: string, language: string): string =>
 export function wordProblems(cwd: string, manifest: Manifest, files: Loaded[]): Problem[] {
   const named = files.filter((f) => wordKinds.has(f.kind))
   const folder = join(cwd, 'messages')
-  if (!existsSync(folder) && named.every((f) => namedWords(f.value, new Set()).size === 0)) return []
+  if (!existsSync(folder) && named.every((f) => namedWords(f.value, new Set()).size === 0))
+    return tipProblems(files, new Map(), manifest.languages[0] ?? 'en')
   const problems: Problem[] = []
   const listed = new Set(manifest.languages)
   const found = existsSync(folder) ? wordsFiles(folder) : []
@@ -139,5 +140,33 @@ export function wordProblems(cwd: string, manifest: Manifest, files: Loaded[]): 
             message: `It names the word "${word}", which is not in messages/${first}.json or an area of it.`,
             fix: `Add "${word}" to messages/${first}.json and every other language, or use a word that is there.`,
           })
+  problems.push(...tipProblems(files, base, first ?? 'en'))
   return problems
+}
+
+/** A page file's `loadingTips`: never empty, and each a word the game wrote itself (row 9-t). */
+function tipProblems(files: Loaded[], written: ReadonlyMap<string, string>, first: string): Problem[] {
+  return files
+    .filter((f) => f.kind === 'page')
+    .flatMap((f) => {
+      const tips = (f.value as { loadingTips?: unknown }).loadingTips
+      if (!Array.isArray(tips)) return []
+      if (tips.length === 0)
+        return [
+          {
+            file: f.path,
+            line: lineOf(f.text, 'loadingTips'),
+            message: '"loadingTips" lists no tips.',
+            fix: "Name at least one of the game's words in it, or take it out.",
+          },
+        ]
+      return tips
+        .filter((tip): tip is string => typeof tip === 'string' && !written.has(tip))
+        .map((tip) => ({
+          file: f.path,
+          line: lineOf(f.text, tip),
+          message: `The tip "${tip}" is not a word the game wrote.`,
+          fix: `Add "${tip}" to messages/${first}.json and every other language.`,
+        }))
+    })
 }

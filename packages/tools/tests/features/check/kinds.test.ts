@@ -70,3 +70,21 @@ test("automata content gives a screen file its shape, read from the shell, witho
   expect(files.find((file) => file.kind === 'screen')?.schema.properties?.['items']).toBeDefined()
   expect(files.find((file) => file.kind === 'level')?.schema.required).toEqual(['stars', 'seconds'])
 })
+
+test('a loading tip the game never wrote, and an empty tip list, are named in the page file (row 9-t)', async () => {
+  const dir = templateGame()
+  const manifest = read(dir, 'public/automata.json') as { content: unknown[] }
+  manifest.content.push({ id: 'page', kind: 'page', path: 'config/page.json' })
+  write(dir, 'public/automata.json', manifest)
+  write(dir, 'messages/en.json', { ...read(dir, 'messages/en.json'), tipCorners: 'Try the corners.' })
+  const page = (loadingTips: string[]) =>
+    write(dir, 'public/config/page.json', { format: 1, id: 'page', kind: 'page', loadingTips })
+  page(['tipCorners'])
+  expect((await cli(dir, ['check'])).code).toBe(0)
+  page(['tipCorners', 'tipNobodyWrote'])
+  expect((await cli(dir, ['check'])).said).toBe(
+    'public/config/page.json, line 7: The tip "tipNobodyWrote" is not a word the game wrote. Add "tipNobodyWrote" to messages/en.json and every other language.',
+  )
+  page([])
+  expect((await cli(dir, ['check'])).said).toContain('public/config/page.json, line 5: "loadingTips" lists no tips.')
+})

@@ -9,17 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
 
 const shell = fileURLToPath(new URL('../', import.meta.url))
-const runtime = [
-  'animejs',
-  'koota',
-  'nanostores',
-  '@nanostores/persistent',
-  'mitt',
-  'smol-toml',
-  'zod',
-  'svelte',
-  'mediabunny',
-]
+const runtime = ['animejs', 'koota', 'nanostores', '@nanostores/persistent', 'mitt', 'zod', 'svelte', 'mediabunny']
 
 describe('the built shell', async () => {
   const outDir = join(mkdtempSync(join(tmpdir(), 'shell-build-')), 'dist')
@@ -66,7 +56,9 @@ describe('the built shell', async () => {
   // reach only core and Zod, never Svelte or a screen.
   test('builds dist/kinds.js, which reaches only core and Zod, so it runs in Node', () => {
     expect(files).toContain('kinds.js')
-    expect([...new Set(packagesOf('kinds.js'))].toSorted()).toEqual(['@automataframework/core', 'zod'])
+    const reached = packagesOf('kinds.js')
+    expect(reached).toContain('zod')
+    for (const name of reached) expect(['@automataframework/core', 'zod']).toContain(name)
   })
 
   test('carries the ?debug library in chunks of its own, never in index.js, and only its plain loader', () => {

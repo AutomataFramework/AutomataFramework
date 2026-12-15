@@ -1,4 +1,3 @@
-import { defineKind, episodesSchema } from '@automataframework/core'
 import { type ZodType, z } from 'zod'
 
 const id = z.string().regex(/^[a-z][a-z0-9-]*$/, 'use small letters, numbers and dashes, starting with a letter')
@@ -285,8 +284,7 @@ export const pauseWhenAway = (page: Partial<PageFile>): boolean => page.pauseWhe
 
 /**
  * The shell's content kinds by name, handed to `loadGame` (`{ kinds: shellKinds }`) by the shell and by `automata
- * check`, so a mistake in one of its files is named with its file and line. `episodes` is core's: it stays here only
- * until core keeps it in its own list.
+ * check`, so a mistake in one of its files is named with its file and line.
  */
 export const shellKinds: Record<string, ZodType> = {
   screen: screenSchema,
@@ -295,13 +293,4 @@ export const shellKinds: Record<string, ZodType> = {
   theme: themeSchema,
   credits: creditsSchema,
   page: pageSchema,
-  episodes: episodesSchema,
-}
-
-let defined = false
-/** The old way, kept only while `toml.test.ts` (deleted with TOML) still calls it. */
-export function defineShellKinds(): void {
-  if (defined) return
-  defined = true
-  for (const [kind, schema] of Object.entries(shellKinds)) defineKind(kind, schema)
 }

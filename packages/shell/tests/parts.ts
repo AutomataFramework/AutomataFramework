@@ -73,6 +73,11 @@ export const parts: Part[] = [
   { name: 'speed', budget: 100, features: ['speed'] },
   // Split for step 8 (the same word of the owner): the round kept for a replay, and its port, did not fit in `play`.
   { name: 'round', budget: 150, features: ['round'] },
+  // New for step 9 (spec "The shell's parts"): the menu's likely pick made ready before the press.
+  { name: 'preload', budget: 100, features: ['preload'] },
+  // Split out of `play` for step 9 (the owner's word of 2026-12-09 14:23 UTC, split, never raise): `play` was 350 of
+  // 350 before the reload run and the ready pick, so the pointer's reading is a part of its own.
+  { name: 'pointer', budget: 100, features: ['pointer'] },
   { name: 'play', budget: 350, features: ['play'] },
   { name: 'navigate', budget: 450, features: ['navigate'] },
   // Split for step 8's debug window (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do not

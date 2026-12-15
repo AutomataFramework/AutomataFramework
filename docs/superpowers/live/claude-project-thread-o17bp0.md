@@ -1,0 +1,4 @@
+- Task: build cached Playwright browsers for Framework CI (`docs/superpowers/specs/2026-12-15-cached-browsers-design.md`), pull request B (lane 3); owner 2026-12-15 19:43 UTC, "can we do both".
+- Last commit: 0e6264d (main, the spec merged), 2026-12-15 20:30 UTC.
+- Next step: unit 1 (setup-browsers action) and unit 2 (pictures-compare run) pushed once #212 merges; read the compare run.
+- Open decisions: none (D1 answered 2026-12-15 19:57 UTC: "Yes, change both lines").

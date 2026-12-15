@@ -23,17 +23,25 @@ telling builders to post PASS lines.
 ## Design
 
 1. **Where a file verdict comes from.** A file the pull request changes (its `files` list) that matches the new
-   `prFlow.verdictPaths` globs (kit default `docs/superpowers/audits/*.md`), read at the head with
+   `prFlow.verdictPaths` globs (kit default `docs/superpowers/audits/*-plan-audit.md` and
+   `docs/superpowers/audits/*-implementation-audit.md`: the files reviewers write, not the Gauntlet, walk, design round
+   or retrospective files beside them), read at the head with
    `git show <head>:<path>`. Its first line is matched by the same `VERDICT` regex as a comment. A file only on `main`
    never counts, so an old audit cannot pass a new pull request.
 2. **Who it counts from.** The comment rule asks for a listed login that belongs to the repo. A file counts only when
    the pull request is not from a fork (`isCrossRepository` false; REST `head.repo.full_name` equals the base's) and
    the last commit that changed the file on the head is authored by the CLAUDE.md commit author (`rules.author`,
-   already parsed for `identity`). Pushing to a branch of the repo already needs the same access as commenting as a
-   member, so this is no looser than today.
-3. **When it was given.** A file verdict's time is the committer time of the last commit that changed the file on the
-   head (`git log -1 --format=%cI <head> -- <path>`). File and comment verdicts go into one list, and the rule is the
-   one there is now: the newest verdict whose sha still `covers()` the head decides, PASS or FAIL.
+   already parsed for `identity`), and that commit changes nothing but `verdictPaths` files, so a verdict never rides
+   in with code. **What is left open, said plainly:** every session commits as that one author, so the hook cannot tell
+   a reviewer's commit from a builder's. A builder that wrote its own PASS line would get through; before this change
+   the session safety check stood in that path. The guards left are the brief, the reviewer's own file in the diff and
+   the owner's FAIL comment, which no file can outvote (3).
+3. **When it was given, and which source decides.** A file verdict's time is the committer time of the last commit
+   that changed the file on the pull request's own commits. Whoever commits picks that time, and GitHub picks a
+   comment's, so the two clocks are never compared. Each source gives its own newest verdict whose sha still
+   `covers()` the head: one from the comments (as now) and one from the files. The gate passes only when neither of
+   the two is a FAIL and at least one is a PASS. A FAIL the owner wants overruled with no code change is cleared by
+   the reviewer rewriting line 1, or by a newer PASS comment for a comment FAIL.
 4. **The head stays named.** Nothing in `covers()` changes. A verdict on `abc1234` counts for the head only when the
    head is `abc1234`, or every first-parent commit after it is notes-only (`notesPaths`, which already holds
    `docs/superpowers/audits/*.md`) or a clean merge of `main`. The reviewer's own audit commit on top of the commit it
@@ -41,10 +49,11 @@ telling builders to post PASS lines.
 5. **A recheck, with no comment.** The same reviewer reads only the fix diff, then in the same audit file replaces line 1
    with the new verdict (`def5678 PASS`) and adds a `## Recheck at def5678` section that keeps the old line and says
    what it read. It commits only that file. Line 1 is always the newest verdict; git keeps every older one.
-6. **One place for the reviewer's commit.** The reviewer commits its audit file with the repo's identity and pushes that
-   one commit to the pull request's branch while the builder is waiting on the review (one writer at a time, as
-   `staged-path` says). No cherry-pick, no second branch. The plan may keep the cherry-pick if the push is refused; the
-   file verdict works either way, because cherry-pick keeps the author.
+6. **How the reviewer's commit reaches the pull request.** The reviewer commits its audit file alone, with the repo's
+   identity, on its own session's branch, and tells the builder the sha. The builder cherry-picks it with the repo's
+   identity as committer; the author is kept and the commit holds only the audit, so the file counts. A session
+   pushes only to its own branch, so a reviewer never pushes to the builder's. A direct push is an option only if the
+   owner grants it by name, recorded under "Standing permissions".
 7. **Comments still count.** A person (the owner) can still post a verdict comment; nothing tells a session to.
 8. **No new check name, mode or dependency.** It is part of `prFlow` (and `planAudit`, which reads the same newest
    verdict). Refusal messages say where a verdict can come from: "a PASS naming <short> in an audit file this pull
@@ -71,7 +80,8 @@ Each is a test in `hooks/rules.test.ts` (kit) and its copy in each repo, written
 2. Line 1 `<A> PASS`, then a commit that changes `src/` (any non-notes file): refused, naming the head.
 3. Line 1 `<A> PASS`, then a commit that changes only that audit file, or a clean merge of `main`: allowed.
 4. FAIL at `A`, fix at `B`, audit line 1 rewritten to `<B> PASS` in an audit-only commit `C`: allowed at `C`.
-5. A newer file FAIL beats an older comment PASS, and a newer comment PASS beats an older file FAIL.
+5. A file FAIL refuses even with a newer comment PASS; a comment FAIL refuses even with a newer-dated file PASS; a
+   file PASS dated in the future does not beat a comment FAIL. (Changed by plan audit 1, I2: stricter than before.)
 6. An audit file already on `main` and not changed by the pull request: ignored.
 7. A pull request from a fork: its audit files are ignored.
 8. An audit file whose last change on the head is by another author: ignored.
@@ -125,15 +135,18 @@ Framework's hooks at 24441ec, the kit at d17a8cf (v20) and the website at its `m
 - **P7. `kit-match` cannot list a nested key.** `rulesProblems` takes extra keys at the top level only, so
   `prFlow.verdictPaths` would fail it. Each port lets `extraKeys` hold a dotted path (`prFlow.verdictPaths`), with a
   test: a listed dotted key passes, an unlisted one fails, a listed one that matches nothing fails.
-- **P8. Times are compared as times.** Comments carry `2026-12-15T11:00:00Z`; `git log --format=%cI` gives the
-  committer's own offset (`…05:00:00-06:00`). Today's sort compares the strings, which is wrong across offsets. The
-  merged list sorts on `Date.parse`. On an equal time a FAIL comes first.
+- **P8. Two clocks, never compared (plan audit 1, I2).** A comment's time is GitHub's; a file's is the committer
+  date, which the writer picks. So each source gives its own newest covering verdict and the gate asks for no FAIL
+  and at least one PASS (Design 3). The comments keep today's sort untouched. The files sort among themselves on
+  `Date.parse`, because `%cI` carries the committer's own offset (`…05:00:00-06:00`), with FAIL first on an equal time.
 - **P9. Unknown is a fork.** `gh pr view` gains `isCrossRepository`; over REST it is true unless `head.repo.full_name`
   is there and equals `base.repo.full_name` (a deleted fork has no head repo). A file verdict counts only when the
   value is exactly `false`, so every existing test, whose stand-in answers carry neither field, reads no file.
 - **P10. Only this pull request's commits.** The file's last commit is looked for in `<mainRef>..<head>`
-  (`git log -1 --format=%an%n%ae%n%cI <mainRef>..<head> -- <path>`). A file whose last change is already on `main`
-  finds nothing and does not count; this is criterion 6 held by git as well as by the `files` list.
+  (`git log -1 --format=%H%n%an%n%ae%n%cI <mainRef>..<head> -- <path>`). A file whose last change is already on `main`
+  finds nothing and does not count; this is criterion 6 held by git as well as by the `files` list. That commit must
+  change `verdictPaths` files and nothing else (`git diff-tree --no-commit-id --name-only -r <commit>`); an empty or
+  unreadable list, as a merge commit gives, counts for nothing (plan audit 1, I1).
 - **P11. The author is name and email both,** as `identity` compares them, and no author in CLAUDE.md means no file
   verdict.
 - **P12. `prFlow.reviewers` stays required** for lane 2 and 3 (its refusal and its tests are unchanged, criterion 11).
@@ -146,46 +159,57 @@ Framework's hooks at 24441ec, the kit at d17a8cf (v20) and the website at its `m
 2. A new function beside `trusted`, the only new code path:
 
    ```js
-   // Line 1 of each audit file the pull request changes, read at the head. It counts only on a branch of this repo
-   // and when the file's last commit on the branch is by the CLAUDE.md author; its time is that commit's.
+   // Line 1 of each audit file the pull request changes, read at the head. It counts only on a branch of this repo,
+   // when the file's last commit on the branch is by the CLAUDE.md author and changes nothing but audit files; its
+   // time is that commit's.
    function fileVerdicts(ctx, p, head, mainRef) {
      const { cwd, cfg, rules } = ctx;
+     const paths = cfg.prFlow?.verdictPaths;
      if (p.isCrossRepository !== false || !rules.author) return [];
-     return (p.files ?? []).map((f) => f.path).filter((f) => matchesAny(f, cfg.prFlow?.verdictPaths)).flatMap((path) => {
-       const last = git(cwd, 'log', '-1', '--format=%an%n%ae%n%cI', `${mainRef}..${head}`, '--', path)?.split('\n') ?? [];
+     return (p.files ?? []).map((f) => f.path).filter((f) => matchesAny(f, paths)).flatMap((path) => {
+       const [sha, name, email, at] = git(cwd, 'log', '-1', '--format=%H%n%an%n%ae%n%cI', `${mainRef}..${head}`, '--', path)?.split('\n') ?? [];
+       const changed = sha ? lines(git(cwd, 'diff-tree', '--no-commit-id', '--name-only', '-r', sha)) : [];
        const text = git(cwd, 'show', `${head}:${path}`);
-       const mine = last[0] === rules.author.name && last[1] === rules.author.email;
-       return mine && last[2] && text !== null ? [{ at: last[2], line: text.split('\n')[0] }] : [];
+       const counts = name === rules.author.name && email === rules.author.email && at && text !== null
+         && changed.length > 0 && changed.every((f) => matchesAny(f, paths));
+       return counts ? [{ at, line: text.split('\n')[0] }] : [];
      });
    }
    ```
 
-3. `gateChecks`: the trusted comments and reviews become `{ at, line }` too, the two lists are joined, each gets
-   `m = VERDICT.exec(line)` and `at = Date.parse(at) || 0`, those with no `m` drop out, the sort is newest first with
-   FAIL first on a tie, and the first whose sha `covers()` the head decides. `covers()`, `VERDICT`, `trusted` and
-   `notesPaths` are untouched. In Framework the same list feeds `newestVerdict`, so `planAudit` reads it too.
+3. `gateChecks`: the comment source is today's expression, unchanged (trusted, `VERDICT` on the first line, newest
+   first, the first whose sha `covers()` the head). The file source is `fileVerdicts`, each with
+   `m = VERDICT.exec(line)`, sorted on `Date.parse(at)` newest first with FAIL first on a tie, the first that
+   `covers()` the head. The verdict the gate reads is FAIL when either source's is a FAIL, else PASS when either is a
+   PASS, else none. `covers()`, `VERDICT`, `trusted` and `notesPaths` are untouched. In Framework this is what
+   `newestVerdict` returns, so `planAudit` reads it too.
 4. The two refusals keep their words and add where a verdict comes from: "…needs a PASS naming <short> in an audit
    file this pull request changes, or a comment: have the same reviewer re-read <short>." No test reads those words
    today.
-5. `hooks/rules.json`: `"verdictPaths": ["docs/superpowers/audits/*.md"]` under `prFlow`, after `notesPaths`.
+5. `hooks/rules.json`, under `prFlow`, after `notesPaths`: `"verdictPaths": ["docs/superpowers/audits/*-plan-audit.md",
+   "docs/superpowers/audits/*-implementation-audit.md"]`.
 
 ### The words (each replaces one line, in the same rows)
 
-- `review`, The verdict line (348 characters, 3 rows, as now): "- **The verdict line.** Line 1 of the reviewer's audit
+- `review`, The verdict line (345 characters, 3 rows, as now): "- **The verdict line.** Line 1 of the reviewer's audit
   file is the commit it examined, then PASS or FAIL in capitals: `abc1234 PASS` or `abc1234 FAIL: 2 important`. Markup
-  may wrap it (`**abc1234 PASS**`), but nothing else comes first. The reviewer commits that file alone on the pull
-  request's branch; the hooks read line 1 there. Nobody posts it."
+  may wrap it (`**abc1234 PASS**`), but nothing else comes first. The reviewer commits that file alone; the builder
+  cherry-picks it and the hooks read line 1. Nobody posts it."
 - `review`, The same reviewer rechecks (328 characters, 3 rows, as now): "- **The same reviewer rechecks.** After the
   fixes, the builder messages the same reviewer, which reads only the fix diff, rewrites line 1 of its audit file and
   adds a `## Recheck at <sha>` section holding the old line. A clean merge of `main` keeps the PASS. After three
   failing rounds on one finding the coordinator reassesses."
-- `release`, the gate line (304 characters, 3 rows, as now): "…only when the newest verdict (line 1 of an audit file
-  it changes, or a comment) on its head, or on a commit that reaches the head only through notes-only commits and
-  clean merges of `main`, is a PASS. The rule hooks refuse anything else."
+- `release`, the gate line (317 characters, 3 rows, as now): "- A lane 2 or 3 pull request goes ready, merges or gets
+  auto-merge only when the newest verdict in its audit files and the newest in its comments, on its head or on a
+  commit that reaches the head only through notes-only commits and clean merges of `main`, hold a PASS and no FAIL.
+  The rule hooks refuse anything else."
 - `staged-path`, stage 4's last cell (the row stays 2 rows): "`docs/superpowers/audits/<date>-<topic>-<cycle>-implementation-audit.md`,
   its verdict on line 1".
-- `release`'s long "The hooks refuse…" line still says "from a login in `prFlow.reviewers`"; it stays, since a
-  comment still needs one.
+- `release`, the long "The hooks refuse…" line (plan audit 1, N1): "a passing review naming the head, from a login in
+  `prFlow.reviewers`," becomes "a passing verdict naming the head (`review`),". It is 24 characters shorter and the
+  line keeps its rows: 10 in Framework (1187 to 1163 characters), 12 in the kit (1396 to 1372).
+- CLAUDE.md's "A reviewer keeps the four lines atop its audit file" is read as "right under line 1" (P1); the wording
+  is a note for the next CLAUDE.md change, not edited here (N2).
 
 ### Units
 
@@ -200,24 +224,33 @@ audit, one fresh review (Fable 5.2, medium) and the owner's yes of 11:28 UTC 12-
 | T | K merged | The kit tag and the One prompt pin | The owner pushes `v21`; then a pin pull request in each of website and kit | `kit-content.test.ts` reads "release v21 (tag `v21`)" |
 | M | F merged | Project memory | The coordinator rewrites its PASS-line, cherry-pick and `pass-line-permission` notes | A fresh read finds no note telling a builder to post a PASS line |
 
-K is 3 hours, F 2 hours, E, D and S 1 hour each. No spend, no new tool, no new dependency.
+K is 3 hours, F 2 hours, E, D and S 1 hour each. No spend, no new tool, no new dependency. Each verdict commit is a
+new head, so CI runs once more per verdict and the builder waits for it before the merge (N4); the hours allow for it.
+The unit K builder first confirms P3, P4 and the kit's own row counts in the two repos, which the plan audit could
+not read (N5).
 
 ### Unit K, step by step
 
 1. **Tests first, in `content/kits/hooks/rules.test.ts`,** each red before step 2. Two helpers: `audit(path, line1,
    { date, as })` commits a file with `GIT_COMMITTER_DATE` set (and another author when `as` is given), and the
    `view` and `rest` stand-ins take `files` and the fork fields. One test per criterion 1 to 9, named by its number:
-   - 1: no comments; `docs/superpowers/audits/x.md` line 1 names commit A with PASS, and the audit commit sits on A
-     and is the head: ready and merge go through, over `gh pr view` and over REST.
+   - 1: no comments; `docs/superpowers/audits/x-implementation-audit.md` (the name every test below uses) line 1
+     names commit A with PASS, and the audit commit sits on A and is the head: ready and merge go through, over
+     `gh pr view` and over REST.
    - 2 and 3: after it, a `src/` commit is refused and names the head; an audit-only commit and a clean merge of
      `main` are let through.
    - 4: FAIL at A, fix B, line 1 rewritten to `<B> PASS` in C: let through at C; and still refused at B, before C.
-   - 5: file FAIL at 12:00-06:00 against comment PASS at 17:30Z (the comment is older): refused. Comment PASS a
-     minute after a file FAIL: let through. The same time on both: refused (P8).
+   - 5: a file FAIL with a newer comment PASS: refused. A comment FAIL with a newer-dated file PASS: refused. A file
+     PASS dated a year ahead against a comment FAIL: refused. A file PASS with an older comment PASS, and with no
+     comment: let through. Two audit files, an older FAIL at 12:00-06:00 and a newer PASS at 18:30Z on the same
+     commit: let through; the same two with equal times: refused (P8).
    - 6: the audit file committed on `main` and not in `files`: refused. In `files` but last changed on `main`: refused.
    - 7: `isCrossRepository: true`, the field missing, and REST with no `head.repo`: each refused (P9).
    - 8: the file's last commit by Bob: refused; Ann's name with Bob's email: refused.
    - 9: `docs/notes/x.md` with a verdict on line 1: refused; a verdict on line 2: refused; a deleted audit file: refused.
+   - I1: `docs/superpowers/audits/x-gauntlet.md` with a PASS on line 1: refused. One commit that changes `src/a.ts`
+     and the audit file together, verdict naming its parent: refused, and refused again when the verdict names the
+     commit itself. A merge commit as the file's last change: refused.
    - 11: the existing tests are not edited. The pull request body names each new test and the change that turns it
      red (lesson, `REVIEW.md`).
 2. **The hook,** as "The hook change" above, in `content/kits/hooks/`.
@@ -237,18 +270,21 @@ K is 3 hours, F 2 hours, E, D and S 1 hour each. No spend, no new tool, no new d
    `<head> PASS`, no comment: ready and merge go through; with line 1 FAIL: `planAudit` refuses), plus P7's three
    `kit-match` cases.
 3. The hook lines, fitted to `newestVerdict`; `rules.json`; `kit-match.mjs` (P7); the three skills' lines;
-   `differences.json` (P6) with every changed line under the one reason. `bun test ./.claude/hooks/` is green,
-   `rules-length` included.
+   `differences.json` (P6) with every new line under the one reason. The P1 entries for `rules.mjs` and
+   `release` list today's `newestVerdict` lines and the long hooks line as adds: each line this port changes is
+   edited in its P1 entry too, or `kit-match` reports "listed added line matches nothing" (N3).
+   `bun test ./.claude/hooks/` is green, `rules-length` included.
 4. Notes, written for the coordinator and said so in the commit: `owner-rules.md` gets "2026-12-15 11:28 UTC: the
    merge gate reads the reviewer's verdict from line 1 of its audit file; nobody posts PASS lines"; in `history.md`,
    "Posting a reviewer's pass line" under Standing permissions gets one closing line saying it is no longer needed
    after this merge.
 5. **The first real use (criterion 13).** The reviewer writes
    `docs/superpowers/audits/2026-12-15-verdicts-from-audit-files-1-implementation-audit.md` with line 1 the verdict,
-   commits it alone as McThayDT and pushes it to the pull request's branch. The builder's checkout runs the branch's
-   own hook, so ready and auto-merge read the file. If the reviewer's push to another session's branch is refused,
-   that is reported with its text and the builder cherry-picks the commit with McThayDT as committer (the author is
-   kept, so the file still counts). No comment, no card.
+   commits it alone as McThayDT on its own branch and messages the sha. The builder runs
+   `git -c user.name=McThayDT -c user.email=107786093+mcthaydt@users.noreply.github.com cherry-pick <sha>`, checks
+   `git log -1 --format="%an | %cn"` and pushes. The author is kept and the commit is audit-only, so the file counts.
+   The builder's checkout runs the branch's own hook, so ready and auto-merge read the file. No comment, no card, and
+   no reviewer pushes to a branch that is not its own (Design 6).
 6. If auto mode refuses the `auto_merge` call itself, the builder reports the refusal text and stops (Boundaries).
 
 ### Units E, D and S
@@ -264,8 +300,9 @@ owner's one-tap card.
 
 ### Open decisions
 
-None for the owner. For the auditor to press on: P6 (keep the v18 pin) and P7 (the dotted extra key) are the two
-places this plan adds to the design.
+None for the owner. One thing for the owner to see in words, with no card: the hook cannot tell a reviewer's commit
+from a builder's (Design 2). Plan audit 1 held P6 and P7 and asked for I1 to I3, which this version carries: the
+narrower `verdictPaths` and the audit-only commit, the two sources never compared, and the cherry-pick as the way in.
 
 ### Checklist (the implementer's tracking document)
 

@@ -1,0 +1,4 @@
+- Current task: step 7 design-round F3, keep a list screen's main button ("Go on") in sight under its scrolling list.
+- Last commit: 5f4cd49 (main, 2026-12-15 11:39 UTC), nothing of mine yet.
+- Next step: the failing small-screens case, then the pinned button in the shell's Screen.svelte.
+- Open decisions: none.

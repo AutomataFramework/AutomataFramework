@@ -1,4 +1,4 @@
-// The shell's parts: its feature folders grouped into thirty-two named parts, each with its own line budget. Both the
+// The shell's parts: its feature folders grouped into named parts, each with its own line budget. Both the
 // architecture test and `scripts/check-line-budgets.ts` read this table, so it is the one place the grouping lives.
 //
 // Two rules keep it true:
@@ -80,6 +80,9 @@ export const parts: Part[] = [
   // New for step 8 (the owner's word of 2026-12-09 14:23 UTC, split, never raise): `start` was 680 of 700 before the
   // replay's wiring, so the page's side of a replay (its speed, its fit, its test API) is a part of its own.
   { name: 'watch', budget: 100, features: ['watch'] },
+  // Split out of `start` for step 9 (the owner's word of 2026-12-09 14:23 UTC, split, never raise): `start` was 700 of
+  // 700 before the live change's port, so the test api (`window.__automata`) is a part of its own.
+  { name: 'api', budget: 150, features: ['api'] },
   { name: 'facade', budget: 250, features: ['make-host'] },
   { name: 'start', budget: 700, features: ['start'] },
 ]

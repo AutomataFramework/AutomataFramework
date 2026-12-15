@@ -1,3 +1,4 @@
+import type { ZodType } from 'zod'
 import { type Problem, type Result, fail, ok } from '../../lib/result.ts'
 import { type Context, context } from '../context/context.ts'
 import { kindSchema } from './kinds.ts'
@@ -8,6 +9,8 @@ import { fromZod, problem } from './problems.ts'
 
 export type Read = (path: string) => Promise<string>
 export type Content = { manifest: Manifest; files: Record<string, unknown> }
+/** `kinds`: the framework kinds the caller has (the shell's), checked beside core's own. */
+export type LoadOptions = { kinds?: Record<string, ZodType> }
 
 // The game's loaded files live in its context, so two games on one page each read their own.
 const key = Symbol('content')
@@ -41,7 +44,11 @@ async function readJson(
  * Reads `automata.json`, then every file it lists, into `into` (the context provided now, taken before the first
  * wait). A file it does not list is never read.
  */
-export async function loadGame(read: Read, into: Context = context()): Promise<Result<Content>> {
+export async function loadGame(
+  read: Read,
+  into: Context = context(),
+  options: LoadOptions = {},
+): Promise<Result<Content>> {
   const top = await readJson(read, 'automata.json')
   if (!top.ok) return top
   const m = manifestSchema.safeParse(top.value.value)
@@ -88,7 +95,7 @@ export async function loadGame(read: Read, into: Context = context()): Promise<R
       )
       continue
     }
-    const schema = kindSchema(entry.kind)
+    const schema = options.kinds?.[entry.kind] ?? kindSchema(entry.kind)
     const checked = schema?.safeParse(file.value.value)
     if (checked && !checked.success) {
       problems.push(...fromZod(entry.path, checked.error, file.value.lineOf))

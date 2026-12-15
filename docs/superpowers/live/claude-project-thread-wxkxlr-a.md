@@ -1,0 +1,4 @@
+- Task: step 9 S9-1a (core and the tools), lead of the step 9 slice; spec docs/superpowers/specs/2026-12-09-step-9-content-files-design.md
+- Last commit: f8dbce7 (main), 2026-12-15T22:42Z
+- Next: S9-1.2 kinds and words, test first
+- Open decisions: none

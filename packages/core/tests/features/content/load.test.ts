@@ -39,6 +39,14 @@ test('a mistake in a listed file names the file, the line and the fix', async ()
   expect(result.problems[0]?.fix).toContain('content/level.json')
 })
 
+test('kinds handed to loadGame check their files', async () => {
+  const kinds = { level: z.looseObject({ goal: z.tuple([z.number(), z.number()]), sky: z.string() }) }
+  const result = await loadGame(reader({ 'automata.json': manifest(), 'content/level.json': level }), undefined, {
+    kinds,
+  })
+  expect(result).toMatchObject({ ok: false, problems: [{ file: 'content/level.json' }] })
+})
+
 test('a broken file gives the line where it broke', async () => {
   const result = await loadGame(
     reader({ 'automata.json': manifest(), 'content/level.json': '{\n "format": 1,\n "id": }' }),

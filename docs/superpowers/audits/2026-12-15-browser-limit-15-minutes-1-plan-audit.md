@@ -1,7 +1,7 @@
-911000d FAIL: 1 important
+5fc5c82 PASS
 Task: plan audit of draft Framework #212 ("## Plan" in its body), browser job limit 10 -> 15 minutes, lane 3.
-Last commit: 911000d (the pull request's head, branch claude/project-thread-k7yojv), examined 2026-12-15 19:47 UTC.
-Next step: the builder fixes I1; this auditor rechecks only the fix diff.
+Last commit: 5fc5c82 (the fix rechecked, branch claude/project-thread-k7yojv), 2026-12-15 19:54 UTC.
+Next step: none for the auditor; #212 goes on to its one review (Fable 5.2).
 Open decisions: none.
 
 # Plan audit 1: 15-minute browser limit
@@ -89,3 +89,24 @@ browser 1-10: in progress. browser-all, gate: not started. A plan audit does not
 
 `911000d FAIL: 1 important` (I1, Reaches leaves out `run-within.test.ts` and a comment goes stale). The plan itself,
 15 minutes in the `browser` job only, is sound. Nits N1-N4 for the builder where cheap.
+
+## Recheck at 5fc5c82
+
+Old line 1: `911000d FAIL: 1 important`. Read only the fix: `git diff 911000d 5fc5c82` (dfaf0a7 `run-within.ts`,
+db375e7 this audit cherry-picked, byte-identical to 8388f95, 5fc5c82 live-state file removed; all three authored and
+committed by McThayDT) and the pull request body at 5fc5c82, 2026-12-15 19:54 UTC.
+
+- I1 fixed. `## Reaches` names `run-within.test.ts` (reads the browser limit; still passes) and `run-within.ts`, and
+  the "no other file" sentence is gone. `run-within.ts` line 8 now points at `ci.yml` instead of naming a number;
+  `git grep "10 minutes"` over `packages/tools`, `tests` and `.github` at 5fc5c82 finds only the stall length in
+  `ci-caches.test.ts`'s comment, which is right. `Checked:` names `run-within.test.ts`. Ran here at 5fc5c82:
+  `bun test tests/ci-caches.test.ts packages/tools/tests/lib/run-within.test.ts`, 25 pass.
+- N1 done (about 7 minutes, 6 min 55 s on #210's piece 10). N4 done. N2, N3 left as nits.
+- New in the body, and missed in round 1: the `release` skill line 66 says "no wider timeouts". The body now says so
+  plainly under "This departs from a rule", keeps every test's own limit, leaves the skill text alone, and names the
+  cached-browser spec as the way back to 10. The owner picked the wider limit on the card ("can we do both"), so this
+  is the owner's choice, said honestly, not a hidden one. Not a finding; the reviewer should still read it.
+- Note for the reviewer: `run-within.ts` line 8 is now about 170 characters on one comment line; the builder reports
+  `pnpm lint` passed, and CI's `lint` at 5fc5c82 confirms or refutes it (not yet run when read).
+
+Nothing new found in the fix. `5fc5c82 PASS`.

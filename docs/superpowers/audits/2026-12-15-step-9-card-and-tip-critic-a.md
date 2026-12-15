@@ -1,0 +1,103 @@
+- Task: step 9 Gauntlet critic A, the mistake card (criterion 9) and the loading tip (criterion 10), one round
+- Last commit: judged at 21b32bf (branch claude/project-thread-wxkxlr, Framework draft #217)
+- Next step: the S9-1 builder fixes I1 to I3; this critic rechecks only the fix
+- Open decisions: none
+
+# Step 9 critic A: the mistake card and the loading tip
+
+Verdict: **21b32bf FAIL: 3 Important, 4 Nit.**
+
+Critic: Opus 5.5, medium. Judged against the spec `docs/superpowers/specs/2026-12-09-step-9-content-files-design.md`
+(criteria 9, 10, 15, "Edge cases", "Review focus") and board 2 and 3 of the mockup
+https://claude.ai/artifact/Npx9wMqGZxuxMDLC9A6pWY.
+
+## What ran
+
+- Read S9-1b's 24 shots in `/mnt/project-files/step-9-gauntlet/shots-b/` (three sizes and the 640 by 212 page; English,
+  Spanish, Spanish at the biggest text). None is in Japanese and none is the small phone sideways.
+- Read `live-card/MistakeCard.svelte`, `live-card/words.ts`, `live-card/client.ts`, `loading/Loading.svelte`,
+  `loading/loading.ts`, `start/start.ts` (lines 128 to 215), `theme/classes.ts` (the loading classes),
+  `root/Shell.svelte` (where Bigger text's `--ts` is set) and `settings/settings.ts` (`levelStyle`).
+- Graphify (index at e97413a, older than 21b32bf, so `live-card/` is not in it): `Loading.svelte` imports only
+  `Progress.svelte` and `theme/classes.ts`. The rest was read from the files at 21b32bf.
+- Drove the game myself at 21b32bf with a throwaway Playwright journey (not committed) on the `small-phone` profile:
+  the test game on Vite's dev server (`devGame`), New game, a broken `content/level.json` saved, the card read in
+  English and Japanese at 360 by 640 (upright), 640 by 360 (sideways) and 640 by 212; and the loading tip of a framed
+  copy with `loadingTips`, Japanese words put in its place, at the same three sizes. Shots and numbers:
+  `/mnt/project-files/step-9-gauntlet/shots-critic-a/`.
+- Measured: the Japanese tip is whole at all three sizes (scrollWidth equals clientWidth: 309, 340, 340) and sits
+  under the bar; the Japanese card is whole in the 212 px box (top 102.9, bottom 206 of 212) and clear of the HUD
+  chips and the pause button there.
+
+## Important
+
+**I1. On a touch screen the card sits on the movement stick, so the game cannot be played while it shows.**
+- Evidence (CSS px, `small-phone` profile, at 21b32bf): upright 360 by 640, the card is x 8 to 352, y 483.5 to 632
+  and the Move stick is x 34 to 138, y 485.6 to 589.6: the stick is wholly under the card
+  (`card-small-phone-upright-en.png` shows no stick at all). In Japanese the card grows to y 463.3 and also covers the
+  bottom 18 px of Jump. Sideways 640 by 360, the card (x 87.5 to 552.5, y 223.8 to 352) covers the right half of the
+  stick (x 37.6 to 141.6, y 218 to 322) and a corner of Jump (x 529.6 to 609.6, y 176 to 256). On the tablet
+  (S9-1b's `card-tablet-es-biggest.png`) the card's corner touches the stick's ring. The card takes pointer events,
+  so a thumb on those parts presses the card, not the control.
+- Expected: criterion 9, "The game goes on with the last good file ... so keys and the pad still play", holds for
+  touch too: the card covers no touch control, no HUD chip and no pause button (review focus), on the small phone
+  upright and sideways (edge case "The smallest phone") and on the tablet, which is the owner's walk device (SE-4).
+- Fix (bounded): when touch controls are shown, the card sits above the highest touch control (its `bottom` taken from
+  the touch layer's top), or at the top of the box under the HUD row when there is no room; plus one case on the
+  `small-phone` and `tablet` profiles that reads the card's rectangle and fails if it meets any touch control, HUD
+  chip or the pause button (upright and sideways).
+
+**I2. The card and the tip do not grow with Bigger text.**
+- Evidence: the card's sizes are fixed pixels (`MistakeCard.svelte`: `font: 15px/1.35`, `h3` 17px, 13px and 14px in a
+  short box), and it is mounted on the box (`client.ts` line 28), outside `.automata-shell`, which is where
+  `levelStyle` sets `--ts` (`Shell.svelte` line 289 to 298). The loading screen's words are a fixed
+  `600 17px/1.4` (`classes.ts` `loading`) with no `--ts`. S9-1b's shots agree: `tip-small-phone-es.png` and
+  `tip-small-phone-es-biggest.png` are the same 34,804 bytes, as are the two tablet tips (15,988), so Bigger text
+  changes nothing. Criteria 9 and 10 measure "Spanish at the biggest" because the biggest is meant to differ.
+- Expected: as every other shell word (`calc(17px*var(--ts))` in `Shell.svelte`), the card's and the tip's words grow
+  with Bigger text, and both stay whole: the card in the 212 px box and clear of the HUD (and of the touch controls,
+  I1), the tip under the bar with no word cut.
+- Fix (bounded): give the card the player's `--ts` (mount it inside the shell's root, or copy `--ts` onto its room)
+  and size its words as `calc(15px * var(--ts, 1))` and so on; the loading screen takes `--ts` once settings are read
+  (the tip is set after `createSettings`, `start.ts` line 213) and sizes its words the same way. Re-measure at the
+  biggest at the three sizes and in the 212 px box; a case that reads the tip's and the card's font size at Normal and
+  at the biggest and fails when they are equal.
+
+**I3. The loading screen says "Loading" in the device's language and the tip in the player's, so one screen mixes two.**
+- Evidence: `start.ts` line 160 to 161 picks the word "Loading" from the device (`navigator.language`, and only `es`
+  or else `en`), while line 213 to 214 sets the tip in the player's saved language. S9-1b's
+  `tip-small-phone-es.png`, `tip-tablet-es.png`, `tip-computer-es.png` and the 212 px shots all read "Loading" over
+  "Las estrellas cerca de los bordes valen el viaje."; my Japanese shots read "Loading" over Japanese.
+- Expected: the words on one screen are in one language, the player's (criterion 10: "from the game's own words in
+  the player's language"; criterion 15: a language change is followed at once; the drunk-grandma rule).
+- Fix (bounded): make the screen's word an atom like `tip`, and when the tip is set (line 213) set the word too, from
+  `words.word('loading')`; before settings are read, the device's word stays as it is. A case: a Spanish player on an
+  English device reads "Cargando" (the shell's Spanish word) beside the Spanish tip.
+
+## Nit
+
+- **N1. The English mistake sentence on a Spanish card is marked Spanish.** The card has `lang={language}` on the
+  whole card, so a screen reader speaks "This is not a file the game can read yet..." with a Spanish voice. Fix: put
+  `lang="en"` on the line holding `problem.message` and `problem.fix`.
+- **N2. Korean words in the card and the tip are not kept whole.** The shell's root keeps Korean words whole
+  (`[&:not(:lang(ja),:lang(zh))]:[word-break:keep-all]`, `Shell.svelte` line 289); the card and the loading screen
+  are outside it and do not. Fix: the same rule on the card's room and on `.automata-loading`.
+- **N3. No shot in Japanese or sideways.** Criteria 9 and 10 ask for Japanese, and the edge case asks for the small
+  phone sideways; S9-1b's set has neither. Mine (above) cover them for this round; the screens page (SE-3) should
+  carry them after the fixes.
+- **N4. The test game's page file is still owed.** Spec: the test game's `public/config/page.json` with
+  `loadingTips` (S9-1a's file). At 21b32bf it does not exist and `automata.json` lists no page; `loading-tip.spec.ts`
+  adds one through `framed`. Tell the lead, whose file it is.
+
+## Rulings on S9-1b's open notes
+
+1. **Core's sentences stay English in a Spanish game: accepted, not a finding.** The spec decides it ("Calls made in
+   writing": mistakes are in English, read by the person making a game; "Boundaries": mistakes in other languages
+   are out). Only N1 (how it is marked) is asked.
+2. **The card partly covers the touch S button on the small phone: Important (I1),** and it is worse than noted: the
+   card covers the whole Move stick upright and half of it sideways.
+3. **The card and tip don't grow with Bigger text: Important (I2).**
+4. **Tip words owed in pt/ja/zh/ko: not owed.** Criterion 15's six languages are for shell words; the card's four words
+   are in all six (`live-card/words.ts`). The tips are the test game's own words, and the test game's languages are
+   `["en", "es"]` (`automata.json` line 6); `automata check` asks a game for its tips in its own languages only
+   (criterion 10). Nothing to add.

@@ -4,8 +4,8 @@
   built nothing in the slice; this file, its queue rows, its `history.md` lessons and its one rule-change pull request.
 - Last commit: written on branch `claude/project-thread-cv7m7q` from Framework `main` 03d8861; thread start 2026-12-09
   20:06 UTC.
-- Next step: the rule changes' plan audit and their one review. #202 merged (21:13 UTC, b52a409); the design
-  round's last look, the Examples bump, the screens page and the owner's walk are still to come.
+- Next step (2026-12-15): Framework #203's plan audit recheck (audit 1, ededd54: "7fff3bc FAIL: 1 important", rows
+  5-o6 and 5-up widened), then its one review. The rest of step 7's slice end is tracked in `queue.md`, not here.
 - Open decisions: none. The owner said "Yes, all three" to the rule changes (card, 2026-12-09 20:16 UTC).
 
 Read: Framework `CLAUDE.md`, `owner-rules.md`, `staged-path` (Retrospective), `gauntlet`, `REVIEW.md`, `history.md`;

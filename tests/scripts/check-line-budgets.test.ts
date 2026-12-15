@@ -6,7 +6,7 @@ import { parts } from '../../packages/shell/tests/parts.ts'
 import { budgets, counts } from '../../scripts/check-line-budgets.ts'
 
 /** Plants a file of `lines` lines in `packages/<sub>` under `root` (a new one when not given), and returns the root. */
-function plant(lines: number, sub = 'core/src', root = mkdtempSync(join(tmpdir(), 'budget-'))): string {
+function plant(lines: number, sub = '2d/src', root = mkdtempSync(join(tmpdir(), 'budget-'))): string {
   mkdirSync(join(root, 'packages', sub), { recursive: true })
   writeFileSync(join(root, 'packages', sub, 'big.ts'), 'x\n'.repeat(lines))
   return root
@@ -17,8 +17,14 @@ const over = (root: string) =>
     .map((row) => row.name)
 
 test('a package at its budget passes and one line more fails', () => {
-  expect(over(plant(budgets.core ?? 0))).toEqual([])
-  expect(over(plant((budgets.core ?? 0) + 1))).toEqual(['core'])
+  // 2d since step 9: core is counted part by part now, as the shell is.
+  expect(over(plant(budgets['2d'] ?? 0))).toEqual([])
+  expect(over(plant((budgets['2d'] ?? 0) + 1))).toEqual(['2d'])
+})
+
+test("core's content part has its own budget apart from the rest of core", () => {
+  expect(over(plant(801, 'core/src/features/content'))).toEqual(['core/content'])
+  expect(over(plant(3001, 'core/src'))).toEqual(['core/rest'])
 })
 
 test('the template has its own budget apart from the make-a-game code', () => {

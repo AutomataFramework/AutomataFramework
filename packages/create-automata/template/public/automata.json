@@ -5,6 +5,7 @@
   "size": [320, 180],
   "languages": ["en"],
   "start": "menu",
+  "kinds": [{ "kind": "level", "path": "content/kinds/level.json" }],
   "content": [
     { "id": "level", "kind": "level", "path": "content/level.json" },
     { "id": "controls", "kind": "controls", "path": "config/controls.json" },

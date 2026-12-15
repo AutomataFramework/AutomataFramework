@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { type Controls, layoutBindings, schemas } from '../../../src/index.ts'
+import { type Controls, coreKinds, layoutBindings } from '../../../src/index.ts'
 import { readInputs } from '../../../src/browser.ts'
 
 const controls: Controls = {
@@ -22,7 +22,7 @@ const controls: Controls = {
     { id: 'easier', label: 'easier', tap: ['jump'], early: { jump: 0.2 }, pad: { jump: ['button:1'] } },
   ],
 }
-const schema = () => schemas['kind:controls']
+const schema = () => coreKinds.controls
 const problems = (file: unknown): string[] => {
   const result = schema()?.safeParse(file)
   return result?.success ? [] : (result?.error.issues.map((issue) => issue.message) ?? ['no schema'])

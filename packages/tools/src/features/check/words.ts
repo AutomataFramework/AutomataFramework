@@ -1,8 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import type { Manifest, Problem } from '@automataframework/core'
+import { findShell } from './shell.ts'
 
 /** A content file's text and its checked value, by its path under `public/`. */
 export type Loaded = { path: string; kind: string; text: string; value: unknown }
@@ -28,21 +27,10 @@ function namedWords(value: unknown, found: Set<string>): Set<string> {
  * game has no shell.
  */
 function shellWords(cwd: string): Set<string> {
-  const here = fileURLToPath(new URL('../../../../shell/', import.meta.url))
-  const tries: (() => string)[] = [
-    () => dirname(createRequire(join(cwd, 'package.json')).resolve('@automataframework/shell/package.json')),
-    () => here,
-  ]
-  for (const dir of tries) {
-    try {
-      const file = join(dir(), 'messages/en.json')
-      if (existsSync(file))
-        return new Set(Object.keys(JSON.parse(readFileSync(file, 'utf8')) as object).filter((k) => !k.startsWith('$')))
-    } catch {
-      // Not installed there; try the next place.
-    }
-  }
-  return new Set()
+  const shell = findShell(cwd)
+  const file = shell === undefined ? '' : join(shell, 'messages/en.json')
+  if (!existsSync(file)) return new Set()
+  return new Set(Object.keys(JSON.parse(readFileSync(file, 'utf8')) as object).filter((k) => !k.startsWith('$')))
 }
 
 const lineOf = (text: string, word: string): number => {

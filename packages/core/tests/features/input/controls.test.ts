@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { parseJson } from '../../../src/features/content/locate.ts'
-import { fromZod } from '../../../src/features/content/problems.ts'
-import { type Controls, defaultBindings, schemas } from '../../../src/index.ts'
+import { sayAll } from '../../../src/features/content/say.ts'
+import { type Controls, coreKinds, defaultBindings } from '../../../src/index.ts'
 
 const controls: Controls = {
   format: 1,
@@ -12,9 +12,9 @@ const controls: Controls = {
   ],
   players: [{}, { keys: { jump: ['KeyI'] } }],
 }
-const schema = () => schemas['kind:controls']
+const schema = () => coreKinds.controls
 
-test('the controls kind is registered by the main entry and accepts good controls', () => {
+test('the controls kind is in core own list and accepts good controls', () => {
   expect(schema()?.safeParse({ ...controls, kind: 'controls' }).success).toBe(true)
 })
 
@@ -39,7 +39,12 @@ test('touchStick: none reads as fixed, "floating" is kept, any other word is nam
   const wobbly = schema()?.safeParse(parsed.value)
   expect(wobbly?.success).toBe(false)
   if (!wobbly || wobbly.success) return
-  const [found] = fromZod('config/controls.json', wobbly.error, parsed.lineOf)
+  const [found] = sayAll(wobbly.error.issues, {
+    file: 'config/controls.json',
+    kind: 'controls',
+    value: parsed.value,
+    lineOf: parsed.lineOf,
+  })
   const line = text.split('\n').findIndex((row) => row.includes('"touchStick"')) + 1
   expect(found?.file).toBe('config/controls.json')
   expect(found?.line).toBe(line)

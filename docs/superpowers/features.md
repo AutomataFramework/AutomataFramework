@@ -162,13 +162,18 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A mistake in a screen file is written on the page with its file, line and a fix | `packages/shell/tests/journeys/files.spec.ts` | "a mistake in a screen file is written on the page with its file, line and a fix, and no game starts" |
 | A flow that points at a missing screen says which | `packages/shell/tests/journeys/files.spec.ts` | "a flow that points at a screen it does not have says which, and no game starts" |
 | A mistake in a listed file names the file, the line and the fix | `packages/core/tests/features/content/load.test.ts` | "a mistake in a listed file names the file, the line and the fix" |
-| A content file can be TOML, and its mistakes name the file and line too | `packages/core/tests/features/content/load.test.ts` | "a mistake in a .toml file names the file, the line and the fix, as a JSON mistake does" |
+| Content files are JSON only: a listed file that is not is named, with the JSON file to write instead | `packages/core/tests/features/content/load.test.ts` | "a listed file that is not JSON is named with the JSON file to write instead" |
 | An old file is upgraded to the current format, and a newer one is refused | `packages/core/tests/features/upgrade/upgrade.test.ts` | "a file from a newer version is refused" |
 | A long screen folds into drop-downs: one open at a time, Back always leaves, the last one opens again | `packages/shell/tests/journeys/drop-downs.spec.ts` | "18: by touch or click, a heading opens its rows and closes any other; Back leaves; the last one opens again" |
 | Keys and a pad walk the headings and the open drop-down's rows; a heading is read as open or closed | `packages/shell/tests/journeys/drop-downs.spec.ts` | "18: by ${way} alone, up and down walk the headings and the open one's rows, a heading is read as open or closed, and Back leaves" |
 | Controls folds the key rows into "Your keys" ("Your buttons" after a pad) | `packages/shell/tests/journeys/drop-downs.spec.ts` | "20: Controls folds the key rows into "Your keys" ("Your buttons" after a pad); Tap instead of hold is a row of its own" |
 | A drop-down's card is as tall as its rows, in four languages and the 212 px box | `packages/shell/tests/journeys/drop-downs.spec.ts` | "19: on ${size}, a card is as tall as its rows, each heading on one line or, where it cannot fit, broken at a space, in every language measured" |
 | `automata check` names a drop-down inside a drop-down, an empty one, and a heading word nobody wrote | `packages/tools/tests/features/check/check.test.ts` | "check: a drop-down inside a drop-down fails, naming the screen file and its line" |
+| A game writes the shape of its own kind of file as a plain JSON Schema file, and each game checks with its own | `packages/core/tests/features/content/kinds.test.ts` | "two games on one page each check with their own level kind" |
+| Every mistake in a content file is said in plain words, with its line and a fix | `packages/core/tests/features/content/say.test.ts` | "no sentence names a word of the checker, and each starts with a capital or a quote and ends with a full stop" |
+| `automata check` names a typo in a level with its file and line, and a kind of file with no shape | `packages/tools/tests/features/check/kinds.test.ts` | "a typo in the starter's level is named with its file and line" |
+| A changed file is taken by the running game; a bad one changes nothing | `packages/core/tests/features/content/live.test.ts` | "a bad change keeps the old value and gives the problem with its line" |
+| An episode's files are read only when it is played, once | `packages/core/tests/features/content/live.test.ts` | "with later, an episode file is read only when its episode is asked for, once" |
 
 ## Episodes and editions (`core`, `shell`)
 

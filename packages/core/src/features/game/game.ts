@@ -86,6 +86,14 @@ export function newState<GameState>(game: Game<GameState>, start: Start): State<
   return state
 }
 
+/**
+ * Runs the game's `reload` group once, with no inputs, after a changed content file was taken (`takeReloaded`).
+ * The shell calls it between two steps, never inside one. A game with no `reload` group does nothing more.
+ */
+export function runReload<GameState>(game: Game<GameState>, state: State<GameState>): void {
+  runGroup(game.systems, 'reload', state, noInputs)
+}
+
 export const win = (state: State<unknown>): void => {
   state.outcome ??= 'win'
 }

@@ -8,7 +8,6 @@ import { type Part, parts } from '../packages/shell/tests/parts.ts'
 
 /** Folder (under `packages/`) to its line budget, for a package counted whole. The shell is not here. */
 export const budgets: Record<string, number> = {
-  core: 3500,
   '2d': 1200,
   tools: 3000,
   art: 700,
@@ -16,8 +15,18 @@ export const budgets: Record<string, number> = {
   'create-automata/template': 700,
 }
 
+/**
+ * Core's parts. Split for step 9 (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do not ask
+ * me"): game kinds, plain-word mistakes, live changes and episodes took core to 3562 of 3500, so content files are a
+ * part of their own. The last part, `rest`, holds every other feature and keeps core's old budget less 500.
+ */
+const coreParts: Part[] = [
+  { name: 'content', budget: 800, features: ['content'] },
+  { name: 'rest', budget: 3000, features: [] },
+]
+
 /** Folder (under `packages/`) to its parts, for a package counted part by part. */
-export const parted: Record<string, Part[]> = { shell: parts }
+export const parted: Record<string, Part[]> = { core: coreParts, shell: parts }
 
 const counted = /\.(ts|svelte|js|json|html|yml)$/
 

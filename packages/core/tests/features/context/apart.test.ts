@@ -1,11 +1,9 @@
 import { expect, test } from 'bun:test'
-import { z } from 'zod'
 import {
   buzz,
   content,
   createContext,
   cue,
-  defineKind,
   loadGame,
   playBackground,
   playMusic,
@@ -77,7 +75,6 @@ const game = (goal: number) => async (path: string) => {
 }
 
 test('each game reads its own content files, and a context that loaded none says so', async () => {
-  defineKind('level', z.looseObject({ goal: z.tuple([z.number(), z.number()]) }))
   const a = createContext()
   const b = createContext()
   await loadGame(game(1), a)

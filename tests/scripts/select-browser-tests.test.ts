@@ -127,10 +127,10 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
   })
 
   test('one changed unit test gives none, and says why', () => {
-    const manifest = select(input(['packages/shell/tests/features/formats/toml.test.ts']))
+    const manifest = select(input(['packages/shell/tests/features/formats/page.test.ts']))
     expect(manifest).toMatchObject({ mode: 'none', pairs: [] })
     expect(manifest.pieces.every((piece) => piece.length === 0)).toBe(true)
-    expect(manifest.why.join('\n')).toContain('toml.test.ts')
+    expect(manifest.why.join('\n')).toContain('page.test.ts')
   })
 
   test('the shell fixture gives every shell journey and the newcomer journey', () => {
@@ -262,7 +262,7 @@ describe('any doubt runs everything (AC2)', () => {
 describe('main and the merge queue run everything (AC4)', () => {
   for (const event of ['push', 'merge_group', 'workflow_dispatch'])
     test(`${event} runs everything whatever changed`, () => {
-      const manifest = select(input(['packages/shell/tests/features/formats/toml.test.ts'], { event }))
+      const manifest = select(input(['packages/shell/tests/features/formats/page.test.ts'], { event }))
       expect(manifest.mode).toBe('all')
       expect(manifest.pairs).toEqual(keys)
     })

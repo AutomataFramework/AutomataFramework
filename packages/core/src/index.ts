@@ -1,9 +1,16 @@
+import type { Context } from './features/context/context.ts'
+import { type Content, type LoadOptions, type Read, loadGame as loadWith } from './features/content/load.ts'
+import { episodesSchema } from './features/episodes/episodes.ts'
+import { controlsSchema } from './features/input/controls.ts'
+import type { Result } from './lib/result.ts'
+
 export type { Game, Inputs, Player, PlayerInput, Start, State } from './features/game/game.ts'
 export {
   checkpoint,
   isDown,
   lose,
   newState,
+  runReload,
   slowMotion,
   stick,
   takeCheckpoint,
@@ -36,9 +43,27 @@ export { entitiesOf, entityCounts, restore, snapshot } from './features/world/sn
 export type { Entities } from './features/world/snapshot.ts'
 // The ECS types a game's code names, so it needs no import of its own from Koota.
 export type { Entity, Trait, World } from 'koota'
-export { defineKind, schemas } from './features/content/kinds.ts'
-export { content, loadGame } from './features/content/load.ts'
-export type { Content, LoadOptions, Read } from './features/content/load.ts'
+export { defineKind } from './features/content/kinds.ts'
+export type { Kind, Kinds } from './features/content/kinds.ts'
+export {
+  checkFile,
+  content,
+  episodeLoaded,
+  loadEpisode,
+  replaceContent,
+  takeReloaded,
+} from './features/content/load.ts'
+export type { Content, Entry, LoadOptions, Read } from './features/content/load.ts'
+
+/** Core's own kinds of content file (a plain list, kept here, above the features they belong to). */
+export const coreKinds = { controls: controlsSchema, episodes: episodesSchema }
+
+/**
+ * Reads a game's files, checking core's own kinds, the caller's (`kinds`, such as the shell's) and the game's own
+ * (listed in `automata.json`).
+ */
+export const loadGame = (read: Read, into?: Context, options: LoadOptions = {}): Promise<Result<Content>> =>
+  loadWith(read, into, { ...options, kinds: { ...coreKinds, ...options.kinds } })
 export type { Manifest } from './features/content/manifest.ts'
 export { addUpgrade, upgrade } from './features/upgrade/upgrade.ts'
 export { createFeed } from './features/input/feed.ts'

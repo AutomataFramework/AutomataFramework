@@ -106,7 +106,9 @@ test('content: MCP: the files come with a JSON Schema of their shape', async () 
   // One line for each file, then the files as JSON.
   const files = JSON.parse(result.said.slice(result.said.indexOf('\n[') + 1))
   expect(files[0]).toMatchObject({ id: 'level', kind: 'level', path: 'public/content/level.json' })
-  expect(files[0].schema.required).toEqual(['format', 'id', 'kind'])
+  // The starter's level has its own kind (step 9): its shape is the kind file, read without running the game's code.
+  expect(files[0].schema.required).toEqual(['goals'])
+  expect(files.find((file: { kind: string }) => file.kind === 'screen').schema.properties.items).toBeDefined()
 })
 
 test('a game whose code is missing gets a plain sentence', async () => {

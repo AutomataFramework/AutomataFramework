@@ -1,6 +1,6 @@
 - Task: step 9 Gauntlet critic A, the mistake card (criterion 9) and the loading tip (criterion 10), one round
-- Last commit: judged at 21b32bf, rechecked at f596cf5 (branch claude/project-thread-wxkxlr, Framework draft #217)
-- Next step: the S9-1 builder fixes R1; this critic rechecks only that fix
+- Last commit: judged at 21b32bf, rechecked at f596cf5 and 6f02213 (branch claude/project-thread-wxkxlr, draft #217)
+- Next step: the S9-1 builder fixes R2; this critic rechecks only that fix
 - Open decisions: none
 
 # Step 9 critic A: the mistake card and the loading tip
@@ -133,3 +133,27 @@ device at the same four sizes. Shots and numbers: `/mnt/project-files/step-9-gau
   less, or not at all, so the card's top stays below the HUD row; and add 640 by 212 (with and without touch) to the
   sizes of the new `live-content.spec.ts` case, which today checks 360 by 740, 740 by 360 and 820 by 1180 only, so it
   could not catch this.
+
+## Second recheck, R1 at 6f02213 (fix 41d01b0)
+
+Verdict: **6f02213 FAIL: 1 Important (R2).** R1 passes; R2 is new, made by the I1 fix (f596cf5), seen on this run.
+
+What ran: read 41d01b0's card change (the short box's sizes back to 13 px and 14 px, no `--ts`). Drove the card at
+640 by 212 with and without touch (a fresh browser context with `hasTouch` off), Normal and biggest text, Spanish,
+English and Japanese; then once at 1280 by 720 with no touch. Shots: `/mnt/project-files/step-9-gauntlet/
+shots-critic-a-recheck-2/`.
+
+- **R1, passes.** At 640 by 212, all twelve runs (touch on and off, Normal and biggest, es, en, ja): card y 102.9 to
+  206, whole in the box, meets no touch pad, HUD chip or pause button, cross 44 by 44, no line wider than its box.
+  The short box no longer grows with Bigger text; the rest of the card and the tip still do (first recheck).
+
+**R2 (Important). With no touch controls, the card stretches across the whole box, unlike board 2.**
+- Evidence: 1280 by 720, no touch, at 6f02213: the card is x 8 to 1272 (1264 px wide), a bar along the bottom
+  (`card-1280-touchfalse-ts0-en.png`); at 640 by 212 with no touch it is x 8 to 632. At 21b32bf it was a 465 px card in
+  the middle (S9-1b's `card-computer-es.png`), as board 2 of the owner's approved mockup draws it. Cause:
+  `MistakeCard.svelte`'s `between` is `pads.every(...) && to - from >= 300`; with no pads `every` is true and
+  `from`/`to` are the box's edges, so the "room between the controls" width is used whenever there are no controls.
+- Expected: on a computer (the main place a game is made) the card looks as board 2 draws it: centred, at most
+  31em wide; the gap placement only when there are controls on both sides.
+- Fix (bounded): `between` also needs `pads.length > 0` (or a pad on each side); and one case at 1280 by 720 with no
+  touch that reads the card's width is at most 31em (465 px at 15 px) and its middle is the box's middle.

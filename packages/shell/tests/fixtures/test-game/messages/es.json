@@ -21,5 +21,7 @@
   "easierSays": "Toca Saltar una vez para seguir saltando, y un salto pulsado un poco antes también vale.",
   "hasKeys": "Teclado y ratón",
   "hasPad": "Mando",
-  "hasTouch": "Pantalla táctil"
+  "hasTouch": "Pantalla táctil",
+  "tipEdges": "Las estrellas cerca de los bordes valen el viaje.",
+  "tipPause": "Puedes pausar cuando quieras."
 }

@@ -1,0 +1,65 @@
+// Step 9 criterion 10 (row 9-t, board 3): the loading screen shows one tip under the bar, from the game's own words in
+// the player's language, once the page file is read; a tip adds no wait, and a game with no tips looks as it did.
+import type { Page } from '@playwright/test'
+import { answerStartup, expect, framed, screenIs, test } from '../lib/fixture.ts'
+
+const english = ['Stars near the edges are worth the trip.', 'You can pause any time.']
+const spanish = ['Las estrellas cerca de los bordes valen el viaje.', 'Puedes pausar cuando quieras.']
+
+/** Holds the game's sounds until `letGo`, so the loading screen stays up long enough to be read. */
+async function holdSounds(page: Page): Promise<() => void> {
+  const { promise: held, resolve: letGo } = Promise.withResolvers<void>()
+  await page.route('**/sounds/*', async (route) => {
+    await held
+    await route.continue()
+  })
+  return letGo
+}
+
+test("slow files: one of the game's tips shows under the bar, then the menu comes as soon as the files are in", async ({
+  page,
+  served,
+}) => {
+  const copy = await framed(served.built, { loadingTips: ['tipEdges', 'tipPause'] }, { start: 'own' })
+  const letGo = await holdSounds(page)
+  await page.goto(copy.url)
+  const bar = page.getByRole('progressbar')
+  await expect(bar).toBeVisible()
+  const tip = page.locator('.automata-loading .tip')
+  await expect(tip).toBeVisible()
+  expect(english).toContain((await tip.textContent())?.trim())
+  // Under the bar, and whole: its words are not cut.
+  const [barBox, tipBox] = [await bar.boundingBox(), await tip.boundingBox()]
+  expect(tipBox?.y ?? 0).toBeGreaterThan((barBox?.y ?? 0) + (barBox?.height ?? 0))
+  expect(await tip.evaluate((e) => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight)).toBe(true)
+  letGo()
+  await page.waitForFunction(() => window['__automata']?.ready === true)
+  await answerStartup(page)
+  await screenIs(page, 'menu')
+  await expect(bar).toBeHidden()
+  await copy.close()
+})
+
+test("the tip is in the player's language", async ({ browser, served }) => {
+  const context = await browser.newContext({ locale: 'es-ES' })
+  const page = await context.newPage()
+  const copy = await framed(served.built, { loadingTips: ['tipEdges', 'tipPause'] }, { start: 'own' })
+  const letGo = await holdSounds(page)
+  await page.goto(copy.url)
+  const tip = page.locator('.automata-loading .tip')
+  await expect(tip).toBeVisible()
+  expect(spanish).toContain((await tip.textContent())?.trim())
+  letGo()
+  await context.close()
+  await copy.close()
+})
+
+test('a game that lists no tips shows the bar alone, as before', async ({ page, served }) => {
+  const copy = await framed(served.built, {}, { start: 'own' })
+  const letGo = await holdSounds(page)
+  await page.goto(copy.url)
+  await expect(page.getByRole('progressbar')).toBeVisible()
+  await expect(page.locator('.automata-loading .tip')).toHaveCount(0)
+  letGo()
+  await copy.close()
+})

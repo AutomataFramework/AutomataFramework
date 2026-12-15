@@ -27,7 +27,7 @@ import { createAccess } from '../access/access.ts'
 import { type Credits, type PageFile, type Screen, type Theme, pauseWhenAway } from '../formats/formats.ts'
 import { createFlow } from '../flow/flow.ts'
 import { createGraphics, levelsDiffer, pixelRatioCap } from '../graphics/graphics.ts'
-import { createLoading } from '../loading/loading.ts'
+import { createLoading, pickTip } from '../loading/loading.ts'
 import Loading from '../loading/Loading.svelte'
 import { quietBrowser } from '../page/gestures.ts'
 import { createFullscreen } from '../page/fullscreen.ts'
@@ -139,6 +139,7 @@ async function begin<GameState>(
     target: holder,
     props: {
       progress: loading.progress,
+      tip: loading.tip,
       word: shellMessages.loading({}, { locale: device }),
       vars: Object.entries(cssVars(softLook))
         .map(([name, value]) => `${name}:${value}`)
@@ -192,6 +193,8 @@ async function begin<GameState>(
     languages.pack,
   )
   const page: Partial<PageFile> = ofKind<PageFile>('page')[0] ?? {}
+  const tip = pickTip(page.loadingTips)
+  if (tip) loading.tip.set(words.word(tip))
   await Promise.all([registerFonts(manifest.assets, document.fonts), languages.ready()])
   for (const font of manifest.assets) if (font.kind === 'font') loading.done(font.path)
   // The letters switch shows only where the game brought the font its theme names (the shell ships only Noto Sans).

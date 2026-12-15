@@ -261,6 +261,8 @@ const pageSchema = z.strictObject({
   controlsBanner: z.boolean().optional(),
   /** On unless false. On a device with a mouse, play pauses when the game's window is left (its `blur`). */
   pauseWhenAway: z.boolean().optional(),
+  /** Off unless given. The names of the game's own words; the loading screen shows one of them, picked at random. */
+  loadingTips: z.array(z.string()).optional(),
 })
 
 /** The `credits` content kind. Formats may change. */

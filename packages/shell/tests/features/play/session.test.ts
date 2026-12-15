@@ -659,3 +659,86 @@ test('a fresh session continuing straight into episode two reads its file first'
   // Its start systems and its next steps read episode two's file: it is there.
   expect(provide(second.own, () => content<{ speed: number }>('level-two')).speed).toBe(2)
 })
+
+// Step 9 criterion 13: a pick made ready on the menu is handed over by its press, and plays exactly as one made fresh.
+
+/** Each step's score depends on the seed and the tick, so a different seed or a missed step shows in the hash. */
+const drifter: Game<Plain> = {
+  init: () => ({ score: 0 }),
+  update: (state) => (state.store.setKey('score', (state.game.score * 31 + state.seed + state.tick) % 100_003), state),
+}
+const at300 = (session: ReturnType<typeof make>['session']): string => {
+  for (let n = 0; n < 300; n += 1) session.advance()
+  return hashState(session.state() as never)
+}
+/** Runs `run` (and waits for it) with the clock that new seeds come from held at `now`. */
+const atTime = async (now: number, run: () => unknown): Promise<void> => {
+  const real = Date.now
+  Date.now = () => now
+  try {
+    await run()
+  } finally {
+    Date.now = real
+  }
+}
+
+test('a ready new game plays the same as a fresh one with its seed; its press makes no new state', async () => {
+  let inits = 0
+  const counted: Game<Plain> = { ...drifter, init: () => ((inits += 1), { score: 0 }) }
+  const readied = make(memory(), () => picture, { game: counted })
+  await atTime(5000, () => readied.session.prepare('new-game'))
+  const before = inits
+  readied.session.newGame()
+  expect(inits).toBe(before)
+  const fresh = make(memory(), () => picture, { game: counted })
+  await atTime(5000, () => fresh.session.newGame())
+  expect(at300(readied.session)).toBe(at300(fresh.session))
+})
+
+test('a ready Continue plays the same as a fresh load of the newest save', async () => {
+  const store = memory()
+  const first = make(store, () => picture, { game: drifter })
+  first.session.newGame()
+  for (let n = 0; n < 40; n += 1) first.session.advance()
+  first.session.saveInto('2')
+  const readied = make(store, () => picture, { game: drifter })
+  await readied.session.prepare('continue')
+  expect((await readied.session.load('2')).ok).toBe(true)
+  const fresh = make(store, () => picture, { game: drifter })
+  expect((await fresh.session.load('2')).ok).toBe(true)
+  expect(readied.session.state().tick).toBe(40)
+  expect(at300(readied.session)).toBe(at300(fresh.session))
+})
+
+test('a dropped pick, the other button, or play already begun: the press starts as today', async () => {
+  let inits = 0
+  const counted: Game<Plain> = { ...drifter, init: () => ((inits += 1), { score: 0 }) }
+  const { session } = make(memory(), () => picture, { game: counted })
+  await session.prepare('new-game')
+  session.drop()
+  let before = inits
+  session.newGame()
+  expect(inits).toBe(before + 1)
+  // Play has begun: no pick is made ready any more.
+  before = inits
+  await session.prepare('new-game')
+  expect(inits).toBe(before)
+  // Ready for New game, Continue pressed: the save is read, not the ready state.
+  const other = make(memory(), () => picture, { game: counted })
+  other.session.saveInto('1')
+  await other.session.prepare('new-game')
+  for (let n = 0; n < 5; n += 1) other.session.advance()
+  expect((await other.session.load('1')).ok).toBe(true)
+  expect(other.session.state().tick).toBe(0)
+})
+
+test('a file changed live on the menu drops the ready pick', async () => {
+  const one = make(memory(), () => picture, { game: drifter })
+  await loadGame((path) => Promise.resolve(files[path] ?? ''), one.own)
+  await one.session.prepare('new-game')
+  const readyState = one.session.state()
+  provide(one.own, () => replaceContent('level', levelFile(4)))
+  one.session.takeChanges()
+  one.session.newGame()
+  expect(one.session.state()).not.toBe(readyState)
+})

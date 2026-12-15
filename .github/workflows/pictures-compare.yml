@@ -23,14 +23,16 @@ env:
     packages/shell/tests/journeys/touch-forgiving.spec.ts
 
 jobs:
+  # One job per profile: all four on one machine took over 20 minutes (401 tests).
   image:
-    name: image-${{ matrix.copy }}
+    name: image-${{ matrix.copy }} ${{ matrix.profile }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         copy: [a, b]
+        profile: [small-phone, tablet, computer, phone-webkit]
     container:
       image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
       options: --user 1001 --ipc=host
@@ -45,15 +47,15 @@ jobs:
           node-version: 24.21.0
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test:browser $JOURNEYS --workers=1 --reporter=list,json
+      - run: pnpm test:browser $JOURNEYS --project=${{ matrix.profile }} --workers=1 --reporter=list,json
         env:
-          PLAYWRIGHT_JSON_OUTPUT_FILE: pictures/report.json
+          PLAYWRIGHT_JSON_OUTPUT_FILE: pictures/report-${{ matrix.profile }}.json
       - if: always()
-        run: mkdir -p pictures && fc-list | sort > pictures/fonts.txt
+        run: mkdir -p pictures && fc-list | sort > pictures/fonts-${{ matrix.profile }}.txt
       - if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: pictures-image-${{ matrix.copy }}
+          name: pictures-image-${{ matrix.copy }}-${{ matrix.profile }}
           path: |
             pictures/
             test-results/**/*.png
@@ -61,8 +63,13 @@ jobs:
           retention-days: 3
 
   cached:
+    name: cached ${{ matrix.profile }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [small-phone, tablet, computer, phone-webkit]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-pnpm
@@ -74,15 +81,15 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - uses: ./.github/actions/setup-browsers
         timeout-minutes: 5
-      - run: pnpm test:browser $JOURNEYS --workers=1 --reporter=list,json
+      - run: pnpm test:browser $JOURNEYS --project=${{ matrix.profile }} --workers=1 --reporter=list,json
         env:
-          PLAYWRIGHT_JSON_OUTPUT_FILE: pictures/report.json
+          PLAYWRIGHT_JSON_OUTPUT_FILE: pictures/report-${{ matrix.profile }}.json
       - if: always()
-        run: mkdir -p pictures && fc-list | sort > pictures/fonts.txt
+        run: mkdir -p pictures && fc-list | sort > pictures/fonts-${{ matrix.profile }}.txt
       - if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: pictures-cached
+          name: pictures-cached-${{ matrix.profile }}
           path: |
             pictures/
             test-results/**/*.png
@@ -98,10 +105,23 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24.21.0
+      # Each kind's four profiles into one folder: their reports and fonts are named by profile, and test-results/
+      # folders end in the profile's name.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: pictures-*
-          path: runs
+          pattern: pictures-image-a-*
+          path: runs/pictures-image-a
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: pictures-image-b-*
+          path: runs/pictures-image-b
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: pictures-cached-*
+          path: runs/pictures-cached
+          merge-multiple: true
       - name: Every steady picture is the same on the runner
         env:
           COMPARE: |
@@ -130,7 +150,8 @@ jobs:
             // Attachments: every `image/png` kept in memory (a `body`), which Playwright writes to no file, read from the report.
             function attachments(run) {
               const pictures = new Map()
-              const report = JSON.parse(readFileSync(join(run, 'pictures/report.json'), 'utf8'))
+              const reports = readdirSync(join(run, 'pictures')).filter((name) => /^report-.*\.json$/.test(name))
+              if (reports.length !== profiles.length) throw new Error(`${run}: ${reports.length} reports, not ${profiles.length}`)
               const visit = (suite, titles) => {
                 for (const child of suite.suites ?? []) visit(child, [...titles, child.title])
                 for (const spec of suite.specs ?? []) {
@@ -148,7 +169,10 @@ jobs:
                   }
                 }
               }
-              for (const suite of report.suites ?? []) visit(suite, [])
+              for (const name of reports) {
+                const report = JSON.parse(readFileSync(join(run, 'pictures', name), 'utf8'))
+                for (const suite of report.suites ?? []) visit(suite, [])
+              }
               return pictures
             }
 
@@ -183,4 +207,4 @@ jobs:
         run: node --input-type=module -e "$COMPARE"
       - if: always()
         run: |
-          diff runs/pictures-image-a/pictures/fonts.txt runs/pictures-cached/pictures/fonts.txt || true
+          diff runs/pictures-image-a/pictures/fonts-computer.txt runs/pictures-cached/pictures/fonts-computer.txt || true

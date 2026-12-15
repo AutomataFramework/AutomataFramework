@@ -81,8 +81,8 @@ do; Fail Fast (every download has a limit and a name); Old-versus-new (`build`) 
    speak of the image download, which will be gone, so their words change to "a slow download in a setup step".
 8. **The rules say what CI does.** `release` says browsers are "in the job's image" and that "a browser job runs in an
    image pinned by digest". Those two lines change (below), listed in `.claude/kit/differences.json` with this
-   reason, and the `this-repo` skill gains the facts a session needs. A rules change needs the owner's yes: decision
-   D1.
+   reason, and the `this-repo` skill gains the facts a session needs. A rules change needs the owner's yes: D1,
+   given.
 
 Weighed and left out:
 
@@ -166,9 +166,10 @@ and job ids. Baseline for the times: run 49608631945 (setup 38 to 50 s, median 4
 
 ## Open product decisions
 
-- **D1 (asked on a card in the plan thread).** Change the two `release` lines so the rules match the cached
-  browsers? Recommended: yes. The build of the words in AC10 waits on it; nothing else does. If the answer is no,
-  the build stops before `ci.yml` changes, because the rules would forbid what it does.
+None open. D1, answered: card "Change the two release rule lines that say browsers come in an image?", owner,
+2026-12-15 19:57 UTC, "Yes, change both lines". It is the owner's yes for unit 5's two `release` lines and their
+`differences.json` entry, this one change only. Unit 5 also adds the dated line to `owner-rules.md` (written for the
+coordinator, said in the commit; not added here, because #212 adds a line at the same place).
 
 ## Reaches (Graphify, index at 026f982)
 

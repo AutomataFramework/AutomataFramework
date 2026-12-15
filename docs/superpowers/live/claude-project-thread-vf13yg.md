@@ -1,4 +1,4 @@
 - Task: spec and plan for cached Playwright browsers in Framework CI (`docs/superpowers/specs/2026-12-15-cached-browsers-design.md`), lane 3; owner 2026-12-15 19:43 UTC, "can we do both".
 - Last commit: 026f982 (main), 2026-12-15 19:52 UTC.
 - Next step: the plan audit (Opus 5.5, medium), then merge the spec; the build waits on #212 and D1.
-- Open decisions: D1, change the two `release` lines about the browser image (card in the plan thread).
+- Open decisions: none (D1 answered 2026-12-15 19:57 UTC: "Yes, change both lines").

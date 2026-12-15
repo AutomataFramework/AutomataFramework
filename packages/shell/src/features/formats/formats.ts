@@ -24,9 +24,18 @@ export const settingNames = [
   'captions',
   'soundCues',
   'touchOpacity',
+  'gameSpeed',
   'readableFont',
 ] as const
 const setting = z.enum(settingNames)
+/** Each slider's lowest value, its step, and whether it reads as "70%". A setting not here runs 0 to 100 in fives. */
+export const sliderRanges: Partial<
+  Record<(typeof settingNames)[number], { lowest: number; step: number; percent?: true }>
+> = {
+  // The buttons never fade out of sight: how much they show goes down to 30.
+  touchOpacity: { lowest: 30, step: 5 },
+  gameSpeed: { lowest: 50, step: 10, percent: true },
+}
 
 /** A part that follows a device: only while the page has a pad in use, a touch screen, or keys. */
 export const deviceWhens = ['has-pad', 'has-touch', 'has-keys'] as const
@@ -44,8 +53,11 @@ const button = z.object({
   opens: z.boolean().optional(),
   /** Shown on the right of the row: the language now, or On or Off for full screen. */
   shows: z.enum(['language', 'fullscreen']).optional(),
-  /** Only with (or only without) a save to continue from; only where the browser can go full screen; or a device. */
-  when: z.enum(['has-save', 'no-save', 'can-fullscreen', ...device]).optional(),
+  /**
+   * Only with (or only without) a save to continue from; only while a finished round is kept to watch again; only
+   * where the browser can go full screen; or a device.
+   */
+  when: z.enum(['has-save', 'no-save', 'has-replay', 'can-fullscreen', ...device]).optional(),
 })
 const text = z.object({ type: z.literal('text'), words: word, when: onlyWith })
 const image = z.object({ type: z.literal('image'), asset: id, when: onlyWith })
@@ -91,9 +103,9 @@ const list = z
     type: z.literal('list'),
     /**
      * `touch` is the panel that moves and resizes the on-screen controls; `presets` the Accessibility presets;
-     * `palettes` the colour-blind palettes; `layouts` the layout picker.
+     * `palettes` the colour-blind palettes; `layouts` the layout picker; `tap` the "Tap instead of hold" switch.
      */
-    from: z.enum(['saves', 'languages', 'controls', 'credits', 'touch', 'presets', 'palettes', 'layouts']),
+    from: z.enum(['saves', 'languages', 'controls', 'credits', 'touch', 'presets', 'palettes', 'layouts', 'tap']),
     /** For `saves`: what each save's small line says before its time, such as the room and the stars. */
     details: z.array(detail).optional(),
     /** For `saves`: `save` makes it "Save your game", Save 1 to 3 to save into; without it a save is picked to play. */
@@ -104,7 +116,20 @@ const list = z
     path: ['does'],
     message: '"does": "save" is only for a list "from": "saves"',
   })
-const item = z.discriminatedUnion('type', [button, text, image, slider, steps, switchItem, list])
+const row = z.discriminatedUnion('type', [button, text, image, slider, steps, switchItem, list])
+/**
+ * A drop-down: a heading that opens and closes its rows, which are any rows but another drop-down. `padLabel` is the
+ * heading's word once a pad is in use; `has-buttons` shows it only with keys or a pad.
+ */
+const section = z.object({
+  type: z.literal('section'),
+  id,
+  label: word,
+  padLabel: word.optional(),
+  items: z.array(row).min(1, 'a drop-down needs at least one row'),
+  when: z.enum(['has-buttons', ...device]).optional(),
+})
+const item = z.union([row, section])
 
 /** The `screen` content kind. Formats may change. */
 export const screenSchema = z.looseObject({

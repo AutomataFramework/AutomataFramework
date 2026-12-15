@@ -114,7 +114,8 @@ Fail-Safe Defaults (a count that disagrees anywhere fails `browser-all`, it neve
    puts each into the piece whose estimate after taking it is lowest, ties by the lower sum and then the lower
    piece. The sum filling of today stays in the file as a second strategy: `pack` works out both and keeps the one
    whose highest estimate is lower (the replay filling on a tie), so the new filling can never be worse by its own
-   measure. A pair with no recorded time still weighs the median; with no times at all every pair weighs the same.
+   measure. A pair with no recorded time weighs the 90th percentile (owner, 2026-12-09 20:15 UTC; the median
+   before); with no times at all every pair weighs the same.
    Every input is fixed by the commit and the recorded times, so all pieces still reach the same manifest.
 2. **Workers stay at 2.** The selector takes `--workers` (default 2) only so the estimate and the command line can
    never disagree silently: the pin test holds `ci.yml`'s `--workers=2` and the selector's value to the same number.
@@ -144,7 +145,8 @@ Fail-Safe Defaults (a count that disagrees anywhere fails `browser-all`, it neve
   8 s; `alone` pairs are added in a row after the rest, with one more 8 s before them; an empty piece gives 0.
 - AC2. **Never worse, and the same everywhere.** Property tests over generated weights from a fixed seed, for 1 to
   12 pieces: the highest estimate is never above the sum filling's highest estimate; the same input gives the same
-  pieces; every pair is in exactly one piece; a pair with no time weighs the median. No new dependency: the
+  pieces; every pair is in exactly one piece; a pair with no time weighs the 90th percentile of the known ones (the
+  median before 2026-12-09). No new dependency: the
   generator is a few lines of seeded arithmetic in the test.
 - AC3. **Better on real times.** A fixture of one real run's pair times (run 48160638366's six reports, or a newer
   `main` run's, made with `browser-times.ts`) is committed under `tests/scripts/fixtures/`. A test fails unless the

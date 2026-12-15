@@ -5,7 +5,18 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Page } from '@playwright/test'
-import { expect, framed, keptSettings, open, ownCopy, pressBy, reopened, screenIs, test } from '../lib/fixture.ts'
+import {
+  expect,
+  framed,
+  keptSettings,
+  open,
+  openSection,
+  ownCopy,
+  pressBy,
+  reopened,
+  screenIs,
+  test,
+} from '../lib/fixture.ts'
 
 const send = (page: Page, event: string): Promise<void> => page.evaluate((e) => window['__automata'].send(e), event)
 const way = async (page: Page): Promise<'touch' | 'keys'> =>
@@ -36,6 +47,7 @@ test('22: the switch puts the words in OpenDyslexic, asked for only once it is o
   await open(page, game)
   await toAccessibility(page)
   expect(asked).toEqual([])
+  await openSection(page, 'Seeing', await way(page))
   await expect(letters(page)).toHaveAttribute('aria-checked', 'false')
   expect(await familyOf(page, '.automata-shell .view button')).not.toMatch(/OpenDyslexic/)
 
@@ -59,10 +71,12 @@ test('22: the switch puts the words in OpenDyslexic, asked for only once it is o
 test('22: Help seeing turns the letters on, and its line says so', async ({ page, game }) => {
   await open(page, game)
   await toAccessibility(page)
+  await openSection(page, 'Quick help', await way(page))
   const seeing = page.getByRole('switch', { name: /^Help seeing/ })
   await expect(seeing).toContainText('letters that are easier to read')
   await pressBy(page, await way(page), 'Help seeing')
   await expect(seeing).toHaveAttribute('aria-checked', 'true')
+  await openSection(page, 'Seeing', await way(page))
   await expect(letters(page)).toHaveAttribute('aria-checked', 'true')
   expect((await keptSettings(page))['readableFont']).toBe(true)
 })
@@ -148,6 +162,20 @@ test('22: at each text size, in English and Spanish, no button is cut off and no
         // oxlint-disable-next-line no-await-in-loop
         for (const problem of await layoutProblems(page))
           found.push(`${language} text ${textSize} ${screen}: ${problem}`)
+        // Step 8: Accessibility folds its rows, so each drop-down is opened and measured with its rows showing.
+        if (screen === 'accessibility')
+          // oxlint-disable-next-line no-await-in-loop
+          for (const section of await page.locator('.automata-shell [data-section]').all()) {
+            // oxlint-disable-next-line no-await-in-loop
+            await section.click()
+            // oxlint-disable-next-line no-await-in-loop
+            await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+            // oxlint-disable-next-line no-await-in-loop
+            const name = await section.getAttribute('data-section')
+            // oxlint-disable-next-line no-await-in-loop
+            for (const problem of await layoutProblems(page))
+              found.push(`${language} text ${textSize} ${screen} ${name}: ${problem}`)
+          }
       }
       // oxlint-disable-next-line no-await-in-loop
       const shot = await page.screenshot()
@@ -170,10 +198,13 @@ test('22: a game without the font has no letters switch, and Help seeing says wh
   }
   await open(page, copy.url)
   await toAccessibility(page)
+  // Seeing is open, so a letters switch would be on the page if it were there.
+  await openSection(page, 'Seeing', await way(page))
+  await expect(letters(page)).toHaveCount(0)
+  await openSection(page, 'Quick help', await way(page))
   await expect(page.getByRole('switch', { name: /^Help seeing/ }).locator('small')).toHaveText(
     'Bigger words, stronger colours, menus read out loud',
   )
-  await expect(letters(page)).toHaveCount(0)
   await pressBy(page, await way(page), 'Help seeing')
   expect((await keptSettings(page))['readableFont']).not.toBe(true)
   await copy.close()
@@ -191,6 +222,7 @@ test('22: the controls strip is in OpenDyslexic with the letters on, and in Noto
     await open(page, copy.url)
     expect(await familyOf(page, strip)).toMatch(/Noto Sans/)
     await toAccessibility(page)
+    await openSection(page, 'Seeing', await way(page))
     await pressBy(page, await way(page), 'Dyslexia-friendly letters')
     await expect(letters(page)).toHaveAttribute('aria-checked', 'true')
     await expect.poll(() => familyOf(page, strip)).toMatch(/OpenDyslexic/)

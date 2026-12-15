@@ -6,13 +6,13 @@
   import * as ui from '../theme/classes.ts'
   import { padName, stickWayWord } from '../remap/remap.ts'
   import { padPicture } from '../controls-banner/pad-pictures.ts'
+  import { usableLayouts } from './layouts.ts'
 
   const host = getContext<Host>('host')
   const { t, has, layoutInUse, usingPad } = host
-  /** Where the page has no keys, a layout that changes only keys is no use, so it is left out. */
-  const shown = $derived(host.layouts.filter((layout) => $has.keys || !layout.keysOnly))
+  const shown = $derived(usableLayouts(host.layouts, $has))
   // It opens on the layout in use.
-  const openedOn = host.layouts.filter((layout) => host.has.get().keys || !layout.keysOnly)
+  const openedOn = usableLayouts(host.layouts, host.has.get())
   let at = $state(
     Math.max(
       0,

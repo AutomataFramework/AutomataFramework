@@ -1,0 +1,249 @@
+/* The replay's bar: play or pause, the line with its dots and handle, the time and the three speeds (step 8). */
+.automata-shell .replay-bar {
+  position: absolute;
+  left: 50%;
+  top: var(--replay-top, auto);
+  transform: translateX(-50%);
+  /* 640 px wide, or as wide as its parts need up to the box less 16 px; past that, the speeds wrap under. */
+  width: max-content;
+  min-width: min(calc(100% - 16px), 640px);
+  max-width: calc(100% - 16px);
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 8px;
+  border-radius: 16px;
+  background: var(--page);
+  color: var(--words);
+  pointer-events: auto;
+}
+.automata-shell .replay-bar.wrap {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 4px 10px 8px;
+}
+.automata-shell .replay-bar.wrap .line {
+  flex: 1 1 60%;
+}
+.automata-shell .replay-bar.wrap .play {
+  order: 2;
+}
+.automata-shell .replay-bar.wrap .speeds {
+  order: 3;
+}
+.automata-shell .replay-bar button {
+  min-width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  font: inherit;
+  font-weight: 600;
+  background: var(--button);
+  color: var(--button-words);
+  border: 0;
+}
+.automata-shell .replay-bar .play,
+.automata-shell .replay-bar .on {
+  background: var(--primary);
+  color: var(--primary-words);
+}
+.automata-shell .replay-bar .play {
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0 10px;
+}
+.automata-shell .replay-bar .bars {
+  display: flex;
+  gap: 5px;
+}
+.automata-shell .replay-bar .bars b {
+  width: 5px;
+  height: 16px;
+  background: currentColor;
+}
+.automata-shell .replay-bar .again {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.automata-shell .replay-bar .triangle {
+  border-left: 15px solid currentColor;
+  border-block: 9px solid transparent;
+  margin-left: 4px;
+}
+.automata-shell .replay-bar .line {
+  position: relative;
+  flex: 1;
+  min-width: 120px;
+  height: 44px;
+  touch-action: none;
+  cursor: pointer;
+}
+.automata-shell .replay-bar .line::before {
+  content: '';
+  position: absolute;
+  inset: 26px 0 auto;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--primary) calc(12px + (100% - 24px) * var(--share)), var(--line) 0);
+}
+.automata-shell .replay-bar .handle {
+  position: absolute;
+  top: 18px;
+  left: calc((100% - 24px) * var(--share));
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: var(--page);
+  border: 2px solid var(--primary);
+  box-sizing: border-box;
+}
+.automata-shell .replay-bar .dot {
+  position: absolute;
+  top: 7px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.automata-shell .replay-bar .dot.passed {
+  background: var(--primary);
+}
+.automata-shell .replay-bar .time {
+  flex: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.automata-shell .replay-bar .speeds {
+  margin-left: auto;
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+.automata-shell .replay-bar .speeds button {
+  padding: 0 11px;
+}
+/* On a narrow stage the play button and the three speeds share one row, so the speeds sit tighter. */
+.automata-shell .replay-bar.wrap .speeds button {
+  padding: 0 6px;
+}
+.automata-shell .replay-bar :focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* --- saving a replay (board 4b, placement A): the film camera and the camera beside the cross, the saved sign, and
+   the saving bar in the replay bar's place --- */
+.automata-shell .film-buttons {
+  position: absolute;
+  top: calc(0.7em + env(safe-area-inset-top, 0px));
+  right: calc(0.7em + 48px + 0.5em + env(safe-area-inset-right, 0px));
+  display: flex;
+  gap: 0.5em;
+}
+.automata-shell .film-buttons .chip {
+  width: 48px;
+  height: 48px;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: auto;
+}
+.automata-shell .film-buttons .icon {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.automata-shell .film-buttons .chip:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+/* A game with something in the HUD's top right corner: it moves left of the two buttons in a replay. */
+.automata-shell .hud:has(.cross) .slot.top-right {
+  right: calc(0.7em + 3 * 48px + 1.5em);
+}
+.automata-shell .film-saved {
+  position: absolute;
+  left: 50%;
+  top: calc(0.7em + env(safe-area-inset-top, 0px));
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: 2.6em;
+  padding: 0 1em;
+  border-radius: 12px;
+  background: var(--page);
+  color: var(--words);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.automata-shell .film-saved::before {
+  content: '✓';
+  color: #2f9e44;
+}
+/* On a narrow stage the HUD's middle chip goes under the three corner buttons, and the sign under that chip. */
+@container (max-width: 599px) {
+  .automata-shell .hud:has(.cross) .slot.top {
+    top: calc(0.7em + 48px + 0.4em);
+  }
+  .automata-shell .film-saved {
+    top: calc(0.7em + 48px + 0.4em + 2.2em + 0.5em + env(safe-area-inset-top, 0px));
+  }
+}
+.automata-shell .film-bar .rec {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex: none;
+}
+.automata-shell .film-bar .rec i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #e5484d;
+}
+.automata-shell .film-bar .made {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 60px;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--line);
+}
+.automata-shell .film-bar .made i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--primary);
+}
+.automata-shell .film-bar .stop {
+  flex: none;
+  padding: 0 14px;
+}
+.automata-shell .film-bar {
+  padding-block: 2px;
+  min-height: 48px;
+}
+.automata-shell .film-bar.wrap .made {
+  order: 3;
+  flex: 1 1 100%;
+}
+.automata-shell .film-bar.wrap .time {
+  margin-left: auto;
+}

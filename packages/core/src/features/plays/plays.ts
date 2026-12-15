@@ -18,6 +18,44 @@ export type Play = {
   end: { tick: number; hash: string }
 }
 
+/** Inputs in runs: how many ticks in a row had the same inputs, and what they were. */
+export type Runs = Play['runs']
+
+/**
+ * Adds each tick's inputs to `runs`, as a copy, lengthening the last run when they are the same (the one run helper a
+ * `Play` and a round share). Gives back the copy, which is what the game is handed.
+ */
+export function addingRuns(runs: Runs = []): { runs: Runs; add(inputs: Inputs): Inputs } {
+  let lastText = ''
+  return {
+    runs,
+    add(inputs) {
+      const copy = structuredClone(inputs)
+      const text = JSON.stringify(copy)
+      const last = runs[runs.length - 1]
+      if (last && text === lastText) last[0] += 1
+      else runs.push([1, copy])
+      lastText = text
+      return copy
+    },
+  }
+}
+
+/** Steps `state` through `runs`, each tick with a copy of its inputs, stopping after `most` ticks. */
+export function playRuns<GameState>(
+  game: Game<GameState>,
+  state: State<GameState>,
+  runs: Runs,
+  most = Number.POSITIVE_INFINITY,
+): State<GameState> {
+  let played = 0
+  let next = state
+  for (const [ticks, inputs] of runs) {
+    for (let n = 0; n < ticks && played < most; n += 1, played += 1) next = step(game, next, structuredClone(inputs))
+  }
+  return next
+}
+
 /** `about` says which game and build made the play; a replay in CI uses it to find the right one. */
 export function recordPlay<GameState>(
   game: Game<GameState>,
@@ -25,17 +63,10 @@ export function recordPlay<GameState>(
   about: { game: string; build: string } = { game: '', build: '' },
 ): { push(inputs: Inputs): State<GameState>; finish(): Play } {
   let state = newState(game, start)
-  const runs: Play['runs'] = []
-  let lastText = ''
+  const { runs, add } = addingRuns()
   return {
     push(inputs) {
-      const copy = structuredClone(inputs)
-      const text = JSON.stringify(copy)
-      const last = runs[runs.length - 1]
-      if (last && text === lastText) last[0] += 1
-      else runs.push([1, copy])
-      lastText = text
-      state = step(game, state, copy)
+      state = step(game, state, add(inputs))
       return state
     },
     finish: () => ({
@@ -62,11 +93,9 @@ export function replayPlay<GameState>(
   const begun: Start = { players: file.players, seed: file.seed }
   if (file.episode !== undefined) begun.episode = file.episode
   if (file.carried !== undefined) begun.carried = structuredClone(file.carried)
-  let state = newState(game, begun)
-  if (!upgraded.ok) return { state, hash: '', same: false }
-  for (const [ticks, inputs] of file.runs) {
-    for (let n = 0; n < ticks; n += 1) state = step(game, state, structuredClone(inputs))
-  }
+  const begunState = newState(game, begun)
+  if (!upgraded.ok) return { state: begunState, hash: '', same: false }
+  const state = playRuns(game, begunState, file.runs)
   const hash = hashState(state)
   return { state, hash, same: hash === file.end.hash && state.tick === file.end.tick }
 }

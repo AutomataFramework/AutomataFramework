@@ -2,7 +2,7 @@
 // back per press, a dialog closed, play paused. On the first screen it leaves the page. In a frame, or with
 // "backGesture": false in the page file, the shell leaves Back alone.
 import type { Page } from '@playwright/test'
-import { expect, framed, open, reopened, screenIs, test } from '../lib/fixture.ts'
+import { expect, framed, open, openSection, reopened, screenIs, test } from '../lib/fixture.ts'
 
 const isTouch = (page: Page): Promise<boolean> => page.evaluate(() => 'ontouchstart' in window)
 
@@ -21,7 +21,8 @@ test('16: Back goes back one screen per press, pauses play, leaves a waiting act
   await page.getByRole('button', { name: 'Controls' }).click()
   await screenIs(page, 'controls')
   // A waiting action is a step of its own.
-  // By keys, so the caps show keys.
+  // By keys, so the caps show keys. Step 8: the key rows are in the "Your keys" drop-down.
+  await openSection(page, 'Your keys', 'keys')
   await page
     .getByRole('button', { name: /^Jump: / })
     .first()

@@ -7,8 +7,8 @@ import type { Device } from '../device/device.ts'
 import type { PageFile } from '../formats/formats.ts'
 import { needsTurning } from '../page/sideways.ts'
 import type { Host, View } from '../host/host.ts'
-import ControlsBanner from './ControlsBanner.svelte'
-import { asksFirst, layoutOf, placeOf } from './hints.ts'
+import ControlsBanner from '../controls-banner/ControlsBanner.svelte'
+import { asksFirst, layoutOf, placeOf } from '../controls-banner/hints.ts'
 
 /** The strip's own page part, made first, so the device watcher and the remap can be told to ignore what lands on it. */
 export function bannerHolder(): { holder: HTMLElement; onStrip(event: Event): boolean } {
@@ -56,8 +56,18 @@ export function openControlsBanner(parts: {
   const coarse = globalThis.matchMedia?.('(pointer: coarse)').matches === true
   const turned = (): boolean => needsTurning(manifest.size, { width: innerWidth, height: innerHeight, coarse })
   const place = computed(
-    [parts.view, host.capturing, host.parts.dialog, host.sideways.asking, host.canSkip, host.settings, resized],
-    (view, capturing, dialog, sideways, canSkip, settings) =>
+    [
+      parts.view,
+      host.capturing,
+      host.parts.dialog,
+      host.sideways.asking,
+      host.canSkip,
+      host.settings,
+      host.focusKind,
+      host.film.saving,
+      resized,
+    ],
+    (view, capturing, dialog, sideways, canSkip, settings, focus, saving) =>
       placeOf({
         view,
         capturing,
@@ -66,6 +76,8 @@ export function openControlsBanner(parts: {
         questionFirst: asksFirst(settings, host.languages.length, page, turned()),
         flowBack: parts.flowBack(),
         canSkip,
+        focus,
+        saving: saving !== null,
       }),
   )
   // Before the first press ("Tap to try" over the game), the hint floats in a bar in the box (D7).

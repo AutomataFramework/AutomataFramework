@@ -6,6 +6,7 @@ import {
   expect,
   frames,
   open,
+  openSection,
   ownCopy,
   padPress,
   padStandIn,
@@ -57,6 +58,7 @@ test('7: a small phone with no pad sees no key caps and no pad part; a computer 
     } else {
       await expect(shell.getByRole('button', { name: 'Touch screen' })).toHaveCount(0)
       await expect(shell.getByText('Keys and mouse')).toBeVisible()
+      await openSection(page, 'Your keys')
       await expect(shell.locator('.key').first()).toBeVisible()
     }
   } finally {

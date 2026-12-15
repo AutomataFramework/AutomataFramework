@@ -313,11 +313,12 @@ describe('even pieces (AC6)', () => {
     expect(pack([...keys].toReversed(), weights, 6)).toEqual(once)
   })
 
-  test('a pair with no time weighs the median of the known ones', () => {
-    const [a = '', b = '', c = '', d = ''] = keys
-    // Known: 100, 200, 900; median 200. Heaviest first, each into the lightest piece: c, then b and d (200 each,
-    // b first by name), then a joins b's piece, the first of the two lightest. Each piece lists its pairs by name.
-    expect(pack([a, b, c, d], { [a]: 100, [b]: 200, [c]: 900 }, 3)).toEqual([[c], [a, b], [d]])
+  test('a pair with no time weighs the 90th percentile of the known ones, not their median', () => {
+    const [a = '', b = '', c = '', d = '', e = '', f = ''] = keys
+    // Known: 100, 200, 300, 400 and 900. The 90th percentile is 900; the median is 300.
+    const known = { [a]: 100, [b]: 200, [c]: 300, [d]: 400, [e]: 900 }
+    expect(pack([a, b, c, d, e, f], known, 3)).toEqual(pack([a, b, c, d, e, f], { ...known, [f]: 900 }, 3))
+    expect(pack([a, b, c, d, e, f], known, 3)).not.toEqual(pack([a, b, c, d, e, f], { ...known, [f]: 300 }, 3))
   })
 
   test('with no times every pair weighs the same, and a small run leaves pieces empty', () => {
@@ -325,7 +326,7 @@ describe('even pieces (AC6)', () => {
     expect(pieces.map((piece) => piece.length)).toEqual([1, 1, 1, 0, 0, 0])
   })
 
-  test('a time that is not a number weighs the median, like a missing one', () => {
+  test('a time that is not a number weighs the 90th percentile, like a missing one', () => {
     const [a = '', b = '', c = '', d = ''] = keys
     const broken = { [a]: 100, [b]: 200, [c]: 900, [d]: 'slow' as unknown as number }
     expect(pack([a, b, c, d], broken, 3)).toEqual(pack([a, b, c, d], { [a]: 100, [b]: 200, [c]: 900 }, 3))
@@ -461,12 +462,14 @@ describe('filled by the replay: never worse, and the same everywhere (AC2)', () 
     }
   })
 
-  test('a pair with no time weighs the median of the known ones', () => {
+  test('a pair with no time weighs the 90th percentile of the known ones', () => {
     const chosen = keys.slice(0, 7)
     const [missing = '', ...known] = chosen
     const weights = Object.fromEntries(known.map((key, index) => [key, (index + 1) * 10_000]))
-    const median = 35_000
-    expect(pack(chosen, weights, 3, { order })).toEqual(pack(chosen, { ...weights, [missing]: median }, 3, { order }))
+    const ninetieth = 60_000
+    expect(pack(chosen, weights, 3, { order })).toEqual(
+      pack(chosen, { ...weights, [missing]: ninetieth }, 3, { order }),
+    )
   })
 
   test('the selector packs with the listed order and the workers it is given', () => {

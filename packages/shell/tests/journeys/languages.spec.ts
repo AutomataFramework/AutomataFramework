@@ -506,31 +506,81 @@ test('8: the Language screen with six languages, at each text size and with the 
     }
 })
 
+/** The looks a short box is measured at (REVIEW.md Lessons): Normal, Bigger text 2, and that with dyslexia letters. */
+const shortLooks = [
+  { textSize: 0, readableFont: false },
+  { textSize: 2, readableFont: false },
+  { textSize: 2, readableFont: true },
+] as const
+type ShortLook = (typeof shortLooks)[number]
+const lookName = ({ textSize, readableFont }: ShortLook): string =>
+  `text ${textSize}${readableFont ? ', dyslexia letters' : ''}`
+
+/** Opens the Language screen in `language`, picks `other`, and returns what is wrong with the question it asks. */
+async function askIn(
+  page: Page,
+  url: string,
+  [language, other]: readonly [string, string],
+  look: ShortLook,
+  info: TestInfo,
+): Promise<string[]> {
+  await keep(page, { language, languagePicked: true, ...look })
+  await open(page, url)
+  await toLanguage(page)
+  if (look.textSize === 0)
+    expect(await languageProblems(page, shellWords(language)['back'] ?? 'Back', true), language).toEqual([])
+  await page.getByRole('radio', { name: nameOf(other), exact: true }).dispatchEvent('click')
+  await expect(question(page)).toBeVisible()
+  await frames(page, 2)
+  const problems = await questionProblems(page)
+  await shoot(page, info, `short-box-keep-question-${other}-from-${language}-${lookName(look)}`)
+  await question(page).locator('button.primary').dispatchEvent('click')
+  return problems
+}
+
+/**
+ * Portuguese and Japanese ask for English, and English asks for Japanese: its title took two lines (7-w walk, FAIL 2;
+ * the design round's F1 at Bigger 2).
+ */
+const otherPairs: [string, string][] = [
+  ['pt', 'en'],
+  ['ja', 'en'],
+  ['en', 'ja'],
+]
+
+/** Each question asked in English and in Español, and each pair in `more`, at each short-box look; every problem found. */
+async function askAll(page: Page, url: string, info: TestInfo, more: [string, string][] = []): Promise<string[]> {
+  const found: string[] = []
+  const pairs: (readonly [string, string])[] = [['en', 'es'], ['es', 'en'], ...more]
+  const asks = shortLooks.flatMap((look) => pairs.map((pair) => ({ look, pair })))
+  for (const { look, pair } of asks)
+    // oxlint-disable-next-line no-await-in-loop -- one look after another
+    for (const problem of await askIn(page, url, pair, look, info))
+      found.push(`${pair[0]} asks ${pair[1]}, ${lookName(look)}: ${problem}`)
+  return found
+}
+
 test("8: in the example's short box (640 by 360, the game's box 212 px), the list and the question fit", async ({
   page,
 }, info) => {
+  test.setTimeout(240_000)
   const six6 = await builtWithSix()
   await page.setViewportSize({ width: 640, height: 360 })
   const copy = await framed(six6.built, { controlsBanner: true, topBar: {} }, { start: 'own' })
   try {
-    for (const language of ['en', 'es', 'pt', 'ja']) {
-      // oxlint-disable no-await-in-loop -- one language after another
-      await keep(page, { language, languagePicked: true })
-      await open(page, copy.url)
-      await toLanguage(page)
-      expect(await languageProblems(page, shellWords(language)['back'] ?? 'Back', true), language).toEqual([])
-      const other = language === 'en' ? 'es' : 'en'
-      await page.getByRole('radio', { name: nameOf(other), exact: true }).dispatchEvent('click')
-      await expect(question(page)).toBeVisible()
-      await frames(page, 2)
-      expect(await questionProblems(page), `${language}, the question`).toEqual([])
-      await shoot(page, info, `short-box-keep-question-${other}-from-${language}`)
-      await question(page).locator('button.primary').dispatchEvent('click')
-      // oxlint-enable no-await-in-loop
-    }
+    expect(await askAll(page, copy.url, info, otherPairs)).toEqual([])
   } finally {
     await copy.close()
   }
+})
+
+test('8: in a 640 by 212 page, the question shows both answers whole', async ({ page }, info) => {
+  // The walk's stand-in for the example's box, unframed and wider, so the card's words are bigger (7-w walk, FAIL 1;
+  // review of #202, Finding 1, at text 2).
+  test.setTimeout(240_000)
+  const six6 = await builtWithSix()
+  await page.setViewportSize({ width: 640, height: 212 })
+  expect(await askAll(page, six6.url, info, otherPairs)).toEqual([])
 })
 
 test('14: a press on a language puts its words on screen in under 100 ms at the median of 20', async ({
@@ -623,7 +673,7 @@ const languageProblems = async (page: Page, back: string, short = false): Promis
   )
 
 /**
- * What is wrong with the question as it shows: a part (title, count, line, a button) not whole inside the page, words
+ * What is wrong with the question as it shows: a part (title, count, line, a button) not whole inside the card and the page, words
  * cut at the side, or (`wordsWhole`, for languages written with spaces) a word broken across two lines.
  */
 const questionProblems = async (page: Page): Promise<string[]> =>
@@ -632,11 +682,14 @@ const questionProblems = async (page: Page): Promise<string[]> =>
     const card = document.querySelector('.automata-shell .modal [role="dialog"]')
     const parts = [...(card?.querySelectorAll<HTMLElement>('h1, .count, p.text, button') ?? [])]
     if (parts.length < 5) problems.push(`only ${parts.length} of its 5 parts show`)
+    const inCard = card?.getBoundingClientRect()
     for (const part of parts) {
       const box = part.getBoundingClientRect()
       const words = part.textContent?.trim() ?? ''
       if (box.top < -0.5 || box.bottom > innerHeight + 0.5 || box.left < -0.5 || box.right > innerWidth + 0.5)
         problems.push(`"${words}" is not whole on the page`)
+      if (inCard && (box.top < inCard.top - 0.5 || box.bottom > inCard.bottom + 0.5))
+        problems.push(`"${words}" is not whole in the card`)
       if (part.scrollWidth > part.clientWidth + 1) problems.push(`"${words}" is cut at the side`)
       const text = [...part.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim())
       if (!text?.textContent) continue

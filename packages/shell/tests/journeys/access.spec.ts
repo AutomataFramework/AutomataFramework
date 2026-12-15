@@ -11,6 +11,7 @@ import {
   frames,
   keptSettings,
   open,
+  openSection,
   padPress,
   padStandIn,
   players,
@@ -196,6 +197,7 @@ test('criterion 5: Jump remapped to J still works after a reload, and set to tap
   for (const e of ['skip', 'settings', 'controls']) await send(page, e)
   // A phone shows key caps once it has keys: a key pressed on it says so.
   await page.keyboard.press('Shift')
+  await openSection(page, 'Your keys')
   await page.getByRole('button', { name: 'Jump: Space' }).click()
   await page.keyboard.press('KeyJ')
   await expect(page.getByRole('button', { name: 'Jump: J' })).toBeVisible()
@@ -548,7 +550,7 @@ test('the on-screen controls hide when keys are used, come back on a touch, and 
   }
 })
 
-test('with keys, the controls screen starts on its first key cap, and the move panel on its first step', async ({
+test('with keys, the controls screen starts on its first part, the Your keys heading, and the move panel on its first step', async ({
   page,
   game,
 }) => {
@@ -559,7 +561,10 @@ test('with keys, the controls screen starts on its first key cap, and the move p
   await choose(page, 'Settings')
   await choose(page, 'Controls')
   await screenIs(page, 'controls')
-  await expect(page.getByRole('button', { name: 'Jump: Space' })).toBeFocused()
+  // Step 8: the key rows are folded into "Your keys", so the screen starts on that heading; opened, its caps follow it.
+  await expect(page.locator('.automata-shell [data-section="keys"]')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Jump: Space' })).toBeVisible()
   await choose(page, 'Move the on-screen buttons')
   await screenIs(page, 'move-controls')
   await expect(page.getByRole('button', { name: 'Move: Smaller' })).toBeFocused()

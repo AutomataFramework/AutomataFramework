@@ -8,10 +8,15 @@ export type Slide = 'touch' | 'pad' | 'desk'
 export const slides: Slide[] = ['touch', 'pad', 'desk']
 export const slideOf = (device: Device): Slide => (device === 'keys' || device === 'mouse' ? 'desk' : device)
 
+/** What has the focus on a screen: a drop-down's heading (open or closed), a slider, or anything else. */
+export type FocusKind = 'open' | 'closed' | 'slider' | 'other'
 /** Where the player is, as far as the controls go. */
 export type Place =
   | { kind: 'play' }
-  | { kind: 'menu'; back: boolean; changes: boolean }
+  | { kind: 'replay' }
+  /** A replay's video being saved: only Stop does anything. */
+  | { kind: 'saving' }
+  | { kind: 'menu'; back: boolean; focus: FocusKind }
   | { kind: 'splash'; skippable: boolean }
   | { kind: 'remap' }
 
@@ -39,18 +44,20 @@ export function placeOf(now: {
   flowBack: boolean
   /** False while a splash holds its skip. */
   canSkip: boolean
+  focus: FocusKind
+  /** True while a replay's video is being saved. */
+  saving: boolean
 }): Place {
   const { view } = now
   if (now.capturing !== null) return { kind: 'remap' }
-  if (now.dialog || view.kind === 'ask') return { kind: 'menu', back: true, changes: false }
-  if (view.kind === 'play') return { kind: 'play' }
+  if (now.saving && view.kind === 'replay') return { kind: 'saving' }
+  if (now.dialog || view.kind === 'ask') return { kind: 'menu', back: true, focus: 'other' }
+  if (view.kind === 'play' || view.kind === 'replay') return { kind: view.kind }
   // Before the first screen (under "Click to try"), what comes first: a question, else the first screen.
   if (view.kind === 'none')
-    return now.startsInPlay && !now.questionFirst ? { kind: 'play' } : { kind: 'menu', back: false, changes: false }
+    return now.startsInPlay && !now.questionFirst ? { kind: 'play' } : { kind: 'menu', back: false, focus: 'other' }
   if (view.screen.layout === 'splash') return { kind: 'splash', skippable: now.canSkip }
-  // On a screen the arrows and the d-pad change a value only on a slider; steps are buttons, reached with Move.
-  const changes = view.screen.items.some((item) => item.type === 'slider')
-  return { kind: 'menu', back: view.screen.back === true || now.flowBack, changes }
+  return { kind: 'menu', back: view.screen.back === true || now.flowBack, focus: now.focus }
 }
 
 /** A row's key as the Controls screen and the strip both show it; a stick on the four arrows is the word `arrows`. */
@@ -86,11 +93,23 @@ export function hintsFor(slide: Slide, place: Place, rows: readonly ControlRow[]
     return [...each, { label: 'hintPause', inputs: pad ? drawn('button:9') : caps('Esc') }]
   }
   if (slide === 'touch') return [{ label: 'hintTapAButton', inputs: [] }]
+  const sideways = pad ? drawn('button:14', 'button:15') : caps('←', '→')
+  const back = pad ? drawn('button:1') : caps('Esc')
+  const press = pad ? drawn('button:0') : caps('Enter')
+  if (place.kind === 'saving') return [{ label: 'stopSaving', inputs: back }]
+  if (place.kind === 'replay')
+    return [
+      { label: 'hintPlayPause', inputs: pad ? drawn('button:0') : caps('Space') },
+      { label: 'hintJump', inputs: sideways },
+      { label: 'hintSpeed', inputs: pad ? drawn('button:4', 'button:5') : caps('↑', '↓') },
+      { label: 'close', inputs: back },
+    ]
+  // What the focused part does: a drop-down's heading opens or closes, a slider changes, anything else is chosen.
+  const focused = { open: 'close', closed: 'hintOpen', slider: 'hintChange', other: 'hintChoose' }[place.focus]
   return [
     { label: 'hintMove', inputs: pad ? drawn('dpad') : caps('↑', '↓') },
-    { label: 'hintChoose', inputs: pad ? drawn('button:0') : caps('Enter') },
-    ...(place.back ? [{ label: 'hintBack', inputs: pad ? drawn('button:1') : caps('Esc') }] : []),
-    ...(place.changes ? [{ label: 'hintChange', inputs: pad ? drawn('button:14', 'button:15') : caps('←', '→') }] : []),
+    { label: focused, inputs: place.focus === 'slider' ? sideways : press },
+    ...(place.back ? [{ label: 'hintBack', inputs: back }] : []),
   ]
 }
 

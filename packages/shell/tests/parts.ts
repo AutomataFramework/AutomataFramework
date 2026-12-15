@@ -1,4 +1,4 @@
-// The shell's parts: its feature folders grouped into twenty named parts, each with its own line budget. Both the
+// The shell's parts: its feature folders grouped into thirty-two named parts, each with its own line budget. Both the
 // architecture test and `scripts/check-line-budgets.ts` read this table, so it is the one place the grouping lives.
 //
 // Two rules keep it true:
@@ -15,20 +15,33 @@ export type Part = { name: string; budget: number; features: string[] }
 
 /** The shell's parts, lowest first. A part uses only itself and the parts before it. */
 export const parts: Part[] = [
-  { name: 'base', budget: 800, features: ['formats', 'words', 'bus', 'settings'] },
+  // Split for step 8 (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do not ask me"): the
+  // Game speed setting and the drop-down row took `base` to 803 of 800, so the settings are a part of their own.
+  { name: 'base', budget: 600, features: ['formats', 'words', 'bus'] },
+  { name: 'settings', budget: 400, features: ['settings'] },
   { name: 'look', budget: 550, features: ['theme'] },
   { name: 'page', budget: 550, features: ['graphics', 'page', 'top-bar', 'press-to-start'] },
   // Split out of `page` for step 6's sound (owner card D2, 2026-12-09 02:22 UTC).
   { name: 'sound', budget: 200, features: ['sound'] },
   { name: 'input', budget: 600, features: ['remap', 'device'] },
+  // Split out of `screens` for step 8 (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do
+  // not ask me"): the drop-downs took `screens` to 631 of 600, so the rules for which rows show are a part of their own.
+  { name: 'shows', budget: 100, features: ['shows'] },
   { name: 'access', budget: 450, features: ['access'] },
   // 1200 -> 1210 for step 6's notice at the bottom middle (owner card, 2026-12-09 04:35 UTC); 1210 -> 1228 for the
   // notice beside a screen that needs the whole short box (Gauntlet E2, owner's overnight go, 2026-12-09 04:55 UTC).
   // Split for step 7 (owner card D8, 2026-12-09 05:09 UTC): 1210 -> 750 and a new part `banner` (550); the 18 lines
   // raised after the card stay with `pieces`, where they were spent.
-  { name: 'pieces', budget: 768, features: ['parts', 'loading', 'error', 'host', 'hud', 'frame-counter', 'startup'] },
+  // Split for step 8 (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do not ask me"): 768
+  // -> `pieces` 450 (398 used) and a new part `host` 450 (369 used), for the host's replay members and the HUD's cross.
+  { name: 'pieces', budget: 450, features: ['parts', 'loading', 'error'] },
+  { name: 'host', budget: 450, features: ['host', 'hud', 'frame-counter', 'startup'] },
   // 550 -> 575 for step 7's floating hint bar under "Tap to try" (owner card, 2026-12-09 14:05 UTC).
-  { name: 'banner', budget: 575, features: ['controls-banner'] },
+  // Split for step 8 (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do not ask me"): 573
+  // of 575 before the replay's hints and the focus's hint, so the strip's opener is a part of its own above it: 575 ->
+  // `banner` 520 and `strip` 100.
+  { name: 'banner', budget: 520, features: ['controls-banner'] },
+  { name: 'strip', budget: 100, features: ['strip'] },
   // New for step 7 (owner card D3, 2026-12-09 05:04 UTC): the language a player picks, its words and its letters.
   // The letters, split out of `languages` (200 -> two parts of 200; the fetching of words and fonts measured 311 lines
   // with the question): the coordinator's call under the owner's overnight go, 2026-12-09 11:23 UTC.
@@ -40,12 +53,33 @@ export const parts: Part[] = [
   { name: 'controls', budget: 400, features: ['controls-screen'] },
   // Split out of `pieces`, `flow` and `start` for step 5's saves (owner card D4, 2026-12-08 19:41 UTC).
   { name: 'saves', budget: 350, features: ['saves-screen'] },
-  { name: 'screens', budget: 850, features: ['screens'] },
+  // New for step 8 (D3, taken under the owner's overnight go, 2026-12-09): the drop-downs and a round's replay.
+  { name: 'fold', budget: 150, features: ['fold'] },
+  { name: 'replay', budget: 250, features: ['replay'] },
+  // New for step 8's saved video and picture (criterion 11a, owner 2026-12-09 16:14 to 17:07 UTC): a part of its own
+  // rather than room taken from `replay`, which was 241 of 250.
+  { name: 'film', budget: 300, features: ['film'] },
+  // `screens` (850) split for step 8 (D3, taken under the owner's overnight go, 2026-12-09): `screens` 600 and a new
+  // part `root` 350, which holds `Shell.svelte`, the frame around every screen.
+  { name: 'screens', budget: 600, features: ['screens'] },
+  { name: 'root', budget: 350, features: ['root'] },
   { name: 'flow', budget: 300, features: ['flow', 'next-episode'] },
   // `play` (650) split in two for step 7 (owner card D3, 2026-12-09 05:04 UTC).
+  // Split for step 8 (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do not ask me"):
+  // `play` was 321 of 350 before step 8's game speed and round, so the speed a step runs at (`speedOf`) is a part of
+  // its own below it.
+  { name: 'speed', budget: 100, features: ['speed'] },
+  // Split for step 8 (the same word of the owner): the round kept for a replay, and its port, did not fit in `play`.
+  { name: 'round', budget: 150, features: ['round'] },
   { name: 'play', budget: 350, features: ['play'] },
   { name: 'navigate', budget: 450, features: ['navigate'] },
+  // Split for step 8's debug window (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do not
+  // ask me"): the window's frame and where it sits are a part of their own below it.
+  { name: 'debug-frame', budget: 150, features: ['debug-frame'] },
   { name: 'debug', budget: 350, features: ['debug'] },
+  // New for step 8 (the owner's word of 2026-12-09 14:23 UTC, split, never raise): `start` was 680 of 700 before the
+  // replay's wiring, so the page's side of a replay (its speed, its fit, its test API) is a part of its own.
+  { name: 'watch', budget: 100, features: ['watch'] },
   { name: 'facade', budget: 250, features: ['make-host'] },
   { name: 'start', budget: 700, features: ['start'] },
 ]

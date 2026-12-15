@@ -7,10 +7,17 @@
   import Mark from './Mark.svelte'
   import { chipName } from './chip.ts'
 
-  /** `players` is how many play now: an item for a player who is not there is left out. */
-  let { hud, values, players = 1 }: { hud: Hud; values: Readable<string[]>; players?: number } = $props()
+  /** `players` is how many play now: an item for a player who is not there is left out. In a replay the pause button
+   * is a cross that closes it, in the same place. */
+  let {
+    hud,
+    values,
+    players = 1,
+    replaying = false,
+  }: { hud: Hud; values: Readable<string[]>; players?: number; replaying?: boolean } = $props()
   const host = getContext<Host>('host')
   const { t } = host
+  const { saving: filming } = host.film
   const places = ['top-left', 'top', 'top-right', 'bottom-left', 'bottom', 'bottom-right'] as const
   const at = (where: string) =>
     hud.items
@@ -57,12 +64,13 @@
       {/each}
     </div>
   {/each}
-  <button
-    class="chip pausebtn"
-    aria-label={$t('pause')}
-    use:shape={{ corner: host.look.corners.small }}
-    onclick={() => host.send('pause')}
-  >
-    <i></i><i></i>
-  </button>
+  <!-- Put away while a video of the replay is made: Stop is the one way out then. -->
+  {#if !$filming}<button
+      class={['chip pausebtn', replaying && 'cross']}
+      aria-label={$t(replaying ? 'close' : 'pause')}
+      use:shape={{ corner: host.look.corners.small }}
+      onclick={() => (replaying ? host.replay.command('close') : host.send('pause'))}
+    >
+      <i></i><i></i>
+    </button>{/if}
 </div>

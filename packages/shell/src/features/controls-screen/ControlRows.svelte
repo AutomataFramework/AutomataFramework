@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getContext, onMount } from 'svelte'
+  import { getContext } from 'svelte'
   import { shape } from '../theme/shape.ts'
   import type { Host } from '../host/host.ts'
   import * as ui from '../theme/classes.ts'
@@ -7,8 +7,8 @@
   import { mostKeys } from '../remap/remap.ts'
 
   const host = getContext<Host>('host')
-  const { t, controls, usingPad, usingMouse, capturing, capturePlace, tapping, controlStatus, has } = host
-  /** Rows of actions are drawn only where keys or a pad can press them; the tap switch is for touch too. */
+  const { t, controls, usingPad, usingMouse, capturing, capturePlace, has } = host
+  /** Rows of actions are drawn only where keys or a pad can press them. */
   const showRows = $derived($has.keys || $has.pad)
   /** A stick's key cap: its keys after a swap, else the word for the four arrows (`keyInput`, shared with the strip). */
   const capText = (input: HintInput): string => ('word' in input ? $t(input.word) : 'cap' in input ? input.cap : '')
@@ -20,9 +20,6 @@
   }
   const waiting = (id: string, at: number): boolean => $capturing === id && $capturePlace === at
   const plainButton = ui.button({})
-  const lined = ui.button({ lineUp: true })
-  // The line starts empty each time the screen opens: it says only what was done here.
-  onMount(() => host.reportControls(null))
 </script>
 
 {#snippet cap(id: string, label: string, at: number, text: string)}
@@ -76,23 +73,6 @@
       </span>
     </div>
   {/each}
-{/if}
-{#if $controls.some((row) => row.canTap)}
-  <button
-    class="item switch {lined.button}"
-    role="switch"
-    aria-checked={$tapping}
-    use:shape={{ corner: host.look.corners.button }}
-    onclick={() => host.setTapping(!$tapping)}
-  >
-    <span class="lbl {lined.label}">{$t('holdTap')}</span>
-    <span class="sw {ui.switchSide}">
-      <span>{$t($tapping ? 'on' : 'off')}</span>
-      <span class="track {ui.track}"><span class="knob {ui.knob}"></span></span>
-    </span>
-  </button>
-{/if}
-{#if showRows}
   <button
     class="item {plainButton.button}"
     use:shape={{ corner: host.look.corners.button }}
@@ -104,5 +84,3 @@
     <span class="lbl {plainButton.label}">{$t('putControlsBack')}</span>
   </button>
 {/if}
-<!-- The line is there with or without rows: "Use this layout" speaks on a page with touch only too. -->
-<p class="controls-status {ui.notice}" aria-live="polite">{$controlStatus}</p>

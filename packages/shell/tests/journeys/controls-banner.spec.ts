@@ -8,6 +8,7 @@ import {
   framed,
   frames,
   keptSettings,
+  openSection,
   padPress,
   padStandIn,
   players,
@@ -223,11 +224,15 @@ test('6, 15: the strip follows the device as it is used, and the Controls screen
     await page.mouse.up()
     await slideAfter(page, 'touch')
 
-    // The Controls screen's key caps read the same store.
+    // The Controls screen's key caps read the same store. The round above has run out by now, and the stray inputs
+    // may have pressed a button on the card (Watch the replay, step 8), so the page is opened again first.
+    await opened(page, copy.url)
     await page.evaluate(() => window['__automata'].send('pause'))
     await page.evaluate(() => window['__automata'].send('settings'))
     await page.evaluate(() => window['__automata'].send('controls'))
     await screenIs(page, 'controls')
+    // "Your keys" is a drop-down (step 8): open, its rows are on the page.
+    await openSection(page, 'Your keys')
     const jump = page.locator('.automata-shell button.key').first()
     await padPress(page, 13)
     await expect(strip(page)).toHaveAttribute('data-device', 'pad')
@@ -278,6 +283,7 @@ test('7: a click, a scroll or a key on the strip is not the new key of a waiting
     await page.evaluate(() => window['__automata'].send('settings'))
     await page.evaluate(() => window['__automata'].send('controls'))
     await screenIs(page, 'controls')
+    await openSection(page, 'Your keys')
     const before = JSON.stringify((await keptSettings(page))['bindings'] ?? null)
     await focusBy(page, 'keys', /^Jump/)
     await page.keyboard.press('Enter')
@@ -351,12 +357,16 @@ test('9: each screen shows its own controls: play, a menu, a slider, a waiting r
     await page.evaluate(() => window['__automata'].send('settings'))
     await page.evaluate(() => window['__automata'].send('sound'))
     await screenIs(page, 'sound')
-    expect(await hintText(page, 'desk')).toBe('Move ↑ ↓ Choose Enter Back Esc Change ← →')
+    // The strip says what the focused part does (step 8, criterion 16): a switch is chosen, a slider is changed.
+    await expect.poll(() => hintText(page, 'desk')).toBe('Move ↑ ↓ Choose Enter Back Esc')
+    await page.keyboard.press('ArrowUp')
+    await expect.poll(() => hintText(page, 'desk')).toBe('Move ↑ ↓ Change ← → Back Esc')
     await expect(strip(page).getByRole('img', { name: 'D-pad left' })).toHaveCount(1)
 
     await page.keyboard.press('Escape')
     await page.evaluate(() => window['__automata'].send('controls'))
     await screenIs(page, 'controls')
+    await openSection(page, 'Your keys')
     await focusBy(page, 'keys', /^Jump/)
     await page.keyboard.press('Enter')
     expect(await hintText(page, 'desk')).toBe('Leave it as it was Esc')
@@ -365,6 +375,82 @@ test('9: each screen shows its own controls: play, a menu, a slider, a waiting r
     await copy.close()
   }
 })
+
+for (const way of ['keys', 'pad'] as const)
+  test(`16: by ${way}, on Accessibility the strip says what the focused part does: Open, Close, Change or Choose`, async ({
+    page,
+    served,
+  }, info) => {
+    test.skip(desktopOnly(info.project.name), 'keys and a pad are walked on one profile')
+    if (way === 'pad') await padStandIn(page)
+    const copy = await framed(served.built, top)
+    try {
+      await opened(page, copy.url)
+      await page.evaluate(() => window['__automata'].send('pause'))
+      await page.evaluate(() => window['__automata'].send('settings'))
+      await page.evaluate(() => window['__automata'].send('accessibility'))
+      await screenIs(page, 'accessibility')
+      const slide = way === 'pad' ? 'pad' : 'desk'
+      const move = (): Promise<void> => (way === 'pad' ? padPress(page, 13) : page.keyboard.press('ArrowDown'))
+      const press = (): Promise<void> => (way === 'pad' ? padPress(page, 0) : page.keyboard.press('Enter'))
+      // Down to the "Playing" heading, closed: Open.
+      await focusBy(page, way, /^Playing/)
+      await expect.poll(() => hintText(page, slide)).toContain('Open')
+      // Opened: Close.
+      await press()
+      await expect(page.locator('.automata-shell [data-fold="open"]')).toHaveCount(1)
+      await expect.poll(() => hintText(page, slide)).toContain('Close')
+      // Into its rows: a slider says Change, any other part Choose.
+      const seen = new Set<string>()
+      for (let n = 0; n < 6; n += 1) {
+        // oxlint-disable-next-line no-await-in-loop -- one step down at a time, reading the strip after each
+        await move()
+        // oxlint-disable-next-line no-await-in-loop
+        const words = await hintText(page, slide)
+        // oxlint-disable-next-line no-await-in-loop
+        const kind = await page.evaluate(() => {
+          const part = document.activeElement
+          return part instanceof HTMLInputElement && part.type === 'range' ? 'slider' : 'other'
+        })
+        if (kind === 'slider') expect(words).toContain('Change')
+        else if (!words.includes('Open') && !words.includes('Close')) expect(words).toContain('Choose')
+        seen.add(kind)
+      }
+      expect(seen).toContain('slider')
+    } finally {
+      await copy.close()
+    }
+  })
+
+for (const way of ['keys', 'pad'] as const)
+  test(`11a: by ${way}, while a replay saves its video the strip says only Stop, and Stop ends it`, async ({
+    page,
+    served,
+  }, info) => {
+    test.skip(desktopOnly(info.project.name), 'keys and the pad are read on one profile')
+    test.setTimeout(60_000)
+    const copy = await framed(served.built, top)
+    try {
+      if (way === 'pad') await padStandIn(page)
+      await opened(page, copy.url)
+      await page.evaluate(() => window['__automata'].send('new-game'))
+      await page.evaluate(() => window['__automata'].feedRuns([[400, [{ down: [], sticks: {} }]]]))
+      await screenIs(page, 'lose')
+      await page.getByRole('button', { name: 'Watch the replay' }).click()
+      const slide = way === 'pad' ? 'pad' : 'desk'
+      if (way === 'pad') await padPress(page, 2)
+      else await page.getByRole('button', { name: 'Save the video', exact: true }).focus()
+      if (way === 'keys') await page.keyboard.press('Enter')
+      await expect(page.locator('.film-bar')).toBeVisible()
+      await expect.poll(() => hintText(page, slide)).toBe(way === 'pad' ? 'Stop B' : 'Stop Esc')
+      if (way === 'pad') await padPress(page, 1)
+      else await page.keyboard.press('Escape')
+      await expect(page.locator('.film-bar')).toHaveCount(0)
+      await expect.poll(() => hintText(page, slide)).toMatch(/^Play or pause/)
+    } finally {
+      await copy.close()
+    }
+  })
 
 test('9: on the splash, Skip; under "Click to try", what the first screen will show', async ({
   page,
@@ -402,6 +488,8 @@ test('10: after a remap the strip shows the new key at once, and a swap on both 
       await page.evaluate(() => window['__automata'].send('settings'))
       await page.evaluate(() => window['__automata'].send('controls'))
       await screenIs(page, 'controls')
+      // A second visit finds "Your keys" open, and the helper does nothing.
+      await openSection(page, 'Your keys')
     }
     const toPlay = async (): Promise<void> => {
       for (const screen of ['settings', 'pause', 'play']) {

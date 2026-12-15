@@ -65,7 +65,7 @@ export function createSession<GameState>(options: {
   /** One of the game's screens has a `watch-replay` button: only then is each round kept. */
   keepsRounds?: boolean
   /** Reads an episode's files if they are not read yet (`loadEpisode`), behind the loading screen; none: all are read. */
-  readEpisode?(episode: string): Promise<Result<void>>
+  readEpisode?(episode: string, quietly?: boolean): Promise<Result<void>>
 }) {
   const { game, own, stage, bindings, saves, feed, events } = options
   const reader = options.controls ? readInputs(options.controls, bindings, { surface: stage.canvas }) : undefined
@@ -99,11 +99,21 @@ export function createSession<GameState>(options: {
   }
   // True while the episode about to be played is read: the loop steps nothing until its state is made.
   let reading = false
-  const readOf = async (which: string | undefined): Promise<Result<void>> => {
+  const readOf = async (which: string | undefined, quietly = false): Promise<Result<void>> => {
     if (which === undefined || !options.readEpisode) return { ok: true, value: undefined }
-    reading = true
-    return options.readEpisode(which).finally(() => void (reading = false))
+    reading = !quietly
+    return options.readEpisode(which, quietly).finally(() => void (reading = false))
   }
+  // The menu's likely pick made ready before its press (9-p b), only before any play: its state is `current` already.
+  // `slot` is the save it was read from, none for a new game. Play begun from it, or from anything, takes it away.
+  let ready: { slot?: string | undefined } | undefined
+  let started = false
+  const take = (slot?: string): boolean => {
+    const kept = ready !== undefined && ready.slot === slot
+    ;[ready, started, reloadDue] = [undefined, true, false]
+    return kept
+  }
+  const newest = (): string | undefined => saves.list().toSorted((a, b) => b.savedAt - a.savedAt)[0]?.slot
   const nextOpen = () => {
     const next = run && episode !== undefined ? nextAfter(run.file, episode) : undefined
     return next && run && isOpen(run.edition, next) ? next : undefined
@@ -195,7 +205,7 @@ export function createSession<GameState>(options: {
   /** Each drawn frame: a file changed live drops the kept round, and the next step of play runs `reload` first. */
   function takeChanges(): void {
     if (takeReloaded(own).length === 0) return
-    reloadDue = true
+    ;[reloadDue, ready] = [true, undefined]
     rounds.begin()
   }
 
@@ -224,7 +234,7 @@ export function createSession<GameState>(options: {
       episode = firstEpisode
       carried = undefined
       played = 0
-      current = begin(newSeed())
+      current = take() ? current : begin(newSeed())
       rounds.begin()
       playSaved.set(true)
     },
@@ -254,7 +264,19 @@ export function createSession<GameState>(options: {
       return true
     },
     /** The slot of the newest save, if there is one. */
-    newestSave: (): string | undefined => saves.list().toSorted((a, b) => b.savedAt - a.savedAt)[0]?.slot,
+    newestSave: newest,
+    /** The menu's likely pick made ready, its files read quietly first; only before any play (9-p b, `ready`). */
+    async prepare(pick: 'continue' | 'new-game'): Promise<void> {
+      const slot = pick === 'continue' ? newest() : undefined
+      if (started || (pick === 'continue' && slot === undefined)) return
+      ready = undefined
+      const its = slot === undefined || !run ? firstEpisode : (saves.aboutOf(slot).episode ?? firstEpisode)
+      if (!(await readOf(run ? its : undefined, true)).ok || started) return
+      const made = slot === undefined ? { ok: true, value: begin(newSeed()) } : provide(own, () => saves.read(slot))
+      if (made.ok) [current, ready] = [set(made.value as State<GameState>), { slot }]
+    },
+    /** A ready pick goes (the saves, a setting or the language changed): its press then starts as any other. */
+    drop: (): void => void (ready = undefined),
     save,
     /**
      * Saves the game as it is into one of Save 1 to 3, by the player's hand. A slot holding a save from a newer version
@@ -280,13 +302,12 @@ export function createSession<GameState>(options: {
       const about = saves.aboutOf(which)
       const files = await readOf(run ? (about.episode ?? firstEpisode) : undefined)
       if (!files.ok) return files
-      const read = provide(own, () => saves.read(which))
+      const read = take(which) ? { ok: true as const, value: current } : provide(own, () => saves.read(which))
       if (!read.ok) return read
       played = about.played ?? 0
       episode = run ? (about.episode ?? firstEpisode) : undefined
       carried = about.carried
       current = set(read.value as State<GameState>)
-      reloadDue = false
       rounds.begin()
       playSaved.set(true)
       options.loaded(current)

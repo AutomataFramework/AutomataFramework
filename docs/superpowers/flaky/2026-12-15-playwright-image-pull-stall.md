@@ -20,3 +20,5 @@ inside the job's `timeout-minutes: 10`, and that step has no limit of its own. O
   system packages from caches, each cold download bounded inside a 5-minute step that names itself.
 
 Recorded: 2026-12-15 19:16 UTC.
+Closed: 2026-12-15 22:01 UTC by #215. Its warm run 49656592055 (6432f87) pulled no image: all ten pieces hit both
+caches, ran no `playwright install` and no `apt-get`, and passed.

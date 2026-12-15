@@ -1,4 +1,0 @@
-- Task: build cached Playwright browsers for Framework CI (`docs/superpowers/specs/2026-12-15-cached-browsers-design.md`), pull request B #215 (lane 3); owner 2026-12-15 19:43 UTC, "can we do both".
-- Last commit: 7a97990 (dpkg --auto-deconfigure), 2026-12-15 21:40 UTC; next commit takes DejaVu and Lato off the runner.
-- Next step: read the compare run (pictures try 2 of 3); on AC1, open A, push unit 3 and 4, delete pictures-compare.
-- Open decisions: save-cards' pictures are never steady (save times), so AC1's "one steady attachment from each attaching journey" cannot hold for it; to report.

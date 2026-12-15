@@ -1,9 +1,9 @@
 # Step 8 Record and replay: the Gauntlet
 
 - Task: lead the Gauntlet for step 8 (Record and replay); read-only on code, this file is the lead's only file.
-- Last commit: this file's first commit, on the slice branch at 4507071 (main df27703 plus step 7's #190 head).
-- Next step: the coordinator starts S8-1a and S8-1b; critic A judges G1 to G6 when both report.
-- Open decisions: none of the lead's. D2 to D5 stand as taken overnight unless the owner reverses one.
+- Last commit: S8-1 merged as #193 (`main` a82c3c0, final head 786cbe5, "786cbe5 PASS"); this docs update 2026-12-15T11:37Z.
+- Next step: S8-2 Examples (`examples/core/record-and-replay`) and S8-3 Site, briefs with the coordinator; then slice end SE-1 to SE-5.
+- Open decisions: none. Every S8-1 piece met the bar (log below); leftovers are queue rows 8-n, 8-n2, 8-n3, DBG-n3.
 
 Lead: Opus 5.5, medium (started by the coordinator). Builders and critics: Opus 5.5, medium, each its own thread
 started by the coordinator. One reviewer after the last round: Fable 5.2, medium.
@@ -337,3 +337,11 @@ CI artifacts on WebKit, find which is wrong, fix at the source (`film/film.ts`, 
   against 5 s; green on `main`, red on the slice in CI and in every critic's run) and browser piece 4 cut at its
   10-minute limit, both to S8-1c as the pull request's owner; `debug-window.spec` 21 failed once on small-phone, a
   flake, to S8-1e's area (a file in `docs/superpowers/flaky/` and a fix, never a rerun).
+- 2026-12-09T20:24Z: #193's gate green at 4bd26b4 (ci 48395745624), slowest piece 390 s, nothing rerun: 6d6e791
+  sped up the shards test and fixed the debug-window test; 4bd26b4 adds `weigh()` (a pair with no recorded time
+  weighs the 90th percentile; owner card "Yes, count them as long"). The Gauntlet for S8-1 is over; the one review
+  (Fable 5.2 medium) is asked of the coordinator at 4bd26b4.
+- 2026-12-09T21:05Z to 2026-12-15T11:37Z: review audit 1 "4bd26b4 FAIL: 4 important" (a9c295c), fixed in 786cbe5,
+  rechecked "786cbe5 PASS"; #193 merged to `main` as a82c3c0. The recheck's one nit (the drop-downs focus case's
+  first check cannot fail) joins row 8-n. Paused for usage from 21:04 UTC 12-09; picked up 12-15 11:36 UTC with
+  S8-2 Examples and S8-3 Site, on a framework preview with #193 (183 or later).

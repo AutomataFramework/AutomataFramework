@@ -229,3 +229,24 @@ for (const [name, size] of [
     if (size.height > 300) expect(heights[1]).toBeGreaterThan(heights[0] ?? 0)
     else expect(heights[1]).toBe(heights[0])
   })
+
+// Critic A, R2: with no touch controls there is no gap between pads, so the card keeps board 2's size, centred.
+test('on a computer with no touch controls, the card is at most 31em wide and centred in the game', async ({
+  page,
+  live,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await open(page, live.url)
+  await page.evaluate(() => window['__automata'].send('skip'))
+  await screenIs(page, 'menu')
+  await page.evaluate(() => window['__automata'].send('new-game'))
+  await screenIs(page, 'play')
+  saveLevel(live, readFileSync(levelPath(live), 'utf8').replace('"kind": "level",', '"kind": "level"'))
+  await expect(page.getByRole('alert')).toBeVisible({ timeout: 2000 })
+  const shown = await page.getByRole('alert').boundingBox()
+  const box = await page.locator('[data-automata="box"]').boundingBox()
+  const em = await page.getByRole('alert').evaluate((alert) => Number.parseFloat(getComputedStyle(alert).fontSize))
+  if (!shown || !box) throw new Error('The card or the game box has no place on the page.')
+  expect(shown.width).toBeLessThanOrEqual(31 * em + 1)
+  expect(Math.abs(shown.x + shown.width / 2 - (box.x + box.width / 2))).toBeLessThanOrEqual(2)
+})

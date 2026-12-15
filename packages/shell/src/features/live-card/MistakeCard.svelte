@@ -32,7 +32,8 @@
       const middle = box.left + box.width / 2
       const from = Math.max(box.left, ...pads.filter((pad) => pad.right <= middle).map((pad) => pad.right))
       const to = Math.min(box.right, ...pads.filter((pad) => pad.left >= middle).map((pad) => pad.left))
-      const between = pads.every((pad) => pad.right <= middle || pad.left >= middle) && to - from >= 300
+      const between =
+        pads.length > 0 && pads.every((pad) => pad.right <= middle || pad.left >= middle) && to - from >= 300
       gap = between ? { left: from - box.left + 8, width: to - from - 16 } : undefined
       const tops = between ? [] : pads.map((pad) => pad.top)
       lift = tops.length > 0 ? Math.max(0, box.bottom - Math.min(...tops)) : 0

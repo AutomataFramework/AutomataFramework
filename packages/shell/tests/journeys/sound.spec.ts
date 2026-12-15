@@ -524,15 +524,16 @@ test('edge case: a second track that fails keeps the first playing, says so once
   })
   await newGame(page, `${game}?edition=ultimate`)
   await onlyTrack(page, 'music', 'music')
-  const asked: string[] = []
-  page.on('request', (request) => asked.push(request.url()))
-  await context.setOffline(true)
   await catchAll(page, episodeOne)
   await choose(page, 'Next episode')
   await screenIs(page, 'next')
+  // Step 9: episode two's level is read as it starts, so the page goes offline once it has started, not before.
   await choose(page, 'Play next episode')
   await screenIs(page, 'play')
   expect(await episode(page)).toBe('two')
+  const asked: string[] = []
+  page.on('request', (request) => asked.push(request.url()))
+  await context.setOffline(true)
   await clockAt(page, (await sound(page)).time + 2)
   expect((await sound(page)).tracks.music).toEqual([{ id: 'music', level: 1 }])
   expect(warnings.filter((line) => line.includes('"music-two"'))).toHaveLength(1)

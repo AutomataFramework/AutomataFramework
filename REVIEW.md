@@ -46,4 +46,5 @@ One line each, with its trigger (the paths or the kind of change a diff shows), 
 - A journey that presses a key or pad button on a screen: it lets go before the next wait, or says why it holds; a hold
   across frames races the 800 ms repeat on slow WebKit (seen on #152 and #170).
 - A shell screen or question (`packages/shell/src/`): measured in a real example's 212 px box (640 by 360), at Normal
-  and Bigger text 2, dyslexia letters, English and Spanish; a word cut or broken mid-word is Important (E2, #186).
+  and Bigger text 2, dyslexia letters, English and Spanish, each question asked both ways; every part whole inside each
+  box that clips it (a card's fade too, not only the page); a word cut or broken mid-word is Important (E2, #186, 7-w).

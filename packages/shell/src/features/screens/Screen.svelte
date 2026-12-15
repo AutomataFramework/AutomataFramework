@@ -33,6 +33,7 @@
     card: '[@container(max-height:16em)]:max-h-full [@container(max-height:16em)]:gap-7 [@container(max-height:16em)]:pt-5 [@container(max-height:16em)]:pb-5 [@container(16em<height<=46em)]:pt-8 [@container(16em<height<=46em)]:pb-8',
     hidden: '[@container(max-height:16em)]:hidden',
     title: '[@container(max-height:16em)]:text-[length:min(1.3em,7cqw)]',
+    pinned: '[@container(max-height:16em)]:[&>.item]:min-h-[44px] [@container(max-height:16em)]:[&>.item]:py-1',
     list: '[@container(max-height:16em)]:gap-3 [@container(max-height:16em)]:pt-[4px] [@container(max-height:16em)]:[&>.item]:min-h-[44px] [@container(max-height:16em)]:[&>.item]:py-1 [@container(max-height:16em)]:[&>.item]:gap-x-6 [@container(16em<height<=46em)]:gap-4',
   }
   let { screen }: { screen: Screen } = $props()
@@ -76,6 +77,9 @@
     items.some((item) => (item.type === 'button' ? item.shows !== undefined : !['text', 'image'].includes(item.type))),
   )
   const mainIndex = $derived(items.findIndex((item) => item.type === 'button' && item.main === true))
+  // A list can grow past the box (six languages on "Pick your language"), so its screen's main button is pinned under
+  // the rows, out of the scrolling part: the rows scroll and the one main action stays in sight.
+  const pinned = $derived(items.some((item) => item.type === 'list') ? items[mainIndex] : undefined)
   // Under 600 px the card is a sheet and only its top two corners are curved.
   // A panel sits at the top, so only its bottom corners are curved on a narrow stage.
   const panel = $derived(screen.layout === 'panel')
@@ -204,11 +208,14 @@
               {/each}
             {/snippet}
           </Section>
-        {:else}
+        {:else if item !== pinned}
           {@render row(item, i === mainIndex)}
         {/if}
       {/each}
     </div>
+    {#if pinned?.type === 'button'}
+      <div class="pinned flex flex-none flex-col {short.pinned}"><Button item={pinned} main={true} /></div>
+    {/if}
     {#if screen.items.some(controlsList)}<Status />{/if}
     {#if screen.back}
       <button class="back {ui.back}" onclick={() => host.send('back')}>‹ {$t('back')}</button>

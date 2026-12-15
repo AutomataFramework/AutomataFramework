@@ -665,3 +665,84 @@ for (const { name, size, textSize } of thinSides)
         await copy?.close()
       }
     })
+
+// Step 7 design round F3: with six languages "Pick your language" is taller than the box, and its "Go on" sat at the
+// bottom of the scrolling list, out of sight. A list screen's main button is pinned under the list, so only the rows
+// scroll and the button is whole in view on opening, at every text setting and size.
+const computerFramed: Size = {
+  name: 'a computer with the top bar and strip',
+  viewport: { width: 1280, height: 720 },
+  page: true,
+}
+const upright: Size = { name: 'a small phone held upright', viewport: { width: 360, height: 640 } }
+const sidewaysPlain: Size = { name: 'a small phone held sideways', viewport: { width: 640, height: 360 } }
+const textSettings = [
+  { name: 'Normal text', textSize: 0, readableFont: false },
+  { name: 'Bigger text 2', textSize: 2, readableFont: false },
+  { name: 'dyslexia letters', textSize: 0, readableFont: true },
+]
+for (const size of [computerFramed, upright, sidewaysPlain, framedBox])
+  for (const { name, textSize, readableFont } of textSettings)
+    for (const language of ['en', 'es', 'ja'])
+      test(`7-d F3: on ${size.name}, at ${name}, in ${language}, "Pick your language" with six languages shows its main button whole without scrolling`, async ({
+        page,
+      }, info) => {
+        test.setTimeout(120_000)
+        await keep(page, { language, textSize, readableFont, languagePicked: false })
+        const game = await builtWithSix()
+        if (size.viewport) await page.setViewportSize(size.viewport)
+        const copy = size.page
+          ? await framed(game.built, { controlsBanner: true, topBar: {} }, { start: 'own' })
+          : undefined
+        try {
+          await open(page, copy?.url ?? game.url, '', 'left')
+          // A question that comes first (turn your screen) is answered; "Pick your language" is left up.
+          // oxlint-disable no-await-in-loop -- one question at a time, looking after each
+          for (let tries = 0; tries < 40; tries += 1) {
+            const modal = page.locator('.automata-shell .modal button.primary')
+            if ((await modal.count()) > 0) await modal.first().dispatchEvent('click')
+            else if ((await page.evaluate(() => window['__automata'].screen())) === 'pick-language') break
+            await frames(page, 2)
+          }
+          // oxlint-enable no-await-in-loop
+          await screenIs(page, 'pick-language')
+          await settled(page)
+          await frames(page, 2)
+          const goOn = shellWords(language)['goOn'] ?? 'Go on'
+          const seen = await page
+            .locator('.automata-shell .view button')
+            .filter({ hasText: goOn })
+            .evaluate((button) => {
+              const own = button.getBoundingClientRect()
+              const inside = (box: DOMRect): boolean =>
+                own.top >= box.top - 1 &&
+                own.bottom <= box.bottom + 1 &&
+                own.left >= box.left - 1 &&
+                own.right <= box.right + 1
+              const stage = document.querySelector('.automata-shell')?.getBoundingClientRect()
+              const card = button.closest('.screen')?.getBoundingClientRect()
+              const list = button.closest('.items')
+              // A button in a list that scrolls is whole only when the list shows all of it, with nothing hidden under it.
+              const listShowsIt =
+                list === null || (inside(list.getBoundingClientRect()) && list.scrollHeight <= list.clientHeight + 1)
+              const top = document.elementFromPoint(own.left + own.width / 2, own.top + own.height / 2)
+              return {
+                inStage: stage !== undefined && inside(stage),
+                inCard: card !== undefined && inside(card),
+                listShowsIt,
+                onTop: top !== null && button.contains(top),
+              }
+            })
+          await shoot(page, info, `pick language ${size.name} ${name} ${language}`)
+          expect(seen, `"${goOn}" is whole in view on opening`).toEqual({
+            inStage: true,
+            inCard: true,
+            listShowsIt: true,
+            onTop: true,
+          })
+          // All six languages are still there to pick: the rows scroll above the button.
+          await expect(page.locator('.automata-shell .view [role="radio"]')).toHaveCount(6)
+        } finally {
+          await copy?.close()
+        }
+      })

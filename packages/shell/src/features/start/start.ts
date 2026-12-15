@@ -9,6 +9,8 @@ import {
   createSaves,
   defaultBindings,
   editionOf,
+  episodeLoaded,
+  loadEpisode,
   hashState,
   provide,
   recordChanges,
@@ -46,6 +48,8 @@ import { fitAboveBar, wireReplay } from '../watch/watch.ts'
 import { nextEpisodeName } from '../flow/flow.ts'
 import { nextEpisodeScreen } from '../next-episode/next-episode.ts'
 import { createSession } from '../play/session.ts'
+import { firstOpen } from '../preload/guess.ts'
+import { preparePick } from '../preload/prepare.ts'
 import { createCapture } from '../controls-screen/capture.ts'
 import { followBack } from '../page/back.ts'
 import { layoutsBindings } from '../controls-screen/layouts.ts'
@@ -121,6 +125,20 @@ export function startGame<GameState>(
   return { events, changeContent: api.changeContent }
 }
 
+/** The loading screen, in the shell's own look, over `into`: the first one, and one for an episode's files. */
+const showLoading = (into: HTMLElement, wait: ReturnType<typeof createLoading>, word: string) =>
+  mount(Loading, {
+    target: into,
+    props: {
+      progress: wait.progress,
+      tip: wait.tip,
+      word,
+      vars: Object.entries(cssVars(softLook))
+        .map(([name, value]) => `${name}:${value}`)
+        .join(';'),
+    },
+  })
+
 async function begin<GameState>(
   game: Game<GameState>,
   root: HTMLElement,
@@ -140,17 +158,7 @@ async function begin<GameState>(
   holder.style.cssText = 'position:absolute;inset:0;z-index:5;pointer-events:none'
   root.append(holder)
   const device = globalThis.navigator?.language?.toLowerCase().startsWith('es') ? 'es' : 'en'
-  const loadingScreen = mount(Loading, {
-    target: holder,
-    props: {
-      progress: loading.progress,
-      tip: loading.tip,
-      word: shellMessages.loading({}, { locale: device }),
-      vars: Object.entries(cssVars(softLook))
-        .map(([name, value]) => `${name}:${value}`)
-        .join(';'),
-    },
-  })
+  const loadingScreen = showLoading(holder, loading, shellMessages.loading({}, { locale: device }))
   let firstList = ''
   const read = loading.track((path: string) =>
     readText(path).then((text) => (path === 'automata.json' ? (firstList = text) : text)),
@@ -177,6 +185,10 @@ async function begin<GameState>(
   const edition = episodesFile ? editionOf(episodesFile, options.edition) : undefined
   if (edition && !edition.ok) return say(root, edition.problems)
   const episodes = episodesFile && edition?.ok ? { file: episodesFile, edition: edition.value } : undefined
+  // The first episode's files before the game is made: its first state is made at once, and may read them.
+  const first = firstOpen(episodes)
+  const firstFiles = first === undefined ? undefined : await loadEpisode(read, first, setup.own)
+  if (firstFiles && !firstFiles.ok) return say(root, firstFiles.problems)
   const theme = ofKind<Theme>('theme')[0]
   const store = browserStore()
   const saves = createSaves(store, manifest.id, () => Date.now(), version)
@@ -267,6 +279,23 @@ async function begin<GameState>(
     loaded: (now) => void (setup.api.loaded = hashState(now as State<unknown>)),
     episodes,
     keepsRounds,
+    // Another episode's files, read when it is played: behind the loading screen (none for a read under 300 ms), or
+    // quietly while the menu makes its likely pick ready. A file that cannot be read is said as any file's mistake.
+    async readEpisode(episode, quietly = false) {
+      if (quietly || episodeLoaded(episode, setup.own)) return loadEpisode(readText, episode, setup.own)
+      const wait = createLoading()
+      const picked = pickTip(page.loadingTips)
+      if (picked) wait.tip.set(words.word(picked))
+      const over = document.createElement('div')
+      over.style.cssText = holder.style.cssText
+      box.append(over)
+      const screen = showLoading(over, wait, words.word('loading'))
+      const done = await loadEpisode(readText, episode, setup.own)
+      void unmount(screen)
+      over.remove()
+      if (!done.ok) say(root, done.problems)
+      return done
+    },
   })
   const viewer = createViewer(() => navigator.replayClosed())
   // With `?debug`, the game state's changes are kept once the game has begun.
@@ -499,6 +528,10 @@ async function begin<GameState>(
   ])
   if (manifest.start === 'play') session.newGame()
   navigator.show()
+  // After the menu's first frame, its likely pick is made ready quietly (row 9-p).
+  const madeFrom = [session.savesChanged.listen, (heard: () => void) => settings.subscribe(() => heard())]
+  const { hasSave, prepare, drop } = session
+  requestAnimationFrame(() => preparePick({ hasSave, prepare, drop, changes: madeFrom }))
   // Said once per device: a player cannot change it, so saying it on every visit only gets in the way.
   if (page.gpuWarning !== false && !settings.get('gpuNoted') && softwareDrawing(rendererName())) {
     parts.say('noGraphicsCard')

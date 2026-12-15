@@ -741,4 +741,12 @@ test('a file changed live on the menu drops the ready pick', async () => {
   one.session.takeChanges()
   one.session.newGame()
   expect(one.session.state()).not.toBe(readyState)
+  // A change that lands just before the press, with no frame drawn between, is not missed either.
+  const two = make(memory(), () => picture, { game: drifter })
+  await loadGame((path) => Promise.resolve(files[path] ?? ''), two.own)
+  await two.session.prepare('new-game')
+  const stale = two.session.state()
+  provide(two.own, () => replaceContent('level', levelFile(6)))
+  two.session.newGame()
+  expect(two.session.state()).not.toBe(stale)
 })

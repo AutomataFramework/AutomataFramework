@@ -152,6 +152,9 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Menus keep their own speed at any Game speed | `packages/shell/tests/journeys/game-speed.spec.ts` | "the pause card comes in as fast at 50% as at 100%" |
 | Game speed changes no state: the same inputs give the same game, and a save loads the same at any speed | `packages/shell/tests/journeys/game-speed.spec.ts` | "the same inputs give the same state at 50% as at 100%" |
 | A game that offers no Game speed always runs at 100% | `packages/shell/tests/journeys/game-speed.spec.ts` | "a game that lists no Game speed slider runs at 100% whatever is kept" |
+| An episode's files are read when it is played, once, and never before | `packages/shell/tests/journeys/episode-files.spec.ts` | "level-2.json is fetched only when episode two is played, then never again" |
+| With a save in episode two, the menu reads its files quietly and Continue shows no loading screen | `packages/shell/tests/journeys/episode-files.spec.ts` | "with a save in episode two, the menu reads level-2.json before Continue" |
+| The menu's likely pick plays within 2 frames of its press | `packages/shell/tests/journeys/preload.spec.ts` | "a guessed pick plays within 2 frames of its press" |
 
 ## Changing a game's files (`shell`, `core`)
 

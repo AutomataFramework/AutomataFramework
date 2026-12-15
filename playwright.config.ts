@@ -26,7 +26,7 @@ export default defineConfig({
     {
       name: 'tablet',
       testMatch: [
-        '**/shell/tests/journeys/{shell,settings,access,inputs,presets,cues,page,menus,top-bar,controls-banner,remap-extras,layouts,device-sections,touch-editor,back,splash,palettes,letters,saves,save-cards,sound,touch-forgiving,small-screens,languages,menus-help,replay,save-replay,game-speed,drop-downs,loading-tip}.spec.ts',
+        '**/shell/tests/journeys/{shell,settings,access,inputs,presets,cues,page,menus,top-bar,controls-banner,remap-extras,layouts,device-sections,touch-editor,back,splash,palettes,letters,saves,save-cards,sound,touch-forgiving,small-screens,languages,menus-help,replay,save-replay,game-speed,drop-downs,loading-tip,preload,episode-files}.spec.ts',
         // Core's sound runs on WebKit too: Safari wakes sound, ramps a gain and sets a speed in its own way (step 6).
         '**/core/tests/features/audio/audio.spec.ts',
         // A game made with the starter is played, saved and loaded on all three profiles (C10).
@@ -37,7 +37,7 @@ export default defineConfig({
     {
       name: 'computer',
       testMatch: [
-        '**/shell/tests/journeys/{shell,settings,access,inputs,presets,cues,page,menus,things,top-bar,controls-banner,remap-extras,layouts,device-sections,touch-editor,back,splash,palettes,letters,saves,save-cards,sound,touch-forgiving,small-screens,languages,menus-help,replay,save-replay,game-speed,drop-downs,debug-window,loading-tip,live-content}.spec.ts',
+        '**/shell/tests/journeys/{shell,settings,access,inputs,presets,cues,page,menus,things,top-bar,controls-banner,remap-extras,layouts,device-sections,touch-editor,back,splash,palettes,letters,saves,save-cards,sound,touch-forgiving,small-screens,languages,menus-help,replay,save-replay,game-speed,drop-downs,debug-window,loading-tip,live-content,preload,episode-files}.spec.ts',
         '**/2d/tests/features/draw/draw.spec.ts',
         '**/tools/tests/journeys/newcomer.spec.ts',
       ],

@@ -42,7 +42,8 @@ export async function loadFiles(
   /** The game's own context, which keeps its loaded files for `content(id)`. */
   into?: Context,
 ): Promise<{ ok: true; value: Files } | { ok: false; problems: Problem[] }> {
-  const loaded = await loadGame(read, into, { kinds: shellKinds })
+  // An episode's files are read when it is played (`loadEpisode`), the first one before the game is made.
+  const loaded = await loadGame(read, into, { kinds: shellKinds, later: true })
   if (!loaded.ok) return loaded
   const { manifest, files } = loaded.value
   const ofKind = <Value>(kind: string): Value[] =>

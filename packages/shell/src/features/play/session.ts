@@ -27,6 +27,7 @@ import type { Events } from '../bus/bus.ts'
 import { takePicture } from '../saves-screen/picture.ts'
 import { keepRounds } from '../round/round.ts'
 import { watchPointer } from '../pointer/pointer.ts'
+import { firstOpen } from '../preload/guess.ts'
 
 export { debugShowing } from '../pointer/pointer.ts'
 
@@ -85,7 +86,7 @@ export function createSession<GameState>(options: {
   // A game in episodes knows which one is played and what the one before handed on. Both travel with the save, so a
   // playthrough in one slot never takes another's carry.
   const run = options.episodes
-  const firstEpisode = run?.file.episodes.find((e) => isOpen(run.edition, e))?.id ?? run?.file.episodes[0]?.id
+  const firstEpisode = firstOpen(run)
   let episode = firstEpisode
   let carried: unknown
   // A file changed live waits here for the next step of play; a new state, read from the new file, needs none.
@@ -109,6 +110,7 @@ export function createSession<GameState>(options: {
   let ready: { slot?: string | undefined } | undefined
   let started = false
   const take = (slot?: string): boolean => {
+    takeChanges()
     const kept = ready !== undefined && ready.slot === slot
     ;[ready, started, reloadDue] = [undefined, true, false]
     return kept

@@ -1,8 +1,29 @@
-0ca9ce1 FAIL: 2 important
+7082384 PASS
 Task: plan audit of draft Framework #213, spec `docs/superpowers/specs/2026-12-15-cached-browsers-design.md`, lane 3.
-Last commit: 0ca9ce1 (the pull request's head, branch claude/project-thread-vf13yg), examined 2026-12-15 19:58 UTC.
-Next step: the plan thread fixes I1 and I2 in the spec; this auditor rechecks only that diff.
+Last commit: 7082384 (the pull request's head, branch claude/project-thread-vf13yg), rechecked 2026-12-15 20:02 UTC.
+Next step: none for this auditor; the plan thread deletes its live-state file and merges.
 Open decisions: none (D1 answered 19:57 UTC, "Yes, change both lines").
+
+## Recheck at 7082384
+
+Old line 1: `0ca9ce1 FAIL: 2 important`. Read only the fix diff, `git diff 722f8c4 7082384` (722f8c4 is this audit
+cherry-picked onto 0ca9ce1): the spec and the live-state file.
+
+- I1: fixed. Plan, AC8 and units 3 to 8 now make three pull requests. B holds `ci.yml`, both actions, the compare
+  workflow, the rules, `differences.json` and the docs, with no test and no `playwright.config.ts`. A (tests only)
+  takes out exactly the two pins B breaks, each one named. C (tests only) holds the new pins, seen red on `main`
+  before B merges, plus the 15-minute wording and the config comment. No pull request changes a workflow file and a
+  test together. At most three are open at once.
+- I2: fixed. Unit 2 runs `--reporter=list,json` and keeps the report. `compare` reads `image/png` `body` attachments
+  from it, named by profile, file, title and name, numbered where a name repeats. It fails if any of the four
+  attaching journeys has no steady attachment. AC1 gives the counts for files and attachments apart.
+- N1 to N5: carried (unit 1's steps 1 and 3 and its first-run checks, Boundaries, the `this-repo` line). N6: said.
+- New nits, none blocking:
+  - R1. Boundaries says A merges "just before B". But B's CI can only go green, and B can only be reviewed, after A
+    is merged and `main` is merged into B (unit 3 says so itself). The window with fewer pins is therefore B's review
+    and CI time, not one merge. Say that.
+  - R2. AC9 counts "C's first run" as the next pull request that hits both entries. C opens after A, which can be
+    before B merges, and then its first run is before `main` holds the entries. Say "C's first run after B merges".
 
 # Plan audit 1: cached Playwright browsers, no image
 

@@ -1,4 +1,0 @@
-- Task: step 9 S9-1b (the shell's live change and tip); spec docs/superpowers/specs/2026-12-09-step-9-content-files-design.md
-- Last commit: 1ba98e5 (parts preload and pointer), 2026-12-15T23:19Z; the live change is the next commit
-- Next: shots of the card and the tip (EN, ES, four sizes) in project files step-9-gauntlet/shots-b/, then report
-- Open decisions: none (the test game's reload system is the lead's, in 7c7f760)

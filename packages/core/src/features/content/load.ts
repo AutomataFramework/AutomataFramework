@@ -1,7 +1,7 @@
 import type { ZodType } from 'zod'
 import { type Problem, type Result, fail, ok } from '../../lib/result.ts'
 import { type Context, context } from '../context/context.ts'
-import { type Kinds, addedKinds, frameworkKind, readKinds } from './kinds.ts'
+import { type Kinds, frameworkKind, readKinds } from './kinds.ts'
 import { type Path, parseJson } from './locate.ts'
 import { type Manifest, envelopeSchema, manifestSchema } from './manifest.ts'
 import { problem } from './problems.ts'
@@ -174,7 +174,7 @@ export async function loadGame(
   const { manifest, lineOf } = top.value
   const listed = listProblems(manifest, lineOf)
   if (listed.length > 0) return fail(listed)
-  const framework = { ...addedKinds(), ...options.kinds }
+  const framework = options.kinds ?? {}
   const own = await readKinds(read, manifest.kinds ?? [], (index, field) => lineOf(['kinds', index, field]), framework)
   if (!own.ok) return own
   const kinds: Kinds = {

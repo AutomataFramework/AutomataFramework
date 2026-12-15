@@ -43,7 +43,6 @@ export { entitiesOf, entityCounts, restore, snapshot } from './features/world/sn
 export type { Entities } from './features/world/snapshot.ts'
 // The ECS types a game's code names, so it needs no import of its own from Koota.
 export type { Entity, Trait, World } from 'koota'
-export { defineKind } from './features/content/kinds.ts'
 export type { Kind, Kinds } from './features/content/kinds.ts'
 export {
   checkFile,

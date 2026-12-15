@@ -137,12 +137,3 @@ export async function readKinds(
   }
   return problems.length > 0 ? fail(problems) : ok(kinds)
 }
-
-// Until the shell hands its kinds to `loadGame` (step 9, S9-1b's first commit), a kind may still be added here.
-const added = new Map<string, ZodType>()
-/** @deprecated Hand framework kinds to `loadGame` as `{ kinds }`. Goes once the shell does. */
-export function defineKind(kind: string, schema: ZodType): void {
-  added.set(kind, schema)
-}
-/** @deprecated Read with `defineKind`; goes with it. */
-export const addedKinds = (): Record<string, ZodType> => Object.fromEntries(added)

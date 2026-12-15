@@ -175,9 +175,12 @@
 .automata-shell .hud:has(.cross) .slot.top-right {
   right: calc(0.7em + 3 * 48px + 1.5em);
 }
-/* Centred and wrapped: as wide as its words, never past the cross and the two buttons on either side (F1). */
+/* Centred and wrapped: as wide as its words, never past the cross and the two buttons on either side (F1). Where a
+   short stage brings it down to the replay bar, it shows over the bar for its two seconds; a press goes through it. */
 .automata-shell .film-saved {
   position: absolute;
+  z-index: 1;
+  pointer-events: none;
   left: 0;
   right: 0;
   margin-inline: auto;

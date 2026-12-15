@@ -1,6 +1,6 @@
 - Task: step 9 Gauntlet critic A, the mistake card (criterion 9) and the loading tip (criterion 10), one round
-- Last commit: judged at 21b32bf (branch claude/project-thread-wxkxlr, Framework draft #217)
-- Next step: the S9-1 builder fixes I1 to I3; this critic rechecks only the fix
+- Last commit: judged at 21b32bf, rechecked at f596cf5 (branch claude/project-thread-wxkxlr, Framework draft #217)
+- Next step: the S9-1 builder fixes R1; this critic rechecks only that fix
 - Open decisions: none
 
 # Step 9 critic A: the mistake card and the loading tip
@@ -101,3 +101,35 @@ https://claude.ai/artifact/Npx9wMqGZxuxMDLC9A6pWY.
    are in all six (`live-card/words.ts`). The tips are the test game's own words, and the test game's languages are
    `["en", "es"]` (`automata.json` line 6); `automata check` asks a game for its tips in its own languages only
    (criterion 10). Nothing to add.
+
+## Recheck of the fixes at f596cf5
+
+Verdict: **f596cf5 FAIL: 1 Important (R1).** I1 and I3 pass; I2's fix makes the card cover the HUD in the 212 px box.
+
+What ran: read the fix diff 21b32bf..f596cf5 (`MistakeCard.svelte`, `Loading.svelte`, `loading.ts`, `start.ts`,
+`classes.ts` and the two journeys). Drove it again with a throwaway journey (not committed) on the `small-phone` profile
+with `?touch`, Bigger text set through the kept settings (`textSize` 0 and 2), on Vite's dev server: the card in
+English, Japanese and Spanish at 360 by 640, 640 by 360, 640 by 212 and 810 by 1080, each read for being inside the
+box and meeting no touch pad, HUD chip or pause button; and the tip of a Spanish player at the biggest on an English
+device at the same four sizes. Shots and numbers: `/mnt/project-files/step-9-gauntlet/shots-critic-a-recheck/`.
+
+- **I1, passes.** At Normal and at the biggest, in every language and at every size above but the one in R1, the card
+  meets no touch pad, HUD chip or pause button and is whole in the box (upright: card y 245 to 394, above Jump; sideways:
+  x 150 to 522, between the stick and Jump; tablet: x 254 to 608, beside the stick).
+- **I2, the size passes:** the card's heading goes 17 px to 22.1 px (14 px to 18.2 px in a short box), the tip 17 px to
+  22.1 px, and the tip stays whole under the bar at all four sizes (212 px box: tip y 127.5 to 158.5, bar bottom 114.3).
+- **I3, passes:** a Spanish player on an English device reads "Cargando" over the Spanish tip.
+- N1 and N2 are fixed too (`lang="en"` on the sentence; `keep-all` on the card and the loading screen).
+
+**R1 (Important). At the biggest text, in the 212 px box, the card covers the HUD chips.**
+- Evidence (CSS px, 640 by 212, touch, f596cf5): Spanish at the biggest, the card is y 33.4 to 206, x 156 to 521.6,
+  and it meets both chips ("Estrellas" and "Tiempo"; shot `card-box212-es-ts2.png` shows "Tiempo" hidden under it).
+  English at the biggest: card from y 55.4, meets the "Tiempo" chip; Japanese: from y 33.4, meets it too. At Normal it
+  is clear (from y 102.9). Not measured without touch controls (the card is then wider and centred), but the same
+  growth applies.
+- Expected: criterion 9 names this very case: "in Spanish at the biggest: the card is whole inside the game's box; it
+  does not cover the HUD's chip or the pause button".
+- Fix (bounded): in a short box (the `@container (max-height: 300px)` rule) let Bigger text grow the card's words
+  less, or not at all, so the card's top stays below the HUD row; and add 640 by 212 (with and without touch) to the
+  sizes of the new `live-content.spec.ts` case, which today checks 360 by 740, 740 by 360 and 820 by 1180 only, so it
+  could not catch this.

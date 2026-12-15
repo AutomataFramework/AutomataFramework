@@ -178,3 +178,11 @@ describe('every browser piece runs to its end', () => {
     expect(browser).toMatch(/\n {4}strategy:\n {6}fail-fast: false\n {6}matrix:\n/)
   })
 })
+
+// Owner, 2026-12-15 ("can we do both"): the image download counts against the job's limit and has stalled for 4.5 and
+// 10 minutes (`docs/superpowers/flaky/2026-12-15-playwright-image-pull-stall.md`), so a piece gets 15 minutes.
+describe('a slow image download leaves the tests their time', () => {
+  test('each browser piece may run 15 minutes', () => {
+    expect(browser).toMatch(/\n {4}runs-on: ubuntu-latest\n {4}timeout-minutes: 15\n/)
+  })
+})

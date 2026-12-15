@@ -38,6 +38,11 @@ export const parts: Part[] = [
   { name: 'pieces', budget: 450, features: ['parts', 'error'] },
   { name: 'loading', budget: 120, features: ['loading'] },
   { name: 'host', budget: 450, features: ['host', 'hud', 'frame-counter', 'startup'] },
+  // New for step 9 (spec "The shell's parts"): a changed content file taken live (the plugin and the game's port).
+  { name: 'live', budget: 200, features: ['live'] },
+  // Split from `live` (owner, 2026-12-09 14:23 UTC: split, never raise): the page's dev-only card for a mistake, with
+  // its words in the six languages, came to about 300 lines with the plugin; the card is a part of its own.
+  { name: 'live-card', budget: 250, features: ['live-card'] },
   // 550 -> 575 for step 7's floating hint bar under "Tap to try" (owner card, 2026-12-09 14:05 UTC).
   // Split for step 8 (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do not ask me"): 573
   // of 575 before the replay's hints and the focus's hint, so the strip's opener is a part of its own above it: 575 ->

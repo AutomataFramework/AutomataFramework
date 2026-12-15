@@ -21,6 +21,8 @@ export function say(root: HTMLElement, problems: Problem[]): void {
   box.textContent = problems
     .map(({ file, line, message, fix }) => `${file}, line ${line}: ${message} ${fix}`)
     .join('\n')
+  // The mark a dev-only card finds the game's box by (step 9's live change).
+  box.dataset['automata'] = 'box'
   root.replaceChildren(box)
 }
 
@@ -71,6 +73,8 @@ export function openBox(root: HTMLElement): HTMLElement {
   }
   const box = document.createElement('div')
   box.style.cssText = `position:${root === document.body ? 'fixed' : 'absolute'};inset:0;overflow:clip;background:#000;display:flex;align-items:center;justify-content:center`
+  // The mark a dev-only card finds the game's box by (step 9's live change).
+  box.dataset['automata'] = 'box'
   root.replaceChildren(box)
   return box
 }

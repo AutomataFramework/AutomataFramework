@@ -28,6 +28,10 @@
       "types": "./dist/kinds.d.ts",
       "import": "./dist/kinds.js"
     },
+    "./live": {
+      "types": "./dist/live.d.ts",
+      "import": "./dist/live.js"
+    },
     "./fonts/*": "./fonts/*",
     "./messages/*": "./messages/*",
     "./package.json": "./package.json"

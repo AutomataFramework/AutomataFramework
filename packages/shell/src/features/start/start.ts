@@ -64,6 +64,7 @@ import { openLanguages } from '../languages/languages.ts'
 import { createTouchState } from '../touch-controls/state.ts'
 import { type Messages, createWords, pageWords } from '../words/words.ts'
 import { type Api, createApi } from '../api/api.ts'
+import type { ChangeContent } from '../live/live.ts'
 import { makeHost } from '../make-host/make-host.ts'
 import { createFilm } from '../film/film.ts'
 import { type Files, loadFiles, openBox, readBlob, readText, say } from './page.ts'
@@ -92,9 +93,13 @@ export type StartOptions = {
 /**
  * The whole of a game's main file: loads the game's files, draws its screens from them over the canvas, and plays it.
  * A mistake in a file is written on the page and no game starts. `window.__automata` is there from the start, and
- * `ready` is true once the first frame is on the screen. Gives back the game's own events (`events` has them too).
+ * `ready` is true once the first frame is on the screen. Gives back the game's own events (`events` has them too), and
+ * `changeContent`, the one port a changed content file comes in by.
  */
-export function startGame<GameState>(game: Game<GameState>, options: StartOptions = {}): { events: Events } {
+export function startGame<GameState>(
+  game: Game<GameState>,
+  options: StartOptions = {},
+): { events: Events; changeContent: ChangeContent } {
   const root = options.root ?? document.body
   const feed = createFeed()
   const events = createEvents()
@@ -113,7 +118,7 @@ export function startGame<GameState>(game: Game<GameState>, options: StartOption
       },
     ]),
   )
-  return { events }
+  return { events, changeContent: api.changeContent }
 }
 
 async function begin<GameState>(

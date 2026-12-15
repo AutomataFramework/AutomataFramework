@@ -354,3 +354,9 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A game that lists loading tips shows one under the loading bar, then the menu as soon as the files are in | `packages/shell/tests/journeys/loading-tip.spec.ts` | "slow files: one of the game's tips shows under the bar" |
 | The loading tip is in the player's language | `packages/shell/tests/journeys/loading-tip.spec.ts` | "the tip is in the player's language" |
 | A game with no loading tips shows the bar alone | `packages/shell/tests/journeys/loading-tip.spec.ts` | "a game that lists no tips shows the bar alone" |
+| A level saved while a game is being made (npm run dev) is the one New game plays, with no page load | `packages/shell/tests/journeys/live-content.spec.ts` | "a level changed on the menu is the one New game plays" |
+| A star moved in the level file while playing moves in the game within 2 s, and play goes on | `packages/shell/tests/journeys/live-content.spec.ts` | "a star moved in play is where the file says within 2 s" |
+| A content file with a mistake shows the card "A file has a mistake" while the game plays on; fixed, the card goes | `packages/shell/tests/journeys/live-content.spec.ts` | "a file with a mistake shows the card while the game plays on" |
+| An editor that saves in two writes: the half file shows the card, the whole one takes it away | `packages/shell/tests/journeys/live-content.spec.ts` | "an editor that saves in two writes" |
+| The mistake card sits whole at the bottom of the game, clear of the HUD and pause; its cross closes it | `packages/shell/tests/journeys/live-content.spec.ts` | "the card sits whole at the bottom of the game" |
+| A changed screen file loads the page again | `packages/shell/tests/journeys/live-content.spec.ts` | "a changed screen file loads the page again" |

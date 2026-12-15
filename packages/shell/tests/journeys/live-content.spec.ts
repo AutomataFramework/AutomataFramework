@@ -1,0 +1,165 @@
+// Step 9 criteria 8 and 9: a game being made (`npm run dev`) takes a changed content file live, with no page load, and
+// a file with a mistake shows the card "A file has a mistake" over the game, which plays on with the last good file.
+// Runs on the computer only: a person makes a game on a computer, and it needs Vite's dev server (its own project).
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import type { Page } from '@playwright/test'
+import { devGame } from '../lib/live-game.ts'
+import { expect, open, screenIs, test as base } from '../lib/fixture.ts'
+
+type Live = { dir: string; url: string; close(): Promise<void> }
+const test = base.extend<{ live: Live }>({
+  // A fresh copy for each journey, so one journey's changed files never reach the next.
+  // oxlint-disable-next-line no-empty-pattern -- Playwright reads the fixtures a function wants from its first argument
+  live: async ({}, use) => {
+    const live = await devGame()
+    await use(live)
+    await live.close()
+  },
+})
+
+type Level = { format: number; id: string; kind: string; stars: [number, number][]; seconds: number }
+const levelPath = (live: Live): string => join(live.dir, 'public/content/level.json')
+const level = (live: Live): Level => JSON.parse(readFileSync(levelPath(live), 'utf8')) as Level
+/** Saves the level file the way an editor does, written out whole and pretty. */
+const saveLevel = (live: Live, text: string): void => writeFileSync(levelPath(live), text)
+const pretty = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`
+
+/**
+ * Opens the game and leaves a mark on the page: it is still there unless the page was loaded again. Gives back how many
+ * changes the dev server has sent the page so far.
+ */
+async function openMarked(page: Page, live: Live): Promise<() => number> {
+  let changes = 0
+  page.on('websocket', (socket) =>
+    socket.on('framereceived', ({ payload }) => {
+      if (String(payload).includes('automata:content')) changes += 1
+    }),
+  )
+  await open(page, live.url)
+  await page.evaluate(() => Object.assign(window, { liveMark: 'still here' }))
+  // Past the splash, as a person who presses a key does.
+  await page.evaluate(() => window['__automata'].send('skip'))
+  await screenIs(page, 'menu')
+  return () => changes
+}
+const markKept = (page: Page): Promise<boolean> =>
+  page.evaluate(() => (window as { liveMark?: string }).liveMark === 'still here')
+
+/** Where the stars of the game in play are, from its entities. */
+const stars = (page: Page): Promise<[number, number][]> =>
+  page.evaluate(() =>
+    ((window['__automata'].state().entities ?? []) as { star?: unknown; position2D?: { x: number; y: number } }[])
+      .filter((thing) => thing.star !== undefined && thing.position2D !== undefined)
+      .map((thing) => [thing.position2D?.x ?? 0, thing.position2D?.y ?? 0] as [number, number]),
+  )
+const ticks = (page: Page): Promise<number> => page.evaluate(() => window['__automata'].stats().ticks)
+
+const card = (page: Page) => page.getByRole('alert').filter({ hasText: 'A file has a mistake' })
+
+test('a level changed on the menu is the one New game plays, with no page load', async ({ page, live }) => {
+  const changes = await openMarked(page, live)
+  const moved = { ...level(live), stars: [[100, 100] as [number, number], ...level(live).stars.slice(1)] }
+  saveLevel(live, pretty(moved))
+  // The change arrives over the dev server within 2 s; New game then starts from the new file.
+  await expect.poll(changes, { timeout: 2000 }).toBe(1)
+  await page.evaluate(() => window['__automata'].send('new-game'))
+  await screenIs(page, 'play')
+  await expect.poll(() => stars(page)).toContainEqual([100, 100])
+  expect(await markKept(page)).toBe(true)
+})
+
+test('a star moved in play is where the file says within 2 s, the tick goes on, and the page is not loaded again', async ({
+  page,
+  live,
+}) => {
+  await openMarked(page, live)
+  await page.evaluate(() => window['__automata'].send('new-game'))
+  await screenIs(page, 'play')
+  const before = await ticks(page)
+  const moved = { ...level(live), stars: [[100, 100] as [number, number], ...level(live).stars.slice(1)] }
+  saveLevel(live, pretty(moved))
+  await expect.poll(() => stars(page), { timeout: 2000 }).toContainEqual([100, 100])
+  expect(await ticks(page)).toBeGreaterThan(before)
+  expect(await markKept(page)).toBe(true)
+})
+
+test('a file with a mistake shows the card while the game plays on; fixed, the card goes and the change is taken', async ({
+  page,
+  live,
+}) => {
+  await openMarked(page, live)
+  await page.evaluate(() => window['__automata'].send('new-game'))
+  await screenIs(page, 'play')
+  const good = level(live)
+  // A comma left out: a mistake in any game, whatever kinds it writes down.
+  const broken = pretty(good).replace('"kind": "level",', '"kind": "level"')
+  saveLevel(live, broken)
+  await expect(card(page)).toBeVisible({ timeout: 2000 })
+  // The parser stops at the next name, on the line after the missing comma.
+  const line = broken.split('\n').findIndex((text) => text.includes('"stars"')) + 1
+  await expect(card(page)).toContainText(`content/level.json, line ${line}`)
+  await expect(card(page)).toContainText('The game keeps the last good file.')
+  // The card takes no focus: the game still plays under it.
+  const during = await ticks(page)
+  await expect.poll(() => ticks(page)).toBeGreaterThan(during)
+  expect(await page.evaluate(() => document.activeElement?.closest('[role=alert]') ?? null)).toBeNull()
+  saveLevel(live, pretty({ ...good, stars: [[100, 100], ...good.stars.slice(1)] }))
+  await expect(card(page)).toBeHidden({ timeout: 2000 })
+  expect(await markKept(page)).toBe(true)
+})
+
+test('an editor that saves in two writes: the half file shows the card, the whole one takes it away', async ({
+  page,
+  live,
+}) => {
+  await openMarked(page, live)
+  const whole = pretty(level(live))
+  saveLevel(live, whole.slice(0, Math.floor(whole.length / 2)))
+  await expect(card(page)).toBeVisible({ timeout: 2000 })
+  saveLevel(live, whole)
+  await expect(card(page)).toBeHidden({ timeout: 2000 })
+  expect(await markKept(page)).toBe(true)
+})
+
+test('the card sits whole at the bottom of the game, clear of the HUD and the pause button; its cross closes it', async ({
+  page,
+  live,
+}) => {
+  await openMarked(page, live)
+  await page.evaluate(() => window['__automata'].send('new-game'))
+  await screenIs(page, 'play')
+  saveLevel(live, pretty(level(live)).replace('"kind": "level",', '"kind": "level"'))
+  await expect(card(page)).toBeVisible({ timeout: 2000 })
+  const box = await page.locator('[data-automata="box"]').boundingBox()
+  const shown = await card(page).boundingBox()
+  if (!box || !shown) throw new Error('The game box or the card has no place on the page.')
+  expect(shown.x).toBeGreaterThanOrEqual(box.x)
+  expect(shown.y).toBeGreaterThanOrEqual(box.y)
+  expect(shown.x + shown.width).toBeLessThanOrEqual(box.x + box.width)
+  expect(shown.y + shown.height).toBeLessThanOrEqual(box.y + box.height)
+  for (const part of [page.locator('.hud .chip').first(), page.getByRole('button', { name: 'Pause', exact: true })]) {
+    // oxlint-disable-next-line no-await-in-loop -- one part at a time
+    const other = await part.boundingBox()
+    if (!other) continue
+    const apart =
+      other.x + other.width <= shown.x ||
+      shown.x + shown.width <= other.x ||
+      other.y + other.height <= shown.y ||
+      shown.y + shown.height <= other.y
+    expect(apart).toBe(true)
+  }
+  const cross = card(page).getByRole('button', { name: 'Close', exact: true })
+  const crossBox = await cross.boundingBox()
+  expect(crossBox?.width ?? 0).toBeGreaterThanOrEqual(44)
+  expect(crossBox?.height ?? 0).toBeGreaterThanOrEqual(44)
+  await cross.click()
+  await expect(card(page)).toBeHidden()
+})
+
+test('a changed screen file loads the page again, as a words file does', async ({ page, live }) => {
+  await openMarked(page, live)
+  const menuPath = join(live.dir, 'public/screens/menu.json')
+  writeFileSync(menuPath, `${readFileSync(menuPath, 'utf8')}\n`)
+  await expect.poll(() => markKept(page), { timeout: 5000 }).toBe(false)
+})

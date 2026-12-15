@@ -7,6 +7,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
+import { liveLanguages, liveWord } from '../src/features/live-card/words.ts'
+import { buildTestGame } from './lib/test-game.ts'
 
 const shell = fileURLToPath(new URL('../', import.meta.url))
 const runtime = ['animejs', 'koota', 'nanostores', '@nanostores/persistent', 'mitt', 'zod', 'svelte', 'mediabunny']
@@ -56,6 +58,7 @@ describe('the built shell', async () => {
   // reach only core and Zod, never Svelte or a screen.
   test('builds dist/kinds.js, which reaches only core and Zod, so it runs in Node', () => {
     expect(files).toContain('kinds.js')
+    expect(files).toContain('live.js')
     const reached = packagesOf('kinds.js')
     expect(reached).toContain('zod')
     for (const name of reached) expect(['@automataframework/core', 'zod']).toContain(name)
@@ -88,5 +91,30 @@ describe('the built shell', async () => {
     expect(library.length).toBeGreaterThanOrEqual(2)
     for (const file of library) expect(read(file).slice(0, 300)).toMatch(/MIT.*THIRD_PARTY_NOTICES\.md/s)
     expect(code.slice(0, 300)).not.toContain('THIRD_PARTY_NOTICES')
+  })
+})
+
+// Step 9 criterion 8: the live change's page script and its card are for a game being made. A game's build carries
+// neither: not the dev server's event name, not the card's words, not `live.js`. The shell itself ships `live.js`.
+describe('a game built with the shell', async () => {
+  const built = await buildTestGame()
+  const files = readdirSync(built, { recursive: true }).map(String)
+  const code = files
+    .filter((file) => /\.(js|html)$/.test(file))
+    .map((file) => readFileSync(join(built, file), 'utf8'))
+    .join('\n')
+
+  test('carries no live change: no event name, no card words, no live.js', () => {
+    expect(code.includes('automata:content')).toBe(false)
+    expect(code.includes('@automataframework/shell/live')).toBe(false)
+    for (const language of liveLanguages)
+      for (const name of ['fileHasMistake', 'keepsLastGoodFile'] as const)
+        expect(code.includes(liveWord(language, name))).toBe(false)
+    expect(files.some((file) => file.endsWith('live.js'))).toBe(false)
+  })
+
+  test('the game is still built whole: its page and its code are there', () => {
+    expect(files).toContain('index.html')
+    expect(code.includes('__automata')).toBe(true)
   })
 })

@@ -1,6 +1,6 @@
-49738dc PASS
+b79db5b PASS
 
-- Task: the one review of #215 (cached browsers, lane 3), Fable 5.2, medium.
+- Task: the one review of #215 (cached browsers, lane 3), Fable 5.2, medium; rechecked at b79db5b.
 - Last commit: this file only, on `claude/project-thread-9v07cg`.
 - Next step: the builder cherry-picks this file; nothing to fix before the merge.
 - Open decisions: none.
@@ -105,3 +105,15 @@ are. FIX: none in this pull request.
 ## Verdict
 
 PASS at 49738dc. Nothing blocks the merge.
+
+## Recheck at b79db5b
+
+Old line 1: `49738dc PASS`. Written 2026-12-15 22:24 UTC. Only the two commits after 49738dc were read.
+
+- 41fee83: this audit file, byte-equal to 0b2e264, McThayDT as author and committer.
+- b79db5b: one line of `docs/superpowers/owner-rules.md`. The 22:01 UTC line now ends at "overriding `build`'s split
+  for this change only.", so N2 is closed. Nothing else moved.
+- CI at b79db5b (`b79db5bd4db978c83609df171d4e4bb6b02ee47a`), every job ended, all success: ci 49661015329 (rules,
+  plan, commit-authors, private-names, budgets, lint, typecheck, test, build, browser 1 to 10 of 10, browser-all,
+  gate), preview 49661015399, commit-authors 49661015422; all 24 check runs at this commit read success.
+- 0 Important. N1 and N3 stay carried.

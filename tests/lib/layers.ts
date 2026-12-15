@@ -17,8 +17,9 @@ export function layerProblems(src: string, layers: string[]): string[] {
     const parts = relative(src, path).split(sep)
     return parts[0] === 'features' ? (parts[1] ?? '') : (parts[0] ?? '')
   }
-  // A package's entry files (its public surface, its command line, its browser half, its Vite plugin) sit over every layer.
-  const entries = ['index.ts', 'bin.ts', 'browser.ts', 'vite.ts']
+  // A package's entry files (its public surface, its command line, its browser half, its Vite plugin, the shell's Node-safe
+  // kinds and its dev-only live script) sit over every layer.
+  const entries = ['index.ts', 'bin.ts', 'browser.ts', 'vite.ts', 'kinds.ts', 'live.ts']
   const known = new Set(['lib', ...entries, ...layers])
   for (const file of files(src)) {
     const from = owner(file)

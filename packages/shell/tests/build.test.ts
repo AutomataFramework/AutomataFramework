@@ -27,6 +27,13 @@ describe('the built shell', async () => {
   const files = readdirSync(outDir, { recursive: true }).map(String)
   const read = (file: string): string => readFileSync(join(outDir, file), 'utf8')
   const code = read('index.js')
+  /** The packages a built file imports, with those of the shell's own chunks it imports (`./name.js`) followed in. */
+  const packagesOf = (file: string, seen = new Set<string>()): string[] => {
+    if (seen.has(file)) return []
+    seen.add(file)
+    const specs = [...read(file).matchAll(/^(?:import|export) .*?["']([^"']+)["'];?$/gm)].map((m) => m[1] ?? '')
+    return specs.flatMap((spec) => (spec.startsWith('./') ? packagesOf(spec.slice(2), seen) : [spec]))
+  }
 
   test('has no .css file: the look is carried inside index.js', () => {
     expect(files.filter((file) => file.endsWith('.css'))).toEqual([])
@@ -43,7 +50,8 @@ describe('the built shell', async () => {
   test('carries no code from a package: each is imported, none is copied in', () => {
     expect(code.includes('node_modules')).toBe(false)
     expect(/GreenSock|gsap\.com\/standard-license/i.test(code)).toBe(false)
-    const imported = [...code.matchAll(/^import .*?["']([^"']+)["'];?$/gm)].map((m) => m[1] ?? '')
+    // Followed into the shell's own chunks: step 9's `kinds` entry shares `formats` with index.js as a chunk.
+    const imported = packagesOf('index.js')
     const from = (name: string): boolean => imported.some((spec) => spec === name || spec.startsWith(`${name}/`))
     expect(imported.some((spec) => spec === 'gsap' || spec.startsWith('gsap/'))).toBe(false)
     for (const name of ['animejs', 'nanostores', '@nanostores/persistent', 'mitt', 'svelte', 'zod'])
@@ -52,6 +60,13 @@ describe('the built shell', async () => {
       expect(
         runtime.some((name) => spec === name || spec.startsWith(`${name}/`)) || spec.startsWith('@automataframework/'),
       ).toBe(true)
+  })
+
+  // Step 9 criterion 6: `automata check` reads the shell's kinds in Node, so `kinds.js` and every chunk it imports
+  // reach only core and Zod, never Svelte or a screen.
+  test('builds dist/kinds.js, which reaches only core and Zod, so it runs in Node', () => {
+    expect(files).toContain('kinds.js')
+    expect([...new Set(packagesOf('kinds.js'))].toSorted()).toEqual(['@automataframework/core', 'zod'])
   })
 
   test('carries the ?debug library in chunks of its own, never in index.js, and only its plain loader', () => {

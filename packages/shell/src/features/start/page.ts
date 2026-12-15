@@ -1,5 +1,5 @@
 import { type Context, type Episodes, type Manifest, type Problem, loadGame } from '@automataframework/core'
-import { type Flow, type Hud, type Screen, defineShellKinds } from '../formats/formats.ts'
+import { type Flow, type Hud, type Screen, shellKinds } from '../formats/formats.ts'
 import { flowProblems } from '../flow/flow.ts'
 
 export const readText = (path: string): Promise<string> =>
@@ -40,8 +40,7 @@ export async function loadFiles(
   /** The game's own context, which keeps its loaded files for `content(id)`. */
   into?: Context,
 ): Promise<{ ok: true; value: Files } | { ok: false; problems: Problem[] }> {
-  defineShellKinds()
-  const loaded = await loadGame(read, into)
+  const loaded = await loadGame(read, into, { kinds: shellKinds })
   if (!loaded.ok) return loaded
   const { manifest, files } = loaded.value
   const ofKind = <Value>(kind: string): Value[] =>

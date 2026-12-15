@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { loadGame } from '@automataframework/core'
-import { defineShellKinds, pauseWhenAway } from '../../../src/features/formats/formats.ts'
+import { pauseWhenAway } from '../../../src/features/formats/formats.ts'
+import { shellKinds } from '../../../src/kinds.ts'
 
 /** A game whose one content file is a page file holding `page`. */
 const withPage = (page: Record<string, unknown>) => {
@@ -25,15 +26,13 @@ const withPage = (page: Record<string, unknown>) => {
 }
 
 test('a page file may ask for the controls banner with "controlsBanner": true', async () => {
-  defineShellKinds()
-  expect((await loadGame(withPage({ controlsBanner: true }))).ok).toBe(true)
-  expect((await loadGame(withPage({ controlsBanner: false }))).ok).toBe(true)
-  expect((await loadGame(withPage({}))).ok).toBe(true)
+  expect((await loadGame(withPage({ controlsBanner: true }), undefined, { kinds: shellKinds })).ok).toBe(true)
+  expect((await loadGame(withPage({ controlsBanner: false }), undefined, { kinds: shellKinds })).ok).toBe(true)
+  expect((await loadGame(withPage({}), undefined, { kinds: shellKinds })).ok).toBe(true)
 })
 
 test('"controlsBanner": "yes" is named with its file and line', async () => {
-  defineShellKinds()
-  const loaded = await loadGame(withPage({ controlsBanner: 'yes' }))
+  const loaded = await loadGame(withPage({ controlsBanner: 'yes' }), undefined, { kinds: shellKinds })
   if (loaded.ok) throw new Error('a page file with "controlsBanner": "yes" should not load')
   const [problem] = loaded.problems
   expect(problem?.file).toBe('config/page.json')
@@ -41,9 +40,8 @@ test('"controlsBanner": "yes" is named with its file and line', async () => {
 })
 
 test('a page file may turn pausing when the window is left off with "pauseWhenAway": false, and it is on unless so', async () => {
-  defineShellKinds()
   const pages = [{ pauseWhenAway: false }, { pauseWhenAway: true }, {}]
-  const loaded = await Promise.all(pages.map((page) => loadGame(withPage(page))))
+  const loaded = await Promise.all(pages.map((page) => loadGame(withPage(page), undefined, { kinds: shellKinds })))
   expect(loaded.map((one) => one.ok)).toEqual([true, true, true])
   expect(pauseWhenAway({})).toBe(true)
   expect(pauseWhenAway({ pauseWhenAway: true })).toBe(true)
@@ -51,8 +49,7 @@ test('a page file may turn pausing when the window is left off with "pauseWhenAw
 })
 
 test('"pauseWhenAway": "no" is named with its file and line', async () => {
-  defineShellKinds()
-  const loaded = await loadGame(withPage({ pauseWhenAway: 'no' }))
+  const loaded = await loadGame(withPage({ pauseWhenAway: 'no' }), undefined, { kinds: shellKinds })
   if (loaded.ok) throw new Error('a page file with "pauseWhenAway": "no" should not load')
   const [problem] = loaded.problems
   expect(problem?.file).toBe('config/page.json')

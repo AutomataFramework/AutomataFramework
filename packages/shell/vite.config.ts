@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import { debugLicence } from './src/features/debug/licence.ts'
 
-// `dist/index.js` and the Vite plugin `dist/vite.js`, with the screens' Svelte compiled in and their styles (Tailwind's too) carried inside it, plus the
+// `dist/index.js`, the Vite plugin `dist/vite.js` and the Node-safe kinds `dist/kinds.js`, with the screens' Svelte compiled in and their styles (Tailwind's too) carried inside it, plus the
 // `?debug` window's own chunks (below). The other packages, Svelte's runtime and every runtime package (anime.js for the
 // splash moves too) stay outside it, so a game has one copy of each.
 export const external = [
@@ -42,7 +42,7 @@ export default defineConfig({
   resolve: { alias: debugAliases },
   plugins: [tailwindcss(), svelte({ compilerOptions: { css: 'injected' } })],
   build: {
-    lib: { entry: { index: 'src/index.ts', vite: 'src/vite.ts' }, formats: ['es'] },
+    lib: { entry: { index: 'src/index.ts', vite: 'src/vite.ts', kinds: 'src/kinds.ts' }, formats: ['es'] },
     outDir: 'dist',
     emptyOutDir: true,
     minify: false,

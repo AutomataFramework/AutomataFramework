@@ -9,7 +9,7 @@ export default defineConfig({
   timeout: 60_000,
   workers: 1,
   reporter: [['list']],
-  // The pinned Playwright image has its own browser. Where one is not at Playwright's path, point this at one.
+  // CI restores Playwright's own browsers from a cache. Where one is not at Playwright's path, point this at one.
   use: {
     trace: 'off',
     actionTimeout: 15_000,

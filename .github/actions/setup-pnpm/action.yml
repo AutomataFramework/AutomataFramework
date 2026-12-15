@@ -5,13 +5,6 @@
 name: setup-pnpm
 description: Install the pnpm version package.json names, from a cache kept per version.
 
-inputs:
-  where:
-    # The cache keeps its path relative to the workspace, and the home folder sits elsewhere in a container than on a
-    # host, so the two kinds of job keep separate entries.
-    description: '`host` for a job on the runner, `playwright` for a job in the Playwright container.'
-    default: host
-
 runs:
   using: composite
   steps:
@@ -26,7 +19,8 @@ runs:
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/setup-pnpm
-        key: pnpm-${{ runner.os }}-${{ inputs.where }}-${{ steps.version.outputs.version }}
+        # `host` stays in the key, from when container jobs kept entries of their own, so today's entries still hit.
+        key: pnpm-${{ runner.os }}-host-${{ steps.version.outputs.version }}
     - if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
       env:

@@ -504,6 +504,18 @@
       "extraKeys": [
         "prFlow.verdictPaths"
       ]
+    },
+    {
+      "file": ".claude/skills/release/SKILL.md",
+      "reason": "Cached browsers, no image (owner cards 2026-12-15 19:43 UTC, \"can we do both\", and 19:57 UTC, \"Yes, change both lines\"): the image download stalled three times and cannot be bounded",
+      "adds": [
+        "- Browser tests run in the pieces set in Settings (CLAUDE.md), with the browsers and installs restored from caches.",
+        "- Lint, typecheck, build and tests run in parallel; only the final gate job waits, to collect them. Shards are filled by the test times `main` records, and together are shown to have run every file they were given. Nothing a job can be given ready-made is installed in it: a browser job restores its browsers from a cache."
+      ],
+      "drops": [
+        "- Browser tests run in the pieces set in Settings (CLAUDE.md), with the browsers in the job's image and installs cached.",
+        "- Lint, typecheck, build and tests run in parallel; only the final gate job waits, to collect them. Shards are filled by the test times `main` records, and together are shown to have run every file they were given. Nothing a job can be given ready-made is installed in it: a browser job runs in an image pinned by digest."
+      ]
     }
   ],
   "watching": []

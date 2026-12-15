@@ -172,10 +172,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
 
-  # The browser tests, in Playwright's own image for the locked version, pinned by digest, so the job installs no
-  # browser or system library. `--user 1001` is the runner's own user, so the checkout stays writable, and
-  # `--ipc=host` keeps Chromium from running out of shared memory. They run in 10 pieces side by side (Settings in
-  # CLAUDE.md), each on its own machine, so the run takes about as long as its slowest piece instead of all of them in
+  # The browser tests, on the plain runner with Playwright's own browsers for the locked version and their system
+  # packages restored from caches by `.github/actions/setup-browsers`, so a warm run downloads nothing from outside
+  # GitHub (`docs/superpowers/specs/2026-12-15-cached-browsers-design.md`). They run in 10 pieces side by side
+  # (Settings in CLAUDE.md), each on its own machine, so the run takes about as long as its slowest piece instead of all of them in
   # a row (6.4 minutes in one piece on main 7c74fdd). Each piece chooses the same tests and the same split, filled
   # by how long each piece will really take (`scripts/select-browser-tests.ts`), runs its share two files at a time
   # and then its `alone` files one at a time, and keeps its reports and its manifest for `browser-all`. A list with nothing to run calls no Playwright and
@@ -184,17 +184,15 @@ jobs:
     needs: plan
     if: needs.plan.outputs.docs != 'true' && needs.plan.outputs.browser == 'true'
     name: browser ${{ matrix.piece }} of 10
-    # The image download below counts against the limit and has stalled for minutes (owner, 2026-12-15).
-    runs-on: ubuntu-latest
+    # The image's Ubuntu (noble), named, so the browser tests never move to a newer Ubuntu without a diff.
+    runs-on: ubuntu-24.04
+    # A slow download in a setup step counts against the limit and has taken minutes (owner, 2026-12-15).
     timeout-minutes: 15
     # One red piece never cancels the others, so one run names every failure (owner, 2026-12-09).
     strategy:
       fail-fast: false
       matrix:
         piece: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-    container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
-      options: --user 1001 --ipc=host
     steps:
       # Two commits deep, so the pull request's merge commit has its first parent and the diff can be read.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -202,13 +200,14 @@ jobs:
           fetch-depth: 2
       - uses: ./.github/actions/setup-pnpm
         timeout-minutes: 3
-        with:
-          where: playwright
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24.21.0
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Playwright's browsers and their system packages, from caches; a cold download is bounded here and names itself.
+      - uses: ./.github/actions/setup-browsers
+        timeout-minutes: 5
       # The newcomer journey's npm installs come from a cache of their own, so a slow registry cannot fail them
       # (`docs/superpowers/specs/2026-12-03-ci-npm-cache-design.md`). No `restore-keys`: a folder that exists means the
       # journey ran in this piece, which is the rule for saving below.
@@ -216,7 +215,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.npm-journey
-          key: npm-journey-${{ runner.os }}-v1-${{ hashFiles('packages/*/package.json', 'packages/create-automata/template/package.json') }}
+          key: npm-journey-${{ runner.os }}-v2-${{ hashFiles('packages/*/package.json', 'packages/create-automata/template/package.json') }}
       - id: select
         run: |
           echo "cores: $(nproc)"
@@ -228,8 +227,9 @@ jobs:
         if: steps.select.outputs.run == 'true'
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: reports/piece-${{ matrix.piece }}.json
-          # The container's home; the cache steps' `~` is the same folder.
-          npm_config_cache: /github/home/.npm-journey
+          # The runner's home; the cache steps' `~` is the same folder. The key is v2 because an entry saved in the
+          # old container unpacks in the wrong place here.
+          npm_config_cache: /home/runner/.npm-journey
           # On a hit, a package the cache lacks fails at once with ENOTCACHED instead of going back to the registry.
           npm_config_offline: ${{ steps.journey-cache.outputs.cache-hit == 'true' }}
       # Then the files that must not share the machine (the selector's `alone` list), one at a time.
@@ -246,7 +246,7 @@ jobs:
           echo "filled=$filled"
           echo "filled=$filled" >> "$GITHUB_OUTPUT"
         env:
-          npm_config_cache: /github/home/.npm-journey
+          npm_config_cache: /home/runner/.npm-journey
       - if: success() && steps.journey-cache.outputs.cache-hit != 'true' && steps.journey-ran.outputs.filled == 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

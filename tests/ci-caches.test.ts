@@ -1,7 +1,7 @@
 // CI asks npm's registry for pnpm and for the newcomer journey's packages only on a cold cache
 // (`docs/superpowers/specs/2026-12-03-ci-npm-cache-design.md`). These checks keep that shape from drifting.
 import { describe, expect, test } from 'bun:test'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { defaultWorkers } from '../scripts/select-browser-tests.ts'
 
@@ -55,10 +55,6 @@ describe('pnpm comes from our cached setup step', () => {
     expect(setupSteps(preview)).toBe(1)
     for (const name of ['lint', 'typecheck', 'test', 'build', 'browser']) expect(setupSteps(job(ci, name))).toBe(1)
   })
-
-  test('the browser job keeps its own pnpm cache entry, since its home folder is elsewhere', () => {
-    expect(step(browser, '- uses: ./.github/actions/setup-pnpm')).toContain('where: playwright')
-  })
 })
 
 describe("the newcomer journey's npm cache", () => {
@@ -82,7 +78,6 @@ describe("the newcomer journey's npm cache", () => {
     // Found by what it holds, not by its command, which sized runs change.
     const tests = stepHolding(browser, 'npm_config_offline:')
     expect(tests).toMatch(/^- run: pnpm test:browser /)
-    expect(tests).toContain('npm_config_cache: /github/home/.npm-journey')
     expect(tests).toContain("npm_config_offline: ${{ steps.journey-cache.outputs.cache-hit == 'true' }}")
   })
 })
@@ -177,6 +172,64 @@ describe('the number of browser pieces is the Settings line', () => {
   })
 })
 
+// The browser job downloads no image: it runs on the plain runner, and the browsers and their system packages come
+// from caches (`docs/superpowers/specs/2026-12-15-cached-browsers-design.md`). These keep it from drifting back.
+describe('the browsers come from caches, not an image', () => {
+  // Read as empty when missing, so each pin below fails on its own instead of the whole block.
+  const setupBrowsers = existsSync(join(root, '.github/actions/setup-browsers/action.yml'))
+    ? read('.github/actions/setup-browsers/action.yml')
+    : ''
+  const setupPnpm = read('.github/actions/setup-pnpm/action.yml')
+
+  test('no job runs in a container, and no workflow names the Playwright image', () => {
+    expect(ci).not.toMatch(/^\s*container:/m)
+    expect(ci).not.toContain('mcr.microsoft.com')
+  })
+
+  test("the browser job runs on the image's Ubuntu, named", () => {
+    expect(browser).toMatch(/\n {4}runs-on: ubuntu-24\.04\n/)
+  })
+
+  test('the browser job sets up the browsers once, after pnpm install, bounded at 5 minutes', () => {
+    const uses = [...browser.matchAll(/- uses: \.\/\.github\/actions\/setup-browsers\n\s+timeout-minutes: 5\n/g)]
+    expect(uses).toHaveLength(1)
+    expect(browser.match(/setup-browsers/g)).toHaveLength(1)
+    expect(browser.indexOf('setup-browsers')).toBeGreaterThan(browser.indexOf('- run: pnpm install --frozen-lockfile'))
+  })
+
+  test('setup-pnpm has one kind of job, so no `where`', () => {
+    expect(setupPnpm).not.toMatch(/^\s*where:/m)
+    expect(setupPnpm).not.toContain('inputs.where')
+    expect(ci).not.toMatch(/^\s*where:/m)
+  })
+
+  test("the newcomer journey's npm cache is in the runner's home, under a key that no container entry holds", () => {
+    expect(stepHolding(browser, 'npm_config_offline:')).toContain('npm_config_cache: /home/runner/.npm-journey')
+    expect(step(browser, '- id: journey-cache')).toContain('key: npm-journey-${{ runner.os }}-v2-')
+    expect(browser).not.toContain('/github/home')
+  })
+
+  test('both restores give up after a bounded wait and fall back to a download', () => {
+    const restores = setupBrowsers
+      .split(/\n {4}- /)
+      .filter((part) => /uses: actions\/cache\/restore@[0-9a-f]{40}/.test(part))
+    expect(restores).toHaveLength(2)
+    for (const restore of restores) expect(restore).toMatch(/SEGMENT_DOWNLOAD_TIMEOUT_MINS: '\d+'/)
+  })
+
+  test('neither cache key falls back to another entry', () => {
+    expect(setupBrowsers).not.toMatch(/^\s*restore-keys:/m)
+    expect(setupBrowsers).toContain('key: playwright-browsers-${{ runner.os }}-v1-')
+    expect(setupBrowsers).toContain('key: playwright-packages-${{ steps.version.outputs.image }}-v1-')
+  })
+
+  test('the setup fails when the three Playwright versions differ', () => {
+    const version = setupBrowsers.split(/\n {4}- /).find((part) => part.startsWith('id: version')) ?? ''
+    expect(version).toContain("devDependencies['@playwright/test']")
+    expect(version).toMatch(/for package in tools art; do[\s\S]*dependencies\['playwright-core'\][\s\S]*exit 1/)
+  })
+})
+
 // Owner, 14:03 UTC 2026-12-09: one red browser piece must not cancel the others, so one run names every failure.
 describe('every browser piece runs to its end', () => {
   test('the browser matrix does not fail fast', () => {
@@ -184,10 +237,11 @@ describe('every browser piece runs to its end', () => {
   })
 })
 
-// Owner, 2026-12-15 ("can we do both"): the image download counts against the job's limit and has stalled for 4.5 and
-// 10 minutes (`docs/superpowers/flaky/2026-12-15-playwright-image-pull-stall.md`), so a piece gets 15 minutes.
-describe('a slow image download leaves the tests their time', () => {
+// Owner, 2026-12-15 ("can we do both"): a download in a setup step counts against the job's limit; the old image's
+// stalled for 4.5 and 10 minutes (`docs/superpowers/flaky/2026-12-15-playwright-image-pull-stall.md`), so a piece
+// gets 15 minutes.
+describe('a slow download in a setup step leaves the tests their time', () => {
   test('each browser piece may run 15 minutes', () => {
-    expect(browser).toMatch(/\n {4}runs-on: ubuntu-latest\n {4}timeout-minutes: 15\n/)
+    expect(browser).toMatch(/\n {4}timeout-minutes: 15\n/)
   })
 })

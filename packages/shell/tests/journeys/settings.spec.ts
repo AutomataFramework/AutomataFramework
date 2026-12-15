@@ -7,6 +7,7 @@ import {
   focusBy,
   keptSettings,
   open,
+  openSection,
   padPress,
   padStandIn,
   pressBy,
@@ -132,6 +133,7 @@ for (const way of ['touch', 'pad', 'keys'] as const) {
     await pressBy(page, way, 'Controls')
     await screenIs(page, 'controls')
     if (way !== 'touch') {
+      await openSection(page, way === 'pad' ? 'Your buttons' : 'Your keys', way)
       await pressBy(page, way, /^Jump: (?!Add a key)/)
       await expect(page.getByRole('button', { name: 'Jump: Press a key…' })).toBeVisible()
       if (way === 'pad') await padPress(page, 3)
@@ -155,8 +157,10 @@ for (const way of ['touch', 'pad', 'keys'] as const) {
     // On the Accessibility screen the three steps go up one level each; back on Settings the frame count goes on.
     await pressBy(page, way, 'Accessibility')
     await screenIs(page, 'accessibility')
+    await openSection(page, 'Seeing', way)
     await pressBy(page, way, 'Bigger text: More')
     await pressBy(page, way, 'More contrast: More')
+    await openSection(page, 'Playing', way)
     await pressBy(page, way, 'Less motion: More')
     await backBy(page, way)
     await screenIs(page, 'settings')

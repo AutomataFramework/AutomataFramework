@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { screenSchema } from '../../../src/features/formats/formats.ts'
-import { deviceShows } from '../../../src/features/screens/when.ts'
+import { deviceShows } from '../../../src/features/shows/shows.ts'
 
 const items = [
   { type: 'button', id: 'b', label: 'x', does: 'y' },

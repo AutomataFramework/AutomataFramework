@@ -156,6 +156,7 @@ test('settings written by the shell before Nano Stores (main ea60b9d) read back 
     presetKept: {},
     layout: '',
     touchOpacity: 100,
+    gameSpeed: 100,
     palette: 0,
     readableFont: false,
     background: 70,
@@ -308,4 +309,19 @@ test('languageBefore starts empty, keeps a listed language, and drops one the ga
   expect(createSettings(store, 'g', ['en'], asks()).get('languageBefore')).toBe('')
   expect(fitsSetting('languageBefore', 3)).toBe(false)
   expect(settingNames).not.toContain('languageBefore')
+})
+
+test('Game speed starts at 100, keeps 50 to 100 in tens across visits, and reads 55 and "fast" as 100', () => {
+  const store = memory()
+  const settings = createSettings(store, 'g', ['en'], asks(), one)
+  expect(settings.get('gameSpeed')).toBe(100)
+  settings.set('gameSpeed', 70)
+  expect(createSettings(store, 'g', ['en'], asks(), one).get('gameSpeed')).toBe(70)
+  settings.set('gameSpeed', 50)
+  expect(createSettings(store, 'g', ['en'], asks(), one).get('gameSpeed')).toBe(50)
+  for (const odd of ['55', '"fast"', '"70"', '40', '110', '0']) {
+    const kept = memory({ 'automata:g:settings': `{"gameSpeed":${odd}}` })
+    expect(createSettings(kept, 'g', ['en'], asks(), one).get('gameSpeed')).toBe(100)
+  }
+  expect(settingNames).toContain('gameSpeed')
 })

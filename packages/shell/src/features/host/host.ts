@@ -146,6 +146,50 @@ export type Host = {
   sharpScreen: boolean
   /** The page lets the game buzz and the device can: a phone or tablet whose browser can vibrate it. */
   canBuzz: boolean
+  /** The replay's viewer: what its bar reads, and the one table of commands the bar, keys and pad call. */
+  replay: Replay
+  /** True while a finished round is kept to watch again: a button whose `when` is `has-replay` shows. */
+  hasReplay: ReadableAtom<boolean>
+  /** What has the focus on a screen, so the controls strip says what it does: a drop-down's heading, a slider, else. */
+  focusKind: WritableAtom<'open' | 'closed' | 'slider' | 'other'>
+  /** Where a saved video or picture of the replay goes. */
+  files: Files
+  /** Saves the replay as a video, or the moment shown as a picture. */
+  film: Film
+}
+
+/**
+ * Saving a replay (board 4b): the moment shown as a PNG, or the whole round as an MP4, through `files`. `saving` is how
+ * far a video has got, in ticks, or null; `saved` what was just saved, for two seconds.
+ */
+export type Film = {
+  /** The browser can make an H.264 video of the canvas: else the film camera is not shown. Known after `check`. */
+  canVideo: ReadableAtom<boolean>
+  saving: ReadableAtom<{ done: number; all: number } | null>
+  saved: ReadableAtom<'video' | 'picture' | null>
+  check(): Promise<void>
+  saveVideo(): Promise<void>
+  savePicture(): Promise<void>
+  /** Ends the video being made at once: nothing is saved. */
+  stop(): void
+}
+
+/**
+ * The one seam for a file the player saves. Not sandboxed: the browser's downloads. Sandboxed (a game played inside
+ * a host such as Ruken): handed to the host only, never to the device; `hostName` is the name its words use.
+ */
+export type Files = { sandboxed: boolean; hostName?: string; saveFile(file: Blob, name: string): Promise<void> }
+
+/** A replay's bar: playing, paused or ended; the ticks it runs between and the one shown; its speed; its dots. */
+type Replay = {
+  mode: ReadableAtom<'playing' | 'paused' | 'ended'>
+  at: ReadableAtom<{ first: number; now: number; last: number }>
+  speed: ReadableAtom<'slow' | 'normal' | 'fast'>
+  marks: ReadableAtom<number[]>
+  command(
+    name: 'play-or-pause' | 'jump-back' | 'jump-forward' | 'slower' | 'faster' | 'close' | 'go-to',
+    tick?: number,
+  ): void
 }
 
 /** What the shell shows right now. */
@@ -154,3 +198,4 @@ export type View =
   | { kind: 'screen'; screen: Screen; asking?: undefined }
   | { kind: 'ask'; word: string }
   | { kind: 'play' }
+  | { kind: 'replay' }

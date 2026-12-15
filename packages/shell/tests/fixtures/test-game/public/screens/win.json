@@ -15,6 +15,13 @@
     },
     {
       "type": "button",
+      "id": "watch-replay",
+      "label": "watchReplay",
+      "does": "watch-replay",
+      "when": "has-replay"
+    },
+    {
+      "type": "button",
       "id": "play-again",
       "label": "playAgain",
       "does": "new-game"

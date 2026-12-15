@@ -7,6 +7,7 @@ import {
   expect,
   framed,
   open,
+  openSection,
   padPress,
   padStandIn,
   pause,
@@ -49,6 +50,7 @@ for (const way of ['keys', 'pad'] as const) {
     // Two levels deep: each screen gives back its own place.
     await pressBy(page, way, 'Accessibility')
     await screenIs(page, 'accessibility')
+    await openSection(page, 'Seeing', way)
     await pressBy(page, way, 'Colours')
     await screenIs(page, 'colours')
     await backBy(page, way)
@@ -89,6 +91,7 @@ test('a part given back in a short box at the biggest text size is whole and cle
     await screenIs(page, 'menu')
     await pressBy(page, 'keys', 'Settings')
     await pressBy(page, 'keys', 'Accessibility')
+    await openSection(page, 'Seeing', 'keys')
     await pressBy(page, 'keys', 'Colours')
     await screenIs(page, 'colours')
     await backBy(page, 'keys')

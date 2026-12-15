@@ -1,4 +1,5 @@
 import type { Change } from '@automataframework/core'
+import { debugFrame } from '../debug-frame/frame.ts'
 
 /** What the debug window shows, read fresh each frame. */
 export type DebugRead = {
@@ -19,6 +20,8 @@ export type DebugRead = {
   sets: [groupAndSet: string, ms: number][]
   /** The game's own named timers (`timed`), in milliseconds, from the last time each ran. */
   timers: [name: string, ms: number][]
+  /** The debug window's own speed, 1 at Normal. */
+  speed: number
 }
 
 /** What the debug window's buttons do. */
@@ -28,7 +31,12 @@ export type DebugActions = {
   /** One tick while held still. */
   stepOnce(): void
   send(event: string): void
+  /** Sets the debug window's speed, 0.01 to 10. */
+  setSpeed(speed: number): void
 }
+
+/** The Speed line's value: the speed as a whole percent, held between 1% and 10 times. */
+export const speedPercent = (speed: number): number => Math.min(1000, Math.max(1, Math.round(speed * 100)))
 
 /** True when the page's address asks for the debug window: `?debug`. */
 export const wantsDebug = (search: string): boolean => new URLSearchParams(search).has('debug')
@@ -36,6 +44,7 @@ export const wantsDebug = (search: string): boolean => new URLSearchParams(searc
 /** The lines the debug window shows, in order: the same text a test reads. */
 export function debugLines(now: DebugRead): string[] {
   return [
+    ...(now.speed === 1 ? [] : [`speed ${speedPercent(now.speed)}%`]),
     `fps ${Math.round(now.fps)} (lowest ${Math.round(now.lowest)}, worst frame ${Math.round(now.worstMs)} ms)`,
     `tick ${now.tick}`,
     `hash ${now.hash.slice(0, 12)}`,
@@ -84,9 +93,9 @@ const runOrder = (group: string): number => {
 }
 
 /**
- * The `?debug` window, on Dear ImGui (jsimgui), in its own small canvas over the game's top-left corner, so the game
- * keeps every other touch. The library is loaded here, with a dynamic import, only when `?debug` asks for it: a player
- * never downloads it. Gives back what the tests read: the lines shown, and where each button is on the page.
+ * The `?debug` window, on Dear ImGui (jsimgui), in its own canvas under the bar of `debugFrame`, so the game keeps every
+ * other touch. The library is loaded here, with a dynamic import, only when `?debug` asks for it: a player never
+ * downloads it. Gives back what the tests read: the lines shown, and where each button is on the page.
  */
 export async function openDebug(parts: {
   box: HTMLElement
@@ -97,55 +106,92 @@ export async function openDebug(parts: {
   /** The last changes to the game state, newest first (`recordChanges`). */
   changes(): Change[]
 }) {
-  const { ImGui, ImGuiCond, ImGuiImplWeb, ImVec2 } = await import('@mori2003/jsimgui')
+  const { ImGui, ImGuiCond, ImGuiImplWeb, ImGuiSliderFlags, ImGuiWindowFlags, ImVec2 } =
+    await import('@mori2003/jsimgui')
   const canvas = document.createElement('canvas')
-  canvas.className = 'automata-debug'
-  canvas.style.cssText = 'position:absolute;left:0;top:0;width:420px;height:420px;z-index:10;touch-action:none'
-  parts.box.append(canvas)
+  const onPage = debugFrame(parts.box, canvas)
   await ImGuiImplWeb.Init({ canvas, backend: 'webgl2' })
+  const fixed =
+    ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoSavedSettings
   let frozen = false
   let lines: string[] = []
   let rows: { change: Change; label: string }[] = []
   let picked: Change | undefined
-  const buttons = new Map<string, { x: number; y: number }>()
+  const speed: [number] = [100]
+  const buttons = new Map<string, { x: number; y: number; left: number; right: number }>()
+  /** Each button's width in the window, kept from the frame before (the library's text measure reads 0 here). */
+  const widths = new Map<string, number>()
+  /** Frames drawn since it opened: the first lays the buttons out with no widths yet, so places count from the second. */
+  let drawn = 0
   /**
-   * Draws a button (or a tab or a row) and notes where it sits under `name`, in page pixels, so a test can press it
-   * with the mouse.
+   * Draws a button (or a tab, a row or the slider) and notes where it sits under `name`, in page pixels, so a test can
+   * press it with the mouse.
    */
   const noted = (label: string, draw = (): boolean => ImGui.Button(label), name = label): boolean => {
     const pressed = draw()
     const min = ImGui.GetItemRectMin()
     const max = ImGui.GetItemRectMax()
+    widths.set(name, max.x - min.x)
     const box = canvas.getBoundingClientRect()
     const scale = box.width / (canvas.clientWidth || 1)
-    buttons.set(name, { x: box.left + ((min.x + max.x) / 2) * scale, y: box.top + ((min.y + max.y) / 2) * scale })
+    const [left, right] = [box.left + min.x * scale, box.left + max.x * scale]
+    if (drawn > 1) buttons.set(name, { x: (left + right) / 2, y: box.top + ((min.y + max.y) / 2) * scale, left, right })
     return pressed
   }
+  /** The next button goes beside the last one when it fits in the window, else on a new line. */
+  const besideIfRoom = (label: string): void => {
+    const style = ImGui.GetStyle()
+    const right = ImGui.GetItemRectMax().x + style.ItemSpacing.x + (widths.get(label) ?? 0)
+    if (right <= canvas.clientWidth - style.WindowPadding.x - style.ScrollbarSize) ImGui.SameLine()
+  }
+  /** Hold still, Step one tick and the game's events, then the Speed line: all above the lines, so none moves. */
+  const buttonRows = (): void => {
+    // Go on takes Hold still's width, so the buttons beside it stay put.
+    const label = frozen ? 'Go on' : 'Hold still'
+    if (noted(label, () => ImGui.Button(label, new ImVec2(frozen ? (widths.get('Hold still') ?? 0) : 0, 0)))) {
+      frozen = !frozen
+      parts.actions.freeze(frozen)
+    }
+    ImGui.SameLine()
+    if (noted('Step one tick')) parts.actions.stepOnce()
+    for (const event of parts.events) {
+      besideIfRoom(event)
+      if (noted(event)) parts.actions.send(event)
+    }
+    ImGui.Text('Speed')
+    ImGui.SameLine()
+    ImGui.SetNextItemWidth(Math.min(200, canvas.clientWidth / 2))
+    const flags = ImGuiSliderFlags.Logarithmic | ImGuiSliderFlags.AlwaysClamp
+    if (noted('Speed', () => ImGui.SliderInt('##speed', speed, 1, 1000, '%d%%', flags)))
+      parts.actions.setSpeed(speed[0] / 100)
+    ImGui.SameLine()
+    if (noted('Normal')) parts.actions.setSpeed(1)
+    ImGui.Separator()
+  }
   const frame = (): void => {
+    const now = parts.read()
+    lines = debugLines(now)
+    speed[0] = speedPercent(now.speed)
+    // Only what is drawn this frame can be pressed, so the notes start over each frame; folded, nothing is drawn.
+    buttons.clear()
+    // `###` keeps a row's id to its place, so a row whose count goes up every tick can still be clicked.
+    rows = parts.changes().map((change, index) => ({ change, label: `${changeRow(change)}###row ${index}` }))
+    drawn = onPage.open() ? drawn + 1 : 0
+    if (drawn > 0) draw()
+    requestAnimationFrame(frame)
+  }
+  const draw = (): void => {
     const ratio = globalThis.devicePixelRatio || 1
     canvas.width = Math.round(canvas.clientWidth * ratio)
     canvas.height = Math.round(canvas.clientHeight * ratio)
     ImGuiImplWeb.BeginRender()
-    ImGui.SetNextWindowPos(new ImVec2(8, 8), ImGuiCond.FirstUseEver)
-    ImGui.SetNextWindowSize(new ImVec2(canvas.clientWidth - 16, canvas.clientHeight - 16), ImGuiCond.FirstUseEver)
-    ImGui.Begin('Debug')
-    lines = debugLines(parts.read())
-    // Only what is drawn this frame can be pressed, so the notes start over each frame.
-    buttons.clear()
-    // `###` keeps a row's id to its place, so a row whose count goes up every tick can still be clicked.
-    rows = parts.changes().map((change, index) => ({ change, label: `${changeRow(change)}###row ${index}` }))
+    ImGui.SetNextWindowPos(new ImVec2(0, 0), ImGuiCond.Always)
+    ImGui.SetNextWindowSize(new ImVec2(canvas.clientWidth, canvas.clientHeight), ImGuiCond.Always)
+    ImGui.Begin('Debug', null, fixed)
     ImGui.BeginTabBar('tabs')
     if (noted('Now', () => ImGui.BeginTabItem('Now'))) {
-      // The two buttons first, so a long list of times never pushes them out of sight.
-      if (noted(frozen ? 'Go on' : 'Hold still')) {
-        frozen = !frozen
-        parts.actions.freeze(frozen)
-      }
-      ImGui.SameLine()
-      if (noted('Step one tick')) parts.actions.stepOnce()
+      buttonRows()
       for (const line of lines) ImGui.Text(line)
-      ImGui.Separator()
-      for (const event of parts.events) if (noted(event)) parts.actions.send(event)
       ImGui.EndTabItem()
     }
     // The last changes to the game state, newest first; the one picked shows its value before and after under them.
@@ -163,7 +209,6 @@ export async function openDebug(parts: {
     ImGui.EndTabBar()
     ImGui.End()
     ImGuiImplWeb.EndRender()
-    requestAnimationFrame(frame)
   }
   requestAnimationFrame(frame)
   return {
@@ -173,8 +218,8 @@ export async function openDebug(parts: {
       rows: rows.map((row) => row.label),
       picked: picked ? changeDetail(picked) : [],
     }),
-    /** Where a button is on the page, by its label; a row of changes by `row` and its place, such as `row 0`. */
-    at: (label: string): { x: number; y: number } | undefined => buttons.get(label),
+    /** Where a button is on the page, by its label, with its left and right edges; a row of changes by `row 0` on. */
+    at: (label: string): { x: number; y: number; left: number; right: number } | undefined => buttons.get(label),
     frozen: (): boolean => frozen,
   }
 }

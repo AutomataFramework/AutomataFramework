@@ -111,6 +111,48 @@ test('check: a screen whose small line over the title (above) names a word nobod
   expect(result.said).toContain('public/screens/menu.json, line 5: It names the word "notAWord"')
 })
 
+/** The menu screen holding one drop-down (step 8, criterion 17), and what `automata check` says of it. */
+async function checkedSection(...items: Record<string, unknown>[]): Promise<{ code: number; said: string }> {
+  const dir = gameWith('#000000')
+  write(dir, 'public/screens/menu.json', { format: 1, id: 'menu', kind: 'screen', items })
+  return cli(dir, ['check'])
+}
+const playRow = { type: 'button', id: 'go', label: 'play', does: 'new-game' }
+
+test('check: a drop-down inside a drop-down fails, naming the screen file and its line', async () => {
+  const inner = { type: 'section', id: 'inner', label: 'play', items: [playRow] }
+  // A row named "inner" comes first, so only the drop-down's own line is right (line 19, not 8).
+  const result = await checkedSection(
+    { ...playRow, id: 'inner' },
+    { type: 'section', id: 'outer', label: 'play', items: [inner] },
+  )
+  expect(result.code).toBe(1)
+  expect(result.said).toContain('public/screens/menu.json, line 19: The drop-down "inner" is inside')
+})
+
+test('check: a drop-down with no rows fails, naming the screen file and its line', async () => {
+  // A row of the same name comes first: the line is the drop-down's own, 14, never the row's, 8.
+  const result = await checkedSection(playRow, { type: 'section', id: 'go', label: 'play', items: [] })
+  expect(result.code).toBe(1)
+  expect(result.said).toContain('public/screens/menu.json, line 14: The drop-down "go" has no rows')
+})
+
+test("check: a drop-down's heading word (label or padLabel) nobody wrote fails at its line", async () => {
+  const label = await checkedSection({ type: 'section', id: 'keys', label: 'notAWord', items: [playRow] })
+  expect(label.code).toBe(1)
+  expect(label.said).toContain('public/screens/menu.json, line 9: It names the word "notAWord"')
+  const pad = await checkedSection({
+    type: 'section',
+    id: 'keys',
+    label: 'play',
+    padLabel: 'padWord',
+    items: [playRow],
+  })
+  expect(pad.code).toBe(1)
+  expect(pad.said).toContain('It names the word "padWord"')
+  expect((await checkedSection({ type: 'section', id: 'keys', label: 'play', items: [playRow] })).code).toBe(0)
+})
+
 test('check: a skill changed by hand fails, and --fix puts it back', () => {
   const source = mkdtempSync(join(tmpdir(), 'skills-'))
   write(source, 'make-a-game/SKILL.md', '# Make a game\n')

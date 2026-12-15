@@ -6,6 +6,7 @@ import {
   expect,
   keptSettings,
   open,
+  openSection,
   padPress,
   padStandIn,
   pressBy,
@@ -37,20 +38,27 @@ for (const way of ['touch', 'pad', 'keys'] as const) {
     await screenIs(page, 'accessibility')
     const shell = page.locator('.automata-shell')
 
-    // Help seeing: bigger words, stronger colours, menus read out loud and helper sounds.
+    // Help seeing: bigger words, stronger colours, menus read out loud and helper sounds. Step 8: the presets are in
+    // "Quick help" and the rows they set in the other drop-downs, each opened first.
+    await openSection(page, 'Quick help', way)
     await pressBy(page, way, 'Help seeing')
     await expect(page.getByRole('switch', on('Help seeing'))).toHaveAttribute('aria-checked', 'true')
     await expect(shell).toHaveClass(/text-2 contrast-1/)
+    await openSection(page, 'Hearing and speech', way)
     await expect(page.getByRole('switch', on('Read menus out loud'))).toHaveAttribute('aria-checked', 'true')
     await expect(page.getByRole('switch', on('Helper sounds'))).toHaveAttribute('aria-checked', 'true')
     // A preset is a starting point: one step smaller, and the preset stays on.
+    await openSection(page, 'Seeing', way)
     await pressBy(page, way, 'Bigger text: Less')
     await expect(shell).toHaveClass(/text-1 contrast-1/)
+    await openSection(page, 'Quick help', way)
     await expect(page.getByRole('switch', on('Help seeing'))).toHaveAttribute('aria-checked', 'true')
 
     // Help hearing: sounds shown as words. Help with buttons: tap instead of hold, the biggest on-screen buttons.
     await pressBy(page, way, 'Help hearing')
+    await openSection(page, 'Hearing and speech', way)
     await expect(page.getByRole('switch', on('Show sounds as words'))).toHaveAttribute('aria-checked', 'true')
+    await openSection(page, 'Quick help', way)
     await pressBy(page, way, 'Help with buttons')
     await expect(page.getByRole('switch', on('Help with buttons'))).toHaveAttribute('aria-checked', 'true')
 
@@ -81,6 +89,7 @@ for (const way of ['touch', 'pad', 'keys'] as const) {
     })
     await screenIs(page, 'accessibility')
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+    await openSection(page, 'Quick help', way)
     await pressBy(page, way, 'Help seeing')
     await expect(page.getByRole('switch', on('Help seeing'))).toHaveAttribute('aria-checked', 'false')
     await expect(shell).toHaveClass(/text-1 contrast-0/)

@@ -4,12 +4,14 @@ import type { Events } from '../bus/bus.ts'
 import { somethingWentWrong } from '../error/error.ts'
 import { type createFlow, nextEpisodeName } from '../flow/flow.ts'
 import { createTimedScreen, takesFocus } from '../flow/timed.ts'
+import { reveal } from '../fold/drop.ts'
 import type { Hud, Screen } from '../formats/formats.ts'
 import type { Dialog } from '../parts/parts.ts'
 import type { View } from '../host/host.ts'
 import { readPath } from '../hud/read-path.ts'
 import { type Session, debugShowing } from '../play/session.ts'
 import type { PadCommand, createPadReader } from '../remap/pad.ts'
+import type { Viewer } from '../replay/viewer.ts'
 import { createPlaces } from './places.ts'
 
 // Until the screens hand over what a pad press does, a press does nothing.
@@ -50,6 +52,10 @@ export function createNavigator(options: {
   word(name: string, inputs?: Record<string, unknown>): string
   /** On a device with a mouse, play pauses when the window is left; false when the page file turns it off. */
   pauseWhenAway?: boolean
+  /** The replay's viewer, which `watch-replay` opens over the screen that asked. */
+  viewer: Viewer
+  /** How fast game time runs now (`speedOf`). */
+  speed(): number
 }) {
   const { flow, session, events } = options
   const view = atom<View>({ kind: 'none' })
@@ -72,7 +78,7 @@ export function createNavigator(options: {
 
   /** Reads what the HUD shows from the state, and sets its values only when one of them changed. */
   function refreshHud(): void {
-    if (!playing) return
+    if (!playing && view.get().kind !== 'replay') return
     const next = (hud?.items ?? []).map((item) => readPath(session.state(), item.shows))
     if (next.join('\u0000') === hudValues.get().join('\u0000')) return
     hudSets += 1
@@ -136,7 +142,7 @@ export function createNavigator(options: {
     const kept = comeBackTo > 0 ? (viewButtons()[comeBackTo] as HTMLButtonElement | undefined) : undefined
     comeBackTo = 0
     // A part given back low in a long list is scrolled clear of the list's fade, as an arrow press would.
-    if (kept && !kept.disabled) return (kept.focus({ preventScroll: true }), kept.scrollIntoView({ block: 'nearest' }))
+    if (kept && !kept.disabled) return (kept.focus({ preventScroll: true }), reveal(kept))
     options.root
       .querySelector<HTMLElement>('button.item:enabled, button.key:enabled, button.step:enabled, .splash')
       ?.focus({ preventScroll: true })
@@ -260,8 +266,27 @@ export function createNavigator(options: {
     show()
   }
 
+  // The screen's part that opened the replay: the focus goes back to it when the replay closes.
+  let replayFrom = -1
+  /** Shows the kept round over the screen that asked; the flow stays where it is and hears nothing from it. */
+  function watchReplay(): void {
+    const port = session.replay()
+    if (!port) return
+    replayFrom = viewButtons().indexOf(document.activeElement as HTMLElement)
+    timed.stop()
+    view.set({ kind: 'replay' })
+    options.viewer.open(port)
+  }
+  /** The viewer closed it: the game is back at the round's end, and the screen that opened it shows again. */
+  function replayClosed(): void {
+    comeBackTo = Math.max(0, replayFrom)
+    show()
+  }
+
   function send(event: string): void {
     if (failed) return onFailed(event)
+    if (view.get().kind === 'replay') return
+    if (event === 'watch-replay' && !flow.handles('watch-replay')) return watchReplay()
     if (answerAsked(event)) return
     // A splash that holds its skip takes none until its time.
     if (event === 'skip' && !timed.canSkip.get()) return
@@ -350,8 +375,9 @@ export function createNavigator(options: {
     setPadScroll: (scroll: (pixels: number) => void): void => void (padScroll = scroll),
     /** How many times the HUD's values were set: only when one of them changed. */
     hudSets: (): number => hudSets,
-    /** How many steps of the flow Back would undo (a question counts). */
-    depth: (): number => flow.depth(),
+    /** How many steps of the flow Back would undo (a question counts, and so does a replay). */
+    depth: (): number => flow.depth() + Number(view.get().kind === 'replay'),
+    replayClosed,
     /** Starts the game's loop; the game steps only while the player is playing. */
     run(): { pause(): void; resume(): void } {
       // The HUD hears the game's store (Observer): a `setKey` on a value it shows is on it at once.
@@ -360,6 +386,8 @@ export function createNavigator(options: {
       })
       loop = session.start({
         playing: () => playing,
+        replay: () => void (view.get().kind === 'replay' && options.viewer.step()),
+        speed: options.speed,
         ended: (outcome) => send(outcome),
         drawn(): void {
           options.drawn()
@@ -389,6 +417,9 @@ export function createNavigator(options: {
     hidden(isHidden: boolean): void {
       if (isHidden) {
         loop?.pause()
+        // A replay left playing waits, paused where it was, for the person to come back.
+        if (view.get().kind === 'replay' && options.viewer.mode.get() === 'playing')
+          options.viewer.command('play-or-pause')
         if (playing && !failed) session.save()
         if (playing) send('pause')
       } else if (!failed) loop?.resume()

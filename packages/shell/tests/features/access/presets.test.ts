@@ -35,6 +35,7 @@ const start: Settings = {
   presetKept: {},
   layout: '',
   touchOpacity: 100,
+  gameSpeed: 100,
 }
 const places = [
   { x: 0.2, y: 0.8, size: 1 },

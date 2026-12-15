@@ -8,6 +8,7 @@ import {
   frames,
   keptSettings,
   open,
+  openSection,
   padHold,
   padStandIn,
   players,
@@ -168,6 +169,7 @@ test('Jump remapped with the mouse to a middle click plays that way, and the con
   // oxlint-disable-next-line no-await-in-loop -- one screen after another
   for (const event of ['skip', 'settings', 'controls']) await send(page, event)
   await screenIs(page, 'controls')
+  await openSection(page, 'Your keys')
   // After the mouse is used on the screen, the key caps show clicks.
   await page
     .getByRole('button', { name: /^Jump: / })
@@ -201,6 +203,8 @@ test('Jump remapped with the mouse to a middle click plays that way, and the con
 
   // oxlint-disable-next-line no-await-in-loop -- one screen after another
   for (const event of ['pause', 'settings', 'controls']) await send(page, event)
+  await screenIs(page, 'controls')
+  await openSection(page, 'Your keys')
   await page.getByRole('button', { name: 'Put the controls back' }).click()
   await expect(page.getByRole('button', { name: 'Jump: Right click' })).toBeVisible()
   const kept = (await keptSettings(page)).bindings as { mouse: Record<string, string[]> }[]
@@ -296,6 +300,8 @@ test('Jump given the left arrow swaps with move: Space walks left, the right arr
   test.skip(await isTouch(page), 'keys are walked on the computer')
   // oxlint-disable-next-line no-await-in-loop -- one screen after another
   for (const event of ['skip', 'settings', 'controls']) await send(page, event)
+  await screenIs(page, 'controls')
+  await openSection(page, 'Your keys')
   await page.getByRole('button', { name: 'Jump: Space' }).click()
   await page.keyboard.press('ArrowLeft')
   await expect(page.getByRole('button', { name: 'Jump: ←' })).toBeVisible()
@@ -328,6 +334,8 @@ test('Jump given the left arrow swaps with move: Space walks left, the right arr
   // Jump moves on to J: the left arrow is nobody's, so it goes back to move.
   // oxlint-disable-next-line no-await-in-loop -- one screen after another
   for (const event of ['pause', 'settings', 'controls']) await send(page, event)
+  await screenIs(page, 'controls')
+  await openSection(page, 'Your keys')
   await page.getByRole('button', { name: 'Jump: ←' }).click()
   await page.keyboard.press('KeyJ')
   await expect(page.getByRole('button', { name: 'Jump: J' })).toBeVisible()
@@ -339,6 +347,8 @@ test('Jump given the left arrow swaps with move: Space walks left, the right arr
 
   // oxlint-disable-next-line no-await-in-loop -- one screen after another
   for (const event of ['pause', 'settings', 'controls']) await send(page, event)
+  await screenIs(page, 'controls')
+  await openSection(page, 'Your keys')
   await page.getByRole('button', { name: 'Put the controls back' }).click()
   // A click put them back, so the key caps now show clicks: what is kept says the keys came back.
   await expect(page.getByRole('button', { name: 'Jump: Right click' })).toBeVisible()
@@ -365,6 +375,7 @@ test("after a swap, move's keys fit inside their row in Spanish at the biggest t
   // oxlint-disable-next-line no-await-in-loop -- one screen after another
   for (const event of ['skip', 'settings', 'controls']) await send(page, event)
   await screenIs(page, 'controls')
+  await openSection(page, 'Tus teclas')
   const moveRow = page.locator('.item.bind').first()
   await expect(moveRow).toContainText('Izquierda Space, derecha →, arriba ↑, abajo ↓')
   const fit = await moveRow.evaluate((row) => {

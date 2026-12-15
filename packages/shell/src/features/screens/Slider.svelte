@@ -2,7 +2,7 @@
   import { getContext } from 'svelte'
   import { shape } from '../theme/shape.ts'
   import type { Host } from '../host/host.ts'
-  import type { Item } from '../formats/formats.ts'
+  import { type Item, sliderRanges } from '../formats/formats.ts'
   import * as ui from '../theme/classes.ts'
 
   let {
@@ -13,20 +13,21 @@
   const host = getContext<Host>('host')
   const { t } = host
   const input = $derived(`slider-${item.id}`)
-  // The buttons never fade out of sight: how much they show goes down to 30.
-  const lowest = $derived(item.setting === 'touchOpacity' ? 30 : 0)
+  // Each slider's lowest value and step from the table (0 to 100 in fives when it has no line there).
+  const range = $derived(sliderRanges[item.setting] ?? { lowest: 0, step: 5 })
+  const lowest = $derived(range.lowest)
 </script>
 
 <label class="item slider {ui.slider}" for={input} use:shape={{ corner: host.look.corners.button }}>
   <span class="lbl {ui.label}">{$t(item.label)}</span>
-  <span class="out {ui.out}">{value}</span>
+  <span class="out {ui.out}">{value}{range.percent ? '%' : ''}</span>
   <input
     id={input}
     type="range"
     class={ui.range}
     min={lowest}
     max="100"
-    step="5"
+    step={range.step}
     {value}
     aria-label={$t(item.label)}
     style:--p="{((value - lowest) / (100 - lowest)) * 100}%"
@@ -35,7 +36,7 @@
       if (e.pointerType !== 'touch') return
       const r = e.currentTarget.getBoundingClientRect()
       const share = Math.min(1, Math.max(0, (e.clientX - r.left - 14) / (r.width - 28)))
-      onchange(Math.round((lowest + share * (100 - lowest)) / 5) * 5)
+      onchange(lowest + Math.round((share * (100 - lowest)) / range.step) * range.step)
     }}
     oninput={(e) => onchange(Number(e.currentTarget.value))}
   />

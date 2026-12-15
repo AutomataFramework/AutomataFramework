@@ -551,8 +551,12 @@ test('criterion 11: ?debug shows the debug window, its lines and buttons work; w
   // The test game has things and systems, so after them come its things per trait and its group and set times
   // (what each says is checked in things.spec.ts).
   expect(lines.slice(7).every((line) => /^(things |time |  )/.test(line))).toBe(true)
-  await expect(page.locator('canvas.automata-debug')).toBeVisible()
+  // It starts folded as a bar; a click opens it.
+  await expect(page.locator('.automata-debug canvas')).toBeHidden()
+  await page.locator('.automata-debug > button').click()
+  await expect(page.locator('.automata-debug canvas')).toBeVisible()
   // Its event button sends the flow's event: skip leaves the splash.
+  await page.waitForFunction(() => window['__automata'].debug?.at('skip') !== undefined)
   const at = await page.evaluate(() => window['__automata'].debug?.at('skip'))
   expect(at).toBeTruthy()
   await page.mouse.click(at?.x ?? 0, at?.y ?? 0)
@@ -561,13 +565,7 @@ test('criterion 11: ?debug shows the debug window, its lines and buttons work; w
   // Hold still stops the ticks; Step one tick moves exactly one.
   await send(page, 'new-game')
   await screenIs(page, 'play')
-  // Play's first tick adds the update and late times, which push the buttons down the window; the place of a button
-  // is noted as the window draws it, so it is read only once the window has drawn those lines, or the click lands on
-  // the line where the button was on the menu.
-  await page.waitForFunction(() => {
-    const shown = window['__automata'].debug?.lines() ?? []
-    return shown.includes('screen play') && shown.some((line) => line.startsWith('time late '))
-  })
+  await page.waitForFunction(() => window['__automata'].debug?.lines().includes('screen play'))
   const hold = await page.evaluate(() => window['__automata'].debug?.at('Hold still'))
   await page.mouse.click(hold?.x ?? 0, hold?.y ?? 0)
   // Once pressed, the button reads Go on.
@@ -577,6 +575,8 @@ test('criterion 11: ?debug shows the debug window, its lines and buttons work; w
   expect(await page.evaluate(() => window['__automata'].state().tick)).toBe(held)
   const step = await page.evaluate(() => window['__automata'].debug?.at('Step one tick'))
   await page.mouse.click(step?.x ?? 0, step?.y ?? 0)
+  // The step lands on the next frame the loop runs: wait for it, then see that no second one follows (DBG-n2).
+  await page.waitForFunction((one) => window['__automata'].state().tick === one, held + 1)
   await frames(page, 5)
   expect(await page.evaluate(() => window['__automata'].state().tick)).toBe(held + 1)
 })
@@ -596,6 +596,8 @@ test('?debug shows the worst frame, folds a key that changes every tick into one
   await screenIs(page, 'play')
   // The time counts down each tick: more than the list's 20 rows, so without folding it would fill the list.
   await page.waitForFunction(() => window['__automata'].state().tick > 30)
+  await page.locator('.automata-debug > button').click()
+  await page.waitForFunction(() => window['__automata'].debug?.at('Changes') !== undefined)
   const tab = await page.evaluate(() => window['__automata'].debug?.at('Changes'))
   // A tab is picked as a person picks it: the pointer comes to rest on it, then clicks.
   await page.mouse.move(tab?.x ?? 0, tab?.y ?? 0)

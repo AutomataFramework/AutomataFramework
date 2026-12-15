@@ -15,6 +15,9 @@ export function browserSpeaker(): Speaker | undefined {
   }
 }
 
+/** A message in the language chosen, with its inputs filled in. */
+type Word = (name: string, inputs?: Record<string, string>) => string
+
 /** The words of a part as they are read: what is hidden from a screen reader (arrows, marks) is left out. */
 function spoken(part: Element): string {
   const copy = part.cloneNode(true) as Element
@@ -26,16 +29,22 @@ function spoken(part: Element): string {
 }
 
 /** What a person hears for a part of a screen: its name, then where it stands (on or off, its value, its level). */
-function describe(part: Element, word: (name: string) => string): string {
+function describe(part: Element, word: Word): string {
   const label = part.querySelector('.lbl')
   const value = part.querySelector('.val')?.textContent?.trim()
   const name = part.getAttribute('aria-label') ?? (label ? spoken(label) : spoken(part))
+  // A drop-down's heading (its `data-fold` mark, written by `fold/`): its name, then open or closed.
+  const fold = part.getAttribute('data-fold')
+  if (fold === 'open' || fold === 'closed') return word(fold === 'open' ? 'sectionOpen' : 'sectionClosed', { name })
   const checked = part.getAttribute('aria-checked')
   if (part.getAttribute('role') === 'switch' && checked !== null)
     return `${name}, ${word(checked === 'true' ? 'on' : 'off')}`
   if (value) return `${name}, ${value}`
   if (part.getAttribute('role') === 'radio' && checked === 'true') return `${name}, ${word('chosen')}`
   if (part instanceof HTMLInputElement && part.type === 'range') return `${name}, ${part.value}`
+  // A slider drawn by hand (the replay's line) says its value in words, as a screen reader reads it.
+  const valueText = part.getAttribute('aria-valuetext')
+  if (valueText) return `${name}, ${valueText}`
   const level = part.closest('.steps')?.querySelector('.stepval span')?.textContent?.trim()
   return level ? `${name}. ${level}` : name
 }
@@ -57,7 +66,7 @@ export function createNarrator(parts: {
   root: HTMLElement
   on(): boolean
   language(): string
-  word(name: string): string
+  word: Word
   speaker: Speaker | undefined
 }) {
   const { root, speaker } = parts
@@ -71,6 +80,11 @@ export function createNarrator(parts: {
     clearTimeout(titleDue)
     say(title ? `${title}. ${said}` : said)
     title = ''
+  })
+  // A drop-down's heading keeps the focus when pressed, so its new state is said once it is drawn.
+  root.addEventListener('click', (event) => {
+    const heading = (event.target as Element).closest('[data-fold]')
+    if (heading) requestAnimationFrame(() => say(describe(heading, parts.word)))
   })
   return {
     say,

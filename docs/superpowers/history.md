@@ -37,6 +37,10 @@ Closed milestones and standing permissions. Carried forward from
 - 2026-12-09, step 6 Sound's slice end at Framework ba090cb and Examples 93a29e9: the screens page
   https://claude.ai/artifact/QoJP3Ys6QiJipMHKNu8pSt and the owner's walk on it (row 6-o). Owner, 2026-12-09 18:17 UTC: "Approved for all". The notice's
   narrow side column is not part of this: the owner replaced it with a modal at 17:10 UTC (rows 6-p and 6-x).
+- 2026-12-15, step 7 Languages' slice end at Framework df54e57, Examples 19e171d (#82) and Site fe0d614: the screens page
+  https://claude.ai/artifact/D6nNccbv2gkv3k6Cq5985d and the owner's walk on it (row 7-o), with "Go on" pinned under the
+  language list (#207, mockup approved by card 11:37 UTC). Board 5's greeting chip and circle stars are kept; two-line
+  colour names with the dyslexia letters are accepted (board 8). Owner, 2026-12-15 17:51 UTC: "approved".
 
 ## Lessons
 

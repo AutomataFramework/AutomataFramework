@@ -68,7 +68,9 @@ runs:
         shopt -s nullglob
         debs=("$HOME"/playwright-packages/*.deb)
         echo "Saved packages: ${#debs[@]}"
-        if [ "${#debs[@]}" -gt 0 ]; then time sudo dpkg -i "${debs[@]}"; fi
+        # Some of the set are newer versions of the runner's own packages; apt lets dpkg set aside the old one meanwhile,
+        # and so does this.
+        if [ "${#debs[@]}" -gt 0 ]; then time sudo dpkg -i --auto-deconfigure "${debs[@]}"; fi
     - if: steps.packages.outputs.cache-hit != 'true'
       shell: bash
       run: |

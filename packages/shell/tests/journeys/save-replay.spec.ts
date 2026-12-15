@@ -251,6 +251,65 @@ for (const way of ['touch', 'keys', 'pad'] as Way[])
     }
   })
 
+// Design round F1: the saved sign wraps inside the game and stays clear of the two buttons and the cross, in the
+// longest shipped words (Spanish) at the biggest text, on a small phone and in the example's 212 px box.
+for (const viewport of [
+  { width: 360, height: 640 },
+  { width: 640, height: 212 },
+])
+  test(`11a: at ${viewport.width}x${viewport.height}, in Spanish at text 2, the saved sign is whole and clear of the buttons`, async ({
+    page,
+    served,
+  }) => {
+    test.setTimeout(60_000)
+    await page.setViewportSize(viewport)
+    await page.addInitScript(() =>
+      localStorage.setItem(
+        'automata:test-game:settings',
+        JSON.stringify({ language: 'es', languagePicked: true, textSize: 2 }),
+      ),
+    )
+    const copy = await ownCopy(served.built)
+    try {
+      await open(page, copy.url)
+      await page.evaluate(() => window['__automata'].send('skip'))
+      await page.evaluate(() => window['__automata'].send('new-game'))
+      await screenIs(page, 'play')
+      await page.evaluate(() => window['__automata'].feedRuns([[400, [{ down: [], sticks: {} }]]]))
+      await screenIs(page, 'lose')
+      await page.evaluate(() => window['__automata'].send('watch-replay'))
+      await expect(page.locator('.replay-bar')).toBeVisible()
+      await page.keyboard.press('Space')
+      await page.locator('.film-buttons button').last().dispatchEvent('click')
+      const sign = page.locator('.film-saved')
+      await expect(sign).toHaveText('Imagen guardada en este dispositivo')
+      const seen = await sign.evaluate((shown) => ({
+        sign: shown.getBoundingClientRect().toJSON() as DOMRect,
+        game: document.querySelector('.automata-shell')?.getBoundingClientRect().toJSON() as DOMRect,
+        buttons: [
+          ...document.querySelectorAll('.automata-shell .film-buttons button, .automata-shell .hud .cross'),
+        ].map((button) => button.getBoundingClientRect().toJSON() as DOMRect),
+        cut: shown.scrollWidth > shown.clientWidth + 1 || shown.scrollHeight > shown.clientHeight + 1,
+      }))
+      expect(seen.sign.left).toBeGreaterThanOrEqual(seen.game.left)
+      expect(seen.sign.right).toBeLessThanOrEqual(seen.game.right)
+      expect(seen.sign.top).toBeGreaterThanOrEqual(seen.game.top)
+      expect(seen.sign.bottom).toBeLessThanOrEqual(seen.game.bottom)
+      expect(seen.cut).toBe(false)
+      expect(seen.buttons.length).toBeGreaterThanOrEqual(2)
+      for (const button of seen.buttons) {
+        const apart =
+          seen.sign.right <= button.left ||
+          seen.sign.left >= button.right ||
+          seen.sign.bottom <= button.top ||
+          seen.sign.top >= button.bottom
+        expect(apart, `the sign ${JSON.stringify(seen.sign)} meets a button ${JSON.stringify(button)}`).toBe(true)
+      }
+    } finally {
+      await copy.close()
+    }
+  })
+
 test('11a: the two buttons are named for a screen reader, and the cross keeps its name beside them', async ({
   page,
   served,

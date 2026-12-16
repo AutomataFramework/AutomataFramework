@@ -269,6 +269,70 @@ test(
   noBars(1),
 )
 
+/** The replay's tick, the round's last, and whether it ended on the round's own hash (null before its end). */
+type Replay = { tick: number; last: number; same: boolean | null }
+const replayNow = (page: Page): Promise<Replay | null> =>
+  page.evaluate(() => (window['__automata'] as unknown as { replay(): Replay | null }).replay())
+
+test('10c criterion 5: the recorded round plays back to its own hash on a 640 by 360, a 780 by 360 and a 360 by 640 box', async ({
+  page,
+  served: game,
+}) => {
+  test.setTimeout(120_000)
+  test.skip(test.info().project.name !== 'computer', 'the rules are read the same on every profile')
+  const copy = await ownCopy(game.built)
+  changeFile(copy.dir, 'content/level.json', (level) => ({ ...level, seconds: 20 }))
+  try {
+    await page.setViewportSize({ width: 640, height: 360 })
+    await play(page, copy.url)
+    await page.evaluate(
+      (runs) => window['__automata'].feedRuns(runs),
+      [
+        [150, [{ down: [], sticks: {} }]],
+        [95, [to(300, 160)]],
+        [60, [to(420, 250)]],
+        [400, [to(520, 90)]],
+      ],
+    )
+    await screenIs(page, 'win')
+    await send(page, 'watch-replay')
+    await expect(page.locator('.replay-bar')).toBeVisible()
+    const ended: (boolean | null)[] = []
+    for (const [index, viewport] of [
+      { width: 640, height: 360 },
+      { width: 780, height: 360 },
+      { width: 360, height: 640 },
+    ].entries()) {
+      // oxlint-disable-next-line no-await-in-loop -- one box at a time, the same replay
+      await page.setViewportSize(viewport)
+      // oxlint-disable-next-line no-await-in-loop
+      if (index > 0) await page.locator('.replay-bar button.play').click()
+      // oxlint-disable-next-line no-await-in-loop
+      await expect
+        .poll(async () => {
+          const now = await replayNow(page)
+          return now !== null && now.tick < now.last
+        })
+        .toBe(true)
+      // oxlint-disable-next-line no-await-in-loop
+      await expect
+        .poll(
+          async () => {
+            const now = await replayNow(page)
+            return now !== null && now.tick === now.last
+          },
+          { timeout: 30_000 },
+        )
+        .toBe(true)
+      // oxlint-disable-next-line no-await-in-loop
+      ended.push((await replayNow(page))?.same ?? null)
+    }
+    expect(ended).toEqual([true, true, true])
+  } finally {
+    await copy.close()
+  }
+})
+
 test('10c case 2: a game that says "grows": "none" keeps its shape to the pixel, and its corners are a soft copy, neither black nor its sharp picture', async ({
   page,
   served: game,

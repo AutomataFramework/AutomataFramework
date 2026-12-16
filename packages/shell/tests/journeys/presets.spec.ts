@@ -152,25 +152,37 @@ async function helpWithButtons(page: Page): Promise<void> {
   await reopened(page)
 }
 
-test('six buttons with Help with buttons: none meet upright or in the 212 px box; sideways the main is 120 px, the others 100; off puts them back', async ({
+// Each control's width: Help with buttons may draw it bigger, never smaller.
+const widths = (controls: { width: number }[]) => controls.map((one) => Math.round(one.width))
+const noneSmaller = (now: { width: number }[], first: { width: number }[]) =>
+  widths(now).filter((width, at) => width < (widths(first)[at] ?? 0))
+
+test('six buttons with Help with buttons: none meet or shrink upright or in the 212 px box; sideways the main is 100 px, the others 80; off puts them back', async ({
   page,
   served,
 }) => {
   const copy = await withSixButtons(served.built)
   const box = await framed(served.built, { controlsBanner: true, topBar: {} }, { start: 'own', actions: sixButtons })
   try {
-    await page.setViewportSize({ width: 640, height: 360 })
+    await page.setViewportSize({ width: 360, height: 640 })
     await open(page, copy.url, '?touch')
+    const uprightBefore = await inPlay(page)
+    await page.setViewportSize({ width: 640, height: 360 })
+    await page.reload()
+    await reopened(page)
     const before = await inPlay(page)
     await helpWithButtons(page)
     const sideways = await inPlay(page)
     expect(meeting(sideways)).toEqual([])
-    expect(sideways.slice(1).map((one) => Math.round(one.width))).toEqual([120, 100, 100, 100, 100, 100])
+    // The arc as drawn has room for one size more here, not two (heldSmaller in places.test.ts).
+    expect(widths(sideways.slice(1))).toEqual([100, 80, 80, 80, 80, 80])
 
     await page.setViewportSize({ width: 360, height: 640 })
     await page.reload()
     await reopened(page)
-    expect(meeting(await inPlay(page))).toEqual([])
+    const upright = await inPlay(page)
+    expect(meeting(upright)).toEqual([])
+    expect(noneSmaller(upright, uprightBefore)).toEqual([])
 
     // Turned off, every control is back where and how big it was.
     await page.setViewportSize({ width: 640, height: 360 })

@@ -483,12 +483,12 @@ test('10c case 3: the stick and six buttons sit the same px from their corners o
     // The arc round the main button (the arc mockup).
     expect(found[0]).toEqual([
       [76, 76],
-      [66, 66],
-      [153, 51],
-      [136, 120],
-      [74, 154],
-      [202, 99],
-      [133, 189],
+      [62, 62],
+      [154, 62],
+      [127, 127],
+      [62, 154],
+      [202, 120],
+      [120, 202],
     ])
     expect(found[1]).toEqual(found[0])
     expect(found[2]).toEqual(found[0])

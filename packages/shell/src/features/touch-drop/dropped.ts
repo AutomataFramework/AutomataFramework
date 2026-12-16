@@ -1,11 +1,14 @@
 // Where a control the layout editor moves is kept, so it is drawn where the finger put it (critic C's I1, criterion 16).
 import { distance2D } from '@automataframework/core'
 import type { TouchPlace } from '../settings/settings.ts'
-import { type Box, type Placed, drawnBox, gridPx, moved, pauseOf, shown } from '../touch-places/places.ts'
+import { type Box, type Placed, drawnBox, gridPx, moved, pauseOf, scaleBetween, shown } from '../touch-places/places.ts'
 
-/** How many times its distances a layout is drawn: as `grown` scales them, by the most grown control. */
+/** How many times its distances a layout is drawn: as `grown` scales them. */
 const scaled = (drawn: Placed[], all: Placed[]): number =>
-  Math.max(...drawn.map((one, i) => one.place.size / (all[i]?.place.size ?? one.place.size)))
+  scaleBetween(
+    all.map((one) => one.place),
+    drawn.map((one) => one.place),
+  )
 
 /**
  * Where control `index` is kept so it is drawn with its middle at `x`, `y`: as far again as the layout is shown smaller

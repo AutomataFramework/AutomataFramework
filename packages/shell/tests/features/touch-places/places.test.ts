@@ -59,7 +59,7 @@ test('a place is measured from a bottom corner: a wider box does not pull it awa
     const left = drawnBox(stick as Placed, box)
     const right = drawnBox(main as Placed, box)
     expect([(left.left + left.right) / 2, box.height - (left.top + left.bottom) / 2]).toEqual([76, 76])
-    expect([box.width - (right.left + right.right) / 2, box.height - (right.top + right.bottom) / 2]).toEqual([66, 66])
+    expect([box.width - (right.left + right.right) / 2, box.height - (right.top + right.bottom) / 2]).toEqual([62, 62])
   }
 })
 
@@ -120,13 +120,22 @@ test('first places: the main button is size 1 and the others 0.75, even with two
   }
 })
 
-test('grown moves every size by the levels asked and every distance by how much the most grown control grew', () => {
+test('grown moves every size by the levels asked and every distance by how much the smallest control grew', () => {
   const places = firstPlaces(withButtons(3), 'sideways')
   const [stick, main, second] = grown(places, 2)
   expect([stick?.size, main?.size, second?.size]).toEqual([1.5, 1.5, 1.25])
   // The small buttons grew most, 0.75 to 1.25: every distance grows that much, so the arc keeps its gaps.
-  expect(main?.across).toBeCloseTo((66 * 1.25) / 0.75)
-  expect(main?.up).toBeCloseTo((66 * 1.25) / 0.75)
+  expect(main?.across).toBeCloseTo((62 * 1.25) / 0.75)
+  expect(main?.up).toBeCloseTo((62 * 1.25) / 0.75)
+  // Down again undoes up exactly: a layout asked bigger, then shown smaller to fit, is never below its first places.
+  for (const levels of [1, 2])
+    for (const [at, place] of grown(grown(places, levels), -levels).entries()) {
+      expect(place.size).toBe(places[at]?.size ?? 0)
+      expect([place.across, place.up].map((n) => Math.round(n * 1000) / 1000)).toEqual([
+        places[at]?.across ?? 0,
+        places[at]?.up ?? 0,
+      ])
+    }
   expect(grown(places, -1).map((one) => one.size)).toEqual([0.75, 0.75, 0.75, 0.75])
   // A smaller step where the small buttons are already smallest keeps every distance: none of them moves closer.
   expect(grown(places, -1).map((one) => [one.across, one.up])).toEqual(places.map((one) => [one.across, one.up]))
@@ -189,10 +198,10 @@ test('first places: 8 px or more between any two, from the box edges and the pau
 })
 
 // Where a size a player asks for is held smaller because it cannot fit: buttons, box, levels asked, size of the
-// biggest control shown instead. Everything else is shown as asked. The arc (the arc mockup) is wider than the old
-// grid: on a phone held upright (360 to 390 px across) a bigger stick and arc would meet, and in an example's short
-// frame a bigger arc would reach Pause, so there the first size (or smaller) is shown; on a sideways phone the
-// biggest size is shown for up to five buttons, and for six on boxes taller than 339 px.
+// biggest control shown instead. Everything else is shown as asked. The arc as drawn (the arc mockup) is wider than
+// the old grid: upright (360 to 390 px across) a bigger stick meets a button straight left of the main one, in an
+// example's short frame a bigger arc reaches Pause, and sideways the outer ring reaches the top at the biggest size.
+// There the first sizes are shown, never smaller (the owner's card on bigger sizes decides what comes next).
 const heldSmaller = [
   '1, 640 by 212, +1: 1',
   '2, 360 by 640, +1: 1',
@@ -216,35 +225,45 @@ const heldSmaller = [
   '4, 360 by 699, +2: 1',
   '4, 390 by 844, +1: 1',
   '4, 390 by 844, +2: 1',
+  '4, 667 by 375, +2: 1.25',
+  '4, 640 by 360, +2: 1.25',
+  '4, 780 by 339, +2: 1.25',
+  '4, 686 by 339, +2: 1.25',
   '4, 640 by 212, +1: 1',
   '4, 640 by 212, +2: 1',
   '4, 760 by 240, +1: 1',
   '4, 760 by 240, +2: 1',
   '4, 700 by 260, +2: 1.25',
-  '5, 360 by 640, +1: 0.75',
-  '5, 360 by 640, +2: 0.75',
-  '5, 360 by 699, +1: 0.75',
-  '5, 360 by 699, +2: 0.75',
+  '5, 360 by 640, +1: 1',
+  '5, 360 by 640, +2: 1',
+  '5, 360 by 699, +1: 1',
+  '5, 360 by 699, +2: 1',
   '5, 390 by 844, +1: 1',
   '5, 390 by 844, +2: 1',
+  '5, 667 by 375, +2: 1.25',
+  '5, 640 by 360, +2: 1.25',
+  '5, 780 by 339, +2: 1.25',
+  '5, 686 by 339, +2: 1.25',
   '5, 640 by 212, +1: 1',
   '5, 640 by 212, +2: 1',
   '5, 760 by 240, +1: 1',
   '5, 760 by 240, +2: 1',
   '5, 700 by 260, +2: 1.25',
-  '6, 360 by 640, +1: 0.75',
-  '6, 360 by 640, +2: 0.75',
-  '6, 360 by 699, +1: 0.75',
-  '6, 360 by 699, +2: 0.75',
+  '6, 360 by 640, +1: 1',
+  '6, 360 by 640, +2: 1',
+  '6, 360 by 699, +1: 1',
+  '6, 360 by 699, +2: 1',
   '6, 390 by 844, +1: 1',
   '6, 390 by 844, +2: 1',
+  '6, 667 by 375, +2: 1.25',
+  '6, 640 by 360, +2: 1.25',
   '6, 780 by 339, +2: 1.25',
   '6, 686 by 339, +2: 1.25',
   '6, 640 by 212, +1: 1',
   '6, 640 by 212, +2: 1',
   '6, 760 by 240, +1: 1',
   '6, 760 by 240, +2: 1',
-  '6, 700 by 260, +2: 1',
+  '6, 700 by 260, +2: 1.25',
 ]
 
 test('every size a player can reach is shown with nothing meeting, and the bigger sizes really are shown (criterion 12)', () => {
@@ -259,6 +278,10 @@ test('every size a player can reach is shown with nothing meeting, and the bigge
         const drawn = shown(controls, box, pauseOf(box))
         const at = `${buttons}, ${width} by ${height}, ${levels > 0 ? '+' : ''}${levels}`
         found.push(...faults(drawn, box, at, false))
+        // Asked bigger, never drawn smaller than the first places.
+        const first = firstPlaces(withButtons(buttons), shape)
+        if (levels > 0 && drawn.some(({ place }, i) => place.size < (first[i]?.size ?? 0)))
+          found.push(`${at}: drawn below its first sizes`)
         const biggest = Math.max(...drawn.map(({ place }) => place.size))
         if (biggest !== Math.max(...asked.map((place) => place.size))) held.push(`${at}: ${biggest}`)
       }

@@ -31,21 +31,21 @@ export type BoxShape = 'upright' | 'sideways' | 'short'
 type Arc = { main: number; inner: number; outer: number; from: number; to: number }
 const table: Record<BoxShape, { stick: readonly [number, number, number]; arc: Arc }> = {
   upright: { stick: [76, 76, 1], arc: { main: 62, inner: 92, outer: 152, from: 0, to: 90 } },
-  sideways: { stick: [76, 76, 1], arc: { main: 66, inner: 88, outer: 140, from: -10, to: 85 } },
+  sideways: { stick: [76, 76, 1], arc: { main: 62, inner: 92, outer: 152, from: 0, to: 90 } },
   short: { stick: [66, 64, 0.75], arc: { main: 80, inner: 100, outer: 156, from: -25, to: 55 } },
 }
 
 /** The main button's place, then three on the inner ring, then two on the outer ring in the gaps between them. */
 function onArc({ main, inner, outer, from, to }: Arc): [number, number][] {
   const step = (to - from) / 2
-  const rings = [
+  const rings: [number, number][] = [
     [inner, from],
     [inner, from + step],
     [inner, to],
     [outer, from + step / 2],
     [outer, to - step / 2],
   ]
-  const at = ([radius = 0, degrees = 0]: number[]): [number, number] => {
+  const at = ([radius, degrees]: [number, number]): [number, number] => {
     const angle = (degrees * Math.PI) / 180
     return [Math.round(main + radius * Math.cos(angle)), Math.round(main + radius * Math.sin(angle))]
   }
@@ -105,17 +105,23 @@ export const resized = (place: TouchPlace, by: number): TouchPlace => ({ ...plac
 export const sizeLevel = (place: TouchPlace): number => levelOf(place.size)
 
 /**
+ * How many times its distances a layout resized from `before` to `after` is drawn: as much as its smallest control
+ * grew. Up, that control grows most, so the gaps hold; down, it shrinks most; and down again undoes up exactly.
+ */
+export function scaleBetween(before: TouchPlace[], after: TouchPlace[]): number {
+  const smallest = before.reduce((least, place, at) => (place.size < (before[least]?.size ?? 0) ? at : least), 0)
+  return (after[smallest]?.size ?? 1) / (before[smallest]?.size ?? 1)
+}
+
+/**
  * A layout grown as one: every control `levels` sizes bigger (or smaller), held at the ends, and every distance from
- * its corner multiplied by how much the most grown control grew, so the layout keeps its shape and its gaps.
+ * its corner multiplied by `scaleBetween`, so the layout keeps its shape and its gaps.
  */
 export function grown(places: TouchPlace[], levels: number): TouchPlace[] {
-  const by = Math.max(...places.map((place) => stepped(place.size, levels) / place.size))
-  return places.map((place) => ({
-    ...place,
-    across: place.across * by,
-    up: place.up * by,
-    size: stepped(place.size, levels),
-  }))
+  const sized = places.map((place) => ({ ...place, size: stepped(place.size, levels) }))
+  const by = scaleBetween(places, sized)
+  // `sized` is this call's own copy, so it is changed in place.
+  return sized.map((place) => Object.assign(place, { across: place.across * by, up: place.up * by }))
 }
 
 /** The gap between two boxes along the axis that parts them most (negative when they overlap). */

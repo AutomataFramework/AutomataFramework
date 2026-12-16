@@ -311,7 +311,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | In the button editor a move button moves a button a small step, and turning the phone keeps the changes | `packages/shell/tests/journeys/touch-editor.spec.ts` | "16: a move button moves a control 8 px; a turn with the editor open keeps the draft and every control whole (step 10c)" |
 | Six buttons start apart, and a message never lies over one, in a small box too | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "15, six buttons: the controls start apart and a pop-up showing meets none of them, in the 212 px box too" |
 | With big text in a small box, the arc of buttons leaves a message room to show whole in play | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "15, six buttons at Bigger text 2 in the 212 px box: the arc leaves the pop-up room, so it shows whole in play" |
-| With Help with buttons, six bigger buttons never meet, and turning it off puts them back | `packages/shell/tests/journeys/presets.spec.ts` | "six buttons with Help with buttons: none meet upright or in the 212 px box; sideways the main is 120 px, the others 100; off puts them back" |
+| With Help with buttons, six bigger buttons never meet, and turning it off puts them back | `packages/shell/tests/journeys/presets.spec.ts` | "six buttons with Help with buttons: none meet or shrink upright or in the 212 px box; sideways the main is 100 px, the others 80; off puts them back" |
 | With the buttons drawn smaller, a dragged button lands under the finger | `packages/shell/tests/journeys/presets.spec.ts` | "six buttons with Help with buttons in the 212 px box, shown smaller: a dragged Run is drawn under the finger; Right moves it 8 px" |
 
 ## Making art (`art`)

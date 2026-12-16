@@ -97,9 +97,11 @@ for (const way of ways)
       const drawn = await page.evaluate(
         async (png) => {
           const shown = await createImageBitmap(new Blob([new Uint8Array(png)], { type: 'image/png' }))
-          const small = new OffscreenCanvas(160, 90).getContext('2d') as OffscreenCanvasRenderingContext2D
-          small.drawImage(shown, 0, 0, 160, 90)
-          const { data } = small.getImageData(0, 0, 160, 90)
+          // A quarter of each side, so the game's own part keeps its pixels on a picture of any shape.
+          const [width, height] = [Math.ceil(shown.width / 4), Math.ceil(shown.height / 4)]
+          const small = new OffscreenCanvas(width, height).getContext('2d') as OffscreenCanvasRenderingContext2D
+          small.drawImage(shown, 0, 0, width, height)
+          const { data } = small.getImageData(0, 0, width, height)
           let unlike = 0
           for (let spot = 0; spot < data.length; spot += 4)
             if ([0, 1, 2].reduce((sum, c) => sum + Math.abs((data[spot + c] ?? 0) - (data[c] ?? 0)), 0) > 90)

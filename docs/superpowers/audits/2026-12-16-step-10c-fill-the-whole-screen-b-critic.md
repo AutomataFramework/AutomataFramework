@@ -1,11 +1,26 @@
-f991975 FAIL: 1 important
+c15a0e8 PASS
 
-# Step 10c, part b (the safe box): Gauntlet critic B, round 1
+# Step 10c, part b (the safe box): Gauntlet critic B, rounds 1 and 2
 
-- Current task: critique part b of Framework #239 (criteria 5 to 9, edge cases, 18's frame time) at f991975.
-- Last commit: this audit file (on claude/project-thread-gcnthf).
-- Next step: the lead's builder fixes I1; this critic rechecks only that fix (round 2 of at most 2).
+- Current task: recheck I1's fix at c15a0e8 (round 2 of 2).
+- Last commit: round 1 audit 6d4fa9b; this file's round 2 update.
+- Next step: none for this critic; the PR goes on to its one review.
 - Open decisions: none.
+
+## Round 2: I1's fix at c15a0e8 (read 2026-12-16T10:00Z)
+
+- The fix: `replay.css` centres `.replay-bar` in the safe box (`left: calc(50% + (var(--safe-left, 0px) -
+  var(--safe-right, 0px)) / 2)`) and takes both safe sides off its `min-width` and `max-width`. Where the safe sides
+  are 0 (a game in part of a page, the 212 px box) the rules are what they were. Case 1 gains a 640x360 phone with
+  40 px sides and a 21 px bottom.
+- Ran at c15a0e8, `small-phone`: all three case 1 tests pass. With `replay.css` put back to f991975 and the rest at
+  c15a0e8, the new 640x360 case fails as round 1 measured ("Pause at 16,285 44x44", the speed at 568..624); with the
+  fix back it passes. So the new case is a check that fails by itself.
+- Not run again by this critic: my Spanish-at-text-2 notched shots and `replay.spec.ts`; the lead reports
+  fill-the-screen, replay and save-replay passing on small-phone and computer (79 passed, 23 skipped by profile).
+- I1 is fixed. The nits and notes below stay as they were (not blocking).
+
+Round 1 verdict, kept for the record: f991975 FAIL: 1 important.
 
 Critic: Opus 5.5, medium, read-only, fresh context. Judged at f991975 (branch claude/project-thread-6d4ods), read
 2026-12-16T09:45Z. Read: CLAUDE.md, gauntlet, review, visual-check, REVIEW.md, the spec (criteria 5 to 9, 18, the
@@ -80,4 +95,5 @@ Framed, upright, notched: `--safe-top` and `--safe-bottom` compute to `0px`, the
 
 ## Verdict
 
-f991975 FAIL: 1 important (I1). Criteria 5, 7, 8 and 9 hold on what ran; 6 holds except the replay bar's sides.
+Round 1: f991975 FAIL: 1 important (I1). Criteria 5, 7, 8 and 9 held on what ran; 6 held except the replay bar's
+sides. Round 2: c15a0e8 PASS; I1 fixed and its new case seen failing without the fix.

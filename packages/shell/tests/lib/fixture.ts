@@ -9,6 +9,12 @@ type Automata = {
   started: boolean
   played(): number
   graphics(): { level: number; resolution: number }
+  /** Step 10c: the scale, the canvas's box on the page and the view, in the game's own pixels. */
+  view(): {
+    scale: number
+    canvas: { left: number; top: number; width: number; height: number }
+    view: { left: number; top: number; right: number; bottom: number }
+  }
   debug: null | {
     lines(): string[]
     at(label: string): { x: number; y: number } | undefined
@@ -426,4 +432,58 @@ export async function openSection(page: Page, name: string, way?: Way): Promise<
   if ((await heading.getAttribute('data-fold')) === 'closed')
     await (way === undefined ? heading.dispatchEvent('click') : pressBy(page, way, name))
   await expect(heading).toHaveAttribute('data-fold', 'open')
+}
+
+/**
+ * A pop-up with no button leaves after 5 seconds. Here it stays, as for a player who has not read it yet, so each
+ * screen is measured with it up.
+ */
+export const noticeStays = (page: Page): Promise<unknown> =>
+  page.addInitScript(() => {
+    const later = window.setTimeout
+    window.setTimeout = ((run: TimerHandler, ms?: number, ...rest: unknown[]) =>
+      ms === 5000 ? 0 : later(run, ms, ...rest)) as typeof window.setTimeout
+  })
+
+/** WebGL names a software renderer, as on a device with no graphics card, so the notice shows on every browser. */
+export const noGraphicsCard = (page: Page): Promise<unknown> =>
+  page.addInitScript(() => {
+    const renderer = 0x92_46
+    const proto = WebGLRenderingContext.prototype
+    const parameter = proto.getParameter
+    const extension = proto.getExtension
+    proto.getParameter = function getParameter(this: WebGLRenderingContext, name: number) {
+      return name === renderer ? 'SwiftShader' : parameter.call(this, name)
+    } as typeof parameter
+    proto.getExtension = function getExtension(this: WebGLRenderingContext, name: string) {
+      const found = extension.call(this, name as 'WEBGL_multi_draw')
+      return found ?? (name === 'WEBGL_debug_renderer_info' ? { UNMASKED_RENDERER_WEBGL: renderer } : null)
+    } as typeof extension
+  })
+
+/**
+ * Step 10c: the test game's six buttons after its stick, for the cases that count six (the rest keep the one Jump).
+ * "Spellcasting" (Spanish "Lanzamientos") is the twelve-letter word that shows only its first letter on its button.
+ */
+export const sixButtons = [
+  {
+    id: 'move',
+    label: 'move',
+    kind: 'stick',
+    keys: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'],
+    pad: ['stick:left', 'dpad'],
+  },
+  { id: 'jump', label: 'jump', kind: 'button', keys: ['Space'], pad: ['button:0'], canTap: true },
+  { id: 'run', label: 'run', kind: 'button', keys: ['ShiftLeft'], pad: ['button:1'] },
+  { id: 'dash', label: 'dash', kind: 'button', keys: ['KeyQ'], pad: ['button:2'] },
+  { id: 'skill', label: 'skill', kind: 'button', keys: ['KeyE'], pad: ['button:3'] },
+  { id: 'block', label: 'block', kind: 'button', keys: ['KeyR'], pad: ['button:4'] },
+  { id: 'spellcasting', label: 'spellcasting', kind: 'button', keys: ['KeyF'], pad: ['button:5'] },
+]
+
+/** A copy of the built test game with `sixButtons` in its controls file. */
+export async function withSixButtons(built: string): Promise<{ dir: string; url: string; close(): Promise<void> }> {
+  const copy = await ownCopy(built)
+  changeFile(copy.dir, 'config/controls.json', (file) => ({ ...file, actions: sixButtons }))
+  return copy
 }

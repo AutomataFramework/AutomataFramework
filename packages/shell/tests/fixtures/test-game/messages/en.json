@@ -23,5 +23,10 @@
   "hasPad": "Controller",
   "hasTouch": "Touch screen",
   "tipEdges": "Stars near the edges are worth the trip.",
-  "tipPause": "You can pause any time."
+  "tipPause": "You can pause any time.",
+  "run": "Run",
+  "dash": "Dash",
+  "skill": "Skill",
+  "block": "Block",
+  "spellcasting": "Spellcasting"
 }

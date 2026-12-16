@@ -16,6 +16,11 @@ type TrackNow = { id: string; level: number }
 /** What the test API's `sound()` reads: the audio clock in seconds, the tracks by bus, the count of effects playing. */
 export type SoundNow = { time: number; tracks: { music: TrackNow[]; background: TrackNow[] }; effects: number }
 
+type Place = { left: number; top: number; width: number; height: number }
+/** What the test API's `view()` reads: the scale, the canvas's box on the page, and the view in the game's pixels. */
+export type ViewNow = { scale: number; canvas: Place; view: { left: number; top: number; right: number; bottom: number } }
+const none: Place = { left: 0, top: 0, width: 0, height: 0 }
+
 /**
  * What the tools and the tests drive a game with: `window.__automata` (Facade over the game's context, feed and bus).
  * `setState` is the shell's own way in; the rest is the api.
@@ -56,6 +61,8 @@ export function createApi<GameState>(own: Context, feed: ReturnType<typeof creat
     sound: (): SoundNow => ({ time: 0, tracks: { music: [], background: [] }, effects: 0 }),
     /** The graphics level drawn now (1 Low, 2 Medium, 3 High) and the canvas's pixels per game pixel. */
     graphics: (): { level: number; resolution: number } => ({ level: 0, resolution: 1 }),
+    /** Step 10c: how the picture is shown: the scale, the canvas's box on the page, and the view in game pixels. */
+    view: (): ViewNow => ({ scale: 0, canvas: none, view: { left: 0, top: 0, right: 0, bottom: 0 } }),
     /** What the HUD shows now, and how many times its values were set (only when one changed). */
     hud: (): { values: string[]; sets: number } => ({ values: [], sets: 0 }),
     /** The language files fetched so far (packs and fonts, each by its file name, once), and the "Keep it?" count. */

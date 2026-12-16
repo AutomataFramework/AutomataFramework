@@ -335,7 +335,7 @@
         {#key modal}<Dialog dialog={modal} {t} look={host.look} answer={answerModal} />{/key}
       </div>
     {/if}
-    <SavingSign overScreen={$view.kind !== 'play'} />
+    <SavingSign overScreen={$view.kind !== 'play'} underPause={$view.kind === 'play' && $touchShown} />
     <Popups parts={host.parts} {t} look={host.look} />
     {#if $settings.frameCounter}<FrameCounter {stats} />{/if}
     <Captions captions={host.access.captions} />

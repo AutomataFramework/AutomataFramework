@@ -2,8 +2,11 @@ import type { Bindings, KeyValue } from '@automataframework/core'
 import { type PersistentStore, persistentAtom, setPersistentEngine } from '@nanostores/persistent'
 import type { ReadableAtom } from 'nanostores'
 
-/** Where one on-screen control sits: its middle as a share of the stage (0 to 1 across, 0 to 1 down), and its size. */
-export type TouchPlace = { x: number; y: number; size: number }
+/**
+ * Where one on-screen control sits: its middle `across` px in from the `from` side of the safe box and `up` px up from
+ * its bottom, and its size.
+ */
+export type TouchPlace = { from: 'left' | 'right'; across: number; up: number; size: number }
 
 /** What a player can change. Each `setting` a screen file names is one of these keys. */
 export type Settings = {
@@ -95,10 +98,18 @@ const isBindings = (value: unknown): value is Bindings => {
     (b.early === undefined || earlyTicks(b.early))
   )
 }
-const share = (n: unknown): boolean => typeof n === 'number' && n >= 0 && n <= 1
+const distance = (n: unknown): boolean => typeof n === 'number' && Number.isFinite(n) && n >= 0
+// A place kept in the old form (shares of the stage) is not a place any more: it is dropped as any wrong setting is.
 const isPlace = (value: unknown): value is TouchPlace => {
   const p = value as TouchPlace
-  return typeof value === 'object' && value !== null && share(p.x) && share(p.y) && touchSizes.includes(p.size as 1)
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    (p.from === 'left' || p.from === 'right') &&
+    distance(p.across) &&
+    distance(p.up) &&
+    touchSizes.includes(p.size as 1)
+  )
 }
 
 /** True when a stored value can stand for this setting: anything else is thrown away, never trusted. */

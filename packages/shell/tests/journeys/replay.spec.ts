@@ -504,7 +504,9 @@ for (const { language, textSize } of looks)
         const game = now.game as DOMRect
         expect(picture.bottom).toBeLessThanOrEqual(bar.top)
         expect(picture.height).toBeGreaterThanOrEqual(120)
-        expect(Math.abs(picture.width / picture.height - 640 / 360)).toBeLessThan(0.02)
+        // Step 10c: the picture fills the room above the bar (the test game grows both ways), so it spans the box.
+        expect(Math.abs(picture.left - game.left)).toBeLessThanOrEqual(0.5)
+        expect(Math.abs(picture.width - game.width)).toBeLessThanOrEqual(0.5)
         expect(bar.left).toBeGreaterThanOrEqual(game.left - 0.5)
         expect(bar.right).toBeLessThanOrEqual(game.right + 0.5)
         expect(bar.bottom).toBeLessThanOrEqual(game.bottom + 0.5)

@@ -38,8 +38,8 @@ const start: Settings = {
   gameSpeed: 100,
 }
 const places = [
-  { x: 0.2, y: 0.8, size: 1 },
-  { x: 0.8, y: 0.8, size: 1.25 },
+  { from: 'left' as const, across: 76, up: 76, size: 1 },
+  { from: 'right' as const, across: 62, up: 50, size: 1.25 },
 ]
 const apply = (now: Settings, name: 'seeing' | 'hearing' | 'buttons', on: boolean, readable = false): Settings => ({
   ...now,
@@ -75,14 +75,31 @@ test('Help hearing shows sounds as words; Help with buttons taps instead of hold
   expect([hearing.captions, hearing.presets]).toEqual([true, ['hearing']])
   const buttons = apply(hearing, 'buttons', true)
   expect(buttons.bindings[0]?.tap).toEqual(['jump'])
-  expect(buttons.touch.map((p) => p.size)).toEqual([1.5, 1.5])
-  expect(buttons.touch.map((p) => p.x)).toEqual([0.2, 0.8])
+  // The layout grows as one around its corners until its biggest control is the biggest size (criterion 12).
+  expect(buttons.touch.map((p) => p.size)).toEqual([1.25, 1.5])
+  expect(buttons.touch.map((p) => [p.from, p.across, p.up])).toEqual([
+    ['left', 76 * 1.2, 76 * 1.2],
+    ['right', 62 * 1.2, 50 * 1.2],
+  ])
   expect(buttons.presets).toEqual(['hearing', 'buttons'])
   const off = apply(buttons, 'buttons', false)
   expect(off.bindings[0]?.tap).toEqual([])
   // The controls go back to where the controls file draws them, as before the preset (no places of the player's own).
   expect(off.touch).toEqual([])
   expect(off.captions).toBe(true)
+})
+
+test('Help with buttons on six buttons: the main one is the biggest size and the others one smaller', () => {
+  const six = [
+    { from: 'left' as const, across: 76, up: 76, size: 1 },
+    { from: 'right' as const, across: 62, up: 51, size: 1 },
+    ...[0, 1, 2, 3, 4].map(() => ({ from: 'right' as const, across: 153, up: 51, size: 0.75 })),
+  ]
+  const on = {
+    ...start,
+    ...presetChanges('buttons', true, { now: start, start, actions, places: six, readable: false }),
+  }
+  expect(on.touch.map((p) => p.size)).toEqual([1.5, 1.5, 1.25, 1.25, 1.25, 1.25, 1.25])
 })
 
 test('a preset is a starting point: a setting changed after it stays changed, and the preset stays on', () => {

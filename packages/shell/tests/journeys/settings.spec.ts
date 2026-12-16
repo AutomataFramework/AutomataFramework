@@ -180,9 +180,11 @@ for (const way of ['touch', 'pad', 'keys'] as const) {
       expect(bindings[0]?.tap).toEqual(['jump'])
       if (way === 'keys') expect(bindings[0]?.keys.jump).toEqual(['KeyJ'])
       if (way === 'pad') expect(bindings[0]?.pad.jump).toEqual(['button:3'])
-      const [stick] = kept.touch as { x: number; size: number }[]
+      // Kept from the safe box's bottom left corner (step 10c): one 8 px step right of its first 76 px.
+      const [stick] = kept.touch as { from: string; across: number; size: number }[]
       expect(stick?.size).toBe(1.25)
-      expect(stick?.x).toBeGreaterThan(0.15)
+      expect(stick?.from).toBe('left')
+      expect(stick?.across).toBeGreaterThan(76)
       await expect(page.locator('.automata-shell')).toHaveClass(/text-1 contrast-1 motion-1/)
       await expect(page.locator('.fps')).toBeVisible()
     }

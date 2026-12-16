@@ -13,32 +13,30 @@ const old = readFileSync(new URL('../fixtures/saves/test-game-version-1.json', i
 const oldStars = (JSON.parse(old) as { state: { game: { stars: [number, number][] } } }).state.game.stars
 const seen = (page: Page): Promise<Seen> => page.evaluate(() => window['__automata'].state() as unknown as Seen)
 
-/** The colour of the picture at a point of the game's 640 by 360 picture, as `#rrggbb`, read from a screenshot. */
+/**
+ * The colour of the picture at a point of the game's own pixels, as `#rrggbb`, read from a screenshot. The canvas
+ * fills the game's box and shows the view (step 10c), so the point is found through the test API's `view()`.
+ */
 async function colourAt(page: Page, x: number, y: number): Promise<string> {
-  const box = await page.locator('canvas').first().boundingBox()
-  if (!box) throw new Error('The game has no picture.')
-  const shot = (await page.screenshot({ clip: box })).toString('base64')
-  return page.evaluate(
-    async ([data, u, v]) => {
-      const image = new Image()
-      image.src = `data:image/png;base64,${data}`
-      await image.decode()
-      const canvas = document.createElement('canvas')
-      canvas.width = image.width
-      canvas.height = image.height
-      const pen = canvas.getContext('2d')
-      if (!pen) return ''
-      pen.drawImage(image, 0, 0)
-      const [r = 0, g = 0, b = 0] = pen.getImageData(
-        Math.round(u * image.width),
-        Math.round(v * image.height),
-        1,
-        1,
-      ).data
-      return `#${[r, g, b].map((part) => part.toString(16).padStart(2, '0')).join('')}`
+  const [left, top] = await page.evaluate(
+    ([u, v]) => {
+      const { scale, canvas, view } = window['__automata'].view()
+      return [canvas.left + (u - view.left) * scale, canvas.top + (v - view.top) * scale]
     },
-    [shot, x / 640, y / 360] as const,
+    [x, y] as const,
   )
+  const shot = (await page.screenshot({ clip: { x: left ?? 0, y: top ?? 0, width: 1, height: 1 } })).toString('base64')
+  return page.evaluate(async (data) => {
+    const image = new Image()
+    image.src = `data:image/png;base64,${data}`
+    await image.decode()
+    const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 })
+    const pen = canvas.getContext('2d')
+    if (!pen) return ''
+    pen.drawImage(image, 0, 0, 1, 1)
+    const [r = 0, g = 0, b = 0] = pen.getImageData(0, 0, 1, 1).data
+    return `#${[r, g, b].map((part) => part.toString(16).padStart(2, '0')).join('')}`
+  }, shot)
 }
 
 test('L2-4: a save from before the stars were things is brought in and plays on, its stars in the world and drawn', async ({

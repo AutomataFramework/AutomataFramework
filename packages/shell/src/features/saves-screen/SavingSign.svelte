@@ -8,8 +8,11 @@
    * while `saving` is true. It has no words on the page; a screen reader hears "Saving" once. Its turn runs on anime.js's
    * own engine, so a test waiting for the screen to stand still is not held up by it; with any Less motion it holds still.
    */
-  /** Over a screen the sign sits top right: a screen on a phone is a sheet up from the bottom, with buttons in that corner. */
-  let { overScreen }: { overScreen: boolean } = $props()
+  /**
+   * Over a screen the sign sits top right: a screen on a phone is a sheet up from the bottom, with buttons in that corner.
+   * In play with the on-screen controls showing, the main button has the bottom right (step 10c), so it sits under Pause.
+   */
+  let { overScreen, underPause = false }: { overScreen: boolean; underPause?: boolean } = $props()
   const host = getContext<Host>('host')
   const { saving, settings, t } = host
 
@@ -24,8 +27,9 @@
 {#if $saving}
   <div
     class={[
-      'saving absolute right-[16px] z-2 size-[36px] rounded-full bg-[rgba(20,27,35,0.72)] flex items-center justify-center pointer-events-none',
-      overScreen ? 'top-[16px]' : 'bottom-[16px]',
+      'saving absolute z-2 size-[36px] rounded-full bg-[rgba(20,27,35,0.72)] flex items-center justify-center pointer-events-none',
+      underPause ? 'right-[calc(0.7em+6px)] top-[calc(0.7em+56px)]' : 'right-[16px]',
+      !underPause && (overScreen ? 'top-[16px]' : 'bottom-[16px]'),
     ]}
     aria-hidden="true"
   >

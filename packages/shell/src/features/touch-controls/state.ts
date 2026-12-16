@@ -2,8 +2,18 @@ import type { Action, Bindings } from '@automataframework/core'
 import { type ReadableAtom, atom, computed } from 'nanostores'
 import type { Device } from '../device/device.ts'
 import type { Settings, TouchPlace } from '../settings/settings.ts'
+import {
+  type Box,
+  type BoxShape,
+  drawnBox,
+  pauseOf,
+  placesFor,
+  resized,
+  shown as shownAt,
+  touchActions,
+} from '../touch-places/places.ts'
+import { dropped } from '../touch-drop/dropped.ts'
 import { createDraft } from './draft.ts'
-import { type BoxShape, moved, placesFor, resized, touchActions } from './layout.ts'
 
 type TouchSetting = {
   store: ReadableAtom<Settings>
@@ -19,15 +29,20 @@ type Kept = { touch: TouchPlace[]; tap: string[] }
 export const wantsTouch = (search: string): boolean => new URLSearchParams(search).has('touch')
 
 /** The on-screen controls: which actions get one, where they sit, and when they show. */
-export function createTouchState(actions: Action[], settings: TouchSetting, device: ReadableAtom<Device>) {
+export function createTouchState(
+  actions: Action[],
+  settings: TouchSetting,
+  device: ReadableAtom<Device>,
+  safeBox: ReadableAtom<Box>,
+) {
   const onTouch = touchActions(actions)
   // A screen held upright, sideways, or sideways in a short box starts its controls in its own places; turning it moves
-  // them. Short is the controls' own box, as TouchControls measures it, not the page: a top bar can sit above it.
+  // them. The box is the safe box the controls sit in, known even while they are not drawn: a top bar can sit above it.
   const portrait = globalThis.matchMedia?.('(orientation: portrait)')
   const upright = atom(portrait?.matches === true)
   portrait?.addEventListener?.('change', (event) => upright.set(event.matches))
-  const boxHeight = atom(0)
-  const shape = computed([upright, boxHeight], (isUpright, height): BoxShape =>
+  const box = computed(safeBox, ({ width, height }): Box => ({ width, height }))
+  const shape = computed([upright, box], (isUpright, { height }): BoxShape =>
     isUpright ? 'upright' : height > 0 && height <= 260 ? 'short' : 'sideways',
   )
   const draft = createDraft<Kept>(
@@ -53,23 +68,43 @@ export function createTouchState(actions: Action[], settings: TouchSetting, devi
   shown.set = (on) => setShown(on || pinned)
   window.addEventListener('pointerdown', (e) => e.pointerType === 'touch' && shown.set(true), { capture: true })
   window.addEventListener('keydown', () => shown.set(false), { capture: true })
+  const controls = computed([settings.store, draft.store, shape], (all, drafted, boxShape) => {
+    const at = placesFor(onTouch, (drafted ?? all).touch, boxShape)
+    return onTouch.map((action, index) => ({
+      action: action.id,
+      label: action.label,
+      kind: action.kind,
+      place: at[index] ?? { from: 'right' as const, across: 0, up: 0, size: 1 },
+    }))
+  })
+  const drawn = computed([controls, box], (kept, now) => {
+    if (now.width === 0) return kept
+    const fitted = shownAt(kept, now, pauseOf(now))
+    return kept.map((control, at) => ({ ...control, place: fitted[at]?.place ?? control.place }))
+  })
+  /** A kept place moved so it is drawn with its middle at `x`, `y` (px in the box), on the editor's grid. */
+  const move = (index: number, x: number, y: number, grid?: number): void =>
+    change(index, () => dropped(controls.get(), index, x, y, box.get(), grid))
+  /** A kept place moved so what is drawn moves exactly `dx`, `dy` px (a move button). */
+  const nudge = (index: number, dx: number, dy: number): void => {
+    const control = drawn.get()[index]
+    if (!control) return
+    const { left, top, right, bottom } = drawnBox(control, box.get())
+    move(index, (left + right) / 2 + dx, (top + bottom) / 2 + dy, 1)
+  }
   return {
     shown,
     // The key caps show the pad's buttons after the pad, and the mouse's clicks after the mouse (`watchDevice`).
     usingPad: computed(device, (now) => now === 'pad'),
     usingMouse: computed(device, (now) => now === 'mouse'),
     pick: atom(0),
-    boxHeight,
-    controls: computed([settings.store, draft.store, shape], (all, drafted, boxShape) => {
-      const at = placesFor(onTouch, (drafted ?? all).touch, boxShape)
-      return onTouch.map((action, index) => ({
-        action: action.id,
-        label: action.label,
-        kind: action.kind,
-        place: at[index] ?? { x: 0.5, y: 0.5, size: 1 },
-      }))
-    }),
-    move: (index: number, x: number, y: number): void => change(index, (place) => moved(place, x, y)),
+    box,
+    /** The places kept (or drafted in the editor), each with its control. */
+    controls,
+    /** What is drawn, in play and in the editor: the kept layout at the biggest size that fits the box. */
+    drawn,
+    move: (index: number, x: number, y: number): void => move(index, x, y),
+    nudge,
     resize: (index: number, by: number): void => change(index, (place) => resized(place, by)),
     /** Puts the controls back where they came, in the draft while the editor is open. */
     reset: (): void => draft.change((kept) => ({ ...kept, touch: [] })),

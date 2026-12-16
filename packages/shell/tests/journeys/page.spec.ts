@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import type { Page } from '@playwright/test'
 import {
   answerStartup,
+  changeFile,
   choose,
   expect,
   focusBy,
@@ -440,14 +441,18 @@ test('criterion 9: Auto starts at Medium on a phone and steps down once when fra
 
 test('criterion 10: buzz, the no-graphics-card note, turn sideways and the flashing warning are on by default', async ({
   page,
-  game,
+  served,
 }, info) => {
   await page.addInitScript(() => {
     const buzzed: number[] = []
     Object.assign(window, { buzzed })
     Object.defineProperty(navigator, 'vibrate', { value: (ms: number) => buzzed.push(ms) > 0 })
   })
-  await open(page, game, '', 'left')
+  // Step 10c: only a game that does not grow taller asks to be turned, so the test game is served as one that grows
+  // wider (the test game itself grows both ways).
+  const wider = await ownCopy(served.built)
+  changeFile(wider.dir, 'automata.json', (list) => ({ ...list, grows: 'wider' }))
+  await open(page, wider.url, '', 'left')
   // Review finding 5 (#68): one question at a time, in order (sideways, language, flashing, then the note), and
   // nothing of the screen underneath shows around a dialog.
   const view = page.locator('.automata-shell .view')
@@ -490,6 +495,7 @@ test('criterion 10: buzz, the no-graphics-card note, turn sideways and the flash
   await screenIs(page, 'play')
   await catchAll(page)
   expect(await page.evaluate(() => (window as unknown as { buzzed: number[] }).buzzed)).toEqual([80])
+  await wider.close()
 })
 
 test('criterion 10: a page file turns each of them off', async ({ page, served }) => {

@@ -54,7 +54,7 @@ export function openControlsBanner(parts: {
   fit()
   const { page, manifest } = parts.game
   const coarse = globalThis.matchMedia?.('(pointer: coarse)').matches === true
-  const turned = (): boolean => needsTurning(manifest.size, { width: innerWidth, height: innerHeight, coarse })
+  const turned = (): boolean => needsTurning(manifest, { width: innerWidth, height: innerHeight, coarse })
   const place = computed(
     [
       parts.view,

@@ -1,4 +1,4 @@
-import type { Spot } from './nearest.ts'
+import type { Spot } from '../touch-places/nearest.ts'
 
 /** The box the controls are drawn in, in pixels; a point in it is measured from its top left corner. */
 type Box = { width: number; height: number }

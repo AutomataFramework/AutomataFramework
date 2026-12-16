@@ -532,11 +532,13 @@ test('the on-screen controls hide when keys are used, come back on a touch, and 
   await page.mouse.down()
   await page.mouse.move(stage.width / 2, stage.height / 2, { steps: 5 })
   await page.mouse.up()
-  // Kept once saved; back in the editor for the sizes.
+  // Kept once saved, in px from the safe box's bottom corner (step 10c), within a grid step of the drop; back in the
+  // editor for the sizes.
+  const safe = await page.locator('.automata-shell .touch').evaluate((one) => one.getBoundingClientRect().toJSON())
   await page.getByRole('button', { name: 'Save', exact: true }).click()
-  const [place] = (await keptSettings(page)).touch as { x: number; y: number }[]
-  expect(place?.x).toBeCloseTo(0.5, 1)
-  expect(place?.y).toBeCloseTo(0.5, 1)
+  const [place] = (await keptSettings(page)).touch as { across: number; up: number }[]
+  expect(Math.abs((place?.across ?? 0) - safe.width / 2)).toBeLessThanOrEqual(8)
+  expect(Math.abs((place?.up ?? 0) - (safe.bottom - stage.height / 2))).toBeLessThanOrEqual(8)
   await send(page, 'move-controls')
   await screenIs(page, 'move-controls')
   for (let n = 0; n < 3; n += 1)

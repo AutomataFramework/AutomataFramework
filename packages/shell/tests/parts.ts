@@ -20,6 +20,14 @@ export const parts: Part[] = [
   { name: 'base', budget: 600, features: ['formats', 'words', 'bus'] },
   { name: 'settings', budget: 400, features: ['settings'] },
   { name: 'look', budget: 550, features: ['theme'] },
+  // New for step 10c (spec "The shell's parts"): the one safe box every part a player reads or presses sits in.
+  { name: 'safe-box', budget: 100, features: ['safe-box'] },
+  // New for step 10c (spec "The shell's parts"): where the touch controls sit, measured from the safe box's corners,
+  // moved out of `touch`, which would not hold the change. Low in the list, so `access`'s "Help with buttons" may use it.
+  { name: 'touch-places', budget: 200, features: ['touch-places'] },
+  // Split out of `touch` for step 10c (critic C's I1; "if it goes over budget split it", owner 2026-12-09 14:23 UTC):
+  // where a control the editor moves is kept, so it is drawn under the finger when the layout is shown smaller.
+  { name: 'touch-drop', budget: 100, features: ['touch-drop'] },
   { name: 'page', budget: 550, features: ['graphics', 'page', 'top-bar', 'press-to-start'] },
   // Split out of `page` for step 6's sound (owner card D2, 2026-12-09 02:22 UTC).
   { name: 'sound', budget: 200, features: ['sound'] },
@@ -100,6 +108,9 @@ export const parts: Part[] = [
   { name: 'debug', budget: 350, features: ['debug'] },
   // New for step 8 (the owner's word of 2026-12-09 14:23 UTC, split, never raise): `start` was 680 of 700 before the
   // replay's wiring, so the page's side of a replay (its speed, its fit, its test API) is a part of its own.
+  // New for step 10c (the owner's word of 2026-12-09 14:23 UTC, split, never raise): the picture fitted to the safe
+  // box, above a replay's bar and the thumbs, took `watch` past its budget, so the fit is a part of its own.
+  { name: 'fit', budget: 100, features: ['fit'] },
   { name: 'watch', budget: 100, features: ['watch'] },
   // Split out of `start` for step 9 (the owner's word of 2026-12-09 14:23 UTC, split, never raise): `start` was 700 of
   // 700 before the live change's port, so the test api (`window.__automata`) is a part of its own.

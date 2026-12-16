@@ -5,11 +5,14 @@ type Listen = (listener: () => void) => () => void
 
 /**
  * The browser's quiet time after the next frame, or a short timer where there is none (Safari). After a frame, so the
- * menu's own game is drawn again (after a resize, say) before a pick is made ready and drawing waits.
+ * menu's own game is drawn again (after a resize, say) before a pick is made ready and drawing waits. A busy device
+ * may have no quiet time at all while it draws a whole screen: after half a second the pick is made anyway.
  */
 const quietTime = (run: () => void): void =>
   void requestAnimationFrame(() =>
-    globalThis.requestIdleCallback ? globalThis.requestIdleCallback(() => run()) : setTimeout(run, 50),
+    globalThis.requestIdleCallback
+      ? globalThis.requestIdleCallback(() => run(), { timeout: 500 })
+      : setTimeout(run, 50),
   )
 
 /**

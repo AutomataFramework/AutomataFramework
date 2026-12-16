@@ -5,21 +5,6 @@ import type { Settings } from '../settings/settings.ts'
 import { speedOf } from '../speed/speed.ts'
 
 /**
- * Shows the picture as big as the box lets it be. In a replay it steps up to make room for the bar under it, and the
- * two sit together in the middle of the box, so the bar never covers the play.
- */
-export function fitAboveBar(box: HTMLElement, stage: { canvas: HTMLElement; fit(w: number, h: number): void }): void {
-  const bar = box.querySelector<HTMLElement>('.replay-bar')
-  const gap = box.clientHeight < 300 ? 4 : 8
-  const room = box.clientHeight - (bar ? bar.offsetHeight + gap * 2 : 0)
-  stage.fit(box.clientWidth, room)
-  const top = bar ? Math.max(0, (room - stage.canvas.offsetHeight) / 2) : 0
-  box.style.alignItems = bar ? 'flex-start' : 'center'
-  stage.canvas.style.marginTop = bar ? `${top}px` : ''
-  box.style.setProperty('--replay-top', `${top + stage.canvas.offsetHeight + gap}px`)
-}
-
-/**
  * The page's side of a replay: the speed the game runs at (`speedOf`, read by the loop and the test API), what the
  * test API's `replay()` reads, and the picture fitted again whenever the replay opens or closes.
  */

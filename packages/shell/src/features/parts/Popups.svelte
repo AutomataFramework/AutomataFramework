@@ -6,6 +6,7 @@
   import type { Parts } from './parts.ts'
   import { popupsPlace } from './place.ts'
   import * as ui from '../theme/classes.ts'
+  import { safeClass } from '../safe-box/safe-box.ts'
 
   /** The pop-up messages, newest at the bottom, at the bottom middle of the game: over no title, control or button. */
   type Props = { parts: Parts; t: ReadableAtom<(name: string, inputs?: Record<string, unknown>) => string>; look: Look }
@@ -17,13 +18,23 @@
   // Beside a screen the pop-ups are a narrow column, smaller words under their close button; if too tall, the bottom.
   const beside =
     '[&.side_.popup]:flex-col [&.side_.popup]:items-end [&.side_.popup]:py-3 [&.side_.popup]:px-4 [&.side_.popup]:text-[0.7em] [&.side_.close]:order-first'
+  /** True when `box` shares any room with one of `others`. */
+  const meetsAny = (box: HTMLElement, others: Iterable<Element>): boolean => {
+    const at = box.getBoundingClientRect()
+    return [...others].some((one) => {
+      const r = one.getBoundingClientRect()
+      return r.left < at.right && at.left < r.right && r.top < at.bottom && at.top < r.bottom
+    })
+  }
   function placed(box: HTMLElement) {
     const stage = box.parentElement as HTMLElement
     let [high, tooTall] = [0, '']
     let frame = requestAnimationFrame(function measure() {
       const em = parseFloat(getComputedStyle(stage).fontSize)
-      const at = stage.getBoundingClientRect()
-      const size = { wanted: Math.min(at.width - 1.4 * em, 26 * em), least: 16 * em, gap: 0.7 * em }
+      // The pop-ups sit in the safe box, clear of a notch; placed in the stage's own pixels.
+      const whole = stage.getBoundingClientRect()
+      const at = stage.closest('[data-automata=box]')?.querySelector(`.${safeClass}`)?.getBoundingClientRect() ?? whole
+      const size = { wanted: Math.min(at.width - 1.4 * em, 26 * em), least: 16 * em, gap: 0.7 * em, high }
       const things = Array.from(stage.querySelectorAll(around), (one) => one.getBoundingClientRect())
       // A screen as tall as it is with nothing scrolled, and the pop-ups under it as tall as they were there last.
       const now = `${at.width} ${at.height} ${em} ${box.textContent}`
@@ -31,11 +42,18 @@
       const list = card?.querySelector('.items')
       const tall = card && list ? card.clientHeight + list.scrollHeight - list.clientHeight + high + 2 * size.gap : 0
       const place = popupsPlace(at, things, size, card && { ...card.getBoundingClientRect().toJSON(), tall })
-      Object.assign(box.style, { left: `${place.centre}px`, width: `${place.width}px`, bottom: `${place.bottom}px` })
+      const [left, bottom] = [place.centre + at.left - whole.left, place.bottom + whole.bottom - at.bottom]
+      Object.assign(box.style, { left: `${left}px`, width: `${place.width}px`, bottom: `${bottom}px` })
       box.classList.toggle('side', 'side' in place)
-      if ('side' in place && box.offsetHeight > at.height - 2 * size.gap) return void ((tooTall = now), measure())
+      const noRoom = 'side' in place && box.offsetHeight > at.height - 2 * size.gap
+      if (noRoom && card) return void ((tooTall = now), measure())
+      // No room in play without meeting a control or a HUD chip, Pause too (step 10c): the pop-ups wait, held, for the
+      // next screen.
+      const waits = !card && 'side' in place && (noRoom || meetsAny(box, stage.querySelectorAll('.hud .chip')))
+      box.classList.toggle('invisible', waits)
+      parts.hold(waits)
       high = 'side' in place ? high : box.childElementCount && box.offsetHeight
-      stage.style.setProperty('--popups', `${'side' in place ? 0 : high && high + place.bottom + size.gap}px`)
+      stage.style.setProperty('--popups', `${'side' in place ? 0 : high && high + bottom + size.gap}px`)
       frame = requestAnimationFrame(measure)
     })
     return () => cancelAnimationFrame(frame)

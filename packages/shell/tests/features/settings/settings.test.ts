@@ -65,6 +65,20 @@ test('a value of the wrong kind, a level out of range, a language the game lacks
   expect(fitsSetting('textSize', 3)).toBe(false)
 })
 
+test('a touch place is kept from a corner of the safe box; one kept as shares of the stage is dropped (criterion 10)', () => {
+  const place = { from: 'right', across: 62, up: 51, size: 1.25 }
+  expect(fitsSetting('touch', [place, { ...place, from: 'left', across: 0 }])).toBe(true)
+  for (const wrong of [
+    { x: 0.2, y: 0.8, size: 1 },
+    { ...place, from: 'top' },
+    { ...place, up: -1 },
+    { ...place, across: Number.NaN },
+  ])
+    expect(fitsSetting('touch', [wrong])).toBe(false)
+  const kept = memory({ 'automata:g:settings': JSON.stringify({ touch: [{ x: 0.2, y: 0.8, size: 1 }] }) })
+  expect(createSettings(kept, 'g', ['en'], asks()).get('touch')).toEqual([])
+})
+
 test('bindings start as the controls file says, keep a remap, and are thrown away when the players changed', () => {
   const store = memory()
   const first = createSettings(store, 'g', ['en'], asks(), one)
@@ -161,9 +175,11 @@ test('settings written by the shell before Nano Stores (main ea60b9d) read back 
     readableFont: false,
     background: 70,
   }
+  // The touch place kept as shares of the stage is dropped: places are measured from the safe box's corners now.
   const now = {
     ...old,
     ...added,
+    touch: [],
     bindings: old.bindings.map((own) => Object.assign(structuredClone(own), { mouse: {} })),
   }
   expect(settings.all() as unknown).toEqual(now)

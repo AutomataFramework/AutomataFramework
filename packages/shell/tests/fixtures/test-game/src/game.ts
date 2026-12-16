@@ -1,4 +1,4 @@
-import { clear2D, drawCircle2D, drawRect2D, drawSet2D, drawText2D, shape2D } from '@automataframework/2d'
+import { clear2D, drawCircle2D, drawRect2D, drawSet2D, drawText2D, shape2D, view2D } from '@automataframework/2d'
 import {
   type Game,
   type State,
@@ -213,9 +213,13 @@ export const game: Game<TestGameState> = {
     return state
   },
   carry: (state) => ({ stars: state.game.carried + state.game.score }),
+  // The sky and the ground run across the whole view (step 10c): a wider or taller screen shows more of them. With
+  // `?mark` a mark sits at 0, 0, the top left of the part always seen, for the journey that finds it.
   draw() {
+    const view = view2D()
     clear2D('#1c2b3a')
-    drawRect2D(0, 330, picture.width, 30, '#2f4a3a')
+    drawRect2D(view.left, 330, view.right - view.left, view.bottom - 330, '#2f4a3a')
+    if (globalThis.location?.search.includes('mark')) drawRect2D(0, 0, 8, 8, '#ff00ff')
   },
   systems: {
     start: [set('spawn', [spawn])],

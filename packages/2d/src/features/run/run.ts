@@ -30,8 +30,8 @@ const say = (words: string): void => {
 }
 
 /**
- * Loads the game's files, then plays it: 60 updates a second and a draw each frame, on a canvas the size `automata.json`
- * says, shown as big as the window lets it be. A game with no shell. `window.__automata` is there from the start, and
+ * Loads the game's files, then plays it: 60 updates a second and a draw each frame, filling the window as the
+ * shell fills its box (`openStage2D`'s `fit`): the part `automata.json`'s `size` names whole and as big as it can be. A game with no shell. `window.__automata` is there from the start, and
  * `ready` is true once the first frame is on the screen. Each call is its own game, with its own context, so two
  * games can share a page; the last one started is `window.__automata`, and each call returns its own.
  */
@@ -86,10 +86,9 @@ async function start<GameState>(
     return
   }
   const { manifest, files } = loaded.value
-  if (!options.canvas) {
-    document.body.style.cssText =
-      'margin:0;background:#000;display:flex;align-items:center;justify-content:center;height:100vh'
-  }
+  // The window is the game's box: the canvas is placed in it and anything past it is clipped.
+  if (!options.canvas)
+    document.body.style.cssText = 'margin:0;background:#000;height:100vh;overflow:clip;position:relative'
   // A theme file may ask for pixel art: then the canvas grows by whole numbers and stays sharp.
   const pixelArt = (files['theme'] as { pixelArt?: boolean } | undefined)?.pixelArt === true
   const stage = await provide(own, () =>
@@ -101,9 +100,12 @@ async function start<GameState>(
       read: (path) => fetch(path).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`${path} is not there.`)))),
     }),
   )
-  const fit = (): void => stage.fit(window.innerWidth, window.innerHeight)
+  // The whole window is the part kept clear (a game with no shell has no bars), as the shell's safe box is in a shell.
+  // A canvas the page placed itself keeps the size the page gave it.
+  const given = options.canvas?.getBoundingClientRect()
+  const fit = (): void => stage.fit(given?.width ?? window.innerWidth, given?.height ?? window.innerHeight)
   fit()
-  window.addEventListener('resize', fit)
+  if (!given) window.addEventListener('resize', fit)
 
   const reader = readControls(stage, files['controls'] as Controls | undefined, defaultBindings)
   hooks.setTouch(reader.touch)

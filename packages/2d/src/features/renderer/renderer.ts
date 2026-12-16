@@ -1,11 +1,18 @@
 import { type Context, context } from '@automataframework/core'
 import { Application, Sprite } from 'pixi.js'
 import { frameCounter } from '../frame-count/frame-count.ts'
+import type { Rectangle, View } from './fit.ts'
 
 type Live = {
   app: Application
   width: number
   height: number
+  /** The game's pixels the canvas covers: 0, 0 is the top left of the part always seen, so `left` may be under 0. */
+  drawn: Rectangle
+  /** What the game is told it may draw across (`view2D`): `drawn`, rounded out to whole pixels. */
+  view: View
+  /** The size and resolution the renderer was last given, so that it is resized only when one changes. */
+  resized: string
   /** Every sprite ever made, in call order. A frame uses the first `used` of them. */
   pool: Sprite[]
   used: number
@@ -49,6 +56,9 @@ export async function startRenderer(
     app,
     width: options.width,
     height: options.height,
+    drawn: { left: 0, top: 0, width: options.width, height: options.height },
+    view: { left: 0, top: 0, right: options.width, bottom: options.height },
+    resized: `${options.width}x${options.height}@1`,
     pool: [],
     used: 0,
     top: 0,
@@ -61,23 +71,46 @@ export async function startRenderer(
 /** `webgpu` or `webgl`: which renderer this game draws with. */
 export const rendererName2D = (): 'webgpu' | 'webgl' => started().name
 
+// Resized only when what it shows or how finely changes (Dirty Flag): resizing clears the canvas and its buffers.
+function resizeTo(l: Live, width: number, height: number, resolution: number): void {
+  const wanted = `${width}x${height}@${resolution}`
+  if (l.resized === wanted) return
+  l.resized = wanted
+  l.app.renderer.resize(width, height, resolution)
+}
+
+// Steps of a quarter, never under 1 and never over 3.
+const stepped = (wanted: number): number => Math.min(3, Math.max(1, Math.round(wanted * 4) / 4))
+
 /**
- * How many real screen pixels the canvas draws for each of the game's own. A game shown bigger than its own size, or
- * on a screen with a denser grid, is drawn finer instead of stretched blurry. Steps of a quarter, never under 1 and
- * never over 3, so a slow phone is not asked for too many pixels and a resize does not redo the canvas for nothing.
+ * Draws `drawn` of the game's pixels (more than its size where the screen has room) with 0, 0 still the top left of
+ * the part always seen, and tells the game `view`. `wanted` is how many real screen pixels to draw for each of the
+ * game's own, so a game shown bigger, or on a denser screen, is drawn finer instead of stretched blurry: in steps of a
+ * quarter, never under 1 or over 3, so a slow phone is not asked for too many pixels. Left out, it stays.
  */
-export function setResolution(wanted: number): void {
+export function showArea(drawn: Rectangle, view: View, wanted?: number): void {
   const l = started()
-  const resolution = Math.min(3, Math.max(1, Math.round(wanted * 4) / 4))
-  if (l.app.renderer.resolution === resolution) return
-  l.app.renderer.resize(l.width, l.height, resolution)
+  l.drawn = { ...drawn }
+  l.view = { ...view }
+  resizeTo(l, drawn.width, drawn.height, wanted === undefined ? l.app.renderer.resolution : stepped(wanted))
+  l.app.stage.position.set(-drawn.left, -drawn.top)
 }
 
 /** The resolution now drawn at: real pixels for each of the game's own. */
 export const resolution = (): number => started().app.renderer.resolution
 
-/** The game's size in its own pixels, from `automata.json`. */
+/** The game's size in its own pixels, from `automata.json`: the part always seen, whole on every screen. */
 export const screenSize = (): [number, number] => [started().width, started().height]
+
+/**
+ * What the screen shows of the game's world, in its own pixels: the part always seen is 0, 0 to `screenSize()`, and
+ * where the screen has room `left` and `top` are under 0 and `right` and `bottom` past the size. For drawing only (a
+ * background across all of it, a camera): a game's update never reads it, so a replay plays the same on every screen.
+ */
+export const view2D = (): View => ({ ...started().view })
+
+/** The colour the canvas is cleared to, as `#rrggbb`. */
+export const backgroundColor = (): string => started().app.renderer.background.color.toHex()
 
 /** Starts the frame's draw calls over. Run does this before `game.draw`. */
 export function beginFrame(): void {

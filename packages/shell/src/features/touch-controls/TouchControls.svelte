@@ -6,24 +6,30 @@
   import { easeOf, fadeTo } from '../theme/moves.ts'
   import { fadeAfterMs, strengthOf } from './fade.ts'
   import { stickPlace, stickTakes } from './floating.ts'
-  import { buttonPx, moved, sizeLevel, stickPush, stickPx } from './layout.ts'
-  import { type Spot, controlMeant } from './nearest.ts'
+  import { pxOf, sizeLevel } from '../touch-places/places.ts'
+  import { type Spot, controlMeant } from '../touch-places/nearest.ts'
+  import { stickPush } from '../touch-places/push.ts'
+  import { wordOrLetter } from './word.ts'
 
   /** `editing` is the move-and-resize panel: a drag moves a control instead of pressing it. */
   let { editing = false }: { editing?: boolean } = $props()
   const host = getContext<Host>('host')
-  const { t, touchControls, touchPick, settings } = host
+  const { t, touchControls, touchDrawn, touchPick, settings } = host
   const sizeWords = ['sizeSmall', 'sizeNormal', 'sizeBig', 'sizeBiggest']
 
   let box: HTMLElement | undefined = $state()
   let pushes: Record<string, [number, number]> = $state({})
   // What a finger holds now. When the controls go away (a menu opens, the game ends, a key hides them) the finger is
-  // lifted where no control hears it, so each one is let go here instead: a held stick never keeps walking.
+  // lifted where no control hears it, so each one is let go here instead: a held stick never keeps walking. A turned
+  // phone moves every control from under its finger: each is let go once, and that finger is heard no more.
   const holding = new SvelteMap<string, 'button' | 'stick'>()
-  onMount(() => () => {
+  function letGo(): void {
     for (const [action, kind] of holding) host.touchInput(action, kind === 'stick' ? [0, 0] : false)
     holding.clear()
-  })
+    followed.clear()
+    pushes = {}
+  }
+  onMount(() => letGo)
   // Fingers that missed every control but meant one, or brought the floating stick, by their pointer; and where the
   // floating stick sits now, in the box's pixels.
   const followed = new Map<number, { action: string; kind: 'button' | 'stick' }>()
@@ -65,10 +71,7 @@
   }
   function dragTo(event: PointerEvent, index: number): void {
     const r = box?.getBoundingClientRect()
-    const place = $touchControls[index]?.place
-    if (!r || !place || r.width === 0 || r.height === 0) return
-    const next = moved(place, (event.clientX - r.left) / r.width, (event.clientY - r.top) / r.height)
-    host.moveTouch(index, next.x, next.y)
+    if (r && r.width > 0 && r.height > 0) host.moveTouch(index, event.clientX - r.left, event.clientY - r.top)
   }
 
   function down(event: PointerEvent, index: number, action: string, kind: 'button' | 'stick'): void {
@@ -87,7 +90,7 @@
     const part = event.currentTarget as HTMLElement
     if (!part.hasPointerCapture?.(event.pointerId)) return
     if (editing) dragTo(event, index)
-    else if (kind === 'stick') stickAt(event, action)
+    else if (kind === 'stick' && holding.has(action)) stickAt(event, action)
   }
   function up(action: string, kind: 'button' | 'stick'): void {
     if (editing) return
@@ -161,12 +164,16 @@
     waapi.animate(stick, { ...frames, duration: 220, ease: easeOf('ease'), onComplete: (slide) => void slide.revert() })
   }
   onMount(() => {
-    const measure = new ResizeObserver(() => box && host.touchBoxHeight.set(box.clientHeight))
-    if (box) measure.observe(box)
-    const heard = { pointerdown: landed, pointermove: pushed, pointerup: lifted, pointercancel: lifted, blur: lifted }
+    const heard = {
+      pointerdown: landed,
+      pointermove: pushed,
+      pointerup: lifted,
+      pointercancel: lifted,
+      blur: lifted,
+      resize: letGo,
+    }
     for (const [name, then] of Object.entries(heard)) window.addEventListener(name, then as EventListener, true)
     return () => {
-      measure.disconnect()
       for (const [name, then] of Object.entries(heard)) window.removeEventListener(name, then as EventListener, true)
     }
   })
@@ -174,8 +181,10 @@
 
 <div class="touch" class:editing bind:this={box}>
   {#if editing}<div class="grid" aria-hidden="true"></div>{/if}
-  {#each $touchControls as control, index (control.action)}
-    {@const px = (control.kind === 'stick' ? stickPx : buttonPx) * control.place.size}
+  <!-- Each control's middle is measured from a bottom corner of the safe box, held whole inside it. -->
+  {#each $touchDrawn as control, index (control.action)}
+    {@const px = pxOf(control)}
+    {@const at = control.place}
     {@const push = pushes[control.action] ?? [0, 0]}
     <button
       class="pad {control.kind}"
@@ -187,10 +196,10 @@
       data-held={holding.has(control.action) ? '' : undefined}
       style:left={floatAt && control.kind === 'stick'
         ? `${floatAt[0]}px`
-        : `clamp(${px / 2}px, ${control.place.x * 100}%, 100% - ${px / 2}px)`}
+        : `clamp(${px / 2}px, ${at.from === 'left' ? `${at.across}px` : `100% - ${at.across}px`}, 100% - ${px / 2}px)`}
       style:top={floatAt && control.kind === 'stick'
         ? `${floatAt[1]}px`
-        : `clamp(${px / 2}px, ${control.place.y * 100}%, 100% - ${px / 2}px)`}
+        : `clamp(${px / 2}px, 100% - ${at.up}px, 100% - ${px / 2}px)`}
       onpointerdown={(e) => down(e, index, control.action, control.kind)}
       onpointermove={(e) => move(e, index, control.action, control.kind)}
       onpointerup={() => up(control.action, control.kind)}
@@ -200,10 +209,15 @@
       {#if control.kind === 'stick'}
         <b style:transform="translate({push[0] * px * 0.3}px, {push[1] * px * 0.3}px)"></b>
       {:else}
-        <span>{$t(control.label).slice(0, 1)}</span>
+        <!-- The whole word when it fits inside the ring, else its first letter; a screen reader hears the label. -->
+        <span
+          aria-hidden="true"
+          use:wordOrLetter={{ word: $t(control.label), ring: px, looks: [$settings.textSize, $settings.readableFont] }}
+        ></span>
       {/if}
       {#if editing && index === $touchPick}
-        <span class="size">{$t(control.label)} · {$t(sizeWords[sizeLevel(control.place)] ?? 'sizeNormal')}</span>
+        {@const kept = $touchControls[index]?.place ?? control.place}
+        <span class="size">{$t(control.label)} · {$t(sizeWords[sizeLevel(kept)] ?? 'sizeNormal')}</span>
       {/if}
     </button>
   {/each}

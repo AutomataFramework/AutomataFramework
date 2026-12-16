@@ -117,7 +117,7 @@ test('on a sharper canvas the words keep their size and place but are drawn with
       return { ends: [lit[0] ?? -1, lit.at(-1) ?? -1], backing: canvas.width }
     }
     const plain = drawn()
-    renderer.setResolution(2)
+    renderer.showArea({ left: 0, top: 0, width: 300, height: 120 }, { left: 0, top: 0, right: 300, bottom: 120 }, 2)
     const sharp = drawn()
     return { plain, sharp }
   })

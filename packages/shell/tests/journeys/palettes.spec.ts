@@ -83,11 +83,15 @@ async function playerOneDrawn(page: Page): Promise<string> {
           const canvas = document.querySelector('canvas') as HTMLCanvasElement
           const gl = (canvas.getContext('webgl2') ?? canvas.getContext('webgl')) as WebGL2RenderingContext | null
           if (!gl) return reject(new Error('The game screen is not a WebGL canvas.'))
-          const scale = canvas.width / 640
+          // The canvas shows the view (step 10c): a game pixel is found from the view's left and top, in the
+          // canvas's own pixels.
+          const shown = window['__automata'].view()
+          const across = (shown.scale * canvas.width) / shown.canvas.width
+          const down = (shown.scale * canvas.height) / shown.canvas.height
           const out = new Uint8Array(4)
           gl.readPixels(
-            Math.round(x * scale),
-            Math.round(canvas.height - 1 - y * scale),
+            Math.round((x - shown.view.left) * across),
+            Math.round(canvas.height - 1 - (y - shown.view.top) * down),
             1,
             1,
             gl.RGBA,

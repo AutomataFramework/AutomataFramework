@@ -340,6 +340,50 @@ test('15, six buttons: the controls start apart and a pop-up showing meets none 
   }
 })
 
+// Step 10c (the lead's call on c.4's Bigger text 2): where a pop-up cannot sit whole in play without meeting a control,
+// it waits, its 5 seconds held, and shows on the next screen, placed there as on any screen.
+test('15, six buttons at Bigger text 2 in the 212 px box: the pop-up waits through play and shows whole on pause', async ({
+  page,
+  served,
+}) => {
+  await noGraphicsCard(page)
+  await page.addInitScript(() => {
+    const key = 'automata:test-game:settings'
+    const kept = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, unknown>
+    localStorage.setItem(key, JSON.stringify({ ...kept, textSize: 2, gpuNoted: false }))
+  })
+  const example = await framed(served.built, { topBar: {} }, { actions: sixButtons })
+  // A round long enough to wait in.
+  changeFile(example.dir, 'content/level.json', (level) => ({ ...level, seconds: 60 }))
+  try {
+    await page.setViewportSize({ width: 640, height: 360 })
+    await openWithPopups(page, example.url)
+    await screenIs(page, 'play')
+    const tall = await page.locator('.automata-shell .touch').evaluate((touch) => touch.clientHeight)
+    await page.setViewportSize({ width: 640, height: 360 - tall + 212 })
+    await expect.poll(() => page.locator('.automata-shell .touch').evaluate((touch) => touch.clientHeight)).toBe(212)
+    await expect(page.locator('.automata-shell .popup')).toHaveCount(1)
+    await expect(page.locator('.automata-shell .popup')).toBeHidden()
+    // Longer than a pop-up's 5 seconds: it is still waiting.
+    await page.waitForTimeout(6000)
+    await expect(page.locator('.automata-shell .popup')).toHaveCount(1)
+    await expect(page.locator('.automata-shell .popup')).toBeHidden()
+    await send(page, 'pause')
+    await screenIs(page, 'pause')
+    await expect(page.locator('.automata-shell .popup')).toBeVisible()
+    const [popup, safe] = await page.evaluate(() =>
+      ['.automata-shell .popup', '.automata-shell .touch, .automata-shell'].map((one) =>
+        document.querySelector(one)?.getBoundingClientRect().toJSON(),
+      ),
+    )
+    expect(popup.top).toBeGreaterThanOrEqual(safe.top - 0.5)
+    expect(popup.bottom).toBeLessThanOrEqual(safe.bottom + 0.5)
+    await test.info().attach('pop-up-on-pause', { body: await page.screenshot(), contentType: 'image/png' })
+  } finally {
+    await example.close()
+  }
+})
+
 test('16: holding the picture, a second finger pressing and lifting Jump does not stop the walk (4-h2)', async ({
   page,
   game,

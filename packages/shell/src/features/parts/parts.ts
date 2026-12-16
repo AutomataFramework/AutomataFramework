@@ -35,6 +35,12 @@ export function createParts(timer: Timer = browserTimer) {
   const popups = atom<Popup[]>([])
   const dialog = atom<Dialog | null>(null)
   const timers = new Map<number, unknown>()
+  let held = false
+  const leaveLater = (id: number): void =>
+    void timers.set(
+      id,
+      timer.set(() => remove(id), stays),
+    )
   const waiting: { dialog: Dialog; done(answer: string): void }[] = []
   let next = 1
 
@@ -62,11 +68,20 @@ export function createParts(timer: Timer = browserTimer) {
       const all = [...popups.get(), { id, word, ...(inputs ? { inputs } : {}), ...(action ? { action } : {}) }]
       for (const old of all.slice(0, Math.max(0, all.length - most))) remove(old.id)
       popups.set(all.slice(-most))
-      if (!action)
-        timers.set(
-          id,
-          timer.set(() => remove(id), stays),
-        )
+      if (!action) timers.set(id, held ? null : timer.set(() => remove(id), stays))
+    },
+    /**
+     * Holds the pop-ups with no button while they wait to be seen (no room for them in play), and lets them go: each
+     * then stays its whole 5 seconds from that moment.
+     */
+    hold(on: boolean): void {
+      if (on === held) return
+      held = on
+      for (const id of timers.keys()) {
+        timer.clear(timers.get(id))
+        if (on) timers.set(id, null)
+        else leaveLater(id)
+      }
     },
     /** Presses a pop-up's button: it does its job once and the pop-up goes. */
     press(id: number): void {

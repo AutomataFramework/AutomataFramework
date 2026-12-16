@@ -37,8 +37,11 @@
       const [left, bottom] = [place.centre + at.left - whole.left, place.bottom + whole.bottom - at.bottom]
       Object.assign(box.style, { left: `${left}px`, width: `${place.width}px`, bottom: `${bottom}px` })
       box.classList.toggle('side', 'side' in place)
-      if ('side' in place && card && box.offsetHeight > at.height - 2 * size.gap)
-        return void ((tooTall = now), measure())
+      const noRoom = 'side' in place && box.offsetHeight > at.height - 2 * size.gap
+      if (noRoom && card) return void ((tooTall = now), measure())
+      // No room in play without meeting a control (step 10c): the pop-ups wait, held, for the next screen.
+      box.classList.toggle('invisible', noRoom)
+      parts.hold(noRoom)
       high = 'side' in place ? high : box.childElementCount && box.offsetHeight
       stage.style.setProperty('--popups', `${'side' in place ? 0 : high && high + bottom + size.gap}px`)
       frame = requestAnimationFrame(measure)

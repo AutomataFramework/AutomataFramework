@@ -506,7 +506,7 @@ async function unreadCards(page: Page): Promise<string[]> {
       // The fades as they are drawn: the list's mask starts clear when its top fades and ends clear when its foot does.
       const style = getComputedStyle(list)
       const mask = style.maskImage === 'none' ? style.webkitMaskImage : style.maskImage
-      // The band's size: the list's own `--fade` (a short list keeps 0.8em), else 2.2em.
+      // The band's size: the list's own `--fade` (a short list keeps 0.44em), else 2.2em.
       const fade = (parseFloat(style.getPropertyValue('--fade')) || 2.2) * parseFloat(style.fontSize)
       const clear = /^(rgba\(0, 0, 0, 0\)|transparent)/
       const stops = mask.startsWith('linear-gradient(') ? mask.slice(16, -1).split(/,\s*(?![^(]*\))/) : []

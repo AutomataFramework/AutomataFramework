@@ -23,7 +23,7 @@ export const picture = 'max-w-full self-center'
  */
 export const list =
   'flex flex-col gap-5.5 min-h-0 overflow-y-auto overscroll-contain [scrollbar-width:thin] p-[10px] -m-[10px] scroll-pt-[10px] scroll-px-[10px] scroll-pb-[calc(2.2em+10px)]'
-/** The last `--fade` (2.2em; a short list's 0.8em) fades while more is hidden below; the first too once scrolled. */
+/** The last `--fade` (2.2em; a short list's 0.44em) fades while more is hidden below; the first too once scrolled. */
 export const fades =
   '[-webkit-mask-image:linear-gradient(#000_calc(100%_-_var(--fade,2.2em)),transparent)] [mask-image:linear-gradient(#000_calc(100%_-_var(--fade,2.2em)),transparent)]'
 export const fadesAbove =

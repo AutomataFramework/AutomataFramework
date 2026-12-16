@@ -753,7 +753,7 @@ for (const size of [computerFramed, upright, sidewaysPlain, framedBox])
       })
 
 // Step 10, review I1: in the example's 212 px box at Bigger text 2 with the letters, a short list still says there is
-// more below it: its foot fades in a small band (0.8em), since a touch screen's scroll bar is hidden.
+// more below it: its foot fades in a small band (0.44em; review I4), since a touch screen's scroll bar is hidden.
 test('10-cue: in the framed 212 px box at Bigger text 2 with the letters, Settings says more is below', async ({
   page,
   served,
@@ -774,6 +774,6 @@ test('10-cue: in the framed 212 px box at Bigger text 2 with the letters, Settin
   })
   expect(list.hidden, 'rows are hidden below').toBeGreaterThan(6)
   expect(list.mask, 'the foot fades').toMatch(/(rgba\(0, 0, 0, 0\)|transparent)\)$/)
-  expect(parseFloat(list.band), 'a 0.8em band').toBe(0.8)
+  expect(parseFloat(list.band), 'a 0.44em band').toBe(0.44)
   await copy?.close()
 })

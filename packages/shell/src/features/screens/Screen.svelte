@@ -106,8 +106,8 @@
   const resized = (): void => void (pairs = false)
   const menu = $derived(!rows && items.filter((item) => item.type === 'button').length > 2)
   // The last 2.2em of the list fades while more is hidden below, and the first 2.2em while some is hidden above. A list
-  // under 8em tall (a game's 212 px box) keeps a 0.8em band instead: a 2.2em one hid most of a save card's words, and
-  // none at all left no sign of the rows below, since a touch screen's scroll bar is hidden (step 10, review I1).
+  // under 8em tall (a game's 212 px box) keeps a 0.44em band instead, no taller than its 10 px foot room at Bigger text
+  // 2: a wider one lay over a save card's words, and none left no sign of the rows below (step 10, review I1 and I4).
   let faded = $state(true)
   function fade(node: HTMLElement) {
     const check = (): void => {
@@ -198,7 +198,7 @@
         { more, rows, pairs },
         pairs && 'grid! grid-cols-2 gap-x-5.5 [&>.item:not(.primary)]:px-6 [&>:not(.item:not(.primary))]:col-span-2',
         above ? (more ? ui.fadesBoth : ui.fadesAbove) : more && ui.fades,
-        !faded && '[--fade:0.8em]',
+        !faded && '[--fade:0.44em]',
       ]}
       use:fade
       bind:this={list}

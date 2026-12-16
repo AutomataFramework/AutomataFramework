@@ -35,6 +35,8 @@
   // width and a damaged card's two lines fit the list's room (step 10, card critic I1; review I2: not in a taller box).
   const box =
     'flex-none w-[clamp(4.2em,28%,160px)] aspect-video rounded-[0.5em] overflow-hidden [@container(max-height:16em)]:hidden'
+  // There too a damaged card's name and words run on as one text, so its lines fit with the list's fade (review I4).
+  const flow = '[@container(max-height:16em)]:block'
   const bin =
     'relative isolate flex flex-none items-center justify-center min-w-[48px] min-h-[48px] w-[2.6em] text-button-words [&>.shape_.body]:fill-button in-[.contrast-1]:[&>.shape_.body]:stroke-words in-[.contrast-1]:[&>.shape_.body]:stroke-2'
 </script>
@@ -64,7 +66,7 @@
           <span class="picture empty-box {box} border-2 border-dashed border-current opacity-45" aria-hidden="true"
           ></span>
         {/if}
-        <span class="words flex flex-col min-w-0 gap-1 wrap-anywhere">
+        <span class={['words flex flex-col min-w-0 gap-1 wrap-anywhere', row.damaged && flow]}>
           <span class="lbl {ui.label}">{name}</span>
           {#if row.empty}
             <small class={ui.small}>{$t('empty')}</small>

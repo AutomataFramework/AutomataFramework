@@ -1,9 +1,57 @@
-43264aa PASS
+3a629d7 FAIL: 1 important
 
-- Task: plan audit 1 of `specs/2026-12-16-step-10a-game-helpers-design.md` (with its queue rows and owner-rules lines), commit 2991d70; recheck of the fix 2991d70..43264aa.
-- Last commit: this audit file's recheck, on branch `claude/project-thread-qzqyhi`.
-- Next step: none; the planner cherry-picks this file.
+- Task: plan audit 1 of `specs/2026-12-16-step-10a-game-helpers-design.md`; rechecks at 43264aa and at 3a629d7 (PR #227).
+- Last commit: this audit file's second recheck, on branch `claude/project-thread-qzqyhi`.
+- Next step: recheck only the fix of R2-I1 when the planner pushes it.
 - Open decisions: none.
+
+## Recheck at 3a629d7
+
+Old line 1: `43264aa PASS`. Read only what changed in the spec since 43264aa (`git diff 43264aa 3a629d7`: commits
+53fd14a, 19d179a, e9e5c50, 3a629d7; the merges of `main` bring no change to this spec), with the Hints section,
+criteria 9 to 11, the parts table, T5, "Calls made in writing", the queue rows 10a, 10a-g, 10a-u, 10c and Pre-11, and
+the owner-rules lines of 02:43 to 03:22 UTC. 2026-12-16T03:24Z.
+
+What holds: D1 is answered on the 03:22 UTC card and every owner line from 02:43 to 03:22 UTC is carried into the
+Hints section and criteria 10 to 10b (touch first, Use and Next, the bar beside a full set of game buttons, Tap Next
+hold Next, 10c first). Round 1's I1 still holds (the bar gates no press; a tap is ordinary `next` and `use` presses
+through the same input, and a touch round replays in another box to the same hash), and round 1's I2 still holds
+(one 48 px row by the thumb, slid clear of the touch set in 10c's safe box, the least one action and "...", the same
+fallback, a `place.ts` test). S10a-1 waits on 10c's Framework unit in the units table, row 10a and the opening.
+Names are full words; `nextLit`, `nextHoldTicks`, `use`, `next` have no 3D twin.
+
+### R2-I1. A tap's `next` presses and `nextLit` cannot work as written
+
+UNIT: "Hints" (Tap Next, hold Next; A tap is the same two controls), `nextLit`, criteria 6, 10a and 10b. TAG:
+Important.
+REQUIREMENT: the spec fixes what the parts read from each other so S10a-1a and S10a-1b build from its words;
+criterion 10a's tap test ("the third of seven, one on the next group, '...'"); criterion 10b's hold from a first,
+middle and last action.
+REASON: three gaps in one contract.
+(a) `nextLit(lit, counts, heldTicks('next'))` gets only `heldTicks`, which criterion 6 makes 0 both while `next` is
+up and on the tick it goes down, so `nextLit` cannot tell a fresh press (move one) from no press (stay).
+(b) "A tap ... presses `next` once a tick until that button is the lit one": `next` down on tick after tick is one
+held press, not several (`wasPressed` is true only on the first tick, `game.ts` 126-127), and past `nextHoldTicks`
+(24) it becomes the jump. Each press needs a tick with `next` up between, and a tap that needs many steps (up to 31
+with the 32-hint cap) must never read as a hold.
+(c) The shell counts the presses from the list it was handed, but the game can change what is in reach (the player
+walks, the list reorders, `lit` resets to 0) before the presses are done; the spec does not say what the shell does
+then, so the final `use` can land on an action the player did not tap.
+EVIDENCE: spec lines 73 and 163 (Held, criterion 6) against the Hints paragraph "Tap Next, hold Next"; `setInputs`,
+`wasPressed` in `packages/core/src/features/game/game.ts` 109-127.
+EXPECTED: `nextLit` reads what it needs to tell a new press from a held one (for example `wasPressed('next')` beside
+`heldTicks('next')`, or `heldTicks` 1 on the down tick with criterion 6 changed to match); the tap sends each `next`
+as a press and a let-go (one press every two ticks), so it can never reach `nextHoldTicks`; before `use` the shell
+checks, on the newest list, that the tapped hint is the lit one, and stops without `use` if it is not.
+FIX: the Hints paragraphs and criteria 6, 10a and 10b only, with unit cases: a tap of seven steps never jumps; a list
+that changes mid-tap sends no `use`; `nextLit` on the down tick, a held tick and an up tick. Files: the spec only.
+
+### R2-N1. Owner-rules line 02:05 UTC rewritten (Nit)
+
+The diff of `owner-rules.md` rewrites the existing 2026-12-16 02:05 UTC line (it now speaks of step 10's build and its
+spec). The file keeps one dated line per instruction as given; a later reading belongs in a new line or in the spec,
+not in an edit of the old one. It came in through a merge of `main` (step 10's work), so it is not this spec's
+change; noted for the coordinator.
 
 ## Recheck at 43264aa
 
@@ -122,4 +170,5 @@ is not at risk; the pull request body should say so in one line.
 
 ## Verdict
 
-Round 1: 2991d70 FAIL: 2 important (I1, I2). Recheck: 43264aa PASS (see "Recheck at 43264aa").
+Round 1: 2991d70 FAIL: 2 important (I1, I2). Recheck: 43264aa PASS (see "Recheck at 43264aa"). Second recheck,
+after the redesign: 3a629d7 FAIL: 1 important (R2-I1, see "Recheck at 3a629d7").

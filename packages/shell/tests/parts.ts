@@ -42,6 +42,9 @@ export const parts: Part[] = [
   { name: 'live', budget: 200, features: ['live'] },
   // Split from `live` (owner, 2026-12-09 14:23 UTC: split, never raise): the page's dev-only card for a mistake, with
   // its words in the six languages, came to about 300 lines with the plugin; the card is a part of its own.
+  // Split out of `live-card` for the design round's I2 (the owner's word of 2026-12-09 14:23 UTC, split, never raise):
+  // the card was 245 of 250 before it learned to sit above the picture, so where it sits is a part of its own.
+  { name: 'card-place', budget: 60, features: ['card-place'] },
   { name: 'live-card', budget: 250, features: ['live-card'] },
   // 550 -> 575 for step 7's floating hint bar under "Tap to try" (owner card, 2026-12-09 14:05 UTC).
   // Split for step 8 (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do not ask me"): 573

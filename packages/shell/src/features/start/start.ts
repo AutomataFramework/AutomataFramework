@@ -214,14 +214,16 @@ async function begin<GameState>(
   )
   const page: Partial<PageFile> = ofKind<PageFile>('page')[0] ?? {}
   // From here a loading screen speaks the player's language, at their text size, with one of the game's tips.
-  const dress = (wait: ReturnType<typeof createLoading>): void => {
-    const tip = pickTip(page.loadingTips)
+  const dress = (wait: ReturnType<typeof createLoading>, tip = pickTip(page.loadingTips)): void => {
     if (tip) wait.tip.set(words.word(tip))
     wait.word.set(words.word('loading'))
     wait.look.set(levelStyle(settings.all()).vars)
   }
-  dress(loading)
+  const firstTip = pickTip(page.loadingTips)
+  dress(loading, firstTip)
   await Promise.all([registerFonts(manifest.assets, document.fonts), languages.ready()])
+  // Japanese, Chinese and Korean words come in a later file: dressed again once they are in, with the same tip.
+  dress(loading, firstTip)
   for (const font of manifest.assets) if (font.kind === 'font') loading.done(font.path)
   // The letters switch shows only where the game brought the font its theme names (the shell ships only Noto Sans).
   const readableFont = hasFontFace(document.fonts, look.fonts.readable)

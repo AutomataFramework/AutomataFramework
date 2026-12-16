@@ -1,11 +1,12 @@
 <script lang="ts">
   import type { Problem } from '@automataframework/core'
+  import { type Place, placeCard } from '../card-place/place.ts'
   import { liveWord } from './words.ts'
 
   /**
-   * "A file has a mistake" (board 2), over a game being made: at the bottom of the game's box, so the game, its HUD and
-   * its pause button stay in view and keep playing. It takes no focus; its cross is reached with Tab. Its words follow
-   * the page's language, which the shell sets.
+   * "A file has a mistake" (board 2), over a game being made: at the bottom of the game's box, or above the picture
+   * where the touch controls fill the bottom, so the game, its HUD and its pause button stay in view and keep playing.
+   * It takes no focus; its cross is reached with Tab. Its words follow the page's language, which the shell sets.
    */
   let { problem, close }: { problem: Problem; close: () => void } = $props()
   let language = $state(document.documentElement.lang || 'en')
@@ -14,42 +15,40 @@
     watch.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] })
     return () => watch.disconnect()
   })
-  // Each frame: the shell's text size (Bigger text), and how far to lift the card so no touch control is under it.
+  // Each frame: the shell's text size (Bigger text), and where the card goes so no control or HUD chip is under it.
   let room: HTMLElement
+  let card: HTMLElement
   let textScale = $state('1')
-  let lift = $state(0)
-  let gap = $state<{ left: number; width: number } | undefined>()
+  let place = $state<Place>({ lift: 0 })
+  const areas = (selector: string): DOMRect[] =>
+    [...document.querySelectorAll(selector)].map((part) => part.getBoundingClientRect())
   $effect(() => {
     let frame = 0
     const measure = (): void => {
       const shell = document.querySelector('.automata-shell')
       textScale = (shell && getComputedStyle(shell).getPropertyValue('--ts').trim()) || '1'
-      const box = room.getBoundingClientRect()
-      const pads = [...document.querySelectorAll('.automata-shell .touch .pad')]
-        .map((pad) => pad.getBoundingClientRect())
-        .filter((pad) => pad.width > 0 && pad.top < box.bottom && pad.bottom > box.top)
-      // Room between the controls on the left and those on the right (a sideways phone): the card sits there, low.
-      const middle = box.left + box.width / 2
-      const from = Math.max(box.left, ...pads.filter((pad) => pad.right <= middle).map((pad) => pad.right))
-      const to = Math.min(box.right, ...pads.filter((pad) => pad.left >= middle).map((pad) => pad.left))
-      const between =
-        pads.length > 0 && pads.every((pad) => pad.right <= middle || pad.left >= middle) && to - from >= 300
-      gap = between ? { left: from - box.left + 8, width: to - from - 16 } : undefined
-      const tops = between ? [] : pads.map((pad) => pad.top)
-      lift = tops.length > 0 ? Math.max(0, box.bottom - Math.min(...tops)) : 0
+      const picture = room.parentElement?.querySelector(':scope > canvas')?.getBoundingClientRect()
+      const [pads, hud] = [areas('.automata-shell .touch .pad'), areas('.automata-shell .hud .chip')]
+      place = placeCard(room.getBoundingClientRect(), pads, hud, picture, card.offsetHeight)
       frame = requestAnimationFrame(measure)
     }
     measure()
     return () => cancelAnimationFrame(frame)
   })
+  const { gap, top } = $derived(place)
 </script>
 
-<div class="room" bind:this={room} style="--ts:{textScale};--lift:{lift}px">
+<div class="room" bind:this={room} style="--ts:{textScale};--lift:{place.lift}px">
   <div
     class="card"
     role="alert"
     lang={language}
-    style={gap ? `left:${gap.left}px;width:${gap.width}px;transform:none` : undefined}
+    bind:this={card}
+    style={gap
+      ? `left:${gap.left}px;width:${gap.width}px;transform:none`
+      : top !== undefined
+        ? `top:${top}px;bottom:auto`
+        : undefined}
   >
     <div class="words">
       <h3>{liveWord(language, 'fileHasMistake')}</h3>

@@ -255,6 +255,57 @@ for (const [name, size] of [
     else expect(heights[1]).toBe(heights[0])
   })
 
+// Design round I2: on an upright small phone the pads fill the bottom, so a lifted card would land on the picture.
+// Board 2 keeps the game in view: for each sentence, in English and in Spanish (the longer words), the card covers
+// under a third of the picture.
+const mistakes: [string, (good: string) => string][] = [
+  ['a word for a number', (good) => good.replace(/"seconds": \d+/, '"seconds": "sixty"')],
+  ['no comma', (good) => good.replace('"kind": "level",', '"kind": "level"')],
+  ['an id that does not match', (good) => good.replace('"id": "level"', '"id": "other"')],
+]
+for (const language of ['en', 'es'])
+  test(`on an upright small phone in ${language}, the card hides under a third of the picture`, async ({
+    page,
+    live,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 640 })
+    await page.addInitScript((kept) => localStorage.setItem('automata:test-game:settings', JSON.stringify(kept)), {
+      language,
+      languagePicked: true,
+    })
+    await open(page, `${live.url}?touch`)
+    await page.evaluate(() => window['__automata'].send('skip'))
+    await screenIs(page, 'menu')
+    await page.evaluate(() => window['__automata'].send('new-game'))
+    await screenIs(page, 'play')
+    const good = readFileSync(levelPath(live), 'utf8')
+    const picture = await page.locator('[data-automata="box"] > canvas').boundingBox()
+    if (!picture) throw new Error('The picture has no place on the page.')
+    for (const [name, broken] of mistakes) {
+      // oxlint-disable no-await-in-loop -- one mistake at a time, fixed before the next
+      saveLevel(live, broken(good))
+      await expect(page.getByRole('alert'), name).toBeVisible({ timeout: 2000 })
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+      const shown = await page.getByRole('alert').boundingBox()
+      if (!shown) throw new Error('The card has no place on the page.')
+      const covered = Math.max(
+        0,
+        Math.min(shown.y + shown.height, picture.y + picture.height) - Math.max(shown.y, picture.y),
+      )
+      expect(covered / picture.height, name).toBeLessThan(1 / 3)
+      for (const other of [
+        ...(await page.locator('.automata-shell .touch .pad').all()),
+        ...(await page.locator('.hud .chip').all()),
+      ]) {
+        const place = await other.boundingBox()
+        if (place) expect(apart(shown, place), name).toBe(true)
+      }
+      saveLevel(live, good)
+      await expect(page.getByRole('alert'), name).toBeHidden({ timeout: 2000 })
+      // oxlint-enable no-await-in-loop
+    }
+  })
+
 // Critic A, R2: with no touch controls there is no gap between pads, so the card keeps board 2's size, centred.
 test('on a computer with no touch controls, the card is at most 31em wide and centred in the game', async ({
   page,

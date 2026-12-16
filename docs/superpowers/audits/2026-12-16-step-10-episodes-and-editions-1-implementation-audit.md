@@ -1,10 +1,57 @@
-6836700 FAIL: 3 important
+703be14 FAIL: 1 important
 
-- Task: the one review of step 10 S10-1 (Episodes and editions), pull request #234, lane 2
-- Last commit: judged at 6836700 (claude/project-thread-lqmz5d); the measures ran on a build of a94b3b3, and
-  6836700 is a94b3b3 plus a merge of `main` that touches neither `Screen.svelte` nor `SaveCard.svelte`
-- Next step: the builder fixes I1 to I3 and messages this reviewer, which rechecks only the fix
+- Task: the one review of step 10 S10-1 (Episodes and editions), pull request #234, lane 2; recheck of the fix
+- Last commit: rechecked at 703be14 (claude/project-thread-lqmz5d); first judged at 6836700
+- Next step: the builder fixes I4 (CI's browser 7 of 10 is red on it) and messages this reviewer for one more recheck
 - Open decisions: none
+
+## Recheck at 703be14
+
+The line before this recheck: `6836700 FAIL: 3 important`. Read 2026-12-16 05:45Z: only the fix diff
+`6836700..703be14`, a new build of 703be14 measured with the same scripts (280 rows, `step-10-review/recheck/`), the
+question driven by finger again at three looks, and CI at 703be14.
+
+- **I1: fixed, with one new break (I4).** A list under 8em keeps a 0.8em band (`--fade`). Of the pull request's 140
+  rows, none has rows hidden below with no fade (38 short lists with more below, each with a 13.6 px band at Normal or
+  17.68 px at Bigger text 2). Settings in the 212 px box at Bigger text 2 with the letters ends on the band
+  (`recheck/pr-example-640x360-en-text2-letters-settings.png`). The new `small-screens.spec.ts` case "10-cue" and
+  case 7's "more saves are hidden below and nothing says so" hold it.
+- **I2: fixed.** The picture hides only at `[@container(max-height:16em)]`. On the small phone held sideways (640 by
+  360, bare) the cards read `74P,74P,74P,69D` again, as on `main`; pictures are hidden only in the 212 px box (8 of
+  140 rows). The new case "held sideways in a bare page (640 by 360), a save card still shows its picture" holds it.
+- **I3: fixed.** The body names all 13 callers of `createSaves` and `saves-screen/files.ts`, and still has its play
+  link line.
+- **N3: done** (a comment on `remove`'s order). N1 and N2 stay notes.
+- The narrowed check is named in the body: `unreadCards` now measures only damaged cards, since an ordinary three-line
+  Spanish card is taller than the room the band leaves (row 10-cue keeps that part).
+
+**I4 (new, from the fix). In Spanish at Bigger text 2 with the letters, the damaged card's words sit under the band at
+every scroll, and CI is red on it.**
+- UNIT: `Screen.svelte` (`--fade` 0.8em in a short list), `SaveCard.svelte`.
+- REQUIREMENT: criterion 7 ("every part inside each box that clips it (the card's fade too)"); a red CI job.
+- EVIDENCE: CI run at 703be14, `browser 7 of 10`, failure: `[small-phone] save-cards.spec.ts:537` "7: the damaged
+  cards and their question are whole at each size, text size and language, in the 212 px box" found
+  `640x360 example es text 2 letters list: words not readable at any scroll: "Guardado automático Esta partida está
+  dañada. Se g" (102 px of words, 103 px of list, fades 0 + 18 px)` and the same at `640x212`. 186 passed, 1 failed.
+  Here the same card measured 97 px (this container's letters are a little narrower), so it passed locally; CI's
+  number is the one that counts. English is whole.
+- EXPECTED: the damaged card's three lines are readable clear of the band at some scroll, in Spanish too, and the
+  list still says more is below.
+- FIX (bounded; `Screen.svelte`, `theme/classes.ts`, `SaveCard.svelte`, `save-cards.spec.ts`): the builder's choice
+  of one. Draw the short list's sign where no word is (for example in the list's own 10 px foot padding, or a band no
+  taller than it), or let a damaged card's words take less height in the short box (the two lines on one row when
+  they fit). No retry: the case must be green in CI's small-phone piece.
+
+CI at 703be14 (read 05:45Z): build, test, typecheck, lint, budgets, rules, plan, preview, private-names (2) and
+commit-authors (2): success. browser 1, 2, 3, 6, 8, 9 and 10 of 10: success. browser 7 of 10: failure (I4, log
+read). browser 4 and 5 of 10: still running. Edge cases: the failed-network journey of `earlier-save.spec.ts`
+passed on `computer` in piece 7 (its log, read); the other edge-case journeys and the `tablet` (WebKit) runs were
+not read case by case. The next recheck reads all ten pieces.
+
+## The first review, at 6836700 (line 1 then: `6836700 FAIL: 3 important`)
+
+- Judged at 6836700; the measures ran on a build of a94b3b3, and 6836700 is a94b3b3 plus a merge of `main` that
+  touches neither `Screen.svelte` nor `SaveCard.svelte`
 
 # Step 10 S10-1 review: damaged saves say so, and offer the save before them
 

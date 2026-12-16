@@ -171,11 +171,13 @@ Lessons no test or diff can show, in the `review` skill's form. A plan carries t
   between machines; a fit within about 6 px of its limit is not fixed until CI's piece is green, and a fix leaves more
   room than that. TRIGGER: a fit measure close to its limit. LOOK FOR: the margin named, CI's piece read. LANDS IN:
   the builder's and the reviewer's brief.
-- ACCEPTED: the owner's card "Fix it with step 10" (the Site frame, 03:21 UTC 12-16) came after step 10's spec had
-  merged (02:55); no unit took it, and it came back as the Site review's P2 and the design round's I3 after every
-  merge. DERIVED: an owner answer that names a later step adds a line to that step's spec (or, once merged, its
-  queue row and the lead's brief) in the same turn, with the unit that owns it. TRIGGER: an owner answer naming a
-  step. LOOK FOR: the line in that step's spec or row. LANDS IN: the coordinator's own loop.
+- ACCEPTED: the owner folded the Site's held row "Small phone: the examples frame" into step 10 on 2026-12-08 20:53
+  UTC (Site `owner-rules.md`, "Fold into step 10 (go live)"; Framework rows 6-x and 7-dp point at it), and go-live
+  later moved to after steps 10a to 10c. Step 10's spec (12-16) named no frame row, so no unit took it; it came back
+  as the Site review's P2 and the design round's I3 after every merge, and the 03:21 UTC 12-16 card only restated
+  the fold. DERIVED: a spec's planner reads every repo's `queue.md` for rows folded into or waiting on its step (held
+  rows included) and gives each a unit or a written "not in this step, because". TRIGGER: a step's spec is written.
+  LOOK FOR: each such row named in the spec. LANDS IN: the plan's brief.
 
 ## Budgets
 

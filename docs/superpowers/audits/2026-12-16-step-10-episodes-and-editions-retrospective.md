@@ -22,7 +22,7 @@ Graphify (Framework) is indexed at de83a0f, before step 10: `graphify_tests_for`
 
 ## The slice in one line
 
-Spec #225 02:27 to 02:55 UTC 12-16 (one plan audit FAIL, then PASS). Build from the lead's start at 03:23 to #234's
+Spec #225 02:27 to 02:55 UTC 12-16 (one plan audit FAIL, then PASS). Build from the lead's start at 03:23 (the build thread's record, not GitHub) to #234's
 merge at 06:41: **3 h 18**, against step 9's 2 h 13; 1 h 13 of it is #234's review (four rounds, 05:13 to 06:26).
 Examples #90 07:04 to 07:46, Site #179 07:51 to 08:02. Walk "6fe6b5d PASS" (191 steps, 0 Important) at 08:46; design
 round 3 Importants at 08:22, fixes in flight (Framework fix A, Examples #91 opened 08:39). No flake cost any run.
@@ -50,8 +50,8 @@ round 3 Importants at 08:22, fixes in flight (Framework fix A, Examples #91 open
    Graphify links no test to. The critic's recheck measured "Your saves" only. The review found the sign gone from
    Settings and Accessibility (I1); its fix, a 0.8em band, covered the damaged card's Spanish words (I4); its fix, a
    0.44em band, lay on the empty gap under two whole rows, so nothing changed on screen (I5). Each round judged a
-   defect the previous fix made: step 9's L3, seen again. After the third FAIL the coordinator applied the owner's
-   2-round rule (2026-12-09 14:03 UTC) to the review and held I5 in row 10-cue; it shipped as a known step back from
+   defect the previous fix made: step 9's L3, seen again. After the third FAIL the coordinator reassessed and, by its own
+   call from the owner's 2-round cap on Gauntlet critique rounds (2026-12-09 14:03 UTC), held I5 in row 10-cue; it shipped as a known step back from
    `main`, with an owner card on the sign. Cut: step 9's lesson marked seen again, with a new DERIVED line (scope a fix
    to the screen of its finding; a shared file's fix measures every screen it reaches).
 2. **The check for the sign read a CSS value, not the screen.** "10-cue" asserted `--fade` 0.8, then 0.44, and was
@@ -64,9 +64,11 @@ round 3 Importants at 08:22, fixes in flight (Framework fix A, Examples #91 open
    the pane's boxes at four sizes and in Spanish, at Normal text. The design round then found the stars under the HUD
    chips (I1) and the finished screen's only button a sliver (I2), both at Bigger text 2 with the letters. Framework's
    `REVIEW.md` holds that list for shell screens; Examples' `REVIEW.md` holds no lesson at all. Cut: the rule change.
-5. **An owner answer tied a held row to this step after its spec had merged.** The owner's step 9 card "Fix it with
-   step 10" (the Site frame, 03:21 UTC) came 26 minutes after #225 merged (02:55); no unit or criterion took it, so it
-   came back as the Site review's P2 and the design round's I3, after every merge. Cut: new `history.md` lesson L4.
+5. **The spec left out a held row already folded into its step.** The owner folded the Site's "Small phone: the
+   examples frame" into step 10 on 2026-12-08 20:53 UTC (Site `owner-rules.md`; Framework rows 6-x and 7-dp point at
+   it); go-live has since moved to after 10a to 10c, and step 10's spec named no frame row at all, neither a unit nor
+   "not in this step". So it came back as the Site review's P2 and the design round's I3, after every merge; the
+   03:21 UTC 12-16 card only restated the fold. Cut: new `history.md` lesson L4.
 6. **Not slow, and kept:** the 2-round cap held for both critics (step 9's L4 worked); #234 opened 46 minutes after
    the lead started; S10-2 and S10-3 merged in 42 and 11 minutes; the walk found no Important; the pin was read against
    npm's `preview` tag by the walk and the design round, as step 6's lesson asks.
@@ -78,7 +80,7 @@ round 3 Importants at 08:22, fixes in flight (Framework fix A, Examples #91 open
 | L1 | A fix in a shell-wide file reached Settings and Accessibility; three review rounds each judged the last fix's defect | step 9's fix lesson in `history.md`, SEEN AGAIN with a new DERIVED line |
 | L2 | A check of a CSS value stayed green while nothing changed on screen | new `history.md` lesson |
 | L3 | Font metrics differ between containers; a fit within a few px is decided by CI | new `history.md` lesson |
-| L4 | An owner answer naming a later step did not reach that step's spec | new `history.md` lesson |
+| L4 | The spec did not take a held row already folded into its step (the Site frame, 12-08) | new `history.md` lesson (the plan's brief) |
 | L5 | The Examples reviewer has no short-box lesson | the rule change (Examples `REVIEW.md` Lessons), the owner's card |
 | L6 | #225's body was patched after a push, so ready was refused until a re-push | step 9's body-edit lesson; already in every builder's brief; nothing new |
 
@@ -92,7 +94,7 @@ Replayed by reading each audit's own "What ran" against the evidence, as in step
 | The finished screen's only button a sliver at Bigger 2 (design I2) | the design round | Examples #90 review as above; S10-1's critics and review measured the saves screens only | `next-episode.ts` is older than step 10 and no step 10 diff touched it; the example was the first real 212 px box it was shown in, and its review did not measure it at Bigger text 2 | fix A (one line, a small-screens case, pin bump); rule change |
 | Escape in the pane before "Click to try" leaves focus on the page (walk nit 2) | the walk | Examples #90 review: keys alone | its I1 fix covered a pointer's press only; Escape before the game starts was not tried | wrap-up's Examples row |
 | The drawn stick not straight on the small phone (walk nit 1) | the Examples review (note) and the walk | both noted it as older than step 10, in five examples | none: noted both times, not this step's | wrap-up's Examples row |
-| The Site frame cuts the pane (design I3) | the Site review (P2) and the design round | the Site review sent it to the held row and the design round, as briefed | not a reviewer miss: no unit owned it (L4) | #91 part 1; part 2 the held Site row, sketch first |
+| The Site frame cuts the pane (design I3) | the Site review (P2) and the design round | the Site review sent it to the held row and the design round, as briefed | not a reviewer miss: folded into step 10 on 12-08, but the spec gave it no unit (L4) | #91 part 1; part 2 the held Site row, sketch first |
 
 ## Prune
 
@@ -109,7 +111,7 @@ Replayed by reading each audit's own "What ran" against the evidence, as in step
 ## Rule change (one pull request, the owner's card)
 
 **Examples `REVIEW.md`, one Lessons line.** An example's own screens and page code (`examples/*/*/main.ts`,
-`pane.ts`, `screens/`, a pin bump) are measured in the example's 212 px box (640 by 360) and on the upright small
+`pane.ts`, `screens/`, `content/`, or a pin bump) are measured in the example's 212 px box (640 by 360) and on the upright small
 phone, at Normal and at Bigger text 2 with the dyslexia-friendly letters, in English and Spanish: everything the player
 must reach or read is whole inside each box that clips it and clear of the HUD chips. Failure behind it: step 10's
 design round I1 and I2, after Examples #90's review measured the pane at Normal only. It mirrors Framework

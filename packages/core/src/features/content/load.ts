@@ -49,7 +49,8 @@ export function checkFile(text: string, entry: Entry, kinds: Kinds): Result<unkn
         `Make the "id" and "kind" in ${entry.path} the same as in automata.json.`,
       ),
     ])
-  const kind = kinds[entry.kind]
+  // Own names only: a kind called "constructor" must not find the object's own maker.
+  const kind = Object.hasOwn(kinds, entry.kind) ? kinds[entry.kind] : undefined
   if (!kind) return ok(parsed.value)
   const { format: _format, id: _id, kind: _kind, ...rest } = envelope.data
   const checked = kind.check.safeParse(kind.own ? rest : parsed.value)

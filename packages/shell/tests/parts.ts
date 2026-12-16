@@ -70,6 +70,7 @@ export const parts: Part[] = [
   // buttons sit, what the list means (with a tap's presses) and how a face, a ring and a marker look are parts of
   // their own below it.
   { name: 'hint-place', budget: 200, features: ['hint-place'] },
+  { name: 'hint-hold', budget: 100, features: ['hint-hold'] },
   { name: 'hint-list', budget: 150, features: ['hint-list'] },
   { name: 'hint-look', budget: 200, features: ['hint-look'] },
   { name: 'hints', budget: 250, features: ['action-hints'] },

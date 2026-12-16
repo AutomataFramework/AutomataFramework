@@ -638,20 +638,81 @@ for (const size of sizes)
             }
           })
 
-test('10a criterion 10b measured: three things in reach by keys, es, text 2, letters on: the two Hold chips keep off each other', async ({
+/** Hold chips drawn over a thing: a thing is drawn within 22 px of its marker's centre in the test game. */
+const holdsOnThings = (page: Page): Promise<number> =>
+  page.evaluate(() => {
+    const hints = document.querySelector('.automata-shell .action-hints') as HTMLElement
+    const things = [...hints.querySelectorAll('.marker')].map((marker) => {
+      const box = marker.getBoundingClientRect()
+      const [x, y] = [box.left + box.width / 2, box.top + box.height / 2]
+      return { left: x - 22, top: y - 22, right: x + 22, bottom: y + 22 }
+    })
+    const chips = [...hints.querySelectorAll('.hop')].map((chip) => chip.getBoundingClientRect())
+    return chips.filter((chip) =>
+      things.some((at) => chip.left < at.right && at.left < chip.right && chip.top < at.bottom && at.top < chip.bottom),
+    ).length
+  })
+
+for (const [width, height] of [
+  [1280, 720],
+  [640, 360],
+] as const)
+  test(`10a criterion 10b measured: three things in reach by keys, ${width} by ${height}, es, text 2, letters on: every Hold chip is clear, each thing lit in turn`, async ({
+    page,
+    served,
+  }, info) => {
+    test.skip(info.project.name !== 'computer', 'Hold chips show by keys or a pad')
+    const copy = await withUse(served.built)
+    try {
+      await page.setViewportSize({ width, height })
+      await keepSettings(page, { language: 'es', languagePicked: true, textSize: 2, readableFont: true })
+      await play(page, copy.url, '?things=3&near=3')
+      await walk(page, 200, 178, 60)
+      await expect(markers(page)).toHaveCount(3)
+      // Tab walks the lit action across all three things; every step is measured.
+      // oxlint-disable no-await-in-loop -- one step after another, each measured before the next Tab
+      for (let step = 0; step < 7; step++) {
+        await frames(page, 4)
+        const shown = await page.locator('.automata-shell .action-hints .hop').count()
+        if (width === 1280) expect(shown).toBe(2)
+        expect(await measured(page)).toEqual([])
+        expect(await holdsOnThings(page)).toBe(0)
+        await page.keyboard.press('Tab')
+        await ticks(page, 2)
+      }
+      // oxlint-enable no-await-in-loop
+    } finally {
+      await copy.close()
+    }
+  })
+
+test('10a review I2: when the game fails in a tick, the error screen keeps Tab and Enter, even when the game binds them', async ({
   page,
   served,
-}, info) => {
-  test.skip(info.project.name !== 'computer', 'Hold chips show by keys or a pad')
+}) => {
   const copy = await withUse(served.built)
+  // A game action on Enter too, so both keys the error screen needs are bound in play.
+  changeFile(copy.dir, 'config/controls.json', (file) => ({
+    ...file,
+    actions: [
+      ...(file['actions'] as unknown[]),
+      { id: 'shout', label: 'shout', kind: 'button', keys: ['Enter'], pad: [] },
+    ],
+  }))
   try {
-    await keepSettings(page, { language: 'es', languagePicked: true, textSize: 2, readableFont: true })
-    await play(page, copy.url, '?things=3&near=3')
-    await walk(page, 200, 178, 60)
-    await expect(markers(page)).toHaveCount(3)
-    await expect(page.locator('.automata-shell .action-hints .hop')).toHaveCount(2)
-    await frames(page, 4)
-    expect(await measured(page)).toEqual([])
+    await play(page, copy.url, '?throw')
+    await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible({ timeout: 15_000 })
+    const focused = (): Promise<string> => page.evaluate(() => document.activeElement?.textContent?.trim() ?? '')
+    // Tab walks the page's stops in order (the screen itself first): it reaches "Try again", then "Main menu".
+    const tabTo = async (name: string): Promise<void> => {
+      // oxlint-disable-next-line no-await-in-loop -- one Tab at a time, each read before the next
+      for (let press = 0; press < 4 && (await focused()) !== name; press++) await page.keyboard.press('Tab')
+      expect(await focused()).toBe(name)
+    }
+    await tabTo('Try again')
+    await tabTo('Main menu')
+    await page.keyboard.press('Enter')
+    await screenIs(page, 'menu')
   } finally {
     await copy.close()
   }

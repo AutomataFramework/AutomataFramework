@@ -5,7 +5,6 @@ import {
   type BarAsk,
   type BarPlace,
   barPlace,
-  holdsPlace,
   keyHeight,
   markerPlace,
   touchHeight,
@@ -256,42 +255,4 @@ test('an upright column stops short of a marker on a thing: fewer buttons in a g
   )
   expect(place.count).toBeLessThan(7)
   for (const rect of drawn(place)) expect(gapBetween(rect, ring)).toBeGreaterThanOrEqual(8)
-})
-
-test("a Hold chip sits above its ring, below it when above meets a HUD chip, and stays whole at the picture's sides", () => {
-  const picture = { left: 0, top: 0, right: 640, bottom: 360 }
-  const chip = { width: 120, height: 28 }
-  expect(holdsPlace([{ x: 300, y: 200 }], -1, 22, chip, picture, [])[0] as Rect).toEqual({
-    left: 240,
-    top: 153,
-    right: 360,
-    bottom: 181,
-  })
-  // A HUD chip over the thing: the marker moved below it, and the Hold chip goes below the marker, not back on the chip.
-  const hud = { left: 12, top: 12, right: 140, bottom: 60 }
-  const marker = markerPlace({ x: 30, y: 40 }, 22, picture, [hud])
-  const below = holdsPlace([marker], -1, 22, chip, picture, [hud])[0] as Rect
-  expect(gapBetween(below, hud)).toBeGreaterThan(0)
-  expect(below.top).toBe(marker.y + 11 + 8)
-  // Near either side it is moved in, whole.
-  expect((holdsPlace([{ x: 10, y: 200 }], -1, 22, chip, picture, [])[0] as Rect).left).toBe(0)
-  expect((holdsPlace([{ x: 635, y: 200 }], -1, 22, chip, picture, [])[0] as Rect).right).toBe(640)
-  // At the top of the picture there is no room above: below.
-  expect((holdsPlace([{ x: 300, y: 20 }], -1, 22, chip, picture, [])[0] as Rect).top).toBe(20 + 11 + 8)
-})
-
-test('10a I3 round 2: two hollow rings 56 px apart place their wide Hold chips off each other; the lit one is skipped', () => {
-  const picture = { left: 0, top: 0, right: 1280, bottom: 720 }
-  const chip = { width: 226, height: 28 }
-  const rings = [
-    { x: 344, y: 300 },
-    { x: 400, y: 300 },
-  ]
-  const [first, second] = holdsPlace(rings, -1, 22, chip, picture, []) as [Rect, Rect]
-  expect(first.bottom).toBeLessThanOrEqual(300)
-  expect(second.top).toBeGreaterThanOrEqual(300)
-  expect(gapBetween(first, second)).toBeGreaterThan(0)
-  // The lit thing shows no Hold chip, so the one after it stays above.
-  const [, beside] = holdsPlace(rings, 0, 22, chip, picture, []) as [Rect, Rect]
-  expect(beside.bottom).toBeLessThanOrEqual(300)
 })

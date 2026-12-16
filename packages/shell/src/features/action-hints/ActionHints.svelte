@@ -3,7 +3,8 @@
   import { type Hint, nextHoldTicks } from '@automataframework/core'
   import type { Host } from '../host/host.ts'
   import type { Rect } from '../touch-places/places.ts'
-  import { type BarPlace, barPlace, holdsPlace, keyHeight, markerPlace, touchHeight } from '../hint-place/place.ts'
+  import { holdsPlace } from '../hint-hold/hold.ts'
+  import { type BarPlace, barPlace, keyHeight, markerPlace, touchHeight } from '../hint-place/place.ts'
   import { measure } from '../hint-place/measure.ts'
   import { hintsReader } from '../hint-list/reader.ts'
   import { type Named, named, spoken, thingsOf } from '../hint-list/things.ts'
@@ -25,7 +26,7 @@
   let list = $state<Hint[]>([])
   let held = $state(0)
   let place = $state<BarPlace>()
-  let markers = $state<{ x: number; y: number; hold: Rect }[]>([])
+  let markers = $state<{ x: number; y: number; hold: Rect | undefined }[]>([])
   /** The thing last named aloud, so the light moving inside it reads one word (`things.ts`). */
   let heard = $state<Named>()
   let box: HTMLElement | undefined = $state()
@@ -68,10 +69,10 @@
       return markerPlace({ x: x - safe.left, y: y - safe.top }, ringSize, picture, chips)
     })
     const rings = spots.map(ringOf)
-    const holdsAt = holdsPlace(spots, reach.litThing, ringSize, hold, picture, [...chips, ...rings])
-    markers = spots.map(({ x, y }, index) => ({ x, y, hold: holdsAt[index] as Rect }))
+    const holdsAt = holdsPlace(spots, reach.litThing, ringSize, hold, picture, chips)
+    markers = spots.map(({ x, y }, index) => ({ x, y, hold: holdsAt[index] }))
     // The bar keeps clear of the markers and their Hold chips too, so it never covers a thing you can use.
-    const holds = touch ? [] : holdsAt.filter((_, index) => index !== reach.litThing)
+    const holds = touch ? [] : holdsAt.filter((one) => one !== undefined)
     const others = [...chips, ...rings, ...holds]
     place = barPlace({ box: safe, controls: boxes, others, touch, widths, lit: reach.litHere, more, next })
     // The touch buttons under a bar that has no room anywhere else hide, and take no touch, while it shows.

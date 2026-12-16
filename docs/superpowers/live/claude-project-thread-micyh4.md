@@ -1,0 +1,4 @@
+- Current task: the spec and plan for roadmap step 10 (Episodes and editions), `specs/2026-12-16-step-10-episodes-and-editions-design.md`.
+- Last commit: 1e54b02 (`main`), 2026-12-16 02:26 UTC; the spec is this branch's first commit.
+- Next step: open the draft pull request, then the Opus 5.5 plan audit; fix what it finds; delete this file before it is marked ready.
+- Open decisions: D1, the owner's card on the mockup (asked 2026-12-16 02:19 UTC).

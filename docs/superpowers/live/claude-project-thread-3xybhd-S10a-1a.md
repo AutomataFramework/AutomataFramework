@@ -1,4 +1,0 @@
-- Current task: S10a-1a (core's helpers), T2 done (numbers, eases, vectors, timers, dice), at 2026-12-16T16:14Z.
-- Last commit: 85cea28 (T1); T2 is the next commit.
-- Next step: push T2 and tell the lead (builder B waits on clamp); then T3 (the state machine).
-- Open decisions: none.

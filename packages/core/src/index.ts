@@ -116,6 +116,8 @@ export {
   timerLeft,
   timerShare,
 } from './features/timers/timers.ts'
+export { stateMachine } from './features/state-machine/state-machine.ts'
+export type { StateDefinition, StateMachine } from './features/state-machine/state-machine.ts'
 export type { Ask, SoundOptions, TrackOptions } from './features/audio/queue.ts'
 export { cue } from './features/cues/cues.ts'
 export type { Cue, CueSide } from './features/cues/cues.ts'

@@ -1,0 +1,4 @@
+- Current task: S10a-1a (core's helpers), T3 done (the state machine), on slice branch claude/project-thread-bni398, at 2026-12-16T16:20Z.
+- Last commit: 9c1b28f (the clean merge that started this branch); T3 is the next commit.
+- Next step: push T3 and tell the lead; then T4 (the same numbers in every engine, the readme).
+- Open decisions: none.

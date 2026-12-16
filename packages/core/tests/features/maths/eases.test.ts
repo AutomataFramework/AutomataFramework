@@ -37,7 +37,7 @@ test('tween is lerp of the eased share, linear when no ease is named', () => {
 })
 
 // A trig, power or log call may differ in its last digit between browser engines, which would split a replay.
-const helperFolders = ['maths', 'timers', 'hints']
+const helperFolders = ['maths', 'timers', 'state-machine', 'hints']
 const forbidden = /Math\.(sin|cos|tan|pow|exp|log|hypot|random)\b|\*\*|Date\.now|performance\.now|new Date/
 
 const withoutComments = (text: string): string =>

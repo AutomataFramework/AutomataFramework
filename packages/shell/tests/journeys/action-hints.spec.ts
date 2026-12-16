@@ -95,6 +95,7 @@ const button = (page: Page, word: string) =>
 
 /** Does the lit action by `use`, held for "Open" until it is done, then lights the next by `next`. */
 async function allByControl(page: Page, down: (on: boolean, control: 'use' | 'next') => Promise<void>) {
+  // oxlint-disable no-await-in-loop -- one action after another, each done before the next is lit
   for (const [index, [action, word]] of seven.entries()) {
     await expect(bar(page).locator('.act.lit')).toContainText(word)
     await down(true, 'use')
@@ -104,10 +105,12 @@ async function allByControl(page: Page, down: (on: boolean, control: 'use' | 'ne
     await down(true, 'next')
     await down(false, 'next')
   }
+  // oxlint-enable no-await-in-loop
 }
 
 /** Does each action by its own button: a tap, or a finger held on "Open"; "..." or Next shows a group not shown. */
 async function allByButton(page: Page, touch: boolean) {
+  // oxlint-disable no-await-in-loop -- one action after another, each done before the next button is found
   for (const [index, [action, word]] of seven.entries()) {
     const one = button(page, word)
     for (let tries = 0; tries < seven.length && !(await one.isVisible()); tries++) {
@@ -127,6 +130,7 @@ async function allByButton(page: Page, touch: boolean) {
     await expect.poll(() => used(page)).toHaveLength(index + 1)
     expect((await used(page)).at(-1)).toBe(`chest:${action}`)
   }
+  // oxlint-enable no-await-in-loop
 }
 
 const ways = ['keys', 'pad', 'buttons'] as const
@@ -148,6 +152,14 @@ for (const way of ways)
       else if (way === 'pad') await allByControl(page, (on, control) => padHold(page, control === 'use' ? 2 : 5, on))
       else await allByButton(page, test.info().project.name !== 'computer')
       expect(await used(page)).toEqual(seven.map(([action]) => `chest:${action}`))
+      if (way === 'keys') {
+        // Tab is the game's only in play: on the pause screen it still moves the focus from button to button.
+        await send(page, 'pause')
+        await screenIs(page, 'pause')
+        await page.getByRole('button', { name: 'Resume', exact: true }).focus()
+        await page.keyboard.press('Tab')
+        await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeFocused()
+      }
     } finally {
       await copy.close()
     }

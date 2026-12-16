@@ -482,8 +482,13 @@ for (const language of ['en', 'es'] as const)
       await page.keyboard.press('ArrowDown')
       await settled(page)
       expect(await focused(page)).toBe(name)
-      const now = (await buttonsNow(page)).find((button) => button.name === name)
-      expect(now?.seen, `${name} is all in view once reached`).toBe(true)
+      // Asked until it holds, not read once: on a busy WebKit runner one read could land before the list had scrolled
+      // the reached button whole into view (flaky record 2026-12-16-small-screens-settings-in-view-tablet).
+      await expect
+        .poll(async () => (await buttonsNow(page)).find((button) => button.name === name)?.seen, {
+          message: `${name} is all in view once reached`,
+        })
+        .toBe(true)
     }
     // oxlint-enable no-await-in-loop
   })

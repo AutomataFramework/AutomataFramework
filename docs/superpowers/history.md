@@ -149,7 +149,10 @@ Lessons no test or diff can show, in the `review` skill's form. A plan carries t
   not move (the mockup's board for that size) and every case the cause covers (each language path, not one
   language); the recheck measures those, not only the finding. TRIGGER: a fix for a critic's, reviewer's or design
   round's finding. LOOK FOR: the board and the cases named in the fix and in the recheck. LANDS IN: the lead's and the
-  fix builder's brief.
+  fix builder's brief. SEEN AGAIN in step 10: the card critic's I1 fix changed every short list in `Screen.svelte`
+  (no test linked in Graphify); its recheck measured "Your saves" only, and #234's review then failed three rounds,
+  each on the last fix's defect (I1, I4, I5); I5 shipped in row 10-cue. Also DERIVED: a fix is scoped to the screen of
+  its finding; a fix that must change a shared shell file lists every screen that file draws and measures each.
 - ACCEPTED: step 9's critic A ran 4 rounds and critic B 3, past the owner's cap of 2 (2026-12-09 14:03 UTC); the later
   rounds judged defects the earlier fixes made. DERIVED: the lead stops a piece at round 2 and writes what is still
   open as a `queue.md` row, as the cap says. TRIGGER: a critic's second FAIL on one piece. LOOK FOR: a queue row, not a
@@ -159,6 +162,20 @@ Lessons no test or diff can show, in the `review` skill's form. A plan carries t
   step 9). The hooks guard the drop only on `gh pr edit` and the GitHub MCP route (step 9 retrospective). DERIVED:
   start every body file from the body on GitHub now and keep its link line as it is. TRIGGER: a
   body edit. LOOK FOR: the `<!-- automata-preview-link -->` line in the file sent. LANDS IN: every builder's brief.
+- ACCEPTED: step 10's "10-cue" case asserted a short list's `--fade` value (0.8, then 0.44) and was green while the
+  band lay on an empty gap and 0 pixels changed (#234 review I5). DERIVED: a check that something shows measures what
+  is drawn (pixels, or the box of the thing shown), never a CSS value. TRIGGER: a check of a fade, sign, mark or fit.
+  LOOK FOR: a pixel or box measure, red before the fix. LANDS IN: every builder's and critic's brief.
+- ACCEPTED: the damaged card's Spanish words measured 97 px in two cloud containers and 102 px in CI's small-phone
+  piece, against a 103 px list; it passed locally and failed in CI (#234 review I4). DERIVED: font metrics differ
+  between machines; a fit within about 6 px of its limit is not fixed until CI's piece is green, and a fix leaves more
+  room than that. TRIGGER: a fit measure close to its limit. LOOK FOR: the margin named, CI's piece read. LANDS IN:
+  the builder's and the reviewer's brief.
+- ACCEPTED: the owner's card "Fix it with step 10" (the Site frame, 03:21 UTC 12-16) came after step 10's spec had
+  merged (02:55); no unit took it, and it came back as the Site review's P2 and the design round's I3 after every
+  merge. DERIVED: an owner answer that names a later step adds a line to that step's spec (or, once merged, its
+  queue row and the lead's brief) in the same turn, with the unit that owns it. TRIGGER: an owner answer naming a
+  step. LOOK FOR: the line in that step's spec or row. LANDS IN: the coordinator's own loop.
 
 ## Budgets
 

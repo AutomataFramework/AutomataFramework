@@ -1,6 +1,6 @@
 // A game with no shell: one loop (core's), one input reader (core's), its own context, WebGPU first.
 import { expect, test } from '@playwright/test'
-import { openRunPage, pixelOf } from './run-page.ts'
+import { openRunPage, pixelOf, seenPixelOf } from './run-page.ts'
 
 const pad = (axes: number[]) => ({
   index: 0,
@@ -80,7 +80,8 @@ test('with no WebGPU the game draws with WebGL, and says so', async ({ page }) =
   )
   test.skip(gpu, 'this browser has WebGPU; the next file checks that case')
   expect(await page.evaluate(() => window.games[0]?.stats().renderer)).toBe('webgl')
-  expect(await pixelOf(page, 'canvas', 28, 28)).toEqual([255, 210, 63])
+  // The canvas fills the upright window now (step 10c), so the pixel is read in the part always seen.
+  expect(await seenPixelOf(page, 28, 28)).toEqual([255, 210, 63])
 })
 
 test('a held picture the browser cancels, or a page left behind, stops the walk (4-h1)', async ({ page }) => {

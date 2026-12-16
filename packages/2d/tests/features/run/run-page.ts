@@ -48,20 +48,35 @@ export async function openRunPage(page: Page, body = ''): Promise<void> {
   await page.waitForFunction(() => 'runGame' in window)
 }
 
-/** The colour at `x`, `y` (the canvas's own pixels) of what is on the screen in `selector`, as [r, g, b]. */
-export async function pixelOf(page: Page, selector: string, x: number, y: number): Promise<number[]> {
-  const shot = (await page.locator(selector).screenshot({ scale: 'css' })).toString('base64')
+/** The colour at `x`, `y` of the game's 160 by 90 pixels in a picture, which shows them across `part`, as [r, g, b]. */
+function pixelIn(page: Page, shot: Buffer, x: number, y: number, part?: number[]): Promise<number[]> {
   return page.evaluate(
-    async ({ data, px, py }) => {
+    async ({ data, px, py, area }) => {
       const image = new Image()
       image.src = `data:image/png;base64,${data}`
       await image.decode()
-      // Shrunk to the game's own 160 by 90 pixels, however big the canvas is shown.
+      const [left = 0, top = 0, width = image.width, height = image.height] = area ?? []
       const copy = Object.assign(document.createElement('canvas'), { width: 160, height: 90 })
       const g = copy.getContext('2d') as CanvasRenderingContext2D
-      g.drawImage(image, 0, 0, 160, 90)
+      g.drawImage(image, left, top, width, height, 0, 0, 160, 90)
       return Array.from(g.getImageData(px, py, 1, 1).data.slice(0, 3))
     },
-    { data: shot, px: x, py: y },
+    { data: shot.toString('base64'), px: x, py: y, area: part },
   )
+}
+
+/** The colour at `x`, `y` (the canvas's own pixels) of what is on the screen in `selector`, as [r, g, b]. */
+export async function pixelOf(page: Page, selector: string, x: number, y: number): Promise<number[]> {
+  return pixelIn(page, await page.locator(selector).screenshot({ scale: 'css' }), x, y)
+}
+
+/**
+ * The colour at `x`, `y` of the game's own pixels in a game filling the window (step 10c): the canvas covers the
+ * window, with the 160 by 90 part always seen whole in its middle, as big as it fits.
+ */
+export async function seenPixelOf(page: Page, x: number, y: number): Promise<number[]> {
+  const [width, height] = await page.evaluate(() => [window.innerWidth, window.innerHeight])
+  const scale = Math.min((width ?? 0) / 160, (height ?? 0) / 90)
+  const part = [((width ?? 0) - 160 * scale) / 2, ((height ?? 0) - 90 * scale) / 2, 160 * scale, 90 * scale]
+  return pixelIn(page, await page.locator('canvas').screenshot({ scale: 'css' }), x, y, part)
 }

@@ -7,7 +7,10 @@ export const manifestSchema = z.object({
   format: z.literal(1),
   id,
   name: z.string().min(1),
+  /** The part of the world always seen, whole on every screen, in the game's own pixels. */
   size: z.tuple([z.number().int().positive(), z.number().int().positive()]),
+  /** Which ways a screen of another shape shows more of the world: `both` when left out; `none` keeps one screen. */
+  grows: z.enum(['both', 'wider', 'taller', 'none']).optional(),
   languages: z.array(z.string().min(2)).min(1),
   start: z.enum(['menu', 'play']),
   /** The game's own kinds of file, each with its shape as a JSON Schema file under `content/kinds/`. */

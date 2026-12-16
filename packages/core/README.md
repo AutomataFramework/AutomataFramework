@@ -50,6 +50,8 @@ Anything with a 3D twin to come ends in `2D`.
 
 ### Numbers: `clamp`, `lerp`, `inverseLerp`
 
+No pattern: plain sums.
+
 ```ts
 const health = clamp(state.game.health - 30, 0, 100) // never under 0 or over 100
 const halfway = lerp(0, 200, 0.5) // 100
@@ -66,14 +68,16 @@ const size = tween(0, 1, 0.5, 'outBack') // a star that pops a little past full 
 const height = lerp(300, 120, ease('outQuad', 0.25))
 ```
 
-### 2D vectors (Data Locality: pass `into` to write in place, with no new object a tick)
+### 2D vectors (Data Locality: `into` writes in place, with no new object a tick)
 
 `add2D`, `subtract2D`, `scale2D`, `lerp2D`, `normalize2D`, `clampLength2D`, `moveToward2D`, `length2D`,
-`distance2D` and `nearestIndex2D`, on `{ x, y }` (the fields of `position2D`).
+`distance2D` and `nearestIndex2D`, on `{ x, y }` (the fields of `position2D`). Each that gives a vector takes a last,
+optional `into` to write it in: give it only a vector you own (a local, a trait's own field), never `state.game`'s,
+which is written through the store.
 
 ```ts
 const chest = { x: 100, y: 40 }
-moveToward2D(state.game.place, chest, 2, state.game.place) // 2 pixels closer, never past it, in place
+state.store.setKey('place', moveToward2D(state.game.place, chest, 2)) // 2 pixels closer, never past it
 const close = distance2D(state.game.place, chest) < 8
 const nearest = nearestIndex2D(state.game.place, [chest, { x: 10, y: 10 }]) // 1, the nearer: -1 for none
 ```
@@ -92,7 +96,8 @@ const left = timerLeft(state, state.game.dashReady) // ticks to wait, never unde
 
 ### Dice: `randomInteger`, `randomPick`, `chance`
 
-Each rolls the game's one seeded `random` exactly once, so a saved game keeps its dice.
+No pattern of their own: each is a plain sum over the game's one seeded `random`, rolled exactly once, so a saved
+game keeps its dice.
 
 ```ts
 const x = randomInteger(state, 0, 320) // 0 to 320, both included
@@ -125,7 +130,7 @@ draws the thing's marker and the buttons by the thumb. A game names two controls
 
 ```ts
 const chest = { x: 160, y: 90 }
-hint({ label: 'open', at: chest, thing: 'chest', hold: heldTicks('use') / 60, lit: state.game.lit === 0 })
+hint({ label: 'open', at: chest, thing: 'chest', hold: heldTicks('use') / ticksPerSecond, lit: state.game.lit === 0 })
 hint({ label: 'kick', at: chest, thing: 'chest', lit: state.game.lit === 1 })
 state.store.setKey('lit', nextLit(state.game.lit, [2], wasPressed('next'), heldTicks('next')))
 ```

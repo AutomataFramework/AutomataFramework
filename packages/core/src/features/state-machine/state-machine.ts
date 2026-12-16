@@ -47,7 +47,7 @@ export function stateMachine<Subject, Event = string>(
     for (let parent = named(name).parent; parent !== undefined; parent = named(parent).parent) {
       if (names.includes(parent))
         throw new Error(
-          `The state "${name}" is its own parent (${[...names, parent].join(', ')}): a parent chain must end.`,
+          `The parents of "${name}" loop at "${parent}" (${[...names, parent].join(', ')}): a parent chain must end.`,
         )
       names.push(parent)
     }

@@ -1,4 +1,4 @@
-import { type Context, type Inputs, context, partOf } from '../context/context.ts'
+import { type Context, context, partOf } from '../context/context.ts'
 import type { Vector2D } from '../maths/vector-2d.ts'
 
 /**
@@ -14,7 +14,9 @@ export const nextHoldTicks = 24
 /** The most hints kept for one tick, so a game in Node or a replay, which nobody takes from, cannot fill memory. */
 const most = 32
 
-type Asked = { tick: Inputs | undefined; items: Hint[] }
+// The list belongs to one tick: `setInputs` makes a new `presses` every tick (a held feed hands every tick the same
+// inputs object, so that cannot tell the ticks apart).
+type Asked = { tick: Context['presses'] | undefined; items: Hint[] }
 const key = Symbol('hints')
 const asked = (own: Context): Asked => partOf<Asked>(key, () => ({ tick: undefined, items: [] }), own)
 
@@ -26,15 +28,18 @@ const asked = (own: Context): Asked => partOf<Asked>(key, () => ({ tick: undefin
 export function hint(one: Hint): void {
   const own = context()
   const list = asked(own)
-  // Each tick has new inputs: a list from an earlier tick that nobody took is old, so it starts again.
-  if (list.tick !== own.now) [list.tick, list.items] = [own.now, []]
+  // A list from an earlier tick that nobody took is old, so it starts again.
+  if (list.tick !== own.presses) [list.tick, list.items] = [own.presses, []]
   if (list.items.length < most) list.items.push({ ...one })
 }
 
-/** Hands over the newest tick's hints and forgets them. With none marked `lit`, the first is. */
+/**
+ * Hands over the newest tick's hints and forgets them: none when that tick asked for none, whatever an older tick
+ * asked. With none marked `lit`, the first is.
+ */
 export function takeHints(own: Context = context()): Hint[] {
   const list = asked(own)
-  const items = list.items
+  const items = list.tick === own.presses ? list.items : []
   list.items = []
   const [first] = items
   if (first && !items.some((one) => one.lit)) items[0] = { ...first, lit: true }

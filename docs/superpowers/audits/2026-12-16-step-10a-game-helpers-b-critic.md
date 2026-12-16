@@ -1,12 +1,63 @@
-f12eff5 FAIL: 3 important
+f0387d2 FAIL: 1 important
 
-# Step 10a, part b (the shell's hints and HUD pieces), Gauntlet critic B, round 1
+# Step 10a, part b (the shell's hints and HUD pieces), Gauntlet critic B, rounds 1 and 2
 
-- Task: judge part S10a-1b (criteria 9 to 13 and 22) at f12eff5, builder B's final (branch
-  claude/project-thread-bni398, draft #242), and builder B's seven calls.
-- Last commit: f12eff5 (judged); this file only, on claude/project-thread-7m0clj.
-- Next step: builder B fixes I1 to I3; round 2 (the last) rechecks only those fixes.
-- Open decisions: none.
+- Task: judge part S10a-1b (criteria 9 to 13 and 22) at f12eff5, then recheck builder B's fixes (51bc92d) at the
+  branch head f0387d2 (claude/project-thread-bni398, draft #242).
+- Last commit: f0387d2 (judged); this file only, on claude/project-thread-7m0clj.
+- Next step: none for critic B: this was the last round. R2-I1 is left for a queue row or a fix the lead chooses.
+- Open decisions: the lead's, on R2-I1 (fix in this slice, or a queue row).
+
+## Round 2, at f0387d2 (the fixes only; the last round)
+
+Read: `git show 51bc92d` (part b's one fix commit; 4105dff, 09c088c and the merge f0387d2 are part c's and the
+merge, not judged here).
+
+| Check | Result |
+| --- | --- |
+| `bun test --isolate` on the same shell unit tests and architecture test as round 1 | 110 pass, 0 fail (two new: `holdPlace`, `readsGame`) |
+| `action-hints.spec.ts` and `hud-count.spec.ts`, `--project=small-phone --project=computer` | 90 pass, 18 skipped as written, 0 fail (four new cases: the two-things reader, leaving mid-hold, on both profiles) |
+| Builder B's re-shot `b7/` pictures | "..." is three dots with the letters on; the lit dot sits over the sign's ring; the empty hold ring shows its track on the dim "Hold Open" |
+| Critic's probe on `computer` (keys), `?things=3&near=3`, English text 0 and Spanish Bigger text 2 with the letters | English: the two Hold chips sit 13 px apart. **Spanish: the two Hold chips overlap by 114 px and the first reads "Tab Ma"** (R2-I1) |
+| CI on #242 at f0387d2 (run 49863317739) | see "CI, round 2" below |
+
+- **I1: fixed.** "..." is an SVG of three circles, `aria-label` still "More", `letter-spacing` gone. The measure now
+  counts three dark marks across the "..." button's middle with the letters on and off; the old slab gives one, so
+  the check fails by itself on the old code.
+- **I2: fixed.** One live region (line 153 deleted; the new journey asserts one region holds the words). `named()`
+  keeps which thing was last named; `spoken()` says the thing and its actions when the light comes to a new thing and
+  the lit word alone while it moves inside it, whatever else is in reach. The rewritten `things.test.ts` case is not
+  weaker: it keeps the old two cases (whole thing first, one word after) and adds the two-things moves, a still frame
+  that says nothing new, a return to the first action ("open", not the whole thing again) and the move to the sign.
+  The new journey hears "Chest: Look, Open, Lock", then "Open", "Lock", then "Sign: Read, Turn it".
+- **I3: fixed for one hollow ring, not for two (R2-I1).** `holdPlace` is pure, keeps the chip whole inside the
+  picture, and goes below the ring when above meets a HUD chip or the top; its unit test has round 1's case (chip
+  12..140 by 12..60, thing at 30, 40) and both sides. `.hop` is in the measure. The bar now keeps clear of Hold
+  chips too.
+- **M1, M2, M4, M5: fixed.** Lit marker `z-index: 1`; ring track `var(--muted)`; `readsGame` (unit test) for a
+  count's `of` path; a leave-mid-hold journey (hidden, key let go away, shown, resume: ring 88, chest shut).
+- **M3: left for the design round**, as the lead chose.
+
+**R2-I1. With three things in reach by keys or a pad, the two Hold chips are placed without looking at each other,
+and at Bigger text one covers the other's word (criteria 10 and 10b).** `holdPlace` is given the HUD chips only, so
+each hollow ring's chip goes above its own ring regardless of the chip already placed beside it. Evidence: the
+critic's probe, `?things=3&near=3`, Spanish, Bigger text 2, dyslexia letters, 1280 by 720: Hold chips at x 231..457
+and 343..569, both y 259..293; the shot shows "Tab Ma" under "Tab Mantener". At English Normal text they clear by
+13 px, which is why nothing caught it: the measure journey runs `near=2` only (one hollow ring). Expected: every Hold
+chip whole and readable, none meeting another (criterion 10's "none overlaps ... another button", 10b's three
+things). Bounded fix: in `ActionHints.svelte`'s `frame()`, place the hollow rings' chips in turn and pass the ones
+already placed (and the markers) into `holdPlace`'s `others`, so the second goes below when above meets the first;
+add a unit test with two rings 56 px apart and 226 px chips, and one `near=3` case (Spanish, Bigger text 2, letters
+on) to the computer's measure.
+
+## CI, round 2
+
+Run 49863317739 at f0387d2 (watched to the end): every job passes, all ten browser pieces and browser-all included.
+WebKit, read from the piece logs: 31 `tablet` cases of `action-hints.spec.ts` pass in piece 4 (the new two-things
+reader and leave-mid-hold cases among them), the five `hud-count.spec.ts` cases pass on `tablet` in piece 10, and
+`helpers-agree.spec.ts` passes on `phone-webkit` in piece 5. No case failed anywhere.
+
+## Round 1, at f12eff5: "f12eff5 FAIL: 3 important"
 
 Critic: Opus 5.5, medium, read-only. Read: CLAUDE.md, the briefs (`/mnt/project-files/step-10a-build/briefs.md`),
 the spec (`docs/superpowers/specs/2026-12-16-step-10a-game-helpers-design.md`: "The helpers", criteria 9 to 13 and

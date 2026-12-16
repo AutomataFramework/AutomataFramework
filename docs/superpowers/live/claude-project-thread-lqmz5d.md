@@ -1,4 +1,0 @@
-- Current task: S10-1 (step 10, Framework): built and verified (core saves, ask-first and save-picture parts, damaged card and question, edge-case journeys).
-- Last commit: 3ed6f30, 2026-12-16T04:08Z.
-- Next step: draft pull request when the coordinator frees a Framework slot; delete this file before the review.
-- Open decisions: none. Autosave timing on WebKit not measured here (no WebKit in the container).

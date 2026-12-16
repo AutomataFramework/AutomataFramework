@@ -22,3 +22,5 @@ the list, so a button the player does see whole read as not in view.
   the tablet. Put back before committing.
 - After the fix: 30 of 30 on the tablet (4 workers), and 4 of 4 on small-phone and computer.
 - Never retried to green.
+
+Closed: 2026-12-16, by the fix in `small-screens.spec.ts` (pull request #224).

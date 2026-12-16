@@ -1,4 +1,0 @@
-- Current task: fix the flaky "Settings is all in view once reached" step in small-screens.spec.ts (tablet, WebKit).
-- Last commit: 292c656 (main), 2026-12-16 01:54 UTC; the fix and the flaky record are this commit.
-- Next step: open the draft pull request, then one Fable 5.2 reviewer.
-- Open decisions: none.

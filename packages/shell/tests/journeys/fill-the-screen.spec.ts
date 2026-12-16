@@ -12,6 +12,7 @@ import {
   noticeStays,
   open,
   ownCopy,
+  players,
   screenIs,
   test,
 } from '../lib/fixture.ts'
@@ -423,4 +424,97 @@ test('10c case 2: with a pixel-art theme the scale is a whole number and the can
   } finally {
     await copy.close()
   }
+})
+
+test('10c edge: a phone turned while the files still load shows the loading screen in the safe box, and the first frame already fills the turned box', async ({
+  page,
+  served: game,
+}) => {
+  test.skip(test.info().project.name !== 'small-phone', 'a phone turns; read on the small phone')
+  const insets = { top: 47, right: 0, bottom: 34, left: 0 }
+  await page.setViewportSize({ width: 360, height: 640 })
+  await notch(page, insets)
+  const copy = await ownCopy(game.built)
+  const { promise: held, resolve: letGo } = Promise.withResolvers<void>()
+  await page.route('**/sounds/*', async (route) => {
+    await held
+    await route.continue()
+  })
+  try {
+    await page.goto(copy.url)
+    const bar = page.getByRole('progressbar')
+    await expect(bar).toBeVisible()
+    const safeTop = await page
+      .locator('[data-automata=box]')
+      .evaluate((box) => getComputedStyle(box).getPropertyValue('--safe-top').trim())
+    expect(safeTop).toBe('47px')
+    const shownBar = await boxOf(page, '[role=progressbar]')
+    expect(outside([{ ...shownBar, name: 'bar' }], { left: 0, top: 47, width: 360, height: 640 - 47 - 34 })).toEqual([])
+    // Turned while the files load: the safe box follows the notch to the side, and the bar stays inside it.
+    await page.setViewportSize({ width: 640, height: 360 })
+    await frames(page, 2)
+    letGo()
+    await page.waitForFunction(() => window['__automata']?.ready === true, undefined, { timeout: 20_000 })
+    expect(await boxOf(page, '[data-automata=box] canvas')).toEqual({ left: 0, top: 0, width: 640, height: 360 })
+  } finally {
+    letGo()
+    await copy.close()
+  }
+})
+
+test('10c edge: no setting is written by a turn or a pull of the window', async ({ page, served: game }) => {
+  await page.addInitScript(() => {
+    const set = Storage.prototype.setItem
+    const written: string[] = []
+    Object.assign(window, { written })
+    Storage.prototype.setItem = function setItem(this: Storage, key: string, value: string) {
+      written.push(key)
+      set.call(this, key, value)
+    }
+  })
+  await play(page, game.url)
+  const before = await page.evaluate(() => (window as unknown as { written: string[] }).written.length)
+  for (const viewport of [
+    { width: 360, height: 640 },
+    { width: 780, height: 360 },
+    { width: 1000, height: 700 },
+    { width: 640, height: 360 },
+  ]) {
+    // oxlint-disable-next-line no-await-in-loop -- one size at a time
+    await page.setViewportSize(viewport)
+    // oxlint-disable-next-line no-await-in-loop
+    await frames(page, 3)
+  }
+  const after = await page.evaluate(() => (window as unknown as { written: string[] }).written.slice(0))
+  expect(after.slice(before).filter((key) => key.endsWith(':settings'))).toEqual([])
+})
+
+test('10c edge: a stick held while the phone turns is let go once, and the square does not keep walking', async ({
+  page,
+  served: game,
+  browserName,
+}) => {
+  test.skip(test.info().project.name !== 'small-phone' || browserName !== 'chromium', 'a held finger needs Chromium')
+  await page.setViewportSize({ width: 640, height: 360 })
+  await play(page, game.url, '?touch')
+  await expect(page.locator('button.pad.stick')).toBeVisible()
+  const stick = (await page.locator('button.pad.stick').boundingBox()) as {
+    x: number
+    y: number
+    width: number
+    height: number
+  }
+  const at = { x: stick.x + stick.width * 0.95, y: stick.y + stick.height / 2 }
+  const cdp = await page.context().newCDPSession(page)
+  const x = async (): Promise<number> => (await players(page))[0]?.x ?? 0
+  const start = await x()
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] })
+  await frames(page, 10)
+  expect(await x()).toBeGreaterThan(start)
+  await page.setViewportSize({ width: 360, height: 640 })
+  await frames(page, 4)
+  const turned = await x()
+  await frames(page, 10)
+  expect(await x()).toBe(turned)
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
 })

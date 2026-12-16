@@ -1,9 +1,10 @@
-**77df028 FAIL: 2 important**
+**c6f3eee PASS**
 
-- Current task: plan audit 1 of Framework #225 (step 10, episodes and editions), spec at 77df028.
-- Last commit: 77df028 (the spec branch `claude/project-thread-micyh4`), read 2026-12-16 02:30 UTC.
-- Next step: the planner fixes I1 and I2; this auditor rechecks only the fix and rewrites line 1.
-- Open decisions: none of the audit's. The owner's card D1 (mockup) is still open; it is the spec's, not a finding.
+- Current task: plan audit 1 of Framework #225 (step 10, episodes and editions); recheck of the fix done.
+- Last commit: c6f3eee (the spec branch `claude/project-thread-micyh4`), read 2026-12-16 02:37 UTC.
+- Next step: the planner cherry-picks this recheck and deletes the live file; this auditor confirms the final head
+  in words, with CI read there.
+- Open decisions: none. The owner answered D1 at 02:31 UTC ("Approved").
 
 Auditor: Opus 5.5, medium, a fresh thread (`review`). Read: the spec
 `docs/superpowers/specs/2026-12-16-step-10-episodes-and-editions-design.md`, the queue, owner-rules and live-state
@@ -74,3 +75,26 @@ it in the body.
 
 gate, plan, private-names (2), commit-authors (2), rules, preview: success. test, browser-all, build, browser pieces,
 typecheck, lint, budgets: skipped (docs-only change, sized run). No job failed.
+
+## Recheck at c6f3eee
+
+Old line 1: `77df028 FAIL: 2 important`. Read only the fix: `git diff 77df028 c6f3eee` on the spec, `queue.md` and
+`owner-rules.md`, checked against the code at c6f3eee.
+
+- **I1: fixed.** Criterion 5 now defines the three row flags (`unread` narrows to newer only, `damaged`, `earlier`)
+  and one rule, `plays(row)`, read by `savesInOrder`, `mainSaveSlot`, `importSlot` and `List.svelte`'s main card,
+  with `saves-screen.test.ts` cases. `SaveCard`'s shut rule is split by screen. The Files table, Reaches (Graphify
+  callers of `savesInOrder`/`mainSaveSlot`, `importSlot` by search) and the parts table carry it. `saves` would end at
+  354 of 350, so `picture.ts` moves to a new part `save-picture`. Checked: `takePicture` is imported only by
+  `play/session.ts` in `src`, and `picture.ts` imports nothing of the shell, so the move breaks no layer. `importSlot`
+  leaving out damaged rows agrees with the Boundaries line on "Bring in a save".
+- **I2: fixed.** Criterion 6 and S10-1.2 add both cases: delete a damaged card with an earlier save (card empty,
+  nothing offered after a reload, Continue gone when it was the only save) and save over a damaged slot (the earlier
+  save, read from storage, is still the last that read).
+- **Nits:** N1 reworded correctly; N2 fixed in 10-d; N3 in Boundaries (a Night save still continues under Standard,
+  README says so); N4 a timed Autosave in S10-1.6. All four taken.
+- **D1** answered by the owner 02:31 UTC; the spec, queue row 10 and `owner-rules.md` say so. Not an audit point; it
+  is consistent.
+- **CI:** at 02:37 UTC no workflow had run on c6f3eee (`gh api .../actions/runs?branch=...` lists only 77df028's
+  three). This PASS is on the plan's content; the confirmation of the final head, after this file is cherry-picked
+  and the live file deleted, names every CI job there and its result.

@@ -8,6 +8,7 @@ import {
   nextLit,
   position2D,
   set,
+  ticksFromSeconds,
   wasPressed,
 } from '@automataframework/core'
 
@@ -58,6 +59,7 @@ function inReach(things: Thing[], from: { x: number; y: number }): Thing[] {
 export function withThings<GameState>(game: Game<GameState>, search: string): Game<GameState> {
   const things = thingsFor(search)
   if (things.length === 0) return game
+  const seconds = Number(new URLSearchParams(search).get('seconds') ?? 60)
   type Both = GameState & Kept
   function use(state: State<Both>): void {
     // The first player's square: the one thing with a place and no shape (the stars have one).
@@ -97,8 +99,16 @@ export function withThings<GameState>(game: Game<GameState>, search: string): Ga
   const both = game as unknown as Game<Both>
   return {
     ...both,
-    // A minute to play, so a journey that does every action by every control ends before the round does.
-    init: (start) => ({ ...both.init(start), used: [], lit: 0, reach: '', ticksLeft: 3600, seconds: 60 }),
+    // A minute to play, so a journey that does every action by every control ends before the round does; `&seconds=N`
+    // makes it N, for a journey that plays a round to its end and watches it again.
+    init: (start) => ({
+      ...both.init(start),
+      used: [],
+      lit: 0,
+      reach: '',
+      ticksLeft: ticksFromSeconds(seconds),
+      seconds,
+    }),
     systems: {
       ...both.systems,
       update: [...(both.systems?.update ?? []), set('things', [use], { after: 'move' })],

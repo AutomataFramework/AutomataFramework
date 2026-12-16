@@ -1,4 +1,4 @@
-- Task: S10a-1b (hints, ring, HUD count, time and number words), T5 first piece landed 2026-12-16T16:24Z.
-- Last commit: (this commit) the buttons for a thing you can use, drawn and wired; criterion 9 journey green.
-- Next: T5's other journeys (3 and 7 actions, two and three things, hold, replay in the 212 px box, save and load).
+- Task: S10a-1b (hints, ring, HUD count, time and number words), T5 journeys landed 2026-12-16T16:47Z.
+- Last commit: (this commit) replay in the 212 px box and save/load with the second thing lit, journeys green.
+- Next: T5 leftovers (screen reader, less motion, 3/7/20 measures), then T6 HUD count + time/number words.
 - Open decisions: none (playwright.config.ts, start.ts and host.ts lines are mine by the lead's call).

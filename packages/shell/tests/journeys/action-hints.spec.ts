@@ -11,6 +11,8 @@ import {
   padHold,
   padPress,
   padStandIn,
+  pressBy,
+  backBy,
   screenIs,
   test,
 } from '../lib/fixture.ts'
@@ -99,6 +101,9 @@ const seven = [
   ['break', 'Break'],
 ] as const
 
+/** Waits out a tap's presses: at most one `next` (down a tick, up a tick) for each of the seven, then a little. */
+const settled = (page: Page): Promise<unknown> => ticks(page, 2 * seven.length + 4)
+
 const bar = (page: Page) => page.locator('.automata-shell .action-hints .bar')
 /** A button the bar shows now (one in a group not shown is hidden from a person, so not found). */
 const button = (page: Page, word: string) =>
@@ -127,7 +132,7 @@ async function allByButton(page: Page, touch: boolean) {
     for (let tries = 0; tries < seven.length && !(await one.isVisible()); tries++) {
       if (touch) await bar(page).getByRole('button', { name: 'More', exact: true }).tap()
       else await bar(page).getByRole('button', { name: /Next/ }).click()
-      await frames(page, 4)
+      await settled(page)
     }
     if (action === 'open') {
       const box = await one.boundingBox()
@@ -283,6 +288,93 @@ test('10a criterion 11: holding Use fills the ring on "Open"; letting go early e
     await page.keyboard.down('KeyE')
     await expect.poll(() => used(page)).toEqual(['chest:open'])
     await page.keyboard.up('KeyE')
+  } finally {
+    await copy.close()
+  }
+})
+
+type Replay = { tick: number; first: number; last: number; same: boolean | null }
+const replay = (page: Page): Promise<Replay | null> =>
+  page.evaluate(() => (window['__automata'] as unknown as { replay(): Replay | null }).replay())
+
+test("10a criteria 9 and 10a: a round played by touch in the 212 px box replays in the computer's box to the same hash, with no hint drawn", async ({
+  page,
+  served,
+}) => {
+  test.skip(test.info().project.name !== 'small-phone', 'touch: the small phone, turned sideways')
+  const copy = await withUse(served.built)
+  try {
+    // A phone on its side: 640 by 360, whose safe box is 212 px tall above the browser's bars in the 10c journeys.
+    await page.setViewportSize({ width: 640, height: 360 })
+    await play(page, copy.url, '?things=7&seconds=5')
+    await walk(page, 200, 178, 60)
+    // Taps on the buttons: each is Next presses, then Use, recorded as any key would be.
+    for (const word of ['Lock', 'Push', 'Look']) {
+      const one = button(page, word)
+      // oxlint-disable-next-line no-await-in-loop -- one tap after another, each done before the next
+      for (let tries = 0; tries < seven.length && !(await one.isVisible()); tries++) {
+        // oxlint-disable-next-line no-await-in-loop
+        await bar(page).getByRole('button', { name: 'More', exact: true }).tap()
+        // oxlint-disable-next-line no-await-in-loop
+        await settled(page)
+      }
+      // oxlint-disable-next-line no-await-in-loop
+      await one.tap()
+      // oxlint-disable-next-line no-await-in-loop
+      await expect.poll(() => used(page)).toContain(`chest:${word.toLowerCase()}`)
+    }
+    await expect.poll(() => page.evaluate(() => window['__automata'].screen())).not.toBe('play')
+    const ended = await page.evaluate(() => window['__automata'].hash())
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await page.getByRole('button', { name: 'Watch the replay' }).tap()
+    await expect(page.locator('.replay-bar')).toBeVisible()
+    await frames(page, 30)
+    // The hints are the game's own, asked again in the replay, but the shell draws none of them there.
+    await expect(markers(page)).toHaveCount(0)
+    await expect(page.locator('.automata-shell .action-hints .act')).toHaveCount(0)
+    await expect.poll(async () => (await replay(page))?.same ?? null, { timeout: 20_000 }).toBe(true)
+    expect(await page.evaluate(() => window['__automata'].hash())).toBe(ended)
+  } finally {
+    await copy.close()
+  }
+})
+
+test('10a criterion 10b: a save and a load with the second thing lit keep it lit', async ({ page, served }) => {
+  const way = test.info().project.name === 'computer' ? 'keys' : 'touch'
+  const copy = await withUse(served.built)
+  try {
+    await play(page, copy.url, '?things=1&near=2')
+    await walk(page, 200, 178, 60)
+    await expect.poll(() => barThing(page)).toBe('Chest')
+    if (way === 'keys') await page.keyboard.press('Tab')
+    else await ring(page, 'Sign').tap()
+    await expect.poll(() => barThing(page)).toBe('Sign')
+    await send(page, 'pause')
+    await screenIs(page, 'pause')
+    await pressBy(page, way, 'Save')
+    await screenIs(page, 'save')
+    await pressBy(page, way, 'Save 1')
+    await expect(page.locator('.automata-shell').getByText('Empty')).toHaveCount(2)
+    await backBy(page, way)
+    await screenIs(page, 'pause')
+    await pressBy(page, way, 'Resume')
+    await screenIs(page, 'play')
+    // Next past the sign's two actions: the light goes round to the chest, then the save is loaded.
+    if (way === 'keys') {
+      await page.keyboard.press('Tab')
+      await ticks(page, 2)
+      await page.keyboard.press('Tab')
+    } else await ring(page, 'Chest').tap()
+    await expect.poll(() => barThing(page)).toBe('Chest')
+    await send(page, 'pause')
+    await screenIs(page, 'pause')
+    await pressBy(page, way, 'Load')
+    await screenIs(page, 'saves')
+    await pressBy(page, way, 'Save 1')
+    await pressBy(page, way, /^Load$/)
+    await screenIs(page, 'play')
+    await expect.poll(() => barThing(page)).toBe('Sign')
+    await expect(page.locator('.automata-shell .action-hints .marker.lit')).toHaveCount(1)
   } finally {
     await copy.close()
   }

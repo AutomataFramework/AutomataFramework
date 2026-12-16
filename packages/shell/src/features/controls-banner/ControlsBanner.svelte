@@ -139,7 +139,7 @@
           >{$t(names[slide])}{#if slide === inUse}<span class="dot" role="img" aria-label={$t('deviceInUse')}
             ></span>{/if}</span
         >
-        <span class="line" use:fades={[$place, $controls, $t, $waiting]}>
+        <span class="line" class:wraps={$place.kind === 'replay'} use:fades={[$place, $controls, $t, $waiting]}>
           {#if !$waiting}{@render hints(slide)}{/if}
         </span>
       </div>
@@ -289,6 +289,12 @@
     overflow-x: auto;
     white-space: nowrap;
     scrollbar-width: none;
+  }
+  /* A replay's four hints wrap to a second row in a narrow strip, whole, rather than run under Next. */
+  .line.wraps {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    column-gap: 14px;
   }
   .line::-webkit-scrollbar {
     display: none;

@@ -452,6 +452,48 @@ for (const way of ['keys', 'pad'] as const)
     }
   })
 
+// Step 8 walk, FAIL 1: in the example's 640x360 window the keyboard slide's replay hints were cut under Next.
+for (const language of ['en', 'es'])
+  for (const textSize of [0, 2])
+    test(`11: in a 640x360 window, in ${language} at text ${textSize}, every replay hint on the keyboard slide is whole`, async ({
+      page,
+      served,
+    }, info) => {
+      test.skip(desktopOnly(info.project.name), 'the keyboard slide, on one profile')
+      test.setTimeout(60_000)
+      const copy = await framed(served.built, top)
+      try {
+        await page.setViewportSize({ width: 640, height: 360 })
+        await page.addInitScript(
+          (settings) => localStorage.setItem('automata:test-game:settings', JSON.stringify(settings)),
+          { language, languagePicked: true, textSize },
+        )
+        await opened(page, copy.url)
+        await page.evaluate(() => window['__automata'].send('new-game'))
+        await page.evaluate(() => window['__automata'].feedRuns([[400, [{ down: [], sticks: {} }]]]))
+        await screenIs(page, 'lose')
+        await page.evaluate(() => window['__automata'].send('watch-replay'))
+        await expect(page.locator('.replay-bar')).toBeVisible()
+        await expect.poll(() => slideNow(page)).toBe('desk')
+        await frames(page, 4)
+        const line = strip(page).locator('.slide:nth-child(3) .line')
+        const shown = (await line.boundingBox()) as Box
+        const hints = await boxes(line.locator('.hint'))
+        expect(hints).toHaveLength(4)
+        const [, next] = await boxes(strip(page).locator('.turn'))
+        for (const hint of hints) {
+          expect(hint.x).toBeGreaterThanOrEqual(shown.x - 0.5)
+          expect(hint.x + hint.width).toBeLessThanOrEqual(shown.x + shown.width + 0.5)
+          expect(hint.y).toBeGreaterThanOrEqual(shown.y - 0.5)
+          expect(hint.y + hint.height).toBeLessThanOrEqual(shown.y + shown.height + 0.5)
+          expect(overlap(hint, next as Box)).toBe(false)
+        }
+        await expect(line).not.toHaveClass(/more/)
+      } finally {
+        await copy.close()
+      }
+    })
+
 test('9: on the splash, Skip; under "Click to try", what the first screen will show', async ({
   page,
   served,

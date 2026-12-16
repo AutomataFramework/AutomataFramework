@@ -213,6 +213,31 @@ test('22: the Speed line, set on the menu, runs the round at 25% and puts it bac
   expect(Math.abs((await ticksPerSecond(page, 1000)) - 60)).toBeLessThanOrEqual(12)
 })
 
+// Step 8 walk, FAIL 2: a finger acted where the finger before it had been (25% did nothing; Normal then set 1000%).
+test('22: by finger, one tap on Speed at 25% sets it, and one tap on Normal puts it back', async ({
+  page,
+  game,
+}, info) => {
+  test.skip(info.project.name !== 'small-phone', 'a finger, on the small phone')
+  await withDebug(page, game)
+  await unfold(page)
+  const cdp = await page.context().newCDPSession(page)
+  const tap = async (spot: At | undefined, x = spot?.x ?? 0): Promise<void> => {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: spot?.y ?? 0 }] })
+    await frames(page, 2)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await frames(page, 3)
+  }
+  const slider = await at(page, 'Speed')
+  if (!slider) throw new Error('no Speed line')
+  const [low, high] = [slider.left + 8, slider.right - 8]
+  await tap(slider, low + (Math.log(25) / Math.log(1000)) * (high - low))
+  expect(await firstLine(page)).toMatch(/^speed 2[2-8]%$/)
+  await tap(await at(page, 'Normal'))
+  expect(await firstLine(page)).toMatch(/^fps /)
+  expect(await page.evaluate(() => window['__automata'].debug?.lines().join('\n'))).not.toMatch(/speed \d+%/)
+})
+
 test('22: the Speed line, set to 10 times on the menu, runs 180 ticks in the round’s first 0.3 s', async ({
   page,
   game,

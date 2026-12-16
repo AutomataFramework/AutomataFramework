@@ -175,24 +175,31 @@
 .automata-shell .hud:has(.cross) .slot.top-right {
   right: calc(0.7em + 3 * 48px + 1.5em);
 }
+/* Centred and wrapped: as wide as its words, never past the cross and the two buttons on either side (F1). Where a
+   short stage brings it down to the replay bar, it shows over the bar for its two seconds; a press goes through it. */
 .automata-shell .film-saved {
   position: absolute;
-  left: 50%;
+  z-index: 1;
+  pointer-events: none;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: fit-content;
+  max-width: calc(100% - 2 * (0.7em + 3 * 48px + 1.5em + env(safe-area-inset-right, 0px)));
+  box-sizing: border-box;
   top: calc(0.7em + env(safe-area-inset-top, 0px));
-  transform: translateX(-50%);
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5em;
-  min-height: 2.6em;
-  padding: 0 1em;
+  line-height: 1.4;
+  padding: 0.6em 1em;
   border-radius: 12px;
   background: var(--page);
   color: var(--words);
   font-weight: 600;
-  white-space: nowrap;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 .automata-shell .film-saved::before {
   content: '✓';
+  margin-right: 0.5em;
   color: #2f9e44;
 }
 /* On a narrow stage the HUD's middle chip goes under the three corner buttons, and the sign under that chip. */
@@ -202,6 +209,7 @@
   }
   .automata-shell .film-saved {
     top: calc(0.7em + 48px + 0.4em + 2.2em + 0.5em + env(safe-area-inset-top, 0px));
+    max-width: calc(100% - 1.4em - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   }
 }
 .automata-shell .film-bar .rec {

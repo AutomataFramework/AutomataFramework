@@ -9,6 +9,7 @@ export function handClock(): Clock & { run(ms: number): void; to(at: number): vo
   let waits: { at: number; fire: () => void }[] = []
   const to = (end: number): void => {
     for (const due of waits.filter((one) => one.at <= end).toSorted((a, b) => a.at - b.at)) {
+      if (!waits.includes(due)) continue
       now = due.at
       waits = waits.filter((one) => one !== due)
       due.fire()

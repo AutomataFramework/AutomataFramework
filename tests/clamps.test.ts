@@ -46,6 +46,7 @@ const notOne: { file: string; holds: string; why: string }[] = [
     why: 'the safe box cut at the room above the thumbs, then at least 1 px tall',
   },
   { file: 'packages/shell/src/features/page/version.ts', holds: '10 * 60 * 1000', why: 'seconds in a minute' },
+  { file: 'packages/shell/src/features/settings/settings.ts', holds: 'music: 60,', why: "the music's first volume" },
   {
     file: 'packages/shell/src/features/replay/viewer.ts',
     holds: '/ 60)}:${String(seconds(ticks) % 60)',
@@ -60,13 +61,31 @@ const notOne: { file: string; holds: string; why: string }[] = [
 
 type Kind = 'clamp' | 'step rate' | 'Math.hypot'
 
-/** The kinds `line` writes by hand. */
+/** The kinds `line` writes by hand, but a clamp: that one may be wrapped over lines, so `clampLines` reads whole files. */
 export function written(line: string): Kind[] {
   const kinds: Kind[] = []
-  if (/Math\.min\([^;]*Math\.max\(|Math\.max\([^;]*Math\.min\(/.test(line)) kinds.push('clamp')
-  if (/1000 \/ 60\b|= 60\b|[/*] 60\b|\b60 \*/.test(line)) kinds.push('step rate')
+  if (/1000 \/ 60\b|= 60\b|[/*] 60\b|\b60 \*|:\s*60\b/.test(line)) kinds.push('step rate')
   if (/Math\.hypot\(/.test(line)) kinds.push('Math.hypot')
   return kinds
+}
+
+/**
+ * The lines, counted from 1, where a clamp starts in `text`: a `Math.min` whose own brackets hold a `Math.max`, or the
+ * other way round, however many lines the formatter wraps it over.
+ */
+export function clampLines(text: string): number[] {
+  const starts = new Set<number>()
+  for (const call of text.matchAll(/Math\.(min|max)\(/g)) {
+    const other = call[1] === 'min' ? 'Math.max(' : 'Math.min('
+    let depth = 0
+    let end = call.index + call[0].length - 1
+    for (; end < text.length; end += 1) {
+      if (text[end] === '(') depth += 1
+      else if (text[end] === ')' && (depth -= 1) === 0) break
+    }
+    if (text.slice(call.index, end).includes(other)) starts.add(text.slice(0, call.index).split('\n').length)
+  }
+  return [...starts]
 }
 
 function files(folder: string): string[] {
@@ -75,32 +94,45 @@ function files(folder: string): string[] {
     .map((entry) => relative(root, join(entry.parentPath, entry.name)))
 }
 
+/** A comment line: one that starts `//`, or a line of a block comment. */
+const comment = (line: string): boolean => /^(\/\/|\/?\*)/.test(line.trimStart())
+
 /** Every line that writes one by hand, as "file:line: kind: text". */
 function found(): string[] {
   const lines: string[] = []
-  for (const file of folders.flatMap(files))
-    readFileSync(join(root, file), 'utf8')
-      .split('\n')
-      .forEach((line, index) => {
-        for (const kind of written(line)) {
-          if (home[kind] === file || line.trimStart().startsWith('//')) continue
-          if (notOne.some((one) => one.file === file && line.includes(one.holds))) continue
-          lines.push(`${file}:${index + 1}: ${kind}: ${line.trim()}`)
-        }
-      })
+  for (const file of folders.flatMap(files)) {
+    const text = readFileSync(join(root, file), 'utf8')
+    const clamps = new Set(clampLines(text))
+    text.split('\n').forEach((line, index) => {
+      const kinds: Kind[] = [...(clamps.has(index + 1) ? ['clamp' as const] : []), ...written(line)]
+      for (const kind of kinds) {
+        if (home[kind] === file || comment(line)) continue
+        if (notOne.some((one) => one.file === file && line.includes(one.holds))) continue
+        lines.push(`${file}:${index + 1}: ${kind}: ${line.trim()}`)
+      }
+    })
+  }
   return lines
 }
 
 test('the finder knows a clamp, a step rate and Math.hypot when it sees one, and leaves plain sums alone', () => {
-  expect(written('const x = Math.min(10, Math.max(0, value))')).toEqual(['clamp'])
-  expect(written('at.x = Math.max(Math.min(at.x, right), 0)')).toEqual(['clamp'])
+  expect(clampLines('const x = Math.min(10, Math.max(0, value))')).toEqual([1])
+  expect(clampLines('at.x = Math.max(Math.min(at.x, right), 0)')).toEqual([1])
+  expect(
+    clampLines(
+      'const a = 1\nconst b = (value: number, least: number): number =>\n  Math.min(\n    1,\n    Math.max(least, value),\n  )',
+    ),
+  ).toEqual([3])
+  expect(clampLines('const least = Math.min(a, Math.min(b, c))')).toEqual([])
+  expect(clampLines('const a = Math.min(x, y)\nconst b = Math.max(0, size - 600)')).toEqual([])
   expect(written('const stepMs = 1000 / 60')).toEqual(['step rate'])
   expect(written('const perSecond = 60')).toEqual(['step rate'])
   expect(written('const at = tick / 60')).toEqual(['step rate'])
   expect(written('ticksLeft: level.seconds * 60,')).toEqual(['step rate'])
+  expect(written('output.addVideoTrack(video, { frameRate: 60 })')).toEqual(['step rate'])
   expect(written('const length = Math.hypot(x, y)')).toEqual(['Math.hypot'])
-  expect(written('const least = Math.min(a, Math.min(b, c))')).toEqual([])
   expect(written('const most = Math.max(0, size - 600)')).toEqual([])
+  expect(written('const late = 600')).toEqual([])
 })
 
 test('14 to 16: no clamp, 60-a-second number or Math.hypot is written by hand outside its helper', () => {

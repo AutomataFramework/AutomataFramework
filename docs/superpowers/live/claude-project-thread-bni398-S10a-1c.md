@@ -1,4 +1,4 @@
-- Task: S10a-1c (the refactor onto the helpers; owns draft PR #242), T11's one clock and the starter's finger test.
-- Last commit: (this commit) parts/clock.ts used by parts.ts and flow/timed.ts, one hand clock in tests/lib; starter.test.ts finger case.
-- Next: after B's report: Hud.svelte, played.ts, places.ts clamps and step rate, sign.ts clock; then T12 and the body.
-- Open decisions: none (lead OK'd the starter's square stopping on the finger; to be named in the body).
+- Task: S10a-1c (the refactor onto the helpers; owns draft PR #242), critic C round 1 fixes (I1, I2, N1, N2).
+- Last commit: (this commit) clamps.test.ts reads whole files for wrapped clamps and knows `: 60`; film.ts frame rate; hand clock skips called-off waits; narrow-box pins.
+- Next: critic C round 2; PR body rewrite (intended differences, changed checks); delete this file before the Fable review.
+- Open decisions: none.

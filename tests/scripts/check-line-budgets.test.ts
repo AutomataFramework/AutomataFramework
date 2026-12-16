@@ -24,7 +24,8 @@ test('a package at its budget passes and one line more fails', () => {
 
 test("core's content part has its own budget apart from the rest of core", () => {
   expect(over(plant(801, 'core/src/features/content'))).toEqual(['core/content'])
-  expect(over(plant(3001, 'core/src'))).toEqual(['core/rest'])
+  expect(over(plant(601, 'core/src/features/saves'))).toEqual(['core/saves'])
+  expect(over(plant(2601, 'core/src'))).toEqual(['core/rest'])
 })
 
 test('the template has its own budget apart from the make-a-game code', () => {
@@ -71,7 +72,7 @@ test("the shell's rows add up to the whole", () => {
   expect(shellRows.reduce((sum, row) => sum + row.lines, 0)).toBe(22)
 })
 
-test("the shell has thirty-eight rows, in the table's order", () => {
+test("the shell has forty rows, in the table's order", () => {
   expect(
     counts(plant(0))
       .filter((row) => row.name.startsWith('shell'))
@@ -96,6 +97,7 @@ test("the shell has thirty-eight rows, in the table's order", () => {
     'shell/languages',
     'shell/touch',
     'shell/controls',
+    'shell/save-picture',
     'shell/saves',
     'shell/fold',
     'shell/replay',
@@ -108,6 +110,7 @@ test("the shell has thirty-eight rows, in the table's order", () => {
     'shell/preload',
     'shell/pointer',
     'shell/play',
+    'shell/ask-first',
     'shell/navigate',
     'shell/debug-frame',
     'shell/debug',

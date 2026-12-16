@@ -1,5 +1,6 @@
 import { flushSync } from 'svelte'
 import { atom } from 'nanostores'
+import { createAskFirst, viewButtons as buttonsIn } from '../ask-first/ask-first.ts'
 import type { Events } from '../bus/bus.ts'
 import { somethingWentWrong } from '../error/error.ts'
 import { type createFlow, nextEpisodeName } from '../flow/flow.ts'
@@ -173,34 +174,8 @@ export function createNavigator(options: {
 
   const saveName = (slot: string): string =>
     slot === 'auto' ? options.word('autosave') : options.word('slot', { number: slot })
-  // The shell's own question showing now, if any: `ask-yes` and `ask-no` answer it at once, as they answer a flow's.
-  let asked: (() => void) | undefined
-  const viewButtons = (): HTMLElement[] => [...options.root.querySelectorAll<HTMLElement>('.view button')]
-  /** Asks first, in the shell's dialog; `go` runs only on the answer that goes on. "Keep it" is the main, safe one. */
-  function askFirst(title: string, body: string, keep: string, yes: string, go: () => void): void {
-    const buttons = [
-      { id: 'keep', label: keep, main: true },
-      { id: 'yes', label: yes },
-    ]
-    const at = viewButtons().indexOf(document.activeElement as HTMLElement)
-    asked = go
-    void options.ask({ title, body, buttons, safe: 'keep' }).then((answer) => {
-      // A "no" gives the focus back to the part that asked, once its screen is drawn again under no dialog.
-      if (answer !== 'yes') requestAnimationFrame(() => (flushSync(), viewButtons()[at]?.focus()))
-      if (asked !== go) return
-      asked = undefined
-      if (answer === 'yes') go()
-    })
-  }
-  /** Answers the shell's own question from an event; false when none is showing. */
-  function answerAsked(event: string): boolean {
-    const go = asked
-    if (!go || (event !== 'ask-yes' && event !== 'ask-no')) return false
-    asked = undefined
-    options.answer(event === 'ask-yes' ? 'yes' : 'keep')
-    if (event === 'ask-yes') go()
-    return true
-  }
+  const viewButtons = (): HTMLElement[] => buttonsIn(options.root)
+  const { askFirst, answerAsked } = createAskFirst(options)
   /** Play since the last save would be lost: a game is under way, not won or lost, and a step ran since it saved. */
   const unsaved = (): boolean => !session.playSaved.get() && session.state().outcome === null
   const cannotSave = (): void => notice.set(options.word('cannotKeepSaves'))
@@ -217,19 +192,22 @@ export function createNavigator(options: {
     const named = (word: string): string => options.word(word, { save: saveName(which) })
     if (kind === 'slot') {
       const play = (): void => void load(which).then((ok) => ok && show())
-      if (session.holds(which) && unsaved()) askFirst(named('askLoad'), 'notSavedBody', 'keepPlaying', 'load', play)
+      if (session.holds(which) && unsaved())
+        askFirst({ title: named('askLoad'), body: 'notSavedBody', keep: 'keepPlaying', yes: 'load' }, play)
       else play()
     } else if (kind === 'save-slot') {
       if (!session.holds(which)) saveInto(which)
       // A save from a newer version of the game is never written over: its card cannot be pressed.
       else if (session.reads(which))
-        askFirst(named('askSaveOver'), 'askSaveOverBody', 'keepIt', 'saveOverIt', () => saveInto(which))
+        askFirst({ title: named('askSaveOver'), body: 'askSaveOverBody', keep: 'keepIt', yes: 'saveOverIt' }, () =>
+          saveInto(which),
+        )
     } else if (kind === 'delete-slot') {
       // Then the focus lands on the nearest card that can be pressed, below first, else on the screen's first part.
       const rows = [...options.root.querySelectorAll('.save-row')]
       const at = Math.max(0, rows.findIndex((row) => row.contains(document.activeElement)) as number)
       if (session.holds(which))
-        askFirst(named('askDelete'), 'askDeleteBody', 'keepIt', 'delete', () => {
+        askFirst({ title: named('askDelete'), body: 'askDeleteBody', keep: 'keepIt', yes: 'delete' }, () => {
           session.remove(which)
           requestAnimationFrame(() => {
             flushSync()
@@ -244,7 +222,7 @@ export function createNavigator(options: {
 
   /** Main menu while play is not saved: asks first, then leaves, answering the flow's own question if it has one. */
   function leave(): void {
-    askFirst(options.word('askLeave'), 'notSavedBody', 'keepPlaying', 'leave', () => {
+    askFirst({ title: options.word('askLeave'), body: 'notSavedBody', keep: 'keepPlaying', yes: 'leave' }, () => {
       if (!flow.send('main-menu')) return
       if (flow.place().asking !== undefined) flow.send('ask-yes')
       session.forget()

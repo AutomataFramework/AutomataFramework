@@ -59,6 +59,9 @@ export const parts: Part[] = [
   { name: 'touch', budget: 460, features: ['touch-controls'] },
   { name: 'controls', budget: 400, features: ['controls-screen'] },
   // Split out of `pieces`, `flow` and `start` for step 5's saves (owner card D4, 2026-12-08 19:41 UTC).
+  // Split out of `saves` for step 10 (owner, 2026-12-09 14:23 UTC: "if it goes over budget split it"): the save's
+  // picture is taken by play and drawn by the cards, and it imports nothing of the shell.
+  { name: 'save-picture', budget: 100, features: ['save-picture'] },
   { name: 'saves', budget: 350, features: ['saves-screen'] },
   // New for step 8 (D3, taken under the owner's overnight go, 2026-12-09): the drop-downs and a round's replay.
   { name: 'fold', budget: 150, features: ['fold'] },
@@ -84,6 +87,9 @@ export const parts: Part[] = [
   // 350 before the reload run and the ready pick, so the pointer's reading is a part of its own.
   { name: 'pointer', budget: 100, features: ['pointer'] },
   { name: 'play', budget: 350, features: ['play'] },
+  // Split out of `navigate` for step 10 (as above): the shell's own question, asked before a load, a save over, a
+  // delete, a leave and a damaged save's earlier one.
+  { name: 'ask-first', budget: 100, features: ['ask-first'] },
   { name: 'navigate', budget: 450, features: ['navigate'] },
   // Split for step 8's debug window (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do not
   // ask me"): the window's frame and where it sits are a part of their own below it.

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { coverPart, pictureSize, takePicture } from '../../../src/features/saves-screen/picture.ts'
+import { coverPart, pictureSize, takePicture } from '../../../src/features/save-picture/picture.ts'
 
 /** A stand-in 2D canvas: it records where the picture was copied from, and reads back the alpha it is given. */
 function standIn(alpha: number, calls: number[][] = []) {

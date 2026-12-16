@@ -22,7 +22,10 @@ export const budgets: Record<string, number> = {
  */
 const coreParts: Part[] = [
   { name: 'content', budget: 800, features: ['content'] },
-  { name: 'rest', budget: 3000, features: [] },
+  // Split for step 10 (the same rule): the save before the newest and why a save cannot be read took `rest` to 3010 of
+  // 3000, so the saves are a part of their own and `rest` keeps the rest less 400.
+  { name: 'saves', budget: 600, features: ['saves'] },
+  { name: 'rest', budget: 2600, features: [] },
 ]
 
 /** Folder (under `packages/`) to its parts, for a package counted part by part. */

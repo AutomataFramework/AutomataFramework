@@ -4,7 +4,7 @@ export function softwareDrawing(renderer: string | undefined): boolean {
 }
 
 /** The graphics card's name as WebGL reports it, or undefined where the browser hides it or has no WebGL. */
-export function rendererName(): string | undefined {
+function rendererName(): string | undefined {
   try {
     const gl = document.createElement('canvas').getContext('webgl')
     const info = gl?.getExtension('WEBGL_debug_renderer_info')

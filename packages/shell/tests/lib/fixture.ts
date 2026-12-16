@@ -490,7 +490,7 @@ export const buttonsNow = (page: Page) =>
  * shows on every load, the way the notice did, so every check that met the notice meets the same words. The test
  * game says it (`standInPopup` in its `main.ts`); a word the shell does not have shows as it is written.
  */
-export const oldNoticeWords: Record<string, string> = {
+const oldNoticeWords: Record<string, string> = {
   en: 'This device has no graphics card the game can use, so it may run slowly.',
   es: 'Este aparato no tiene una tarjeta gráfica que el juego pueda usar, así que puede ir lento.',
   pt: 'Este aparelho não tem uma placa de vídeo que o jogo possa usar, então ele pode ficar lento.',

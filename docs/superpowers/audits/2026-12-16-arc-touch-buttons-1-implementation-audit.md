@@ -1,9 +1,81 @@
-41d0d60 FAIL: 3 important
+fb3fb75 PASS
 
-- Current task: review of #249 (the six touch buttons as an arc), lane 2, Fable 5.2 medium.
-- Last commit: 41d0d60 is the head judged (branch `claude/project-thread-ghu44a`); main was 3825629.
-- Next step: the builder fixes I1 to I3 and messages this reviewer, who rechecks only the fix diff.
-- Open decisions: two owner cards, named in I1 (the short box) and I2 (bigger sizes upright), unless a fit is found.
+- Current task: recheck of #249 (the six touch buttons as an arc), lane 2, Opus 5.5 medium standing in for Fable 5.2
+  (owner, 23:46 UTC 12-16: "using opus for now").
+- Last commit: fb3fb75 is the head rechecked (fixes 41d0d60..3961d5c, then a clean merge of main).
+- Next step: none for this reviewer; the builder cherry-picks this file, marks ready and queues the merge.
+- Open decisions: none. Both owner cards named in round 1 were answered (21:33 and 21:42 UTC).
+
+## Recheck at fb3fb75
+
+Old line 1: `41d0d60 FAIL: 3 important`. Written 2026-12-16 23:51 UTC. Only the fix diff was read
+(`git diff 41d0d60 3961d5c`; fb3fb75 adds a clean merge of main, which needs no new review). Judged against the
+round 1 findings, the arc mockup (https://claude.ai/artifact/9fr5fcdnCQ9SQndZHXdkHc) and the bigger-size mockup the
+owner approved "as drawn", upright A (https://claude.ai/artifact/FNXZeAai63iXpWs9FPKV7y, read from the project
+files copy `step-10c-slice-end/arc-bigger-mockup/index.html`: `ARCS`, `UPRIGHT_A`, `SHORT`, `SIZES`).
+
+### What ran
+
+- CI at fb3fb75: every job green, `test`, `browser 1 of 10` to `10 of 10`, `browser-all`, `gate`, `preview`.
+- `bun test` on `touch-places`, `access`, `touch-drop` in a clean worktree at fb3fb75: 38 pass, 0 fail.
+- `pnpm build`, then a throwaway journey (not committed) using the fixture's six-button game and framed box, small
+  phone profile, Chromium: each pad's middle (across from its corner, up from the safe box's bottom) and width,
+  first size and with Help with buttons, plus play shot twice, 0.5 s and 3.5 s apart.
+- The mockup's own `shot.js` on the bigger-size mockup, for its boards.
+- The live preview (link in the body), small phone sideways with touch, two looks 3 s apart: one button and the stick
+  as see-through rings, the main lighter, the knob soft; the controls fade between the looks as the opacity setting
+  says.
+- Graphify: its Framework graph is still at de83a0f and answers "unresolved symbol: grown"; callers were read from
+  the checkout. `scaleBetween`: `places.ts` (`grown`), `touch-drop/dropped.ts`. `arcLevel`, `firstPlaces`:
+  `access/presets.ts`, `places.ts`. `placesFor`: `touch-controls/state.ts`. `## Reaches` names each.
+
+### Measured beside the mockup (button middles across, up; width)
+
+| Box | Build | Mockup | Apart |
+| --- | --- | --- | --- |
+| sideways 640x360, first | main [62,62] 80; [154,62] [127,127] [62,154] [202,120] [120,202] 60; stick 76,76 104 | the same | 0 px |
+| upright 360x640, first | the same as sideways | the same | 0 px |
+| tablet 810x1080, first | the same | the same | 0 px |
+| sideways 640x360, Help with buttons | stick 102,102 156; main [70,70] 120; [212,70] [170,170] [70,212] [278,156] [156,278] 100 | `ARCS[2]`, `SIZES[2]`, stick 102 | 0 px |
+| sideways 667x375 and tablet, Help with buttons | as the row above | "grow like sideways phones" | 0 px |
+| upright 360x640, Help with buttons (A) | stick 68,68 104; main [70,70] 120; [192,81] [152,160] [70,192] [244,156] [140,251] 80 | `UPRIGHT_A`, stick 68 104, main 120, others 80 | 0 px |
+| the 212 px box, first and Help with buttons | stick 66,64 78; main [80,80] 80; [171,38] [177,106] [137,162] [235,66] [208,169] 60 | `SHORT`, first sizes always | 0 px |
+
+### Round 1 findings
+
+- **I1, fixed.** Sideways takes the mockup's arc (`first`, 62/92/152, 0 to 90): 0 px apart above. The 212 px box
+  keeps the built arc (80/100/156, -25 to 55), which the bigger-size mockup draws and names ("the curve is the one
+  built ... its top button stays 8 px from the top edge"), approved as drawn at 21:42 UTC; the owner's line is in
+  `owner-rules.md`.
+- **I2, fixed.** An arc as drawn is no longer scaled: `biggest` picks the drawn level 2 and `placesFor` maps it to the
+  box shape, so Help with buttons upright draws 104/120/80 (first 104/80/60): nothing smaller. The short box keeps
+  the first sizes, as the approved mockup says. For a layout a player moved, `grown` now scales by `scaleBetween`
+  (the smallest control), so down undoes up exactly; `places.test.ts` checks it at 1 and 2 levels, and every level
+  of every shape is checked 8 px from edges, Pause and each other in every box of the table (edge check on). The
+  journey `presets.spec.ts` asserts upright none smaller (new), sideways 120/100, and none meet in the 212 px box.
+- **I3, fixed.** The feature map rows name the renamed tests; `tests/feature-map.test.ts` is green in CI's `test`.
+  The ten browser pieces ran to their end at fb3fb75, all green (every Playwright project, on the sized list).
+- **N1, N2** fixed (`main` derived once; `onArc` takes `[number, number]`). **N3** stands.
+
+### New, from the fix
+
+- Nit N4. Level 1 of `arcLevels` (the mockup's "Bigger") has no way in today: the only whole-layout size change is
+  Help with buttons (level 2); a player's per-button resize makes a moved layout. The mockup draws it, so it is
+  kept; it costs two table rows.
+- Nit N5. `state.ts` sends an upright box 500 px across or more to the sideways table; the mockup does the same
+  (`keepStick` needs `w < 500`). No test names the 500 px line itself (the unit box 768 by 1024 is on the sideways
+  side only); a 499/500 pair in `places.test.ts` would pin it.
+- Pre-existing P2 (not this change; seen on the live preview). The "Flashing lights" notice shows over play while the
+  game's Time chip counts on (6, then 3, three seconds apart): play does not wait for "OK, let's play". For the
+  notice's own row (step 10a S10a-1d), not this pull request.
+
+### Edge cases at the recheck
+
+- The smallest phone: 640 by 360, 360 by 640 and the 212 px box measured above. PASS.
+- WebKit: CI's browser pieces (no project filter, so `phone-webkit` on the sized list) green at fb3fb75. PASS.
+- Leaving mid-request and slow network: the fix makes no request. PASS, as round 1.
+- Not run: the 212 px box at dyslexia letters (owed from round 1). The fix leaves the short box's places and sizes
+  exactly as at 41d0d60 and does not touch words or letters, so it is left to the step's design round.
 
 # #249, the six touch buttons as an arc: implementation audit 1
 

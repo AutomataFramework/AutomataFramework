@@ -15,10 +15,11 @@ function growing(grows: unknown): string {
   return dir
 }
 
-test('check: each way a game can grow is fine, and leaving it out is too', async () => {
-  for (const grows of ['both', 'wider', 'taller', 'none'])
+// Leaving it out is the starter as made, which start.test.ts checks.
+for (const grows of ['both', 'wider', 'taller', 'none'])
+  test(`check: a game that grows "${grows}" is fine`, async () => {
     expect(await cli(growing(grows), ['check'])).toEqual({ code: 0, said: 'All good. The game is ready to play.' })
-})
+  })
 
 test('check: a wrong way to grow is named in plain words, with the ways there are', async () => {
   const result = await cli(growing('sideways'), ['check'])

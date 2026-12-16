@@ -113,7 +113,10 @@ Replayed by reading each audit's own "What ran" against the evidence, as in step
 phone, at Normal and at Bigger text 2 with the dyslexia-friendly letters, in English and Spanish: everything the player
 must reach or read is whole inside each box that clips it and clear of the HUD chips. Failure behind it: step 10's
 design round I1 and I2, after Examples #90's review measured the pane at Normal only. It mirrors Framework
-`REVIEW.md`'s short-box line. Lane 3 (`REVIEW.md`), so it waits for the owner's yes.
+`REVIEW.md`'s short-box line. Lane 3 (`REVIEW.md`), so it waits for the owner's yes. The line is a repo difference
+from the kit, so it also goes in Examples `.claude/kit/differences.json`; with both, Examples' `kit-match.test.ts` and
+`rules-length.test.ts` pass (41 of 41; without the differences entry `kit-match` is red). Tested diff:
+`/mnt/project-files/step-10-retro/examples-review-short-box-line.diff`.
 
 ## Queue rows
 

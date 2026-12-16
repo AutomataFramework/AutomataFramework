@@ -1,0 +1,4 @@
+- Current task: queue the owner's AAA UI rows (Select menu, maps, goals, notices, hits, tips, shop, equipment, skill tree, stats, New Game+, loading art, accessibility extras, compass) and owner-rules lines.
+- Last commit: 0324279 (main after #226, 2026-12-16 02:4x UTC), before this pull request's first commit.
+- Next step: open the draft pull request, drop this file, ask the coordinator for one Opus reviewer.
+- Open decisions: none.

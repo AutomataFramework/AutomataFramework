@@ -40,6 +40,7 @@ export type BarPlace = {
 }
 
 type Item = { width: number; height: number }
+type Spot = { x: number; y: number }
 
 /** Items in a row, left to right, ending at `right`, standing on `bottom`, each centred on the row's height. */
 function rowAt(items: Item[], right: number, bottom: number): Rect[] {
@@ -129,7 +130,7 @@ export function barPlace(ask: BarAsk): BarPlace {
  * Where a thing's marker is drawn, `size` px across: at the thing's place, kept whole inside `picture`, and moved
  * below any HUD chip it would meet (chips sit at the top), so the marker is always seen.
  */
-export function markerPlace(at: { x: number; y: number }, size: number, picture: Rect, chips: Rect[]) {
+export function markerPlace(at: Spot, size: number, picture: Rect, chips: Rect[]) {
   const half = size / 2
   const x = clamp(at.x, picture.left + half, picture.right - half)
   let y = clamp(at.y, picture.top + half, picture.bottom - half)
@@ -140,13 +141,19 @@ export function markerPlace(at: { x: number; y: number }, size: number, picture:
 }
 
 /**
- * Where a hollow ring's Hold chip (keys or a pad) is drawn, `width` by `height`: centred above its marker, below it when
- * above would meet one of `others` (HUD chips, the pause button) or leave the picture, and moved sideways to stay whole.
+ * Where each hollow ring's Hold chip (keys or a pad) is drawn, ring by ring: centred above its marker, below it when above
+ * would leave the picture or meet one of `others` (HUD chips, rings) or a chip placed before it, and moved in to stay
+ * whole. The lit ring shows no chip, so it takes no room from the rest.
  */
-export function holdPlace(marker: { x: number; y: number }, size: number, chip: Item, picture: Rect, others: Rect[]) {
-  const left = clamp(marker.x - chip.width / 2, picture.left, picture.right - chip.width)
-  const at = (top: number): Rect => ({ left, top, right: left + chip.width, bottom: top + chip.height })
-  const above = at(marker.y - size / 2 - gridPx - chip.height)
-  const clear = above.top >= picture.top && others.every((other) => gapBetween(above, other) > 0)
-  return clear ? above : at(marker.y + size / 2 + gridPx)
+export function holdsPlace(rings: Spot[], lit: number, size: number, chip: Item, picture: Rect, others: Rect[]) {
+  const placed: Rect[] = []
+  return rings.map((ring, index) => {
+    const left = clamp(ring.x - chip.width / 2, picture.left, picture.right - chip.width)
+    const at = (top: number): Rect => ({ left, top, right: left + chip.width, bottom: top + chip.height })
+    const above = at(ring.y - size / 2 - gridPx - chip.height)
+    const clear = above.top >= picture.top && [...others, ...placed].every((other) => gapBetween(above, other) > 0)
+    const hold = clear ? above : at(ring.y + size / 2 + gridPx)
+    if (index !== lit) placed.push(hold)
+    return hold
+  })
 }

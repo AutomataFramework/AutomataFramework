@@ -637,3 +637,22 @@ for (const size of sizes)
               await copy.close()
             }
           })
+
+test('10a criterion 10b measured: three things in reach by keys, es, text 2, letters on: the two Hold chips keep off each other', async ({
+  page,
+  served,
+}, info) => {
+  test.skip(info.project.name !== 'computer', 'Hold chips show by keys or a pad')
+  const copy = await withUse(served.built)
+  try {
+    await keepSettings(page, { language: 'es', languagePicked: true, textSize: 2, readableFont: true })
+    await play(page, copy.url, '?things=3&near=3')
+    await walk(page, 200, 178, 60)
+    await expect(markers(page)).toHaveCount(3)
+    await expect(page.locator('.automata-shell .action-hints .hop')).toHaveCount(2)
+    await frames(page, 4)
+    expect(await measured(page)).toEqual([])
+  } finally {
+    await copy.close()
+  }
+})

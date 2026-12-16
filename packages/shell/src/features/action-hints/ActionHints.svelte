@@ -3,7 +3,7 @@
   import { type Hint, nextHoldTicks } from '@automataframework/core'
   import type { Host } from '../host/host.ts'
   import type { Rect } from '../touch-places/places.ts'
-  import { type BarPlace, barPlace, holdPlace, keyHeight, markerPlace, touchHeight } from '../hint-place/place.ts'
+  import { type BarPlace, barPlace, holdsPlace, keyHeight, markerPlace, touchHeight } from '../hint-place/place.ts'
   import { measure } from '../hint-place/measure.ts'
   import { hintsReader } from '../hint-list/reader.ts'
   import { type Named, named, spoken, thingsOf } from '../hint-list/things.ts'
@@ -63,14 +63,16 @@
       right: x + half,
       bottom: y + half,
     })
-    markers = reach.things.map((one) => {
+    const spots = reach.things.map((one) => {
       const [x, y] = now.toPage(one.at)
-      const marker = markerPlace({ x: x - safe.left, y: y - safe.top }, ringSize, picture, chips)
-      return { ...marker, hold: holdPlace(marker, ringSize, hold, picture, chips) }
+      return markerPlace({ x: x - safe.left, y: y - safe.top }, ringSize, picture, chips)
     })
+    const rings = spots.map(ringOf)
+    const holdsAt = holdsPlace(spots, reach.litThing, ringSize, hold, picture, [...chips, ...rings])
+    markers = spots.map(({ x, y }, index) => ({ x, y, hold: holdsAt[index] as Rect }))
     // The bar keeps clear of the markers and their Hold chips too, so it never covers a thing you can use.
-    const holds = touch ? [] : markers.filter((_, index) => index !== reach.litThing).map((one) => one.hold)
-    const others = [...chips, ...markers.map(ringOf), ...holds]
+    const holds = touch ? [] : holdsAt.filter((_, index) => index !== reach.litThing)
+    const others = [...chips, ...rings, ...holds]
     place = barPlace({ box: safe, controls: boxes, others, touch, widths, lit: reach.litHere, more, next })
     // The touch buttons under a bar that has no room anywhere else hide, and take no touch, while it shows.
     for (const [index, pad] of pads.entries()) pad.style.visibility = place.hidden.includes(index) ? 'hidden' : ''

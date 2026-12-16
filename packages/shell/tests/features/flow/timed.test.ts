@@ -1,27 +1,6 @@
 import { expect, test } from 'bun:test'
-import { type Clock, createTimedScreen, takesFocus } from '../../../src/features/flow/timed.ts'
-
-/** A clock a test moves by hand: `run(ms)` fires every wait that falls due, in order. */
-function handClock(): Clock & { run(ms: number): void } {
-  let now = 0
-  let waits: { at: number; fire: () => void }[] = []
-  return {
-    wait(ms, fire) {
-      const one = { at: now + ms, fire }
-      waits.push(one)
-      return () => void (waits = waits.filter((other) => other !== one))
-    },
-    run(ms) {
-      const end = now + ms
-      for (const due of waits.filter((one) => one.at <= end).toSorted((a, b) => a.at - b.at)) {
-        now = due.at
-        waits = waits.filter((one) => one !== due)
-        due.fire()
-      }
-      now = end
-    },
-  }
-}
+import { createTimedScreen, takesFocus } from '../../../src/features/flow/timed.ts'
+import { handClock } from '../../lib/hand-clock.ts'
 
 test('a splash with skipAfter cannot be skipped until then, and moves on by itself at after', () => {
   const clock = handClock()

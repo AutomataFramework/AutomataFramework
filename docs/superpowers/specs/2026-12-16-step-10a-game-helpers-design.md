@@ -1,0 +1,521 @@
+# Roadmap step 10a: game helpers, their UI pieces, and the framework's own code moved onto them
+
+> **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:executing-plans to carry out the plan task by task.
+> Steps use checkbox (`- [ ]`) syntax for tracking. Where superpowers and the repo's rules differ, the rules win.
+
+This spec is a doc (lane 1) and merges on green once its plan audit passes. The slice is built the kit's way: the
+Gauntlet loop first, the slice end last. The build is three units, one pull request each, in three repos, then five
+slice-end units (table under "Units"). Staged because the units wait on each other and on one owner card (D1, answered).
+Spec and plan: this plan session, Fable 5.2, medium. Plan audit: Opus 5.5, medium, a fresh thread. Slice lead: Fable
+5.2, medium. Builders, fixes and critics: Opus 5.5, medium. The one review of each lane 2 unit: Fable 5.2, medium. The
+owner's 2026-12-01 17:21 UTC rule covers the merges. The build starts while step 9 wraps up (owner, 2026-12-09 14:03
+UTC, and 2026-12-16 02:05 UTC: "start 10 while we wrap up 9"), when a writer place is free.
+
+Sources: `docs/superpowers/queue.md` rows 10a, 10a-g, 10a-u and 10a-r; the owner's words of 2026-12-09 05:16 UTC
+("utility classes", "Game helpers including UI"), 05:17 UTC ("We'll refactor to use the utilities; I like the DRY
+principle and KISS"), 05:41 UTC (the pushdown automaton), 05:47 UTC ("There's hierarchy and concurrency too") and
+05:50 to 05:52 UTC (KISS, DRY, YAGNI, SOLID, separation of concerns); 2026-12-02 04:55 UTC (full words) and 13:06 UTC
+(name the dimension); 2026-12-08 13:10 UTC (a mockup before new UI); Game Programming Patterns, "State"
+(https://gameprogrammingpatterns.com/state.html), "Update Method", "Event Queue", "Object Pool" and "Data Locality";
+`owner-rules.md`; `REVIEW.md`; the skills `staged-path`, `gauntlet`, `build`, `review`, `visual-check`, `release`;
+step 9's spec as the model. Read at `main` 1e54b02, 2026-12-16T02:13Z. Graphify's index is at the same commit
+(1e54b02), so its answers are used as they are; where a hand-written sum is not a symbol (a clamp written out, a
+`Math.hypot`), a search of the files is named under "Reaches".
+
+Mockup: https://claude.ai/artifact/7ytoGS2FdjPYxkGLvirs3T (source `/mnt/project-files/step-10a-mockup/index.html`),
+posted to the owner 2026-12-16 02:12 UTC with card D1.
+
+## Product decisions
+
+| # | Decision | State |
+|---|---|---|
+| D1 | The new UI pieces as drawn in the mockup: the hint over a thing you can use, one list for several actions on one thing, the ring that fills while you hold, the HUD's count of pictures (hearts), time and number words, and the example "Little helpers". Card: "Yes, build all as drawn" (recommended) / "Only hint, list and ring now" / "No new UI in this step" / "Change something" | **answered: "Yes, all of it"** (owner, card, 2026-12-16 02:30 UTC). First asked 2026-12-16 02:12 UTC; the owner typed 02:16 UTC, on two hints drawn side by side: "we need a more scalable approach to this"; redrawn as one list and asked again 02:20 UTC; the owner typed 02:21 UTC, on touch's own button that opened the list: "Touch should be like gamepad and keyboard, you just select the option"; redrawn with the same list for touch and asked again 02:23 UTC; the owner typed 02:23 UTC: "Can we also add a state where there's two interact objects right by each other, so you can switch which object you want to interact with?"; a board with two things and a Switch button was added and asked again 02:27 UTC. Nothing waits on it now |
+| D2 | The quality bar | not asked: "the plan's checks and the mockup", the owner's answer for steps 5 to 9 |
+| D3 | New line-budget parts (core `helpers`, shell `hints` and `hud`) | not asked: the owner's rule of 2026-12-09 14:23 UTC ("Everywhere, if it goes over budget split it, do not ask me") |
+
+## Outcome
+
+A game, and the framework itself, stop writing the same small sums by hand. Core gains a short set of well-named,
+deterministic helpers (numbers, 2D vectors, ease curves, tick timers, more seeded dice, how long a button is held, and
+one stack-of-states machine). The shell gains three small pieces a player sees (the hint, the ring, the count of
+pictures) and one place for time and number words. Then core, the shell, 2d, the starter, the test game and the
+examples use them wherever they repeat the work today, with no change a player can see. One new example, "Little
+helpers", uses every helper once.
+
+Only helpers with a user today are built (YAGNI; row 10a's own words). Each kept helper names its users under
+"Reaches"; each dropped candidate is named under "Boundaries" with the row that would add it.
+
+## The helpers (what each part may read from the others; names are fixed here)
+
+Core, all exported from `@automataframework/core`, all Node-safe, none reading a clock or `Math.random`:
+
+- **Numbers** (`maths/numbers.ts`): `clamp(value, least = 0, most = 1)`, `lerp(from, to, share)`,
+  `inverseLerp(from, to, value)` (0 when `from` equals `to`; not clamped).
+- **Ease curves** (`maths/eases.ts`): `eases`, a record of `linear`, `inQuad`, `outQuad`, `inOutQuad`, `inCubic`,
+  `outCubic`, `inOutCubic` and `outBack` (anime.js's names, so screens and games say the same words; core does not
+  import anime.js); `type EaseName`; `ease(name, share)` clamps `share` to 0..1 first; `tween(from, to, share, name =
+  'linear')` is `lerp(from, to, ease(name, share))`. Polynomials only: no `sin`, `cos`, `pow` or `exp`, whose last
+  digit may differ between browser engines and would split a replay.
+- **2D vectors** (`maths/vector-2d.ts`): `type Vector2D = { x: number; y: number }` (the fields of `position2D`);
+  `add2D`, `subtract2D`, `scale2D`, `lerp2D`, `normalize2D` (a zero vector stays zero), `clampLength2D(vector, most)`,
+  `moveToward2D(from, to, step)` (never past `to`), each returning a vector and each taking a last, optional `into` to
+  write in place (Data Locality: no new object a tick where the caller gives one); `length2D`, `distance2D`. Lengths
+  use `Math.sqrt(x * x + y * y)`, never `Math.hypot` (same reason as the eases).
+- **Timers** (`timers/timers.ts`; Update Method: counted in ticks, never the wall clock): `ticksPerSecond` (60),
+  `ticksFromSeconds(seconds)` (rounded), `secondsFromTicks(ticks)`; a timer is one number, the tick it ends at, kept by
+  the game wherever it keeps anything (the state, a trait), so saves and replays hold it with no new machinery:
+  `timerAfter(state, ticks)` gives that number, `timerDone(state, timer)`, `timerLeft(state, timer)` (ticks, never under
+  0), `timerShare(state, timer, length)` (0 at the start up to 1 at the end, for a bar or a tween). A cooldown is the
+  same timer: ready when `timerDone`, started again with `timerAfter`. These read only `state.tick`.
+- **Dice** (`game/random.ts`, on the one `random`, never a second generator): `randomInteger(state, least, most)`
+  (both ends included), `randomPick(state, list)` (`undefined` for an empty list), `chance(state, share)`. Each draws
+  `random` exactly once.
+- **Held** (`game/game.ts`): `heldTicks(action, player = 0)`: the ticks the action has been down, 0 when it is up
+  (core already counts them for `takePress`).
+- **State machine** (`state-machine/state-machine.ts`; State, "Pushdown Automata"): `stateMachine(states)` takes a
+  record of states by name, each `{ parent?, enter?, update?, leave?, handle? }`, and gives `push`, `pop`, `popTo`,
+  `replace`, `update`, `handle`, `top` and `isIn`, each taking the stack first. **The stack is a plain list of state
+  names the caller owns** and the machine changes in place: a game keeps it in its state or a trait (so saves, hashes
+  and replays hold it), the shell keeps it in a closure.
+  - `push(stack, name, subject)` enters `name` on top; the state under it is paused (it stops updating, nothing is
+    called on it). `pop(stack, subject)` leaves the top and the one under it carries on; popping the last state is
+    refused (`false`): a thing is always in some state. `replace(stack, name, subject)` leaves the top and enters
+    `name`. `popTo(stack, name, subject)` pops until `name` is on top, `false` if it is not in the stack.
+  - `update(stack, subject)` runs the top state's `update`, after its parents' (outermost first). Only the top and
+    its parents run.
+  - Hierarchy: `handle(stack, event, subject)` offers the event to the top state, then its parent, and so on up,
+    and stops at the first `handle` that returns true. `isIn(stack, name)` is true when the top is `name` or has it
+    as a parent at any depth. `enter` and `leave` run for the named state only, never its parents.
+  - Concurrency is two machines side by side, each with its own stack on the same thing (how it moves, what it
+    holds). It needs no call of its own; the tests and the example show it.
+  - A state name that is not in the record, and a parent chain that loops, throw one plain sentence that names the
+    state and lists the ones there are (a mistake in a game's code, found the first time it runs).
+- **Hints** (`hints/hints.ts`; Event Queue, as `popup` is): `hint({ action, label, at, hold? })` asks the shell to
+  show a hint this tick: `action` is a control's name, `label` a message name, `at` a `Vector2D` in the game's own
+  size, `hold` a share from 0 to 1 that draws the ring. A game calls it on every tick the hint should show.
+  `takeHints(own)` hands over this tick's list and forgets it; the same `action` and `label` asked twice is one; at
+  most 32 are kept. It writes only to the context, so the state, hashes and replays do not change.
+  **Several actions on one thing** (owner, 2026-12-16 02:16 UTC, on the first drawing's hints side by side: "we need
+  a more scalable approach to this"): a hint may name its `thing` (a message name, such as `chest`). Hints that share
+  a `thing` are never drawn as hints over it: the thing gets one marker at `at`, and the shell draws them as one list
+  in a fixed place, a row each with its own button, in the order asked. A hint with no `thing` is the single hint
+  over its place. The list turns to its next rows with the control the game names `more` in its controls file (shown
+  on the Controls screen and remapped like any other).
+  **Two things in reach** (owner, 2026-12-16 02:23 UTC: "a state where there's two interact objects right by each
+  other, so you can switch which object you want to interact with"): hints are one thing when their `thing` and `at`
+  are the same, so two chests are two things. A hint may say `chosen: false`: its thing gets a hollow marker and no
+  rows. When any thing in reach is not chosen, the list's top row names the chosen thing and shows the control the
+  game names `switch`. The game keeps which thing is chosen in its own state (so saves and replays agree): the
+  nearest one when the things in reach change (`nearestIndex2D(from, places)` in `maths/vector-2d.ts`, -1 for none;
+  on a tie the first), the next nearest on a press of `switch`, round again. The shell only draws what it is told.
+
+The shell (not exported to games except through files and the core calls above):
+
+- **`action-hints/`**, a new feature above `controls-banner` (whose pad pictures and key words it reuses): draws
+  what `takeHints` gave, criteria 9 to 11.
+- **HUD** (`formats/formats.ts`, `hud/`): an item may say `"type": "count"` with `"icon"` (`heart`, `star` or
+  `circle`) and `"of"` (a number, or a path into the state); a `text` item may say `"as": "time"` (the value is ticks)
+  or `"as": "number"`. Criteria 12 and 13.
+- **`words/numbers.ts`**: the one place for `Intl` time, date and number words in the player's language; the saves
+  screen's formatters and `played.ts` move onto it.
+- **`parts/clock.ts`**: the one `Clock` (`wait(ms, fire)` gives back a way to call it off), used by pop-ups and timed
+  screens in place of their two shapes.
+
+## Acceptance criteria (the stop condition; each is a test, a measured number, or a picture the reviewer reads)
+
+Core, part S10a-1a:
+
+1. **Numbers.** Unit tests: `clamp` at, under and over both ends and with its defaults; `lerp` at 0, 1 and between;
+   `inverseLerp` undoes `lerp` for 1,000 seeded triples (core's own `random`, seed fixed), and gives 0 when the ends
+   are equal.
+2. **Eases.** For every name: `ease(name, 0)` is exactly 0 and `ease(name, 1)` exactly 1; a share under 0 or over 1
+   is clamped; `tween` equals `lerp` of the eased share. A unit test reads `packages/core/src/features/maths/` and
+   fails on `Math.sin`, `Math.cos`, `Math.tan`, `Math.pow`, `Math.exp`, `Math.log`, `Math.hypot` or `**`.
+3. **Vectors.** Each call against written cases; with `into` the same object comes back changed and no input other
+   than `into` changes; `normalize2D` of zero is zero; `moveToward2D` lands exactly on `to` when the step is long
+   enough and never passes it, for 1,000 seeded pairs; `distance2D(a, b)` equals `length2D(subtract2D(a, b))`.
+4. **Timers.** `timerAfter` then stepping the state: `timerDone` turns true on exactly that tick; `timerLeft` counts
+   down to 0 and stays; `timerShare` is 0 at the start, 1 at the end, never outside; a length of 0 is done at once
+   with a share of 1; `ticksFromSeconds(1)` is `ticksPerSecond`. A game that keeps a timer in its state, saves and
+   loads half way, ends on the same tick as one that did not.
+5. **Dice.** `randomInteger` stays inside both ends over 6,000 seeded draws and reaches each end; `randomPick` gives
+   every member and `undefined` for an empty list; `chance(state, 0)` never, `chance(state, 1)` always. After each
+   call the state's seed is what one `random` call would have left (one draw, so adding a helper call to a game moves
+   its dice the same way a `random` call would).
+6. **Held.** `heldTicks` is 0 while up, 0 on the tick the press goes down, counts 1 a tick while down, and is 0 on
+   the tick after it is let go; per player.
+7. **The same numbers in every engine.** One 600-tick script that calls every helper in this list each tick and
+   folds the results into the state gives one `hashState`, written once in the test: in Bun (a unit test) and in
+   Chromium and WebKit (a journey on `computer` and on `phone-webkit` that runs the same script in the test game's
+   page and reads the hash through the test API).
+8. **State machine.** Unit tests, each on a plain list: push, pop, replace and `popTo` call `enter` and `leave` in
+   the written order and leave the written stack; a paused state is not updated; popping the last state is refused
+   and changes nothing; `update` runs parents first; `handle` stops at the first state that takes the event and
+   reaches a grandparent; `isIn` through two parents; an unknown name and a looped parent each throw a sentence that
+   names the state; two machines on one subject keep two stacks. And one Node play of a small game that keeps a
+   stack in its state: saved at a tick where two states are stacked, loaded, and played on, it ends with the same
+   `hashState` as a play that never saved, and its replay matches.
+
+Core's hint and the shell, part S10a-1b:
+
+9. **A hint is asked and shown.** `hint` and `takeHints` unit tests (one per tick, the same one twice is one, at
+   most 32, forgotten when taken; a play's hash is the same with and without its `hint` calls). A journey in the test
+   game at the three sizes: standing by the thing, the hint is in view within one frame of the tick that asked, over
+   the thing; walking away removes it on the next frame; it is not drawn in a replay.
+10. **The hint fits the device and the box.** With keys it shows the key from the Controls screen (after a remap, the
+    new key); with a pad, the button's picture from `pad-pictures.ts`, or its words where there is no picture; on
+    touch it is a button at least 48 by 48 px that holds the action down while a finger is on it. Measured from the
+    pixels at the three sizes and in a real 212 px box (640 by 360), at Normal and Bigger text 2, with the
+    dyslexia-friendly letters, in English and Spanish: every hint is whole inside the box, none overlaps a HUD chip,
+    the pause button, a touch control or another hint, and no word is cut. A screen reader hears it once when it
+    shows ("Press E to open"), in the language on.
+10a. **One list for several actions** (boards "Three actions" and "Seven actions" of the mockup). Hints that share
+    a `thing` show as one marker over it and one list: at the bottom right of the game's box with keys or a pad, each
+    row the action's key or pad picture and its word, the thing's name above them where the box is over 300 px tall.
+    The list shows as many rows as fit under the HUD's top row in the box it is in; when there are more, its last row
+    is "More" with "1 of 3", and the `more` control (or a click on the row) turns to the next rows and round again.
+    Pressing a row's own button does that action at once; a row not showing does nothing until it is turned to.
+    Touch is the same list in the same place (owner, 2026-12-16 02:21 UTC: "Touch should be like gamepad and
+    keyboard, you just select the option"): nothing is tapped first to open it, the rows carry no button picture and
+    are at least 48 px tall (44 in a box under 300 px tall), and a tap on a row holds its action down while the
+    finger is on it. Where the game's own touch buttons sit in that corner, the list sits just above them. The test
+    game's thing offers 1, 3 and 7 actions by its test switch. A journey
+    at the three sizes does every one of the 7 actions by keys, by pad and by touch, turning with "More". Measured as
+    criterion 10 measures, with 3 and with 7 actions: the list is whole inside the box and overlaps no HUD chip, the
+    pause button or a touch control, and with 20 actions it is no taller than with 7. A screen reader hears the
+    thing's name and how many actions once when the list shows, and each row as its button and word.
+10b. **Two things right by each other** (board "Two things right by each other" of the mockup). With two things in
+    reach the nearest is chosen: its marker is filled, the other's hollow, and the list is the chosen thing's, its top
+    row the thing's name and "Switch" with the `switch` control's key or pad picture (shown in every box, also under
+    300 px, where it takes one row's room). Pressing `switch`, or a tap or click on that row, chooses the other
+    thing within one frame of the next tick: the markers swap and the list is the other thing's. On touch "Switch" is
+    drawn as a button at least 44 px tall and carries no picture. With one thing in reach there is no Switch and the
+    row is as criterion 10a's. The test game puts a second thing by the first by its test switch. `nearestIndex2D`
+    unit tests (none, one, a tie, the nearer of two). A journey at the three sizes by keys, by pad and by touch:
+    both things in reach, the nearer is chosen; Switch; an action is done to the second thing and not the first;
+    walking out of reach of one drops Switch on the next frame; a save and a load with the second chosen keep it
+    chosen; a replay of the round matches. Measured as criterion 10: whole inside the box, no overlap. A screen
+    reader hears the newly chosen thing's name once on a switch.
+11. **The ring.** A hint with `hold` draws a ring around the button's picture, filled by that share, and the word
+    "Hold" before the label; at 0 it is empty and at 1 full (measured from the ring's drawn length at 0, 0.5 and 1).
+    With Less motion on it still fills (it is progress, not decoration) and nothing else moves. Letting go early: the
+    test game's hold-to-open empties on the next frame and the thing stays shut.
+12. **A count of pictures on the HUD.** A `count` item shows its value as that many filled pictures and, with `of`,
+    the rest as outlines (shape, not only colour); more than 5 in all shows one picture and the number; it is read
+    aloud as its label and "2 of 3". `automata check` names a wrong `icon` or `of` in plain words with the file and
+    line. Pictures at the three sizes and in the 212 px box, measured as in criterion 10.
+13. **Time and number words.** A `text` item with `"as": "time"` shows ticks as `1:05` (and `1:02:03` from an hour);
+    `"as": "number"` shows `12,500` in English and `12.500` in Spanish, and changes with the language at once. An
+    item without `as` shows exactly what it shows today. The saves screen's dates and played time come from
+    `words/numbers.ts` and read exactly as before (their unit tests and pictures unchanged). One formatter is made
+    per language and kind, not one per frame.
+
+The refactor, part S10a-1c (no change a player can see):
+
+14. **Clamps.** Every hand-written clamp in the list under "Reaches" is a call to `clamp`. A root test reads every
+    `packages/*/src` file and the starter's template and fails on a `Math.min` holding a `Math.max` (or the other way
+    round) outside `maths/numbers.ts`, less a short written list of lines that are not clamps, each with its reason
+    (`theme/corner.ts`'s three-way least, `live-card/MistakeCard.svelte`'s lift, `graphics/graphics.ts`).
+15. **One step rate.** `input/loop.ts`, `input/controls.ts` and the shell's `saves-screen/played.ts` read
+    `ticksPerSecond`; no other 60-a-second number is written in `packages/*/src`.
+16. **Vectors.** Core's `input/read.ts`, the shell's `touch-controls/` (`layout.ts`, `floating.ts`, `nearest.ts`),
+    `device/device.ts` and `debug-frame/place.ts`, 2d's `shapes/shapes.ts`, the starter's `rules.ts` and the test
+    game's `game.ts` use the vector helpers for their lengths, distances and "move toward, no further than".
+17. **The screen flow on the stack helper.** `flow/flow.ts` keeps its stack with the machine's `push`, `pop` and
+    `popTo` and keeps every member it has today (`place`, `send`, `to`, `play`, `depth`, `handles`). An
+    old-versus-new test (`build`, Verification): today's `createFlow`, copied whole into the test folder as the
+    reference, and the new one are driven by the same 2,000 seeded event runs over the test game's flow, the
+    starter's and two written to reach a question, a splash and a loop; every `send` result, `place()` and `depth()`
+    is equal. The list of intended differences is empty.
+18. **One clock.** Pop-ups (`parts/parts.ts`) and timed screens (`flow/timed.ts`) take the one `Clock` from
+    `parts/clock.ts`; their unit tests pass with one fake clock.
+19. **Nothing a player sees changes.** No file under `tests/golden/` and no existing journey or picture changes in
+    S10a-1's diff (new ones are added and named); every existing journey passes at the three sizes; the replay
+    goldens' hashes are the same. The pull request body names every existing test it touches and why (a renamed
+    import only).
+20. **The rules hold.** Lint, typecheck, `bun test`, the build, `tests/dimension-names.test.ts` (every new name with
+    a 2D form ends in `2D`), `node-only.test.ts` (the helpers run in plain Node), both architecture tests with the
+    new features in their lists, and `scripts/check-line-budgets.ts` with the parts under "Line budgets".
+21. **Read by a newcomer.** `packages/core/README.md` has one short section per helper group with a four-line use,
+    and names its pattern; the starter's `rules.ts` uses at least `clamp` and `moveToward2D`, so a new game starts
+    from the helpers. The `newcomer` journey and `fresh-agent` report pass.
+22. **The feature map.** `docs/superpowers/features.md` has a row for the hint, the ring, the count and the time and
+    number words, each naming its journey; `tests/feature-map.test.ts` passes.
+
+Examples and Site:
+
+23. **The example "Little helpers"** (`examples/core/little-helpers/`, unit S10a-2), as board 4 of the mockup, with
+    the top bar and "Click to try": a square whose movement is one state machine (Standing and Walking under a parent
+    that shares Dash; Opening and Hurt pushed on top and popped back) beside a second, concurrent one (holding
+    nothing, holding the star); a chest opened by holding the use button (the hint and the ring), from which a star
+    pops with `outBack`; a sign right by the chest, read by choosing it with Switch (criterion 10b); a dash on a 2-second cooldown shown as a HUD bar; three hearts, one lost at the spike; a
+    countdown shown as `1:05`; stars placed with `randomInteger`. Its harness cases cover: every state reached and
+    left by keys, by pad and by touch; a save while Opening is on top, loaded, carries on Opening; a replay of a
+    recorded round matches. Its README names each helper where it is used and its pattern. The other core examples
+    use `clamp`, the vector helpers, `randomInteger` and `secondsFromTicks` where they write those by hand today
+    ("Reaches"), with their harness cases and pictures unchanged.
+24. **The Site** (unit S10a-3) lists the example with the others (`src/examples/list.ts` and its test); it goes live
+    with the core batch after steps 10a to 10c (owner, 2026-12-09 16:08 UTC).
+25. **The slice ends the kit's way**: walk, one design round, the screens page, the owner's walk, the retrospective.
+
+## Edge cases (`build`'s quality bar; each is settled by a test or a run, never by reading the code)
+
+- **The person leaves mid-request.** Nothing here loads or saves. The nearest thing is a hold in progress: a journey
+  holds the use key half way, hides the page and shows it again; the ring is empty and the thing is shut (the shell
+  lets go of every input when the page hides; if it does not, that is a finding for this slice, not a new row).
+- **A slow or failed network.** Nothing new is fetched: the hint's key caps, the pad pictures, the ring and the HUD
+  pictures are drawn in the page, with no new picture or font file. The build test gains a line that fails when the
+  shell's built files hold a picture or font file that `main` does not; the journeys that go offline pass unchanged.
+- **The smallest phone.** Criteria 10 and 12 measure at 360 by 640 and sideways in the 212 px box.
+- **WebKit.** Criterion 7's journey on `phone-webkit`; the hint, ring and count journeys run on `tablet` (WebKit) in
+  CI, and the audit names that job.
+
+## Boundaries
+
+- Not built, each with where it would come from: an object pool (row 10a-g's own "only if the spec finds a user":
+  Koota reuses entity numbers and 2d pools its sprites; none found); `shuffle` and `randomWeightedPick` (no user; the
+  first game or example that needs one adds it on `random`); `remap`, `moveToward` for one number and `wrapAngle` (no
+  user; step 13's movement rows); `vector3D` and `lerp3D` (no 3D code before step 15; the names here end in `2D` so
+  the twins fit, and step 15's spec adds them); a spring (row 13a-t); the shell's class sets offered to a game's own
+  screen parts (no game draws its own screen part yet); sin-based or elastic eases (they would need a table to stay
+  exact across engines); pause and resume calls on a paused state, and `enter` and `leave` for parents (no user).
+- Not in this spec: row 10a-events (triggers, conditions and actions by name) has its own spec, started once this one
+  merges; rows 6-p and 6-x (the slow-device notice as a stack of priority modals) stay their own rows, now free to
+  start once S10a-1 merges, with their own mockup; row 7-fr (the late focus helper) stays its own row, since it fixes
+  a race a player can meet and this slice's refactor changes nothing a player sees; finding the things in reach and
+  keeping the chosen one for a game (step 14's row 14-t2 builds that on the hint; here the test game and the example
+  each do it in a few lines of their own).
+- Not changed: a state's JSON, its hash, saves and `Play` files; the flow file and how it reads; the pop-ups' limit
+  and time; anime.js as the shell's screen mover; the test game's countdown through the store (it tests the store).
+- Budget: S10a-1 about 9 hours of builder time across its three parts, S10a-2 about 5, S10a-3 about 1, the slice end
+  about 5 across its threads. Overrun is twice that. Gauntlet critique rounds: at most 2 a piece (owner, 2026-12-09
+  14:03 UTC), then a queue row for what is left.
+
+## Units
+
+| Unit | Repo, lane | Waits on | Owns | Output | Check |
+|---|---|---|---|---|---|
+| S10a-1 | Framework, lane 2 (`packages/core/`, `packages/shell/`, `packages/2d/`, the starter template) | this spec merged; a writer place | the files under "Files, S10a-1", shared among three builder threads under "Building S10a-1 in parallel" | criteria 1 to 22 | 1 to 22 |
+| S10a-2 | Examples, lane 2 (root `package.json`) | S10a-1 merged and its `preview` packages on npm | `examples/core/little-helpers/`, its harness cases and feature-map rows, the other examples' moved lines, the `@automataframework/*` versions | the example | 23 |
+| S10a-3 | Site, lane 2 (`src/`) | S10a-2 merged and on the Examples preview Worker | the row in `src/examples/list.ts` and its test | the row | 24 |
+| SE-1 | walk, a fresh thread (Opus 5.5, medium), never a builder | S10a-1 to S10a-3 merged and green | `audits/<date>-step-10a-game-helpers-e2e-walk.md` | every step PASS | 25 |
+| SE-2 | design round, a fresh reviewer (Fable 5.2, medium); fixes by the unit's builder | S10a-1 to S10a-3 merged; runs beside SE-1 | its findings; the fixes in one pull request per repo touched | every screenshot checked, fixes looked at again | 25 |
+| SE-3 | screens page (the coordinator) | SE-1 and SE-2 done | one link, each new screen at each size with its name and commit | the owner has the link | 25 |
+| SE-4 | the owner's walk | SE-3, and every step of SE-1 passing | steps for the owner's iPad, Mac and gamepad on the preview links: open "Little helpers", open the chest by key, by pad and by finger, dash, lose a heart | the owner's word, and the "Approved screens" line | 25 |
+| SE-5 | retrospective, a fresh thread (Opus 5.5, medium) | SE-1 and SE-2 each have their audit | `audits/<date>-step-10a-game-helpers-retrospective.md`; at most one rule-change pull request (lane 3, the owner's yes) | lessons homed, memory tidied, rules pruned | 25 |
+
+S10a-2 and S10a-3 are small and their approach is plain: each builder writes its own short plan in its pull request
+body from criteria 23 and 24, following step 9's example and Site row. S10a-2 starts with the Examples pin on the
+`preview` packages S10a-1 published; the walk and the design round read that pin against npm's `preview` tag first.
+
+## Building S10a-1 in parallel (owner, 2026-12-08 19:48 UTC and card 19:58 UTC: one shared branch)
+
+Three parts that own different files; one branch, one pull request, one review. The rules are steps 5 to 9's: every
+part pushes to the one slice branch (the first thread's, named in every later brief with the owner's answer "All push
+to one shared branch"); a part commits only files it owns and names its part first in each subject ("S10a-1b: ...");
+before each push it fetches the slice branch and merges it in with a merge commit, never a rebase or a force-push; a
+merge that is not clean means a part wrote a file it does not own, and it stops and tells the coordinator; each part
+keeps its live-state lines in `docs/superpowers/live/<slice branch>-<part>.md` and deletes it when it reports.
+
+| Part | Starts | Owns (and nothing else) | Tasks | Its own check before it reports |
+|---|---|---|---|---|
+| S10a-1a, core's helpers | at once | new `packages/core/src/features/maths/`, `timers/`, `state-machine/`, `hints/` and their tests; `game/random.ts`; `game/game.ts` (`heldTicks` only); `packages/core/src/index.ts`; `packages/core/tests/architecture.test.ts`; `scripts/check-line-budgets.ts` (core's parts); `packages/core/README.md`; the test game's helper script and its line in the test API (criterion 7) with the journey `helpers-agree.spec.ts` | T1 to T4 | core's unit tests, typecheck, the budgets, `node-only`, `dimension-names`, its journey |
+| S10a-1b, the shell's pieces | when S10a-1a's first commit (`hints/`, `heldTicks`, the index) is on the slice branch | new `packages/shell/src/features/action-hints/` and its tests; `hud/`; `formats/formats.ts` (the HUD item); new `words/numbers.ts`; `saves-screen/played.ts` and `saves-screen/saves-screen.ts` (their formatters only); `packages/shell/tests/parts.ts` and `tests/architecture.test.ts`; the wiring lines in `make-host/make-host.ts`, `navigate/navigate.ts` (the HUD's values) and `root/Shell.svelte`; the six message files' new words ("Hold", "More", "Switch", "Press {key} to {action}", "{count} of {most}"); the test game's two things to use, its `more` and `switch` controls, its hud file and words; the journeys `action-hints.spec.ts` and `hud-count.spec.ts`; `features.md` rows | T5 to T7 | the architecture test, the budgets, typecheck, the shell's unit tests, its two journeys in the 212 px box |
+| S10a-1c, the refactor (owns the pull request) | when S10a-1a has reported; its shell files that S10a-1b also lists wait for S10a-1b's report | every file under "Reaches, moved onto the helpers" not owned above: the clamps, the step rate, the vectors, `flow/flow.ts` with its old-versus-new test, new `parts/clock.ts` with `parts/parts.ts` and `flow/timed.ts`, 2d's `shapes.ts`, the starter's `rules.ts`, the test game's `game.ts`, the root clamp test | T8 to T12 | everything in T12, on the slice branch with all three parts in |
+
+- This spec fixes what the parts read from each other ("The helpers"), so S10a-1b can start from its words.
+- After S10a-1b has reported, `make-host/make-host.ts`, `navigate/navigate.ts`, `saves-screen/` and `hud/` are
+  S10a-1c's for their clamps and step rate; `parts.ts` (the budget table) and `formats/formats.ts` stay S10a-1b's.
+- A part that finds it must change a file another part owns stops and tells the coordinator; it does not edit it.
+- S10a-1c opens the draft pull request from the slice branch when it starts, rewrites its body after the last fix
+  (every part's readers under `## Reaches`, every touched check named), marks it ready, answers the review and queues
+  the merge. Fixes after the review go to the part that owns the file. When a part reports, the coordinator sends
+  the lead the report with its commit and starts that part's critic in the same turn (`history.md`, Lessons).
+
+## The Gauntlet (`gauntlet`; the coordinator fills the two blanks and starts the lead; the slice's first step)
+
+- `[GOAL]`: "Small, well-named, deterministic game helpers in core (numbers, 2D vectors, ease curves, tick timers,
+  seeded dice, held ticks, one pushdown state machine with parents), the hint, the hold ring and the HUD count in the
+  shell, the framework's own code moved onto them with nothing a player sees changed, and the example
+  `little-helpers`, as `docs/superpowers/specs/2026-12-16-step-10a-game-helpers-design.md` says."
+- `[OPTIONAL REFERENCES]`: the spec's criteria and the mockup, https://claude.ai/artifact/7ytoGS2FdjPYxkGLvirs3T; no
+  other game (D2).
+- The line that travels with the lead: "Each piece gets at most 2 critique rounds; what a critic still finds then
+  becomes a `queue.md` row and does not hold the step (the owner's rule of 2026-12-09 14:03 UTC, (1)). Report the bar
+  reached, the evidence and what is left."
+- The lead only reads and writes each builder's and critic's brief; the coordinator starts them (Opus 5.5, medium) as
+  threads, at most 5 at once and 3 writing, the lead among the 3. The critic of the hint, ring and count drives a
+  real example built against the branch in the 212 px box at Normal and Bigger text 2, with the dyslexia-friendly
+  letters, in English and Spanish. The refactor's critic judges by criterion 19: the diff of goldens and journeys.
+- A critic is not the review. Each lane 2 pull request still gets its one fresh reviewer after the last round.
+
+## Line budgets (counted at 1e54b02 with `bun scripts/check-line-budgets.ts`; each part counts again first)
+
+| Part | Now | Change | After (estimate) |
+|---|---|---|---|
+| core `rest` | 2855 of 3000 | the dice (+25) and `heldTicks` (+6); the refactor takes a few lines out | about 2880 |
+| core `helpers` (new: `maths`, `timers`, `state-machine`, `hints`) | none | numbers 25, eases 35, vectors 80, timers 35, state machine 110, hints 30 | about 315 of 450 |
+| shell `hints` (new: `action-hints`) | none | the hint, the ring, where it sits | about 170 of 250 |
+| shell `hud` (new, split out of `host`: `hud`) | in `host`, 422 of 450 | the count and `as` (+45) | `hud` about 150 of 200; `host` about 320 of 450 |
+| shell `base` (`words/numbers.ts`) | 505 of 600 | +40 | about 545 |
+| shell `saves` | 346 of 350 | its formatters move out | lower |
+| shell `pieces` (`parts/clock.ts`) | 322 of 450 | +12 | about 334 |
+| shell `flow` | 239 of 300 | the stack moves to core's helper | about the same |
+| shell `start`, `facade`, `navigate`, `root` | 696 of 700, 241 of 250, 449 of 450, 343 of 350 | wiring only, at most 3 lines each; a part that would pass its budget is split by its builder (D3), never raised | within budget |
+
+The new core features go first in core's layer list (`maths`, `timers`, `state-machine`: they import nothing) and
+`hints` after `popups`. `action-hints` goes after `strip` in the shell's list.
+
+## Reaches (Graphify at 1e54b02; where it holds no edge, a search of the files, named)
+
+- `createFlow` (`flow/flow.ts`): called by `begin()` in `start/start.ts` and by `tests/features/flow/flow.test.ts`
+  (Graphify, callers). Its members keep their names and meanings, so neither caller changes.
+- `random` (`game/random.ts`), `setInputs` and the press ages (`game/game.ts`), `popup` and `takePopups` as the model
+  for `hint` (taken in `sound/sound.ts` and `round/round.ts`): read, not changed.
+- The HUD: `hudSchema` (`formats/formats.ts`), `Hud.svelte`, `chip.ts`, and the values read in
+  `make-host/make-host.ts` (line 125) and `navigate/navigate.ts` (line 82) through `readPath`.
+- Moved onto the helpers (search `Math.min` holding `Math.max` and the reverse, `Math.hypot`, `1000 / 60`, `= 60`,
+  `Intl.`, `setTimeout` in `packages/*/src`, the template and the test game, at 1e54b02):
+  - clamps: core `haptics/buzz.ts`, `game/game.ts` (slow motion), `audio/director.ts` (three), `audio/audio.ts`,
+    `audio/voices.ts`, `input/loop.ts`, `input/read.ts`, `plays/round.ts`; shell `hud/Hud.svelte`, `debug/debug.ts`,
+    `loading/loading.ts`, `controls-screen/Layouts.svelte`, `touch-controls/floating.ts`, `touch-controls/layout.ts`
+    (its own `clamp` and one more), `replay/ReplayBar.svelte`, `replay/viewer.ts` (two), `parts/Progress.svelte`,
+    `speed/speed.ts`, `screens/Slider.svelte`, `debug-frame/place.ts` (two); 2d `renderer/renderer.ts`; the starter's
+    `rules.ts` (two); the test game's `game.ts` (two);
+  - step rate: `input/loop.ts` (`stepMs`), `input/controls.ts` (`ticksPerSecond`), `saves-screen/played.ts`
+    (`perSecond`);
+  - lengths and distances: core `input/read.ts`; shell `touch-controls/floating.ts`, `nearest.ts`, `layout.ts`,
+    `device/device.ts`, `debug-frame/place.ts`; 2d `shapes/shapes.ts`; the starter's `rules.ts` (two); the test game's
+    `game.ts` (two);
+  - formatters: `saves-screen/saves-screen.ts` (two `Intl.DateTimeFormat`), `saves-screen/played.ts`;
+    `words/words.ts`'s `Intl.DisplayNames` stays (language names, another job);
+  - clocks: `parts/parts.ts` (`Timer`), `flow/timed.ts` (`Clock`).
+- Examples (S10a-2, search at Examples `main`): `save-and-come-back`, `change-it-live`, `record-and-replay`,
+  `say-hello`, `music-and-sounds`, `move-with-anything`, `settings-for-everyone` (clamps, lengths, random places);
+  `open-a-window` and `page-around-the-game` (`Math.floor(state.tick / 60)`).
+- Tests that read these files: both `architecture.test.ts`, `tests/dimension-names.test.ts`,
+  `packages/core/tests/node-only.test.ts`, `tests/feature-map.test.ts`, `packages/shell/tests/build.test.ts`,
+  `tests/sized-runs.test.ts` (no new package edge: the shell already reaches core). The starter is read by
+  `scripts/check-line-budgets.ts` and `packages/tools/tests/lib/tools.ts` (`templateGame`) (`REVIEW.md`, Lessons).
+- Journeys reached: every shell journey (the refactor touches the flow, the HUD and touch controls), so S10a-1 runs
+  the whole browser set, as the sized run will pick by itself.
+
+## Global constraints
+
+- Owner rules: full words in names (`randomInteger`, `ticksFromSeconds`, `inverseLerp` as the one borrowed word games
+  already use); a `2D` ending for anything with a 3D twin to come; examples use Koota and the store, with the top bar
+  and "Click to try"; a mockup before new UI (D1); no caption unless truly needed (the hint is one word and a button);
+  every pull request carries its playable preview link; touch first: the hint is built and shot on the small phone
+  first; plain words a drunk grandma could use; a browser test taps a key and never holds one across frames on a
+  screen, **except** the hold-to-open journey, which holds by design, in play (not on a screen) and says so
+  (`REVIEW.md`); a new or changed check names the change that turned it red; a shell piece is measured in the 212 px
+  box too.
+- **DRY**: one `clamp`, one step rate, one clock, one stack, one place for number words, one `random` under every
+  dice helper; a tween is a timer, an ease and a `lerp`, not a new thing. **KISS**: a timer is a number; a stack is a
+  list of names; concurrency is two stacks. **YAGNI**: "Boundaries" lists what was left out and why. **SOLID and
+  separation of concerns**: the helpers are pure and know nothing of drawing; a game asks for a hint and the shell
+  decides how it looks for the device; the state machine does not own its stack, so who saves it is the caller's
+  choice.
+- Patterns, named in each pull request and in the example's README (gameprogrammingpatterns.com): **State** with
+  **Pushdown Automata**, hierarchical and concurrent machines; **Update Method** (tick timers); **Event Queue**
+  (`hint`, as `popup`); **Data Locality** (`into`); **Object Pool** considered and dropped (no user). Design:
+  **Strategy** (an ease picked by name; the hint's drawing picked by device), **Facade** (one `words/numbers.ts` over
+  `Intl`). Architecture: **layered** (the new features at the bottom of core; `action-hints` under the screens).
+- Pure logic lives in `.ts` files with unit tests; Svelte files draw. One job per file.
+- A change does not edit its own check: a changed or deleted test step is named, with why, in the pull request.
+
+## Files, S10a-1 (line counts are estimates of what is added)
+
+| File | Part | Change | Lines |
+|---|---|---|---|
+| `packages/core/src/features/maths/numbers.ts`, `eases.ts`, `vector-2d.ts` | a | new | 140 |
+| `packages/core/src/features/timers/timers.ts` | a | new | 35 |
+| `packages/core/src/features/state-machine/state-machine.ts` | a | new | 110 |
+| `packages/core/src/features/hints/hints.ts` | a | new | 30 |
+| `packages/core/src/features/game/random.ts`, `game.ts` | a | the dice; `heldTicks` | 31 |
+| `packages/core/src/index.ts`, `README.md`, `tests/architecture.test.ts`, `scripts/check-line-budgets.ts` | a | exports, readme, layers, parts | 80 |
+| `packages/core/tests/features/{maths,timers,state-machine,hints,game}/` | a | new tests | 450 |
+| `packages/shell/tests/journeys/helpers-agree.spec.ts`, the test game's script | a | new | 70 |
+| `packages/shell/src/features/action-hints/` (`hints.ts`, `place.ts`, `ActionHints.svelte`) | b | new | 170 |
+| `packages/shell/src/features/hud/` (`Hud.svelte`, `chip.ts`, new `count.ts`), `formats/formats.ts` | b | the count, `as` | 60 |
+| `packages/shell/src/features/words/numbers.ts`, `saves-screen/` | b | new; formatters moved | 40 |
+| message files (six languages), the test game's files | b | new words; a thing to use, a hud count | 60 |
+| `packages/shell/tests/` (units, `action-hints.spec.ts`, `hud-count.spec.ts`, `parts.ts`, the layers) | b | new | 380 |
+| the files under "Reaches, moved onto the helpers" | c | moved, no behaviour change | about net -40 |
+| `packages/shell/src/features/parts/clock.ts`; `flow/flow.ts` | c | new; the stack on the helper | 12; same |
+| `packages/shell/tests/features/flow/old-flow.ts`, `flow-same.test.ts`; `tests/clamps.test.ts` | c | new | 260 |
+| `docs/superpowers/features.md` | b | rows | 8 |
+
+## Review focus
+
+- The state machine's stack is the caller's plain list: nothing about a machine is kept anywhere a save would miss.
+- No helper reads a clock, `Math.random` or a trig call; every dice helper draws once.
+- Criterion 19: the diff has no changed golden, picture or existing journey step that the body does not name.
+- The old-versus-new flow test drives the copy of today's `createFlow`, not a rewritten one (compare the copy with
+  `main` byte for byte, less its imports).
+- The hint in the 212 px box in Spanish at Bigger text 2: whole, no overlap, no cut word; on touch, 48 px.
+- `## Reaches` names every reader of the starter template.
+
+## Plan, S10a-1 (test first; each task ends with its checks run through `check.mjs` and a commit with `Checked:`)
+
+Part a:
+
+- [ ] **T1, the hint's port and held ticks first** (so part b can start): failing tests for `hint`, `takeHints` and
+  `heldTicks` (criteria 6 and 9's unit half); then the code, the exports, `hints` in the layer list, core's new
+  `helpers` part in `scripts/check-line-budgets.ts`. Push.
+- [ ] **T2, numbers, eases, vectors, timers, dice**: for each group, its failing tests (criteria 1 to 5), then the
+  least code, then the export. The source guard of criterion 2 is written before `eases.ts`.
+- [ ] **T3, the state machine**: failing unit tests in criterion 8's order, the least code for each; then the Node
+  play with a save half way and a replay.
+- [ ] **T4, the same numbers everywhere**: the 600-tick script in the test game behind its test switch; the unit test
+  writes the hash; the journey reads it on `computer` and `phone-webkit`. Then the readme sections (criterion 21's
+  core half). Report to the coordinator with the commit.
+
+Part b (after D1 and T1):
+
+- [ ] **T5, the journey first**: `action-hints.spec.ts` failing on the small phone (the thing in the test game asks
+  for a hint; nothing draws it). Then `action-hints/`: `hints.ts` (which picture for which device, from the Controls
+  rows), `place.ts` (game place to box place, kept inside, clear of chips; unit tests with written boxes), the Svelte
+  part, the wiring. Then the ring (criterion 11) and the read-aloud words.
+- [ ] **T6, the HUD**: failing unit tests for the schema, `count.ts` and `numbers.ts` (criteria 12 and 13); the code;
+  the saves screen's formatters moved with their tests unchanged; `hud-count.spec.ts`.
+- [ ] **T7, measure**: criteria 10 and 12 in the 212 px box and at the three sizes, the two text sizes, the letters,
+  both languages; the pictures to the coordinator for the screens page; `features.md` rows. Report.
+
+Part c (after part a's report; shell files part b lists after its report):
+
+- [ ] **T8, pin today's behaviour**: copy today's `flow.ts` to `tests/features/flow/old-flow.ts`; write
+  `flow-same.test.ts` against the unchanged `flow.ts` (it passes at once on purpose); break `flow.ts` on purpose
+  (drop the stack cut in `go`), see it fail, put it back (`build`, "Old code and today's behavior").
+- [ ] **T9, the flow on the stack helper**; T8's test and every flow journey pass.
+- [ ] **T10, the root clamp test**, failing on every site in "Reaches"; then each clamp moved, package by package,
+  the unit tests of each file run after its move.
+- [ ] **T11, the step rate, the vectors, the one clock**, each with its files' own tests run after the move; the
+  starter's `rules.ts` and the test game last, then `automata check` on both.
+- [ ] **T12, everything**: lint, typecheck, `bun test`, the build, the budgets, every journey at the three sizes
+  (criterion 19), `verify` driven by hand through the test game's hint, hold and HUD and one walk of the menu, pause
+  and back; the body with `## Reaches`; draft pull request, critics, the one review, fixes, merge.
+
+## Calls made in writing (each is the planner's, and the owner may overrule any)
+
+- 3D vectors wait for step 15: nothing 3D can use them before then, and the 2D names leave room.
+- The hint, the list, Switch and the ring are drawn once, for 2D and 3D alike (the owner asked 2026-12-16 02:28 UTC
+  whether a 3D version is needed): they sit on the screen, and `at` is a place on the screen in the game's own size.
+  A 3D game needs only its thing's place in the world turned into that place, which step 15 adds with its camera.
+- A cooldown has no call of its own: it is a timer read with `timerDone`. One idea, one name.
+- Concurrent state machines are two stacks side by side, shown in the tests and the example, with no extra code.
+- Hierarchy passes events and `update` up to parents; `enter` and `leave` stay with the named state.
+- Eases are polynomials only, and lengths use a square root, so a replay on an iPad matches one on a computer. This
+  also serves step 10b's online play, where every player's game must agree.
+- The hint is not drawn in a replay: nobody can press it there.
+- The refactor is in the same pull request as the helpers (one slice, one pull request), as a third part that starts
+  when the helpers are in, in place of row 10a-r's "10a-g and 10a-u merged".
+- The test game keeps its store countdown: it is there to test the store.
+
+## Self-review
+
+- Every queue candidate of rows 10a-g and 10a-u is either a criterion or a line under "Boundaries" with its reason.
+- Every criterion names its test or its measure; criteria 9 to 12 are as the owner approved them on the mockup (D1).
+- The four edge cases each have a run or a one-line reason.
+- Names: full words; every name with a 3D twin to come ends in `2D`.
+- Open: D1 only.

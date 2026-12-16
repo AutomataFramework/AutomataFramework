@@ -1,9 +1,51 @@
-703be14 FAIL: 1 important
+0a860e2 FAIL: 1 important
 
-- Task: the one review of step 10 S10-1 (Episodes and editions), pull request #234, lane 2; recheck of the fix
-- Last commit: rechecked at 703be14 (claude/project-thread-lqmz5d); first judged at 6836700
-- Next step: the builder fixes I4 (CI's browser 7 of 10 is red on it) and messages this reviewer for one more recheck
+- Task: the one review of step 10 S10-1 (Episodes and editions), pull request #234, lane 2; second recheck of the fix
+- Last commit: rechecked at 0a860e2 (claude/project-thread-lqmz5d); before it 703be14, first judged at 6836700
+- Next step: the builder fixes I5 (I1 is open again: the sign of more rows is drawn where nothing is) and messages
+  this reviewer; this is the third failing round on I1, so the coordinator reassesses
 - Open decisions: none
+
+## Recheck at 0a860e2
+
+The line before this recheck: `703be14 FAIL: 1 important`. Read 2026-12-16 06:13Z: only the fix diff
+`703be14..0a860e2`, a new build of 0a860e2 in the example's shape (640 by 360 page, 212 px game box), measured at
+English and Spanish, Normal text and Bigger text 2 with the letters, on "Your saves", Settings, Accessibility and
+Sound (`step-10-review/recheck-2/sign/`, script `sign.cjs`), the question driven by finger again at three looks
+(`recheck-2/drive3/`), and CI at 0a860e2.
+
+- **I4: fixed.** CI's `browser 7 of 10` is green at 0a860e2, case 7 unchanged. Here the damaged card's words take
+  86 px of the 103 px list in English and Spanish at Bigger text 2 with the letters (they run on as one text in the
+  16em box), against 93 px clear of the 9.7 px band.
+- The changed check is named in the body: "10-cue" now expects `--fade` 0.44 where it expected 0.8.
+- The finger drive passed again at three looks: the question's words, "Not now" changes no key, yes puts the earlier
+  text in the slot byte for byte, `:before` is empty, play shows "Stars 4" ("Estrellas 4").
+
+**I5 (I1 open again, from the I4 fix). On Settings and Accessibility in the 212 px box at Bigger text 2 with the
+letters, the 0.44em band changes nothing a person can see, so nothing says more rows are below.**
+- UNIT: `Screen.svelte` (`--fade` 0.44em in a short list); `small-screens.spec.ts` case "10-cue".
+- REQUIREMENT: the first review's I1 (a list with rows hidden below shows it, as on `main`); `visual-check`.
+- EVIDENCE: `sign.cjs` shoots each list with its mask and with the mask taken off, and counts the pixels that differ
+  by 16 or more of 255. Bigger text 2 with the letters, list 103 px, band 9.7 px: Settings 0 pixels (largest change
+  10 of 255) with 259 px below in English and 277 px in Spanish; Accessibility 0 pixels with 107 px below in both.
+  Two whole rows end 10 px above the list's foot, so the band lies on the empty gap between rows
+  (`recheck-2/sign/en-text2-letters-settings.png`, `en-text2-letters-access.png`). No scroll bar is drawn (0 px).
+  The same four lists at Normal text change 506 to 631 pixels, "Your saves" 3981 to 3994, Sound 511 to 522. At
+  703be14 the 17.68 px band did reach the second row there. "10-cue" reads the `--fade` value, never whether the
+  band meets a row, so it is green while the sign is not there.
+- EXPECTED: wherever a short list hides rows below, a person sees it at rest, at every text size, and the damaged
+  card's words stay readable at some scroll (I4 stays fixed).
+- FIX (bounded; `Screen.svelte`, `theme/classes.ts`, `List.svelte`, `small-screens.spec.ts`): a sign that does not
+  depend on where a row happens to end, the builder's choice of one: a small mark drawn in the list's foot when
+  rows are hidden below (not a mask over words), or the list's own scroll bar shown in a short list. "10-cue" must
+  fail by itself when the sign is not seen: it measures drawn pixels or the mark's box on Settings at Bigger text 2
+  with the letters, not the value of a property. Text sizes between Normal and Bigger text 2 were not measured here.
+
+CI at 0a860e2 (run 49731303798, read 06:14Z, every job ended): gate, browser-all, browser 1, 2, 3, 4, 5, 6, 7, 8,
+9 and 10 of 10, build, typecheck, lint, budgets, test, rules, plan, preview, private-names (2) and commit-authors
+(2): all success. No job red, none still running. The pull request's head is 0a860e2, its body has the play link line
+and ends "Requested by **McThayDT**". Edge cases: not read again case by case; the fix touches only how a short
+list and a damaged card are drawn.
 
 ## Recheck at 703be14
 

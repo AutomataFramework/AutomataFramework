@@ -108,8 +108,10 @@ Core, all exported from `@automataframework/core`, all Node-safe, none reading a
   target"; card 03:18 UTC, "Tap Next, hold Next"). A press of `next` lights the next one at once; kept down for
   `nextHoldTicks` (24, 0.4 s) it jumps to the first action of the thing after the one that was lit when the press
   began, so a press that had already rolled on to that thing does not jump twice. One pure helper in `hints/`
-  does both for every game: `nextLit(lit, counts, heldTicks('next'))`, `counts` being how many actions each thing
-  in reach has, in order. That is all a game reads: it never knows which button was tapped or what the bar shows.
+  does both for every game: `nextLit(lit, counts, wasPressed('next'), heldTicks('next'))`, `counts` being how many
+  actions each thing in reach has, in order. The tick the press goes down (`wasPressed` true; `heldTicks` is 0
+  then, criterion 6) it gives the next one; the one tick `heldTicks` equals `nextHoldTicks` it gives the jump; on
+  every other tick, down or up, it gives `lit` back (plan audit 1, R2-I1 a). That is all a game reads: it never knows which button was tapped or what the bar shows.
   **Several actions, several things** (owner, 02:16 UTC, on hints drawn side by side over one thing: "we need a
   more scalable approach to this"; 02:23 UTC: "two interact objects right by each other, so you can switch"). Hints
   are one thing when their `at` is the same. Nothing is drawn over a thing but its one marker: filled for the thing
@@ -117,11 +119,17 @@ Core, all exported from `@automataframework/core`, all Node-safe, none reading a
   walks every hint in the order asked, so it rolls from one thing's last action to the next thing's first, and held
   it jumps to the next thing: there is no separate control to switch things and none to page.
   **A tap is the same two controls** (so touch needs nothing a game must know about, and a replay holds it). A tap
-  or click on a button presses `next` once a tick until that button is the lit one, then presses `use`, held while
-  the finger is down. A tap on a thing's ring presses `next` until that thing's first hint is lit, and not `use`. A
-  tap on "..." (below) presses `next` until the first hint not showing is lit. The shell works the count out from
-  the list it was handed, sends the presses through the same input a key goes through, and takes no other tap on
-  the bar until they are done. It drops and adds nothing else: a play's inputs, state and hash do not depend on
+  or click on a button presses `next` until that button is the lit one, then presses `use`, held while the finger
+  is down. A tap on a thing's ring presses `next` until that thing's first hint is lit, and not `use`. A tap on
+  "..." (below) presses `next` until the first hint not showing is lit. Each of those presses is `next` down for
+  one tick and up for the next, so each is a press of its own to `wasPressed` and none is ever down long enough to
+  be a hold: a tap never jumps, however long the finger stays (R2-I1 b). The shell does not count ahead. After
+  each press it reads the newest list the game handed over: if the tapped hint (the same `label`, `at` and
+  `thing`) is lit, it stops pressing; if it is no longer in the list (the player walked, the things changed), the
+  tap ends there and nothing more is sent; after as many presses as the list is long, the same. It sends `use`
+  only on a tick whose newest list shows the tapped hint lit, so `use` never lands on an action the player did not
+  tap (R2-I1 c). The presses go through the same input a key goes through, and the bar takes no other tap until
+  they are done. It drops and adds nothing else: a play's inputs, state and hash do not depend on
   the box the bar was drawn in (plan audit 1, I1).
   **No second touch button.** A control may say `"touch": false` in the controls file (`input/controls.ts`): it gets
   no standing on-screen touch button (`touch-controls/layout.ts` `touchActions` skips it). A game gives it to `use`
@@ -209,8 +217,11 @@ Core's hint and the shell, part S10a-1b:
     keeps its corner and the touch buttons under it are hidden and take no touch while it shows, back on the frame
     it goes. A unit test of `place.ts` covers: no controls; the first places of a stick with one, two and four
     buttons in the short, sideways and upright boxes; controls spread along the whole bottom. A unit test of the
-    tap's presses covers: the lit one (`use` only), the third of seven, one on the next group, "...", and a finger
-    held (`use` stays down until it lifts). `use` and `next` have no standing touch button (`"touch": false`; a unit
+    tap's presses covers: the lit one (`use` only), the third of seven, one on the next group, "...", a finger
+    held (`use` stays down until it lifts), the seventh of seven with the finger kept down for 60 ticks (six
+    presses, each with an up tick between, and never a jump), a list that changes mid-tap (the tapped hint gone:
+    no `use`; the tapped hint moved: `use` only once it is lit), and a list that never lights it (it stops after
+    the list's length). `use` and `next` have no standing touch button (`"touch": false`; a unit
     test of `touchActions` and of the controls file's reading). The test game's thing offers 1, 3 and 7 actions by
     its test switch. A journey at the three sizes does every one of the 7 actions by keys, by pad and by touch; a
     round recorded by touch in the 212 px box replays in the computer's box to the same hash. Measured as criterion
@@ -221,7 +232,9 @@ Core's hint and the shell, part S10a-1b:
     markers swap and the buttons are the second thing's within one frame of that tick. Holding `next` for
     `nextHoldTicks` does the same from any action; with keys or a pad each hollow ring carries a small "Hold" with
     the `next` control's key or pad picture (a click on it is the jump), and a ring fills on it while `next` is
-    down. `nextLit` unit tests: a tap, a tap on a thing's last action, a hold from a first, a middle and a last
+    down. `nextLit` unit tests: the down tick, a held tick before and after
+    `nextHoldTicks`, the up tick and an untouched tick (only the down tick and the one hold tick change `lit`), a
+    tap, a tap on a thing's last action, a hold from a first, a middle and a last
     action, a hold with one thing in reach (no jump), three things round again. On touch the ring is at
     least 44 px across and a tap on it does the same. With one thing in reach there is no ring. The test game puts
     a second and a third thing by the first by its test switch. `nearestIndex2D` unit tests (none, one, a tie, the

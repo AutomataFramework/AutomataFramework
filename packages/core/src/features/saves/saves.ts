@@ -127,11 +127,11 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number, 
     const upgraded = upgrade('save', json)
     if (!upgraded.ok) {
       const format = (json as { format?: unknown } | null)?.format
-      return { ...upgraded, newer: typeof format === 'number' && format > newest('save') }
+      return { ...upgraded, newer: Number.isInteger(format) && (format as number) > newest('save') }
     }
     // A newer version of this game may have changed what a save holds, so it is newer before its shape is checked.
     const { game: savedFor, version: savedAt } = upgraded.value as { game?: unknown; version?: unknown }
-    if (savedFor === gameId && typeof savedAt === 'number' && savedAt > version)
+    if (savedFor === gameId && Number.isInteger(savedAt) && (savedAt as number) > version)
       return { ...newerVersion(where), newer: true }
     const checked = fileSchema.safeParse(upgraded.value)
     if (!checked.success)
@@ -321,8 +321,8 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number, 
     remove(slot: string): Result<true> {
       if (!known(slot)) return noSlot(slot)
       try {
-        store.remove(keyOf(slot))
         earlier.forget(slot)
+        store.remove(keyOf(slot))
         return ok(true)
       } catch {
         return fail([problem(label(slot), 1, 'This save could not be deleted right now.', 'Try again.')])

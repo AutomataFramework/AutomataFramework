@@ -272,3 +272,38 @@ test('property: the earlier save, when there is one, always reads', () => {
     }
   }, 200)
 })
+
+test('an earlier save is never offered or put back over a save from a newer version (core critic, I1)', () => {
+  const { store, data } = memory()
+  const saves = createSaves(store, 'my-game', clock)
+  saves.write('1', state('first'))
+  time += 1000
+  saves.write('1', state('second'))
+  data.set(key('1'), JSON.stringify({ ...JSON.parse(data.get(key('1')) as string), version: 999 }))
+  const stored = new Map(data)
+  expect(saves.stateOf('1')).toBe('newer')
+  expect(saves.earlierOf('1')).toBeUndefined()
+  expect(saves.playable().filter((row) => row.slot === '1')).toEqual([])
+  const back = saves.restoreEarlier('1')
+  expect(back.ok).toBe(false)
+  expect(back.ok ? [] : back.problems).toHaveLength(1)
+  expect(data).toEqual(stored)
+})
+
+test('a delete the store half refuses never leaves an earlier save behind an empty slot (core critic, N1)', () => {
+  const { store, data } = memory()
+  const saves = createSaves(store, 'my-game', clock)
+  saves.write('1', state('first'))
+  saves.write('1', state('second'))
+  const refusing: KeyValue = {
+    ...store,
+    remove: (name) => {
+      if (name.endsWith(':before')) throw new Error('refused')
+      store.remove(name)
+    },
+  }
+  const stored = new Map(data)
+  expect(createSaves(refusing, 'my-game', clock).remove('1').ok).toBe(false)
+  // Nothing went: the slot still holds its save, so no deleted save can come back later as "the one before".
+  expect(data).toEqual(stored)
+})

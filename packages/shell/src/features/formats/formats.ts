@@ -1,5 +1,4 @@
-import { defineKind, episodesSchema } from '@automataframework/core'
-import { z } from 'zod'
+import { type ZodType, z } from 'zod'
 
 const id = z.string().regex(/^[a-z][a-z0-9-]*$/, 'use small letters, numbers and dashes, starting with a letter')
 /** The name of a message. A word is never written out in a screen file; the words live in `messages/`. */
@@ -261,6 +260,8 @@ const pageSchema = z.strictObject({
   controlsBanner: z.boolean().optional(),
   /** On unless false. On a device with a mouse, play pauses when the game's window is left (its `blur`). */
   pauseWhenAway: z.boolean().optional(),
+  /** Off unless given. The names of the game's own words; the loading screen shows one of them, picked at random. */
+  loadingTips: z.array(z.string()).optional(),
 })
 
 /** The `credits` content kind. Formats may change. */
@@ -281,16 +282,15 @@ export type PageFile = z.infer<typeof pageSchema>
 /** On unless the page file says false: on a device with a mouse, play pauses when the window is left. */
 export const pauseWhenAway = (page: Partial<PageFile>): boolean => page.pauseWhenAway !== false
 
-let defined = false
-/** Teaches `/core` the shell's content kinds, so a mistake in one of its files is named with its file and line. */
-export function defineShellKinds(): void {
-  if (defined) return
-  defined = true
-  defineKind('screen', screenSchema)
-  defineKind('hud', hudSchema)
-  defineKind('flow', flowSchema)
-  defineKind('theme', themeSchema)
-  defineKind('credits', creditsSchema)
-  defineKind('page', pageSchema)
-  defineKind('episodes', episodesSchema)
+/**
+ * The shell's content kinds by name, handed to `loadGame` (`{ kinds: shellKinds }`) by the shell and by `automata
+ * check`, so a mistake in one of its files is named with its file and line.
+ */
+export const shellKinds: Record<string, ZodType> = {
+  screen: screenSchema,
+  hud: hudSchema,
+  flow: flowSchema,
+  theme: themeSchema,
+  credits: creditsSchema,
+  page: pageSchema,
 }

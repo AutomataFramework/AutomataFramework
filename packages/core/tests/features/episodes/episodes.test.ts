@@ -1,6 +1,5 @@
 import { expect, test } from 'bun:test'
 import { type Episodes, editionOf, episodesSchema, isOpen, loadGame, nextAfter } from '../../../src/index.ts'
-import { defineKind } from '../../../src/index.ts'
 
 const file = (extra: Partial<Episodes> = {}): Episodes => ({
   format: 1,
@@ -98,8 +97,7 @@ for (const [what, change, path] of mistakes)
     expect(checked.error.issues.map((issue) => issue.path.join('.'))).toEqual([path])
   })
 
-test('a mistake in an episodes file is named with its file and line when the game loads', async () => {
-  defineKind('episodes', episodesSchema)
+test('a mistake in an episodes file is named with its file and line when the game loads (a core kind)', async () => {
   const manifest = JSON.stringify({
     format: 1,
     id: 'my-game',

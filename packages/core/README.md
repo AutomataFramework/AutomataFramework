@@ -41,6 +41,24 @@ time in seconds (0.5 at most):
 With no early time, `takePress` is true only for a press made this tick. The early times travel with each tick's
 inputs, so a replay plays the same on any machine. A new game and a load start with no presses.
 
+## Content files and their kinds
+
+A game's numbers, colours and levels live in plain JSON files under `public/`, each listed in `automata.json` with its
+`id`, `kind` and `path`. Every file starts with `format`, `id` and `kind`. A game writes the shape of its own kind as
+a plain JSON Schema file under `content/kinds/` and lists it:
+`"kinds": [{ "kind": "level", "path": "content/kinds/level.json" }]`. Leave `format`, `id` and `kind` out of the
+schema: every file has them, and they are checked apart. The keywords read are `type` (with `integer`), `properties`,
+`required`, `additionalProperties`, `items`, `minimum`, `maximum`, `minLength`, `maxLength`, `minItems`, `maxItems`,
+`pattern`, `enum`, `const`, `description` and `examples` (`$schema` and `title` are notes); a schema that uses another
+is a mistake. The first entry of `examples` is shown in a mistake's fix ("Write it like 4, with no quotes."), so give
+one. `loadGame` and `automata check` check each file the same way (`checkFile`), and name every mistake in plain words
+with its file and line.
+
+A changed file is taken live with `replaceContent(id, text)`: when it passes, `content(id)` gives the new value and the
+game's `reload` group of systems runs once, between two steps; when it fails, nothing changes. Write a `reload` set to
+keep what is in play (where the player is, what they caught) and change what the file changed. A file may name an
+`"episode"`; loaded with `{ later: true }`, it is read by `loadEpisode` when that episode is played, once.
+
 ## Saves
 
 `createSaves(store, gameId, now, version)` keeps a game's four slots, `auto` and `1` to `3`, behind a small

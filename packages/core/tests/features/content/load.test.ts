@@ -1,6 +1,6 @@
-import { beforeEach, expect, test } from 'bun:test'
+import { expect, test } from 'bun:test'
 import { z } from 'zod'
-import { content, defineKind, loadGame } from '../../../src/index.ts'
+import { content, loadGame as loadWith } from '../../../src/index.ts'
 
 const manifest = (extra: object = {}) =>
   JSON.stringify({
@@ -22,7 +22,10 @@ const reader = (files: Record<string, string>) => async (path: string) => {
   return text
 }
 
-beforeEach(() => defineKind('level', z.looseObject({ goal: z.tuple([z.number(), z.number()]) })))
+// The level kind is handed in, as the shell hands its kinds.
+const levelKind = { level: z.looseObject({ goal: z.tuple([z.number(), z.number()]) }) }
+const loadGame: typeof loadWith = (read, into, options = {}) =>
+  loadWith(read, into, { kinds: { ...levelKind, ...options.kinds }, ...options })
 
 test('a good game loads and its content is found by id', async () => {
   const result = await loadGame(reader({ 'automata.json': manifest(), 'content/level.json': level }))
@@ -36,7 +39,15 @@ test('a mistake in a listed file names the file, the line and the fix', async ()
   if (result.ok) throw new Error('should fail')
   expect(result.problems).toHaveLength(1)
   expect(result.problems[0]).toMatchObject({ file: 'content/level.json', line: 5 })
-  expect(result.problems[0]?.fix).toContain('content/level.json')
+  expect(result.problems[0]?.message).toBe('Thing 2 in "goal" should be a number, not "far".')
+})
+
+test('kinds handed to loadGame check their files', async () => {
+  const kinds = { level: z.looseObject({ goal: z.tuple([z.number(), z.number()]), sky: z.string() }) }
+  const result = await loadGame(reader({ 'automata.json': manifest(), 'content/level.json': level }), undefined, {
+    kinds,
+  })
+  expect(result).toMatchObject({ ok: false, problems: [{ file: 'content/level.json' }] })
 })
 
 test('a broken file gives the line where it broke', async () => {
@@ -64,27 +75,18 @@ test('a wrong automata.json says what is missing', async () => {
   expect(result.problems.map((p) => p.message).join(' ')).toContain('"name" is missing')
 })
 
-const tomlGame = (text: string) =>
-  reader({
-    'automata.json': manifest({ content: [{ id: 'level', kind: 'level', path: 'content/level.toml' }] }),
-    'content/level.toml': text,
+test('a listed file that is not JSON is named with the JSON file to write instead', async () => {
+  const result = await loadGame(
+    reader({ 'automata.json': manifest({ content: [{ id: 'level', kind: 'level', path: 'content/level.toml' }] }) }),
+  )
+  expect(result).toMatchObject({
+    ok: false,
+    problems: [
+      {
+        file: 'automata.json',
+        message: 'content/level.toml is not a JSON file.',
+        fix: 'Write it as JSON, in content/level.json.',
+      },
+    ],
   })
-
-test('a .toml file loads the same as its JSON twin', async () => {
-  const result = await loadGame(tomlGame('format = 1\nid = "level"\nkind = "level"\ngoal = [10, 10]\n'))
-  expect(result.ok).toBe(true)
-  expect(content<{ goal: number[] }>('level')).toEqual(JSON.parse(level))
-})
-
-test('a mistake in a .toml file names the file, the line and the fix, as a JSON mistake does', async () => {
-  const result = await loadGame(tomlGame('format = 1\nid = "level"\n\nkind = "level"\ngoal = [10, "far"]\n'))
-  if (result.ok) throw new Error('should fail')
-  expect(result.problems[0]).toMatchObject({ file: 'content/level.toml', line: 5 })
-  expect(result.problems[0]?.fix).toContain('content/level.toml')
-})
-
-test('a broken .toml file gives the line where it broke', async () => {
-  const result = await loadGame(tomlGame('format = 1\nid = "level"\nkind = = "level"\n'))
-  expect(result).toMatchObject({ ok: false, problems: [{ file: 'content/level.toml', line: 3 }] })
-  if (!result.ok) expect(result.problems[0]?.fix).toBe('Fix line 3 of content/level.toml.')
 })

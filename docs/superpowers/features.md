@@ -152,6 +152,9 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Menus keep their own speed at any Game speed | `packages/shell/tests/journeys/game-speed.spec.ts` | "the pause card comes in as fast at 50% as at 100%" |
 | Game speed changes no state: the same inputs give the same game, and a save loads the same at any speed | `packages/shell/tests/journeys/game-speed.spec.ts` | "the same inputs give the same state at 50% as at 100%" |
 | A game that offers no Game speed always runs at 100% | `packages/shell/tests/journeys/game-speed.spec.ts` | "a game that lists no Game speed slider runs at 100% whatever is kept" |
+| An episode's files are read when it is played, once, and never before | `packages/shell/tests/journeys/episode-files.spec.ts` | "level-2.json is fetched only when episode two is played, then never again" |
+| With a save in episode two, the menu reads its files quietly and Continue shows no loading screen | `packages/shell/tests/journeys/episode-files.spec.ts` | "with a save in episode two, the menu reads level-2.json before Continue" |
+| The menu's likely pick plays within 2 frames of its press | `packages/shell/tests/journeys/preload.spec.ts` | "a guessed pick plays within 2 frames of its press" |
 
 ## Changing a game's files (`shell`, `core`)
 
@@ -162,13 +165,18 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A mistake in a screen file is written on the page with its file, line and a fix | `packages/shell/tests/journeys/files.spec.ts` | "a mistake in a screen file is written on the page with its file, line and a fix, and no game starts" |
 | A flow that points at a missing screen says which | `packages/shell/tests/journeys/files.spec.ts` | "a flow that points at a screen it does not have says which, and no game starts" |
 | A mistake in a listed file names the file, the line and the fix | `packages/core/tests/features/content/load.test.ts` | "a mistake in a listed file names the file, the line and the fix" |
-| A content file can be TOML, and its mistakes name the file and line too | `packages/core/tests/features/content/load.test.ts` | "a mistake in a .toml file names the file, the line and the fix, as a JSON mistake does" |
+| Content files are JSON only: a listed file that is not is named, with the JSON file to write instead | `packages/core/tests/features/content/load.test.ts` | "a listed file that is not JSON is named with the JSON file to write instead" |
 | An old file is upgraded to the current format, and a newer one is refused | `packages/core/tests/features/upgrade/upgrade.test.ts` | "a file from a newer version is refused" |
 | A long screen folds into drop-downs: one open at a time, Back always leaves, the last one opens again | `packages/shell/tests/journeys/drop-downs.spec.ts` | "18: by touch or click, a heading opens its rows and closes any other; Back leaves; the last one opens again" |
 | Keys and a pad walk the headings and the open drop-down's rows; a heading is read as open or closed | `packages/shell/tests/journeys/drop-downs.spec.ts` | "18: by ${way} alone, up and down walk the headings and the open one's rows, a heading is read as open or closed, and Back leaves" |
 | Controls folds the key rows into "Your keys" ("Your buttons" after a pad) | `packages/shell/tests/journeys/drop-downs.spec.ts` | "20: Controls folds the key rows into "Your keys" ("Your buttons" after a pad); Tap instead of hold is a row of its own" |
 | A drop-down's card is as tall as its rows, in four languages and the 212 px box | `packages/shell/tests/journeys/drop-downs.spec.ts` | "19: on ${size}, a card is as tall as its rows, each heading on one line or, where it cannot fit, broken at a space, in every language measured" |
 | `automata check` names a drop-down inside a drop-down, an empty one, and a heading word nobody wrote | `packages/tools/tests/features/check/check.test.ts` | "check: a drop-down inside a drop-down fails, naming the screen file and its line" |
+| A game writes the shape of its own kind of file as a plain JSON Schema file, and each game checks with its own | `packages/core/tests/features/content/kinds.test.ts` | "two games on one page each check with their own level kind" |
+| Every mistake in a content file is said in plain words, with its line and a fix | `packages/core/tests/features/content/say.test.ts` | "no sentence names a word of the checker, and each starts with a capital or a quote and ends with a full stop" |
+| `automata check` names a typo in a level with its file and line, and a kind of file with no shape | `packages/tools/tests/features/check/kinds.test.ts` | "a typo in the starter's level is named with its file and line" |
+| A changed file is taken by the running game; a bad one changes nothing | `packages/core/tests/features/content/live.test.ts` | "a bad change keeps the old value and gives the problem with its line" |
+| An episode's files are read only when it is played, once | `packages/core/tests/features/content/live.test.ts` | "with later, an episode file is read only when its episode is asked for, once" |
 
 ## Episodes and editions (`core`, `shell`)
 
@@ -346,3 +354,12 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | The debug window's Speed line runs the game at 25%, says so on its first line, and Normal puts it back | `packages/shell/tests/journeys/debug-window.spec.ts` | "22: the Speed line, set on the menu, runs the round at 25% and puts it back with Normal" |
 | The debug window's Speed line runs the game at 10 times | `packages/shell/tests/journeys/debug-window.spec.ts` | "22: the Speed line, set to 10 times on the menu, runs 180 ticks in the round’s first 0.3 s" |
 | With the debug library's fetch failed, the game still starts and plays | `packages/shell/tests/journeys/debug-window.spec.ts` | "a slow network: with the debug library’s request failed, the game still starts and plays" |
+| A game that lists loading tips shows one under the loading bar, then the menu as soon as the files are in | `packages/shell/tests/journeys/loading-tip.spec.ts` | "slow files: one of the game's tips shows under the bar" |
+| The loading tip is in the player's language | `packages/shell/tests/journeys/loading-tip.spec.ts` | "the tip is in the player's language" |
+| A game with no loading tips shows the bar alone | `packages/shell/tests/journeys/loading-tip.spec.ts` | "a game that lists no tips shows the bar alone" |
+| A level saved while a game is being made (npm run dev) is the one New game plays, with no page load | `packages/shell/tests/journeys/live-content.spec.ts` | "a level changed on the menu is the one New game plays" |
+| A star moved in the level file while playing moves in the game within 2 s, and play goes on | `packages/shell/tests/journeys/live-content.spec.ts` | "a star moved in play is where the file says within 2 s" |
+| A content file with a mistake shows the card "A file has a mistake" while the game plays on; fixed, the card goes | `packages/shell/tests/journeys/live-content.spec.ts` | "a file with a mistake shows the card while the game plays on" |
+| An editor that saves in two writes: the half file shows the card, the whole one takes it away | `packages/shell/tests/journeys/live-content.spec.ts` | "an editor that saves in two writes" |
+| The mistake card sits whole at the bottom of the game, clear of the HUD and pause; its cross closes it | `packages/shell/tests/journeys/live-content.spec.ts` | "the card sits whole at the bottom of the game" |
+| A changed screen file loads the page again | `packages/shell/tests/journeys/live-content.spec.ts` | "a changed screen file loads the page again" |

@@ -160,8 +160,8 @@ export function createNavigator(options: {
   })
 
   /** Loads a slot and plays it; false when it cannot. A save that is there but cannot be read says why. */
-  const load = (which: string): boolean => {
-    const read = session.load(which)
+  const load = async (which: string): Promise<boolean> => {
+    const read = await session.load(which)
     if (read.ok) {
       flow.play()
       return true
@@ -216,7 +216,7 @@ export function createNavigator(options: {
     const [, kind, which = ''] = /^(slot|save-slot|delete-slot)-(.+)$/.exec(event) ?? []
     const named = (word: string): string => options.word(word, { save: saveName(which) })
     if (kind === 'slot') {
-      const play = (): void => void (load(which) && show())
+      const play = (): void => void load(which).then((ok) => ok && show())
       if (session.holds(which) && unsaved()) askFirst(named('askLoad'), 'notSavedBody', 'keepPlaying', 'load', play)
       else play()
     } else if (kind === 'save-slot') {
@@ -296,8 +296,7 @@ export function createNavigator(options: {
     if (event === 'main-menu' && unsaved() && !flow.place().play && flow.handles('main-menu')) return leave()
     if (event === 'continue' && !flow.handles('continue')) {
       const newest = session.newestSave()
-      if (newest && load(newest)) show()
-      return
+      return void (newest && load(newest).then((ok) => ok && show()))
     }
     // Only on the next-episode screen is `next-episode` the shell's; a game may use the name for its own button elsewhere.
     if (event === 'next-episode' && flow.place().screen === nextEpisodeName && !session.canPlayNext()) return
@@ -310,7 +309,8 @@ export function createNavigator(options: {
     const starts = after.play && !before.play
     if (starts && event === 'new-game') session.newGame()
     if (starts && event === 'retry') session.retry()
-    if (starts && event === 'next-episode') session.nextEpisode()
+    // Play shows once the next episode has begun (its files read), as Continue does.
+    if (starts && event === 'next-episode') return void session.nextEpisode().then(show)
     // Play left on purpose is gone: loading another save then asks nothing.
     if (!after.play && (event === 'main-menu' || (event === 'ask-yes' && before.asking !== undefined))) session.forget()
     if (event === 'pause' || event === 'resume' || event === 'win' || event === 'lose') events.emit(event)

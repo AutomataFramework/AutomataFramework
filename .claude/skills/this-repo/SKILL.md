@@ -17,7 +17,7 @@ The owner's own stack (handoff, 2026-12-01), which replaces the kit's Default st
 package exists, with its exact version, when the piece that uses it is planned.
 
 - Runtime: PixiJS (WebGPU, WebGL fallback), Nano Stores, mitt, Koota ECS (pmndrs), Rapier deterministic physics,
-  Colyseus rooms, Paraglide JS (English and Spanish), smol-toml + Zod 4 + JSON for content, Svelte 5 + TailwindCSS +
+  Colyseus rooms, Paraglide JS (English and Spanish), Zod 4 + JSON for content, Svelte 5 + TailwindCSS +
   anime.js for the shell (owner chose it over GSAP, 2026-12-01), jsimgui for `?debug` (owner chose it over
   imgui-js, 2026-12-02), Tauri (desktop and Steam) and Capacitor (iOS, Android) for exports.
 - Data: Cloudflare D1 with Prisma's D1 adapter; Fly.io room servers reach it through a small Worker.

@@ -3,6 +3,11 @@
 The `automata` command: `automata check` looks for mistakes in a game and says how to fix each one, and `automata
 link` puts the game on a link anyone can open. Formats may change.
 
+`automata check` checks every content file against its kind: the framework's own, read from the shell beside the game,
+and the game's own, written as JSON Schema files in `public/content/kinds/` and listed under `"kinds"` in
+`public/automata.json`. A kind of file with no shape written down is named. `automata content` lists each file with
+its shape, read from those files, without running the game's code.
+
 ## Adding a language
 
 The framework speaks six languages: English (`en`), Spanish (`es`), Portuguese (`pt`), Japanese (`ja`), Chinese in

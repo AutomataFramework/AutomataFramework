@@ -9,6 +9,7 @@ import {
 } from '@automataframework/core'
 import { frameStats, rendererName2D } from '@automataframework/2d'
 import type { Events } from '../bus/bus.ts'
+import { contentPort } from '../live/live.ts'
 
 /** One track playing (music or background sound): its id, and its own level from 0 to 1 (part way through a fade). */
 type TrackNow = { id: string; level: number }
@@ -39,6 +40,8 @@ export function createApi<GameState>(own: Context, feed: ReturnType<typeof creat
     feedRuns: (runs: [number, Inputs][]) => feed.runs(runs),
     /** Does what a button does: `send('new-game')`. An event the screen does not handle changes nothing. */
     send: (event: string) => events.emit('send', event),
+    /** Changes one of the game's content files: `ok` when it was taken, else its mistakes (step 9's live change). */
+    changeContent: contentPort(own),
     /** The name of the flow state the player is in. */
     screen: () => place,
     /** The game's state as a hash: the same state always gives the same text. */

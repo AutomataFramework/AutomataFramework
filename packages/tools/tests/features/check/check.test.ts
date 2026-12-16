@@ -121,20 +121,22 @@ const playRow = { type: 'button', id: 'go', label: 'play', does: 'new-game' }
 
 test('check: a drop-down inside a drop-down fails, naming the screen file and its line', async () => {
   const inner = { type: 'section', id: 'inner', label: 'play', items: [playRow] }
-  // A row named "inner" comes first, so only the drop-down's own line is right (line 19, not 8).
+  // A row named "inner" comes first, so only the drop-down's own line is right (line 18, its "type", not 8). Since step
+  // 9 the shell's screen kind is checked first, so the screen's own words say it.
   const result = await checkedSection(
     { ...playRow, id: 'inner' },
     { type: 'section', id: 'outer', label: 'play', items: [inner] },
   )
   expect(result.code).toBe(1)
-  expect(result.said).toContain('public/screens/menu.json, line 19: The drop-down "inner" is inside')
+  expect(result.said).toContain('public/screens/menu.json, line 18: "type" cannot be "section" here.')
 })
 
 test('check: a drop-down with no rows fails, naming the screen file and its line', async () => {
-  // A row of the same name comes first: the line is the drop-down's own, 14, never the row's, 8.
+  // A row of the same name comes first: the line is the drop-down's own "items", 16, never the row's, 8. Since step 9
+  // the shell's screen kind is checked first, so the screen's own words say it.
   const result = await checkedSection(playRow, { type: 'section', id: 'go', label: 'play', items: [] })
   expect(result.code).toBe(1)
-  expect(result.said).toContain('public/screens/menu.json, line 14: The drop-down "go" has no rows')
+  expect(result.said).toContain('public/screens/menu.json, line 16: "items" has 0 things, but needs at least 1.')
 })
 
 test("check: a drop-down's heading word (label or padLabel) nobody wrote fails at its line", async () => {

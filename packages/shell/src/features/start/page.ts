@@ -1,5 +1,5 @@
 import { type Context, type Episodes, type Manifest, type Problem, loadGame } from '@automataframework/core'
-import { type Flow, type Hud, type Screen, defineShellKinds } from '../formats/formats.ts'
+import { type Flow, type Hud, type Screen, shellKinds } from '../formats/formats.ts'
 import { flowProblems } from '../flow/flow.ts'
 
 export const readText = (path: string): Promise<string> =>
@@ -21,6 +21,8 @@ export function say(root: HTMLElement, problems: Problem[]): void {
   box.textContent = problems
     .map(({ file, line, message, fix }) => `${file}, line ${line}: ${message} ${fix}`)
     .join('\n')
+  // The mark a dev-only card finds the game's box by (step 9's live change).
+  box.dataset['automata'] = 'box'
   root.replaceChildren(box)
 }
 
@@ -40,8 +42,8 @@ export async function loadFiles(
   /** The game's own context, which keeps its loaded files for `content(id)`. */
   into?: Context,
 ): Promise<{ ok: true; value: Files } | { ok: false; problems: Problem[] }> {
-  defineShellKinds()
-  const loaded = await loadGame(read, into)
+  // An episode's files are read when it is played (`loadEpisode`), the first one before the game is made.
+  const loaded = await loadGame(read, into, { kinds: shellKinds, later: true })
   if (!loaded.ok) return loaded
   const { manifest, files } = loaded.value
   const ofKind = <Value>(kind: string): Value[] =>
@@ -72,6 +74,8 @@ export function openBox(root: HTMLElement): HTMLElement {
   }
   const box = document.createElement('div')
   box.style.cssText = `position:${root === document.body ? 'fixed' : 'absolute'};inset:0;overflow:clip;background:#000;display:flex;align-items:center;justify-content:center`
+  // The mark a dev-only card finds the game's box by (step 9's live change).
+  box.dataset['automata'] = 'box'
   root.replaceChildren(box)
   return box
 }

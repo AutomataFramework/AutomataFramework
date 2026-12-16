@@ -18,13 +18,15 @@ export default defineConfig({
   projects: [
     {
       name: 'small-phone',
+      // A game being made runs on Vite's dev server, on a computer: that journey (live-content) is the computer's alone.
+      testIgnore: '**/live-content.spec.ts',
       use: { ...devices['Pixel 5'], viewport: { width: 360, height: 640 }, browserName: 'chromium' },
     },
     // The shell's own tests run on three profiles: a small phone, a tablet (WebKit, Safari's engine) and a computer.
     {
       name: 'tablet',
       testMatch: [
-        '**/shell/tests/journeys/{shell,settings,access,inputs,presets,cues,page,menus,top-bar,controls-banner,remap-extras,layouts,device-sections,touch-editor,back,splash,palettes,letters,saves,save-cards,sound,touch-forgiving,small-screens,languages,menus-help,replay,save-replay,game-speed,drop-downs}.spec.ts',
+        '**/shell/tests/journeys/{shell,settings,access,inputs,presets,cues,page,menus,top-bar,controls-banner,remap-extras,layouts,device-sections,touch-editor,back,splash,palettes,letters,saves,save-cards,sound,touch-forgiving,small-screens,languages,menus-help,replay,save-replay,game-speed,drop-downs,loading-tip,preload,episode-files}.spec.ts',
         // Core's sound runs on WebKit too: Safari wakes sound, ramps a gain and sets a speed in its own way (step 6).
         '**/core/tests/features/audio/audio.spec.ts',
         // A game made with the starter is played, saved and loaded on all three profiles (C10).
@@ -35,7 +37,7 @@ export default defineConfig({
     {
       name: 'computer',
       testMatch: [
-        '**/shell/tests/journeys/{shell,settings,access,inputs,presets,cues,page,menus,things,top-bar,controls-banner,remap-extras,layouts,device-sections,touch-editor,back,splash,palettes,letters,saves,save-cards,sound,touch-forgiving,small-screens,languages,menus-help,replay,save-replay,game-speed,drop-downs,debug-window}.spec.ts',
+        '**/shell/tests/journeys/{shell,settings,access,inputs,presets,cues,page,menus,things,top-bar,controls-banner,remap-extras,layouts,device-sections,touch-editor,back,splash,palettes,letters,saves,save-cards,sound,touch-forgiving,small-screens,languages,menus-help,replay,save-replay,game-speed,drop-downs,debug-window,loading-tip,live-content,preload,episode-files}.spec.ts',
         '**/2d/tests/features/draw/draw.spec.ts',
         '**/tools/tests/journeys/newcomer.spec.ts',
       ],

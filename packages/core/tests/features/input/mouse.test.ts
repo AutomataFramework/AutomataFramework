@@ -1,7 +1,7 @@
 // The mouse and the Mac trackpad on the game's picture: clicks, two-finger scrolls and pinches become actions, through
 // the same reader as keys, pads and touch. Driven with stand-in events, so every case is exact.
 import { expect, test } from 'bun:test'
-import { type Bindings, type Controls, defaultBindings, schemas } from '../../../src/index.ts'
+import { type Bindings, type Controls, coreKinds, defaultBindings } from '../../../src/index.ts'
 import { readInputs } from '../../../src/browser.ts'
 
 const controls: Controls = {
@@ -34,7 +34,7 @@ function standIn(bindings: Bindings[] = defaultBindings(controls)) {
 }
 
 test('the controls kind takes a mouse list, and refuses an input the mouse does not have', () => {
-  const schema = schemas['kind:controls']
+  const schema = coreKinds.controls
   expect(schema?.safeParse(controls).success).toBe(true)
   const wrong = structuredClone(controls)
   wrong.actions[1]!.mouse = ['click:thumb']

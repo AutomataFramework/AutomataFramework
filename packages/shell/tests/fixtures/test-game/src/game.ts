@@ -73,6 +73,17 @@ function spawn(state: State<TestGameState>): void {
 }
 
 /**
+ * A level file changed while the game runs (`npm run dev`): the stars still out move to where the file says, the
+ * squares stay where they are, and the stars already caught stay caught (the first ones the file lists).
+ */
+function reload(state: State<TestGameState>): void {
+  const level = content<Level>(state.game.episode === 'two' ? 'level-2' : 'level')
+  for (const entity of state.world.query(star)) entity.destroy()
+  for (const [x, y] of level.stars.slice(state.game.score))
+    state.world.spawn(star, position2D({ x, y }), shape2D(starShape))
+}
+
+/**
  * Each episode's music, and the wind under it, asked every step from the state: asking for what already plays does
  * nothing, so after a load, a Continue or a retry the episode's own track plays by itself. A sound only writes a line in
  * a list, so a replay plays the same.
@@ -208,6 +219,7 @@ export const game: Game<TestGameState> = {
   },
   systems: {
     start: [set('spawn', [spawn])],
+    reload: [set('move stars', [reload])],
     update: [
       set('music', [music]),
       set('move', [move]),

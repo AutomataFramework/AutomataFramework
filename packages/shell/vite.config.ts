@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import { debugLicence } from './src/features/debug/licence.ts'
 
-// `dist/index.js` and the Vite plugin `dist/vite.js`, with the screens' Svelte compiled in and their styles (Tailwind's too) carried inside it, plus the
+// `dist/index.js`, the Vite plugin `dist/vite.js`, the Node-safe kinds `dist/kinds.js` and the dev-only `dist/live.js`, with the screens' Svelte compiled in and their styles (Tailwind's too) carried inside it, plus the
 // `?debug` window's own chunks (below). The other packages, Svelte's runtime and every runtime package (anime.js for the
 // splash moves too) stay outside it, so a game has one copy of each.
 export const external = [
@@ -17,7 +17,6 @@ export const external = [
   'nanostores',
   '@nanostores/persistent',
   'mitt',
-  'smol-toml',
   // A replay's video is made with Mediabunny, loaded only when a replay shows its buttons.
   'mediabunny',
   // The Vite plugin (`dist/vite.js`) runs in Node, at a game's build: Node's own modules and Paraglide stay outside.
@@ -42,7 +41,10 @@ export default defineConfig({
   resolve: { alias: debugAliases },
   plugins: [tailwindcss(), svelte({ compilerOptions: { css: 'injected' } })],
   build: {
-    lib: { entry: { index: 'src/index.ts', vite: 'src/vite.ts' }, formats: ['es'] },
+    lib: {
+      entry: { index: 'src/index.ts', vite: 'src/vite.ts', kinds: 'src/kinds.ts', live: 'src/live.ts' },
+      formats: ['es'],
+    },
     outDir: 'dist',
     emptyOutDir: true,
     minify: false,

@@ -30,6 +30,8 @@ export type Systems<GameState> = {
   update?: SystemSet<GameState>[]
   late?: SystemSet<GameState>[]
   draw?: SystemSet<GameState>[]
+  /** Once, between two steps, when a changed content file is taken live: a game keeps what is in play and decides what changes. */
+  reload?: SystemSet<GameState>[]
 }
 export type Group = keyof Systems<unknown>
 

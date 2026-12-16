@@ -33,7 +33,12 @@ test('changeLanguage before start-up sets the language and asks nothing; after, 
   const api = { started: false }
   const languages = openLanguages(settings, api)
   const asked: unknown[] = []
-  const parts = { ask: (question: unknown) => (asked.push(question), new Promise<string>(() => undefined)) }
+  // The question is answered as the shell's dialog answers it, so its count stops and never runs on into a later test.
+  let settle: ((answer: string) => void) | undefined
+  const parts = {
+    ask: (question: unknown) => (asked.push(question), new Promise<string>((done) => (settle = done))),
+    answer: (answer: string) => settle?.(answer),
+  }
   languages.change('es', parts as never, word)
   expect(settings.kept['language']).toBe('es')
   expect(settings.kept['languageBefore']).toBe('')
@@ -46,5 +51,7 @@ test('changeLanguage before start-up sets the language and asks nothing; after, 
   expect(settings.kept['languageBefore']).toBe('es')
   await new Promise((done) => setTimeout(done, 400))
   expect(asked).toHaveLength(1)
+  parts.answer('keep')
+  await new Promise((done) => setTimeout(done, 0))
   Reflect.deleteProperty(globalThis, 'document')
 })

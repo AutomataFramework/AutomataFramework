@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import { defineKind } from '../content/kinds.ts'
 
 /** What one thing a player can do. A stick action's `keys` are four: left, right, up, down. */
 export type Action = {
@@ -165,8 +164,6 @@ function layoutProblems(
     }
   }
 }
-
-defineKind('controls', controlsSchema)
 
 /** The bindings a game starts with: one per entry of `players` (one when there are none), each with its own keys. */
 export function defaultBindings(controls: Controls): Bindings[] {

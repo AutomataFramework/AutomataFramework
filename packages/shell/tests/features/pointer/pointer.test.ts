@@ -1,6 +1,6 @@
 // Step 7, criterion 10: the mouse arrow gets out of the way in play.
 import { expect, test } from 'bun:test'
-import { padBusy, pointerShows } from '../../../src/features/play/pointer.ts'
+import { padBusy, pointerShows } from '../../../src/features/pointer/pointer.ts'
 
 const play = { playing: true, debug: false, used: 'mouse', still: 0 } as const
 

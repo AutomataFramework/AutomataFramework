@@ -10,7 +10,10 @@ export const manifestSchema = z.object({
   size: z.tuple([z.number().int().positive(), z.number().int().positive()]),
   languages: z.array(z.string().min(2)).min(1),
   start: z.enum(['menu', 'play']),
-  content: z.array(z.object({ id, kind: id, path: z.string().min(1) })),
+  /** The game's own kinds of file, each with its shape as a JSON Schema file under `content/kinds/`. */
+  kinds: z.array(z.object({ kind: id, path: z.string().min(1) })).optional(),
+  /** `episode`: the file is read when that episode is played, for a game loaded with `later`. */
+  content: z.array(z.object({ id, kind: id, path: z.string().min(1), episode: id.optional() })),
   assets: z.array(z.object({ id, kind: z.enum(['image', 'sound', 'font']), path: z.string().min(1) })),
 })
 export type Manifest = z.infer<typeof manifestSchema>

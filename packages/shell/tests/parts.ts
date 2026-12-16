@@ -1,4 +1,4 @@
-// The shell's parts: its feature folders grouped into thirty-two named parts, each with its own line budget. Both the
+// The shell's parts: its feature folders grouped into named parts, each with its own line budget. Both the
 // architecture test and `scripts/check-line-budgets.ts` read this table, so it is the one place the grouping lives.
 //
 // Two rules keep it true:
@@ -34,8 +34,15 @@ export const parts: Part[] = [
   // raised after the card stay with `pieces`, where they were spent.
   // Split for step 8 (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do not ask me"): 768
   // -> `pieces` 450 (398 used) and a new part `host` 450 (369 used), for the host's replay members and the HUD's cross.
-  { name: 'pieces', budget: 450, features: ['parts', 'loading', 'error'] },
+  // Split for step 9 (spec "The shell's parts"): the loading screen and its tip are a part of their own above `pieces`.
+  { name: 'pieces', budget: 450, features: ['parts', 'error'] },
+  { name: 'loading', budget: 120, features: ['loading'] },
   { name: 'host', budget: 450, features: ['host', 'hud', 'frame-counter', 'startup'] },
+  // New for step 9 (spec "The shell's parts"): a changed content file taken live (the plugin and the game's port).
+  { name: 'live', budget: 200, features: ['live'] },
+  // Split from `live` (owner, 2026-12-09 14:23 UTC: split, never raise): the page's dev-only card for a mistake, with
+  // its words in the six languages, came to about 300 lines with the plugin; the card is a part of its own.
+  { name: 'live-card', budget: 250, features: ['live-card'] },
   // 550 -> 575 for step 7's floating hint bar under "Tap to try" (owner card, 2026-12-09 14:05 UTC).
   // Split for step 8 (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do not ask me"): 573
   // of 575 before the replay's hints and the focus's hint, so the strip's opener is a part of its own above it: 575 ->
@@ -71,6 +78,11 @@ export const parts: Part[] = [
   { name: 'speed', budget: 100, features: ['speed'] },
   // Split for step 8 (the same word of the owner): the round kept for a replay, and its port, did not fit in `play`.
   { name: 'round', budget: 150, features: ['round'] },
+  // New for step 9 (spec "The shell's parts"): the menu's likely pick made ready before the press.
+  { name: 'preload', budget: 100, features: ['preload'] },
+  // Split out of `play` for step 9 (the owner's word of 2026-12-09 14:23 UTC, split, never raise): `play` was 350 of
+  // 350 before the reload run and the ready pick, so the pointer's reading is a part of its own.
+  { name: 'pointer', budget: 100, features: ['pointer'] },
   { name: 'play', budget: 350, features: ['play'] },
   { name: 'navigate', budget: 450, features: ['navigate'] },
   // Split for step 8's debug window (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do not
@@ -80,6 +92,9 @@ export const parts: Part[] = [
   // New for step 8 (the owner's word of 2026-12-09 14:23 UTC, split, never raise): `start` was 680 of 700 before the
   // replay's wiring, so the page's side of a replay (its speed, its fit, its test API) is a part of its own.
   { name: 'watch', budget: 100, features: ['watch'] },
+  // Split out of `start` for step 9 (the owner's word of 2026-12-09 14:23 UTC, split, never raise): `start` was 700 of
+  // 700 before the live change's port, so the test api (`window.__automata`) is a part of its own.
+  { name: 'api', budget: 150, features: ['api'] },
   { name: 'facade', budget: 250, features: ['make-host'] },
   { name: 'start', budget: 700, features: ['start'] },
 ]

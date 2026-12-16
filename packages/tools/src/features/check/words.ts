@@ -1,8 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import type { Manifest, Problem } from '@automataframework/core'
+import { findShell } from './shell.ts'
 
 /** A content file's text and its checked value, by its path under `public/`. */
 export type Loaded = { path: string; kind: string; text: string; value: unknown }
@@ -28,21 +27,10 @@ function namedWords(value: unknown, found: Set<string>): Set<string> {
  * game has no shell.
  */
 function shellWords(cwd: string): Set<string> {
-  const here = fileURLToPath(new URL('../../../../shell/', import.meta.url))
-  const tries: (() => string)[] = [
-    () => dirname(createRequire(join(cwd, 'package.json')).resolve('@automataframework/shell/package.json')),
-    () => here,
-  ]
-  for (const dir of tries) {
-    try {
-      const file = join(dir(), 'messages/en.json')
-      if (existsSync(file))
-        return new Set(Object.keys(JSON.parse(readFileSync(file, 'utf8')) as object).filter((k) => !k.startsWith('$')))
-    } catch {
-      // Not installed there; try the next place.
-    }
-  }
-  return new Set()
+  const shell = findShell(cwd)
+  const file = shell === undefined ? '' : join(shell, 'messages/en.json')
+  if (!existsSync(file)) return new Set()
+  return new Set(Object.keys(JSON.parse(readFileSync(file, 'utf8')) as object).filter((k) => !k.startsWith('$')))
 }
 
 const lineOf = (text: string, word: string): number => {
@@ -76,7 +64,8 @@ const fileOf = (area: string, language: string): string =>
 export function wordProblems(cwd: string, manifest: Manifest, files: Loaded[]): Problem[] {
   const named = files.filter((f) => wordKinds.has(f.kind))
   const folder = join(cwd, 'messages')
-  if (!existsSync(folder) && named.every((f) => namedWords(f.value, new Set()).size === 0)) return []
+  if (!existsSync(folder) && named.every((f) => namedWords(f.value, new Set()).size === 0))
+    return tipProblems(files, new Map(), manifest.languages[0] ?? 'en')
   const problems: Problem[] = []
   const listed = new Set(manifest.languages)
   const found = existsSync(folder) ? wordsFiles(folder) : []
@@ -151,5 +140,33 @@ export function wordProblems(cwd: string, manifest: Manifest, files: Loaded[]): 
             message: `It names the word "${word}", which is not in messages/${first}.json or an area of it.`,
             fix: `Add "${word}" to messages/${first}.json and every other language, or use a word that is there.`,
           })
+  problems.push(...tipProblems(files, base, first ?? 'en'))
   return problems
+}
+
+/** A page file's `loadingTips`: never empty, and each a word the game wrote itself (row 9-t). */
+function tipProblems(files: Loaded[], written: ReadonlyMap<string, string>, first: string): Problem[] {
+  return files
+    .filter((f) => f.kind === 'page')
+    .flatMap((f) => {
+      const tips = (f.value as { loadingTips?: unknown }).loadingTips
+      if (!Array.isArray(tips)) return []
+      if (tips.length === 0)
+        return [
+          {
+            file: f.path,
+            line: lineOf(f.text, 'loadingTips'),
+            message: '"loadingTips" lists no tips.',
+            fix: "Name at least one of the game's words in it, or take it out.",
+          },
+        ]
+      return tips
+        .filter((tip): tip is string => typeof tip === 'string' && !written.has(tip))
+        .map((tip) => ({
+          file: f.path,
+          line: lineOf(f.text, tip),
+          message: `The tip "${tip}" is not a word the game wrote.`,
+          fix: `Add "${tip}" to messages/${first}.json and every other language.`,
+        }))
+    })
 }

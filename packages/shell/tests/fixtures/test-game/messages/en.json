@@ -21,5 +21,7 @@
   "easierSays": "Tap Jump once to keep jumping, and a jump pressed a little early still counts.",
   "hasKeys": "Keys and mouse",
   "hasPad": "Controller",
-  "hasTouch": "Touch screen"
+  "hasTouch": "Touch screen",
+  "tipEdges": "Stars near the edges are worth the trip.",
+  "tipPause": "You can pause any time."
 }

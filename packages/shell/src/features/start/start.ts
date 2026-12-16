@@ -3,12 +3,15 @@ import {
   type Context,
   type Controls,
   type Game,
+  type Result,
   type State,
   createContext,
   createFeed,
   createSaves,
   defaultBindings,
   editionOf,
+  episodeLoaded,
+  loadEpisode,
   hashState,
   provide,
   recordChanges,
@@ -27,7 +30,7 @@ import { createAccess } from '../access/access.ts'
 import { type Credits, type PageFile, type Screen, type Theme, pauseWhenAway } from '../formats/formats.ts'
 import { createFlow } from '../flow/flow.ts'
 import { createGraphics, levelsDiffer, pixelRatioCap } from '../graphics/graphics.ts'
-import { createLoading } from '../loading/loading.ts'
+import { createLoading, pickTip } from '../loading/loading.ts'
 import Loading from '../loading/Loading.svelte'
 import { quietBrowser } from '../page/gestures.ts'
 import { createFullscreen } from '../page/fullscreen.ts'
@@ -46,6 +49,8 @@ import { fitAboveBar, wireReplay } from '../watch/watch.ts'
 import { nextEpisodeName } from '../flow/flow.ts'
 import { nextEpisodeScreen } from '../next-episode/next-episode.ts'
 import { createSession } from '../play/session.ts'
+import { firstOpen } from '../preload/guess.ts'
+import { preparePick } from '../preload/prepare.ts'
 import { createCapture } from '../controls-screen/capture.ts'
 import { followBack } from '../page/back.ts'
 import { layoutsBindings } from '../controls-screen/layouts.ts'
@@ -56,14 +61,15 @@ import { createSaveFiles } from '../saves-screen/files.ts'
 import { createSavingSign } from '../saves-screen/sign.ts'
 import { addLook } from '../screens/look.ts'
 import Shell from '../root/Shell.svelte'
-import { browserAsks, createSettings } from '../settings/settings.ts'
+import { browserAsks, createSettings, levelStyle } from '../settings/settings.ts'
 import { connectSound } from '../sound/sound.ts'
 import { cssVars, hasFontFace, registerFonts } from '../theme/css.ts'
 import { lookOf, softLook } from '../theme/default.ts'
 import { openLanguages } from '../languages/languages.ts'
 import { createTouchState } from '../touch-controls/state.ts'
 import { type Messages, createWords, pageWords } from '../words/words.ts'
-import { type Api, createApi } from './api.ts'
+import { type Api, createApi } from '../api/api.ts'
+import type { ChangeContent } from '../live/live.ts'
 import { makeHost } from '../make-host/make-host.ts'
 import { createFilm } from '../film/film.ts'
 import { type Files, loadFiles, openBox, readBlob, readText, say } from './page.ts'
@@ -92,9 +98,13 @@ export type StartOptions = {
 /**
  * The whole of a game's main file: loads the game's files, draws its screens from them over the canvas, and plays it.
  * A mistake in a file is written on the page and no game starts. `window.__automata` is there from the start, and
- * `ready` is true once the first frame is on the screen. Gives back the game's own events (`events` has them too).
+ * `ready` is true once the first frame is on the screen. Gives back the game's own events (`events` has them too), and
+ * `changeContent`, the one port a changed content file comes in by.
  */
-export function startGame<GameState>(game: Game<GameState>, options: StartOptions = {}): { events: Events } {
+export function startGame<GameState>(
+  game: Game<GameState>,
+  options: StartOptions = {},
+): { events: Events; changeContent: ChangeContent } {
   const root = options.root ?? document.body
   const feed = createFeed()
   const events = createEvents()
@@ -113,8 +123,23 @@ export function startGame<GameState>(game: Game<GameState>, options: StartOption
       },
     ]),
   )
-  return { events }
+  return { events, changeContent: api.changeContent }
 }
+
+/** The loading screen, in the shell's own look, over `into`: the first one, and one for an episode's files. */
+const showLoading = (into: HTMLElement, wait: ReturnType<typeof createLoading>) =>
+  mount(Loading, {
+    target: into,
+    props: {
+      progress: wait.progress,
+      tip: wait.tip,
+      word: wait.word,
+      look: wait.look,
+      vars: Object.entries(cssVars(softLook))
+        .map(([name, value]) => `${name}:${value}`)
+        .join(';'),
+    },
+  })
 
 async function begin<GameState>(
   game: Game<GameState>,
@@ -135,16 +160,8 @@ async function begin<GameState>(
   holder.style.cssText = 'position:absolute;inset:0;z-index:5;pointer-events:none'
   root.append(holder)
   const device = globalThis.navigator?.language?.toLowerCase().startsWith('es') ? 'es' : 'en'
-  const loadingScreen = mount(Loading, {
-    target: holder,
-    props: {
-      progress: loading.progress,
-      word: shellMessages.loading({}, { locale: device }),
-      vars: Object.entries(cssVars(softLook))
-        .map(([name, value]) => `${name}:${value}`)
-        .join(';'),
-    },
-  })
+  loading.word.set(shellMessages.loading({}, { locale: device }))
+  const loadingScreen = showLoading(holder, loading)
   let firstList = ''
   const read = loading.track((path: string) =>
     readText(path).then((text) => (path === 'automata.json' ? (firstList = text) : text)),
@@ -171,6 +188,10 @@ async function begin<GameState>(
   const edition = episodesFile ? editionOf(episodesFile, options.edition) : undefined
   if (edition && !edition.ok) return say(root, edition.problems)
   const episodes = episodesFile && edition?.ok ? { file: episodesFile, edition: edition.value } : undefined
+  // The first episode's files before the game is made: its first state is made at once, and may read them.
+  const first = firstOpen(episodes)
+  const firstFiles = first === undefined ? undefined : await loadEpisode(read, first, setup.own)
+  if (firstFiles && !firstFiles.ok) return say(root, firstFiles.problems)
   const theme = ofKind<Theme>('theme')[0]
   const store = browserStore()
   const saves = createSaves(store, manifest.id, () => Date.now(), version)
@@ -192,6 +213,14 @@ async function begin<GameState>(
     languages.pack,
   )
   const page: Partial<PageFile> = ofKind<PageFile>('page')[0] ?? {}
+  // From here a loading screen speaks the player's language, at their text size, with one of the game's tips.
+  const dress = (wait: ReturnType<typeof createLoading>): void => {
+    const tip = pickTip(page.loadingTips)
+    if (tip) wait.tip.set(words.word(tip))
+    wait.word.set(words.word('loading'))
+    wait.look.set(levelStyle(settings.all()).vars)
+  }
+  dress(loading)
   await Promise.all([registerFonts(manifest.assets, document.fonts), languages.ready()])
   for (const font of manifest.assets) if (font.kind === 'font') loading.done(font.path)
   // The letters switch shows only where the game brought the font its theme names (the shell ships only Noto Sans).
@@ -246,6 +275,7 @@ async function begin<GameState>(
   const players = atom(Math.max(1, bindings.length))
   // A round is kept only for a game with a button that watches it.
   const keepsRounds = lists(screens.values(), (item) => item.type === 'button' && item.does === 'watch-replay')
+  const quietReads = new Set<string>()
   const session = createSession({
     game,
     own: setup.own,
@@ -259,6 +289,30 @@ async function begin<GameState>(
     loaded: (now) => void (setup.api.loaded = hashState(now as State<unknown>)),
     episodes,
     keepsRounds,
+    // Another episode's files, read when it is played: behind the loading screen (none for a read under 300 ms), or
+    // quietly while the menu makes its likely pick ready. A file that cannot be read is said as any file's mistake.
+    async readEpisode(episode, quietly = false) {
+      const readIt = (): Promise<Result<void>> => loadEpisode(readText, episode, setup.own)
+      if (quietly) {
+        quietReads.add(episode)
+        return readIt().finally(() => quietReads.delete(episode))
+      }
+      if (episodeLoaded(episode, setup.own)) return readIt()
+      const wait = createLoading()
+      dress(wait)
+      const over = document.createElement('div')
+      over.style.cssText = holder.style.cssText
+      box.append(over)
+      const screen = showLoading(over, wait)
+      // A press during a quiet read shares it; if that read failed, the press reads once more for itself.
+      const shared = quietReads.has(episode)
+      let done = await readIt()
+      if (!done.ok && shared) done = await readIt()
+      void unmount(screen)
+      over.remove()
+      if (!done.ok) say(root, done.problems)
+      return done
+    },
   })
   const viewer = createViewer(() => navigator.replayClosed())
   // With `?debug`, the game state's changes are kept once the game has begun.
@@ -491,6 +545,15 @@ async function begin<GameState>(
   ])
   if (manifest.start === 'play') session.newGame()
   navigator.show()
+  // After the menu's first frame, its likely pick is made ready quietly (row 9-p); a new size draws the menu again.
+  const resized = (heard: () => void): (() => void) => {
+    const watch = new ResizeObserver(() => heard())
+    watch.observe(box)
+    return () => watch.disconnect()
+  }
+  const madeFrom = [session.savesChanged.listen, (heard: () => void) => settings.subscribe(() => heard()), resized]
+  const { hasSave, prepare, drop } = session
+  preparePick({ hasSave, prepare, drop, changes: madeFrom })
   // Said once per device: a player cannot change it, so saying it on every visit only gets in the way.
   if (page.gpuWarning !== false && !settings.get('gpuNoted') && softwareDrawing(rendererName())) {
     parts.say('noGraphicsCard')

@@ -7,19 +7,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'vite'
+import { liveLanguages, liveWord } from '../src/features/live-card/words.ts'
+import { buildTestGame } from './lib/test-game.ts'
 
 const shell = fileURLToPath(new URL('../', import.meta.url))
-const runtime = [
-  'animejs',
-  'koota',
-  'nanostores',
-  '@nanostores/persistent',
-  'mitt',
-  'smol-toml',
-  'zod',
-  'svelte',
-  'mediabunny',
-]
+const runtime = ['animejs', 'koota', 'nanostores', '@nanostores/persistent', 'mitt', 'zod', 'svelte', 'mediabunny']
 
 describe('the built shell', async () => {
   const outDir = join(mkdtempSync(join(tmpdir(), 'shell-build-')), 'dist')
@@ -27,6 +19,13 @@ describe('the built shell', async () => {
   const files = readdirSync(outDir, { recursive: true }).map(String)
   const read = (file: string): string => readFileSync(join(outDir, file), 'utf8')
   const code = read('index.js')
+  /** The packages a built file imports, with those of the shell's own chunks it imports (`./name.js`) followed in. */
+  const packagesOf = (file: string, seen = new Set<string>()): string[] => {
+    if (seen.has(file)) return []
+    seen.add(file)
+    const specs = [...read(file).matchAll(/^(?:import|export) .*?["']([^"']+)["'];?$/gm)].map((m) => m[1] ?? '')
+    return specs.flatMap((spec) => (spec.startsWith('./') ? packagesOf(spec.slice(2), seen) : [spec]))
+  }
 
   test('has no .css file: the look is carried inside index.js', () => {
     expect(files.filter((file) => file.endsWith('.css'))).toEqual([])
@@ -43,7 +42,8 @@ describe('the built shell', async () => {
   test('carries no code from a package: each is imported, none is copied in', () => {
     expect(code.includes('node_modules')).toBe(false)
     expect(/GreenSock|gsap\.com\/standard-license/i.test(code)).toBe(false)
-    const imported = [...code.matchAll(/^import .*?["']([^"']+)["'];?$/gm)].map((m) => m[1] ?? '')
+    // Followed into the shell's own chunks: step 9's `kinds` entry shares `formats` with index.js as a chunk.
+    const imported = packagesOf('index.js')
     const from = (name: string): boolean => imported.some((spec) => spec === name || spec.startsWith(`${name}/`))
     expect(imported.some((spec) => spec === 'gsap' || spec.startsWith('gsap/'))).toBe(false)
     for (const name of ['animejs', 'nanostores', '@nanostores/persistent', 'mitt', 'svelte', 'zod'])
@@ -52,6 +52,16 @@ describe('the built shell', async () => {
       expect(
         runtime.some((name) => spec === name || spec.startsWith(`${name}/`)) || spec.startsWith('@automataframework/'),
       ).toBe(true)
+  })
+
+  // Step 9 criterion 6: `automata check` reads the shell's kinds in Node, so `kinds.js` and every chunk it imports
+  // reach only core and Zod, never Svelte or a screen.
+  test('builds dist/kinds.js, which reaches only core and Zod, so it runs in Node', () => {
+    expect(files).toContain('kinds.js')
+    expect(files).toContain('live.js')
+    const reached = packagesOf('kinds.js')
+    expect(reached).toContain('zod')
+    for (const name of reached) expect(['@automataframework/core', 'zod']).toContain(name)
   })
 
   test('carries the ?debug library in chunks of its own, never in index.js, and only its plain loader', () => {
@@ -81,5 +91,30 @@ describe('the built shell', async () => {
     expect(library.length).toBeGreaterThanOrEqual(2)
     for (const file of library) expect(read(file).slice(0, 300)).toMatch(/MIT.*THIRD_PARTY_NOTICES\.md/s)
     expect(code.slice(0, 300)).not.toContain('THIRD_PARTY_NOTICES')
+  })
+})
+
+// Step 9 criterion 8: the live change's page script and its card are for a game being made. A game's build carries
+// neither: not the dev server's event name, not the card's words, not `live.js`. The shell itself ships `live.js`.
+describe('a game built with the shell', async () => {
+  const built = await buildTestGame()
+  const files = readdirSync(built, { recursive: true }).map(String)
+  const code = files
+    .filter((file) => /\.(js|html)$/.test(file))
+    .map((file) => readFileSync(join(built, file), 'utf8'))
+    .join('\n')
+
+  test('carries no live change: no event name, no card words, no live.js', () => {
+    expect(code.includes('automata:content')).toBe(false)
+    expect(code.includes('@automataframework/shell/live')).toBe(false)
+    for (const language of liveLanguages)
+      for (const name of ['fileHasMistake', 'keepsLastGoodFile'] as const)
+        expect(code.includes(liveWord(language, name))).toBe(false)
+    expect(files.some((file) => file.endsWith('live.js'))).toBe(false)
+  })
+
+  test('the game is still built whole: its page and its code are there', () => {
+    expect(files).toContain('index.html')
+    expect(code.includes('__automata')).toBe(true)
   })
 })

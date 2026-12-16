@@ -118,6 +118,8 @@ export const parts: Part[] = [
   // Split out of `navigate` for step 10 (as above): the shell's own question, asked before a load, a save over, a
   // delete, a leave and a damaged save's earlier one.
   { name: 'ask-first', budget: 100, features: ['ask-first'] },
+  // Split out of `navigate` for 10c-strip's merge (the same word): which part a newly drawn screen focuses.
+  { name: 'screen-focus', budget: 50, features: ['screen-focus'] },
   { name: 'navigate', budget: 450, features: ['navigate'] },
   // Split for step 8's debug window (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do not
   // ask me"): the window's frame and where it sits are a part of their own below it.

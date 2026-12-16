@@ -1,4 +1,0 @@
-- Task: S10a-1c (the refactor onto the helpers; owns draft PR #242), critic C round 1 fixes (I1, I2, N1, N2).
-- Last commit: (this commit) clamps.test.ts reads whole files for wrapped clamps and knows `: 60`; film.ts frame rate; hand clock skips called-off waits; narrow-box pins.
-- Next: critic C round 2; PR body rewrite (intended differences, changed checks); delete this file before the Fable review.
-- Open decisions: none.

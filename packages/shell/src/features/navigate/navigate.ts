@@ -123,7 +123,7 @@ export function createNavigator(options: {
           })
       }
     }
-    session.reader?.inPlay(playing)
+    session.reader?.inPlay(playing && !failed)
     // A screen takes focus for a keyboard (or, opened by time, for a device that is not a touch screen), never for a
     // finger: its first button, key cap or step, in order. It is
     // given on the next frame, not now: the key that opened the screen is still being handled, and focus moved now

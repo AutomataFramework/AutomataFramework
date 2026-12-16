@@ -8,12 +8,12 @@
   /**
    * The marker on a thing in reach (board 1 of the mockup): filled on the thing the buttons are for, a hollow ring on
    * the others. A ring is pressed to choose its thing; with keys or a pad it fills while Next is held, with a Hold chip
-   * where `holdPlace` puts it.
+   * where `holdsPlace` puts it.
    */
   type Props = {
     at: { x: number; y: number }
-    /** The Hold chip's box, placed by `holdPlace` (keys or a pad). */
-    hold: { left: number; top: number }
+    /** The Hold chip's box, placed by `holdsPlace` (keys or a pad); none when no place is clear. */
+    hold: { left: number; top: number } | undefined
     size: number
     lit: boolean
     touch: boolean
@@ -40,7 +40,7 @@
   >
     {#if !touch}<Ring share={held} {size} />{/if}
   </button>
-  {#if !touch}
+  {#if !touch && hold}
     <button class="hop" style="left:{hold.left}px;top:{hold.top}px" onpointerdown={onaim} onpointerup={onlift}
       ><Face face={next} />{$t('hintHold')}</button
     >

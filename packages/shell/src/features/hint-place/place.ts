@@ -139,21 +139,3 @@ export function markerPlace(at: Spot, size: number, picture: Rect, chips: Rect[]
       y = chip.bottom + 4 + half
   return { x, y }
 }
-
-/**
- * Where each hollow ring's Hold chip (keys or a pad) is drawn, ring by ring: centred above its marker, below it when above
- * would leave the picture or meet one of `others` (HUD chips, rings) or a chip placed before it, and moved in to stay
- * whole. The lit ring shows no chip, so it takes no room from the rest.
- */
-export function holdsPlace(rings: Spot[], lit: number, size: number, chip: Item, picture: Rect, others: Rect[]) {
-  const placed: Rect[] = []
-  return rings.map((ring, index) => {
-    const left = clamp(ring.x - chip.width / 2, picture.left, picture.right - chip.width)
-    const at = (top: number): Rect => ({ left, top, right: left + chip.width, bottom: top + chip.height })
-    const above = at(ring.y - size / 2 - gridPx - chip.height)
-    const clear = above.top >= picture.top && [...others, ...placed].every((other) => gapBetween(above, other) > 0)
-    const hold = clear ? above : at(ring.y + size / 2 + gridPx)
-    if (index !== lit) placed.push(hold)
-    return hold
-  })
-}

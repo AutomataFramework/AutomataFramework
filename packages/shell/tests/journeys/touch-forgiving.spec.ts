@@ -2,7 +2,22 @@
 // the stick can come to the thumb, the buttons start where they never overlap, and lifting a second finger does not stop
 // a walk. Chromium's fingers are real (its touch driver); WebKit's are pointer events sent where a finger would land.
 import type { Page } from '@playwright/test'
-import { changeFile, expect, framed, frames, open, ownCopy, players, reopened, screenIs, test } from '../lib/fixture.ts'
+import {
+  changeFile,
+  expect,
+  framed,
+  frames,
+  noGraphicsCard,
+  noticeStays,
+  open,
+  ownCopy,
+  players,
+  reopened,
+  screenIs,
+  sixButtons,
+  test,
+  withSixButtons,
+} from '../lib/fixture.ts'
 
 type Point = { x: number; y: number }
 type Circle = Point & { radius: number }
@@ -47,6 +62,24 @@ async function gameWithRun(built: string, touchStick?: 'floating') {
 async function play(page: Page, url: string): Promise<void> {
   await open(page, url, '?touch')
   await newGame(page)
+}
+/** Opens the game with the on-screen controls showing and answers the start-up questions, leaving the pop-ups up. */
+async function openWithPopups(page: Page, url: string): Promise<void> {
+  await open(page, url, '?touch', 'left')
+  for (let tries = 0; tries < 40; tries += 1) {
+    // oxlint-disable-next-line no-await-in-loop -- one question at a time, looking after each
+    const modal = page.locator('.automata-shell .modal button.primary')
+    // oxlint-disable-next-line no-await-in-loop
+    if ((await modal.count()) > 0) await modal.first().dispatchEvent('click')
+    // oxlint-disable-next-line no-await-in-loop
+    else if ((await page.evaluate(() => window['__automata'].screen())) === 'pick-language')
+      // oxlint-disable-next-line no-await-in-loop
+      await page.getByRole('button', { name: 'Go on', exact: true }).dispatchEvent('click')
+    // oxlint-disable-next-line no-await-in-loop
+    else if (await page.evaluate(() => window['__automata'].started)) break
+    // oxlint-disable-next-line no-await-in-loop
+    await frames(page, 2)
+  }
 }
 async function newGame(page: Page): Promise<void> {
   await send(page, 'skip')
@@ -185,7 +218,10 @@ test('13: a finger 12 px past Jump jumps; where two rings meet the nearer button
   }
 })
 
-/** What keeps the on-screen controls from being 8 px apart, from the box's edges and from the pause button. */
+/**
+ * What keeps the on-screen controls from being 8 px apart, from the box's edges and from the pause button; and any
+ * pop-up showing that meets a control or is not whole in the box (step 10c, criterion 12).
+ */
 const crowded = (page: Page): Promise<string[]> =>
   page.evaluate(() => {
     // oxlint-disable-next-line consistent-function-scoping -- it runs in the page, so it must be written inside it
@@ -193,7 +229,18 @@ const crowded = (page: Page): Promise<string[]> =>
     const box = rect(document.querySelector('.automata-shell .touch'))
     const pads = [...document.querySelectorAll('.automata-shell .touch button.pad')].map((pad) => rect(pad))
     const all = [...pads, rect(document.querySelector('.pausebtn'))]
-    const found = [`${pads.length} pads`]
+    const popups = [...document.querySelectorAll('.automata-shell .popup')].map((popup) => rect(popup))
+    const found = [`${pads.length} pads`, `${popups.length} pop-ups`]
+    for (const popup of popups) {
+      const whole =
+        popup.left >= box.left && popup.top >= box.top && popup.right <= box.right && popup.bottom <= box.bottom
+      if (!whole) found.push('a pop-up is not whole in the box')
+      pads.forEach((pad, at) => {
+        const meets =
+          pad.left < popup.right && popup.left < pad.right && pad.top < popup.bottom && popup.top < pad.bottom
+        if (meets) found.push(`a pop-up meets ${at}`)
+      })
+    }
     pads.forEach((one, at) => {
       const edge = Math.min(one.left - box.left, one.top - box.top, box.right - one.right, box.bottom - one.bottom)
       if (edge < 8) found.push(`${at} is ${edge} px from an edge`)
@@ -220,7 +267,7 @@ test('15: the on-screen controls start apart, 8 px or more between any two, from
   const example = await framed(served.built, { topBar: {} }, { actions: [move, jump, run] })
   try {
     await play(page, copy.url)
-    expect(await crowded(page)).toEqual(['3 pads'])
+    expect(await crowded(page)).toEqual(['3 pads', '0 pop-ups'])
     await test.info().attach('controls', { body: await page.screenshot(), contentType: 'image/png' })
 
     await page.setViewportSize({ width: 640, height: 360 })
@@ -231,8 +278,62 @@ test('15: the on-screen controls start apart, 8 px or more between any two, from
     await expect.poll(() => page.locator('.automata-shell .touch').evaluate((touch) => touch.clientHeight)).toBe(212)
     await expect(page.getByRole('banner')).toBeVisible()
     await frames(page, 2)
-    expect(await crowded(page)).toEqual(['3 pads'])
+    expect(await crowded(page)).toEqual(['3 pads', '0 pop-ups'])
     await test.info().attach('controls-in-the-212-px-box', { body: await page.screenshot(), contentType: 'image/png' })
+  } finally {
+    await copy.close()
+    await example.close()
+  }
+})
+
+// Step 10c, criterion 12: the same with six buttons and a pop-up up, the notice for a device with no graphics card.
+// The pop-up meets no control: sideways, upright on a small phone and in the example's 212 px box.
+test('15, six buttons: the controls start apart and a pop-up showing meets none of them, in the 212 px box too', async ({
+  page,
+  served,
+}) => {
+  await noGraphicsCard(page)
+  await noticeStays(page)
+  // The notice is said once per device; each visit here is a device that has not heard it yet.
+  await page.addInitScript(() => {
+    const key = 'automata:test-game:settings'
+    const kept = localStorage.getItem(key)
+    if (kept) localStorage.setItem(key, JSON.stringify({ ...JSON.parse(kept), gpuNoted: false }))
+  })
+  const copy = await withSixButtons(served.built)
+  const example = await framed(served.built, { topBar: {} }, { actions: sixButtons })
+  try {
+    for (const size of [
+      { width: 640, height: 360 },
+      { width: 360, height: 640 },
+    ]) {
+      // oxlint-disable-next-line no-await-in-loop -- one screen at a time
+      await page.setViewportSize(size)
+      // oxlint-disable-next-line no-await-in-loop
+      await openWithPopups(page, copy.url)
+      // oxlint-disable-next-line no-await-in-loop
+      await newGame(page)
+      // oxlint-disable-next-line no-await-in-loop
+      await expect(page.locator('.automata-shell .popup')).toHaveCount(1)
+      // oxlint-disable-next-line no-await-in-loop
+      await frames(page, 2)
+      // oxlint-disable-next-line no-await-in-loop
+      expect(await crowded(page), `${size.width} by ${size.height}`).toEqual(['7 pads', '1 pop-ups'])
+    }
+
+    await page.setViewportSize({ width: 640, height: 360 })
+    await openWithPopups(page, example.url)
+    await screenIs(page, 'play')
+    const tall = await page.locator('.automata-shell .touch').evaluate((touch) => touch.clientHeight)
+    await page.setViewportSize({ width: 640, height: 360 - tall + 212 })
+    await expect.poll(() => page.locator('.automata-shell .touch').evaluate((touch) => touch.clientHeight)).toBe(212)
+    await expect(page.locator('.automata-shell .popup')).toHaveCount(1)
+    await frames(page, 2)
+    expect(await crowded(page)).toEqual(['7 pads', '1 pop-ups'])
+    await test.info().attach('six-buttons-and-a-pop-up-in-the-212-px-box', {
+      body: await page.screenshot(),
+      contentType: 'image/png',
+    })
   } finally {
     await copy.close()
     await example.close()

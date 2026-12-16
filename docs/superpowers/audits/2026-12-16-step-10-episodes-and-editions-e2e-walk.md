@@ -1,4 +1,4 @@
-**6fe6b5d PASS**
+**7f6a4c2 PASS**
 
 # Step 10 Episodes and editions: end-to-end walk (SE-1, row 10-w)
 
@@ -273,3 +273,148 @@ first visit (storage empty). "box" is the example at 640 by 360; "small-phone-si
 | site-row | computer | the examples list has the "One more episode" row and its frame loads (its "try" cover shows) | PASS | site-computer-row.png; frame https://automata-examples-preview.ruken-beta.workers.dev/one-more-episode/ |
 | example-keys (pane in play) | computer | Tab reaches the pane in play; keys there are the pane's | PASS | pane-keys.cjs: Tab x8 to "Standard"; ArrowRight held 500 ms moved the square 0 px; ex-computer-keys-20-pane-focused-in-play.png |
 | example-keys (pane in play) | computer | Escape hands the keys back to the game | PASS | focus BODY after Escape; ArrowRight held 500 ms moved the square 90 px; ex-computer-keys-21-after-escape-moved.png |
+
+## Rerun at Framework 7f6a4c2 and Examples ff447b0
+
+- Old line 1: **6fe6b5d PASS**
+- Task: rerun the journeys the design round's fixes touch. Commit: this file only. Next step: the wrap-up thread
+  cherry-picks it. Open decisions: none. Walked 2026-12-16, 11:33 to 11:50 UTC.
+- **What changed and where it was walked.** Framework #238 merged = `7f6a4c2` (the next-episode screen: "Next episode:
+  Night" as one line, the refusal "Not in your edition.", Main menu kept in view); main preview run on `7f6a4c2`,
+  success 10:10 UTC. Examples #91 head `ff447b0` (the stars moved clear of the HUD chips; the edition buttons stack in a
+  narrow pane), walked on its preview https://pr-91-automata-examples-preview.ruken-beta.workers.dev/one-more-episode/
+  (preview run on `ff447b0`, success 10:56 UTC). #91 merged as `822c94c`; between `ff447b0` and `822c94c` only docs,
+  `REVIEW.md`, the queue, owner-rules and `.claude/kit/differences.json` changed (`git diff --stat`), no product file.
+- **The pin against npm's `preview` tag.** Examples `package.json` at `822c94c` pins `@automataframework/*` at
+  `0.0.1-preview.219.sha-7f6a4c2`; `npm view @automataframework/shell dist-tags.preview` gives the same. They match.
+- **Journeys rerun:** every example journey above, at the four sizes and by touch, mouse, keys only and pad (the
+  example is where both fixes show: its next-episode screen is the shell's). The shell's damaged card and question and
+  the Site row were not touched by either fix and keep their steps above.
+- **Result: 110 steps, all PASS.** The Standard refusal now reads "Next episode: Night Not in your edition." with no
+  button that plays Night (`next items []`); Deluxe still offers "Play next episode".
+- **Finding 1 corrected (still a Nit, pre-existing, now in the Framework shell, not the examples).** On the small phone
+  the walker's thumb, put down a little off the drawn stick, first finished Morning by luck (before the fix) and then
+  stuck at the top edge (after the stars moved). A finger held still on the picture (`finger.cjs`) at game (300, 256)
+  ran the square on past it (x 40 -> 402 in 2 s, still going); at (100, 120) it ran the square up into the top edge;
+  on the tablet the same holds moved nothing. The cause is the shell's floating stick, not `isDown('pointer')`:
+  `packages/shell/src/features/touch-controls/floating.ts` `stickTakes()` gives a finger to the stick at its home when
+  it lands within twice the stick's radius of the home, and on the small phone's 360 by 202 picture that ring covers
+  most of the left half, so the stick stays where it is drawn and a thumb put down near it pushes from the home's
+  middle, off-line. With the thumb put on the drawn stick itself (its home, 0.24 across and 0.75 down the picture)
+  every touch journey passes (`ex-small-phone-touch-r2-*`). EXPECTED: on a small picture, a thumb put down near the
+  stick moves the stick under it. FIX: a Framework queue row (shrink the near-miss ring with the box, or float the
+  stick for any finger on its half), with a journey that puts a thumb 40 px off the home on the small phone and pushes
+  right with y unchanged. It does not block step 10.
+
+| Journey (way) | Size | Step | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| example-touch | small-phone | first visit opens as Deluxe (Deluxe pressed in the pane) | PASS | ex-small-phone-touch-r2-01-cover.png |
+| example-touch | small-phone | Click to try, the language, then the menu | PASS | ex-small-phone-touch-r2-02-menu.png |
+| example-touch | small-phone | New game starts Morning | PASS | {"episode":"morning","stars":0,"caught":0,"episodeName":"Morning"} |
+| example-touch | small-phone | Morning in play, looked at 0.5 s and 3.5 s | PASS | ex-small-phone-touch-r2-03-morning-0.5s.png, ex-small-phone-touch-r2-03-morning-3.5s.png; HUD state {"episode":"morning","stars":0,"caught":0,"episodeName":"Morning"} |
+| example-touch | small-phone | a star autosaves (the Autosave holds the star) | PASS | auto savedAt 1797421633760 |
+| example-touch | small-phone | Morning's three stars lead to the next episode (Night) to play | PASS | ex-small-phone-touch-r2-04-next.png: "Episode finished! Next episode: Night Play next episode Main menu" |
+| example-touch | small-phone | Night starts with "Stars 3" under another sky | PASS | ex-small-phone-touch-r2-05-night-0.5s.png, ex-small-phone-touch-r2-05-night-3.5s.png; HUD "Stars 3 Night"; state {"episode":"night","stars":3,"caught":0,"episodeName":"Night"} |
+| example-touch | small-phone | after a reload the menu offers Continue | PASS | ex-small-phone-touch-r2-06-menu-continue.png: "One more episode Collect three stars to finish an episode. Your stars come with you into the next on" |
+| example-touch | small-phone | Continue plays Night with its stars (4: three carried + one) | PASS | ex-small-phone-touch-r2-07-continued-0.5s.png; {"episode":"night","stars":4,"caught":1,"episodeName":"Night"} |
+| example-touch | small-phone | "Break my newest save" from play starts the page again and cuts the Autosave | PASS | auto 2346 -> 1185 chars; newest {"episode":"night","stars":5,"caught":2,"episodeName":"Night"}, earlier {"episode":"night","stars":4,"caught":1,"episodeName":"Night"} |
+| example-touch | small-phone | Continue asks "Autosave is damaged" | PASS | ex-small-phone-touch-r2-09-question.png: {"title":"Autosave is damaged","body":"Load the save from before it? Saved Today 11:47 AM","buttons":["Load the earlier save","Not now"],"main":"Load the earlier save"}; focus "Load the earlier save" |
+| example-touch | small-phone | "Not now" changes nothing | PASS | ex-small-phone-touch-r2-10-not-now.png; screen menu; focus "Continue" |
+| example-touch | small-phone | "Load the earlier save" plays on from the earlier save (the last star's) | PASS | ex-small-phone-touch-r2-11-earlier-played.png; now {"episode":"night","stars":5,"caught":2,"episodeName":"Night"}; earlier kept {"episode":"night","stars":5,"caught":2,"episodeName":"Night"}; before the page left {"episode":"night","stars":5,"caught":2,"episodeName":"Night"} |
+| example-touch | small-phone | after Night, "Coming soon" | PASS | ex-small-phone-touch-r2-08-coming-soon.png: "Episode finished! Next episode: Winter Coming soon. Check back later! Main menu" |
+| example-touch | small-phone | picking Standard starts the page again as Standard and keeps the saves | PASS | ex-small-phone-touch-r2-12-standard-menu.png; saves automata:one-more-episode:save:auto |
+| example-touch | small-phone | as Standard, after Morning: "This episode isn't in your edition", no Play | PASS | ex-small-phone-touch-r2-13-standard-refuses.png: "Episode finished! Next episode: Night Not in your edition. Main menu"; next items [] |
+| example-touch | small-phone | break with nothing saved says why and breaks nothing | PASS | ex-small-phone-touch-r2-14-nothing-saved.png: "Nothing is saved yet. Collect a star first."; focus "" |
+| example-touch | small-phone | break with one star from the menu says why and breaks nothing | PASS | ex-small-phone-touch-r2-15-one-star.png: "Nothing was broken. Collect one more star first, so there is an earlier save to go back to."; keys automata:one-more-episode:save:auto |
+| example-touch | small-phone | …and Continue still plays that save | PASS | {"episode":"morning","stars":1,"caught":1,"episodeName":"Morning"} |
+| example-touch | tablet | first visit opens as Deluxe (Deluxe pressed in the pane) | PASS | ex-tablet-touch-r2-01-cover.png |
+| example-touch | tablet | Click to try, the language, then the menu | PASS | ex-tablet-touch-r2-02-menu.png |
+| example-touch | tablet | New game starts Morning | PASS | {"episode":"morning","stars":0,"caught":0,"episodeName":"Morning"} |
+| example-touch | tablet | Morning in play, looked at 0.5 s and 3.5 s | PASS | ex-tablet-touch-r2-03-morning-0.5s.png, ex-tablet-touch-r2-03-morning-3.5s.png; HUD state {"episode":"morning","stars":0,"caught":0,"episodeName":"Morning"} |
+| example-touch | tablet | a star autosaves (the Autosave holds the star) | PASS | auto savedAt 1797421052739 |
+| example-touch | tablet | Morning's three stars lead to the next episode (Night) to play | PASS | ex-tablet-touch-r2-04-next.png: "Morning Episode finished! Next episode: Night Play next episode Main menu" |
+| example-touch | tablet | Night starts with "Stars 3" under another sky | PASS | ex-tablet-touch-r2-05-night-0.5s.png, ex-tablet-touch-r2-05-night-3.5s.png; HUD "Stars 3 Night"; state {"episode":"night","stars":3,"caught":0,"episodeName":"Night"} |
+| example-touch | tablet | after a reload the menu offers Continue | PASS | ex-tablet-touch-r2-06-menu-continue.png: "One more episode Collect three stars to finish an episode. Your stars come with you into the next on" |
+| example-touch | tablet | Continue plays Night with its stars (4: three carried + one) | PASS | ex-tablet-touch-r2-07-continued-0.5s.png; {"episode":"night","stars":4,"caught":1,"episodeName":"Night"} |
+| example-touch | tablet | "Break my newest save" from play starts the page again and cuts the Autosave | PASS | auto 2345 -> 1158 chars; newest {"episode":"night","stars":5,"caught":2,"episodeName":"Night"}, earlier {"episode":"night","stars":4,"caught":1,"episodeName":"Night"} |
+| example-touch | tablet | Continue asks "Autosave is damaged" | PASS | ex-tablet-touch-r2-09-question.png: {"title":"Autosave is damaged","body":"Load the save from before it? Saved Today 11:38 AM","buttons":["Load the earlier save","Not now"],"main":"Load the earlier save"}; focus "Load the earlier save" |
+| example-touch | tablet | "Not now" changes nothing | PASS | ex-tablet-touch-r2-10-not-now.png; screen menu; focus "Continue" |
+| example-touch | tablet | "Load the earlier save" plays on from the earlier save (the last star's) | PASS | ex-tablet-touch-r2-11-earlier-played.png; now {"episode":"night","stars":5,"caught":2,"episodeName":"Night"}; earlier kept {"episode":"night","stars":5,"caught":2,"episodeName":"Night"}; before the page left {"episode":"night","stars":5,"caught":2,"episodeName":"Night"} |
+| example-touch | tablet | after Night, "Coming soon" | PASS | ex-tablet-touch-r2-08-coming-soon.png: "Night Episode finished! Next episode: Winter Coming soon. Check back later! Main menu" |
+| example-touch | tablet | picking Standard starts the page again as Standard and keeps the saves | PASS | ex-tablet-touch-r2-12-standard-menu.png; saves automata:one-more-episode:save:auto |
+| example-touch | tablet | as Standard, after Morning: "This episode isn't in your edition", no Play | PASS | ex-tablet-touch-r2-13-standard-refuses.png: "Morning Episode finished! Next episode: Night Not in your edition. Main menu"; next items [] |
+| example-touch | tablet | break with nothing saved says why and breaks nothing | PASS | ex-tablet-touch-r2-14-nothing-saved.png: "Nothing is saved yet. Collect a star first."; focus "" |
+| example-touch | tablet | break with one star from the menu says why and breaks nothing | PASS | ex-tablet-touch-r2-15-one-star.png: "Nothing was broken. Collect one more star first, so there is an earlier save to go back to."; keys automata:one-more-episode:save:auto |
+| example-touch | tablet | …and Continue still plays that save | PASS | {"episode":"morning","stars":1,"caught":1,"episodeName":"Morning"} |
+| example-mouse | computer | first visit opens as Deluxe (Deluxe pressed in the pane) | PASS | ex-computer-mouse-r2-01-cover.png |
+| example-mouse | computer | Click to try, the language, then the menu | PASS | ex-computer-mouse-r2-02-menu.png |
+| example-mouse | computer | New game starts Morning | PASS | {"episode":"morning","stars":0,"caught":0,"episodeName":"Morning"} |
+| example-mouse | computer | Morning in play, looked at 0.5 s and 3.5 s | PASS | ex-computer-mouse-r2-03-morning-0.5s.png, ex-computer-mouse-r2-03-morning-3.5s.png; HUD state {"episode":"morning","stars":0,"caught":0,"episodeName":"Morning"} |
+| example-mouse | computer | a star autosaves (the Autosave holds the star) | PASS | auto savedAt 1797420853044 |
+| example-mouse | computer | Morning's three stars lead to the next episode (Night) to play | PASS | ex-computer-mouse-r2-04-next.png: "Morning Episode finished! Next episode: Night Play next episode Main menu" |
+| example-mouse | computer | Night starts with "Stars 3" under another sky | PASS | ex-computer-mouse-r2-05-night-0.5s.png, ex-computer-mouse-r2-05-night-3.5s.png; HUD "Stars 3 Night"; state {"episode":"night","stars":3,"caught":0,"episodeName":"Night"} |
+| example-mouse | computer | after a reload the menu offers Continue | PASS | ex-computer-mouse-r2-06-menu-continue.png: "One more episode Collect three stars to finish an episode. Your stars come with you into the next on" |
+| example-mouse | computer | Continue plays Night with its stars (4: three carried + one) | PASS | ex-computer-mouse-r2-07-continued-0.5s.png; {"episode":"night","stars":4,"caught":1,"episodeName":"Night"} |
+| example-mouse | computer | "Break my newest save" from play starts the page again and cuts the Autosave | PASS | auto 2373 -> 1157 chars; newest {"episode":"night","stars":5,"caught":2,"episodeName":"Night"}, earlier {"episode":"night","stars":4,"caught":1,"episodeName":"Night"} |
+| example-mouse | computer | Continue asks "Autosave is damaged" | PASS | ex-computer-mouse-r2-09-question.png: {"title":"Autosave is damaged","body":"Load the save from before it? Saved Today 11:34 AM","buttons":["Load the earlier save","Not now"],"main":"Load the earlier save"}; focus "Load the earlier save" |
+| example-mouse | computer | "Not now" changes nothing | PASS | ex-computer-mouse-r2-10-not-now.png; screen menu; focus "Continue" |
+| example-mouse | computer | "Load the earlier save" plays on from the earlier save (the last star's) | PASS | ex-computer-mouse-r2-11-earlier-played.png; now {"episode":"night","stars":5,"caught":2,"episodeName":"Night"}; earlier kept {"episode":"night","stars":5,"caught":2,"episodeName":"Night"}; before the page left {"episode":"night","stars":5,"caught":2,"episodeName":"Night"} |
+| example-mouse | computer | after Night, "Coming soon" | PASS | ex-computer-mouse-r2-08-coming-soon.png: "Night Episode finished! Next episode: Winter Coming soon. Check back later! Main menu" |
+| example-mouse | computer | picking Standard starts the page again as Standard and keeps the saves | PASS | ex-computer-mouse-r2-12-standard-menu.png; saves automata:one-more-episode:save:auto |
+| example-mouse | computer | as Standard, after Morning: "This episode isn't in your edition", no Play | PASS | ex-computer-mouse-r2-13-standard-refuses.png: "Morning Episode finished! Next episode: Night Not in your edition. Main menu"; next items [] |
+| example-mouse | computer | break with nothing saved says why and breaks nothing | PASS | ex-computer-mouse-r2-14-nothing-saved.png: "Nothing is saved yet. Collect a star first."; focus "" |
+| example-mouse | computer | break with one star from the menu says why and breaks nothing | PASS | ex-computer-mouse-r2-15-one-star.png: "Nothing was broken. Collect one more star first, so there is an earlier save to go back to."; keys automata:one-more-episode:save:auto |
+| example-mouse | computer | …and Continue still plays that save | PASS | {"episode":"morning","stars":1,"caught":1,"episodeName":"Morning"} |
+| example-mouse | box | first visit opens as Deluxe (Deluxe pressed in the pane) | PASS | ex-box-mouse-r2-01-cover.png |
+| example-mouse | box | Click to try, the language, then the menu | PASS | ex-box-mouse-r2-02-menu.png |
+| example-mouse | box | New game starts Morning | PASS | {"episode":"morning","stars":0,"caught":0,"episodeName":"Morning"} |
+| example-mouse | box | Morning in play, looked at 0.5 s and 3.5 s | PASS | ex-box-mouse-r2-03-morning-0.5s.png, ex-box-mouse-r2-03-morning-3.5s.png; HUD state {"episode":"morning","stars":0,"caught":0,"episodeName":"Morning"} |
+| example-mouse | box | a star autosaves (the Autosave holds the star) | PASS | auto savedAt 1797420907253 |
+| example-mouse | box | Morning's three stars lead to the next episode (Night) to play | PASS | ex-box-mouse-r2-04-next.png: "Episode finished! Next episode: Night Play next episode Main menu" |
+| example-mouse | box | Night starts with "Stars 3" under another sky | PASS | ex-box-mouse-r2-05-night-0.5s.png, ex-box-mouse-r2-05-night-3.5s.png; HUD "Stars 3 Night"; state {"episode":"night","stars":3,"caught":0,"episodeName":"Night"} |
+| example-mouse | box | after a reload the menu offers Continue | PASS | ex-box-mouse-r2-06-menu-continue.png: "One more episode Collect three stars to finish an episode. Your stars come with you into the next on" |
+| example-mouse | box | Continue plays Night with its stars (4: three carried + one) | PASS | ex-box-mouse-r2-07-continued-0.5s.png; {"episode":"night","stars":4,"caught":1,"episodeName":"Night"} |
+| example-mouse | box | "Break my newest save" from play starts the page again and cuts the Autosave | PASS | auto 2374 -> 1101 chars; newest {"episode":"night","stars":5,"caught":2,"episodeName":"Night"}, earlier {"episode":"night","stars":4,"caught":1,"episodeName":"Night"} |
+| example-mouse | box | Continue asks "Autosave is damaged" | PASS | ex-box-mouse-r2-09-question.png: {"title":"Autosave is damaged","body":"Load the save from before it? Saved Today 11:35 AM","buttons":["Load the earlier save","Not now"],"main":"Load the earlier save"}; focus "Load the earlier save" |
+| example-mouse | box | "Not now" changes nothing | PASS | ex-box-mouse-r2-10-not-now.png; screen menu; focus "Continue" |
+| example-mouse | box | "Load the earlier save" plays on from the earlier save (the last star's) | PASS | ex-box-mouse-r2-11-earlier-played.png; now {"episode":"night","stars":5,"caught":2,"episodeName":"Night"}; earlier kept {"episode":"night","stars":5,"caught":2,"episodeName":"Night"}; before the page left {"episode":"night","stars":5,"caught":2,"episodeName":"Night"} |
+| example-mouse | box | after Night, "Coming soon" | PASS | ex-box-mouse-r2-08-coming-soon.png: "Episode finished! Next episode: Winter Coming soon. Check back later! Main menu" |
+| example-mouse | box | picking Standard starts the page again as Standard and keeps the saves | PASS | ex-box-mouse-r2-12-standard-menu.png; saves automata:one-more-episode:save:auto |
+| example-mouse | box | as Standard, after Morning: "This episode isn't in your edition", no Play | PASS | ex-box-mouse-r2-13-standard-refuses.png: "Episode finished! Next episode: Night Not in your edition. Main menu"; next items [] |
+| example-mouse | box | break with nothing saved says why and breaks nothing | PASS | ex-box-mouse-r2-14-nothing-saved.png: "Nothing is saved yet. Collect a star first."; focus "" |
+| example-mouse | box | break with one star from the menu says why and breaks nothing | PASS | ex-box-mouse-r2-15-one-star.png: "Nothing was broken. Collect one more star first, so there is an earlier save to go back to."; keys automata:one-more-episode:save:auto |
+| example-mouse | box | …and Continue still plays that save | PASS | {"episode":"morning","stars":1,"caught":1,"episodeName":"Morning"} |
+| example-keys | computer | first visit opens as Deluxe (Deluxe pressed in the pane) | PASS | ex-computer-keys-r2-01-cover.png |
+| example-keys | computer | Click to try, the language, then the menu | PASS | ex-computer-keys-r2-02-menu.png |
+| example-keys | computer | New game starts Morning | PASS | {"episode":"morning","stars":0,"caught":0,"episodeName":"Morning"} |
+| example-keys | computer | Morning in play, looked at 0.5 s and 3.5 s | PASS | ex-computer-keys-r2-03-morning-0.5s.png, ex-computer-keys-r2-03-morning-3.5s.png; HUD state {"episode":"morning","stars":0,"caught":0,"episodeName":"Morning"} |
+| example-keys | computer | a star autosaves (the Autosave holds the star) | PASS | auto savedAt 1797420959824 |
+| example-keys | computer | Morning's three stars lead to the next episode (Night) to play | PASS | ex-computer-keys-r2-04-next.png: "Morning Episode finished! Next episode: Night Play next episode Main menu" |
+| example-keys | computer | Night starts with "Stars 3" under another sky | PASS | ex-computer-keys-r2-05-night-0.5s.png, ex-computer-keys-r2-05-night-3.5s.png; HUD "Stars 3 Night"; state {"episode":"night","stars":3,"caught":0,"episodeName":"Night"} |
+| example-keys | computer | after a reload the menu offers Continue | PASS | ex-computer-keys-r2-06-menu-continue.png: "One more episode Collect three stars to finish an episode. Your stars come with you into the next on" |
+| example-keys | computer | Continue plays Night with its stars (4: three carried + one) | PASS | ex-computer-keys-r2-07-continued-0.5s.png; {"episode":"night","stars":4,"caught":1,"episodeName":"Night"} |
+| example-keys | computer | "Break my newest save" from play starts the page again and cuts the Autosave | PASS | auto 2345 -> 1172 chars; newest {"episode":"night","stars":5,"caught":2,"episodeName":"Night"}, earlier {"episode":"night","stars":4,"caught":1,"episodeName":"Night"} |
+| example-keys | computer | Continue asks "Autosave is damaged" | PASS | ex-computer-keys-r2-09-question.png: {"title":"Autosave is damaged","body":"Load the save from before it? Saved Today 11:36 AM","buttons":["Load the earlier save","Not now"],"main":"Load the earlier save"}; focus "Load the earlier save" |
+| example-keys | computer | "Not now" changes nothing | PASS | ex-computer-keys-r2-10-not-now.png; screen menu; focus "Continue" |
+| example-keys | computer | "Load the earlier save" plays on from the earlier save (the last star's) | PASS | ex-computer-keys-r2-11-earlier-played.png; now {"episode":"night","stars":5,"caught":2,"episodeName":"Night"}; earlier kept {"episode":"night","stars":5,"caught":2,"episodeName":"Night"}; before the page left {"episode":"night","stars":5,"caught":2,"episodeName":"Night"} |
+| example-keys | computer | after Night, "Coming soon" | PASS | ex-computer-keys-r2-08-coming-soon.png: "Night Episode finished! Next episode: Winter Coming soon. Check back later! Main menu" |
+| example-keys | computer | picking Standard starts the page again as Standard and keeps the saves | PASS | ex-computer-keys-r2-12-standard-menu.png; saves automata:one-more-episode:save:auto |
+| example-keys | computer | as Standard, after Morning: "This episode isn't in your edition", no Play | PASS | ex-computer-keys-r2-13-standard-refuses.png: "Morning Episode finished! Next episode: Night Not in your edition. Main menu"; next items [] |
+| example-keys | computer | break with nothing saved says why and breaks nothing | PASS | ex-computer-keys-r2-14-nothing-saved.png: "Nothing is saved yet. Collect a star first."; focus "Break my newest save" |
+| example-keys | computer | break with one star from the menu says why and breaks nothing | PASS | ex-computer-keys-r2-15-one-star.png: "Nothing was broken. Collect one more star first, so there is an earlier save to go back to."; keys automata:one-more-episode:save:auto |
+| example-keys | computer | …and Continue still plays that save | PASS | {"episode":"morning","stars":1,"caught":1,"episodeName":"Morning"} |
+| example-pad | computer | first visit opens as Deluxe (Deluxe pressed in the pane) | PASS | ex-computer-pad-r2-01-cover.png |
+| example-pad | computer | Click to try, the language, then the menu | PASS | ex-computer-pad-r2-02-menu.png |
+| example-pad | computer | New game starts Morning | PASS | {"episode":"morning","stars":0,"caught":0,"episodeName":"Morning"} |
+| example-pad | computer | Morning in play, looked at 0.5 s and 3.5 s | PASS | ex-computer-pad-r2-03-morning-0.5s.png, ex-computer-pad-r2-03-morning-3.5s.png; HUD state {"episode":"morning","stars":0,"caught":0,"episodeName":"Morning"} |
+| example-pad | computer | a star autosaves (the Autosave holds the star) | PASS | auto savedAt 1797421011256 |
+| example-pad | computer | Morning's three stars lead to the next episode (Night) to play | PASS | ex-computer-pad-r2-04-next.png: "Morning Episode finished! Next episode: Night Play next episode Main menu" |
+| example-pad | computer | Night starts with "Stars 3" under another sky | PASS | ex-computer-pad-r2-05-night-0.5s.png, ex-computer-pad-r2-05-night-3.5s.png; HUD "Stars 3 Night"; state {"episode":"night","stars":3,"caught":0,"episodeName":"Night"} |
+| example-pad | computer | after a reload the menu offers Continue | PASS | ex-computer-pad-r2-06-menu-continue.png: "One more episode Collect three stars to finish an episode. Your stars come with you into the next on" |
+| example-pad | computer | Continue plays Night with its stars (4: three carried + one) | PASS | ex-computer-pad-r2-07-continued-0.5s.png; {"episode":"night","stars":4,"caught":1,"episodeName":"Night"} |
+| example-pad | computer | the pane by pad | PASS | N/A (not a FAIL): owner card 03:21 UTC 12-16 "Leave it to keys and touch" for step 9's pane, same page code; the break below is asked the way the pane asks it (its storage line) to walk the question by pad |
+| example-pad | computer | "Break my newest save" from play starts the page again and cuts the Autosave | PASS | auto 2337 -> 1094 chars; newest {"episode":"night","stars":5,"caught":2,"episodeName":"Night"}, earlier {"episode":"night","stars":4,"caught":1,"episodeName":"Night"} |
+| example-pad | computer | Continue asks "Autosave is damaged" | PASS | ex-computer-pad-r2-09-question.png: {"title":"Autosave is damaged","body":"Load the save from before it? Saved Today 11:37 AM","buttons":["Load the earlier save","Not now"],"main":"Load the earlier save"}; focus "Load the earlier save" |
+| example-pad | computer | "Not now" changes nothing | PASS | ex-computer-pad-r2-10-not-now.png; screen menu; focus "Continue" |
+| example-pad | computer | "Load the earlier save" plays on from the earlier save (the last star's) | PASS | ex-computer-pad-r2-11-earlier-played.png; now {"episode":"night","stars":5,"caught":2,"episodeName":"Night"}; earlier kept {"episode":"night","stars":5,"caught":2,"episodeName":"Night"}; before the page left {"episode":"night","stars":5,"caught":2,"episodeName":"Night"} |
+| example-pad | computer | after Night, "Coming soon" | PASS | ex-computer-pad-r2-08-coming-soon.png: "Night Episode finished! Next episode: Winter Coming soon. Check back later! Main menu" |

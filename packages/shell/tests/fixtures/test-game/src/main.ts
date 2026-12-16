@@ -2,9 +2,12 @@ import '@fontsource/opendyslexic/400.css'
 import '@fontsource/opendyslexic/700.css'
 import { events, startGame } from '@automataframework/shell'
 import { game } from './game.ts'
+import { helpersHash } from './helpers-agree.ts'
 
 // `?throw` makes the game's own code fail on tick 100, to show the screens carry on.
 if (new URLSearchParams(location.search).has('throw')) (globalThis as { throwAt?: number }).throwAt = 100
+// `?helpers` lets a journey run the game helpers' 600-tick script in this browser's engine (step 10a, criterion 7).
+if (new URLSearchParams(location.search).has('helpers')) Object.assign(globalThis, { helpersHash })
 
 // What a game's own code hears on the shell's events, in order, for the tests to read.
 const heard: string[] = []

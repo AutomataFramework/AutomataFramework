@@ -11,6 +11,7 @@ A game names its actions in its controls file (`config/controls.json`). Each tic
 - `wasPressed('jump')`: the action went down this tick, and only this tick.
 - `stick('move')`: a stick's push, `[x, y]`, each from -1 to 1.
 - `takePress('jump')`: true once per press, when the game can act on it. See below.
+- `heldTicks('use')`: how many ticks the action has been down: 0 while up and on the tick it went down.
 
 Each takes the player as a last number, from 0 for player 1: `isDown('jump', 1)` is player 2's.
 
@@ -40,6 +41,94 @@ time in seconds (0.5 at most):
 
 With no early time, `takePress` is true only for a press made this tick. The early times travel with each tick's
 inputs, so a replay plays the same on any machine. A new game and a load start with no presses.
+
+## Game helpers
+
+Small sums every game writes, written once. None reads a clock or `Math.random`, and none uses a sine, a power or
+`Math.hypot`, whose last digit may differ between browsers: a replay recorded on an iPad plays the same on a computer.
+Anything with a 3D twin to come ends in `2D`.
+
+### Numbers: `clamp`, `lerp`, `inverseLerp`
+
+```ts
+const health = clamp(state.game.health - 30, 0, 100) // never under 0 or over 100
+const halfway = lerp(0, 200, 0.5) // 100
+const share = inverseLerp(0, 200, 50) // 0.25: how far 50 is from 0 to 200
+```
+
+### Ease curves: `ease` and `tween` (Strategy: a curve picked by name)
+
+The names are anime.js's (`linear`, `inQuad`, `outQuad`, `inOutQuad`, `inCubic`, `outCubic`, `inOutCubic`,
+`outBack`). A share under 0 or over 1 is clamped first, and every curve is exactly 0 at 0 and 1 at 1.
+
+```ts
+const size = tween(0, 1, 0.5, 'outBack') // a star that pops a little past full size, then settles
+const height = lerp(300, 120, ease('outQuad', 0.25))
+```
+
+### 2D vectors (Data Locality: pass `into` to write in place, with no new object a tick)
+
+`add2D`, `subtract2D`, `scale2D`, `lerp2D`, `normalize2D`, `clampLength2D`, `moveToward2D`, `length2D`,
+`distance2D` and `nearestIndex2D`, on `{ x, y }` (the fields of `position2D`).
+
+```ts
+const chest = { x: 100, y: 40 }
+moveToward2D(state.game.place, chest, 2, state.game.place) // 2 pixels closer, never past it, in place
+const close = distance2D(state.game.place, chest) < 8
+const nearest = nearestIndex2D(state.game.place, [chest, { x: 10, y: 10 }]) // 1, the nearer: -1 for none
+```
+
+### Timers and cooldowns (Update Method: counted in ticks)
+
+A timer is one number, the tick it ends at, kept in the game's state, so saves and replays keep it. A cooldown is the
+same timer. `ticksPerSecond` is 60; `ticksFromSeconds` and `secondsFromTicks` turn one into the other.
+
+```ts
+if (wasPressed('dash') && timerDone(state, state.game.dashReady))
+  state.store.setKey('dashReady', timerAfter(state, ticksFromSeconds(2)))
+const bar = timerShare(state, state.game.dashReady, ticksFromSeconds(2)) // 0 just used, 1 ready
+const left = timerLeft(state, state.game.dashReady) // ticks to wait, never under 0
+```
+
+### Dice: `randomInteger`, `randomPick`, `chance`
+
+Each rolls the game's one seeded `random` exactly once, so a saved game keeps its dice.
+
+```ts
+const x = randomInteger(state, 0, 320) // 0 to 320, both included
+const prize = randomPick(state, ['star', 'heart', 'coin'])
+if (chance(state, 0.25)) state.store.setKey('lucky', true)
+```
+
+### A state machine (State, with a pushdown stack, parents and two machines side by side)
+
+The stack is the game's own list of state names, kept in its state, so a save holds it. `push` pauses the state
+under it, `pop` gives it back (never the last one), `replace` swaps the top, `popTo` goes back down to a state. A
+state's `update` runs after its parents'; `handle` passes an event up to the parents until one takes it; `isIn` is
+true for the top and its parents. Two machines with two stacks on one thing (how it moves, what it holds) run side
+by side.
+
+```ts
+const hero = stateMachine({ ground: {}, standing: { parent: 'ground' }, opening: { enter: () => playSound('creak') } })
+const stack = [...state.game.stack] // a copy, changed in place by the machine, then written back
+if (wasPressed('use') && hero.isIn(stack, 'ground')) hero.push(stack, 'opening', state)
+hero.update(stack, state)
+state.store.setKey('stack', stack)
+```
+
+### Things you can use: `hint` and `nextLit` (Event Queue, as `popup`)
+
+Each tick, for each thing in reach (the nearest first), a game asks for a button per action with `hint`; the shell
+draws the thing's marker and the buttons by the thumb. A game names two controls, `use` and `next` (each with
+`"touch": false` in its controls file: on touch the buttons are theirs). It keeps which button is lit in its state:
+`nextLit` moves it on a tap of `next`, and jumps to the next thing when `next` is held.
+
+```ts
+const chest = { x: 160, y: 90 }
+hint({ label: 'open', at: chest, thing: 'chest', hold: heldTicks('use') / 60, lit: state.game.lit === 0 })
+hint({ label: 'kick', at: chest, thing: 'chest', lit: state.game.lit === 1 })
+state.store.setKey('lit', nextLit(state.game.lit, [2], wasPressed('next'), heldTicks('next')))
+```
 
 ## Content files and their kinds
 

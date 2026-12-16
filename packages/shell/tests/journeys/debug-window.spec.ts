@@ -255,16 +255,17 @@ test('22: the Speed line, set to 10 times on the menu, runs 180 ticks in the rou
   const { ticks, owed } = await page.evaluate(
     () =>
       new Promise<{ ticks: number; owed: number }>((done) => {
-        const tick = (): number => window['__automata'].state().tick
-        let [from, first, last, owed] = [tick(), -1, 0, 0]
+        // oxlint-disable-next-line consistent-function-scoping -- it runs inside the page, so it is written inside it
+        const tickNow = (): number => window['__automata'].state().tick
+        let [from, first, last, counted] = [tickNow(), -1, 0, 0]
         const look = (time: number): void => {
           // The watch starts on the first frame the loop has stepped in: play may show a frame before its loop runs.
           if (first < 0) {
-            if (tick() !== from) [from, first] = [tick(), time]
-          } else owed += (Math.min(100, time - last) * 10 * 60) / 1000
+            if (tickNow() !== from) [from, first] = [tickNow(), time]
+          } else counted += (Math.min(100, time - last) * 10 * 60) / 1000
           last = time
-          if (first < 0 || (time - first < 300 && tick() < 360 - 60)) requestAnimationFrame(look)
-          else done({ ticks: tick() - from, owed })
+          if (first < 0 || (time - first < 300 && tickNow() < 360 - 60)) requestAnimationFrame(look)
+          else done({ ticks: tickNow() - from, owed: counted })
         }
         requestAnimationFrame(look)
       }),

@@ -267,5 +267,9 @@
   "videoSavedHere": "视频已保存到此设备",
   "pictureSavedHere": "图片已保存到此设备",
   "videoSavedToHost": "视频已保存到 {host}",
-  "pictureSavedToHost": "图片已保存到 {host}"
+  "pictureSavedToHost": "图片已保存到 {host}",
+  "hintHold": "按住",
+  "hintNext": "下一个",
+  "hintThing": "{thing}：{actions}",
+  "countOf": "{most}个中的{count}个"
 }

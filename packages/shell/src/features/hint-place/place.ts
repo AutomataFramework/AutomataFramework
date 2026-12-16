@@ -1,6 +1,7 @@
 // Where the buttons for a thing you can use sit (step 10a, criteria 10 and 10a). Touch first: the buttons go where the
 // right thumb already is, beside the game's own touch controls, found by their drawn boxes. Pure: boxes in, boxes out,
 // in px from the safe box's top left corner, so the bar never depends on what a play recorded (the game never sees it).
+import { clamp } from '@automataframework/core'
 import { type Box, type Rect, gapBetween, gridPx } from '../touch-places/places.ts'
 
 /** A touch button's least size, and a key or pad row's height; the small Next is at least this tall. */
@@ -117,18 +118,12 @@ export function barPlace(ask: BarAsk): BarPlace {
   const count = Math.min(each, widths.length - from)
   const all = items(widths.slice(from, from + count), each)
   // No room anywhere: the corner, over the controls there, which hide while the bar shows.
-  const rects =
-    lay(all, things) ??
-    (upright ? columnAt : rowAt)(all, box.width - inset, box.height - inset)
+  const rects = lay(all, things) ?? (upright ? columnAt : rowAt)(all, box.width - inset, box.height - inset)
   const extra = extraOf(each) ? rects.at(-1) : undefined
   const buttons = extra ? rects.slice(0, -1) : rects
   const hidden = ask.controls.flatMap((control, index) => (near(rects, [control]).length > 0 ? [index] : []))
   return { way: upright ? 'column' : 'row', from, count, buttons, ...(extra ? { extra } : {}), hidden }
 }
-
-/** Keeps `value` from `least` to `most`. */
-// Core's `clamp` replaces this once part a's numbers land on the slice branch (criterion 14).
-const keep = (value: number, least: number, most: number): number => Math.min(most, Math.max(least, value))
 
 /**
  * Where a thing's marker is drawn, `size` px across: at the thing's place, kept whole inside `picture`, and moved
@@ -136,8 +131,8 @@ const keep = (value: number, least: number, most: number): number => Math.min(mo
  */
 export function markerPlace(at: { x: number; y: number }, size: number, picture: Rect, chips: Rect[]) {
   const half = size / 2
-  const x = keep(at.x, picture.left + half, picture.right - half)
-  let y = keep(at.y, picture.top + half, picture.bottom - half)
+  const x = clamp(at.x, picture.left + half, picture.right - half)
+  let y = clamp(at.y, picture.top + half, picture.bottom - half)
   for (const chip of chips)
     if (chip.left < x + half && x - half < chip.right && chip.top < y + half && y - half < chip.bottom)
       y = chip.bottom + 4 + half

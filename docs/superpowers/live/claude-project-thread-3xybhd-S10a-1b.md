@@ -1,4 +1,0 @@
-- Task: S10a-1b (hints, ring, HUD count, time and number words), T5 started 2026-12-16T16:07Z.
-- Last commit: (this commit) place.ts with its unit tests; action-hints.spec.ts failing on the small phone, as meant.
-- Next: the test game's chest asking for hints; ActionHints.svelte and its wiring; Use and Next; taps as presses.
-- Open decisions: playwright.config.ts (tablet and computer lists) is not in any part's rows; asking the lead.

@@ -11,6 +11,7 @@
   import { createRepeater } from '../remap/repeat.ts'
   import type { Host, View } from '../host/host.ts'
   import TouchControls from '../touch-controls/TouchControls.svelte'
+  import ActionHints from '../action-hints/ActionHints.svelte'
   import FrameCounter from '../frame-counter/FrameCounter.svelte'
   import Dialog from '../parts/Dialog.svelte'
   import Popups from '../parts/Popups.svelte'
@@ -300,6 +301,7 @@
     {#if $view.kind === 'play'}
       {#if hud}<Hud {hud} values={hudValues} players={$players} />{/if}
       {#if $touchShown}<TouchControls />{/if}
+      <ActionHints touch={$touchShown} />
     {:else if $view.kind === 'replay'}
       <!-- A replay: the HUD shows what it showed, with a cross where pause was, and the bar under the picture. -->
       {#if hud}<Hud {hud} values={hudValues} players={$players} replaying />{/if}

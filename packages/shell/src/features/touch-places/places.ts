@@ -18,7 +18,7 @@ export type Rect = { left: number; top: number; right: number; bottom: number }
 /** The actions that get an on-screen control: the first stick and the first six buttons in the controls file. */
 export function touchActions(actions: Action[]): Action[] {
   const stick = actions.find((action) => action.kind === 'stick')
-  const buttons = actions.filter((action) => action.kind === 'button').slice(0, 6)
+  const buttons = actions.filter((action) => action.kind === 'button' && action.touch !== false).slice(0, 6)
   return [...(stick ? [stick] : []), ...buttons]
 }
 

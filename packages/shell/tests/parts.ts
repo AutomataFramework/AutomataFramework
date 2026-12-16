@@ -60,6 +60,14 @@ export const parts: Part[] = [
   // `banner` 520 and `strip` 100.
   { name: 'banner', budget: 520, features: ['controls-banner'] },
   { name: 'strip', budget: 100, features: ['strip'] },
+  // New for step 10a (spec "Line budgets"): the buttons for a thing you can use, by the thumb. Split before it landed
+  // (the owner's word of 2026-12-09 14:23 UTC, split, never raise): the drawing came to 553 of 250, so where the
+  // buttons sit, what the list means (with a tap's presses) and how a face, a ring and a marker look are parts of
+  // their own below it.
+  { name: 'hint-place', budget: 200, features: ['hint-place'] },
+  { name: 'hint-list', budget: 150, features: ['hint-list'] },
+  { name: 'hint-look', budget: 200, features: ['hint-look'] },
+  { name: 'hints', budget: 250, features: ['action-hints'] },
   // New for step 7 (owner card D3, 2026-12-09 05:04 UTC): the language a player picks, its words and its letters.
   // The letters, split out of `languages` (200 -> two parts of 200; the fetching of words and fonts measured 311 lines
   // with the question): the coordinator's call under the owner's overnight go, 2026-12-09 11:23 UTC.

@@ -1,0 +1,4 @@
+- Task: S10a-1c (the refactor onto the helpers; owns draft PR #242), T9 done 2026-12-16T16:2xZ, T10 next.
+- Last commit: (this commit) flow.ts keeps its way back on core's stateMachine (push, pop, popTo); flow-same passes on all four flows.
+- Next: T10, tests/clamps.test.ts failing on every clamp and 60-a-second site; then the clamps, package by package.
+- Open decisions: none.

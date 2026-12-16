@@ -3,6 +3,7 @@ import {
   type Game,
   type Inputs,
   type State,
+  createFeed,
   hashState,
   hint,
   newState,
@@ -44,6 +45,21 @@ test('two ticks with no take between give only the newest tick list', () => {
   state = step(chest(true), state, none())
   state = step(chest(true), state, none())
   expect(takeHints().map((one) => one.label)).toEqual(['open', 'kick'])
+})
+
+test('a held feed hands every tick the same inputs object, and still each tick has its own list', () => {
+  const feed = createFeed()
+  feed.hold([{ down: [], sticks: {} }])
+  let state = newState(chest(true), { players: 1, seed: 1 })
+  for (let tick = 0; tick < 3; tick += 1) state = step(chest(true), state, feed.next(none))
+  expect(takeHints().map((one) => one.label)).toEqual(['open', 'kick'])
+})
+
+test('a newest tick that asks nothing hands over nothing, even when an older tick asked and nobody took it', () => {
+  let state = newState(chest(true), { players: 1, seed: 1 })
+  state = step(chest(true), state, none())
+  state = step(chest(false), state, none())
+  expect(takeHints()).toEqual([])
 })
 
 test('with none marked lit, the first is lit', () => {

@@ -119,11 +119,15 @@ test('an unknown state throws a sentence that names it and lists the ones there 
   expect(() => stateMachine({ a: { parent: 'nowhere' } })).toThrow('There is no state "nowhere".')
 })
 
-test('a parent chain that loops throws a sentence that names the state', () => {
+test('a parent chain that loops throws a sentence that names the state where it loops', () => {
   expect(() => stateMachine({ a: { parent: 'b' }, b: { parent: 'c' }, c: { parent: 'a' } })).toThrow(
-    'The state "a" is its own parent (a, b, c, a): a parent chain must end.',
+    'The parents of "a" loop at "a" (a, b, c, a): a parent chain must end.',
   )
-  expect(() => stateMachine({ alone: { parent: 'alone' } })).toThrow('The state "alone" is its own parent')
+  // A loop the first state only leads into is named where it loops, not at the first state.
+  expect(() => stateMachine({ a: { parent: 'b' }, b: { parent: 'c' }, c: { parent: 'b' } })).toThrow(
+    'The parents of "a" loop at "b" (a, b, c, b): a parent chain must end.',
+  )
+  expect(() => stateMachine({ alone: { parent: 'alone' } })).toThrow('The parents of "alone" loop at "alone"')
 })
 
 test('two machines on one thing keep two stacks: how it moves and what it holds', () => {

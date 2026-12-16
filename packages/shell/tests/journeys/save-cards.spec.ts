@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Page } from '@playwright/test'
-import { backBy, expect, open, ownCopy, pressBy, reopened, screenIs, test } from '../lib/fixture.ts'
+import { backBy, expect, framed, open, ownCopy, pressBy, reopened, screenIs, test } from '../lib/fixture.ts'
 
 const old = JSON.parse(
   readFileSync(new URL('../fixtures/saves/test-game-version-1.json', import.meta.url), 'utf8'),
@@ -459,20 +459,67 @@ const questionProblems = (page: Page): Promise<string[]> =>
     return problems
   })
 
+/**
+ * The cards whose words cannot be read at any scroll of their list: each card's words are scrolled to the middle of
+ * the list, and must then sit inside it and clear of the fades (card critic, I1).
+ */
+async function unreadCards(page: Page): Promise<string[]> {
+  const words = page.locator('.automata-shell .view button.item.save .words')
+  const found: string[] = []
+  // oxlint-disable no-await-in-loop -- one card after the other, each scrolled and measured
+  for (let i = 0; i < (await words.count()); i += 1) {
+    const one = words.nth(i)
+    // The list alone is scrolled (never the page), so the words sit in the middle of the list's room.
+    await one.evaluate((part) => {
+      const list = part.closest('.items') as HTMLElement
+      const [box, room] = [part.getBoundingClientRect(), list.getBoundingClientRect()]
+      list.scrollTop += box.top - room.top - (room.height - box.height) / 2
+    })
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+    const problem = await one.evaluate((part) => {
+      const list = part.closest('.items') as HTMLElement
+      const room = list.getBoundingClientRect()
+      // The fades as they are drawn: the list's mask starts clear when its top fades and ends clear when its foot does.
+      const style = getComputedStyle(list)
+      const mask = style.maskImage === 'none' ? style.webkitMaskImage : style.maskImage
+      const fade = 2.2 * parseFloat(style.fontSize)
+      const clear = /^(rgba\(0, 0, 0, 0\)|transparent)/
+      const stops = mask.startsWith('linear-gradient(') ? mask.slice(16, -1).split(/,\s*(?![^(]*\))/) : []
+      const above = stops.length > 0 && clear.test(stops[0] ?? '') ? fade : 0
+      const below = stops.length > 0 && clear.test(stops.at(-1) ?? '') ? fade : 0
+      const box = part.getBoundingClientRect()
+      const name = (part.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 50)
+      return box.top < room.top + above - 1 || box.bottom > room.bottom - below + 1
+        ? `words not readable at any scroll: "${name}" (${Math.round(box.height)} px of words, ${Math.round(room.height)} px of list, fades ${Math.round(above)} + ${Math.round(below)} px)`
+        : ''
+    })
+    if (problem) found.push(problem)
+  }
+  // oxlint-enable no-await-in-loop
+  return found
+}
+
 test('7: the damaged cards and their question are whole at each size, text size and language, in the 212 px box', async ({
   page,
   served,
 }, info) => {
   test.setTimeout(300_000)
   const copy = await withSaveList(served.built)
+  // A real example's page shape (its banner, the top bar and the controls bar), so the game's box is 212 px tall in a
+  // 640 by 360 page (card critic, I1 and N3).
+  const example = await framed(copy.dir, { controlsBanner: true, topBar: {} }, { start: 'own' })
   await seedDamaged(page)
   await open(page, copy.url)
-  const sizes = [page.viewportSize()]
-  // The small phone upright, and sideways in a real example's 212 px game box (640 by 360).
-  if (info.project.name === 'small-phone') sizes.push({ width: 640, height: 360 }, { width: 640, height: 212 })
+  const looks = [{ url: copy.url, size: page.viewportSize() }]
+  // The small phone upright, sideways in a real example's 212 px game box, and a bare 640 by 212 page.
+  if (info.project.name === 'small-phone')
+    looks.push(
+      { url: example.url, size: { width: 640, height: 360 } },
+      { url: copy.url, size: { width: 640, height: 212 } },
+    )
   const found: string[] = []
   // oxlint-disable no-await-in-loop -- one look after the other, each measured after a reload
-  for (const size of sizes)
+  for (const { url, size } of looks)
     for (const [language, textSize, readableFont] of [
       ['en', 0, false],
       ['en', 2, true],
@@ -488,15 +535,17 @@ test('7: the damaged cards and their question are whole at each size, text size 
         },
         [language, textSize, readableFont] as const,
       )
-      await page.reload()
+      await page.goto(url)
       await reopened(page)
       await send(page, 'skip')
       await send(page, 'continue')
       await screenIs(page, 'saves')
       await page.evaluate(() => document.fonts.ready)
       await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
-      const at = `${size?.width}x${size?.height} ${language} text ${textSize}${readableFont ? ' letters' : ''}`
+      const shape = url === example.url ? ' example' : ''
+      const at = `${size?.width}x${size?.height}${shape} ${language} text ${textSize}${readableFont ? ' letters' : ''}`
       for (const problem of await layoutProblems(page)) found.push(`${at} list: ${problem}`)
+      for (const problem of await unreadCards(page)) found.push(`${at} list: ${problem}`)
       await info.attach(`${at} list`, { body: await page.screenshot(), contentType: 'image/png' })
       await send(page, 'slot-auto')
       await expect(page.getByRole('dialog')).toBeVisible()
@@ -509,6 +558,7 @@ test('7: the damaged cards and their question are whole at each size, text size 
     }
   // oxlint-enable no-await-in-loop
   expect(found).toEqual([])
+  await example.close()
   await copy.close()
 })
 

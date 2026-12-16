@@ -351,12 +351,14 @@ so its split is planned here, not left to the count.
 |---|---|---|---|
 | A damaged card's line | `saveDamaged` | This save is damaged. | Esta partida está dañada. |
 | Its second line | `earlierSaveKept` | An earlier save is kept. | Se guarda una partida anterior. |
-| The question's title | `askEarlier` | {save} is damaged | {save} está dañada |
-| The question's body | `askEarlierBody` | Load the save from before it? Saved {when} | ¿Cargar la partida anterior? Guardada {when} |
-| Its main button | `loadEarlier` | Load the earlier save | Cargar la partida anterior |
+| The question's title | `askEarlier` | {save} is damaged | {save} tiene daños |
+| The question's body | `askEarlierBody` | Load the save from before it? Saved {when} | ¿Cargar la anterior? {when} |
+| Its main button | `loadEarlier` | Load the earlier save | Cargarla |
 | Its second button | `notNow` | Not now | Ahora no |
 
-`saveTooNew` and every other shell word stay. The example's own words, in its six languages: its name "One more
+The Spanish question was shortened in the build (S10-1): the words first written here did not fit the 212 px
+box at Bigger text 2 with the dyslexia-friendly letters, and "Guardado automático" is masculine. `saveTooNew` and
+every other shell word stay. The example's own words, in its six languages: its name "One more
 episode", "Stars", the three episode names, the two edition names, its goal line, "Your edition", "Deluxe also opens
 the second episode, Night.", "Break my newest save", "Nothing is saved yet. Collect a star first."
 

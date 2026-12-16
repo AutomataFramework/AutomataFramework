@@ -31,7 +31,9 @@
   )
   const shut = $derived(saving ? row.unread === true : !plays(row))
   const look = $derived(ui.save(main && !shut))
-  const box = 'flex-none w-[clamp(4.2em,28%,160px)] aspect-video rounded-[0.5em] overflow-hidden'
+  // In a short box (a game's 212 px box) the picture steps aside, so the words have the card's width and a damaged
+  // card's two lines fit the list's room (step 10, card critic I1).
+  const box = 'flex-none w-[clamp(4.2em,28%,160px)] aspect-video rounded-[0.5em] overflow-hidden short-box:hidden'
   const bin =
     'relative isolate flex flex-none items-center justify-center min-w-[48px] min-h-[48px] w-[2.6em] text-button-words [&>.shape_.body]:fill-button in-[.contrast-1]:[&>.shape_.body]:stroke-words in-[.contrast-1]:[&>.shape_.body]:stroke-2'
 </script>

@@ -1,10 +1,31 @@
-956f707 FAIL: 1 important
+d79227d PASS
 
-- Task: review Framework draft #237 (row 10-r, step 10's retrospective), lane 1 docs, round 1 of at most 2.
-- Last commit: 956f707 examined (branch `claude/project-thread-3n22mf`, two commits 6b52e41 and 956f707 over main
-  6fe6b5d), read 2026-12-16T08:54Z.
-- Next step: the builder fixes I1 and messages this thread; the same reviewer rechecks the fix diff only.
+- Task: review Framework draft #237 (row 10-r, step 10's retrospective), lane 1 docs, round 2 of at most 2.
+- Last commit: d79227d rechecked (fix diff 44cd7c2..d79227d); 956f707 examined first, read 2026-12-16T08:54Z.
+- Next step: the builder cherry-picks this file; a clean pick of an audit file keeps the PASS.
 - Open decisions: none of the owner's.
+
+## Recheck at d79227d
+
+The line before this recheck: `956f707 FAIL: 1 important`. Read 2026-12-16 ~09:00 UTC: only the fix diff
+44cd7c2..d79227d (44cd7c2 is this file, cherry-picked; McThayDT author and committer on both).
+
+- **I1 fixed.** `history.md` L4 now names the 2026-12-08 20:53 UTC fold (Site `owner-rules.md`, "Fold into step 10
+  (go live)"), Framework rows 6-x and 7-dp, go-live moved after 10a to 10c, and the 03:21 UTC card as a restatement.
+  DERIVED (a planner reads every repo's `queue.md` for rows folded into or waiting on its step and gives each a unit
+  or a written "not in this step, because"), TRIGGER, LOOK FOR and LANDS IN (the plan's brief) fit that failure and
+  repeat no earlier lesson (step 5's line 61 is about answers reopening a spec). Retro item 5, the L4 row and the
+  miss table's last row say the same cause. The PR body's L4 line says the same; its preview link line and last line
+  "Requested by **McThayDT**" are in place.
+- **N1, N2, N3 fixed** as asked (`content/` in the rule-change paths, the cap wording, 03:23 sourced to the build
+  thread).
+- New Nit N4: the three edited lines of the retrospective (the 03:23 line, item 1's cap sentence, the rule change's
+  `content/` line) now run past 120 columns (up to about 160). Rewrap when the file is next touched; no check reads it.
+- CI at d79227d (read ~09:00 UTC, every job ended): gate, plan, rules, commit-authors (2), private-names (2), preview
+  success; lint, typecheck, test, build, budgets, browser-all and the browser pieces skipped by the sized run (docs
+  only). The builder reports `pnpm lint` green locally.
+
+## Review 1 (line 1 then: `956f707 FAIL: 1 important`)
 
 # Step 10 retrospective: review 1
 

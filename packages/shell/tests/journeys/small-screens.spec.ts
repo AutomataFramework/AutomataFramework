@@ -777,3 +777,81 @@ test('10-cue: in the framed 212 px box at Bigger text 2 with the letters, Settin
   expect(parseFloat(list.band), 'a 0.44em band').toBe(0.44)
   await copy?.close()
 })
+
+// Step 10 design round I2: the finished screen after a win says "Next episode: <name>" on one line, as the mockup draws
+// it, so at Bigger text 2 with the letters its one button, Main menu, is whole in view, in the example's 212 px box and
+// on a small phone held upright. Standard refuses episode two (not in the edition); Ultimate reaches episode three,
+// which is coming soon. Upright, the example's picture on a small phone is 360 by 203.
+const uprightPicture: Size = { name: "an upright phone's 360 by 203 picture", viewport: { width: 360, height: 203 } }
+const refusals = [
+  { edition: 'standard', reason: 'not in this edition' },
+  { edition: 'ultimate', reason: 'coming soon' },
+]
+for (const size of [framedBox, uprightPicture])
+  for (const { edition, reason } of refusals)
+    for (const language of ['en', 'es'])
+      test(`10-d I2: on ${size.name}, at Bigger text 2 with the letters, in ${language}, "${reason}" shows Main menu whole`, async ({
+        page,
+        served,
+      }, info) => {
+        test.setTimeout(120_000)
+        await keep(page, { language, textSize: 2, readableFont: true })
+        // The start-up questions are answered at the profile's own size; they are not this test's subject.
+        const copy = await opened(
+          page,
+          served,
+          { name: size.name, ...(size.page ? { page: true } : {}) },
+          { query: `?edition=${edition}` },
+        )
+        if (size.viewport) await page.setViewportSize(size.viewport)
+        try {
+          await send(page, 'skip')
+          await screenIs(page, 'menu')
+          await send(page, 'new-game')
+          await screenIs(page, 'play')
+          // Ultimate plays on into episode two, so its next screen is episode three's.
+          const ends = edition === 'ultimate' ? 2 : 1
+          // oxlint-disable no-await-in-loop -- one episode after the other
+          for (let end = 1; end <= ends; end += 1) {
+            await send(page, 'win')
+            await screenIs(page, 'win')
+            await send(page, 'next')
+            await screenIs(page, 'next')
+            if (end < ends) {
+              await send(page, 'next-episode')
+              await screenIs(page, 'play')
+            }
+          }
+          // oxlint-enable no-await-in-loop
+          await settled(page)
+          await frames(page, 2)
+          await shoot(page, info, `next ${size.name} ${edition} ${language}`)
+          const name = shellWords(language)['mainMenu'] ?? 'Main menu'
+          const button = page.locator('.automata-shell .view button').filter({ hasText: name })
+          await expect(button).toHaveCount(1)
+          // Whole inside the card and the game's box, out of the list's fading foot, its label on one line, and the
+          // thing a finger at its middle lands on.
+          const seen = await button.evaluate((node) => {
+            const box = node.getBoundingClientRect()
+            const within = (outer: DOMRect | undefined): boolean =>
+              outer !== undefined &&
+              box.top >= outer.top - 1 &&
+              box.bottom <= outer.bottom + 1 &&
+              box.left >= outer.left - 1 &&
+              box.right <= outer.right + 1
+            const label = node.querySelector('.lbl') ?? node
+            const lines = new Set([...label.getClientRects()].map((r) => Math.round(r.top / 4))).size
+            const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+            return {
+              inCard: within(node.closest('section')?.getBoundingClientRect()),
+              inBox: within(document.querySelector('.automata-shell')?.getBoundingClientRect()),
+              underFade: node.closest('.items') !== null,
+              oneLine: lines === 1,
+              landsOnIt: hit !== null && node.contains(hit),
+            }
+          })
+          expect(seen).toEqual({ inCard: true, inBox: true, underFade: false, oneLine: true, landsOnIt: true })
+        } finally {
+          await copy?.close()
+        }
+      })

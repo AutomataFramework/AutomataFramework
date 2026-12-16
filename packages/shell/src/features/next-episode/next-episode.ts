@@ -4,7 +4,7 @@ import { nextEpisodeName } from '../flow/flow.ts'
 
 /**
  * The plain "next episode" screen after a win, made from the episodes file when it shows (the same way as the shell's
- * question screen). It names the next episode and has one main button: Play it when this edition has it open, else
+ * question screen). It names the next episode in one line and has one main button: Play it when this edition has it open, else
  * Main menu with a line saying why not.
  */
 export function nextEpisodeScreen(file: Episodes, edition: Edition, current: string | undefined): Screen {
@@ -15,8 +15,8 @@ export function nextEpisodeScreen(file: Episodes, edition: Edition, current: str
     next === undefined
       ? [{ type: 'text', words: 'noMoreEpisodes' }]
       : [
-          { type: 'text', words: 'nextEpisodeIs' },
-          { type: 'text', words: next.name },
+          // One line, as the mockup draws it: two lines left no room for the button in a short box (design round I2).
+          { type: 'text', words: 'nextEpisodeIs', fills: { name: next.name } },
           open
             ? { type: 'button', id: 'play-next', label: 'playNextEpisode', does: 'next-episode', main: true }
             : { type: 'text', words: next.status === 'coming-soon' ? 'episodeComingSoon' : 'episodeNotInEdition' },

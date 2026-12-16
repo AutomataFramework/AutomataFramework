@@ -136,7 +136,7 @@
 /** @typedef {{}} Nextcontrol1Inputs */
 /** @typedef {{}} Nextcontrols1Inputs */
 /** @typedef {{}} Nextepisode1Inputs */
-/** @typedef {{}} Nextepisodeis2Inputs */
+/** @typedef {{ name: NonNullable<unknown> }} Nextepisodeis2Inputs */
 /** @typedef {{}} Nextlayout1Inputs */
 /** @typedef {{}} Nographicscard2Inputs */
 /** @typedef {{}} Nomoreepisodes2Inputs */
@@ -814,8 +814,8 @@ export const nextepisode1 = /** @type {(inputs: Nextepisode1Inputs) => Localized
 	return /** @type {LocalizedString} */ (`Next episode`)
 };
 
-export const nextepisodeis2 = /** @type {(inputs: Nextepisodeis2Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Next episode:`)
+export const nextepisodeis2 = /** @type {(inputs: Nextepisodeis2Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Next episode: ${i?.name}`)
 };
 
 export const nextlayout1 = /** @type {(inputs: Nextlayout1Inputs) => LocalizedString} */ () => {

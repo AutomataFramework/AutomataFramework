@@ -129,7 +129,7 @@
   "pinchOut": "Separar los dedos",
   "scrollTwoFingers": "Desplazar con dos dedos",
   "episodeDone": "¡Episodio terminado!",
-  "nextEpisodeIs": "Siguiente episodio:",
+  "nextEpisodeIs": "Siguiente episodio: {name}",
   "playNextEpisode": "Jugar el siguiente episodio",
   "episodeNotInEdition": "Este episodio no está en tu edición del juego.",
   "episodeComingSoon": "Muy pronto. ¡Vuelve más tarde!",

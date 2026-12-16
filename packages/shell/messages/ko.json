@@ -129,7 +129,7 @@
   "pinchOut": "손가락 벌리기",
   "scrollTwoFingers": "두 손가락 스크롤",
   "episodeDone": "에피소드 완료!",
-  "nextEpisodeIs": "다음 에피소드:",
+  "nextEpisodeIs": "다음 에피소드: {name}",
   "playNextEpisode": "다음 에피소드 하기",
   "episodeNotInEdition": "이 에피소드는 가지고 있는 게임 판에 없어요.",
   "episodeComingSoon": "곧 나와요. 나중에 다시 와 주세요!",

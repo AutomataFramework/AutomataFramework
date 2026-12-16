@@ -138,7 +138,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Nextcontrol1Inputs */
 /** @typedef {{}} Nextcontrols1Inputs */
 /** @typedef {{}} Nextepisode1Inputs */
-/** @typedef {{}} Nextepisodeis2Inputs */
+/** @typedef {{ name: NonNullable<unknown> }} Nextepisodeis2Inputs */
 /** @typedef {{}} Nextlayout1Inputs */
 /** @typedef {{}} Nographicscard2Inputs */
 /** @typedef {{}} Nomoreepisodes2Inputs */
@@ -2283,13 +2283,13 @@ export { nextepisode1 as "nextEpisode" }
 /**
 * | output |
 * | --- |
-* | "Next episode:" |
+* | "Next episode: {name}" |
 *
 * @param {Nextepisodeis2Inputs} inputs
 * @param {{ locale?: "en" | "es" }} options
 * @returns {LocalizedString}
 */
-const nextepisodeis2 = /** @type {((inputs?: Nextepisodeis2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Nextepisodeis2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+const nextepisodeis2 = /** @type {((inputs: Nextepisodeis2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Nextepisodeis2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs, options = {}) => {
 	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
 	if (locale === "es") return __es.nextepisodeis2(inputs)
 	return __en.nextepisodeis2(inputs)

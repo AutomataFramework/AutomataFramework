@@ -930,7 +930,9 @@ export type Newversion1Inputs = {};
 export type Nextcontrol1Inputs = {};
 export type Nextcontrols1Inputs = {};
 export type Nextepisode1Inputs = {};
-export type Nextepisodeis2Inputs = {};
+export type Nextepisodeis2Inputs = {
+    name: NonNullable<unknown>;
+};
 export type Nextlayout1Inputs = {};
 export type Nographicscard2Inputs = {};
 export type Nomoreepisodes2Inputs = {};
@@ -2563,13 +2565,13 @@ declare const nextepisode1: ((inputs?: Nextepisode1Inputs, options?: {
 /**
 * | output |
 * | --- |
-* | "Next episode:" |
+* | "Next episode: {name}" |
 *
 * @param {Nextepisodeis2Inputs} inputs
 * @param {{ locale?: "en" | "es" }} options
 * @returns {LocalizedString}
 */
-declare const nextepisodeis2: ((inputs?: Nextepisodeis2Inputs, options?: {
+declare const nextepisodeis2: ((inputs: Nextepisodeis2Inputs, options?: {
     locale?: "en" | "es";
 }) => LocalizedString) & import("../runtime.js").MessageMetadata<Nextepisodeis2Inputs, {
     locale?: "en" | "es";

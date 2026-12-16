@@ -129,7 +129,7 @@
   "pinchOut": "双指张开",
   "scrollTwoFingers": "双指滚动",
   "episodeDone": "本章完成！",
-  "nextEpisodeIs": "下一章：",
+  "nextEpisodeIs": "下一章：{name}",
   "playNextEpisode": "玩下一章",
   "episodeNotInEdition": "你的游戏版本里没有这一章。",
   "episodeComingSoon": "即将推出，敬请期待！",

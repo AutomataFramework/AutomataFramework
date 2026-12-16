@@ -78,8 +78,11 @@
   )
   const mainIndex = $derived(items.findIndex((item) => item.type === 'button' && item.main === true))
   // A list can grow past the box (six languages on "Pick your language"), so its screen's main button is pinned under
-  // the rows, out of the scrolling part: the rows scroll and the one main action stays in sight.
-  const pinned = $derived(items.some((item) => item.type === 'list') ? items[mainIndex] : undefined)
+  // the rows, out of the scrolling part: the rows scroll and the one main action stays in sight. So is a screen's only
+  // button: at Bigger text 2 in a short box, words above it ("This episode isn't in your edition") left it a sliver
+  // under the fade (step 10 design round I2).
+  const lone = $derived(items.filter((item) => item.type === 'button').length === 1)
+  const pinned = $derived(items.some((item) => item.type === 'list') || lone ? items[mainIndex] : undefined)
   // Under 600 px the card is a sheet and only its top two corners are curved.
   // A panel sits at the top, so only its bottom corners are curved on a narrow stage.
   const panel = $derived(screen.layout === 'panel')

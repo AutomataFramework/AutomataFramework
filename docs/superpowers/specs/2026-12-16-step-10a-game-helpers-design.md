@@ -108,6 +108,16 @@ Core, all exported from `@automataframework/core`, all Node-safe, none reading a
   game names `switch`. The game keeps which thing is chosen in its own state (so saves and replays agree): the
   nearest one when the things in reach change (`nearestIndex2D(from, places)` in `maths/vector-2d.ts`, -1 for none;
   on a tie the first), the next nearest on a press of `switch`, round again. The shell only draws what it is told.
+  **Who reads which press** (plan audit 1, I1). The list is a reminder, not a gate: the shell drops no press. Every
+  action in a list, `more` and `switch` are ordinary controls in the game's controls file, recorded like any other.
+  The game does an action when its button is pressed, whether its row is showing or not (it reads `takePress` and
+  `isDown` as it does today, and knows nothing of the list's page), and reads `switch` itself. Nothing in the game
+  reads `more`: the shell turns the list on the same press it hands the tick. So a play's inputs, state and hash do
+  not depend on the box the list was drawn in. A tap on a row, on "More" or on "Switch" presses that control the way
+  an on-screen touch button does, so on touch only a showing row can be pressed.
+  **No second touch button.** A control may say `"touch": false` in the controls file (`input/controls.ts`): it gets
+  no on-screen touch button (`touch-controls/layout.ts` `touchActions` skips it) and is pressed on touch through the
+  list. A game gives it to its list actions, `more` and `switch`.
 
 The shell (not exported to games except through files and the core calls above):
 
@@ -174,11 +184,23 @@ Core's hint and the shell, part S10a-1b:
     row the action's key or pad picture and its word, the thing's name above them where the box is over 300 px tall.
     The list shows as many rows as fit under the HUD's top row in the box it is in; when there are more, its last row
     is "More" with "1 of 3", and the `more` control (or a click on the row) turns to the next rows and round again.
-    Pressing a row's own button does that action at once; a row not showing does nothing until it is turned to.
+    Pressing an action's own button does that action at once, whether its row is showing or not ("Who reads which
+    press"): a journey with 7 actions presses the key of a row that is not showing, the action is done, and a replay
+    of that round in the 212 px box and in the computer's box ends on the same hash.
     Touch is the same list in the same place (owner, 2026-12-16 02:21 UTC: "Touch should be like gamepad and
     keyboard, you just select the option"): nothing is tapped first to open it, the rows carry no button picture and
     are at least 48 px tall (44 in a box under 300 px tall), and a tap on a row holds its action down while the
-    finger is on it. Where the game's own touch buttons sit in that corner, the list sits just above them. The test
+    finger is on it. The list actions, `more` and `switch` have no touch button of their own (`"touch": false`; a
+    unit test of `touchActions` and of the controls file's reading). **Where the list sits on touch, and the least
+    it shows** (plan audit 1, I2; board "Two things" of the mockup on touch): the least is three rows, the name row
+    (which carries Switch, so Switch never costs a row), one action row, and "More" when there are more; three rows
+    of 44 px fit under the HUD's top row in the 212 px box. The list keeps to the bottom edge and slides left from
+    the bottom right corner until it overlaps no touch control where the player has them (their kept places, or the
+    first places), 8 px clear of each. Where it would then leave the box or meet another control (a player has
+    spread the controls along the bottom), it stays at the bottom right and the touch buttons under it are hidden
+    and take no touch while it shows, back on the frame it goes. A unit test of `place.ts` covers: no controls; the
+    first places of a stick with one, two and four buttons in the short, sideways and upright boxes; controls
+    spread along the whole bottom. The test
     game's thing offers 1, 3 and 7 actions by its test switch. A journey
     at the three sizes does every one of the 7 actions by keys, by pad and by touch, turning with "More". Measured as
     criterion 10 measures, with 3 and with 7 actions: the list is whole inside the box and overlaps no HUD chip, the
@@ -217,7 +239,9 @@ The refactor, part S10a-1c (no change a player can see):
     round) outside `maths/numbers.ts`, less a short written list of lines that are not clamps, each with its reason
     (`theme/corner.ts`'s three-way least, `live-card/MistakeCard.svelte`'s lift, `graphics/graphics.ts`).
 15. **One step rate.** `input/loop.ts`, `input/controls.ts` and the shell's `saves-screen/played.ts` read
-    `ticksPerSecond`; no other 60-a-second number is written in `packages/*/src`.
+    `ticksPerSecond`; no other 60-a-second number is written in `packages/*/src`: the root test of criterion 14
+    (`tests/clamps.test.ts`) also fails on `1000 / 60` and on a step rate written as `= 60` outside
+    `timers/timers.ts`.
 16. **Vectors.** Core's `input/read.ts`, the shell's `touch-controls/` (`layout.ts`, `floating.ts`, `nearest.ts`),
     `device/device.ts` and `debug-frame/place.ts`, 2d's `shapes/shapes.ts`, the starter's `rules.ts` and the test
     game's `game.ts` use the vector helpers for their lengths, distances and "move toward, no further than".
@@ -319,8 +343,8 @@ keeps its live-state lines in `docs/superpowers/live/<slice branch>-<part>.md` a
 
 | Part | Starts | Owns (and nothing else) | Tasks | Its own check before it reports |
 |---|---|---|---|---|
-| S10a-1a, core's helpers | at once | new `packages/core/src/features/maths/`, `timers/`, `state-machine/`, `hints/` and their tests; `game/random.ts`; `game/game.ts` (`heldTicks` only); `packages/core/src/index.ts`; `packages/core/tests/architecture.test.ts`; `scripts/check-line-budgets.ts` (core's parts); `packages/core/README.md`; the test game's helper script and its line in the test API (criterion 7) with the journey `helpers-agree.spec.ts` | T1 to T4 | core's unit tests, typecheck, the budgets, `node-only`, `dimension-names`, its journey |
-| S10a-1b, the shell's pieces | when S10a-1a's first commit (`hints/`, `heldTicks`, the index) is on the slice branch | new `packages/shell/src/features/action-hints/` and its tests; `hud/`; `formats/formats.ts` (the HUD item); new `words/numbers.ts`; `saves-screen/played.ts` and `saves-screen/saves-screen.ts` (their formatters only); `packages/shell/tests/parts.ts` and `tests/architecture.test.ts`; the wiring lines in `make-host/make-host.ts`, `navigate/navigate.ts` (the HUD's values) and `root/Shell.svelte`; the six message files' new words ("Hold", "More", "Switch", "Press {key} to {action}", "{count} of {most}"); the test game's two things to use, its `more` and `switch` controls, its hud file and words; the journeys `action-hints.spec.ts` and `hud-count.spec.ts`; `features.md` rows | T5 to T7 | the architecture test, the budgets, typecheck, the shell's unit tests, its two journeys in the 212 px box |
+| S10a-1a, core's helpers | at once | new `packages/core/src/features/maths/`, `timers/`, `state-machine/`, `hints/` and their tests; `game/random.ts`; `game/game.ts` (`heldTicks` only); `input/controls.ts` (the `touch` field only, in its first commit); `packages/core/src/index.ts`; `packages/core/tests/architecture.test.ts`; `scripts/check-line-budgets.ts` (core's parts); `packages/core/README.md`; the test game's helper script and its line in the test API (criterion 7) with the journey `helpers-agree.spec.ts` | T1 to T4 | core's unit tests, typecheck, the budgets, `node-only`, `dimension-names`, its journey |
+| S10a-1b, the shell's pieces | when S10a-1a's first commit (`hints/`, `heldTicks`, the index) is on the slice branch | new `packages/shell/src/features/action-hints/` and its tests; `hud/`; `formats/formats.ts` (the HUD item); new `words/numbers.ts`; `saves-screen/played.ts` and `saves-screen/saves-screen.ts` (their formatters only); `packages/shell/tests/parts.ts` and `tests/architecture.test.ts`; the `touchActions` line of `touch-controls/layout.ts`; the wiring lines in `make-host/make-host.ts`, `navigate/navigate.ts` (the HUD's values) and `root/Shell.svelte`; the six message files' new words ("Hold", "More", "Switch", "Press {key} to {action}", "{count} of {most}"); the test game's two things to use, its `more` and `switch` controls, its hud file and words; the journeys `action-hints.spec.ts` and `hud-count.spec.ts`; `features.md` rows | T5 to T7 | the architecture test, the budgets, typecheck, the shell's unit tests, its two journeys in the 212 px box |
 | S10a-1c, the refactor (owns the pull request) | when S10a-1a has reported; its shell files that S10a-1b also lists wait for S10a-1b's report | every file under "Reaches, moved onto the helpers" not owned above: the clamps, the step rate, the vectors, `flow/flow.ts` with its old-versus-new test, new `parts/clock.ts` with `parts/parts.ts` and `flow/timed.ts`, 2d's `shapes.ts`, the starter's `rules.ts`, the test game's `game.ts`, the root clamp test | T8 to T12 | everything in T12, on the slice branch with all three parts in |
 
 - This spec fixes what the parts read from each other ("The helpers"), so S10a-1b can start from its words.
@@ -460,7 +484,7 @@ The new core features go first in core's layer list (`maths`, `timers`, `state-m
 
 Part a:
 
-- [ ] **T1, the hint's port and held ticks first** (so part b can start): failing tests for `hint`, `takeHints` and
+- [ ] **T1, the hint's port, held ticks and the controls file's `"touch": false` first** (so part b can start): failing tests for `hint`, `takeHints` and
   `heldTicks` (criteria 6 and 9's unit half); then the code, the exports, `hints` in the layer list, core's new
   `helpers` part in `scripts/check-line-budgets.ts`. Push.
 - [ ] **T2, numbers, eases, vectors, timers, dice**: for each group, its failing tests (criteria 1 to 5), then the
@@ -475,8 +499,10 @@ Part b (after D1 and T1):
 
 - [ ] **T5, the journey first**: `action-hints.spec.ts` failing on the small phone (the thing in the test game asks
   for a hint; nothing draws it). Then `action-hints/`: `hints.ts` (which picture for which device, from the Controls
-  rows), `place.ts` (game place to box place, kept inside, clear of chips; unit tests with written boxes), the Svelte
-  part, the wiring. Then the ring (criterion 11) and the read-aloud words.
+  rows), `place.ts` (game place to box place, kept inside, clear of chips; where the list sits on touch; unit tests
+  with written boxes), the Svelte part, the wiring; `"touch": false` in core's controls file reading (part a's
+  first commit, T1) read in `touchActions` (that one line; `layout.ts` is part c's after part b's report). Then the list, "More" and Switch (criteria
+  10a and 10b), the ring (criterion 11) and the read-aloud words.
 - [ ] **T6, the HUD**: failing unit tests for the schema, `count.ts` and `numbers.ts` (criteria 12 and 13); the code;
   the saves screen's formatters moved with their tests unchanged; `hud-count.spec.ts`.
 - [ ] **T7, measure**: criteria 10 and 12 in the 212 px box and at the three sizes, the two text sizes, the letters,
@@ -488,7 +514,8 @@ Part c (after part a's report; shell files part b lists after its report):
   `flow-same.test.ts` against the unchanged `flow.ts` (it passes at once on purpose); break `flow.ts` on purpose
   (drop the stack cut in `go`), see it fail, put it back (`build`, "Old code and today's behavior").
 - [ ] **T9, the flow on the stack helper**; T8's test and every flow journey pass.
-- [ ] **T10, the root clamp test**, failing on every site in "Reaches"; then each clamp moved, package by package,
+- [ ] **T10, the root clamp test**, failing on every site in "Reaches" (clamps and the three 60-a-second numbers of
+  criterion 15); then each clamp moved, package by package,
   the unit tests of each file run after its move.
 - [ ] **T11, the step rate, the vectors, the one clock**, each with its files' own tests run after the move; the
   starter's `rules.ts` and the test game last, then `automata check` on both.
@@ -508,6 +535,12 @@ Part c (after part a's report; shell files part b lists after its report):
 - Eases are polynomials only, and lengths use a square root, so a replay on an iPad matches one on a computer. This
   also serves step 10b's online play, where every player's game must agree.
 - The hint is not drawn in a replay: nobody can press it there.
+- The list never gates a press (plan audit 1, I1): hiding a press from the game would make a play depend on the
+  box it was recorded in. On touch the list slides left of the game's own buttons rather than sitting above them
+  (I2): above them there is room for one row in the 212 px box.
+- Moving the test game and the starter from `Math.hypot` to the vector helpers may move a position's last bit, so a
+  `Play` recorded before S10a-1 may end on another hash after it (plan audit 1, N3). No committed golden holds such
+  a hash (only `plays.test.ts`, on a constant); S10a-1's pull request body says so.
 - The refactor is in the same pull request as the helpers (one slice, one pull request), as a third part that starts
   when the helpers are in, in place of row 10a-r's "10a-g and 10a-u merged".
 - The test game keeps its store countdown: it is there to test the store.
@@ -518,4 +551,4 @@ Part c (after part a's report; shell files part b lists after its report):
 - Every criterion names its test or its measure; criteria 9 to 12 are as the owner approved them on the mockup (D1).
 - The four edge cases each have a run or a one-line reason.
 - Names: full words; every name with a 3D twin to come ends in `2D`.
-- Open: D1 only.
+- Open: nothing. D1 was answered 2026-12-16 02:30 UTC.

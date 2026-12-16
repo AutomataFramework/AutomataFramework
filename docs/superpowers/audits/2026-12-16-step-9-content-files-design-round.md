@@ -1,13 +1,14 @@
-1e54b02 FAIL: 2 important
+01bf71d PASS
 
 # Step 9 Content files: design round (slice-end row 9-d)
 
-- Current task: design round for step 9 Content files, first look, written 2026-12-16 02:33 UTC (Fable 5.2, medium).
-- Last commit: this file only, on `claude/project-thread-hx1ek6` (cut from `1e54b02`).
-- Next step: the builders fix I1 and I2; the same reviewer looks once more at what the fixes touched.
+- Current task: design round for step 9 Content files, last look, written 2026-12-16 03:03 UTC (Fable 5.2, medium).
+  The first look is kept below as written on 2026-12-16 02:33 UTC.
+- Last commit: this file only, on `claude/project-thread-hx1ek6` (first look `4fd4914`, cut from `1e54b02`).
+- Next step: none of the reviewer's. Queue rows for the nits and S1.
 - Open decisions: none of the reviewer's. Three looks for the owner under "For the owner".
 
-First look: **1e54b02 FAIL: 2 important** (both Framework). One more Important, S1, is the Site's and is already a
+Last look: **01bf71d PASS** (Framework draft #229's head). First look: **1e54b02 FAIL: 2 important** (both Framework). One more Important, S1, is the Site's and is already a
 queued Site row; it is not in the count because the Site's core examples are not live yet (owner, 2026-12-09 16:08).
 
 ## What was judged
@@ -126,7 +127,30 @@ Pictures: `ex-*-03-play-0.5s` and `-04-play-3.5s`; `dev-*-01` and `-02` (loading
 2. Mistake sentences stay English in every language (spec lines 190, 365, 742).
 3. The Site frame and the file pane (S1): the row works whole only on "Play full screen".
 
-## Last look
+## Last look, 2026-12-16 03:03 UTC: 01bf71d PASS
+
+Looked at Framework `01bf71d` (draft #229, branch `claude/project-thread-antg9w`): the test game run from that commit
+by the Vite plugin, as in the first look, now also listing Korean and Chinese. 112 pictures and their logs in
+`/mnt/project-files/step-9-slice-end/design-round/last/`, sheets in `last-sheets/`. Every number below is measured
+from all of them; by eye I looked at the phone's sheets in four languages, the 212 box in Korean and the sideways
+phone in Japanese (35 pictures), not the tablet's and computer's.
+
+- **I1 fixed.** The word at 0.5 s and 3.5 s, at five sizes: Japanese "読み込み中", Korean "불러오는 중"; on the
+  phone Chinese "加载中", English "Loading". The tip is the same one at both looks (dressing again does not swap
+  it), whole and inside. The bar moves 86 to 93.
+- **I2 fixed.** At 360x640 the card now sits under the HUD and above the picture (card 8,83, 344x128; picture from
+  y 219). It covers 0% of the picture for the first two sentences in English and Chinese, 9% for the no-comma
+  sentence in Japanese and Korean, and 19% (en, zh) or 29% (ja, ko) for the long id sentence; it was 63 to 86%.
+  It covers no chip, pad or pause, takes no focus and goes on the fix. Time counts 60 to 57 under it.
+- **Nothing else moved.** The 212 box (49%, 65%), the sideways phone (36 to 53% in English), the tablet (0%, under the picture)
+  and the computer (18%, 23%) measure as in the first look.
+
+Not checked here: the PR preview cannot show I1, because its test game lists only English and Spanish (it read
+"Loading", then "Cargando" for Spanish, `last/word-*`); the dev run above and the builder's new `loading-tip.spec.ts`
+case stand for it. Korean and Chinese tips are English in my pictures because my fixture has no such words. WebKit,
+Bigger text and dyslexia letters were not shot. S1 and the nits are untouched and still need their rows.
+
+## What the last look needed (first look's note)
 
 Once I1 and I2 are on a Framework preview or branch: the loading screen in Japanese and Korean at the five sizes
 (0.5 s and 3.5 s), and the mistake card at 360x640 for the three sentences, en + ja, with the sideways phone and the

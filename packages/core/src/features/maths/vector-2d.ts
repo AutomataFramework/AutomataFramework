@@ -1,5 +1,49 @@
+import { lerp } from './numbers.ts'
+
 /** A place or a move on a plane: the fields of `position2D`. */
 export type Vector2D = { x: number; y: number }
+
+// Each call that gives a vector takes a last, optional `into` to write in place (Data Locality: no new object a tick
+// where the caller gives one). It may be one of the inputs.
+const put = (x: number, y: number, into: Vector2D = { x: 0, y: 0 }): Vector2D => {
+  into.x = x
+  into.y = y
+  return into
+}
+
+export const add2D = (one: Vector2D, two: Vector2D, into?: Vector2D): Vector2D =>
+  put(one.x + two.x, one.y + two.y, into)
+export const subtract2D = (one: Vector2D, two: Vector2D, into?: Vector2D): Vector2D =>
+  put(one.x - two.x, one.y - two.y, into)
+export const scale2D = (vector: Vector2D, by: number, into?: Vector2D): Vector2D =>
+  put(vector.x * by, vector.y * by, into)
+export const lerp2D = (from: Vector2D, to: Vector2D, share: number, into?: Vector2D): Vector2D =>
+  put(lerp(from.x, to.x, share), lerp(from.y, to.y, share), into)
+
+// A square root, never `Math.hypot`, whose last digit may differ between browser engines.
+const lengthOf = (x: number, y: number): number => Math.sqrt(x * x + y * y)
+export const length2D = (vector: Vector2D): number => lengthOf(vector.x, vector.y)
+export const distance2D = (one: Vector2D, two: Vector2D): number => lengthOf(one.x - two.x, one.y - two.y)
+
+/** `vector` at length 1, the same way; a zero vector stays zero. */
+export function normalize2D(vector: Vector2D, into?: Vector2D): Vector2D {
+  const length = length2D(vector)
+  return length === 0 ? put(0, 0, into) : put(vector.x / length, vector.y / length, into)
+}
+
+/** `vector`, shortened to `most` when it is longer. */
+export function clampLength2D(vector: Vector2D, most: number, into?: Vector2D): Vector2D {
+  const length = length2D(vector)
+  return length > most ? scale2D(vector, most / length, into) : put(vector.x, vector.y, into)
+}
+
+/** `step` from `from` toward `to`, never past it: exactly `to` when the step reaches it. */
+export function moveToward2D(from: Vector2D, to: Vector2D, step: number, into?: Vector2D): Vector2D {
+  const [across, down] = [to.x - from.x, to.y - from.y]
+  const away = lengthOf(across, down)
+  if (away <= step) return put(to.x, to.y, into)
+  return put(from.x + (across * step) / away, from.y + (down * step) / away, into)
+}
 
 /** The index of the place in `places` nearest to `from`: -1 for none, the first on a tie. */
 export function nearestIndex2D(from: Vector2D, places: readonly Vector2D[]): number {

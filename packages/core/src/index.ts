@@ -20,7 +20,7 @@ export {
   wasPressed,
   win,
 } from './features/game/game.ts'
-export { random } from './features/game/random.ts'
+export { chance, random, randomInteger, randomPick } from './features/game/random.ts'
 export { drawFrame, step } from './features/game/tick.ts'
 export { orderProblemDetails, orderProblems, over, playing, set, timed, timeSystems } from './features/game/systems.ts'
 export { recordChanges } from './features/game/changes.ts'
@@ -91,8 +91,31 @@ export { buzz, takeBuzzes } from './features/haptics/buzz.ts'
 export { popup, takePopups } from './features/popups/popups.ts'
 export { hint, nextHoldTicks, nextLit, takeHints } from './features/hints/hints.ts'
 export type { Hint } from './features/hints/hints.ts'
-export { nearestIndex2D } from './features/maths/vector-2d.ts'
+export { clamp, inverseLerp, lerp } from './features/maths/numbers.ts'
+export { ease, eases, tween } from './features/maths/eases.ts'
+export type { EaseName } from './features/maths/eases.ts'
+export {
+  add2D,
+  clampLength2D,
+  distance2D,
+  length2D,
+  lerp2D,
+  moveToward2D,
+  nearestIndex2D,
+  normalize2D,
+  scale2D,
+  subtract2D,
+} from './features/maths/vector-2d.ts'
 export type { Vector2D } from './features/maths/vector-2d.ts'
+export {
+  secondsFromTicks,
+  ticksFromSeconds,
+  ticksPerSecond,
+  timerAfter,
+  timerDone,
+  timerLeft,
+  timerShare,
+} from './features/timers/timers.ts'
 export type { Ask, SoundOptions, TrackOptions } from './features/audio/queue.ts'
 export { cue } from './features/cues/cues.ts'
 export type { Cue, CueSide } from './features/cues/cues.ts'

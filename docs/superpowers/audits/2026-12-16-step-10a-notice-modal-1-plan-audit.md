@@ -1,9 +1,9 @@
-**ad4c764 PASS**
+**42a0de1 PASS**
 
-- Current task: recheck of the S10a-1d plan audit at ad4c764 (Framework branch `claude/project-thread-doefka`).
-- Last commit: 52d3678 (round 1 audit), on `claude/project-thread-d2w550`; this recheck commits on top of it.
-- Next step: none for the auditor. The planner cherry-picks this file; merge waits on the owner's D1 answer.
-- Open decisions: none of the auditor's. The owner's D1 card on the mockup is still open; the spec says so.
+- Current task: recheck of the S10a-1d plan after the owner's full-screen D1 answer, diff ad4c764..42a0de1.
+- Last commit: 0c93d9b (the ad4c764 recheck), on `claude/project-thread-d2w550`; this recheck commits on top of it.
+- Next step: none for the auditor. The planner cherry-picks this file (Framework #247).
+- Open decisions: none. D1 is answered (owner, 19:59 UTC 12-16, "Flashing-lights warning too").
 
 # Plan audit: step 10a unit S10a-1d, the notice as a modal (round 1)
 
@@ -94,3 +94,35 @@ commit line), 2026-12-16T18:55Z.
   **N3** (`start.ts` adds no line after #242): all taken.
 
 Nothing new found in the fix diff.
+
+## Recheck at 42a0de1
+
+Old line 1: `**ad4c764 PASS**`. The owner changed the design after that PASS (19:47 UTC: a full-screen page shown once
+at the start; card 19:59 UTC: "Flashing-lights warning too"). Read only `git diff ad4c764 42a0de1` of the spec, plus
+the redrawn mockup (`index.html`, `full/` and `flash/`), 2026-12-16T20:29Z.
+
+- **The mockup is pinned board by board.** `index.html` shows three boards per size and look (`flash` 1-notice,
+  `full` 1-notice, `full` 2-menu): 6 sizes x 6 looks x 3 = 108, the number criterion 11 names. All 72 measurement
+  files hold what criterion 11 asks of them. A script over them found: `card` equals `shell` in all 72, the button is
+  inside the box and at least 44 px tall, `listHides` and `cardHides` are 0, and `after.screen` is `menu`.
+  `wordsHide` is over 6 in exactly eight files, all `flash`: `box-en2l`, `box-es2l` and all six `siteBox` looks. That matches criterion 11's "the warning's eight short-box files". Looked at
+  `flash/box-en2l` (the fade on the last line, button whole) and `full/phoneS-es` (one line, one button, edge to edge).
+- **The design holds.** `full` is one optional field on `Dialog`. The words wrapper is `display: contents` outside a
+  full dialog, and a journey holds the language question's boxes unchanged, so no other question's picture moves.
+  Only `askFlashing` and the new notice ask `full`. The Boundaries bullet replaces "no new look" with exactly this
+  one. The outcome, the criteria (5 now covers the warning, 11 covers 108 boards) and the Files table agree with each
+  other and with the mockup.
+- **Budgets.** On `main`: pieces 381 + about 55 = about 436, plus #242's `clock.ts` (10): about 446 of 450. Root
+  343 + 2 + #242's 2 = 347 of 350. Host 427 + 15 = 442 of 450. Tight but under, and the spec says to split rather
+  than raise.
+
+Nits (none blocks):
+
+- N4: `page.spec.ts` also meets the flashing-lights warning (lines 131-174, 442-477, 674), by role and name only, so
+  it should hold. Name it beside `menus-help` and `controls-banner` in the Boundaries bullet.
+- N5: in the eight short boxes, the warning's words scroll by touch and the wheel only. A keys or pad player there
+  (the 212 px example box is also shown on computers) reaches OK but cannot scroll to the last words. That is no
+  worse than today (`padScroll` scrolls `.view .items` only, never a dialog). The planner lists it as a call the
+  owner may overrule; keep it on the owner list at the slice's end.
+- N6: `pieces` will be about 446 of 450 after #242. Count first; if `Dialog.svelte`'s `full` classes push it over,
+  split, as the spec says.

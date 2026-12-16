@@ -1,12 +1,41 @@
-f8dbce7 FAIL: 2 important
+226c948 PASS
 
 # Step 8 Record and replay: end-to-end walk (8-w, SE-1)
 
 - Task: 8-w, the slice-end walk of step 8 Record and replay (spec `specs/2026-12-09-step-8-record-and-replay-design.md`).
-- Last commit: walked Framework main f8dbce7 (test game preview, its `preview` run 49646343128 green), Examples main
-  6036a69 (pin `0.0.1-preview.187.sha-df54e57`, `preview` run 49660687902 green), Site main 3d0e9ec.
-- Next step: the two FAILs below go to a builder; the walk reruns the failed and touched journeys on the fix's preview.
+- Last commit: rechecked Framework main 226c948 (#218) and Examples main 46159d6 (#85); first walk was on Framework
+  f8dbce7, Examples 6036a69 (pin `0.0.1-preview.187.sha-df54e57`), Site 3d0e9ec.
+- Next step: none for the walk; the Examples strip shows #218's fix once its shell pin moves past 187.
 - Open decisions: none.
+
+## Recheck at 226c948 (2026-12-16 00:20 to 00:45 UTC)
+
+First walk: `f8dbce7 FAIL: 2 important`. Rerun on the live main previews after Framework #218 (226c948) and Examples
+#85 (46159d6): the failed journeys and the ones #218 touched. Same ways of driving as below. Shots in
+`/mnt/project-files/step-8-slice-end/walk/` (`framed-*`, `debug-touch-*`, `flag-*`); new scripts `framed.cjs`,
+`framed-all.cjs`, `flag.cjs`, `pad-cover.cjs` in `walk-scripts/`.
+
+- F1 replay hints at 640x360 (test game framed with the controls strip, as the journeys' `framed()`): PASS in all 12
+  of keys, pad, touch x English, Spanish x Normal text, Bigger text 2. Keyboard: four hints on two rows, "Close Esc"
+  52-135 px on row 2, the line ends at 588, Next arrow at 592 (es "Cerrar Esc" 52-141). Pad: one row, "Close B" 422-490
+  (es "Cerrar B" 500-576). Touch: "Tap a button" / "Toca un botón". No hint cut, none under an arrow.
+- Saved sign after Save video (touched by #218): PASS in every one of the 12. Whole, inside the stage, cut nowhere,
+  over no button or bar (en 271x44 px, Bigger text 2 255x88, es 277x68). Note for the design round: for its 2 s it sits
+  over the HUD's middle "Time" / "Tiempo" chip.
+- F2 debug window by finger: PASS. `debug-touch` tablet (60 ms taps) and 212 box (250 ms): tap 25% -> speed 0.24, tap
+  again -> 0.24, Normal -> 1, again -> 1; each tap acts where the finger is. `tg-walk` touch tablet: Speed 25% gives 29
+  ticks in 2 s, Normal 109; open, drag and fold pass.
+- Flag (Examples 46159d6, keys, computer): three gates PASS; right of the pole and under the cloth gives no win (grey
+  pole drawn, `flag-keys-computer-02-under-the-flag.png`); up into the red cloth wins; a full keyboard round through
+  the pole to the win card, the replay and its saves pass.
+- The example still pins shell preview 187, so its strip has no #218 fix yet: the shell fixes were judged on the
+  Framework preview only, as asked.
+- Not findings: pad A on the framed cover does nothing while the page is still loading, and works 8 s after load
+  (`pad-cover.cjs`). The example's keyboard run then walked into Language instead of Accessibility on the way to the
+  drop-downs (script timing, as on the first walk's first box run); drop-downs were not in this rerun's scope and
+  passed in the first walk.
+- Still open from the first walk (pre-existing, queue rows owed): a d-pad held into the win card moves focus to Main
+  menu after about 1 s.
 
 Walker: a fresh thread (Opus 5.5, medium) that built nothing in step 8. Walked 2026-12-15 22:50 to 23:25 UTC on the
 live main previews: `automata-examples-preview/record-and-replay/`, `automata-framework-preview/` (`?debug`) and

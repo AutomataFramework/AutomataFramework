@@ -459,9 +459,28 @@ const questionProblems = (page: Page): Promise<string[]> =>
     return problems
   })
 
+test('7: held sideways in a bare page (640 by 360), a save card still shows its picture', async ({ page, served }) => {
+  // Only the screen's own short box (16em, a game's 212 px box) puts the picture aside (review I2).
+  const copy = await withSaveList(served.built)
+  await seed(page, fourSlots)
+  await page.setViewportSize({ width: 640, height: 360 })
+  await open(page, copy.url)
+  await send(page, 'skip')
+  await send(page, 'continue')
+  await screenIs(page, 'saves')
+  const picture = page.locator('.automata-shell .view button.item.save img.picture').first()
+  await expect(picture).toBeVisible()
+  expect((await picture.boundingBox())?.width ?? 0).toBeGreaterThan(40)
+  await copy.close()
+})
+
+/** A damaged card's line, in English and Spanish. */
+const damaged = /This save is damaged\.|Esta partida está dañada\./
+
 /**
- * The cards whose words cannot be read at any scroll of their list: each card's words are scrolled to the middle of
- * the list, and must then sit inside it and clear of the fades (card critic, I1).
+ * The damaged cards whose words cannot be read at any scroll of their list: each one's words are scrolled to the
+ * middle of the room the fades leave, and must then sit inside the list and clear of the fades (card critic, I1).
+ * Ordinary cards are row 10-cue's (a three-line Spanish card at Bigger text 2 is taller than that room).
  */
 async function unreadCards(page: Page): Promise<string[]> {
   const words = page.locator('.automata-shell .view button.item.save .words')
@@ -469,11 +488,16 @@ async function unreadCards(page: Page): Promise<string[]> {
   // oxlint-disable no-await-in-loop -- one card after the other, each scrolled and measured
   for (let i = 0; i < (await words.count()); i += 1) {
     const one = words.nth(i)
-    // The list alone is scrolled (never the page), so the words sit in the middle of the list's room.
+    if (!damaged.test((await one.textContent()) ?? '')) continue
+    // The list alone is scrolled (never the page), so the words sit in the middle of the room the fades leave.
     await one.evaluate((part) => {
       const list = part.closest('.items') as HTMLElement
       const [box, room] = [part.getBoundingClientRect(), list.getBoundingClientRect()]
-      list.scrollTop += box.top - room.top - (room.height - box.height) / 2
+      const style = getComputedStyle(list)
+      const em = parseFloat(style.fontSize)
+      const band = (parseFloat(style.getPropertyValue('--fade')) || 2.2) * em
+      const top = list.clientHeight > 6 * em ? band : 0
+      list.scrollTop += box.top - room.top - top - (room.height - top - band - box.height) / 2
     })
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
     const problem = await one.evaluate((part) => {
@@ -482,7 +506,8 @@ async function unreadCards(page: Page): Promise<string[]> {
       // The fades as they are drawn: the list's mask starts clear when its top fades and ends clear when its foot does.
       const style = getComputedStyle(list)
       const mask = style.maskImage === 'none' ? style.webkitMaskImage : style.maskImage
-      const fade = 2.2 * parseFloat(style.fontSize)
+      // The band's size: the list's own `--fade` (a short list keeps 0.8em), else 2.2em.
+      const fade = (parseFloat(style.getPropertyValue('--fade')) || 2.2) * parseFloat(style.fontSize)
       const clear = /^(rgba\(0, 0, 0, 0\)|transparent)/
       const stops = mask.startsWith('linear-gradient(') ? mask.slice(16, -1).split(/,\s*(?![^(]*\))/) : []
       const above = stops.length > 0 && clear.test(stops[0] ?? '') ? fade : 0
@@ -496,6 +521,16 @@ async function unreadCards(page: Page): Promise<string[]> {
     if (problem) found.push(problem)
   }
   // oxlint-enable no-await-in-loop
+  // While more of the list is hidden below, its foot fades, so a list with one card in view still says there is more
+  // (a touch screen's scroll bar is hidden; review I1).
+  await words.first().evaluate((part) => void ((part.closest('.items') as HTMLElement).scrollTop = 0))
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+  const sign = await page.locator('.automata-shell .view .items').evaluate((list) => {
+    const style = getComputedStyle(list)
+    const mask = style.maskImage === 'none' ? style.webkitMaskImage : style.maskImage
+    return list.scrollHeight - list.clientHeight <= 6 || /(rgba\(0, 0, 0, 0\)|transparent)\)$/.test(mask)
+  })
+  if (!sign) found.push('more saves are hidden below and nothing says so')
   return found
 }
 

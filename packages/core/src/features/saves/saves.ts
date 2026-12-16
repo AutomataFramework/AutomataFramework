@@ -321,7 +321,7 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number, 
     remove(slot: string): Result<true> {
       if (!known(slot)) return noSlot(slot)
       try {
-        earlier.forget(slot)
+        earlier.forget(slot) // first: a store that refuses half way leaves a save with no earlier one, never the other way
         store.remove(keyOf(slot))
         return ok(true)
       } catch {

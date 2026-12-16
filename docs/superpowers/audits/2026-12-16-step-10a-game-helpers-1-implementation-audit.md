@@ -1,11 +1,53 @@
-6ca3e4c FAIL: 4 important
+7d3955d PASS
 
 # Step 10a, Game helpers (S10a-1, Framework #242): the one review
 
-- Task: the one lane 2 review of draft #242 at its head 6ca3e4c (branch claude/project-thread-bni398).
-- Last commit: 6ca3e4c (judged); this file only, on claude/project-thread-f3dg7f.
-- Next step: builders fix I1 to I4; this reviewer rechecks only the fix diff and rewrites line 1.
+- Task: the one lane 2 review of draft #242 (branch claude/project-thread-bni398); round 1 at 6ca3e4c, recheck at 7d3955d.
+- Last commit: 7d3955d (judged); this file only, on claude/project-thread-f3dg7f.
+- Next step: builder C picks this commit; the head moves by that pick alone, and this reviewer names the new head.
 - Open decisions: none for the owner.
+
+## Recheck at 7d3955d
+
+Old line 1: `6ca3e4c FAIL: 4 important`. Read: the fix diff `6ca3e4c..7d3955d` only (builder B's 2858a51, the flaky
+record 10caf07, the merge 8cd194d, and 7d3955d, which is round 1 of this file picked) and the pull request body.
+Written 2026-12-16T19:13Z (`date`).
+
+| Check, at 7d3955d | Result |
+| --- | --- |
+| `pnpm test` (`bun test --isolate`) | 1434 pass, 0 fail (201 files) |
+| `action-hints.spec.ts` and `files.spec.ts`, `--project=small-phone --project=computer` (where each is listed) | 93 pass, 20 skipped as written, 0 fail |
+| Reviewer's probe 1 again, now also reading each thing's drawn place (20 by 16 design px, 22 under its marker): 1280 by 720, 640 by 360, 768 by 1024; keys and pad; English Normal, Spanish Bigger text 2 with the letters; each thing lit in turn | 48 steps: two Hold chips at every step, none over a thing, a ring, another chip, a bar button or a HUD chip, none cut, all inside the box |
+| Reviewer's probes 2 and 4 again (`?throw`, the error screen) | Tab bound: focus goes Try again, Main menu. Enter bound: Enter on "Main menu" shows the menu |
+| Reviewer's probe 3 again | Tab in play lights "Hold Open" and the focus stays put; on pause Tab walks Resume, Save, Load, Settings |
+| CI at 7d3955d | run 49876738197: gate, browser-all, browser 1 of 10 to 10 of 10, test, lint, typecheck, budgets, build, plan, rules, private-names, commit-authors: success. Run 49876738556: preview, success. Run 49876750996: private-names, commit-authors, success. Run 49876738178: the same two, cancelled (no failure to read) |
+
+- **I1: fixed.** `holdsPlace` is its own part (`hint-hold/hold.ts`, 39 of 100; hint-place 180 of 200). Chips stack
+  upward first. At 1280 by 720, Spanish, Bigger text 2, letters: chips at y 248 to 282 and 206 to 240, the things at
+  y 340 to 372, all three whole in the picture. In the 640 by 360 box the row above the first chip meets the HUD
+  chips, so the second goes below: y 186 to 214, the things at y 170 to 186, whole and readable (seen in the
+  picture). `hold.test.ts` covers round 1's unit cases: two rings by the bottom edge stay inside, three hollow rings
+  get three clear chips, no room gives no chip. The two new journeys pass here.
+- **I2: fixed.** `navigate.ts` line 126 is `inPlay(playing && !failed)`; the new `?throw` journey with Tab and Enter
+  bound passes on both profiles here, and the reviewer's own probes agree.
+- **I3: fixed.** `## Reaches` has "Callers of the changed exports", with `readInputs` (2d `readControls`, the shell's
+  `createSession`, the note that only the shell calls `inPlay`), `touchActions` (`createTouchState`) and
+  `createSavingSign` (`begin`), and more.
+- **I4: fixed.** `build.test.ts` "carries only the pictures and fonts it carried before step 10a" is in the 1434.
+  Its red on a planted picture is the builder's word (the commit message); it was not planted again here.
+- N1 (the starter's stick sums) is in the body; N2 (Marker's comments) is fixed. P1 stays a queue row.
+
+Nits from the recheck (none blocks):
+
+- R1. The shell does not know a thing's size: `holdsPlace` takes a thing to be the ring's size each way from its
+  marker (`size`, 22 px by keys). The test game's things are drawn under their markers (14 to 30 design px below),
+  so a chip that must go below clears them by 0 px in the 640 box only because of their size; a game with a taller
+  thing would have it covered there. The journey's `holdsOnThings` uses the same 22 px box, not the drawn place.
+  When `hint-hold` is next touched, measure the drawn thing.
+- R2. With no clear row a ring shows no Hold chip (builder B's call, an owner-reversible choice): plain Next and a
+  click on the ring still reach the thing. It did not happen in any measured step.
+
+## Round 1 at 6ca3e4c: "6ca3e4c FAIL: 4 important"
 
 Reviewer: Fable 5.2, medium, read-only. Read from `main`: `REVIEW.md`, the feature map. Read at 6ca3e4c: the spec
 (`docs/superpowers/specs/2026-12-16-step-10a-game-helpers-design.md`, criteria 1 to 22, "Edge cases", "Review focus"),

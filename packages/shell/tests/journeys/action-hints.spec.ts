@@ -2,7 +2,18 @@
 // right by it) asks for a hint on every tick the square is in reach; the shell draws a marker over the thing and the
 // thing's actions as buttons by the right thumb. Built and shot on the small phone first (touch is first class).
 import type { Page } from '@playwright/test'
-import { changeFile, expect, frames, open, ownCopy, screenIs, test } from '../lib/fixture.ts'
+import {
+  changeFile,
+  expect,
+  frames,
+  open,
+  ownCopy,
+  padHold,
+  padPress,
+  padStandIn,
+  screenIs,
+  test,
+} from '../lib/fixture.ts'
 
 /** The test game's `use` and `next`: no standing touch button, since on touch the bar is their button. */
 const useAndNext = [
@@ -65,3 +76,83 @@ test('10a criterion 9: standing by the chest, its marker and its button show; a 
     await copy.close()
   }
 })
+
+/** The chest's seven actions, as the test game names them and as the buttons read them in English. */
+const seven = [
+  ['look', 'Look'],
+  ['open', 'Open'],
+  ['lock', 'Lock'],
+  ['push', 'Push'],
+  ['paint', 'Paint'],
+  ['nameIt', 'Name it'],
+  ['break', 'Break'],
+] as const
+
+const bar = (page: Page) => page.locator('.automata-shell .action-hints .bar')
+/** A button the bar shows now (one in a group not shown is hidden from a person, so not found). */
+const button = (page: Page, word: string) =>
+  bar(page).getByRole('button', { name: word === 'Open' ? 'Hold Open' : word, exact: true })
+
+/** Does the lit action by `use`, held for "Open" until it is done, then lights the next by `next`. */
+async function allByControl(page: Page, down: (on: boolean, control: 'use' | 'next') => Promise<void>) {
+  for (const [index, [action, word]] of seven.entries()) {
+    await expect(bar(page).locator('.act.lit')).toContainText(word)
+    await down(true, 'use')
+    if (action === 'open') await expect.poll(() => used(page)).toContain('chest:open')
+    await down(false, 'use')
+    await expect.poll(() => used(page)).toHaveLength(index + 1)
+    await down(true, 'next')
+    await down(false, 'next')
+  }
+}
+
+/** Does each action by its own button: a tap, or a finger held on "Open"; "..." or Next shows a group not shown. */
+async function allByButton(page: Page, touch: boolean) {
+  for (const [index, [action, word]] of seven.entries()) {
+    const one = button(page, word)
+    for (let tries = 0; tries < seven.length && !(await one.isVisible()); tries++) {
+      if (touch) await bar(page).getByRole('button', { name: 'More', exact: true }).tap()
+      else await bar(page).getByRole('button', { name: /Next/ }).click()
+      await frames(page, 4)
+    }
+    if (action === 'open') {
+      const box = await one.boundingBox()
+      if (!box) throw new Error('"Hold Open" has no box')
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      await page.mouse.down()
+      await expect.poll(() => used(page)).toContain('chest:open')
+      await page.mouse.up()
+    } else if (touch) await one.tap()
+    else await one.click()
+    await expect.poll(() => used(page)).toHaveLength(index + 1)
+    expect((await used(page)).at(-1)).toBe(`chest:${action}`)
+  }
+}
+
+const ways = ['keys', 'pad', 'buttons'] as const
+
+for (const way of ways)
+  test(`10a criterion 10a: every one of the chest's seven actions is done by ${way}`, async ({ page, served }) => {
+    const copy = await withUse(served.built)
+    try {
+      if (way === 'pad') await padStandIn(page)
+      await play(page, copy.url, '?things=7')
+      await walk(page, 200, 178, 60)
+      // Seen 2026-12-16 on the stand-in pad (`padStandIn`), told the lead for critic B: after the walk (fed as a held
+      // pointer), `use` (button 2) pressed for 3 frames, let go, then pressed again is not read by the game; once button
+      // 0 (jump) has been pressed and let go after the walk, every press below is read.
+      if (way === 'pad') await padPress(page, 0)
+      await expect(bar(page).locator('.act.lit')).toBeVisible()
+      if (way === 'keys')
+        await allByControl(page, async (on, control) => {
+          const key = control === 'use' ? 'KeyE' : 'Tab'
+          await (on ? page.keyboard.down(key) : page.keyboard.up(key))
+          await frames(page, 3)
+        })
+      else if (way === 'pad') await allByControl(page, (on, control) => padHold(page, control === 'use' ? 2 : 5, on))
+      else await allByButton(page, test.info().project.name !== 'computer')
+      expect(await used(page)).toEqual(seven.map(([action]) => `chest:${action}`))
+    } finally {
+      await copy.close()
+    }
+  })

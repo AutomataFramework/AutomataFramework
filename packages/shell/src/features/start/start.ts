@@ -256,7 +256,7 @@ async function begin<GameState>(
   const stage = await provide(setup.own, () =>
     openStage2D({ manifest, pixelArt: look.pixelArt, parent: box, read: readAsset }),
   )
-  const { fit, thumbs } = fitStage(box, stage, root === document.body, setup.api)
+  const { fit, thumbs, safeBox } = fitStage(box, stage, root === document.body, setup.api)
   const graphics = createGraphics({
     setting: () => settings.get('graphics'),
     coarse: globalThis.matchMedia?.('(pointer: coarse)').matches === true,
@@ -357,7 +357,7 @@ async function begin<GameState>(
   })
   const padReader = createPadReader(pads, undefined, () => capture.capturing.get() !== null)
   const capture = createCapture(settings, actions, onStrip, () => padReader.axes())
-  const touch = createTouchState(actions, settings, currentDevice.device)
+  const touch = createTouchState(actions, settings, currentDevice.device, safeBox)
   thumbs(touch)
   const flow = createFlow(flowFile, { startPlaying: manifest.start === 'play' })
   const files = createSaveFiles({

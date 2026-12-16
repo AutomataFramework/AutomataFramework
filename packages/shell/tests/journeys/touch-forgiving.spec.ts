@@ -61,9 +61,13 @@ async function newGame(page: Page): Promise<void> {
  */
 async function keepLayout(page: Page, where: (box: { width: number; height: number }) => Point[]): Promise<void> {
   const box = await page.locator('.automata-shell .touch').evaluate((touch) => touch.getBoundingClientRect().toJSON())
-  const touch = where(box).map((at, index) =>
-    index === 0 ? { x: at.x, y: at.y, size: 1 } : { x: share(at.x, box.width), y: share(at.y, box.height), size: 1 },
-  )
+  // Kept from the safe box's bottom corners (step 10c, criterion 10; was shares of the box): the stick's place is given
+  // as shares, the others in px.
+  const touch = where(box).map((at, index) => {
+    const [x, y] = index === 0 ? [at.x * box.width, at.y * box.height] : [at.x, at.y]
+    const from = x < box.width / 2 ? 'left' : 'right'
+    return { from, across: from === 'left' ? x : box.width - x, up: box.height - y, size: 1 }
+  })
   await page.evaluate((kept) => localStorage.setItem('automata:test-game:settings', JSON.stringify(kept)), { touch })
   await page.reload()
   await reopened(page)
@@ -78,8 +82,6 @@ const circles = (page: Page): Promise<Circle[]> =>
       return { x: r.left + r.width / 2, y: r.top + r.height / 2, radius: r.width / 2 }
     }),
   )
-/** A place in pixels as a share of the box across, as a kept layout holds it. */
-const share = (px: number, across: number): number => Number((px / across).toFixed(4))
 const held = (page: Page, nth: number): Promise<boolean> =>
   page
     .locator('button.pad')
@@ -136,7 +138,8 @@ test('13: a finger 12 px past Jump jumps; where two rings meet the nearer button
   try {
     await play(page, copy.url)
     const [, jumpAt] = await circles(page)
-    const outside = { x: jumpAt?.x ?? 0, y: (jumpAt?.y ?? 0) - (jumpAt?.radius ?? 0) - 12 }
+    // 12 px right of Jump, toward the box's edge (step 10c: was above it, where Run now sits upright).
+    const outside = { x: (jumpAt?.x ?? 0) + (jumpAt?.radius ?? 0) + 12, y: jumpAt?.y ?? 0 }
     const before = (await players(page))[0]?.jumping ?? 0
     if (!(await isTouch(page))) {
       // A mouse click just past Jump is a click on the picture, never Jump.
@@ -360,10 +363,12 @@ test('13, never: no near miss while the layout editor is open, or for a finger o
     expect(await held(page, 1)).toBe(false)
     await expect(page.locator('button.pad').nth(0)).toHaveClass(/picked/)
 
-    // Jump kept right under the pause button, so the pause button's lower half is inside Jump's ring.
+    // Jump kept right under the pause button, so the pause button's lower half is inside Jump's ring. Step 10c: just
+    // clear of the room the shell keeps for the pause button (the box's top 68 px, and 8 px), else the layout is shown
+    // smaller and Jump moves away (was 8 px under the button itself).
     await keepLayout(page, (box) => [
       { x: 0.15, y: 0.78 },
-      { x: button.left + button.width / 2 - touchBox.left, y: button.bottom - touchBox.top + 8 + 40 },
+      { x: button.left + button.width / 2 - touchBox.left, y: 68 + 8 + 40 + 1 },
       { x: box.width / 2, y: box.height * 0.9 },
     ])
     const [, jumpAt] = await circles(page)

@@ -160,14 +160,9 @@
     waapi.animate(stick, { ...frames, duration: 220, ease: easeOf('ease'), onComplete: (slide) => void slide.revert() })
   }
   onMount(() => {
-    const measure = new ResizeObserver(
-      () => box && host.touchBox.set({ width: box.clientWidth, height: box.clientHeight }),
-    )
-    if (box) measure.observe(box)
     const heard = { pointerdown: landed, pointermove: pushed, pointerup: lifted, pointercancel: lifted, blur: lifted }
     for (const [name, then] of Object.entries(heard)) window.addEventListener(name, then as EventListener, true)
     return () => {
-      measure.disconnect()
       for (const [name, then] of Object.entries(heard)) window.removeEventListener(name, then as EventListener, true)
     }
   })

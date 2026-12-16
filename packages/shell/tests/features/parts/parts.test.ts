@@ -88,3 +88,22 @@ test('dialogs wait in line: the second shows once the first is answered', async 
   parts.answer('y')
   expect(await second).toBe('y')
 })
+
+// Step 10c: a pop-up with no room in play waits for the next screen. While it waits its 5 seconds do not run.
+test('held, a pop-up does not leave; let go, it stays its whole 5 seconds from then', () => {
+  const clock = handClock()
+  const parts = createParts(clock)
+  parts.say('copySaved')
+  clock.pass(3000)
+  parts.hold(true)
+  clock.pass(60_000)
+  expect(parts.popups.get()).toHaveLength(1)
+  parts.say('noGraphicsCard')
+  clock.pass(60_000)
+  expect(parts.popups.get()).toHaveLength(2)
+  parts.hold(false)
+  clock.pass(4999)
+  expect(parts.popups.get()).toHaveLength(2)
+  clock.pass(1)
+  expect(parts.popups.get()).toEqual([])
+})

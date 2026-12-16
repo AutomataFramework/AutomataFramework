@@ -33,13 +33,13 @@ const sizes: Size[] = [{ name: "this profile's size" }, sideways, shortBox]
 /** The words tests 18 and 20 (E2) look for, in each language they run in. */
 const said = {
   en: {
-    slow: "Tab can't be used",
+    slow: 'no graphics card',
     close: 'Close',
     saves: "can't keep saves",
     buttons: ['Resume', 'Save', 'Load', 'Settings', 'Main menu'],
   },
   es: {
-    slow: 'Tab no se puede usar',
+    slow: 'tarjeta gráfica',
     close: 'Cerrar',
     saves: 'no puede guardar partidas',
     buttons: ['Seguir jugando', 'Guardar', 'Cargar', 'Ajustes', 'Menú principal'],

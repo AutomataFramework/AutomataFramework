@@ -486,12 +486,20 @@ export const buttonsNow = (page: Page) =>
 
 /**
  * A stand-in pop-up for the journeys that check where a pop-up goes (the "may run slowly" notice was one until step
- * 10a made it a full-screen page): the page's own `popup` event says a shell message as the first screen shows, on
- * every load, the way the notice did. The test game says it (`standInPopup` in its `main.ts`).
+ * 10a made it a full-screen page). It says the old notice's own words, in the page's language, as the first screen
+ * shows on every load, the way the notice did, so every check that met the notice meets the same words. The test
+ * game says it (`standInPopup` in its `main.ts`); a word the shell does not have shows as it is written.
  */
-export const standInPopupWord = 'tabRefused'
+export const oldNoticeWords: Record<string, string> = {
+  en: 'This device has no graphics card the game can use, so it may run slowly.',
+  es: 'Este aparato no tiene una tarjeta gráfica que el juego pueda usar, así que puede ir lento.',
+  pt: 'Este aparelho não tem uma placa de vídeo que o jogo possa usar, então ele pode ficar lento.',
+  ja: 'この端末にはゲームが使えるグラフィックカードがないため、動きが遅くなるかもしれません。',
+  zh: '这台设备没有游戏能用的显卡，所以可能会比较慢。',
+  ko: '이 기기에는 게임이 쓸 수 있는 그래픽 카드가 없어서 느릴 수 있어요.',
+}
 export const standInPopup = (page: Page): Promise<unknown> =>
-  page.addInitScript((word) => Object.assign(globalThis, { standInPopup: word }), standInPopupWord)
+  page.addInitScript((words) => Object.assign(globalThis, { standInPopup: words }), oldNoticeWords)
 
 /** WebGL names a software renderer, as on a device with no graphics card, so the slow-device page shows everywhere. */
 export const noGraphicsCard = (page: Page): Promise<unknown> =>

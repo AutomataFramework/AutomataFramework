@@ -1052,7 +1052,7 @@ export { episodedone1 as "episodeDone" }
 /**
 * | output |
 * | --- |
-* | "This episode isn't in your edition of the game." |
+* | "Not in your edition." |
 *
 * @param {Episodenotinedition3Inputs} inputs
 * @param {{ locale?: "en" | "es" }} options

@@ -845,12 +845,33 @@ for (const size of [framedBox, uprightPicture])
             return {
               inCard: within(node.closest('section')?.getBoundingClientRect()),
               inBox: within(document.querySelector('.automata-shell')?.getBoundingClientRect()),
-              underFade: node.closest('.items') !== null,
+              // The list's fade is drawn over the list's own box: the button keeps out of it.
+              underFade: ((list) => list !== undefined && box.top < list.bottom - 1 && box.bottom > list.top + 1)(
+                document.querySelector('.automata-shell .view .items')?.getBoundingClientRect(),
+              ),
               oneLine: lines === 1,
               landsOnIt: hit !== null && node.contains(hit),
             }
           })
           expect(seen).toEqual({ inCard: true, inBox: true, underFade: false, oneLine: true, landsOnIt: true })
+          // In the example's box every line of words is whole too, with nothing to scroll (review I1). The upright
+          // 360 by 203 picture is shorter still: there a finger scrolls the words above the button (row 10-cue).
+          if (size === framedBox) {
+            const words = await page.locator('.automata-shell .view .items').evaluate((list) => {
+              const room = list.getBoundingClientRect()
+              return {
+                // The shell's own "more below" mark starts past 6 px (the list's foot room for the focus ring).
+                hidden: list.scrollHeight - list.clientHeight > 6,
+                cut: [...list.querySelectorAll('p')]
+                  .filter((line) => {
+                    const box = line.getBoundingClientRect()
+                    return box.top < room.top - 1 || box.bottom > room.bottom + 1
+                  })
+                  .map((line) => line.textContent ?? ''),
+              }
+            })
+            expect(words).toEqual({ hidden: false, cut: [] })
+          }
         } finally {
           await copy?.close()
         }

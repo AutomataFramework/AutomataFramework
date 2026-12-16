@@ -131,7 +131,7 @@
   "episodeDone": "Episode finished!",
   "nextEpisodeIs": "Next episode: {name}",
   "playNextEpisode": "Play next episode",
-  "episodeNotInEdition": "This episode isn't in your edition of the game.",
+  "episodeNotInEdition": "Not in your edition.",
   "episodeComingSoon": "Coming soon. Check back later!",
   "noMoreEpisodes": "That's every episode for now. Thanks for playing!",
   "nextEpisode": "Next episode",

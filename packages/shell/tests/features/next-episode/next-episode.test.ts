@@ -84,3 +84,14 @@ test('"Next episode: <name>" has a {name} gap in all six languages, so the name 
   const gaps = files.map((words, i) => [languages[i], (words.default as Record<string, string>)['nextEpisodeIs']])
   for (const [language, words] of gaps) expect([language, words?.includes('{name}')]).toEqual([language, true])
 })
+
+/** The ids of a screen's pinned buttons. */
+const pinned = (screen: ReturnType<typeof nextEpisodeScreen>): string[] =>
+  screen.items.flatMap((item) => (item.type === 'button' && item.pinned ? [item.id] : []))
+
+test('Main menu is pinned in sight when it is the only button, and not beside Play', () => {
+  expect(pinned(nextEpisodeScreen(file, standard, 'one'))).toEqual(['main-menu'])
+  expect(pinned(nextEpisodeScreen(file, ultimate, 'two'))).toEqual(['main-menu'])
+  expect(pinned(nextEpisodeScreen(file, ultimate, 'three'))).toEqual(['main-menu'])
+  expect(pinned(nextEpisodeScreen(file, ultimate, 'one'))).toEqual([])
+})

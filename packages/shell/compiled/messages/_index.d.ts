@@ -1599,7 +1599,7 @@ declare const episodedone1: ((inputs?: Episodedone1Inputs, options?: {
 /**
 * | output |
 * | --- |
-* | "This episode isn't in your edition of the game." |
+* | "Not in your edition." |
 *
 * @param {Episodenotinedition3Inputs} inputs
 * @param {{ locale?: "en" | "es" }} options

@@ -4,7 +4,7 @@ import { nextEpisodeName } from '../flow/flow.ts'
 
 /**
  * The plain "next episode" screen after a win, made from the episodes file when it shows (the same way as the shell's
- * question screen). It names the next episode in one line and has one main button: Play it when this edition has it open, else
+ * question screen). It names the next episode in one item and has one main button: Play it when this edition has it open, else
  * Main menu with a line saying why not.
  */
 export function nextEpisodeScreen(file: Episodes, edition: Edition, current: string | undefined): Screen {
@@ -15,7 +15,7 @@ export function nextEpisodeScreen(file: Episodes, edition: Edition, current: str
     next === undefined
       ? [{ type: 'text', words: 'noMoreEpisodes' }]
       : [
-          // One line, as the mockup draws it: two lines left no room for the button in a short box (design round I2).
+          // One item, as the mockup draws it (at Bigger text 2 a long name still wraps).
           { type: 'text', words: 'nextEpisodeIs', fills: { name: next.name } },
           open
             ? { type: 'button', id: 'play-next', label: 'playNextEpisode', does: 'next-episode', main: true }
@@ -27,6 +27,18 @@ export function nextEpisodeScreen(file: Episodes, edition: Edition, current: str
     kind: 'screen',
     ...(now ? { above: now.name } : {}),
     title: 'episodeDone',
-    items: [...why, { type: 'button', id: 'main-menu', label: 'mainMenu', does: 'main-menu', main: !open }],
+    // Alone, Main menu stays in sight under the words: in a short box at Bigger text 2 they pushed it under the fade
+    // (step 10 design round I2).
+    items: [
+      ...why,
+      {
+        type: 'button',
+        id: 'main-menu',
+        label: 'mainMenu',
+        does: 'main-menu',
+        main: !open,
+        ...(open ? {} : { pinned: true }),
+      },
+    ],
   }
 }

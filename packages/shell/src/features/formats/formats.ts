@@ -48,6 +48,8 @@ const button = z.object({
   does: event,
   /** The screen's main button is the first one that shows and says `main`. */
   main: z.boolean().optional(),
+  /** Stays in sight under the screen's words, which scroll above it, when the box is too short for them all. */
+  pinned: z.boolean().optional(),
   /** Marks a row that opens another screen: it is shown with a ">" on the right. */
   opens: z.boolean().optional(),
   /** Shown on the right of the row: the language now, or On or Off for full screen. */

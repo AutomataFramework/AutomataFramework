@@ -483,7 +483,7 @@ export const episodedone1 = /** @type {(inputs: Episodedone1Inputs) => Localized
 };
 
 export const episodenotinedition3 = /** @type {(inputs: Episodenotinedition3Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`This episode isn't in your edition of the game.`)
+	return /** @type {LocalizedString} */ (`Not in your edition.`)
 };
 
 export const exportsave1 = /** @type {(inputs: Exportsave1Inputs) => LocalizedString} */ () => {

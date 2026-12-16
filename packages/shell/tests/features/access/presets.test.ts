@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test'
 import type { Action } from '@automataframework/core'
 import { presetChanges } from '../../../src/features/access/presets.ts'
 import type { Settings } from '../../../src/features/settings/settings.ts'
+import { firstPlaces, placesFor } from '../../../src/features/touch-places/places.ts'
 
 const actions: Action[] = [
   { id: 'move', label: 'move', kind: 'stick', keys: [], pad: [] },
@@ -124,4 +125,52 @@ test('turned off, a preset leaves a setting the player changed after it as they 
   const edited = { ...apply(start, 'seeing', true), textSize: 1 as const }
   const off = apply(edited, 'seeing', false)
   expect([off.textSize, off.contrast, off.narrate, off.presetKept]).toEqual([1, 0, false, {}])
+})
+
+test('Help with buttons on the arc as drawn: each box shape draws its own biggest arc (the bigger-size mockup)', () => {
+  const six: Action[] = [
+    actions[0] as Action,
+    ...['a', 'b', 'c', 'd', 'e', 'f'].map((id): Action => ({ id, label: id, kind: 'button', keys: [], pad: [] })),
+  ]
+  for (const shape of ['sideways', 'upright'] as const) {
+    const on = presetChanges('buttons', true, {
+      now: start,
+      start,
+      actions: six,
+      places: firstPlaces(six, shape),
+      readable: false,
+    })
+    const touch = on.touch ?? []
+    // Sideways everything grows: the stick 156 px, the main 120, the others 100, on the wider arc.
+    expect(placesFor(six, touch, 'sideways').map((p) => [p.across, p.up, p.size])).toEqual([
+      [102, 102, 1.5],
+      [70, 70, 1.5],
+      [212, 70, 1.25],
+      [170, 170, 1.25],
+      [70, 212, 1.25],
+      [278, 156, 1.25],
+      [156, 278, 1.25],
+    ])
+    // Upright the stick keeps its size, 8 px nearer the corner; the main button 120 px, the others 80.
+    expect(placesFor(six, touch, 'upright').map((p) => [p.across, p.up, p.size])).toEqual([
+      [68, 68, 1],
+      [70, 70, 1.5],
+      [192, 81, 1],
+      [152, 160, 1],
+      [70, 192, 1],
+      [244, 156, 1],
+      [140, 251, 1],
+    ])
+    // An example's short frame keeps the first size.
+    expect(placesFor(six, touch, 'short')).toEqual(firstPlaces(six, 'short'))
+    // Turned off, the arc goes back to its first size.
+    const off = presetChanges('buttons', false, {
+      now: { ...start, ...on },
+      start,
+      actions: six,
+      places: touch,
+      readable: false,
+    })
+    expect(off.touch).toEqual([])
+  }
 })

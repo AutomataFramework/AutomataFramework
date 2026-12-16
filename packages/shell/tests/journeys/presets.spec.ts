@@ -157,7 +157,7 @@ const widths = (controls: { width: number }[]) => controls.map((one) => Math.rou
 const noneSmaller = (now: { width: number }[], first: { width: number }[]) =>
   widths(now).filter((width, at) => width < (widths(first)[at] ?? 0))
 
-test('six buttons with Help with buttons: none meet or shrink upright or in the 212 px box; sideways the main is 100 px, the others 80; off puts them back', async ({
+test('six buttons with Help with buttons: none meet or shrink upright or in the 212 px box; sideways the main is 120 px, the others 100; off puts them back', async ({
   page,
   served,
 }) => {
@@ -174,8 +174,8 @@ test('six buttons with Help with buttons: none meet or shrink upright or in the 
     await helpWithButtons(page)
     const sideways = await inPlay(page)
     expect(meeting(sideways)).toEqual([])
-    // The arc as drawn has room for one size more here, not two (heldSmaller in places.test.ts).
-    expect(widths(sideways.slice(1))).toEqual([100, 80, 80, 80, 80, 80])
+    // The arc drawn at the biggest size (the bigger-size mockup).
+    expect(widths(sideways.slice(1))).toEqual([120, 100, 100, 100, 100, 100])
 
     await page.setViewportSize({ width: 360, height: 640 })
     await page.reload()

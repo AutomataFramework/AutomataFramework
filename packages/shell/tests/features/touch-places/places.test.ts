@@ -158,7 +158,7 @@ const boxes: [number, number, BoxShape][] = [
   [360, 640, 'upright'],
   [360, 699, 'upright'],
   [390, 844, 'upright'],
-  [768, 1024, 'upright'],
+  [768, 1024, 'sideways'], // a tablet held upright draws the sideways arc: it has the room,
   [667, 375, 'sideways'],
   [640, 360, 'sideways'],
   [780, 339, 'sideways'],
@@ -197,11 +197,36 @@ test('first places: 8 px or more between any two, from the box edges and the pau
   expect(found).toEqual([])
 })
 
+test('the arc drawn at every size fits every box of its shape: 8 px from edges, Pause and each other (bigger-size mockup)', () => {
+  const found: string[] = []
+  for (let buttons = 1; buttons <= 6; buttons += 1)
+    for (const [width, height, shape] of boxes)
+      for (const level of [0, 1, 2]) {
+        const actions = withButtons(buttons)
+        const drawn = firstPlaces(actions, shape, level).map((place, at) => ({
+          kind: actions[at]?.kind ?? 'button',
+          place,
+        }))
+        found.push(...faults(drawn, { width, height }, `${buttons}, ${width} by ${height}, level ${level}`))
+      }
+  expect(found).toEqual([])
+})
+
+test('a kept layout that is the arc as drawn follows the box shape; one a player moved stays where it was kept', () => {
+  const actions = withButtons(6)
+  const biggest = firstPlaces(actions, 'sideways', 2)
+  expect(placesFor(actions, biggest, 'upright')).toEqual(firstPlaces(actions, 'upright', 2))
+  const nudged = biggest.map((place) => Object.assign({}, place))
+  const second = nudged[2]
+  if (second) second.across += 8
+  expect(placesFor(actions, nudged, 'upright')).toBe(nudged)
+})
+
 // Where a size a player asks for is held smaller because it cannot fit: buttons, box, levels asked, size of the
 // biggest control shown instead. Everything else is shown as asked. The arc as drawn (the arc mockup) is wider than
 // the old grid: upright (360 to 390 px across) a bigger stick meets a button straight left of the main one, in an
 // example's short frame a bigger arc reaches Pause, and sideways the outer ring reaches the top at the biggest size.
-// There the first sizes are shown, never smaller (the owner's card on bigger sizes decides what comes next).
+// There the first sizes are shown, never smaller. The bigger sizes the owner approved are the drawn arcs above.
 const heldSmaller = [
   '1, 640 by 212, +1: 1',
   '2, 360 by 640, +1: 1',

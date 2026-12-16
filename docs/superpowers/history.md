@@ -157,7 +157,7 @@ Lessons no test or diff can show, in the `review` skill's form. A plan carries t
 - ACCEPTED: a pull request body edited over `gh api -X PATCH .../pulls/<n>` from a local file drops the preview job's
   link line; the job writes it only on open, push, reopen and ready, and the hooks then refuse ready (12-08, again in
   step 9). The hooks guard the drop only on `gh pr edit` and the GitHub MCP route (step 9 retrospective). DERIVED:
-  until row 9-kl lands, start every body file from the body on GitHub now and keep its link line as it is. TRIGGER: a
+  start every body file from the body on GitHub now and keep its link line as it is. TRIGGER: a
   body edit. LOOK FOR: the `<!-- automata-preview-link -->` line in the file sent. LANDS IN: every builder's brief.
 
 ## Budgets

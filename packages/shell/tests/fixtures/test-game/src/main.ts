@@ -23,5 +23,19 @@ if (inside) {
   inside.style.cssText = 'position:relative;width:300px;height:400px;margin:20px'
   document.body.append(inside)
 }
+// `?strip` puts the controls strip in a part of its own under the game, with a pane between them, as an example with a
+// pane under its game does on an upright phone.
+const strip = new URLSearchParams(location.search).has('strip') ? document.createElement('div') : undefined
+if (strip) {
+  const pane = document.createElement('div')
+  pane.className = 'pane'
+  pane.style.cssText = 'width:300px;height:60px;margin:0 20px'
+  strip.style.cssText = 'width:300px;margin:0 20px'
+  document.body.append(pane, strip)
+}
 // `?things=N` adds things to use by the square's start (step 10a): see `things.ts`.
-startGame(withThings(game, location.search), { ...(edition ? { edition } : {}), ...(inside ? { root: inside } : {}) })
+startGame(withThings(game, location.search), {
+  ...(edition ? { edition } : {}),
+  ...(inside ? { root: inside } : {}),
+  ...(strip ? { strip } : {}),
+})

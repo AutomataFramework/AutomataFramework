@@ -6,7 +6,6 @@ import type { Events } from '../bus/bus.ts'
 import { somethingWentWrong } from '../error/error.ts'
 import { type createFlow, nextEpisodeName } from '../flow/flow.ts'
 import { createTimedScreen, takesFocus } from '../flow/timed.ts'
-import { reveal } from '../fold/drop.ts'
 import type { Hud, Screen } from '../formats/formats.ts'
 import type { Dialog } from '../parts/parts.ts'
 import type { View } from '../host/host.ts'
@@ -14,6 +13,7 @@ import { readsGame, valuesOf } from '../hud/read-path.ts'
 import { type Session, debugShowing } from '../play/session.ts'
 import type { PadCommand, createPadReader } from '../remap/pad.ts'
 import type { Viewer } from '../replay/viewer.ts'
+import { focusDrawnScreen } from '../screen-focus/screen-focus.ts'
 import { createPlaces } from './places.ts'
 
 // Until the screens hand over what a pad press does, a press does nothing.
@@ -129,6 +129,7 @@ export function createNavigator(options: {
     // given on the next frame, not now: the key that opened the screen is still being handled, and focus moved now
     // would let that same key press the new screen's first button too.
     cancelAnimationFrame(focusDue)
+    focusAtOpen = document.activeElement
     const focuses = takesFocus({ keyboard, byTime, touchScreen: options.touchScreen() })
     focusDue = focuses && !playing ? requestAnimationFrame(focusScreen) : 0
     if (focusDue === 0) comeBackTo = 0
@@ -140,17 +141,13 @@ export function createNavigator(options: {
   // The focus the newest screen still waits for (a dirty flag): the next key or pad press settles it before it acts,
   // so a key that comes before that frame moves on from the screen's first part instead of being undone by it.
   let focusDue = 0
+  let focusAtOpen: Element | null = null
   function focusScreen(): void {
     cancelAnimationFrame(focusDue)
     focusDue = 0
     flushSync()
-    const kept = comeBackTo > 0 ? (viewButtons()[comeBackTo] as HTMLButtonElement | undefined) : undefined
+    focusDrawnScreen(options.root, focusAtOpen, comeBackTo)
     comeBackTo = 0
-    // A part given back low in a long list is scrolled clear of the list's fade, as an arrow press would.
-    if (kept && !kept.disabled) return (kept.focus({ preventScroll: true }), reveal(kept))
-    options.root
-      .querySelector<HTMLElement>('button.item:enabled, button.key:enabled, button.step:enabled, .splash')
-      ?.focus({ preventScroll: true })
   }
 
   // A part can go away while its screen stays ("Bring in a save" once a save is there). If it had the focus, the

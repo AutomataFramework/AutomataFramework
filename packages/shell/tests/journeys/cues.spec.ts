@@ -71,6 +71,84 @@ test('with Read menus out loud, each screen title and each part with the focus i
   expect((await said(page)).length).toBe(count)
 })
 
+// A focus can land before a new screen's first frame (seen in the merge queue for #248, 2026-12-16): the screen's
+// title goes with that focus, and is never said alone after it, over what the player did next.
+test('a part focused before a new screen draws its first frame is said with the title, and the title not again', async ({
+  page,
+  game,
+}) => {
+  await standIns(page, { narrate: true })
+  await open(page, game)
+  test.skip(await page.evaluate(() => 'ontouchstart' in window), 'the focus is walked by keys on the computer')
+  await page.keyboard.press('Enter')
+  await screenIs(page, 'menu')
+  await page.evaluate(() => window['__automata'].send('settings'))
+  await screenIs(page, 'settings')
+  // In one task, a microtask at a time: the language screen opens and Español takes the focus before any frame.
+  const focused = await page.evaluate(async () => {
+    window['__automata'].send('language')
+    for (let waits = 0; waits < 50; waits += 1) {
+      const radio = [...document.querySelectorAll<HTMLElement>('[role="radio"]')].find((one) =>
+        one.textContent?.includes('Español'),
+      )
+      if (radio) {
+        radio.focus()
+        return true
+      }
+      // oxlint-disable-next-line no-await-in-loop -- one microtask at a time, so no frame comes between
+      await Promise.resolve()
+    }
+    return false
+  })
+  expect(focused).toBe(true)
+  // Long past the title's own 250 ms wait: the last thing said is still the focused part, with its screen's title.
+  await page.waitForTimeout(600)
+  expect(await said(page)).toContainEqual(['Language. Español', 'en'])
+  expect(await lastSaid(page)).toBe('Language. Español')
+})
+
+// The same morning's other half: the key that comes before that frame presses the part the player focused, not the
+// screen's first part (the screen's own focus stands aside).
+test('Enter on a part focused before a new screen draws its first frame presses that part', async ({ page, game }) => {
+  await standIns(page, { narrate: true })
+  await open(page, game)
+  test.skip(await page.evaluate(() => 'ontouchstart' in window), 'the focus is walked by keys on the computer')
+  await page.keyboard.press('Enter')
+  await screenIs(page, 'menu')
+  await page.evaluate(() => window['__automata'].send('settings'))
+  await screenIs(page, 'settings')
+  // Frames are held, so the language screen opens, Español takes the focus and Enter comes, all before its first frame.
+  const focused = await page.evaluate(async () => {
+    const held = new Map<number, FrameRequestCallback>()
+    let ids = 0
+    const kept = { request: window.requestAnimationFrame, cancel: window.cancelAnimationFrame, held }
+    Object.assign(window, { framesKept: kept })
+    window.requestAnimationFrame = (callback) => (held.set((ids += 1), callback), ids)
+    window.cancelAnimationFrame = (id) => void held.delete(id)
+    window['__automata'].send('language')
+    for (let waits = 0; waits < 50; waits += 1) {
+      const radio = [...document.querySelectorAll<HTMLElement>('[role="radio"]')].find((one) =>
+        one.textContent?.includes('Español'),
+      )
+      if (radio) return (radio.focus(), true)
+      // oxlint-disable-next-line no-await-in-loop -- one microtask at a time, so no frame comes between
+      await Promise.resolve()
+    }
+    return false
+  })
+  expect(focused).toBe(true)
+  await page.keyboard.press('Enter')
+  await page.evaluate(() => {
+    type Kept = { request: typeof requestAnimationFrame; cancel: typeof cancelAnimationFrame }
+    const kept = (window as unknown as { framesKept: Kept & { held: Map<number, FrameRequestCallback> } }).framesKept
+    window.requestAnimationFrame = kept.request
+    window.cancelAnimationFrame = kept.cancel
+    for (const callback of kept.held.values()) requestAnimationFrame(callback)
+  })
+  // Español was pressed: "Keep it?" asks, in Spanish.
+  await expect.poll(() => lastSaid(page)).toMatch(/^¿Seguir en Español\? 10 segundos\. .*Seguir en Español$/)
+})
+
 test('a caught star is shown as words, played as a sound and said, each only when it is turned on', async ({
   page,
   game,

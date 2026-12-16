@@ -45,16 +45,15 @@ and the edition picker is the example's own page code, outside the game.
 
 ## Product decisions
 
-- **D1, the look of what is new on screen: asked 2026-12-16 02:19 UTC, card "Build step 10's example and
-  damaged-save screens as drawn in the mockup?", recommended "Yes, build it as drawn"; not answered yet.** The
+- **D1, the look of what is new on screen: answered 2026-12-16 02:31 UTC. The owner typed "Approved" under the
+  card "Build step 10's example and damaged-save screens as drawn in the mockup?" (asked 02:19 UTC): build it as
+  drawn.** The
   mockup, https://claude.ai/artifact/SRraQVtwDXDZWBHakpi9q6 (source `/mnt/project-files/step-10-mockup/index.html`),
   draws two boards at four sizes (small phone 360 by 640, the same phone sideways at 640 by 360 with the example's
   212 px game box, tablet 810 by 1080, computer 1280 by 720): 1 the example "One more episode" with its edition
   buttons and "Break my newest save" outside the game; 2 the saves list with a damaged save ("This save is damaged."
   and "An earlier save is kept."), the question "Autosave is damaged" with "Load the earlier save" and "Not now", and
-  a damaged save with nothing earlier. This spec is written on the recommended answer. "No break button" drops only
-  the button and its harness case from criterion 9; "Change something" holds S10-1's screens and S10-2's pane until
-  the owner's notes are drawn. The build of anything a person sees waits for this answer; nothing else does.
+  a damaged save with nothing earlier. Every owner decision of this step is answered; the build waits on none.
 - Settled by the owner, not reopened: each slot keeps the save before its newest, offered when the newest is damaged
   (part 27, 2026-12-02 14:54 UTC); the core examples go live together after steps 10a to 10c (2026-12-09 16:08 UTC),
   so step 10's Site row is in preview builds only and **the go-live in row 10's old words is not part of this
@@ -107,7 +106,17 @@ Unit S10-1, Framework. Shell:
    is damaged." and a newer one still reads "From a newer version of the game"; both show the dashed box and keep
    their bin. A damaged slot with an earlier save adds the line "An earlier save is kept.", sorts by the earlier
    save's time and can be pressed; one with nothing earlier is dimmed on "Your saves" and cannot be pressed. On "Save
-   your game" a damaged slot can be saved over, after the save-over question, and a newer one still cannot.
+   your game" a damaged slot can be saved over, after the save-over question, and a newer one still cannot. A row's
+   flags say it: `unread` stays and now means only "from a newer version" (never played, never written over);
+   `damaged` is new and true for a damaged slot, with or without an earlier save; `earlier` is new and true when the
+   row's time is the earlier save's. One rule, `plays(row)` in `saves-screen.ts` (not empty, not `unread`, and not
+   damaged with nothing earlier), decides order, the main card and what can be pressed: `savesInOrder` sorts the rows
+   that play as today (a damaged row with an earlier save among them, by that save's time) and puts the rest that hold
+   something after them; `List.svelte`'s main card is the first row only if it plays; `mainSaveSlot` may point at a
+   damaged slot (one with nothing earlier has no time, so it is the first to be written over once no slot is empty);
+   `importSlot` leaves out damaged rows as it leaves out `unread` ones, so a brought-in save still goes only into an
+   empty slot or over the oldest save that reads. `saves-screen.test.ts` gains a case for each of the four functions
+   with a damaged row of each kind beside a newer one.
    `save-cards.spec.ts` gains "6: a damaged save says so, apart from a newer one", on the device matrix, seeding the
    four slots as board 2 draws them and reading each card's words, its pressed or dimmed state and its bin.
 6. **The question.** Pressing a damaged card that has an earlier save, or Continue when that slot is the newest
@@ -120,7 +129,11 @@ Unit S10-1, Framework. Shell:
    loading screen shows before the question. New journey `earlier-save.spec.ts` on the device matrix, by touch, keys
    and a pad: from the list, yes; from the list, not now; from Continue, yes; a damaged save with nothing earlier
    shows today's sentence and no question; with the menu's likely pick made ready (step 9), a damaged newest is never
-   handed over.
+   handed over; deleting a damaged card that has an earlier save asks today's delete question, then the card reads
+   "Empty", a reload offers nothing, and Continue is gone when it was the only save; from "Save your game", saving
+   over a damaged slot asks today's save-over question, then the card reads as a save with its picture, and the slot's
+   earlier save is still the last one that read (read from storage). With the cases above the journey makes, reads,
+   changes and deletes an earlier save (`REVIEW.md`).
 7. **It fits.** The card and the question are whole on the small phone upright and in a real example's 212 px box
    (640 by 360), at Normal and Bigger text 2, with the dyslexia-friendly letters, in English and Spanish: every part
    inside each box that clips it (the card's fade too), no word cut or broken mid-word, both answers reachable, no
@@ -144,8 +157,9 @@ Unit S10-2, Examples:
    is the example's own pane (its own page code, not a shell part): "Your edition" with two buttons that work as one
    choice, Standard and Deluxe; one line of words under them; and "Break my newest save". Picking the other edition
    remembers it for this visitor and starts the page again as that edition, saves kept. "Break my newest save" starts
-   the page again and, before the game starts, cuts the newest save's text in half, so the save made as the page left
-   is the earlier one; with nothing saved it says "Nothing is saved yet. Collect a star first." and does nothing. Top
+   the page again and, before the game starts, cuts the newest save's text in half. The newest is then the Autosave
+   made as the page left, and the earlier save is the one before it, the last star's checkpoint, so there is always
+   one to offer and the harness reads that star's count after "Load the earlier save"; with nothing saved it says "Nothing is saved yet. Collect a star first." and does nothing. Top
    bar, "Click to try", controls strip, six languages for its own words. Its README says what it shows, how an
    episodes file is written, how a build names its edition, what `carry` and a version step are for, where a save and
    its earlier one are kept, and its patterns, in the form of step 9's. Harness cases, each a row in the Examples
@@ -192,12 +206,15 @@ The slice end (units SE-1 to SE-5):
 ## Boundaries
 
 - Not built: an episode picker on the menu, buying a locked episode, a save made in a locked episode read in an
-  edition that does not open it (rows EP-n and EP-b); more than one earlier save a slot; a card or a list of earlier
+  edition that does not open it (rows EP-n and EP-b: in the example, a visitor who saves in Night and then picks
+  Standard can still Continue that save, as any game can today; the README says so and the walk does not count it);
+  more than one earlier save a slot; a card or a list of earlier
   saves; offering the earlier save for a newer-version save, or for a save that reads but names a thing the game no
   longer has (today's sentence stays); mending a damaged save; a copy of the earlier save to the device; the go-live
   of the core batch.
 - Not changed: a save file's fields and format number; the Autosave's moments; the save-over and delete questions;
-  "Bring in a save" (a brought-in save goes in an empty slot, as today); the next-episode screen and its words; the
+  "Bring in a save" (a brought-in save goes in an empty slot or over the oldest save that reads, as today; the
+  example lists no file buttons); the next-episode screen and its words; the
   starter and the test game's content, except one damaged-save fixture for the journeys.
 - Budget: S10-1 about 5 hours of builder time, S10-2 about 4, S10-3 about 1, the slice end about 4 across its
   threads. Overrun is twice that. Gauntlet critique rounds: at most 2 a piece (owner, 2026-12-09 14:03 UTC), then a
@@ -207,8 +224,8 @@ The slice end (units SE-1 to SE-5):
 
 | Unit | Repo, lane | Waits on | Owns | Output | Check |
 |---|---|---|---|---|---|
-| S10-1 | Framework, lane 2 (`packages/core/`, `packages/shell/`) | this spec merged; step 9's retrospective pull request open; D1 for criteria 5 to 7 | the files under "Files, S10-1"; one builder thread | criteria 1 to 8 | 1 to 8 |
-| S10-2 | Examples, lane 2 | S10-1 merged and its `preview` packages on npm; D1 | `examples/core/one-more-episode/`, its harness cases and feature-map rows, the `@automataframework/*` versions | the example | 9 |
+| S10-1 | Framework, lane 2 (`packages/core/`, `packages/shell/`) | this spec merged; step 9's retrospective pull request open | the files under "Files, S10-1"; one builder thread | criteria 1 to 8 | 1 to 8 |
+| S10-2 | Examples, lane 2 | S10-1 merged and its `preview` packages on npm | `examples/core/one-more-episode/`, its harness cases and feature-map rows, the `@automataframework/*` versions | the example | 9 |
 | S10-3 | Site, lane 2 (`src/`) | S10-2 merged and on the Examples preview Worker | the row in `src/examples/list.ts` and its test | the row | 10 |
 | SE-1 | walk, a fresh thread (Opus 5.5, medium), never a builder | S10-1 to S10-3 merged and green | `audits/<date>-step-10-episodes-and-editions-e2e-walk.md` | every step PASS | 11 |
 | SE-2 | design round, a fresh reviewer (Fable 5.2, medium); fixes by the unit's builder | S10-1 to S10-3 merged; beside SE-1 | its findings; the fixes in one pull request per repo touched | every screenshot checked, fixes looked at again | 11 |
@@ -248,7 +265,9 @@ where each adds its own lines.
 |---|---|---|---|
 | `navigate` | 449 of 450 | the asking helper moves out (less about 26); the damaged-save offer in `load` (plus about 10); `saves` taken as an option | 433 |
 | `ask-first` (new, budget 100) | none | new feature folder `ask-first/`, below `navigate` in the layer list: `askFirst` and `answerAsked` as they are today, with which button is the main one as an option | 40 |
-| `saves` | 346 of 350 | the card's two lines | 349 |
+| `saves` | 346 of 350 | `picture.ts` moves out (less 58); the card's lines and its shut rule (plus 4); `plays` and its three uses in `saves-screen.ts` (plus 4) | 296 |
+| `save-picture` (new, budget 100) | none | new feature folder `save-picture/`, where `saves-screen` sits in the layer list (it imports nothing of the shell): `picture.ts` as it is, with its test; `play/session.ts` imports it from there | 58 |
+| `screens` | 587 of 600 | `List.svelte`'s main card asks `plays` | 587 |
 | `play` | 350 of 350 | `hasSave` and `newestSave` read `playable()`; `saveInto` reads `stateOf` (one line less) | 349 |
 | `host` | 422 of 450 | `damaged` and `earlier` on a save row | 425 |
 | `facade` | 241 of 250 | the rows built from `playable()` and `stateOf` | 245 |
@@ -256,8 +275,8 @@ where each adds its own lines.
 
 Core's `rest` is 2855 of 3000 and takes about 60. The builder counts first (task S10-1.1). A part with less room
 than this table needs is split into smaller parts with their own budgets, named in the pull request, with no card
-(owner, 2026-12-09 14:23 UTC: "if it goes over budget split it, do not ask me"); `saves-screen/picture.ts` (58
-lines) is the first to move out of `saves` if the card needs a line more.
+(owner, 2026-12-09 14:23 UTC: "if it goes over budget split it, do not ask me"). `saves` would end at 354 of 350,
+so its split is planned here, not left to the count.
 
 ## Reaches (Graphify at 6df527b for `createSaves`; the rest by a search of the files, named)
 
@@ -271,6 +290,10 @@ lines) is the first to move out of `saves` if the card needs a line more.
 - Shell `play/session.ts` `hasSave`, `newestSave`, `saveInto`, `reads`, `holds`, `load`, `prepare`: read by
   `navigate/navigate.ts`, `make-host/make-host.ts`, `start/start.ts`, `preload/` and `shows/shows.ts` (`has-save`).
 - Shell `host/host.ts` `SaveRow`: read by `saves-screen/saves-screen.ts`, `SaveCard.svelte` and `screens/List.svelte`.
+- Shell `saves-screen/saves-screen.ts` `savesInOrder` and `mainSaveSlot`: called by `screens/List.svelte` and
+  `saves-screen.test.ts` (Graphify); `importSlot`: called by `saves-screen/files.ts` and the same test (search). All
+  three, and `List.svelte`'s main card, move onto `plays`. `saves-screen/picture.ts` `takePicture`: imported by
+  `play/session.ts` (search); it moves to `save-picture/` with `tests/parts.ts` and the layer list.
 - Shell `navigate/navigate.ts` `askFirst`, `answerAsked`: used only inside the navigator (load, save over, delete,
   leave); they move to `ask-first/` unchanged, with `tests/parts.ts` and `tests/architecture.test.ts`.
 - Journeys reached: `saves`, `save-cards`, `episodes`, `old-save`, `preload`, `back`, `shell`, and the new
@@ -308,12 +331,15 @@ lines) is the first to move out of `saves` if the card needs a line more.
 | `packages/core/src/features/saves/earlier.ts` (new) | the second key, `earlierOf`, `playable`'s extra rows and `restoreEarlier`, given `parse` and the store | 35 |
 | `packages/core/README.md` | where a save and its earlier one are kept, and the four new members | words |
 | `packages/core/tests/features/saves/saves.test.ts`, `earlier.test.ts` (new) | criteria 1 to 3 | tests |
-| `packages/shell/tests/parts.ts`, `tests/architecture.test.ts` | the part `ask-first` and its place in the layer list | 4 |
+| `packages/shell/tests/parts.ts`, `tests/architecture.test.ts` | the parts `ask-first` and `save-picture` and their places in the layer list | 8 |
 | `packages/shell/src/features/ask-first/ask-first.ts` (new) | `askFirst`, `answerAsked`, moved; the main button as an option | 40 |
 | `packages/shell/src/features/navigate/navigate.ts` | uses `ask-first`; `load` asks before a damaged slot and puts the earlier save back; `saves` in its options | less 16 |
 | `packages/shell/src/features/play/session.ts` | `hasSave`, `newestSave` on `playable()`; `saveInto` on `stateOf` | less 1 |
 | `packages/shell/src/features/host/host.ts`, `make-host/make-host.ts` | `damaged` and `earlier` on a row; rows from `playable()` | 7 |
-| `packages/shell/src/features/saves-screen/SaveCard.svelte` | the damaged words and the earlier line | 3 |
+| `packages/shell/src/features/saves-screen/SaveCard.svelte` | the damaged words and the earlier line; shut on "Your saves" when the row does not play, on "Save your game" only when `unread` | 4 |
+| `packages/shell/src/features/saves-screen/saves-screen.ts`, `tests/features/saves-screen/saves-screen.test.ts` | `plays`; `savesInOrder`, `mainSaveSlot` and `importSlot` on it, as criterion 5 says | 4, tests |
+| `packages/shell/src/features/screens/List.svelte` | the main card asks `plays` | 0 |
+| `packages/shell/src/features/save-picture/picture.ts` (moved from `saves-screen/`), its test, `play/session.ts`'s import | the part `save-picture`, no behavior change | moved |
 | `packages/shell/src/features/start/start.ts` | `saves` handed to the navigator | 1 |
 | `packages/shell/messages/*.json` (six), `compiled/` | the six words | data |
 | `packages/shell/tests/journeys/earlier-save.spec.ts` (new), `save-cards.spec.ts`, `tests/fixtures/saves/` | criteria 5 to 7 | tests |
@@ -352,23 +378,27 @@ the second episode, Night.", "Break my newest save", "Nothing is saved yet. Coll
   of room is split now, named in the pull request. Graphify's index commit read; if it is behind the branch's base,
   each changed export's callers are found by search and the body says so.
 - [ ] **S10-1.2 The outer journey, failing.** `earlier-save.spec.ts` with its feature-map rows and its fixture (a
-  half-written Autosave over a good earlier one), and case 6 in `save-cards.spec.ts`. Confirm each fails because the
+  half-written Autosave over a good earlier one), with criterion 6's delete and save-over cases, and case 6 in
+  `save-cards.spec.ts`. Confirm each fails because the
   part is not there. Presses on touch profiles are fingers; keys are tapped, never held.
 - [ ] **S10-1.3 Core.** `earlier.test.ts` and the new table in `saves.test.ts` first, failing. Then `parse`'s reason
   and its catch, `stateOf`, the move in `keep`, `earlier.ts`, `remove`, the exports' docs and the README. Every core
   test passes; `node-only.test.ts` too.
-- [ ] **S10-1.4 The asking helper moves.** With no behavior change: the part and the layer list first (the
-  architecture test goes red, then green), `ask-first/ask-first.ts`, the navigator using it. Every journey that asks
+- [ ] **S10-1.4 The asking helper and the picture move.** With no behavior change: the parts and the layer list
+  first (the architecture test goes red, then green), `ask-first/ask-first.ts`, the navigator using it,
+  `save-picture/picture.ts` with its test and the session's import. Every journey that asks
   a question (`saves`, `save-cards`, `back`, `shell`, `episodes`) passes with no step changed.
-- [ ] **S10-1.5 The card and the question.** Waits for D1. Unit tests first for the row a damaged slot gets
-  (`make-host`) and the session's new cases (`hasSave` and `newestSave` with a damaged newest; `saveInto` over a
+- [ ] **S10-1.5 The card and the question.** Unit tests first for the row a damaged slot gets
+  (`make-host`), `plays` and the three list functions (`saves-screen.test.ts`) and the session's new cases (`hasSave` and `newestSave` with a damaged newest; `saveInto` over a
   damaged and a newer slot; `prepare` never handing over a damaged newest). Then `SaveRow`, the rows, the card's
   lines, the six words in six languages with the compiled words and the fonts' cut, the offer in `load`, `saves`
   handed to the navigator. Small phone first, then the 212 px box. Both journeys pass.
 - [ ] **S10-1.6 Finish.** Every shell journey passes on the device matrix; `verify` drives the test game: break the
   Autosave by hand, Continue, take the earlier save, play on; then "Not now"; then a damaged save with nothing
   earlier. Shots of the card and the question at the three sizes and in the 212 px box at criterion 7's looks, each
-  measured, old beside new, for the screens page. Lint, typecheck, unit tests, budgets. The pull request body
+  measured, old beside new, for the screens page. One Autosave at a checkpoint timed on the `tablet` profile, before
+  and after this change (the median of 50, with the test game's picture), named in the body; it is a number to read,
+  not a test. Lint, typecheck, unit tests, budgets. The pull request body
   rewritten after the last fix (Lane, Acceptance criteria, Reaches with every reader, patterns and principles,
   changed test steps, the `tablet` WebKit runs named); the review; after auto-merge is on, the timeline read for
   `added_to_merge_queue` within 10 minutes.
@@ -382,6 +412,8 @@ the second episode, Night.", "Break my newest save", "Nothing is saved yet. Coll
   without knowing a screen file's `details`.
 - "Load the earlier save" is the main button. Every other shell question makes the safe answer the main one; here
   the damaged save cannot be played either way, so loading the earlier one loses nothing a player still has.
+- `unread` keeps its name and narrows to "from a newer version"; a damaged row gets `damaged`, never both. One rule,
+  `plays`, replaces the three places that asked `unread` what can be played.
 - A damaged slot can be saved over by hand; a newer-version one still cannot, since an update makes it good again.
 - Another game's save found in a slot reads as damaged, not newer: it can only get there by hand.
 - Continue counts a damaged save that has an earlier one, so a player whose only save broke still sees Continue.
@@ -394,7 +426,7 @@ the second episode, Night.", "Break my newest save", "Nothing is saved yet. Coll
 ## Self-review
 
 - Every queue row is covered: 10 (criteria 9 and 10), EP-d (5), 10-t (1 to 3, 6), and the slice end (11).
-- D1 has its home: the mockup and the boards named in criteria 5, 6 and 9, with what each other answer changes.
+- D1 is answered (build it as drawn): the mockup and its boards are named in criteria 5, 6 and 9.
 - Every criterion names a check a program can run; 5 to 7 and 9 also give the reviewer pictures; 11 names files.
 - The edge cases each have a test, named under "Edge cases".
 - The lessons whose trigger this work matches are carried: the one open choice asked as soon as it was drawn, with
@@ -403,6 +435,8 @@ the second episode, Night.", "Break my newest save", "Nothing is saved yet. Coll
   new check names what turned it red; the example's pin read against npm's `preview` tag; McThayDT on both sides of
   every commit; the body rewritten after the last fix; the merge queue read within 10 minutes; split, never ask for
   a budget.
-- Open: D1. Two risks, named where they bite: five shell parts are within four lines of their budget, so S10-1.1
-  counts first and S10-1.4 makes room before anything is added; and Continue for a damaged newest save crosses the
+- Open: nothing of the owner's. Plan audit 1 (77df028, FAIL, 2 Important) is answered here: I1 in criterion 5, the parts, Reaches and
+  Files; I2 in criterion 6; its four nits in criterion 9, queue row 10-d, Boundaries and S10-1.6. Two risks, named
+  where they bite: five shell parts are within four lines of their budget, so S10-1.1 counts first and S10-1.4 makes
+  room before anything is added; and Continue for a damaged newest save crosses the
   menu's ready pick from step 9, which has its own case in criterion 6.

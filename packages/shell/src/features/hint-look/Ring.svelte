@@ -4,7 +4,7 @@
 </script>
 
 <svg width={size} height={size} viewBox="0 0 34 34" aria-hidden="true">
-  <circle cx="17" cy="17" r="14" fill="none" stroke="var(--line)" stroke-width="3" />
+  <circle cx="17" cy="17" r="14" fill="none" stroke="var(--muted)" stroke-width="3" />
   <circle
     cx="17"
     cy="17"

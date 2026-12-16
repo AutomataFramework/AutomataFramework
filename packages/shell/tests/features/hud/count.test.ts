@@ -4,7 +4,7 @@
 import { expect, test } from 'bun:test'
 import { countLook, countOf } from '../../../src/features/hud-count/count.ts'
 import { chipName, chipText } from '../../../src/features/hud/chip.ts'
-import { valuesOf } from '../../../src/features/hud/read-path.ts'
+import { readsGame, valuesOf } from '../../../src/features/hud/read-path.ts'
 import { createWords } from '../../../src/features/words/words.ts'
 import * as shell from '../../../compiled/messages.js'
 
@@ -62,4 +62,10 @@ test('a text item shows ticks as time and numbers in the language on; one withou
   expect(chipText({ ...score, as: undefined }, '12500', 'es')).toBe('12500')
   expect(chipText(score, '', 'en')).toBe('')
   expect(chipText(score, 'many', 'en')).toBe('many')
+})
+
+test("an item reads the game's store by what it shows or by a count's `of` path", () => {
+  expect(readsGame({ ...hearts })).toBe(true)
+  expect(readsGame({ ...hearts, shows: 'round.lives', of: 'game.most' })).toBe(true)
+  expect(readsGame({ ...hearts, shows: 'round.lives', of: 3 })).toBe(false)
 })

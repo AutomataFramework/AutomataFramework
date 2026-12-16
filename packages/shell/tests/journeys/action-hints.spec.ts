@@ -425,6 +425,64 @@ for (const [language, chest, lit] of [
     }
   })
 
+test('10a criteria 10 and 10b: with two things in reach Tab inside the chest is heard as one word, and onto the sign as its name', async ({
+  page,
+  served,
+}) => {
+  const copy = await withUse(served.built)
+  try {
+    await play(page, copy.url, '?things=3&near=2')
+    await walk(page, 200, 178, 60)
+    await expect(heard(page)).toHaveText('Chest: Look, Open, Lock')
+    // One region only: the words are said once.
+    await expect(page.locator('.automata-shell [aria-live]').filter({ hasText: 'Chest' })).toHaveCount(1)
+    // A tick between presses, so each Tab is read as its own tap.
+    await page.keyboard.press('Tab')
+    await expect(heard(page)).toHaveText('Open')
+    await ticks(page, 2)
+    await page.keyboard.press('Tab')
+    await expect(heard(page)).toHaveText('Lock')
+    await ticks(page, 2)
+    await page.keyboard.press('Tab')
+    await expect(heard(page)).toHaveText('Sign: Read, Turn it')
+  } finally {
+    await copy.close()
+  }
+})
+
+test('10a edge case: leaving the page half way through a hold empties the ring and leaves the chest shut', async ({
+  page,
+  served,
+}) => {
+  const copy = await withUse(served.built)
+  try {
+    await play(page, copy.url, '?things=3')
+    await walk(page, 200, 178, 60)
+    await page.keyboard.press('Tab')
+    const fill = bar(page).locator('.act.lit .ringed circle').nth(1)
+    await page.keyboard.down('KeyE')
+    await ticks(page, 15)
+    await expect.poll(async () => Number(await fill.getAttribute('stroke-dashoffset'))).toBeLessThan(88)
+    // The person leaves: the page is hidden (the game pauses), the key is let go while away, and the page shows again.
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await page.keyboard.up('KeyE')
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => false })
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await send(page, 'resume')
+    await screenIs(page, 'play')
+    await ticks(page, 4)
+    await expect.poll(async () => Number(await fill.getAttribute('stroke-dashoffset'))).toBe(88)
+    expect(await used(page)).toEqual([])
+  } finally {
+    await copy.close()
+  }
+})
+
 test('10a criterion 11: with Less motion on the ring still fills, and nothing else on the bar moves', async ({
   page,
   served,
@@ -474,7 +532,7 @@ const measured = (page: Page): Promise<string[]> =>
       [...shell.querySelectorAll(selector)]
         .filter(shown)
         .map((part, index) => ({ kind: `${kind} ${index + 1}`, part, box: part.getBoundingClientRect() }))
-    const buttons = named('.action-hints .bar button', 'bar button')
+    const buttons = [...named('.action-hints .bar button', 'bar button'), ...named('.action-hints .hop', 'Hold chip')]
     const others = [
       ...named('.hud .chip', 'HUD chip'),
       ...named('.touch .pad', 'touch control'),
@@ -504,6 +562,27 @@ const measured = (page: Page): Promise<string[]> =>
     }
     return found
   })
+
+/** How many separate dark marks cross the middle row of a picture of a light button (in the page, by a canvas). */
+const marks = (page: Page, picture: Buffer): Promise<number> =>
+  page.evaluate(async (data) => {
+    const image = new Image()
+    image.src = `data:image/png;base64,${data}`
+    await image.decode()
+    const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height })
+    const pen = canvas.getContext('2d') as CanvasRenderingContext2D
+    pen.drawImage(image, 0, 0)
+    const row = pen.getImageData(0, Math.floor(image.height / 2), image.width, 1).data
+    let count = 0
+    let inMark = false
+    for (let x = image.width * 0.2; x < image.width * 0.8; x++) {
+      const at = Math.floor(x) * 4
+      const dark = (row[at] ?? 255) + (row[at + 1] ?? 255) + (row[at + 2] ?? 255) < 3 * 170
+      if (dark && !inMark) count += 1
+      inMark = dark
+    }
+    return count
+  }, picture.toString('base64'))
 
 const sizes = ['own', 'sideways'] as const
 for (const size of sizes)
@@ -551,6 +630,9 @@ for (const size of sizes)
               await info.attach(name, { body: picture, contentType: 'image/png' })
               if (process.env['B7_SHOTS']) writeFileSync(`${process.env['B7_SHOTS']}/${name}.png`, picture)
               expect(await measured(page)).toEqual([])
+              // "..." is three dots whatever the letters: three dark marks along its middle, drawn, not a font's glyph.
+              const more = bar(page).locator('.more')
+              if (await more.isVisible()) expect(await marks(page, await more.screenshot())).toBe(3)
             } finally {
               await copy.close()
             }

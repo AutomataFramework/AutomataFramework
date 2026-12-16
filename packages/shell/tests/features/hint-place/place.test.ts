@@ -5,6 +5,7 @@ import {
   type BarAsk,
   type BarPlace,
   barPlace,
+  holdPlace,
   keyHeight,
   markerPlace,
   touchHeight,
@@ -255,4 +256,21 @@ test('an upright column stops short of a marker on a thing: fewer buttons in a g
   )
   expect(place.count).toBeLessThan(7)
   for (const rect of drawn(place)) expect(gapBetween(rect, ring)).toBeGreaterThanOrEqual(8)
+})
+
+test("a Hold chip sits above its ring, below it when above meets a HUD chip, and stays whole at the picture's sides", () => {
+  const picture = { left: 0, top: 0, right: 640, bottom: 360 }
+  const chip = { width: 120, height: 28 }
+  expect(holdPlace({ x: 300, y: 200 }, 22, chip, picture, [])).toEqual({ left: 240, top: 153, right: 360, bottom: 181 })
+  // A HUD chip over the thing: the marker moved below it, and the Hold chip goes below the marker, not back on the chip.
+  const hud = { left: 12, top: 12, right: 140, bottom: 60 }
+  const marker = markerPlace({ x: 30, y: 40 }, 22, picture, [hud])
+  const below = holdPlace(marker, 22, chip, picture, [hud])
+  expect(gapBetween(below, hud)).toBeGreaterThan(0)
+  expect(below.top).toBe(marker.y + 11 + 8)
+  // Near either side it is moved in, whole.
+  expect(holdPlace({ x: 10, y: 200 }, 22, chip, picture, []).left).toBe(0)
+  expect(holdPlace({ x: 635, y: 200 }, 22, chip, picture, []).right).toBe(640)
+  // At the top of the picture there is no room above: below.
+  expect(holdPlace({ x: 300, y: 20 }, 22, chip, picture, []).top).toBe(20 + 11 + 8)
 })

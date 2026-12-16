@@ -1,7 +1,7 @@
 // What the buttons read from a game's list (step 10a): the things in reach by place, which is lit, and what a screen
 // reader says for them.
 import { expect, test } from 'bun:test'
-import { spoken, thingsOf } from '../../../src/features/hint-list/things.ts'
+import { named, spoken, thingsOf } from '../../../src/features/hint-list/things.ts'
 
 const hint = (label: string, x: number, lit = false) => ({
   label,
@@ -24,14 +24,27 @@ test('hints with the same place are one thing, in the order asked; the lit one n
 
 test('an empty list has no things and says nothing', () => {
   expect(thingsOf([]).things).toEqual([])
-  expect(spoken(thingsOf([]), word)).toBe('')
+  expect(spoken(thingsOf([]), word, named(thingsOf([]), undefined))).toBe('')
 })
 
-test("a screen reader hears the thing and its actions, then one word as the light moves along one thing's actions", () => {
-  expect(spoken(thingsOf([hint('open', 5, true), hint('look', 5)]), word)).toBe('hintThing(t5|open, look)')
-  expect(spoken(thingsOf([hint('open', 5), hint('look', 5, true)]), word)).toBe('look')
-  // With two things in reach the thing is always named, so a player hears which one the buttons are for.
-  expect(spoken(thingsOf([hint('open', 5), hint('read', 9, true), hint('turn', 9)]), word)).toBe(
-    'hintThing(t9|read, turn)',
-  )
+test('a screen reader hears the thing and its actions when it shows, then one word as the light moves inside it', () => {
+  const chest = (lit: number) => [
+    hint('open', 5, lit === 0),
+    hint('look', 5, lit === 1),
+    hint('read', 9),
+    hint('turn', 9),
+  ]
+  const first = named(thingsOf(chest(0)), undefined)
+  expect(spoken(thingsOf(chest(0)), word, first)).toBe('hintThing(t5|open, look)')
+  // Still the chest's first action on the next frame: the same words, so nothing is said again.
+  const still = named(thingsOf(chest(0)), first)
+  expect(spoken(thingsOf(chest(0)), word, still)).toBe('hintThing(t5|open, look)')
+  // The light moves inside the chest, with a second thing in reach too: only the lit word.
+  const moved = named(thingsOf(chest(1)), still)
+  expect(spoken(thingsOf(chest(1)), word, moved)).toBe('look')
+  // Back to the first action of the same thing: still one word, not the whole thing again.
+  expect(spoken(thingsOf(chest(0)), word, named(thingsOf(chest(0)), moved))).toBe('open')
+  // The light moves to the other thing: it is named with its actions.
+  const sign = [hint('open', 5), hint('look', 5), hint('read', 9, true), hint('turn', 9)]
+  expect(spoken(thingsOf(sign), word, named(thingsOf(sign), moved))).toBe('hintThing(t9|read, turn)')
 })

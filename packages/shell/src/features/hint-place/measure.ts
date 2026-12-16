@@ -1,5 +1,5 @@
 // Every box the buttons for a thing must keep clear of, measured where it is drawn now, in the safe box's own pixels
-// (step 10a): the touch buttons, the HUD's chips, and the widths of the buttons themselves, for `barPlace`.
+// (step 10a): the touch buttons, the HUD's chips, and the sizes of the buttons and Hold chips, for `barPlace`.
 import type { Rect } from '../touch-places/places.ts'
 
 /** What was measured: the safe box's size and place, the touch buttons and their boxes, the chips and the widths. */
@@ -11,6 +11,8 @@ export type Measured = {
   widths: number[]
   more: number
   next: number
+  /** A Hold chip's size (keys or a pad; 0 by 0 before one is drawn). */
+  hold: { width: number; height: number }
 }
 
 /** Measures inside `box` (the buttons' own layer, as big as the safe box) and the shell around it. */
@@ -22,6 +24,7 @@ export function measure(box: HTMLElement): Measured {
     return { left: r.left - safe.left, top: r.top - safe.top, right: r.right - safe.left, bottom: r.bottom - safe.top }
   }
   const pads = [...shell.querySelectorAll<HTMLElement>('.touch .pad')]
+  const hop = box.querySelector<HTMLElement>('.hop')
   const width = (name: string): number => box.querySelector<HTMLElement>(`.bar .${name}`)?.offsetWidth ?? 0
   return {
     safe,
@@ -31,5 +34,6 @@ export function measure(box: HTMLElement): Measured {
     widths: [...box.querySelectorAll<HTMLElement>('.bar .act')].map((one) => one.offsetWidth),
     more: width('more'),
     next: width('next'),
+    hold: { width: hop?.offsetWidth ?? 0, height: hop?.offsetHeight ?? 0 },
   }
 }

@@ -21,3 +21,7 @@ export function valuesOf(items: readonly Hud['items'][number][], state: unknown)
     return `${value}/${typeof item.of === 'number' ? item.of : readPath(state, item.of)}`
   })
 }
+
+/** True when an item reads the game's store: what it shows, or a count's `of` path. */
+export const readsGame = (item: Hud['items'][number]): boolean =>
+  [item.shows, item.type === 'count' ? item.of : undefined].some((path) => String(path).startsWith('game.'))

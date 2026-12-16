@@ -2,10 +2,11 @@
   import { getContext } from 'svelte'
   import { type Hint, nextHoldTicks } from '@automataframework/core'
   import type { Host } from '../host/host.ts'
-  import { type BarPlace, barPlace, keyHeight, markerPlace, touchHeight } from '../hint-place/place.ts'
+  import type { Rect } from '../touch-places/places.ts'
+  import { type BarPlace, barPlace, holdPlace, keyHeight, markerPlace, touchHeight } from '../hint-place/place.ts'
   import { measure } from '../hint-place/measure.ts'
   import { hintsReader } from '../hint-list/reader.ts'
-  import { spoken, thingsOf } from '../hint-list/things.ts'
+  import { type Named, named, spoken, thingsOf } from '../hint-list/things.ts'
   import { type Tap, send, tapOn, tapStep } from '../hint-list/tap.ts'
   import { faceOf } from '../hint-look/face.ts'
   import Face from '../hint-look/Face.svelte'
@@ -24,7 +25,9 @@
   let list = $state<Hint[]>([])
   let held = $state(0)
   let place = $state<BarPlace>()
-  let markers = $state<{ x: number; y: number }[]>([])
+  let markers = $state<{ x: number; y: number; hold: Rect }[]>([])
+  /** The thing last named aloud, so the light moving inside it reads one word (`things.ts`). */
+  let heard = $state<Named>()
   let box: HTMLElement | undefined = $state()
   let tap: Tap | undefined
   const reach = $derived(thingsOf(list))
@@ -43,6 +46,7 @@
   function frame(): void {
     const now = read()
     if (now.list !== list) list = now.list
+    heard = named(reach, heard)
     held = now.nextHeld
     if (tap) {
       const step = tapStep(tap, now.tick, now.list)
@@ -50,16 +54,23 @@
       send(step.press, host.touchInput)
     }
     if (!box) return
-    const { safe, pads, controls: boxes, chips, widths, more, next } = measure(box)
+    const { safe, pads, controls: boxes, chips, widths, more, next, hold } = measure(box)
     const picture = { left: 0, top: 0, right: safe.width, bottom: safe.height }
+    const half = ringSize / 2
+    const ringOf = ({ x, y }: { x: number; y: number }): Rect => ({
+      left: x - half,
+      top: y - half,
+      right: x + half,
+      bottom: y + half,
+    })
     markers = reach.things.map((one) => {
       const [x, y] = now.toPage(one.at)
-      return markerPlace({ x: x - safe.left, y: y - safe.top }, ringSize, picture, chips)
+      const marker = markerPlace({ x: x - safe.left, y: y - safe.top }, ringSize, picture, chips)
+      return { ...marker, hold: holdPlace(marker, ringSize, hold, picture, chips) }
     })
-    // The bar keeps clear of the markers too, so it never covers a thing you can use (fewer buttons in a group).
-    const half = ringSize / 2
-    const rings = markers.map(({ x, y }) => ({ left: x - half, top: y - half, right: x + half, bottom: y + half }))
-    const others = [...chips, ...rings]
+    // The bar keeps clear of the markers and their Hold chips too, so it never covers a thing you can use.
+    const holds = touch ? [] : markers.filter((_, index) => index !== reach.litThing).map((one) => one.hold)
+    const others = [...chips, ...markers.map(ringOf), ...holds]
     place = barPlace({ box: safe, controls: boxes, others, touch, widths, lit: reach.litHere, more, next })
     // The touch buttons under a bar that has no room anywhere else hide, and take no touch, while it shows.
     for (const [index, pad] of pads.entries()) pad.style.visibility = place.hidden.includes(index) ? 'hidden' : ''
@@ -90,12 +101,13 @@
 
 <!-- The words a screen reader hears stay mounted, empty, so their first words are read when a thing shows; they are
      not drawn. The rest is nothing at all while no thing is in reach (no-hud.spec.ts: nothing over the game). -->
-<p class="hint-words sr-only" aria-live="polite">{spoken(reach, $t)}</p>
+<p class="hint-words sr-only" aria-live="polite">{spoken(reach, $t, heard)}</p>
 {#if list.length > 0}<div class={['action-hints', touch && 'hint-touch']} bind:this={box}>
     {#each reach.things as one, index (`${one.at.x},${one.at.y}`)}
       {#if markers[index]}
         <Marker
           at={markers[index]}
+          hold={markers[index].hold}
           size={ringSize}
           lit={index === reach.litThing}
           {touch}
@@ -141,7 +153,10 @@
             style:min-height="{touchHeight}px"
             aria-label={$t('more')}
             onpointerdown={() => aim(pastGroup(), false)}
-            onpointerup={lift}>•••</button
+            onpointerup={lift}
+            ><svg width="28" height="8" viewBox="0 0 28 8" fill="currentColor" aria-hidden="true"
+              ><circle cx="4" cy="4" r="3.5" /><circle cx="14" cy="4" r="3.5" /><circle cx="24" cy="4" r="3.5" /></svg
+            ></button
           >
         {:else if list.length > 1}
           <button class="next" style={at(place?.extra)} onclick={() => send('next', host.touchInput)}
@@ -150,7 +165,6 @@
         {/if}
       </div>
     {/if}
-    <p class="sr-only" aria-live="polite">{spoken(reach, $t)}</p>
   </div>{/if}
 
 <style>
@@ -193,7 +207,6 @@
     outline: 2px solid var(--words);
   }
   .more {
-    letter-spacing: 2px;
     color: var(--muted);
   }
   .next {

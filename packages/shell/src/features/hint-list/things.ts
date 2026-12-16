@@ -27,14 +27,30 @@ export function thingsOf(list: Hint[]): Reach {
   return { things, lit, litThing, litHere: lit - (things[litThing]?.first ?? 0) }
 }
 
+/** Which thing was last named aloud (its place), the lit action then, and whether the light has moved inside it since. */
+export type Named = { at: string; first: number; moved: boolean } | undefined
+
+/** What was named after this frame: a new lit thing is named afresh; the light moving inside it is remembered. */
+export function named(reach: Reach, before: Named): Named {
+  const thing = reach.things[reach.litThing]
+  if (!thing) return undefined
+  const at = `${thing.at.x},${thing.at.y}`
+  if (at !== before?.at) return { at, first: reach.litHere, moved: false }
+  return before.moved || reach.litHere === before.first ? before : { ...before, moved: true }
+}
+
 /**
- * What a screen reader says: the lit thing's name and all its actions when there are several things or the first is
- * lit, else only the lit action, so moving along one thing's actions reads one word each time.
+ * What a screen reader says: the lit thing's name and all its actions when it shows or the light moves onto it, then
+ * only the lit action as the light moves inside it, so each move reads one word, whatever else is in reach.
  */
-export function spoken(reach: Reach, word: (key: string, values?: Record<string, string>) => string): string {
+export function spoken(
+  reach: Reach,
+  word: (key: string, values?: Record<string, string>) => string,
+  now: Named,
+): string {
   const thing = reach.things[reach.litThing]
   if (!thing) return ''
-  if (reach.things.length === 1 && reach.litHere > 0) return word(thing.hints[reach.litHere]?.label ?? '')
+  if (now?.moved) return word(thing.hints[reach.litHere]?.label ?? '')
   const actions = thing.hints.map((one) => word(one.label)).join(', ')
   return word('hintThing', { thing: thing.name ? word(thing.name) : '', actions })
 }

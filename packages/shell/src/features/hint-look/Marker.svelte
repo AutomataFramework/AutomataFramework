@@ -7,10 +7,13 @@
 
   /**
    * The marker on a thing in reach (board 1 of the mockup): filled on the thing the buttons are for, a hollow ring on
-   * the others. A ring is pressed to choose its thing; with keys or a pad it fills while Next is held, with a Hold chip.
+   * the others. A ring is pressed to choose its thing; with keys or a pad it fills while Next is held, with a Hold chip
+   * where `holdPlace` puts it.
    */
   type Props = {
     at: { x: number; y: number }
+    /** The Hold chip's box, placed by `holdPlace` (keys or a pad). */
+    hold: { left: number; top: number }
     size: number
     lit: boolean
     touch: boolean
@@ -20,7 +23,7 @@
     onaim: () => void
     onlift: () => void
   }
-  let { at, size, lit, touch, label, held, next, onaim, onlift }: Props = $props()
+  let { at, hold, size, lit, touch, label, held, next, onaim, onlift }: Props = $props()
   const { t } = getContext<Host>('host')
 </script>
 
@@ -38,7 +41,7 @@
     {#if !touch}<Ring share={held} {size} />{/if}
   </button>
   {#if !touch}
-    <button class="hop" style="left:{at.x}px;top:{at.y - size / 2 - 36}px" onpointerdown={onaim} onpointerup={onlift}
+    <button class="hop" style="left:{hold.left}px;top:{hold.top}px" onpointerdown={onaim} onpointerup={onlift}
       ><Face face={next} />{$t('hintHold')}</button
     >
   {/if}
@@ -57,7 +60,9 @@
     touch-action: none;
     cursor: pointer;
   }
+  /* Drawn above a neighbour's bigger ring, so the dot that says which thing the buttons are for is never covered. */
   .lit {
+    z-index: 1;
     width: 22px;
     height: 22px;
     border: 0;
@@ -72,7 +77,6 @@
     gap: 8px;
     min-height: 28px;
     padding: 2px 10px 2px 6px;
-    translate: -50% 0;
     border: 0;
     border-radius: 999px;
     background: var(--page);

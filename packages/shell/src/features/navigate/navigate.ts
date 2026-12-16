@@ -10,7 +10,7 @@ import { reveal } from '../fold/drop.ts'
 import type { Hud, Screen } from '../formats/formats.ts'
 import type { Dialog } from '../parts/parts.ts'
 import type { View } from '../host/host.ts'
-import { valuesOf } from '../hud/read-path.ts'
+import { readsGame, valuesOf } from '../hud/read-path.ts'
 import { type Session, debugShowing } from '../play/session.ts'
 import type { PadCommand, createPadReader } from '../remap/pad.ts'
 import type { Viewer } from '../replay/viewer.ts'
@@ -382,7 +382,7 @@ export function createNavigator(options: {
     run(): { pause(): void; resume(): void } {
       // The HUD hears the game's store (Observer): a `setKey` on a value it shows is on it at once.
       session.state().store.listen(() => {
-        if ((hud?.items ?? []).some((item) => item.shows.startsWith('game.'))) refreshHud()
+        if ((hud?.items ?? []).some(readsGame)) refreshHud()
       })
       loop = session.start({
         playing: () => playing,

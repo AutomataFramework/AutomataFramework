@@ -138,3 +138,15 @@ export function markerPlace(at: { x: number; y: number }, size: number, picture:
       y = chip.bottom + 4 + half
   return { x, y }
 }
+
+/**
+ * Where a hollow ring's Hold chip (keys or a pad) is drawn, `width` by `height`: centred above its marker, below it when
+ * above would meet one of `others` (HUD chips, the pause button) or leave the picture, and moved sideways to stay whole.
+ */
+export function holdPlace(marker: { x: number; y: number }, size: number, chip: Item, picture: Rect, others: Rect[]) {
+  const left = clamp(marker.x - chip.width / 2, picture.left, picture.right - chip.width)
+  const at = (top: number): Rect => ({ left, top, right: left + chip.width, bottom: top + chip.height })
+  const above = at(marker.y - size / 2 - gridPx - chip.height)
+  const clear = above.top >= picture.top && others.every((other) => gapBetween(above, other) > 0)
+  return clear ? above : at(marker.y + size / 2 + gridPx)
+}

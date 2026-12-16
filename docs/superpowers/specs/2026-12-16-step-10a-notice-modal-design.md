@@ -11,22 +11,43 @@ request, lane 2 (`packages/shell/`). It closes queue rows 6-p, 6-n and the shell
   state machine; mockup first.
 - Owner, 2026-12-16 18:19 UTC, on the pop-up over play and beside Pause: "I thought we got rid of this and redesigned it
   to be better like a banner or modal?" Card about 18:21 UTC: "Modal, built with step 10a".
-- **Open, D1:** the mockup, https://claude.ai/artifact/1Y9GpU7FKPkHhNFwWnnBDx (pictures, measurements and the script
-  that made them: `/mnt/project-files/step-10a-build/notice-modal-mockup/`). One card is with the owner, recommended
-  "Build it as drawn". The build waits for that answer and follows the approved pictures exactly; a different answer
-  changes this spec first.
+- Owner, 2026-12-16 19:47 UTC, on the pop-up again: "turn this into a fullscreen popup that needs to be closed before
+  proceeding, it shows once at the start along with splash stuff". At 19:51 UTC the owner answered the first mockup's
+  card (a small card over a dimmed game) with "Change something else". The mockup was redrawn full screen.
+- **Answered, D1.** Owner, 2026-12-16 19:59 UTC, on the redrawn mockup's card: "Flashing-lights warning too": "Same
+  as redrawn, and the flashing-lights warning at the start becomes a full-screen page in the same look, so both
+  match." The mockup is https://claude.ai/artifact/1Y9GpU7FKPkHhNFwWnnBDx; its pictures and measurements are in
+  `/mnt/project-files/step-10a-build/notice-modal-mockup/`: `full/` (the notice) and `flash/` (the flashing-lights
+  warning), made by `shoot.cjs` with `FULL=1` (and `KEEP=1` for the warning's own words); the first drawing's
+  `shots/` are kept there only as history. The build follows these pictures exactly.
 
 ## Outcome
 
-On a device with no graphics card the game can use, the player sees one card before the main menu, once: "This game
-may run slowly on this device", with one big OK. It never shows in play, over Pause or over any button. After OK the
-main menu is whole, and the card never comes back on that device.
+On a device with no graphics card the game can use, the player sees one full-screen page at the start, once, before
+the game's splash and the main menu: "This game may run slowly on this device", with one big OK. Nothing goes on until
+it is closed. It never shows in play, over Pause or over any button. After OK the main menu is whole, and the page
+never comes back on that device. The flashing-lights warning, which shows just before it, is a full-screen page in
+the same look, with its own words and its own button. (Below, "the card" is the notice's full-screen page: it is the
+shell's question card, drawn full.)
 
 ## The design
 
-**The card is the shell's own question card** (`parts/Dialog.svelte`), the one the flashing-lights warning uses: a
-title and one main button, no second line. Nothing new is drawn (DRY). The mockup's pictures are that real card on
-the live test game with the new words written in, so the build cannot drift from it.
+**The card is the shell's own question card** (`parts/Dialog.svelte`), the one the flashing-lights warning uses, with
+a title and one main button and no second line, **drawn full screen** in the splash screens' look. A `Dialog` gains
+one optional field, `full`. A full dialog fills the game's box edge to edge in the card's own colour: no dimmed game
+around it, no card outline, corners or shadow. Its words (the title, the count and the second line, when it has
+them) and its buttons sit in the middle, one under the other, each at most 26em wide, with a gap of
+`clamp(8px, 8cqh, 1.6em)` between them; the title's size, the button's look and height, the short-box title size and
+the focus ring are the card's own. **The button is always whole.** When the words do not all fit above it (the
+warning's second line in the short boxes at the bigger sizes), the words scroll in their own area, with the list's
+fade on its last 2.2em while more is hidden, and 10 px of room round them as the list has; the button never moves
+under a fade. For that, `Dialog.svelte` puts the header and the second line in one wrapper: in a full dialog it is
+the scrolling area; in any other dialog it is `display: contents`, so nothing there moves.
+
+Two dialogs are full: this notice and the flashing-lights warning (`askFlashing` in `startup.ts` gains
+`full: true`; its words, its button and when it shows do not change). The other questions (pick your language, the
+ones a game or the shell asks later) stay cards. The mockup's pictures are the real card on the live test game with
+exactly those rules written over it (`shoot.cjs`, the `FULL` block), so the build can be held to them.
 
 **Words** (new message names `mayRunSlowly` and `ok`; `noGraphicsCard` is deleted from all six files):
 
@@ -99,9 +120,12 @@ again when one comes or goes, when the box changes size and when the controls or
    pair, moved from the pop-up to the card.)
 5. **Whole everywhere.** At 640 by 360, 360 by 640, the framed 212 px box, 600 by 212, 620 by 212, the Site's 310 by
    174 box, the tablet and the computer; at Normal, Bigger text 1 and 2, and with the dyslexia letters; in all six
-   languages: the card is inside the game's box, its title and its button are whole and in view without scrolling,
-   no word is cut or broken over two lines (Japanese and Chinese excepted, as journey 18 does), and the button is at
-   least 44 px tall. (A new journey, "S10a-1d: the card is whole"; it has no filter.)
+   languages: the card fills the game's box and nothing of the game shows around it, its title and its button are
+   whole and in view without scrolling, no word is cut or broken over two lines (Japanese and Chinese excepted, as
+   journey 18 does), and the button is at least 44 px tall. (A new journey, "S10a-1d: the card is whole"; it has no filter.) The same journey holds the
+   flashing-lights warning in the same boxes, sizes, letters and languages: it fills the game's box, its button is
+   whole, in view and at least 44 px tall, and its words are either whole or scroll in their own area with the fade
+   showing; a swipe or the wheel there brings the last word into view.
 6. **The menu is whole after it.** In the same boxes, text sizes, letters and languages, after OK: the menu, Settings
    and pause show every button and Back with nothing over them, with journey 18's whole check and **no filter**, in
    the same new journey. This is how the brief's "journey 20 (E2, I1) drops its filter" is met for the notice: what
@@ -129,15 +153,19 @@ again when one comes or goes, when the box changes size and when the controls or
     box at Bigger text 2) is a pop-up's, not the notice's, and is the queue row offered under Boundaries. The only
     lines that go from these journeys are the two-frame waits of criterion 9, and #243's cases then show the
     observers catch a control moving under a pop-up.
-11. **Pictures, every board.** The mockup has 72 boards: six sizes (640 by 360, 360 by 640, the framed 212 px box,
+11. **Pictures, every board.** The mockup has 108 boards: six sizes (640 by 360, 360 by 640, the framed 212 px box,
     the Site's 310 by 174 box, the tablet, the computer) by six looks (English and Spanish, each at Normal, at Bigger
-    text 2, and at Bigger text 2 with the letters) by two steps (the card, and the menu after OK). The build shoots
-    the same 72 and the reviewer reads each beside its mockup board: any difference blocks the merge (owner,
-    2026-12-16 18:22 UTC). A program judges the numbers: the 36 `shots/*.json` of the mockup are copied into
-    `packages/shell/tests/fixtures/notice-modal/`, and a journey holds, for each of the 36, the card's box and the
-    button's box within 4 px of the file's, the button's words equal, nothing hidden (`listHides` and `cardHides`
-    0), and after OK the screen `menu` with the focus the file's `after.focus` names (on the computer the ring on
-    the menu's first button, "New game" or "Juego nuevo").
+    text 2, and at Bigger text 2 with the letters) by three steps (the flashing-lights warning, the notice, and the
+    menu after OK). The build shoots the same 108 and the reviewer reads each beside its mockup board: any
+    difference blocks the merge (owner, 2026-12-16 18:22 UTC). A program judges the numbers: the mockup's 36
+    `full/*.json` and 36 `flash/*.json` are copied into `packages/shell/tests/fixtures/notice-modal/full/` and
+    `.../flash/`, and a journey holds, for each of the 72, the card's box equal to the game's box (`card` equals
+    `shell` in the file: it fills it), no pixel of the game or a dimmed layer showing around it, the title's box and
+    the button's box within 4 px of the file's, the title's and the button's words equal, the buttons whole
+    (`listHides` and `cardHides` 0), the words area hiding what the file's `wordsHide` says within 4 px (6 or less for
+    every notice, so no fade; more than 6 only in the warning's eight short-box files, and there the fade shows), and for the warning the second
+    line's box within 4 px of the file's `body`. After OK on the notice the screen is `menu` with the focus the
+    file's `after.focus` names (on the computer the ring on the menu's first button, "New game" or "Juego nuevo").
 12. **Budgets and names.** `bun scripts/check-line-budgets.ts` passes with no budget raised; `pnpm lint`,
     `pnpm typecheck` and `pnpm test` pass; names are full words.
 
@@ -154,8 +182,12 @@ again when one comes or goes, when the box changes size and when the controls or
 
 ## Boundaries
 
-- No new look: no change to `Dialog.svelte`'s layout or to `theme/`. If a criterion cannot be met without one, stop
-  and report.
+- One new look and no other: the `full` dialog, in `Dialog.svelte` (its classes kept beside the `short` ones there:
+  the `look` part is at 550 of 550) and the modal's wrapper in `Shell.svelte` (no dimmed layer, no room kept for
+  pop-ups, under a full dialog). A dialog without `full` is drawn exactly as today: no other question's picture
+  moves (a journey holds the language question's card box and button boxes equal before and after the wrapper). The
+  flashing-lights warning's look does move, by the owner's D1 answer; the journeys that meet it (`menus-help`,
+  `controls-banner`) keep every assertion. If a criterion cannot be met within this, stop and report.
 - Not here: the six-button touch layout (step 10c's card); "Turn your screen" on the stack; the pop-ups' side column
   and the pop-up gap below; the Site's frame size (its own held row); any level above `question`.
 - Said once, not fixed: with the notice gone, a five-second pop-up over Settings in the 212 px box at Bigger text 2
@@ -172,7 +204,9 @@ again when one comes or goes, when the box changes size and when the controls or
 | `packages/shell/src/features/parts/modals.ts` | new, about 45 | pieces, 381 of 450 |
 | `packages/shell/src/features/parts/parts.ts` | the `waiting` line out, `createModals` in, about -8 | pieces |
 | `packages/shell/src/features/parts/Popups.svelte` | frame loop to observers, about +4 | pieces |
-| `packages/shell/src/features/startup/startup.ts` | new step `tellSlowDevice`, `Marks` gains `gpuNoted`, about +14 | host, 427 of 450 |
+| `packages/shell/src/features/parts/Dialog.svelte` | the `full` look and the words wrapper, about +14 | pieces |
+| `packages/shell/src/features/root/Shell.svelte` | the wrapper under a full dialog, about +2 | root, 343 of 350 |
+| `packages/shell/src/features/startup/startup.ts` | new step `tellSlowDevice`, `Marks` gains `gpuNoted`, `askFlashing` asks `full`, about +15 | host, 427 of 450 |
 | `packages/shell/src/features/start/start.ts` | four lines out, one step in, about -3 | start, 699 of 700 |
 | `packages/shell/messages/*.json` and the compiled messages | two names in, one out | count first |
 | `packages/shell/tests/features/parts/modals.test.ts` | new | tests |
@@ -184,7 +218,7 @@ again when one comes or goes, when the box changes size and when the controls or
 Count with `bun scripts/check-line-budgets.ts` before the first line (the counts above are `main` 1be9107, before
 #242; after it `start` is 700 of 700, so `start.ts`'s change must not add a line, and `pieces` also holds #242's
 `clock.ts`). A part that would pass its budget is split, never raised. Also new:
-`packages/shell/tests/fixtures/notice-modal/*.json` (the mockup's 36 measurements, criterion 11).
+`packages/shell/tests/fixtures/notice-modal/{full,flash}/*.json` (the mockup's 72 measurements, criterion 11).
 
 ## Reaches (Graphify at de83a0f, behind `main`; the rest by search at 1be9107)
 
@@ -209,7 +243,7 @@ Count with `bun scripts/check-line-budgets.ts` before the first line (the counts
    criterion 10's moves, each journey still green.
 5. Row 6-n: criterion 9's journey failing; `Popups.svelte` onto observers; the `frames(page, 2)` waits out; the flaky
    record closed.
-6. `verify` drives the journey by hand on the small phone and the 212 px box; criterion 11's journey and its 72
+6. `verify` drives the journey by hand on the small phone and the 212 px box; criterion 11's journey and its 108
    pictures, each beside its mockup board; budgets, lint, typecheck, unit tests; the draft pull request with its preview link.
 
 Patterns: State with Pushdown Automata (the modal stack); Chain of Responsibility (the start-up steps); Observer (the
@@ -218,9 +252,13 @@ file with one job, and only levels with a user exist.
 
 ## Calls made in writing (the planner's; the owner may overrule any)
 
-- One line, no reason (D1 asks the owner).
-- The card comes before the menu rather than over a menu that shows behind it: the shell never draws a screen under a
-  question, and in the short boxes there is no room for both.
+- One line, no reason (the owner saw it on both mockups and did not change it).
+- The flashing-lights warning keeps its second line, so in the two shortest boxes at the bigger sizes its words
+  scroll above a button that stays whole (today, as a card, its button is the part that falls under the fade there).
+  In the Site's 310 by 174 box at Bigger text 2 with the letters, in Spanish, only the title shows before a swipe.
+  The words area scrolls by touch and by the wheel only: the boxes where it scrolls are phone-sized, and the words
+  are read aloud whole either way. Arrow keys for it wait for a user (YAGNI).
+- "Pick your language" stays a card: it is a list of answers, not a page to read and close.
 - Levels are named, not numbered, and only two exist.
 - The old pop-up's setting `gpuNoted` and the page file's `gpuWarning` keep their names: saved settings and games'
   page files keep working.

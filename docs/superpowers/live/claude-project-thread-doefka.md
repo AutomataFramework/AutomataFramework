@@ -1,4 +1,4 @@
-Task: spec for step 10a unit S10a-1d, the "may run slowly" notice as a modal (docs only, lane 1)
-Last commit: fc23841 (the spec), 2026-12-16T18:49Z
-Next step: open the draft pull request, get the Opus 5.5 plan audit, merge on green after its PASS and the owner's yes
-Open decisions: D1 the mockup card (cmsg_01UBCuETUjmCL43V6ULyY9sNCB5T69n23tqPpzkRyKV7Ss), recommended "Build it as drawn"
+Task: step 10a unit S10a-1d spec, the "may run slowly" notice and the flashing-lights warning as full-screen pages
+Last commit: ab9f1f1 (the first audit's recheck), 2026-12-16T20:27Z
+Next step: the same auditor rechecks the full-screen change; on PASS delete this file, mark #247 ready and queue the merge
+Open decisions: none (owner answered D1 at 19:59 UTC, "Flashing-lights warning too")

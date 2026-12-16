@@ -120,18 +120,16 @@ export function makeHost(parts: {
     savesChanged: parts.session.savesChanged,
     saves: (paths) =>
       (['auto', '1', '2', '3'] as const).map((s) => {
-        const found = saves.list().find((row) => row.slot === s)
-        const read = found ? saves.read(s) : undefined
+        // A damaged save with an earlier one is played as that save: the row has its time and play time, no picture.
+        const found = saves.playable().find((row) => row.slot === s)
+        const state = saves.stateOf(s)
+        const read = state === 'reads' ? saves.read(s) : undefined
         const values = read?.ok ? paths.map((path) => readPath(read.value, path)) : []
-        // A slot the list leaves out may still hold a save, from a newer version: it is not empty, and is kept.
-        const holds = saves.exportSlot(s) !== ''
-        const row: SaveRow = {
-          slot: s,
-          empty: !found && !holds,
-          unread: !found && holds,
-          savedAt: found?.savedAt ?? 0,
-          values,
-        }
+        const row: SaveRow = { slot: s, empty: state === 'empty', savedAt: found?.savedAt ?? 0, values }
+        // A save from a newer version is kept for an update and never written over (`unread`); any other is damaged.
+        if (state === 'newer') row.unread = true
+        if (state === 'damaged') row.damaged = true
+        if (found?.earlier) row.earlier = true
         if (found) row.played = found.played
         if (found?.picture) row.picture = found.picture
         return row

@@ -10,7 +10,8 @@ import type { LayoutRow, TouchEdit } from '../remap/screen-types.ts'
 
 /**
  * One row of the saves list: the slot, whether it is empty, when it was saved, and what its details read. `unread` is a
- * slot that holds a save this game cannot read (from a newer version): it is kept, never written over. `played` is the
+ * slot that holds a save from a newer version: it is kept, never written over. `damaged` is a save that cannot be read
+ * for any other reason, and `earlier` says the row's time is the save kept before it, offered in its place. `played` is the
  * ticks played in all (60 a second) and `picture` a small JPEG or WebP data URL of the game as it was saved, both
  * already checked by core; a save made before them has no picture and its `tick` as its play time.
  */
@@ -18,6 +19,8 @@ export type SaveRow = {
   slot: string
   empty: boolean
   unread?: boolean
+  damaged?: boolean
+  earlier?: boolean
   savedAt: number
   values: string[]
   played?: number

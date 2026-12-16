@@ -6,7 +6,7 @@ import { type Serialized, restoreState, serialize } from '../game/serialize.ts'
 import { newest, upgrade } from '../upgrade/upgrade.ts'
 import { type Earlier, type SlotState, createEarlier } from './earlier.ts'
 import { keptPicture, keptPlayed } from './picture.ts'
-import { moveForward, moveSaveForward } from './version.ts'
+import { moveForward, moveSaveForward, newerVersion } from './version.ts'
 
 export type { Earlier, SlotState } from './earlier.ts'
 
@@ -129,6 +129,10 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number, 
       const format = (json as { format?: unknown } | null)?.format
       return { ...upgraded, newer: typeof format === 'number' && format > newest('save') }
     }
+    // A newer version of this game may have changed what a save holds, so it is newer before its shape is checked.
+    const { game: savedFor, version: savedAt } = upgraded.value as { game?: unknown; version?: unknown }
+    if (savedFor === gameId && typeof savedAt === 'number' && savedAt > version)
+      return { ...newerVersion(where), newer: true }
     const checked = fileSchema.safeParse(upgraded.value)
     if (!checked.success)
       return refused(where, 'This is not a save this game can read.', 'Pick another save, or start a new game.')

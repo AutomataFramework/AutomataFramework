@@ -1,5 +1,6 @@
 import { flushSync } from 'svelte'
 import type { Dialog, Words } from '../parts/parts.ts'
+import { savedWhen } from '../saves-screen/saves-screen.ts'
 
 /** The buttons on the screen showing now, in order: what the focus goes back to after a question. */
 export const viewButtons = (root: HTMLElement): HTMLElement[] => [...root.querySelectorAll<HTMLElement>('.view button')]
@@ -48,4 +49,23 @@ export function createAskFirst(options: {
   }
 
   return { askFirst, answerAsked }
+}
+
+/**
+ * The question a damaged save asks when the save before it is kept (step 10): "Load the earlier save" is the main
+ * answer, since the damaged one cannot be played either way; "Not now" changes nothing. Its words follow the language.
+ */
+export function earlierQuestion(
+  word: (name: string, inputs?: Record<string, unknown>) => string,
+  save: () => string,
+  savedAt: number,
+): Question {
+  const when = (): string => savedWhen(savedAt, Date.now(), document.documentElement.lang || 'en', word('today'))
+  return {
+    title: () => word('askEarlier', { save: save() }),
+    body: () => word('askEarlierBody', { when: when() }),
+    keep: 'notNow',
+    yes: 'loadEarlier',
+    main: 'yes',
+  }
 }

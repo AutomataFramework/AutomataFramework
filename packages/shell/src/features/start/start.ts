@@ -375,6 +375,7 @@ async function begin<GameState>(
         : undefined,
     huds,
     session,
+    saves,
     events: setup.events,
     root,
     files,

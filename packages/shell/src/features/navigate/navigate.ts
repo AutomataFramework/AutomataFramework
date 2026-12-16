@@ -1,6 +1,7 @@
 import { flushSync } from 'svelte'
 import { atom } from 'nanostores'
-import { createAskFirst, viewButtons as buttonsIn } from '../ask-first/ask-first.ts'
+import type { createSaves } from '@automataframework/core'
+import { createAskFirst, earlierQuestion, viewButtons as buttonsIn } from '../ask-first/ask-first.ts'
 import type { Events } from '../bus/bus.ts'
 import { somethingWentWrong } from '../error/error.ts'
 import { type createFlow, nextEpisodeName } from '../flow/flow.ts'
@@ -30,6 +31,8 @@ export function createNavigator(options: {
   madeScreen?(name: string): Screen | undefined
   huds: Map<string, Hud>
   session: Session
+  /** The game's saves: why a slot cannot be read, and the save before a damaged one. */
+  saves: Pick<ReturnType<typeof createSaves>, 'stateOf' | 'earlierOf' | 'restoreEarlier'>
   events: Events
   root: HTMLElement
   files: { copyNewest(): void; bringIn(): void }
@@ -167,10 +170,11 @@ export function createNavigator(options: {
       flow.play()
       return true
     }
-    const [why] = read.problems
-    if (why && session.holds(which)) notice.set(`${why.message} ${why.fix}`)
+    if (session.holds(which)) tell(read.problems)
     return false
   }
+  const tell = ([why]: { message: string; fix: string }[]): void =>
+    void (why && notice.set(`${why.message} ${why.fix}`))
 
   const saveName = (slot: string): string =>
     slot === 'auto' ? options.word('autosave') : options.word('slot', { number: slot })
@@ -186,19 +190,36 @@ export function createNavigator(options: {
     return kept
   }
 
+  /**
+   * Plays a slot. A damaged one with the save before it kept asks first, in its own words, and on "Load the earlier
+   * save" puts that save back and plays it; "Not now" changes nothing. The question comes before any file is read.
+   */
+  function play(which: string): void {
+    const go = (): void => void load(which).then((ok) => ok && show())
+    const earlier = options.saves.earlierOf(which)
+    if (!earlier) return go()
+    askFirst(
+      earlierQuestion(options.word, () => saveName(which), earlier.savedAt),
+      () => {
+        const back = options.saves.restoreEarlier(which)
+        session.refreshSaves()
+        return back.ok ? go() : tell(back.problems)
+      },
+    )
+  }
+
   /** The saves list's own events: load a slot, save into one, delete one. True when the event was one of them. */
   function savesEvent(event: string): boolean {
     const [, kind, which = ''] = /^(slot|save-slot|delete-slot)-(.+)$/.exec(event) ?? []
     const named = (word: string): string => options.word(word, { save: saveName(which) })
     if (kind === 'slot') {
-      const play = (): void => void load(which).then((ok) => ok && show())
       if (session.holds(which) && unsaved())
-        askFirst({ title: named('askLoad'), body: 'notSavedBody', keep: 'keepPlaying', yes: 'load' }, play)
-      else play()
+        askFirst({ title: named('askLoad'), body: 'notSavedBody', keep: 'keepPlaying', yes: 'load' }, () => play(which))
+      else play(which)
     } else if (kind === 'save-slot') {
       if (!session.holds(which)) saveInto(which)
-      // A save from a newer version of the game is never written over: its card cannot be pressed.
-      else if (session.reads(which))
+      // A save from a newer version of the game is never written over: its card cannot be pressed. A damaged one may be.
+      else if (options.saves.stateOf(which) !== 'newer')
         askFirst({ title: named('askSaveOver'), body: 'askSaveOverBody', keep: 'keepIt', yes: 'saveOverIt' }, () =>
           saveInto(which),
         )
@@ -274,7 +295,7 @@ export function createNavigator(options: {
     if (event === 'main-menu' && unsaved() && !flow.place().play && flow.handles('main-menu')) return leave()
     if (event === 'continue' && !flow.handles('continue')) {
       const newest = session.newestSave()
-      return void (newest && load(newest).then((ok) => ok && show()))
+      return void (newest && play(newest))
     }
     // Only on the next-episode screen is `next-episode` the shell's; a game may use the name for its own button elsewhere.
     if (event === 'next-episode' && flow.place().screen === nextEpisodeName && !session.canPlayNext()) return

@@ -177,6 +177,7 @@ test('stateOf says empty, reads, newer or damaged, and an unknown slot is empty'
     ['a save this game wrote', JSON.stringify(saved), 'reads'],
     ['a newer version of the game', JSON.stringify({ ...saved, version: 999 }), 'newer'],
     ['a newer save file format', JSON.stringify({ ...saved, format: 2 }), 'newer'],
+    ['a newer version that changed the shape', JSON.stringify({ ...saved, version: 9, state: {} }), 'newer'],
     ['text that is not JSON', '{"format": 1, "stat', 'damaged'],
     ['JSON that is not a save', '{"hello": 1}', 'damaged'],
     ['a save file with no state', JSON.stringify({ format: 1, game: 'my-game', state: 5 }), 'damaged'],

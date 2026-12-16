@@ -8,6 +8,8 @@
 /** @typedef {{}} ArrowsInputs */
 /** @typedef {{ save: NonNullable<unknown> }} Askdelete1Inputs */
 /** @typedef {{}} Askdeletebody2Inputs */
+/** @typedef {{ save: NonNullable<unknown> }} Askearlier1Inputs */
+/** @typedef {{ when: NonNullable<unknown> }} Askearlierbody2Inputs */
 /** @typedef {{}} Askleave1Inputs */
 /** @typedef {{ save: NonNullable<unknown> }} Askload1Inputs */
 /** @typedef {{}} Askmainmenu2Inputs */
@@ -45,6 +47,7 @@
 /** @typedef {{}} Devicepad1Inputs */
 /** @typedef {{}} Devicetouch1Inputs */
 /** @typedef {{}} DoneInputs */
+/** @typedef {{}} Earliersavekept2Inputs */
 /** @typedef {{}} EffectsInputs */
 /** @typedef {{}} EmptyInputs */
 /** @typedef {{}} Episodecomingsoon2Inputs */
@@ -107,6 +110,7 @@
 /** @typedef {{}} Leftstickup2Inputs */
 /** @typedef {{}} LessInputs */
 /** @typedef {{}} LoadInputs */
+/** @typedef {{}} Loadearlier1Inputs */
 /** @typedef {{}} LoadingInputs */
 /** @typedef {{}} LoseInputs */
 /** @typedef {{}} Mainmenu1Inputs */
@@ -135,6 +139,7 @@
 /** @typedef {{}} Nextlayout1Inputs */
 /** @typedef {{}} Nographicscard2Inputs */
 /** @typedef {{}} Nomoreepisodes2Inputs */
+/** @typedef {{}} Notnow1Inputs */
 /** @typedef {{}} Notsavedbody2Inputs */
 /** @typedef {{}} Nothingsaved1Inputs */
 /** @typedef {{ action: NonNullable<unknown>, input: NonNullable<unknown> }} Nowon1Inputs */
@@ -202,6 +207,7 @@
 /** @typedef {{ action: NonNullable<unknown> }} Rowback1Inputs */
 /** @typedef {{}} SaveInputs */
 /** @typedef {{}} Savebroughtin2Inputs */
+/** @typedef {{}} Savedamaged1Inputs */
 /** @typedef {{}} Savenotread2Inputs */
 /** @typedef {{}} Saveoverit2Inputs */
 /** @typedef {{}} Savepicture1Inputs */
@@ -270,6 +276,8 @@ export const anykey1: (inputs: Anykey1Inputs) => LocalizedString;
 export const arrows: (inputs: ArrowsInputs) => LocalizedString;
 export const askdelete1: (inputs: Askdelete1Inputs) => LocalizedString;
 export const askdeletebody2: (inputs: Askdeletebody2Inputs) => LocalizedString;
+export const askearlier1: (inputs: Askearlier1Inputs) => LocalizedString;
+export const askearlierbody2: (inputs: Askearlierbody2Inputs) => LocalizedString;
 export const askleave1: (inputs: Askleave1Inputs) => LocalizedString;
 export const askload1: (inputs: Askload1Inputs) => LocalizedString;
 export const askmainmenu2: (inputs: Askmainmenu2Inputs) => LocalizedString;
@@ -307,6 +315,7 @@ export const deviceinuse2: (inputs: Deviceinuse2Inputs) => LocalizedString;
 export const devicepad1: (inputs: Devicepad1Inputs) => LocalizedString;
 export const devicetouch1: (inputs: Devicetouch1Inputs) => LocalizedString;
 export const done: (inputs: DoneInputs) => LocalizedString;
+export const earliersavekept2: (inputs: Earliersavekept2Inputs) => LocalizedString;
 export const effects: (inputs: EffectsInputs) => LocalizedString;
 export const empty: (inputs: EmptyInputs) => LocalizedString;
 export const episodecomingsoon2: (inputs: Episodecomingsoon2Inputs) => LocalizedString;
@@ -369,6 +378,7 @@ export const leftstickright2: (inputs: Leftstickright2Inputs) => LocalizedString
 export const leftstickup2: (inputs: Leftstickup2Inputs) => LocalizedString;
 export const less: (inputs: LessInputs) => LocalizedString;
 export const load: (inputs: LoadInputs) => LocalizedString;
+export const loadearlier1: (inputs: Loadearlier1Inputs) => LocalizedString;
 export const loading: (inputs: LoadingInputs) => LocalizedString;
 export const lose: (inputs: LoseInputs) => LocalizedString;
 export const mainmenu1: (inputs: Mainmenu1Inputs) => LocalizedString;
@@ -397,6 +407,7 @@ export const nextepisodeis2: (inputs: Nextepisodeis2Inputs) => LocalizedString;
 export const nextlayout1: (inputs: Nextlayout1Inputs) => LocalizedString;
 export const nographicscard2: (inputs: Nographicscard2Inputs) => LocalizedString;
 export const nomoreepisodes2: (inputs: Nomoreepisodes2Inputs) => LocalizedString;
+export const notnow1: (inputs: Notnow1Inputs) => LocalizedString;
 export const notsavedbody2: (inputs: Notsavedbody2Inputs) => LocalizedString;
 export const nothingsaved1: (inputs: Nothingsaved1Inputs) => LocalizedString;
 export const nowon1: (inputs: Nowon1Inputs) => LocalizedString;
@@ -464,6 +475,7 @@ export const rightstickup2: (inputs: Rightstickup2Inputs) => LocalizedString;
 export const rowback1: (inputs: Rowback1Inputs) => LocalizedString;
 export const save: (inputs: SaveInputs) => LocalizedString;
 export const savebroughtin2: (inputs: Savebroughtin2Inputs) => LocalizedString;
+export const savedamaged1: (inputs: Savedamaged1Inputs) => LocalizedString;
 export const savenotread2: (inputs: Savenotread2Inputs) => LocalizedString;
 export const saveoverit2: (inputs: Saveoverit2Inputs) => LocalizedString;
 export const savepicture1: (inputs: Savepicture1Inputs) => LocalizedString;
@@ -537,6 +549,12 @@ export type Askdelete1Inputs = {
     save: NonNullable<unknown>;
 };
 export type Askdeletebody2Inputs = {};
+export type Askearlier1Inputs = {
+    save: NonNullable<unknown>;
+};
+export type Askearlierbody2Inputs = {
+    when: NonNullable<unknown>;
+};
 export type Askleave1Inputs = {};
 export type Askload1Inputs = {
     save: NonNullable<unknown>;
@@ -580,6 +598,7 @@ export type Deviceinuse2Inputs = {};
 export type Devicepad1Inputs = {};
 export type Devicetouch1Inputs = {};
 export type DoneInputs = {};
+export type Earliersavekept2Inputs = {};
 export type EffectsInputs = {};
 export type EmptyInputs = {};
 export type Episodecomingsoon2Inputs = {};
@@ -653,6 +672,7 @@ export type Leftstickright2Inputs = {};
 export type Leftstickup2Inputs = {};
 export type LessInputs = {};
 export type LoadInputs = {};
+export type Loadearlier1Inputs = {};
 export type LoadingInputs = {};
 export type LoseInputs = {};
 export type Mainmenu1Inputs = {};
@@ -681,6 +701,7 @@ export type Nextepisodeis2Inputs = {};
 export type Nextlayout1Inputs = {};
 export type Nographicscard2Inputs = {};
 export type Nomoreepisodes2Inputs = {};
+export type Notnow1Inputs = {};
 export type Notsavedbody2Inputs = {};
 export type Nothingsaved1Inputs = {};
 export type Nowon1Inputs = {
@@ -772,6 +793,7 @@ export type Rowback1Inputs = {
 };
 export type SaveInputs = {};
 export type Savebroughtin2Inputs = {};
+export type Savedamaged1Inputs = {};
 export type Savenotread2Inputs = {};
 export type Saveoverit2Inputs = {};
 export type Savepicture1Inputs = {};

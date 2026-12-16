@@ -214,6 +214,74 @@ test('13: "Save your game" lists Save 1 to 3 in slot order, never the Autosave, 
   await copy.close()
 })
 
+/** A save half-written: the page closed while it was being kept. */
+const half = (text: string): string => text.slice(0, Math.floor(text.length / 2))
+
+/**
+ * Board 2 of step 10's mockup: the Autosave damaged with the save before it kept, Save 1 from a newer version, Save 2 a
+ * save that reads, and Save 3 damaged with nothing earlier (step 10, criterion 5).
+ */
+async function seedDamaged(page: Page): Promise<void> {
+  const good = (slot: string, savedAt: number, stars: number): string =>
+    JSON.stringify(fileOf({ slot, savedAt, stars }))
+  const keys: Record<string, string> = {
+    'automata:test-game:save:auto': half(good('auto', today - 10_000, 9)),
+    'automata:test-game:save:auto:before': good('auto', today - 120_000, 4),
+    'automata:test-game:save:1': JSON.stringify(fileOf({ slot: '1', savedAt: today, stars: 1, version: 999 })),
+    'automata:test-game:save:2': good('2', today - 60_000, 5),
+    'automata:test-game:save:3': half(good('3', today - 30_000, 7)),
+  }
+  await page.addInitScript((all) => {
+    if (sessionStorage.getItem('seeded') === '1') return
+    sessionStorage.setItem('seeded', '1')
+    for (const [name, text] of Object.entries(all)) localStorage.setItem(name, text)
+  }, keys)
+}
+
+test('6: a damaged save says so, apart from a newer one', async ({ page, served }) => {
+  const copy = await withSaveList(served.built)
+  await seedDamaged(page)
+  await open(page, copy.url)
+  await toSaves(page)
+  // The saves that play come first (the Autosave pinned, by its earlier save's time), then the rest that hold something.
+  expect(await namesOf(page)).toEqual([
+    'Autosave This save is damaged. An earlier save is kept.',
+    expect.stringMatching(/^Save 2 Stars 5 · /),
+    'Save 1 From a newer version of the game',
+    'Save 3 This save is damaged.',
+  ])
+  await expect(cards(page).nth(0)).toBeEnabled()
+  await expect(cards(page).nth(0)).toHaveClass(/primary/)
+  await expect(cards(page).nth(1)).toBeEnabled()
+  await expect(cards(page).nth(2)).toBeDisabled()
+  await expect(cards(page).nth(3)).toBeDisabled()
+  // The damaged and the newer cards show the dashed box, and each card keeps its bin.
+  for (const at of [0, 2, 3])
+    // oxlint-disable-next-line no-await-in-loop -- one card at a time
+    await expect(cards(page).nth(at).locator('.empty-box')).toHaveCount(1)
+  for (const name of ['Delete Autosave', 'Delete Save 1', 'Delete Save 2', 'Delete Save 3'])
+    // oxlint-disable-next-line no-await-in-loop -- one bin at a time
+    await expect(page.getByRole('button', { name, exact: true })).toHaveCount(1)
+  await test.info().attach('your-saves-damaged', { body: await page.screenshot(), contentType: 'image/png' })
+
+  // On "Save your game" a damaged slot can be saved over; a newer one still cannot. The main look is on the damaged
+  // slot with nothing earlier: it has no time, so it is the oldest.
+  await send(page, 'back')
+  await send(page, 'save-cards-pick')
+  await screenIs(page, 'save-cards-pick')
+  expect(await namesOf(page)).toEqual([
+    'Save 1 From a newer version of the game',
+    expect.stringMatching(/^Save 2 Stars 5 · /),
+    'Save 3 This save is damaged.',
+  ])
+  await expect(cards(page).nth(0)).toBeDisabled()
+  await expect(cards(page).nth(1)).toBeEnabled()
+  await expect(cards(page).nth(2)).toBeEnabled()
+  await expect(cards(page).nth(2)).toHaveClass(/primary/)
+  await test.info().attach('save-your-game-damaged', { body: await page.screenshot(), contentType: 'image/png' })
+  await copy.close()
+})
+
 type Box = { x: number; y: number; width: number; height: number; name: string }
 
 /** What is wrong with the screen showing (criterion 7): words cut off, parts overlapping, a short card, a squashed picture. */
@@ -350,6 +418,96 @@ test('7: at each size, text size and language, with the letters on and off, noth
           }
         }
   }
+  expect(found).toEqual([])
+  await copy.close()
+})
+
+/** What is wrong with the question showing: a part outside the dialog or the page, or a word broken over lines. */
+const questionProblems = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const problems: string[] = []
+    const modal = document.querySelector('.automata-shell .modal')
+    if (!modal) return ['no question']
+    const outer = modal.getBoundingClientRect()
+    const view = { left: 0, top: 0, right: innerWidth, bottom: innerHeight }
+    // oxlint-disable-next-line consistent-function-scoping -- it runs in the page, so it must be written inside it
+    const inside = (box: DOMRect, room: { left: number; top: number; right: number; bottom: number }): boolean =>
+      box.left >= room.left - 1 &&
+      box.right <= room.right + 1 &&
+      box.top >= room.top - 1 &&
+      box.bottom <= room.bottom + 1
+    for (const part of modal.querySelectorAll('h1, h2, p, button')) {
+      const box = part.getBoundingClientRect()
+      const name = (part.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40)
+      if (!inside(box, outer) || !inside(box, view)) problems.push(`cut off: "${name}"`)
+      if (part.scrollWidth > part.clientWidth + 1) problems.push(`spills sideways: "${name}"`)
+      const walker = document.createTreeWalker(part, NodeFilter.SHOW_TEXT)
+      for (let text = walker.nextNode(); text; text = walker.nextNode())
+        for (const word of (text.textContent ?? '').matchAll(/\S+/g)) {
+          const range = document.createRange()
+          range.setStart(text, word.index)
+          range.setEnd(text, word.index + word[0].length)
+          const tops = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top / 4)))
+          if (tops.size > 1) problems.push(`a word broken over lines: "${word[0]}" in "${name}"`)
+        }
+    }
+    const buttons = [...modal.querySelectorAll('button')].map((button) => button.getBoundingClientRect())
+    for (const [i, a] of buttons.entries())
+      for (const b of buttons.slice(i + 1))
+        if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)
+          problems.push('two answers overlap')
+    return problems
+  })
+
+test('7: the damaged cards and their question are whole at each size, text size and language, in the 212 px box', async ({
+  page,
+  served,
+}, info) => {
+  test.setTimeout(300_000)
+  const copy = await withSaveList(served.built)
+  await seedDamaged(page)
+  await open(page, copy.url)
+  const sizes = [page.viewportSize()]
+  // The small phone upright, and sideways in a real example's 212 px game box (640 by 360).
+  if (info.project.name === 'small-phone') sizes.push({ width: 640, height: 360 }, { width: 640, height: 212 })
+  const found: string[] = []
+  // oxlint-disable no-await-in-loop -- one look after the other, each measured after a reload
+  for (const size of sizes)
+    for (const [language, textSize, readableFont] of [
+      ['en', 0, false],
+      ['en', 2, true],
+      ['es', 0, false],
+      ['es', 2, true],
+    ] as const) {
+      if (size) await page.setViewportSize(size)
+      await page.evaluate(
+        ([lang, text, font]) => {
+          const key = 'automata:test-game:settings'
+          const kept = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, unknown>
+          localStorage.setItem(key, JSON.stringify({ ...kept, language: lang, textSize: text, readableFont: font }))
+        },
+        [language, textSize, readableFont] as const,
+      )
+      await page.reload()
+      await reopened(page)
+      await send(page, 'skip')
+      await send(page, 'continue')
+      await screenIs(page, 'saves')
+      await page.evaluate(() => document.fonts.ready)
+      await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+      const at = `${size?.width}x${size?.height} ${language} text ${textSize}${readableFont ? ' letters' : ''}`
+      for (const problem of await layoutProblems(page)) found.push(`${at} list: ${problem}`)
+      await info.attach(`${at} list`, { body: await page.screenshot(), contentType: 'image/png' })
+      await send(page, 'slot-auto')
+      await expect(page.getByRole('dialog')).toBeVisible()
+      await page.evaluate(() => document.fonts.ready)
+      await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+      for (const problem of await questionProblems(page)) found.push(`${at} question: ${problem}`)
+      await info.attach(`${at} question`, { body: await page.screenshot(), contentType: 'image/png' })
+      await send(page, 'ask-no')
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+    }
+  // oxlint-enable no-await-in-loop
   expect(found).toEqual([])
   await copy.close()
 })

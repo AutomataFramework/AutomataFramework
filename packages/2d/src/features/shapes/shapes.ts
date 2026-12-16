@@ -1,3 +1,4 @@
+import { length2D } from '@automataframework/core'
 import { Texture } from 'pixi.js'
 import { frameCounter } from '../frame-count/frame-count.ts'
 import { paintOf } from '../renderer/color.ts'
@@ -55,6 +56,14 @@ export function drawCircle2D(x: number, y: number, radius: number, color = '#fff
 export function drawLine2D(x1: number, y1: number, x2: number, y2: number, color = '#ffffff'): void {
   const dx = x2 - x1
   const dy = y2 - y1
-  shape(Texture.WHITE, color, (x1 + x2) / 2 + 0.5, (y1 + y2) / 2 + 0.5, Math.hypot(dx, dy) + 1, 1, Math.atan2(dy, dx))
+  shape(
+    Texture.WHITE,
+    color,
+    (x1 + x2) / 2 + 0.5,
+    (y1 + y2) / 2 + 0.5,
+    length2D({ x: dx, y: dy }) + 1,
+    1,
+    Math.atan2(dy, dx),
+  )
   frameCounter.count('line')
 }

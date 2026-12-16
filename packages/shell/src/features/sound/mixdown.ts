@@ -1,4 +1,4 @@
-import type { Ask } from '@automataframework/core'
+import { type Ask, secondsFromTicks } from '@automataframework/core'
 
 // A round's sounds mixed down into one, for its video: what the game's mixer would have played, tick by tick.
 
@@ -21,7 +21,7 @@ export function soundPlan(asks: Ask[][], levels: Levels): Played[] {
   const tracks: Partial<Record<'music' | 'background', Played>> = {}
   const looping = new Set<string>()
   asks.forEach((asked, tick) => {
-    const at = tick / 60
+    const at = secondsFromTicks(tick)
     for (const ask of asked) {
       if ('track' in ask) {
         const playing = tracks[ask.track]
@@ -56,7 +56,7 @@ export async function mixDown(
   buffer: (id: string) => AudioBuffer | undefined,
   ticks: number,
 ) {
-  const audio = new OfflineAudioContext(2, Math.max(1, Math.ceil((ticks / 60) * sampleRate)), sampleRate)
+  const audio = new OfflineAudioContext(2, Math.max(1, Math.ceil(secondsFromTicks(ticks) * sampleRate)), sampleRate)
   for (const played of plan) {
     const samples = buffer(played.id)
     if (!samples) continue

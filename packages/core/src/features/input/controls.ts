@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ticksFromSeconds } from '../timers/timers.ts'
 
 /** What one thing a player can do. A stick action's `keys` are four: left, right, up, down. */
 export type Action = {
@@ -56,8 +57,6 @@ export type Bindings = {
   early?: Record<string, number>
 }
 
-/** The ticks in a second: an early time in seconds becomes whole ticks. */
-const ticksPerSecond = 60
 /** The longest early time a layout may give, in seconds. */
 const longestEarly = 0.5
 
@@ -194,10 +193,7 @@ export function layoutBindings(controls: Controls, layoutId: string): Bindings[]
   const chosen = controls.layouts?.find((one) => one.id === layoutId)
   const first = all[0]
   if (!chosen || !first) return all
-  const early = Object.entries(chosen.early ?? {}).map(([action, seconds]) => [
-    action,
-    Math.round(seconds * ticksPerSecond),
-  ])
+  const early = Object.entries(chosen.early ?? {}).map(([action, seconds]) => [action, ticksFromSeconds(seconds)])
   all[0] = {
     keys: over(first.keys, chosen.keys),
     pad: over(first.pad, chosen.pad),

@@ -1,3 +1,4 @@
+import { ticksPerSecond } from '@automataframework/core'
 import { clock } from '../replay/viewer.ts'
 
 /**
@@ -6,8 +7,9 @@ import { clock } from '../replay/viewer.ts'
  */
 const bitsPerPixel = 0.15
 
-/** The video's bit rate for a canvas of this many pixels at 60 frames a second. */
-export const bitrateFor = (width: number, height: number): number => Math.round(width * height * 60 * bitsPerPixel)
+/** The video's bit rate for a canvas of this many pixels at one frame a tick (60 a second). */
+export const bitrateFor = (width: number, height: number): number =>
+  Math.round(width * height * ticksPerSecond * bitsPerPixel)
 
 const two = (value: number): string => String(value).padStart(2, '0')
 

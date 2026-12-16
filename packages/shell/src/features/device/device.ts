@@ -1,3 +1,4 @@
+import { distance2D } from '@automataframework/core'
 import { type ReadableAtom, atom } from 'nanostores'
 
 /** What the page has now: keys, a pad in use, a touch screen. A screen's part can follow each (`when`). */
@@ -70,7 +71,7 @@ export function watchDevice(options: {
       const now = device.get()
       if (now !== 'touch' && now !== 'pad') return
       if (!anchor) anchor = { x: move.clientX, y: move.clientY }
-      else if (Math.hypot(move.clientX - anchor.x, move.clientY - anchor.y) >= mouseMovePixels) use('mouse')
+      else if (distance2D({ x: move.clientX, y: move.clientY }, anchor) >= mouseMovePixels) use('mouse')
     },
   }
   const listeners = Object.entries(heard).map(([type, run]) => {

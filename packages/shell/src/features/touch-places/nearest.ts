@@ -1,3 +1,4 @@
+import { distance2D } from '@automataframework/core'
 /** An on-screen control where it is drawn: its middle and its radius, in pixels. */
 export type Spot = { x: number; y: number; radius: number }
 
@@ -8,7 +9,7 @@ export type Spot = { x: number; y: number; radius: number }
  * goes to the control listed first.
  */
 export function controlMeant(point: [number, number], controls: Spot[]): number | undefined {
-  const edges = controls.map((spot) => Math.hypot(point[0] - spot.x, point[1] - spot.y) - spot.radius)
+  const edges = controls.map((spot) => distance2D({ x: point[0], y: point[1] }, spot) - spot.radius)
   let meant: number | undefined
   edges.forEach((edge, at) => {
     const ring = controls[at]?.radius ?? 0

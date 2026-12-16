@@ -1,9 +1,30 @@
-eb0adbc FAIL: 1 important
+3e64884 PASS
 
-- Task: review of Framework #238 (step 10 design round I2, fix A), lane 2, round 2 of at most 2.
-- Last commit judged: eb0adbc on `claude/project-thread-n4uj8q` (base main 6fe6b5d). Written 09:34 UTC 2026-12-16.
-- Next step: the builder takes two lines out of the shell's screens part (I3); a recheck then reads that diff and CI.
-- Open decisions: none for the owner, unless the builder asks to raise the budget instead (the owner's call).
+- Task: review of Framework #238 (step 10 design round I2, fix A), lane 2; the narrow third look the coordinator agreed.
+- Last commit judged: 3e64884 on `claude/project-thread-n4uj8q` (base main 6fe6b5d). Written 09:51 UTC 2026-12-16.
+- Next step: the builder cherry-picks this file and queues the merge; the design round takes its last look.
+- Open decisions: none. For the owner's screens page: the refusal's new words, "Not in your edition.".
+
+## Recheck at 3e64884
+
+Old line: `eb0adbc FAIL: 1 important`. Read: the fix diff eb0adbc..3e64884 (`Screen.svelte`, `episodes.spec.ts`, this
+audit).
+
+- **I3 fixed.** `node scripts/check-line-budgets.ts` at 3e64884: "shell/screens 599 of 600". No budget changed.
+  `Screen.svelte`'s pin is the same rule on two lines (`lists`, then `pinned`): a list screen pins its main button,
+  else the button that says `pinned: true`. `tests/scripts/check-line-budgets.test.ts` and the next-episode unit
+  tests: 18 pass, 0 fail here.
+- A miss of round 2, found by CI, not by this review: at eb0adbc `browser 9 of 10` was still running when the audit
+  was written, and it then failed `episodes.spec.ts` line 110, which looked for the old refusal words. The case now
+  looks for "Not in your edition."; the body names it under "Changed checks" and adds the file to Reaches.
+- CI at 3e64884, run 49766611827, read 09:51 UTC, every job ended: private-names, rules, plan, commit-authors,
+  budgets, build, typecheck, lint, test, browser 1 to 10 of 10, browser-all and gate, all success. WebKit (the tablet
+  profile) ran in those ten browser jobs. Workflows `preview` (49766611993) and `commit-authors` (49766611987):
+  success. The body ends "Requested by **McThayDT**".
+- Edge cases stand as measured at eb0adbc below: the diff since changes no behaviour (the same pin rule, one test's
+  words).
+- Still open, never blocking: N2 (the splash says a text item's words without `fills`), and what the body leaves for
+  row 10-cue on the upright 360 by 203 picture.
 
 ## Recheck at eb0adbc
 

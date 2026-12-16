@@ -203,7 +203,8 @@ test('C4: the HUD shows each value the frame it changes, from setKey or in place
           if (truth !== last) changes += 1
           last = truth
           frames += 1
-          if (frames < 110) requestAnimationFrame(look)
+          // 110 frames, or fewer on a slow device: stop with four seconds left, so the level is still on for the looks.
+          if (frames < 110 && now.seconds > 4) requestAnimationFrame(look)
           else {
             automata.feed(null)
             done({ frames, wrong, sets: automata.hud().sets - startSets, changes, score: now.score })

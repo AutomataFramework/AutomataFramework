@@ -1,3 +1,4 @@
+import { clamp } from '@automataframework/core'
 import { atom } from 'nanostores'
 
 type Listed = { content?: { path?: unknown }[]; assets?: { path?: unknown }[] }
@@ -17,7 +18,7 @@ export function createLoading() {
   let total = 0
   const count = (path: string): void => {
     arrived.add(path)
-    if (total > 0) progress.set(Math.max(progress.get(), Math.min(1, arrived.size / total)))
+    if (total > 0) progress.set(clamp(arrived.size / total, progress.get(), 1))
   }
   return {
     progress,

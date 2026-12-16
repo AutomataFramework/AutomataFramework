@@ -1,4 +1,4 @@
-import type { Ask, Game, State } from '@automataframework/core'
+import { type Ask, type Game, type State, secondsFromTicks, ticksPerSecond } from '@automataframework/core'
 import { atom } from 'nanostores'
 import type { Files, Film } from '../host/host.ts'
 import type { ReplayPort, Viewer } from '../replay/viewer.ts'
@@ -84,7 +84,7 @@ export function createFilm<GameState>(parts: {
       codec: 'avc',
       quality: new kit.Quality({ bitrate: bitrateFor(width, height) }),
     })
-    output.addVideoTrack(video, { frameRate: 60 })
+    output.addVideoTrack(video, { frameRate: ticksPerSecond })
     const codec = await kit.getFirstEncodableAudioCodec(['aac', 'opus'], { numberOfChannels: 2, sampleRate })
     const sound = codec ? new kit.AudioBufferSource({ codec, quality: new kit.Quality('high') }) : undefined
     if (sound) output.addAudioTrack(sound)
@@ -104,7 +104,7 @@ export function createFilm<GameState>(parts: {
       draw()
       frame.copy()
       // oxlint-disable-next-line no-await-in-loop -- one frame at a time, as the encoder takes them
-      await video.add(done / 60, 1 / 60)
+      await video.add(secondsFromTicks(done), secondsFromTicks(1))
       saving.set({ done: done + 1, all })
       // oxlint-disable-next-line no-await-in-loop
       if (done % framesAWait === 0) await new Promise((wait) => setTimeout(wait))
@@ -126,7 +126,7 @@ export function createFilm<GameState>(parts: {
         return
       }
       const { width, height } = stage.canvas
-      const size = { width: even(width), height: even(height), frameRate: 60 }
+      const size = { width: even(width), height: even(height), frameRate: ticksPerSecond }
       canVideo.set(
         await loaded()
           .then((kit) => kit.canEncodeVideo('avc', size))

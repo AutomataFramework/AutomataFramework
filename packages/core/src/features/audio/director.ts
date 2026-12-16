@@ -1,3 +1,4 @@
+import { clamp } from '../maths/numbers.ts'
 /** How long music or background sound takes to fade in or out, in seconds. */
 export const fadeSeconds = 1.5
 
@@ -8,9 +9,9 @@ export const fadeSeconds = 1.5
  * up at the angle of its level, so it never jumps.
  */
 export function fadeLevel(from: number, to: number, progress: number): number {
-  const start = Math.asin(Math.min(1, Math.max(0, from)))
-  const end = Math.asin(Math.min(1, Math.max(0, to)))
-  return Math.sin(start + (end - start) * Math.min(1, Math.max(0, progress)))
+  const start = Math.asin(clamp(from))
+  const end = Math.asin(clamp(to))
+  return Math.sin(start + (end - start) * clamp(progress))
 }
 
 export type TrackOptions = {

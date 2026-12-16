@@ -1,4 +1,4 @@
-import type { Change } from '@automataframework/core'
+import { type Change, clamp } from '@automataframework/core'
 import { debugFrame } from '../debug-frame/frame.ts'
 
 /** What the debug window shows, read fresh each frame. */
@@ -36,7 +36,7 @@ export type DebugActions = {
 }
 
 /** The Speed line's value: the speed as a whole percent, held between 1% and 10 times. */
-export const speedPercent = (speed: number): number => Math.min(1000, Math.max(1, Math.round(speed * 100)))
+export const speedPercent = (speed: number): number => clamp(Math.round(speed * 100), 1, 1000)
 
 /** True when the page's address asks for the debug window: `?debug`. */
 export const wantsDebug = (search: string): boolean => new URLSearchParams(search).has('debug')

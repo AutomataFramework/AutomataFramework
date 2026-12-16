@@ -1,3 +1,4 @@
+import { clamp } from '../maths/numbers.ts'
 import type { Context as GameContext } from '../context/context.ts'
 import { type Order, createDirector, fadeLevel } from './director.ts'
 import { type QueuedSound, type QueuedTrack, takeSounds } from './queue.ts'
@@ -169,7 +170,7 @@ export function createAudio() {
       looping.delete(id)
     },
     setGain(bus: Bus, value: number): void {
-      levels[bus] = Math.min(1, Math.max(0, value))
+      levels[bus] = clamp(value)
       apply(bus)
     },
     mute(on: boolean): void {

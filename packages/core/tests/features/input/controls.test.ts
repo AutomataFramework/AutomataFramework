@@ -51,6 +51,14 @@ test('touchStick: none reads as fixed, "floating" is kept, any other word is nam
   expect(found?.message).toContain('"touchStick"')
 })
 
+test('"touch": false is kept, so the shell gives that action no standing touch button; no word means a button', () => {
+  const read = (touch: unknown) => schema()?.safeParse({ ...controls, actions: [{ ...controls.actions[1], touch }] })
+  expect((read(false)?.data as Controls | undefined)?.actions[0]?.touch).toBe(false)
+  expect((read(true)?.data as Controls | undefined)?.actions[0]?.touch).toBe(true)
+  expect((schema()?.safeParse(controls).data as Controls | undefined)?.actions[1]?.touch).toBeUndefined()
+  expect(read('no')?.success).toBe(false)
+})
+
 test("default bindings: one per player, each player's own keys where given, nothing set to tap", () => {
   const [one, two] = defaultBindings(controls)
   expect(one).toEqual({

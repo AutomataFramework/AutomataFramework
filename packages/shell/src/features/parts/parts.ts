@@ -1,4 +1,5 @@
 import { type ReadableAtom, atom } from 'nanostores'
+import { type Clock, pageClock } from './clock.ts'
 
 /** A button on a pop-up: its word and what it does. */
 export type PopupAction = { label: string; does(): void }
@@ -16,12 +17,6 @@ export type Dialog = {
 }
 /** A message name, or words written out and written again as a language's words arrive ("Back to English"). */
 export type Words = string | (() => string)
-type Timer = { set(run: () => void, ms: number): unknown; clear(id: unknown): void }
-
-const browserTimer: Timer = {
-  set: (run, ms) => setTimeout(run, ms),
-  clear: (id) => clearTimeout(id as ReturnType<typeof setTimeout>),
-}
 /** How long a pop-up with no button stays. */
 const stays = 5000
 /** More than this many at once and the oldest leaves. */
@@ -31,21 +26,22 @@ const most = 3
  * The screen parts the shell and its screens share: pop-ups (Event Queue: anyone says, the page shows) and dialogs
  * (one at a time, the rest wait in line). Both are Nano Stores the Svelte parts draw.
  */
-export function createParts(timer: Timer = browserTimer) {
+export function createParts(clock: Clock = pageClock) {
   const popups = atom<Popup[]>([])
   const dialog = atom<Dialog | null>(null)
-  const timers = new Map<number, unknown>()
+  // Each pop-up with no button: the way to call off its leaving, or null while held.
+  const timers = new Map<number, (() => void) | null>()
   let held = false
   const leaveLater = (id: number): void =>
     void timers.set(
       id,
-      timer.set(() => remove(id), stays),
+      clock.wait(stays, () => remove(id)),
     )
   const waiting: { dialog: Dialog; done(answer: string): void }[] = []
   let next = 1
 
   const remove = (id: number): void => {
-    timer.clear(timers.get(id))
+    timers.get(id)?.()
     timers.delete(id)
     popups.set(popups.get().filter((p) => p.id !== id))
   }
@@ -68,7 +64,7 @@ export function createParts(timer: Timer = browserTimer) {
       const all = [...popups.get(), { id, word, ...(inputs ? { inputs } : {}), ...(action ? { action } : {}) }]
       for (const old of all.slice(0, Math.max(0, all.length - most))) remove(old.id)
       popups.set(all.slice(-most))
-      if (!action) timers.set(id, held ? null : timer.set(() => remove(id), stays))
+      if (!action) timers.set(id, held ? null : clock.wait(stays, () => remove(id)))
     },
     /**
      * Holds the pop-ups with no button while they wait to be seen (no room for them in play), and lets them go: each
@@ -78,7 +74,7 @@ export function createParts(timer: Timer = browserTimer) {
       if (on === held) return
       held = on
       for (const id of timers.keys()) {
-        timer.clear(timers.get(id))
+        timers.get(id)?.()
         if (on) timers.set(id, null)
         else leaveLater(id)
       }

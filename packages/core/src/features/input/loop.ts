@@ -1,7 +1,9 @@
+import { clamp } from '../maths/numbers.ts'
+import { ticksPerSecond } from '../timers/timers.ts'
 /** What the loop needs from the browser. A test hands in its own. */
 export type LoopEnv = { frame(callback: (time: number) => void): number; cancel(id: number): void }
 
-const stepMs = 1000 / 60
+const stepMs = 1000 / ticksPerSecond
 // A frame that comes late (a hidden tab, a long pause) counts as at most this long, so nothing runs a burst of missed steps.
 const longestFrameMs = 100
 // Game speed is held between these: a hundredth, and ten times.
@@ -29,7 +31,7 @@ export function startLoop(
 
   const frame = (time: number): void => {
     id = undefined
-    const speed = Math.min(fastestSpeed, Math.max(slowestSpeed, run.speed?.() ?? 1))
+    const speed = clamp(run.speed?.() ?? 1, slowestSpeed, fastestSpeed)
     owed += Math.min(longestFrameMs, last === undefined ? 0 : time - last) * speed
     last = time
     try {

@@ -28,5 +28,19 @@
   "dash": "Dash",
   "skill": "Skill",
   "block": "Block",
-  "spellcasting": "Spellcasting"
+  "spellcasting": "Spellcasting",
+  "look": "Look",
+  "open": "Open",
+  "lock": "Lock",
+  "push": "Push",
+  "paint": "Paint",
+  "nameIt": "Name it",
+  "break": "Break",
+  "read": "Read",
+  "turnIt": "Turn it",
+  "lift": "Lift",
+  "kick": "Kick",
+  "chest": "Chest",
+  "sign": "Sign",
+  "box": "Box"
 }

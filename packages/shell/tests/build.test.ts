@@ -33,6 +33,13 @@ describe('the built shell', async () => {
     expect(code.includes('tailwindcss v4')).toBe(true)
   })
 
+  // Step 10a, edge case "a slow or failed network": the helpers and hints add no picture or font a player waits on. The
+  // built files' pictures and fonts are the ones written here; a new one fails until it is added on purpose.
+  test('carries only the pictures and fonts it carried before step 10a', () => {
+    const media = files.filter((file) => /\.(png|jpe?g|gif|webp|avif|svg|ico|bmp|woff2?|ttf|otf|eot)$/i.test(file))
+    expect(media.toSorted()).toEqual([])
+  })
+
   // C13 of the full integration spec: every move of a shell part is on anime.js, so the look moves nothing by itself.
   test('has no CSS move in its look: no keyframes, no animation and no transition', () => {
     expect(code).not.toContain('@keyframes')

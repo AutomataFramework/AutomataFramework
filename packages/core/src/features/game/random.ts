@@ -8,3 +8,17 @@ export function random(state: State<unknown>): number {
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296
 }
+
+// The dice all roll on the one `random` and draw it exactly once, so a dice call moves a game's dice as one draw does.
+
+/** A whole number from `least` to `most`, both included. */
+export const randomInteger = (state: State<unknown>, least: number, most: number): number =>
+  least + Math.floor(random(state) * (most - least + 1))
+
+/** One member of `list`, or undefined for an empty list (which still draws once). */
+export function randomPick<Item>(state: State<unknown>, list: readonly Item[]): Item | undefined {
+  return list[Math.floor(random(state) * list.length)]
+}
+
+/** True about `share` of the time: never at 0, always at 1. */
+export const chance = (state: State<unknown>, share: number): boolean => random(state) < share

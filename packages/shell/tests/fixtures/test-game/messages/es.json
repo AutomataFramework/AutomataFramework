@@ -28,5 +28,19 @@
   "dash": "Embestir",
   "skill": "Habilidad",
   "block": "Bloquear",
-  "spellcasting": "Lanzamientos"
+  "spellcasting": "Lanzamientos",
+  "look": "Mirar",
+  "open": "Abrir",
+  "lock": "Cerrar con llave",
+  "push": "Empujar",
+  "paint": "Pintar",
+  "nameIt": "Ponerle nombre",
+  "break": "Romper",
+  "read": "Leer",
+  "turnIt": "Girar",
+  "lift": "Levantar",
+  "kick": "Patear",
+  "chest": "Cofre",
+  "sign": "Cartel",
+  "box": "Caja"
 }

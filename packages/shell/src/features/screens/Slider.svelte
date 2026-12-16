@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { clamp } from '@automataframework/core'
   import { getContext } from 'svelte'
   import { shape } from '../theme/shape.ts'
   import type { Host } from '../host/host.ts'
@@ -35,7 +36,7 @@
       // A tap on the track sets the value there (the 28 px thumb's middle runs from 14 px in to 14 px from the end), in every browser (Safari's own slider only moves by its thumb).
       if (e.pointerType !== 'touch') return
       const r = e.currentTarget.getBoundingClientRect()
-      const share = Math.min(1, Math.max(0, (e.clientX - r.left - 14) / (r.width - 28)))
+      const share = clamp((e.clientX - r.left - 14) / (r.width - 28))
       onchange(lowest + Math.round((share * (100 - lowest)) / range.step) * range.step)
     }}
     oninput={(e) => onchange(Number(e.currentTarget.value))}

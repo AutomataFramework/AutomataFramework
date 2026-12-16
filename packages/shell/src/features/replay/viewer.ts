@@ -1,4 +1,4 @@
-import type { Ask } from '@automataframework/core'
+import { type Ask, clamp, secondsFromTicks } from '@automataframework/core'
 import { atom } from 'nanostores'
 import type { ReplayCommand } from './commands.ts'
 
@@ -8,7 +8,7 @@ export type ReplaySpeed = (typeof speeds)[number]
 export type ReplayMode = 'playing' | 'paused' | 'ended'
 
 /** Ticks as whole seconds, and as the bar's clock reads them (`1:05`). */
-export const seconds = (ticks: number): number => Math.round(ticks / 60)
+export const seconds = (ticks: number): number => Math.round(secondsFromTicks(ticks))
 export const clock = (ticks: number): string =>
   `${Math.floor(seconds(ticks) / 60)}:${String(seconds(ticks) % 60).padStart(2, '0')}`
 
@@ -45,7 +45,7 @@ export function createViewer(closed: () => void) {
   /** Moves to `tick`, held inside the round, and stays playing or paused; past the end is the end. */
   function goTo(tick: number): void {
     if (!port) return
-    const now = Math.min(port.last, Math.max(port.first, Math.round(tick)))
+    const now = clamp(Math.round(tick), port.first, port.last)
     port.seek(now)
     // A jump is not play: nothing it asked for is heard.
     port.drain(false)
@@ -55,7 +55,7 @@ export function createViewer(closed: () => void) {
   }
 
   const shift = (by: 1 | -1): void => {
-    const next = speeds[Math.min(speeds.length - 1, Math.max(0, speeds.indexOf(speed.get()) + by))]
+    const next = speeds[clamp(speeds.indexOf(speed.get()) + by, 0, speeds.length - 1)]
     if (next) speed.set(next)
   }
 

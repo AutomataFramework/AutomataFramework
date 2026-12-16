@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { clamp } from '@automataframework/core'
   import { getContext } from 'svelte'
   import { shape } from '../theme/shape.ts'
   import { enter } from '../theme/moves.ts'
@@ -13,13 +14,9 @@
   const shown = $derived(usableLayouts(host.layouts, $has))
   // It opens on the layout in use.
   const openedOn = usableLayouts(host.layouts, host.has.get())
-  let at = $state(
-    Math.max(
-      0,
-      openedOn.findIndex((layout) => layout.id === layoutInUse.get()),
-    ),
-  )
-  const index = $derived(Math.min(at, Math.max(0, shown.length - 1)))
+  const openedAt = openedOn.findIndex((layout) => layout.id === layoutInUse.get())
+  let at = $state(Math.max(0, openedAt))
+  const index = $derived(clamp(at, 0, Math.max(0, shown.length - 1)))
   const layout = $derived(shown[index])
   const inUse = $derived(layout?.id === $layoutInUse)
   const flip = (by: number): void => void (at = (index + by + shown.length) % shown.length)

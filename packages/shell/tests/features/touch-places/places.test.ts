@@ -67,6 +67,14 @@ test('a control is drawn whole inside the box; a place too far in is held at the
   expect(rect).toEqual({ left: 0, top: 120, right: 80, bottom: 200 })
 })
 
+test('in a box smaller than the control, it hugs the top left corner and hangs off the far sides (a choice)', () => {
+  const rect = drawnBox(
+    { kind: 'button', place: { from: 'right', across: 30, up: 30, size: 1 } },
+    { width: 60, height: 60 },
+  )
+  expect(rect).toEqual({ left: 0, top: 0, right: 80, bottom: 80 })
+})
+
 test('moving snaps to an 8 px grid from the corner; past the middle it is a control of the other side (criterion 16)', () => {
   const box = { width: 640, height: 360 }
   const place = { from: 'left' as const, across: 76, up: 76, size: 1 }

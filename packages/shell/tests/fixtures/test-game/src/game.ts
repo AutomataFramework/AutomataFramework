@@ -5,17 +5,21 @@ import {
   addVersionStep,
   buzz,
   checkpoint,
+  clamp,
   content,
   cue,
   isDown,
+  length2D,
   lose,
   playBackground,
   playMusic,
   playSound,
   playing,
   position2D,
+  secondsFromTicks,
   set,
   stick,
+  ticksFromSeconds,
   timed,
   trait,
   win,
@@ -117,13 +121,13 @@ function move(state: State<TestGameState>): void {
     const [towardX, towardY] = pointing
       ? [stick('pointer')[0] - at.x - size / 2, stick('pointer')[1] - at.y - size / 2]
       : stick('move', who.number)
-    const length = Math.hypot(towardX, towardY)
+    const length = length2D({ x: towardX, y: towardY })
     if (length > 0) {
       at.x += (towardX / Math.max(1, length)) * 3
       at.y += (towardY / Math.max(1, length)) * 3
       // The square stays in the 640 by 360 picture: held against an edge, it waits there.
-      at.x = Math.min(Math.max(at.x, 0), picture.width - size)
-      at.y = Math.min(Math.max(at.y, 0), picture.height - size)
+      at.x = clamp(at.x, 0, picture.width - size)
+      at.y = clamp(at.y, 0, picture.height - size)
     }
     if (isDown('jump', who.number)) who.jumping += 1
   })
@@ -141,7 +145,8 @@ function catchStars(state: State<TestGameState>): void {
     const at = entity.get(position2D)
     if (at === undefined) continue
     const catcher = squares.find(
-      (square) => square !== undefined && Math.hypot(at.x - square.x - size / 2, at.y - square.y - size / 2) < 14,
+      (square) =>
+        square !== undefined && length2D({ x: at.x - square.x - size / 2, y: at.y - square.y - size / 2 }) < 14,
     )
     if (catcher === undefined) continue
     entity.destroy()
@@ -162,7 +167,7 @@ function clock(state: State<TestGameState>): void {
   // Named, so the debug window shows its own time (`timed`).
   timed('count down', () => {
     state.store.setKey('ticksLeft', state.game.ticksLeft - 1)
-    state.game.seconds = Math.max(0, Math.ceil(state.game.ticksLeft / 60))
+    state.game.seconds = Math.max(0, Math.ceil(secondsFromTicks(state.game.ticksLeft)))
   })
 }
 
@@ -202,7 +207,7 @@ export const game: Game<TestGameState> = {
       // It starts knowing how many stars were caught in the episodes before it.
       carried: (start.carried as { stars?: number } | undefined)?.stars ?? 0,
       score: 0,
-      ticksLeft: level.seconds * 60,
+      ticksLeft: ticksFromSeconds(level.seconds),
       seconds: level.seconds,
     }
   },

@@ -1,3 +1,4 @@
+import { clamp } from '../maths/numbers.ts'
 import { boundedQueue } from '../../lib/queue.ts'
 import { type Context, context, partOf } from '../context/context.ts'
 
@@ -11,7 +12,7 @@ const buzzes = (own: Context) => partOf(key, () => boundedQueue<number>(64), own
  */
 export function buzz(ms: number): void {
   if (!(ms > 0)) return
-  buzzes(context()).push(Math.min(1000, Math.max(1, Math.round(ms))))
+  buzzes(context()).push(clamp(Math.round(ms), 1, 1000))
 }
 
 /** Hands over the buzzes `own` asked for since the last call, and forgets them. */

@@ -1,4 +1,5 @@
 import type { SaveRow } from '../host/host.ts'
+import { dateWords } from '../words/numbers.ts'
 
 /**
  * True when the row can be played: it holds a save that reads, or a damaged one with the save before it kept. The one
@@ -34,9 +35,8 @@ export function mainSaveSlot(rows: SaveRow[]): string | undefined {
 
 /** When a save was made, in plain words: "Today 14:05" today, the date and time on any other day. */
 export function savedWhen(at: number, now: number, language: string, today: string): string {
-  const time = new Intl.DateTimeFormat(language, { timeStyle: 'short' }).format(at)
-  if (new Date(at).toDateString() === new Date(now).toDateString()) return `${today} ${time}`
-  return new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(at)
+  if (new Date(at).toDateString() !== new Date(now).toDateString()) return dateWords(at, language, 'dateTime')
+  return `${today} ${dateWords(at, language, 'time')}`
 }
 
 /**

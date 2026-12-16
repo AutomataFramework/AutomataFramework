@@ -42,6 +42,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Contrastnormal1Inputs */
 /** @typedef {{}} ControlsInputs */
 /** @typedef {{}} Copysaved1Inputs */
+/** @typedef {{ count: NonNullable<unknown>, most: NonNullable<unknown> }} Countof1Inputs */
 /** @typedef {{}} CreditsInputs */
 /** @typedef {{}} _DeleteInputs */
 /** @typedef {{ save: NonNullable<unknown> }} Deletesave1Inputs */
@@ -82,9 +83,11 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Hintback1Inputs */
 /** @typedef {{}} Hintchange1Inputs */
 /** @typedef {{}} Hintchoose1Inputs */
+/** @typedef {{}} Hinthold1Inputs */
 /** @typedef {{}} Hintjump1Inputs */
 /** @typedef {{}} Hintkeepkey2Inputs */
 /** @typedef {{}} Hintmove1Inputs */
+/** @typedef {{}} Hintnext1Inputs */
 /** @typedef {{}} Hintopen1Inputs */
 /** @typedef {{}} Hintor1Inputs */
 /** @typedef {{}} Hintpause1Inputs */
@@ -93,6 +96,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Hintskip1Inputs */
 /** @typedef {{}} Hintspeed1Inputs */
 /** @typedef {{}} Hinttapabutton3Inputs */
+/** @typedef {{ thing: NonNullable<unknown>, actions: NonNullable<unknown> }} Hintthing1Inputs */
 /** @typedef {{}} Holdtap1Inputs */
 /** @typedef {{}} Importsave1Inputs */
 /** @typedef {{}} Inuse1Inputs */
@@ -861,6 +865,21 @@ export { copysaved1 as "copySaved" }
 /**
 * | output |
 * | --- |
+* | "{count} of {most}" |
+*
+* @param {Countof1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const countof1 = /** @type {((inputs: Countof1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Countof1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.countof1(inputs)
+	return __en.countof1(inputs)
+});
+export { countof1 as "countOf" }
+/**
+* | output |
+* | --- |
 * | "Credits" |
 *
 * @param {CreditsInputs} inputs
@@ -1455,6 +1474,21 @@ export { hintchoose1 as "hintChoose" }
 /**
 * | output |
 * | --- |
+* | "Hold" |
+*
+* @param {Hinthold1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const hinthold1 = /** @type {((inputs?: Hinthold1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Hinthold1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.hinthold1(inputs)
+	return __en.hinthold1(inputs)
+});
+export { hinthold1 as "hintHold" }
+/**
+* | output |
+* | --- |
 * | "Jump" |
 *
 * @param {Hintjump1Inputs} inputs
@@ -1497,6 +1531,21 @@ const hintmove1 = /** @type {((inputs?: Hintmove1Inputs, options?: { locale?: "e
 	return __en.hintmove1(inputs)
 });
 export { hintmove1 as "hintMove" }
+/**
+* | output |
+* | --- |
+* | "Next" |
+*
+* @param {Hintnext1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const hintnext1 = /** @type {((inputs?: Hintnext1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Hintnext1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.hintnext1(inputs)
+	return __en.hintnext1(inputs)
+});
+export { hintnext1 as "hintNext" }
 /**
 * | output |
 * | --- |
@@ -1617,6 +1666,21 @@ const hinttapabutton3 = /** @type {((inputs?: Hinttapabutton3Inputs, options?: {
 	return __en.hinttapabutton3(inputs)
 });
 export { hinttapabutton3 as "hintTapAButton" }
+/**
+* | output |
+* | --- |
+* | "{thing}: {actions}" |
+*
+* @param {Hintthing1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const hintthing1 = /** @type {((inputs: Hintthing1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Hintthing1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.hintthing1(inputs)
+	return __en.hintthing1(inputs)
+});
+export { hintthing1 as "hintThing" }
 /**
 * | output |
 * | --- |

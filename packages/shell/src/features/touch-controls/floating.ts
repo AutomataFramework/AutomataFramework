@@ -1,3 +1,4 @@
+import { clamp, distance2D } from '@automataframework/core'
 import type { Spot } from '../touch-places/nearest.ts'
 
 /** The box the controls are drawn in, in pixels; a point in it is measured from its top left corner. */
@@ -11,11 +12,11 @@ export function stickTakes(point: [number, number], box: Box, home: Spot, contro
   const [x, y] = point
   if (x < 0 || y < 0 || x > box.width || y > box.height) return false
   if (home.x < box.width / 2 !== x < box.width / 2) return false
-  return controls.every((spot) => Math.hypot(x - spot.x, y - spot.y) > spot.radius * 2)
+  return controls.every((spot) => distance2D({ x, y }, spot) > spot.radius * 2)
 }
 
 /** Where the stick's middle sits for a finger at `point`: right under it, but always whole inside the box. */
 export function stickPlace(point: [number, number], box: Box, radius: number): [number, number] {
-  const keep = (at: number, across: number): number => Math.min(across - radius, Math.max(radius, at))
+  const keep = (at: number, across: number): number => clamp(at, radius, across - radius)
   return [keep(point[0], box.width), keep(point[1], box.height)]
 }

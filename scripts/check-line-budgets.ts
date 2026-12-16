@@ -25,6 +25,8 @@ const coreParts: Part[] = [
   // Split for step 10 (the same rule): the save before the newest and why a save cannot be read took `rest` to 3010 of
   // 3000, so the saves are a part of their own and `rest` keeps the rest less 400.
   { name: 'saves', budget: 600, features: ['saves'] },
+  // Step 10a's game helpers, a part of their own from the start (the same rule): pure, and imported by the rest.
+  { name: 'helpers', budget: 450, features: ['maths', 'timers', 'state-machine', 'hints'] },
   { name: 'rest', budget: 2600, features: [] },
 ]
 

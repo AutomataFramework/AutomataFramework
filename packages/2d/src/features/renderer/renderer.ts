@@ -1,4 +1,4 @@
-import { type Context, context } from '@automataframework/core'
+import { type Context, clamp, context } from '@automataframework/core'
 import { Application, Sprite } from 'pixi.js'
 import { frameCounter } from '../frame-count/frame-count.ts'
 import type { Rectangle, View } from './fit.ts'
@@ -80,7 +80,7 @@ function resizeTo(l: Live, width: number, height: number, resolution: number): v
 }
 
 // Steps of a quarter, never under 1 and never over 3.
-const stepped = (wanted: number): number => Math.min(3, Math.max(1, Math.round(wanted * 4) / 4))
+const stepped = (wanted: number): number => clamp(Math.round(wanted * 4) / 4, 1, 3)
 
 /**
  * Draws `drawn` of the game's pixels (more than its size where the screen has room) with 0, 0 still the top left of

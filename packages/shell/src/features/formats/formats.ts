@@ -157,20 +157,30 @@ export const screenSchema = z.looseObject({
 })
 
 const where = z.enum(['top-left', 'top', 'top-right', 'bottom-left', 'bottom', 'bottom-right'])
+const hudItem = z.object({
+  /** A path into the game's state, such as `game.score`. A bar reads a number from 0 to 1. */
+  shows: z.string().min(1),
+  label: word,
+  where,
+  player: z.number().int().min(0).optional(),
+})
 /** The `hud` content kind. Formats may change. */
 export const hudSchema = z.looseObject({
   format: z.literal(1),
   id,
   kind: z.literal('hud'),
   items: z.array(
-    z.object({
-      type: z.enum(['text', 'icon', 'bar']),
-      /** A path into the game's state, such as `game.score`. A bar reads a number from 0 to 1. */
-      shows: z.string().min(1),
-      label: word,
-      where,
-      player: z.number().int().min(0).optional(),
-    }),
+    z.discriminatedUnion('type', [
+      hudItem.extend({ type: z.enum(['icon', 'bar']) }),
+      /** `as`: the value is ticks shown as time (`1:05`), or a number in the player's language (`12,500`). */
+      hudItem.extend({ type: z.literal('text'), as: z.enum(['time', 'number']).optional() }),
+      /** That many pictures filled and, with `of` (a number, or a path into the state), the rest as outlines. */
+      hudItem.extend({
+        type: z.literal('count'),
+        icon: z.enum(['heart', 'star', 'circle']),
+        of: z.union([z.number().int().min(1), z.string().min(1)]).optional(),
+      }),
+    ]),
   ),
 })
 

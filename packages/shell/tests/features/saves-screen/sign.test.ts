@@ -1,29 +1,7 @@
 import { expect, test } from 'bun:test'
 import { createEvents } from '../../../src/features/bus/bus.ts'
-import { createSavingSign, type SignClock } from '../../../src/features/saves-screen/sign.ts'
-
-/** A clock the test moves by hand: timers run when `to` passes them, in order. */
-function handClock(): SignClock & { to(at: number): void } {
-  let now = 0
-  let next = 1
-  const timers = new Map<number, { at: number; run: () => void }>()
-  return {
-    after(ms, run) {
-      const id = next++
-      timers.set(id, { at: now + ms, run })
-      return () => void timers.delete(id)
-    },
-    to(at) {
-      for (const [id, timer] of [...timers].toSorted(([, a], [, b]) => a.at - b.at)) {
-        if (timer.at > at) continue
-        now = timer.at
-        timers.delete(id)
-        timer.run()
-      }
-      now = at
-    },
-  }
-}
+import { createSavingSign } from '../../../src/features/saves-screen/sign.ts'
+import { handClock } from '../../lib/hand-clock.ts'
 
 test('the sign shows the moment a save is written and stays 350 ms', () => {
   const events = createEvents()

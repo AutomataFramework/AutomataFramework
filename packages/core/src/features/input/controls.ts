@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ticksFromSeconds } from '../timers/timers.ts'
 
 /** What one thing a player can do. A stick action's `keys` are four: left, right, up, down. */
 export type Action = {
@@ -14,6 +15,8 @@ export type Action = {
    */
   mouse?: string[]
   canTap?: boolean
+  /** `false`: no standing on-screen touch button (`use` and `next`, whose button on touch is the hint bar). */
+  touch?: boolean
 }
 /**
  * A ready-made control layout (Type Object: a row of data, not a class): what it changes from the file's own actions,
@@ -54,8 +57,6 @@ export type Bindings = {
   early?: Record<string, number>
 }
 
-/** The ticks in a second: an early time in seconds becomes whole ticks. */
-const ticksPerSecond = 60
 /** The longest early time a layout may give, in seconds. */
 const longestEarly = 0.5
 
@@ -103,6 +104,7 @@ export const controlsSchema = z
           pad: z.array(z.string().min(1)),
           mouse: z.array(z.enum([...mouseButtons, ...mouseSticks])).optional(),
           canTap: z.boolean().optional(),
+          touch: z.boolean().optional(),
         }),
       )
       .min(1),
@@ -191,10 +193,7 @@ export function layoutBindings(controls: Controls, layoutId: string): Bindings[]
   const chosen = controls.layouts?.find((one) => one.id === layoutId)
   const first = all[0]
   if (!chosen || !first) return all
-  const early = Object.entries(chosen.early ?? {}).map(([action, seconds]) => [
-    action,
-    Math.round(seconds * ticksPerSecond),
-  ])
+  const early = Object.entries(chosen.early ?? {}).map(([action, seconds]) => [action, ticksFromSeconds(seconds)])
   all[0] = {
     keys: over(first.keys, chosen.keys),
     pad: over(first.pad, chosen.pad),

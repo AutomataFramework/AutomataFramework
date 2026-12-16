@@ -35,3 +35,7 @@ test('the stick comes under the finger, kept whole inside the box at each corner
   expect(stickPlace([3, 370], box, 52)).toEqual([52, 323])
   expect(stickPlace([660, 370], box, 52)).toEqual([615, 323])
 })
+
+test('in a box smaller than the stick, it hugs the top left corner (a choice)', () => {
+  expect(stickPlace([50, 50], { width: 100, height: 100 }, 52)).toEqual([52, 52])
+})

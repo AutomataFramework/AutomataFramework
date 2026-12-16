@@ -5,7 +5,8 @@
 
 This spec is a doc (lane 1) and merges on green once its plan audit passes. The slice is built the kit's way: the
 Gauntlet loop first, the slice end last. The build is three units, one pull request each, in three repos, then five
-slice-end units (table under "Units"). Staged because the units wait on each other and on one open owner card (D1).
+slice-end units (table under "Units"). Staged because the units wait on each other, on one open owner card (D1) and
+on step 10c, which the owner moved ahead of this build (card, 2026-12-16 02:57 UTC: "Yes, build 10c first").
 Spec and plan: this plan session, Fable 5.2, medium. Plan audit: Opus 5.5, medium, a fresh thread. Slice lead: Fable
 5.2, medium. Builders, fixes and critics: Opus 5.5, medium. The one review of each lane 2 unit: Fable 5.2, medium. The
 owner's 2026-12-01 17:21 UTC rule covers the merges. The build starts while step 9 wraps up (owner, 2026-12-09 14:03
@@ -29,7 +30,7 @@ posted to the owner 2026-12-16 02:12 UTC with card D1.
 
 | # | Decision | State |
 |---|---|---|
-| D1 | The new UI pieces as drawn in the mockup: a marker on a thing you can use with its actions as buttons by the thumb, a ring on the other thing to switch to it, the ring that fills while you hold, the HUD's count of pictures (hearts), time and number words, and the example "Little helpers". Card: "Yes, build all as drawn" (recommended) / "Only hint, list and ring now" / "No new UI in this step" / "Change something" | **open** (asked again 2026-12-16 02:49 UTC, on the touch-first redraw: "Yes, build this" (recommended) / "Go back to the list" / "Change something"). First asked 2026-12-16 02:12 UTC; the owner typed 02:16 UTC, on two hints drawn side by side: "we need a more scalable approach to this"; redrawn as one list and asked again 02:20 UTC; the owner typed 02:21 UTC, on touch's own button that opened the list: "Touch should be like gamepad and keyboard, you just select the option"; redrawn with the same list for touch and asked again 02:23 UTC; the owner typed 02:23 UTC: "Can we also add a state where there's two interact objects right by each other, so you can switch which object you want to interact with?"; a board with two things and a Switch button was added and asked again 02:27 UTC; the owner chose "Yes, all of it" 02:30 UTC; the owner typed 02:43 UTC: "audit the screens, some look like shit" (the list covered the thing and the player on a sideways phone) and 02:45 UTC: "Remember, touch is first class control here, do what works the best for touch screen mobile, then adapt the rest; get creative"; redrawn touch first (buttons by the thumb, tap the other thing to switch) and asked again 02:49 UTC. Part S10a-1b and the example's use of these pieces wait on it; part S10a-1a and the core side of S10a-1c do not. The spec is written on the recommended answer; "Go back to the list" puts back criteria 10 to 10b as plan audit 1 passed them (commit 43264aa) in a docs pull request before S10a-1b starts |
+| D1 | The new UI pieces as drawn in the mockup: a marker on a thing you can use, everything you can do nearby as buttons by the thumb (tap one; with keys or a pad, Use does the lit one and Next lights the next), the ring that fills while you hold, the HUD's count of pictures (hearts), time and number words, and the example "Little helpers". Card: "Yes, build all as drawn" (recommended) / "Only hint, list and ring now" / "No new UI in this step" / "Change something" | **open** on the look only: the way it works is answered ("Yes, Use and Next", 2026-12-16 02:52 UTC), and the drawing is shown once more with the phone views filled edge to edge, as step 10c will make them. First asked 2026-12-16 02:12 UTC; the owner typed 02:16 UTC, on two hints drawn side by side: "we need a more scalable approach to this"; redrawn as one list and asked again 02:20 UTC; the owner typed 02:21 UTC, on touch's own button that opened the list: "Touch should be like gamepad and keyboard, you just select the option"; redrawn with the same list for touch and asked again 02:23 UTC; the owner typed 02:23 UTC: "Can we also add a state where there's two interact objects right by each other, so you can switch which object you want to interact with?"; a board with two things and a Switch button was added and asked again 02:27 UTC; the owner chose "Yes, all of it" 02:30 UTC; the owner typed 02:43 UTC: "audit the screens, some look like shit" (the list covered the thing and the player on a sideways phone) and 02:45 UTC: "Remember, touch is first class control here, do what works the best for touch screen mobile, then adapt the rest; get creative"; redrawn touch first (buttons by the thumb, tap the other thing to switch) and asked again 02:49 UTC; the owner typed 02:51 UTC: "Well let's discuss first, are we doing this the one elegant and intuitive way possible?"; told no (a key for each action, More and Switch were three ways to choose) and offered one way, which the owner chose on a card 02:52 UTC: "Yes, Use and Next"; the owner typed 02:56 UTC, on the small phone view: "we want to have it where it fills the entire screen, should we bump that up to happen before now?" and chose "Yes, build 10c first" 02:57 UTC. Part S10a-1b and the example's use of these pieces wait on the last look; nothing else in the spec does. A change the owner asks for on that look goes in a docs pull request before S10a-1b starts |
 | D2 | The quality bar | not asked: "the plan's checks and the mockup", the owner's answer for steps 5 to 9 |
 | D3 | New line-budget parts (core `helpers`, shell `hints` and `hud`) | not asked: the owner's rule of 2026-12-09 14:23 UTC ("Everywhere, if it goes over budget split it, do not ask me") |
 
@@ -91,37 +92,36 @@ Core, all exported from `@automataframework/core`, all Node-safe, none reading a
   - A state name that is not in the record, and a parent chain that loops, throw one plain sentence that names the
     state and lists the ones there are (a mistake in a game's code, found the first time it runs).
 - **Hints** (`hints/hints.ts`; Event Queue, as `popup` is). Touch first (owner, 2026-12-16 02:45 UTC: "touch is
-  first class control here, do what works the best for touch screen mobile, then adapt the rest"): a thing you can
-  use gets a marker, and each of its actions is a button by the right thumb. `hint({ action, label, at, thing?,
-  hold?, chosen? })` asks the shell for one such button this tick: `action` is a control's name, `label` a message
-  name (the button's word), `at` a `Vector2D` in the game's own size (where the marker goes), `thing` a message name
-  read aloud for the thing (such as `chest`), `hold` a share from 0 to 1 that draws the ring. A game calls it on
-  every tick the button should show. `takeHints(own)` hands over this tick's list and forgets it; the same `action`
-  and `label` asked twice is one; at most 32 are kept. It writes only to the context, so the state, hashes and
-  replays do not change.
-  **Several actions on one thing** (owner, 2026-12-16 02:16 UTC, on the first drawing's hints side by side over the
-  thing: "we need a more scalable approach to this"): nothing is ever drawn over the thing but its one marker. Hints
-  are one thing when their `at` is the same; each is one more button in the same bar, in the order asked. Past what
-  fits, the bar's last button is "More", which turns to the next buttons with the control the game names `more` in
-  its controls file (shown on the Controls screen and remapped like any other).
-  **Two things in reach** (owner, 2026-12-16 02:23 UTC: "a state where there's two interact objects right by each
-  other, so you can switch which object you want to interact with"): a hint may say `chosen: false`: its thing gets
-  a hollow ring and no buttons. The ring is the Switch button: on touch it is tapped, and with keys or a pad it
-  carries the picture of the control the game names `switch`. The game keeps which thing is chosen in its own state
-  (so saves and replays agree): the nearest one when the things in reach change (`nearestIndex2D(from, places)` in
-  `maths/vector-2d.ts`, -1 for none; on a tie the first), the next nearest on a press of `switch`, round again. With
-  three or more things in reach a game asks for the ring only on the next in line, so the ring tapped is always the
-  thing chosen. The shell only draws what it is told.
-  **Who reads which press** (plan audit 1, I1). The bar is a reminder, not a gate: the shell drops no press. Every
-  action in the bar, `more` and `switch` are ordinary controls in the game's controls file, recorded like any other.
-  The game does an action when its button is pressed, whether its button is showing or not (it reads `takePress`
-  and `isDown` as it does today, and knows nothing of what the bar shows), and reads `switch` itself. Nothing in the
-  game reads `more`: the shell turns the bar on the same press it hands the tick. So a play's inputs, state and hash
-  do not depend on the box the bar was drawn in. A tap on a button, on "More" or on the ring presses that control
-  the way an on-screen touch button does, so on touch only a showing button can be pressed.
+  first class control here, do what works the best for touch screen mobile, then adapt the rest"), and one way for
+  every device (owner, 02:51 UTC: "are we doing this the one elegant and intuitive way possible?"; card 02:52 UTC:
+  "Yes, Use and Next"). A thing you can use gets a marker, everything the player can do nearby is a button by the
+  right thumb, and a whole game needs two controls for it, which it names `use` and `next` in its controls file.
+  `hint({ label, at, thing?, hold?, lit? })` asks the shell for one such button this tick: `label` is a message name
+  (the button's word), `at` a `Vector2D` in the game's own size (where the thing's marker goes), `thing` a message
+  name read aloud for the thing (such as `chest`), `hold` a share from 0 to 1 that draws the ring, `lit` true on the
+  one that `use` would do now. A game calls it on every tick, once for each thing it can do nearby, in its own
+  order: the nearest thing first, each thing's actions together. `takeHints(own)` hands over this tick's list and
+  forgets it; at most 32 are kept. It writes only to the context, so the state, hashes and replays do not change.
+  **The game keeps the lit one** in its own state, a number (so saves and replays agree): 0 when what is in reach
+  changes (`nearestIndex2D(from, places)` in `maths/vector-2d.ts` finds the nearest; -1 for none, on a tie the
+  first), one further on each press of `next`, round again; `use` does the lit one (`heldTicks('use')` for a hold).
+  That is all a game reads: it never knows which button was tapped or what the bar shows.
+  **Several actions, several things** (owner, 02:16 UTC, on hints drawn side by side over one thing: "we need a
+  more scalable approach to this"; 02:23 UTC: "two interact objects right by each other, so you can switch"). Hints
+  are one thing when their `at` is the same. Nothing is drawn over a thing but its one marker: filled for the thing
+  the lit hint belongs to, a hollow ring for any other. The bar shows the buttons of the lit hint's thing. `next`
+  walks every hint in the order asked, so it rolls from one thing's last action to the next thing's first: there is
+  no separate control to switch things and none to page.
+  **A tap is the same two controls** (so touch needs nothing a game must know about, and a replay holds it). A tap
+  or click on a button presses `next` once a tick until that button is the lit one, then presses `use`, held while
+  the finger is down. A tap on a thing's ring presses `next` until that thing's first hint is lit, and not `use`. A
+  tap on "..." (below) presses `next` until the first hint not showing is lit. The shell works the count out from
+  the list it was handed, sends the presses through the same input a key goes through, and takes no other tap on
+  the bar until they are done. It drops and adds nothing else: a play's inputs, state and hash do not depend on
+  the box the bar was drawn in (plan audit 1, I1).
   **No second touch button.** A control may say `"touch": false` in the controls file (`input/controls.ts`): it gets
-  no standing on-screen touch button (`touch-controls/layout.ts` `touchActions` skips it) and is pressed on touch
-  through the bar. A game gives it to its bar actions, `more` and `switch`.
+  no standing on-screen touch button (`touch-controls/layout.ts` `touchActions` skips it). A game gives it to `use`
+  and `next`: on touch the bar is their button.
 
 The shell (not exported to games except through files and the core calls above):
 
@@ -172,56 +172,62 @@ Core, part S10a-1a:
 
 Core's hint and the shell, part S10a-1b:
 
-9. **A hint is asked and shown.** `hint` and `takeHints` unit tests (one per tick, the same one twice is one, at
-   most 32, forgotten when taken; a play's hash is the same with and without its `hint` calls). A journey in the test
-   game at the three sizes: standing by the thing, its marker (a filled circle, over the thing, kept inside the
-   picture) and its button are in view within one frame of the tick that asked; walking away removes both on the
-   next frame; neither is drawn in a replay.
+9. **A hint is asked and shown.** `hint` and `takeHints` unit tests (one list per tick in the order asked, at most
+   32, forgotten when taken; with none marked `lit` the first is; a play's hash is the same with and without its
+   `hint` calls). A journey in the test game at the three sizes: standing by the thing, its marker (a filled circle,
+   over the thing, kept inside the picture) and its button are in view within one frame of the tick that asked;
+   pressing `use` does it; walking away removes both on the next frame; neither is drawn in a replay.
 10. **The buttons sit by the thumb and fit the box** (owner, 2026-12-16 02:43 UTC, on the list drawn before: "some
-    look like shit"; 02:45 UTC: touch first; boards 1 of the mockup). On touch each button is at least 48 px tall
-    and 88 px wide, carries the action's word and no picture, and holds its action down while a finger is on it. In
-    a box wider than it is tall the buttons are one row along the bottom edge, 8 px apart, the row's right end at
-    the bottom right corner, slid left until it is 8 px clear of every touch control where the player has them
-    (their kept places, or the first places). In a box taller than it is wide they are one column, right-aligned,
-    ending 12 px above the first touch button, in the room under the game's picture, so they do not cover it. With
-    keys or a pad the same row sits 12 px in from the bottom right corner of the box, each button 40 px tall with
-    the key from the Controls screen (after a remap, the new key) or the pad button's picture from
-    `pad-pictures.ts` (its words where there is no picture) before the word. Nothing but the marker is drawn over
-    the thing. Measured from the pixels at the three sizes and in a real 212 px box (640 by 360), at Normal and
-    Bigger text 2, with the dyslexia-friendly letters, in English and Spanish: every button is whole inside the box,
-    none overlaps a HUD chip, the pause button, a touch control, the marker or another button, and no word is cut. A
-    screen reader hears the thing's name and its actions once when they show ("Chest: open"), in the language on.
-10a. **Any number of actions** (boards "Three actions" and "Seven actions" of the mockup). One thing's actions are
-    buttons in the one bar, in the order asked. The bar shows as many as fit its row or column in the box it is in;
-    when there are more, its last button is "More", and the `more` control (or a tap or click on it) turns to the
-    next buttons and round again. The least it shows is one action and "More". Where even that cannot sit clear of
-    the touch controls (a player has spread them along the whole edge), the bar keeps its corner and the touch
-    buttons under it are hidden and take no touch while it shows, back on the frame it goes. A unit test of
-    `place.ts` covers: no controls; the first places of a stick with one, two and four buttons in the short,
-    sideways and upright boxes; controls spread along the whole bottom. Pressing an action's own key or pad button
-    does that action at once, whether its button is showing or not ("Who reads which press"): a journey with 7
-    actions presses the key of an action that is not showing, the action is done, and a replay of that round in the
-    212 px box and in the computer's box ends on the same hash. The bar's actions, `more` and `switch` have no
-    standing touch button (`"touch": false`; a unit test of `touchActions` and of the controls file's reading). The
-    test game's thing offers 1, 3 and 7 actions by its test switch. A journey at the three sizes does every one of
-    the 7 actions by keys, by pad and by touch, turning with "More". Measured as criterion 10 measures, with 3 and
-    with 7 actions; with 20 actions the bar is no bigger than with 7.
+    look like shit"; 02:45 UTC: touch first; board 1 of the mockup). "The box" in criteria 10 to 11 is the safe
+    box step 10c gives the shell (the real screen, or the frame a page gives the game, less the notch's safe
+    area), never the game's design box, so on a phone the buttons sit at the real screen edges. On touch each button is at least 48 px tall
+    and 88 px wide and carries the action's word and no picture; a tap does it. In a box wider than it is tall the
+    buttons are one row along the bottom edge, 8 px apart, the row's right end at the bottom right corner, slid
+    left until it is 8 px clear of every touch control where the player has them (their kept places, or the first
+    places). In a box taller than it is wide they are one column, right-aligned, ending 12 px above the highest touch
+    control on the right half. Both are measured beside a full set of game buttons (owner, 2026-12-16 02:58 UTC:
+    "design this around multiple action buttons"): the most the shell allows, at their first places. With keys or a pad the same row sits
+    12 px in from the bottom right corner of the box, each button 40 px tall; the lit one carries the `use`
+    control's key from the Controls screen (after a remap, the new key) or its pad picture from `pad-pictures.ts`
+    (its words where there is no picture), and the others are plain and dimmer, their words still 4.5 to 1 against
+    their ground. Nothing but the marker is drawn over the thing. Measured from the pixels at the three sizes and in
+    a real 212 px box (640 by 360), at Normal and Bigger text 2, with the dyslexia-friendly letters, in English and
+    Spanish: every button is whole inside the box, none overlaps a HUD chip, the pause button, a touch control, a
+    marker or another button, and no word is cut. A screen reader hears the thing's name and its actions once when
+    they show, and the lit one when it changes, in the language on.
+10a. **Any number of actions: Use and Next** (boards "Three actions" and "Seven actions" of the mockup). With keys
+    or a pad, `use` does the lit button's action and `next` lights the next one, round again; where there is more
+    than one hint in reach, a small "Next" with the `next` control's key or pad picture sits at the row's end (at
+    least 32 px tall; a click on it is a press). The bar shows as many of the thing's buttons as fit its row or
+    column in the box it is in; when there are more, it shows the group the lit one is in, and on touch its last
+    button is "..." (read aloud as "More"), which shows the next group. The least it shows is one action and "...".
+    Where even that cannot sit clear of the touch controls (a player has spread them along the whole edge), the bar
+    keeps its corner and the touch buttons under it are hidden and take no touch while it shows, back on the frame
+    it goes. A unit test of `place.ts` covers: no controls; the first places of a stick with one, two and four
+    buttons in the short, sideways and upright boxes; controls spread along the whole bottom. A unit test of the
+    tap's presses covers: the lit one (`use` only), the third of seven, one on the next group, "...", and a finger
+    held (`use` stays down until it lifts). `use` and `next` have no standing touch button (`"touch": false`; a unit
+    test of `touchActions` and of the controls file's reading). The test game's thing offers 1, 3 and 7 actions by
+    its test switch. A journey at the three sizes does every one of the 7 actions by keys, by pad and by touch; a
+    round recorded by touch in the 212 px box replays in the computer's box to the same hash. Measured as criterion
+    10 measures, with 3 and with 7 actions; with 20 actions the bar is no bigger than with 7.
 10b. **Two things right by each other** (board "Two things right by each other" of the mockup). With two things in
-    reach the nearest is chosen: its marker is filled, the buttons are its actions, and the other thing has a hollow
-    ring. On touch the ring is at least 44 px across and a tap on it chooses that thing; with keys or a pad the ring
-    carries the `switch` control's key or pad picture and a press of it (or a click on the ring) does the same. The
-    markers swap and the buttons are the other thing's within one frame of the next tick. With one thing in reach
-    there is no ring. The test game puts a second thing by the first by its test switch. `nearestIndex2D` unit tests
-    (none, one, a tie, the nearer of two). A journey at the three sizes by keys, by pad and by touch: both things in
-    reach, the nearer is chosen; switch; an action is done to the second thing and not the first; walking out of
-    reach of one drops the ring on the next frame; a save and a load with the second chosen keep it chosen; a replay
-    of the round matches. Measured as criterion 10: the ring is whole inside the picture and overlaps no button. A
-    screen reader hears the newly chosen thing's name once on a switch.
-11. **The ring.** A hint with `hold` draws a ring on its button (around the key or pad picture; on touch around a
-    hand picture at the button's start), filled by that share, and the word "Hold" before the label; at 0 it is
-    empty and at 1 full (measured from the ring's drawn length at 0, 0.5 and 1). With Less motion on it still fills
-    (it is progress, not decoration) and nothing else moves. Letting go early: the test game's hold-to-open empties
-    on the next frame and the thing stays shut.
+    reach the nearest is first: its marker is filled, the buttons are its actions, and the other thing has a hollow
+    ring. With keys or a pad, `next` past the first thing's last action lights the second thing's first: the
+    markers swap and the buttons are the second thing's within one frame of that tick. On touch the ring is at
+    least 44 px across and a tap on it does the same. With one thing in reach there is no ring. The test game puts
+    a second and a third thing by the first by its test switch. `nearestIndex2D` unit tests (none, one, a tie, the
+    nearer of two). A journey at the three sizes by keys, by pad and by touch: both things in reach, the nearer is
+    first; the second is reached (by `next`, by its ring); an action is done to the second thing and not the first;
+    with three things, a tap on the third's ring reaches the third; walking out of reach of one drops its ring on
+    the next frame; a save and a load with the second thing lit keep it lit; a replay of the round matches.
+    Measured as criterion 10: every ring is whole inside the picture and overlaps no button. A screen reader hears
+    the newly lit thing's name once when the thing changes.
+11. **The ring.** A hint with `hold` draws a ring on its button (around the `use` key or pad picture; on touch
+    around a hand picture at the button's start), filled by that share, and the word "Hold" before the label; at 0
+    it is empty and at 1 full (measured from the ring's drawn length at 0, 0.5 and 1). With Less motion on it still
+    fills (it is progress, not decoration) and nothing else moves. Letting go early: the test game's hold-to-open
+    empties on the next frame and the thing stays shut.
 12. **A count of pictures on the HUD.** A `count` item shows its value as that many filled pictures and, with `of`,
     the rest as outlines (shape, not only colour); more than 5 in all shows one picture and the number; it is read
     aloud as its label and "2 of 3". `automata check` names a wrong `icon` or `of` in plain words with the file and
@@ -319,7 +325,7 @@ Examples and Site:
 
 | Unit | Repo, lane | Waits on | Owns | Output | Check |
 |---|---|---|---|---|---|
-| S10a-1 | Framework, lane 2 (`packages/core/`, `packages/shell/`, `packages/2d/`, the starter template) | this spec merged; a writer place | the files under "Files, S10a-1", shared among three builder threads under "Building S10a-1 in parallel" | criteria 1 to 22 | 1 to 22 |
+| S10a-1 | Framework, lane 2 (`packages/core/`, `packages/shell/`, `packages/2d/`, the starter template) | this spec merged; step 10c's Framework unit merged (owner card, 2026-12-16 02:57 UTC); a writer place | the files under "Files, S10a-1", shared among three builder threads under "Building S10a-1 in parallel" | criteria 1 to 22 | 1 to 22 |
 | S10a-2 | Examples, lane 2 (root `package.json`) | S10a-1 merged and its `preview` packages on npm | `examples/core/little-helpers/`, its harness cases and feature-map rows, the other examples' moved lines, the `@automataframework/*` versions | the example | 23 |
 | S10a-3 | Site, lane 2 (`src/`) | S10a-2 merged and on the Examples preview Worker | the row in `src/examples/list.ts` and its test | the row | 24 |
 | SE-1 | walk, a fresh thread (Opus 5.5, medium), never a builder | S10a-1 to S10a-3 merged and green | `audits/<date>-step-10a-game-helpers-e2e-walk.md` | every step PASS | 25 |
@@ -344,7 +350,7 @@ keeps its live-state lines in `docs/superpowers/live/<slice branch>-<part>.md` a
 | Part | Starts | Owns (and nothing else) | Tasks | Its own check before it reports |
 |---|---|---|---|---|
 | S10a-1a, core's helpers | at once | new `packages/core/src/features/maths/`, `timers/`, `state-machine/`, `hints/` and their tests; `game/random.ts`; `game/game.ts` (`heldTicks` only); `input/controls.ts` (the `touch` field only, in its first commit); `packages/core/src/index.ts`; `packages/core/tests/architecture.test.ts`; `scripts/check-line-budgets.ts` (core's parts); `packages/core/README.md`; the test game's helper script and its line in the test API (criterion 7) with the journey `helpers-agree.spec.ts` | T1 to T4 | core's unit tests, typecheck, the budgets, `node-only`, `dimension-names`, its journey |
-| S10a-1b, the shell's pieces | when D1 is answered and S10a-1a's first commit (`hints/`, `heldTicks`, the index) is on the slice branch | new `packages/shell/src/features/action-hints/` and its tests; `hud/`; `formats/formats.ts` (the HUD item); new `words/numbers.ts`; `saves-screen/played.ts` and `saves-screen/saves-screen.ts` (their formatters only); `packages/shell/tests/parts.ts` and `tests/architecture.test.ts`; the `touchActions` line of `touch-controls/layout.ts`; the wiring lines in `make-host/make-host.ts`, `navigate/navigate.ts` (the HUD's values) and `root/Shell.svelte`; the six message files' new words ("Hold", "More", "Switch", "{thing}: {actions}", "{count} of {most}"); the test game's two things to use, its `more` and `switch` controls, its hud file and words; the journeys `action-hints.spec.ts` and `hud-count.spec.ts`; `features.md` rows | T5 to T7 | the architecture test, the budgets, typecheck, the shell's unit tests, its two journeys in the 212 px box |
+| S10a-1b, the shell's pieces | when D1 is answered and S10a-1a's first commit (`hints/`, `heldTicks`, the index) is on the slice branch | new `packages/shell/src/features/action-hints/` and its tests; `hud/`; `formats/formats.ts` (the HUD item); new `words/numbers.ts`; `saves-screen/played.ts` and `saves-screen/saves-screen.ts` (their formatters only); `packages/shell/tests/parts.ts` and `tests/architecture.test.ts`; the `touchActions` line of `touch-controls/layout.ts`; the wiring lines in `make-host/make-host.ts`, `navigate/navigate.ts` (the HUD's values) and `root/Shell.svelte`; the six message files' new words ("Hold", "Next", "More", "{thing}: {actions}", "{count} of {most}"); the test game's things to use (up to three, behind its test switch), its `use` and `next` controls, its hud file and words; the journeys `action-hints.spec.ts` and `hud-count.spec.ts`; `features.md` rows | T5 to T7 | the architecture test, the budgets, typecheck, the shell's unit tests, its two journeys in the 212 px box |
 | S10a-1c, the refactor (owns the pull request) | when S10a-1a has reported; its shell files that S10a-1b also lists wait for S10a-1b's report | every file under "Reaches, moved onto the helpers" not owned above: the clamps, the step rate, the vectors, `flow/flow.ts` with its old-versus-new test, new `parts/clock.ts` with `parts/parts.ts` and `flow/timed.ts`, 2d's `shapes.ts`, the starter's `rules.ts`, the test game's `game.ts`, the root clamp test | T8 to T12 | everything in T12, on the slice branch with all three parts in |
 
 - This spec fixes what the parts read from each other ("The helpers"), so S10a-1b can start from its words.
@@ -501,8 +507,8 @@ Part b (after D1 and T1):
   for a hint; nothing draws it). Then `action-hints/`: `hints.ts` (which picture for which device, from the Controls
   rows), `place.ts` (game place to box place, kept inside, clear of chips; where the bar sits; unit tests
   with written boxes), the Svelte part, the wiring; `"touch": false` in core's controls file reading (part a's
-  first commit, T1) read in `touchActions` (that one line; `layout.ts` is part c's after part b's report). Then the bar, "More" and the ring to switch (criteria
-  10a and 10b), the ring (criterion 11) and the read-aloud words.
+  first commit, T1) read in `touchActions` (that one line; `layout.ts` is part c's after part b's report). Then the
+  bar, Use and Next, a tap as presses and the rings on other things (criteria 10a and 10b), the ring (criterion 11) and the read-aloud words.
 - [ ] **T6, the HUD**: failing unit tests for the schema, `count.ts` and `numbers.ts` (criteria 12 and 13); the code;
   the saves screen's formatters moved with their tests unchanged; `hud-count.spec.ts`.
 - [ ] **T7, measure**: criteria 10 and 12 in the 212 px box and at the three sizes, the two text sizes, the letters,
@@ -543,8 +549,13 @@ Part c (after part a's report; shell files part b lists after its report):
   is: one row is 48 px tall, so it fits the 212 px box beside the touch buttons (plan audit 1, I2), and held upright
   it sits under the picture. Keys and pads get the same row with their pictures. No name is drawn for the thing (the
   owner's rule on captions): the filled marker says which thing, and a screen reader hears the name.
-- With three or more things in reach only the next in line has a ring: a tap can only press a control, and one
-  `switch` control can only mean "the next one".
+- One way to choose (owner, 2026-12-16 02:51 UTC: "are we doing this the one elegant and intuitive way
+  possible?"; card 02:52 UTC, "Yes, Use and Next"). The drawing before had a key for each action, a "More" key and a
+  `switch` control. Now a game names two controls whatever it offers, and `next` walks actions and things alike.
+- A tap is `next` presses and then `use`, never a new kind of input: the game reads the same two controls from
+  every device, and a play recorded by touch replays anywhere. So every other thing in reach can have a ring.
+- Step 10c is built first (owner card, 2026-12-16 02:57 UTC), so the buttons are placed once, in its safe box at
+  the real screen edges. This spec asks one thing of 10c: one safe box that every shell part places itself in.
 - Moving the test game and the starter from `Math.hypot` to the vector helpers may move a position's last bit, so a
   `Play` recorded before S10a-1 may end on another hash after it (plan audit 1, N3). No committed golden holds such
   a hash (only `plays.test.ts`, on a constant); S10a-1's pull request body says so.
@@ -555,7 +566,8 @@ Part c (after part a's report; shell files part b lists after its report):
 ## Self-review
 
 - Every queue candidate of rows 10a-g and 10a-u is either a criterion or a line under "Boundaries" with its reason.
-- Every criterion names its test or its measure; criteria 9 to 11 are as the mockup draws them now and wait on D1.
+- Every criterion names its test or its measure; criteria 9 to 11 are as the mockup draws them now (Use and
+  Next); their look waits on D1's last showing.
 - The four edge cases each have a run or a one-line reason.
 - Names: full words; every name with a 3D twin to come ends in `2D`.
-- Open: D1 only (asked again 2026-12-16 02:49 UTC on the touch-first redraw).
+- Open: D1's look only (shown once more with the phone views filled). The build waits on step 10c.

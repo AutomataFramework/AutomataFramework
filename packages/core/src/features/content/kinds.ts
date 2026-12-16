@@ -85,11 +85,11 @@ export async function readKinds(
     const at = (message: string, fix: string, field: 'kind' | 'path' = 'path'): void => {
       problems.push(problem('automata.json', listedLine(index, field), message, fix))
     }
-    if (kind in kinds) {
+    if (Object.hasOwn(kinds, kind)) {
       at(`The kind "${kind}" is listed twice.`, 'List each kind once.', 'kind')
       continue
     }
-    if (kind in framework) {
+    if (Object.hasOwn(framework, kind)) {
       at(`"${kind}" is a kind the framework already has.`, 'Give your kind another name.', 'kind')
       continue
     }

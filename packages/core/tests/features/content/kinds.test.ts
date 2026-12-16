@@ -135,6 +135,31 @@ test('a kind the caller hands in may not be named again by the game', async () =
   ])
 })
 
+/** Loads a game that also lists `content/thing.json`, a file of the kind "constructor" holding `value`. */
+const loadWithThing = async (kinds: unknown, value: object) => {
+  const { read } = game({ 'content/thing.json': { format: 1, id: 'thing', kind: 'constructor', ...value } }, kinds)
+  const withThing = async (path: string): Promise<string> => {
+    if (path !== 'automata.json') return read(path)
+    const listed = JSON.parse(await read(path)) as { content: object[] }
+    listed.content.push({ id: 'thing', kind: 'constructor', path: 'content/thing.json' })
+    return JSON.stringify(listed, null, 2)
+  }
+  const result = await loadGame(withThing, createContext())
+  return result.ok ? [] : result.problems.map((p) => p.message)
+}
+
+test('a kind named like a part of every object ("constructor") is just a name', async () => {
+  const load = loadWithThing
+  // Not listed as a kind: the file loads unchecked, as any kind the game has not listed.
+  expect(await load('none', { anything: 1 })).toEqual([])
+  // Listed once: it is neither "listed twice" nor "a kind the framework already has", and its file is checked.
+  const own = [...listedKinds, { kind: 'constructor', path: 'content/kinds/level.json' }]
+  expect(await load(own, goodLevel)).toEqual([])
+  expect(await load(own, { ...goodLevel, mode: 'medium' })).toEqual([
+    '"mode" should be "easy" or "hard", not "medium".',
+  ])
+})
+
 test('a game that lists no kinds reads no kind file', async () => {
   const { read, reads } = game({}, 'none')
   expect((await loadGame(read, createContext())).ok).toBe(true)

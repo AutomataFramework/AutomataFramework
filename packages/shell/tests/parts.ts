@@ -20,6 +20,11 @@ export const parts: Part[] = [
   { name: 'base', budget: 600, features: ['formats', 'words', 'bus'] },
   { name: 'settings', budget: 400, features: ['settings'] },
   { name: 'look', budget: 550, features: ['theme'] },
+  // New for step 10c (spec "The shell's parts"): the one safe box every part a player reads or presses sits in.
+  { name: 'safe-box', budget: 100, features: ['safe-box'] },
+  // New for step 10c (spec "The shell's parts"): where the touch controls sit, measured from the safe box's corners,
+  // moved out of `touch`, which would not hold the change. Low in the list, so `access`'s "Help with buttons" may use it.
+  { name: 'touch-places', budget: 200, features: ['touch-places'] },
   { name: 'page', budget: 550, features: ['graphics', 'page', 'top-bar', 'press-to-start'] },
   // Split out of `page` for step 6's sound (owner card D2, 2026-12-09 02:22 UTC).
   { name: 'sound', budget: 200, features: ['sound'] },

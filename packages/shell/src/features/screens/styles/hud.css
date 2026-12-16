@@ -2,8 +2,7 @@
 /* --- the HUD --- */
 .automata-shell .hud {
   position: absolute;
-  inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
-    env(safe-area-inset-left, 0px);
+  inset: var(--safe-top, 0px) var(--safe-right, 0px) var(--safe-bottom, 0px) var(--safe-left, 0px);
   pointer-events: none;
   padding: 0.7em;
 }
@@ -118,8 +117,7 @@
 /* --- on-screen controls: light, half see-through, the only round parts, kept clear of the notch and home bar --- */
 .automata-shell .touch {
   position: absolute;
-  inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
-    env(safe-area-inset-left, 0px);
+  inset: var(--safe-top, 0px) var(--safe-right, 0px) var(--safe-bottom, 0px) var(--safe-left, 0px);
   pointer-events: none;
 }
 /* The editor's grid: a faint line every 4% of the stage, which a moved control snaps to. */
@@ -186,8 +184,8 @@
 }
 .automata-shell .fps {
   position: absolute;
-  left: calc(0.7em + env(safe-area-inset-left, 0px));
-  top: calc(3.4em + env(safe-area-inset-top, 0px));
+  left: calc(0.7em + var(--safe-left, 0px));
+  top: calc(3.4em + var(--safe-top, 0px));
   font:
     600 12px ui-monospace,
     Menlo,

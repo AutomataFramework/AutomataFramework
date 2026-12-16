@@ -1,8 +1,8 @@
-f23e2d1 FAIL: 1 important
+4a86bb3 PASS
 
-- Current task: review Framework #228 (game screens and HUD roadmap rows), head f23e2d1.
-- Last commit: this audit, on `claude/project-thread-3381ek` (based on f23e2d1, so it cherry-picks cleanly).
-- Next step: the builder fixes I1; this reviewer rechecks only the fix.
+- Current task: recheck Framework #228 at 4a86bb3 (I1 fix, plus 62accb9 and 7a11c9c, new since round 1).
+- Last commit: this recheck, on `claude/project-thread-3381ek` (on top of cc6d694, the round 1 audit).
+- Next step: none for the reviewer; the builder cherry-picks this and merges.
 - Open decisions: none.
 
 # Review: game screens roadmap rows (#228), round 1
@@ -80,3 +80,52 @@ Docs-only change: no screen, request or device is touched.
 
 All jobs ended. success: gate, preview, private-names (x2), plan, commit-authors (x2), rules. skipped (docs-only sized
 run): build, budgets, browser pieces, browser-all, test, typecheck, lint. None failed.
+
+## Recheck at 4a86bb3
+
+Old line 1: `f23e2d1 FAIL: 1 important`. Read: `git diff f23e2d1 4a86bb3` (commits 62accb9, 7a11c9c, 5f0a6e1 = this
+audit's round 1, 4a86bb3). The builder asked for 62accb9 and 7a11c9c to be reviewed here too, so they are.
+
+### The fix (4a86bb3)
+
+- I1: PASS. 14-journal and 14-inv now wait on 14-select; 14-goal, 14-map and 14-stats now also wait on 14-t1. Only the
+  Waits on column changed for I1.
+- N1: fixed (14-inv (b) reads straight, the #226 note at the sentence's end). N2: fixed ("Subtitles that name the
+  speaker come later, with 14-access (d)"). N3: fixed (the 02:38 line quotes the whole message and says it was a
+  question, queued on the coordinator's reading, the owner can drop it).
+
+### New since round 1 (62accb9, 7a11c9c)
+
+- 14-director (part 64 moved up from 20-t, owner 02:42 UTC): one sequence system on 10a-events' conditions; 20-t now
+  plays cutscenes as 14-director's lists and adds camera steps; part 65 (the pause holders) moved to 14-select and
+  20-t points there. No second rule or pause system (DRY). PASS.
+- Order check: step 14 splits into 14 (game pieces), 14a (Select menu and screens, 14-select first), 14b (story) and
+  14c (the 2D test game, last, as before); every moved row's waits still point backwards (14a waits on 14, 14b on 14a,
+  14c on 14b, Pre-15 on 14c; 17-compass waits on 14-goal and 14-map). The 2D batch heading says 11 to 14c. PASS.
+- 14-sounddir (owner 02:44 UTC): the existing caption side arrow is named (`access/Captions.svelte`, checked), and the
+  claim "no panning in core `audio/` or shell `sound/`" holds for those two folders. PASS, with N6 below.
+- 9-rn N9: `packages/core/src/features/content/load.ts:277` reads `id in loaded.files` (checked at main), and line 53
+  already uses `Object.hasOwn`, as the row says. PASS.
+- owner-rules: two new dated lines (02:42, 02:44) quote the owner. PASS.
+
+### New nits (non-blocking)
+
+- N4. Stale pointers to 20-t for the sequence system: 10a-events still says "the scene director (20-t)" and "Reuse
+  this in 14-t2 and 20-t", and 15-scene says "named sequence actions (20-t)". Expected: 14-director. Fix when
+  `queue.md` is next touched.
+- N5. Rows moved into 14a and 14b still say "built in step 14" (14-select, 14-inv, 14-journal, 14-talk, 14-map,
+  14-goal); and 14-director waits only on 14-talk though it holds the pause through 14-select (covered by step 14b
+  waiting on 14a). Expected: "built in step 14a/14b"; fix when next touched.
+- N6. 14-sounddir: shell `access/tones.ts` already pans caption tones with a `StereoPanner` (lines 25 to 27). The
+  row's spec should reuse or replace it, not add a second panning path (DRY).
+
+### Note for the builder's report
+
+The step 14 split is "proposed in this pull request"; it is a lane 1 doc and merges on green, so tell the owner in
+the result that step 14 now runs as 14, 14a, 14b and 14c, so they can say no.
+
+### CI at 4a86bb3
+
+All jobs ended. success: gate, rules, plan, preview, private-names (x2), commit-authors (x2). skipped (docs-only
+sized run): build, budgets, browser pieces, browser-all, test, typecheck, lint. cancelled: one private-names and one
+commit-authors in run 49704345123, superseded by run 49704361845, where both passed. None failed.

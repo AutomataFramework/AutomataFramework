@@ -1,4 +1,4 @@
-- Current task: S10-1 (step 10, Framework): core saves done (stateOf, earlierOf, playable, restoreEarlier); next the shell.
-- Last commit: de83a0f (main), 2026-12-16T03:27Z.
-- Next step: S10-1.4 move the asking helper to ask-first and the picture to save-picture, then the card and question.
-- Open decisions: none; Framework has no free pull request slot (asked of the coordinator when the branch is ready).
+- Current task: S10-1 (step 10, Framework): built and verified (core saves, ask-first and save-picture parts, damaged card and question, edge-case journeys).
+- Last commit: 3ed6f30, 2026-12-16T04:08Z.
+- Next step: draft pull request when the coordinator frees a Framework slot; delete this file before the review.
+- Open decisions: none. Autosave timing on WebKit not measured here (no WebKit in the container).

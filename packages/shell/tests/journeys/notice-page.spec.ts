@@ -31,24 +31,33 @@ test('1: with no graphics card the page is up before the first screen, closes on
   await expect(page.locator('.automata-shell')).not.toContainText(words('en')['mayRunSlowly'] ?? '')
 })
 
-// Criterion 2: a game that starts in play has not started while the page is up; through play, pause, a win and back
-// no part of the page holds its words.
-test('2: never in play: a game that starts in play waits for OK, and no screen after it holds the words', async ({
+// Criterion 2: a game that starts in play has not started while either page is up (no tick, so the Time chip does not
+// count behind it: the arc review's question on #249); through play, pause, a win and back no part of the page holds
+// its words.
+test('2: never in play: a game that starts in play waits for OK on both pages, its time still, and no screen after it holds the words', async ({
   page,
   served,
 }) => {
   await noGraphicsCard(page)
-  await keep(page, { flashSeen: true })
+  await keep(page, { language: 'en', languagePicked: true })
   const copy = await framed(served.built, {})
   try {
     await open(page, copy.url, '', 'left')
-    await fullPageUp(page)
-    await frames(page, 10)
-    expect(await page.evaluate(() => window['__automata'].screen())).not.toBe('play')
-    expect(await page.evaluate(() => window['__automata'].stats().ticks)).toBe(0)
-    await card(page).getByRole('button').click()
+    for (const title of [words('en')['flashingTitle'] ?? '', words('en')['mayRunSlowly'] ?? '']) {
+      // oxlint-disable no-await-in-loop -- one page after the other
+      await fullPageUp(page)
+      await expect(card(page)).toHaveAccessibleName(title)
+      await frames(page, 30)
+      expect(await page.evaluate(() => window['__automata'].screen())).not.toBe('play')
+      expect(await page.evaluate(() => window['__automata'].stats().ticks)).toBe(0)
+      await expect(page.locator('.automata-shell .hud')).toHaveCount(0)
+      await card(page).getByRole('button').click()
+      // oxlint-enable no-await-in-loop
+    }
     await screenIs(page, 'play')
     await page.waitForFunction(() => window['__automata'].stats().ticks > 0)
+    // The HUD is there in play, so its absence under the pages above is a real check.
+    await expect(page.locator('.automata-shell .hud')).toHaveCount(1)
     const slow = words('en')['mayRunSlowly'] ?? ''
     for (const event of ['pause', 'resume'] as const) {
       // oxlint-disable-next-line no-await-in-loop -- one screen after another

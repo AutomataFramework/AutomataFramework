@@ -15,6 +15,8 @@
   const { popups } = parts
   // Controls come, go and move under a pop-up, so its place is found each frame. A screen keeps `--popups` free below.
   const around = '.touch .pad, .hud .slot[class*=bottom] .chip'
+  // What a pop-up in play may never cover, wherever it is placed: every control and HUD chip, Pause among them.
+  const kept = '.touch .pad, .hud .chip'
   // Beside a screen the pop-ups are a narrow column, smaller words under their close button; if too tall, the bottom.
   const beside =
     '[&.side_.popup]:flex-col [&.side_.popup]:items-end [&.side_.popup]:py-3 [&.side_.popup]:px-4 [&.side_.popup]:text-[0.7em] [&.side_.close]:order-first'
@@ -47,9 +49,9 @@
       box.classList.toggle('side', 'side' in place)
       const noRoom = 'side' in place && box.offsetHeight > at.height - 2 * size.gap
       if (noRoom && card) return void ((tooTall = now), measure())
-      // No room in play without meeting a control or a HUD chip, Pause too (step 10c): the pop-ups wait, held, for the
-      // next screen.
-      const waits = !card && 'side' in place && (noRoom || meetsAny(box, stage.querySelectorAll('.hud .chip')))
+      // No room in play without meeting a control or a HUD chip, Pause too, in any place (step 10c, design round I1):
+      // the pop-ups wait, held, for the next screen.
+      const waits = !card && (noRoom || meetsAny(box, stage.querySelectorAll(kept)))
       box.classList.toggle('invisible', waits)
       parts.hold(waits)
       high = 'side' in place ? high : box.childElementCount && box.offsetHeight

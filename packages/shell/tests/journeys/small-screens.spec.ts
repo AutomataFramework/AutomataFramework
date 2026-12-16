@@ -18,6 +18,7 @@ import {
   screenIs,
   test,
   walkTo,
+  withSixButtons,
 } from '../lib/fixture.ts'
 import { builtWithSix, closeSix, shellWords, six } from '../lib/six-languages.ts'
 
@@ -851,3 +852,67 @@ for (const size of [framedBox, uprightPicture])
           await copy?.close()
         }
       })
+
+// Step 10c design round I1: in play a pop-up that cannot sit whole without meeting a HUD chip, Pause or a touch control
+// waits, hidden and held, for the next screen, wherever it was placed (above or between the controls too, not only in
+// the side column). One that fits still shows: the first case is the guard that the fix does not hide it everywhere.
+const popupCases: { name: string; size: Size; language: 'en' | 'es'; big: boolean; six: boolean; shows: boolean }[] = [
+  { name: 'a 640 by 360 phone, one button', size: sidewaysPlain, language: 'en', big: false, six: false, shows: true },
+  { name: 'a 640 by 360 phone, six buttons', size: sidewaysPlain, language: 'es', big: true, six: true, shows: false },
+  { name: 'a 360 by 640 phone, six buttons', size: upright, language: 'en', big: true, six: true, shows: false },
+  {
+    name: "the example's framed 212 px box, one button",
+    size: framedBox,
+    language: 'es',
+    big: true,
+    six: false,
+    shows: false,
+  },
+]
+for (const { name, size, language, big, six: sixButtons, shows } of popupCases)
+  test(`10c-d I1: on ${name}, in ${language}${big ? ' at Bigger text 2 with the letters' : ''}, a pop-up in play ${shows ? 'shows, meeting' : 'waits rather than meet'} no HUD chip, Pause or control`, async ({
+    page,
+    served,
+  }) => {
+    test.setTimeout(120_000)
+    await keep(page, {
+      language,
+      ...(big ? { textSize: 2, readableFont: true } : { textSize: 0, readableFont: false }),
+    })
+    await noGraphicsCard(page)
+    await noticeStays(page)
+    const buttons = sixButtons ? await withSixButtons(served.built) : undefined
+    const copy = await opened(page, buttons ? { built: served.built, url: buttons.url } : served, size, {
+      query: '?touch',
+      notice: true,
+    })
+    try {
+      await send(page, 'skip')
+      await send(page, 'new-game')
+      await screenIs(page, 'play')
+      await expect(page.locator('.automata-shell .touch .pad').first()).toBeVisible()
+      await settled(page)
+      // The pop-up finds its place at the next frame: read it as drawn.
+      await frames(page, 2)
+      await expect(notice(page)).toHaveCount(1)
+      const seen = await page.evaluate(() => {
+        const popup = document.querySelector('.automata-shell .popup') as Element
+        const box = popup.getBoundingClientRect()
+        const parts = document.querySelectorAll('.automata-shell .hud .chip, .automata-shell .touch .pad')
+        const met = [...parts]
+          .filter((part) => {
+            const r = part.getBoundingClientRect()
+            return r.width > 0 && box.left < r.right && r.left < box.right && box.top < r.bottom && r.top < box.bottom
+          })
+          .map((part) => part.getAttribute('aria-label') ?? part.className)
+        const pause = [...parts].some((part) => part.classList.contains('pausebtn'))
+        return { shows: getComputedStyle(popup).visibility !== 'hidden', met, pause }
+      })
+      expect(seen.pause, 'Pause is among what is read').toBe(true)
+      expect(seen.shows, `the pop-up shows, where it meets: ${seen.met.join(', ') || 'nothing'}`).toBe(shows)
+      if (seen.shows) expect(seen.met, 'what the pop-up covers').toEqual([])
+    } finally {
+      await copy?.close()
+      await buttons?.close()
+    }
+  })

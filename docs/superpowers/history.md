@@ -112,7 +112,8 @@ Lessons no test or diff can show, in the `review` skill's form. A plan carries t
   changed export's callers are found by search and the body says so. SEEN AGAIN in step 8: #193's review failed on
   the body alone (I1 readers, I2 changed steps, I4 a stale status), 36 minutes to merge (step 8 retrospective L3).
   SEEN AGAIN in step 9: #217's review failed on the body (I2) beside two missing tests, and its Checked line kept a
-  stale count (N7).
+  stale count (N7). SEEN AGAIN in step 10c: #239's review failed on the starter's readers and the WebKit runs (I3)
+  and on eight journey cases with no feature-map row (I2).
 - ACCEPTED: step 7's critics drove the real 212 px frame at every text size but measured the wrong thing: critic B's
   frame log read the canvas and the strip while the question was up, never the card's parts, and asked only from
   English; G17's critic took `short667-09-keep-japanese-question.png`, with both answers under the card's fade, and
@@ -122,7 +123,10 @@ Lessons no test or diff can show, in the `review` skill's form. A plan carries t
   a screen piece. LOOK FOR: a measure beside each shot in the critic's report. LANDS IN: the lead's critic brief.
   SEEN AGAIN in step 8 (briefed before this lesson existed): the strip's "Close Esc" and the two-second saved sign
   were never measured in the 212 px box (walk FAIL 1, design F1). Also DERIVED: a brief lists the short-lived parts
-  too (signs, hints in each mode), not only the screens.
+  too (signs, hints in each mode), not only the screens. SEEN AGAIN in step 10c: builder C's four "dyslexia" shots of
+  the real example showed the usual letters (same byte sizes; the page declares no OpenDyslexic face, row 10c-n (c)).
+  Also DERIVED: a shot named for a look shows that the look is on (the setting read back and the font drawn), else it
+  is taken in the test game.
 - ACCEPTED: the walk's FIX lines named only its two failing cases at Normal text; #202 was built to them and its
   first review failed on Bigger text 2 (122dac5, the same cut the design round found as F1). DERIVED: a finding or
   fix brief on a shell screen in a short box names the short-box lesson's whole list (Normal and Bigger 2, dyslexia
@@ -160,6 +164,10 @@ Lessons no test or diff can show, in the `review` skill's form. A plan carries t
   (no test linked in Graphify); its recheck measured "Your saves" only, and #234's review then failed three rounds,
   each on the last fix's defect (I1, I4, I5); I5 shipped in row 10-cue. Also DERIVED: a fix is scoped to the screen of
   its finding; a fix that must change a shared shell file lists every screen that file draws and measures each.
+  SEEN AGAIN in step 10c: "a pop-up in play never covers a control, a HUD chip or Pause" was fixed three times for
+  the look in front of it (critic C R2-I1, then #239 review I1, both inside `'side' in place` in `Popups.svelte`, no
+  test linked in Graphify); the design round found the other placements over the chips (I1, #243). Also DERIVED: a
+  rule with branches (placements, modes, sizes) is checked once, outside the branches, and its test runs every branch.
 - ACCEPTED: step 9's critic A ran 4 rounds and critic B 3, past the owner's cap of 2 (2026-12-09 14:03 UTC); the later
   rounds judged defects the earlier fixes made. DERIVED: the lead stops a piece at round 2 and writes what is still
   open as a `queue.md` row, as the cap says. TRIGGER: a critic's second FAIL on one piece. LOOK FOR: a queue row, not a
@@ -185,6 +193,25 @@ Lessons no test or diff can show, in the `review` skill's form. A plan carries t
   the fold. DERIVED: a spec's planner reads every repo's `queue.md` for rows folded into or waiting on its step (held
   rows included) and gives each a unit or a written "not in this step, because". TRIGGER: a step's spec is written.
   LOOK FOR: each such row named in the spec. LANDS IN: the plan's brief.
+- ACCEPTED: step 10c's criterion 20 said the Site frame is 80% of the screen "under 722 px of column" and that the
+  computer keeps its height; the tablet's column is 524 px and the computer's 662, so both cannot hold. The plan audit
+  checked every Framework number and never read the Site's widths; the builder chose "on a phone" (Site #181).
+  DERIVED: a plan audit computes each size or threshold rule on every profile's real sizes, read from the repo the
+  rule changes, and names the results. TRIGGER: a spec with a size rule. LOOK FOR: a result per profile in the audit.
+  LANDS IN: the plan audit's brief.
+- ACCEPTED: Examples #96 waited 1 h 30 (13:47 to 15:17 UTC 12-16) on an owner card: its builder asked the reviewer for
+  a PASS in words and tried to post it, auto mode refused the comment and ready, as project notes from 12-09 said to
+  expect. The hooks of all four repos read the verdict from the cherry-picked audit file since 2026-12-15 (Examples
+  #83), so the line was not needed. DERIVED: once the reviewer's audit is cherry-picked, the builder marks the pull
+  request ready and turns on auto-merge; it never asks for a PASS in words or posts one. A refusal of ready itself
+  goes to the coordinator with its words, not to a card. TRIGGER: a review passes. LOOK FOR: no PASS comment on the
+  pull request. LANDS IN: every builder's brief.
+- ACCEPTED: five journeys failed only on CI's `small-phone` piece while #239 was built, one red run each (09:3x to
+  11:10 UTC 12-16): the test game's 5 to 6 s round ended inside a case's real-time waits; most were fixed by a 120 s
+  round on the case's game copy, found with CDP CPU throttling at 8x to 14x. DERIVED: a journey that waits in real time
+  on the test game gives its game a round longer than the case, unless it tests the round's end; a builder runs a new
+  real-time case once under CPU throttling before pushing. TRIGGER: a journey with a timed wait or a frame watch. LOOK
+  FOR: the round set, or the throttled run named. LANDS IN: the builder's and the critic's brief.
 
 ## Budgets
 

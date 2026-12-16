@@ -10,7 +10,7 @@ import { reveal } from '../fold/drop.ts'
 import type { Hud, Screen } from '../formats/formats.ts'
 import type { Dialog } from '../parts/parts.ts'
 import type { View } from '../host/host.ts'
-import { readPath } from '../hud/read-path.ts'
+import { valuesOf } from '../hud/read-path.ts'
 import { type Session, debugShowing } from '../play/session.ts'
 import type { PadCommand, createPadReader } from '../remap/pad.ts'
 import type { Viewer } from '../replay/viewer.ts'
@@ -83,7 +83,7 @@ export function createNavigator(options: {
   /** Reads what the HUD shows from the state, and sets its values only when one of them changed. */
   function refreshHud(): void {
     if (!playing && view.get().kind !== 'replay') return
-    const next = (hud?.items ?? []).map((item) => readPath(session.state(), item.shows))
+    const next = valuesOf(hud?.items ?? [], session.state())
     if (next.join('\u0000') === hudValues.get().join('\u0000')) return
     hudSets += 1
     hudValues.set(next)

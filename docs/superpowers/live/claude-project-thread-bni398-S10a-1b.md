@@ -1,4 +1,4 @@
-- Task: S10a-1b (hints, ring, HUD count, time and number words), T5 journeys landed 2026-12-16T16:47Z.
-- Last commit: (this commit) replay in the 212 px box and save/load with the second thing lit, journeys green.
-- Next: T5 leftovers (screen reader, less motion, 3/7/20 measures), then T6 HUD count + time/number words.
+- Task: S10a-1b (hints, ring, HUD count, time and number words), T6 landed 2026-12-16T17:00Z.
+- Last commit: (this commit) HUD count + time/number words, words/numbers.ts, saves formatters moved, hud parts split.
+- Next: T7 measured pictures (three sizes + 212 px box, text sizes, letters, en/es), features.md rows, final report.
 - Open decisions: none (playwright.config.ts, start.ts and host.ts lines are mine by the lead's call).

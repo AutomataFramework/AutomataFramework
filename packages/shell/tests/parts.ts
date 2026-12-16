@@ -45,7 +45,12 @@ export const parts: Part[] = [
   // Split for step 9 (spec "The shell's parts"): the loading screen and its tip are a part of their own above `pieces`.
   { name: 'pieces', budget: 450, features: ['parts', 'error'] },
   { name: 'loading', budget: 120, features: ['loading'] },
-  { name: 'host', budget: 450, features: ['host', 'hud', 'frame-counter', 'startup'] },
+  { name: 'host', budget: 450, features: ['host', 'frame-counter', 'startup'] },
+  // Split out of `host` for step 10a (owner, 2026-12-09 14:23 UTC: split, never raise): the HUD's count of pictures and
+  // its time and number words took `host` past 450, so the HUD is a part of its own, and its count (what a count shows
+  // and its pictures) one below it.
+  { name: 'hud-count', budget: 100, features: ['hud-count'] },
+  { name: 'hud', budget: 200, features: ['hud'] },
   // New for step 9 (spec "The shell's parts"): a changed content file taken live (the plugin and the game's port).
   { name: 'live', budget: 200, features: ['live'] },
   // Split from `live` (owner, 2026-12-09 14:23 UTC: split, never raise): the page's dev-only card for a mistake, with

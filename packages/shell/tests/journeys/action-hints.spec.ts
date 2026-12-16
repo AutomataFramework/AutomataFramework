@@ -381,7 +381,7 @@ test('10a criterion 10b: a save and a load with the second thing lit keep it lit
 })
 
 /** Kept settings for the test game, as a person left them, before the page opens. */
-const keepSettings = (page: Page, settings: Record<string, unknown>): Promise<void> =>
+const keepSettings = (page: Page, settings: Record<string, unknown>): Promise<unknown> =>
   page.addInitScript((kept) => localStorage.setItem('automata:test-game:settings', JSON.stringify(kept)), settings)
 const heard = (page: Page) => page.locator('.automata-shell .action-hints [aria-live]')
 

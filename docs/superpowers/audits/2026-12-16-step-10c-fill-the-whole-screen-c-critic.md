@@ -1,9 +1,72 @@
-d03cbb4 FAIL: 2 important
+017e26e FAIL: 1 important
 
-- Task: Gauntlet critic C, step 10c part c (touch controls, criteria 10-17), Framework PR #239, round 1 of at most 2.
-- Last commit judged: d03cbb4 (branch claude/project-thread-6d4ods).
-- Next: round 2 rechecks I1 and I2 and judges criterion 17 (the 212 px box) once builder C's c.4 shots land.
-- Open decisions: I2's code fix is in `parts/place.ts` (`popupsPlace`), part b's file; the lead decides who makes it.
+- Task: Gauntlet critic C, step 10c part c (touch controls, criteria 10-17), Framework PR #239. Round 2 of 2: done.
+- Last commit judged: 017e26e (branch claude/project-thread-6d4ods). Round 1 judged d03cbb4 ("d03cbb4 FAIL: 2 important").
+- Next: none for this critic (2 rounds used). R2-I1 is the lead's: fix it and have it checked, or make it a queue row.
+- Open decisions: R2-I1 is a criterion 17 miss; the lead decides fix now or queue row (gauntlet: leftovers become rows).
+
+# Round 2 (017e26e)
+
+## What ran (017e26e, this container)
+
+- `bun test --isolate` on touch-places, touch-drop, touch-controls, parts, access, settings: 79 pass, 0 fail.
+- Playwright small-phone + computer, touch-editor, touch-forgiving, presets, fill-the-screen: 49 passed, 9 skipped
+  (3.7 min), the new "15, six buttons ... pop-up" and "shown smaller: a dragged Dash is drawn under the finger" cases
+  included. WebKit `tablet` not run here.
+- An uncommitted sweep of `dropped` (every control, every 8 px finger point, five boxes, preset on and off).
+- The c.4 shots and `log.json` in `/mnt/project-files/step-10c-build/c4-round2/` (a real example, 640 by 360 page,
+  212 px box, six buttons, en/es, text 0 and 2, usual and dyslexia letters), read and looked at.
+
+## Round 1 findings
+
+- I1 (editor drag drift): fixed (d8a39a7, `touch-drop/dropped.ts`). Sweep, drops into free room (the control 8 px
+  clear of the others as shown before): 640x212 preset off 0 of 4225 more than half a grid step from the finger,
+  360x640 and 640x360 with the preset 0 of 3412 and 0 of 3065; 640x212 with the preset 5 of 1060, 760x240 with the
+  preset 9 of 4535 (worst 107 px, at x 312, next to the middle line where the side changes). A move button now steps
+  from the drawn middle; the presets journey shows Dash under the finger and Right moving it 8 px. Leftovers are
+  nits (R2-N1).
+- I2 (pop-up over two of six buttons in the 212 px box): fixed at Normal text (d62003c, `popupsPlace` counts every
+  control and falls back to a column in the widest free strip). The new touch-forgiving case measures 640x360,
+  360x640 and the 212 px box with six buttons and a pop-up: green. At Bigger text 2 it is not: R2-I1.
+
+## Important
+
+### R2-I1. At Bigger text 2 the pop-up in the 212 px box is cut at the top and covers the HUD chip (criterion 17)
+
+- What: criterion 17 asks that in a real example's 212 px box with six buttons, at Normal and Bigger text 2, a pop-up
+  is whole inside the box that clips it and no word is cut. At Bigger text 2 the column pop-up is taller than the box.
+- Evidence: `c4-round2/log.json`, all four text 2 looks (en, es, usual and dyslexia letters): `not whole: .automata-shell
+  .popup "This device has no graphics card the gam"` (es: "Este aparato no tiene una tarjeta gráfic"). Picture
+  `/mnt/project-files/step-10c-build/critic-c/round2-212-text2-popup-cut.png`: the close button is cut under the top
+  bar and the column lies over the "Colour changes" chip. All four text 0 looks: no problems. Builder C reports the
+  same miss.
+- Expected: at Bigger text 2 in the 212 px box the pop-up is whole, its close button reachable, over no HUD chip or
+  control.
+- Bounded fix: in `popupsPlace`, take the column only when it fits (`high` within the box less 2 gaps) and else keep
+  the wide pop-up above the lowest row with its words at the small size the `side` look already uses, or let a pop-up
+  too tall for the box wait until the player pauses; test first, the c.4 shoot at text 2 as a journey (it fails now).
+  `place.ts` is part b's file: the lead routes it.
+
+## Minor (notes)
+
+- R2-N1. `dropped` misses by more than half a grid step at 14 of ~16,000 free-room drops, all in the preset's shown-
+  smaller boxes next to the middle line (scaling `across` flips which side the place is measured from). A drop onto
+  another control also shrinks the whole layout so the dragged control jumps (spec behaviour of `shown`, not a defect).
+- R2-N2. In the real example at Normal text every button shows one letter, two of them the same ("C" and "C" in
+  Spanish; "S" and "S" at text 2 in English). Criterion 15 allows this; the design round should look at whether a
+  player can tell those buttons apart.
+- R2-N3. The column pop-up at text 0 has a tall empty gap between the close button and its words (picture
+  `c4-es-text0-dyslexia.png`). For the design round.
+- N1 from round 1 (let go on every window resize) still stands as a note.
+
+## Holds at 017e26e
+
+10, 11, 13, 14, 15 as in round 1. 12: holds (unit rules and the six-button pop-up journey). 16: holds (drag and move
+buttons measured on what is drawn). 17: holds at text 0 in all four looks; fails at text 2 (R2-I1).
+
+# Round 1 (d03cbb4)
+
+Verdict then: "d03cbb4 FAIL: 2 important".
 
 # Step 10c, part c (touch controls): critic C, round 1
 

@@ -10,10 +10,14 @@ import {
   frames,
   noGraphicsCard,
   noticeStays,
+  keptSettings,
   open,
   ownCopy,
+  players,
+  reopened,
   screenIs,
   test,
+  withSixButtons,
 } from '../lib/fixture.ts'
 
 type Box = { left: number; top: number; width: number; height: number }
@@ -27,6 +31,9 @@ const ground = [0x2f, 0x4a, 0x3a]
 const mark = [0xff, 0x00, 0xff]
 
 const send = (page: Page, event: string): Promise<void> => page.evaluate((e) => window['__automata'].send(e), event)
+
+/** A finger held on a point of the picture: the square walks to it. */
+const to = (x: number, y: number) => ({ down: ['pointer'], sticks: { pointer: [x, y] } })
 
 /** The page's own word for the notch's room on each side, as a wrapped app or a phone with a notch gives it. */
 const notch = (page: Page, insets: Insets): Promise<unknown> =>
@@ -190,11 +197,10 @@ const insideSafeBox =
       expect(inPlay.length).toBeGreaterThanOrEqual(4)
       expect(outside(inPlay, safe)).toEqual([])
       // The round played to its win (three stars, as in replay.spec.ts), then its replay.
-      const to = (x: number, y: number) => ({ down: ['pointer'], sticks: { pointer: [x, y] } })
       await page.evaluate(
         (runs) => window['__automata'].feedRuns(runs),
         [
-          [150, [{}]],
+          [150, [{ down: [], sticks: {} }]],
           [95, [to(300, 160)]],
           [60, [to(420, 250)]],
           [400, [to(520, 90)]],
@@ -243,11 +249,15 @@ const noBars =
     const seen = await seenNow(page)
     expect(seen.canvas).toEqual(canvas)
     expect(outside([{ name: 'the part always seen', ...seen.always }], box)).toEqual([])
-    const [a, b, c, d] = await colours(page, corners(box))
-    for (const [index, colour] of [a, b, c, d].entries()) {
-      expect(black(colour as number[]), `corner ${index} is black: ${String(colour)}`).toBe(false)
+    // The mark at 0, 0 may sit in a corner, where the part always seen meets the box's top left.
+    const marked8 = { ...seen.always, width: 8 * seen.scale, height: 8 * seen.scale }
+    for (const [index, [x, y]] of corners(box).entries()) {
+      // oxlint-disable-next-line no-await-in-loop -- one corner at a time
+      const [colour] = (await colours(page, [[x, y]])) as [number[]]
+      const inMark = outside([{ name: 'corner', left: x, top: y, width: 0, height: 0 }], marked8).length === 0
+      expect(black(colour), `corner ${index} is black: ${String(colour)}`).toBe(false)
       expect(
-        near(colour as number[], sky) || near(colour as number[], ground),
+        near(colour, sky) || near(colour, ground) || (inMark && near(colour, mark, 40)),
         `corner ${index}: ${String(colour)}`,
       ).toBe(true)
     }
@@ -263,14 +273,83 @@ test(
   noBars(1),
 )
 
+/** The replay's tick, the round's last, and whether it ended on the round's own hash (null before its end). */
+type Replay = { tick: number; last: number; same: boolean | null }
+const replayNow = (page: Page): Promise<Replay | null> =>
+  page.evaluate(() => (window['__automata'] as unknown as { replay(): Replay | null }).replay())
+
+test('10c criterion 5: the recorded round plays back to its own hash on a 640 by 360, a 780 by 360 and a 360 by 640 box', async ({
+  page,
+  served: game,
+}) => {
+  test.setTimeout(120_000)
+  test.skip(test.info().project.name !== 'computer', 'the rules are read the same on every profile')
+  const copy = await ownCopy(game.built)
+  changeFile(copy.dir, 'content/level.json', (level) => ({ ...level, seconds: 20 }))
+  try {
+    await page.setViewportSize({ width: 640, height: 360 })
+    await play(page, copy.url)
+    await page.evaluate(
+      (runs) => window['__automata'].feedRuns(runs),
+      [
+        [150, [{ down: [], sticks: {} }]],
+        [95, [to(300, 160)]],
+        [60, [to(420, 250)]],
+        [400, [to(520, 90)]],
+      ],
+    )
+    await screenIs(page, 'win')
+    await send(page, 'watch-replay')
+    await expect(page.locator('.replay-bar')).toBeVisible()
+    const ended: (boolean | null)[] = []
+    for (const [index, viewport] of [
+      { width: 640, height: 360 },
+      { width: 780, height: 360 },
+      { width: 360, height: 640 },
+    ].entries()) {
+      // oxlint-disable-next-line no-await-in-loop -- one box at a time, the same replay
+      await page.setViewportSize(viewport)
+      // oxlint-disable-next-line no-await-in-loop
+      if (index > 0) await page.locator('.replay-bar button.play').click()
+      // oxlint-disable-next-line no-await-in-loop
+      await expect
+        .poll(async () => {
+          const now = await replayNow(page)
+          return now !== null && now.tick < now.last
+        })
+        .toBe(true)
+      // oxlint-disable-next-line no-await-in-loop
+      await expect
+        .poll(
+          async () => {
+            const now = await replayNow(page)
+            return now !== null && now.tick === now.last
+          },
+          { timeout: 30_000 },
+        )
+        .toBe(true)
+      // oxlint-disable-next-line no-await-in-loop
+      ended.push((await replayNow(page))?.same ?? null)
+    }
+    expect(ended).toEqual([true, true, true])
+  } finally {
+    await copy.close()
+  }
+})
+
 test('10c case 2: a game that says "grows": "none" keeps its shape to the pixel, and its corners are a soft copy, neither black nor its sharp picture', async ({
   page,
   served: game,
 }) => {
   const copy = await served(game.built, { grows: 'none' })
   try {
-    const own = page.viewportSize() ?? { width: 1280, height: 720 }
-    for (const way of turns(own)) {
+    // Sideways here is wider than the game's own shape (a long phone), so there is room each side.
+    const [sideways, upright] = turns(page.viewportSize() ?? { width: 1280, height: 720 }) as [Turn, Turn]
+    const long = {
+      ...sideways,
+      viewport: { width: sideways.viewport.width, height: Math.round(sideways.viewport.width / 2.2) },
+    }
+    for (const way of [long, upright]) {
       // oxlint-disable-next-line no-await-in-loop -- one size at a time
       await page.setViewportSize(way.viewport)
       // oxlint-disable-next-line no-await-in-loop
@@ -337,9 +416,256 @@ test('10c case 2: with a pixel-art theme the scale is a whole number and the can
       // oxlint-disable-next-line no-await-in-loop
       const box = await boxOf(page, '[data-automata=box]')
       expect(Number.isInteger(seen.scale) || seen.scale < 1, `${way.name}: scale ${seen.scale}`).toBe(true)
-      expect(seen.canvas).toEqual(box)
+      // Pixel art keeps its pixels on whole steps, so its canvas may start a game pixel early: the box clips it.
+      const covers =
+        seen.canvas.left <= box.left + 0.5 &&
+        seen.canvas.top <= box.top + 0.5 &&
+        seen.canvas.left + seen.canvas.width >= box.left + box.width - 0.5 &&
+        seen.canvas.top + seen.canvas.height >= box.top + box.height - 0.5
+      expect(covers, `${way.name}: the canvas ${JSON.stringify(seen.canvas)} covers the box`).toBe(true)
     }
   } finally {
     await copy.close()
   }
+})
+
+/** Each on-screen control's middle, in px from its own bottom corner of `safe` (the stick's left, the buttons' right). */
+async function fromCorners(page: Page, safe: Box): Promise<[number, number][]> {
+  const pads = await shown(page, '.automata-shell .touch .pad')
+  return pads.map((pad, index) => {
+    const [x, y] = [pad.left + pad.width / 2, pad.top + pad.height / 2]
+    const across = index === 0 ? x - safe.left : safe.left + safe.width - x
+    return [Math.round(across * 100) / 100, Math.round((safe.top + safe.height - y) * 100) / 100]
+  })
+}
+
+// Case 3 (criterion 10): six buttons on a phone sideways, the same phone with its notch, and a wide computer. Each
+// control's middle is the same number of px from its corner of the safe box on all three, to the pixel.
+test('10c case 3: the stick and six buttons sit the same px from their corners of the safe box on three screens', async ({
+  page,
+  served: game,
+}) => {
+  const copy = await withSixButtons(game.built)
+  try {
+    const screens = [
+      { viewport: { width: 640, height: 360 }, insets: { top: 0, right: 0, bottom: 0, left: 0 } },
+      { viewport: { width: 780, height: 360 }, insets: { top: 0, right: 47, bottom: 21, left: 47 } },
+      { viewport: { width: 1680, height: 720 }, insets: { top: 0, right: 0, bottom: 0, left: 0 } },
+    ]
+    const found: [number, number][][] = []
+    for (const { viewport, insets } of screens) {
+      // A fresh page for each screen, so the notch's room is said only on the phone that has one.
+      // oxlint-disable-next-line no-await-in-loop -- one screen at a time
+      const one = await page.context().newPage()
+      // oxlint-disable-next-line no-await-in-loop
+      await one.setViewportSize(viewport)
+      // oxlint-disable-next-line no-await-in-loop
+      await notch(one, insets)
+      // oxlint-disable-next-line no-await-in-loop
+      await play(one, copy.url, '?touch')
+      const safe = {
+        left: insets.left,
+        top: insets.top,
+        width: viewport.width - insets.left - insets.right,
+        height: viewport.height - insets.top - insets.bottom,
+      }
+      // oxlint-disable-next-line no-await-in-loop
+      found.push(await fromCorners(one, safe))
+      // oxlint-disable-next-line no-await-in-loop
+      await one.close()
+    }
+    expect(found[0]).toEqual([
+      [76, 76],
+      [62, 51],
+      [153, 51],
+      [153, 142],
+      [62, 142],
+      [244, 51],
+      [244, 142],
+    ])
+    expect(found[1]).toEqual(found[0])
+    expect(found[2]).toEqual(found[0])
+  } finally {
+    await copy.close()
+  }
+})
+
+const meets = (a: Box, b: Box): boolean =>
+  a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height
+
+// Case 4 (criterion 14): held upright with the touch controls showing, the part always seen sits above the thumbs:
+// no control meets it. Sideways the stage keeps the whole safe box, so the part sits in its middle.
+test('10c case 4: upright, no touch control meets the part always seen; sideways the part is in the middle of the safe box', async ({
+  page,
+  served: game,
+}) => {
+  const copy = await withSixButtons(game.built)
+  try {
+    const [sideways, upright] = turns(page.viewportSize() ?? { width: 1280, height: 720 }) as [Turn, Turn]
+    await page.setViewportSize(upright.viewport)
+    await play(page, copy.url, '?touch')
+    const always = (await seenNow(page)).always
+    const pads = await shown(page, '.automata-shell .touch .pad')
+    expect(pads).toHaveLength(7)
+    expect(pads.filter((pad) => meets(pad, always)).map((pad) => pad.name)).toEqual([])
+
+    await page.setViewportSize(sideways.viewport)
+    await frames(page, 4)
+    const box = await boxOf(page, '[data-automata=box]')
+    const sideAlways = (await seenNow(page)).always
+    expect(Math.abs(sideAlways.top + sideAlways.height / 2 - (box.top + box.height / 2))).toBeLessThanOrEqual(1)
+  } finally {
+    await copy.close()
+  }
+})
+
+// Case 5 (criterion 15): a button shows its whole word when it fits inside the ring, else its first letter; a screen
+// reader hears the whole word either way. English and Spanish, and the letters made for dyslexia.
+test('10c case 5: "Jump" shows whole at Normal text; a twelve-letter word shows its first letter, in English and Spanish', async ({
+  page,
+  served: game,
+}) => {
+  const copy = await withSixButtons(game.built)
+  try {
+    await play(page, copy.url, '?touch')
+    const words = [
+      { language: 'en', readableFont: false, jump: 'Jump', long: 'Spellcasting' },
+      { language: 'es', readableFont: false, jump: 'Saltar', long: 'Lanzamientos' },
+      { language: 'en', readableFont: true, jump: 'Jump', long: 'Spellcasting' },
+      { language: 'es', readableFont: true, jump: 'Saltar', long: 'Lanzamientos' },
+    ]
+    for (const look of words) {
+      // oxlint-disable-next-line no-await-in-loop -- one look at a time
+      const kept = await keptSettings(page)
+      // oxlint-disable-next-line no-await-in-loop
+      await page.evaluate((all) => localStorage.setItem('automata:test-game:settings', JSON.stringify(all)), {
+        ...kept,
+        language: look.language,
+        readableFont: look.readableFont,
+        textSize: 0,
+      })
+      // oxlint-disable-next-line no-await-in-loop
+      await page.reload()
+      // oxlint-disable-next-line no-await-in-loop
+      await reopened(page)
+      // oxlint-disable-next-line no-await-in-loop
+      await send(page, 'skip')
+      // oxlint-disable-next-line no-await-in-loop
+      await send(page, 'new-game')
+      // oxlint-disable-next-line no-await-in-loop
+      await screenIs(page, 'play')
+      const jump = page.getByRole('button', { name: look.jump, exact: true })
+      const long = page.getByRole('button', { name: look.long, exact: true })
+      // "Jump" in the usual letters is the word the criterion names whole; "Saltar", or a word in the letters made
+      // for dyslexia (much wider), may show its letter where the ring is too small for it.
+      // oxlint-disable-next-line no-await-in-loop
+      if (look.language === 'en' && !look.readableFont) await expect(jump).toHaveText(look.jump)
+      // oxlint-disable-next-line no-await-in-loop
+      await expect(long).toHaveText(look.long.slice(0, 1))
+      // What it shows sits inside the ring, on one line.
+      // oxlint-disable-next-line no-await-in-loop
+      const [ring, word] = await jump.evaluate((button) => [
+        button.getBoundingClientRect().toJSON(),
+        (button.querySelector('span') as HTMLElement).getBoundingClientRect().toJSON(),
+      ])
+      expect(word.left).toBeGreaterThanOrEqual(ring.left)
+      expect(word.right).toBeLessThanOrEqual(ring.right)
+      expect(word.height).toBeLessThan(ring.height / 2)
+    }
+  } finally {
+    await copy.close()
+  }
+})
+
+test('10c edge: a phone turned while the files still load shows the loading screen in the safe box, and the first frame already fills the turned box', async ({
+  page,
+  served: game,
+}) => {
+  test.skip(test.info().project.name !== 'small-phone', 'a phone turns; read on the small phone')
+  const insets = { top: 47, right: 0, bottom: 34, left: 0 }
+  await page.setViewportSize({ width: 360, height: 640 })
+  await notch(page, insets)
+  const copy = await ownCopy(game.built)
+  const { promise: held, resolve: letGo } = Promise.withResolvers<void>()
+  await page.route('**/sounds/*', async (route) => {
+    await held
+    await route.continue()
+  })
+  try {
+    await page.goto(copy.url)
+    const bar = page.getByRole('progressbar')
+    await expect(bar).toBeVisible()
+    const safeTop = await page
+      .locator('[data-automata=box]')
+      .evaluate((box) => getComputedStyle(box).getPropertyValue('--safe-top').trim())
+    expect(safeTop).toBe('47px')
+    const shownBar = await boxOf(page, '[role=progressbar]')
+    expect(outside([{ ...shownBar, name: 'bar' }], { left: 0, top: 47, width: 360, height: 640 - 47 - 34 })).toEqual([])
+    // Turned while the files load: the safe box follows the notch to the side, and the bar stays inside it.
+    await page.setViewportSize({ width: 640, height: 360 })
+    await frames(page, 2)
+    letGo()
+    await page.waitForFunction(() => window['__automata']?.ready === true, undefined, { timeout: 20_000 })
+    expect(await boxOf(page, '[data-automata=box] canvas')).toEqual({ left: 0, top: 0, width: 640, height: 360 })
+  } finally {
+    letGo()
+    await copy.close()
+  }
+})
+
+test('10c edge: no setting is written by a turn or a pull of the window', async ({ page, served: game }) => {
+  await page.addInitScript(() => {
+    const set = Storage.prototype.setItem
+    const written: string[] = []
+    Object.assign(window, { written })
+    Storage.prototype.setItem = function setItem(this: Storage, key: string, value: string) {
+      written.push(key)
+      set.call(this, key, value)
+    }
+  })
+  await play(page, game.url)
+  const before = await page.evaluate(() => (window as unknown as { written: string[] }).written.length)
+  for (const viewport of [
+    { width: 360, height: 640 },
+    { width: 780, height: 360 },
+    { width: 1000, height: 700 },
+    { width: 640, height: 360 },
+  ]) {
+    // oxlint-disable-next-line no-await-in-loop -- one size at a time
+    await page.setViewportSize(viewport)
+    // oxlint-disable-next-line no-await-in-loop
+    await frames(page, 3)
+  }
+  const after = await page.evaluate(() => (window as unknown as { written: string[] }).written.slice(0))
+  expect(after.slice(before).filter((key) => key.endsWith(':settings'))).toEqual([])
+})
+
+test('10c edge: a stick held while the phone turns is let go once, and the square does not keep walking', async ({
+  page,
+  served: game,
+  browserName,
+}) => {
+  test.skip(test.info().project.name !== 'small-phone' || browserName !== 'chromium', 'a held finger needs Chromium')
+  await page.setViewportSize({ width: 640, height: 360 })
+  await play(page, game.url, '?touch')
+  await expect(page.locator('button.pad.stick')).toBeVisible()
+  const stick = (await page.locator('button.pad.stick').boundingBox()) as {
+    x: number
+    y: number
+    width: number
+    height: number
+  }
+  const at = { x: stick.x + stick.width * 0.95, y: stick.y + stick.height / 2 }
+  const cdp = await page.context().newCDPSession(page)
+  const x = async (): Promise<number> => (await players(page))[0]?.x ?? 0
+  const start = await x()
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] })
+  await frames(page, 10)
+  expect(await x()).toBeGreaterThan(start)
+  await page.setViewportSize({ width: 360, height: 640 })
+  await frames(page, 4)
+  const turned = await x()
+  await frames(page, 10)
+  expect(await x()).toBe(turned)
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
 })

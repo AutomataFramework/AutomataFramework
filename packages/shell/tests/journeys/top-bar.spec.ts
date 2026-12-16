@@ -148,6 +148,8 @@ test('on a phone held upright, nothing is asked under the cover: "Turn your scre
 }, info) => {
   test.skip(info.project.name !== 'small-phone', 'the turn-sideways card is a phone held upright')
   const copy = await framed(served.built, { topBar: { source }, pressToStart: true })
+  // Step 10c: only a game that does not grow taller asks to be turned; the test game grows both ways.
+  changeFile(copy.dir, 'automata.json', (list) => ({ ...list, grows: 'wider' }))
   try {
     await firstFrame(page, copy.url)
     const turn = page.getByRole('dialog', { name: 'Turn your screen sideways' })

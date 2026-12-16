@@ -96,14 +96,13 @@ export function drawnBox(control: Placed, box: Box): Rect {
   return { left: x - half, top: y - half, right: x + half, bottom: y + half }
 }
 
-const onGrid = (n: number): number => Math.max(0, Math.round(n / gridPx) * gridPx)
-
 /**
- * A place moved so its middle is at `x`, `y` (px in the box), on the 8 px grid from its corner. Past the middle of the
- * box it belongs to the other side.
+ * A place moved so its middle is at `x`, `y` (px in the box), on a grid from its corner: 8 px for a drag, whole px
+ * for a move button's push. Past the middle of the box it belongs to the other side.
  */
-export function moved(place: TouchPlace, x: number, y: number, box: Box): TouchPlace {
+export function moved(place: TouchPlace, x: number, y: number, box: Box, grid = gridPx): TouchPlace {
   const from = x < box.width / 2 ? 'left' : 'right'
+  const onGrid = (n: number): number => Math.max(0, Math.round(n / grid) * grid)
   return { ...place, from, across: onGrid(from === 'left' ? x : box.width - x), up: onGrid(box.height - y) }
 }
 

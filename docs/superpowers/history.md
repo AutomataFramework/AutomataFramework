@@ -49,6 +49,11 @@ Closed milestones and standing permissions. Carried forward from
   D3 shell parts and budget 9600, D4 the plan's own bar, D5 replay sound at Normal only). Owner, 2026-12-16 01:27 UTC:
   "it's approved man, keep moving forward".
 
+- 2026-12-16, step 9 Content files' slice end at Framework 01bf71d (#229, the design round's two fixes), Examples
+  13c5294 (#87) and Site a6722d6 (#177): the screens page https://claude.ai/artifact/MgUSyhuYNZWoZFMgShpfPM (row
+  9-o). Kept as shown: the example's top bar over the game column only, and no gamepad reach into its file pane.
+  The Site frame is fixed with step 10; mistake sentences go to all six languages (row 9-l). Owner, 2026-12-16
+  03:22 UTC: "approved".
 ## Lessons
 
 Lessons no test or diff can show, in the `review` skill's form. A plan carries those whose trigger its work matches.

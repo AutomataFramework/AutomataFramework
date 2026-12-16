@@ -1,9 +1,9 @@
-**dbba042 FAIL: 2 important**
+**946c217 PASS**
 
-- Task: review Framework #236 (park 2D, `queue.md` and `owner-rules.md`), head dbba042.
+- Task: review Framework #236 (park 2D, `queue.md` and `owner-rules.md`), final head 946c217.
 - Last commit: this audit file only, on `claude/project-thread-n3gfxh` from `main`.
-- Next step: the builder fixes I1 and I2; this reviewer rechecks the fix diff only.
-- Open decisions: none for the owner; I1 offers two fixes, the builder picks one.
+- Next step: none; the builder cherry-picks this file and the merge follows the lane.
+- Open decisions: none.
 
 # Review: park 2D on the roadmap (#236), round 1
 
@@ -84,3 +84,16 @@ has no live row. Note it under 9-p or Pre-15 if the owner wants it before 2D ret
 
 **N5. Nit.** The "## The order" heading still reads "core, then 2D, then 3D"; it is dated 2026-12-02 and the new
 paragraph under it explains the change, so it may stay.
+
+## Recheck at 946c217
+
+Old line 1: `**dbba042 FAIL: 2 important**`. Read only the fix diff, `git diff dbba042 cace449` (`queue.md` only), at
+05:52 UTC; `git diff cace449 946c217` adds only this audit file (the cherry-pick).
+
+- **I1 fixed.** 14-t1 now moves "the systemic brains' sight and hearing (68)" and says "Built here: the rest, the
+  brains' memory, daily schedule, scored wants and behaviour tree included", which matches 16-t1 and the body.
+- **I2 fixed.** CG's Waits reads "steps 10, 10a, 10b and 10c, each with its slice end done; 10-skills and 10-safe
+  merged".
+- **N1 fixed** ("footsteps by speed and ground (34)" in both rows). **N2 fixed** ("Map (14-map, from 16c on)").
+  N3 to N5 stay as notes.
+- No other line changed, so checks 1, 3 and 4 hold as found at dbba042.

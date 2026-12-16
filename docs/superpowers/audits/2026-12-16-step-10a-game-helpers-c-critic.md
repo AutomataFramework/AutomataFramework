@@ -1,9 +1,38 @@
-ab1e0cd FAIL: 2 important
+4105dff PASS
+
+- Task: Gauntlet critic C, step 10a part c (the refactor onto the helpers), criteria 14 to 19, round 2 (the last).
+- Last commit judged: 4105dff (slice branch `claude/project-thread-bni398`); round 1 judged ab1e0cd.
+- Next step: none for this critic; part c goes on to the one review.
+- Open decisions: none for the owner.
+
+# Round 2 (recheck of the fixes only), 4105dff
+
+- I1 fixed. `tests/clamps.test.ts` now finds a clamp by brackets over each file's whole text (`clampLines`) and names
+  its first line; its finder test holds the wrapped form. Planted again in `speed/speed.ts`: the wrapped clamp from
+  round 1 fails the test, naming line 24. The comment skip (`//`, `*`, `/*` at a line's start) was tried as a hiding
+  place: a clamp on a continuation line starting `* Math.min(...)` is skipped, but `bun fmt` rewrites that line (it
+  puts operators at a line's end, even on a 120-column overflow, tried), and `pnpm lint` runs `bun fmt --check`, so
+  formatted code cannot start a clamp there. All three formatted plants failed the test. No hole left that lint lets in.
+- I2 fixed. `film/film.ts` lines 87 and 129 read `ticksPerSecond`; `written` knows `:\s*60\b` (finder test line
+  `frameRate: 60`); `settings.ts` `music: 60` is on the written list with its reason. `git grep "\b60\b"` of the `src`
+  folders shows only comments, `timers.ts`, the written list, `numbers.ts`'s `ticksFromSeconds(60)` and CSS (an
+  opacity and a flex share).
+- N1 pinned: `places.test.ts` and `floating.test.ts` each hold a box smaller than the control, named "a choice".
+- N2 fixed: `hand-clock.ts` skips a wait called off earlier in the same run; `hand-clock.test.ts` holds it.
+- N3 and N5 are in #242's body ("What a player can notice": starter stop, keys kept in play, `Math.hypot` last bit;
+  "Changed checks, named"; the viewer's `m:ss` under "Leftovers").
+- Ran at 4105dff: `bun test --isolate` on clamps, hand clock, touch places and controls, flow, parts, saves screen,
+  film: 102 pass, 0 fail. `pnpm lint` clean; `pnpm knip` clean (round 1's N4 is gone).
+- Criterion 19 by CI at 4105dff (the newest head with a finished run): all 10 browser pieces, `browser-all` and
+  `gate` succeeded; lint, typecheck, test, build, budgets, rules green. (f12eff5 had 5 pass, 5 cancelled; earlier
+  heads were cancelled.) Every existing journey passes on the three profiles.
+
+Verdict: 4105dff PASS, 0 important.
+
+# Round 1, ab1e0cd: FAIL, 2 important
 
 - Task: Gauntlet critic C, step 10a part c (the refactor onto the helpers), criteria 14 to 19, round 1.
 - Last commit judged: ab1e0cd (slice branch `claude/project-thread-bni398`); c6cf8c3 (old-flow.ts trimmed) read too.
-- Next step: builder C fixes I1 and I2; this critic rechecks only those (round 2 of at most 2).
-- Open decisions: none for the owner.
 
 # Step 10a, part c critic (Opus 5.5, medium), round 1
 

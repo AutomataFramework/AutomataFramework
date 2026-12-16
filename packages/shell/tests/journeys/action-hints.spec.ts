@@ -387,7 +387,7 @@ test('10a criterion 10b: a save and a load with the second thing lit keep it lit
 /** Kept settings for the test game, as a person left them, before the page opens. */
 const keepSettings = (page: Page, settings: Record<string, unknown>): Promise<unknown> =>
   page.addInitScript((kept) => localStorage.setItem('automata:test-game:settings', JSON.stringify(kept)), settings)
-const heard = (page: Page) => page.locator('.automata-shell .action-hints [aria-live]')
+const heard = (page: Page) => page.locator('.automata-shell .hint-words[aria-live]')
 
 for (const [language, chest, lit] of [
   ['en', 'Chest: Look, Open, Lock', 'Open'],
@@ -401,6 +401,9 @@ for (const [language, chest, lit] of [
     try {
       await keepSettings(page, { language, languagePicked: true })
       await play(page, copy.url, '?things=3')
+      // The live region is in the page, empty, before the first hint, so its first words are read when they come.
+      await expect(heard(page)).toHaveCount(1)
+      await expect(heard(page)).toHaveText('')
       await walk(page, 200, 178, 60)
       await expect(heard(page)).toHaveText(chest)
       // Said once: standing still, the words do not change again (a polite live region reads each change).
@@ -408,7 +411,7 @@ for (const [language, chest, lit] of [
         () =>
           new Promise<number>((done) => {
             let count = 0
-            const spoken = document.querySelector('.automata-shell .action-hints [aria-live]') as Element
+            const spoken = document.querySelector('.automata-shell .hint-words[aria-live]') as Element
             const watcher = new MutationObserver((seen) => (count += seen.length))
             watcher.observe(spoken, { childList: true, characterData: true, subtree: true })
             setTimeout(() => (watcher.disconnect(), done(count)), 600)
@@ -508,7 +511,7 @@ for (const size of sizes)
     for (const language of ['en', 'es'])
       for (const textSize of [0, 2])
         for (const readableFont of [false, true])
-          test(`10a criterion 10 measured: ${actions} actions, ${size} box, ${language}, text ${textSize}${readableFont ? ', letters on' : ''}`, async ({
+          test(`10a criteria 10 and 12 measured: ${actions} actions, ${size} box, ${language}, text ${textSize}${readableFont ? ', letters on' : ''}`, async ({
             page,
             served,
           }, info) => {
@@ -517,6 +520,21 @@ for (const size of sizes)
               'the 212 px box: a small phone on its side',
             )
             const copy = await withUse(served.built)
+            // A count of hearts (criterion 12) where the test game's HUD leaves room. Its fixed slots meet each other on
+            // an upright small phone (older than this step; reported for a queue row): at Normal text top-right meets
+            // the top chip, so the count sits top-left; at Bigger text 2 the top chip moves down a row, and top-left,
+            // top-right and bottom all meet a chip or the stick, so there the count is left out and only the bar is
+            // measured.
+            const upright = size === 'own' && info.project.name === 'small-phone'
+            const where = textSize === 2 ? 'top-right' : 'top-left'
+            if (!(upright && textSize === 2))
+              changeFile(copy.dir, 'screens/hud.json', (file) => ({
+                ...file,
+                items: [
+                  ...(file['items'] as unknown[]),
+                  { type: 'count', icon: 'heart', shows: 'game.score', of: 3, label: 'stars', where },
+                ],
+              }))
             try {
               if (size === 'sideways') await page.setViewportSize({ width: 640, height: 360 })
               await page.addInitScript(

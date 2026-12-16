@@ -3,7 +3,7 @@
 import type { Hint } from '@automataframework/core'
 
 /** A thing in reach: its place, its name read aloud, where its hints start in the list, and its hints. */
-export type Thing = { at: Hint['at']; name: string | undefined; first: number; hints: Hint[] }
+type Thing = { at: Hint['at']; name: string | undefined; first: number; hints: Hint[] }
 
 /** The things in reach and which hint is lit: its place in the whole list, its thing, and its place in that thing. */
 export type Reach = { things: Thing[]; lit: number; litThing: number; litHere: number }

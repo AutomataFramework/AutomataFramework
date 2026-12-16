@@ -4,7 +4,7 @@
 import type { Hint } from '@automataframework/core'
 
 /** One hint, by what makes it that hint for the game: its label, its thing and where it is. */
-export const hintKey = (one: Hint): string => `${one.label}|${one.thing ?? ''}|${one.at.x},${one.at.y}`
+const hintKey = (one: Hint): string => `${one.label}|${one.thing ?? ''}|${one.at.x},${one.at.y}`
 
 /**
  * A tap being carried out: the hint it aims at, whether `use` follows once it is lit (not for a thing's ring or

@@ -8,7 +8,7 @@ import { type Box, type Rect, gapBetween, gridPx } from '../touch-places/places.
 export const touchHeight = 48
 export const touchWidth = 88
 export const keyHeight = 40
-export const nextHeight = 32
+const nextHeight = 32
 /** How far in from the corner a key or pad row sits; touch sits one grid step in. */
 const keyInset = 12
 /** How far above the highest touch control on the right half an upright column ends. */

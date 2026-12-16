@@ -347,3 +347,125 @@ test('edge case: a pad’s B is "Not now" too', async ({ page, game }) => {
   await expect(question(page)).toHaveCount(0)
   expect((await stored(page))[key('auto')]).toBe(damagedText)
 })
+
+/** The save before the newest in episode two (the Ultimate Edition's), so playing it reads that episode's file. */
+const earlierInTwo = earlierText.replaceAll('"episode":"one"', '"episode":"two"')
+const damagedAutoInTwo: Seed = { [key('auto')]: damagedText, [`${key('auto')}:before`]: earlierInTwo }
+
+/** From the menu of the Ultimate Edition to the damaged Autosave's question on "Your saves". */
+async function toQuestionInTwo(page: Page, game: string): Promise<void> {
+  await seed(page, damagedAutoInTwo)
+  await open(page, `${game}?edition=ultimate`)
+  await send(page, 'skip')
+  await screenIs(page, 'menu')
+  await frames(page, 30)
+  await send(page, 'continue')
+  await screenIs(page, 'saves')
+  await send(page, 'slot-auto')
+  expect((await asked(page)).title).toBe('Autosave is damaged')
+}
+
+test('edge case: a slow network: the question comes before the episode is read, then the loading screen, then play', async ({
+  page,
+  game,
+}) => {
+  let reads = 0
+  await page.route('**/content/level-2.json', async (route) => {
+    reads += 1
+    await new Promise((done) => setTimeout(done, 2000))
+    await route.continue()
+  })
+  await toQuestionInTwo(page, game)
+  expect(reads).toBe(0)
+  await expect(page.locator('.automata-loading')).toHaveCount(0)
+  await send(page, 'ask-yes')
+  await expect(page.locator('.automata-loading .loading')).toBeVisible()
+  expect((await stored(page))[key('auto')]).toBe(earlierInTwo)
+  await expect(page.locator('.automata-loading')).toHaveCount(0, { timeout: 5000 })
+  await screenIs(page, 'play')
+  expect(await page.evaluate(() => (window['__automata'].state().game as unknown as { episode: string }).episode)).toBe(
+    'two',
+  )
+})
+
+test('edge case: a failed network: the file is named, and the earlier save stays in its slot', async ({
+  page,
+  game,
+}) => {
+  await page.route('**/content/level-2.json', (route) => route.abort())
+  await toQuestionInTwo(page, game)
+  await send(page, 'ask-yes')
+  await expect(page.getByText('content/level-2.json').first()).toBeVisible()
+  const now = await stored(page)
+  expect(now[key('auto')]).toBe(earlierInTwo)
+  expect(now[`${key('auto')}:before`]).toBeNull()
+})
+
+test('edge case: a device that refuses storage says it cannot keep saves, and nothing changes', async ({
+  page,
+  game,
+}) => {
+  // A stand-in storage that throws on a save once the test says so, as a full device or private browsing does.
+  await page.addInitScript(() => {
+    const set = Storage.prototype.setItem
+    Storage.prototype.setItem = function setItem(name: string, value: string) {
+      if ((window as unknown as { refuse?: boolean }).refuse && name.includes(':save:'))
+        throw new DOMException('The quota has been exceeded.', 'QuotaExceededError')
+      set.call(this, name, value)
+    }
+  })
+  await seed(page, damagedAuto)
+  await open(page, game)
+  await send(page, 'skip')
+  await send(page, 'continue')
+  await screenIs(page, 'saves')
+  const before = await stored(page)
+  await page.evaluate(() => Object.assign(window, { refuse: true }))
+  await send(page, 'slot-auto')
+  await expect(question(page)).toBeVisible()
+  await send(page, 'ask-yes')
+  await expect(question(page)).toHaveCount(0)
+  await expect(page.getByRole('alert')).toHaveText(
+    "This device can't keep saves right now. Free some space or leave private browsing, then try again.",
+  )
+  await screenIs(page, 'saves')
+  expect(await stored(page)).toEqual(before)
+})
+
+test('8: with every save reading, nothing asks and no earlier save is read or put back', async ({ page, game }) => {
+  // A spy on the storage: the earlier keys are only ever written (each save keeps the one before it), never read or
+  // emptied, when every slot reads.
+  await page.addInitScript(() => {
+    const touched: string[] = []
+    Object.assign(window, { touched })
+    const get = Storage.prototype.getItem
+    const remove = Storage.prototype.removeItem
+    Storage.prototype.getItem = function getItem(name: string) {
+      if (name.endsWith(':before')) touched.push(`read ${name}`)
+      return get.call(this, name)
+    }
+    Storage.prototype.removeItem = function removeItem(name: string) {
+      if (name.endsWith(':before')) touched.push(`emptied ${name}`)
+      remove.call(this, name)
+    }
+  })
+  await seed(page, { [key('auto')]: earlierText, [key('1')]: JSON.stringify(old) })
+  await open(page, game)
+  await send(page, 'skip')
+  await send(page, 'continue')
+  await screenIs(page, 'saves')
+  await send(page, 'slot-1')
+  await screenIs(page, 'play')
+  await frames(page, 5)
+  await send(page, 'pause')
+  await send(page, 'save')
+  await send(page, 'save-slot-2')
+  await send(page, 'back')
+  await send(page, 'load')
+  await screenIs(page, 'saves')
+  // Play was just saved, so nothing is lost and nothing asks.
+  await send(page, 'slot-auto')
+  await screenIs(page, 'play')
+  await expect(question(page)).toHaveCount(0)
+  expect(await page.evaluate(() => (window as unknown as { touched: string[] }).touched)).toEqual([])
+})

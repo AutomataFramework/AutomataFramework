@@ -123,6 +123,32 @@ test('1: a game played in a part of the page has its strip in that part, under t
   }
 })
 
+test('10c-strip: a game that says where the strip goes has it there, under its pane, and keeps its whole part', async ({
+  page,
+  served,
+}) => {
+  const copy = await framed(served.built, { controlsBanner: true })
+  try {
+    await opened(page, copy.url, '?inside&strip')
+    const [part, pane, place] = await boxes(page.locator('body > div'))
+    const band = await strip(page).boundingBox()
+    const game = await page.locator('[data-automata="box"]').boundingBox()
+    if (!part || !pane || !place || !band || !game)
+      throw new Error('the part, the pane, the strip and the game should show')
+    // The strip is in the place the game named, under the pane, and nothing of it is left in the game's part.
+    await expect(page.locator('body > div:nth-child(3) .automata-controls-banner')).toHaveCount(1)
+    await expect(page.locator('body > div:first-child .automata-controls-banner')).toHaveCount(0)
+    expect(band.y).toBeGreaterThanOrEqual(pane.y + pane.height - 1)
+    expect(pane.y).toBeGreaterThanOrEqual(part.y + part.height - 1)
+    expect(band.height).toBe(96)
+    // The game is not lifted: its box fills its part to the bottom.
+    expect(game).toEqual({ x: part.x, y: part.y, width: part.width, height: part.height })
+    expect(place.height).toBe(band.height)
+  } finally {
+    await copy.close()
+  }
+})
+
 test('2, 3: under the game and never over it, at a fixed height that no slide, screen or language changes', async ({
   page,
   served,

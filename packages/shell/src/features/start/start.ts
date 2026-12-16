@@ -94,6 +94,8 @@ export type StartOptions = {
   messages?: Messages
   /** Which edition this build is, by its id in the episodes file (the first edition when not given). */
   edition?: string
+  /** Where the controls strip goes, for a game whose page file asks for one: the bottom of `root` by default. */
+  strip?: HTMLElement
 }
 
 /**
@@ -177,14 +179,8 @@ async function begin<GameState>(
   }
   if (!episodesFile && options.edition !== undefined) {
     const fix = 'List an episodes file in automata.json, or start the game with no edition.'
-    return say(root, [
-      {
-        file: 'automata.json',
-        line: 1,
-        message: `There is no episodes file, so no edition "${options.edition}".`,
-        fix,
-      },
-    ])
+    const message = `There is no episodes file, so no edition "${options.edition}".`
+    return say(root, [{ file: 'automata.json', line: 1, message, fix }])
   }
   const edition = episodesFile ? editionOf(episodesFile, options.edition) : undefined
   if (edition && !edition.ok) return say(root, edition.problems)
@@ -462,6 +458,7 @@ async function begin<GameState>(
     openControlsBanner({
       ...banner,
       root,
+      into: options.strip,
       box,
       barHeight,
       host,

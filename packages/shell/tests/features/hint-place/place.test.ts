@@ -217,3 +217,32 @@ test("a marker sits at the thing's place, kept whole inside the picture and belo
   const chip = { left: 12, top: 12, right: 120, bottom: 50 }
   expect(markerPlace({ x: 60, y: 30 }, 22, picture, [chip])).toEqual({ x: 60, y: 50 + 4 + 11 })
 })
+
+/** The box around everything the bar draws. */
+const around = (place: BarPlace): Rect => {
+  const all = drawn(place)
+  return {
+    left: Math.min(...all.map((rect) => rect.left)),
+    top: Math.min(...all.map((rect) => rect.top)),
+    right: Math.max(...all.map((rect) => rect.right)),
+    bottom: Math.max(...all.map((rect) => rect.bottom)),
+  }
+}
+/** The widest and tallest the bar ever draws for `count` actions, whichever one is lit. */
+const most = (count: number, over: Partial<BarAsk> & Pick<BarAsk, 'box'>) => {
+  const all = Array.from({ length: count }, (_, lit) =>
+    around(barPlace(ask({ ...over, widths: words(count, 90), lit }))),
+  )
+  return { width: Math.max(...all.map(widthOf)), height: Math.max(...all.map(heightOf)) }
+}
+
+for (const shape of ['short', 'sideways', 'upright'] as const)
+  for (const touch of [true, false])
+    test(`criterion 10a: with 20 actions the bar is no bigger than with 7 (${shape} box, ${touch ? 'touch' : 'keys'})`, () => {
+      const box = boxes[shape]
+      const over = { box, touch, controls: touch ? controls(4, shape, box) : [], next: touch ? 0 : 70 }
+      const seven = most(7, over)
+      const twenty = most(20, over)
+      expect(twenty.width).toBeLessThanOrEqual(seven.width)
+      expect(twenty.height).toBeLessThanOrEqual(seven.height)
+    })

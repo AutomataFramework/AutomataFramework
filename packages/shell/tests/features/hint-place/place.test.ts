@@ -9,7 +9,7 @@ import {
   markerPlace,
   touchHeight,
   touchWidth,
-} from '../../../src/features/action-hints/place.ts'
+} from '../../../src/features/hint-place/place.ts'
 import {
   type Box,
   type BoxShape,
@@ -23,7 +23,13 @@ import {
 const action = (id: string, kind: 'button' | 'stick') => ({ id, label: id, kind, keys: [], pad: [] })
 /** A stick and `count` buttons at their first places in a box of `shape`, drawn as the touch controls draw them. */
 function controls(count: number, shape: BoxShape, box: Box): Rect[] {
-  const actions = [action('move', 'stick'), ...'abcdef'.slice(0, count).split('').map((id) => action(id, 'button'))]
+  const actions = [
+    action('move', 'stick'),
+    ...'abcdef'
+      .slice(0, count)
+      .split('')
+      .map((id) => action(id, 'button')),
+  ]
   return firstPlaces(actions, shape).map((place, at) =>
     drawnBox({ kind: actions[at]?.kind === 'stick' ? 'stick' : 'button', place }, box),
   )
@@ -94,7 +100,12 @@ test('sideways, the row slides left from the corner until it is just 8 px clear 
   expect(place.way).toBe('row')
   expect(place.count).toBe(3)
   const right = Math.max(...drawn(place).map((rect) => rect.right))
-  const nearest = Math.min(...around.slice(1).filter((rect) => rect.bottom > 352 - touchHeight).map((r) => r.left))
+  const nearest = Math.min(
+    ...around
+      .slice(1)
+      .filter((rect) => rect.bottom > 352 - touchHeight)
+      .map((r) => r.left),
+  )
   expect(right).toBe(nearest - 8)
 })
 
@@ -146,7 +157,12 @@ test('with 20 actions the bar is no bigger than with 7', () => {
 test('controls spread along the whole bottom: the bar keeps its corner with one action and "...", and hides the controls under it', () => {
   const box = boxes.sideways
   // Eight buttons in a row from edge to edge, as a player could drag them.
-  const spread = Array.from({ length: 8 }, (_, at) => ({ left: 8 + at * 78, top: 290, right: 70 + at * 78, bottom: 352 }))
+  const spread = Array.from({ length: 8 }, (_, at) => ({
+    left: 8 + at * 78,
+    top: 290,
+    right: 70 + at * 78,
+    bottom: 352,
+  }))
   const place = barPlace(ask({ box, controls: spread, widths: words(3) }))
   expect(place.count).toBe(1)
   expect(place.extra).toBeDefined()
@@ -169,7 +185,7 @@ test('with keys or a pad, the same row sits 12 px in from the bottom right corne
   expect(Math.max(...place.buttons.map((rect) => rect.right))).toBe(628)
 })
 
-test('with keys or a pad and more than one hint in reach, Next sits at the row\'s end, at least 32 tall', () => {
+test("with keys or a pad and more than one hint in reach, Next sits at the row's end, at least 32 tall", () => {
   const box = boxes.sideways
   const place = barPlace(ask({ box, touch: false, widths: [96, 60], next: 70 }))
   const next = place.extra as Rect

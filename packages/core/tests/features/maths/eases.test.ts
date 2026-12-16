@@ -43,17 +43,17 @@ const forbidden = /Math\.(sin|cos|tan|pow|exp|log|hypot|random)\b|\*\*|Date\.now
 const withoutComments = (text: string): string =>
   text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1')
 
+const features = join(import.meta.dir, '../../../src/features')
 function sources(folder: string): string[] {
-  const dir = join(import.meta.dir, '../../../src/features', folder)
+  const dir = join(features, folder)
   return readdirSync(dir).map((name) => join(dir, name))
 }
 
 test('no helper uses a trig, power, log or hypot call, `**`, Math.random or a clock', () => {
-  const found = helperFolders
-    .flatMap(sources)
-    .flatMap((file) =>
-      [...withoutComments(readFileSync(file, 'utf8')).matchAll(new RegExp(forbidden, 'g'))].map((m) => [file, m[0]]),
-    )
+  // The dice live beside `random` in `game/random.ts`.
+  const found = [...helperFolders.flatMap(sources), join(features, 'game/random.ts')].flatMap((file) =>
+    [...withoutComments(readFileSync(file, 'utf8')).matchAll(new RegExp(forbidden, 'g'))].map((m) => [file, m[0]]),
+  )
   expect(found).toEqual([])
 })
 

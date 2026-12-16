@@ -40,6 +40,7 @@
 /** @typedef {{}} Contrastnormal1Inputs */
 /** @typedef {{}} ControlsInputs */
 /** @typedef {{}} Copysaved1Inputs */
+/** @typedef {{ count: NonNullable<unknown>, most: NonNullable<unknown> }} Countof1Inputs */
 /** @typedef {{}} CreditsInputs */
 /** @typedef {{}} _DeleteInputs */
 /** @typedef {{ save: NonNullable<unknown> }} Deletesave1Inputs */
@@ -80,9 +81,11 @@
 /** @typedef {{}} Hintback1Inputs */
 /** @typedef {{}} Hintchange1Inputs */
 /** @typedef {{}} Hintchoose1Inputs */
+/** @typedef {{}} Hinthold1Inputs */
 /** @typedef {{}} Hintjump1Inputs */
 /** @typedef {{}} Hintkeepkey2Inputs */
 /** @typedef {{}} Hintmove1Inputs */
+/** @typedef {{}} Hintnext1Inputs */
 /** @typedef {{}} Hintopen1Inputs */
 /** @typedef {{}} Hintor1Inputs */
 /** @typedef {{}} Hintpause1Inputs */
@@ -91,6 +94,7 @@
 /** @typedef {{}} Hintskip1Inputs */
 /** @typedef {{}} Hintspeed1Inputs */
 /** @typedef {{}} Hinttapabutton3Inputs */
+/** @typedef {{ thing: NonNullable<unknown>, actions: NonNullable<unknown> }} Hintthing1Inputs */
 /** @typedef {{}} Holdtap1Inputs */
 /** @typedef {{}} Importsave1Inputs */
 /** @typedef {{}} Inuse1Inputs */
@@ -430,6 +434,10 @@ export const copysaved1 = /** @type {(inputs: Copysaved1Inputs) => LocalizedStri
 	return /** @type {LocalizedString} */ (`A copy is on this device now.`)
 };
 
+export const countof1 = /** @type {(inputs: Countof1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.count} of ${i?.most}`)
+};
+
 export const credits = /** @type {(inputs: CreditsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Credits`)
 };
@@ -590,6 +598,10 @@ export const hintchoose1 = /** @type {(inputs: Hintchoose1Inputs) => LocalizedSt
 	return /** @type {LocalizedString} */ (`Choose`)
 };
 
+export const hinthold1 = /** @type {(inputs: Hinthold1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Hold`)
+};
+
 export const hintjump1 = /** @type {(inputs: Hintjump1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Jump`)
 };
@@ -600,6 +612,10 @@ export const hintkeepkey2 = /** @type {(inputs: Hintkeepkey2Inputs) => Localized
 
 export const hintmove1 = /** @type {(inputs: Hintmove1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Move`)
+};
+
+export const hintnext1 = /** @type {(inputs: Hintnext1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Next`)
 };
 
 export const hintopen1 = /** @type {(inputs: Hintopen1Inputs) => LocalizedString} */ () => {
@@ -632,6 +648,10 @@ export const hintspeed1 = /** @type {(inputs: Hintspeed1Inputs) => LocalizedStri
 
 export const hinttapabutton3 = /** @type {(inputs: Hinttapabutton3Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Tap a button`)
+};
+
+export const hintthing1 = /** @type {(inputs: Hintthing1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.thing}: ${i?.actions}`)
 };
 
 export const holdtap1 = /** @type {(inputs: Holdtap1Inputs) => LocalizedString} */ () => {

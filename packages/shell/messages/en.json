@@ -267,5 +267,9 @@
   "videoSavedHere": "Video saved to this device",
   "pictureSavedHere": "Picture saved to this device",
   "videoSavedToHost": "Video saved to {host}",
-  "pictureSavedToHost": "Picture saved to {host}"
+  "pictureSavedToHost": "Picture saved to {host}",
+  "hintHold": "Hold",
+  "hintNext": "Next",
+  "hintThing": "{thing}: {actions}",
+  "countOf": "{count} of {most}"
 }

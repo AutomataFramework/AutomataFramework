@@ -3,6 +3,7 @@ import '@fontsource/opendyslexic/700.css'
 import { events, startGame } from '@automataframework/shell'
 import { game } from './game.ts'
 import { helpersHash } from './helpers-agree.ts'
+import { withThings } from './things.ts'
 
 // `?throw` makes the game's own code fail on tick 100, to show the screens carry on.
 if (new URLSearchParams(location.search).has('throw')) (globalThis as { throwAt?: number }).throwAt = 100
@@ -22,4 +23,5 @@ if (inside) {
   inside.style.cssText = 'position:relative;width:300px;height:400px;margin:20px'
   document.body.append(inside)
 }
-startGame(game, { ...(edition ? { edition } : {}), ...(inside ? { root: inside } : {}) })
+// `?things=N` adds things to use by the square's start (step 10a): see `things.ts`.
+startGame(withThings(game, location.search), { ...(edition ? { edition } : {}), ...(inside ? { root: inside } : {}) })

@@ -91,7 +91,8 @@ Lessons no test or diff can show, in the `review` skill's form. A plan carries t
   `## Reaches` (I2: callers and the template's readers left out, the 15:18 UTC body edit dropped them), while
   Graphify's index stood at 69c248d (05:53 UTC) for the whole step, 14 hours behind; its docs say a push re-indexes.
   Also DERIVED: a builder reads the index's commit before `## Reaches`; when it is behind the branch's base, each
-  changed export's callers are found by search and the body says so.
+  changed export's callers are found by search and the body says so. SEEN AGAIN in step 8: #193's review failed on
+  the body alone (I1 readers, I2 changed steps, I4 a stale status), 36 minutes to merge (step 8 retrospective L3).
 - ACCEPTED: step 7's critics drove the real 212 px frame at every text size but measured the wrong thing: critic B's
   frame log read the canvas and the strip while the question was up, never the card's parts, and asked only from
   English; G17's critic took `short667-09-keep-japanese-question.png`, with both answers under the card's fade, and
@@ -99,6 +100,9 @@ Lessons no test or diff can show, in the `review` skill's form. A plan carries t
   measured on each screen (every part whole inside each box that clips it, as `REVIEW.md`'s short-box lesson says),
   and every shot in a report is measured by the script that took it, never only taken. TRIGGER: a Gauntlet critic of
   a screen piece. LOOK FOR: a measure beside each shot in the critic's report. LANDS IN: the lead's critic brief.
+  SEEN AGAIN in step 8 (briefed before this lesson existed): the strip's "Close Esc" and the two-second saved sign
+  were never measured in the 212 px box (walk FAIL 1, design F1). Also DERIVED: a brief lists the short-lived parts
+  too (signs, hints in each mode), not only the screens.
 - ACCEPTED: the walk's FIX lines named only its two failing cases at Normal text; #202 was built to them and its
   first review failed on Bigger text 2 (122dac5, the same cut the design round found as F1). DERIVED: a finding or
   fix brief on a shell screen in a short box names the short-box lesson's whole list (Normal and Bigger 2, dyslexia
@@ -116,6 +120,15 @@ Lessons no test or diff can show, in the `review` skill's form. A plan carries t
   builder sets `user.name` and `user.email` to McThayDT in the checkout before its first commit or cherry-pick, and
   reads `git log --format="%an | %cn"` before each push. A second sighting makes it a pre-push hook. TRIGGER: a
   commit or cherry-pick in any session. LOOK FOR: McThayDT on both sides. LANDS IN: every builder's brief.
+- ACCEPTED: twice in step 8 a journey on a touch profile pressed with Chromium's `click`, which sends mouse events:
+  the replay's touch walk (G14-1) and the debug window's Speed line, where a finger acted one tap late (walk FAIL 2,
+  #218). DERIVED: on `small-phone` and `tablet` a press is a finger (`touchscreen.tap`, or CDP touch for a canvas);
+  row 8-ft makes it one helper. TRIGGER: a journey or critic run that presses on a touch profile. LOOK FOR: a touch
+  press, not a click. LANDS IN: the builder's and the critic's brief.
+- ACCEPTED: Examples #82 had auto-merge on at 15:13 UTC 12-15 and was not put in the merge queue until 17:52 (2 h 39),
+  holding step 8's example; the same stuck case as Examples #69 and #70 on 12-08. DERIVED: whoever queues a merge reads
+  the timeline for `added_to_merge_queue` within 10 minutes; if absent, DELETE `ccr/auto_merge` and PUT it again once.
+  TRIGGER: auto-merge turned on. LOOK FOR: queued within 10 minutes. LANDS IN: every builder's brief; the pulse.
 
 ## Budgets
 

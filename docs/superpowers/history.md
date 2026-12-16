@@ -42,6 +42,12 @@ Closed milestones and standing permissions. Carried forward from
   https://claude.ai/artifact/D6nNccbv2gkv3k6Cq5985d and the owner's walk on it (row 7-o), with "Go on" pinned under the
   language list (#207, mockup approved by card 11:37 UTC). Board 5's greeting chip and circle stars are kept; two-line
   colour names with the dyslexia letters are accepted (board 8). Owner, 2026-12-15 17:51 UTC: "approved".
+- 2026-12-16, step 8 Record and replay's slice end at Framework 292c656, Examples 3f79d8f (#86) and Site 3d0e9ec: the
+  screens page https://claude.ai/artifact/SCQkWFGgbns7Hg25L4gQ31 and the owner's walk on it (row 8-o). Kept as shown:
+  the saved sign at the top middle (board 4b drew it low; it covers the middle chip for 2 s, row 8-e N10), solid gate
+  bars in the example (the mockup drew hoops), and the four choices taken overnight on 12-09 (D2 a dot per checkpoint,
+  D3 shell parts and budget 9600, D4 the plan's own bar, D5 replay sound at Normal only). Owner, 2026-12-16 01:27 UTC:
+  "it's approved man, keep moving forward".
 
 ## Lessons
 

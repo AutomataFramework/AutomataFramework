@@ -1,11 +1,14 @@
+226c948 PASS
+
 # Step 8 Record and replay: design round (slice-end row 8-d)
 
-- Current task: design round for step 8 Record and replay, first look, written 2026-12-15 23:03 UTC (Fable 5.2, medium).
-- Last commit: this file only, on `claude/project-thread-poqbdm`, cut from `f8dbce7`.
-- Next step: a Framework builder fixes F1, an Examples builder fixes F2; then the one last look, by this thread.
+- Current task: design round for step 8 Record and replay, last look, written 2026-12-16 00:44 UTC (Fable 5.2,
+  medium). The first look is kept below as written on 2026-12-15 23:03 UTC.
+- Last commit: this file only, on `claude/project-thread-poqbdm` (first look `1be1c00`, cut from `f8dbce7`).
+- Next step: none of the reviewer's. Queue rows for the nits, N9 and N10 included; the Examples pin (see the last look).
 - Open decisions: none of the reviewer's. One look for the owner under "For the owner".
 
-**f8dbce7 FAIL: 2 important**
+Last look: **226c948 PASS** (Framework `226c948`, Examples `46159d6`). First look: **f8dbce7 FAIL: 2 important**.
 
 ## What was judged
 
@@ -133,7 +136,42 @@ drop-downs open, and on return; Controls closed and open; the debug window folde
 - The saved sign's place once F1 is fixed (one wrapped line under the buttons on a phone) is a small change of look
   from board 4b; it will be on the screens page.
 
-## Last look
+## Last look (2026-12-16 00:44 UTC): 226c948 PASS
 
-Owed once F1 is on the Framework preview and F2 on the Examples preview: the sign at 360x640 and 640x212 in English
-and Spanish at Normal and Bigger 2, and the example's play, win and replay at the four sizes.
+Judged: Framework `226c948` (#218's merge) on the Framework preview; Examples `46159d6` (#85's merge) on the Examples
+preview, still pinning `@automataframework/shell` `0.0.1-preview.187.sha-df54e57`. Chromium only (WebKit assumed to
+pass, not tested). 195 pictures in `/mnt/project-files/step-8-slice-end/design-round/last-look/` with `lastlook.cjs`:
+`sign-*` 72 and `strip-*` 45, each looked at; `ex-*` 78, of which the menu, play, win, replay and saved pictures the
+fix touches were looked at (computer 1 to 8, sideways 1 to 8, phone 1 to 10, tablet 4 to 6), not the unchanged
+Accessibility ones.
+
+- **F1 fixed.** `lastlook.cjs sign` on the test game: phone, 640x212 box, tablet and computer, English and Spanish,
+  Normal, Bigger 1 (phone and box) and Bigger 2, picture and video: 36 of 36 signs are inside the shell, none cut, none
+  meets a save button or the cross. Phone, Spanish, Bigger 2 was -57 to 417; it is 15 to 345 on two lines with its
+  tick. Box, Spanish, Bigger 2: 193 to 447 (the video button starts at 458), three lines for the picture's words.
+- **F2 fixed.** The flag has a light pole under the red block at every size (`ex-*-play-0.5s`, `-replay-*`,
+  `-end-card`); at the win the square stands on the pole. It reads as a flag. On the phone the pole is about 1 px wide:
+  thin but seen.
+- **The controls strip in a replay** (the fix reviewer's ask; `lastlook.cjs strip`, the test game framed with a top
+  bar and strip by routing `automata.json`): at 640x360 (touch and mouse; English and Spanish, Normal and Bigger 2), on
+  the tablet (Spanish; the English run timed out and was not repeated) and on the computer (English and Spanish), all
+  three slides are whole: touch one hint, pad four hints on one row, keyboard four hints on
+  one or two rows, none under Next. The strip keeps its height (96 px at 640 wide, 64 px wider); the bar still never
+  covers the picture and never meets the strip. One new nit, N9 below.
+- **The example's pin: it can follow, it is not needed for this pass.** F1 is a shell fix and was judged where it
+  lives. In the example at the old pin the sign is whole in English at Normal (`ex-*-picture-saved-*`: computer,
+  sideways and phone looked at); it is the old, unwrapped sign, so Spanish and Bigger text are as the first look found
+  them, and the strip there is the old one too. So bump the pin past `226c948` before the screens page and the owner's walk, and before the
+  core examples go live; the walk's own finding is seen only in the example, so its recheck needs the bump.
+
+New nits (queue rows):
+
+- N9 (Framework, from #218's wrap): on a 360 px wide stage the strip is too short for three or four rows. Pad slide
+  in Spanish: "Cerrar B" is half under the strip's bottom edge (`strip-phone-es-text0-pad`). Keyboard slide: "Speed"
+  is half cut and "Close Esc" is out of view in English; in Spanish "Velocidad" is half cut and "Cerrar Esc" is out of
+  view (`strip-phone-*-desk`). The line scrolls (scroll height 80 and 100 in a 69 px box) but nothing says so. A pad or
+  keys on an upright small phone, or a 360 px window, is rare, and the touch slide is whole, so a nit. Fix: let the
+  strip grow with its rows on a narrow stage, or keep the fade there.
+- N10 (Framework): the sign lies over the game's own middle chip ("Time 6") for its two seconds on the box, the
+  tablet and the computer, as before the fix. The example has no middle chip.
+- N3 stands (the chip close to "Save the video" on the phone at Bigger 2).

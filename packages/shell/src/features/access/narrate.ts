@@ -72,10 +72,16 @@ export function createNarrator(parts: {
   const { root, speaker } = parts
   let title = ''
   let titleDue: ReturnType<typeof setTimeout> | undefined
+  // A screen opened and not yet drawn: a part focused before its first frame reads the title from the page itself.
+  let drawing = false
+  const titleNow = (): string =>
+    root.querySelector('.view h1, .view .splash')?.textContent?.replace(/\s+/g, ' ').trim() ?? ''
   const say = (words: string): void => {
     if (parts.on() && words) speaker?.say(words, parts.language())
   }
   root.addEventListener('focusin', (event) => {
+    if (drawing) title = titleNow()
+    drawing = false
     const said = opening(event.target as Element) + describe(event.target as Element, parts.word)
     clearTimeout(titleDue)
     say(title ? `${title}. ${said}` : said)
@@ -91,8 +97,11 @@ export function createNarrator(parts: {
     /** A screen opened: its title is said with the first part that takes the focus, or alone soon after. */
     opened(): void {
       // The new screen is drawn on the next frame; its title is read from the page then.
+      drawing = true
       requestAnimationFrame(() => {
-        title = root.querySelector('.view h1, .view .splash')?.textContent?.replace(/\s+/g, ' ').trim() ?? ''
+        if (!drawing) return
+        drawing = false
+        title = titleNow()
         clearTimeout(titleDue)
         titleDue = setTimeout(() => {
           say(title)

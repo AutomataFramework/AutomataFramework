@@ -1,9 +1,35 @@
-2991d70 FAIL: 2 important
+43264aa PASS
 
-- Task: plan audit 1 of `specs/2026-12-16-step-10a-game-helpers-design.md` (with its queue rows and owner-rules lines), commit 2991d70.
-- Last commit: this audit file, on branch `claude/project-thread-qzqyhi`.
-- Next step: recheck only the fix when the planner pushes it.
+- Task: plan audit 1 of `specs/2026-12-16-step-10a-game-helpers-design.md` (with its queue rows and owner-rules lines), commit 2991d70; recheck of the fix 2991d70..43264aa.
+- Last commit: this audit file's recheck, on branch `claude/project-thread-qzqyhi`.
+- Next step: none; the planner cherry-picks this file.
 - Open decisions: none.
+
+## Recheck at 43264aa
+
+Old line 1: `2991d70 FAIL: 2 important`. Read only the fix diff `git diff 2991d70 43264aa` (spec and `queue.md`),
+2026-12-16T02:40Z. The head the planner pushed, 047460a, is 43264aa plus the cherry-pick of this audit file alone.
+
+- **I1, closed.** New paragraph "Who reads which press" under Hints: the list never gates a press; list actions,
+  `more` and `switch` are ordinary recorded controls; the game acts whether its row shows or not and reads `switch`;
+  only the shell reads `more`, so a play's inputs and hash do not depend on the box. Criterion 10a's old sentence
+  ("a row not showing does nothing") is gone, with no leftover saying otherwise (searched), and it names the test: an
+  off-page key does the action, and a replay in the 212 px box and the computer's box ends on the same hash. The call
+  and its reason are under "Calls made in writing".
+- **I2, closed.** Criterion 10a now gives the least (name row carrying Switch, one action row, "More"; 3 by 44 px
+  under the HUD's top row fits in 212 px), the place on touch (bottom edge, sliding left until 8 px clear of the touch
+  controls at their kept or first places), and what gives way (bottom right, the covered touch buttons hidden and
+  taking no touch while the list shows), with a `place.ts` unit test over no controls, one, two and four buttons in
+  the short, sideways and upright boxes and controls spread along the bottom. `"touch": false` keeps list actions,
+  `more` and `switch` from getting a second touch button; ownership is split cleanly (the field in `input/controls.ts`
+  to part a's T1, the `touchActions` line to part b, `layout.ts` to part c after b reports).
+- **N1, N2, N3, fixed**: queue row 10a and Self-review say D1 answered; criterion 15 and T10 put the 60-a-second guard
+  in `tests/clamps.test.ts`; the `Math.hypot` note is under "Calls made in writing".
+- **N4, new (Nit).** With the short box's first places (`layout.ts` `places.short`: stick near x 96 px, buttons near
+  x 201, 301, 435 and 570 px), the gaps along the bottom are narrower than a list row with a word and Switch, so on a
+  sideways small phone the list will usually take the fallback and hide the touch buttons under it while a thing is
+  in reach. That is defined and testable, so it does not block; the walk (10a-w) and the screens page should show
+  it so the owner sees it in play.
 
 # Plan audit 1: step 10a game helpers
 
@@ -96,4 +122,4 @@ is not at risk; the pull request body should say so in one line.
 
 ## Verdict
 
-2991d70 FAIL: 2 important (I1, I2). Both are spec-only fixes; the recheck reads only the fix diff.
+Round 1: 2991d70 FAIL: 2 important (I1, I2). Recheck: 43264aa PASS (see "Recheck at 43264aa").

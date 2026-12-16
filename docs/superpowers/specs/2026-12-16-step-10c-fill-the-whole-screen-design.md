@@ -58,16 +58,16 @@ The game's update never reads any of it, so saves, replays and state hashes do n
 
 ## Product decisions
 
-- **D1, the look: asked 2026-12-16 03:04 UTC as the card "Build step 10c, fill the whole screen, as drawn in the
-  mockup?" (Yes, as drawn, recommended / Yes, but keep four buttons / Change something). Open.** The mockup,
+- **D1, the look: answered 2026-12-16 03:16 UTC. The owner chose "Yes, as drawn" on the card "Build step 10c, fill
+  the whole screen, as drawn in the mockup?" (asked 03:04 UTC; the other answers were "Yes, but keep four buttons"
+  and "Change something"): build it as drawn, six buttons included.** The mockup,
   https://claude.ai/artifact/7LxZP4jjGxju16EtWXGcZj (source `/mnt/project-files/step-10c-mockup/index.html`), draws
   four boards at four sizes (small phone 360 by 640, the same phone sideways at 640 by 360 with the example's 212 px
   game box, tablet 810 by 1080, computer 1280 by 720; a game on its own on a phone of 780 by 360 with its notch): 1
   an example on the site today and with this step; 2 a game on its own with the safe box, the stick from the bottom
   left corner, 2, 4 or 6 buttons from the bottom right and step 10a's "Open" button beside them; 3 a phone held
   upright, with the part always seen above the buttons, and the turn question for a game that says wide only; 4 edge
-  fill. This spec is written to "Yes, as drawn". "Keep four buttons" drops criterion 13's two extra places and
-  nothing else. The build waits on this answer; the spec's merge does not.
+  fill. Every owner decision of this step is answered; the build waits on none.
 - Settled by the owner, not reopened: safe area plus expand (2026-12-09 06:15 UTC); fill every device sideways,
   upright optional but highly preferred; the HUD to the real edges; an edge-fill fallback; never stretch; touch
   first; several action buttons at once, with buttons that show only when they matter (2026-12-16 02:58 UTC); the
@@ -293,7 +293,7 @@ The slice end (units SE-1 to SE-5):
 
 | Unit | Repo, lane | Waits on | Owns | Output | Check |
 |---|---|---|---|---|---|
-| S10c-1 | Framework, lane 2 (`packages/core/`, `packages/2d/`, `packages/shell/`) | this spec merged; D1 answered; step 10's retrospective pull request open | the files under "Files, S10c-1"; three parts on one shared branch, one pull request (part b owns it) | criteria 1 to 18 | 1 to 18 |
+| S10c-1 | Framework, lane 2 (`packages/core/`, `packages/2d/`, `packages/shell/`) | this spec merged; step 10's retrospective pull request open | the files under "Files, S10c-1"; three parts on one shared branch, one pull request (part b owns it) | criteria 1 to 18 | 1 to 18 |
 | S10c-2 | Examples, lane 2 | S10c-1 merged and its `preview` packages on npm | `examples/core/wide-world/`, each core example's draw or `grows`, the harness cases and feature-map rows, the `@automataframework/*` versions | the examples | 19 |
 | S10c-3 | Site, lane 2 (`src/`) | S10c-2 merged and on the Examples preview Worker | the frame's rule in `src/styles.css`, the row in `src/examples/list.ts`, their tests | the frame and the row | 20 |
 | SE-1 | walk, a fresh thread (Opus 5.5, medium), never a builder | S10c-1 to S10c-3 merged and green | `audits/<date>-step-10c-fill-the-whole-screen-e2e-walk.md` | every step PASS | 21 |
@@ -549,7 +549,7 @@ Part c, the touch controls:
   red; the starter's readers listed; the example's pin read against npm's `preview` tag; McThayDT on both sides of
   every commit; the body rewritten after the last fix and before the last push; the merge queue read within 10
   minutes; split, never ask for a budget.
-- Open: D1, the owner's answer on the mockup. Two risks, named where they bite: `start`, `look`, `touch` and
+- Open: nothing of the owner's (D1 is answered: build it as drawn). Two risks, named where they bite: `start`, `look`, `touch` and
   `saves` are within five lines of their budgets, so each part counts first and the moves that make room come
   before anything is added; and the edge fill's copy of a WebGL canvas is the one new thing WebKit may do its own
   way, so its `tablet` run is named in the body and its fallback (the background colour) is a criterion.

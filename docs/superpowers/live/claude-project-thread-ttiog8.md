@@ -1,4 +1,4 @@
-- Current task: step 10c's spec and plan (`specs/2026-12-16-step-10c-fill-the-whole-screen-design.md`), written to the mockup's "Yes, as drawn" (2026-12-16T03:11Z).
-- Last commit: 88500c8 (`main`, the branch's base); the spec is the next one.
-- Next step: the Opus 5.5 plan audit; a pull request once Framework has a free place (three are open); the slice-end queue rows once #227 has merged.
-- Open decisions: D1, the owner's answer on the mockup https://claude.ai/artifact/7LxZP4jjGxju16EtWXGcZj (card asked 03:04 UTC).
+- Current task: step 10c's spec and plan (`specs/2026-12-16-step-10c-fill-the-whole-screen-design.md`); D1 answered "Yes, as drawn" (2026-12-16T03:17Z).
+- Last commit: ac1a2a5 (the spec); the D1 line is the next one.
+- Next step: the Opus 5.5 plan audit's verdict (thread "Audit the step 10c plan"); a pull request once Framework has a free place; the slice-end queue rows and the owner-rules line once #227 has merged.
+- Open decisions: none.

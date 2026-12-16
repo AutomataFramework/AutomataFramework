@@ -101,10 +101,12 @@ again when one comes or goes, when the box changes size and when the controls or
    174 box, the tablet and the computer; at Normal, Bigger text 1 and 2, and with the dyslexia letters; in all six
    languages: the card is inside the game's box, its title and its button are whole and in view without scrolling,
    no word is cut or broken over two lines (Japanese and Chinese excepted, as journey 18 does), and the button is at
-   least 44 px tall. (Journey; this is what journey "20 (E2, I1)" becomes.)
+   least 44 px tall. (A new journey, "S10a-1d: the card is whole"; it has no filter.)
 6. **The menu is whole after it.** In the same boxes, text sizes, letters and languages, after OK: the menu, Settings
-   and pause show every button and Back with nothing over them, with journey 18's whole check and **no filter**: the
-   `knownGap` skip in "20 (E2, I1)" is deleted.
+   and pause show every button and Back with nothing over them, with journey 18's whole check and **no filter**, in
+   the same new journey. This is how the brief's "journey 20 (E2, I1) drops its filter" is met for the notice: what
+   that journey checked of the notice is checked here, for the card, with no `knownGap`. Its pop-up checks are
+   criterion 10's.
 7. **Keys, pad and touch.** Enter, Space, Escape, pad A and pad B each close it; a tap on OK closes it. As it opens
    OK has the focus; after it, by keys or pad, the menu's first button has it. It is read aloud once: the card has
    `role=dialog`, `aria-modal` and its title as its name. (Journey on the computer and the small phone.)
@@ -118,14 +120,24 @@ again when one comes or goes, when the box changes size and when the controls or
    none), and `Popups.svelte` holds no `requestAnimationFrame` loop. When play opens with a pop-up up, the pop-up is
    in its place in play at the first read after the controls are in the page: journey 18's successor needs no
    `frames(page, 2)`, and the flaky record `2026-12-09-small-screens-notice-over-controls.md` gets its `Closed:` line.
-10. **Pop-up journeys keep their checks.** Every journey that used the notice only as "a pop-up" (`small-screens`
-    18, "20 (E2)" framed and line 882, `touch-forgiving` "15" three times, `fill-the-screen` line 166,
+10. **Pop-up journeys keep their checks.** Every journey that used the notice as "a pop-up" (`small-screens` 18,
+    "20 (E2)" framed, "20 (E2, I1)" and line 882, `touch-forgiving` "15" three times, `fill-the-screen` line 166 and
+    #243's four "10c-d I1" cases, where a pop-up in play waits, held, while it would meet a control or a HUD chip,
     `controls-banner`) shows a stand-in pop-up through the page's own `popup` event with a shell message, from one
-    fixture helper, and keeps every assertion it has. None is deleted, skipped or loosened.
-11. **Pictures.** The card's screenshots at the mockup's six sizes, in English and Spanish at Normal and at Bigger
-    text 2 with the letters, are read beside the mockup by the reviewer: same card, same words, same button. The
-    card's box and button's box are within 4 px of
-    `/mnt/project-files/step-10a-build/notice-modal-mockup/shots/*.json`.
+    fixture helper, and keeps every assertion it has: none is deleted, skipped or loosened. "20 (E2, I1)" keeps its
+    `knownGap` exactly as it is, now for the stand-in pop-up: that gap (a pop-up over Settings' Back in the 212 px
+    box at Bigger text 2) is a pop-up's, not the notice's, and is the queue row offered under Boundaries. The only
+    lines that go from these journeys are the two-frame waits of criterion 9, and #243's cases then show the
+    observers catch a control moving under a pop-up.
+11. **Pictures, every board.** The mockup has 72 boards: six sizes (640 by 360, 360 by 640, the framed 212 px box,
+    the Site's 310 by 174 box, the tablet, the computer) by six looks (English and Spanish, each at Normal, at Bigger
+    text 2, and at Bigger text 2 with the letters) by two steps (the card, and the menu after OK). The build shoots
+    the same 72 and the reviewer reads each beside its mockup board: any difference blocks the merge (owner,
+    2026-12-16 18:22 UTC). A program judges the numbers: the 36 `shots/*.json` of the mockup are copied into
+    `packages/shell/tests/fixtures/notice-modal/`, and a journey holds, for each of the 36, the card's box and the
+    button's box within 4 px of the file's, the button's words equal, nothing hidden (`listHides` and `cardHides`
+    0), and after OK the screen `menu` with the focus the file's `after.focus` names (on the computer the ring on
+    the menu's first button, "New game" or "Juego nuevo").
 12. **Budgets and names.** `bun scripts/check-line-budgets.ts` passes with no budget raised; `pnpm lint`,
     `pnpm typecheck` and `pnpm test` pass; names are full words.
 
@@ -147,8 +159,9 @@ again when one comes or goes, when the box changes size and when the controls or
 - Not here: the six-button touch layout (step 10c's card); "Turn your screen" on the stack; the pop-ups' side column
   and the pop-up gap below; the Site's frame size (its own held row); any level above `question`.
 - Said once, not fixed: with the notice gone, a five-second pop-up over Settings in the 212 px box at Bigger text 2
-  can still cover Back (the gap journey "20 (E2, I1)" filtered). The stand-in journeys of criterion 10 keep today's
-  checks at today's sizes; a queue row is offered to the lead.
+  can still cover Back. Journey "20 (E2, I1)" keeps its `knownGap` filter for that, on the stand-in pop-up
+  (criterion 10); the card's own journey has none (criteria 5 and 6). A queue row for the pop-up gap is offered to
+  the lead.
 - The build starts from `main` after #242 merges, in its own pull request, inside step 10a's slice (its walk and
   design round cover it). #242 and its branch are not touched.
 
@@ -169,7 +182,9 @@ again when one comes or goes, when the box changes size and when the controls or
 | `docs/superpowers/flaky/2026-12-09-small-screens-notice-over-controls.md` | `Closed:` line | notes |
 
 Count with `bun scripts/check-line-budgets.ts` before the first line (the counts above are `main` 1be9107, before
-#242). A part that would pass its budget is split, never raised.
+#242; after it `start` is 700 of 700, so `start.ts`'s change must not add a line, and `pieces` also holds #242's
+`clock.ts`). A part that would pass its budget is split, never raised. Also new:
+`packages/shell/tests/fixtures/notice-modal/*.json` (the mockup's 36 measurements, criterion 11).
 
 ## Reaches (Graphify at de83a0f, behind `main`; the rest by search at 1be9107)
 
@@ -194,8 +209,8 @@ Count with `bun scripts/check-line-budgets.ts` before the first line (the counts
    criterion 10's moves, each journey still green.
 5. Row 6-n: criterion 9's journey failing; `Popups.svelte` onto observers; the `frames(page, 2)` waits out; the flaky
    record closed.
-6. `verify` drives the journey by hand on the small phone and the 212 px box; pictures for criterion 11 beside the
-   mockup; budgets, lint, typecheck, unit tests; the draft pull request with its preview link.
+6. `verify` drives the journey by hand on the small phone and the 212 px box; criterion 11's journey and its 72
+   pictures, each beside its mockup board; budgets, lint, typecheck, unit tests; the draft pull request with its preview link.
 
 Patterns: State with Pushdown Automata (the modal stack); Chain of Responsibility (the start-up steps); Observer (the
 pop-ups' place). KISS, DRY, YAGNI, SOLID and separation of concerns: the card is reused, the stack is its own small

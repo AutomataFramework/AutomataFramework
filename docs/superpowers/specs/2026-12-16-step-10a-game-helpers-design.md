@@ -105,13 +105,18 @@ Core, all exported from `@automataframework/core`, all Node-safe, none reading a
   **The game keeps the lit one** in its own state, a number (so saves and replays agree): 0 when what is in reach
   changes (`nearestIndex2D(from, places)` in `maths/vector-2d.ts` finds the nearest; -1 for none, on a tie the
   first), one further on each press of `next`, round again; `use` does the lit one (`heldTicks('use')` for a hold).
-  That is all a game reads: it never knows which button was tapped or what the bar shows.
+  **Tap Next, hold Next** (owner, 03:15 UTC: "how will we handle tab to switch selection vs tab to switch interact
+  target"; card 03:18 UTC, "Tap Next, hold Next"). A press of `next` lights the next one at once; kept down for
+  `nextHoldTicks` (24, 0.4 s) it jumps to the first action of the thing after the one that was lit when the press
+  began, so a press that had already rolled on to that thing does not jump twice. One pure helper in `hints/`
+  does both for every game: `nextLit(lit, counts, heldTicks('next'))`, `counts` being how many actions each thing
+  in reach has, in order. That is all a game reads: it never knows which button was tapped or what the bar shows.
   **Several actions, several things** (owner, 02:16 UTC, on hints drawn side by side over one thing: "we need a
   more scalable approach to this"; 02:23 UTC: "two interact objects right by each other, so you can switch"). Hints
   are one thing when their `at` is the same. Nothing is drawn over a thing but its one marker: filled for the thing
   the lit hint belongs to, a hollow ring for any other. The bar shows the buttons of the lit hint's thing. `next`
-  walks every hint in the order asked, so it rolls from one thing's last action to the next thing's first: there is
-  no separate control to switch things and none to page.
+  walks every hint in the order asked, so it rolls from one thing's last action to the next thing's first, and held
+  it jumps to the next thing: there is no separate control to switch things and none to page.
   **A tap is the same two controls** (so touch needs nothing a game must know about, and a replay holds it). A tap
   or click on a button presses `next` once a tick until that button is the lit one, then presses `use`, held while
   the finger is down. A tap on a thing's ring presses `next` until that thing's first hint is lit, and not `use`. A
@@ -214,7 +219,11 @@ Core's hint and the shell, part S10a-1b:
 10b. **Two things right by each other** (board "Two things right by each other" of the mockup). With two things in
     reach the nearest is first: its marker is filled, the buttons are its actions, and the other thing has a hollow
     ring. With keys or a pad, `next` past the first thing's last action lights the second thing's first: the
-    markers swap and the buttons are the second thing's within one frame of that tick. On touch the ring is at
+    markers swap and the buttons are the second thing's within one frame of that tick. Holding `next` for
+    `nextHoldTicks` does the same from any action; with keys or a pad each hollow ring carries a small "Hold" with
+    the `next` control's key or pad picture (a click on it is the jump), and a ring fills on it while `next` is
+    down. `nextLit` unit tests: a tap, a tap on a thing's last action, a hold from a first, a middle and a last
+    action, a hold with one thing in reach (no jump), three things round again. On touch the ring is at
     least 44 px across and a tap on it does the same. With one thing in reach there is no ring. The test game puts
     a second and a third thing by the first by its test switch. `nearestIndex2D` unit tests (none, one, a tie, the
     nearer of two). A journey at the three sizes by keys, by pad and by touch: both things in reach, the nearer is
@@ -552,6 +561,10 @@ Part c (after part a's report; shell files part b lists after its report):
 - One way to choose (owner, 2026-12-16 02:51 UTC: "are we doing this the one elegant and intuitive way
   possible?"; card 02:52 UTC, "Yes, Use and Next"). The drawing before had a key for each action, a "More" key and a
   `switch` control. Now a game names two controls whatever it offers, and `next` walks actions and things alike.
+- Tap Next, hold Next (owner card, 2026-12-16 03:18 UTC): the hold is only a shortcut, since plain Next reaches
+  everything, so nobody has to learn it. It is the same control, so a game still names two.
+- The touch set this is measured beside is step 10c's: up to six buttons in an arc from the safe box's bottom
+  right corner (owner approved 10c's drawing 2026-12-16 03:16 UTC). The bar finds them by their measured boxes.
 - A tap is `next` presses and then `use`, never a new kind of input: the game reads the same two controls from
   every device, and a play recorded by touch replays anywhere. So every other thing in reach can have a ring.
 - Step 10c is built first (owner card, 2026-12-16 02:57 UTC), so the buttons are placed once, in its safe box at

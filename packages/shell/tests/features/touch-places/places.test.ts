@@ -224,3 +224,9 @@ test('upright, Jump and Run start below the layout editor panel (its top two thi
     expect(((run?.top ?? 0) + (run?.bottom ?? 0)) / 2).toBeGreaterThan(box.height * 0.66 + 8)
   }
 })
+
+test("a move button's push moves a control by whole px, off the drag's grid (criterion 16)", () => {
+  const box = { width: 640, height: 360 }
+  const place = { from: 'left' as const, across: 76, up: 76, size: 1 }
+  expect(moved(place, 84, 276, box, 1)).toEqual({ from: 'left', across: 84, up: 84, size: 1 })
+})

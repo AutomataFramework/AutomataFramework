@@ -10,10 +10,13 @@ import {
   frames,
   noGraphicsCard,
   noticeStays,
+  keptSettings,
   open,
   ownCopy,
+  reopened,
   screenIs,
   test,
+  withSixButtons,
 } from '../lib/fixture.ts'
 
 type Box = { left: number; top: number; width: number; height: number }
@@ -338,6 +341,154 @@ test('10c case 2: with a pixel-art theme the scale is a whole number and the can
       const box = await boxOf(page, '[data-automata=box]')
       expect(Number.isInteger(seen.scale) || seen.scale < 1, `${way.name}: scale ${seen.scale}`).toBe(true)
       expect(seen.canvas).toEqual(box)
+    }
+  } finally {
+    await copy.close()
+  }
+})
+
+/** Each on-screen control's middle, in px from its own bottom corner of `safe` (the stick's left, the buttons' right). */
+async function fromCorners(page: Page, safe: Box): Promise<[number, number][]> {
+  const pads = await shown(page, '.automata-shell .touch .pad')
+  return pads.map((pad, index) => {
+    const [x, y] = [pad.left + pad.width / 2, pad.top + pad.height / 2]
+    const across = index === 0 ? x - safe.left : safe.left + safe.width - x
+    return [Math.round(across * 100) / 100, Math.round((safe.top + safe.height - y) * 100) / 100]
+  })
+}
+
+// Case 3 (criterion 10): six buttons on a phone sideways, the same phone with its notch, and a wide computer. Each
+// control's middle is the same number of px from its corner of the safe box on all three, to the pixel.
+test('10c case 3: the stick and six buttons sit the same px from their corners of the safe box on three screens', async ({
+  page,
+  served: game,
+}) => {
+  const copy = await withSixButtons(game.built)
+  try {
+    const screens = [
+      { viewport: { width: 640, height: 360 }, insets: { top: 0, right: 0, bottom: 0, left: 0 } },
+      { viewport: { width: 780, height: 360 }, insets: { top: 0, right: 47, bottom: 21, left: 47 } },
+      { viewport: { width: 1680, height: 720 }, insets: { top: 0, right: 0, bottom: 0, left: 0 } },
+    ]
+    const found: [number, number][][] = []
+    for (const { viewport, insets } of screens) {
+      // A fresh page for each screen, so the notch's room is said only on the phone that has one.
+      // oxlint-disable-next-line no-await-in-loop -- one screen at a time
+      const one = await page.context().newPage()
+      // oxlint-disable-next-line no-await-in-loop
+      await one.setViewportSize(viewport)
+      // oxlint-disable-next-line no-await-in-loop
+      await notch(one, insets)
+      // oxlint-disable-next-line no-await-in-loop
+      await play(one, copy.url, '?touch')
+      const safe = {
+        left: insets.left,
+        top: insets.top,
+        width: viewport.width - insets.left - insets.right,
+        height: viewport.height - insets.top - insets.bottom,
+      }
+      // oxlint-disable-next-line no-await-in-loop
+      found.push(await fromCorners(one, safe))
+      // oxlint-disable-next-line no-await-in-loop
+      await one.close()
+    }
+    expect(found[0]).toEqual([
+      [76, 76],
+      [62, 51],
+      [153, 51],
+      [153, 142],
+      [62, 142],
+      [244, 51],
+      [244, 142],
+    ])
+    expect(found[1]).toEqual(found[0])
+    expect(found[2]).toEqual(found[0])
+  } finally {
+    await copy.close()
+  }
+})
+
+const meets = (a: Box, b: Box): boolean =>
+  a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height
+
+// Case 4 (criterion 14): held upright with the touch controls showing, the part always seen sits above the thumbs:
+// no control meets it. Sideways the stage keeps the whole safe box, so the part sits in its middle.
+test('10c case 4: upright, no touch control meets the part always seen; sideways the part is in the middle of the safe box', async ({
+  page,
+  served: game,
+}) => {
+  const copy = await withSixButtons(game.built)
+  try {
+    const [sideways, upright] = turns(page.viewportSize() ?? { width: 1280, height: 720 }) as [Turn, Turn]
+    await page.setViewportSize(upright.viewport)
+    await play(page, copy.url, '?touch')
+    const always = (await seenNow(page)).always
+    const pads = await shown(page, '.automata-shell .touch .pad')
+    expect(pads).toHaveLength(7)
+    expect(pads.filter((pad) => meets(pad, always)).map((pad) => pad.name)).toEqual([])
+
+    await page.setViewportSize(sideways.viewport)
+    await frames(page, 4)
+    const box = await boxOf(page, '[data-automata=box]')
+    const sideAlways = (await seenNow(page)).always
+    expect(Math.abs(sideAlways.top + sideAlways.height / 2 - (box.top + box.height / 2))).toBeLessThanOrEqual(1)
+  } finally {
+    await copy.close()
+  }
+})
+
+// Case 5 (criterion 15): a button shows its whole word when it fits inside the ring, else its first letter; a screen
+// reader hears the whole word either way. English and Spanish, and the letters made for dyslexia.
+test('10c case 5: "Jump" shows whole at Normal text; a twelve-letter word shows its first letter, in English and Spanish', async ({
+  page,
+  served: game,
+}) => {
+  const copy = await withSixButtons(game.built)
+  try {
+    await play(page, copy.url, '?touch')
+    const words = [
+      { language: 'en', readableFont: false, jump: 'Jump', long: 'Spellcasting' },
+      { language: 'es', readableFont: false, jump: 'Saltar', long: 'Lanzamientos' },
+      { language: 'en', readableFont: true, jump: 'Jump', long: 'Spellcasting' },
+      { language: 'es', readableFont: true, jump: 'Saltar', long: 'Lanzamientos' },
+    ]
+    for (const look of words) {
+      // oxlint-disable-next-line no-await-in-loop -- one look at a time
+      const kept = await keptSettings(page)
+      // oxlint-disable-next-line no-await-in-loop
+      await page.evaluate((all) => localStorage.setItem('automata:test-game:settings', JSON.stringify(all)), {
+        ...kept,
+        language: look.language,
+        readableFont: look.readableFont,
+        textSize: 0,
+      })
+      // oxlint-disable-next-line no-await-in-loop
+      await page.reload()
+      // oxlint-disable-next-line no-await-in-loop
+      await reopened(page)
+      // oxlint-disable-next-line no-await-in-loop
+      await send(page, 'skip')
+      // oxlint-disable-next-line no-await-in-loop
+      await send(page, 'new-game')
+      // oxlint-disable-next-line no-await-in-loop
+      await screenIs(page, 'play')
+      const jump = page.getByRole('button', { name: look.jump, exact: true })
+      const long = page.getByRole('button', { name: look.long, exact: true })
+      // "Jump" in the usual letters is the word the criterion names whole; "Saltar", or a word in the letters made
+      // for dyslexia (much wider), may show its letter where the ring is too small for it.
+      // oxlint-disable-next-line no-await-in-loop
+      if (look.language === 'en' && !look.readableFont) await expect(jump).toHaveText(look.jump)
+      // oxlint-disable-next-line no-await-in-loop
+      await expect(long).toHaveText(look.long.slice(0, 1))
+      // What it shows sits inside the ring, on one line.
+      // oxlint-disable-next-line no-await-in-loop
+      const [ring, word] = await jump.evaluate((button) => [
+        button.getBoundingClientRect().toJSON(),
+        (button.querySelector('span') as HTMLElement).getBoundingClientRect().toJSON(),
+      ])
+      expect(word.left).toBeGreaterThanOrEqual(ring.left)
+      expect(word.right).toBeLessThanOrEqual(ring.right)
+      expect(word.height).toBeLessThan(ring.height / 2)
     }
   } finally {
     await copy.close()

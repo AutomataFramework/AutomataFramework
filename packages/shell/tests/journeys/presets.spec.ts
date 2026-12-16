@@ -1,9 +1,11 @@
 // The Accessibility screen, by touch alone, by a pad alone and by keys alone: each preset turns its settings on, any
 // setting can be changed after it, the choices come back after a reload, and a preset turned off puts back only what
 // it changed.
+import type { Page } from '@playwright/test'
 import {
   backBy,
   expect,
+  framed,
   keptSettings,
   open,
   openSection,
@@ -12,7 +14,9 @@ import {
   pressBy,
   reopened,
   screenIs,
+  sixButtons,
   test,
+  withSixButtons,
 } from '../lib/fixture.ts'
 
 const on = (name: string) => ({ name: new RegExp(`^${name}`) })
@@ -104,3 +108,75 @@ for (const way of ['touch', 'pad', 'keys'] as const) {
     await screenIs(page, 'settings')
   })
 }
+
+// Step 10c, criterion 12: six buttons with Help with buttons on. The layout grows as one around its corners, and is
+// shown at the biggest size that fits: no two controls meet and none is under 44 px.
+type Rect = { left: number; top: number; right: number; bottom: number; width: number }
+const pads = (page: Page): Promise<Rect[]> =>
+  page.locator('button.pad').evaluateAll((all) => all.map((pad) => pad.getBoundingClientRect().toJSON() as Rect))
+const meeting = (rects: Rect[]): string[] =>
+  rects.flatMap((one, index) =>
+    rects
+      .slice(index + 1)
+      .filter(
+        (two) => Math.max(two.left - one.right, one.left - two.right, two.top - one.bottom, one.top - two.bottom) < 0,
+      )
+      .map(() => `${index} meets another`)
+      .concat(one.width < 44 ? [`${index} is ${one.width} px`] : []),
+  )
+async function inPlay(page: Page): Promise<Rect[]> {
+  await page.evaluate(() => {
+    for (const e of ['skip', 'new-game']) window['__automata'].send(e)
+  })
+  await screenIs(page, 'play')
+  await expect(page.locator('button.pad')).toHaveCount(7)
+  return pads(page)
+}
+/** Turns Help with buttons on or off from a fresh page, and opens the page again. */
+async function helpWithButtons(page: Page): Promise<void> {
+  await page.reload()
+  await reopened(page)
+  await page.evaluate(() => {
+    for (const e of ['skip', 'settings', 'accessibility']) window['__automata'].send(e)
+  })
+  await screenIs(page, 'accessibility')
+  await openSection(page, 'Quick help')
+  await page.getByRole('switch', on('Help with buttons')).click()
+  await page.reload()
+  await reopened(page)
+}
+
+test('six buttons with Help with buttons: none meet upright or in the 212 px box; sideways the main is 120 px, the others 100; off puts them back', async ({
+  page,
+  served,
+}) => {
+  const copy = await withSixButtons(served.built)
+  const box = await framed(served.built, { controlsBanner: true, topBar: {} }, { start: 'own', actions: sixButtons })
+  try {
+    await page.setViewportSize({ width: 640, height: 360 })
+    await open(page, copy.url, '?touch')
+    const before = await inPlay(page)
+    await helpWithButtons(page)
+    const sideways = await inPlay(page)
+    expect(meeting(sideways)).toEqual([])
+    expect(sideways.slice(1).map((one) => Math.round(one.width))).toEqual([120, 100, 100, 100, 100, 100])
+
+    await page.setViewportSize({ width: 360, height: 640 })
+    await page.reload()
+    await reopened(page)
+    expect(meeting(await inPlay(page))).toEqual([])
+
+    // Turned off, every control is back where and how big it was.
+    await page.setViewportSize({ width: 640, height: 360 })
+    await helpWithButtons(page)
+    expect(await inPlay(page)).toEqual(before)
+
+    await open(page, box.url, '?touch')
+    await helpWithButtons(page)
+    expect(await page.locator('.automata-shell').evaluate((stage) => Math.round(stage.clientHeight))).toBe(212)
+    expect(meeting(await inPlay(page))).toEqual([])
+  } finally {
+    await copy.close()
+    await box.close()
+  }
+})

@@ -358,7 +358,7 @@ async function begin<GameState>(
   })
   const padReader = createPadReader(pads, undefined, () => capture.capturing.get() !== null)
   const capture = createCapture(settings, actions, onStrip, () => padReader.axes())
-  const touch = createTouchState(actions, settings, currentDevice.device)
+  const touch = createTouchState(actions, settings, currentDevice.device, safeBox)
   const flow = createFlow(flowFile, { startPlaying: manifest.start === 'play' })
   const files = createSaveFiles({
     box,

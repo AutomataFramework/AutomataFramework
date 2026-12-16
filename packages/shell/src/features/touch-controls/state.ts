@@ -29,14 +29,19 @@ type Kept = { touch: TouchPlace[]; tap: string[] }
 export const wantsTouch = (search: string): boolean => new URLSearchParams(search).has('touch')
 
 /** The on-screen controls: which actions get one, where they sit, and when they show. */
-export function createTouchState(actions: Action[], settings: TouchSetting, device: ReadableAtom<Device>) {
+export function createTouchState(
+  actions: Action[],
+  settings: TouchSetting,
+  device: ReadableAtom<Device>,
+  safeBox: ReadableAtom<Box>,
+) {
   const onTouch = touchActions(actions)
   // A screen held upright, sideways, or sideways in a short box starts its controls in its own places; turning it moves
-  // them. The box is the safe box the controls sit in, as TouchControls measures it: a top bar can sit above it.
+  // them. The box is the safe box the controls sit in, known even while they are not drawn: a top bar can sit above it.
   const portrait = globalThis.matchMedia?.('(orientation: portrait)')
   const upright = atom(portrait?.matches === true)
   portrait?.addEventListener?.('change', (event) => upright.set(event.matches))
-  const box = atom<Box>({ width: 0, height: 0 })
+  const box = computed(safeBox, ({ width, height }): Box => ({ width, height }))
   const shape = computed([upright, box], (isUpright, { height }): BoxShape =>
     isUpright ? 'upright' : height > 0 && height <= 260 ? 'short' : 'sideways',
   )
@@ -72,14 +77,15 @@ export function createTouchState(actions: Action[], settings: TouchSetting, devi
       place: at[index] ?? { from: 'right' as const, across: 0, up: 0, size: 1 },
     }))
   })
-  /** A kept place moved so its middle is at `x`, `y` (px in the box). */
-  const move = (index: number, x: number, y: number): void => change(index, (place) => moved(place, x, y, box.get()))
-  /** A kept place moved `dx`, `dy` px from where it is drawn when kept as it is. */
+  /** A kept place moved so its middle is at `x`, `y` (px in the box), on the editor's grid. */
+  const move = (index: number, x: number, y: number, grid?: number): void =>
+    change(index, (place) => moved(place, x, y, box.get(), grid))
+  /** A kept place moved exactly `dx`, `dy` px from where it is drawn when kept as it is (a move button). */
   const nudge = (index: number, dx: number, dy: number): void => {
     const control = controls.get()[index]
     if (!control) return
     const { left, top, right, bottom } = drawnBox(control, box.get())
-    move(index, (left + right) / 2 + dx, (top + bottom) / 2 + dy)
+    move(index, (left + right) / 2 + dx, (top + bottom) / 2 + dy, 1)
   }
   return {
     shown,
@@ -96,7 +102,7 @@ export function createTouchState(actions: Action[], settings: TouchSetting, devi
       const fitted = shownAt(kept, now, pauseOf(now))
       return kept.map((control, at) => ({ ...control, place: fitted[at]?.place ?? control.place }))
     }),
-    move,
+    move: (index: number, x: number, y: number): void => move(index, x, y),
     nudge,
     resize: (index: number, by: number): void => change(index, (place) => resized(place, by)),
     /** Puts the controls back where they came, in the draft while the editor is open. */

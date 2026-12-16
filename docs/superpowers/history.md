@@ -104,6 +104,8 @@ Lessons no test or diff can show, in the `review` skill's form. A plan carries t
   Also DERIVED: a builder reads the index's commit before `## Reaches`; when it is behind the branch's base, each
   changed export's callers are found by search and the body says so. SEEN AGAIN in step 8: #193's review failed on
   the body alone (I1 readers, I2 changed steps, I4 a stale status), 36 minutes to merge (step 8 retrospective L3).
+  SEEN AGAIN in step 9: #217's review failed on the body (I2) beside two missing tests, and its Checked line kept a
+  stale count (N7).
 - ACCEPTED: step 7's critics drove the real 212 px frame at every text size but measured the wrong thing: critic B's
   frame log read the canvas and the strip while the question was up, never the card's parts, and asked only from
   English; G17's critic took `short667-09-keep-japanese-question.png`, with both answers under the card's fade, and
@@ -140,6 +142,23 @@ Lessons no test or diff can show, in the `review` skill's form. A plan carries t
   holding step 8's example; the same stuck case as Examples #69 and #70 on 12-08. DERIVED: whoever queues a merge reads
   the timeline for `added_to_merge_queue` within 10 minutes; if absent, DELETE `ccr/auto_merge` and PUT it again once.
   TRIGGER: auto-merge turned on. LOOK FOR: queued within 10 minutes. LANDS IN: every builder's brief; the pulse.
+- ACCEPTED: in step 9 two fixes made the next defect and got past their critic's recheck: critic A's I1 fix put the
+  mistake card above the touch controls, onto the picture of an upright phone (design round I2), and its I3 fix
+  ("Loading" in the player's language) was rechecked in Spanish only, whose words come in the first file, not in
+  Japanese, Chinese or Korean, whose words come later (design round I1). DERIVED: a fix brief names what the fix must
+  not move (the mockup's board for that size) and every case the cause covers (each language path, not one
+  language); the recheck measures those, not only the finding. TRIGGER: a fix for a critic's, reviewer's or design
+  round's finding. LOOK FOR: the board and the cases named in the fix and in the recheck. LANDS IN: the lead's and the
+  fix builder's brief.
+- ACCEPTED: step 9's critic A ran 4 rounds and critic B 3, past the owner's cap of 2 (2026-12-09 14:03 UTC); the later
+  rounds judged defects the earlier fixes made. DERIVED: the lead stops a piece at round 2 and writes what is still
+  open as a `queue.md` row, as the cap says. TRIGGER: a critic's second FAIL on one piece. LOOK FOR: a queue row, not a
+  third round. LANDS IN: the Gauntlet lead's brief.
+- ACCEPTED: a pull request body edited over `gh api -X PATCH .../pulls/<n>` from a local file drops the preview job's
+  link line; the job writes it only on open, push, reopen and ready, and the hooks then refuse ready (12-08, again in
+  step 9). The hooks guard the drop only on `gh pr edit` and the GitHub MCP route (step 9 retrospective). DERIVED:
+  until row 9-kl lands, start every body file from the body on GitHub now and keep its link line as it is. TRIGGER: a
+  body edit. LOOK FOR: the `<!-- automata-preview-link -->` line in the file sent. LANDS IN: every builder's brief.
 
 ## Budgets
 

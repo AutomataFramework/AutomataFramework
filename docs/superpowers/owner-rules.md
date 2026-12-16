@@ -187,3 +187,4 @@ Every instruction the owner gives, one dated line each, written in the turn it i
 - 2026-12-16 02:38 UTC: "thoughts on adding a skill tree as well?", queued as a Select tab (14-skilltree).
 - 2026-12-16 02:40 UTC, picks: "Controller rumble", "Loading-screen tips and art", "Credits and New Game+", "Equiptment screen". Character customization and lock-on with enemy and boss bars are not queued.
 - 2026-12-16 02:42 UTC: "yeah check if our order is still good after everything we're adding", a yes to moving the scene director (sequences) up beside dialogue at step 14 (row 14-director). The order check splits step 14 into 14 (game pieces), 14a (Select menu and game screens), 14b (story) and 14c (the 2D test game), proposed in the same pull request.
+- 2026-12-16 02:44 UTC: "lets add sound direction too". Row 14-sounddir: sounds play from their side in the world, and important ones get an edge mark under Accessibility.

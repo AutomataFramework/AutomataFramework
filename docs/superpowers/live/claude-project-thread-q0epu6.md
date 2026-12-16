@@ -1,0 +1,4 @@
+- Current task: queue the owner's picks from the old Cabaret plan (rows 10a-events, 10-skills, 10-safe, 14-t1, 14-talk, 14-journal, 14-inv, 20-t) and two owner-rules lines.
+- Last commit: 6df527b (main, 2026-12-16 02:27 UTC), before this branch's first commit.
+- Next step: open the draft pull request, then delete this file and ask the coordinator for one Fable reviewer.
+- Open decisions: none.

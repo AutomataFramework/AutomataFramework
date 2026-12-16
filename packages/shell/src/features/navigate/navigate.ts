@@ -309,7 +309,8 @@ export function createNavigator(options: {
     const starts = after.play && !before.play
     if (starts && event === 'new-game') session.newGame()
     if (starts && event === 'retry') session.retry()
-    if (starts && event === 'next-episode') void session.nextEpisode()
+    // Play shows once the next episode has begun (its files read), as Continue does.
+    if (starts && event === 'next-episode') return void session.nextEpisode().then(show)
     // Play left on purpose is gone: loading another save then asks nothing.
     if (!after.play && (event === 'main-menu' || (event === 'ask-yes' && before.asking !== undefined))) session.forget()
     if (event === 'pause' || event === 'resume' || event === 'win' || event === 'lose') events.emit(event)

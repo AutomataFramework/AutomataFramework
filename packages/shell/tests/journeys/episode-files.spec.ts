@@ -126,8 +126,11 @@ test('episode files: a read that takes 2 s shows the loading screen with a tip, 
   await page.evaluate(() => window['__automata'].send('next-episode'))
   await expect(page.locator('.automata-loading .loading')).toBeVisible()
   await expect(page.locator('.automata-loading .tip')).not.toBeEmpty()
+  // Play is shown only once episode two has begun, as Continue does: never episode one's end as play.
+  expect(await page.evaluate(() => window['__automata'].screen())).toBe('next')
   await expect(page.locator('.automata-loading')).toHaveCount(0, { timeout: 5000 })
-  await expect.poll(() => episodeOf(page)).toBe('two')
+  await screenIs(page, 'play')
+  expect(await episodeOf(page)).toBe('two')
   await copy.close()
 })
 

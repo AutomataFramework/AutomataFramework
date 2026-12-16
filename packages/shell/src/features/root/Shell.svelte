@@ -330,10 +330,13 @@
       </div>
     {/if}
     {#if modal}
+      <!-- A full dialog is a page of its own: it fills the box, with no dimmed game and no room kept for pop-ups. -->
       <div
-        class="modal absolute inset-0 z-3 pb-(--popups) [container-type:size] flex items-end justify-center pointer-events-auto @min-[600px]:items-center"
+        class="modal absolute inset-0 z-3 [container-type:size] flex justify-center pointer-events-auto {modal.full
+          ? 'items-stretch'
+          : 'pb-(--popups) items-end @min-[600px]:items-center'}"
       >
-        <div class="scrim absolute inset-0 bg-(--scrim)" use:enter={'scrim'}></div>
+        {#if !modal.full}<div class="scrim absolute inset-0 bg-(--scrim)" use:enter={'scrim'}></div>{/if}
         {#key modal}<Dialog dialog={modal} {t} look={host.look} answer={answerModal} />{/key}
       </div>
     {/if}

@@ -15,3 +15,6 @@ export function rendererName(): string | undefined {
     return undefined
   }
 }
+
+/** True when this device draws the game without a graphics card, so the game may run slowly. */
+export const drawsWithoutGraphicsCard = (): boolean => softwareDrawing(rendererName())

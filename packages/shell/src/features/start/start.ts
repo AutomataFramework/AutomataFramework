@@ -35,14 +35,14 @@ import Loading from '../loading/Loading.svelte'
 import { quietBrowser } from '../page/gestures.ts'
 import { createFullscreen } from '../page/fullscreen.ts'
 import { deviceCanBuzz } from '../page/buzz.ts'
-import { rendererName, softwareDrawing } from '../page/gpu.ts'
+import { drawsWithoutGraphicsCard } from '../page/gpu.ts'
 import { guardPage } from '../page/guard.ts'
 import { waitForPress } from '../press-to-start/press-to-start.ts'
 import { openTopBar } from '../top-bar/top-bar.ts'
 import { watchSideways } from '../page/sideways.ts'
 import { watchVersion } from '../page/version.ts'
 import { createParts } from '../parts/parts.ts'
-import { askFlashing, askLanguage, runSteps, waitSideways } from '../startup/startup.ts'
+import { askFlashing, askLanguage, runSteps, tellSlowDevice, waitSideways } from '../startup/startup.ts'
 import { createNavigator } from '../navigate/navigate.ts'
 import { createViewer } from '../replay/viewer.ts'
 import { wireReplay } from '../watch/watch.ts'
@@ -524,8 +524,8 @@ async function begin<GameState>(
     setup.api.waiting = false
     sideways.release()
   }
-  // Before the first screen, one at a time and each only when needed: turn the phone sideways, the language, then the
-  // flashing-lights warning. The no-graphics-card note waits until they are all answered.
+  // Before the first screen, one at a time and each only when needed: turn the phone sideways, the language, the
+  // flashing-lights warning, then "may run slowly". So none of them can ever show in play.
   await runSteps([
     waitSideways(sideways.asking),
     askLanguage({
@@ -546,6 +546,7 @@ async function begin<GameState>(
         }),
     }),
     askFlashing({ on: page.flashingWarning !== false, settings, ask: (dialog) => parts.ask(dialog) }),
+    tellSlowDevice({ on: page.gpuWarning !== false, settings, ask: parts.ask, slow: drawsWithoutGraphicsCard }),
   ])
   if (manifest.start === 'play') session.newGame()
   navigator.show()
@@ -558,11 +559,6 @@ async function begin<GameState>(
   const madeFrom = [session.savesChanged.listen, (heard: () => void) => settings.subscribe(() => heard()), resized]
   const { hasSave, prepare, drop } = session
   preparePick({ hasSave, prepare, drop, changes: madeFrom })
-  // Said once per device: a player cannot change it, so saying it on every visit only gets in the way.
-  if (page.gpuWarning !== false && !settings.get('gpuNoted') && softwareDrawing(rendererName())) {
-    parts.say('noGraphicsCard')
-    settings.set('gpuNoted', true)
-  }
   setup.api.started = true
 
   if (wantsDebug(location.search))

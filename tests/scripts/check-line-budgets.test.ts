@@ -89,6 +89,7 @@ test("the shell has fifty-two rows, in the table's order", () => {
     'shell/input',
     'shell/shows',
     'shell/access',
+    'shell/modals',
     'shell/pieces',
     'shell/loading',
     'shell/host',

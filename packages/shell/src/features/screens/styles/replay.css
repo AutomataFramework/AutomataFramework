@@ -1,13 +1,14 @@
 /* The replay's bar: play or pause, the line with its dots and handle, the time and the three speeds (step 8). */
 .automata-shell .replay-bar {
   position: absolute;
-  left: 50%;
+  /* Centred in the safe box, not the whole box: a notch at a side takes its room (step 10c). */
+  left: calc(50% + (var(--safe-left, 0px) - var(--safe-right, 0px)) / 2);
   top: var(--replay-top, auto);
   transform: translateX(-50%);
-  /* 640 px wide, or as wide as its parts need up to the box less 16 px; past that, the speeds wrap under. */
+  /* 640 px wide, or as wide as its parts need up to the safe box less 16 px; past that, the speeds wrap under. */
   width: max-content;
-  min-width: min(calc(100% - 16px), 640px);
-  max-width: calc(100% - 16px);
+  min-width: min(calc(100% - 16px - var(--safe-left, 0px) - var(--safe-right, 0px)), 640px);
+  max-width: calc(100% - 16px - var(--safe-left, 0px) - var(--safe-right, 0px));
   box-sizing: border-box;
   display: flex;
   flex-wrap: wrap;

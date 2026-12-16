@@ -155,6 +155,8 @@ async function served(built: string, change: { grows?: string; pixelArt?: boolea
 const notched = [
   { name: 'sideways', viewport: { width: 780, height: 360 }, insets: { top: 0, right: 47, bottom: 21, left: 47 } },
   { name: 'upright', viewport: { width: 360, height: 780 }, insets: { top: 47, right: 0, bottom: 34, left: 0 } },
+  // The tight one: as wide as the game, so the replay's bar meets both notched sides (critic B, I1).
+  { name: 'tight', viewport: { width: 640, height: 360 }, insets: { top: 0, right: 40, bottom: 21, left: 40 } },
 ]
 const insideSafeBox =
   (phone: (typeof notched)[number]) =>
@@ -224,6 +226,10 @@ test(
 test(
   "10c case 1: on an upright phone with a notch, every HUD chip, the pause button, each touch control, a pop-up and the replay's buttons are whole inside the safe box",
   insideSafeBox(notched[1] as (typeof notched)[number]),
+)
+test(
+  "10c case 1: on a 640 by 360 phone with a notch at each side, every HUD chip, the pause button, each touch control, a pop-up and the replay's buttons are whole inside the safe box",
+  insideSafeBox(notched[2] as (typeof notched)[number]),
 )
 
 /** Each profile's own size, and the same turned. */

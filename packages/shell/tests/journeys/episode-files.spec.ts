@@ -72,6 +72,7 @@ test('episode files: level-2.json is fetched only when episode two is played, th
 test('episode files: with a save in episode two, the menu reads level-2.json before Continue, which shows no loading screen', async ({
   page,
   game,
+  browserName,
 }) => {
   await open(page, `${game}?edition=ultimate`)
   await page.evaluate(() => window['__automata'].send('skip'))
@@ -84,6 +85,10 @@ test('episode files: with a save in episode two, the menu reads level-2.json bef
 
   // A new page: episode one is read before the menu; two is read quietly once the menu shows.
   const levelTwo = countLevelTwo(page)
+  // On a busy device (a slow phone drawing the whole screen) the browser may find no quiet time: the read still
+  // comes. Chromium alone can slow its own CPU for a test.
+  if (browserName === 'chromium')
+    await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: 8 })
   await page.reload()
   await reopened(page)
   await page.evaluate(() => window['__automata'].send('skip'))

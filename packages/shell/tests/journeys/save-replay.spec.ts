@@ -163,17 +163,19 @@ test('11a: the film camera makes the whole round a video: its size the canvas, a
         const track = await input.getPrimaryVideoTrack()
         if (!track) return null
         const stats = await track.computePacketStats()
-        const sink = new CanvasSink(track, { width: 160, height: 90, fit: 'fill' })
+        // 160 px wide at the video's own shape: a tall picture (an upright tablet) keeps its pixels.
+        const [width, height] = [160, Math.round((160 * track.codedHeight) / track.codedWidth)]
+        const sink = new CanvasSink(track, { width, height, fit: 'fill' })
         const pixels = async (at: number): Promise<Uint8ClampedArray> => {
           const frame = await sink.getCanvas(at)
           const canvas = frame?.canvas as HTMLCanvasElement | OffscreenCanvas
-          return (canvas.getContext('2d') as CanvasRenderingContext2D).getImageData(0, 0, 160, 90).data
+          return (canvas.getContext('2d') as CanvasRenderingContext2D).getImageData(0, 0, width, height).data
         }
         const endPicture = await createImageBitmap(new Blob([new Uint8Array(shot)], { type: 'image/png' }))
-        const scaled = new OffscreenCanvas(160, 90).getContext('2d') as OffscreenCanvasRenderingContext2D
-        scaled.drawImage(endPicture, 0, 0, 160, 90)
-        const want = scaled.getImageData(0, 0, 160, 90).data
-        // How many of the 160 by 90 pixels differ plainly from the end's look (compression moves each a little).
+        const scaled = new OffscreenCanvas(width, height).getContext('2d') as OffscreenCanvasRenderingContext2D
+        scaled.drawImage(endPicture, 0, 0, width, height)
+        const want = scaled.getImageData(0, 0, width, height).data
+        // How many of the small picture's pixels differ plainly from the end's look (compression moves each a little).
         const apart = (have: Uint8ClampedArray): number => {
           let differ = 0
           for (let at = 0; at < have.length; at += 4) {
@@ -206,7 +208,8 @@ test('11a: the film camera makes the whole round a video: its size the canvas, a
       { video: [...(await bytesOf(file))], end: [...end] },
     )
     expect(read?.codec).toMatch(/^avc1\./)
-    expect(read?.size).toEqual(await canvasSize(page))
+    // H.264 takes an even width and height: a canvas that fills an odd box gives up its last column or row.
+    expect(read?.size).toEqual((await canvasSize(page)).map((side) => side - (side % 2)))
     expect(read?.frames).toBe(last - first)
     // The round's sound is in it: AAC where the browser can make it, else Opus; as long as the picture; not silent.
     expect(read?.sound?.codec).toMatch(/^(aac|opus)$/)

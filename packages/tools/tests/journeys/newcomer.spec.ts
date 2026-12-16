@@ -125,13 +125,18 @@ const thing = (page: Page, kind: 'player' | 'goal'): Promise<{ x: number; y: num
 
 /** The middle of a thing's 16 by 16 square, on the page. */
 const onScreen = (page: Page, kind: 'player' | 'goal'): Promise<[number, number]> =>
-  page.evaluate(async (which) => {
-    const at = ((window as any)['__automata'].state().entities as Thing[]).find((one) => one[which])?.position2D
+  page.evaluate((which) => {
+    const api = (window as any)['__automata']
+    const at = (api.state().entities as Thing[]).find((one) => one[which])?.position2D
     if (!at) throw new Error(`There is no ${which} in the game's world.`)
-    const box = (document.querySelector('canvas') as HTMLCanvasElement).getBoundingClientRect()
-    // The canvas has as many pixels as the screen shows, so the game's own size comes from its file.
-    const [width, height] = ((await (await fetch('automata.json')).json()) as { size: [number, number] }).size
-    return [box.left + ((at.x + 8) * box.width) / width, box.top + ((at.y + 8) * box.height) / height]
+    // The canvas fills the game's box and shows the view (step 10c): its left edge is the view's left, to within a
+    // game pixel, so the middle of a 16 px square is found from there.
+    const { scale, canvas, view } = api.view() as {
+      scale: number
+      canvas: { left: number; top: number }
+      view: { left: number; top: number }
+    }
+    return [canvas.left + (at.x + 8 - view.left) * scale, canvas.top + (at.y + 8 - view.top) * scale]
   }, kind)
 
 const reply = (response: ServerResponse) => (status: number, value: unknown) =>

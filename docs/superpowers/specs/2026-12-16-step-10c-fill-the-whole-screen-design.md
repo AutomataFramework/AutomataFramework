@@ -136,7 +136,9 @@ Unit S10c-1. Part b, the safe box (`packages/shell`):
    `--safe-right`, `--safe-bottom` and `--safe-left`, and keeps a store, `safeBox`, of the safe box's left, top, width
    and height in the game box's pixels, measured again when the box changes size. Each variable is
    `var(--automata-safe-top, env(safe-area-inset-top, 0px))` and so on when the game's box is the page itself, and 0
-   when the game sits in part of a page. The four `--automata-safe-*` names are the page's way to say them (a
+   when the game sits in part of a page. A side of the game's box that the top bar or the controls strip covers is 0
+   too, since the bar or the strip is what meets that edge (an example held upright on a phone with a notch does not
+   lose the notch's room twice; case 1 measures it with the top bar and the strip on). The four `--automata-safe-*` names are the page's way to say them (a
    wrapped app, a test). The HUD, the touch controls, the pop-ups and the replay's parts read the variables; the
    stage's `keep` and `popupsPlace`'s `stage` read the store. A unit test finds `safe-area-inset` in exactly one
    file under `packages/shell/src`. Journey `fill-the-screen.spec.ts`, case 1, at 780 by 360 with a 47 px left and
@@ -168,8 +170,8 @@ Unit S10c-1. Part b, the safe box (`packages/shell`):
 Unit S10c-1. Part c, the touch controls (`packages/shell`):
 
 10. **From the corners.** A place is `{ from: 'left' | 'right', across, up, size }`: the middle of the control,
-    `across` px in from that side of the safe box and `up` px up from its bottom, at size 1; a bigger or smaller
-    size moves nothing. Settings keep that form; a kept layout in the old form (shares) is not a place any more, so
+    `across` px in from that side of the safe box and `up` px up from its bottom; changing one control's size in
+    the editor moves nothing. Settings keep that form; a kept layout in the old form (shares) is not a place any more, so
     it is dropped as any wrong setting is and the first places are used (`settings.test.ts`). On 640 by 360, 780 by
     360 with its notch and 1680 by 720, the stick's middle and each button's middle are the same number of pixels
     from their corner of the safe box, to the pixel (journey case 3). A control is always whole inside the safe box
@@ -179,14 +181,37 @@ Unit S10c-1. Part c, the touch controls (`packages/shell`):
     the first button is the main one, low in the corner; the others sit around it. With one or two buttons both are
     size 1 (80 px), as today. From three buttons the main one is size 1 and the others size 0.75 (60 px), which is
     over 44 px. The stick is as today (104 px at size 1, the smaller size in a short box). The places are one table
-    in `touch-places/places.ts`.
-12. **They never meet.** `layout.test.ts`'s test of the first places covers one to six buttons with a stick: at
-    every box of its list (which gains 780 by 339 and 360 by 699, the safe boxes of board 2, and 1680 by 720) each
-    control is 8 px or more from every other, from the safe box's edges and from the pause button, at the sizes the
-    places come at; with every control one size bigger the same holds wherever the test's own written list says it
-    fits, and that list leaves out only a short box with four or more buttons and an upright box under 400 px wide
-    with five or six. `touch-forgiving.spec.ts` case 15 measures the same on the real page with six buttons, in the
-    212 px box too, with a pop-up showing: the pop-up meets no control.
+    in `touch-places/places.ts`, laid out as boards 2 and 3 draw them and adjusted so that criterion 12 holds: the
+    test decides the numbers, not the drawing.
+12. **They never meet, at any size a player can reach.** Three pure rules in `touch-places/places.ts`, and one test
+    over all of them (today's `layout.test.ts:76`, "at every box and size (4-o)", moved and widened, never
+    narrowed):
+    - **Grow as one.** `grown(places, levels)` moves every control up or down that many of the four sizes (0.75, 1,
+      1.25, 1.5; held at the ends) and multiplies every `across` and `up` by how much the biggest control grew, so a
+      layout grows and shrinks around its corners and keeps its shape. "Help with buttons" (the `buttons` preset,
+      `access/presets.ts`) is `grown` by the number of levels that takes the biggest control to 1.5: with one or two
+      buttons every control is 1.5, as today; from three the main button is 1.5 and the others 1.25, so the main
+      one stays the bigger. Turned off, the preset puts back what it replaced, as today.
+    - **Shown at the biggest size that fits.** `shown(places, box, pause)` is what is drawn, in play and in the
+      editor: the kept places if every control is whole in the safe box and 8 px or more from every other and from
+      the pause button; else the same places `grown` by minus one level, then minus two, down to every control at
+      0.75; if they still meet there, the kept places as they are (a layout a player made that way by hand). The
+      kept layout is never changed by this, so a bigger screen shows it bigger again.
+    - **The first places hold everywhere.** As they come (criterion 11), for one to six buttons with a stick, at
+      every box of the test's list (which gains 780 by 339 and 360 by 699, the safe boxes of board 2, and 1680 by
+      720), each control is 8 px or more from every other, from the safe box's edges and from the pause button,
+      with no exception, the short box with six buttons too.
+    The test then runs every size a player can reach: the first places `grown` by minus one, one and two levels,
+    and with the preset on, each passed through `shown`, for every count and box: nothing ever meets and no control
+    is under 44 px. And the bigger sizes are really shown, not quietly held small: for one to four buttons, every
+    level is shown as asked on every box but a short box with four buttons (today's cover, and today's one
+    exception, kept); for five and six buttons the biggest level is shown as asked on every sideways box 339 px
+    tall or more; the cases where a size is held smaller are one written list in the test, each with the size shown
+    instead. `touch-forgiving.spec.ts` case 15 measures the first places on the real page with six buttons, in the
+    212 px box too, with a pop-up showing: the pop-up meets no control. `presets.spec.ts` gains a case with six
+    buttons and "Help with buttons" on: on the small phone upright and in the 212 px box no two controls meet and
+    each is 44 px or more; on the small phone sideways the main button is 120 px and the others 100 px; turned off,
+    every control is back where and how big it was.
 13. **Six buttons.** `touchActions` gives the first stick and the first six buttons of the controls file (it was
     four). The test game's controls file gains buttons up to six, behind a fixture, so the journeys that count four
     are unchanged; the new cases use six.
@@ -308,7 +333,7 @@ The slice end (units SE-1 to SE-5):
 |---|---|---|
 | a, the picture | nothing | `packages/core/src/features/content/manifest.ts`, `packages/2d/**`, `packages/tools/**`, `packages/create-automata/**`, `fresh-agent/**`, core's and 2d's READMEs |
 | b, the safe box | nothing for the safe box; a's `fit` and `view2D` for criteria 7 to 9 | `packages/shell/src/features/safe-box/`, `page/sideways.ts`, `watch/`, `start/`, `strip/`, `api/`, `saves-screen/picture.ts` and its caller, `screens/styles/*.css` (the safe lines only), `theme/classes.ts`, `tests/parts.ts`, `tests/architecture.test.ts`, the test game, `fill-the-screen.spec.ts` cases 1 and 2, `playwright.config.ts`, `features.md`; the pull request and its body |
-| c, the touch controls | b's safe box (its first commit) | `packages/shell/src/features/touch-places/`, `touch-controls/`, `settings/settings.ts`, `access/presets.ts`, `host/host.ts` and `make-host/make-host.ts` (the touch members only), `screens/List.svelte` (the move buttons only), `screens/styles/hud.css` (the `.pad` rules only), the journeys `touch-editor`, `touch-forgiving` and `fill-the-screen` cases 3 to 5 |
+| c, the touch controls | b's safe box (its first commit) | `packages/shell/src/features/touch-places/`, `touch-controls/`, `settings/settings.ts`, `access/presets.ts`, `host/host.ts` and `make-host/make-host.ts` (the touch members only), `screens/List.svelte` (the move buttons only), `screens/styles/hud.css` (the `.pad` rules and the editor's `.grid` lines only), the journeys `touch-editor`, `touch-forgiving`, `presets` and `fill-the-screen` cases 3 to 5 |
 
 Parts a and b start together; b lands the safe box first so c can start. A part that needs a file it does not own
 stops and asks the part that does. Part b rewrites the pull request's body after the last part's last fix and before
@@ -348,10 +373,11 @@ points row 10c at this spec, only once #227 has merged, so the two never edit th
 |---|---|---|---|
 | `safe-box` (new, budget 100) | none | new feature folder `safe-box/`, right after `theme` in the layer list: the four variables, the store, the one class for a part that fills the safe box | 45 |
 | `page` | 461 of 550 | `needsTurning` takes `grows` | 463 |
-| `touch-places` (new, budget 200) | none | new feature folder `touch-places/`, right before `touch-controls`: `layout.ts` moved here as `places.ts` (79 lines today) with the corner form, the six-button table, `moved`, `resized`, `thumbRoom` | 150 |
+| `touch-places` (new, budget 200) | none | new feature folder `touch-places/`, right before `touch-controls`: `layout.ts` moved here as `places.ts` (79 lines today) with the corner form, the six-button table, `moved`, `resized`, `grown`, `shown`, `thumbRoom` | 175 |
 | `touch` | 457 of 460 | `layout.ts` moves out (less 79); places drawn from corners; the word-or-letter rule | 400 |
 | `settings` | 298 of 400 | the place's new form and its check | 302 |
-| `access` | 389 of 450 | the presets on the new form | 389 |
+| `access` | 389 of 450 | the `buttons` preset calls `grown` | 390 |
+| `play` | 350 of 350 | none: `takePicture` reads the part's place from the stage it is already handed, so `session.ts` changes a call and gains no line; if the count says otherwise, `play` is split | 350 |
 | `screens` | 587 of 600 | the move buttons on 8 px; `hud.css` and `replay.css` lose their own `env()` lines | 583 |
 | `look` | 550 of 550 | `classes.ts`'s pop-up line reads the variable (same length) | 550 |
 | `host` | 422 of 450 | `moveTouch` takes a place's corner form | 424 |
@@ -387,7 +413,7 @@ change, so its split is planned here.
   `access/presets.test.ts`. `host.moveTouch`, `resizeTouch`, `touchBoxHeight`: `make-host/make-host.ts`,
   `TouchControls.svelte`, `screens/List.svelte`.
 - Journeys reached: `page` (criterion 10's turn question), `small-screens`, `touch-editor`, `touch-forgiving`,
-  `replay`, `save-cards`, `shell`, `controls-banner`, `look`, and the new `fill-the-screen`; `layouts`, `inputs` and
+  `presets`, `replay`, `save-cards`, `shell`, `controls-banner`, `look`, and the new `fill-the-screen`; `layouts`, `inputs` and
   `things` are run for the moved pointer. Screens reached: play on every size, the layout editor, the replay.
 - `playwright.config.ts`: `fill-the-screen` joins the `small-phone`, `tablet` and `computer` lists; its readers are
   `scripts/select-browser-tests.ts` and its test.
@@ -437,11 +463,11 @@ change, so its split is planned here.
 | `packages/shell/src/features/api/` | b | `view()` | 6 |
 | `packages/shell/tests/fixtures/test-game/` | b | drawn across the view; a `grows` fixture; six buttons behind a fixture | data |
 | `packages/shell/tests/journeys/fill-the-screen.spec.ts` (new), `page.spec.ts`, `replay.spec.ts`, `playwright.config.ts`, `docs/superpowers/features.md` | b | criteria 6 to 9 | tests |
-| `packages/shell/src/features/touch-places/places.ts` (moved from `touch-controls/layout.ts`), `tests/features/touch-places/` | c | the corner form, the table, `thumbRoom` | 70 |
+| `packages/shell/src/features/touch-places/places.ts` (moved from `touch-controls/layout.ts`), `tests/features/touch-places/` | c | the corner form, the table, `grown`, `shown`, `thumbRoom` | 95 |
 | `packages/shell/src/features/settings/settings.ts`, `access/presets.ts`, their tests | c | the place's form | 6, tests |
 | `packages/shell/src/features/touch-controls/TouchControls.svelte`, `state.ts`, `floating.ts` | c | drawn from corners; six; the word or its letter; the editor's grid | 25 |
 | `packages/shell/src/features/host/host.ts`, `make-host/make-host.ts`, `screens/List.svelte`, `screens/styles/hud.css` (`.pad`) | c | the touch members; the move buttons | 8 |
-| `packages/shell/tests/journeys/touch-editor.spec.ts`, `touch-forgiving.spec.ts`, `fill-the-screen.spec.ts` cases 3 to 5 | c | criteria 10 to 17 | tests |
+| `packages/shell/tests/journeys/touch-editor.spec.ts`, `touch-forgiving.spec.ts`, `presets.spec.ts`, `fill-the-screen.spec.ts` cases 3 to 5 | c | criteria 10 to 17 | tests |
 
 ## Review focus
 
@@ -496,10 +522,12 @@ Part b, the safe box:
 Part c, the touch controls:
 
 - [ ] **c.1 The places.** The identity as a.1. `layout.test.ts` moved to `touch-places/` and widened first (the
-  corner form, one to six buttons, the new boxes, the written list of what fits), failing; then `places.ts` with the
-  table, `moved`, `resized` and `thumbRoom`; then the settings' form with `settings.test.ts` and the presets.
-- [ ] **c.2 Drawn from the corners.** Journey cases 3 to 5 and the changed steps of `touch-forgiving` first,
-  failing; then `TouchControls.svelte`, `state.ts`, `floating.ts`, the six buttons, the word or its letter, the
+  corner form, one to six buttons, the new boxes, every size through `grown` and `shown`, the written list of where
+  a size is held smaller), failing; then `places.ts` with the table, `moved`, `resized`, `grown`, `shown` and
+  `thumbRoom`; then the settings' form with `settings.test.ts`, and the `buttons` preset on `grown` with
+  `presets.test.ts`.
+- [ ] **c.2 Drawn from the corners.** Journey cases 3 to 5, the changed steps of `touch-forgiving` and the new
+  case of `presets.spec.ts` first, failing; then `TouchControls.svelte`, `state.ts`, `floating.ts`, the six buttons, the word or its letter, the
   thumbs' room handed to part b's fit.
 - [ ] **c.3 The editor.** `touch-editor.spec.ts`'s changed steps and the turn case first; then the 8 px grid, the
   change of side, the move buttons in `List.svelte`.
@@ -524,6 +552,15 @@ Part c, the touch controls:
   measured from the bottom; no game has asked for a top anchor.
 - The main button is size 1 and the others one size smaller, using the sizes there already are, so "one big, the
   rest around it" needs no new idea of size.
+- "As drawn" is the layout and the idea, not the mockup's exact pixels: the mockup draws the main button at 84 px,
+  the others at 64 and the short box's stick at 88; the build uses the sizes there already are (80, 60 and 78), and
+  the first places are adjusted until criterion 12's test holds, upright most of all.
+- A layout grows and shrinks as one, around its corners, and is shown at the biggest size that fits the screen it
+  is on. So "Help with buttons" can never make controls meet, and a kept layout is never rewritten by a small
+  screen. Today's check of every size is kept and widened to six buttons; its one exception (a short box with four
+  buttons) stays, now with what the player sees there: the biggest size that fits.
+- "Help with buttons" keeps the main button one size bigger than the rest from three buttons up; with one or two it
+  is what it is today.
 - Six is the most buttons: five is what the big phone games keep by the thumb, and six still fits beside a stick on
   the smallest phone. A game with more actions than six shows them when they matter (step 10a's list).
 - A touch button shows its word when it fits. Today it shows one letter; six one-letter buttons cannot be told
@@ -549,6 +586,10 @@ Part c, the touch controls:
   red; the starter's readers listed; the example's pin read against npm's `preview` tag; McThayDT on both sides of
   every commit; the body rewritten after the last fix and before the last push; the merge queue read within 10
   minutes; split, never ask for a budget.
+- Plan audit 1 (ac1a2a5, FAIL, 1 Important) is answered here: I1 in criteria 10 to 12 (grow as one, shown at the
+  biggest size that fits, every size checked, the preset's journey case), the parts, Files and the plan; its four
+  nits in the parts table (`play`), the ownership table (the editor's grid), criterion 6 (a side the bar or the
+  strip covers) and "Calls made in writing" (the mockup's pixels).
 - Open: nothing of the owner's (D1 is answered: build it as drawn). Two risks, named where they bite: `start`, `look`, `touch` and
   `saves` are within five lines of their budgets, so each part counts first and the moves that make room come
   before anything is added; and the edge fill's copy of a WebGL canvas is the one new thing WebKit may do its own

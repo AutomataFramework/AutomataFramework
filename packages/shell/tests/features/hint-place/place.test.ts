@@ -246,3 +246,13 @@ for (const shape of ['short', 'sideways', 'upright'] as const)
       expect(twenty.width).toBeLessThanOrEqual(seven.width)
       expect(twenty.height).toBeLessThanOrEqual(seven.height)
     })
+
+test('an upright column stops short of a marker on a thing: fewer buttons in a group, none over the thing', () => {
+  const box = boxes.upright
+  const ring = { left: 160, top: 300, right: 204, bottom: 344 }
+  const place = barPlace(
+    ask({ box, controls: controls(1, 'upright', box), others: [pauseOf(box), ring], widths: words(7, 200), lit: 0 }),
+  )
+  expect(place.count).toBeLessThan(7)
+  for (const rect of drawn(place)) expect(gapBetween(rect, ring)).toBeGreaterThanOrEqual(8)
+})

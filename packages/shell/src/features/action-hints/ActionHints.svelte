@@ -51,14 +51,18 @@
     }
     if (!box) return
     const { safe, pads, controls: boxes, chips, widths, more, next } = measure(box)
-    place = barPlace({ box: safe, controls: boxes, others: chips, touch, widths, lit: reach.litHere, more, next })
-    // The touch buttons under a bar that has no room anywhere else hide, and take no touch, while it shows.
-    for (const [index, pad] of pads.entries()) pad.style.visibility = place.hidden.includes(index) ? 'hidden' : ''
     const picture = { left: 0, top: 0, right: safe.width, bottom: safe.height }
     markers = reach.things.map((one) => {
       const [x, y] = now.toPage(one.at)
       return markerPlace({ x: x - safe.left, y: y - safe.top }, ringSize, picture, chips)
     })
+    // The bar keeps clear of the markers too, so it never covers a thing you can use (fewer buttons in a group).
+    const half = ringSize / 2
+    const rings = markers.map(({ x, y }) => ({ left: x - half, top: y - half, right: x + half, bottom: y + half }))
+    const others = [...chips, ...rings]
+    place = barPlace({ box: safe, controls: boxes, others, touch, widths, lit: reach.litHere, more, next })
+    // The touch buttons under a bar that has no room anywhere else hide, and take no touch, while it shows.
+    for (const [index, pad] of pads.entries()) pad.style.visibility = place.hidden.includes(index) ? 'hidden' : ''
   }
   $effect(() => {
     let id = requestAnimationFrame(function each() {
@@ -84,67 +88,68 @@
     '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11m0-1.5a1.5 1.5 0 0 1 3 0V12m0-1a1.5 1.5 0 0 1 3 0v4.5A5.5 5.5 0 0 1 12.5 21h-1a5.5 5.5 0 0 1-4.6-2.5L4.5 14.8a1.5 1.5 0 0 1 2.5-1.6L9 15"/></svg>'
 </script>
 
-<div class={['action-hints', touch && 'hint-touch']} bind:this={box}>
-  {#each reach.things as one, index (`${one.at.x},${one.at.y}`)}
-    {#if markers[index]}
-      <Marker
-        at={markers[index]}
-        size={ringSize}
-        lit={index === reach.litThing}
-        {touch}
-        label={one.name ? $t(one.name) : $t(one.hints[0]?.label ?? '')}
-        held={Math.min(1, held / nextHoldTicks)}
-        next={faceFor('next')}
-        onaim={() => aim(one.hints[0], false)}
-        onlift={lift}
-      />
-    {/if}
-  {/each}
-  {#if thing}
-    <div class="bar" role="group" aria-label={thing.name ? $t(thing.name) : undefined}>
-      {#each thing.hints as one, index (index)}
-        {@const shown = place && index >= place.from && index < place.from + place.count}
-        {@const lit = index === reach.litHere}
-        <button
-          class={['act', lit && 'lit']}
-          style={at(shown ? place?.buttons[index - (place?.from ?? 0)] : undefined)}
-          style:min-height="{touch ? touchHeight : keyHeight}px"
-          tabindex={shown ? undefined : -1}
-          aria-hidden={shown ? undefined : true}
-          aria-pressed={!touch ? lit : undefined}
-          aria-label={one.hold === undefined ? $t(one.label) : `${$t('hintHold')} ${$t(one.label)}`}
-          onpointerdown={() => aim(one, true)}
-          onpointerup={lift}
-          onpointercancel={lift}
-        >
-          {#if one.hold !== undefined}
-            <span class="ringed"
-              ><Ring share={one.hold} size={34} />{#if touch}{@html hand}{:else if lit}<Face
-                  face={faceFor('use')}
-                />{/if}</span
-            ><small>{$t('hintHold')}</small>
-          {:else if lit && !touch}<Face face={faceFor('use')} />{/if}
-          <span>{$t(one.label)}</span>
-        </button>
-      {/each}
-      {#if touch}
-        <button
-          class="more"
-          style={at(place?.extra)}
-          style:min-height="{touchHeight}px"
-          aria-label={$t('more')}
-          onpointerdown={() => aim(pastGroup(), false)}
-          onpointerup={lift}>•••</button
-        >
-      {:else if list.length > 1}
-        <button class="next" style={at(place?.extra)} onclick={() => send('next', host.touchInput)}
-          ><Face face={faceFor('next')} />{$t('hintNext')}</button
-        >
+<!-- Nothing at all while no thing is in reach: a play with no hints has nothing over the game (no-hud.spec.ts). -->
+{#if list.length > 0}<div class={['action-hints', touch && 'hint-touch']} bind:this={box}>
+    {#each reach.things as one, index (`${one.at.x},${one.at.y}`)}
+      {#if markers[index]}
+        <Marker
+          at={markers[index]}
+          size={ringSize}
+          lit={index === reach.litThing}
+          {touch}
+          label={one.name ? $t(one.name) : $t(one.hints[0]?.label ?? '')}
+          held={Math.min(1, held / nextHoldTicks)}
+          next={faceFor('next')}
+          onaim={() => aim(one.hints[0], false)}
+          onlift={lift}
+        />
       {/if}
-    </div>
-  {/if}
-  <p class="sr-only" aria-live="polite">{spoken(reach, $t)}</p>
-</div>
+    {/each}
+    {#if thing}
+      <div class="bar" role="group" aria-label={thing.name ? $t(thing.name) : undefined}>
+        {#each thing.hints as one, index (index)}
+          {@const shown = place && index >= place.from && index < place.from + place.count}
+          {@const lit = index === reach.litHere}
+          <button
+            class={['act', lit && 'lit']}
+            style={at(shown ? place?.buttons[index - (place?.from ?? 0)] : undefined)}
+            style:min-height="{touch ? touchHeight : keyHeight}px"
+            tabindex={shown ? undefined : -1}
+            aria-hidden={shown ? undefined : true}
+            aria-pressed={!touch ? lit : undefined}
+            aria-label={one.hold === undefined ? $t(one.label) : `${$t('hintHold')} ${$t(one.label)}`}
+            onpointerdown={() => aim(one, true)}
+            onpointerup={lift}
+            onpointercancel={lift}
+          >
+            {#if one.hold !== undefined}
+              <span class="ringed"
+                ><Ring share={one.hold} size={34} />{#if touch}{@html hand}{:else if lit}<Face
+                    face={faceFor('use')}
+                  />{/if}</span
+              ><small>{$t('hintHold')}</small>
+            {:else if lit && !touch}<Face face={faceFor('use')} />{/if}
+            <span>{$t(one.label)}</span>
+          </button>
+        {/each}
+        {#if touch}
+          <button
+            class="more"
+            style={at(place?.extra)}
+            style:min-height="{touchHeight}px"
+            aria-label={$t('more')}
+            onpointerdown={() => aim(pastGroup(), false)}
+            onpointerup={lift}>•••</button
+          >
+        {:else if list.length > 1}
+          <button class="next" style={at(place?.extra)} onclick={() => send('next', host.touchInput)}
+            ><Face face={faceFor('next')} />{$t('hintNext')}</button
+          >
+        {/if}
+      </div>
+    {/if}
+    <p class="sr-only" aria-live="polite">{spoken(reach, $t)}</p>
+  </div>{/if}
 
 <style>
   /* Drawn in the page, no picture or font file: the pills by the thumb (board 1 of the mockup). */

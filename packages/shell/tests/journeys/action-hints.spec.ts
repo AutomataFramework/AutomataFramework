@@ -1,6 +1,7 @@
 // Step 10a, criteria 9 to 11: a thing you can use. The test game's chest (and, by its test switch, a sign and a box
 // right by it) asks for a hint on every tick the square is in reach; the shell draws a marker over the thing and the
 // thing's actions as buttons by the right thumb. Built and shot on the small phone first (touch is first class).
+import { writeFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'
 import {
   changeFile,
@@ -74,7 +75,9 @@ test('10a criterion 9: standing by the chest, its marker and its button show; a 
     await play(page, copy.url, '?things=1')
     const marker = page.locator('.automata-shell .action-hints .marker')
     const look = page.locator('.automata-shell .action-hints').getByRole('button', { name: 'Look', exact: true })
-    await expect(marker).toHaveCount(0)
+    // With nothing in reach the bar draws nothing at all, not even an empty layer over the game.
+    const hints = page.locator('.automata-shell .action-hints')
+    await expect(hints).toHaveCount(0)
     // The chest stands at 200, 178; the square walks there.
     await walk(page, 200, 178, 60)
     await expect(marker).toHaveCount(1)
@@ -85,6 +88,7 @@ test('10a criterion 9: standing by the chest, its marker and its button show; a 
     await walk(page, 40, 60, 90)
     await expect(marker).toHaveCount(0)
     await expect(look).toHaveCount(0)
+    await expect(hints).toHaveCount(0)
   } finally {
     await copy.close()
   }
@@ -451,3 +455,85 @@ test('10a criterion 11: with Less motion on the ring still fills, and nothing el
     await copy.close()
   }
 })
+
+/** What a measure finds wrong: a box outside the safe box, two boxes that meet, a word cut short. */
+const measured = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const shell = document.querySelector('.automata-shell') as HTMLElement
+    const safe = (shell.querySelector('.action-hints') as HTMLElement).getBoundingClientRect()
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- runs in the page, so it is written in here
+    const shown = (part: Element): boolean => {
+      const style = getComputedStyle(part)
+      const box = part.getBoundingClientRect()
+      return style.visibility !== 'hidden' && style.display !== 'none' && box.width > 0 && box.left > -999
+    }
+    const named = (selector: string, kind: string) =>
+      [...shell.querySelectorAll(selector)]
+        .filter(shown)
+        .map((part, index) => ({ kind: `${kind} ${index + 1}`, part, box: part.getBoundingClientRect() }))
+    const buttons = named('.action-hints .bar button', 'bar button')
+    const others = [
+      ...named('.hud .chip', 'HUD chip'),
+      ...named('.touch .pad', 'touch control'),
+      ...named('.action-hints .marker', 'marker'),
+    ]
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- runs in the page, so it is written in here
+    const meet = (a: DOMRect, b: DOMRect): boolean =>
+      a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+    const inside = (box: DOMRect): boolean =>
+      box.left >= safe.left - 0.5 &&
+      box.top >= safe.top - 0.5 &&
+      box.right <= safe.right + 0.5 &&
+      box.bottom <= safe.bottom + 0.5
+    const found: string[] = []
+    for (const [at, one] of buttons.entries()) {
+      if (!inside(one.box)) found.push(`${one.kind} is not whole inside the box`)
+      if (one.part.scrollWidth > one.part.clientWidth + 1) found.push(`${one.kind}'s word is cut`)
+      for (const other of [...others, ...buttons.slice(at + 1)])
+        if (meet(one.box, other.box)) found.push(`${one.kind} meets ${other.kind}`)
+    }
+    // The count of pictures (criterion 12): whole inside the box and clear of every other chip and control.
+    const chips = others.filter((other) => !other.kind.startsWith('marker'))
+    for (const count of named('.hud .chip.count', 'count')) {
+      if (!inside(count.box)) found.push(`${count.kind} is not whole inside the box`)
+      for (const other of chips)
+        if (other.part !== count.part && meet(count.box, other.box)) found.push(`${count.kind} meets ${other.kind}`)
+    }
+    return found
+  })
+
+const sizes = ['own', 'sideways'] as const
+for (const size of sizes)
+  for (const actions of [3, 7])
+    for (const language of ['en', 'es'])
+      for (const textSize of [0, 2])
+        for (const readableFont of [false, true])
+          test(`10a criterion 10 measured: ${actions} actions, ${size} box, ${language}, text ${textSize}${readableFont ? ', letters on' : ''}`, async ({
+            page,
+            served,
+          }, info) => {
+            test.skip(
+              size === 'sideways' && info.project.name !== 'small-phone',
+              'the 212 px box: a small phone on its side',
+            )
+            const copy = await withUse(served.built)
+            try {
+              if (size === 'sideways') await page.setViewportSize({ width: 640, height: 360 })
+              await page.addInitScript(
+                (kept) => localStorage.setItem('automata:test-game:settings', JSON.stringify(kept)),
+                { language, languagePicked: true, textSize, readableFont },
+              )
+              await play(page, copy.url, `?things=${actions}&near=2`)
+              await walk(page, 200, 178, 60)
+              await expect(bar(page).locator('.act.lit')).toBeVisible()
+              await expect(markers(page)).toHaveCount(2)
+              await frames(page, 4)
+              const name = `${info.project.name}-${size}-${actions}-${language}-text${textSize}${readableFont ? '-letters' : ''}`
+              const picture = await page.screenshot()
+              await info.attach(name, { body: picture, contentType: 'image/png' })
+              if (process.env['B7_SHOTS']) writeFileSync(`${process.env['B7_SHOTS']}/${name}.png`, picture)
+              expect(await measured(page)).toEqual([])
+            } finally {
+              await copy.close()
+            }
+          })

@@ -23,5 +23,10 @@
   "hasPad": "Mando",
   "hasTouch": "Pantalla táctil",
   "tipEdges": "Las estrellas cerca de los bordes valen el viaje.",
-  "tipPause": "Puedes pausar cuando quieras."
+  "tipPause": "Puedes pausar cuando quieras.",
+  "run": "Correr",
+  "dash": "Embestir",
+  "skill": "Habilidad",
+  "block": "Bloquear",
+  "spellcasting": "Lanzamientos"
 }

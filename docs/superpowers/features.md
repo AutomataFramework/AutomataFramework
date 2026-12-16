@@ -276,6 +276,13 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A game can ask for a slow moment, and its hash is the same with or without it | `packages/core/tests/features/game/slow-motion.test.ts` | "the hash of a play is the same with and without the calls" |
 | Any moment of a round just played is found again exactly | `packages/core/tests/features/plays/round.test.ts` | "a seek to every 37th tick gives that tick hash" |
 | A long round keeps only its last 10 minutes | `packages/core/tests/features/plays/round.test.ts` | "a round of 40,000 ticks holds 36,000 or fewer, and every seek inside it agrees" |
+| On a sideways phone with a notch the HUD, the pause button, the controls, a pop-up and the replay's buttons are whole inside the safe box | `packages/shell/tests/journeys/fill-the-screen.spec.ts` | "10c case 1: on a sideways phone with a notch, every HUD chip, the pause button, each touch control, a pop-up and the replay's buttons are whole inside the safe box" |
+| On an upright phone with a notch the same parts are whole inside the safe box | `packages/shell/tests/journeys/fill-the-screen.spec.ts` | "10c case 1: on an upright phone with a notch, every HUD chip, the pause button, each touch control, a pop-up and the replay's buttons are whole inside the safe box" |
+| Held sideways, a game fills its box with no black bar, and draws from the top left of the part always seen | `packages/shell/tests/journeys/fill-the-screen.spec.ts` | "10c case 2: sideways, the test game fills its box to the pixel, the part always seen is whole, the corners are its sky or ground, and 0, 0 is the part's top left" |
+| Held upright, a game fills its box with no black bar, and draws from the top left of the part always seen | `packages/shell/tests/journeys/fill-the-screen.spec.ts` | "10c case 2: upright, the test game fills its box to the pixel, the part always seen is whole, the corners are its sky or ground, and 0, 0 is the part's top left" |
+| A game that does not grow keeps its shape, with a soft copy of its picture around it | `packages/shell/tests/journeys/fill-the-screen.spec.ts` | "10c case 2: a game that says "grows": "none" keeps its shape to the pixel, and its corners are a soft copy, neither black nor its sharp picture" |
+| A game that grows only wider, held upright, has the soft copy above and below | `packages/shell/tests/journeys/fill-the-screen.spec.ts` | "10c case 2: a game that grows wider, held upright, has edge fill above and below and none at the sides" |
+| Pixel art grows by whole steps and still fills the box | `packages/shell/tests/journeys/fill-the-screen.spec.ts` | "10c case 2: with a pixel-art theme the scale is a whole number and the canvas still covers the box" |
 
 ## Making art (`art`)
 

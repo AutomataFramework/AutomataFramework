@@ -9,6 +9,8 @@ import {
   expect,
   framed,
   frames,
+  noGraphicsCard,
+  noticeStays,
   open,
   padPress,
   padStandIn,
@@ -54,33 +56,6 @@ async function shoot(page: Page, info: TestInfo, name: string): Promise<void> {
   await page.screenshot({ path })
   await info.attach(name, { path, contentType: 'image/png' })
 }
-
-/**
- * A pop-up with no button leaves after 5 seconds. Here it stays, as for a player who has not read it yet, so each
- * screen is measured with it up.
- */
-const noticeStays = (page: Page): Promise<unknown> =>
-  page.addInitScript(() => {
-    const later = window.setTimeout
-    window.setTimeout = ((run: TimerHandler, ms?: number, ...rest: unknown[]) =>
-      ms === 5000 ? 0 : later(run, ms, ...rest)) as typeof window.setTimeout
-  })
-
-/** WebGL names a software renderer, as on a device with no graphics card, so the notice shows on every browser. */
-const noGraphicsCard = (page: Page): Promise<unknown> =>
-  page.addInitScript(() => {
-    const renderer = 0x92_46
-    const proto = WebGLRenderingContext.prototype
-    const parameter = proto.getParameter
-    const extension = proto.getExtension
-    proto.getParameter = function getParameter(this: WebGLRenderingContext, name: number) {
-      return name === renderer ? 'SwiftShader' : parameter.call(this, name)
-    } as typeof parameter
-    proto.getExtension = function getExtension(this: WebGLRenderingContext, name: string) {
-      const found = extension.call(this, name as 'WEBGL_multi_draw')
-      return found ?? (name === 'WEBGL_debug_renderer_info' ? { UNMASKED_RENDERER_WEBGL: renderer } : null)
-    } as typeof extension
-  })
 
 /** Keeps these settings before the game reads them. */
 const keep = (page: Page, settings: Record<string, unknown>): Promise<unknown> =>

@@ -1,9 +1,8 @@
-**fc23841 FAIL: 2 important**
+**ad4c764 PASS**
 
-- Current task: plan audit of S10a-1d, the "may run slowly" notice as a modal (spec at fc23841, Framework branch
-  `claude/project-thread-doefka`).
-- Last commit: this audit file, on `claude/project-thread-d2w550` from `main` ac782a1.
-- Next step: the planner fixes I1 and I2 in the spec and asks this auditor to recheck the fix diff only.
+- Current task: recheck of the S10a-1d plan audit at ad4c764 (Framework branch `claude/project-thread-doefka`).
+- Last commit: 52d3678 (round 1 audit), on `claude/project-thread-d2w550`; this recheck commits on top of it.
+- Next step: none for the auditor. The planner cherry-picks this file; merge waits on the owner's D1 answer.
 - Open decisions: none of the auditor's. The owner's D1 card on the mockup is still open; the spec says so.
 
 # Plan audit: step 10a unit S10a-1d, the notice as a modal (round 1)
@@ -77,3 +76,21 @@ FIX: spec only (criterion 11; the plan's task 6 shoots the same 72).
   criterion 10's kept checks, so the observers are shown to catch a control moving under a pop-up.
 - N3: the Files table counts are `main` before #242; after it `start` is 700/700 and `pieces` holds `clock.ts`. The
   spec already says count first; just a reminder that `start.ts`'s change must not be net positive.
+
+## Recheck at ad4c764
+
+Old line 1: `**fc23841 FAIL: 2 important**`. Read only `git diff fc23841 ad4c764` (the spec, plus the live-state file's
+commit line), 2026-12-16T18:55Z.
+
+- **I1: fixed.** Criteria 5 and 6 are now a new journey, "S10a-1d: the card is whole", with no filter. Criterion 10
+  lists "20 (E2, I1)" among the pop-up journeys, and its `knownGap` stays exactly as it is, on the stand-in pop-up.
+  The Boundaries bullet says the same and names the gap as the offered queue row. No pop-up assertion goes. The only
+  lines removed are criterion 9's two-frame waits.
+- **I2: fixed.** Criterion 11 names all 72 boards (six sizes by six looks by two steps), read beside the mockup, with
+  any difference blocking. A journey holds the 36 measured card and button boxes within 4 px, the button's words,
+  `listHides`/`cardHides` 0, and the "after OK" screen and `after.focus`. Plan task 6 shoots the same 72.
+- **N1** (shots json in `packages/shell/tests/fixtures/notice-modal/`, listed under the Files table), **N2** (#243's
+  four "10c-d I1" cases, checked on `main` ac782a1: one `popupCases` loop of four in `small-screens.spec.ts`) and
+  **N3** (`start.ts` adds no line after #242): all taken.
+
+Nothing new found in the fix diff.

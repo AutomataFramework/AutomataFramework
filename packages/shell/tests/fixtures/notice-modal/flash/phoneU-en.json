@@ -1,0 +1,18 @@
+{
+  "shell": [0, 0, 360, 640],
+  "card": [0, 0, 360, 640],
+  "title": [65, 214, 229, 36],
+  "body": [19, 277, 323, 66],
+  "titleWords": "Flashing lights",
+  "bodyWords": "This game has flashing lights. If they can make you unwell, take care or stop playing.",
+  "button": [29, 370, 303, 60],
+  "buttonWords": "OK, let's play",
+  "listHides": 0,
+  "cardHides": 0,
+  "wordsHide": 0,
+  "wordsBox": [9, 204, 343, 149],
+  "after": {
+    "screen": "menu",
+    "focus": "Test Game\nNew game\nSettings\n›\nBring in a save"
+  }
+}

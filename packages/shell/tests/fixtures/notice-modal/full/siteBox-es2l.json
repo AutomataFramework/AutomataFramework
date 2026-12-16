@@ -1,0 +1,18 @@
+{
+  "shell": [0, 52, 310, 174],
+  "card": [0, 52, 310, 174],
+  "title": [24, 68, 261, 85],
+  "body": null,
+  "titleWords": "El juego puede ir lento en este aparato",
+  "bodyWords": null,
+  "button": [34, 166, 241, 44],
+  "buttonWords": "Vale",
+  "listHides": 0,
+  "cardHides": 0,
+  "wordsHide": 0,
+  "wordsBox": [14, 58, 281, 105],
+  "after": {
+    "screen": "menu",
+    "focus": "Juego de prueba\nJuego nuevo\nAjustes\n›\nTraer una partida\nTest Game\nTáctil\nToca un botón\nMando\nMover\nElegir\nA\nTeclado y ratón\nMover\n↑\n↓\nElegir\nEnter"
+  }
+}

@@ -20,3 +20,6 @@ drawn. The notice cannot be seen on the controls: by the next frame, before draw
 - Never retried to green.
 
 Closed: 2026-12-09, by the fix in `small-screens.spec.ts` on the step 6 branch (pull request #177).
+Closed: 2026-12-16, at its cause (row 6-n, step 10a S10a-1d): `Popups.svelte` no longer places the pop-ups once a
+frame; a MutationObserver and a ResizeObserver place them as the controls go in, before anything reads or draws the
+page, so journey 18 reads at once with no frame wait (its `frames(page, 2)` is gone).

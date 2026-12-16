@@ -1,0 +1,18 @@
+{
+  "shell": [0, 0, 640, 360],
+  "card": [0, 0, 640, 360],
+  "title": [170, 85, 299, 32],
+  "body": [33, 145, 575, 57],
+  "titleWords": "Luces que parpadean",
+  "bodyWords": "Este juego tiene luces que parpadean. Si te pueden sentar mal, ten cuidado o deja de jugar.",
+  "button": [43, 231, 555, 44],
+  "buttonWords": "Vale, a jugar",
+  "listHides": 0,
+  "cardHides": 0,
+  "wordsHide": 0,
+  "wordsBox": [23, 75, 595, 138],
+  "after": {
+    "screen": "menu",
+    "focus": "Juego de prueba\nJuego nuevo\nAjustes\n›\nTraer una partida"
+  }
+}

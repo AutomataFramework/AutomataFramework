@@ -1,4 +1,4 @@
 Task: step 10a unit S10a-1d build, the "may run slowly" notice and the flashing-lights warning as full-screen pages
-Last commit: 3825629 (main, #247 merged), 2026-12-16T21:10Z
-Next step: commit the modal stack, start-up step, words, full look and pop-up observers; then the journeys
-Open decisions: none
+Last commit: b47be64 (modal stack, start-up step, words, full look), 2026-12-16T21:52Z
+Next step: finish the touched journeys on computer, tablet and small phone; open the draft PR; report to the lead
+Open decisions: Portuguese "Configurações" cut in the Site's 310x174 box (same on main), asked of the lead

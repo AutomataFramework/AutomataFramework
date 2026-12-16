@@ -445,7 +445,55 @@ export const noticeStays = (page: Page): Promise<unknown> =>
       ms === 5000 ? 0 : later(run, ms, ...rest)) as typeof window.setTimeout
   })
 
-/** WebGL names a software renderer, as on a device with no graphics card, so the notice shows on every browser. */
+/** The buttons of the screen showing, each with where it is and whether all of it shows without scrolling. */
+export const buttonsNow = (page: Page) =>
+  page.evaluate(() => {
+    const list = document.querySelector('.automata-shell .view .items')?.getBoundingClientRect()
+    const stage = document.querySelector('.automata-shell')?.getBoundingClientRect()
+    return [...document.querySelectorAll('.automata-shell .view .items button')].map((button) => {
+      const box = button.getBoundingClientRect()
+      const inside = (outer?: DOMRect): boolean =>
+        !outer ||
+        (box.top >= outer.top - 1 &&
+          box.bottom <= outer.bottom + 1 &&
+          box.left >= outer.left - 1 &&
+          box.right <= outer.right + 1)
+      const label = button.querySelector('.lbl') ?? button
+      let broken = label.scrollWidth > label.clientWidth + 1
+      const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT)
+      for (let text = walker.nextNode(); text; text = walker.nextNode())
+        for (const word of (text.textContent ?? '').matchAll(/\S+/g)) {
+          // Japanese and Chinese have no spaces and break between any two letters, as their readers expect.
+          if (/[\u3040-\u30ff\u3400-\u9fff]/.test(word[0])) continue
+          const range = document.createRange()
+          range.setStart(text, word.index)
+          range.setEnd(text, word.index + word[0].length)
+          if (
+            new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top / 4))).size > 1
+          )
+            broken = true
+        }
+      return {
+        name: (button.textContent ?? '').replace(/[›\s]+/g, ' ').trim(),
+        left: Math.round(box.left),
+        top: Math.round(box.top),
+        width: Math.round(box.width),
+        seen: inside(list) && inside(stage),
+        broken,
+      }
+    })
+  })
+
+/**
+ * A stand-in pop-up for the journeys that check where a pop-up goes (the "may run slowly" notice was one until step
+ * 10a made it a full-screen page): the page's own `popup` event says a shell message as the first screen shows, on
+ * every load, the way the notice did. The test game says it (`standInPopup` in its `main.ts`).
+ */
+export const standInPopupWord = 'tabRefused'
+export const standInPopup = (page: Page): Promise<unknown> =>
+  page.addInitScript((word) => Object.assign(globalThis, { standInPopup: word }), standInPopupWord)
+
+/** WebGL names a software renderer, as on a device with no graphics card, so the slow-device page shows everywhere. */
 export const noGraphicsCard = (page: Page): Promise<unknown> =>
   page.addInitScript(() => {
     const renderer = 0x92_46

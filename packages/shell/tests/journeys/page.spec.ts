@@ -439,7 +439,7 @@ test('criterion 9: Auto starts at Medium on a phone and steps down once when fra
   ).toBe(0)
 })
 
-test('criterion 10: buzz, the no-graphics-card note, turn sideways and the flashing warning are on by default', async ({
+test('criterion 10: buzz, the slow-device page, turn sideways and the flashing warning are on by default', async ({
   page,
   served,
 }, info) => {
@@ -453,7 +453,7 @@ test('criterion 10: buzz, the no-graphics-card note, turn sideways and the flash
   const wider = await ownCopy(served.built)
   changeFile(wider.dir, 'automata.json', (list) => ({ ...list, grows: 'wider' }))
   await open(page, wider.url, '', 'left')
-  // Review finding 5 (#68): one question at a time, in order (sideways, language, flashing, then the note), and
+  // Review finding 5 (#68): one question at a time, in order (sideways, language, flashing, then the slow-device page), and
   // nothing of the screen underneath shows around a dialog.
   const view = page.locator('.automata-shell .view')
   const note = page.locator('.automata-shell .popup')
@@ -475,17 +475,22 @@ test('criterion 10: buzz, the no-graphics-card note, turn sideways and the flash
   await expect(view).toHaveCount(0)
   await expect(note).toHaveCount(0)
   await flashing.getByRole('button').click()
-  // The note shows last, and only where this browser draws without a graphics card (Chromium headless does; the
-  // tablet's WebKit names no software renderer).
+  // The slow-device page shows last, a full-screen page and never a pop-up, and only where this browser draws without
+  // a graphics card (Chromium headless does; the tablet's WebKit names no software renderer).
   const software = await page.evaluate(() => {
     const gl = document.createElement('canvas').getContext('webgl')
     const debugInfo = gl?.getExtension('WEBGL_debug_renderer_info')
     const name: unknown = gl && debugInfo ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) : ''
     return /swiftshader|llvmpipe|softpipe|basic render|software/i.test(String(name))
   })
-  await page.waitForFunction(() => window['__automata'].started)
-  if (software) await expect(page.locator('.automata-shell .popups')).toContainText(en('noGraphicsCard'))
-  else {
+  if (software) {
+    const slow = page.getByRole('dialog', { name: en('mayRunSlowly') })
+    await expect(slow).toBeVisible()
+    await expect(view).toHaveCount(0)
+    await expect(note).toHaveCount(0)
+    await slow.getByRole('button').click()
+  } else {
+    await page.waitForFunction(() => window['__automata'].started)
     await frames(page, 10)
     await expect(note).toHaveCount(0)
   }
@@ -651,37 +656,6 @@ test('?touch shows the touch controls on a computer in play, and a key press doe
   await page.keyboard.press('ArrowRight')
   await frames(page, 5)
   await expect(controls).toBeVisible()
-})
-
-test('N9: the no-graphics-card note shows on the first visit only, not again after a reload', async ({
-  page,
-  game,
-}) => {
-  const software = async (): Promise<boolean> =>
-    page.evaluate(() => {
-      const gl = document.createElement('canvas').getContext('webgl')
-      const debugInfo = gl?.getExtension('WEBGL_debug_renderer_info')
-      const name: unknown = gl && debugInfo ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) : ''
-      return /swiftshader|llvmpipe|softpipe|basic render|software/i.test(String(name))
-    })
-  const note = page.locator('.automata-shell .popups')
-  await open(page, game, '', 'left')
-  test.skip(!(await software()), 'this browser draws with a graphics card, so the note never shows')
-  await upright(page)
-  await screenIs(page, 'pick-language')
-  await page.getByRole('button', { name: 'Go on', exact: true }).click()
-  await page
-    .getByRole('dialog', { name: en('flashingTitle') })
-    .getByRole('button')
-    .click()
-  await page.waitForFunction(() => window['__automata'].started)
-  await expect(note).toContainText(en('noGraphicsCard'))
-  await page.reload()
-  await page.waitForFunction(() => window['__automata']?.ready === true)
-  await upright(page)
-  await page.waitForFunction(() => window['__automata'].started)
-  await frames(page, 10)
-  expect(await shellText(page)).not.toContain(en('noGraphicsCard'))
 })
 
 test('N2: "Phone buzz" shows only where the device can buzz', async ({ page, game }) => {

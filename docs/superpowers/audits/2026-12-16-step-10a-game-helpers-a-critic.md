@@ -1,12 +1,44 @@
-8c41bd2 FAIL: 3 important
+0ad6504 PASS
 
-# Step 10a, part a (core's helpers), Gauntlet critic A, round 1
+# Step 10a, part a (core's helpers), Gauntlet critic A, rounds 1 and 2
 
-- Task: judge part S10a-1a (criteria 1 to 8, 9's unit half, 21's core half) at head 8c41bd2 (branch
-  claude/project-thread-bni398).
-- Last commit: 8c41bd2 (judged); this file only, on claude/project-thread-ws85su.
-- Next step: builder A fixes I1 and I3; the playwright.config.ts owner fixes I2; this critic rechecks the fixes only.
+- Task: judge part S10a-1a (criteria 1 to 8, 9's unit half, 21's core half); round 2 rechecks the fixes at 0ad6504
+  (branch claude/project-thread-bni398).
+- Last commit: 0ad6504 (judged); this file only, on claude/project-thread-ws85su.
+- Next step: none for part a. I2 (playwright.config.ts, builder B's) stays open for critic B and the one review.
 - Open decisions: none.
+
+## Round 2, at 0ad6504 (the fixes only; the lead's last round)
+
+Read: `git diff 8c41bd2 0ad6504 -- packages/core` (one commit of part a's, 0ad6504; 0fae2e2 and 723c9dc are part
+c's and were not judged here).
+
+| Check | Result |
+| --- | --- |
+| `bun test --isolate packages/core`, the hash test, the critic's `/tmp/critic-a/fool.test.ts` | 370 pass, 0 fail; both round 1 hint cases now pass; hash still `40dda4d169e37b4e` |
+| The new tests against the old code (8c41bd2's `hints.ts` and `README.md` put back by hand, then restored) | 3 fail as they should: the held feed gives open, kick three times; the empty newest tick hands over the old list; the README test catches `place` changed in place |
+| `pnpm typecheck` | clean (502 files) |
+| `oxlint --deny-warnings packages/core`, `bun fmt --check packages/core` | clean, 110 files formatted |
+| Budgets | core/helpers 301 of 450, core/rest 2534 of 2600 (pass); shell/start 844 of 700 still fails (part b) |
+| `node-only`, `dimension-names`, core `architecture` | pass |
+
+- **I1: fixed.** `hint` keys the list on `own.presses`, which `setInputs` makes new each tick, and `takeHints`
+  hands over `[]` when the list is not the newest tick's. Two tests pin both cases and fail on the old code.
+- **I3: fixed.** The vector use writes `state.store.setKey('place', moveToward2D(state.game.place, chest, 2))`, the
+  text says to give `into` only a vector the caller owns, and `readme.test.ts` now fails when a use changes the old
+  state in place.
+- **M1 to M4: fixed.** The loop sentence names where it loops (tested, including a loop the first state only leads
+  into); the hint use reads `ticksPerSecond`; the source guard reads `game/random.ts`; Numbers and Dice say they
+  have no pattern of their own.
+- **I2: open, not part a's (lead's call).** `helpers-agree.spec.ts` still runs on `small-phone` only. Criterion 7's
+  WebKit half is unproven until builder B's `playwright.config.ts` lines land and CI's `phone-webkit` run is green;
+  critic B and the one review check it with `--list` on `computer` and `phone-webkit`.
+- M5 (part b's stale `3xybhd` live file) is the lead's.
+
+Part a passes criteria 1 to 6 and 8, 9's unit half and 21's core half at 0ad6504; criterion 7 passes in Bun and
+Chromium, with WebKit open as I2.
+
+## Round 1, at 8c41bd2: "8c41bd2 FAIL: 3 important"
 
 Critic: Opus 5.5, medium, read-only. Read: CLAUDE.md, the briefs (`/mnt/project-files/step-10a-build/briefs.md`),
 the spec `docs/superpowers/specs/2026-12-16-step-10a-game-helpers-design.md` ("The helpers", criteria 1 to 9 and 21,

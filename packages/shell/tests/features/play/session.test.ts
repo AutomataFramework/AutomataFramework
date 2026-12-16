@@ -94,6 +94,7 @@ function make(
       pointAt: () => [0, 0],
       timeUpdate() {},
       draw: (_game, state) => void drawn.push(structuredClone(state)),
+      seen: () => ({ left: 0, top: 0, width: 640, height: 360 }),
     },
     controls: undefined,
     bindings: [],

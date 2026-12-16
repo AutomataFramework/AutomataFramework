@@ -79,7 +79,7 @@ function make(
   const events = createEvents()
   const saved: string[] = []
   events.on('saved', ({ slot }) => saved.push(slot))
-  const drawn: number[] = []
+  const drawn: unknown[] = []
   const saves = createSaves(store, 'game', () => Date.now())
   const own = more.own ?? createContext()
   made.push(own)
@@ -93,7 +93,7 @@ function make(
       canvas: { addEventListener() {}, style: {} } as unknown as HTMLCanvasElement,
       pointAt: () => [0, 0],
       timeUpdate() {},
-      draw: () => void drawn.push(1),
+      draw: (_game, state) => void drawn.push(structuredClone(state)),
     },
     controls: undefined,
     bindings: [],
@@ -778,6 +778,30 @@ test('a ready pick is never drawn: the picture behind the menu stays until the p
     session.newGame()
     frame()
     expect(drawn.length).toBeGreaterThan(before)
+  } finally {
+    Object.assign(globalThis, { requestAnimationFrame: real, document: realDocument, navigator: realNavigator })
+  }
+})
+
+test('a dropped pick puts the menu game back: the next frame draws it, not the pick (critic B, R1, after a resize)', async () => {
+  const frames: FrameRequestCallback[] = []
+  const real = globalThis.requestAnimationFrame
+  const [realDocument, realNavigator] = [globalThis.document, globalThis.navigator]
+  Object.assign(globalThis, {
+    requestAnimationFrame: (run: FrameRequestCallback) => frames.push(run),
+    document: { querySelector: () => null },
+    navigator: {},
+  })
+  try {
+    const { session, drawn } = make(memory(), () => picture, { game: drifter })
+    session.start({ playing: () => false, replay() {}, speed: () => 1, ended() {}, drawn() {}, failed })
+    const frame = (): void => frames.splice(0).forEach((run) => run(performance.now()))
+    frame()
+    const menu = drawn.at(-1)
+    await session.prepare('new-game')
+    session.drop()
+    frame()
+    expect(drawn.at(-1)).toEqual(menu)
   } finally {
     Object.assign(globalThis, { requestAnimationFrame: real, document: realDocument, navigator: realNavigator })
   }

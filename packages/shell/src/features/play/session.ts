@@ -106,7 +106,7 @@ export function createSession<GameState>(options: {
     return options.readEpisode(which, quietly).finally(() => void (reading = false))
   }
   // The menu's likely pick made ready before its press (9-p b), only before any play: its state is `current` already.
-  // `slot` is the save it was read from, none for a new game. Play begun from it, or from anything, takes it away.
+  // `slot` is the save it was read from. Play takes it away; dropped, the menu's own game comes back (critic B, R1).
   let ready: { slot?: string | undefined } | undefined
   let started = false
   const take = (slot?: string): boolean => {
@@ -115,6 +115,7 @@ export function createSession<GameState>(options: {
     ;[ready, started, reloadDue] = [undefined, true, false]
     return kept
   }
+  const unready = (): void => void (ready && ([ready, current] = [undefined, begin(1)]))
   const newest = (): string | undefined => saves.list().toSorted((a, b) => b.savedAt - a.savedAt)[0]?.slot
   const nextOpen = () => {
     const next = run && episode !== undefined ? nextAfter(run.file, episode) : undefined
@@ -207,7 +208,8 @@ export function createSession<GameState>(options: {
   /** Each drawn frame: a file changed live drops the kept round, and the next step of play runs `reload` first. */
   function takeChanges(): void {
     if (takeReloaded(own).length === 0) return
-    ;[reloadDue, ready] = [true, undefined]
+    unready()
+    reloadDue = true
     rounds.begin()
   }
 
@@ -233,9 +235,7 @@ export function createSession<GameState>(options: {
     takeChanges,
     /** A fresh game from the first episode, with a new seed. It takes no slot: the game writes only the Autosave. */
     newGame(): void {
-      episode = firstEpisode
-      carried = undefined
-      played = 0
+      ;[episode, carried, played] = [firstEpisode, undefined, 0]
       current = take() ? current : begin(newSeed())
       rounds.begin()
       playSaved.set(true)
@@ -271,14 +271,14 @@ export function createSession<GameState>(options: {
     async prepare(pick: 'continue' | 'new-game'): Promise<void> {
       const slot = pick === 'continue' ? newest() : undefined
       if (started || (pick === 'continue' && slot === undefined)) return
-      ready = undefined
+      unready()
       const its = slot === undefined || !run ? firstEpisode : (saves.aboutOf(slot).episode ?? firstEpisode)
       if (!(await readOf(run ? its : undefined, true)).ok || started) return
       const made = slot === undefined ? { ok: true, value: begin(newSeed()) } : provide(own, () => saves.read(slot))
       if (made.ok) [current, ready] = [set(made.value as State<GameState>), { slot }]
     },
-    /** A ready pick goes (the saves, a setting or the language changed): its press then starts as any other. */
-    drop: (): void => void (ready = undefined),
+    /** A ready pick goes (the saves, a setting, the language or the size changed): its press starts as any other. */
+    drop: unready,
     save,
     /**
      * Saves the game as it is into one of Save 1 to 3, by the player's hand. A slot holding a save from a newer version

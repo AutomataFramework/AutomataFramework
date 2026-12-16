@@ -545,10 +545,15 @@ async function begin<GameState>(
   ])
   if (manifest.start === 'play') session.newGame()
   navigator.show()
-  // After the menu's first frame, its likely pick is made ready quietly (row 9-p).
-  const madeFrom = [session.savesChanged.listen, (heard: () => void) => settings.subscribe(() => heard())]
+  // After the menu's first frame, its likely pick is made ready quietly (row 9-p); a new size draws the menu again.
+  const resized = (heard: () => void): (() => void) => {
+    const watch = new ResizeObserver(() => heard())
+    watch.observe(box)
+    return () => watch.disconnect()
+  }
+  const madeFrom = [session.savesChanged.listen, (heard: () => void) => settings.subscribe(() => heard()), resized]
   const { hasSave, prepare, drop } = session
-  requestAnimationFrame(() => preparePick({ hasSave, prepare, drop, changes: madeFrom }))
+  preparePick({ hasSave, prepare, drop, changes: madeFrom })
   // Said once per device: a player cannot change it, so saying it on every visit only gets in the way.
   if (page.gpuWarning !== false && !settings.get('gpuNoted') && softwareDrawing(rendererName())) {
     parts.say('noGraphicsCard')

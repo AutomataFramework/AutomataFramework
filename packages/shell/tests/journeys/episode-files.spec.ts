@@ -140,7 +140,7 @@ test('episode files: a read that fails names the file on the page', async ({ pag
   await copy.close()
 })
 
-test('episode files: a quiet read on the menu that failed is read again by the press', async ({ page, game }) => {
+test('episode files: a quiet read that fails after the press is read again by the press', async ({ page, game }) => {
   await open(page, `${game}?edition=ultimate`)
   await page.evaluate(() => window['__automata'].send('skip'))
   await screenIs(page, 'menu')
@@ -149,15 +149,24 @@ test('episode files: a quiet read on the menu that failed is read again by the p
   await winEpisode(page)
   await screenIs(page, 'win')
   await toEpisodeTwo(page)
-  // A new page whose first read of episode two fails: the menu's quiet read is lost, Continue reads it again.
+  // A new page whose first read of episode two, the menu's quiet one, is still on its way at Continue's press and then
+  // fails (critic B, R2): the press, which shares it, reads the file again.
   let tries = 0
-  await page.route('**/content/level-2.json', (route) => ((tries += 1), tries === 1 ? route.abort() : route.continue()))
+  const { promise: held, resolve: release } = Promise.withResolvers<void>()
+  await page.route('**/content/level-2.json', async (route) => {
+    tries += 1
+    if (tries > 1) return route.continue()
+    await held
+    return route.abort()
+  })
   await page.reload()
   await reopened(page)
   await page.evaluate(() => window['__automata'].send('skip'))
   await screenIs(page, 'menu')
   await expect.poll(() => tries).toBe(1)
   await continueNewest(page)
+  await page.locator('.automata-loading').waitFor({ state: 'attached', timeout: 10_000 })
+  release()
   await screenIs(page, 'play')
   expect(await episodeOf(page)).toBe('two')
   expect(tries).toBe(2)

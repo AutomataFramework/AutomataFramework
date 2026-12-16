@@ -59,16 +59,23 @@ test('a change to what the pick was made from drops it and makes it fresh, once 
   expect(made).toEqual(['continue', 'continue', 'new-game'])
 })
 
-test('without an idle callback (Safari), a short timer stands in', async () => {
+test('after the next frame, and without an idle callback (Safari) a short timer stands in', async () => {
   const made: string[] = []
-  const real = globalThis.requestIdleCallback
-  Object.assign(globalThis, { requestIdleCallback: undefined })
+  const frames: FrameRequestCallback[] = []
+  const [real, realFrame] = [globalThis.requestIdleCallback, globalThis.requestAnimationFrame]
+  Object.assign(globalThis, {
+    requestIdleCallback: undefined,
+    requestAnimationFrame: (run: FrameRequestCallback) => frames.push(run),
+  })
   try {
     preparePick({ hasSave: atom(false), prepare: async (pick) => void made.push(pick), drop() {}, changes: [] })
+    await new Promise((done) => setTimeout(done, 120))
+    // No frame drawn yet (after a resize, the menu's game is drawn first): nothing is made ready.
     expect(made).toEqual([])
+    frames.splice(0).forEach((run) => run(0))
     await new Promise((done) => setTimeout(done, 120))
     expect(made).toEqual(['new-game'])
   } finally {
-    Object.assign(globalThis, { requestIdleCallback: real })
+    Object.assign(globalThis, { requestIdleCallback: real, requestAnimationFrame: realFrame })
   }
 })

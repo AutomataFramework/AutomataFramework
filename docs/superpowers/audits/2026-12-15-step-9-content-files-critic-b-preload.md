@@ -1,7 +1,7 @@
 - Task: critic B on Framework draft #217 (step 9 S9-1): preloading and episode reads; recheck of the fixes done.
-- Last commit judged: 6f02213 (fix 41d01b0). The critic commits only this file.
-- Next step: the lead fixes R1 and R2; the same critic rechecks only those two.
-- Open decisions: none (R1's fix is bounded; an owner card only if neither way works).
+- Last commit judged: 1a44235 (fixes ccb6210, 16776ab). The critic commits only this file.
+- Next step: none for critic B; 1a44235 PASS for preloading and episode reads.
+- Open decisions: none.
 
 # Step 9 critic B: preloading and episode reads (21b32bf)
 
@@ -134,3 +134,20 @@ await readIt()` taken out of `start.ts`, the step still passes on small-phone. E
 while the first read is still going. Fix: hold the first `level-2.json` request in the route until
 `.automata-loading` is attached after Continue's press, then abort it. The throwaway journey above does exactly that,
 and it is red without the fix and green with it.
+
+## Second recheck: R1 and R2 at 1a44235 (fixes ccb6210, 16776ab)
+
+**Verdict: 1a44235 PASS.** Only R1 and R2 were rechecked.
+
+What ran at 1a44235: `bun test` `session.test.ts` + `preload.test.ts` 35 pass; on small-phone and computer:
+`episode-files.spec.ts` (5), `preload.spec.ts` (counts 1/3-5/1/4) and the throwaway journeys, 14 of 14 pass. Tablet
+(WebKit) not run here.
+
+- **R1: fixed.** A dropped pick puts the menu's own game back (`unready`, `begin(1)`), a resize of the game box is one of
+  the changes that drop a pick, and `quietTime` waits a frame before the idle callback, so the menu's game is drawn
+  before a pick holds drawing. The throwaway resize journey (small phone, then 640 by 360 on the menu with a pick
+  ready) now shows the level behind the menu where it showed black at 6f02213. The new unit case reads that the next
+  frame after a drop draws the menu game.
+- **R2: fixed.** The step now holds the menu's quiet read until `.automata-loading` is attached after Continue's press,
+  then aborts it. With `if (!done.ok && shared) done = await readIt()` taken out of `start.ts`, the step fails on
+  small-phone ("Waited for the screen play but the game showed saves"). With it in, the step passes.

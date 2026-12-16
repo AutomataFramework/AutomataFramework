@@ -107,7 +107,7 @@ test('episodes: in the Standard Edition, episode two is not in your edition and 
   await pressBy(page, 'touch', 'Next episode')
   await screenIs(page, 'next')
   await expect(page.getByText('Episode 2: More stars')).toBeVisible()
-  await expect(page.getByText("This episode isn't in your edition of the game.")).toBeVisible()
+  await expect(page.getByText('Not in your edition.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Play next episode' })).toHaveCount(0)
   // Even sent by hand, the next episode does not start.
   await page.evaluate(() => window['__automata'].send('next-episode'))

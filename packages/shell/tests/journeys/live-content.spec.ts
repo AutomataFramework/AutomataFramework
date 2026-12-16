@@ -84,6 +84,31 @@ test('a star moved in play is where the file says within 2 s, the tick goes on, 
   expect(await markKept(page)).toBe(true)
 })
 
+/** Hides or shows the page the way a phone closing or opening it does: `document.hidden` and the event that says so. */
+const setHidden = (page: Page, hidden: boolean): Promise<void> =>
+  page.evaluate((now) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => now })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }, hidden)
+
+test('a change saved while the page is hidden is taken once it shows again and play goes on', async ({
+  page,
+  live,
+}) => {
+  await openMarked(page, live)
+  await page.evaluate(() => window['__automata'].send('new-game'))
+  await screenIs(page, 'play')
+  await setHidden(page, true)
+  await screenIs(page, 'pause')
+  const moved = { ...level(live), stars: [[100, 100] as [number, number], ...level(live).stars.slice(1)] }
+  saveLevel(live, pretty(moved))
+  await setHidden(page, false)
+  await page.evaluate(() => window['__automata'].send('resume'))
+  await screenIs(page, 'play')
+  await expect.poll(() => stars(page), { timeout: 2000 }).toContainEqual([100, 100])
+  expect(await markKept(page)).toBe(true)
+})
+
 test('a file with a mistake shows the card while the game plays on; fixed, the card goes and the change is taken', async ({
   page,
   live,

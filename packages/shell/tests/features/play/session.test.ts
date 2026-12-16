@@ -660,6 +660,35 @@ test('a fresh session continuing straight into episode two reads its file first'
   expect(provide(second.own, () => content<{ speed: number }>('level-two')).speed).toBe(2)
 })
 
+test('New game pressed while Continue is still being made ready: the fresh new game stays (spec edge case)', async () => {
+  const store = memory()
+  const edition = { id: 'standard', name: 'Standard', opens: [] }
+  const episodes = { file: episodesFile as never, edition: edition as never }
+  /** A new page; `wait` is what each read of an episode waits on first. */
+  const setUp = async (wait: Promise<void>) => {
+    const own = createContext()
+    await loadGame(read, own, { later: true })
+    await loadEpisode(read, 'one', own)
+    const readEpisode = (episode: string) => wait.then(() => loadEpisode(read, episode, own))
+    return make(store, () => picture, { game: reader as unknown as Game<Plain>, own, episodes, readEpisode })
+  }
+  const first = await setUp(Promise.resolve())
+  first.session.newGame()
+  first.session.advance()
+  await first.session.nextEpisode()
+  // A new page whose read of episode two is held: Continue is being made ready (a save in two) when New game is pressed.
+  const { promise: held, resolve: letGo } = Promise.withResolvers<void>()
+  const second = await setUp(held)
+  const preparing = second.session.prepare('continue')
+  second.session.newGame()
+  const fresh = second.session.state()
+  letGo()
+  await preparing
+  expect(second.session.state()).toBe(fresh)
+  expect(second.session.episode()).toBe('one')
+  expect(fresh.game.score).toBe(1)
+})
+
 // Step 9 criterion 13: a pick made ready on the menu is handed over by its press, and plays exactly as one made fresh.
 
 /** Each step's score depends on the seed and the tick, so a different seed or a missed step shows in the hash. */

@@ -1,0 +1,4 @@
+- Task: S10a-1c (the refactor onto the helpers; owns draft PR #242), T8 started 2026-12-16T16:18Z.
+- Last commit: (this commit) old-flow.ts, today's flow.ts copied whole; flow-same.test.ts passes, failed on all four flows with go's stack cut dropped.
+- Next: T9, the flow on core's state machine; then T10's root clamp test, failing on every site.
+- Open decisions: none.

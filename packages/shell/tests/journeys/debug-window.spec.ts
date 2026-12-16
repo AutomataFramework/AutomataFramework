@@ -128,8 +128,9 @@ test('21: a tap opens it with its lines, a drag to the far corner keeps it whole
   const folded = await boxOf(page, '.automata-debug')
   expect(folded.height).toBeLessThanOrEqual(44)
   expect(inside(folded, viewport)).toBe(true)
-  // Folded, no button of the window can be pressed.
-  expect(await at(page, 'Hold still')).toBeUndefined()
+  // Folded, no button of the window can be pressed: the window forgets its buttons at its next frame, so it is read
+  // until then (a window that keeps a button after folding still fails).
+  await expect.poll(() => at(page, 'Hold still')).toBeUndefined()
 })
 
 test('22 (DBG-b): Hold still, Step one tick and the game’s buttons are where they were on the menu, 1 s into play', async ({

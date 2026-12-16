@@ -1,10 +1,9 @@
-**ac1a2a5 FAIL: 1 important**
+**d3e6a75 PASS**
 
-- Current task: plan audit of step 10c, `docs/superpowers/specs/2026-12-16-step-10c-fill-the-whole-screen-design.md`
-- Last commit examined: ac1a2a5 (branch `claude/project-thread-ttiog8`), against `main` de83a0f
-- Next step: recheck only the fix when the planner pushes it
-- Open decisions: none of the auditor's; the owner's card D1 (the mockup) is still open, and the spec is written to
-  "Yes, as drawn"
+- Current task: recheck of plan audit 1 for step 10c, done
+- Last commit examined: d3e6a75 (branch `claude/project-thread-ttiog8`), the fix on top of fa011dc and 79d27f4
+- Next step: none; the planner opens the pull request
+- Open decisions: none; the owner answered D1 "Yes, as drawn" (fa011dc)
 
 # Step 10c, Fill the whole screen: plan audit, round 1
 
@@ -116,3 +115,34 @@ concerns are applied with specifics. One gap blocks.
 ## Verdict
 
 FAIL: 1 important (I1). Recheck: only the spec's change for I1, and N1 to N4 if the planner takes them.
+
+## Recheck at d3e6a75
+
+Old line 1: `**ac1a2a5 FAIL: 1 important**`. Read at 2026-12-16T03:20Z (from `date`): only `git diff 79d27f4 d3e6a75`
+(the spec and its live-state file). fa011dc changed only the D1 lines and is not judged here.
+
+- **I1: fixed.** Criterion 12 now has three pure rules in `touch-places/places.ts`:
+  - `grown`: the whole layout grows or shrinks around its corners, with `across` and `up` scaled, so it keeps its
+    shape.
+  - `shown`: a layout is shown at the biggest size that fits. A kept layout is never rewritten.
+  - The first places must hold with no exception.
+
+  The test covers every size a player can reach (minus one, plus one and plus two levels, and the preset), for every
+  count and box. Nothing may meet and no control may be under 44 px. Today's cover of one to four buttons at every
+  level is kept, with its one exception (a short box with four buttons). For five and six buttons the cases held
+  smaller are a written list. Nothing is narrowed. "Help with buttons" now uses `grown`, so the main button stays one
+  size bigger from three buttons up. `presets.spec.ts` gets a six-button case on the small phone upright, in the
+  212 px box and sideways, with the sizes measured, and puts everything back when turned off. Criteria 10 and 11
+  follow ("changing one control's size in the editor moves nothing"; the test decides the first places' numbers).
+  The new journey case shows in Reaches, Files, the ownership table and plan step c.1/c.2, and the budgets are
+  updated (`touch-places` 175 of 200, `access` 390).
+- **N1: fixed.** There is a `play` row: `takePicture` reads the part's place from the stage it is already handed,
+  with no line added, or the part is split.
+- **N2: fixed.** Part c now owns the editor's `.grid` lines.
+- **N3: fixed.** In criterion 6, a side that the top bar or the strip covers is 0, and case 1 measures it.
+- **N4: fixed.** A line under "Calls made in writing" says the mockup's pixels are not the build's sizes.
+
+The fix brings in nothing new to find: the rules are pure and tested in Node, and they reuse the sizes there are
+(KISS, DRY).
+
+**d3e6a75 PASS**

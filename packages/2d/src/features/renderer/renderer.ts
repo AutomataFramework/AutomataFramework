@@ -83,18 +83,10 @@ function resizeTo(l: Live, width: number, height: number, resolution: number): v
 const stepped = (wanted: number): number => Math.min(3, Math.max(1, Math.round(wanted * 4) / 4))
 
 /**
- * How many real screen pixels the canvas draws for each of the game's own. A game shown bigger than its own size, or
- * on a screen with a denser grid, is drawn finer instead of stretched blurry. Steps of a quarter, never under 1 and
- * never over 3, so a slow phone is not asked for too many pixels and a resize does not redo the canvas for nothing.
- */
-export function setResolution(wanted: number): void {
-  const l = started()
-  resizeTo(l, l.drawn.width, l.drawn.height, stepped(wanted))
-}
-
-/**
  * Draws `drawn` of the game's pixels (more than its size where the screen has room) with 0, 0 still the top left of
- * the part always seen, and tells the game `view`. `wanted` is the resolution, as `setResolution`; left out, it stays.
+ * the part always seen, and tells the game `view`. `wanted` is how many real screen pixels to draw for each of the
+ * game's own, so a game shown bigger, or on a denser screen, is drawn finer instead of stretched blurry: in steps of a
+ * quarter, never under 1 or over 3, so a slow phone is not asked for too many pixels. Left out, it stays.
  */
 export function showArea(drawn: Rectangle, view: View, wanted?: number): void {
   const l = started()

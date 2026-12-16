@@ -6,7 +6,8 @@ type Step = (old: unknown) => unknown
 const steps = new Map<string, Map<number, Step>>()
 
 /** The newest format of a kind: one past its last step, or 1 when it has none. */
-const newest = (kind: string): number => Math.max(1, ...[...(steps.get(kind)?.keys() ?? [])].map((from) => from + 1))
+export const newest = (kind: string): number =>
+  Math.max(1, ...[...(steps.get(kind)?.keys() ?? [])].map((from) => from + 1))
 
 /** Teaches `upgrade` how to turn a file of `kind` at format `from` into format `from + 1`. */
 export function addUpgrade(kind: string, from: number, up: Step): void {

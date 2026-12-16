@@ -91,6 +91,21 @@ optional:
 always wrote. When the device refuses a save, `write` tries once more without the picture; if that fails too, it
 gives one plain problem and the save already in the slot is kept. `remove(slot)` empties one slot.
 
+### A damaged save, and the one before it
+
+A slot's save sits under the key `automata:<game>:save:<slot>`. Each write (`write`, `importInto`) first copies the
+save already there, when it reads, to `automata:<game>:save:<slot>:before`: the save before the newest, kept whole
+and never opened until it is asked for. A damaged or newer save is never copied, so the earlier one is always a save
+that read. `remove(slot)` empties both.
+
+- `stateOf(slot)`: `'empty'`, `'reads'`, `'newer'` (from a newer version of the game or a newer save format, kept
+  for an update) or `'damaged'` (anything else that does not read, a version step that throws included).
+- `earlierOf(slot)`: the earlier save's `savedAt`, `tick` and `played`, only when the newest is damaged and the
+  earlier one reads.
+- `playable()`: `list()`, plus a row with `earlier: true` (and no picture) for each slot `earlierOf` offers.
+- `restoreEarlier(slot)`: copies the earlier save back over a damaged newest and empties the second key; one plain
+  problem, changing nothing, when there is nothing to put back or the device refuses.
+
 ### When to call `checkpoint()`
 
 Call `checkpoint()` in `update` or a system when the player reaches something worth keeping: a star collected, a

@@ -1,0 +1,4 @@
+- Current task: S10-1 (step 10, Framework): core saves done (stateOf, earlierOf, playable, restoreEarlier); next the shell.
+- Last commit: de83a0f (main), 2026-12-16T03:27Z.
+- Next step: S10-1.4 move the asking helper to ask-first and the picture to save-picture, then the card and question.
+- Open decisions: none; Framework has no free pull request slot (asked of the coordinator when the branch is ready).

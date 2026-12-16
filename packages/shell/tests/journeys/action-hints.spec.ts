@@ -2,7 +2,18 @@
 // right by it) asks for a hint on every tick the square is in reach; the shell draws a marker over the thing and the
 // thing's actions as buttons by the right thumb. Built and shot on the small phone first (touch is first class).
 import type { Page } from '@playwright/test'
-import { changeFile, expect, frames, open, ownCopy, padHold, padStandIn, screenIs, test } from '../lib/fixture.ts'
+import {
+  changeFile,
+  expect,
+  frames,
+  open,
+  ownCopy,
+  padHold,
+  padPress,
+  padStandIn,
+  screenIs,
+  test,
+} from '../lib/fixture.ts'
 
 /** The test game's `use` and `next`: no standing touch button, since on touch the bar is their button. */
 const useAndNext = [
@@ -164,3 +175,115 @@ for (const way of ways)
       await copy.close()
     }
   })
+
+const markers = (page: Page) => page.locator('.automata-shell .action-hints .marker')
+const ring = (page: Page, name: string) =>
+  page.locator('.automata-shell .action-hints').getByRole('button', { name, exact: true })
+/** The thing the buttons are for now: the bar names it. */
+const barThing = (page: Page) => bar(page).getAttribute('aria-label')
+
+for (const way of ways)
+  test(`10a criterion 10b: two and three things right by each other, reached by ${way}`, async ({ page, served }) => {
+    const copy = await withUse(served.built)
+    try {
+      if (way === 'pad') await padStandIn(page)
+      const touch = way === 'buttons'
+      /** A tap on a touch screen, a click with a mouse. */
+      const press = (part: ReturnType<typeof button>) =>
+        test.info().project.name === 'computer' ? part.click() : part.tap()
+      const next = async (): Promise<void> => {
+        if (way === 'keys') await page.keyboard.press('Tab')
+        else if (way === 'pad') await padPress(page, 5)
+      }
+      await play(page, copy.url, '?things=1&near=2')
+      await walk(page, 200, 178, 60)
+      // The nearer thing (the chest) is first: its marker filled, its buttons shown, a hollow ring on the sign.
+      await expect(markers(page)).toHaveCount(2)
+      await expect(page.locator('.automata-shell .action-hints .marker.lit')).toHaveCount(1)
+      await expect.poll(() => barThing(page)).toBe('Chest')
+      // Drawn for keys and a pad (the computer), the ring carries "Hold" and the Next key; drawn for touch, neither.
+      const touchView = (await page.locator('.automata-shell .action-hints.hint-touch').count()) > 0
+      await expect(page.locator('.automata-shell .action-hints .hop')).toHaveCount(touchView ? 0 : 1)
+      // The sign is reached: by Next past the chest's one action, or by a tap on its ring.
+      if (touch) await press(ring(page, 'Sign'))
+      else await next()
+      await expect.poll(() => barThing(page)).toBe('Sign')
+      // An action is done to the sign, not the chest.
+      if (touch) await press(button(page, 'Read'))
+      else if (way === 'keys') await page.keyboard.press('KeyE')
+      else await padPress(page, 2)
+      await expect.poll(() => used(page)).toEqual(['sign:read'])
+      // Walking on to the right, the chest drops out of reach: its marker goes on the next frame.
+      await walk(page, 252, 178, 40)
+      await expect(markers(page)).toHaveCount(1)
+      await expect.poll(() => barThing(page)).toBe('Sign')
+    } finally {
+      await copy.close()
+    }
+  })
+
+test('10a criterion 10b: with three things a tap on the third ring reaches it', async ({ page, served }) => {
+  const copy = await withUse(served.built)
+  try {
+    await play(page, copy.url, '?things=1&near=3')
+    await walk(page, 200, 178, 60)
+    await expect(markers(page)).toHaveCount(3)
+    await expect.poll(() => barThing(page)).toBe('Chest')
+    if (test.info().project.name === 'computer') await ring(page, 'Box').click()
+    else await ring(page, 'Box').tap()
+    await expect.poll(() => barThing(page)).toBe('Box')
+  } finally {
+    await copy.close()
+  }
+})
+
+test('10a criterion 10b: holding Next jumps to the next thing from any action; a ring fills while it is held', async ({
+  page,
+  served,
+}) => {
+  test.skip(test.info().project.name !== 'computer', 'keys and the Hold chip: the computer profile')
+  const copy = await withUse(served.built)
+  try {
+    await play(page, copy.url, '?things=3&near=2')
+    await walk(page, 200, 178, 60)
+    await expect.poll(() => barThing(page)).toBe('Chest')
+    // Down lights the chest's second action; held past nextHoldTicks (24) it jumps to the sign's first.
+    await page.keyboard.down('Tab')
+    await ticks(page, 10)
+    const filling = page.locator('.automata-shell .action-hints .marker:not(.lit) circle').nth(1)
+    expect(Number(await filling.getAttribute('stroke-dashoffset'))).toBeLessThan(88)
+    await ticks(page, 20)
+    await page.keyboard.up('Tab')
+    await expect.poll(() => barThing(page)).toBe('Sign')
+    await expect(bar(page).locator('.act.lit')).toContainText('Read')
+  } finally {
+    await copy.close()
+  }
+})
+
+test('10a criterion 11: holding Use fills the ring on "Open"; letting go early empties it and the chest stays shut', async ({
+  page,
+  served,
+}) => {
+  const copy = await withUse(served.built)
+  try {
+    await play(page, copy.url, '?things=3')
+    await walk(page, 200, 178, 60)
+    await page.keyboard.press('Tab')
+    await expect(bar(page).locator('.act.lit')).toContainText('Open')
+    const fill = bar(page).locator('.act.lit .ringed circle').nth(1)
+    await expect.poll(async () => Number(await fill.getAttribute('stroke-dashoffset'))).toBe(88)
+    await page.keyboard.down('KeyE')
+    await ticks(page, 12)
+    await expect.poll(async () => Number(await fill.getAttribute('stroke-dashoffset'))).toBeLessThan(88)
+    await page.keyboard.up('KeyE')
+    await expect.poll(async () => Number(await fill.getAttribute('stroke-dashoffset'))).toBe(88)
+    expect(await used(page)).toEqual([])
+    // Held the whole 30 ticks, it opens.
+    await page.keyboard.down('KeyE')
+    await expect.poll(() => used(page)).toEqual(['chest:open'])
+    await page.keyboard.up('KeyE')
+  } finally {
+    await copy.close()
+  }
+})

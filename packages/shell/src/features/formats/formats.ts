@@ -48,6 +48,8 @@ const button = z.object({
   does: event,
   /** The screen's main button is the first one that shows and says `main`. */
   main: z.boolean().optional(),
+  /** Stays in sight under the screen's words, which scroll above it, when the box is too short for them all. */
+  pinned: z.boolean().optional(),
   /** Marks a row that opens another screen: it is shown with a ">" on the right. */
   opens: z.boolean().optional(),
   /** Shown on the right of the row: the language now, or On or Off for full screen. */
@@ -58,7 +60,13 @@ const button = z.object({
    */
   when: z.enum(['has-save', 'no-save', 'has-replay', 'can-fullscreen', ...device]).optional(),
 })
-const text = z.object({ type: z.literal('text'), words: word, when: onlyWith })
+const text = z.object({
+  type: z.literal('text'),
+  words: word,
+  /** Words put into the gaps of `words`, by gap: `{ "name": "episodeTwo" }` fills `{name}`. Each is a message too. */
+  fills: z.record(z.string(), word).optional(),
+  when: onlyWith,
+})
 const image = z.object({ type: z.literal('image'), asset: id, when: onlyWith })
 const slider = z.object({ type: z.literal('slider'), id, label: word, setting, when: onlyWith })
 /** How many levels each stepped setting has, from 0. A steps row names one word for each. */

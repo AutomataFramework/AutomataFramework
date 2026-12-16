@@ -135,7 +135,7 @@
 /** @typedef {{}} Nextcontrol1Inputs */
 /** @typedef {{}} Nextcontrols1Inputs */
 /** @typedef {{}} Nextepisode1Inputs */
-/** @typedef {{}} Nextepisodeis2Inputs */
+/** @typedef {{ name: NonNullable<unknown> }} Nextepisodeis2Inputs */
 /** @typedef {{}} Nextlayout1Inputs */
 /** @typedef {{}} Nographicscard2Inputs */
 /** @typedef {{}} Nomoreepisodes2Inputs */
@@ -697,7 +697,9 @@ export type Newversion1Inputs = {};
 export type Nextcontrol1Inputs = {};
 export type Nextcontrols1Inputs = {};
 export type Nextepisode1Inputs = {};
-export type Nextepisodeis2Inputs = {};
+export type Nextepisodeis2Inputs = {
+    name: NonNullable<unknown>;
+};
 export type Nextlayout1Inputs = {};
 export type Nographicscard2Inputs = {};
 export type Nomoreepisodes2Inputs = {};

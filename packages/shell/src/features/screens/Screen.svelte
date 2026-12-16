@@ -78,8 +78,10 @@
   )
   const mainIndex = $derived(items.findIndex((item) => item.type === 'button' && item.main === true))
   // A list can grow past the box (six languages on "Pick your language"), so its screen's main button is pinned under
-  // the rows, out of the scrolling part: the rows scroll and the one main action stays in sight.
-  const pinned = $derived(items.some((item) => item.type === 'list') ? items[mainIndex] : undefined)
+  // the rows, out of the scrolling part: the rows scroll and the one main action stays in sight. A screen may also pin
+  // a button itself (the next-episode screen's Main menu, step 10 design round I2).
+  const lists = $derived(items.some((item) => item.type === 'list'))
+  const pinned = $derived(lists ? items[mainIndex] : items.find((one) => one.type === 'button' && one.pinned === true))
   // Under 600 px the card is a sheet and only its top two corners are curved.
   // A panel sits at the top, so only its bottom corners are curved on a narrow stage.
   const panel = $derived(screen.layout === 'panel')
@@ -218,7 +220,9 @@
       {/each}
     </div>
     {#if pinned?.type === 'button'}
-      <div class="pinned flex flex-none flex-col {short.pinned}"><Button item={pinned} main={true} /></div>
+      <div class="pinned flex flex-none flex-col {short.pinned}">
+        <Button item={pinned} main={pinned.main === true} />
+      </div>
     {/if}
     {#if screen.items.some(controlsList)}<Status />{/if}
     {#if screen.back}

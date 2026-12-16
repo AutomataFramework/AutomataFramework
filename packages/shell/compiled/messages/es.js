@@ -136,7 +136,7 @@
 /** @typedef {{}} Nextcontrol1Inputs */
 /** @typedef {{}} Nextcontrols1Inputs */
 /** @typedef {{}} Nextepisode1Inputs */
-/** @typedef {{}} Nextepisodeis2Inputs */
+/** @typedef {{ name: NonNullable<unknown> }} Nextepisodeis2Inputs */
 /** @typedef {{}} Nextlayout1Inputs */
 /** @typedef {{}} Nographicscard2Inputs */
 /** @typedef {{}} Nomoreepisodes2Inputs */
@@ -483,7 +483,7 @@ export const episodedone1 = /** @type {(inputs: Episodedone1Inputs) => Localized
 };
 
 export const episodenotinedition3 = /** @type {(inputs: Episodenotinedition3Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Este episodio no está en tu edición del juego.`)
+	return /** @type {LocalizedString} */ (`No está en tu edición.`)
 };
 
 export const exportsave1 = /** @type {(inputs: Exportsave1Inputs) => LocalizedString} */ () => {
@@ -814,8 +814,8 @@ export const nextepisode1 = /** @type {(inputs: Nextepisode1Inputs) => Localized
 	return /** @type {LocalizedString} */ (`Siguiente episodio`)
 };
 
-export const nextepisodeis2 = /** @type {(inputs: Nextepisodeis2Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Siguiente episodio:`)
+export const nextepisodeis2 = /** @type {(inputs: Nextepisodeis2Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Siguiente episodio: ${i?.name}`)
 };
 
 export const nextlayout1 = /** @type {(inputs: Nextlayout1Inputs) => LocalizedString} */ () => {

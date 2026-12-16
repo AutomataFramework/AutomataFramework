@@ -1,0 +1,63 @@
+import { type Context, type Inputs, context, partOf } from '../context/context.ts'
+import type { Vector2D } from '../maths/vector-2d.ts'
+
+/**
+ * One thing the player can do nearby, as the shell draws it: `label` is a message name (the button's word), `at` the
+ * thing's place in the game's own size (its marker goes there), `thing` a message name read aloud for the thing, `hold`
+ * a share from 0 to 1 that fills the ring, `lit` true on the one that `use` would do now. Hints with the same `at` are
+ * one thing.
+ */
+export type Hint = { label: string; at: Vector2D; thing?: string; hold?: number; lit?: boolean }
+
+/** How long `next` is held, in ticks (0.4 s), before it jumps to the next thing in reach. */
+export const nextHoldTicks = 24
+/** The most hints kept for one tick, so a game in Node or a replay, which nobody takes from, cannot fill memory. */
+const most = 32
+
+type Asked = { tick: Inputs | undefined; items: Hint[] }
+const key = Symbol('hints')
+const asked = (own: Context): Asked => partOf<Asked>(key, () => ({ tick: undefined, items: [] }), own)
+
+/**
+ * Asks the shell for one button this tick (Event Queue, as `popup`). A game calls it on every tick, once for each thing
+ * it can do nearby, in its own order: the nearest thing first, each thing's actions together. It writes only to the
+ * context, so the state, its hash and replays are the same with or without it.
+ */
+export function hint(one: Hint): void {
+  const own = context()
+  const list = asked(own)
+  // Each tick has new inputs: a list from an earlier tick that nobody took is old, so it starts again.
+  if (list.tick !== own.now) [list.tick, list.items] = [own.now, []]
+  if (list.items.length < most) list.items.push({ ...one })
+}
+
+/** Hands over the newest tick's hints and forgets them. With none marked `lit`, the first is. */
+export function takeHints(own: Context = context()): Hint[] {
+  const list = asked(own)
+  const items = list.items
+  list.items = []
+  const [first] = items
+  if (first && !items.some((one) => one.lit)) items[0] = { ...first, lit: true }
+  return items
+}
+
+/**
+ * Which hint is lit after this tick (Tap Next, hold Next). `lit` is the game's own number, `counts` how many actions
+ * each thing in reach has, in order. The tick `next` goes down lights the next one, round again; the one tick it has
+ * been held `nextHoldTicks` jumps to the first action of the thing after the one lit when the press began. Every other
+ * tick gives `lit` back.
+ */
+export function nextLit(lit: number, counts: readonly number[], pressed: boolean, held: number): number {
+  const total = counts.reduce((sum, count) => sum + count, 0)
+  if (total === 0) return lit
+  if (pressed) return (lit + 1) % total
+  if (held !== nextHoldTicks || counts.length < 2) return lit
+  // The down tick moved `lit` on by one, so the press began on the one before it.
+  const began = (lit - 1 + total) % total
+  let start = 0
+  for (const [index, count] of counts.entries()) {
+    if (began < start + count) return index + 1 < counts.length ? start + count : 0
+    start += count
+  }
+  return lit
+}

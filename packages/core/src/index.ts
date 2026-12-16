@@ -7,6 +7,7 @@ import type { Result } from './lib/result.ts'
 export type { Game, Inputs, Player, PlayerInput, Start, State } from './features/game/game.ts'
 export {
   checkpoint,
+  heldTicks,
   isDown,
   lose,
   newState,
@@ -88,6 +89,10 @@ export type { Round } from './features/plays/round.ts'
 export { playBackground, playMusic, playSound, stopBackground, stopMusic, takeSounds } from './features/audio/queue.ts'
 export { buzz, takeBuzzes } from './features/haptics/buzz.ts'
 export { popup, takePopups } from './features/popups/popups.ts'
+export { hint, nextHoldTicks, nextLit, takeHints } from './features/hints/hints.ts'
+export type { Hint } from './features/hints/hints.ts'
+export { nearestIndex2D } from './features/maths/vector-2d.ts'
+export type { Vector2D } from './features/maths/vector-2d.ts'
 export type { Ask, SoundOptions, TrackOptions } from './features/audio/queue.ts'
 export { cue } from './features/cues/cues.ts'
 export type { Cue, CueSide } from './features/cues/cues.ts'

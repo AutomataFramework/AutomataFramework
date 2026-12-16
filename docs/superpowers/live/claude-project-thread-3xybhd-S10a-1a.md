@@ -1,0 +1,4 @@
+- Current task: S10a-1a (core's helpers), T1 (hint, takeHints, nextLit, nearestIndex2D, heldTicks, "touch": false), at 2026-12-16T16:06Z.
+- Last commit: 368d61b (the slice branch's start; T1 is the next commit).
+- Next step: push T1 and tell the lead; then T2 (numbers, eases, vectors, timers, dice).
+- Open decisions: none.

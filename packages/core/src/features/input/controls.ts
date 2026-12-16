@@ -14,6 +14,8 @@ export type Action = {
    */
   mouse?: string[]
   canTap?: boolean
+  /** `false`: no standing on-screen touch button (`use` and `next`, whose button on touch is the hint bar). */
+  touch?: boolean
 }
 /**
  * A ready-made control layout (Type Object: a row of data, not a class): what it changes from the file's own actions,
@@ -103,6 +105,7 @@ export const controlsSchema = z
           pad: z.array(z.string().min(1)),
           mouse: z.array(z.enum([...mouseButtons, ...mouseSticks])).optional(),
           canTap: z.boolean().optional(),
+          touch: z.boolean().optional(),
         }),
       )
       .min(1),

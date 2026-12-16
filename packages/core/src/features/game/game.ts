@@ -136,6 +136,9 @@ export function takePress(action: string, player = 0): boolean {
   press.taken = true
   return true
 }
+/** The ticks `action` has been down: 0 while up and on the tick it went down, then 1 more each tick it stays down. */
+export const heldTicks = (action: string, player = 0): number =>
+  isDown(action, player) ? (context().presses[player]?.[action]?.age ?? 0) : 0
 export const stick = (action: string, player = 0): [number, number] => context().now[player]?.sticks[action] ?? [0, 0]
 
 /**

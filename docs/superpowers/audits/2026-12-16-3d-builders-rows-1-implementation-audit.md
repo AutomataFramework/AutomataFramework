@@ -1,11 +1,27 @@
-dfb8a89 FAIL: 1 important
+dd4430e PASS
 
 # Review: 3D builders rows (Framework #231), round 1
 
-- Task: review docs-only draft #231 at dfb8a89 (Opus 5.5 medium, owner 02:32 UTC 12-16: "Opus for small doc reviews").
-- Last commit: this audit file only.
-- Next step: the builder fixes I1, then asks this reviewer for a recheck of the fix diff.
+- Task: review docs-only draft #231 (Opus 5.5 medium, owner 02:32 UTC 12-16: "Opus for small doc reviews").
+- Last commit: this audit file only (recheck at dd4430e).
+- Next step: none; the builder cherry-picks this file.
 - Open decisions: none.
+
+## Recheck at dd4430e
+
+Old line 1: `dfb8a89 FAIL: 1 important`. Read only the fix diff, `git diff 288a464 dd4430e` (queue.md and owner-rules.md).
+
+- I1 fixed: 15-bake waits on `15-surf and 15a`; 15a ships `automataBase3D` as a glTF with a skin and clips, and says
+  "15-bake bakes its splat file". No cycle: 15a waits on 15-surf and 15-look, neither waits on 15-bake.
+- N1 fixed: 15-surf "Built in step 15 together with row 15". N2 fixed: figure defaults to `"splat"`, world piece to `"mesh"`.
+  N3 fixed: Pre-15's findings name none of the private code, files or names. N4 fixed: 15a waits on 15-look.
+  N5 fixed: the five 12-16 lines moved by time, text unchanged (5 removed, 5 added, same words). N6 fixed: "its package name"
+  added to what step 15's plan checks.
+- New Nit N7: 15a's example "One figure, two ways" and "drawn as a mesh and as splats" need a splat file, which now comes from
+  15-bake after 15a. All are in step 15, so the example's splat half lands with 15-bake; say so when step 15 is planned. Not
+  blocking.
+- Private names at dd4430e: `git grep -i -c -E "pancake|snekprty|snek|last light|figurebuilder|environmentbuilder"` on both
+  files: no hits.
 
 ## What was read
 
@@ -99,4 +115,4 @@ Splat interchange 1.0 format": generic, no game, studio or org name. PASS.
 
 ## Verdict
 
-dfb8a89 FAIL: 1 important (I1). Nits N1 to N6 are noted for the builder; fixing them in the same push is fine.
+Round 1: dfb8a89 FAIL: 1 important (I1). Recheck: dd4430e PASS (I1 and N1 to N6 fixed; N7 noted).

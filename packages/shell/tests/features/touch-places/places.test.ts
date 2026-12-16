@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test'
+import { distance2D } from '@automataframework/core'
 import { touchSizes } from '../../../src/features/settings/settings.ts'
 import {
   type Box,
@@ -14,6 +15,7 @@ import {
   placesFor,
   pxOf,
   resized,
+  roomBetween,
   shown,
   stickPx,
   thumbRoom,
@@ -57,7 +59,7 @@ test('a place is measured from a bottom corner: a wider box does not pull it awa
     const left = drawnBox(stick as Placed, box)
     const right = drawnBox(main as Placed, box)
     expect([(left.left + left.right) / 2, box.height - (left.top + left.bottom) / 2]).toEqual([76, 76])
-    expect([box.width - (right.left + right.right) / 2, box.height - (right.top + right.bottom) / 2]).toEqual([62, 51])
+    expect([box.width - (right.left + right.right) / 2, box.height - (right.top + right.bottom) / 2]).toEqual([66, 66])
   }
 })
 
@@ -106,8 +108,8 @@ test('kept places are used only when there is one for each control', () => {
 
 const sizes = (count: number, shape: BoxShape) => firstPlaces(withButtons(count), shape).map((one) => one.size)
 
-test('first places: the main button is size 1; from three buttons the others are 0.75; the short box stick is smaller (criterion 11)', () => {
-  expect(sizes(2, 'sideways')).toEqual([1, 1, 1])
+test('first places: the main button is size 1 and the others 0.75, even with two; the short box stick is smaller (arc mockup)', () => {
+  expect(sizes(2, 'sideways')).toEqual([1, 1, 0.75])
   expect(sizes(6, 'sideways')).toEqual([1, 1, 0.75, 0.75, 0.75, 0.75, 0.75])
   expect(sizes(3, 'short')).toEqual([0.75, 1, 0.75, 0.75])
   expect(buttonPx * 0.75).toBeGreaterThan(44)
@@ -118,12 +120,16 @@ test('first places: the main button is size 1; from three buttons the others are
   }
 })
 
-test('grown moves every size by the levels asked and every distance by how much the biggest grew', () => {
+test('grown moves every size by the levels asked and every distance by how much the most grown control grew', () => {
   const places = firstPlaces(withButtons(3), 'sideways')
   const [stick, main, second] = grown(places, 2)
   expect([stick?.size, main?.size, second?.size]).toEqual([1.5, 1.5, 1.25])
-  expect([main?.across, main?.up]).toEqual([62 * 1.5, 51 * 1.5])
+  // The small buttons grew most, 0.75 to 1.25: every distance grows that much, so the arc keeps its gaps.
+  expect(main?.across).toBeCloseTo((66 * 1.25) / 0.75)
+  expect(main?.up).toBeCloseTo((66 * 1.25) / 0.75)
   expect(grown(places, -1).map((one) => one.size)).toEqual([0.75, 0.75, 0.75, 0.75])
+  // A smaller step where the small buttons are already smallest keeps every distance: none of them moves closer.
+  expect(grown(places, -1).map((one) => [one.across, one.up])).toEqual(places.map((one) => [one.across, one.up]))
   expect(grown(grown(places, 5), 0).map((one) => one.size)).toEqual([1.5, 1.5, 1.5, 1.5])
 })
 
@@ -131,8 +137,8 @@ test('thumbRoom is the room up to the highest control, and 8 px more (criterion 
   const box = { width: 360, height: 640 }
   expect(thumbRoom([], box)).toBe(0)
   const controls = placed(withButtons(2), 'upright')
-  // The second button's middle is 142 px up and it is 80 px across: its top is 182 px up.
-  expect(thumbRoom(controls, box)).toBe(190)
+  // The stick is the highest: its middle is 76 px up and it is 104 px across, so its top is 128 px up.
+  expect(thumbRoom(controls, box)).toBe(136)
   expect(thumbRoom([{ kind: 'button', place: { from: 'right', across: 62, up: 900, size: 1 } }], box)).toBe(640)
 })
 
@@ -166,9 +172,10 @@ function faults(controls: Placed[], box: Box, at: string, edges = true): string[
     if (edges && edge < 8) found.push(`${at}: ${index} is ${edge} px from an edge`)
     if (gapBetween(one, pause) < 8) found.push(`${at}: ${index} by the pause button`)
     if (pxOf(controls[index] as Placed) < 44) found.push(`${at}: ${index} under 44 px`)
+    // Controls are round, so the room between two is measured between their circles (the arc mockup).
     for (const [other, rect] of rects.entries())
-      if (other > index && gapBetween(one, rect) < 8)
-        found.push(`${at}: ${index} and ${other}, ${gapBetween(one, rect)}`)
+      if (other > index && roomBetween(one, rect) < 8)
+        found.push(`${at}: ${index} and ${other}, ${roomBetween(one, rect)}`)
   })
   return found
 }
@@ -182,13 +189,62 @@ test('first places: 8 px or more between any two, from the box edges and the pau
 })
 
 // Where a size a player asks for is held smaller because it cannot fit: buttons, box, levels asked, size of the
-// biggest control shown instead. Everything else is shown as asked.
+// biggest control shown instead. Everything else is shown as asked. The arc (the arc mockup) is wider than the old
+// grid: on a phone held upright (360 to 390 px across) a bigger stick and arc would meet, and in an example's short
+// frame a bigger arc would reach Pause, so there the first size (or smaller) is shown; on a sideways phone the
+// biggest size is shown for up to five buttons, and for six on boxes taller than 339 px.
 const heldSmaller = [
-  '4, 640 by 212, +2: 1.25',
-  '5, 640 by 212, +2: 1.25',
-  '6, 640 by 212, +2: 1.25',
-  '6, 760 by 240, +2: 1.25',
-  '6, 700 by 260, +2: 1.25',
+  '1, 640 by 212, +1: 1',
+  '2, 360 by 640, +1: 1',
+  '2, 360 by 640, +2: 1',
+  '2, 360 by 699, +1: 1',
+  '2, 360 by 699, +2: 1',
+  '2, 390 by 844, +1: 1',
+  '2, 390 by 844, +2: 1',
+  '2, 640 by 212, +1: 1',
+  '3, 360 by 640, +1: 1',
+  '3, 360 by 640, +2: 1',
+  '3, 360 by 699, +1: 1',
+  '3, 360 by 699, +2: 1',
+  '3, 390 by 844, +1: 1',
+  '3, 390 by 844, +2: 1',
+  '3, 640 by 212, +1: 1',
+  '3, 640 by 212, +2: 1',
+  '4, 360 by 640, +1: 1',
+  '4, 360 by 640, +2: 1',
+  '4, 360 by 699, +1: 1',
+  '4, 360 by 699, +2: 1',
+  '4, 390 by 844, +1: 1',
+  '4, 390 by 844, +2: 1',
+  '4, 640 by 212, +1: 1',
+  '4, 640 by 212, +2: 1',
+  '4, 760 by 240, +1: 1',
+  '4, 760 by 240, +2: 1',
+  '4, 700 by 260, +2: 1.25',
+  '5, 360 by 640, +1: 0.75',
+  '5, 360 by 640, +2: 0.75',
+  '5, 360 by 699, +1: 0.75',
+  '5, 360 by 699, +2: 0.75',
+  '5, 390 by 844, +1: 1',
+  '5, 390 by 844, +2: 1',
+  '5, 640 by 212, +1: 1',
+  '5, 640 by 212, +2: 1',
+  '5, 760 by 240, +1: 1',
+  '5, 760 by 240, +2: 1',
+  '5, 700 by 260, +2: 1.25',
+  '6, 360 by 640, +1: 0.75',
+  '6, 360 by 640, +2: 0.75',
+  '6, 360 by 699, +1: 0.75',
+  '6, 360 by 699, +2: 0.75',
+  '6, 390 by 844, +1: 1',
+  '6, 390 by 844, +2: 1',
+  '6, 780 by 339, +2: 1.25',
+  '6, 686 by 339, +2: 1.25',
+  '6, 640 by 212, +1: 1',
+  '6, 640 by 212, +2: 1',
+  '6, 760 by 240, +1: 1',
+  '6, 760 by 240, +2: 1',
+  '6, 700 by 260, +2: 1',
 ]
 
 test('every size a player can reach is shown with nothing meeting, and the bigger sizes really are shown (criterion 12)', () => {
@@ -231,6 +287,27 @@ test('upright, Jump and Run start below the layout editor panel (its top two thi
     expect(((jump?.top ?? 0) + (jump?.bottom ?? 0)) / 2).toBeGreaterThan(box.height * 0.66 + 8)
     expect(((run?.top ?? 0) + (run?.bottom ?? 0)) / 2).toBeGreaterThan(box.height * 0.66 + 8)
   }
+})
+
+test('the buttons sit on an arc round the main button: three on an inner ring, two farther out between them', () => {
+  for (const shape of ['upright', 'sideways', 'short'] as const) {
+    const [main, ...others] = firstPlaces(withButtons(6), shape).slice(1)
+    const middle = { x: main?.across ?? 0, y: main?.up ?? 0 }
+    const away = others.map((one) => Math.round(distance2D({ x: one.across, y: one.up }, middle)))
+    const [inner, outer] = [away.slice(0, 3), away.slice(3)]
+    expect(Math.max(...inner) - Math.min(...inner)).toBeLessThanOrEqual(1)
+    expect(Math.max(...outer) - Math.min(...outer)).toBeLessThanOrEqual(1)
+    expect(Math.min(...outer)).toBeGreaterThan(Math.max(...inner) + 40)
+    // Each is to the main button's left or above it: none sits between it and a screen edge.
+    expect(others.every((one) => one.across >= (main?.across ?? 0) - 1 || one.up >= (main?.up ?? 0) - 1)).toBe(true)
+  }
+})
+
+test('the room between two round controls is measured between their circles', () => {
+  const one = { left: 0, top: 0, right: 60, bottom: 60 }
+  expect(roomBetween(one, { left: 70, top: 0, right: 130, bottom: 60 })).toBe(10)
+  // Corner to corner the boxes overlap, but the circles are 15 px apart.
+  expect(roomBetween(one, { left: 45, top: 60, right: 105, bottom: 120 })).toBeCloseTo(15)
 })
 
 test("a move button's push moves a control by whole px, off the drag's grid (criterion 16)", () => {

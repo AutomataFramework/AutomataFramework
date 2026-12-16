@@ -118,8 +118,14 @@ const meeting = (rects: Rect[]): string[] =>
   rects.flatMap((one, index) =>
     rects
       .slice(index + 1)
+      // Controls are round: two meet when their circles do (the arc mockup).
       .filter(
-        (two) => Math.max(two.left - one.right, one.left - two.right, two.top - one.bottom, one.top - two.bottom) < 0,
+        (two) =>
+          Math.sqrt(
+            (one.left + one.width / 2 - two.left - two.width / 2) ** 2 +
+              (one.top + one.width / 2 - two.top - two.width / 2) ** 2,
+          ) <
+          (one.width + two.width) / 2,
       )
       .map(() => `${index} meets another`)
       .concat(one.width < 44 ? [`${index} is ${one.width} px`] : []),
@@ -183,7 +189,7 @@ test('six buttons with Help with buttons: none meet upright or in the 212 px box
 
 // Critic C, I1 (criterion 16): in the 212 px box with Help with buttons on, the layout is shown a size smaller than it
 // is kept. In the editor a dragged button is still drawn under the finger, and a move button still moves it 8 px.
-test('six buttons with Help with buttons in the 212 px box, shown smaller: a dragged Dash is drawn under the finger; Right moves it 8 px', async ({
+test('six buttons with Help with buttons in the 212 px box, shown smaller: a dragged Run is drawn under the finger; Right moves it 8 px', async ({
   page,
   served,
 }) => {
@@ -196,15 +202,16 @@ test('six buttons with Help with buttons in the 212 px box, shown smaller: a dra
       for (const e of ['skip', 'settings', 'controls', 'move-controls']) window['__automata'].send(e)
     })
     await screenIs(page, 'move-controls')
-    const dash = page.locator('button.pad').nth(3)
-    const width = async (): Promise<number> => Math.round((await dash.boundingBox())?.width ?? 0)
+    // Run, low on the arc: in this short box the editor's panel lies over the arc's upper buttons.
+    const run = page.locator('button.pad').nth(2)
+    const width = async (): Promise<number> => Math.round((await run.boundingBox())?.width ?? 0)
     const middle = async (): Promise<[number, number]> => {
-      const at = (await dash.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 }
+      const at = (await run.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 }
       return [at.x + at.width / 2, at.y + at.height / 2]
     }
-    // Shown a size smaller than kept (1.25, 100 px): the box holds the grown layout only a size down.
-    const [, , , keptDash] = (await keptSettings(page)).touch as { size: number }[]
-    expect([keptDash?.size, await width()]).toEqual([1.25, 80])
+    // Shown smaller than kept (1.25, 100 px): the box holds the grown arc only at the first sizes (Run 60 px).
+    const [, , keptRun] = (await keptSettings(page)).touch as { size: number }[]
+    expect([keptRun?.size, await width()]).toEqual([1.25, 60])
     // Dragged one grid step to the right: drawn where the finger let go, at whatever size the layout is shown then.
     const [fromX, fromY] = await middle()
     const [toX, toY] = [fromX + 8, fromY]

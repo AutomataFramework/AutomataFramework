@@ -480,14 +480,15 @@ test('10c case 3: the stick and six buttons sit the same px from their corners o
       // oxlint-disable-next-line no-await-in-loop
       await one.close()
     }
+    // The arc round the main button (the arc mockup).
     expect(found[0]).toEqual([
       [76, 76],
-      [62, 51],
+      [66, 66],
       [153, 51],
-      [153, 142],
-      [62, 142],
-      [244, 51],
-      [244, 142],
+      [136, 120],
+      [74, 154],
+      [202, 99],
+      [133, 189],
     ])
     expect(found[1]).toEqual(found[0])
     expect(found[2]).toEqual(found[0])

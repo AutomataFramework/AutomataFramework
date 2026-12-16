@@ -188,6 +188,7 @@
     {@const push = pushes[control.action] ?? [0, 0]}
     <button
       class="pad {control.kind}"
+      class:main={control.kind === 'button' && index === $touchDrawn.findIndex((one) => one.kind === 'button')}
       class:picked={editing && index === $touchPick}
       tabindex={editing ? 0 : -1}
       aria-label={$t(control.label)}

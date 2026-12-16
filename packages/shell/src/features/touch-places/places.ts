@@ -1,4 +1,4 @@
-import { type Action, clamp } from '@automataframework/core'
+import { type Action, type Vector2D, clamp, distance2D } from '@automataframework/core'
 import { type TouchPlace, touchSizes } from '../settings/settings.ts'
 
 /** A stick and a button, in px across, at size level 1. Both stay over 44 px at the smallest size. */
@@ -22,59 +22,46 @@ export function touchActions(actions: Action[]): Action[] {
   return [...(stick ? [stick] : []), ...buttons]
 }
 
-/**
- * First places, `across` then `up` in px from the safe box's bottom corners: the stick from the left, the buttons from
- * the right, the main one first, low in the corner, and the others around it (boards 2 and 3 of the mockup). Columns
- * and rows sit 91 px apart, so the layout grown a level smaller or two bigger still keeps 8 px between any two.
- */
-const table = {
-  upright: {
-    stick: [76, 76, 1],
-    buttons: [
-      [62, 51],
-      [62, 142],
-      [153, 167],
-      [62, 233],
-      [153, 258],
-      [62, 324],
-    ],
-  },
-  sideways: {
-    stick: [76, 76, 1],
-    buttons: [
-      [62, 51],
-      [153, 51],
-      [153, 142],
-      [62, 142],
-      [244, 51],
-      [244, 142],
-    ],
-  },
-  short: {
-    stick: [66, 64, 0.75],
-    buttons: [
-      [90, 51],
-      [181, 51],
-      [272, 51],
-      [181, 142],
-      [272, 142],
-      [363, 51],
-    ],
-  },
-} as const
 /** A box held upright, one held sideways, and a sideways box 260 px tall or less (an example's frame on a phone). */
-export type BoxShape = keyof typeof table
+export type BoxShape = 'upright' | 'sideways' | 'short'
+/**
+ * An arc round the main button, in px from the safe box's bottom right corner (the arc mockup): the main button's
+ * middle, the inner and outer rings' radii, and the inner ring's first and last angle, in degrees up from straight left.
+ */
+type Arc = { main: number; inner: number; outer: number; from: number; to: number }
+const table: Record<BoxShape, { stick: readonly [number, number, number]; arc: Arc }> = {
+  upright: { stick: [76, 76, 1], arc: { main: 62, inner: 92, outer: 152, from: 0, to: 90 } },
+  sideways: { stick: [76, 76, 1], arc: { main: 66, inner: 88, outer: 140, from: -10, to: 85 } },
+  short: { stick: [66, 64, 0.75], arc: { main: 80, inner: 100, outer: 156, from: -25, to: 55 } },
+}
 
-/** Where the controls sit at first. With one or two buttons both are size 1; from three, the others are smaller. */
+/** The main button's place, then three on the inner ring, then two on the outer ring in the gaps between them. */
+function onArc({ main, inner, outer, from, to }: Arc): [number, number][] {
+  const step = (to - from) / 2
+  const rings = [
+    [inner, from],
+    [inner, from + step],
+    [inner, to],
+    [outer, from + step / 2],
+    [outer, to - step / 2],
+  ]
+  const at = ([radius = 0, degrees = 0]: number[]): [number, number] => {
+    const angle = (degrees * Math.PI) / 180
+    return [Math.round(main + radius * Math.cos(angle)), Math.round(main + radius * Math.sin(angle))]
+  }
+  return [[main, main], ...rings.map(at)]
+}
+
+/** Where the controls sit at first: the stick from the left; the main button size 1, the others smaller round it. */
 export function firstPlaces(actions: Action[], shape: BoxShape = 'sideways'): TouchPlace[] {
-  const { stick, buttons } = table[shape]
-  const count = actions.filter((action) => action.kind === 'button').length
+  const { stick, arc } = table[shape]
+  const buttons = onArc(arc)
   let button = 0
   return actions.map((action): TouchPlace => {
     if (action.kind === 'stick') return { from: 'left', across: stick[0], up: stick[1], size: stick[2] }
     const [across, up] = buttons[button] ?? [0, 0]
     button += 1
-    return { from: 'right', across, up, size: button === 1 || count < 3 ? 1 : 0.75 }
+    return { from: 'right', across, up, size: button === 1 ? 1 : 0.75 }
   })
 }
 
@@ -119,11 +106,10 @@ export const sizeLevel = (place: TouchPlace): number => levelOf(place.size)
 
 /**
  * A layout grown as one: every control `levels` sizes bigger (or smaller), held at the ends, and every distance from
- * its corner multiplied by how much the biggest control grew, so the layout keeps its shape around its corners.
+ * its corner multiplied by how much the most grown control grew, so the layout keeps its shape and its gaps.
  */
 export function grown(places: TouchPlace[], levels: number): TouchPlace[] {
-  const biggest = Math.max(...places.map((place) => place.size))
-  const by = stepped(biggest, levels) / biggest
+  const by = Math.max(...places.map((place) => stepped(place.size, levels) / place.size))
   return places.map((place) => ({
     ...place,
     across: place.across * by,
@@ -136,12 +122,17 @@ export function grown(places: TouchPlace[], levels: number): TouchPlace[] {
 export const gapBetween = (a: Rect, b: Rect): number =>
   Math.max(b.left - a.right, a.left - b.right, b.top - a.bottom, a.top - b.bottom)
 
+const middleOf = (rect: Rect): Vector2D => ({ x: (rect.left + rect.right) / 2, y: (rect.top + rect.bottom) / 2 })
+/** The room between two drawn controls, measured between their circles as they are round (negative when they meet). */
+export const roomBetween = (a: Rect, b: Rect): number =>
+  distance2D(middleOf(a), middleOf(b)) - (a.right - a.left) / 2 - (b.right - b.left) / 2
+
 /** True when every control is 8 px or more from every other and from the pause button. */
 function apart(controls: Placed[], box: Box, pause: Rect): boolean {
   const rects = controls.map((control) => drawnBox(control, box))
   return rects.every(
     (one, index) =>
-      gapBetween(one, pause) >= gridPx && rects.slice(index + 1).every((other) => gapBetween(one, other) >= gridPx),
+      gapBetween(one, pause) >= gridPx && rects.slice(index + 1).every((other) => roomBetween(one, other) >= gridPx),
   )
 }
 

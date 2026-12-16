@@ -75,11 +75,12 @@ test('Help hearing shows sounds as words; Help with buttons taps instead of hold
   expect([hearing.captions, hearing.presets]).toEqual([true, ['hearing']])
   const buttons = apply(hearing, 'buttons', true)
   expect(buttons.bindings[0]?.tap).toEqual(['jump'])
-  // The layout grows as one around its corners until its biggest control is the biggest size (criterion 12).
+  // The layout grows as one around its corners until its biggest control is the biggest size (criterion 12), every
+  // distance by how much the most grown control grew: the stick, 1 to 1.25 (the arc mockup keeps its gaps this way).
   expect(buttons.touch.map((p) => p.size)).toEqual([1.25, 1.5])
   expect(buttons.touch.map((p) => [p.from, p.across, p.up])).toEqual([
-    ['left', 76 * 1.2, 76 * 1.2],
-    ['right', 62 * 1.2, 50 * 1.2],
+    ['left', 76 * 1.25, 76 * 1.25],
+    ['right', 62 * 1.25, 50 * 1.25],
   ])
   expect(buttons.presets).toEqual(['hearing', 'buttons'])
   const off = apply(buttons, 'buttons', false)

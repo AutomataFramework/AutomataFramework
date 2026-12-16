@@ -1,6 +1,6 @@
 - Task: step 9 Gauntlet critic A, the mistake card (criterion 9) and the loading tip (criterion 10), one round
-- Last commit: judged at 21b32bf, rechecked at f596cf5 and 6f02213 (branch claude/project-thread-wxkxlr, draft #217)
-- Next step: the S9-1 builder fixes R2; this critic rechecks only that fix
+- Last commit: judged at 21b32bf, rechecked at f596cf5, 6f02213 and 1a44235 (claude/project-thread-wxkxlr, #217)
+- Next step: none; critic A's round is done (1a44235 PASS)
 - Open decisions: none
 
 # Step 9 critic A: the mistake card and the loading tip
@@ -157,3 +157,17 @@ shots-critic-a-recheck-2/`.
   31em wide; the gap placement only when there are controls on both sides.
 - Fix (bounded): `between` also needs `pads.length > 0` (or a pad on each side); and one case at 1280 by 720 with no
   touch that reads the card's width is at most 31em (465 px at 15 px) and its middle is the box's middle.
+
+## Third recheck, R2 at 1a44235
+
+Verdict: **1a44235 PASS.** Nothing Important is left from this critic; the Nits N3 and N4 stand as notes.
+
+What ran: read the change in `MistakeCard.svelte` (`between` now needs `pads.length > 0`). Drove the card in Spanish
+at the biggest text, on Vite's dev server, in fresh browser contexts. Shots: `/mnt/project-files/step-9-gauntlet/
+shots-critic-a-recheck-3/`.
+
+- 1280 by 720, no touch: card x 337.8 to 942.3, 604.5 px wide (31em at 19.5 px), its middle on the box's middle,
+  meets no HUD chip or pause button. As board 2.
+- 640 by 212, no touch: card x 118.5 to 521.5 (403 px, centred), y 102.9 to 206, meets nothing (R1 still holds).
+- 640 by 212 and 640 by 360 with touch: the card still sits between the controls (x 156 to 521.6 and x 149.6 to
+  521.6) and meets no pad, chip or pause button (I1 still holds).

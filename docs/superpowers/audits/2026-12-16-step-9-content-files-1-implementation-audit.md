@@ -1,9 +1,43 @@
-8855c80 FAIL: 2 Important
+51e564a PASS
 
 - Task: the one review of Framework #217 (step 9, S9-1), criteria 1 to 15 of the spec.
-- Last commit judged: 8855c80 (claude/project-thread-wxkxlr). The reviewer commits only this file.
-- Next step: the builder fixes I1 and I2 and asks this reviewer for the recheck (the fix diff only).
+- Last commit judged: 51e564a (claude/project-thread-wxkxlr), the recheck of the fix. The reviewer commits only this file.
+- Next step: none for the reviewer; the builder cherry-picks this file and merges.
 - Open decisions: none.
+
+## Recheck at 51e564a
+
+The line before: `8855c80 FAIL: 2 Important`. **Now: 51e564a PASS.** Only the fix was read: e532ee2 (two test
+files, 54 lines added, no source file touched) and the pull request body; 51e564a is this audit, cherry-picked.
+
+- **I1 (a): fixed.** `live-content.spec.ts` "a change saved while the page is hidden is taken once it shows again and
+  play goes on": the page is hidden (the game pauses), a level with a moved star is saved, the page shows, play
+  resumes, the star is at 100, 100 and the page was not loaded again. Ran here on `computer`: the whole file, 13 of
+  13 pass.
+- **I1 (b): fixed, and it fails by itself.** `session.test.ts` "New game pressed while Continue is still being made
+  ready": the read of episode two is held, `prepare('continue')` is begun, New game is pressed, the read is let go,
+  and the state is still the fresh new game in episode one. Ran here: 32 of 32 pass. With `|| started` taken out of
+  `prepare` (`play/session.ts`, by hand, then put back) the case goes red: the state after the read is the save's,
+  not the new game's.
+- **I2: fixed.** "Changed checks, named" now has a line for each file listed in the finding; criterion 15 is ticked
+  and names the three `tablet` runs with their jobs; criterion 8 names `live-content`'s run and time; the two "not
+  run" lines are gone; the body's last line of its own is "Requested by **McThayDT**" (the proxy's footer under it
+  is the accepted one).
+- CI at 51e564a (run 49683529296 and the checks runs beside it): every job ended and every one is green: `plan`,
+  `rules`, `lint`, `typecheck`, `test`, `build`, `budgets`, `browser 1 of 10` to `browser 10 of 10`, `browser-all`,
+  `gate`, `preview`, `commit-authors` (three runs), `private-names` (three runs). None cancelled, none failed.
+- Not run again: lint, typecheck and the other journeys here (no source file changed since 8855c80; CI ran them all).
+
+Two new Nits, neither blocking:
+
+- **N7.** The body's line for `core/tests/node-only.test.ts` and `shell/tests/build.test.ts` gives the wrong why:
+  both lists lost smol-toml (D2), and `build.test.ts` now follows imports into the shell's own chunks; neither list
+  grew by `./kinds` and `./live`. The body's "Checked:" line still says 1201 pass (1202 with the new case).
+- **N8.** The hidden-page step saves and shows the page with no wait between, so the change may reach the page after
+  it shows. Waiting for the dev server's message (`changes()` from `openMarked`) before `setHidden(page, false)`
+  would make it the case the spec means every time.
+
+The first review, as written at 8855c80, follows unchanged.
 
 # Step 9 Content files (S9-1): implementation review
 

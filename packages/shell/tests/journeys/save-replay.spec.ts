@@ -206,7 +206,8 @@ test('11a: the film camera makes the whole round a video: its size the canvas, a
       { video: [...(await bytesOf(file))], end: [...end] },
     )
     expect(read?.codec).toMatch(/^avc1\./)
-    expect(read?.size).toEqual(await canvasSize(page))
+    // H.264 takes an even width and height: a canvas that fills an odd box gives up its last column or row.
+    expect(read?.size).toEqual((await canvasSize(page)).map((side) => side - (side % 2)))
     expect(read?.frames).toBe(last - first)
     // The round's sound is in it: AAC where the browser can make it, else Opus; as long as the picture; not silent.
     expect(read?.sound?.codec).toMatch(/^(aac|opus)$/)

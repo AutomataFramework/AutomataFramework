@@ -61,6 +61,15 @@ Closed milestones and standing permissions. Carried forward from
   top, the wider computer pane and circle stars, Deluxe as the example's first edition, and the overnight calls listed
   on the page. Not part of this: the Site frame on phones (its row, a sketch first) and the short-list scroll bar (row
   10-cue). Owner, 2026-12-16 11:33 UTC: "Approve all" (card).
+- 2026-12-16, step 10c Fill the whole screen's slice end at Framework 2197256 (#239) and 1be9107 (#243, the design
+  round's fix: a pop-up in play waits for the HUD and the buttons), Examples 3ccac97 (#96, Wide world), 61cb249 (#98,
+  the pin) and 0f60b6a (#100, pane examples taller upright) and Site 23a17b1 (#181, the taller phone frame): the
+  screens page https://claude.ai/artifact/WNzSpdHTY6mfXbD2MQfxqy and the owner's walk on it (row 10c-o), with the
+  builders' calls listed there (the Site's taller frame on phones only, 590 px sideways; one-letter words in a ring).
+  Not part of this, each decided by the owner and built on its own: the six touch buttons and the stick as an arc of
+  see-through rings (card 19:28 UTC), the "may run slowly" notice as a full-screen pop-up at start-up (19:47 UTC), the
+  "Your edition" pane between the game and the strip (card 19:28 UTC). Owner, 2026-12-16 21:39 UTC: "approve Step 10c
+  screens".
 ## Lessons
 
 Lessons no test or diff can show, in the `review` skill's form. A plan carries those whose trigger its work matches.

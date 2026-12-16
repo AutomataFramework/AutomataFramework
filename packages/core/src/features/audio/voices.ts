@@ -1,3 +1,4 @@
+import { clamp } from '../maths/numbers.ts'
 /** A seeded number from 0 up to (not including) 1, its seed kept here: the sound's own dice, never the game's. */
 export function seededRandom(seed: number): () => number {
   let state = seed | 0
@@ -40,7 +41,7 @@ export function createVoices(options: { random: () => number; limit?: number; ga
       const voice = next
       next += 1
       playing.push(voice)
-      const width = Math.min(0.5, Math.max(0, spread))
+      const width = clamp(spread, 0, 0.5)
       const rate = width === 0 ? 1 : 1 + (options.random() * 2 - 1) * width
       return { voice, rate, evict }
     },

@@ -1,4 +1,5 @@
 // Where a control the layout editor moves is kept, so it is drawn where the finger put it (critic C's I1, criterion 16).
+import { distance2D } from '@automataframework/core'
 import type { TouchPlace } from '../settings/settings.ts'
 import { type Box, type Placed, drawnBox, gridPx, moved, pauseOf, shown } from '../touch-places/places.ts'
 
@@ -15,7 +16,11 @@ export function dropped(controls: Placed[], index: number, x: number, y: number,
   const looked = (all: Placed[]): { all: Placed[]; far: number; by: number } => {
     const drawn = shown(all, box, pauseOf(box))
     const { left, top, right, bottom } = drawnBox(drawn[index] ?? all[index]!, box)
-    return { all, far: Math.hypot((left + right) / 2 - x, (top + bottom) / 2 - y), by: biggest(drawn) / biggest(all) }
+    return {
+      all,
+      far: distance2D({ x: (left + right) / 2, y: (top + bottom) / 2 }, { x, y }),
+      by: biggest(drawn) / biggest(all),
+    }
   }
   let [best, by] = [looked(at(1)), looked(controls).by]
   for (let tries = 0; tries < 3; tries += 1) {

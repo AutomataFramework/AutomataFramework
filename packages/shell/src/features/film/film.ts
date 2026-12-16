@@ -1,4 +1,4 @@
-import type { Ask, Game, State } from '@automataframework/core'
+import { type Ask, type Game, type State, secondsFromTicks } from '@automataframework/core'
 import { atom } from 'nanostores'
 import type { Files, Film } from '../host/host.ts'
 import type { ReplayPort, Viewer } from '../replay/viewer.ts'
@@ -104,7 +104,7 @@ export function createFilm<GameState>(parts: {
       draw()
       frame.copy()
       // oxlint-disable-next-line no-await-in-loop -- one frame at a time, as the encoder takes them
-      await video.add(done / 60, 1 / 60)
+      await video.add(secondsFromTicks(done), secondsFromTicks(1))
       saving.set({ done: done + 1, all })
       // oxlint-disable-next-line no-await-in-loop
       if (done % framesAWait === 0) await new Promise((wait) => setTimeout(wait))

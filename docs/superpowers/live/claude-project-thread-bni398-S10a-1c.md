@@ -1,4 +1,4 @@
-- Task: S10a-1c (the refactor onto the helpers; owns draft PR #242), T9 done 2026-12-16T16:2xZ, T10 next.
-- Last commit: (this commit) flow.ts keeps its way back on core's stateMachine (push, pop, popTo); flow-same passes on all four flows.
-- Next: T10, tests/clamps.test.ts failing on every clamp and 60-a-second site; then the clamps, package by package.
-- Open decisions: none.
+- Task: S10a-1c (the refactor onto the helpers; owns draft PR #242), T10 and T11 for every file that is not B's.
+- Last commit: (this commit) tests/clamps.test.ts and the clamps, step rate and lengths moved in core, 2d, starter, test game, shell.
+- Next: critic A's audits cherry-picked; journeys; after B's report: Hud.svelte, played.ts, places.ts, action-hints/place.ts keep.
+- Open decisions: the starter's square now stops on the finger (moveToward2D) instead of shaking up to 3 px around it.

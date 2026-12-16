@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { clamp } from '@automataframework/core'
   import { getContext } from 'svelte'
   import type { Host } from '../host/host.ts'
   import { dotsFor } from './dots.ts'
@@ -20,7 +21,7 @@
   let dragging = -1
   const tickAt = (x: number): number => {
     const box = line?.getBoundingClientRect()
-    const along = box ? Math.min(1, Math.max(0, (x - box.left - 12) / Math.max(1, box.width - 24))) : 0
+    const along = box ? clamp((x - box.left - 12) / Math.max(1, box.width - 24)) : 0
     return $at.first + along * ($at.last - $at.first)
   }
   function down(event: PointerEvent): void {

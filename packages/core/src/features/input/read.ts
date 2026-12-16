@@ -1,3 +1,5 @@
+import { clamp } from '../maths/numbers.ts'
+import { length2D } from '../maths/vector-2d.ts'
 import type { Inputs, PlayerInput } from '../game/game.ts'
 import type { Bindings, Controls } from './controls.ts'
 
@@ -34,7 +36,7 @@ function padVector(pad: Gamepad, id: string): Vector {
   if (id !== 'stick:left' && id !== 'stick:right') return [0, 0]
   const start = id === 'stick:left' ? 0 : 2
   const vector: Vector = [axis(pad, start), axis(pad, start + 1)]
-  const length = Math.hypot(...vector)
+  const length = length2D({ x: vector[0], y: vector[1] })
   if (length < deadzone) return [0, 0]
   return length > 1 ? [vector[0] / length, vector[1] / length] : vector
 }
@@ -44,7 +46,7 @@ const fullScroll = 40
 /** A scroll or pinch smaller than this, in pixels, is a resting finger, not a press. */
 const scrollPress = 2
 const clicks: Record<number, string> = { 0: 'click:left', 1: 'click:middle', 2: 'click:right' }
-const share = (n: number): number => Math.max(-1, Math.min(1, n / fullScroll))
+const share = (n: number): number => clamp(n / fullScroll, -1, 1)
 // A wheel counts in pixels, lines or pages: lines and pages are turned into about as many pixels.
 const pixels = (event: WheelEvent): number => (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1)
 

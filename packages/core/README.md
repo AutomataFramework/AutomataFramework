@@ -59,6 +59,19 @@ game's `reload` group of systems runs once, between two steps; when it fails, no
 keep what is in play (where the player is, what they caught) and change what the file changed. A file may name an
 `"episode"`; loaded with `{ later: true }`, it is read by `loadEpisode` when that episode is played, once.
 
+## Filling the screen: `size` and `grows`
+
+`size` in `automata.json` is the part of the world always seen: whole on every screen, as big as it fits, kept
+clear of a notch and of the shell's bars. A screen of another shape shows more of the world around it, which way
+`grows` says: `"both"` (the default when left out), `"wider"`, `"taller"` or `"none"` (one fixed screen, such as a
+puzzle). Where a game does not grow, the room around it is a soft, darker copy of its own picture; it is never
+stretched and never black bars.
+
+The view is for drawing only. `view2D()` (from `@automataframework/2d`) says how much of the world a screen shows, so
+`draw` can paint the background and ground across all of it. A game's `update` never reads it, nor `screenSize()`:
+the same inputs must give the same game on every screen, or a replay plays one way on a phone and another on a
+computer. Read in a check with no screen, both throw "Drawing has not started", so a slip is found at once.
+
 ## Saves
 
 `createSaves(store, gameId, now, version)` keeps a game's four slots, `auto` and `1` to `3`, behind a small

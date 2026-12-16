@@ -1,9 +1,28 @@
-3a629d7 FAIL: 1 important
+410604e PASS
 
-- Task: plan audit 1 of `specs/2026-12-16-step-10a-game-helpers-design.md`; rechecks at 43264aa and at 3a629d7 (PR #227).
-- Last commit: this audit file's second recheck, on branch `claude/project-thread-qzqyhi`.
-- Next step: recheck only the fix of R2-I1 when the planner pushes it.
+- Task: plan audit 1 of `specs/2026-12-16-step-10a-game-helpers-design.md`; rechecks at 43264aa, 3a629d7 and 410604e (PR #227).
+- Last commit: this audit file's third recheck, on branch `claude/project-thread-qzqyhi`.
+- Next step: none; the planner cherry-picks this file.
 - Open decisions: none.
+
+## Recheck at 410604e
+
+Old line 1: `3a629d7 FAIL: 1 important`. Read only the fix diff `git diff 3a629d7 410604e` (the spec alone),
+2026-12-16T03:27Z.
+
+- **R2-I1 (a), closed.** `nextLit(lit, counts, wasPressed('next'), heldTicks('next'))`: the down tick (where
+  `wasPressed` is true and `heldTicks` 0, criterion 6 unchanged) gives the next one, the one tick `heldTicks` equals
+  `nextHoldTicks` gives the jump, every other tick gives `lit` back. Unit cases on the down, held (before and after
+  the hold), up and untouched ticks are in criterion 10b.
+- **R2-I1 (b), closed.** Each press a tap sends is `next` down one tick and up the next, so each is its own press to
+  `wasPressed` and none reaches `nextHoldTicks`; criterion 10a's case "the seventh of seven, the finger down 60
+  ticks: six presses, an up tick between each, never a jump" proves it.
+- **R2-I1 (c), closed.** The shell no longer counts ahead: after each press it reads the newest list; it stops when
+  the tapped hint (same `label`, `at`, `thing`) is lit, ends the tap with nothing sent when that hint left the list or
+  after as many presses as the list is long, and sends `use` only on a tick whose newest list shows it lit. Unit cases:
+  hint gone (no `use`), hint moved (`use` only once lit), never lit (stops after the list's length).
+- Nothing else in the spec changed. Round 1's I1 still holds: every press goes through the same input a key does,
+  so a play's inputs and hash do not depend on the box.
 
 ## Recheck at 3a629d7
 
@@ -171,4 +190,5 @@ is not at risk; the pull request body should say so in one line.
 ## Verdict
 
 Round 1: 2991d70 FAIL: 2 important (I1, I2). Recheck: 43264aa PASS (see "Recheck at 43264aa"). Second recheck,
-after the redesign: 3a629d7 FAIL: 1 important (R2-I1, see "Recheck at 3a629d7").
+after the redesign: 3a629d7 FAIL: 1 important (R2-I1, see "Recheck at 3a629d7"). Third recheck: 410604e PASS
+(see "Recheck at 410604e").

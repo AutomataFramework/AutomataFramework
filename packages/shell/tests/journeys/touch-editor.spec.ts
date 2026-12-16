@@ -51,6 +51,9 @@ test('12, 13: in play the buttons fade to 30% two seconds after a touch and come
     expect((await keptSettings(page)).touchOpacity).toBe(50)
     // oxlint-disable-next-line no-await-in-loop -- one screen after another
     for (const event of ['back', 'back', 'resume']) await send(page, event)
+    // Back in play once the pause screen's dimmed backdrop has gone, so the tap reaches the picture.
+    await screenIs(page, 'play')
+    await expect(page.locator('.automata-shell .scrim')).toHaveCount(0)
     await page.locator('canvas').tap()
     await expect.poll(() => strength(page)).toBeCloseTo(0.5, 1)
   } finally {

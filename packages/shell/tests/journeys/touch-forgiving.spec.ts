@@ -391,6 +391,16 @@ test('14: a floating stick comes to the thumb, walks the square, and goes home w
     await play(page, copy.url)
     test.skip(!(await isTouch(page)), 'this profile has no touch screen')
     const box = await page.locator('.automata-shell .touch').evaluate((touch) => touch.getBoundingClientRect().toJSON())
+    // Home is where the stick stands once it is drawn and the page has settled: on a slow runner (CI at 9f9e718) home was
+    // read 76 px off, while the first frames still fit the box.
+    await expect
+      .poll(async () => {
+        const before = JSON.stringify(await circles(page))
+        await frames(page, 4)
+        const now = await circles(page)
+        return now.length > 0 && JSON.stringify(now) === before
+      })
+      .toBe(true)
     const [home] = await circles(page)
     const thumb = { x: box.left + box.width * 0.25, y: box.top + box.height * 0.45 }
     // On the picture, right of the square: a picture finger there would walk the square to it.

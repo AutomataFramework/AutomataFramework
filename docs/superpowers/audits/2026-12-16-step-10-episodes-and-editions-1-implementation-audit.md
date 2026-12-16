@@ -1,10 +1,37 @@
-0a860e2 FAIL: 1 important
+5fb20c4 PASS
 
-- Task: the one review of step 10 S10-1 (Episodes and editions), pull request #234, lane 2; second recheck of the fix
-- Last commit: rechecked at 0a860e2 (claude/project-thread-lqmz5d); before it 703be14, first judged at 6836700
-- Next step: the builder fixes I5 (I1 is open again: the sign of more rows is drawn where nothing is) and messages
-  this reviewer; this is the third failing round on I1, so the coordinator reassesses
-- Open decisions: none
+- Task: the one review of step 10 S10-1 (Episodes and editions), pull request #234, lane 2; the final verdict
+- Last commit: judged at 5fb20c4 (claude/project-thread-lqmz5d); before it 0a860e2, 703be14, first judged at 6836700
+- Next step: none for this reviewer; the builder cherry-picks this file and merges. I5 is NOT fixed: it is queue row
+  10-cue
+- Open decisions: the owner's card in the build thread on row 10-cue's sign (the list's scroll bar or a small mark)
+
+## Recheck at 5fb20c4
+
+The line before this recheck: `0a860e2 FAIL: 1 important`. Read 2026-12-16 06:25Z: the diff `0a860e2..5fb20c4`
+(two files: this audit, cherry-picked, and `docs/superpowers/queue.md` row 10-cue; no code changed, so the measures
+at 0a860e2 below stand), the pull request's body, and CI at 5fb20c4.
+
+- **The scope of this PASS.** After three failing rounds on the short list's sign (I1, I4, I5) the coordinator
+  reassessed, as the `review` skill says, under the owner's rule of 2026-12-09 14:03 UTC (what is left after two
+  rounds becomes a queue row and does not hold the step): I5 leaves this pull request and is row 10-cue. This PASS
+  says everything else in #234 is right and I5 is held whole in that row. It does not say I5 is fixed: Settings and
+  Accessibility in the 212 px box at Bigger text 2 with the letters still show no sign of the rows below, a step back
+  from `main`, and that ships with this merge.
+- **Row 10-cue holds I5.** It names where (Settings and Accessibility, the example's 212 px box, Bigger text 2 with
+  the letters, English and Spanish), that it is a step back from `main`'s 2.2em fade, the measure (9.7 px band on
+  the gap, 0 pixels changed, 259, 277 and 107 px hidden, `step-10-review/recheck-2/sign/`), the fix (one designed
+  sign that does not depend on where a row ends, mockup first, at Normal, Bigger text 1 and 2; "10-cue" measures
+  what is drawn and fails today), lane 2, waits on nothing. The Spanish three-line card stays in it.
+- The body names it under "## Left over", keeps its play link line and ends "Requested by **McThayDT**".
+- **Nit N4.** The body's "What it does" still says the 0.44em fade shows more is below on Settings and
+  Accessibility; "## Left over" says the truth. The row and this file are the record.
+- Still open as notes: N1, N2.
+
+CI at 5fb20c4 (run 49733336186, read 06:25Z, every job ended): gate, browser-all, browser 1, 2, 3, 4, 5, 6, 7, 8,
+9 and 10 of 10, build, typecheck, lint, budgets, test, rules, plan, preview, private-names (2) and commit-authors
+(2): all success. No job red, none still running. Edge cases: as read in the first review and the rechecks; no
+code changed since.
 
 ## Recheck at 0a860e2
 

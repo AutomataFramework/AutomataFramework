@@ -120,15 +120,19 @@ export type Host = {
   /** True when the actions that may be tapped instead of held are set to tap. */
   tapping: ReadableAtom<boolean>
   setTapping(on: boolean): void
-  /** The on-screen controls, where they sit now. */
+  /** The on-screen controls, where they are kept (in the editor, drafted); `touchDrawn` is where they are drawn. */
   touchControls: ReadableAtom<TouchControl[]>
+  touchDrawn: ReadableAtom<TouchControl[]>
   /** Where the on-screen stick sits, from the controls file: at its home, or under the thumb for each hold. */
   touchStick: 'fixed' | 'floating'
   /** Which on-screen control the move-and-resize panel works on. */
   touchPick: WritableAtom<number>
-  /** The on-screen controls' box height in px, as measured: a short one (260 or less) starts them in a row. */
-  touchBoxHeight: WritableAtom<number>
+  /** The on-screen controls' safe box in px, as measured: a short one (260 or less) starts them in a row. */
+  touchBox: WritableAtom<{ width: number; height: number }>
+  /** Moves a control's middle to `x`, `y`, in px in its box. */
   moveTouch(index: number, x: number, y: number): void
+  /** Moves a control `dx`, `dy` px from where it is kept (a move button: 8 px). */
+  nudgeTouch(index: number, dx: number, dy: number): void
   resizeTouch(index: number, by: number): void
   resetTouch(): void
   /** The layout editor: nothing is kept until `save`; `cancel` (or leaving it any other way) keeps nothing. */

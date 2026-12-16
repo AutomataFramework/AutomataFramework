@@ -144,8 +144,8 @@
    the saving bar in the replay bar's place --- */
 .automata-shell .film-buttons {
   position: absolute;
-  top: calc(0.7em + env(safe-area-inset-top, 0px));
-  right: calc(0.7em + 48px + 0.5em + env(safe-area-inset-right, 0px));
+  top: calc(0.7em + var(--safe-top, 0px));
+  right: calc(0.7em + 48px + 0.5em + var(--safe-right, 0px));
   display: flex;
   gap: 0.5em;
 }
@@ -185,9 +185,9 @@
   right: 0;
   margin-inline: auto;
   width: fit-content;
-  max-width: calc(100% - 2 * (0.7em + 3 * 48px + 1.5em + env(safe-area-inset-right, 0px)));
+  max-width: calc(100% - 2 * (0.7em + 3 * 48px + 1.5em + var(--safe-right, 0px)));
   box-sizing: border-box;
-  top: calc(0.7em + env(safe-area-inset-top, 0px));
+  top: calc(0.7em + var(--safe-top, 0px));
   line-height: 1.4;
   padding: 0.6em 1em;
   border-radius: 12px;
@@ -208,8 +208,8 @@
     top: calc(0.7em + 48px + 0.4em);
   }
   .automata-shell .film-saved {
-    top: calc(0.7em + 48px + 0.4em + 2.2em + 0.5em + env(safe-area-inset-top, 0px));
-    max-width: calc(100% - 1.4em - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+    top: calc(0.7em + 48px + 0.4em + 2.2em + 0.5em + var(--safe-top, 0px));
+    max-width: calc(100% - 1.4em - var(--safe-left, 0px) - var(--safe-right, 0px));
   }
 }
 .automata-shell .film-bar .rec {

@@ -6,6 +6,7 @@
   import type { Parts } from './parts.ts'
   import { popupsPlace } from './place.ts'
   import * as ui from '../theme/classes.ts'
+  import { safeClass } from '../safe-box/safe-box.ts'
 
   /** The pop-up messages, newest at the bottom, at the bottom middle of the game: over no title, control or button. */
   type Props = { parts: Parts; t: ReadableAtom<(name: string, inputs?: Record<string, unknown>) => string>; look: Look }
@@ -22,7 +23,9 @@
     let [high, tooTall] = [0, '']
     let frame = requestAnimationFrame(function measure() {
       const em = parseFloat(getComputedStyle(stage).fontSize)
-      const at = stage.getBoundingClientRect()
+      // The pop-ups sit in the safe box, clear of a notch; placed in the stage's own pixels.
+      const whole = stage.getBoundingClientRect()
+      const at = stage.closest('[data-automata=box]')?.querySelector(`.${safeClass}`)?.getBoundingClientRect() ?? whole
       const size = { wanted: Math.min(at.width - 1.4 * em, 26 * em), least: 16 * em, gap: 0.7 * em }
       const things = Array.from(stage.querySelectorAll(around), (one) => one.getBoundingClientRect())
       // A screen as tall as it is with nothing scrolled, and the pop-ups under it as tall as they were there last.
@@ -31,11 +34,12 @@
       const list = card?.querySelector('.items')
       const tall = card && list ? card.clientHeight + list.scrollHeight - list.clientHeight + high + 2 * size.gap : 0
       const place = popupsPlace(at, things, size, card && { ...card.getBoundingClientRect().toJSON(), tall })
-      Object.assign(box.style, { left: `${place.centre}px`, width: `${place.width}px`, bottom: `${place.bottom}px` })
+      const [left, bottom] = [place.centre + at.left - whole.left, place.bottom + whole.bottom - at.bottom]
+      Object.assign(box.style, { left: `${left}px`, width: `${place.width}px`, bottom: `${bottom}px` })
       box.classList.toggle('side', 'side' in place)
       if ('side' in place && box.offsetHeight > at.height - 2 * size.gap) return void ((tooTall = now), measure())
       high = 'side' in place ? high : box.childElementCount && box.offsetHeight
-      stage.style.setProperty('--popups', `${'side' in place ? 0 : high && high + place.bottom + size.gap}px`)
+      stage.style.setProperty('--popups', `${'side' in place ? 0 : high && high + bottom + size.gap}px`)
       frame = requestAnimationFrame(measure)
     })
     return () => cancelAnimationFrame(frame)

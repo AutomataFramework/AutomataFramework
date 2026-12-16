@@ -4,7 +4,7 @@
   import { languageName } from '../words/words.ts'
   import { mainSaveSlot, plays, saveSlots, savesInOrder } from '../saves-screen/saves-screen.ts'
   import SaveCard from '../saves-screen/SaveCard.svelte'
-  import { nudge, sizeLevel } from '../touch-controls/layout.ts'
+  import { gridPx as nudge, sizeLevel } from '../touch-places/places.ts'
   import type { Host } from '../host/host.ts'
   import type { Item } from '../formats/formats.ts'
   import * as ui from '../theme/classes.ts'
@@ -133,7 +133,7 @@
             class="step {ui.step}"
             aria-label="{$t(picked.label)}: {$t(word)}"
             use:shape={{ corner: host.look.corners.small }}
-            onclick={() => host.moveTouch($touchPick, picked.place.x + dx, picked.place.y + dy)}>{arrow}</button
+            onclick={() => host.nudgeTouch($touchPick, dx, dy)}>{arrow}</button
           >
         {/each}
       </div>

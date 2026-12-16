@@ -45,7 +45,8 @@ import { createParts } from '../parts/parts.ts'
 import { askFlashing, askLanguage, runSteps, waitSideways } from '../startup/startup.ts'
 import { createNavigator } from '../navigate/navigate.ts'
 import { createViewer } from '../replay/viewer.ts'
-import { fitAboveBar, wireReplay } from '../watch/watch.ts'
+import { fitStage, wireReplay } from '../watch/watch.ts'
+import { openSafeBox } from '../safe-box/safe-box.ts'
 import { nextEpisodeName } from '../flow/flow.ts'
 import { nextEpisodeScreen } from '../next-episode/next-episode.ts'
 import { createSession } from '../play/session.ts'
@@ -249,15 +250,14 @@ async function begin<GameState>(
     barHeight = bar.height
     box.style.top = `${bar.height}px`
   }
+  const { safeBox } = openSafeBox(box, root === document.body)
   box.append(holder)
   quietBrowser(box)
   const readAsset = (path: string): Promise<Blob> => readBlob(path).finally(() => loading.done(path))
   const stage = await provide(setup.own, () =>
     openStage2D({ manifest, pixelArt: look.pixelArt, parent: box, read: readAsset }),
   )
-  const fit = (): void => fitAboveBar(box, stage)
-  new ResizeObserver(fit).observe(box)
-  fit()
+  const fit = fitStage(box, stage, safeBox)
   const graphics = createGraphics({
     setting: () => settings.get('graphics'),
     coarse: globalThis.matchMedia?.('(pointer: coarse)').matches === true,

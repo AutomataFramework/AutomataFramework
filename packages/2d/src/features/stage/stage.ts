@@ -105,6 +105,21 @@ export async function openStage2D(options: {
     fit,
     /** How the game is shown now: its scale, the canvas's box and its 0, 0 in the box's pixels, and the view. */
     view: (): Shown => structuredClone(shown),
+    /**
+     * The part always seen, in the canvas's own pixels (its `width` and `height`), so `drawImage(canvas, left, top,
+     * width, height, ...)` copies just that part: a save's picture looks the same from every screen.
+     */
+    seen(): Rectangle {
+      const { scale, canvas: at, origin } = shown
+      const across = canvas.width / at.width
+      const down = canvas.height / at.height
+      return {
+        left: (origin[0] - at.left) * across,
+        top: (origin[1] - at.top) * down,
+        width: width * scale * across,
+        height: height * scale * down,
+      }
+    },
     /** Real screen pixels drawn for each of the game's own. */
     resolution: (): number => provide(own, resolution),
     /** Draws at most `cap` device pixels per screen point (the graphics setting); pixel art is unchanged. */

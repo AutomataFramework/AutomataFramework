@@ -11,6 +11,7 @@ declare global {
       view(): { scale: number; canvas: { left: number; top: number; width: number; height: number } }
       canvas: HTMLCanvasElement
       draw(game: unknown, state: unknown): void
+      seen(): { left: number; top: number; width: number; height: number }
     }
     /** Draws a frame: a red square at 0, 0 of the game, 10 px each way, on black; returns the RGB at `x`, `y` of the
      * canvas as it is shown (its CSS pixels). */
@@ -192,3 +193,34 @@ test('pixel art grows by whole numbers and covers the box, its canvas clipped by
   expect(await box(page)).toEqual([-1, 0, 784, 360])
   expect(await page.evaluate(() => window.stage.view().scale)).toBe(2)
 })
+
+for (const [name, grows, pixelArt, width, height] of [
+  ['upright, a game that grows', undefined, false, 360, 640],
+  ['wide, pixel art', undefined, true, 782, 360],
+  ['upright, a game that grows no way', 'none', false, 360, 640],
+] as const)
+  test(`seen() is the part always seen in the canvas's own pixels: ${name}`, async ({ page }) => {
+    await openStage(page, grows, pixelArt)
+    // Copied out of the canvas in the frame's own task: the red square is at its top left, the game's background at
+    // its other corners, and the copy has the game's own shape.
+    const read = await page.evaluate(
+      ({ w, h }) => {
+        window.stage.fit(w, h)
+        window.frame(0, 0)
+        const seen = window.stage.seen()
+        const copy = Object.assign(document.createElement('canvas'), { width: 320, height: 180 })
+        const g = copy.getContext('2d') as CanvasRenderingContext2D
+        g.drawImage(window.stage.canvas, seen.left, seen.top, seen.width, seen.height, 0, 0, 320, 180)
+        const at = (x: number, y: number) => Array.from(g.getImageData(x, y, 1, 1).data.slice(0, 3))
+        return { shape: seen.width / seen.height, corners: [at(2, 2), at(317, 2), at(2, 177), at(317, 177)] }
+      },
+      { w: width, h: height },
+    )
+    expect(read.shape).toBeCloseTo(320 / 180, 2)
+    expect(read.corners).toEqual([
+      [255, 0, 0],
+      [0, 0, 0],
+      [0, 0, 0],
+      [0, 0, 0],
+    ])
+  })

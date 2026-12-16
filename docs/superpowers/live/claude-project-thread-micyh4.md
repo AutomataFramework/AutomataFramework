@@ -1,4 +1,0 @@
-- Current task: the spec and plan for roadmap step 10 (Episodes and editions), `specs/2026-12-16-step-10-episodes-and-editions-design.md`, draft #225.
-- Last commit: 6727d4e (plan audit 1 cherry-picked, 77df028 FAIL: 2 important), 2026-12-16 02:33 UTC.
-- Next step: the auditor rechecks the fix; on a pass, cherry-pick its audit, delete this file, mark #225 ready and queue the merge.
-- Open decisions: none. D1 answered by the owner 2026-12-16 02:31 UTC ("Approved": build it as drawn).

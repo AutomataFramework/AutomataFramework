@@ -1,4 +1,0 @@
-- Current task: step 10 design round I2 (fix A): the next-episode screen's Main menu whole at Bigger text 2.
-- Last commit: 6fe6b5d (main, base); fix commit follows (08:44 UTC 2026-12-16).
-- Next step: reached journeys, verify, draft PR, one Fable 5.2 reviewer.
-- Open decisions: none.

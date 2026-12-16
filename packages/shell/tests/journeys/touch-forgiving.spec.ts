@@ -384,6 +384,59 @@ test('15, six buttons at Bigger text 2 in the 212 px box: the pop-up waits throu
   }
 })
 
+// Review I1 (criterion 17): at Normal text the column pop-up fits the box but reached up beside the top HUD chip,
+// over it (en with the dyslexia letters, 6.8 by 31.3 px; es, 0.3 px). Shown in play, a pop-up meets no HUD chip, no
+// control and not the pause button; else it waits for the next screen.
+type Look = { language: string; readableFont: boolean }
+const normalTextPopup =
+  (look: Look) =>
+  async ({ page, served }: { page: Page; served: { built: string } }): Promise<void> => {
+    await noGraphicsCard(page)
+    await page.addInitScript((wanted) => {
+      const key = 'automata:test-game:settings'
+      const kept = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, unknown>
+      localStorage.setItem(key, JSON.stringify({ ...kept, ...wanted, textSize: 0, gpuNoted: false }))
+    }, look)
+    const example = await framed(served.built, { topBar: {} }, { actions: sixButtons })
+    changeFile(example.dir, 'content/level.json', (level) => ({ ...level, seconds: 60 }))
+    try {
+      await page.setViewportSize({ width: 640, height: 360 })
+      await openWithPopups(page, example.url)
+      await screenIs(page, 'play')
+      const tall = await page.locator('.automata-shell .touch').evaluate((touch) => touch.clientHeight)
+      await page.setViewportSize({ width: 640, height: 360 - tall + 212 })
+      await expect.poll(() => page.locator('.automata-shell .touch').evaluate((touch) => touch.clientHeight)).toBe(212)
+      await expect(page.locator('.automata-shell .popup')).toHaveCount(1)
+      await frames(page, 4)
+      const meets = await page.evaluate(() => {
+        const popup = document.querySelector('.automata-shell .popup') as HTMLElement
+        if (getComputedStyle(popup).visibility === 'hidden') return ['waiting']
+        const at = popup.getBoundingClientRect()
+        return [...document.querySelectorAll('.automata-shell .hud .chip, .automata-shell .touch .pad')]
+          .filter((one) => {
+            const r = one.getBoundingClientRect()
+            return r.left < at.right && at.left < r.right && r.top < at.bottom && at.top < r.bottom
+          })
+          .map((one) => (one.textContent ?? '').trim() || one.className.split(' ')[0])
+      })
+      expect(meets.filter((one) => one !== 'waiting')).toEqual([])
+      await test.info().attach('in-play', { body: await page.screenshot(), contentType: 'image/png' })
+      await send(page, 'pause')
+      await screenIs(page, 'pause')
+      await expect(page.locator('.automata-shell .popup')).toBeVisible()
+    } finally {
+      await example.close()
+    }
+  }
+test(
+  '15, six buttons at Normal text in the 212 px box, en with the dyslexia letters: a pop-up in play meets no HUD chip, control or Pause',
+  normalTextPopup({ language: 'en', readableFont: true }),
+)
+test(
+  '15, six buttons at Normal text in the 212 px box, es: a pop-up in play meets no HUD chip, control or Pause',
+  normalTextPopup({ language: 'es', readableFont: false }),
+)
+
 test('16: holding the picture, a second finger pressing and lifting Jump does not stop the walk (4-h2)', async ({
   page,
   game,

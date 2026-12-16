@@ -18,6 +18,14 @@
   // Beside a screen the pop-ups are a narrow column, smaller words under their close button; if too tall, the bottom.
   const beside =
     '[&.side_.popup]:flex-col [&.side_.popup]:items-end [&.side_.popup]:py-3 [&.side_.popup]:px-4 [&.side_.popup]:text-[0.7em] [&.side_.close]:order-first'
+  /** True when `box` shares any room with one of `others`. */
+  const meetsAny = (box: HTMLElement, others: Iterable<Element>): boolean => {
+    const at = box.getBoundingClientRect()
+    return [...others].some((one) => {
+      const r = one.getBoundingClientRect()
+      return r.left < at.right && at.left < r.right && r.top < at.bottom && at.top < r.bottom
+    })
+  }
   function placed(box: HTMLElement) {
     const stage = box.parentElement as HTMLElement
     let [high, tooTall] = [0, '']
@@ -39,9 +47,11 @@
       box.classList.toggle('side', 'side' in place)
       const noRoom = 'side' in place && box.offsetHeight > at.height - 2 * size.gap
       if (noRoom && card) return void ((tooTall = now), measure())
-      // No room in play without meeting a control (step 10c): the pop-ups wait, held, for the next screen.
-      box.classList.toggle('invisible', noRoom)
-      parts.hold(noRoom)
+      // No room in play without meeting a control or a HUD chip, Pause too (step 10c): the pop-ups wait, held, for the
+      // next screen.
+      const waits = !card && 'side' in place && (noRoom || meetsAny(box, stage.querySelectorAll('.hud .chip')))
+      box.classList.toggle('invisible', waits)
+      parts.hold(waits)
       high = 'side' in place ? high : box.childElementCount && box.offsetHeight
       stage.style.setProperty('--popups', `${'side' in place ? 0 : high && high + bottom + size.gap}px`)
       frame = requestAnimationFrame(measure)

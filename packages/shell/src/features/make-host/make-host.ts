@@ -68,6 +68,7 @@ export function makeHost(parts: {
   layouts: Layout[]
   layoutBindings(id: string): Bindings[]
   touchInput(action: string, value: boolean | [number, number]): void
+  hints: Host['hints']
   credits(): Credits | undefined
   access: Access
   assetUrl(id: string): string | undefined
@@ -203,6 +204,7 @@ export function makeHost(parts: {
     resetTouch: touch.reset,
     touchEdit: touch.edit,
     touchInput: parts.touchInput,
+    hints: parts.hints,
     credits: parts.credits,
     access: parts.access,
     assetUrl: parts.assetUrl,

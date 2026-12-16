@@ -1,3 +1,4 @@
+import { clamp } from '@automataframework/core'
 import type { ReplaySpeed } from '../replay/viewer.ts'
 
 /** A replay's own speeds, as a share of Normal. */
@@ -17,5 +18,5 @@ export function speedOf(now: {
 }): number {
   const base = now.replay === null ? now.gameSpeed / 100 : replaySpeeds[now.replay]
   const speed = base * (now.lessMotion ? 1 : now.slow) * now.debug
-  return Math.min(10, Math.max(0.01, speed))
+  return clamp(speed, 0.01, 10)
 }

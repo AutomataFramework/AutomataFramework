@@ -432,6 +432,7 @@ async function begin<GameState>(
     layouts: controls?.layouts ?? [],
     layoutBindings: (id) => layoutsBindings(controls, id) ?? settings.defaultBindings(),
     touchInput: (action, value) => session.reader?.touch(action, value),
+    hints: { own: setup.own, tick: () => session.state().tick, view: () => setup.api.view() },
     credits: () => ofKind<Credits>('credits')[0],
     access,
     assetUrl: (id) => manifest.assets.find((asset) => asset.id === id)?.path,

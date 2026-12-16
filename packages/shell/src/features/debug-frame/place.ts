@@ -1,3 +1,4 @@
+import { clamp, distance2D } from '@automataframework/core'
 /** A place on the page, in page pixels from the game box's top-left corner. */
 export type Spot = { x: number; y: number }
 export type Size = { width: number; height: number }
@@ -8,15 +9,15 @@ const tapSlop = 6
 
 /** Where a window of `size` sits when put at `at`: moved just enough to be whole inside `area`, its corner first. */
 export const placeInside = (at: Spot, size: Size, area: Size): Spot => ({
-  x: Math.max(0, Math.min(at.x, area.width - size.width)),
-  y: Math.max(0, Math.min(at.y, area.height - size.height)),
+  x: clamp(at.x, 0, Math.max(0, area.width - size.width)),
+  y: clamp(at.y, 0, Math.max(0, area.height - size.height)),
 })
 
 /** The open window: 420 by 420, or the page where the page is smaller. */
 export const openSize = (area: Size): Size => ({ width: Math.min(420, area.width), height: Math.min(420, area.height) })
 
 /** True once a press has moved far enough from where it began to be a drag, not a tap. */
-export const isDrag = (from: Spot, to: Spot): boolean => Math.hypot(to.x - from.x, to.y - from.y) > tapSlop
+export const isDrag = (from: Spot, to: Spot): boolean => distance2D(from, to) > tapSlop
 
 const meets = (one: Box, other: Box): boolean =>
   one.x < other.x + other.width &&

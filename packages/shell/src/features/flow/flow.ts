@@ -1,3 +1,4 @@
+import { stateMachine } from '@automataframework/core'
 import type { Flow } from '../formats/formats.ts'
 
 /** Where the player is: on a screen, playing, or being asked a question over either. */
@@ -20,25 +21,31 @@ export type Place = {
  * The flow file as a plain machine. An event moves the player from one state to the next by the state's `on`. `back`
  * goes to where the player came from unless the state says otherwise. A target `{ ask, yes }` asks first: `ask-yes`
  * goes on, `ask-no` (or `back`) stays. Built-in events are skip, timeout, new-game, continue, pause, resume, win,
- * lose, retry and back; a flow may add its own.
+ * lose, retry and back; a flow may add its own. The way back is a pushdown stack (core's `stateMachine`), its top the
+ * state the player is in; going to a state already in it pops back to it, so a state is in it at most once.
  */
 export function createFlow(flow: Flow, options: { startPlaying?: boolean } = {}) {
   const playing = Object.entries(flow.screens).find(([, state]) => plays(state))?.[0]
-  let at = options.startPlaying && playing ? playing : flow.start
-  let stack: string[] = []
+  // Every name the flow says, so a link to a state it lacks still goes there (`flowProblems` names that mistake).
+  const machine = stateMachine<undefined>(Object.fromEntries([...namesIn(flow)].map((name) => [name, {}])))
+  const stack: string[] = []
+  const begin = (name: string): void => {
+    stack.length = 0
+    machine.push(stack, name, undefined)
+  }
+  const top = (): string => machine.top(stack) as string
   let question: { word: string; yes: string } | undefined
+  begin(options.startPlaying && playing ? playing : flow.start)
 
   const place = (): Place => {
+    const at = top()
     const state = flow.screens[at]
     const play = state !== undefined && plays(state)
     const { screen, hud, after, skipAfter } = state ?? {}
     return { at, screen, hud, play, asking: question?.word, after, skipAfter }
   }
   function go(target: string): void {
-    const seen = stack.indexOf(target)
-    if (seen >= 0) stack = stack.slice(0, seen)
-    else if (target !== at) stack = [...stack, at]
-    at = target
+    if (!machine.popTo(stack, target, undefined)) machine.push(stack, target, undefined)
     question = undefined
   }
 
@@ -52,30 +59,22 @@ export function createFlow(flow: Flow, options: { startPlaying?: boolean } = {})
         else return false
         return true
       }
-      const target = flow.screens[at]?.on[event]
-      if (target === undefined) {
-        if (event !== 'back' || stack.length === 0) return false
-        const previous = stack.at(-1) as string
-        stack = stack.slice(0, -1)
-        at = previous
-        return true
-      }
+      const target = flow.screens[top()]?.on[event]
+      if (target === undefined) return event === 'back' && machine.pop(stack, undefined)
       if (typeof target === 'string') go(target)
       else question = { word: target.ask, yes: target.yes }
       return true
     },
     /** Goes straight to a named state, forgetting the way back. */
     to(name: string): void {
-      at = name in flow.screens ? name : flow.start
-      stack = []
+      begin(name in flow.screens ? name : flow.start)
       question = undefined
     },
     /** Goes straight to the state that plays the game (a saved game being continued). */
     play(): boolean {
       if (!playing) return false
-      stack = []
+      begin(playing)
       question = undefined
-      at = playing
       return true
     },
     /**
@@ -83,10 +82,18 @@ export function createFlow(flow: Flow, options: { startPlaying?: boolean } = {})
      * timeout), and a question showing.
      */
     depth: (): number =>
-      stack.filter((name) => flow.screens[name]?.on.timeout === undefined).length + (question ? 1 : 0),
+      stack.slice(0, -1).filter((name) => flow.screens[name]?.on.timeout === undefined).length + (question ? 1 : 0),
     /** True when the state handles this event. */
-    handles: (event: string): boolean => flow.screens[at]?.on[event] !== undefined,
+    handles: (event: string): boolean => flow.screens[top()]?.on[event] !== undefined,
   }
+}
+
+/** The start, every state and every state a link goes to. */
+function namesIn(flow: Flow): Set<string> {
+  const names = new Set([flow.start, ...Object.keys(flow.screens)])
+  for (const state of Object.values(flow.screens))
+    for (const target of Object.values(state.on)) names.add(typeof target === 'string' ? target : target.yes)
+  return names
 }
 
 /** A state plays the game when it says `"play": true`, or names a HUD (how a flow said it before the HUD was optional). */

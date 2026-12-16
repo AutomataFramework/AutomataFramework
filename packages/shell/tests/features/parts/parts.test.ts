@@ -1,37 +1,15 @@
 import { expect, test } from 'bun:test'
 import { createParts } from '../../../src/features/parts/parts.ts'
-
-/** A clock the test moves by hand. */
-const handClock = () => {
-  let now = 0
-  const due = new Map<number, { at: number; run: () => void }>()
-  let next = 1
-  return {
-    set: (run: () => void, ms: number): number => {
-      const id = next++
-      due.set(id, { at: now + ms, run })
-      return id
-    },
-    clear: (id: number): void => void due.delete(id),
-    pass(ms: number): void {
-      now += ms
-      for (const [id, one] of due) {
-        if (one.at > now) continue
-        due.delete(id)
-        one.run()
-      }
-    },
-  }
-}
+import { handClock } from '../../lib/hand-clock.ts'
 
 test('a pop-up shows its words and leaves by itself after 5 seconds', () => {
   const clock = handClock()
   const parts = createParts(clock)
   parts.say('copySaved')
   expect(parts.popups.get().map((p) => p.word)).toEqual(['copySaved'])
-  clock.pass(4999)
+  clock.run(4999)
   expect(parts.popups.get()).toHaveLength(1)
-  clock.pass(1)
+  clock.run(1)
   expect(parts.popups.get()).toEqual([])
 })
 
@@ -40,7 +18,7 @@ test('a pop-up with a button stays until it is pressed or closed, and pressing i
   const parts = createParts(clock)
   let reloads = 0
   parts.say('newVersion', { label: 'reload', does: () => (reloads += 1) })
-  clock.pass(60_000)
+  clock.run(60_000)
   const [shown] = parts.popups.get()
   expect(shown?.action?.label).toBe('reload')
   parts.press(shown?.id ?? -1)
@@ -94,16 +72,16 @@ test('held, a pop-up does not leave; let go, it stays its whole 5 seconds from t
   const clock = handClock()
   const parts = createParts(clock)
   parts.say('copySaved')
-  clock.pass(3000)
+  clock.run(3000)
   parts.hold(true)
-  clock.pass(60_000)
+  clock.run(60_000)
   expect(parts.popups.get()).toHaveLength(1)
   parts.say('noGraphicsCard')
-  clock.pass(60_000)
+  clock.run(60_000)
   expect(parts.popups.get()).toHaveLength(2)
   parts.hold(false)
-  clock.pass(4999)
+  clock.run(4999)
   expect(parts.popups.get()).toHaveLength(2)
-  clock.pass(1)
+  clock.run(1)
   expect(parts.popups.get()).toEqual([])
 })

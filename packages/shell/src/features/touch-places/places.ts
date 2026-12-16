@@ -1,4 +1,4 @@
-import type { Action } from '@automataframework/core'
+import { type Action, clamp } from '@automataframework/core'
 import { type TouchPlace, touchSizes } from '../settings/settings.ts'
 
 /** A stick and a button, in px across, at size level 1. Both stay over 44 px at the smallest size. */
@@ -18,7 +18,7 @@ export type Rect = { left: number; top: number; right: number; bottom: number }
 /** The actions that get an on-screen control: the first stick and the first six buttons in the controls file. */
 export function touchActions(actions: Action[]): Action[] {
   const stick = actions.find((action) => action.kind === 'stick')
-  const buttons = actions.filter((action) => action.kind === 'button').slice(0, 6)
+  const buttons = actions.filter((action) => action.kind === 'button' && action.touch !== false).slice(0, 6)
   return [...(stick ? [stick] : []), ...buttons]
 }
 
@@ -90,7 +90,7 @@ export const pxOf = ({ kind, place }: Placed): number => (kind === 'stick' ? sti
 export function drawnBox(control: Placed, box: Box): Rect {
   const { from, across, up } = control.place
   const half = pxOf(control) / 2
-  const keep = (at: number, length: number): number => Math.min(length - half, Math.max(half, at))
+  const keep = (at: number, length: number): number => clamp(at, half, length - half)
   const x = keep(from === 'left' ? across : box.width - across, box.width)
   const y = keep(box.height - up, box.height)
   return { left: x - half, top: y - half, right: x + half, bottom: y + half }
@@ -109,7 +109,7 @@ export function moved(place: TouchPlace, x: number, y: number, box: Box, grid = 
 
 const levelOf = (size: number): number => Math.max(0, touchSizes.indexOf(size as 1))
 const stepped = (size: number, by: number): number =>
-  touchSizes[Math.min(touchSizes.length - 1, Math.max(0, levelOf(size) + by))] ?? 1
+  touchSizes[clamp(levelOf(size) + by, 0, touchSizes.length - 1)] ?? 1
 
 /** A place one size bigger (`by` 1) or smaller (`by` -1), never past the ends; it stays where it is. */
 export const resized = (place: TouchPlace, by: number): TouchPlace => ({ ...place, size: stepped(place.size, by) })

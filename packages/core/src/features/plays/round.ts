@@ -1,3 +1,4 @@
+import { clamp } from '../maths/numbers.ts'
 import { type Context, context } from '../context/context.ts'
 import type { Game, Inputs, State } from '../game/game.ts'
 import { type Serialized, restoreState, serialize } from '../game/serialize.ts'
@@ -87,7 +88,7 @@ export function recordRound(
  * play. (Sounds, buzzes and pop-ups asked on the way are left for the caller, which plays none of them.)
  */
 export function seekRound<GameState>(game: Game<GameState>, round: Round, tick: number): State<GameState> {
-  const wanted = Math.min(round.last, Math.max(round.first, Math.round(tick)))
+  const wanted = clamp(Math.round(tick), round.first, round.last)
   const part = round.parts.findLast((one) => one.memento.tick <= wanted) as Round['parts'][number]
   const back = restoreState(structuredClone(part.memento.state) as Serialized<GameState>)
   // A round's own Memento was made by this game, so every kind of thing in it is known.

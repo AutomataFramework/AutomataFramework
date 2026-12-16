@@ -10,7 +10,7 @@ import { reveal } from '../fold/drop.ts'
 import type { Hud, Screen } from '../formats/formats.ts'
 import type { Dialog } from '../parts/parts.ts'
 import type { View } from '../host/host.ts'
-import { readPath } from '../hud/read-path.ts'
+import { readsGame, valuesOf } from '../hud/read-path.ts'
 import { type Session, debugShowing } from '../play/session.ts'
 import type { PadCommand, createPadReader } from '../remap/pad.ts'
 import type { Viewer } from '../replay/viewer.ts'
@@ -83,7 +83,7 @@ export function createNavigator(options: {
   /** Reads what the HUD shows from the state, and sets its values only when one of them changed. */
   function refreshHud(): void {
     if (!playing && view.get().kind !== 'replay') return
-    const next = (hud?.items ?? []).map((item) => readPath(session.state(), item.shows))
+    const next = valuesOf(hud?.items ?? [], session.state())
     if (next.join('\u0000') === hudValues.get().join('\u0000')) return
     hudSets += 1
     hudValues.set(next)
@@ -123,6 +123,7 @@ export function createNavigator(options: {
           })
       }
     }
+    session.reader?.inPlay(playing && !failed)
     // A screen takes focus for a keyboard (or, opened by time, for a device that is not a touch screen), never for a
     // finger: its first button, key cap or step, in order. It is
     // given on the next frame, not now: the key that opened the screen is still being handled, and focus moved now
@@ -381,7 +382,7 @@ export function createNavigator(options: {
     run(): { pause(): void; resume(): void } {
       // The HUD hears the game's store (Observer): a `setKey` on a value it shows is on it at once.
       session.state().store.listen(() => {
-        if ((hud?.items ?? []).some((item) => item.shows.startsWith('game.'))) refreshHud()
+        if ((hud?.items ?? []).some(readsGame)) refreshHud()
       })
       loop = session.start({
         playing: () => playing,

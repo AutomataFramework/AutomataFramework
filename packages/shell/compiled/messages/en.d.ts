@@ -39,6 +39,7 @@
 /** @typedef {{}} Contrastnormal1Inputs */
 /** @typedef {{}} ControlsInputs */
 /** @typedef {{}} Copysaved1Inputs */
+/** @typedef {{ count: NonNullable<unknown>, most: NonNullable<unknown> }} Countof1Inputs */
 /** @typedef {{}} CreditsInputs */
 /** @typedef {{}} _DeleteInputs */
 /** @typedef {{ save: NonNullable<unknown> }} Deletesave1Inputs */
@@ -79,9 +80,11 @@
 /** @typedef {{}} Hintback1Inputs */
 /** @typedef {{}} Hintchange1Inputs */
 /** @typedef {{}} Hintchoose1Inputs */
+/** @typedef {{}} Hinthold1Inputs */
 /** @typedef {{}} Hintjump1Inputs */
 /** @typedef {{}} Hintkeepkey2Inputs */
 /** @typedef {{}} Hintmove1Inputs */
+/** @typedef {{}} Hintnext1Inputs */
 /** @typedef {{}} Hintopen1Inputs */
 /** @typedef {{}} Hintor1Inputs */
 /** @typedef {{}} Hintpause1Inputs */
@@ -90,6 +93,7 @@
 /** @typedef {{}} Hintskip1Inputs */
 /** @typedef {{}} Hintspeed1Inputs */
 /** @typedef {{}} Hinttapabutton3Inputs */
+/** @typedef {{ thing: NonNullable<unknown>, actions: NonNullable<unknown> }} Hintthing1Inputs */
 /** @typedef {{}} Holdtap1Inputs */
 /** @typedef {{}} Importsave1Inputs */
 /** @typedef {{}} Inuse1Inputs */
@@ -307,6 +311,7 @@ export const contrastmost1: (inputs: Contrastmost1Inputs) => LocalizedString;
 export const contrastnormal1: (inputs: Contrastnormal1Inputs) => LocalizedString;
 export const controls: (inputs: ControlsInputs) => LocalizedString;
 export const copysaved1: (inputs: Copysaved1Inputs) => LocalizedString;
+export const countof1: (inputs: Countof1Inputs) => LocalizedString;
 export const credits: (inputs: CreditsInputs) => LocalizedString;
 export const _delete: (inputs: _DeleteInputs) => LocalizedString;
 export const deletesave1: (inputs: Deletesave1Inputs) => LocalizedString;
@@ -347,9 +352,11 @@ export const helpseeingsaysletters3: (inputs: Helpseeingsaysletters3Inputs) => L
 export const hintback1: (inputs: Hintback1Inputs) => LocalizedString;
 export const hintchange1: (inputs: Hintchange1Inputs) => LocalizedString;
 export const hintchoose1: (inputs: Hintchoose1Inputs) => LocalizedString;
+export const hinthold1: (inputs: Hinthold1Inputs) => LocalizedString;
 export const hintjump1: (inputs: Hintjump1Inputs) => LocalizedString;
 export const hintkeepkey2: (inputs: Hintkeepkey2Inputs) => LocalizedString;
 export const hintmove1: (inputs: Hintmove1Inputs) => LocalizedString;
+export const hintnext1: (inputs: Hintnext1Inputs) => LocalizedString;
 export const hintopen1: (inputs: Hintopen1Inputs) => LocalizedString;
 export const hintor1: (inputs: Hintor1Inputs) => LocalizedString;
 export const hintpause1: (inputs: Hintpause1Inputs) => LocalizedString;
@@ -358,6 +365,7 @@ export const hintscreenbuttons2: (inputs: Hintscreenbuttons2Inputs) => Localized
 export const hintskip1: (inputs: Hintskip1Inputs) => LocalizedString;
 export const hintspeed1: (inputs: Hintspeed1Inputs) => LocalizedString;
 export const hinttapabutton3: (inputs: Hinttapabutton3Inputs) => LocalizedString;
+export const hintthing1: (inputs: Hintthing1Inputs) => LocalizedString;
 export const holdtap1: (inputs: Holdtap1Inputs) => LocalizedString;
 export const importsave1: (inputs: Importsave1Inputs) => LocalizedString;
 export const inuse1: (inputs: Inuse1Inputs) => LocalizedString;
@@ -588,6 +596,10 @@ export type Contrastmost1Inputs = {};
 export type Contrastnormal1Inputs = {};
 export type ControlsInputs = {};
 export type Copysaved1Inputs = {};
+export type Countof1Inputs = {
+    count: NonNullable<unknown>;
+    most: NonNullable<unknown>;
+};
 export type CreditsInputs = {};
 export type _DeleteInputs = {};
 export type Deletesave1Inputs = {
@@ -633,9 +645,11 @@ export type Helpseeingsaysletters3Inputs = {};
 export type Hintback1Inputs = {};
 export type Hintchange1Inputs = {};
 export type Hintchoose1Inputs = {};
+export type Hinthold1Inputs = {};
 export type Hintjump1Inputs = {};
 export type Hintkeepkey2Inputs = {};
 export type Hintmove1Inputs = {};
+export type Hintnext1Inputs = {};
 export type Hintopen1Inputs = {};
 export type Hintor1Inputs = {};
 export type Hintpause1Inputs = {};
@@ -644,6 +658,10 @@ export type Hintscreenbuttons2Inputs = {};
 export type Hintskip1Inputs = {};
 export type Hintspeed1Inputs = {};
 export type Hinttapabutton3Inputs = {};
+export type Hintthing1Inputs = {
+    thing: NonNullable<unknown>;
+    actions: NonNullable<unknown>;
+};
 export type Holdtap1Inputs = {};
 export type Importsave1Inputs = {};
 export type Inuse1Inputs = {};

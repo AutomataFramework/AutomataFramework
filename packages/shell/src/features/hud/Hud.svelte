@@ -1,11 +1,14 @@
 <script lang="ts">
   import { getContext } from 'svelte'
+  import { clamp } from '@automataframework/core'
   import type { ReadableAtom as Readable } from 'nanostores'
   import { shape } from '../theme/shape.ts'
   import type { Hud } from '../formats/formats.ts'
   import type { Host } from '../host/host.ts'
   import Mark from './Mark.svelte'
-  import { chipName } from './chip.ts'
+  import Picture from '../hud-count/Picture.svelte'
+  import { chipName, chipText } from './chip.ts'
+  import { countLook, countOf } from '../hud-count/count.ts'
 
   /** `players` is how many play now: an item for a player who is not there is left out. In a replay the pause button
    * is a cross that closes it, in the same place. */
@@ -16,14 +19,14 @@
     replaying = false,
   }: { hud: Hud; values: Readable<string[]>; players?: number; replaying?: boolean } = $props()
   const host = getContext<Host>('host')
-  const { t } = host
+  const { t, settings } = host
   const { saving: filming } = host.film
   const places = ['top-left', 'top', 'top-right', 'bottom-left', 'bottom', 'bottom-right'] as const
   const at = (where: string) =>
     hud.items
       .map((item, index) => ({ item, index }))
       .filter((one) => one.item.where === where && (one.item.player ?? 0) < players)
-  const share = (value: string): number => Math.min(1, Math.max(0, Number(value) || 0))
+  const share = (value: string): number => clamp(Number(value) || 0)
 </script>
 
 <div class="hud">
@@ -32,7 +35,7 @@
       {#each at(where) as { item, index } (index)}
         <span
           class="chip {item.type}"
-          role={item.type === 'bar' ? 'meter' : item.type === 'icon' ? 'img' : undefined}
+          role={item.type === 'bar' ? 'meter' : item.type === 'icon' || item.type === 'count' ? 'img' : undefined}
           aria-label={chipName(item, $values[index] ?? '', $t)}
           aria-valuenow={item.type === 'bar' ? share($values[index] ?? '') : undefined}
           aria-valuemin={item.type === 'bar' ? 0 : undefined}
@@ -56,7 +59,14 @@
               ></i></span
             >
           {:else if item.type === 'text'}
-            <span>{$t(item.label)}</span> <b>{$values[index] ?? ''}</b>
+            <span>{$t(item.label)}</span> <b>{chipText(item, $values[index] ?? '', $settings.language)}</b>
+          {:else if item.type === 'count'}
+            {@const look = countLook(countOf($values[index] ?? ''))}
+            {#if 'number' in look}<Picture icon={item.icon} filled={look.picture === 'filled'} /><b>{look.number}</b>
+            {:else}{#each { length: look.filled }, at (at)}<Picture
+                  icon={item.icon}
+                  filled
+                />{/each}{#each { length: look.empty }, at (at)}<Picture icon={item.icon} filled={false} />{/each}{/if}
           {:else}
             <b>{$values[index] ?? ''}</b>
           {/if}

@@ -1,3 +1,4 @@
+import { clamp } from '../maths/numbers.ts'
 import type { World } from 'koota'
 import { type Context, type Inputs, context, reset } from '../context/context.ts'
 import { type GameStore, storeOf, withStore } from './store.ts'
@@ -136,6 +137,9 @@ export function takePress(action: string, player = 0): boolean {
   press.taken = true
   return true
 }
+/** The ticks `action` has been down: 0 while up and on the tick it went down, then 1 more each tick it stays down. */
+export const heldTicks = (action: string, player = 0): number =>
+  isDown(action, player) ? (context().presses[player]?.[action]?.age ?? 0) : 0
 export const stick = (action: string, player = 0): [number, number] => context().now[player]?.sticks[action] ?? [0, 0]
 
 /**
@@ -154,7 +158,7 @@ export function checkpoint(): void {
  */
 export function slowMotion(speed: number): void {
   const own = context()
-  own.slowMotion = Math.min(own.slowMotion, Math.min(1, Math.max(0.01, speed)))
+  own.slowMotion = Math.min(own.slowMotion, clamp(speed, 0.01, 1))
 }
 
 /** The slowest speed `slowMotion()` asked for since this was last called, or 1, and clears it. The shell asks it. */

@@ -267,5 +267,9 @@
   "videoSavedHere": "동영상을 이 기기에 저장했어요",
   "pictureSavedHere": "사진을 이 기기에 저장했어요",
   "videoSavedToHost": "동영상을 {host}에 저장했어요",
-  "pictureSavedToHost": "사진을 {host}에 저장했어요"
+  "pictureSavedToHost": "사진을 {host}에 저장했어요",
+  "hintHold": "길게 누르기",
+  "hintNext": "다음",
+  "hintThing": "{thing}: {actions}",
+  "countOf": "{most}개 중 {count}개"
 }

@@ -1,9 +1,12 @@
-6fe6b5d FAIL: 3 important
+7f6a4c2 PASS
 
-- Current task: SE-2 (queue row 10-d), the design round for step 10 Episodes and editions. First look done.
+- Current task: SE-2 (queue row 10-d), the design round for step 10 Episodes and editions. Last look done.
 - Last commit: this file only, on Framework branch `claude/project-thread-72y4s2` (no pull request).
-- Next step: the builders fix I1 to I3; then one last look by this same session on what the fixes touched.
+- Next step: none of mine. The wrap-up thread rows the leftovers and holds I3 part 2 in its Site row.
 - Open decisions: none of mine. Owner looks for the screens page are listed under "Owner looks".
+
+First look: "6fe6b5d FAIL: 3 important" (below). Last look: PASS at Framework 7f6a4c2 with Examples #91 head ff447b0,
+scoped by the wrap-up thread's call that I3 part 2 (the Site frame on phones) is held in its Site row.
 
 # Step 10 Episodes and editions: design round
 
@@ -147,3 +150,44 @@ Once I1 and I3 part 1 are on the Examples preview, I2 on a Framework preview (an
 the Site preview or scoped out: play in the box and on the phone at Bigger text 2 with the letters, en and es, both
 episodes (stars clear of chips, looks apart); the Standard refusal and Coming soon screens at the same looks; the
 Site row at 360, 390 and computer.
+
+## Last look at Framework 7f6a4c2, Examples ff447b0
+
+Written 2026-12-16 11:14 UTC. One round, on what the fixes touched.
+
+- Commits: Framework `main` 7f6a4c2 (#238, read from GitHub). Examples draft #91 head ff447b0 (open, not merged),
+  shot on its preview `pr-91-automata-examples-preview`; the wrap-up thread says it pins
+  `0.0.1-preview.219.sha-7f6a4c2`, and the new shell words show on that preview. Site unchanged at 38d879a.
+- Shot: 204 pictures of the example on #91's preview: the 212 px box, the upright phone 360x640 and a window the
+  size of the Site's computer frame (662x520), en and es, Normal and Bigger text 2, 17 shots each. All 12 runs
+  finished with no failed stage and no console error. Looked at by eye: play in both episodes, the leave question,
+  Coming soon, the Standard menu and the Standard refusal on the box and the phone at all four looks (sheets 03, 07,
+  08, 09 of each), and three of the frame-sized pictures. The other pictures were shot, not looked at.
+
+Findings:
+
+- I1 fixed. Stars at (470,160) and (250,165) sit whole under the chips' band, clear of both chips, in the box and on
+  the upright phone, Morning and Night, en and es, Normal and Bigger text 2. Looks apart: Stars 0 to 1 in Morning,
+  3 to 4 in Night; the square moved.
+- I2 fixed. "Next episode: Night" is one line, the reason reads "Not in your edition." / "No está en tu edición.",
+  and Main menu is whole and readable on the Standard refusal and on Coming soon, in the box and on the phone, at
+  all four looks.
+- I3 part 1 fixed. At 662x520 the pane is still about 205 px, and Standard, Deluxe and the break button stack and are
+  whole, en and es. Not seen inside the Site's own frame: the Site embeds the main preview, which does not have #91
+  yet. See it there once #91 merges.
+- I3 part 2 not fixed, scoped by the wrap-up thread into the Site row "Small phone: the examples frame" (360 and 390,
+  sketch to the owner first). It stays a known gap: on those phones the Site row hides or squeezes the pane.
+
+A correction to the first look: in this example the dyslexia-friendly letters do not come on. Seeding
+`readableFont: true` leaves the shell's font at Noto Sans (probed on #91 with `scripts/probe.cjs`; the first look's pictures of main show the same letters). So every
+example picture named "bigger2-letters", first look and last, is Bigger text 2 with the usual letters. The shell
+test game's pictures do show the letters. Whether this example should offer the letters is a queue row, not judged
+here; with them on, the box and phone screens above would need one more look (the wrap-up thread's known leftover on
+the upright phone's next-episode words belongs with it, in row 10-cue).
+
+New nits seen: on the upright phone in Spanish at Bigger text 2 the "Estrellas n" and episode chips touch; the menu's
+main button in Spanish at Bigger text 2 is still half under the fade (N2); the leave question's second answer is
+under the fade at Bigger text 2 (N5, also in English).
+
+Not done: WebKit, real devices, a gamepad, the Framework test game again (its screens were not touched by the fixes
+except the next-episode screen, seen through the example). Assumed to pass, not tested.

@@ -3,10 +3,10 @@
 // Intended differences: none.
 import { expect, test } from 'bun:test'
 import { type State, random } from '@automataframework/core'
-import starterFlow from '../../../../create-automata/template/public/screens/flow.json'
+import starterFlow from '../../../../create-automata/template/public/screens/flow.json' with { type: 'json' }
 import { type Flow, flowSchema } from '../../../src/features/formats/formats.ts'
 import { createFlow } from '../../../src/features/flow/flow.ts'
-import testGameFlow from '../../fixtures/test-game/public/screens/flow.json'
+import testGameFlow from '../../fixtures/test-game/public/screens/flow.json' with { type: 'json' }
 import { createFlow as createOldFlow } from './old-flow.ts'
 
 /** A splash that moves on by itself, a question, and a way back. */

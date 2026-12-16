@@ -25,6 +25,9 @@ export const parts: Part[] = [
   // New for step 10c (spec "The shell's parts"): where the touch controls sit, measured from the safe box's corners,
   // moved out of `touch`, which would not hold the change. Low in the list, so `access`'s "Help with buttons" may use it.
   { name: 'touch-places', budget: 200, features: ['touch-places'] },
+  // Split out of `touch` for step 10c (critic C's I1; "if it goes over budget split it", owner 2026-12-09 14:23 UTC):
+  // where a control the editor moves is kept, so it is drawn under the finger when the layout is shown smaller.
+  { name: 'touch-drop', budget: 100, features: ['touch-drop'] },
   { name: 'page', budget: 550, features: ['graphics', 'page', 'top-bar', 'press-to-start'] },
   // Split out of `page` for step 6's sound (owner card D2, 2026-12-09 02:22 UTC).
   { name: 'sound', budget: 200, features: ['sound'] },

@@ -13,6 +13,7 @@ const layers = [
   'theme',
   'safe-box',
   'touch-places',
+  'touch-drop',
   'graphics',
   'page',
   'top-bar',

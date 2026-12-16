@@ -1,0 +1,27 @@
+// Where a control the layout editor moves is kept, so it is drawn where the finger put it (critic C's I1, criterion 16).
+import type { TouchPlace } from '../settings/settings.ts'
+import { type Box, type Placed, drawnBox, gridPx, moved, pauseOf, shown } from '../touch-places/places.ts'
+
+const biggest = (all: Placed[]): number => Math.max(...all.map((one) => one.place.size))
+
+/**
+ * Where control `index` is kept so it is drawn with its middle at `x`, `y`: as far again as the layout is shown smaller
+ * (`shown` draws every distance `by` times). The size it is shown at can change with the move, so a few tries, nearest
+ * wins.
+ */
+export function dropped(controls: Placed[], index: number, x: number, y: number, box: Box, grid = gridPx): TouchPlace {
+  const at = (by: number): Placed[] =>
+    controls.map((one, i) => (i === index ? { ...one, place: moved(one.place, x, y, box, grid, by) } : one))
+  const looked = (all: Placed[]): { all: Placed[]; far: number; by: number } => {
+    const drawn = shown(all, box, pauseOf(box))
+    const { left, top, right, bottom } = drawnBox(drawn[index] ?? all[index]!, box)
+    return { all, far: Math.hypot((left + right) / 2 - x, (top + bottom) / 2 - y), by: biggest(drawn) / biggest(all) }
+  }
+  let [best, by] = [looked(at(1)), looked(controls).by]
+  for (let tries = 0; tries < 3; tries += 1) {
+    const tried = looked(at(by))
+    if (tried.far < best.far) best = tried
+    by = tried.by
+  }
+  return best.all[index]?.place ?? controls[index]!.place
+}

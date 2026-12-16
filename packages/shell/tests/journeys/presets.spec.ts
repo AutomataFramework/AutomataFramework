@@ -180,3 +180,44 @@ test('six buttons with Help with buttons: none meet upright or in the 212 px box
     await box.close()
   }
 })
+
+// Critic C, I1 (criterion 16): in the 212 px box with Help with buttons on, the layout is shown a size smaller than it
+// is kept. In the editor a dragged button is still drawn under the finger, and a move button still moves it 8 px.
+test('six buttons with Help with buttons in the 212 px box, shown smaller: a dragged Dash is drawn under the finger; Right moves it 8 px', async ({
+  page,
+  served,
+}) => {
+  const box = await framed(served.built, { controlsBanner: true, topBar: {} }, { start: 'own', actions: sixButtons })
+  try {
+    await page.setViewportSize({ width: 640, height: 360 })
+    await open(page, box.url, '?touch')
+    await helpWithButtons(page)
+    await page.evaluate(() => {
+      for (const e of ['skip', 'settings', 'controls', 'move-controls']) window['__automata'].send(e)
+    })
+    await screenIs(page, 'move-controls')
+    const dash = page.locator('button.pad').nth(3)
+    const width = async (): Promise<number> => Math.round((await dash.boundingBox())?.width ?? 0)
+    const middle = async (): Promise<[number, number]> => {
+      const at = (await dash.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 }
+      return [at.x + at.width / 2, at.y + at.height / 2]
+    }
+    // Shown a size smaller than kept (1.25, 100 px): the box holds the grown layout only a size down.
+    const [, , , keptDash] = (await keptSettings(page)).touch as { size: number }[]
+    expect([keptDash?.size, await width()]).toEqual([1.25, 80])
+    // Dragged one grid step to the right: drawn where the finger let go, at whatever size the layout is shown then.
+    const [fromX, fromY] = await middle()
+    const [toX, toY] = [fromX + 8, fromY]
+    await page.mouse.move(fromX, fromY)
+    await page.mouse.down()
+    await page.mouse.move(toX, toY, { steps: 5 })
+    await page.mouse.up()
+    const [atX, atY] = await middle()
+    expect(Math.hypot(atX - toX, atY - toY)).toBeLessThanOrEqual(4)
+    await page.getByRole('button', { name: /: Right$/ }).click()
+    const [pushedX, pushedY] = await middle()
+    expect([Math.round(pushedX - atX), Math.round(pushedY - atY)]).toEqual([8, 0])
+  } finally {
+    await box.close()
+  }
+})

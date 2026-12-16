@@ -6,13 +6,13 @@ import {
   type Box,
   type BoxShape,
   drawnBox,
-  moved,
   pauseOf,
   placesFor,
   resized,
   shown as shownAt,
   touchActions,
 } from '../touch-places/places.ts'
+import { dropped } from '../touch-drop/dropped.ts'
 import { createDraft } from './draft.ts'
 
 type TouchSetting = {
@@ -77,12 +77,17 @@ export function createTouchState(
       place: at[index] ?? { from: 'right' as const, across: 0, up: 0, size: 1 },
     }))
   })
-  /** A kept place moved so its middle is at `x`, `y` (px in the box), on the editor's grid. */
+  const drawn = computed([controls, box], (kept, now) => {
+    if (now.width === 0) return kept
+    const fitted = shownAt(kept, now, pauseOf(now))
+    return kept.map((control, at) => ({ ...control, place: fitted[at]?.place ?? control.place }))
+  })
+  /** A kept place moved so it is drawn with its middle at `x`, `y` (px in the box), on the editor's grid. */
   const move = (index: number, x: number, y: number, grid?: number): void =>
-    change(index, (place) => moved(place, x, y, box.get(), grid))
-  /** A kept place moved exactly `dx`, `dy` px from where it is drawn when kept as it is (a move button). */
+    change(index, () => dropped(controls.get(), index, x, y, box.get(), grid))
+  /** A kept place moved so what is drawn moves exactly `dx`, `dy` px (a move button). */
   const nudge = (index: number, dx: number, dy: number): void => {
-    const control = controls.get()[index]
+    const control = drawn.get()[index]
     if (!control) return
     const { left, top, right, bottom } = drawnBox(control, box.get())
     move(index, (left + right) / 2 + dx, (top + bottom) / 2 + dy, 1)
@@ -97,11 +102,7 @@ export function createTouchState(
     /** The places kept (or drafted in the editor), each with its control. */
     controls,
     /** What is drawn, in play and in the editor: the kept layout at the biggest size that fits the box. */
-    drawn: computed([controls, box], (kept, now) => {
-      if (now.width === 0) return kept
-      const fitted = shownAt(kept, now, pauseOf(now))
-      return kept.map((control, at) => ({ ...control, place: fitted[at]?.place ?? control.place }))
-    }),
+    drawn,
     move: (index: number, x: number, y: number): void => move(index, x, y),
     nudge,
     resize: (index: number, by: number): void => change(index, (place) => resized(place, by)),

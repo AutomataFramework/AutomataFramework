@@ -98,11 +98,12 @@ export function drawnBox(control: Placed, box: Box): Rect {
 
 /**
  * A place moved so its middle is at `x`, `y` (px in the box), on a grid from its corner: 8 px for a drag, whole px
- * for a move button's push. Past the middle of the box it belongs to the other side.
+ * for a move button's push. Past the middle of the box it belongs to the other side. Drawn `by` times its distances
+ * (a layout shown smaller), it is kept that much farther, so it is drawn at `x`, `y`.
  */
-export function moved(place: TouchPlace, x: number, y: number, box: Box, grid = gridPx): TouchPlace {
+export function moved(place: TouchPlace, x: number, y: number, box: Box, grid = gridPx, by = 1): TouchPlace {
   const from = x < box.width / 2 ? 'left' : 'right'
-  const onGrid = (n: number): number => Math.max(0, Math.round(n / grid) * grid)
+  const onGrid = (n: number): number => Math.max(0, Math.round(n / by / grid) * grid)
   return { ...place, from, across: onGrid(from === 'left' ? x : box.width - x), up: onGrid(box.height - y) }
 }
 

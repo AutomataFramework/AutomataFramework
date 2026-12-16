@@ -1,4 +1,4 @@
-- Task: S10a-1c (the refactor onto the helpers; owns draft PR #242), T10 and T11 for every file that is not B's.
-- Last commit: (this commit) tests/clamps.test.ts and the clamps, step rate and lengths moved in core, 2d, starter, test game, shell.
-- Next: critic A's audits cherry-picked; journeys; after B's report: Hud.svelte, played.ts, places.ts, action-hints/place.ts keep.
-- Open decisions: the starter's square now stops on the finger (moveToward2D) instead of shaking up to 3 px around it.
+- Task: S10a-1c (the refactor onto the helpers; owns draft PR #242), T11's one clock and the starter's finger test.
+- Last commit: (this commit) parts/clock.ts used by parts.ts and flow/timed.ts, one hand clock in tests/lib; starter.test.ts finger case.
+- Next: after B's report: Hud.svelte, played.ts, places.ts clamps and step rate, sign.ts clock; then T12 and the body.
+- Open decisions: none (lead OK'd the starter's square stopping on the finger; to be named in the body).

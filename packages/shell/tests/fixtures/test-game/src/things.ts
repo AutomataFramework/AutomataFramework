@@ -97,7 +97,8 @@ export function withThings<GameState>(game: Game<GameState>, search: string): Ga
   const both = game as unknown as Game<Both>
   return {
     ...both,
-    init: (start) => ({ ...both.init(start), used: [], lit: 0, reach: '' }),
+    // A minute to play, so a journey that does every action by every control ends before the round does.
+    init: (start) => ({ ...both.init(start), used: [], lit: 0, reach: '', ticksLeft: 3600, seconds: 60 }),
     systems: {
       ...both.systems,
       update: [...(both.systems?.update ?? []), set('things', [use], { after: 'move' })],

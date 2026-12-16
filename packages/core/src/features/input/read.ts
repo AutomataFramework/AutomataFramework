@@ -76,9 +76,15 @@ export function readInputs(controls: Controls, bindings: Bindings[], given: Part
   const keysHeldOver = new Set<string>()
   let used: 'touch' | 'pad' | 'keys' | 'mouse' = 'keys'
   let padBusy = false
+  let playing = false
 
   const onDown = (event: Event): void => {
-    const code = (event as KeyboardEvent).code
+    const { code, ctrlKey, metaKey, altKey } = event as KeyboardEvent
+    // In play a game's own key is the game's: Tab as `next` must not move the page's focus too, which would pause
+    // the game. The bindings are read here, so a remap counts at once; a shortcut with Control, Command or Alt, and
+    // every key on a screen, stay the browser's.
+    const bound = (): boolean => bindings.some((own) => Object.values(own.keys).some((codes) => codes.includes(code)))
+    if (playing && !ctrlKey && !metaKey && !altKey && bound()) event.preventDefault()
     // A held key repeats its keydown: only the first one is a press, so a key held from play is not a menu's press.
     if (held.has(code)) return
     held.add(code)
@@ -196,6 +202,10 @@ export function readInputs(controls: Controls, bindings: Bindings[], given: Part
       keysPending.clear()
       touchPending.clear()
       mouse.next()
+    },
+    /** The shell says when play shows (true) and when a screen does (false, as at the start): see `onDown`. */
+    inPlay(on: boolean): void {
+      playing = on
     },
     /** Which kind of control was used last, so the game can show the right buttons. */
     lastUsed: (): 'touch' | 'pad' | 'keys' | 'mouse' => used,

@@ -343,7 +343,7 @@ async function begin<GameState>(
   const fullscreen = createFullscreen(box)
   setup.events.on('send', (event) => event === 'fullscreen' && fullscreen.toggle())
   // Under "Click to try" nothing is asked yet, the turn-sideways card included.
-  const sideways = watchSideways(manifest.size, page.turnSideways !== false, page.pressToStart === true)
+  const sideways = watchSideways(manifest, page.turnSideways !== false, page.pressToStart === true)
   // What lands on the controls banner is not a use of a device, nor a waiting action's new key.
   const banner = page.controlsBanner === true ? bannerHolder() : undefined
   const onStrip = (event: Event): boolean => banner?.onStrip(event) === true

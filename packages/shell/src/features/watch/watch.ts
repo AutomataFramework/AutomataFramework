@@ -3,10 +3,6 @@ import type { createNavigator } from '../navigate/navigate.ts'
 import type { Viewer } from '../replay/viewer.ts'
 import type { Settings } from '../settings/settings.ts'
 import { speedOf } from '../speed/speed.ts'
-import type { ReadableAtom } from 'nanostores'
-import type { SafeBox } from '../safe-box/safe-box.ts'
-
-import { type Placed, thumbRoom } from '../touch-places/places.ts'
 
 /**
  * The page's side of a replay: the speed the game runs at (`speedOf`, read by the loop and the test API), what the

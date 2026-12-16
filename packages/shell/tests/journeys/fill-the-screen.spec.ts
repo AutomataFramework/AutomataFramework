@@ -348,7 +348,13 @@ test('10c case 2: with a pixel-art theme the scale is a whole number and the can
       // oxlint-disable-next-line no-await-in-loop
       const box = await boxOf(page, '[data-automata=box]')
       expect(Number.isInteger(seen.scale) || seen.scale < 1, `${way.name}: scale ${seen.scale}`).toBe(true)
-      expect(seen.canvas).toEqual(box)
+      // Pixel art keeps its pixels on whole steps, so its canvas may start a game pixel early: the box clips it.
+      const covers =
+        seen.canvas.left <= box.left + 0.5 &&
+        seen.canvas.top <= box.top + 0.5 &&
+        seen.canvas.left + seen.canvas.width >= box.left + box.width - 0.5 &&
+        seen.canvas.top + seen.canvas.height >= box.top + box.height - 0.5
+      expect(covers, `${way.name}: the canvas ${JSON.stringify(seen.canvas)} covers the box`).toBe(true)
     }
   } finally {
     await copy.close()

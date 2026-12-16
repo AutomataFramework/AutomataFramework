@@ -39,6 +39,8 @@ type Stage = {
   pointAt(x: number, y: number): [number, number]
   timeUpdate(ms: number): void
   draw<GameState>(game: Game<GameState>, state: State<GameState>): void
+  /** The part always seen, in the canvas's own pixels: all a save's picture shows (step 10c). */
+  seen(): { left: number; top: number; width: number; height: number }
 }
 
 /**
@@ -147,7 +149,7 @@ export function createSession<GameState>(options: {
   const picture =
     options.picture ??
     ((draw: () => void): string | undefined => {
-      const taken = takePicture(stage.canvas, draw)
+      const taken = takePicture(stage.canvas, draw, undefined, stage.seen())
       if (taken === undefined && !warned) {
         warned = true
         const renderer = provide(own, () => {

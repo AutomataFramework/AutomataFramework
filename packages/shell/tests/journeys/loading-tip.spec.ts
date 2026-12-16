@@ -2,9 +2,11 @@
 // the player's language, once the page file is read; a tip adds no wait, and a game with no tips looks as it did.
 import type { Page } from '@playwright/test'
 import { answerStartup, expect, framed, screenIs, test } from '../lib/fixture.ts'
+import { builtWithSix, closeSix, shellWords } from '../lib/six-languages.ts'
 
 const english = ['Stars near the edges are worth the trip.', 'You can pause any time.']
 const spanish = ['Las estrellas cerca de los bordes valen el viaje.', 'Puedes pausar cuando quieras.']
+const japanese = /^(端の近くのスターは取りに行く価値があります。|いつでも一時停止できます。)$/
 
 /** Holds the game's sounds until `letGo`, so the loading screen stays up long enough to be read. */
 async function holdSounds(page: Page): Promise<() => void> {
@@ -63,6 +65,23 @@ test('a game that lists no tips shows the bar alone, as before', async ({ page, 
   letGo()
   await copy.close()
 })
+
+// Design round I1: a language whose words come in a later file (Japanese, Chinese, Korean) still gets its own word for
+// "Loading" once those words are in, and the tip the player is reading stays the same one.
+test('a Japanese player: "Loading" and the tip turn Japanese once the words are in', async ({ page }) => {
+  const copy = await framed((await builtWithSix()).built, { loadingTips: ['tipEdges', 'tipPause'] }, { start: 'own' })
+  await page.addInitScript((kept) => localStorage.setItem('automata:test-game:settings', JSON.stringify(kept)), {
+    language: 'ja',
+    languagePicked: true,
+  })
+  const letGo = await holdSounds(page)
+  await page.goto(copy.url)
+  await expect(page.locator('.automata-loading p').first()).toHaveText(shellWords('ja')['loading'] ?? 'loading')
+  await expect(page.locator('.automata-loading .tip')).toHaveText(japanese)
+  letGo()
+  await copy.close()
+})
+test.afterAll(closeSix)
 
 // Critic A, I2 and I3: "Loading" speaks the player's language, as the tip does, and Bigger text grows both.
 test('a Spanish player at the biggest text, on an English device: the whole screen is Spanish and bigger', async ({

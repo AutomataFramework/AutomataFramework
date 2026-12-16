@@ -164,3 +164,32 @@ test('text that is not a save is refused with a plain sentence and the slot keep
   }
   expect(store.get('automata:my-game:save:1')).toBe(before)
 })
+
+// Step 10, criterion 1: why a slot cannot be read, one row per reason, each with the text that makes it.
+test('stateOf says empty, reads, newer or damaged, and an unknown slot is empty', () => {
+  const good = createSaves(memory(), 'my-game', clock)
+  good.write('1', state('mine'))
+  const saved = JSON.parse(good.exportSlot('1')) as Record<string, unknown>
+  const other = createSaves(memory(), 'other-game', clock)
+  other.write('1', state('theirs'))
+  const table: [string, string | null, 'empty' | 'reads' | 'newer' | 'damaged'][] = [
+    ['nothing stored', null, 'empty'],
+    ['a save this game wrote', JSON.stringify(saved), 'reads'],
+    ['a newer version of the game', JSON.stringify({ ...saved, version: 999 }), 'newer'],
+    ['a newer save file format', JSON.stringify({ ...saved, format: 2 }), 'newer'],
+    ['a newer version that changed the shape', JSON.stringify({ ...saved, version: 9, state: {} }), 'newer'],
+    ['a format that is not a whole number (core critic, N2)', JSON.stringify({ ...saved, format: 1.5 }), 'damaged'],
+    ['a version that is not a whole number', JSON.stringify({ ...saved, version: 1.5, state: {} }), 'damaged'],
+    ['text that is not JSON', '{"format": 1, "stat', 'damaged'],
+    ['JSON that is not a save', '{"hello": 1}', 'damaged'],
+    ['a save file with no state', JSON.stringify({ format: 1, game: 'my-game', state: 5 }), 'damaged'],
+    ["another game's save", other.exportSlot('1'), 'damaged'],
+    ['a format with no step up', JSON.stringify({ ...saved, format: 0 }), 'damaged'],
+  ]
+  for (const [why, text, expected] of table) {
+    const store = memory()
+    if (text !== null) store.set('automata:my-game:save:auto', text)
+    expect([why, createSaves(store, 'my-game', clock).stateOf('auto')]).toEqual([why, expected])
+  }
+  for (const slot of ['9', '', '../1']) expect(good.stateOf(slot)).toBe('empty')
+})

@@ -9,6 +9,8 @@
 /** @typedef {{}} ArrowsInputs */
 /** @typedef {{ save: NonNullable<unknown> }} Askdelete1Inputs */
 /** @typedef {{}} Askdeletebody2Inputs */
+/** @typedef {{ save: NonNullable<unknown> }} Askearlier1Inputs */
+/** @typedef {{ when: NonNullable<unknown> }} Askearlierbody2Inputs */
 /** @typedef {{}} Askleave1Inputs */
 /** @typedef {{ save: NonNullable<unknown> }} Askload1Inputs */
 /** @typedef {{}} Askmainmenu2Inputs */
@@ -46,6 +48,7 @@
 /** @typedef {{}} Devicepad1Inputs */
 /** @typedef {{}} Devicetouch1Inputs */
 /** @typedef {{}} DoneInputs */
+/** @typedef {{}} Earliersavekept2Inputs */
 /** @typedef {{}} EffectsInputs */
 /** @typedef {{}} EmptyInputs */
 /** @typedef {{}} Episodecomingsoon2Inputs */
@@ -108,6 +111,7 @@
 /** @typedef {{}} Leftstickup2Inputs */
 /** @typedef {{}} LessInputs */
 /** @typedef {{}} LoadInputs */
+/** @typedef {{}} Loadearlier1Inputs */
 /** @typedef {{}} LoadingInputs */
 /** @typedef {{}} LoseInputs */
 /** @typedef {{}} Mainmenu1Inputs */
@@ -136,6 +140,7 @@
 /** @typedef {{}} Nextlayout1Inputs */
 /** @typedef {{}} Nographicscard2Inputs */
 /** @typedef {{}} Nomoreepisodes2Inputs */
+/** @typedef {{}} Notnow1Inputs */
 /** @typedef {{}} Notsavedbody2Inputs */
 /** @typedef {{}} Nothingsaved1Inputs */
 /** @typedef {{ action: NonNullable<unknown>, input: NonNullable<unknown> }} Nowon1Inputs */
@@ -203,6 +208,7 @@
 /** @typedef {{ action: NonNullable<unknown> }} Rowback1Inputs */
 /** @typedef {{}} SaveInputs */
 /** @typedef {{}} Savebroughtin2Inputs */
+/** @typedef {{}} Savedamaged1Inputs */
 /** @typedef {{}} Savenotread2Inputs */
 /** @typedef {{}} Saveoverit2Inputs */
 /** @typedef {{}} Savepicture1Inputs */
@@ -298,6 +304,14 @@ export const askdelete1 = /** @type {(inputs: Askdelete1Inputs) => LocalizedStri
 
 export const askdeletebody2 = /** @type {(inputs: Askdeletebody2Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`You can't get it back.`)
+};
+
+export const askearlier1 = /** @type {(inputs: Askearlier1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.save} is damaged`)
+};
+
+export const askearlierbody2 = /** @type {(inputs: Askearlierbody2Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Load the save from before it? Saved ${i?.when}`)
 };
 
 export const askleave1 = /** @type {(inputs: Askleave1Inputs) => LocalizedString} */ () => {
@@ -446,6 +460,10 @@ export const devicetouch1 = /** @type {(inputs: Devicetouch1Inputs) => Localized
 
 export const done = /** @type {(inputs: DoneInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Done`)
+};
+
+export const earliersavekept2 = /** @type {(inputs: Earliersavekept2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`An earlier save is kept.`)
 };
 
 export const effects = /** @type {(inputs: EffectsInputs) => LocalizedString} */ () => {
@@ -696,6 +714,10 @@ export const load = /** @type {(inputs: LoadInputs) => LocalizedString} */ () =>
 	return /** @type {LocalizedString} */ (`Load`)
 };
 
+export const loadearlier1 = /** @type {(inputs: Loadearlier1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Load the earlier save`)
+};
+
 export const loading = /** @type {(inputs: LoadingInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Loading`)
 };
@@ -806,6 +828,10 @@ export const nographicscard2 = /** @type {(inputs: Nographicscard2Inputs) => Loc
 
 export const nomoreepisodes2 = /** @type {(inputs: Nomoreepisodes2Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`That's every episode for now. Thanks for playing!`)
+};
+
+export const notnow1 = /** @type {(inputs: Notnow1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Not now`)
 };
 
 export const notsavedbody2 = /** @type {(inputs: Notsavedbody2Inputs) => LocalizedString} */ () => {
@@ -1074,6 +1100,10 @@ export const save = /** @type {(inputs: SaveInputs) => LocalizedString} */ () =>
 
 export const savebroughtin2 = /** @type {(inputs: Savebroughtin2Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Your save is here now.`)
+};
+
+export const savedamaged1 = /** @type {(inputs: Savedamaged1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This save is damaged.`)
 };
 
 export const savenotread2 = /** @type {(inputs: Savenotread2Inputs) => LocalizedString} */ () => {

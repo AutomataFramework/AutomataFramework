@@ -3,9 +3,12 @@ import { type Problem, type Result, fail, ok } from '../../lib/result.ts'
 import { problem } from '../content/problems.ts'
 import type { State } from '../game/game.ts'
 import { type Serialized, restoreState, serialize } from '../game/serialize.ts'
-import { upgrade } from '../upgrade/upgrade.ts'
+import { newest, upgrade } from '../upgrade/upgrade.ts'
+import { type Earlier, type SlotState, createEarlier } from './earlier.ts'
 import { keptPicture, keptPlayed } from './picture.ts'
-import { moveForward, moveSaveForward } from './version.ts'
+import { moveForward, moveSaveForward, newerVersion } from './version.ts'
+
+export type { Earlier, SlotState } from './earlier.ts'
 
 /** Where saves go. The browser's version is `browserStore` in `@automataframework/core/browser`. */
 export type KeyValue = {
@@ -42,6 +45,8 @@ const fileSchema = z.looseObject({
   picture: z.unknown().optional(),
 })
 type SaveFile = z.infer<typeof fileSchema>
+/** A parse that failed says whether the save is from a newer version (kept for an update) or damaged. */
+type Parsed = { ok: true; value: SaveFile } | { ok: false; problems: Problem[]; newer: boolean }
 
 const cannotKeep = (): Problem[] => [
   problem(
@@ -52,8 +57,17 @@ const cannotKeep = (): Problem[] => [
   ),
 ]
 
+const refused = (where: string, message: string, fix: string): Parsed => ({
+  ok: false,
+  problems: [problem(where, 1, message, fix)],
+  newer: false,
+})
+
 const known = (slot: string): boolean => (slots as readonly string[]).includes(slot)
 const label = (slot: string): string => `save slot ${slot}`
+
+const damaged = (slot: string): Parsed =>
+  refused(label(slot), 'This save is damaged and cannot be read.', 'Pick another save, or start a new game.')
 
 const noSlot = (slot: string): Result<never> =>
   fail([problem(label(slot), 1, `There is no save slot "${slot}".`, `Use one of: ${slots.join(', ')}.`)])
@@ -90,53 +104,70 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number, 
     }
   }
 
-  /** Text to a checked save file for this game, or one plain problem. */
-  function parse(slot: string, text: string): Result<SaveFile> {
+  /**
+   * Text to a checked save file for this game, or one plain problem that says whether it is newer or damaged. A
+   * version step that throws makes the save damaged: no read, list or question ever throws on a save's account.
+   */
+  function parse(slot: string, text: string): Parsed {
+    try {
+      return parseWhole(slot, text)
+    } catch {
+      return damaged(slot)
+    }
+  }
+
+  function parseWhole(slot: string, text: string): Parsed {
     const where = label(slot)
     let json: unknown
     try {
       json = JSON.parse(text)
     } catch {
-      return fail([
-        problem(where, 1, 'This save is damaged and cannot be read.', 'Pick another save, or start a new game.'),
-      ])
+      return damaged(slot)
     }
     const upgraded = upgrade('save', json)
-    if (!upgraded.ok) return upgraded
+    if (!upgraded.ok) {
+      const format = (json as { format?: unknown } | null)?.format
+      return { ...upgraded, newer: Number.isInteger(format) && (format as number) > newest('save') }
+    }
+    // A newer version of this game may have changed what a save holds, so it is newer before its shape is checked.
+    const { game: savedFor, version: savedAt } = upgraded.value as { game?: unknown; version?: unknown }
+    if (savedFor === gameId && Number.isInteger(savedAt) && (savedAt as number) > version)
+      return { ...newerVersion(where), newer: true }
     const checked = fileSchema.safeParse(upgraded.value)
     if (!checked.success)
-      return fail([
-        problem(where, 1, 'This is not a save this game can read.', 'Pick another save, or start a new game.'),
-      ])
+      return refused(where, 'This is not a save this game can read.', 'Pick another save, or start a new game.')
     if (checked.data.game !== gameId)
-      return fail([problem(where, 1, 'This save is from another game.', 'Import a save made by this game.')])
+      return refused(where, 'This save is from another game.', 'Import a save made by this game.')
     // A save from a newer version fails here, so `list`, `read` and `importInto` all leave it out alike.
     const was = checked.data.version ?? 1
     const { game: savedGame, entities } = checked.data.state
     const moved = moveSaveForward(gameId, { game: savedGame, entities: entities ?? [] }, was, version, where)
-    if (!moved.ok) return moved
+    if (!moved.ok) return { ...moved, newer: true }
     const carried =
       checked.data.carried === undefined
         ? ok(undefined)
         : moveForward(gameId, 'carry', checked.data.carried, was, version, where)
-    if (!carried.ok) return carried
+    if (!carried.ok) return { ...carried, newer: true }
     // The file is now at the running version, so a save brought in and kept is never moved forward twice.
     const { version: _was, carried: _carried, played: rawPlayed, picture: rawPicture, ...rest } = checked.data
     // What a file holds is checked here, on the way in, so a bad play time or picture is dropped and the save reads.
     const played = keptPlayed(rawPlayed)
     const picture = keptPicture(rawPicture)
-    return ok({
-      ...rest,
-      ...(version === 1 ? {} : { version }),
-      ...(carried.value === undefined ? {} : { carried: carried.value }),
-      ...(played === undefined ? {} : { played }),
-      ...(picture === undefined ? {} : { picture }),
-      // A save at the running version keeps its entities as they were, absent when absent.
-      state:
-        was === version
-          ? checked.data.state
-          : { ...checked.data.state, game: moved.value.game, entities: moved.value.entities },
-    })
+    return {
+      ok: true,
+      value: {
+        ...rest,
+        ...(version === 1 ? {} : { version }),
+        ...(carried.value === undefined ? {} : { carried: carried.value }),
+        ...(played === undefined ? {} : { played }),
+        ...(picture === undefined ? {} : { picture }),
+        // A save at the running version keeps its entities as they were, absent when absent.
+        state:
+          was === version
+            ? checked.data.state
+            : { ...checked.data.state, game: moved.value.game, entities: moved.value.entities },
+      },
+    }
   }
 
   function put(slot: string, file: SaveFile): Result<true> {
@@ -148,12 +179,56 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number, 
     }
   }
 
-  /** Writes `file`; when the device refuses it, tries once more without its picture, which is most of its size. */
+  const stateOf = (slot: string): SlotState => {
+    const text = known(slot) ? stored(slot) : null
+    if (text === null) return 'empty'
+    const file = parse(slot, text)
+    if (file.ok) return 'reads'
+    return file.newer ? 'newer' : 'damaged'
+  }
+
+  const earlier = createEarlier({
+    keyOf,
+    get: (key) => store.get(key),
+    set: (key, value) => store.set(key, value),
+    remove: (key) => store.remove(key),
+    stateOf,
+    about(slot, text): Earlier | undefined {
+      const file = parse(slot, text)
+      if (!file.ok) return undefined
+      return {
+        savedAt: file.value.savedAt,
+        tick: file.value.tick,
+        played: keptPlayed(file.value.played) ?? file.value.tick,
+      }
+    },
+    cannotKeep,
+  })
+
+  /**
+   * Writes `file`, the slot's present save moved first to its earlier key when it reads (one read of the slot); when
+   * the device refuses the new save, tries once more without its picture, which is most of its size.
+   */
   function keep(slot: string, file: SaveFile): Result<true> {
+    const present = stored(slot)
+    earlier.keep(slot, present, present !== null && parse(slot, present).ok)
     const first = put(slot, file)
     if (first.ok || file.picture === undefined) return first
     const { picture: _picture, ...plain } = file
     return put(slot, plain)
+  }
+
+  function list(): { slot: string; savedAt: number; tick: number; played: number; picture?: string }[] {
+    return slots.flatMap((slot) => {
+      const text = stored(slot)
+      const file = text === null ? undefined : parse(slot, text)
+      if (!file?.ok) return []
+      const { savedAt, tick, played, picture } = file.value
+      const kept = keptPicture(picture)
+      return [
+        { slot, savedAt, tick, played: keptPlayed(played) ?? tick, ...(kept === undefined ? {} : { picture: kept }) },
+      ]
+    })
   }
 
   return {
@@ -161,18 +236,26 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number, 
      * The slots that hold a save that can be read, in slot order, with each one's play time in ticks and its picture
      * when it has one. A damaged one is left out.
      */
-    list(): { slot: string; savedAt: number; tick: number; played: number; picture?: string }[] {
+    list,
+    /** Why the slot's newest save cannot be read (`'newer'` or `'damaged'`), or `'reads'`, or `'empty'`. */
+    stateOf,
+    /** The save before the newest, offered only when the newest is damaged and that one reads. */
+    earlierOf: earlier.earlierOf,
+    /**
+     * What can be played: `list()`, and for each slot whose newest is damaged with an earlier save that reads, a row
+     * with that save's details and `earlier: true` (no picture), in slot order.
+     */
+    playable(): { slot: string; savedAt: number; tick: number; played: number; picture?: string; earlier?: true }[] {
+      const reading = list()
       return slots.flatMap((slot) => {
-        const text = stored(slot)
-        const file = text === null ? undefined : parse(slot, text)
-        if (!file?.ok) return []
-        const { savedAt, tick, played, picture } = file.value
-        const kept = keptPicture(picture)
-        return [
-          { slot, savedAt, tick, played: keptPlayed(played) ?? tick, ...(kept === undefined ? {} : { picture: kept }) },
-        ]
+        const row = reading.find((each) => each.slot === slot)
+        if (row) return [row]
+        const before = earlier.earlierOf(slot)
+        return before ? [{ slot, ...before, earlier: true as const }] : []
       })
     },
+    /** Puts the earlier save back over a damaged newest; one plain problem, changing nothing, when it cannot. */
+    restoreEarlier: (slot: string): Result<true> => (known(slot) ? earlier.restore(slot) : noSlot(slot)),
     /**
      * `about` is the episode being played and what it started with, the ticks played in all, and a picture of the game
      * (`keptPicture` checks it; one that fails is left out). Version 1 and anything not given are left out of the file,
@@ -234,10 +317,11 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number, 
       const file = parse(slot, text)
       return file.ok ? keep(slot, { ...file.value, id: `${gameId}-${slot}` }) : file
     },
-    /** Empties `slot`, and only it. An empty slot is fine; an unknown one, or a store that fails, is a plain problem. */
+    /** Empties `slot` and its earlier save, and only them. An empty slot is fine; an unknown one, or a store that fails, is a plain problem. */
     remove(slot: string): Result<true> {
       if (!known(slot)) return noSlot(slot)
       try {
+        earlier.forget(slot) // first: a store that refuses half way leaves a save with no earlier one, never the other way
         store.remove(keyOf(slot))
         return ok(true)
       } catch {

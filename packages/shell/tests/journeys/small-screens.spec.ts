@@ -751,3 +751,29 @@ for (const size of [computerFramed, upright, sidewaysPlain, framedBox])
           await copy?.close()
         }
       })
+
+// Step 10, review I1: in the example's 212 px box at Bigger text 2 with the letters, a short list still says there is
+// more below it: its foot fades in a small band (0.44em; review I4), since a touch screen's scroll bar is hidden.
+test('10-cue: in the framed 212 px box at Bigger text 2 with the letters, Settings says more is below', async ({
+  page,
+  served,
+}) => {
+  await keep(page, { language: 'en', textSize: 2, readableFont: true })
+  const copy = await opened(page, served, framedBox)
+  await send(page, 'skip')
+  await send(page, 'settings')
+  await screenIs(page, 'settings')
+  await frames(page, 3)
+  const list = await page.locator('.automata-shell .view .items').evaluate((node) => {
+    const style = getComputedStyle(node)
+    return {
+      hidden: node.scrollHeight - node.clientHeight,
+      mask: style.maskImage === 'none' ? style.webkitMaskImage : style.maskImage,
+      band: style.getPropertyValue('--fade').trim(),
+    }
+  })
+  expect(list.hidden, 'rows are hidden below').toBeGreaterThan(6)
+  expect(list.mask, 'the foot fades').toMatch(/(rgba\(0, 0, 0, 0\)|transparent)\)$/)
+  expect(parseFloat(list.band), 'a 0.44em band').toBe(0.44)
+  await copy?.close()
+})

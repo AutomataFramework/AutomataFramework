@@ -3,6 +3,7 @@ import {
   exportName,
   importSlot,
   mainSaveSlot,
+  plays,
   savedWhen,
   saveSlots,
   savesInOrder,
@@ -72,4 +73,40 @@ test('a save this game cannot read is listed after the saves it can, and before 
     'auto',
     '3',
   ])
+})
+
+// Step 10, criterion 5: one rule, `plays`, decides the order, the main card and what can be pressed.
+const newer = { slot: '1', empty: false, unread: true, savedAt: 0, values: [] }
+const kept = (slot: string, savedAt: number) => ({ ...row(slot, savedAt), damaged: true, earlier: true })
+const broken = (slot: string) => ({ slot, empty: false, damaged: true, savedAt: 0, values: [] })
+
+test('plays: a save that reads, or a damaged one with an earlier save; never empty, newer or damaged alone', () => {
+  expect(plays(row('2', 4))).toBe(true)
+  expect(plays(kept('auto', 3))).toBe(true)
+  expect(plays(row('2', 0))).toBe(false)
+  expect(plays(newer)).toBe(false)
+  expect(plays(broken('3'))).toBe(false)
+})
+
+test('a damaged save with an earlier one sorts by that save among the saves that play; the rest after them', () => {
+  const rows = [kept('2', 9), newer, broken('3'), row('auto', 0)]
+  expect(savesInOrder(rows).map((r) => r.slot)).toEqual(['2', '1', '3', 'auto'])
+  expect(savesInOrder([row('auto', 5), kept('1', 2), row('2', 4), broken('3')]).map((r) => r.slot)).toEqual([
+    'auto',
+    '2',
+    '1',
+    '3',
+  ])
+})
+
+test('"Save your game" may point at a damaged slot, the one with nothing earlier first, never at a newer one', () => {
+  expect(mainSaveSlot([row('auto', 1), newer, row('2', 3), broken('3')])).toBe('3')
+  expect(mainSaveSlot([row('auto', 1), newer, row('2', 3), kept('3', 2)])).toBe('3')
+  expect(mainSaveSlot([row('auto', 1), newer, row('2', 3), kept('3', 5)])).toBe('2')
+})
+
+test('a save brought in never goes over a damaged slot or a newer one', () => {
+  expect(importSlot([row('auto', 0), newer, broken('2'), row('3', 8)])).toBe('3')
+  expect(importSlot([row('auto', 0), newer, kept('2', 1), broken('3')])).toBeUndefined()
+  expect(importSlot([row('auto', 0), row('1', 0), broken('2'), row('3', 8)])).toBe('1')
 })

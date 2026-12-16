@@ -24,7 +24,7 @@ import { readInputs, startLoop } from '@automataframework/core/browser'
 import { rendererName2D } from '@automataframework/2d'
 import { atom } from 'nanostores'
 import type { Events } from '../bus/bus.ts'
-import { takePicture } from '../saves-screen/picture.ts'
+import { takePicture } from '../save-picture/picture.ts'
 import { keepRounds } from '../round/round.ts'
 import { watchPointer } from '../pointer/pointer.ts'
 import { firstOpen } from '../preload/guess.ts'
@@ -116,7 +116,8 @@ export function createSession<GameState>(options: {
     return kept
   }
   const unready = (): void => void (ready && ([ready, current] = [undefined, begin(1)]))
-  const newest = (): string | undefined => saves.list().toSorted((a, b) => b.savedAt - a.savedAt)[0]?.slot
+  // A damaged save with an earlier one counts, by that save's time: Continue then offers it (step 10).
+  const newest = (): string | undefined => saves.playable().toSorted((a, b) => b.savedAt - a.savedAt)[0]?.slot
   const nextOpen = () => {
     const next = run && episode !== undefined ? nextAfter(run.file, episode) : undefined
     return next && run && isOpen(run.edition, next) ? next : undefined
@@ -132,14 +133,14 @@ export function createSession<GameState>(options: {
   // Ticks played in this playthrough: one per step that ran, so time on a menu or on pause is not play. It travels
   // with the save, never in the state, so the hash and every replay stay as they are.
   let played = 0
-  const hasSave = atom(saves.list().length > 0)
+  const hasSave = atom(saves.playable().length > 0)
   const savesChanged = atom(0)
   /** True when no step has run since the last save, by hand or by itself: leaving play then loses nothing. */
   const playSaved = atom(true)
   /** True when the last save could not be kept: the pause screen says so. */
   const cannotKeep = atom(false)
   const refreshSaves = (): void => {
-    hasSave.set(saves.list().length > 0)
+    hasSave.set(saves.playable().length > 0)
     savesChanged.set(savesChanged.get() + 1)
   }
   let warned = false
@@ -282,11 +283,10 @@ export function createSession<GameState>(options: {
     save,
     /**
      * Saves the game as it is into one of Save 1 to 3, by the player's hand. A slot holding a save from a newer version
-     * is never written over. True when it was kept.
+     * is never written over; a damaged one may be. True when it was kept.
      */
     saveInto(which: string): boolean {
-      const readable = saves.list().some((row) => row.slot === which)
-      if (!['1', '2', '3'].includes(which) || (saves.exportSlot(which) !== '' && !readable)) return false
+      if (!['1', '2', '3'].includes(which) || saves.stateOf(which) === 'newer') return false
       return write(which)
     },
     /** Empties a slot, and only it; true when it is gone. */
@@ -295,8 +295,6 @@ export function createSession<GameState>(options: {
       refreshSaves()
       return gone
     },
-    /** True when the slot holds a save this game can read. */
-    reads: (which: string): boolean => saves.list().some((row) => row.slot === which),
     /** True when the slot holds something, even a save this game cannot read. */
     holds: (which: string): boolean => saves.exportSlot(which) !== '',
     /** Loads a slot into the game (its world, episode and carry too), its episode's files read first; else the problem. */

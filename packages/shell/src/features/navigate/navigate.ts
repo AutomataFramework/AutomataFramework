@@ -1,5 +1,7 @@
 import { flushSync } from 'svelte'
 import { atom } from 'nanostores'
+import type { createSaves } from '@automataframework/core'
+import { createAskFirst, earlierQuestion, viewButtons as buttonsIn } from '../ask-first/ask-first.ts'
 import type { Events } from '../bus/bus.ts'
 import { somethingWentWrong } from '../error/error.ts'
 import { type createFlow, nextEpisodeName } from '../flow/flow.ts'
@@ -29,6 +31,8 @@ export function createNavigator(options: {
   madeScreen?(name: string): Screen | undefined
   huds: Map<string, Hud>
   session: Session
+  /** The game's saves: why a slot cannot be read, and the save before a damaged one. */
+  saves: Pick<ReturnType<typeof createSaves>, 'stateOf' | 'earlierOf' | 'restoreEarlier'>
   events: Events
   root: HTMLElement
   files: { copyNewest(): void; bringIn(): void }
@@ -166,41 +170,16 @@ export function createNavigator(options: {
       flow.play()
       return true
     }
-    const [why] = read.problems
-    if (why && session.holds(which)) notice.set(`${why.message} ${why.fix}`)
+    if (session.holds(which)) tell(read.problems)
     return false
   }
+  const tell = ([why]: { message: string; fix: string }[]): void =>
+    void (why && notice.set(`${why.message} ${why.fix}`))
 
   const saveName = (slot: string): string =>
     slot === 'auto' ? options.word('autosave') : options.word('slot', { number: slot })
-  // The shell's own question showing now, if any: `ask-yes` and `ask-no` answer it at once, as they answer a flow's.
-  let asked: (() => void) | undefined
-  const viewButtons = (): HTMLElement[] => [...options.root.querySelectorAll<HTMLElement>('.view button')]
-  /** Asks first, in the shell's dialog; `go` runs only on the answer that goes on. "Keep it" is the main, safe one. */
-  function askFirst(title: string, body: string, keep: string, yes: string, go: () => void): void {
-    const buttons = [
-      { id: 'keep', label: keep, main: true },
-      { id: 'yes', label: yes },
-    ]
-    const at = viewButtons().indexOf(document.activeElement as HTMLElement)
-    asked = go
-    void options.ask({ title, body, buttons, safe: 'keep' }).then((answer) => {
-      // A "no" gives the focus back to the part that asked, once its screen is drawn again under no dialog.
-      if (answer !== 'yes') requestAnimationFrame(() => (flushSync(), viewButtons()[at]?.focus()))
-      if (asked !== go) return
-      asked = undefined
-      if (answer === 'yes') go()
-    })
-  }
-  /** Answers the shell's own question from an event; false when none is showing. */
-  function answerAsked(event: string): boolean {
-    const go = asked
-    if (!go || (event !== 'ask-yes' && event !== 'ask-no')) return false
-    asked = undefined
-    options.answer(event === 'ask-yes' ? 'yes' : 'keep')
-    if (event === 'ask-yes') go()
-    return true
-  }
+  const viewButtons = (): HTMLElement[] => buttonsIn(options.root)
+  const { askFirst, answerAsked } = createAskFirst(options)
   /** Play since the last save would be lost: a game is under way, not won or lost, and a step ran since it saved. */
   const unsaved = (): boolean => !session.playSaved.get() && session.state().outcome === null
   const cannotSave = (): void => notice.set(options.word('cannotKeepSaves'))
@@ -211,25 +190,45 @@ export function createNavigator(options: {
     return kept
   }
 
+  /**
+   * Plays a slot. A damaged one with the save before it kept asks first, in its own words, and on "Load the earlier
+   * save" puts that save back and plays it; "Not now" changes nothing. The question comes before any file is read.
+   */
+  function play(which: string): void {
+    const go = (): void => void load(which).then((ok) => ok && show())
+    const earlier = options.saves.earlierOf(which)
+    if (!earlier) return go()
+    askFirst(
+      earlierQuestion(options.word, () => saveName(which), earlier.savedAt),
+      () => {
+        const back = options.saves.restoreEarlier(which)
+        session.refreshSaves()
+        return back.ok ? go() : tell(back.problems)
+      },
+    )
+  }
+
   /** The saves list's own events: load a slot, save into one, delete one. True when the event was one of them. */
   function savesEvent(event: string): boolean {
     const [, kind, which = ''] = /^(slot|save-slot|delete-slot)-(.+)$/.exec(event) ?? []
     const named = (word: string): string => options.word(word, { save: saveName(which) })
     if (kind === 'slot') {
-      const play = (): void => void load(which).then((ok) => ok && show())
-      if (session.holds(which) && unsaved()) askFirst(named('askLoad'), 'notSavedBody', 'keepPlaying', 'load', play)
-      else play()
+      if (session.holds(which) && unsaved())
+        askFirst({ title: named('askLoad'), body: 'notSavedBody', keep: 'keepPlaying', yes: 'load' }, () => play(which))
+      else play(which)
     } else if (kind === 'save-slot') {
       if (!session.holds(which)) saveInto(which)
-      // A save from a newer version of the game is never written over: its card cannot be pressed.
-      else if (session.reads(which))
-        askFirst(named('askSaveOver'), 'askSaveOverBody', 'keepIt', 'saveOverIt', () => saveInto(which))
+      // A save from a newer version of the game is never written over: its card cannot be pressed. A damaged one may be.
+      else if (options.saves.stateOf(which) !== 'newer')
+        askFirst({ title: named('askSaveOver'), body: 'askSaveOverBody', keep: 'keepIt', yes: 'saveOverIt' }, () =>
+          saveInto(which),
+        )
     } else if (kind === 'delete-slot') {
       // Then the focus lands on the nearest card that can be pressed, below first, else on the screen's first part.
       const rows = [...options.root.querySelectorAll('.save-row')]
       const at = Math.max(0, rows.findIndex((row) => row.contains(document.activeElement)) as number)
       if (session.holds(which))
-        askFirst(named('askDelete'), 'askDeleteBody', 'keepIt', 'delete', () => {
+        askFirst({ title: named('askDelete'), body: 'askDeleteBody', keep: 'keepIt', yes: 'delete' }, () => {
           session.remove(which)
           requestAnimationFrame(() => {
             flushSync()
@@ -244,7 +243,7 @@ export function createNavigator(options: {
 
   /** Main menu while play is not saved: asks first, then leaves, answering the flow's own question if it has one. */
   function leave(): void {
-    askFirst(options.word('askLeave'), 'notSavedBody', 'keepPlaying', 'leave', () => {
+    askFirst({ title: options.word('askLeave'), body: 'notSavedBody', keep: 'keepPlaying', yes: 'leave' }, () => {
       if (!flow.send('main-menu')) return
       if (flow.place().asking !== undefined) flow.send('ask-yes')
       session.forget()
@@ -296,7 +295,7 @@ export function createNavigator(options: {
     if (event === 'main-menu' && unsaved() && !flow.place().play && flow.handles('main-menu')) return leave()
     if (event === 'continue' && !flow.handles('continue')) {
       const newest = session.newestSave()
-      return void (newest && load(newest).then((ok) => ok && show()))
+      return void (newest && play(newest))
     }
     // Only on the next-episode screen is `next-episode` the shell's; a game may use the name for its own button elsewhere.
     if (event === 'next-episode' && flow.place().screen === nextEpisodeName && !session.canPlayNext()) return

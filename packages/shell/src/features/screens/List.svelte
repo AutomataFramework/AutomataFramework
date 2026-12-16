@@ -2,7 +2,7 @@
   import { getContext } from 'svelte'
   import { shape } from '../theme/shape.ts'
   import { languageName } from '../words/words.ts'
-  import { mainSaveSlot, saveSlots, savesInOrder } from '../saves-screen/saves-screen.ts'
+  import { mainSaveSlot, plays, saveSlots, savesInOrder } from '../saves-screen/saves-screen.ts'
   import SaveCard from '../saves-screen/SaveCard.svelte'
   import { nudge, sizeLevel } from '../touch-controls/layout.ts'
   import type { Host } from '../host/host.ts'
@@ -29,8 +29,8 @@
     return item.from === 'saves' ? host.saves(details.map((d) => d.shows)) : []
   })
   const rows = $derived(saving ? saveSlots(all) : savesInOrder(all))
-  // Loading: the first card when it holds a save (the Autosave, else the newest). Saving: the first empty slot, else the oldest.
-  const main = $derived(saving ? mainSaveSlot(all) : rows[0] && !rows[0].empty && !rows[0].unread ? rows[0].slot : '')
+  // Loading: the first card when it plays (the Autosave, else the newest). Saving: the first empty slot, else the oldest.
+  const main = $derived(saving ? mainSaveSlot(all) : rows[0] && plays(rows[0]) ? rows[0].slot : '')
   const picked = $derived($touchControls[$touchPick])
   const plainButton = ui.button({})
   const mainButton = ui.button({ main: true })

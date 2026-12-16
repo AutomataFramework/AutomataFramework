@@ -1,4 +1,4 @@
-import { type Result, fail, ok } from '../../lib/result.ts'
+import { type Problem, type Result, ok } from '../../lib/result.ts'
 import { problem } from '../content/problems.ts'
 import type { Entities } from '../world/snapshot.ts'
 
@@ -26,8 +26,10 @@ export function addVersionStep(gameId: string, part: Part, from: number, step: S
   steps.set(keyOf(gameId, part, from), step as Step)
 }
 
-const newerVersion = (where: string) =>
-  fail([problem(where, 1, 'This save is from a newer version of the game.', 'Update the game, then try again.')])
+export const newerVersion = (where: string): { ok: false; problems: Problem[] } => ({
+  ok: false,
+  problems: [problem(where, 1, 'This save is from a newer version of the game.', 'Update the game, then try again.')],
+})
 
 /**
  * Moves a saved `value` from the version it was saved at up to the running one, one step after another (a Chain of

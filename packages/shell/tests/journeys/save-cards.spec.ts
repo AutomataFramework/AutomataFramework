@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Page } from '@playwright/test'
-import { backBy, expect, open, ownCopy, pressBy, reopened, screenIs, test } from '../lib/fixture.ts'
+import { backBy, expect, framed, open, ownCopy, pressBy, reopened, screenIs, test } from '../lib/fixture.ts'
 
 const old = JSON.parse(
   readFileSync(new URL('../fixtures/saves/test-game-version-1.json', import.meta.url), 'utf8'),
@@ -214,6 +214,74 @@ test('13: "Save your game" lists Save 1 to 3 in slot order, never the Autosave, 
   await copy.close()
 })
 
+/** A save half-written: the page closed while it was being kept. */
+const half = (text: string): string => text.slice(0, Math.floor(text.length / 2))
+
+/**
+ * Board 2 of step 10's mockup: the Autosave damaged with the save before it kept, Save 1 from a newer version, Save 2 a
+ * save that reads, and Save 3 damaged with nothing earlier (step 10, criterion 5).
+ */
+async function seedDamaged(page: Page): Promise<void> {
+  const good = (slot: string, savedAt: number, stars: number): string =>
+    JSON.stringify(fileOf({ slot, savedAt, stars }))
+  const keys: Record<string, string> = {
+    'automata:test-game:save:auto': half(good('auto', today - 10_000, 9)),
+    'automata:test-game:save:auto:before': good('auto', today - 120_000, 4),
+    'automata:test-game:save:1': JSON.stringify(fileOf({ slot: '1', savedAt: today, stars: 1, version: 999 })),
+    'automata:test-game:save:2': good('2', today - 60_000, 5),
+    'automata:test-game:save:3': half(good('3', today - 30_000, 7)),
+  }
+  await page.addInitScript((all) => {
+    if (sessionStorage.getItem('seeded') === '1') return
+    sessionStorage.setItem('seeded', '1')
+    for (const [name, text] of Object.entries(all)) localStorage.setItem(name, text)
+  }, keys)
+}
+
+test('6: a damaged save says so, apart from a newer one', async ({ page, served }) => {
+  const copy = await withSaveList(served.built)
+  await seedDamaged(page)
+  await open(page, copy.url)
+  await toSaves(page)
+  // The saves that play come first (the Autosave pinned, by its earlier save's time), then the rest that hold something.
+  expect(await namesOf(page)).toEqual([
+    'Autosave This save is damaged. An earlier save is kept.',
+    expect.stringMatching(/^Save 2 Stars 5 · /),
+    'Save 1 From a newer version of the game',
+    'Save 3 This save is damaged.',
+  ])
+  await expect(cards(page).nth(0)).toBeEnabled()
+  await expect(cards(page).nth(0)).toHaveClass(/primary/)
+  await expect(cards(page).nth(1)).toBeEnabled()
+  await expect(cards(page).nth(2)).toBeDisabled()
+  await expect(cards(page).nth(3)).toBeDisabled()
+  // The damaged and the newer cards show the dashed box, and each card keeps its bin.
+  for (const at of [0, 2, 3])
+    // oxlint-disable-next-line no-await-in-loop -- one card at a time
+    await expect(cards(page).nth(at).locator('.empty-box')).toHaveCount(1)
+  for (const name of ['Delete Autosave', 'Delete Save 1', 'Delete Save 2', 'Delete Save 3'])
+    // oxlint-disable-next-line no-await-in-loop -- one bin at a time
+    await expect(page.getByRole('button', { name, exact: true })).toHaveCount(1)
+  await test.info().attach('your-saves-damaged', { body: await page.screenshot(), contentType: 'image/png' })
+
+  // On "Save your game" a damaged slot can be saved over; a newer one still cannot. The main look is on the damaged
+  // slot with nothing earlier: it has no time, so it is the oldest.
+  await send(page, 'back')
+  await send(page, 'save-cards-pick')
+  await screenIs(page, 'save-cards-pick')
+  expect(await namesOf(page)).toEqual([
+    'Save 1 From a newer version of the game',
+    expect.stringMatching(/^Save 2 Stars 5 · /),
+    'Save 3 This save is damaged.',
+  ])
+  await expect(cards(page).nth(0)).toBeDisabled()
+  await expect(cards(page).nth(1)).toBeEnabled()
+  await expect(cards(page).nth(2)).toBeEnabled()
+  await expect(cards(page).nth(2)).toHaveClass(/primary/)
+  await test.info().attach('save-your-game-damaged', { body: await page.screenshot(), contentType: 'image/png' })
+  await copy.close()
+})
+
 type Box = { x: number; y: number; width: number; height: number; name: string }
 
 /** What is wrong with the screen showing (criterion 7): words cut off, parts overlapping, a short card, a squashed picture. */
@@ -351,6 +419,181 @@ test('7: at each size, text size and language, with the letters on and off, noth
         }
   }
   expect(found).toEqual([])
+  await copy.close()
+})
+
+/** What is wrong with the question showing: a part outside the dialog or the page, or a word broken over lines. */
+const questionProblems = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const problems: string[] = []
+    const modal = document.querySelector('.automata-shell .modal')
+    if (!modal) return ['no question']
+    const outer = modal.getBoundingClientRect()
+    const view = { left: 0, top: 0, right: innerWidth, bottom: innerHeight }
+    // oxlint-disable-next-line consistent-function-scoping -- it runs in the page, so it must be written inside it
+    const inside = (box: DOMRect, room: { left: number; top: number; right: number; bottom: number }): boolean =>
+      box.left >= room.left - 1 &&
+      box.right <= room.right + 1 &&
+      box.top >= room.top - 1 &&
+      box.bottom <= room.bottom + 1
+    for (const part of modal.querySelectorAll('h1, h2, p, button')) {
+      const box = part.getBoundingClientRect()
+      const name = (part.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40)
+      if (!inside(box, outer) || !inside(box, view)) problems.push(`cut off: "${name}"`)
+      if (part.scrollWidth > part.clientWidth + 1) problems.push(`spills sideways: "${name}"`)
+      const walker = document.createTreeWalker(part, NodeFilter.SHOW_TEXT)
+      for (let text = walker.nextNode(); text; text = walker.nextNode())
+        for (const word of (text.textContent ?? '').matchAll(/\S+/g)) {
+          const range = document.createRange()
+          range.setStart(text, word.index)
+          range.setEnd(text, word.index + word[0].length)
+          const tops = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top / 4)))
+          if (tops.size > 1) problems.push(`a word broken over lines: "${word[0]}" in "${name}"`)
+        }
+    }
+    const buttons = [...modal.querySelectorAll('button')].map((button) => button.getBoundingClientRect())
+    for (const [i, a] of buttons.entries())
+      for (const b of buttons.slice(i + 1))
+        if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)
+          problems.push('two answers overlap')
+    return problems
+  })
+
+test('7: held sideways in a bare page (640 by 360), a save card still shows its picture', async ({ page, served }) => {
+  // Only the screen's own short box (16em, a game's 212 px box) puts the picture aside (review I2).
+  const copy = await withSaveList(served.built)
+  await seed(page, fourSlots)
+  await page.setViewportSize({ width: 640, height: 360 })
+  await open(page, copy.url)
+  await send(page, 'skip')
+  await send(page, 'continue')
+  await screenIs(page, 'saves')
+  const picture = page.locator('.automata-shell .view button.item.save img.picture').first()
+  await expect(picture).toBeVisible()
+  expect((await picture.boundingBox())?.width ?? 0).toBeGreaterThan(40)
+  await copy.close()
+})
+
+/** A damaged card's line, in English and Spanish. */
+const damaged = /This save is damaged\.|Esta partida está dañada\./
+
+/**
+ * The damaged cards whose words cannot be read at any scroll of their list: each one's words are scrolled to the
+ * middle of the room the fades leave, and must then sit inside the list and clear of the fades (card critic, I1).
+ * Ordinary cards are row 10-cue's (a three-line Spanish card at Bigger text 2 is taller than that room).
+ */
+async function unreadCards(page: Page): Promise<string[]> {
+  const words = page.locator('.automata-shell .view button.item.save .words')
+  const found: string[] = []
+  // oxlint-disable no-await-in-loop -- one card after the other, each scrolled and measured
+  for (let i = 0; i < (await words.count()); i += 1) {
+    const one = words.nth(i)
+    if (!damaged.test((await one.textContent()) ?? '')) continue
+    // The list alone is scrolled (never the page), so the words sit in the middle of the room the fades leave.
+    await one.evaluate((part) => {
+      const list = part.closest('.items') as HTMLElement
+      const [box, room] = [part.getBoundingClientRect(), list.getBoundingClientRect()]
+      const style = getComputedStyle(list)
+      const em = parseFloat(style.fontSize)
+      const band = (parseFloat(style.getPropertyValue('--fade')) || 2.2) * em
+      const top = list.clientHeight > 6 * em ? band : 0
+      list.scrollTop += box.top - room.top - top - (room.height - top - band - box.height) / 2
+    })
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+    const problem = await one.evaluate((part) => {
+      const list = part.closest('.items') as HTMLElement
+      const room = list.getBoundingClientRect()
+      // The fades as they are drawn: the list's mask starts clear when its top fades and ends clear when its foot does.
+      const style = getComputedStyle(list)
+      const mask = style.maskImage === 'none' ? style.webkitMaskImage : style.maskImage
+      // The band's size: the list's own `--fade` (a short list keeps 0.44em), else 2.2em.
+      const fade = (parseFloat(style.getPropertyValue('--fade')) || 2.2) * parseFloat(style.fontSize)
+      const clear = /^(rgba\(0, 0, 0, 0\)|transparent)/
+      const stops = mask.startsWith('linear-gradient(') ? mask.slice(16, -1).split(/,\s*(?![^(]*\))/) : []
+      const above = stops.length > 0 && clear.test(stops[0] ?? '') ? fade : 0
+      const below = stops.length > 0 && clear.test(stops.at(-1) ?? '') ? fade : 0
+      const box = part.getBoundingClientRect()
+      const name = (part.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 50)
+      return box.top < room.top + above - 1 || box.bottom > room.bottom - below + 1
+        ? `words not readable at any scroll: "${name}" (${Math.round(box.height)} px of words, ${Math.round(room.height)} px of list, fades ${Math.round(above)} + ${Math.round(below)} px)`
+        : ''
+    })
+    if (problem) found.push(problem)
+  }
+  // oxlint-enable no-await-in-loop
+  // While more of the list is hidden below, its foot fades, so a list with one card in view still says there is more
+  // (a touch screen's scroll bar is hidden; review I1).
+  await words.first().evaluate((part) => void ((part.closest('.items') as HTMLElement).scrollTop = 0))
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+  const sign = await page.locator('.automata-shell .view .items').evaluate((list) => {
+    const style = getComputedStyle(list)
+    const mask = style.maskImage === 'none' ? style.webkitMaskImage : style.maskImage
+    return list.scrollHeight - list.clientHeight <= 6 || /(rgba\(0, 0, 0, 0\)|transparent)\)$/.test(mask)
+  })
+  if (!sign) found.push('more saves are hidden below and nothing says so')
+  return found
+}
+
+test('7: the damaged cards and their question are whole at each size, text size and language, in the 212 px box', async ({
+  page,
+  served,
+}, info) => {
+  test.setTimeout(300_000)
+  const copy = await withSaveList(served.built)
+  // A real example's page shape (its banner, the top bar and the controls bar), so the game's box is 212 px tall in a
+  // 640 by 360 page (card critic, I1 and N3).
+  const example = await framed(copy.dir, { controlsBanner: true, topBar: {} }, { start: 'own' })
+  await seedDamaged(page)
+  await open(page, copy.url)
+  const looks = [{ url: copy.url, size: page.viewportSize() }]
+  // The small phone upright, sideways in a real example's 212 px game box, and a bare 640 by 212 page.
+  if (info.project.name === 'small-phone')
+    looks.push(
+      { url: example.url, size: { width: 640, height: 360 } },
+      { url: copy.url, size: { width: 640, height: 212 } },
+    )
+  const found: string[] = []
+  // oxlint-disable no-await-in-loop -- one look after the other, each measured after a reload
+  for (const { url, size } of looks)
+    for (const [language, textSize, readableFont] of [
+      ['en', 0, false],
+      ['en', 2, true],
+      ['es', 0, false],
+      ['es', 2, true],
+    ] as const) {
+      if (size) await page.setViewportSize(size)
+      await page.evaluate(
+        ([lang, text, font]) => {
+          const key = 'automata:test-game:settings'
+          const kept = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, unknown>
+          localStorage.setItem(key, JSON.stringify({ ...kept, language: lang, textSize: text, readableFont: font }))
+        },
+        [language, textSize, readableFont] as const,
+      )
+      await page.goto(url)
+      await reopened(page)
+      await send(page, 'skip')
+      await send(page, 'continue')
+      await screenIs(page, 'saves')
+      await page.evaluate(() => document.fonts.ready)
+      await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+      const shape = url === example.url ? ' example' : ''
+      const at = `${size?.width}x${size?.height}${shape} ${language} text ${textSize}${readableFont ? ' letters' : ''}`
+      for (const problem of await layoutProblems(page)) found.push(`${at} list: ${problem}`)
+      for (const problem of await unreadCards(page)) found.push(`${at} list: ${problem}`)
+      await info.attach(`${at} list`, { body: await page.screenshot(), contentType: 'image/png' })
+      await send(page, 'slot-auto')
+      await expect(page.getByRole('dialog')).toBeVisible()
+      await page.evaluate(() => document.fonts.ready)
+      await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+      for (const problem of await questionProblems(page)) found.push(`${at} question: ${problem}`)
+      await info.attach(`${at} question`, { body: await page.screenshot(), contentType: 'image/png' })
+      await send(page, 'ask-no')
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+    }
+  // oxlint-enable no-await-in-loop
+  expect(found).toEqual([])
+  await example.close()
   await copy.close()
 })
 

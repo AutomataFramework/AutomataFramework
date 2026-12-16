@@ -835,3 +835,55 @@ test('a dropped pick puts the menu game back: the next frame draws it, not the p
     Object.assign(globalThis, { requestAnimationFrame: real, document: realDocument, navigator: realNavigator })
   }
 })
+
+// Step 10, criterion 5 and 6: a damaged newest save with an earlier one still counts for Continue, but is never
+// handed over by the menu's ready pick; a damaged slot can be saved over, a newer one cannot.
+const halve = (store: ReturnType<typeof memory>, slot: string): void => {
+  const text = store.data.get(`automata:game:save:${slot}`) ?? ''
+  store.data.set(`automata:game:save:${slot}`, text.slice(0, Math.floor(text.length / 2)))
+}
+
+test('hasSave and newestSave count a damaged save with an earlier one, and not one with nothing earlier', async () => {
+  const store = memory()
+  const first = make(store)
+  first.session.newGame()
+  first.session.advance()
+  first.session.saveInto('1')
+  first.session.advance()
+  first.session.saveInto('1')
+  halve(store, '1')
+  const after = make(store)
+  expect(after.session.hasSave.get()).toBe(true)
+  expect(after.session.newestSave()).toBe('1')
+  store.data.delete('automata:game:save:1:before')
+  const none = make(store)
+  expect(none.session.hasSave.get()).toBe(false)
+  expect(none.session.newestSave()).toBeUndefined()
+})
+
+test('saveInto writes over a damaged slot, and never over a newer one', () => {
+  const { session, store } = make()
+  store.data.set('automata:game:save:2', '{"format": 1, "sta')
+  session.newGame()
+  session.advance()
+  expect(session.saveInto('2')).toBe(true)
+  expect(store.data.get('automata:game:save:2')).toContain('"tick"')
+  // The damaged text was never moved into the earlier key.
+  expect(store.data.has('automata:game:save:2:before')).toBe(false)
+})
+
+test('the menu’s ready pick never hands over a damaged newest save', async () => {
+  const store = memory()
+  const first = make(store, () => picture, { game: drifter })
+  first.session.newGame()
+  for (let n = 0; n < 10; n += 1) first.session.advance()
+  first.session.saveInto('2')
+  for (let n = 0; n < 10; n += 1) first.session.advance()
+  first.session.saveInto('2')
+  halve(store, '2')
+  const readied = make(store, () => picture, { game: drifter })
+  const before = readied.session.state()
+  await readied.session.prepare('continue')
+  expect(readied.session.state()).toBe(before)
+  expect((await readied.session.load('2')).ok).toBe(false)
+})

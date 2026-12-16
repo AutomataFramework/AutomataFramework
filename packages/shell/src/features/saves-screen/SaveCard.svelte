@@ -3,14 +3,14 @@
   import { shape } from '../theme/shape.ts'
   import * as ui from '../theme/classes.ts'
   import type { Host, SaveRow } from '../host/host.ts'
-  import { savedWhen } from './saves-screen.ts'
+  import { plays, savedWhen } from './saves-screen.ts'
   import { playedWords } from './played.ts'
 
   /**
    * One save card (owner, D2: a row, the picture on the left): the picture or a dashed box, the save's name, one small
    * line with the game's details and the play time, then when it was saved. On "Your saves" (`saving` false) a kept
-   * save has a bin beside it, and an empty slot cannot be pressed; on "Save your game" a save from a newer version
-   * cannot be pressed, since it is never written over.
+   * save has a bin beside it, and a slot that does not play (`plays`) cannot be pressed; on "Save your game" a save
+   * from a newer version cannot be pressed, since it is never written over. A damaged save says so in its own words.
    */
   let {
     row,
@@ -22,7 +22,6 @@
   const { t, settings } = host
 
   const name = $derived(row.slot === 'auto' ? $t('autosave') : $t('slot', { number: row.slot }))
-  const kept = $derived(!row.empty && row.unread !== true)
   const played = $derived(row.played === undefined ? undefined : playedWords(row.played))
   const about = $derived(
     [
@@ -30,9 +29,14 @@
       ...(played ? [$t(played.word, played.inputs)] : []),
     ].join(' · '),
   )
-  const shut = $derived(saving ? row.unread === true : row.empty)
+  const shut = $derived(saving ? row.unread === true : !plays(row))
   const look = $derived(ui.save(main && !shut))
-  const box = 'flex-none w-[clamp(4.2em,28%,160px)] aspect-video rounded-[0.5em] overflow-hidden'
+  // In the screen's own short box (16em: a game's 212 px box) the picture steps aside, so the words have the card's
+  // width and a damaged card's two lines fit the list's room (step 10, card critic I1; review I2: not in a taller box).
+  const box =
+    'flex-none w-[clamp(4.2em,28%,160px)] aspect-video rounded-[0.5em] overflow-hidden [@container(max-height:16em)]:hidden'
+  // There too a damaged card's name and words run on as one text, so its lines fit with the list's fade (review I4).
+  const flow = '[@container(max-height:16em)]:block'
   const bin =
     'relative isolate flex flex-none items-center justify-center min-w-[48px] min-h-[48px] w-[2.6em] text-button-words [&>.shape_.body]:fill-button in-[.contrast-1]:[&>.shape_.body]:stroke-words in-[.contrast-1]:[&>.shape_.body]:stroke-2'
 </script>
@@ -62,12 +66,15 @@
           <span class="picture empty-box {box} border-2 border-dashed border-current opacity-45" aria-hidden="true"
           ></span>
         {/if}
-        <span class="words flex flex-col min-w-0 gap-1 wrap-anywhere">
+        <span class={['words flex flex-col min-w-0 gap-1 wrap-anywhere', row.damaged && flow]}>
           <span class="lbl {ui.label}">{name}</span>
           {#if row.empty}
             <small class={ui.small}>{$t('empty')}</small>
           {:else if row.unread}
             <small class={ui.small}>{$t('saveTooNew')}</small>
+          {:else if row.damaged}
+            <small class={ui.small}>{$t('saveDamaged')}</small>
+            {#if row.earlier}<small class={ui.small}>{$t('earlierSaveKept')}</small>{/if}
           {:else}
             {#if about}<small class={ui.small}>{about}</small>{/if}
             <small class={ui.small}>{savedWhen(row.savedAt, Date.now(), $settings.language, $t('today'))}</small>

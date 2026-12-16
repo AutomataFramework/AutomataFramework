@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { controlMeant } from '../../../src/features/touch-controls/nearest.ts'
+import { controlMeant } from '../../../src/features/touch-places/nearest.ts'
 
 // Two buttons 80 px across (radius 40), side by side with 30 px between their edges: Jump first, Run second.
 const jump = { x: 100, y: 100, radius: 40 }

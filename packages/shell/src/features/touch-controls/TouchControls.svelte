@@ -7,8 +7,8 @@
   import { fadeAfterMs, strengthOf } from './fade.ts'
   import { stickPlace, stickTakes } from './floating.ts'
   import { pxOf, sizeLevel } from '../touch-places/places.ts'
-  import { type Spot, controlMeant } from './nearest.ts'
-  import { stickPush } from './push.ts'
+  import { type Spot, controlMeant } from '../touch-places/nearest.ts'
+  import { stickPush } from '../touch-places/push.ts'
   import { wordOrLetter } from './word.ts'
 
   /** `editing` is the move-and-resize panel: a drag moves a control instead of pressing it. */
@@ -20,12 +20,16 @@
   let box: HTMLElement | undefined = $state()
   let pushes: Record<string, [number, number]> = $state({})
   // What a finger holds now. When the controls go away (a menu opens, the game ends, a key hides them) the finger is
-  // lifted where no control hears it, so each one is let go here instead: a held stick never keeps walking.
+  // lifted where no control hears it, so each one is let go here instead: a held stick never keeps walking. A turned
+  // phone moves every control from under its finger: each is let go once, and that finger is heard no more.
   const holding = new SvelteMap<string, 'button' | 'stick'>()
-  onMount(() => () => {
+  function letGo(): void {
     for (const [action, kind] of holding) host.touchInput(action, kind === 'stick' ? [0, 0] : false)
     holding.clear()
-  })
+    followed.clear()
+    pushes = {}
+  }
+  onMount(() => letGo)
   // Fingers that missed every control but meant one, or brought the floating stick, by their pointer; and where the
   // floating stick sits now, in the box's pixels.
   const followed = new Map<number, { action: string; kind: 'button' | 'stick' }>()
@@ -86,7 +90,7 @@
     const part = event.currentTarget as HTMLElement
     if (!part.hasPointerCapture?.(event.pointerId)) return
     if (editing) dragTo(event, index)
-    else if (kind === 'stick') stickAt(event, action)
+    else if (kind === 'stick' && holding.has(action)) stickAt(event, action)
   }
   function up(action: string, kind: 'button' | 'stick'): void {
     if (editing) return
@@ -160,7 +164,14 @@
     waapi.animate(stick, { ...frames, duration: 220, ease: easeOf('ease'), onComplete: (slide) => void slide.revert() })
   }
   onMount(() => {
-    const heard = { pointerdown: landed, pointermove: pushed, pointerup: lifted, pointercancel: lifted, blur: lifted }
+    const heard = {
+      pointerdown: landed,
+      pointermove: pushed,
+      pointerup: lifted,
+      pointercancel: lifted,
+      blur: lifted,
+      resize: letGo,
+    }
     for (const [name, then] of Object.entries(heard)) window.addEventListener(name, then as EventListener, true)
     return () => {
       for (const [name, then] of Object.entries(heard)) window.removeEventListener(name, then as EventListener, true)

@@ -105,6 +105,9 @@ export const parts: Part[] = [
   { name: 'debug', budget: 350, features: ['debug'] },
   // New for step 8 (the owner's word of 2026-12-09 14:23 UTC, split, never raise): `start` was 680 of 700 before the
   // replay's wiring, so the page's side of a replay (its speed, its fit, its test API) is a part of its own.
+  // New for step 10c (the owner's word of 2026-12-09 14:23 UTC, split, never raise): the picture fitted to the safe
+  // box, above a replay's bar and the thumbs, took `watch` past its budget, so the fit is a part of its own.
+  { name: 'fit', budget: 100, features: ['fit'] },
   { name: 'watch', budget: 100, features: ['watch'] },
   // Split out of `start` for step 9 (the owner's word of 2026-12-09 14:23 UTC, split, never raise): `start` was 700 of
   // 700 before the live change's port, so the test api (`window.__automata`) is a part of its own.

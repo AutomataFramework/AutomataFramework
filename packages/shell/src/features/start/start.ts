@@ -45,8 +45,8 @@ import { createParts } from '../parts/parts.ts'
 import { askFlashing, askLanguage, runSteps, waitSideways } from '../startup/startup.ts'
 import { createNavigator } from '../navigate/navigate.ts'
 import { createViewer } from '../replay/viewer.ts'
-import { fitStage, wireReplay } from '../watch/watch.ts'
-import { openSafeBox } from '../safe-box/safe-box.ts'
+import { wireReplay } from '../watch/watch.ts'
+import { fitStage } from '../fit/fit.ts'
 import { nextEpisodeName } from '../flow/flow.ts'
 import { nextEpisodeScreen } from '../next-episode/next-episode.ts'
 import { createSession } from '../play/session.ts'
@@ -250,14 +250,13 @@ async function begin<GameState>(
     barHeight = bar.height
     box.style.top = `${bar.height}px`
   }
-  const { safeBox } = openSafeBox(box, root === document.body)
   box.append(holder)
   quietBrowser(box)
   const readAsset = (path: string): Promise<Blob> => readBlob(path).finally(() => loading.done(path))
   const stage = await provide(setup.own, () =>
     openStage2D({ manifest, pixelArt: look.pixelArt, parent: box, read: readAsset }),
   )
-  const fit = fitStage(box, stage, safeBox)
+  const { fit, thumbs } = fitStage(box, stage, root === document.body, setup.api)
   const graphics = createGraphics({
     setting: () => settings.get('graphics'),
     coarse: globalThis.matchMedia?.('(pointer: coarse)').matches === true,
@@ -267,7 +266,7 @@ async function begin<GameState>(
   setInterval(() => {
     if (navigator.view.get().kind === 'play' && !document.hidden) graphics.second(provide(setup.own, frameStats).fps)
   }, 1000)
-  setup.api.graphics = () => ({ level: graphics.level.get(), resolution: stage.canvas.width / manifest.size[0] })
+  setup.api.graphics = () => ({ level: graphics.level.get(), resolution: stage.resolution() })
 
   // With `?debug`, each group and set of the game's systems is timed from the first one that runs.
   const systemTimes = wantsDebug(location.search)
@@ -359,6 +358,7 @@ async function begin<GameState>(
   const padReader = createPadReader(pads, undefined, () => capture.capturing.get() !== null)
   const capture = createCapture(settings, actions, onStrip, () => padReader.axes())
   const touch = createTouchState(actions, settings, currentDevice.device)
+  thumbs(touch)
   const flow = createFlow(flowFile, { startPlaying: manifest.start === 'play' })
   const files = createSaveFiles({
     box,

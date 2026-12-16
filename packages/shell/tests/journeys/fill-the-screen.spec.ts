@@ -28,6 +28,9 @@ const mark = [0xff, 0x00, 0xff]
 
 const send = (page: Page, event: string): Promise<void> => page.evaluate((e) => window['__automata'].send(e), event)
 
+/** A finger held on a point of the picture: the square walks to it. */
+const to = (x: number, y: number) => ({ down: ['pointer'], sticks: { pointer: [x, y] } })
+
 /** The page's own word for the notch's room on each side, as a wrapped app or a phone with a notch gives it. */
 const notch = (page: Page, insets: Insets): Promise<unknown> =>
   page.addInitScript((sides) => {
@@ -190,11 +193,10 @@ const insideSafeBox =
       expect(inPlay.length).toBeGreaterThanOrEqual(4)
       expect(outside(inPlay, safe)).toEqual([])
       // The round played to its win (three stars, as in replay.spec.ts), then its replay.
-      const to = (x: number, y: number) => ({ down: ['pointer'], sticks: { pointer: [x, y] } })
       await page.evaluate(
         (runs) => window['__automata'].feedRuns(runs),
         [
-          [150, [{}]],
+          [150, [{ down: [], sticks: {} }]],
           [95, [to(300, 160)]],
           [60, [to(420, 250)]],
           [400, [to(520, 90)]],
@@ -243,11 +245,15 @@ const noBars =
     const seen = await seenNow(page)
     expect(seen.canvas).toEqual(canvas)
     expect(outside([{ name: 'the part always seen', ...seen.always }], box)).toEqual([])
-    const [a, b, c, d] = await colours(page, corners(box))
-    for (const [index, colour] of [a, b, c, d].entries()) {
-      expect(black(colour as number[]), `corner ${index} is black: ${String(colour)}`).toBe(false)
+    // The mark at 0, 0 may sit in a corner, where the part always seen meets the box's top left.
+    const marked8 = { ...seen.always, width: 8 * seen.scale, height: 8 * seen.scale }
+    for (const [index, [x, y]] of corners(box).entries()) {
+      // oxlint-disable-next-line no-await-in-loop -- one corner at a time
+      const [colour] = (await colours(page, [[x, y]])) as [number[]]
+      const inMark = outside([{ name: 'corner', left: x, top: y, width: 0, height: 0 }], marked8).length === 0
+      expect(black(colour), `corner ${index} is black: ${String(colour)}`).toBe(false)
       expect(
-        near(colour as number[], sky) || near(colour as number[], ground),
+        near(colour, sky) || near(colour, ground) || (inMark && near(colour, mark, 40)),
         `corner ${index}: ${String(colour)}`,
       ).toBe(true)
     }
@@ -269,8 +275,13 @@ test('10c case 2: a game that says "grows": "none" keeps its shape to the pixel,
 }) => {
   const copy = await served(game.built, { grows: 'none' })
   try {
-    const own = page.viewportSize() ?? { width: 1280, height: 720 }
-    for (const way of turns(own)) {
+    // Sideways here is wider than the game's own shape (a long phone), so there is room each side.
+    const [sideways, upright] = turns(page.viewportSize() ?? { width: 1280, height: 720 }) as [Turn, Turn]
+    const long = {
+      ...sideways,
+      viewport: { width: sideways.viewport.width, height: Math.round(sideways.viewport.width / 2.2) },
+    }
+    for (const way of [long, upright]) {
       // oxlint-disable-next-line no-await-in-loop -- one size at a time
       await page.setViewportSize(way.viewport)
       // oxlint-disable-next-line no-await-in-loop

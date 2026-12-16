@@ -18,7 +18,11 @@ export type SoundNow = { time: number; tracks: { music: TrackNow[]; background: 
 
 type Place = { left: number; top: number; width: number; height: number }
 /** What the test API's `view()` reads: the scale, the canvas's box on the page, and the view in the game's pixels. */
-export type ViewNow = { scale: number; canvas: Place; view: { left: number; top: number; right: number; bottom: number } }
+export type ViewNow = {
+  scale: number
+  canvas: Place
+  view: { left: number; top: number; right: number; bottom: number }
+}
 const none: Place = { left: 0, top: 0, width: 0, height: 0 }
 
 /**

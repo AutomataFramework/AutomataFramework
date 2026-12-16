@@ -1,4 +1,0 @@
-- Current task: step 10c's spec and plan (`specs/2026-12-16-step-10c-fill-the-whole-screen-design.md`); plan audit 1's I1 and four nits answered (2026-12-16T03:24Z).
-- Last commit: 79d27f4 (audit 1 cherry-picked); the fix is the next one.
-- Next step: the auditor's recheck of the fix (thread "Audit the step 10c plan"); a pull request once Framework has a free place; the slice-end queue rows and the owner-rules line once #227 has merged.
-- Open decisions: none.

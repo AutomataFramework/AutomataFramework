@@ -54,6 +54,13 @@ Closed milestones and standing permissions. Carried forward from
   9-o). Kept as shown: the example's top bar over the game column only, and no gamepad reach into its file pane.
   The Site frame is fixed with step 10; mistake sentences go to all six languages (row 9-l). Owner, 2026-12-16
   03:22 UTC: "approved".
+- 2026-12-16, step 10 Episodes and editions' slice end at Framework 6fe6b5d (#234) and 7f6a4c2 (#238, the design
+  round's next-episode fix), Examples 60f0ec2 (#90) and 822c94c (#91, stars below the HUD chips, edition buttons
+  stacked in a narrow pane) and Site 38d879a (#179): the screens page https://claude.ai/artifact/SvJuGjnzuUGTaUoU1hWgeA
+  and the owner's walk on it (row 10-o). Kept as shown: the refusal "Not in your edition.", the sideways pane at the
+  top, the wider computer pane and circle stars, Deluxe as the example's first edition, and the overnight calls listed
+  on the page. Not part of this: the Site frame on phones (its row, a sketch first) and the short-list scroll bar (row
+  10-cue). Owner, 2026-12-16 11:33 UTC: "Approve all" (card).
 ## Lessons
 
 Lessons no test or diff can show, in the `review` skill's form. A plan carries those whose trigger its work matches.

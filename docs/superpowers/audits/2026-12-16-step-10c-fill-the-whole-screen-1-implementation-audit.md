@@ -1,10 +1,40 @@
-93f0a84 FAIL: 3 important
+d13ea3e PASS
 
-- Task: the one review of S10c-1, Framework pull request #239 (step 10c, Fill the whole screen), round 1 of 2.
-- Last commit judged: 93f0a84 (branch claude/project-thread-6d4ods). Read and run at c9f282e first; 93f0a84 adds one
-  test-only commit (touch-editor 12, 13 gets a 120 s round), read and run again.
-- Next: the builder fixes I1 to I3 and messages this reviewer, who reads only the fix diff and rewrites line 1.
-- Open decisions: none of the reviewer's. N1 (a button over a top-middle HUD chip) is offered as a queue row.
+- Task: the one review of S10c-1, Framework pull request #239 (step 10c, Fill the whole screen), round 2 of 2: done.
+- Last commit judged: d13ea3e (branch claude/project-thread-6d4ods). Round 1 judged 93f0a84.
+- Next: none for this reviewer. The builder cherry-picks this file and merges on its lane's rules.
+- Open decisions: none. N1 (a button over a top-middle HUD chip) goes to a queue row, as the lead says.
+
+## Recheck at d13ea3e
+
+Round 1's line was: `93f0a84 FAIL: 3 important`. Read: only the fix diff, 93f0a84..d13ea3e (fcd711f is this audit
+cherry-picked, a80a6a5 the feature map, 3675152 the pop-up, d13ea3e a merge of the branch into itself), and the body.
+
+- I1, fixed (3675152). `Popups.svelte`: in play a column pop-up now waits when it is taller than the box or when its
+  box meets any `.hud .chip` (the pause button is one). The probe run again at d13ea3e, eight looks: the pop-up is
+  shown in play at `en-text0` only, clear of every chip and control (top 132, left 117), and is held, hidden, at the
+  other seven; no look has a pop-up over a chip, a control or Pause; on pause it is visible at all eight. The two new
+  cases ("15, six buttons at Normal text in the 212 px box, en with the dyslexia letters..." and "..., es...") pass
+  on `small-phone` and `computer`; the builder reports both failed first on the "Stars 0" and "Estrellas 0" chips,
+  which is what round 1 measured. Note: at `es-text0` the pop-up now waits over a 0.3 px touch; a nit, not a fault.
+- I2, fixed (a80a6a5, and two rows in 3675152). `features.md` has a row for each of the eight cases and the two
+  new ones; each title matches its test's title in the journey files.
+- I3, fixed (the body, read through `gh api .../pulls/239` at d13ea3e). Reaches names `scripts/check-line-budgets.ts`,
+  `packages/tools/tests/lib/tools.ts` `templateGame()` and `built-game.ts` with the tests that use them, and
+  `fresh-agent/slice0.txt`, each with what ran. A "Safari's engine" section names the `tablet` jobs at c9f282e and
+  says the final head's are added once in. "Changed checks" names `touch-drop`. The body's last line is "Requested by
+  **McThayDT**".
+- Ran here at d13ea3e, local Chromium, `small-phone` and `computer`: the probe, touch-forgiving, small-screens and
+  fill-the-screen: 209 passed, 6 skipped, 0 failed (8.7 min).
+- CI at d13ea3e, every job ended, all success: lint, typecheck, test, build, budgets, rules, plan, private-names,
+  commit-authors, preview, browser 1 to 10 of 10, browser-all, gate. No job failed, so no log to read. WebKit
+  (`tablet`) ran in those browser jobs.
+- The nits of round 1 stand as written below, N1 for its queue row.
+
+# Round 1 (93f0a84)
+
+Verdict then: "93f0a84 FAIL: 3 important". Read and run at c9f282e first; 93f0a84 added one test-only commit
+(touch-editor 12, 13 gets a 120 s round), read and run again.
 
 # Step 10c, S10c-1: implementation review, round 1
 

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { getContext } from 'svelte'
+  import { clamp } from '@automataframework/core'
   import type { ReadableAtom as Readable } from 'nanostores'
   import { shape } from '../theme/shape.ts'
   import type { Hud } from '../formats/formats.ts'
@@ -23,7 +24,7 @@
     hud.items
       .map((item, index) => ({ item, index }))
       .filter((one) => one.item.where === where && (one.item.player ?? 0) < players)
-  const share = (value: string): number => Math.min(1, Math.max(0, Number(value) || 0))
+  const share = (value: string): number => clamp(Number(value) || 0)
 </script>
 
 <div class="hud">

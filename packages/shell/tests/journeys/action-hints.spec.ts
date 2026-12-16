@@ -2,18 +2,7 @@
 // right by it) asks for a hint on every tick the square is in reach; the shell draws a marker over the thing and the
 // thing's actions as buttons by the right thumb. Built and shot on the small phone first (touch is first class).
 import type { Page } from '@playwright/test'
-import {
-  changeFile,
-  expect,
-  frames,
-  open,
-  ownCopy,
-  padHold,
-  padPress,
-  padStandIn,
-  screenIs,
-  test,
-} from '../lib/fixture.ts'
+import { changeFile, expect, frames, open, ownCopy, padHold, padStandIn, screenIs, test } from '../lib/fixture.ts'
 
 /** The test game's `use` and `next`: no standing touch button, since on touch the bar is their button. */
 const useAndNext = [
@@ -33,12 +22,23 @@ async function withUse(built: string) {
 
 const send = (page: Page, event: string): Promise<void> => page.evaluate((e) => window['__automata'].send(e), event)
 
-/** A finger held on a point of the picture, for `ticks`: the square walks to it. */
-const walk = (page: Page, x: number, y: number, ticks: number): Promise<void> =>
-  page.evaluate(
+/** Waits until the game has stepped `n` more ticks. */
+const ticks = (page: Page, n: number): Promise<unknown> =>
+  page
+    .evaluate(() => window['__automata'].state().tick)
+    .then((from) => page.waitForFunction(([f, m]) => window['__automata'].state().tick >= f + m, [from, n] as const))
+
+/**
+ * A finger held on a point of the picture, for `count` ticks: the square walks to it. Waits until the walk is over, as
+ * fed ticks take the place of every control while they play (a pad button pressed then is never read).
+ */
+async function walk(page: Page, x: number, y: number, count: number): Promise<void> {
+  await page.evaluate(
     ([px, py, n]) => window['__automata'].feedRuns([[n, [{ down: ['pointer'], sticks: { pointer: [px, py] } }]]]),
-    [x, y, ticks] as const,
+    [x, y, count] as const,
   )
+  await ticks(page, count + 1)
+}
 
 /** What the test game's things have had done to them, in order ("chest:look"). */
 const used = (page: Page): Promise<string[]> =>
@@ -138,10 +138,6 @@ for (const way of ways)
       if (way === 'pad') await padStandIn(page)
       await play(page, copy.url, '?things=7')
       await walk(page, 200, 178, 60)
-      // Seen 2026-12-16 on the stand-in pad (`padStandIn`), told the lead for critic B: after the walk (fed as a held
-      // pointer), `use` (button 2) pressed for 3 frames, let go, then pressed again is not read by the game; once button
-      // 0 (jump) has been pressed and let go after the walk, every press below is read.
-      if (way === 'pad') await padPress(page, 0)
       await expect(bar(page).locator('.act.lit')).toBeVisible()
       if (way === 'keys')
         await allByControl(page, async (on, control) => {

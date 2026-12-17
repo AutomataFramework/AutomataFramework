@@ -163,7 +163,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A replay needs no network | `packages/shell/tests/journeys/replay.spec.ts` | "offline after the start, a round is played, watched with two jumps and closed" |
 | Dragging the replay's line ends where the finger last was, even let go outside or taken by the browser | `packages/shell/tests/journeys/replay.spec.ts` | "a drag let go outside the bar, or taken by the browser" |
 | The replay bar never covers the picture and is whole, in every size and language | `packages/shell/tests/journeys/replay.spec.ts` | "the bar never covers the picture and is whole" |
-| Game speed slows play to the pace picked | `packages/shell/tests/journeys/game-speed.spec.ts` | "ticks in 3 s, give or take a tenth" |
+| Game speed slows play to the pace picked | `packages/shell/tests/journeys/game-speed.spec.ts` | "ticks per 3 s of capped frame time" |
 | Menus keep their own speed at any Game speed | `packages/shell/tests/journeys/game-speed.spec.ts` | "the pause card comes in as fast at 50% as at 100%" |
 | Game speed changes no state: the same inputs give the same game, and a save loads the same at any speed | `packages/shell/tests/journeys/game-speed.spec.ts` | "the same inputs give the same state at 50% as at 100%" |
 | A game that offers no Game speed always runs at 100% | `packages/shell/tests/journeys/game-speed.spec.ts` | "a game that lists no Game speed slider runs at 100% whatever is kept" |

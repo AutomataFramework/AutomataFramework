@@ -33,7 +33,7 @@ import { createGraphics, levelsDiffer, pixelRatioCap } from '../graphics/graphic
 import { createLoading, pickTip } from '../loading/loading.ts'
 import Loading from '../loading/Loading.svelte'
 import { quietBrowser } from '../page/gestures.ts'
-import { createFullscreen } from '../page/fullscreen.ts'
+import { createFullscreen, fullscreenPart } from '../page/fullscreen.ts'
 import { deviceCanBuzz } from '../page/buzz.ts'
 import { rendererName, softwareDrawing } from '../page/gpu.ts'
 import { guardPage } from '../page/guard.ts'
@@ -94,7 +94,7 @@ export type StartOptions = {
   messages?: Messages
   /** Which edition this build is, by its id in the episodes file (the first edition when not given). */
   edition?: string
-  /** Where the controls strip goes, for a game whose page file asks for one: the bottom of `root` by default. */
+  /** Where the controls strip goes (the bottom of `root` by default); the bar's Full screen takes it too. */
   strip?: HTMLElement
 }
 
@@ -228,8 +228,8 @@ async function begin<GameState>(
   const box = openBox(root)
   let barHeight = 0
   if (page.topBar) {
-    // The bar's Full screen takes the bar with the game, so Mute and the way back stay in reach.
-    const pageFullscreen = createFullscreen(root === document.body ? document.documentElement : root)
+    // The bar's Full screen takes the bar with the game (and a strip placed outside it), so Mute and the way back stay.
+    const pageFullscreen = createFullscreen(fullscreenPart(root, options.strip))
     const bar = openTopBar({
       root,
       name: manifest.name,

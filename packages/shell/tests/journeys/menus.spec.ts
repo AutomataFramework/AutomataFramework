@@ -149,26 +149,61 @@ test('a list of settings keeps its rows lined up on the left, the rows that open
   expect(new Set(lefts).size).toBe(1)
 })
 
-/** Starts writing down when each focus move lands, from now on. */
-const watchMoves = (page: Page): Promise<void> =>
-  page.evaluate(() => {
-    const moves: number[] = []
-    Object.assign(window, { moves })
-    document.addEventListener('focusin', () => moves.push(performance.now()))
-  })
-const moveTimes = (page: Page): Promise<number[]> =>
-  page.evaluate(() => (window as unknown as { moves: number[] }).moves)
-/** The gaps between one focus move and the next, in whole milliseconds. */
-const gaps = (times: number[]): number[] => times.slice(1).map((time, i) => Math.round(time - (times[i] ?? 0)))
+type Hold = { moves: number[]; frameTimes: number[] }
 
-/** A hold moves once, waits about 0.8 s, then moves about every 0.05 s, a frame or two late at most. */
-function heldLikeAPerson(times: number[]): void {
-  const [wait = 0, ...beat] = gaps(times)
-  expect(wait, 'the wait before the first repeat').toBeGreaterThanOrEqual(780)
-  expect(wait, 'the wait before the first repeat').toBeLessThan(1000)
-  for (const each of beat) {
-    expect(each, `a repeat ${gaps(times).join(', ')}`).toBeGreaterThanOrEqual(40)
-    expect(each, `a repeat ${gaps(times).join(', ')}`).toBeLessThan(200)
+/** Stop sampling frames on release, but keep counting focus moves to catch any later repeats. */
+async function watchMoves(page: Page) {
+  const watch = await page.evaluateHandle(() => {
+    const moves: number[] = []
+    const frameTimes: number[] = []
+    document.addEventListener('focusin', () => moves.push(performance.now()))
+    function recordFrame(time: number): void {
+      frameTimes.push(time)
+      frame = requestAnimationFrame(recordFrame)
+    }
+    let frame = requestAnimationFrame(recordFrame)
+    return {
+      moves,
+      stopFrames(): Hold {
+        cancelAnimationFrame(frame)
+        return { moves, frameTimes }
+      },
+    }
+  })
+  return {
+    moveTimes: () => watch.evaluate((record) => record.moves),
+    waitForRepeats: () => page.waitForFunction((record) => record.moves.length >= 6, watch),
+    stopFrames: () => watch.evaluate((record) => record.stopFrames()),
+  }
+}
+
+/** The longest single frame that overlaps this move interval, including a frame that straddles either end. */
+function maxFrameGap(frameTimes: number[], from: number, to: number): number {
+  let longest = 0
+  let previous: number | undefined
+  for (const time of frameTimes) {
+    if (previous !== undefined && previous <= to && time >= from) longest = Math.max(longest, time - previous)
+    previous = time
+  }
+  return longest
+}
+
+/** A slow frame repeats once without catching up. Frames up to 50 ms leave both upper bounds unchanged. */
+function heldLikeAPerson({ moves, frameTimes }: Hold): void {
+  const gaps = moves.slice(1).map((next, index) => {
+    const previous = moves[index] ?? 0
+    return { elapsed: Math.round(next - previous), longestFrame: maxFrameGap(frameTimes, previous, next) }
+  })
+  expect(gaps.length).toBeGreaterThanOrEqual(5)
+  const repeats = `a repeat ${gaps.map((gap) => gap.elapsed).join(', ')}`
+  for (const [index, { elapsed, longestFrame }] of gaps.entries()) {
+    if (index === 0) {
+      expect(elapsed, 'the wait before the first repeat').toBeGreaterThanOrEqual(780)
+      expect(elapsed, 'the wait before the first repeat').toBeLessThan(Math.max(1000, 800 + longestFrame + 150))
+    } else {
+      expect(elapsed, repeats).toBeGreaterThanOrEqual(40)
+      expect(elapsed, repeats).toBeLessThan(Math.max(200, longestFrame + 150))
+    }
   }
 }
 
@@ -190,23 +225,23 @@ test('holding an arrow on a menu moves once, waits, then keeps moving until it i
   await page.keyboard.press('Enter')
   await screenIs(page, 'menu')
   await page.waitForFunction(() => document.activeElement?.matches('button.item'))
-  await watchMoves(page)
+  const { moveTimes, waitForRepeats, stopFrames } = await watchMoves(page)
   // The computer's own key repeat does nothing: the shell keeps its own beat, the same for keys and pads.
   await page.evaluate(() =>
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', repeat: true, bubbles: true })),
   )
   await frames(page, 5)
-  expect(await moveTimes(page)).toEqual([])
+  expect(await moveTimes()).toEqual([])
   await page.keyboard.down('ArrowDown')
-  await page.waitForFunction(() => (window as unknown as { moves: number[] }).moves.length >= 6)
+  await waitForRepeats()
   await page.keyboard.up('ArrowDown')
-  const held = await moveTimes(page)
+  const held = await stopFrames()
   heldLikeAPerson(held)
   await frames(page, 10)
-  expect((await moveTimes(page)).length, 'no move after the arrow is let go').toBeLessThanOrEqual(held.length + 1)
-  const after = (await moveTimes(page)).length
+  expect((await moveTimes()).length, 'no move after the arrow is let go').toBeLessThanOrEqual(held.moves.length + 1)
+  const after = (await moveTimes()).length
   await frames(page, 10)
-  expect((await moveTimes(page)).length).toBe(after)
+  expect((await moveTimes()).length).toBe(after)
 })
 
 test('holding the d-pad on a menu moves once, waits, then keeps moving until it is let go', async ({ page, game }) => {
@@ -214,17 +249,17 @@ test('holding the d-pad on a menu moves once, waits, then keeps moving until it 
   await open(page, game)
   await page.evaluate(() => window['__automata'].send('skip'))
   await screenIs(page, 'menu')
-  await watchMoves(page)
+  const { moveTimes, waitForRepeats, stopFrames } = await watchMoves(page)
   await padSet(page, { button: 13, down: true })
-  await page.waitForFunction(() => (window as unknown as { moves: number[] }).moves.length >= 6)
+  await waitForRepeats()
   await padSet(page, { button: 13, down: false })
-  const held = await moveTimes(page)
+  const held = await stopFrames()
   heldLikeAPerson(held)
   await frames(page, 10)
-  const after = (await moveTimes(page)).length
-  expect(after, 'no move after the d-pad is let go').toBeLessThanOrEqual(held.length + 1)
+  const after = (await moveTimes()).length
+  expect(after, 'no move after the d-pad is let go').toBeLessThanOrEqual(held.moves.length + 1)
   await frames(page, 10)
-  expect((await moveTimes(page)).length).toBe(after)
+  expect((await moveTimes()).length).toBe(after)
 })
 
 test('the right stick scrolls a long list down and back up, and stops when it is let go', async ({ page, game }) => {
@@ -340,7 +375,7 @@ test('a stick held while walking does not run the focus off Resume when the game
   // Walk for longer than the wait (72 ticks at 60 a second), so a repeat that kept counting in play would be due.
   const start = await page.evaluate(() => window['__automata'].state().tick)
   await page.waitForFunction((from) => window['__automata'].state().tick >= from + 72, start)
-  await watchMoves(page)
+  const { stopFrames } = await watchMoves(page)
   await padPress(page, 9)
   await screenIs(page, 'pause')
   // Still held for the pause screen's first frames, where a repeat that kept counting in play would fire at once; then
@@ -355,5 +390,5 @@ test('a stick held while walking does not run the focus off Resume when the game
   expect(await page.evaluate(() => document.activeElement?.textContent?.trim()), 'the focus stays on Resume').toBe(
     'Resume',
   )
-  expect((await moveTimes(page)).length, 'only the pause screen taking the focus').toBeLessThanOrEqual(1)
+  expect((await stopFrames()).moves.length, 'only the pause screen taking the focus').toBeLessThanOrEqual(1)
 })

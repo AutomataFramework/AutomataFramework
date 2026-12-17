@@ -8,7 +8,6 @@ import {
   changeFile,
   expect,
   frames,
-  noGraphicsCard,
   noticeStays,
   keptSettings,
   open,
@@ -16,6 +15,7 @@ import {
   players,
   reopened,
   screenIs,
+  standInPopup,
   test,
   withSixButtons,
 } from '../lib/fixture.ts'
@@ -163,7 +163,7 @@ const insideSafeBox =
   async ({ page, served: game }: { page: Page; served: { built: string } }): Promise<void> => {
     await page.setViewportSize(phone.viewport)
     await notch(page, phone.insets)
-    await noGraphicsCard(page)
+    await standInPopup(page)
     await noticeStays(page)
     const copy = await ownCopy(game.built)
     changeFile(copy.dir, 'content/level.json', (level) => ({ ...level, seconds: 20 }))

@@ -43,6 +43,9 @@ export const parts: Part[] = [
   // Split for step 8 (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do not ask me"): 768
   // -> `pieces` 450 (398 used) and a new part `host` 450 (369 used), for the host's replay members and the HUD's cross.
   // Split for step 9 (spec "The shell's parts"): the loading screen and its tip are a part of their own above `pieces`.
+  // Split out of `pieces` for step 10a's notice page (owner, 2026-12-09 14:23 UTC: split, never raise): the modals'
+  // priority stack and the dialog's full-screen look took `pieces` to 467 of 450, so the stack is a part of its own.
+  { name: 'modals', budget: 100, features: ['modals'] },
   { name: 'pieces', budget: 450, features: ['parts', 'error'] },
   { name: 'loading', budget: 120, features: ['loading'] },
   { name: 'host', budget: 450, features: ['host', 'frame-counter', 'startup'] },

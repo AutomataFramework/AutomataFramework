@@ -709,7 +709,7 @@ const longActions = [
   'helpHearing',
   'helpButtons',
   'seeTheCode',
-  'noGraphicsCard',
+  'cannotKeepSaves',
   'muteButton',
 ].map((label, index) => ({
   id: `action-${index}`,

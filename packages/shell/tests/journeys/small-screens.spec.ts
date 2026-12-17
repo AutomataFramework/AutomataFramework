@@ -1,21 +1,23 @@
-// Step 6, criteria 18 to 20: small screens. The "may run slowly" notice sits at the bottom middle and covers no title,
+// Step 6, criteria 18 to 20: small screens. A pop-up (the "may run slowly" notice until step 10a made that a
+// full-screen page; now a stand-in pop-up, `standInPopup`) sits at the bottom middle and covers no title,
 // HUD part, button, on-screen control or Back; the pause button is read aloud as "Pause"; and a menu whose buttons in one
 // column would not fit the game's box puts them two to a row after its main button. Each is measured at this profile's
 // size, on the small phone held sideways with the top bar and the controls strip on (667 by 375), and in the example's
 // short box (640 by 360, the game's box 212 px tall), with the pause screen under the can't-keep-saves notice there.
 import type { Page, TestInfo } from '@playwright/test'
 import {
+  buttonsNow,
   changeFile,
   expect,
   framed,
   frames,
-  noGraphicsCard,
   noticeStays,
   open,
   padPress,
   padStandIn,
   reopened,
   screenIs,
+  standInPopup,
   test,
   walkTo,
   withSixButtons,
@@ -174,7 +176,7 @@ for (const size of sizes)
     }, info) => {
       test.setTimeout(120_000)
       await keep(page, { language })
-      await noGraphicsCard(page)
+      await standInPopup(page)
       await noticeStays(page)
       const copy = await opened(page, served, size, { query: '?touch', notice: true })
       try {
@@ -184,9 +186,7 @@ for (const size of sizes)
         const found: string[] = []
         const look = async (where: string): Promise<void> => {
           await settled(page)
-          // The notice finds its place at the next frame, before it is drawn: controls that came since are not yet
-          // stepped round when read between the two, so it is read as drawn, after a frame.
-          await frames(page, 2)
+          // Row 6-n: the pop-up is placed again as the page changes round it, so it is in its place at the first read.
           for (const problem of await noticeProblems(page)) found.push(`${where}: ${problem}`)
           await shoot(page, info, `${size.name} ${language} ${where}`)
         }
@@ -214,6 +214,38 @@ for (const size of sizes)
       }
     })
 
+// Row 6-n: the pop-ups were placed by a loop that measured the page every frame, pop-up or none. Now they are placed
+// when something changes round them, and with none showing they read nothing of the page's layout.
+test('6-n: with no pop-up showing, the pop-ups read no layout over 30 frames, on the menu and in play', async ({
+  page,
+  game,
+}) => {
+  await page.addInitScript(() => {
+    const reads = { count: 0 }
+    Object.assign(window, { popupReads: reads })
+    const read = Element.prototype.getBoundingClientRect
+    Element.prototype.getBoundingClientRect = function getBoundingClientRect(this: Element) {
+      if (this === document.querySelector('.automata-shell .popups')?.parentElement) reads.count += 1
+      return read.call(this)
+    }
+  })
+  await open(page, game)
+  const idleReads = async (): Promise<number> => {
+    await expect(page.locator('.automata-shell .popup')).toHaveCount(0)
+    const before = await page.evaluate(() => (window as unknown as { popupReads: { count: number } }).popupReads.count)
+    await frames(page, 30)
+    return (
+      (await page.evaluate(() => (window as unknown as { popupReads: { count: number } }).popupReads.count)) - before
+    )
+  }
+  await send(page, 'skip')
+  await screenIs(page, 'menu')
+  expect(await idleReads()).toBe(0)
+  await send(page, 'new-game')
+  await screenIs(page, 'play')
+  expect(await idleReads()).toBe(0)
+})
+
 test('19: in play the pause button is read aloud as "Pause", in Spanish "Pausa"; the pause screen is still "Paused"', async ({
   page,
   game,
@@ -238,43 +270,6 @@ test('19: in play the pause button is read aloud as "Pause", in Spanish "Pausa";
   await screenIs(page, 'play')
   await expect(page.locator('.automata-shell .pausebtn')).toHaveAccessibleName('Pausa')
 })
-
-/** The buttons of the screen showing, each with where it is and whether all of it shows without scrolling. */
-const buttonsNow = (page: Page) =>
-  page.evaluate(() => {
-    const list = document.querySelector('.automata-shell .view .items')?.getBoundingClientRect()
-    const stage = document.querySelector('.automata-shell')?.getBoundingClientRect()
-    return [...document.querySelectorAll('.automata-shell .view .items button')].map((button) => {
-      const box = button.getBoundingClientRect()
-      const inside = (outer?: DOMRect): boolean =>
-        !outer ||
-        (box.top >= outer.top - 1 &&
-          box.bottom <= outer.bottom + 1 &&
-          box.left >= outer.left - 1 &&
-          box.right <= outer.right + 1)
-      const label = button.querySelector('.lbl') ?? button
-      let broken = label.scrollWidth > label.clientWidth + 1
-      const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT)
-      for (let text = walker.nextNode(); text; text = walker.nextNode())
-        for (const word of (text.textContent ?? '').matchAll(/\S+/g)) {
-          const range = document.createRange()
-          range.setStart(text, word.index)
-          range.setEnd(text, word.index + word[0].length)
-          if (
-            new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top / 4))).size > 1
-          )
-            broken = true
-        }
-      return {
-        name: (button.textContent ?? '').replace(/[›\s]+/g, ' ').trim(),
-        left: Math.round(box.left),
-        top: Math.round(box.top),
-        width: Math.round(box.width),
-        seen: inside(list) && inside(stage),
-        broken,
-      }
-    })
-  })
 
 /** Wins the test game: catches its three stars. */
 async function win(page: Page): Promise<void> {
@@ -549,7 +544,7 @@ for (const language of ['en', 'es'])
   }, info) => {
     test.setTimeout(120_000)
     await keep(page, { language, textSize: 0, readableFont: false })
-    await noGraphicsCard(page)
+    await standInPopup(page)
     await noticeStays(page)
     const copy = await opened(page, served, framedBox, { notice: true, change: described })
     try {
@@ -608,7 +603,7 @@ for (const { name, size, textSize } of thinSides)
     }, info) => {
       test.setTimeout(120_000)
       await keep(page, { language, textSize, readableFont: false })
-      await noGraphicsCard(page)
+      await standInPopup(page)
       await noticeStays(page)
       // English and Spanish are the test game's own; the other four need the copy that lists all six.
       const game = language === 'en' || language === 'es' ? served : await builtWithSix()
@@ -879,7 +874,7 @@ for (const { name, size, language, big, six: sixButtons, shows } of popupCases)
       language,
       ...(big ? { textSize: 2, readableFont: true } : { textSize: 0, readableFont: false }),
     })
-    await noGraphicsCard(page)
+    await standInPopup(page)
     await noticeStays(page)
     const buttons = sixButtons ? await withSixButtons(served.built) : undefined
     const copy = await opened(page, buttons ? { built: served.built, url: buttons.url } : served, size, {

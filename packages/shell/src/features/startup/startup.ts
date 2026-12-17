@@ -1,13 +1,11 @@
 import type { Screen } from '../formats/formats.ts'
-import type { Dialog } from '../parts/parts.ts'
+import type { Dialog, ModalLevel } from '../modals/modals.ts'
 
 /** One start-up step (Chain of Responsibility): it runs when it is needed, else the next one goes. */
 export type Step = { needed(): boolean; run(): Promise<void> }
 
-type Marks = {
-  get(name: 'languagePicked' | 'flashSeen'): boolean
-  set(name: 'languagePicked' | 'flashSeen', value: boolean): void
-}
+type Mark = 'languagePicked' | 'flashSeen' | 'gpuNoted'
+type Marks = { get(name: Mark): boolean; set(name: Mark, value: boolean): void }
 
 /** Runs the steps in order, one at a time, each only when it is needed. */
 export async function runSteps(steps: Step[]): Promise<void> {
@@ -72,8 +70,29 @@ export function askFlashing(parts: { on: boolean; settings: Marks; ask(dialog: D
         body: 'flashingBody',
         buttons: [{ id: 'ok', label: 'flashingOk', main: true }],
         safe: 'ok',
+        full: true,
       })
       parts.settings.set('flashSeen', true)
+    },
+  }
+}
+
+/**
+ * Last, once per device: "This game may run slowly on this device", a full-screen page closed by OK, when it draws
+ * without a graphics card. A player cannot change that, so it is said once, and remembered only once it is closed.
+ */
+export function tellSlowDevice(parts: {
+  on: boolean
+  settings: Marks
+  slow(): boolean
+  ask(dialog: Dialog, level: ModalLevel): Promise<string>
+}): Step {
+  return {
+    needed: () => parts.on && !parts.settings.get('gpuNoted') && parts.slow(),
+    async run() {
+      const ok = { id: 'ok', label: 'ok', main: true }
+      await parts.ask({ title: 'mayRunSlowly', buttons: [ok], safe: 'ok', full: true }, 'notice')
+      parts.settings.set('gpuNoted', true)
     },
   }
 }

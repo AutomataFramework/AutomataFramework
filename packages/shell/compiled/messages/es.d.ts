@@ -119,6 +119,7 @@
 /** @typedef {{}} LoseInputs */
 /** @typedef {{}} Mainmenu1Inputs */
 /** @typedef {{}} MasterInputs */
+/** @typedef {{}} Mayrunslowly2Inputs */
 /** @typedef {{}} MoreInputs */
 /** @typedef {{}} MotionInputs */
 /** @typedef {{}} Motionless1Inputs */
@@ -141,7 +142,6 @@
 /** @typedef {{}} Nextepisode1Inputs */
 /** @typedef {{ name: NonNullable<unknown> }} Nextepisodeis2Inputs */
 /** @typedef {{}} Nextlayout1Inputs */
-/** @typedef {{}} Nographicscard2Inputs */
 /** @typedef {{}} Nomoreepisodes2Inputs */
 /** @typedef {{}} Notnow1Inputs */
 /** @typedef {{}} Notsavedbody2Inputs */
@@ -149,6 +149,7 @@
 /** @typedef {{ action: NonNullable<unknown>, input: NonNullable<unknown> }} Nowon1Inputs */
 /** @typedef {{ layout: NonNullable<unknown> }} Nowusing1Inputs */
 /** @typedef {{}} OffInputs */
+/** @typedef {{}} OkInputs */
 /** @typedef {{}} OnInputs */
 /** @typedef {{ other: NonNullable<unknown>, input: NonNullable<unknown> }} Onlykey1Inputs */
 /** @typedef {{}} OopsInputs */
@@ -391,6 +392,7 @@ export const loading: (inputs: LoadingInputs) => LocalizedString;
 export const lose: (inputs: LoseInputs) => LocalizedString;
 export const mainmenu1: (inputs: Mainmenu1Inputs) => LocalizedString;
 export const master: (inputs: MasterInputs) => LocalizedString;
+export const mayrunslowly2: (inputs: Mayrunslowly2Inputs) => LocalizedString;
 export const more: (inputs: MoreInputs) => LocalizedString;
 export const motion: (inputs: MotionInputs) => LocalizedString;
 export const motionless1: (inputs: Motionless1Inputs) => LocalizedString;
@@ -413,7 +415,6 @@ export const nextcontrols1: (inputs: Nextcontrols1Inputs) => LocalizedString;
 export const nextepisode1: (inputs: Nextepisode1Inputs) => LocalizedString;
 export const nextepisodeis2: (inputs: Nextepisodeis2Inputs) => LocalizedString;
 export const nextlayout1: (inputs: Nextlayout1Inputs) => LocalizedString;
-export const nographicscard2: (inputs: Nographicscard2Inputs) => LocalizedString;
 export const nomoreepisodes2: (inputs: Nomoreepisodes2Inputs) => LocalizedString;
 export const notnow1: (inputs: Notnow1Inputs) => LocalizedString;
 export const notsavedbody2: (inputs: Notsavedbody2Inputs) => LocalizedString;
@@ -421,6 +422,7 @@ export const nothingsaved1: (inputs: Nothingsaved1Inputs) => LocalizedString;
 export const nowon1: (inputs: Nowon1Inputs) => LocalizedString;
 export const nowusing1: (inputs: Nowusing1Inputs) => LocalizedString;
 export const off: (inputs: OffInputs) => LocalizedString;
+export const ok: (inputs: OkInputs) => LocalizedString;
 export const on: (inputs: OnInputs) => LocalizedString;
 export const onlykey1: (inputs: Onlykey1Inputs) => LocalizedString;
 export const oops: (inputs: OopsInputs) => LocalizedString;
@@ -695,6 +697,7 @@ export type LoadingInputs = {};
 export type LoseInputs = {};
 export type Mainmenu1Inputs = {};
 export type MasterInputs = {};
+export type Mayrunslowly2Inputs = {};
 export type MoreInputs = {};
 export type MotionInputs = {};
 export type Motionless1Inputs = {};
@@ -719,7 +722,6 @@ export type Nextepisodeis2Inputs = {
     name: NonNullable<unknown>;
 };
 export type Nextlayout1Inputs = {};
-export type Nographicscard2Inputs = {};
 export type Nomoreepisodes2Inputs = {};
 export type Notnow1Inputs = {};
 export type Notsavedbody2Inputs = {};
@@ -732,6 +734,7 @@ export type Nowusing1Inputs = {
     layout: NonNullable<unknown>;
 };
 export type OffInputs = {};
+export type OkInputs = {};
 export type OnInputs = {};
 export type Onlykey1Inputs = {
     other: NonNullable<unknown>;

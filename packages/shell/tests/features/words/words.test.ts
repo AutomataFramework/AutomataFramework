@@ -135,7 +135,8 @@ test('every shell word is written in English and in Spanish, none empty, and the
     'flashingOk',
     'newVersion',
     'getNewVersion',
-    'noGraphicsCard',
+    'mayRunSlowly',
+    'ok',
     'turnSideways',
     'turnSidewaysBody',
     'playUpright',
@@ -149,6 +150,27 @@ test('every shell word is written in English and in Spanish, none empty, and the
     'close',
   ]
   expect(pageWords.filter((name) => en[name] === undefined || en[name] === es[name])).toEqual([])
+})
+
+// Step 10a S10a-1d: the slow-device page's words, one line with no reason ("graphics card" is jargon), in all six.
+test('the slow-device page says it may run slowly in all six languages, and the old graphics-card words are gone', () => {
+  const written = {
+    en: ['This game may run slowly on this device', 'OK'],
+    es: ['El juego puede ir lento en este aparato', 'Vale'],
+    pt: ['O jogo pode ficar lento neste aparelho', 'Ok'],
+    ja: ['この端末ではゲームの動きが遅くなることがあります', 'OK'],
+    zh: ['游戏在这台设备上可能会比较慢', '好的'],
+    ko: ['이 기기에서는 게임이 느릴 수 있어요', '확인'],
+  }
+  for (const [language, [mayRunSlowly, ok]] of Object.entries(written)) {
+    const file = JSON.parse(readFileSync(join(root, `messages/${language}.json`), 'utf8')) as Record<string, string>
+    expect({ language, mayRunSlowly: file.mayRunSlowly, ok: file.ok, old: file.noGraphicsCard }).toEqual({
+      language,
+      mayRunSlowly,
+      ok,
+      old: undefined,
+    })
+  }
 })
 
 test('the words fit every device: the sideways prompt shows on a tablet too, and the splash is skipped by keys too', () => {

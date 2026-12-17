@@ -28,7 +28,8 @@ const coreParts: Part[] = [
   // Step 10a's game helpers, a part of their own from the start (the same rule): pure, and imported by the rest.
   { name: 'helpers', budget: 450, features: ['maths', 'timers', 'state-machine', 'hints'] },
   { name: 'rules', budget: 450, features: ['rules'] },
-  { name: 'rest', budget: 2600, features: [] },
+  { name: 'input', budget: 750, features: ['input'] },
+  { name: 'rest', budget: 2100, features: [] },
 ]
 
 /** Folder (under `packages/`) to its parts, for a package counted part by part. */

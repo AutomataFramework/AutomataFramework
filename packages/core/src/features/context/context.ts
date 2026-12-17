@@ -5,10 +5,16 @@ import { createGameWorld } from './world.ts'
  * One player's input for one tick. `early` is how many ticks early a press of each action may come and still be taken
  * (`takePress`); it travels with the inputs, so a replay reads the times it was recorded with.
  */
-export type PlayerInput = { down: string[]; sticks: Record<string, [number, number]>; early?: Record<string, number> }
+export type PlayerInput = {
+  down: string[]
+  sticks: Record<string, [number, number]>
+  early?: Record<string, number>
+  /** Nobody holds this place this tick. A missing input means present and idle. */
+  away?: true
+}
 /** Per action, how many ticks ago its last press went down, and whether `takePress` has taken it. */
 type Presses = Record<string, { age: number; taken: boolean }>
-/** One per player, in the same order as `state.players`. */
+/** Indexed by player id, including places that are away. */
 export type Inputs = PlayerInput[]
 
 /**
@@ -19,6 +25,8 @@ export type Inputs = PlayerInput[]
 export type Context = {
   now: Inputs
   before: Inputs
+  joined?: readonly number[]
+  left?: readonly number[]
   /** Each player's presses, for `takePress`. Not part of the state: a new game and a load start them empty. */
   presses: Presses[]
   /**
@@ -88,6 +96,8 @@ export function provide<Value>(next: Context, work: () => Value): Value {
 export function reset(target: Context = current): void {
   target.now = []
   target.before = []
+  delete target.joined
+  delete target.left
   target.presses = []
   target.checkpoint = false
   target.slowMotion = 1

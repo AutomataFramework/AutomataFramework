@@ -1,19 +1,24 @@
 import { boundedQueue } from '../../lib/queue.ts'
 import { type Context, context, partOf } from '../context/context.ts'
 
-const key = Symbol('popups')
-const popups = (own: Context) => partOf(key, () => boundedQueue<string>(16), own)
+export type Popup = { word: string; player?: number }
 
-/**
- * Asks the shell to show a short pop-up message: `word` is a message name in the game's `messages/`. A game's `update`
- * calls this; it only writes a line in its context's list (Event Queue), so a replay or a run in Node shows nothing.
- */
-export function popup(word: string): void {
+const key = Symbol('popups')
+const popups = (own: Context) => partOf(key, () => boundedQueue<Popup>(16), own)
+
+/** Queue a message once per player between reads. Omit the player to address everyone. */
+export function popup(word: string, { player }: { player?: number } = {}): void {
   const own = popups(context())
-  if (!own.includes(word)) own.push(word)
+  if (own.some((item) => item.word === word && item.player === player)) return
+  own.push(player === undefined ? { word } : { word, player })
 }
 
-/** Hands over the pop-ups `own` asked for since the last call, and forgets them. */
-export function takePopups(own: Context = context()): string[] {
+/** Drain the queue with the intended player for each message. */
+export function takePopupDetails(own: Context = context()): Popup[] {
   return popups(own).take()
+}
+
+/** Drain the same queue for callers that only show the words. */
+export function takePopups(own: Context = context()): string[] {
+  return takePopupDetails(own).map(({ word }) => word)
 }

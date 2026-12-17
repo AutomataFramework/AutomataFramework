@@ -18,6 +18,20 @@ Each takes the player as a last number, from 0 for player 1: `isDown('jump', 1)`
 On a touch screen the stick stays in its place. A controls file that says `"touchStick": "floating"` has the stick
 come to the thumb wherever it lands on the stick's half of the screen; `"fixed"`, the same as leaving it out, keeps it.
 
+### Local players
+
+Start with `{ players: 3, here: [0, 2], seed: 7 }` to leave the middle place open. Omit `here` to start with everyone.
+Each tick, `state.players` lists the players present in id order. Read `playersJoined()` and `playersLeft()` for the
+ids that changed on this tick. Use the id to read input even when an earlier place is empty.
+
+Pass a list of seats to the browser reader as `readInputs(controls, bindings, environment, seats)`. For example,
+`[{ pad: 2 }, null, { keys: 0, mouse: true }]` gives the first player pad 2 and the third the first key set and mouse.
+Edit the list in place between ticks. A null seat sends `{ down: [], sticks: {}, away: true }`. A missing input
+means the player is here and idle. Recordings keep the starting places and all later changes.
+
+Use `popup('foundKey', { player: 2 })` to address the third player or `popup('foundKey')` for everyone.
+Read the queue once with `takePopupDetails()` for the words and player ids or `takePopups()` for just the words.
+
 ### A press a little early: `takePress`
 
 A player often presses Jump a moment before their character lands. `wasPressed` is true only on the tick the press

@@ -2,6 +2,7 @@ import { clamp } from '../maths/numbers.ts'
 import { length2D } from '../maths/vector-2d.ts'
 import type { Inputs, PlayerInput } from '../game/game.ts'
 import type { Bindings, Controls } from './controls.ts'
+import { type Seat, seatAt } from './seats.ts'
 
 type Events = Pick<EventTarget, 'addEventListener' | 'removeEventListener'>
 /**
@@ -55,11 +56,17 @@ const nonzero = (vector: Vector | undefined): vector is Vector =>
 
 /**
  * Reads the keyboard, the gamepads, the touch controls, and the mouse and trackpad on `surface`, into the `Inputs` a
- * game's `update` takes, one entry per entry of `bindings` (player 1 first). When two kinds are used at once, touch
- * beats the pad, the pad beats the mouse and the mouse beats the keys. Player `n` reads only the pad with index `n`
- * and only the keys in `bindings[n]`; the mouse is player 1's.
+ * game's `update` takes, one entry per seat (one per binding by default). Changes to either list apply on the next
+ * read. Touch beats the pad, the pad beats the mouse and the mouse beats the keys.
  */
-export function readInputs(controls: Controls, bindings: Bindings[], given: Partial<InputEnv> = {}) {
+export function readInputs(
+  controls: Controls,
+  bindings: Bindings[],
+  given: Partial<InputEnv> = {},
+  seats?: readonly Seat[],
+) {
+  const places = seats ?? bindings
+  const seat = (player: number): Seat => seatAt(seats, player)
   const env: InputEnv = { ...browserEnv(), ...given }
   const held = new Set<string>()
   const keysPending = new Set<string>()
@@ -68,7 +75,7 @@ export function readInputs(controls: Controls, bindings: Bindings[], given: Part
   const latched = new Set<string>()
   const wasDown = new Set<string>()
   const seenPads = new Set<number>()
-  // Pad buttons that were held when play started or came back, as `<player>:button:<n>`: the screens act on a pad
+  // Pad buttons that were held when play started or came back, as `<pad index>:button:<n>`: the screens act on a pad
   // button as it goes down, so it is still held then. Each one is the menu's until it is let go.
   const padHeldOver = new Set<string>()
   // Keys pressed on a menu and still held when play started or came back: a button skips each one until it is let go,
@@ -83,7 +90,12 @@ export function readInputs(controls: Controls, bindings: Bindings[], given: Part
     // In play a game's own key is the game's: Tab as `next` must not move the page's focus too, which would pause
     // the game. The bindings are read here, so a remap counts at once; a shortcut with Control, Command or Alt, and
     // every key on a screen, stay the browser's.
-    const bound = (): boolean => bindings.some((own) => Object.values(own.keys).some((codes) => codes.includes(code)))
+    const bound = (): boolean =>
+      bindings.some(
+        (own, index) =>
+          (!seats || seats.some((place) => place?.keys === index)) &&
+          Object.values(own.keys).some((codes) => codes.includes(code)),
+      )
     if (playing && !ctrlKey && !metaKey && !altKey && bound()) event.preventDefault()
     // A held key repeats its keydown: only the first one is a press, so a key held from play is not a menu's press.
     if (held.has(code)) return
@@ -105,23 +117,28 @@ export function readInputs(controls: Controls, bindings: Bindings[], given: Part
   env.events.addEventListener('blur', onBlur)
   // What the mouse is bound to is read at each event, so a remap takes the page's scroll and menu, or gives them back.
   const mouse = listenToMouse(
-    () => Object.values(bindings[0]?.mouse ?? {}).flat(),
+    () => (!seats || seats.some((place) => place?.mouse) ? Object.values(bindings[0]?.mouse ?? {}).flat() : []),
     env,
     () => (used = 'mouse'),
   )
 
   /** Which player's pads are there, and which were there and have gone. */
-  function scan(pads: (Gamepad | null)[]): { pad: (player: number) => Gamepad | undefined; missing: number[] } {
-    const pad = (player: number): Gamepad | undefined =>
-      pads.find((one) => one?.connected && one.index === player) ?? undefined
+  function scan(pads: (Gamepad | null)[]): {
+    pad: (index: number | undefined) => Gamepad | undefined
+    missing: number[]
+  } {
+    const pad = (index: number | undefined): Gamepad | undefined =>
+      pads.find((one) => one?.connected && one.index === index) ?? undefined
     const missing: number[] = []
     let busy = false
-    for (let player = 0; player < bindings.length; player += 1) {
-      const one = pad(player)
+    for (let player = 0; player < places.length; player += 1) {
+      const index = seat(player)?.pad
+      if (index === undefined) continue
+      const one = pad(index)
       if (one) {
-        seenPads.add(player)
+        seenPads.add(index)
         busy ||= one.buttons.some((button) => button.pressed) || one.axes.some((value) => Math.abs(value) > 0.5)
-      } else if (seenPads.has(player)) missing.push(player)
+      } else if (seenPads.has(index)) missing.push(player)
     }
     if (busy && !padBusy) used = 'pad'
     padBusy = busy
@@ -137,20 +154,31 @@ export function readInputs(controls: Controls, bindings: Bindings[], given: Part
     read(): Inputs {
       const { pad } = scan(env.pads())
       for (const name of padHeldOver) {
-        const [player, , button] = name.split(':')
-        const one = pad(Number(player))
+        const [index, , button] = name.split(':')
+        const one = pad(Number(index))
         if (!one || !press(one, Number(button))) padHeldOver.delete(name)
       }
-      const inputs = bindings.map((own, player): PlayerInput => {
+      const inputs = places.map((_, player): PlayerInput => {
+        const place = seat(player)
+        if (!place) {
+          for (const action of controls.actions) {
+            const key = `${player}:${action.id}`
+            latched.delete(key)
+            wasDown.delete(key)
+            touchHeld.delete(key)
+          }
+          return { down: [], sticks: {}, away: true }
+        }
+        const own = bindings[player]
+        const keys = place.keys === undefined ? undefined : bindings[place.keys]?.keys
         const down: string[] = []
         const sticks: Record<string, Vector> = {}
-        const one = pad(player)
+        const one = pad(place.pad)
         for (const action of controls.actions) {
           const key = `${player}:${action.id}`
-          const codes = own.keys[action.id] ?? []
-          const padIds = own.pad[action.id] ?? []
-          // The mouse is the first player's, as the picture is one.
-          const mouseIds = player === 0 ? (own.mouse?.[action.id] ?? []) : []
+          const codes = keys?.[action.id] ?? []
+          const padIds = own ? (own.pad[action.id] ?? []) : action.pad
+          const mouseIds = place.mouse ? (bindings[0]?.mouse?.[action.id] ?? []) : []
           const touch = touchHeld.get(key)
           if (action.kind === 'stick') {
             const fromTouch = Array.isArray(touch) ? touch : undefined
@@ -163,10 +191,10 @@ export function readInputs(controls: Controls, bindings: Bindings[], given: Part
           const raw =
             touch === true ||
             touchPending.has(key) ||
-            (one !== undefined && padIds.some((id) => !padHeldOver.has(`${player}:${id}`) && padDown(one, id))) ||
+            (one !== undefined && padIds.some((id) => !padHeldOver.has(`${one.index}:${id}`) && padDown(one, id))) ||
             mouseIds.some((id) => mouse.down(id)) ||
             codes.some((code) => !keysHeldOver.has(code) && (held.has(code) || keysPending.has(code)))
-          if (own.tap.includes(action.id) && action.canTap === true) {
+          if (own?.tap.includes(action.id) && action.canTap === true) {
             if (raw && !wasDown.has(key)) {
               if (latched.has(key)) latched.delete(key)
               else latched.add(key)
@@ -177,7 +205,7 @@ export function readInputs(controls: Controls, bindings: Bindings[], given: Part
           else wasDown.delete(key)
         }
         // Early times travel with the inputs, so a replay reads the ones it was recorded with.
-        return own.early && Object.keys(own.early).length > 0
+        return own?.early && Object.keys(own.early).length > 0
           ? { down, sticks, early: { ...own.early } }
           : { down, sticks }
       })
@@ -194,9 +222,9 @@ export function readInputs(controls: Controls, bindings: Bindings[], given: Part
      */
     forget(): void {
       const { pad } = scan(env.pads())
-      for (let player = 0; player < bindings.length; player += 1) {
-        const one = pad(player)
-        one?.buttons.forEach((button, index) => button.pressed && padHeldOver.add(`${player}:button:${index}`))
+      for (let player = 0; player < places.length; player += 1) {
+        const one = pad(seat(player)?.pad)
+        one?.buttons.forEach((button, index) => button.pressed && padHeldOver.add(`${one.index}:button:${index}`))
       }
       for (const code of keysPending) if (held.has(code)) keysHeldOver.add(code)
       keysPending.clear()
@@ -236,7 +264,7 @@ export function readInputs(controls: Controls, bindings: Bindings[], given: Part
  * The mouse and the trackpad on the game's picture. A button held there is held until it is let go anywhere; a click
  * that came and went between two ticks still counts once. Scrolls and pinches add up over a tick and count for that
  * tick only. The picture keeps them from the page (no page scroll or zoom), and its right click from the browser's
- * menu, only while the first player is bound to them, read at each event so a remap counts at once.
+ * menu, only while a seat takes them, read at each event so a remap counts at once.
  */
 function listenToMouse(bound: () => string[], env: InputEnv, onUse: () => void) {
   const takesWheel = (): boolean => bound().some((id) => id.startsWith('scroll') || id.startsWith('pinch'))

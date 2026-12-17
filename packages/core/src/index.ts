@@ -21,6 +21,7 @@ export {
   wasPressed,
   win,
 } from './features/game/game.ts'
+export { playersJoined, playersLeft } from './features/game/players.ts'
 export { chance, random, randomInteger, randomPick } from './features/game/random.ts'
 export { drawFrame, step } from './features/game/tick.ts'
 export { orderProblemDetails, orderProblems, over, playing, set, timed, timeSystems } from './features/game/systems.ts'
@@ -84,6 +85,7 @@ export const loadGame = (read: Read, into?: Context, options: LoadOptions = {}):
   loadWith(read, into, { ...options, kinds: { ...coreKinds, ...options.kinds } })
 export type { Manifest } from './features/content/manifest.ts'
 export { addUpgrade, upgrade } from './features/upgrade/upgrade.ts'
+export type { Seat } from './features/input/seats.ts'
 export { createFeed } from './features/input/feed.ts'
 export {
   controlsSchema,
@@ -106,7 +108,8 @@ export { recordRound, seekRound } from './features/plays/round.ts'
 export type { Round } from './features/plays/round.ts'
 export { playBackground, playMusic, playSound, stopBackground, stopMusic, takeSounds } from './features/audio/queue.ts'
 export { buzz, takeBuzzes } from './features/haptics/buzz.ts'
-export { popup, takePopups } from './features/popups/popups.ts'
+export type { Popup } from './features/popups/popups.ts'
+export { popup, takePopupDetails, takePopups } from './features/popups/popups.ts'
 export { hint, nextHoldTicks, nextLit, takeHints } from './features/hints/hints.ts'
 export type { Hint } from './features/hints/hints.ts'
 export { clamp, inverseLerp, lerp } from './features/maths/numbers.ts'

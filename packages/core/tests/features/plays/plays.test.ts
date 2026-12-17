@@ -5,6 +5,8 @@ import {
   hashState,
   isDown,
   newState,
+  playersJoined,
+  playersLeft,
   random,
   recordPlay,
   replayPlay,
@@ -127,4 +129,45 @@ test('property: a play of a later episode, with what it carried, replays to the 
 test('a play of a game not in episodes is written as it always was', () => {
   const play = recordPlay(game, { players: 1, seed: 5 }).finish()
   expect(Object.keys(play).toSorted()).toEqual(['build', 'end', 'format', 'game', 'id', 'players', 'runs', 'seed'])
+})
+
+test('a full starting list is omitted and gives the same state and format 1 recording as before', () => {
+  const original = recordPlay(game, { players: 1, seed: 5 })
+  const state = JSON.stringify(original.push(right))
+  const play = JSON.stringify(original.finish())
+  const explicit = recordPlay(game, { players: 1, seed: 5, here: [0] })
+  expect(JSON.stringify(explicit.push(right))).toBe(state)
+  expect(JSON.stringify(explicit.finish())).toBe(play)
+})
+
+test('the join at tick 120 and departure at tick 300 replay from the original places', () => {
+  const multiplayer: Game<{ changes: string[] }> = {
+    init: (start) => ({ changes: [`start ${start.here?.join(',')}`] }),
+    update(state) {
+      for (const id of playersJoined()) state.game.changes.push(`${state.tick} joined ${id}`)
+      for (const id of playersLeft()) state.game.changes.push(`${state.tick} left ${id}`)
+      return state
+    },
+  }
+  const record = (joins: boolean) => {
+    const here = [0, 2]
+    const recorder = recordPlay(multiplayer, { players: 3, here, seed: 7 })
+    here.push(1)
+    const idle = { down: [], sticks: {} }
+    const away = { ...idle, away: true as const }
+    for (let tick = 0; tick < 360; tick += 1)
+      recorder.push([tick < 300 ? idle : away, joins && tick >= 120 ? idle : away, idle])
+    return recorder.finish()
+  }
+  const play = record(true)
+  expect(play.format).toBe(1)
+  expect(play.here).toEqual([0, 2])
+  expect(play.runs.map(([ticks]) => ticks)).toEqual([120, 180, 60])
+  expect(play.end.hash).not.toBe(record(false).end.hash)
+  for (let repeat = 0; repeat < 3; repeat += 1) {
+    const replay = replayPlay(multiplayer, JSON.parse(JSON.stringify(play)))
+    expect(replay.same).toBe(true)
+    expect(replay.state.game.changes).toEqual(['start 0,2', '120 joined 1', '300 left 0'])
+    expect(replay.state.players).toEqual([{ id: 1 }, { id: 2 }])
+  }
 })

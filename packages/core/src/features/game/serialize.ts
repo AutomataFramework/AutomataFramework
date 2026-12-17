@@ -26,6 +26,8 @@ export function restoreState<GameState>(
   const { entities, ...rest } = saved
   const own = context()
   own.presses = []
+  delete own.joined
+  delete own.left
   own.checkpoint = false
   own.slowMotion = 1
   const back = restore(own.world, entities ?? [])

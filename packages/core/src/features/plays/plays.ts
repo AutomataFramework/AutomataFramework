@@ -11,6 +11,7 @@ export type Play = {
   build: string
   seed: number
   players: number
+  here?: number[]
   /** For a game in episodes: the episode played, and what the one before handed on. Left out when there is none. */
   episode?: string
   carried?: unknown
@@ -63,6 +64,7 @@ export function recordPlay<GameState>(
   about: { game: string; build: string } = { game: '', build: '' },
 ): { push(inputs: Inputs): State<GameState>; finish(): Play } {
   let state = newState(game, start)
+  const here = state.places === undefined ? undefined : state.players.map(({ id }) => id)
   const { runs, add } = addingRuns()
   return {
     push(inputs) {
@@ -75,6 +77,7 @@ export function recordPlay<GameState>(
       ...about,
       seed: start.seed,
       players: start.players,
+      ...(here ? { here: [...here] } : {}),
       ...(start.episode === undefined ? {} : { episode: start.episode }),
       ...(start.carried === undefined ? {} : { carried: structuredClone(start.carried) }),
       runs: structuredClone(runs),
@@ -91,6 +94,7 @@ export function replayPlay<GameState>(
   const upgraded = upgrade('play', play)
   const file = (upgraded.ok ? upgraded.value : play) as Play
   const begun: Start = { players: file.players, seed: file.seed }
+  if (file.here !== undefined) begun.here = file.here
   if (file.episode !== undefined) begun.episode = file.episode
   if (file.carried !== undefined) begun.carried = structuredClone(file.carried)
   const begunState = newState(game, begun)

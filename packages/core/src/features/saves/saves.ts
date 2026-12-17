@@ -23,6 +23,7 @@ const stateSchema = z.looseObject({
   tick: z.number(),
   seed: z.number(),
   players: z.array(z.looseObject({ id: z.number() })),
+  places: z.number().int().min(1).max(4).optional(),
   outcome: z.union([z.literal('win'), z.literal('lose'), z.null()]),
   game: z.unknown(),
   entities: z.array(z.record(z.string(), z.unknown())).optional(),

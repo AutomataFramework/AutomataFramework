@@ -600,17 +600,17 @@ test('10: after a remap the strip shows the new key at once, and a swap on both 
     await toControls()
     await focusBy(page, 'keys', /^Jump/)
     await page.keyboard.press('Enter')
-    await page.keyboard.press('KeyJ')
+    await page.keyboard.press('ControlRight')
     await toPlay()
-    expect(await hintText(page, 'desk')).toBe('Move Arrows or Two-finger scroll Jump J or Right click Pause Esc')
+    expect(await hintText(page, 'desk')).toBe('Move Arrows or Two-finger scroll Jump Ctrl or Right click Pause Esc')
     await toControls()
     // Jump's own key, not its "Add a key": a key that takes Move's place swaps.
-    await focusBy(page, 'keys', 'Jump: J')
+    await focusBy(page, 'keys', 'Jump: Ctrl')
     await page.keyboard.press('Enter')
     await page.keyboard.press('ArrowLeft')
     await toPlay()
     expect(await hintText(page, 'desk')).toBe(
-      'Move Left J, right →, up ↑, down ↓ or Two-finger scroll Jump ← or Right click Pause Esc',
+      'Move Left Ctrl, right →, up ↑, down ↓ or Two-finger scroll Jump ← or Right click Pause Esc',
     )
   } finally {
     await copy.close()

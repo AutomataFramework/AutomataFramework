@@ -13,6 +13,7 @@ import {
   players,
   reopened,
   screenIs,
+  sixButtons,
   test,
 } from '../lib/fixture.ts'
 
@@ -60,10 +61,12 @@ test('8, 9: the picker flips the layouts with a preview, and "Use this layout" g
 }) => {
   const copy = await withLayouts(served.built)
   try {
+    changeFile(copy.dir, 'config/controls.json', (file) => ({ ...file, actions: sixButtons }))
     await open(page, copy.url)
     test.skip(await isTouch(page), 'keys are walked on the computer; the phone has its own test')
     await toControls(page)
     await expect(picker(page)).toContainText('Normal')
+    await expect(picker(page).locator('.preview').getByText('Shift', { exact: true })).toBeVisible()
     await expect(picker(page).getByRole('button', { name: 'In use' })).toBeDisabled()
     await expect(picker(page).locator('.dot')).toHaveCount(3)
     await picker(page).getByRole('button', { name: 'Next layout' }).click()
@@ -81,6 +84,7 @@ test('8, 9: the picker flips the layouts with a preview, and "Use this layout" g
     await expect(page.locator('.controls-status')).toHaveText('Now using Letter keys.')
     await openSection(page, 'Your keys', 'keys')
     await expect(page.getByRole('button', { name: 'Jump: J' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Run: Shift', exact: true })).toHaveText('Shift')
     await page.reload()
     await reopened(page)
     expect((await keptSettings(page).then((all) => all.layout)) as string).toBe('letters')

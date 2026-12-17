@@ -3,8 +3,8 @@
 # only when every job that applies ran and passed. Every action is pinned to a commit.
 #
 # Lint, typecheck, the unit tests and the build run whole on every run, because they take seconds. The browser tests are
-# sized to the change (`docs/superpowers/specs/2026-12-08-sized-ci-runs-design.md`, Sized runs in the `this-repo`
-# skill): each piece runs `scripts/select-browser-tests.ts`, which picks the tests a pull request reaches by Playwright's
+# sized to the change (`docs/superpowers/specs/2026-12-08-sized-ci-runs-design.md`).
+# Each piece runs `scripts/select-browser-tests.ts`, which picks the tests a pull request reaches by Playwright's
 # import graph and the workspace's `package.json` edges, never Graphify, and runs everything on any doubt. `main` and the
 # merge queue always run everything.
 name: ci

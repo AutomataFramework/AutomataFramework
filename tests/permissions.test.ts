@@ -1,18 +1,16 @@
-// Permission rules: GitHub commands run with no prompt, while deletes, repo settings, publishing and changes to the
-// review gate still ask. The hooks still judge every call first; these rules only remove the prompt. Reads never ask;
-// a write asks only when it deletes, names its method in an odd way, sends a raw body, plays path tricks, sets a repo
-// field or writes to a guarded endpoint. Setup fills [GITHUB OWNER] (as GitHub writes it) and its lowercase form.
-import { describe, expect, test } from 'vitest';
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+// Check prompt boundaries independently of the command hook.
+import { describe, expect, test } from 'bun:test'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
-const HOOKS = import.meta.dirname;
-const SETTINGS = existsSync(join(HOOKS, 'settings.json')) ? join(HOOKS, 'settings.json') : join(HOOKS, '..', 'settings.json');
-const permissions = JSON.parse(readFileSync(SETTINGS, 'utf8')).permissions ?? {};
+const SETTINGS = join(import.meta.dirname, '..', '.claude', 'settings.json')
+const permissions = JSON.parse(readFileSync(SETTINGS, 'utf8')).permissions ?? {}
 
-// The owners the repo's rules name: the blanks in the kit, the GitHub owner as written and in lowercase in a project.
-const OWNERS: string[] = (permissions.allow ?? []).flatMap((r: string) => /^Bash\(gh api repos\/([^/*"]+)\/\*\)$/.exec(r)?.[1] ?? []);
-const O = OWNERS[0] ?? 'none';
+// The owners the repo's rules name: the GitHub owner as written and in lowercase in a project.
+const OWNERS: string[] = (permissions.allow ?? []).flatMap(
+  (r: string) => /^Bash\(gh api repos\/([^/*"]+)\/\*\)$/.exec(r)?.[1] ?? [],
+)
+const O = OWNERS[0] ?? 'none'
 const ALLOW = [
   'Bash(gh pr merge *)',
   ...OWNERS.map((o) => `Bash(gh api repos/${o}/*)`),
@@ -22,14 +20,14 @@ const ALLOW = [
   ...OWNERS.map((o) => `Bash(gh api "repos/${o}/*)`),
   'Bash(gh api search/*)',
   'Bash(gh api -X GET *)',
-];
+]
 // Write-only asks: reads and routine PR writes run with no prompt; deletes, odd ways of naming the method, raw bodies,
 // path tricks, repo settings fields and writes to the guarded endpoints still ask. Markers carry a dash or space so
 // PR text and base64 content never ask.
 // A body file (--input) on a plain POST runs (PR create, comment); with any -X, or on a guarded endpoint, it asks.
 // -i is gh api's only one-letter switch with no value, so ` -ii` covers every repeated group before a method or field.
-const WRITE = ['-X P', '-X p', '-XP', '-Xp', '-f', '-F', ' -iX', ' -if', ' -iF', '--input'];
-const GUARDED = ['/rulesets', '/protection', '/transfer', '/releases', '/tags'];
+const WRITE = ['-X P', '-X p', '-XP', '-Xp', '-f', '-F', ' -iX', ' -if', ' -iF', '--input']
+const GUARDED = ['/rulesets', '/protection', '/transfer', '/releases', '/tags']
 const ASK = [
   'Bash(gh api *-X D*)',
   'Bash(gh api *-X d*)',
@@ -69,44 +67,49 @@ const ASK = [
   "Bash(gh api -X GET *-'*)",
   'Bash(gh api -X GET *\\*)',
   'Bash(gh api -X GET *$*)',
-];
+]
 
 // Claude Code's reading of a Bash rule: `*` is any text, a trailing ` *` also matches the bare command, and runs of
 // spaces count as one (checked with the real matcher 2026-12-02); deny, then ask, then allow, and nothing matched asks.
+const escapePattern = (s: string) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[\\s\\S]*')
 const matches = (rule: string, raw: string) => {
-  const cmd = raw.replace(/ {2,}/g, ' ');
-  const body = /^Bash\(([\s\S]*)\)$/.exec(rule)?.[1]?.replace(/ {2,}/g, ' ');
-  if (body === undefined) return false;
-  const esc = (s: string) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[\\s\\S]*');
-  const re = body.endsWith(' *') ? `${esc(body.slice(0, -2))}(?: [\\s\\S]*)?` : esc(body);
-  return new RegExp(`^${re}$`).test(cmd);
-};
+  const cmd = raw.replace(/ {2,}/g, ' ')
+  const body = /^Bash\(([\s\S]*)\)$/.exec(rule)?.[1]?.replace(/ {2,}/g, ' ')
+  if (body === undefined) return false
+  const re = body.endsWith(' *') ? `${escapePattern(body.slice(0, -2))}(?: [\\s\\S]*)?` : escapePattern(body)
+  return new RegExp(`^${re}$`).test(cmd)
+}
 const decide = (cmd: string) =>
-  (permissions.deny ?? []).some((r: string) => matches(r, cmd)) ? 'deny'
-    : (permissions.ask ?? []).some((r: string) => matches(r, cmd)) ? 'ask'
-      : (permissions.allow ?? []).some((r: string) => matches(r, cmd)) ? 'allow' : 'ask';
+  (permissions.deny ?? []).some((r: string) => matches(r, cmd))
+    ? 'deny'
+    : (permissions.ask ?? []).some((r: string) => matches(r, cmd))
+      ? 'ask'
+      : (permissions.allow ?? []).some((r: string) => matches(r, cmd))
+        ? 'allow'
+        : 'ask'
 
 describe('allow rules', () => {
   test('allow and ask hold exactly the spec lists, in order', () => {
-    expect(OWNERS.length).toBeGreaterThan(0);
-    expect(permissions.allow).toEqual(ALLOW);
-    expect(permissions.ask).toEqual(ASK);
-  });
+    expect(OWNERS.length).toBeGreaterThan(0)
+    expect(permissions.allow).toEqual(ALLOW)
+    expect(permissions.ask).toEqual(ASK)
+  })
 
   test('no allow rule is broader than the spec', () => {
     const ghApi = [
       ...OWNERS.flatMap((o) => [`Bash(gh api repos/${o}/*)`, `Bash(gh api "repos/${o}/*)`]),
-      'Bash(gh api search/*)', 'Bash(gh api -X GET *)',
-    ];
+      'Bash(gh api search/*)',
+      'Bash(gh api -X GET *)',
+    ]
     for (const rule of permissions.allow ?? []) {
-      expect(['Bash(*)', 'Bash(gh *)', 'Bash(gh:*)', 'Bash(gh api *)', 'Bash(gh api:*)']).not.toContain(rule);
-      if (rule.startsWith('Bash(gh api')) expect(ghApi).toContain(rule);
+      expect(['Bash(*)', 'Bash(gh *)', 'Bash(gh:*)', 'Bash(gh api *)', 'Bash(gh api:*)']).not.toContain(rule)
+      if (rule.startsWith('Bash(gh api')) expect(ghApi).toContain(rule)
     }
-    expect(permissions.deny ?? []).toEqual([]);
-  });
+    expect(permissions.deny ?? []).toEqual([])
+  })
 
   test('reads of guarded endpoints and routine PR writes run with no prompt', () => {
-    const F = `repos/${O}/app`;
+    const F = `repos/${O}/app`
     for (const cmd of [
       `gh api repos/${O}/site/rulesets`,
       `gh api repos/${O}/editors/rulesets`,
@@ -132,12 +135,12 @@ describe('allow rules', () => {
       `gh api ${F}/pulls --input /tmp/scratchpad/pr.json --jq .number,.html_url`,
       `gh api ${F}/issues/61/comments --input /tmp/scratchpad/c.json`,
     ])
-      expect([cmd, decide(cmd)]).toEqual([cmd, 'allow']);
-  });
+      expect([cmd, decide(cmd)]).toEqual([cmd, 'allow'])
+  })
 
   test('deletes, repo settings, publishing and gate changes still ask', () => {
-    const F = `repos/${O}/app`;
-    const S = `repos/${O}/site`;
+    const F = `repos/${O}/app`
+    const S = `repos/${O}/site`
     for (const cmd of [
       `gh api ${F} -X DELETE`,
       `gh api ${F} -XDELETE`,
@@ -184,12 +187,12 @@ describe('allow rules', () => {
       `gh api ${F}/git/refs/tags/v1 -iiXPATCH -iif sha=abc`,
       `gh api ${F}/%2e%2e/%2E%2E/user/repos`,
     ])
-      expect([cmd, decide(cmd)]).toEqual([cmd, 'ask']);
-  });
+      expect([cmd, decide(cmd)]).toEqual([cmd, 'ask'])
+  })
 
   test('a merge route through gh api does not ask: the hooks gate it', () => {
-    expect(permissions.ask?.filter((r: string) => r.startsWith('Bash(gh api') && r.includes('merge'))).toEqual([]);
-  });
+    expect(permissions.ask?.filter((r: string) => r.startsWith('Bash(gh api') && r.includes('merge'))).toEqual([])
+  })
 
   test('quoted org calls, searches and -X GET reads run with no prompt', () => {
     for (const cmd of [
@@ -202,8 +205,8 @@ describe('allow rules', () => {
       `gh api -X GET repos/${O}/app/pulls -f state=open --jq .[].number`,
       `gh api repos/${O}/x/pulls -X POST -f title=t`,
     ])
-      expect([cmd, decide(cmd)]).toEqual([cmd, 'allow']);
-  });
+      expect([cmd, decide(cmd)]).toEqual([cmd, 'allow'])
+  })
 
   test('a write dressed as a -X GET read, and what asked before, still ask', () => {
     for (const cmd of [
@@ -233,6 +236,6 @@ describe('allow rules', () => {
       'gh api user/repos -f name=x',
       'gh api graphql -f query=q',
     ])
-      expect([cmd, decide(cmd)]).toEqual([cmd, 'ask']);
-  });
-});
+      expect([cmd, decide(cmd)]).toEqual([cmd, 'ask'])
+  })
+})

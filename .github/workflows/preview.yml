@@ -3,7 +3,7 @@
 # comment on the pull request with the link, updated on each push. The link is also at the top of the pull request,
 # in the run's summary and on its "View deployment" button. A merge to `main` deploys the Worker, so its own
 # link plays `main`. It is not part of `gate`, but the hooks refuse marking ready or merging a pull request whose text
-# has no link line (`previewLink`), so a failed preview blocks the merge: the session fixes the preview and reports it,
+# has no workflow link line, so a failed preview blocks the merge: the session fixes the preview and reports it,
 # and never writes the line by hand.
 #
 # A pull request from a fork gets no secret, so it gets no preview. The token is `CLOUDFLARE_API_TOKEN` (Workers edit),

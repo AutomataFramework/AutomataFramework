@@ -1,4 +1,5 @@
-import { type World, createWorld } from 'koota'
+import type { World } from 'koota'
+import { createGameWorld } from './world.ts'
 
 /**
  * One player's input for one tick. `early` is how many ticks early a press of each action may come and still be taken
@@ -48,7 +49,7 @@ export function createContext(): Context {
     checkpoint: false,
     slowMotion: 1,
     get world() {
-      world ??= createWorld()
+      world ??= createGameWorld()
       return world
     },
     parts: new Map(),

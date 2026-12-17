@@ -6,6 +6,7 @@
   import type { Parts } from './parts.ts'
   import { popupsPlace } from './place.ts'
   import * as ui from '../theme/classes.ts'
+  import { shortBoxHeight } from '../touch-arcs/arcs.ts'
   import { safeClass } from '../safe-box/safe-box.ts'
 
   /** The pop-up messages, newest at the bottom, at the bottom middle of the game: over no title, control or button. */
@@ -32,6 +33,11 @@
   function placed(box: HTMLElement) {
     const stage = box.parentElement as HTMLElement
     let [high, tooTall] = [0, '']
+    function hold(waits: boolean): void {
+      if (waits) stage.style.setProperty('--popups', '0px')
+      box.classList.toggle('invisible', waits)
+      parts.hold(waits)
+    }
     function measure(): void {
       // With no pop-up showing nothing is measured: there is nothing to place, and no room to keep.
       if (box.childElementCount === 0) {
@@ -43,6 +49,8 @@
       // The pop-ups sit in the safe box, clear of a notch; placed in the stage's own pixels.
       const whole = stage.getBoundingClientRect()
       const at = stage.closest('[data-automata=box]')?.querySelector(`.${safeClass}`)?.getBoundingClientRect() ?? whole
+      // A marker can move off its thing. In a short box wait for the whole hint layer to leave.
+      if (at.height <= shortBoxHeight && stage.querySelector('.action-hints')) return hold(true)
       const size = { wanted: Math.min(at.width - 1.4 * em, 26 * em), least: 16 * em, gap: 0.7 * em, high }
       const things = Array.from(stage.querySelectorAll(around), (one) => one.getBoundingClientRect())
       // A screen as tall as it is with nothing scrolled, and the pop-ups under it as tall as they were there last.
@@ -59,10 +67,7 @@
       // Try the space under the screen before checking its controls. A waiting pop-up gives that space back.
       high = 'side' in place ? high : box.offsetHeight
       stage.style.setProperty('--popups', `${'side' in place ? 0 : high + bottom + size.gap}px`)
-      const waits = noRoom || meetsAny(box, stage.querySelectorAll(kept))
-      if (waits) stage.style.setProperty('--popups', '0px')
-      box.classList.toggle('invisible', waits)
-      parts.hold(waits)
+      hold(noRoom || meetsAny(box, stage.querySelectorAll(kept)))
     }
     // Placed again when a pop-up comes or goes, the box or a pop-up changes size, or a control or screen comes, goes or
     // moves; never for what placing them writes (their own box and the stage's `--popups`).

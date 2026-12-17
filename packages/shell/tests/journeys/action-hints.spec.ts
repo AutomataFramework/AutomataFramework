@@ -16,6 +16,7 @@ import {
   pressBy,
   backBy,
   screenIs,
+  standInPopup,
   test,
 } from '../lib/fixture.ts'
 
@@ -753,3 +754,46 @@ for (const [width, height] of [
           await copy.close()
         }
       })
+
+for (const height of [183, 212])
+  test(`10a-pp: a pop-up waits for the chest, sign and action buttons in a 640 by ${height} box`, async ({
+    page,
+    served,
+  }, info) => {
+    const copy = await withUse(served.built)
+    try {
+      await page.setViewportSize({ width: 640, height })
+      await keepSettings(page, { languagePicked: true, flashSeen: true, gpuNoted: true })
+      await standInPopup(page)
+      await open(page, copy.url, '?helpersBoard', 'left')
+      const popup = page.locator('.automata-shell .popup')
+      await expect(popup).toHaveCount(1)
+      await send(page, 'skip')
+      await send(page, 'new-game')
+      await screenIs(page, 'play')
+      await expect(popup).toBeVisible()
+      await walk(page, 276, 254, 85)
+      await expect(markers(page)).toHaveCount(2)
+      await expect(bar(page).locator('.act.lit')).toBeVisible()
+      if (info.project.name === 'computer') {
+        await expect(bar(page).locator('.next')).toBeVisible()
+        await expect(page.locator('.action-hints .hop')).toBeVisible()
+      } else await expect(page.locator('.hint-touch .marker-hit')).toHaveCount(2)
+      const hints = page.locator('.action-hints')
+      expect(await hints.boundingBox()).toMatchObject({ width: 640, height })
+      await info.attach('In reach', { body: await page.screenshot(), contentType: 'image/png' })
+      expect(await popup.isVisible()).toBe(false)
+      await expect(hints).toHaveCSS('--popups', '0px')
+      // Stay in reach beyond the message's five seconds. It gets its time back once the hints go.
+      await ticks(page, 320)
+      await expect(popup).toHaveCount(1)
+      if (height === 183) await walk(page, 40, 60, 90)
+      else await send(page, 'pause')
+      await expect(hints).toHaveCount(0)
+      await expect(popup).toBeVisible()
+      await info.attach('Clear', { body: await page.screenshot(), contentType: 'image/png' })
+      await expect(popup).toHaveCount(0, { timeout: 7000 })
+    } finally {
+      await copy.close()
+    }
+  })

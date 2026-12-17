@@ -213,6 +213,10 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Rightstickright2Inputs */
 /** @typedef {{}} Rightstickup2Inputs */
 /** @typedef {{ action: NonNullable<unknown> }} Rowback1Inputs */
+/** @typedef {{}} Safestart1Inputs */
+/** @typedef {{}} Safestartagain2Inputs */
+/** @typedef {{}} Safestartbody2Inputs */
+/** @typedef {{}} Safestartdefaults2Inputs */
 /** @typedef {{}} SaveInputs */
 /** @typedef {{}} Savebroughtin2Inputs */
 /** @typedef {{}} Savedamaged1Inputs */
@@ -3400,6 +3404,66 @@ const rowback1 = /** @type {((inputs: Rowback1Inputs, options?: { locale?: "en" 
 	return __en.rowback1(inputs)
 });
 export { rowback1 as "rowBack" }
+/**
+* | output |
+* | --- |
+* | "The game didn't start last time" |
+*
+* @param {Safestart1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const safestart1 = /** @type {((inputs?: Safestart1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Safestart1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.safestart1(inputs)
+	return __en.safestart1(inputs)
+});
+export { safestart1 as "safeStart" }
+/**
+* | output |
+* | --- |
+* | "Try again as is" |
+*
+* @param {Safestartagain2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const safestartagain2 = /** @type {((inputs?: Safestartagain2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Safestartagain2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.safestartagain2(inputs)
+	return __en.safestartagain2(inputs)
+});
+export { safestartagain2 as "safeStartAgain" }
+/**
+* | output |
+* | --- |
+* | "It stopped before the menu opened. Your saves are safe." |
+*
+* @param {Safestartbody2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const safestartbody2 = /** @type {((inputs?: Safestartbody2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Safestartbody2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.safestartbody2(inputs)
+	return __en.safestartbody2(inputs)
+});
+export { safestartbody2 as "safeStartBody" }
+/**
+* | output |
+* | --- |
+* | "Start with default settings" |
+*
+* @param {Safestartdefaults2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const safestartdefaults2 = /** @type {((inputs?: Safestartdefaults2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Safestartdefaults2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.safestartdefaults2(inputs)
+	return __en.safestartdefaults2(inputs)
+});
+export { safestartdefaults2 as "safeStartDefaults" }
 /**
 * | output |
 * | --- |

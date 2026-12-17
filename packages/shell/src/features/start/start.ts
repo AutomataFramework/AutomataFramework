@@ -42,6 +42,7 @@ import { openTopBar } from '../top-bar/top-bar.ts'
 import { watchSideways } from '../page/sideways.ts'
 import { watchVersion } from '../page/version.ts'
 import { createParts } from '../parts/parts.ts'
+import { createSafeStart } from '../startup/safe-start.ts'
 import { askFlashing, askLanguage, runSteps, tellSlowDevice, waitSideways } from '../startup/startup.ts'
 import { createNavigator } from '../navigate/navigate.ts'
 import { createViewer } from '../replay/viewer.ts'
@@ -115,8 +116,9 @@ export function startGame<GameState>(
   const own = createContext()
   const { api, setState } = createApi<GameState>(own, feed, events)
   Object.assign(window, { __automata: api })
-  const setup = { own, feed, events, api, setState }
-  begin(game, root, options, setup).catch((error: unknown) =>
+  const setup = { own, feed, events, api, setState, safe: createSafeStart() }
+  begin(game, root, options, setup).catch((error: unknown) => {
+    setup.safe.failed()
     say(root, [
       {
         file: 'the game',
@@ -124,8 +126,8 @@ export function startGame<GameState>(
         message: `It cannot start here. ${error instanceof Error ? error.message : String(error)}`,
         fix: 'Check the files and reload.',
       },
-    ]),
-  )
+    ])
+  })
   return { events, changeContent: api.changeContent }
 }
 
@@ -149,6 +151,7 @@ async function begin<GameState>(
   root: HTMLElement,
   options: StartOptions,
   setup: {
+    safe: ReturnType<typeof createSafeStart>
     own: Context
     feed: ReturnType<typeof createFeed>
     events: Events
@@ -195,7 +198,7 @@ async function begin<GameState>(
   const controls = ofKind<Controls>('controls')[0]
   const actions = controls?.actions ?? []
   const settings = createSettings(
-    store,
+    setup.safe.open(store, manifest.id),
     manifest.id,
     manifest.languages,
     browserAsks(),
@@ -487,7 +490,7 @@ async function begin<GameState>(
   holder.remove()
 
   // Every error on the page, not only the game's own, shows the error screen; Try again or Main menu clears it.
-  const guard = guardPage(window, () => navigator.fail())
+  const guard = guardPage(window, setup.safe.guarded(navigator.fail))
   setup.events.on('send', (event) => (event === 'retry' || event === 'main-menu') && guard.clear())
 
   // The game's loop, held still by the debug window when it asks, and on its first frame until "Click to try".
@@ -524,6 +527,7 @@ async function begin<GameState>(
   // Before the first screen, one at a time and each only when needed: turn the phone sideways, the language, the
   // flashing-lights warning, then "may run slowly". So none of them can ever show in play.
   await runSteps([
+    setup.safe.step((dialog) => parts.ask(dialog), { box, device: currentDevice.device }),
     waitSideways(sideways.asking),
     askLanguage({
       languages: manifest.languages,
@@ -547,6 +551,7 @@ async function begin<GameState>(
   ])
   if (manifest.start === 'play') session.newGame()
   navigator.show()
+  setup.safe.shown()
   // After the menu's first frame, its likely pick is made ready quietly (row 9-p); a new size draws the menu again.
   const resized = (heard: () => void): (() => void) => {
     const watch = new ResizeObserver(() => heard())

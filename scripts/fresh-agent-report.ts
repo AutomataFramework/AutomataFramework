@@ -1,9 +1,7 @@
-// Reads what one fresh-agent run left behind and prints one line of JSON: the agent, the model, whether the game was
-// made, the minutes, the tokens and the dollars. `.github/workflows/fresh-agent.yml` runs it after each run.
-//
 // Usage:
-//   node scripts/fresh-agent-report.ts claude <claude --output-format json file> <game folder> <seconds>
-//   node scripts/fresh-agent-report.ts opencode <opencode --format json events file> <game folder> <seconds> <model> <usd>
+//   node scripts/fresh-agent-report.ts claude <result> <game> <seconds> <true|false>
+//   node scripts/fresh-agent-report.ts opencode <events> <game> <seconds> <model> <usd> <true|false>
+// The last argument says whether the game passed its check after the run.
 // For OpenCode, <usd> is what the OpenRouter key's usage grew by over the run (OpenRouter's own count).
 //
 // Two guards the workflow runs too:
@@ -11,7 +9,7 @@
 //     fails unless the key has a credit limit and at most <dollars> left on it, so OpenCode's spend has a ceiling.
 //   KEYS=<secret> node scripts/fresh-agent-report.ts no-keys <folder>
 //     fails if any file in <folder> holds the value of KEYS, so no key reaches a public artifact.
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -19,6 +17,9 @@ import { fileURLToPath } from 'node:url'
 export interface Report {
   agent: 'claude' | 'opencode'
   model: string
+  starter: string
+  checked: boolean
+  changed: boolean
   made: boolean
   seconds: number
   tokens: { input: number; output: number; cacheRead: number; cacheWrite: number }
@@ -27,9 +28,43 @@ export interface Report {
 
 const num = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) ? value : 0)
 
-/** Whether the game the prompt asks for is there: an index.html with a script and the words "You win". */
-export function gameMade(html: string | null): boolean {
-  return html !== null && /<script[\s>]/i.test(html) && /you win/i.test(html)
+export function changeMade(hud: string | null, words: string | null): boolean {
+  if (!hud || !words) return false
+  try {
+    const screen = JSON.parse(hud) as { items?: unknown }
+    const labels = JSON.parse(words) as Record<string, unknown>
+    return (
+      Array.isArray(screen?.items) &&
+      !Array.isArray(labels) &&
+      screen.items.some(
+        (item) =>
+          item?.shows === 'game.reached' &&
+          item.where === 'top' &&
+          typeof item.label === 'string' &&
+          labels?.[item.label] === 'Reached',
+      )
+    )
+  } catch {
+    return false
+  }
+}
+
+function read(path: string): string | null {
+  try {
+    return readFileSync(path, 'utf8')
+  } catch {
+    return null
+  }
+}
+
+function starterVersion(folder: string): string {
+  try {
+    const manifest = JSON.parse(read(join(folder, 'package.json')) ?? '{}')
+    const version = manifest.dependencies?.['@automataframework/tools']
+    return typeof version === 'string' ? version : 'unknown'
+  } catch {
+    return 'unknown'
+  }
 }
 
 /** The tokens, dollars and model from Claude Code's `--output-format json` result. */
@@ -63,7 +98,7 @@ export function readOpenCode(text: string): Pick<Report, 'tokens'> & { usd: numb
     } catch {
       continue
     }
-    const part = (event as { part?: { type?: string; tokens?: Record<string, unknown>; cost?: unknown } }).part
+    const part = (event as { part?: { type?: string; tokens?: Record<string, unknown>; cost?: unknown } })?.part
     if (part?.type !== 'step-finish') continue
     const t = part.tokens ?? {}
     const cache = (t.cache ?? {}) as Record<string, unknown>
@@ -113,38 +148,40 @@ function main(): void {
     console.log('No key is in what is kept.')
     return
   }
-  const [agent, file, folder, seconds, model, usd] = process.argv.slice(2)
-  if ((agent !== 'claude' && agent !== 'opencode') || !file || !folder || !seconds) {
-    throw new Error('Usage: fresh-agent-report.ts claude|opencode <output file> <game folder> <seconds> [model usd]')
+  const [agent, file, folder, seconds, ...args] = process.argv.slice(2)
+  const status = args.pop()
+  if (
+    (agent !== 'claude' && agent !== 'opencode') ||
+    !file ||
+    !folder ||
+    !seconds ||
+    args.length !== (agent === 'claude' ? 0 : 2) ||
+    (status !== 'true' && status !== 'false')
+  ) {
+    throw new Error(
+      'Usage: fresh-agent-report.ts claude|opencode <output file> <game folder> <seconds> [model usd] <true|false>',
+    )
   }
-  const page = join(folder, 'index.html')
-  const made = gameMade(existsSync(page) ? readFileSync(page, 'utf8') : null)
-  const text = existsSync(file) ? readFileSync(file, 'utf8') : ''
+  const checked = status === 'true'
+  const changed = changeMade(read(join(folder, 'public/screens/hud.json')), read(join(folder, 'messages/en.json')))
+  const starter = process.env.STARTER_VERSION ?? starterVersion(folder)
+  const result = { starter, checked, changed, made: checked && changed, seconds: Number(seconds) }
+  const text = read(file) ?? ''
   let report: Report
   if (agent === 'claude') {
-    let read: Pick<Report, 'model' | 'tokens' | 'usd'> = {
-      model: 'unknown',
-      tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-      usd: 0,
-    }
+    let usage: Pick<Report, 'model' | 'tokens' | 'usd'>
     try {
-      read = readClaude(text)
+      usage = readClaude(text)
     } catch {
       console.error('Claude Code left no result to read.')
+      usage = readClaude('{}')
     }
-    report = { agent, made, seconds: Number(seconds), ...read }
+    report = { agent, ...result, ...usage }
   } else {
-    const read = readOpenCode(text)
-    // OpenRouter's own count is the bill; the events' sum is shown beside it when OpenRouter has none.
+    const [model, usd] = args
+    const usage = readOpenCode(text)
     const billed = Number(usd)
-    report = {
-      agent,
-      model: model ?? 'unknown',
-      made,
-      seconds: Number(seconds),
-      tokens: read.tokens,
-      usd: billed > 0 ? billed : read.usd,
-    }
+    report = { agent, model: model ?? 'unknown', ...result, tokens: usage.tokens, usd: billed > 0 ? billed : usage.usd }
   }
   console.log(JSON.stringify(report))
 }

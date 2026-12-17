@@ -1,6 +1,6 @@
 # Roadmap details
 
-Use the [queue](queue.md) for current order and status. These tables keep the original identifiers, prerequisites, acceptance tests, approvals and review history. Earlier lane numbers, staffing instructions and dated progress reports describe the workflow at the time. A completed step can still have open follow-ups. Keep each follow-up with its step and check its wait conditions before work starts.
+Use the [queue](../queue.md) for current order and status. These tables keep the original identifiers, prerequisites, acceptance tests, approvals and review history. Earlier lane numbers, staffing instructions and dated progress reports describe the workflow at the time. A completed step can still have open follow-ups. Keep each follow-up with its step and check its wait conditions before work starts.
 
 [Core](#core) · [Game helpers](#game-helpers) · [Multiplayer](#multiplayer) · [Screen fill](#screen-fill) · [Core launch](#core-launch) · [Game systems](#game-systems) · [3D](#3d) · [World](#world) · [After 3D](#after-3d) · [Infrastructure](#infrastructure) · [Archive](#archive)
 
@@ -241,7 +241,7 @@ Not 2D-specific. Their examples draw on the 2D stage the core examples already u
 
 Use the [saved implementation from #72](https://github.com/AutomataFramework/AutomataFramework/tree/8218c93f3fddd8d3fdbbc646a47f296210af27b7) as the reference for these steps. Port only the feature under review.
 
-After Pre-15, follow the [game and editor sequence](queue.md#game-features-in-code-and-in-editors) within each step. For example, first play a room in code. If the creator needs to adjust a doorway by hand, add that control, use it in the same room and check the gap and collision after reload. Then return to gameplay. Do not start a separate editor suite in parallel.
+After Pre-15, follow the [game and editor sequence](../queue.md#game-features-in-code-and-in-editors) within each step. For example, first play a room in code. If the creator needs to adjust a doorway by hand, add that control, use it in the same room and check the gap and collision after reload. Then return to gameplay. Do not start a separate editor suite in parallel.
 
 | Step | What | Lane | Waits on | Status |
 |---|---|---|---|---|
@@ -341,7 +341,7 @@ These rows record earlier checks, decisions and unresolved observations. Recheck
 
 ### Previous order
 
-These decisions record how the plan changed. The [current order](queue.md) supersedes them.
+These decisions record how the plan changed. The [current order](../queue.md) supersedes them.
 
 The current order (owner, 2026-12-02 04:11 to 04:29 UTC): keep core and the shell (no rebuild), then 1) the full stack integration (FI rows), 2) the starter with a 2D and a 3D choice (the 3D choice turns on at step 15), 3) the test game, 4) the examples, every one rebuilt on our stack. Then the roadmap goes on: core, then 2D, then 3D (owner 07:59 UTC: keep moving through it without waiting). Parts 1 to 3 are rows FI-1a to FI-3, all merged; part 4 is steps 1 to 10, and steps 1 to 3 have their examples and Site rows merged. Statuses of the step rows last read from GitHub 2026-12-17 02:06 UTC: steps 8, 9, 10 and 10c done and approved; 10a building; next 10b, then the core batch goes live (CG), then steps 14 to 14b, then 3D.
 

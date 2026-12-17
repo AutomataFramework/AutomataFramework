@@ -148,7 +148,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
   })
 
   test('notes beside code change nothing', () => {
-    const manifest = select(input(['docs/superpowers/queue.md', 'CLAUDE.md', 'packages/art/src/index.ts']))
+    const manifest = select(input(['docs/queue.md', 'CLAUDE.md', 'packages/art/src/index.ts']))
     expect(manifest.pairs).toEqual(specsOf('art'))
   })
 

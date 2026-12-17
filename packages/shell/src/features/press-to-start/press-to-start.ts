@@ -2,6 +2,8 @@
 // web page (an example) waits for this instead of playing by itself, and the press is the tap browsers ask for before
 // a page may play sound.
 
+import { inFrame } from '../page/gestures.ts'
+
 const styles = `
 .automata-press-to-start{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;
 justify-content:center;gap:16px;margin:0;padding:0;border:0;background:rgba(0,0,0,.6);color:#fff;cursor:pointer;
@@ -37,7 +39,7 @@ export function waitForPress(box: HTMLElement, word: (name: string) => string): 
   for (const type of ['pointerdown', 'pointerup', 'keydown', 'keyup'])
     cover.addEventListener(type, (event) => event.stopPropagation())
   box.append(style, cover)
-  cover.focus({ preventScroll: true })
+  if (!inFrame()) cover.focus({ preventScroll: true })
   return new Promise((pressed) => {
     let done = false
     const finish = (): void => {

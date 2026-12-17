@@ -368,6 +368,11 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | ?debug shows a game's own named timer | `packages/shell/tests/journeys/things.spec.ts` | "C6 and C16: ?debug shows the entity count, each group’s time and each set’s time" |
 | ?touch shows the touch controls on a computer, and keys do not hide them | `packages/shell/tests/journeys/page.spec.ts` | "?touch shows the touch controls on a computer in play, and a key press does not hide them" |
 | A game shown on a web page has a bar above it (name, Full screen, Mute, See the code) and waits, dimmed, under Click to try | `packages/shell/tests/journeys/top-bar.spec.ts` | "the bar shows the name, Full screen, Mute and the code link; the game waits, dimmed, until Click to try" |
+| An embedded game leaves the first Tab on the parent page | `packages/shell/tests/journeys/framed-example.spec.ts` | "Tab starts on the parent page" |
+| Swiping up on either bar scrolls the parent | `packages/shell/tests/journeys/framed-example.spec.ts` | "swiping up on ${selector} scrolls the parent" |
+| The game keeps its own gestures | `packages/shell/tests/journeys/framed-example.spec.ts` | "swiping up on the game leaves the parent in place" |
+| A sideways swipe changes the controls slide in a frame | `packages/shell/tests/journeys/framed-example.spec.ts` | "horizontal swipe changes the controls slide" |
+| Touch hints fit the 96 px strip in a 310 px frame in every shell language | `packages/shell/tests/journeys/framed-example.spec.ts` | "touch hints fit in the strip in ${language}" |
 | Enter on Click to try starts the game with no mouse | `packages/shell/tests/journeys/top-bar.spec.ts` | "Enter on Click to try starts it, with no mouse" |
 | Mute in the bar is the game's own Mute all sound, and both follow each other | `packages/shell/tests/journeys/top-bar.spec.ts` | "Mute in the bar is the game's own Mute all sound: both show it, and the sound goes quiet" |
 | Full screen in the bar takes the bar and the game full screen, and back | `packages/shell/tests/journeys/top-bar.spec.ts` | "Full screen in the bar takes the bar and the game full screen, and back" |

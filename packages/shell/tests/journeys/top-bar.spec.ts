@@ -155,6 +155,7 @@ test('on a phone held upright, nothing is asked under the cover: "Turn your scre
     const turn = page.getByRole('dialog', { name: 'Turn your screen sideways' })
     const start = page.getByRole('button', { name: 'Tap to try' })
     await expect(start).toBeVisible()
+    await expect(start).toBeFocused()
     await frames(page, 10)
     await expect(turn).toHaveCount(0)
     await start.tap()

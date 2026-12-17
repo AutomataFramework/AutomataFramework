@@ -32,7 +32,7 @@ import { createFlow } from '../flow/flow.ts'
 import { createGraphics, levelsDiffer, pixelRatioCap } from '../graphics/graphics.ts'
 import { createLoading, pickTip } from '../loading/loading.ts'
 import Loading from '../loading/Loading.svelte'
-import { quietBrowser } from '../page/gestures.ts'
+import { inFrame, quietBrowser } from '../page/gestures.ts'
 import { createFullscreen, fullscreenPart } from '../page/fullscreen.ts'
 import { deviceCanBuzz } from '../page/buzz.ts'
 import { drawsWithoutGraphicsCard } from '../page/gpu.ts'
@@ -473,7 +473,7 @@ async function begin<GameState>(
   navigator.setPadPress((command) => shell.padPress(command))
   navigator.setPadScroll((pixels) => shell.padScroll(pixels))
   const back = followBack({
-    on: page.backGesture !== false && window.top === window.self,
+    on: page.backGesture !== false && !inFrame(),
     history,
     events: window,
     depth: () => navigator.depth() + Number(parts.dialog.get() !== null) + Number(capture.capturing.get() !== null),

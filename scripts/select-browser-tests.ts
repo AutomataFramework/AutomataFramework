@@ -1,8 +1,5 @@
-// Chooses which browser tests a CI run needs and splits them into even pieces
-// (`docs/superpowers/specs/2026-12-08-sized-ci-runs-design.md`). The diff decides, any doubt runs everything, and
-// `main` and the merge queue always run everything. It reads two graphs, never Graphify: Playwright's own import graph
-// (`--only-changed`), and the workspace's `package.json` edges plus one written row for the tools tests, which build
-// games out of other packages without listing them.
+// CI splits the full suite on every push to main. Only an explicit pull_request input uses the diff selector.
+// See docs/superpowers/specs/2026-12-08-sized-ci-runs-design.md for the optional selection algorithm.
 //
 // `select` is a pure function. The command line around it reads git, Playwright and the files, and writes this piece's
 // list. Every input is fixed by the commit, so all pieces reach the same manifest; `check-browser-shards` compares them.

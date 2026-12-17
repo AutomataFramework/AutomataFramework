@@ -9,11 +9,11 @@ name: commit-authors
 
 on:
   pull_request:
-    types: [opened, reopened, synchronize, edited]
+    # ci checks new heads. Edits must never replace the required gate.
+    types: [edited]
 
 permissions:
   contents: read
-  pull-requests: write
 
 concurrency:
   group: commit-authors-${{ github.event.pull_request.number }}
@@ -21,6 +21,9 @@ concurrency:
 
 jobs:
   commit-authors:
+    permissions:
+      contents: read
+      pull-requests: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

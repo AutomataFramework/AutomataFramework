@@ -1,4 +1,4 @@
-// CI runs the browser tests a change reaches, by the workspace's package.json edges plus one written row
+// The optional diff selector finds the browser tests a change reaches, by the workspace's package.json edges plus one written row
 // (`scripts/select-browser-tests.ts`). This keeps that table honest: a file in one package that names another package
 // it does not reach would let a change there skip tests that can break.
 //

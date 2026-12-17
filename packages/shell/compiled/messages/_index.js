@@ -12,7 +12,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ save: NonNullable<unknown> }} Askdelete1Inputs */
 /** @typedef {{}} Askdeletebody2Inputs */
 /** @typedef {{ save: NonNullable<unknown> }} Askearlier1Inputs */
-/** @typedef {{ when: NonNullable<unknown> }} Askearlierbody2Inputs */
+/** @typedef {{}} Askearlierbody2Inputs */
+/** @typedef {{ when: NonNullable<unknown> }} Askearlierwhen2Inputs */
 /** @typedef {{}} Askleave1Inputs */
 /** @typedef {{ save: NonNullable<unknown> }} Askload1Inputs */
 /** @typedef {{}} Askmainmenu2Inputs */
@@ -432,18 +433,33 @@ export { askearlier1 as "askEarlier" }
 /**
 * | output |
 * | --- |
-* | "Load the save from before it? Saved {when}" |
+* | "Load the save from before it?" |
 *
 * @param {Askearlierbody2Inputs} inputs
 * @param {{ locale?: "en" | "es" }} options
 * @returns {LocalizedString}
 */
-const askearlierbody2 = /** @type {((inputs: Askearlierbody2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Askearlierbody2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs, options = {}) => {
+const askearlierbody2 = /** @type {((inputs?: Askearlierbody2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Askearlierbody2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
 	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
 	if (locale === "es") return __es.askearlierbody2(inputs)
 	return __en.askearlierbody2(inputs)
 });
 export { askearlierbody2 as "askEarlierBody" }
+/**
+* | output |
+* | --- |
+* | "Saved {when}" |
+*
+* @param {Askearlierwhen2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const askearlierwhen2 = /** @type {((inputs: Askearlierwhen2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Askearlierwhen2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.askearlierwhen2(inputs)
+	return __en.askearlierwhen2(inputs)
+});
+export { askearlierwhen2 as "askEarlierWhen" }
 /**
 * | output |
 * | --- |

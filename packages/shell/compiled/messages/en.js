@@ -10,7 +10,8 @@
 /** @typedef {{ save: NonNullable<unknown> }} Askdelete1Inputs */
 /** @typedef {{}} Askdeletebody2Inputs */
 /** @typedef {{ save: NonNullable<unknown> }} Askearlier1Inputs */
-/** @typedef {{ when: NonNullable<unknown> }} Askearlierbody2Inputs */
+/** @typedef {{}} Askearlierbody2Inputs */
+/** @typedef {{ when: NonNullable<unknown> }} Askearlierwhen2Inputs */
 /** @typedef {{}} Askleave1Inputs */
 /** @typedef {{ save: NonNullable<unknown> }} Askload1Inputs */
 /** @typedef {{}} Askmainmenu2Inputs */
@@ -319,8 +320,12 @@ export const askearlier1 = /** @type {(inputs: Askearlier1Inputs) => LocalizedSt
 	return /** @type {LocalizedString} */ (`${i?.save} is damaged`)
 };
 
-export const askearlierbody2 = /** @type {(inputs: Askearlierbody2Inputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Load the save from before it? Saved ${i?.when}`)
+export const askearlierbody2 = /** @type {(inputs: Askearlierbody2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Load the save from before it?`)
+};
+
+export const askearlierwhen2 = /** @type {(inputs: Askearlierwhen2Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Saved ${i?.when}`)
 };
 
 export const askleave1 = /** @type {(inputs: Askleave1Inputs) => LocalizedString} */ () => {

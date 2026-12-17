@@ -35,8 +35,10 @@ export function mainSaveSlot(rows: SaveRow[]): string | undefined {
 
 /** When a save was made, in plain words: "Today 14:05" today, the date and time on any other day. */
 export function savedWhen(at: number, now: number, language: string, today: string): string {
-  if (new Date(at).toDateString() !== new Date(now).toDateString()) return dateWords(at, language, 'dateTime')
-  return `${today} ${dateWords(at, language, 'time')}`
+  const time = dateWords(at, language, 'time')
+  const whole = time.replaceAll(/\s/g, '\u00a0')
+  if (new Date(at).toDateString() === new Date(now).toDateString()) return `${today} ${whole}`
+  return dateWords(at, language, 'dateTime').replace(time, whole)
 }
 
 /**

@@ -95,7 +95,9 @@ async function answer(page: Page, way: Way, yes: boolean): Promise<void> {
 }
 
 /** Reads the question showing: its title, its words and its buttons, the main one first. */
-async function asked(page: Page): Promise<{ title: string; body: string; buttons: string[]; main: string }> {
+async function asked(
+  page: Page,
+): Promise<{ title: string; body: string; detail: string; buttons: string[]; main: string }> {
   await expect(question(page)).toBeVisible()
   return page.evaluate(() => {
     const modal = document.querySelector('.automata-shell .modal') as HTMLElement
@@ -103,12 +105,117 @@ async function asked(page: Page): Promise<{ title: string; body: string; buttons
     const text = (part: Element | null | undefined): string => (part?.textContent ?? '').replace(/\s+/g, ' ').trim()
     return {
       title: text(modal.querySelector('h1, h2, [role=heading]')),
-      body: text(modal.querySelector('p')),
+      body: text(modal.querySelector('p.text')),
+      detail: text(modal.querySelector('p.detail')),
       buttons: [...modal.querySelectorAll('button')].map((button) => text(button)),
       main: text(modal.querySelector('button.primary')),
     }
   })
 }
+
+/** The answers stay in view even when the question needs to scroll in a short frame. */
+async function layout(page: Page) {
+  return question(page).evaluate((dialog) => {
+    const body = dialog.querySelector('p.text')!
+    const detail = dialog.querySelector('p.detail')!
+    const list = dialog.querySelector('.items')!
+    const time = document.createRange()
+    const text = detail.firstChild!
+    time.setStart(text, text.textContent!.search(/\d/))
+    time.setEnd(text, text.textContent!.trimEnd().length)
+    const bounds = dialog.getBoundingClientRect()
+    const style = getComputedStyle(dialog)
+    const answers = [...list.querySelectorAll('button')].map((button) => {
+      const box = button.getBoundingClientRect()
+      return {
+        top: box.top,
+        bottom: box.bottom,
+        height: box.height,
+        left: box.left,
+        right: box.right,
+        visible: document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)?.closest('button') === button,
+        opacity: getComputedStyle(button).opacity,
+      }
+    })
+    return {
+      below: detail.getBoundingClientRect().top >= body.getBoundingClientRect().bottom,
+      weight: Number.parseFloat(getComputedStyle(detail).fontWeight),
+      color: getComputedStyle(detail).color,
+      words: style.color,
+      lines: new Set([...time.getClientRects()].map((rect) => rect.top)).size,
+      mask: getComputedStyle(list).maskImage,
+      opacity: getComputedStyle(list).opacity,
+      top: Math.max(0, bounds.top, list.getBoundingClientRect().top),
+      bottom: Math.min(innerHeight, bounds.bottom, list.getBoundingClientRect().bottom),
+      left: Math.max(0, bounds.left + Number.parseFloat(style.paddingLeft)),
+      right: Math.min(innerWidth, bounds.right - Number.parseFloat(style.paddingRight)),
+      answers,
+    }
+  })
+}
+
+const looks = [
+  { name: 'normal', textSize: 0, readableFont: false, contrast: 0 },
+  { name: 'bt2', textSize: 2, readableFont: false, contrast: 0 },
+  { name: 'bt2-dyslexia', textSize: 2, readableFont: true, contrast: 0 },
+  { name: 'contrast-1', textSize: 0, readableFont: false, contrast: 1 },
+  { name: 'contrast-2', textSize: 0, readableFont: false, contrast: 2 },
+]
+for (const language of ['en', 'es'])
+  for (const { name, ...look } of looks)
+    test(`the damaged-save question stacks both whole answers in ${language} at ${name}`, async ({
+      page,
+      game,
+    }, info) => {
+      await seed(page, { ...damagedAuto, 'automata:test-game:settings': JSON.stringify({ language, ...look }) })
+      await open(page, game)
+      await send(page, 'skip')
+      await send(page, 'continue')
+      await screenIs(page, 'saves')
+      await send(page, 'slot-auto')
+      const shown = await asked(page)
+      expect(shown.body).toBe(language === 'en' ? 'Load the save from before it?' : '¿Cargar la anterior?')
+      expect(shown.detail).toMatch(language === 'en' ? /^Saved Today \d/ : /^Hoy \d/)
+      expect(shown.buttons).toEqual(language === 'en' ? ['Load the earlier save', 'Not now'] : ['Cargarla', 'Ahora no'])
+      const shell = page.locator('.automata-shell')
+      await expect(shell).toHaveClass(new RegExp(`text-${look.textSize}\\b`))
+      await expect(shell).toHaveClass(new RegExp(`contrast-${look.contrast}\\b`))
+      expect(await shell.evaluate((node) => node.classList.contains('readable'))).toBe(look.readableFont)
+      await page.evaluate(() => document.fonts.ready)
+      await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+      // oxlint-disable no-await-in-loop -- measure the same open question after each resize
+      for (const [width, height] of [
+        [360, 640],
+        [360, 255],
+        [640, 360],
+        [640, 212],
+      ] as const) {
+        await page.setViewportSize({ width, height })
+        await frames(page, 3)
+        const at = `${width}x${height}-${language}-${name}`
+        if (info.project.name === 'computer') await page.screenshot({ path: info.outputPath(`${at}.png`) })
+        const box = await layout(page)
+        expect(box.below, at).toBe(true)
+        expect(box.weight, at).toBeGreaterThanOrEqual(600)
+        expect(box.color, at).toBe(box.words)
+        expect(box.lines, at).toBe(1)
+        expect(box.mask, at).toBe('none')
+        expect(box.opacity, at).toBe('1')
+        expect(box.answers, at).toHaveLength(2)
+        let above = box.top
+        for (const button of box.answers) {
+          expect(button.top, at).toBeGreaterThanOrEqual(above)
+          expect(button.bottom, at).toBeLessThanOrEqual(box.bottom)
+          expect(button.height, at).toBeGreaterThanOrEqual(44)
+          expect(button.left, at).toBeCloseTo(box.left, 1)
+          expect(button.right, at).toBeCloseTo(box.right, 1)
+          expect(button.visible, at).toBe(true)
+          expect(button.opacity, at).toBe('1')
+          above = button.bottom
+        }
+      }
+      // oxlint-enable no-await-in-loop
+    })
 
 const ways: Way[] = ['touch', 'keys', 'pad']
 for (const way of ways) {
@@ -131,7 +238,8 @@ for (const way of ways) {
     await pressBy(page, way, 'Autosave')
     const shown = await asked(page)
     expect(shown.title).toBe('Autosave is damaged')
-    expect(shown.body).toMatch(/^Load the save from before it\? Saved Today /)
+    expect(shown.body).toBe('Load the save from before it?')
+    expect(shown.detail).toMatch(/^Saved Today /)
     expect(shown.main).toBe('Load the earlier save')
     expect(shown.buttons).toEqual(['Load the earlier save', 'Not now'])
     // Nothing is read from the network before the question, and a page closed on it changed nothing.

@@ -5,6 +5,8 @@ import { type ReadableAtom, atom } from 'nanostores'
 export type Dialog = {
   title: Words
   body?: Words
+  detail?: Words
+  stack?: boolean
   buttons: { id: string; label: Words; main?: boolean }[]
   safe: string
   /** A count that goes down while it is asked, and the words read aloud once as it opens (never the count again). */

@@ -9,7 +9,8 @@
 /** @typedef {{ save: NonNullable<unknown> }} Askdelete1Inputs */
 /** @typedef {{}} Askdeletebody2Inputs */
 /** @typedef {{ save: NonNullable<unknown> }} Askearlier1Inputs */
-/** @typedef {{ when: NonNullable<unknown> }} Askearlierbody2Inputs */
+/** @typedef {{}} Askearlierbody2Inputs */
+/** @typedef {{ when: NonNullable<unknown> }} Askearlierwhen2Inputs */
 /** @typedef {{}} Askleave1Inputs */
 /** @typedef {{ save: NonNullable<unknown> }} Askload1Inputs */
 /** @typedef {{}} Askmainmenu2Inputs */
@@ -287,6 +288,7 @@ export const askdelete1: (inputs: Askdelete1Inputs) => LocalizedString;
 export const askdeletebody2: (inputs: Askdeletebody2Inputs) => LocalizedString;
 export const askearlier1: (inputs: Askearlier1Inputs) => LocalizedString;
 export const askearlierbody2: (inputs: Askearlierbody2Inputs) => LocalizedString;
+export const askearlierwhen2: (inputs: Askearlierwhen2Inputs) => LocalizedString;
 export const askleave1: (inputs: Askleave1Inputs) => LocalizedString;
 export const askload1: (inputs: Askload1Inputs) => LocalizedString;
 export const askmainmenu2: (inputs: Askmainmenu2Inputs) => LocalizedString;
@@ -570,7 +572,8 @@ export type Askdeletebody2Inputs = {};
 export type Askearlier1Inputs = {
     save: NonNullable<unknown>;
 };
-export type Askearlierbody2Inputs = {
+export type Askearlierbody2Inputs = {};
+export type Askearlierwhen2Inputs = {
     when: NonNullable<unknown>;
 };
 export type Askleave1Inputs = {};

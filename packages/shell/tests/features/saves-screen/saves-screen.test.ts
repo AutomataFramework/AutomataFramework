@@ -50,8 +50,11 @@ test('a save brought in goes to the first empty slot, else the oldest of Save 1 
 
 test('a save says "Today" and the time on the day it was made, and the date on other days', () => {
   const at = new Date(2026, 10, 27, 14, 5).getTime()
-  expect(savedWhen(at, at + 1000, 'en', 'Today')).toMatch(/^Today 2:05/)
-  expect(savedWhen(at, at + 3 * 86_400_000, 'en', 'Today')).toContain('Nov 27, 2026')
+  expect(savedWhen(at, at + 1000, 'en', 'Today')).toBe('Today 2:05\u00a0PM')
+  const later = savedWhen(at, at + 3 * 86_400_000, 'en', 'Today')
+  expect(later).toContain('Nov 27, 2026')
+  expect(later).toContain('2:05\u00a0PM')
+  expect(savedWhen(at, at, 'es', 'Hoy')).toBe('Hoy 14:05')
 })
 
 test('a saved copy is named after the game, the slot and the day', () => {

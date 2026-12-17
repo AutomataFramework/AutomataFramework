@@ -1,4 +1,19 @@
-855ad8b PASS
+f442000 PASS
+
+## Local conflict recheck at f442000
+
+Previous verdict at 855ad8b PASS, carried by 83bd0629. This recheck covers the merge with 22d9ba7b only.
+
+- The remerge diff shows two test descriptions changed. The import test names both touch-arcs and modals.
+  Both parents already omitted touch-drop from the description. The assertion still checks it.
+- With Node 24 I ran layerProblems on the shell (no violations), matched all 65 layers to the parts table
+  and compared all 55 expected budget rows in order. Touch-arcs and modals each retain 100 lines.
+- Both parents' added owner decisions and feature rows survive. The shared journeys keep the arc checks
+  with the stand-in pop-up. Changed source files match their respective parents byte for byte.
+- The builder reported lint, typecheck, 1,450 unit tests and 35 browser cases passing. Bun was unavailable
+  on my path. I did not rerun those suites or check remote CI for this local merge.
+
+## Earlier audit at 855ad8b
 
 - Current task: recheck of #249 (the six touch buttons as an arc), lane 2, Opus 5.5 medium standing in for Fable 5.2
   (owner, 23:46 UTC 12-16: "using opus for now").

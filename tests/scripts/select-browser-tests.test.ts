@@ -259,8 +259,8 @@ describe('any doubt runs everything (AC2)', () => {
   })
 })
 
-describe('main and the merge queue run everything (AC4)', () => {
-  for (const event of ['push', 'merge_group', 'workflow_dispatch'])
+describe('main runs everything (AC4)', () => {
+  for (const event of ['push', 'workflow_dispatch'])
     test(`${event} runs everything whatever changed`, () => {
       const manifest = select(input(['packages/shell/tests/features/formats/page.test.ts'], { event }))
       expect(manifest.mode).toBe('all')

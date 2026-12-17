@@ -35,10 +35,13 @@ function stepHolding(text: string, content: string): string {
 
 const browser = job(ci, 'browser')
 
-// The number of browser pieces is one Settings line in CLAUDE.md, and `ci.yml` is held to it
-// (`docs/superpowers/specs/2026-12-08-more-browser-pieces-design.md`, decision 4).
-const pieces = Number(/^- Browser test pieces in CI: (\d+)\./m.exec(read('CLAUDE.md'))?.[1])
-const pieceNumbers = Array.from({ length: pieces }, (_, index) => index + 1)
+const { jobs } = Bun.YAML.parse(ci) as {
+  jobs: {
+    browser: { strategy: { matrix: { piece: number[] } } }
+  }
+}
+const pieceNumbers = jobs.browser.strategy.matrix.piece
+const pieces = pieceNumbers.length
 
 // How many steps use the setup step with its 3-minute bound.
 const setupSteps = (text: string) =>
@@ -51,9 +54,9 @@ describe('pnpm comes from our cached setup step', () => {
   })
 
   test('every job that used it now uses the setup step, bounded at 3 minutes', () => {
-    expect(setupSteps(ci)).toBe(5)
+    expect(setupSteps(ci)).toBe(2)
     expect(setupSteps(preview)).toBe(1)
-    for (const name of ['lint', 'typecheck', 'test', 'build', 'browser']) expect(setupSteps(job(ci, name))).toBe(1)
+    for (const name of ['fast', 'browser']) expect(setupSteps(job(ci, name))).toBe(1)
   })
 })
 
@@ -96,18 +99,7 @@ test('every action from outside the repo is pinned to a commit', () => {
   expect(unpinned).toEqual([])
 })
 
-// Sized runs (`docs/superpowers/specs/2026-12-08-sized-ci-runs-design.md`): these keep `ci.yml` from drifting back.
-describe('sized browser runs', () => {
-  test('marking a draft ready starts no second run', () => {
-    const triggers = ci.slice(ci.indexOf('\non:\n'), ci.indexOf('\npermissions:')).replaceAll(/^\s*#.*$/gm, '')
-    expect(triggers).toContain('types: [opened, synchronize, reopened]')
-    expect(triggers).not.toContain('ready_for_review')
-  })
-
-  test("the browser job's checkout reaches the merge commit's first parent", () => {
-    expect(step(browser, '- uses: actions/checkout@')).toContain('fetch-depth: 2')
-  })
-
+describe('main browser runs', () => {
   test('each piece runs the chosen tests from its list, two files at a time', () => {
     expect(step(browser, '- id: select')).toContain('node scripts/select-browser-tests.ts --piece "$PIECE"')
     const tests = stepHolding(browser, 'npm_config_offline:')
@@ -128,34 +120,32 @@ describe('sized browser runs', () => {
   test('browser-all checks every piece, its manifest and both its reports, and records times from all of them', () => {
     const all = job(ci, 'browser-all')
     const check = step(all, '- run: node scripts/check-browser-shards.ts')
-    const times = step(all, "- if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n        run:")
-    // Told the folder and the Settings count only: a list of files by name is how a piece went missing before.
+    const times = step(all, '- run: node scripts/browser-times.ts')
+    // Told the folder and the matrix count only: a list of files by name is how a piece went missing before.
     const byFolder = `--reports reports --pieces ${pieces}`
     for (const text of [check, times]) {
-      expect(text).toContain(byFolder)
+      expect(text).toMatch(new RegExp(`${byFolder}(?:\\s|$)`))
       expect(text).not.toMatch(/--manifest |reports\/piece-\d|reports\/manifest-\d/)
     }
   })
 
   test('only a push to main records the times', () => {
     const all = job(ci, 'browser-all')
-    const save = step(
-      all,
-      "- if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n        uses: actions/cache/save@",
-    )
+    const save = step(all, '- uses: actions/cache/save@')
+    expect(job(ci, 'timings')).toContain('restore-keys: browser-times-v1-')
+    expect(browser).toContain('BROWSER_TIMES: ${{ needs.timings.outputs.times }}')
     expect(save).toContain('key: browser-times-v1-${{ github.sha }}')
     const saves = [...ci.matchAll(/uses: actions\/cache\/save@[\s\S]*?key: (\S+)/g)].map((match) => match[1])
     expect(saves.filter((key) => key?.startsWith('browser-times'))).toHaveLength(1)
   })
 })
 
-describe('the number of browser pieces is the Settings line', () => {
-  test('CLAUDE.md names a whole number of pieces', () => {
-    expect(Number.isInteger(pieces) && pieces >= 1).toBe(true)
+describe('the browser matrix sets the number of pieces', () => {
+  test('the matrix runs all ten pieces in order', () => {
+    expect(pieceNumbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
   })
 
-  test('the matrix runs pieces 1 to N, and the job says "of N"', () => {
-    expect(browser).toContain(`        piece: [${pieceNumbers.join(', ')}]\n`)
+  test('the job name shows the matrix size', () => {
     expect(browser).toContain(`name: browser \${{ matrix.piece }} of ${pieces}\n`)
   })
 

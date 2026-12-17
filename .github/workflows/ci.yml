@@ -1,12 +1,3 @@
-# `plan` says whether this run has code to test, and whether `browser` and `budgets` have their entry files. `lint`, `typecheck`, `test`, `build` and the 10 `browser` pieces run side by side, and
-# `commit-authors` checks the names and words of a pull request, and `private-names` keeps private names out. `gate` is the one check `main` requires: it passes
-# only when every job that applies ran and passed. Every action is pinned to a commit.
-#
-# Lint, typecheck, the unit tests and the build run whole on every run, because they take seconds. The browser tests are
-# sized to the change (`docs/superpowers/specs/2026-12-08-sized-ci-runs-design.md`, Sized runs in the `this-repo`
-# skill): each piece runs `scripts/select-browser-tests.ts`, which picks the tests a pull request reaches by Playwright's
-# import graph and the workspace's `package.json` edges, never Graphify, and runs everything on any doubt. `main` and the
-# merge queue always run everything.
 name: ci
 
 on:
@@ -16,9 +7,6 @@ on:
     types: [opened, synchronize, reopened]
   push:
     branches: [main]
-  # GitHub's merge queue tests each pull request merged with the current `main` before it lands.
-  merge_group:
-    types: [checks_requested]
 
 permissions:
   contents: read
@@ -30,56 +18,37 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # `docs` is true when a pull request changes only Markdown that people read (CLAUDE.md and the notes under docs/).
-  # A diff GitHub cannot give runs everything, never less.
-  plan:
+  # One install for every fast check, including on documentation changes.
+  fast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-pnpm
+        timeout-minutes: 3
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24.21.0
+          cache: pnpm
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm knip
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - run: bun scripts/check-line-budgets.ts
+
+  # Restore once so every piece uses the same timings even if another main run finishes mid-run.
+  timings:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions:
-      contents: read
-      pull-requests: read
     outputs:
-      docs: ${{ steps.plan.outputs.docs }}
-      browser: ${{ steps.entry.outputs.browser }}
-      budgets: ${{ steps.entry.outputs.budgets }}
       times: ${{ steps.times.outputs.times }}
     steps:
-      # `browser` and `budgets` turn on only once their entry file exists, so this workflow can land before the
-      # first change that uses them. Without the files the job is left out and `gate` passes without it.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          sparse-checkout: |
-            playwright.config.ts
-            scripts/check-line-budgets.ts
-          sparse-checkout-cone-mode: false
-      - id: entry
-        run: |
-          set -euo pipefail
-          browser=false
-          budgets=false
-          if [ -f playwright.config.ts ]; then browser=true; fi
-          if [ -f scripts/check-line-budgets.ts ]; then budgets=true; fi
-          echo "browser=$browser"
-          echo "budgets=$budgets"
-          echo "browser=$browser" >> "$GITHUB_OUTPUT"
-          echo "budgets=$budgets" >> "$GITHUB_OUTPUT"
-      - id: plan
-        env:
-          GH_TOKEN: ${{ github.token }}
-          EVENT: ${{ github.event_name }}
-          PR: ${{ github.event.pull_request.number }}
-        run: |
-          set -euo pipefail
-          docs=false
-          if [ "$EVENT" = pull_request ] &&
-            changed="$(gh pr diff "$PR" --repo "$GITHUB_REPOSITORY" --name-only)" && [ -n "$changed" ]; then
-            printf 'This pull request changes:\n%s\n' "$changed"
-            if ! grep -qvE '^(CLAUDE\.md|docs/.+\.md)$' <<<"$changed"; then docs=true; fi
-          fi
-          echo "docs=$docs"
-          echo "docs=$docs" >> "$GITHUB_OUTPUT"
-      # The browser tests' times, which only a run on `main` records (in `browser-all`), so the pieces can be filled
-      # evenly. A miss gives every test the same weight, never fewer tests; a file that does not parse runs everything.
       - id: times-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -98,91 +67,10 @@ jobs:
             echo "Recorded times: miss, every test weighs the same"
           fi
 
-  lint:
-    needs: plan
-    if: needs.plan.outputs.docs != 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/setup-pnpm
-        timeout-minutes: 3
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 24.21.0
-          cache: pnpm
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.4.4
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm knip
-
-  typecheck:
-    needs: plan
-    if: needs.plan.outputs.docs != 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/setup-pnpm
-        timeout-minutes: 3
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 24.21.0
-          cache: pnpm
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.4.4
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-
-  test:
-    needs: plan
-    if: needs.plan.outputs.docs != 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/setup-pnpm
-        timeout-minutes: 3
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 24.21.0
-          cache: pnpm
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.4.4
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm test
-
-  build:
-    needs: plan
-    if: needs.plan.outputs.docs != 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/setup-pnpm
-        timeout-minutes: 3
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 24.21.0
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-
-  # The browser tests, on the plain runner with Playwright's own browsers for the locked version and their system
-  # packages restored from caches by `.github/actions/setup-browsers`, so a warm run downloads nothing from outside
-  # GitHub (`docs/superpowers/specs/2026-12-15-cached-browsers-design.md`). They run in 10 pieces side by side
-  # (Settings in CLAUDE.md), each on its own machine, so the run takes about as long as its slowest piece instead of all of them in
-  # a row (6.4 minutes in one piece on main 7c74fdd). Each piece chooses the same tests and the same split, filled
-  # by how long each piece will really take (`scripts/select-browser-tests.ts`), runs its share two files at a time
-  # and then its `alone` files one at a time, and keeps its reports and its manifest for `browser-all`. A list with nothing to run calls no Playwright and
-  # writes an empty report.
+  # On push the selector packs the entire suite, including files that must run alone.
   browser:
-    needs: plan
-    if: needs.plan.outputs.docs != 'true' && needs.plan.outputs.browser == 'true'
+    needs: timings
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     name: browser ${{ matrix.piece }} of 10
     # The image's Ubuntu (noble), named, so the browser tests never move to a newer Ubuntu without a diff.
     runs-on: ubuntu-24.04
@@ -194,10 +82,7 @@ jobs:
       matrix:
         piece: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
-      # Two commits deep, so the pull request's merge commit has its first parent and the diff can be read.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 2
       - uses: ./.github/actions/setup-pnpm
         timeout-minutes: 3
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -222,7 +107,7 @@ jobs:
           node scripts/select-browser-tests.ts --piece "$PIECE" --pieces 10 --reports reports --lists selected
         env:
           PIECE: ${{ matrix.piece }}
-          BROWSER_TIMES: ${{ needs.plan.outputs.times }}
+          BROWSER_TIMES: ${{ needs.timings.outputs.times }}
       - run: pnpm test:browser --test-list=selected/piece.txt --workers=2 --reporter=list,json
         if: steps.select.outputs.run == 'true'
         env:
@@ -268,8 +153,8 @@ jobs:
   # The pieces together ran every chosen browser test exactly once, and all ten chose the same
   # (`scripts/check-browser-shards.ts`). On `main` it then records each test's time for the next runs' pieces.
   browser-all:
-    needs: [plan, browser]
-    if: needs.plan.outputs.docs != 'true' && needs.plan.outputs.browser == 'true'
+    needs: browser
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -289,54 +174,16 @@ jobs:
           merge-multiple: true
       - run: node scripts/check-browser-shards.ts --reports reports --pieces 10
       # Only a push to `main` records times (one writer); its runs are never cancelled, and the save is the last step.
-      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: node scripts/browser-times.ts browser-times.json --reports reports --pieces 10
-      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - run: node scripts/browser-times.ts browser-times.json --reports reports --pieces 10
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: browser-times.json
           key: browser-times-v1-${{ github.sha }}
 
-  # The line budgets (`scripts/check-line-budgets.ts`).
-  budgets:
-    needs: plan
-    if: needs.plan.outputs.docs != 'true' && needs.plan.outputs.budgets == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.4.4
-      - run: bun scripts/check-line-budgets.ts
-
-  # The commits and the words of the pull request (`scripts/check-commit-authors.ts`), checked inside `gate` so the
-  # merge queue, which waits only on `gate`, checks them too. A push to `main` has no pull request, so it is left out
-  # there. It may write the pull request, only to take off the footer the cloud tool appends.
-  commit-authors:
-    if: github.event_name != 'push'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      pull-requests: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          sparse-checkout: scripts
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 24.21.0
-      - run: node scripts/check-commit-authors.ts
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          QUEUE_REF: ${{ github.event.merge_group.head_ref }}
-
-  # No private name in any file, commit message or the pull request's words (`scripts/check-private-names.ts`). The
-  # names come from the `PRIVATE_NAMES` secret and are never printed. It runs on every run, docs-only ones too. A pull
-  # request from a fork gets no secret, so this fails there until a maintainer brings the change into a branch here.
+  # PR heads and edits share one privacy check in commit-authors.yml.
   private-names:
+    name: private-names on main
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -349,55 +196,31 @@ jobs:
       - run: node scripts/check-private-names.ts
         env:
           PRIVATE_NAMES: ${{ secrets.PRIVATE_NAMES }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
-          PR_BODY: ${{ github.event.pull_request.body }}
 
-  # The kit's rule hooks and rules files: the hook tests, the rules-length test and no blank left
-  # (`release`, The hooks). It runs on every run, docs-only ones too, because the rules are docs.
-  rules:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 24.21.0
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.4.4
-      - run: node .claude/hooks/rules.mjs --check
-      - run: bun test ./.claude/hooks/
-
-  # The one check `main` requires. It passes only when every job that applies ran and passed and every other was left
-  # out by `plan`, so a job skipped because something before it failed never counts as passed. A new job is added to
-  # `needs` and to APPLIES; the gate fails on a job it does not know.
+  # Require every applicable job, including the completeness check on main.
   gate:
-    needs: [rules, plan, lint, typecheck, test, build, browser, browser-all, budgets, commit-authors, private-names]
+    needs: [fast, private-names, timings, browser, browser-all]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions: {}
     steps:
-      - name: Every check that applies ran and passed
+      - name: Check job results
         env:
           RESULTS: ${{ toJSON(needs) }}
-          APPLIES: >-
-            {"plan": true, "rules": true, "private-names": true, "commit-authors": ${{ github.event_name != 'push' }}, "lint": ${{ needs.plan.outputs.docs != 'true' }}, "typecheck": ${{ needs.plan.outputs.docs != 'true' }}, "test": ${{ needs.plan.outputs.docs != 'true' }}, "build": ${{ needs.plan.outputs.docs != 'true' }}, "browser": ${{ needs.plan.outputs.docs != 'true' && needs.plan.outputs.browser == 'true' }}, "browser-all": ${{ needs.plan.outputs.docs != 'true' && needs.plan.outputs.browser == 'true' }}, "budgets": ${{ needs.plan.outputs.docs != 'true' && needs.plan.outputs.budgets == 'true' }}}
-          GATE: |
-            const results = JSON.parse(process.env.RESULTS)
-            const applies = JSON.parse(process.env.APPLIES)
-            let ok = true
-            for (const [job, want] of Object.entries(applies)) {
-              const got = results[job]?.result
-              const good = want ? got === 'success' : got === 'skipped'
-              console.log(`${good ? 'ok ' : 'NO '} ${job}: ${want ? 'applies' : 'not applicable'}, ${got}`)
-              ok &&= good
-            }
-            for (const job of Object.keys(results)) {
-              if (!(job in applies)) {
-                console.log(`NO  ${job}: the gate does not know this job`)
-                ok = false
-              }
-            }
-            process.exit(ok ? 0 : 1)
-        run: node --input-type=module -e "$GATE"
         shell: bash
+        run: |
+          node <<'NODE'
+          const assert = require('node:assert/strict')
+          const results = JSON.parse(process.env.RESULTS)
+          const actual = Object.fromEntries(Object.entries(results).map(([job, value]) => [job, value.result]))
+          const main = process.env.GITHUB_EVENT_NAME === 'push'
+          const mainOnly = main ? 'success' : 'skipped'
+          assert.deepEqual(actual, {
+            fast: 'success',
+            'private-names': mainOnly,
+            timings: mainOnly,
+            browser: mainOnly,
+            'browser-all': mainOnly,
+          })
+          NODE

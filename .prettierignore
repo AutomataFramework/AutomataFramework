@@ -1,5 +1,4 @@
-# The rules kit and the notes are the owner's text, kept as given.
-.claude/
+# Markdown and the lockfile keep their own formatting.
 *.md
 **/*.md
 pnpm-lock.yaml

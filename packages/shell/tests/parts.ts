@@ -126,6 +126,7 @@ export const parts: Part[] = [
   // Split for step 8's debug window (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do not
   // ask me"): the window's frame and where it sits are a part of their own below it.
   { name: 'debug-frame', budget: 150, features: ['debug-frame'] },
+  { name: 'debug-rows', budget: 100, features: ['debug-rows'] },
   { name: 'debug', budget: 350, features: ['debug'] },
   // New for step 8 (the owner's word of 2026-12-09 14:23 UTC, split, never raise): `start` was 680 of 700 before the
   // replay's wiring, so the page's side of a replay (its speed, its fit, its test API) is a part of its own.

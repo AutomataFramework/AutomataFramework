@@ -135,6 +135,27 @@ hint({ label: 'kick', at: chest, thing: 'chest', lit: state.game.lit === 1 })
 state.store.setKey('lit', nextLit(state.game.lit, [2], wasPressed('next'), heldTicks('next')))
 ```
 
+### Game rules (Registry, Specification and Command)
+
+Keep `memory: createRuleMemory()` in the game's initial state. Register triggers before adding rules.
+A `rules` file in `public/content/` holds an array of rules with `id`, `trigger`, `when` and `then`.
+Use `addRule` for a rule in code. More conditions win, then higher priority, then earlier registration.
+Rules fire once unless `repeat` is `always` or `cooldown` with a positive `cooldownTicks`.
+
+Create `const rules = createRuleManager()` once. Call `rules.registerTrigger('pickup')`, then
+`rules.addRules(content<RulesFile>('gates'))` after loading the file. When the player picks up a key,
+change a copy so the store can tell listeners what changed.
+
+```ts
+const memory = structuredClone(state.game.memory)
+addItem(memory, 'key')
+rules.fire(memory, 'pickup', { tick: state.tick })
+state.store.setKey('memory', memory)
+```
+
+Use `setFlag` and `addQuality` for flags and numbers. Like `addItem` and `fire`, they write in place.
+The Rules tab in `?debug` shows the last 20 firings. Call `clearFiredRules()` in `init` for a fresh list.
+
 ## Content files and their kinds
 
 A game's numbers, colours and levels live in plain JSON files under `public/`, each listed in `automata.json` with its

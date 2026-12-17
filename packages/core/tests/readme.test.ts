@@ -15,21 +15,38 @@ const transpiler = new Bun.Transpiler({ loader: 'ts' })
 const freshState = () =>
   core.newState(
     {
-      init: () => ({ health: 80, place: { x: 0, y: 0 }, dashReady: 0, stack: ['standing'], lit: 0 }),
+      init: () => ({
+        health: 80,
+        place: { x: 0, y: 0 },
+        dashReady: 0,
+        stack: ['standing'],
+        lit: 0,
+        memory: core.createRuleMemory(),
+      }),
       update: (s) => s,
     },
     { players: 1, seed: 3 },
   )
 
 test('the Game helpers section shows one use per helper group, and each runs as written', () => {
-  expect(uses.length).toBe(7)
+  expect(uses.length).toBe(8)
+  const rules = core.createRuleManager()
+  rules.registerTrigger('pickup')
+  rules.addRule({
+    id: 'gate',
+    trigger: 'pickup',
+    when: [{ type: 'item', name: 'key', atLeast: 1 }],
+    // oxlint-disable-next-line no-thenable -- a rule’s "then" is an action list, never a function
+    then: [{ type: 'setFlag', name: 'open', value: true }],
+  })
   const names = Object.keys(core)
   for (const use of uses) {
     const state = freshState()
     const before = state.game
     const kept = structuredClone(before)
-    const run = new Function(...names, 'state', transpiler.transformSync(use))
-    expect(() => run(...names.map((name) => core[name as keyof typeof core]), state)).not.toThrow()
+    const run = new Function(...names, 'state', 'rules', transpiler.transformSync(use))
+    expect(() => run(...names.map((name) => core[name as keyof typeof core]), state, rules)).not.toThrow()
+    if (use.includes('rules.fire')) expect(core.flagOf(state.game.memory, 'open')).toBe(true)
     // A use writes the game's state only through the store, never into the old value in place.
     expect([use, before]).toEqual([use, kept])
   }

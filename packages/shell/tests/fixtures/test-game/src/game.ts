@@ -1,12 +1,17 @@
 import { clear2D, drawCircle2D, drawRect2D, drawSet2D, drawText2D, shape2D, view2D } from '@automataframework/2d'
 import {
   type Game,
+  type RuleMemory,
   type State,
+  addItem,
   addVersionStep,
   buzz,
   checkpoint,
   clamp,
+  clearFiredRules,
   content,
+  createRuleManager,
+  createRuleMemory,
   cue,
   isDown,
   length2D,
@@ -37,7 +42,14 @@ import { playerColours } from '@automataframework/shell'
  */
 type Level = { stars: [number, number][]; seconds: number }
 /** `episode` is the one played; `carried` is the stars caught in the episodes before it, handed on by `carry`. */
-type TestGameState = { score: number; ticksLeft: number; seconds: number; episode: string; carried: number }
+type TestGameState = {
+  memory?: RuleMemory
+  score: number
+  ticksLeft: number
+  seconds: number
+  episode: string
+  carried: number
+}
 
 /** A star to catch: drawn by the 2d draw system from its `position2D` (the middle) and its `shape2D`. */
 const star = trait('star')
@@ -197,12 +209,25 @@ function drawPlayers(state: State<TestGameState>): void {
   drawText2D(`${state.game.score}`, 12, 340, { size: 14, color: '#ffffff' })
 }
 
+// Only ?rules adds facts to the saved state. The usual test game's recordings keep their hashes.
+const rules = new URLSearchParams(globalThis.location?.search).has('rules') ? createRuleManager() : undefined
+rules?.registerTrigger('use')
+rules?.addRule({
+  id: 'open-gate',
+  trigger: 'use',
+  when: [{ type: 'item', name: 'key', atLeast: 1 }],
+  // oxlint-disable-next-line no-thenable -- a rule’s "then" is an action list, never a function
+  then: [{ type: 'setFlag', name: 'open', value: true }],
+})
+
 export const game: Game<TestGameState> = {
   // Version 2: the stars and the players moved from the store into the world (the step above).
   version: 2,
   init(start) {
+    if (rules) clearFiredRules()
     const level = content<Level>(start.episode === 'two' ? 'level-2' : 'level')
     return {
+      ...(rules ? { memory: createRuleMemory() } : {}),
       episode: start.episode ?? 'one',
       // It starts knowing how many stars were caught in the episodes before it.
       carried: (start.carried as { stars?: number } | undefined)?.stars ?? 0,
@@ -212,6 +237,10 @@ export const game: Game<TestGameState> = {
     }
   },
   update(state) {
+    if (rules && state.game.memory) {
+      if (state.tick === 0) addItem(state.game.memory, 'key')
+      rules.fire(state.game.memory, 'use', { tick: state.tick })
+    }
     // Used by the tests: the game's own code failing, so the screens around it must carry on.
     if ((globalThis as { throwAt?: number }).throwAt === state.tick + 1)
       throw new Error('The test game broke on purpose.')

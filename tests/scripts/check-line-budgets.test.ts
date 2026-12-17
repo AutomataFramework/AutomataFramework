@@ -25,6 +25,7 @@ test('a package at its budget passes and one line more fails', () => {
 test("core's content part has its own budget apart from the rest of core", () => {
   expect(over(plant(801, 'core/src/features/content'))).toEqual(['core/content'])
   expect(over(plant(601, 'core/src/features/saves'))).toEqual(['core/saves'])
+  expect(over(plant(451, 'core/src/features/rules'))).toEqual(['core/rules'])
   expect(over(plant(2601, 'core/src'))).toEqual(['core/rest'])
 })
 
@@ -43,6 +44,7 @@ test('the real repo is under every budget', () => {
 
 test('a shell part at its budget passes and one line more fails, by its name', () => {
   expect(over(plant(550, 'shell/src/features/theme'))).toEqual([])
+  expect(over(plant(101, 'shell/src/features/debug-rows'))).toEqual(['shell/debug-rows'])
   expect(over(plant(551, 'shell/src/features/theme'))).toEqual(['shell/look'])
 })
 
@@ -72,7 +74,7 @@ test("the shell's rows add up to the whole", () => {
   expect(shellRows.reduce((sum, row) => sum + row.lines, 0)).toBe(22)
 })
 
-test("the shell has fifty-five rows, in the table's order", () => {
+test("the shell has fifty-six rows, in the table's order", () => {
   expect(
     counts(plant(0))
       .filter((row) => row.name.startsWith('shell'))
@@ -127,6 +129,7 @@ test("the shell has fifty-five rows, in the table's order", () => {
     'shell/screen-focus',
     'shell/navigate',
     'shell/debug-frame',
+    'shell/debug-rows',
     'shell/debug',
     'shell/fit',
     'shell/watch',

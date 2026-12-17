@@ -6,6 +6,7 @@ import { fail, ok } from '../../lib/result.ts'
 import { z } from 'zod'
 import { themeProblems } from '../check/contrast.ts'
 import { layoutProblems } from '../check/layout.ts'
+import { ruleProblems } from '../check/rules.ts'
 import { sectionProblems } from '../check/sections.ts'
 import { shapelessProblems } from '../check/shapes.ts'
 import { shellKindsFor } from '../check/shell.ts'
@@ -82,6 +83,7 @@ export const check = {
         .filter((file) => file.kind === 'theme')
         .flatMap((file) => themeProblems(file.path, file.text, file.value)),
       ...(gated.manifest ? wordProblems(io.cwd, gated.manifest, files) : []),
+      ...ruleProblems(files),
       ...sectionProblems(files),
       ...playProblems(files),
       ...startProblems(io.cwd),

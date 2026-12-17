@@ -1,0 +1,170 @@
+import { context, partOf } from '../context/context.ts'
+import {
+  type RuleMemory,
+  addItem,
+  addQuality,
+  flagOf,
+  itemCountOf,
+  qualityOf,
+  removeItem,
+  setFlag,
+  setQuality,
+  writeFact,
+} from './memory.ts'
+import { type Rule, type RuleAction, type RuleCondition, type RulesFile, ruleSchema } from './schema.ts'
+
+export type FiredRule = { tick: number; ruleId: string; trigger: string }
+const history = Symbol('fired rules')
+const logOf = (own = context()): FiredRule[] => partOf(history, () => [], own)
+
+export const firedRules = (own = context()): readonly FiredRule[] => logOf(own)
+/** Call in init to start a new history when reusing the same context. */
+export function clearFiredRules(own = context()): void {
+  logOf(own).length = 0
+}
+
+type ParametersByName = Record<string, unknown>
+export type RuleOptions<Subject = undefined> = {
+  tick: number
+  subject?: Subject
+  params?: ParametersByName
+  mode?: 'best' | 'all'
+}
+export type RuleEvent<Subject = undefined> = RuleOptions<Subject> & { trigger: string; memory: RuleMemory }
+type Hook<Subject, Result> = (event: RuleEvent<Subject>, params: ParametersByName) => Result
+
+function registered<Value>(table: Map<string, Value>, kind: string, name: string): Value {
+  const value = table.get(name)
+  if (value === undefined) throw new Error(`Register the ${kind} "${name}" first.`)
+  return value
+}
+
+function matches<Subject>(
+  test: RuleCondition,
+  event: RuleEvent<Subject>,
+  conditions: Map<string, Hook<Subject, boolean>>,
+): boolean {
+  const { name } = test
+  const { memory } = event
+  switch (test.type) {
+    case 'custom':
+      return registered(conditions, 'condition', name)(event, test.params ?? {})
+    case 'flag':
+      return flagOf(memory, name) === test.value
+    case 'item': {
+      const count = itemCountOf(memory, name)
+      return (
+        (test.atLeast === undefined || count >= test.atLeast) && (test.atMost === undefined || count <= test.atMost)
+      )
+    }
+    case 'quality': {
+      const fact = qualityOf(memory, name)
+      if (test.is === '==') return fact === test.value
+      if (test.is === '!=') return fact !== test.value
+      if (typeof fact !== 'number' || typeof test.value !== 'number') return false
+      switch (test.is) {
+        case '>=':
+          return fact >= test.value
+        case '>':
+          return fact > test.value
+        case '<=':
+          return fact <= test.value
+        case '<':
+          return fact < test.value
+      }
+    }
+  }
+}
+
+function run<Subject>(action: RuleAction, event: RuleEvent<Subject>, actions: Map<string, Hook<Subject, void>>): void {
+  const { name } = action
+  const { memory } = event
+  switch (action.type) {
+    case 'custom':
+      return registered(actions, 'action', name)(event, action.params ?? {})
+    case 'setQuality':
+      return setQuality(memory, name, action.value)
+    case 'addQuality':
+      return addQuality(memory, name, action.by)
+    case 'setFlag':
+      return setFlag(memory, name, action.value)
+    case 'addItem':
+      return addItem(memory, name, action.count)
+    case 'removeItem':
+      return removeItem(memory, name, action.count)
+  }
+}
+
+function ready(rule: Rule, memory: RuleMemory, tick: number): boolean {
+  if (rule.repeat === 'always' || !Object.hasOwn(memory.fired, rule.id)) return true
+  return rule.repeat === 'cooldown' && tick - (memory.fired[rule.id] ?? 0) >= (rule.cooldownTicks ?? 0)
+}
+
+/** The registry holds definitions only. Each game state supplies its own facts and repeat history. */
+export function createRuleManager<Subject = undefined>() {
+  const triggers = new Map<string, Rule[]>()
+  const conditions = new Map<string, Hook<Subject, boolean>>()
+  const actions = new Map<string, Hook<Subject, void>>()
+  const ids = new Set<string>()
+
+  function addRules(source: readonly Rule[] | RulesFile): void {
+    const rules = ('rules' in source ? source.rules : source).map((rule) => ruleSchema.parse(rule))
+    const batch = new Set<string>()
+    for (const rule of rules) {
+      registered(triggers, 'trigger', rule.trigger)
+      if (ids.has(rule.id) || batch.has(rule.id)) throw new Error(`The rule id "${rule.id}" is already in use.`)
+      batch.add(rule.id)
+    }
+    // Stable sorts keep equal actions in array order and equal rules in registration order.
+    for (const rule of rules) {
+      ids.add(rule.id)
+      rule.then.sort((first, second) => (first.order ?? 0) - (second.order ?? 0))
+      registered(triggers, 'trigger', rule.trigger).push(rule)
+    }
+    for (const trigger of new Set(rules.map((rule) => rule.trigger)))
+      registered(triggers, 'trigger', trigger).sort(
+        (first, second) => second.when.length - first.when.length || (second.priority ?? 0) - (first.priority ?? 0),
+      )
+  }
+
+  return {
+    /** Required before adding or firing rules. A second registration keeps the existing rules. */
+    registerTrigger(name: string): void {
+      if (!triggers.has(name)) triggers.set(name, [])
+    },
+    registerCondition(name: string, test: Hook<Subject, boolean>): void {
+      conditions.set(name, test)
+    },
+    registerAction(name: string, action: Hook<Subject, void>): void {
+      actions.set(name, action)
+    },
+    addRule(rule: Rule): void {
+      addRules([rule])
+    },
+    addRules,
+    fire(memory: RuleMemory, trigger: string, options: RuleOptions<Subject>): string[] {
+      const { tick } = options
+      if (!Number.isSafeInteger(tick) || tick < 0) throw new RangeError('Use a whole tick of zero or more.')
+      const event = { ...options, trigger, memory }
+      const selected: Rule[] = []
+      for (const rule of registered(triggers, 'trigger', trigger)) {
+        if (!ready(rule, memory, tick) || !rule.when.every((test) => matches(test, event, conditions))) continue
+        for (const action of rule.then) if (action.type === 'custom') registered(actions, 'action', action.name)
+        selected.push(rule)
+        if (options.mode !== 'all') break
+      }
+      const fired: string[] = []
+      for (const rule of selected) {
+        // A previous action may itself have fired another selected rule.
+        if (!ready(rule, memory, tick)) continue
+        writeFact(memory.fired, rule.id, tick)
+        fired.push(rule.id)
+        const log = logOf()
+        log.unshift({ tick, ruleId: rule.id, trigger })
+        if (log.length > 20) log.pop()
+        for (const action of rule.then) run(action, event, actions)
+      }
+      return fired
+    },
+  }
+}

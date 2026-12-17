@@ -20,6 +20,7 @@ const layers = [
   'popups',
   'hints',
   'cues',
+  'rules',
 ]
 
 test('core: every import goes down the layers', () => {

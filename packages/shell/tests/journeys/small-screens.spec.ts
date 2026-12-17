@@ -13,6 +13,7 @@ import {
   frames,
   noticeStays,
   open,
+  ownCopy,
   padPress,
   padStandIn,
   reopened,
@@ -743,6 +744,133 @@ for (const size of [computerFramed, upright, sidewaysPlain, framedBox])
         }
       })
 
+for (const language of ['en', 'es'] as const)
+  test(`10c-menu: every menu button fits from 200 to 300 px in 10 px steps in ${language}`, async ({
+    page,
+    served,
+  }, info) => {
+    await keep(page, { language, textSize: 0, readableFont: false })
+    const copy = await ownCopy(served.built)
+    try {
+      described(copy.dir)
+      await opened(page, { ...served, url: copy.url }, upright)
+      await send(page, 'skip')
+      await screenIs(page, 'menu')
+      await settled(page)
+      // oxlint-disable no-await-in-loop -- measure each size after layout has settled
+      for (let height = 200; height <= 300; height += 10) {
+        await page.setViewportSize({ width: 360, height })
+        await frames(page, 4)
+        const buttons = await buttonsNow(page)
+        expect(buttons).toHaveLength(3)
+        expect(buttons.map((button) => button.name)).toContain(language === 'en' ? 'Settings' : 'Ajustes')
+        expect(await page.locator('.automata-shell').evaluate((stage) => stage.clientHeight)).toBe(height)
+        expect
+          .soft(
+            buttons.filter((button) => !button.seen || button.broken),
+            `${height} px`,
+          )
+          .toEqual([])
+        const list = page.locator('.automata-shell .view .items')
+        await expect(page.locator('.automata-shell .view .scroll-bar')).toBeHidden()
+        expect
+          .soft(await list.evaluate((node) => node.scrollHeight - node.clientHeight), `${height} px`)
+          .toBeLessThanOrEqual(1)
+        if (height === 260) await shoot(page, info, `menu at 260 px in ${language}`)
+      }
+      // oxlint-enable no-await-in-loop
+    } finally {
+      await copy.close()
+    }
+  })
+
+/** Compare the same strip before and after scrolling. A transparent thumb or a mask over empty space changes no pixels. */
+async function checkScrollBar(page: Page): Promise<void> {
+  const list = page.locator('.automata-shell .view .items')
+  const track = page.locator('.automata-shell .view .scroll-bar')
+  await expect(track).toBeVisible()
+  const room = await list.evaluate((node) => ({
+    right: node.getBoundingClientRect().right,
+    top: node.getBoundingClientRect().top,
+    height: node.clientHeight,
+    width: node.clientWidth,
+    outer: Math.round(node.getBoundingClientRect().width),
+    total: node.scrollHeight,
+  }))
+  expect(room.width).toBe(room.outer)
+  expect(room.total).toBeGreaterThan(room.height)
+  const thumb = track.locator('div')
+  const start = await thumb.evaluate((node) => {
+    const { right, top, width, height } = node.getBoundingClientRect()
+    return { right, top, width, height }
+  })
+  expect(Math.abs(start.right - room.right)).toBeLessThan(1)
+  expect(Math.abs(start.top - room.top)).toBeLessThan(1)
+  expect(start.width).toBeGreaterThanOrEqual(3)
+  expect(start.width).toBeLessThanOrEqual(6)
+  expect(Math.abs(start.height - room.height ** 2 / room.total)).toBeLessThan(1)
+  const before = await track.screenshot({ scale: 'css' })
+  await list.evaluate((node) => {
+    node.scrollTop = node.scrollHeight
+  })
+  await frames(page, 3)
+  const bottom = await thumb.evaluate((node) => node.getBoundingClientRect().bottom)
+  expect(Math.abs(bottom - room.top - room.height)).toBeLessThan(2)
+  const after = await track.screenshot({ scale: 'css' })
+  const changed = await page.evaluate(
+    async (pictures) => {
+      const [first, last] = await Promise.all(
+        pictures.map(async (picture) => {
+          const image = new Image()
+          image.src = 'data:image/png;base64,' + picture
+          await image.decode()
+          const canvas = document.createElement('canvas')
+          canvas.width = image.width
+          canvas.height = image.height
+          const context = canvas.getContext('2d')!
+          context.drawImage(image, 0, 0)
+          return context.getImageData(0, 0, image.width, image.height).data
+        }),
+      )
+      if (!first || !last) throw new Error('Missing scroll bar picture')
+      let count = 0
+      for (let index = 0; index < first.length; index += 4)
+        if (Math.abs((first[index + 1] ?? 0) - (last[index + 1] ?? 0)) >= 64) count += 1
+      return count
+    },
+    [before.toString('base64'), after.toString('base64')] as const,
+  )
+  expect(changed, 'the moving thumb contrasts with the track').toBeGreaterThan(
+    Math.min(start.height, room.height - start.height),
+  )
+}
+
+for (const language of ['en', 'es'])
+  for (const textSize of [0, 1, 2])
+    test(`10-cue: Settings and Accessibility draw a scroll bar in the framed 212 px box in ${language} at text size ${textSize}`, async ({
+      page,
+      served,
+    }, info) => {
+      await keep(page, { language, textSize, readableFont: textSize === 2 })
+      const copy = await opened(page, served, framedBox)
+      try {
+        await send(page, 'skip')
+        // oxlint-disable no-await-in-loop -- each screen opens from the one before
+        for (const screen of ['settings', 'accessibility']) {
+          await send(page, screen)
+          await screenIs(page, screen)
+          await page.evaluate(() => document.fonts.ready)
+          await settled(page)
+          await frames(page, 3)
+          await shoot(page, info, `${screen} ${language} text ${textSize}`)
+          await checkScrollBar(page)
+        }
+        // oxlint-enable no-await-in-loop
+      } finally {
+        await copy?.close()
+      }
+    })
+
 // Step 10, review I1: in the example's 212 px box at Bigger text 2 with the letters, a short list still says there is
 // more below it: its foot fades in a small band (0.44em; review I4), since a touch screen's scroll bar is hidden.
 test('10-cue: in the framed 212 px box at Bigger text 2 with the letters, Settings says more is below', async ({
@@ -862,6 +990,9 @@ for (const size of [framedBox, uprightPicture])
               }
             })
             expect(words).toEqual({ hidden: false, cut: [] })
+          } else {
+            await checkScrollBar(page)
+            await expect(button).toBeInViewport({ ratio: 1 })
           }
         } finally {
           await copy?.close()

@@ -52,6 +52,7 @@
         look,
         { primary: main && !shut },
         'flex-auto min-w-0 disabled:opacity-60 disabled:cursor-default @max-[17em]:px-5',
+        !row.damaged && '[@container(max-height:16em)]:py-2',
       ]}
       disabled={shut}
       use:shape={{ corner: host.look.corners.button }}

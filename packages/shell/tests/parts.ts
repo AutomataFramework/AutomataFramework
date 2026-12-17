@@ -38,6 +38,8 @@ export const parts: Part[] = [
   // not ask me"): the drop-downs took `screens` to 631 of 600, so the rules for which rows show are a part of their own.
   { name: 'shows', budget: 100, features: ['shows'] },
   { name: 'access', budget: 450, features: ['access'] },
+  // Short lists in screens and dialogs share the same scroll bar.
+  { name: 'scroll-bar', budget: 100, features: ['scroll-bar'] },
   // 1200 -> 1210 for step 6's notice at the bottom middle (owner card, 2026-12-09 04:35 UTC); 1210 -> 1228 for the
   // notice beside a screen that needs the whole short box (Gauntlet E2, owner's overnight go, 2026-12-09 04:55 UTC).
   // Split for step 7 (owner card D8, 2026-12-09 05:09 UTC): 1210 -> 750 and a new part `banner` (550); the 18 lines

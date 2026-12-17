@@ -1,16 +1,10 @@
-# The Owner's commits must say McThayDT, and no Claude credit may appear in a commit or in the pull request's words.
-# A cloud session whose git settings reset commits as `Claude`, and some add a `Co-Authored-By: Claude` line; this
-# stops both before they reach `main`. Only the Owner's own commits are held to the name: everyone else keeps theirs.
-# The rules and the text of the failure message are in `scripts/check-commit-authors.ts`. It reads the commits from
-# the GitHub API, so there is nothing to install and no code of the pull request is built or run besides that file.
-# It runs again when the description or title changes, because a credit in those words fails too. It may write the
-# pull request only to take off the footer the cloud tool appends to every description (the Owner's choice, 2026-11-17).
+# A new head or metadata edit replaces both PR checks together, independently of the CI gate.
+# Only the author check can edit a description to remove a generated footer.
 name: commit-authors
 
 on:
   pull_request:
-    # ci checks new heads. Edits must never replace the required gate.
-    types: [edited]
+    types: [opened, reopened, synchronize, edited]
 
 permissions:
   contents: read
@@ -25,8 +19,13 @@ jobs:
       contents: read
       pull-requests: write
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          sparse-checkout: scripts
+          persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24.21.0
@@ -35,7 +34,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
 
-  # An edited title or description is checked for private names again (the same check `ci` runs).
+  # Run the base scanner outside the full PR tree so even changes to the scanner itself are scanned.
   private-names:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -43,11 +42,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24.21.0
-      - run: node scripts/check-private-names.ts
+      - run: |
+          git show "$BASE_SHA:scripts/check-private-names.ts" > "$RUNNER_TEMP/check-private-names.mts"
+          node "$RUNNER_TEMP/check-private-names.mts"
         env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PRIVATE_NAMES: ${{ secrets.PRIVATE_NAMES }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}

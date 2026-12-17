@@ -180,30 +180,10 @@ jobs:
           path: browser-times.json
           key: browser-times-v1-${{ github.sha }}
 
-  # Only the author check can edit a PR to remove a generated footer.
-  commit-authors:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      pull-requests: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          sparse-checkout: scripts
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 24.21.0
-      - run: node scripts/check-commit-authors.ts
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-
-  # No private name in any file, commit message or the pull request's words (`scripts/check-private-names.ts`). The
-  # names come from the `PRIVATE_NAMES` secret and are never printed. It runs on every run, docs-only ones too. A pull
-  # request from a fork gets no secret, so this fails there until a maintainer brings the change into a branch here.
+  # PR heads and edits share one privacy check in commit-authors.yml.
   private-names:
+    name: private-names on main
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -216,12 +196,10 @@ jobs:
       - run: node scripts/check-private-names.ts
         env:
           PRIVATE_NAMES: ${{ secrets.PRIVATE_NAMES }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
-          PR_BODY: ${{ github.event.pull_request.body }}
 
   # Require every applicable job, including the completeness check on main.
   gate:
-    needs: [fast, commit-authors, private-names, timings, browser, browser-all]
+    needs: [fast, private-names, timings, browser, browser-all]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -237,13 +215,12 @@ jobs:
           const results = JSON.parse(process.env.RESULTS)
           const actual = Object.fromEntries(Object.entries(results).map(([job, value]) => [job, value.result]))
           const main = process.env.GITHUB_EVENT_NAME === 'push'
-          const journeys = main ? 'success' : 'skipped'
+          const mainOnly = main ? 'success' : 'skipped'
           assert.deepEqual(actual, {
             fast: 'success',
-            'commit-authors': main ? 'skipped' : 'success',
-            'private-names': 'success',
-            timings: journeys,
-            browser: journeys,
-            'browser-all': journeys,
+            'private-names': mainOnly,
+            timings: mainOnly,
+            browser: mainOnly,
+            'browser-all': mainOnly,
           })
           NODE

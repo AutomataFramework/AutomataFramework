@@ -335,20 +335,29 @@ async function withoutToolFooter(repo: string, number: string, token: string, bo
   return stripped
 }
 
+/** Reject truncated or overlapping API pages before validating or editing the description. */
+export function requireCompleteHistory(expected: number, commits: readonly CommitInfo[]): void {
+  if (!expected || commits.length !== expected || new Set(commits.map(({ sha }) => sha)).size !== expected) {
+    throw new Error('GitHub did not return the complete pull request history.')
+  }
+}
+
 /** Reads the pull request named by the environment, prints what is wrong, and fails the job if anything is. */
 async function main(): Promise<void> {
   const { GITHUB_REPOSITORY: repo, PR_NUMBER: number, GH_TOKEN: token } = process.env
-  if (repo === undefined || number === undefined || !/^[1-9]\d*$/.test(number) || token === undefined) {
+  if (!repo || !number || !/^[1-9]\d*$/.test(number) || !token) {
     throw new Error('GITHUB_REPOSITORY, GH_TOKEN, and PR_NUMBER must be set.')
   }
   const pull = (await get(`/repos/${repo}/pulls/${number}`, token)) as {
+    commits: number
     title: string
     body: string | null
     base: { ref: string }
     user: { login: string } | null
   }
-  const body = await withoutToolFooter(repo, number, token, pull.body ?? '')
   const commits = await readCommits(repo, number, token)
+  requireCompleteHistory(pull.commits, commits)
+  const body = await withoutToolFooter(repo, number, token, pull.body ?? '')
   const problems = findProblems(commits, pull.title, body)
   const lastLine = checkLastLine(body, pull.user?.login ?? null)
   if (lastLine !== null) problems.push(lastLine)

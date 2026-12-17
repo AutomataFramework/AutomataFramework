@@ -3,9 +3,11 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 
 interface Job {
+  name?: string
   if?: string
   needs?: string | string[]
-  steps: { run?: string; if?: string; env?: Record<string, string> }[]
+  'timeout-minutes'?: number
+  steps: { with?: Record<string, unknown>; run?: string; if?: string; env?: Record<string, string> }[]
 }
 
 const read = (name: string) =>
@@ -13,7 +15,7 @@ const read = (name: string) =>
     name: string
     on: unknown
     jobs: Record<string, Job> & { gate: Job & { needs: string[] }; fast: Job }
-    concurrency: { group: string; 'cancel-in-progress': string }
+    concurrency: { group: string; 'cancel-in-progress': string | boolean }
   }
 const { name, on, jobs, concurrency } = read('ci')
 const gate = jobs.gate
@@ -23,14 +25,37 @@ test('only PR heads and main pushes run ci, and only PR runs replace each other'
   expect(on).toEqual({ pull_request: { types: ['opened', 'synchronize', 'reopened'] }, push: { branches: ['main'] } })
   expect(concurrency.group).toContain('github.sha')
   expect(concurrency['cancel-in-progress']).toBe("${{ github.event_name == 'pull_request' }}")
-  const edits = read('commit-authors')
-  expect(edits.on).toEqual({ pull_request: { types: ['edited'] } })
-  expect(edits.concurrency.group).not.toBe(concurrency.group)
+})
+
+test('one PR workflow replaces both checks on new heads and edits', () => {
+  const checks = read('commit-authors')
+  expect(checks.on).toEqual({ pull_request: { types: ['opened', 'reopened', 'synchronize', 'edited'] } })
+  expect(checks.concurrency).toEqual({
+    group: 'commit-authors-${{ github.event.pull_request.number }}',
+    'cancel-in-progress': true,
+  })
   for (const check of ['commit-authors', 'private-names']) {
-    for (const workflow of [jobs, edits.jobs]) {
-      expect(workflow[check]?.steps.map((step) => step.run)).toContain(`node scripts/check-${check}.ts`)
-    }
+    const job = checks.jobs[check]
+    expect(job?.if).toBeUndefined()
+    expect(job?.['timeout-minutes']).toBe(5)
+    expect(job?.steps[0]?.with?.['persist-credentials']).toBe(false)
   }
+  const authors = checks.jobs['commit-authors']
+  expect(authors?.steps[0]?.with).toMatchObject({
+    ref: '${{ github.event.pull_request.base.sha }}',
+    'sparse-checkout': 'scripts',
+  })
+  expect(authors?.steps.at(-1)?.run).toBe('node scripts/check-commit-authors.ts')
+  const privacy = checks.jobs['private-names']
+  expect(privacy?.steps[0]?.with).toEqual({ 'fetch-depth': 0, 'persist-credentials': false })
+  expect(privacy?.steps.at(-1)?.run).toContain('git show "$BASE_SHA:scripts/check-private-names.ts"')
+  expect(privacy?.steps.at(-1)?.run).toContain('node "$RUNNER_TEMP/check-private-names.mts"')
+  expect(privacy?.steps.at(-1)?.env).toMatchObject({
+    BASE_SHA: '${{ github.event.pull_request.base.sha }}',
+    PRIVATE_NAMES: '${{ secrets.PRIVATE_NAMES }}',
+    PR_TITLE: '${{ github.event.pull_request.title }}',
+    PR_BODY: '${{ github.event.pull_request.body }}',
+  })
 })
 
 test('every change gets one fast install and all checks, only main gets journey work', () => {
@@ -45,8 +70,10 @@ test('every change gets one fast install and all checks, only main gets journey 
     'pnpm build',
     'bun scripts/check-line-budgets.ts',
   ])
-  expect(jobs['private-names']?.if).toBeUndefined()
-  expect(jobs['commit-authors']?.if).toBe("github.event_name == 'pull_request'")
+  expect(jobs['private-names']?.name).toBe('private-names on main')
+  expect(jobs['private-names']?.if).toBe("github.event_name == 'push'")
+  expect(jobs['private-names']?.steps.at(-1)?.run).toBe('node scripts/check-private-names.ts')
+  expect(jobs['commit-authors']).toBeUndefined()
   for (const job of ['timings', 'browser', 'browser-all'])
     expect(jobs[job]?.if).toBe("github.event_name == 'push' && github.ref == 'refs/heads/main'")
   expect(jobs.browser?.needs).toBe('timings')
@@ -62,11 +89,9 @@ test('every change gets one fast install and all checks, only main gets journey 
 
 for (const event of ['pull_request', 'push']) {
   test(`gate requires exactly the expected results for ${event}`, () => {
-    const required = new Set([
-      'fast',
-      'private-names',
-      ...(event === 'push' ? ['timings', 'browser', 'browser-all'] : ['commit-authors']),
-    ])
+    const required = new Set(
+      event === 'push' ? ['fast', 'private-names', 'timings', 'browser', 'browser-all'] : ['fast'],
+    )
     const results = Object.fromEntries(
       Object.keys(jobs)
         .filter((job) => job !== 'gate')

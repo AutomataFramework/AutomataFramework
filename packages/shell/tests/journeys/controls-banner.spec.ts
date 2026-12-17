@@ -17,6 +17,7 @@ import {
   test,
   unplug,
 } from '../lib/fixture.ts'
+import { setRoundSeconds } from '../lib/test-game.ts'
 
 // The Controls screen is a region named "Controls" too.
 const strip = (page: Page): Locator =>
@@ -279,8 +280,7 @@ test('6, 15: the strip follows the device as it is used, and the Controls screen
     await page.mouse.up()
     await slideAfter(page, 'touch')
 
-    // The Controls screen's key caps read the same store. The round above has run out by now, and the stray inputs
-    // may have pressed a button on the card (Watch the replay, step 8), so the page is opened again first.
+    // Check that the Controls screen's key caps read the same store on a fresh visit.
     await opened(page, copy.url)
     await page.evaluate(() => window['__automata'].send('pause'))
     await page.evaluate(() => window['__automata'].send('settings'))
@@ -485,6 +485,7 @@ for (const way of ['keys', 'pad'] as const)
     test.skip(desktopOnly(info.project.name), 'keys and the pad are read on one profile')
     test.setTimeout(60_000)
     const copy = await framed(served.built, top)
+    setRoundSeconds(copy.dir, 6)
     try {
       if (way === 'pad') await padStandIn(page)
       await opened(page, copy.url)
@@ -517,6 +518,7 @@ for (const language of ['en', 'es'])
       test.skip(desktopOnly(info.project.name), 'the keyboard slide, on one profile')
       test.setTimeout(60_000)
       const copy = await framed(served.built, top)
+      setRoundSeconds(copy.dir, 6)
       try {
         await page.setViewportSize({ width: 640, height: 360 })
         await page.addInitScript(

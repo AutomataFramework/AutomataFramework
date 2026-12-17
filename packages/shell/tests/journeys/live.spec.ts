@@ -8,9 +8,10 @@ test('in play, the Time chip counts down and the picture changes, seen 3 seconds
   await page.evaluate(() => window['__automata'].send('skip'))
   await page.evaluate(() => window['__automata'].send('new-game'))
   await screenIs(page, 'play')
+  const { tick, game: state } = await page.evaluate(() => window['__automata'].state())
+  expect(tick + state.ticksLeft).toBe(120 * 60)
   const [first, second] = await looksApart(page, 'play', { first: 500, apart: 3000 })
   expect(second.at - first.at).toBeGreaterThanOrEqual(3000)
-  // The level gives 6 seconds: about 6 at the first look and about 3 at the second, never the same.
   const before = Number(first.chips['Time'])
   const after = Number(second.chips['Time'])
   expect(first.chips['Time'], 'the Time chip shows a number at the first look').toMatch(/^\d+$/)

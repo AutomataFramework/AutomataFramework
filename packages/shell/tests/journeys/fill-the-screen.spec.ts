@@ -166,7 +166,6 @@ const insideSafeBox =
     await standInPopup(page)
     await noticeStays(page)
     const copy = await ownCopy(game.built)
-    changeFile(copy.dir, 'content/level.json', (level) => ({ ...level, seconds: 20 }))
     try {
       await open(page, copy.url, '?touch', 'left')
       for (let tries = 0; tries < 20; tries += 1) {
@@ -291,7 +290,6 @@ test('10c criterion 5: the recorded round plays back to its own hash on a 640 by
   test.setTimeout(120_000)
   test.skip(test.info().project.name !== 'computer', 'the rules are read the same on every profile')
   const copy = await ownCopy(game.built)
-  changeFile(copy.dir, 'content/level.json', (level) => ({ ...level, seconds: 20 }))
   try {
     await page.setViewportSize({ width: 640, height: 360 })
     await play(page, copy.url)

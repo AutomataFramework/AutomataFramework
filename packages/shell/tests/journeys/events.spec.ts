@@ -6,7 +6,10 @@ import { choose, expect, open, pause, padPress, padStandIn, screenIs, test, walk
 const heard = (page: Page): Promise<string[]> =>
   page.evaluate(() => [...(globalThis as unknown as { heard: string[] }).heard])
 
-test('a game hears pause, resume, win, lose and a lost pad on the shell events, in order', async ({ page, game }) => {
+test('a game hears pause, resume, win, lose and a lost pad on the shell events, in order', async ({
+  page,
+  shortGame: game,
+}) => {
   await padStandIn(page)
   await open(page, game)
   await padPress(page, 0)

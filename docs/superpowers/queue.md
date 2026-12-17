@@ -8,12 +8,12 @@ This file on Framework’s main branch sets the order and status across reposito
 
 ## Order after cleanup
 
-1. **[10a — Game helpers](roadmap-details.md#game-helpers)** is partly built. Wait for the owner to approve the postponed mockup at real device sizes before finishing the interface and Little helpers example. Examples #101 closed unmerged. Resume from the saved work at `d205d6d`. Finish the event rules, Site page, tests and owner walk. Track the [10c follow-ups](roadmap-details.md#screen-fill), including the Examples dependency update for One more episode’s controls strip and full screen.
+1. **[10a — Game helpers](roadmap-details.md#game-helpers)** is partly built. Wait for the owner to approve the postponed mockup at real device sizes before finishing the interface and Little helpers example. Examples #101 closed unmerged. Resume from the saved work at `d205d6d`. Finish the event rules, Site page, tests and owner walk. Track the [10c follow-ups](roadmap-details.md#screen-fill). Examples #105 merged the controls strip and full-screen update for One more episode at `preview.230.sha-ad3360d`. After Framework #249 and #250 land, refresh the Examples preview for the arc and notice pages and check both pane examples.
 2. **[10b — Multiplayer](roadmap-details.md#multiplayer)** starts after 10a. Finish local join and play first, then online rooms with Colyseus and deterministic rollback. Show each in a public example. Ask the owner before spending money.
 3. **[CG — Publish the core examples](roadmap-details.md#core-launch)** together only after the core reviews and approvals are complete, `10-skills` and `10-safe` have merged, and the owner explicitly approves deployment.
 4. **[14 → 14a → 14b — Game systems](roadmap-details.md#game-systems)** follow the live core launch. Build interactions and fair play, then menus and game screens, then story. Give each feature a playable example.
 5. **[Pre-15 — Audit](roadmap-details.md#3d)** follows 14b. Review the 3D design and record which findings must be fixed before each step. Keep private implementation details out of public findings.
-6. **[15 onward — 3D](roadmap-details.md#3d)** starts with smooth drawing (8-i), rendering and scenes. Add figures, physics, worlds, cameras and cutscenes in order. Build the public test game last (21). [Later work](roadmap-details.md#after-3d) stays separate.
+6. **[15 onward — 3D](roadmap-details.md#3d)** starts with smooth drawing (8-i), rendering and scenes. The scene format (15-scene) requires both Pre-15 and [9-data](roadmap-details.md#core). Add figures, physics, worlds, cameras and cutscenes in order. Build the public test game last (21). [Later work](roadmap-details.md#after-3d) stays separate.
 
 The [2D roadmap](roadmap-details.md#2d-archive) is historical. Leave existing packages in place. Dormant 2D examples require no work and block no step.
 
@@ -35,3 +35,7 @@ The game never needs an editor package or an editor build step.
 Framework owns the public API, versioned JSON, runtime behavior, saves and replay. Run identical inputs through code alone, hand-written JSON and, when available, editor output. Compare behavior after save, reload and replay. Editors own selection, controls, undo and draft recovery. Use TOML only for local editor settings.
 
 Before World ships, pass the [S2-world checks](roadmap-details.md#world) on one 3D scene shared by plan, 3D and camera views. Design editing for touch on landscape tablets first and for computers. Landscape phones are optional for editing. Allow free placement and show measured gaps without automatic snapping.
+
+## Reference
+
+See [infrastructure](roadmap-details.md#infrastructure) for cross-cutting work, [full stack integration](roadmap-details.md#full-stack-integration) for completed foundations and the [archive](roadmap-details.md#archive) for previous plans.

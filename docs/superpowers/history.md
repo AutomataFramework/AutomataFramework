@@ -1,5 +1,7 @@
 # History
 
+Historical record. Follow the [queue](queue.md) for current status and deployment approvals and [AGENTS.md](../../AGENTS.md) for working rules. Earlier permissions do not authorize a new deployment.
+
 Closed milestones and standing permissions. Carried forward from
 `docs/superpowers/archive/2026-11-29/carry-forward.md` at the kit v8 setup.
 

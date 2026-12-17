@@ -1,12 +1,9 @@
-import { $internal, type Entity, IsExcluded, type World, unpackEntity } from 'koota'
+import { $internal, type Entity, IsExcluded, type World } from 'koota'
 import { nameOf, namedTraits } from './traits.ts'
+import { creationOrder } from '../context/world.ts'
 
 /** A world's entities as plain JSON: one object per entity, its trait values keyed by the trait's name. */
 export type Entities = Record<string, unknown>[]
-
-const localId = (entity: Entity): number => unpackEntity(entity).entityId
-const worldEntity = (world: World): Entity | null =>
-  (world as unknown as Record<symbol, { worldEntity: Entity | null }>)[$internal]?.worldEntity ?? null
 
 function unnamed(world: World): void {
   for (const made of world.traits) {
@@ -15,15 +12,15 @@ function unnamed(world: World): void {
       "The game's world has a trait made without a name, so saves and replays cannot keep it. Make it with `trait('name', { ... })` from @automataframework/core.",
     )
   }
-  const own = worldEntity(world)
+  const own = world[$internal].worldEntity
   if (own !== null && namedTraits().some((named) => own.has(named.trait)))
     throw new Error('A trait was added to the world itself, which saves cannot keep. Add it to an entity instead.')
 }
 
-/** The game's entities, numbered 0, 1, 2 in the order Koota made them, whatever world slot the world is in. */
+/** The game's surviving entities in creation order, which is also the order restore spawns them in. */
 export function entitiesOf(world: World): Entity[] {
-  const own = worldEntity(world)
-  return world.entities.filter((entity) => entity !== own).toSorted((a, b) => localId(a) - localId(b))
+  const own = world[$internal].worldEntity
+  return creationOrder(world).filter((entity) => entity !== own)
 }
 
 /**

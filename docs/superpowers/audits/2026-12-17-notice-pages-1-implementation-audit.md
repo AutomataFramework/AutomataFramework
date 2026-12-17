@@ -1,8 +1,8 @@
-**abbf085 FAIL: 1 important**
+**7967619 PASS**
 
 - Task: one review (lane 2) of Framework #250, S10a-1d, the full-screen slow-device and flashing-lights start-up pages.
-- Last commit: this audit file, on branch `claude/project-thread-ldznpu` from `main` ad3360d.
-- Next step: the builder fixes I1 (the pull request body only); this reviewer rechecks the fix.
+- Last commit: this audit file (recheck), on branch `claude/project-thread-ldznpu` from `main` ad3360d.
+- Next step: none for this reviewer; the builder cherry-picks this recheck and merges.
 - Open decisions: none.
 
 Reviewer: Opus 5.5, medium, 2026-12-17 ~01:56 UTC. Read from `main` (ad3360d): `REVIEW.md`, the review skill,
@@ -114,3 +114,16 @@ body). Any word works there; a live word would read better.
 The stack is small, one job, on core's `stateMachine`, with exactly the levels that have a user; the start-up step is
 one more link in the chain; the `full` look lives beside `short` in `Dialog.svelte` and leaves every other dialog as it
 was; the stand-in pop-up keeps the old words so no check got easier; the build matches all 108 mockup pictures.
+
+## Recheck at 7967619
+
+Old line 1: `**abbf085 FAIL: 1 important**`.
+
+- I1 fixed. The body now has "## What turns each new or changed check red": one line each for `notice-page`,
+  `-sizes-1/-2`, `-boards`, criterion 2, `modals.test.ts`, `startup.test.ts`, `words.test.ts`, `popups.test.ts`,
+  small-screens "6-n" (with the reviewer's run), `page.spec.ts` criterion 10, and the stand-in journeys. A diff of the
+  body before and after shows only that section added: the first two lines, the preview link line and the last line
+  are kept.
+- Code unchanged: `git diff --stat abbf085 7967619` shows only this audit file (cherry-picked). CI at abbf085 stays
+  as recorded above; a body edit and an audit file change no product code.
+- P1 (queue row owed) and N1 to N4 stand as notes, not blocking.

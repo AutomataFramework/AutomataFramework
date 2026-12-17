@@ -132,6 +132,8 @@ test("every command and MCP tool is in the tools skill and the game's scripts", 
 
 const examples = [
   'change-it-live',
+  'game-rules',
+  'little-helpers',
   'move-with-anything',
   'music-and-sounds',
   'one-more-episode',

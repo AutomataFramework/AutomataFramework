@@ -15,9 +15,9 @@
   const { popups } = parts
   // Controls come, go and move under a pop-up, so its place is found again whenever the page changes round it (Observer).
   // A screen keeps `--popups` free below.
-  const around = '.touch .pad, .hud .slot[class*=bottom] .chip'
-  // What a pop-up in play may never cover, wherever it is placed: every control and HUD chip, Pause among them.
-  const kept = '.touch .pad, .hud .chip'
+  const around = '.touch .pad, .hud .slot[class*=bottom] .chip, .replay-bar'
+  // The list clips its rows, so protect its visible area and the controls outside it, including Back.
+  const kept = '.touch .pad, .hud .chip, .replay-bar, .view .screen > :is(header, .notice, .items, .pinned, button)'
   // Beside a screen the pop-ups are a narrow column, smaller words under their close button; if too tall, the bottom.
   const beside =
     '[&.side_.popup]:flex-col [&.side_.popup]:items-end [&.side_.popup]:py-3 [&.side_.popup]:px-4 [&.side_.popup]:text-[0.7em] [&.side_.close]:order-first'
@@ -54,15 +54,15 @@
       const [left, bottom] = [place.centre + at.left - whole.left, place.bottom + whole.bottom - at.bottom]
       Object.assign(box.style, { left: `${left}px`, width: `${place.width}px`, bottom: `${bottom}px` })
       box.classList.toggle('side', 'side' in place)
-      const noRoom = 'side' in place && box.offsetHeight > at.height - 2 * size.gap
-      if (noRoom && card) return void ((tooTall = now), measure())
-      // No room in play without meeting a control or a HUD chip, Pause too, in any place (step 10c, design round I1):
-      // the pop-ups wait, held, for the next screen.
-      const waits = !card && (noRoom || meetsAny(box, stage.querySelectorAll(kept)))
+      const noRoom = box.offsetHeight + place.bottom + size.gap > at.height
+      if (noRoom && card && 'side' in place) return void ((tooTall = now), measure())
+      // Try the space under the screen before checking its controls. A waiting pop-up gives that space back.
+      high = 'side' in place ? high : box.offsetHeight
+      stage.style.setProperty('--popups', `${'side' in place ? 0 : high + bottom + size.gap}px`)
+      const waits = noRoom || meetsAny(box, stage.querySelectorAll(kept))
+      if (waits) stage.style.setProperty('--popups', '0px')
       box.classList.toggle('invisible', waits)
       parts.hold(waits)
-      high = 'side' in place ? high : box.childElementCount && box.offsetHeight
-      stage.style.setProperty('--popups', `${'side' in place ? 0 : high && high + bottom + size.gap}px`)
     }
     // Placed again when a pop-up comes or goes, the box or a pop-up changes size, or a control or screen comes, goes or
     // moves; never for what placing them writes (their own box and the stage's `--popups`).

@@ -135,7 +135,7 @@ const noticeProblems = (page: Page): Promise<string[]> =>
       return bottom - top > 1 && own.width > 0 ? { top, bottom, left: own.left, right: own.right } : undefined
     }
     const parts = document.querySelectorAll(
-      '.automata-shell .view h1, .automata-shell .view .eyebrow, .automata-shell .view button, .automata-shell .view .notice, .automata-shell .hud .chip, .automata-shell .touch .pad, .automata-shell .modal button',
+      '.automata-shell .view h1, .automata-shell .view .eyebrow, .automata-shell .view button, .automata-shell .view .notice, .automata-shell .hud .chip, .automata-shell .touch .pad, .automata-shell .modal button, .automata-shell .replay-bar',
     )
     for (const popup of document.querySelectorAll('.automata-shell .popup')) {
       const box = popup.getBoundingClientRect()
@@ -588,7 +588,7 @@ for (const language of ['en', 'es'])
   })
 
 // Review I1 of Gauntlet E2: beside a screen the notice is a column only where it fits whole. At Bigger text, or in a box
-// a little narrower than the example's, the side is too thin and the notice keeps the bottom place, whole and closable.
+// a little narrower than the example's, the notice sits below the screen or waits if it would cover Back.
 const thinSides: { name: string; size: Size; textSize: number }[] = [
   { name: 'the framed 212 px box at Bigger text 1', size: framedBox, textSize: 1 },
   { name: 'the framed 212 px box at Bigger text 2', size: framedBox, textSize: 2 },
@@ -597,7 +597,7 @@ const thinSides: { name: string; size: Size; textSize: number }[] = [
 ]
 for (const { name, size, textSize } of thinSides)
   for (const language of six)
-    test(`20 (E2, I1): in ${name}, in ${language}, the notice is whole in the box and can be closed on the menu, Settings and pause`, async ({
+    test(`20 (E2, I1): in ${name}, in ${language}, the pop-up stays clear of menu, Settings and pause buttons and can be closed on pause`, async ({
       page,
       served,
     }, info) => {
@@ -613,11 +613,13 @@ for (const { name, size, textSize } of thinSides)
         const look = async (where: string): Promise<void> => {
           await settled(page)
           await frames(page, 2)
-          // Everything journey 18 checks, but one known gap: at Bigger text 2 in the framed 212 px box the Settings card
-          // has no room for even one row, so the notice covers its Back. Main does the same; it is a queue row, not I1.
-          const knownGap = textSize === 2 && where === 'Settings'
-          for (const problem of await noticeProblems(page))
-            if (!(knownGap && problem.startsWith('the notice covers'))) found.push(`${where}: ${problem}`)
+          await expect(notice(page)).toHaveCount(1)
+          if (await notice(page).isVisible()) {
+            for (const problem of await noticeProblems(page)) found.push(`${where}: ${problem}`)
+          } else {
+            expect(where, 'only Settings can run out of room').toBe('Settings')
+            expect((await buttonsNow(page))[0]?.seen, 'waiting leaves room for the first row').toBe(true)
+          }
           await shoot(page, info, `${name} ${language} ${where}`)
         }
         await send(page, 'skip')
@@ -626,7 +628,8 @@ for (const { name, size, textSize } of thinSides)
         await send(page, 'settings')
         await screenIs(page, 'settings')
         await look('Settings')
-        await send(page, 'back')
+        await page.locator('.automata-shell .view .back').click()
+        await screenIs(page, 'menu')
         await send(page, 'new-game')
         await screenIs(page, 'play')
         await send(page, 'pause')
@@ -641,6 +644,23 @@ for (const { name, size, textSize } of thinSides)
         await copy?.close()
       }
     })
+
+test('10c-n (i): a pop-up still showing at replay start sits clear of the bar', async ({ page, served }, info) => {
+  await standInPopup(page)
+  await noticeStays(page)
+  await opened(page, served, { name: "this profile's size" }, { notice: true })
+  await send(page, 'skip')
+  await send(page, 'new-game')
+  await screenIs(page, 'play')
+  await win(page)
+  await expect(notice(page)).toBeVisible()
+  await send(page, 'watch-replay')
+  await expect(page.locator('.replay-bar')).toBeVisible()
+  await frames(page, 4)
+  await expect(notice(page)).toBeVisible()
+  await shoot(page, info, 'pop-up at replay start')
+  expect(await noticeProblems(page)).toEqual([])
+})
 
 // Step 7 design round F3: with six languages "Pick your language" is taller than the box, and its "Go on" sat at the
 // bottom of the scrolling list, out of sight. A list screen's main button is pinned under the list, so only the rows

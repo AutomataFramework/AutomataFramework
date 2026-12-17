@@ -13,6 +13,8 @@ const test = base.extend<{ live: Live }>({
   // oxlint-disable-next-line no-empty-pattern -- Playwright reads the fixtures a function wants from its first argument
   live: async ({}, use) => {
     const live = await devGame()
+    // The six-second round can end and remove the pads while we measure the mistake card.
+    saveLevel(live, pretty({ ...level(live), seconds: 120 }))
     await use(live)
     await live.close()
   },

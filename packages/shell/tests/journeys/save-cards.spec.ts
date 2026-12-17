@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Page } from '@playwright/test'
-import { backBy, expect, framed, open, ownCopy, pressBy, reopened, screenIs, test } from '../lib/fixture.ts'
+import { backBy, expect, framed, frames, open, ownCopy, pressBy, reopened, screenIs, test } from '../lib/fixture.ts'
 
 const old = JSON.parse(
   readFileSync(new URL('../fixtures/saves/test-game-version-1.json', import.meta.url), 'utf8'),
@@ -480,7 +480,6 @@ const damaged = /This save is damaged\.|Esta partida está dañada\./
 /**
  * The damaged cards whose words cannot be read at any scroll of their list: each one's words are scrolled to the
  * middle of the room the fades leave, and must then sit inside the list and clear of the fades (card critic, I1).
- * Ordinary cards are row 10-cue's (a three-line Spanish card at Bigger text 2 is taller than that room).
  */
 async function unreadCards(page: Page): Promise<string[]> {
   const words = page.locator('.automata-shell .view button.item.save .words')
@@ -580,6 +579,32 @@ test('7: the damaged cards and their question are whole at each size, text size 
       const shape = url === example.url ? ' example' : ''
       const at = `${size?.width}x${size?.height}${shape} ${language} text ${textSize}${readableFont ? ' letters' : ''}`
       for (const problem of await layoutProblems(page)) found.push(`${at} list: ${problem}`)
+      if (url === example.url && language === 'es' && textSize === 2) {
+        // Save 2 is the ordinary card. Leave the bottom 10 px for the fade, just as a key press should.
+        const ordinary = page.locator('.automata-shell .view .save-row').filter({ hasText: 'Partida 2' })
+        await ordinary.evaluate((row) => {
+          const list = row.closest('.items') as HTMLElement
+          list.scrollTop += row.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom + 10
+        })
+        await frames(page, 2)
+        const whole = await ordinary.evaluate((row) => {
+          const room = row.closest('.items')?.getBoundingClientRect()
+          return ['button.save', 'button.bin'].map((selector) => {
+            const box = row.querySelector(selector)?.getBoundingClientRect()
+            return (
+              box &&
+              room &&
+              box.height >= 44 &&
+              box.top >= room.top - 1 &&
+              box.bottom <= room.bottom - 9 &&
+              box.left >= room.left - 1 &&
+              box.right <= room.right + 1
+            )
+          })
+        })
+        expect(whole, 'the ordinary Spanish card and its bin fit above the fade').toEqual([true, true])
+        await info.attach('Spanish save and bin', { body: await page.screenshot(), contentType: 'image/png' })
+      }
       for (const problem of await unreadCards(page)) found.push(`${at} list: ${problem}`)
       await info.attach(`${at} list`, { body: await page.screenshot(), contentType: 'image/png' })
       await send(page, 'slot-auto')

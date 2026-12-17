@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { ReadableAtom } from 'nanostores'
+  import { scrollBar } from '../scroll-bar/scroll-bar.ts'
   import { shape } from '../theme/shape.ts'
   import { enter } from '../theme/moves.ts'
   import type { Look } from '../theme/default.ts'
@@ -37,19 +38,6 @@
   // a screen's list does.
   let more = $state(false)
   let wordsMore = $state(false)
-  function fade(node: HTMLElement, hidden: (on: boolean) => void) {
-    const check = (): void => hidden(node.scrollHeight - node.clientHeight - node.scrollTop > 6)
-    node.addEventListener('scroll', check)
-    const watcher = new ResizeObserver(check)
-    watcher.observe(node)
-    check()
-    return {
-      destroy(): void {
-        node.removeEventListener('scroll', check)
-        watcher.disconnect()
-      },
-    }
-  }
   // In a short box (a phone held sideways, a game in a small frame) the card comes in, the title and count are smaller
   // on one line (`ui.smallTitle`'s size; Tailwind needs it written out), and the answers are 44 px rows side by side, as
   // a screen's rows are in a short box, under each other when the box is too narrow for two.
@@ -86,7 +74,7 @@
 >
   <div
     class={['words', isFull ? full.words : 'contents', isFull && wordsMore && ui.fades]}
-    use:fade={(on) => (wordsMore = on)}
+    use:scrollBar={(list) => (wordsMore = list.scrollHeight - list.clientHeight - list.scrollTop > 6)}
   >
     <header class="{ui.header} flex flex-col items-center gap-8 {short.header}">
       <h1 id="automata-dialog-title" class="{ui.title} {ui.bigTitle} {short.title} in-[.readable]:leading-[1.3]">
@@ -96,7 +84,10 @@
     </header>
     {#if dialog.body}<p class="text {ui.question}">{say(dialog.body)}</p>{/if}
   </div>
-  <div class={['items', ui.list, short.list, isFull && full.list, more && ui.fades]} use:fade={(on) => (more = on)}>
+  <div
+    class={['items', ui.list, short.list, isFull && full.list, more && ui.fades]}
+    use:scrollBar={(list) => (more = list.scrollHeight - list.clientHeight - list.scrollTop > 6)}
+  >
     {#each dialog.buttons as button (button.id)}
       <button
         class={[

@@ -6,6 +6,7 @@
 
 <script lang="ts">
   import { getContext, tick } from 'svelte'
+  import { scrollBar } from '../scroll-bar/scroll-bar.ts'
   import { shape } from '../theme/shape.ts'
   import { enter } from '../theme/moves.ts'
   import type { Curved } from '../theme/corner.ts'
@@ -81,6 +82,8 @@
   // the rows, out of the scrolling part: the rows scroll and the one main action stays in sight. A screen may also pin
   // a button itself (the next-episode screen's Main menu, step 10 design round I2).
   const lists = $derived(items.some((item) => item.type === 'list'))
+  // Short save lists trade space around the heading and Back for a whole card and bin above the fade.
+  const saves = $derived(items.some((item) => item.type === 'list' && item.from === 'saves'))
   const pinned = $derived(lists ? items[mainIndex] : items.find((one) => one.type === 'button' && one.pinned === true))
   // Under 600 px the card is a sheet and only its top two corners are curved.
   // A panel sits at the top, so only its bottom corners are curved on a narrow stage.
@@ -106,33 +109,21 @@
   // box starts again from one column.
   let pairs = $state(false)
   const resized = (): void => void (pairs = false)
+  const actions = $derived(!rows && !pinned)
   const menu = $derived(!rows && items.filter((item) => item.type === 'button').length > 2)
   // The last 2.2em of the list fades while more is hidden below, and the first 2.2em while some is hidden above. A list
   // under 8em tall (a game's 212 px box) keeps a 0.44em band instead, no taller than its 10 px foot room at Bigger text
   // 2: a wider one lay over a save card's words, and none left no sign of the rows below (step 10, review I1 and I4).
   let faded = $state(true)
-  function fade(node: HTMLElement) {
-    const check = (): void => {
-      if (menu && node.scrollHeight - node.clientHeight > 1) pairs = true
-      more = node.scrollHeight - node.clientHeight - node.scrollTop > 6
-      faded = node.clientHeight >= 8 * parseFloat(getComputedStyle(node).fontSize)
-      above = node.scrollTop > 6 && node.clientHeight > 6 * parseFloat(getComputedStyle(node).fontSize)
-    }
-    node.addEventListener('scroll', check)
-    addEventListener('resize', resized)
-    const watcher = new ResizeObserver(check)
-    watcher.observe(node)
-    for (const child of node.children) watcher.observe(child)
-    check()
-    return {
-      destroy(): void {
-        node.removeEventListener('scroll', check)
-        removeEventListener('resize', resized)
-        watcher.disconnect()
-      },
-    }
+  function fade(node: HTMLElement): void {
+    if (menu && node.scrollHeight - node.clientHeight > 1) pairs = true
+    more = node.scrollHeight - node.clientHeight - node.scrollTop > 6
+    faded = node.clientHeight >= 8 * parseFloat(getComputedStyle(node).fontSize)
+    above = node.scrollTop > 6 && node.clientHeight > 6 * parseFloat(getComputedStyle(node).fontSize)
   }
 </script>
+
+<svelte:window onresize={resized} />
 
 {#snippet row(item: Row, main: boolean)}
   {#if item.type === 'button'}
@@ -180,7 +171,13 @@
   </div>
 {:else}
   <section
-    class={['screen', ui.card, panel ? ['panel', ui.short] : [ui.tall, short.card]]}
+    class={[
+      'screen',
+      ui.card,
+      panel ? ['panel', ui.short] : [ui.tall, short.card],
+      actions && '[@container(max-height:220px)]:py-[3px]!',
+      saves && '[@container(max-height:16em)]:py-[5px]! [@container(max-height:16em)]:gap-[10px]!',
+    ]}
     aria-label={screen.title ? $t(screen.title) : undefined}
     use:shape={{ corner: host.look.corners.card, curved }}
     use:enter={'card'}
@@ -198,11 +195,14 @@
         ui.list,
         short.list,
         { more, rows, pairs },
+        saves && !faded && 'scroll-pt-[4px] scroll-pb-[10px]',
+        actions &&
+          '[@container(max-height:300px)]:[&>.item]:min-h-[44px] [@container(max-height:300px)]:pt-[4px] [@container(max-height:300px)]:gap-3',
         pairs && 'grid! grid-cols-2 gap-x-5.5 [&>.item:not(.primary)]:px-6 [&>:not(.item:not(.primary))]:col-span-2',
         above ? (more ? ui.fadesBoth : ui.fadesAbove) : more && ui.fades,
         !faded && '[--fade:0.44em]',
       ]}
-      use:fade
+      use:scrollBar={fade}
       bind:this={list}
     >
       {#each items as item, i (`${item.type}-${'id' in item ? item.id : i}`)}

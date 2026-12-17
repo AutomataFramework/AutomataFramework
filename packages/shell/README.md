@@ -3,6 +3,12 @@
 The game shell: the splash, the menus, pause, the end screens and the HUD around a game, drawn from its content
 files. Formats may change.
 
+## Menus in a short game box
+
+Try the test game in a 360 by 260 px box. The menu keeps its buttons at least 44 px tall. Open Settings and
+scroll down to Accessibility. When a short list overflows, a thin bar at its right edge shows how much of the
+list is in view. It stays visible on touch screens and leaves the full row width for labels and controls.
+
 ## Languages
 
 The shell has its own words (the menus, the questions, the controls) in six languages: English (`en`), Spanish

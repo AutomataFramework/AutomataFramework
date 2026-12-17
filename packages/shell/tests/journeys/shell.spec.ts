@@ -1,6 +1,6 @@
 // The journey: splash, skip, menu, New game, play, pause, Main menu (asking first while play is not saved), then win
 // and lose, each reached and left. On the phone it goes by touch, on the computer by keys.
-import { choose, expect, open, pause, screenIs, test, walkTo } from '../lib/fixture.ts'
+import { choose, expect, open, padPress, padStandIn, pause, screenIs, test, walkTo } from '../lib/fixture.ts'
 
 test('splash to menu to play to pause to menu, then a win and a lose', async ({ page, game }) => {
   await open(page, game)
@@ -96,3 +96,21 @@ test('a button is pressed by keys even before the dialog has given out its focus
   await choose(page, 'Leave')
   await screenIs(page, 'menu')
 })
+
+for (const device of ['keyboard', 'gamepad'])
+  test(`after a tick failure, Try again has first focus and one press restarts play by ${device}`, async ({
+    page,
+    game,
+  }) => {
+    if (device === 'gamepad') await padStandIn(page)
+    const press = () => (device === 'gamepad' ? padPress(page, 0) : page.keyboard.press('Enter'))
+    await open(page, game, '?throw')
+    await press()
+    await expect(page.getByRole('button', { name: 'New game' })).toBeFocused()
+    await press()
+    await screenIs(page, 'play')
+    await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeFocused()
+    await press()
+    await expect(page.getByText('Stars', { exact: true })).toBeVisible()
+  })

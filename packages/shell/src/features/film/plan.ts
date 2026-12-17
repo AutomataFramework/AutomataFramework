@@ -1,5 +1,5 @@
 import { ticksPerSecond } from '@automataframework/core'
-import { clock } from '../replay/viewer.ts'
+import { timeWords } from '../words/numbers.ts'
 
 /**
  * Bits a pixel a frame. YouTube asks for 7.5 Mbit/s for 720p at 60 frames a second (about 0.14); a game's flat colours
@@ -19,6 +19,6 @@ const two = (value: number): string => String(value).padStart(2, '0')
  */
 export function fileName(game: string, at: Date, kind: 'mp4' | 'png', moment?: number): string {
   const day = `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`
-  const when = moment === undefined ? '' : ` ${clock(moment).replace(':', '-')}`
+  const when = moment === undefined ? '' : ` ${timeWords(moment).replaceAll(':', '-')}`
   return `${game} ${day} ${two(at.getHours())}-${two(at.getMinutes())}${when}.${kind}`
 }

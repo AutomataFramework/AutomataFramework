@@ -93,7 +93,7 @@ test('a picture is the moment shown, drawn afresh and saved as a PNG named after
   await film.savePicture()
   expect(drawn).toEqual([130])
   expect(saved).toHaveLength(1)
-  expect(saved[0]?.name).toBe('gates 2026-12-09 16-05 0-01.png')
+  expect(saved[0]?.name).toBe('gates 2026-12-09 16-05 0-00.png')
   expect(saved[0]?.file.type).toBe('image/png')
   expect(await saved[0]?.file.text()).toBe('image/png at 130')
   expect(film.saved.get()).toBe('picture')
@@ -104,7 +104,7 @@ test('a picture is the moment shown, drawn afresh and saved as a PNG named after
 test('the same seam: sandboxed, the picture goes to the host and only there', async () => {
   const { film, saved } = standIn({ sandboxed: true })
   await film.savePicture()
-  expect(saved.map((one) => one.name)).toEqual(['gates 2026-12-09 16-05 0-01.png'])
+  expect(saved.map((one) => one.name)).toEqual(['gates 2026-12-09 16-05 0-00.png'])
 })
 
 test('a video is one frame a tick from the round start, the last its end, at 60 a second; then the replay is put back', async () => {

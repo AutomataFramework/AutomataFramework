@@ -9,6 +9,8 @@ test('ticks read as time: minutes and seconds, and hours from an hour, rounded d
   expect(timeWords(ticksFromSeconds(65))).toBe('1:05')
   expect(timeWords(ticksFromSeconds(65) + 59)).toBe('1:05')
   expect(timeWords(ticksFromSeconds(59 * 60 + 59))).toBe('59:59')
+  expect(timeWords(ticksFromSeconds(3599.6))).toBe('59:59')
+  expect(timeWords(ticksFromSeconds(3600))).toBe('1:00:00')
   expect(timeWords(ticksFromSeconds(3723))).toBe('1:02:03')
   expect(timeWords(ticksFromSeconds(100 * 3600))).toBe('100:00:00')
 })

@@ -117,7 +117,7 @@ test('11: the line is a slider read as "N seconds of M", and with Read menus out
     await page.keyboard.press('Space')
     const line = page.getByRole('slider', { name: 'Replay' })
     const at = (await replay(page)) as Replay
-    const all = Math.round((at.last - at.first) / 60)
+    const all = Math.floor((at.last - at.first) / 60)
     await expect(line).toHaveAttribute('aria-valuetext', new RegExp(`^\\d+ seconds of ${all}$`))
     await line.focus()
     const words = await line.getAttribute('aria-valuetext')

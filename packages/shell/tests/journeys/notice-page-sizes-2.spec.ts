@@ -2,9 +2,10 @@
 // whole in each language and look, and the menu, Settings and pause are whole after. Two files, so no browser piece
 // takes all eight sizes.
 import { test } from '../lib/fixture.ts'
-import { boxes, sizeTests } from '../lib/notice-page.ts'
-import { closeSix } from '../lib/six-languages.ts'
+import { boxes, sizeCase, sizeTitle } from '../lib/notice-page.ts'
+import { closeSix, six } from '../lib/six-languages.ts'
 
 test.afterAll(closeSix)
 
-sizeTests(boxes.slice(4, 8))
+for (const size of boxes.slice(4, 8))
+  for (const language of six) test(sizeTitle(size, language), sizeCase(size, language))

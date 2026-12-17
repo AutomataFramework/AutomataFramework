@@ -3,7 +3,7 @@
 // browser piece takes them all.
 import type { Page, TestInfo } from '@playwright/test'
 import { buttonsNow, expect, framed, frames, noGraphicsCard, screenIs, test } from './fixture.ts'
-import { builtWithSix, shellWords, six } from './six-languages.ts'
+import { builtWithSix, shellWords } from './six-languages.ts'
 
 export type Size = { name: string; viewport: { width: number; height: number }; framed?: number }
 
@@ -171,84 +171,83 @@ export async function fit(page: Page, size: Size): Promise<void> {
     await page.setViewportSize({ width: size.viewport.width, height: size.viewport.height - tall + size.framed })
 }
 
+/** The name of the criteria 5 and 6 test for one size and language. The spec files call `test`, so CI finds them. */
+export const sizeTitle = (size: Size, language: string): string =>
+  `5, 6: on ${size.name}, in ${language}, both pages fill the box with their button whole, at Normal, Bigger text 1 and 2 and with the letters, and the menu, Settings and pause are whole after`
+
 /**
- * Criteria 5 and 6 in `sizes`: in each language both pages fill the box with their button whole, at Normal, Bigger
- * text 1 and 2 and with the letters, and the menu, Settings and pause are whole after.
+ * Criteria 5 and 6 for one size and language: both pages fill the box with their button whole, at Normal, Bigger text
+ * 1 and 2 and with the letters, and the menu, Settings and pause are whole after.
  */
-export function sizeTests(sizes: (Size & { example?: boolean })[]): void {
-  for (const size of sizes)
-    for (const language of six)
-      test(`5, 6: on ${size.name}, in ${language}, both pages fill the box with their button whole, at Normal, Bigger text 1 and 2 and with the letters, and the menu, Settings and pause are whole after`, async ({
-        page,
-        served,
-      }, info) => {
-        test.skip(
-          info.project.name === 'small-phone',
-          'the sizes are set here; the computer and the tablet (WebKit) run them',
-        )
-        test.skip(
-          info.project.name === 'tablet' && language !== 'en' && language !== 'es',
-          'WebKit reads English and Spanish',
-        )
-        test.setTimeout(240_000)
-        await noGraphicsCard(page)
-        await page.setViewportSize(size.viewport)
-        const game = language === 'en' || language === 'es' ? served : await builtWithSix()
-        const copy = size.example ? await asExample(game.built) : undefined
-        try {
-          const found: string[] = []
-          for (const look of looks) {
-            const where = `${look.name}`
-            // oxlint-disable no-await-in-loop -- one look after another on the same page
-            await page.goto(copy?.url ?? game.url)
-            await page.evaluate(([key, kept]) => localStorage.setItem(key, JSON.stringify(kept)), [
-              settingsKey,
-              { language, languagePicked: true, textSize: look.textSize, readableFont: look.readableFont },
-            ] as const)
-            await page.reload()
-            await page.waitForFunction(() => window['__automata']?.ready === true)
-            const cover = page.locator('.automata-press-to-start')
-            if (await cover.isVisible()) await cover.dispatchEvent('click')
-            await fit(page, size)
-            for (const [which, notice] of [
-              ['the flashing-lights warning', false],
-              ['the notice', true],
-            ] as const) {
-              await fullPageUp(page)
-              await settled(page)
-              for (const problem of await pageProblems(page, notice)) found.push(`${where}, ${which}: ${problem}`)
-              await shoot(page, info, `${size.name} ${language} ${look.name} ${which}`)
-              await card(page).locator('.items button').dispatchEvent('click')
-            }
-            await send(page, 'skip')
-            await screenIs(page, 'menu')
-            await settled(page)
-            found.push(...(await screenProblems(page, `${where}, menu`)))
-            await shoot(page, info, `${size.name} ${language} ${look.name} menu`)
-            await send(page, 'settings')
-            await screenIs(page, 'settings')
-            await settled(page)
-            found.push(...(await screenProblems(page, `${where}, Settings`)))
-            await shoot(page, info, `${size.name} ${language} ${look.name} Settings`)
-            await send(page, 'back')
-            await send(page, 'new-game')
-            await screenIs(page, 'play')
-            await send(page, 'pause')
-            await screenIs(page, 'pause')
-            await settled(page)
-            found.push(...(await screenProblems(page, `${where}, pause`)))
-            await shoot(page, info, `${size.name} ${language} ${look.name} pause`)
-            // oxlint-enable no-await-in-loop
-          }
-          // A known gap, the same on `main` (3825629): in the Site's box the Portuguese menu and pause cut "Configurações"
-          // at every text size. Named here so it is seen, and this check fails once the gap is gone (reported for a queue row).
-          const gap = size.name === site.name && language === 'pt'
-          const isGap = (problem: string): boolean =>
-            gap && /(menu|pause): "Configurações" is cut or broken mid-word$/.test(problem)
-          if (gap) expect(found.some(isGap), 'the known gap is still there').toBe(true)
-          expect(found.filter((problem) => !isGap(problem))).toEqual([])
-        } finally {
-          await copy?.close()
+export const sizeCase =
+  (size: Size & { example?: boolean }, language: string) =>
+  async ({ page, served }: { page: Page; served: { built: string; url: string } }, info: TestInfo): Promise<void> => {
+    test.skip(
+      info.project.name === 'small-phone',
+      'the sizes are set here; the computer and the tablet (WebKit) run them',
+    )
+    test.skip(
+      info.project.name === 'tablet' && language !== 'en' && language !== 'es',
+      'WebKit reads English and Spanish',
+    )
+    test.setTimeout(240_000)
+    await noGraphicsCard(page)
+    await page.setViewportSize(size.viewport)
+    const game = language === 'en' || language === 'es' ? served : await builtWithSix()
+    const copy = size.example ? await asExample(game.built) : undefined
+    try {
+      const found: string[] = []
+      for (const look of looks) {
+        const where = `${look.name}`
+        // oxlint-disable no-await-in-loop -- one look after another on the same page
+        await page.goto(copy?.url ?? game.url)
+        await page.evaluate(([key, kept]) => localStorage.setItem(key, JSON.stringify(kept)), [
+          settingsKey,
+          { language, languagePicked: true, textSize: look.textSize, readableFont: look.readableFont },
+        ] as const)
+        await page.reload()
+        await page.waitForFunction(() => window['__automata']?.ready === true)
+        const cover = page.locator('.automata-press-to-start')
+        if (await cover.isVisible()) await cover.dispatchEvent('click')
+        await fit(page, size)
+        for (const [which, notice] of [
+          ['the flashing-lights warning', false],
+          ['the notice', true],
+        ] as const) {
+          await fullPageUp(page)
+          await settled(page)
+          for (const problem of await pageProblems(page, notice)) found.push(`${where}, ${which}: ${problem}`)
+          await shoot(page, info, `${size.name} ${language} ${look.name} ${which}`)
+          await card(page).locator('.items button').dispatchEvent('click')
         }
-      })
-}
+        await send(page, 'skip')
+        await screenIs(page, 'menu')
+        await settled(page)
+        found.push(...(await screenProblems(page, `${where}, menu`)))
+        await shoot(page, info, `${size.name} ${language} ${look.name} menu`)
+        await send(page, 'settings')
+        await screenIs(page, 'settings')
+        await settled(page)
+        found.push(...(await screenProblems(page, `${where}, Settings`)))
+        await shoot(page, info, `${size.name} ${language} ${look.name} Settings`)
+        await send(page, 'back')
+        await send(page, 'new-game')
+        await screenIs(page, 'play')
+        await send(page, 'pause')
+        await screenIs(page, 'pause')
+        await settled(page)
+        found.push(...(await screenProblems(page, `${where}, pause`)))
+        await shoot(page, info, `${size.name} ${language} ${look.name} pause`)
+        // oxlint-enable no-await-in-loop
+      }
+      // A known gap, the same on `main` (3825629): in the Site's box the Portuguese menu and pause cut "Configurações"
+      // at every text size. Named here so it is seen, and this check fails once the gap is gone (reported for a queue row).
+      const gap = size.name === site.name && language === 'pt'
+      const isGap = (problem: string): boolean =>
+        gap && /(menu|pause): "Configurações" is cut or broken mid-word$/.test(problem)
+      if (gap) expect(found.some(isGap), 'the known gap is still there').toBe(true)
+      expect(found.filter((problem) => !isGap(problem))).toEqual([])
+    } finally {
+      await copy?.close()
+    }
+  }

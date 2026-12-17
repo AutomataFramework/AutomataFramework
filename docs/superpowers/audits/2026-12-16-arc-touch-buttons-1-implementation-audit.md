@@ -1,10 +1,26 @@
-fb3fb75 PASS
+855ad8b PASS
 
 - Current task: recheck of #249 (the six touch buttons as an arc), lane 2, Opus 5.5 medium standing in for Fable 5.2
   (owner, 23:46 UTC 12-16: "using opus for now").
-- Last commit: fb3fb75 is the head rechecked (fixes 41d0d60..3961d5c, then a clean merge of main).
+- Last commit: 855ad8b is the head rechecked (three flaky-test fixes after fb3fb75, then a clean merge of main).
 - Next step: none for this reviewer; the builder cherry-picks this file, marks ready and queues the merge.
 - Open decisions: none. Both owner cards named in round 1 were answered (21:33 and 21:42 UTC).
+
+## Recheck at 855ad8b
+
+Old line 1: `fb3fb75 PASS`. Written 2026-12-17 02:16 UTC. Read only `git diff dd69bbb 42c4736` (tests and flaky
+records, no product code; 855ad8b adds a clean merge of main).
+
+- `earlier-save.spec.ts` (00f3a43): both saves dated today, the newer still after the earlier, so "Saved Today" holds
+  just after midnight. Sound; the assertion is unchanged. Nit N6: a run that starts before midnight and reads the
+  card after it still says the date; rare, and the record names the case seen.
+- `tests/lib/live-game.ts` (5d37306): its own Node server on port 0 (one bind), Vite in middleware mode with
+  `hmr.server` on it, closed in `close()` after Vite. Sound; removes the probe-then-bind gap the record names.
+- `debug-window.spec.ts` 22 (42c4736): the wanted rate is 60 times the speed the line shows, band 3 kept. Sound:
+  the slider's landing (22 to 28 %, still asserted) moved the true rate by up to 1.8, the band does not widen.
+- Records: `docs/superpowers/flaky/2026-12-17-*.md`, three files, each with run, cause, fix, "never retried", closed.
+- Ran: in a worktree at 855ad8b, `pnpm build`, then `live-content`, `earlier-save` and `debug-window` journeys on
+  small-phone and computer, Chromium: 62 pass, 3 skipped, 0 fail. CI at 855ad8b: every job green (Graphify neutral).
 
 ## Recheck at fb3fb75
 

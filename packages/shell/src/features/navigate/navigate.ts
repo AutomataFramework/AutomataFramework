@@ -250,16 +250,13 @@ export function createNavigator(options: {
   }
 
   function onFailed(event: string): void {
+    if (event !== 'retry' && event !== 'main-menu') return
+    failed = false
     if (event === 'retry') {
-      failed = false
       session.retry()
       flow.play()
-      loop?.resume()
-    } else if (event === 'main-menu') {
-      failed = false
-      flow.to('menu')
-      loop?.resume()
-    } else return
+    } else flow.to('menu')
+    loop?.resume()
     show()
   }
 
@@ -395,7 +392,14 @@ export function createNavigator(options: {
         failed(error): void {
           console.error(error)
           failed = true
+          playing = false
           show()
+          // The loop stopped on the error. Read the pad until the player retries or leaves.
+          requestAnimationFrame(function readPad() {
+            if (!failed) return
+            padFrame()
+            if (failed) requestAnimationFrame(readPad)
+          })
         },
       })
       return loop

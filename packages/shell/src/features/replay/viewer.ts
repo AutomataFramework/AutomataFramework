@@ -7,10 +7,10 @@ export const speeds = ['slow', 'normal', 'fast'] as const
 export type ReplaySpeed = (typeof speeds)[number]
 export type ReplayMode = 'playing' | 'paused' | 'ended'
 
-/** Ticks as whole seconds, and as the bar's clock reads them (`1:05`). */
-export const seconds = (ticks: number): number => Math.round(secondsFromTicks(ticks))
-export const clock = (ticks: number): string =>
-  `${Math.floor(seconds(ticks) / 60)}:${String(seconds(ticks) % 60).padStart(2, '0')}`
+export { timeWords as clock } from '../words/numbers.ts'
+
+/** Whole seconds for the replay slider and its spoken position. */
+export const seconds = (ticks: number): number => Math.floor(secondsFromTicks(ticks))
 
 /** How far a jump goes: 5 seconds of game time. */
 const jumpTicks = 300

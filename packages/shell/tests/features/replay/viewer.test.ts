@@ -1,8 +1,16 @@
 import { expect, test } from 'bun:test'
-import { type ReplayPort, createViewer } from '../../../src/features/replay/viewer.ts'
+import { ticksFromSeconds } from '@automataframework/core'
+import { type ReplayPort, clock, createViewer, seconds } from '../../../src/features/replay/viewer.ts'
 import { keyCommand, padCommand } from '../../../src/features/replay/commands.ts'
 
 // Step 8 criteria 11 and 15: the viewer is a State machine (playing, paused, ended) over a port; its clock is the loop.
+
+test('the replay clock and slider count only whole seconds, with hours from an hour', () => {
+  const almost = ticksFromSeconds(3599.6)
+  expect(clock(almost)).toBe('59:59')
+  expect(seconds(almost)).toBe(3599)
+  expect(clock(ticksFromSeconds(3600))).toBe('1:00:00')
+})
 
 /** A stand-in game: a tick it is at, and each drain with what it kept. */
 function standIn(first = 100, last = 1600) {

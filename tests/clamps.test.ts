@@ -48,11 +48,6 @@ const notOne: { file: string; holds: string; why: string }[] = [
   { file: 'packages/shell/src/features/page/version.ts', holds: '10 * 60 * 1000', why: 'seconds in a minute' },
   { file: 'packages/shell/src/features/settings/settings.ts', holds: 'music: 60,', why: "the music's first volume" },
   {
-    file: 'packages/shell/src/features/replay/viewer.ts',
-    holds: '/ 60)}:${String(seconds(ticks) % 60)',
-    why: 'minutes and seconds of a time already in seconds',
-  },
-  {
     file: 'packages/shell/tests/fixtures/test-game/src/game.ts',
     holds: '170 + number * 60',
     why: "a player's place in pixels",

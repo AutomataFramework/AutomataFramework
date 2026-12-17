@@ -6,6 +6,12 @@
     "dev": "vite",
     "build": "vite build",
     "check": "automata check",
+    "play": "automata play",
+    "record": "automata record",
+    "replay": "automata replay",
+    "content": "automata content",
+    "shot": "automata shot",
+    "smooth": "automata smooth",
     "link": "automata link"
   },
   "dependencies": {

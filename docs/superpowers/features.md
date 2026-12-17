@@ -12,6 +12,11 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | --- | --- | --- |
 | A newcomer makes a game with one line, plays it, saves and loads it, and puts it on a link (phone, tablet, computer) | `packages/tools/tests/journeys/newcomer.spec.ts` | "a newcomer makes a game with one line, plays it, and puts it on a link" |
 | A new game gets its name and the packages at their own version | `packages/create-automata/tests/create.test.ts` | "it makes a game with its name and the packages at its own version" |
+| A new game includes its own guide, both sets of skills and the MCP settings | `packages/create-automata/tests/create.test.ts` | "it makes the agent guide, the skills in both places agents look, and the tools' address" |
+| The starter passes the same check from the command line and MCP | `packages/tools/tests/features/check/starter-skills.test.ts` | "check: a game as made has every skill and is all good" |
+| Games can omit skills and add them later with `--fix` | `packages/tools/tests/features/check/starter-skills.test.ts` | "check: a game with no skills folder is not asked for any, and --fix gives it them" |
+| Each tool has a command in the starter and a row in its guide | `packages/tools/tests/features/check/starter-skills.test.ts` | "every command and MCP tool is in the tools skill and the game's scripts" |
+| A newcomer can follow the files, commands and functions in the guides | `packages/tools/tests/features/check/starter-skills.test.ts` | "everything a skill or the guide names is really there" |
 | Making a game never writes over a folder with things in it | `packages/create-automata/tests/create.test.ts` | "it never writes over a folder that has things in it" |
 | With no name, making a game asks for one, and with no terminal says how at once | `packages/create-automata/tests/cli.test.ts` | "with no name and no terminal it fails at once in plain words, and asks nothing" |
 | Making a game asks "2D or 3D?"; 3D shows as coming soon and cannot be picked | `packages/create-automata/tests/cli.test.ts` | "on a terminal it asks "2D or 3D?" after the name, with 3D shown as coming soon and not pickable" |

@@ -1,0 +1,197 @@
+import { afterAll, expect, test } from 'bun:test'
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import * as drawing from '../../../../2d/src/index.ts'
+import * as core from '@automataframework/core'
+import { create } from '../../../../create-automata/src/index.ts'
+import { places, skillProblems } from '../../../src/features/check/skills.ts'
+import { commands } from '../../../src/features/commands/registry.ts'
+import { cli, mcp } from '../../lib/tools.ts'
+
+const tools = join(import.meta.dir, '../../..')
+const source = join(tools, 'skills')
+const starter = join(tools, '../create-automata')
+const template = join(starter, 'template')
+const root = mkdtempSync(join(tmpdir(), 'starter-skills-'))
+afterAll(() => rmSync(root, { recursive: true, force: true }))
+function make(name: string) {
+  const folder = join(root, name)
+  create(folder, template, '1.0.0')
+  return folder
+}
+const game = make('square-hunt')
+const read = (path: string) => readFileSync(join(game, path), 'utf8')
+const scripts = JSON.parse(read('package.json')).scripts as Record<string, string>
+const skills = ['code-or-json', 'find-an-example', 'use-the-tools', 'where-things-go']
+const skillPath = (name: string) => `.agents/skills/${name}/SKILL.md`
+const guidance = ['AGENTS.md', ...skills.map(skillPath)]
+const files = (folder: string) =>
+  readdirSync(folder, { recursive: true, encoding: 'utf8' })
+    .filter((file) => statSync(join(folder, file)).isFile())
+    .toSorted()
+const ready = 'All good. The game is ready to play.'
+
+test("the starter's skills are the tools' own, in both places", () => {
+  const hint = 'Run node scripts/sync-starter-skills.ts'
+  expect(files(source)).toEqual(skills.map((name) => `${name}/SKILL.md`))
+  for (const place of places) {
+    const folder = join(template, place)
+    expect(existsSync(folder), hint).toBe(true)
+    expect(files(folder), hint).toEqual(files(source))
+    for (const file of files(source))
+      expect(readFileSync(join(folder, file)).equals(readFileSync(join(source, file))), `${file}: ${hint}`).toBe(true)
+  }
+})
+
+function packed(cwd: string): string[] {
+  const output = execFileSync('npm', ['pack', '--offline', '--dry-run', '--json', '--ignore-scripts'], {
+    cwd,
+    encoding: 'utf8',
+    timeout: 15_000,
+  })
+  return JSON.parse(output)[0].files.map(({ path }: { path: string }) => path)
+}
+
+test('npm pack includes the guide, MCP settings and every skill in both starter folders and the tools', () => {
+  const fromTools = packed(tools)
+  const fromStarter = packed(starter)
+  for (const file of ['AGENTS.md', 'CLAUDE.md', '.mcp.json']) expect(fromStarter).toContain(`template/${file}`)
+  for (const file of files(source)) {
+    expect(fromTools).toContain(`skills/${file}`)
+    for (const place of places) expect(fromStarter).toContain(`template/${place}/${file}`)
+  }
+}, 35_000)
+
+test('check: a game as made has every skill and is all good', async () => {
+  expect(skillProblems(game, false)).toEqual([])
+  expect(await cli(game, ['check'])).toEqual({ code: 0, said: ready })
+  expect(await mcp(game, 'check_game')).toEqual({ error: false, said: ready })
+})
+
+test('check: a game with no skills folder is not asked for any, and --fix gives it them', async () => {
+  const folder = make('no-skills')
+  for (const place of places) rmSync(join(folder, place), { recursive: true })
+  expect(await cli(folder, ['check'])).toEqual({ code: 0, said: ready })
+  for (const place of places) expect(existsSync(join(folder, place))).toBe(false)
+  expect((await cli(folder, ['check', '--fix'])).code).toBe(0)
+  for (const place of places) expect(files(join(folder, place))).toEqual(files(source))
+  expect(skillProblems(folder, false)).toEqual([])
+})
+
+for (const place of places)
+  test(`check: missing ${place} and a changed skill are repaired without losing personal files`, () => {
+    const folder = make(place.startsWith('.agents') ? 'agents' : 'claude')
+    const other = places.find((name) => name !== place)!
+    rmSync(join(folder, place), { recursive: true })
+    const changed = `${other}/use-the-tools/SKILL.md`
+    const personal = join(folder, other, 'notes.md')
+    writeFileSync(personal, 'keep')
+    writeFileSync(join(folder, changed), 'old')
+    const missing = files(source).map((file) => `${place}/${file}`)
+    expect(
+      skillProblems(folder, false)
+        .map(({ file }) => file)
+        .toSorted(),
+    ).toEqual([...missing, changed].toSorted())
+    expect(skillProblems(folder, true)).toEqual([])
+    expect(skillProblems(folder, false)).toEqual([])
+    expect(readFileSync(personal, 'utf8')).toBe('keep')
+  })
+
+test('every skill says when to use it and stays short', () => {
+  for (const path of guidance) {
+    const lines = read(path).replace(/\n$/, '').split('\n')
+    expect(lines.length, path).toBeLessThanOrEqual(path === 'AGENTS.md' ? 60 : 80)
+    for (const line of lines) expect(line.length, line).toBeLessThanOrEqual(120)
+  }
+  for (const name of skills) {
+    const path = skillPath(name)
+    expect(read('AGENTS.md')).toContain(`\`${path}\``)
+    const [start, title, description = '', end] = read(path).split('\n')
+    expect([start, title, end]).toEqual(['---', `name: ${name}`, '---'])
+    expect(description).toMatch(/^description: Use when .{31,191}$/)
+    expect(description.slice('description: '.length)).not.toContain(': ')
+  }
+})
+
+test("every command and MCP tool is in the tools skill and the game's scripts", () => {
+  const rows = read(skillPath('use-the-tools'))
+    .split('\n')
+    .filter((line) => line.startsWith('| `npm run '))
+  expect(rows).toHaveLength(commands.length)
+  for (const { name, tool } of commands) {
+    expect(
+      rows.some((line) => line.startsWith(`| \`npm run ${name}\` | \`${tool}\` |`)),
+      name,
+    ).toBe(true)
+    expect(scripts[name]).toBe(`automata ${name}`)
+  }
+})
+
+const examples = [
+  'change-it-live',
+  'move-with-anything',
+  'music-and-sounds',
+  'one-more-episode',
+  'open-a-window',
+  'page-around-the-game',
+  'record-and-replay',
+  'save-and-come-back',
+  'say-hello',
+  'settings-for-everyone',
+  'wide-world',
+].map((name) => `core/${name}`)
+
+test('the example index names each example once, by its public name', () => {
+  const rows = read(skillPath('find-an-example'))
+    .split('\n')
+    .filter((line) => line.startsWith('|'))
+    .slice(2)
+  expect(rows.map((line) => line.match(/^\| [^|]+ \| `([a-z0-9-]+\/[a-z0-9-]+)` \|$/)?.[1]).toSorted()).toEqual(
+    examples,
+  )
+})
+
+test('everything a skill or the guide names is really there', () => {
+  for (const file of guidance) {
+    const text = read(file).replace(/```[^]*?```/g, '')
+    for (const [, span = ''] of text.matchAll(/`([^`\n]+)`/g)) {
+      if (span.startsWith('npm run ')) {
+        const name = span.split(' ')[2]!
+        expect(Object.hasOwn(scripts, name), span).toBe(true)
+        const command = commands.find((entry) => entry.name === name)
+        for (const [, flag] of span.matchAll(/--([\w-]+)/g)) expect(command?.input.shape, span).toHaveProperty(flag!)
+      } else if (/\/|\.(json|ts|md|html|png)$/.test(span)) {
+        if (!examples.includes(span) && !/^(plays|shots|dist)\/|<[^>]+>/.test(span))
+          expect(existsSync(join(game, span)), span).toBe(true)
+      } else if (/^\w+_\w+$/.test(span))
+        expect(
+          commands.some(({ tool }) => tool === span),
+          span,
+        ).toBe(true)
+      else if (span.endsWith('()')) expect({ ...core, ...drawing }, span).toHaveProperty(span.slice(0, -2))
+    }
+  }
+})
+
+test('every JSON block in a skill is plain JSON', () => {
+  const blocks = skills.flatMap((name) => Array.from(read(skillPath(name)).matchAll(/```json\n([^]*?)```/g)))
+  expect(blocks.length).toBeGreaterThan(0)
+  const values = blocks.map(([, block]) => JSON.parse(block!))
+  expect(values).toContainEqual(JSON.parse(read('public/content/level.json')))
+})
+
+test('nothing private, unfinished or local is in what a game is made with', () => {
+  for (const file of files(game)) expect(read(file), file).not.toMatch(/__[A-Z][A-Z_]*__/)
+  for (const file of [...guidance, 'CLAUDE.md', '.mcp.json']) {
+    const text = read(file)
+    expect(text, file).not.toMatch(/TODO|TBD|FIXME|\/Users\/|\/home\/|file:|localhost|\.\.\/|127\.0\.0\.1/i)
+    expect(text, file).not.toMatch(/\b(claude|codex|openai|anthropic|gemini|gpt|generated by|co-authored-by)\b/i)
+    const links = text.match(/[a-z][\w+.-]*:\/\/[^\s>)]+/gi) ?? []
+    expect(links, file).toEqual(
+      file === skillPath('find-an-example') ? ['https://github.com/AutomataFramework/AutomataFrameworkExamples'] : [],
+    )
+  }
+})

@@ -1,0 +1,24 @@
+---
+name: find-an-example
+description: Use when looking for a small working game that shows how to add one feature.
+---
+
+# Find an example
+
+In [the public examples](https://github.com/AutomataFramework/AutomataFrameworkExamples), look under examples
+for the name below. For instance, `core/say-hello` is in examples/core/say-hello.
+Each small game shows one thing. Read its README, then open main.ts.
+
+| To see how to … | Example |
+| --- | --- |
+| Open a game, pause and resume | `core/open-a-window` |
+| Set up the splash, menu, loading and win screens | `core/page-around-the-game` |
+| Move with touch, a gamepad, keys, a mouse or a trackpad and remap controls | `core/move-with-anything` |
+| Offer settings and accessibility choices | `core/settings-for-everyone` |
+| Save at checkpoints and in slots, then load a save | `core/save-and-come-back` |
+| Play music and sounds and adjust volume | `core/music-and-sounds` |
+| Add languages and the game's own words | `core/say-hello` |
+| Record a round, replay it and change game speed | `core/record-and-replay` |
+| See changes to JSON files while the game runs | `core/change-it-live` |
+| Ship episodes and editions | `core/one-more-episode` |
+| Fill any screen and move through a world bigger than the screen | `core/wide-world` |

@@ -122,6 +122,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} LoseInputs */
 /** @typedef {{}} Mainmenu1Inputs */
 /** @typedef {{}} MasterInputs */
+/** @typedef {{}} Mayrunslowly2Inputs */
 /** @typedef {{}} MoreInputs */
 /** @typedef {{}} MotionInputs */
 /** @typedef {{}} Motionless1Inputs */
@@ -144,7 +145,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Nextepisode1Inputs */
 /** @typedef {{ name: NonNullable<unknown> }} Nextepisodeis2Inputs */
 /** @typedef {{}} Nextlayout1Inputs */
-/** @typedef {{}} Nographicscard2Inputs */
 /** @typedef {{}} Nomoreepisodes2Inputs */
 /** @typedef {{}} Notnow1Inputs */
 /** @typedef {{}} Notsavedbody2Inputs */
@@ -152,6 +152,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ action: NonNullable<unknown>, input: NonNullable<unknown> }} Nowon1Inputs */
 /** @typedef {{ layout: NonNullable<unknown> }} Nowusing1Inputs */
 /** @typedef {{}} OffInputs */
+/** @typedef {{}} OkInputs */
 /** @typedef {{}} OnInputs */
 /** @typedef {{ other: NonNullable<unknown>, input: NonNullable<unknown> }} Onlykey1Inputs */
 /** @typedef {{}} OopsInputs */
@@ -2052,6 +2053,21 @@ export const master = /** @type {((inputs?: MasterInputs, options?: { locale?: "
 /**
 * | output |
 * | --- |
+* | "This game may run slowly on this device" |
+*
+* @param {Mayrunslowly2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const mayrunslowly2 = /** @type {((inputs?: Mayrunslowly2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Mayrunslowly2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.mayrunslowly2(inputs)
+	return __en.mayrunslowly2(inputs)
+});
+export { mayrunslowly2 as "mayRunSlowly" }
+/**
+* | output |
+* | --- |
 * | "More" |
 *
 * @param {MoreInputs} inputs
@@ -2377,21 +2393,6 @@ export { nextlayout1 as "nextLayout" }
 /**
 * | output |
 * | --- |
-* | "This device has no graphics card the game can use, so it may run slowly." |
-*
-* @param {Nographicscard2Inputs} inputs
-* @param {{ locale?: "en" | "es" }} options
-* @returns {LocalizedString}
-*/
-const nographicscard2 = /** @type {((inputs?: Nographicscard2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Nographicscard2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "es") return __es.nographicscard2(inputs)
-	return __en.nographicscard2(inputs)
-});
-export { nographicscard2 as "noGraphicsCard" }
-/**
-* | output |
-* | --- |
 * | "That's every episode for now. Thanks for playing!" |
 *
 * @param {Nomoreepisodes2Inputs} inputs
@@ -2492,6 +2493,20 @@ export const off = /** @type {((inputs?: OffInputs, options?: { locale?: "en" | 
 	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
 	if (locale === "es") return __es.off(inputs)
 	return __en.off(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "OK" |
+*
+* @param {OkInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const ok = /** @type {((inputs?: OkInputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<OkInputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.ok(inputs)
+	return __en.ok(inputs)
 });
 /**
 * | output |

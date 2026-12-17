@@ -1,0 +1,18 @@
+{
+  "shell": [0, 0, 1280, 720],
+  "card": [0, 0, 1280, 720],
+  "title": [492, 235, 297, 46],
+  "body": [354, 316, 572, 57],
+  "titleWords": "Flashing lights",
+  "bodyWords": "This game has flashing lights. If they can make you unwell, take care or stop playing.",
+  "button": [364, 408, 552, 77],
+  "buttonWords": "OK, let's play",
+  "listHides": 0,
+  "cardHides": 0,
+  "wordsHide": 0,
+  "wordsBox": [344, 225, 592, 158],
+  "after": {
+    "screen": "menu",
+    "focus": "New game"
+  }
+}

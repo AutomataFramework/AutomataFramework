@@ -1,0 +1,18 @@
+{
+  "shell": [0, 0, 1080, 810],
+  "card": [0, 0, 1080, 810],
+  "title": [185, 278, 710, 114],
+  "body": null,
+  "titleWords": "This game may run slowly on this device",
+  "bodyWords": null,
+  "button": [195, 436, 690, 96],
+  "buttonWords": "OK",
+  "listHides": 0,
+  "cardHides": 0,
+  "wordsHide": 0,
+  "wordsBox": [175, 268, 730, 134],
+  "after": {
+    "screen": "menu",
+    "focus": "Test Game\nNew game\nSettings\n›\nBring in a save"
+  }
+}

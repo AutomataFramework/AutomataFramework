@@ -1,0 +1,18 @@
+{
+  "shell": [0, 52, 640, 212],
+  "card": [0, 52, 640, 212],
+  "title": [38, 112, 564, 32],
+  "body": null,
+  "titleWords": "This game may run slowly on this device",
+  "bodyWords": null,
+  "button": [43, 160, 555, 44],
+  "buttonWords": "OK",
+  "listHides": 0,
+  "cardHides": 0,
+  "wordsHide": 0,
+  "wordsBox": [23, 102, 595, 52],
+  "after": {
+    "screen": "menu",
+    "focus": "Test Game\nNew game\nSettings\n›\nBring in a save\nTest Game\nTouch\nTap a button\nGamepad\nMove\nChoose\nA\nKeyboard and mouse\nMove\n↑\n↓\nChoose\nEnter"
+  }
+}

@@ -1,9 +1,15 @@
 import { expect, test } from 'bun:test'
 import { atom } from 'nanostores'
-import { askFlashing, askLanguage, runSteps, waitSideways } from '../../../src/features/startup/startup.ts'
+import {
+  askFlashing,
+  askLanguage,
+  runSteps,
+  tellSlowDevice,
+  waitSideways,
+} from '../../../src/features/startup/startup.ts'
 
-const settingsWith = (start: { languagePicked: boolean; flashSeen: boolean }) => {
-  const all = { ...start }
+const settingsWith = (start: { languagePicked: boolean; flashSeen: boolean; gpuNoted?: boolean }) => {
+  const all = { gpuNoted: false, ...start }
   return {
     get: <Key extends keyof typeof all>(name: Key) => all[name],
     set: <Key extends keyof typeof all>(name: Key, value: (typeof all)[Key]) => void (all[name] = value),
@@ -60,6 +66,66 @@ test('the flashing-lights warning shows once per device, and never when the game
   await on.run()
   expect(asked).toEqual(['flashingTitle'])
   expect(on.needed()).toBe(false)
+})
+
+test('the flashing-lights warning is a full-screen page, its words and button unchanged', async () => {
+  const asked: unknown[] = []
+  const settings = settingsWith({ languagePicked: true, flashSeen: false })
+  await askFlashing({ on: true, settings, ask: (dialog) => (asked.push(dialog), Promise.resolve('ok')) }).run()
+  expect(asked).toEqual([
+    {
+      title: 'flashingTitle',
+      body: 'flashingBody',
+      buttons: [{ id: 'ok', label: 'flashingOk', main: true }],
+      safe: 'ok',
+      full: true,
+    },
+  ])
+})
+
+const slowNeeded = (on: boolean, gpuNoted: boolean, slow: boolean): boolean =>
+  tellSlowDevice({
+    on,
+    settings: settingsWith({ languagePicked: true, flashSeen: true, gpuNoted }),
+    slow: () => slow,
+    ask: () => Promise.resolve('ok'),
+  }).needed()
+
+// Rows 6-p and 6-n: the "may run slowly" notice is a full-screen page at the start, once, never a pop-up in play.
+test('the slow-device notice is needed only drawing without a graphics card, with the warning on and no mark', () => {
+  expect(slowNeeded(true, false, true)).toBe(true)
+  expect(slowNeeded(false, false, true)).toBe(false)
+  expect(slowNeeded(true, true, true)).toBe(false)
+  expect(slowNeeded(true, false, false)).toBe(false)
+})
+
+test('the slow-device notice asks at level notice, full screen, and is remembered only once answered', async () => {
+  const settings = settingsWith({ languagePicked: true, flashSeen: true, gpuNoted: false })
+  const asked: { dialog: unknown; level: unknown }[] = []
+  let answer: (id: string) => void = String
+  const step = tellSlowDevice({
+    on: true,
+    settings,
+    slow: () => true,
+    ask: (dialog, level) => {
+      asked.push({ dialog, level })
+      return new Promise((done) => (answer = done))
+    },
+  })
+  const running = step.run()
+  expect(asked).toEqual([
+    {
+      dialog: { title: 'mayRunSlowly', buttons: [{ id: 'ok', label: 'ok', main: true }], safe: 'ok', full: true },
+      level: 'notice',
+    },
+  ])
+  await Promise.resolve()
+  expect(settings.all.gpuNoted).toBe(false)
+  expect(step.needed()).toBe(true)
+  answer('ok')
+  await running
+  expect(settings.all.gpuNoted).toBe(true)
+  expect(step.needed()).toBe(false)
 })
 
 // Review finding 5 (#68): the sideways prompt, the language and the flashing warning all showed at once.

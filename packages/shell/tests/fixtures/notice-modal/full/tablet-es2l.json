@@ -1,0 +1,18 @@
+{
+  "shell": [0, 0, 1080, 810],
+  "card": [0, 0, 1080, 810],
+  "title": [185, 234, 710, 202],
+  "body": null,
+  "titleWords": "El juego puede ir lento en este aparato",
+  "bodyWords": null,
+  "button": [195, 480, 690, 96],
+  "buttonWords": "Vale",
+  "listHides": 0,
+  "cardHides": 0,
+  "wordsHide": 3,
+  "wordsBox": [175, 224, 730, 222],
+  "after": {
+    "screen": "menu",
+    "focus": "Juego de prueba\nJuego nuevo\nAjustes\n›\nTraer una partida"
+  }
+}

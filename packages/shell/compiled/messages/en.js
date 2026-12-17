@@ -120,6 +120,7 @@
 /** @typedef {{}} LoseInputs */
 /** @typedef {{}} Mainmenu1Inputs */
 /** @typedef {{}} MasterInputs */
+/** @typedef {{}} Mayrunslowly2Inputs */
 /** @typedef {{}} MoreInputs */
 /** @typedef {{}} MotionInputs */
 /** @typedef {{}} Motionless1Inputs */
@@ -142,7 +143,6 @@
 /** @typedef {{}} Nextepisode1Inputs */
 /** @typedef {{ name: NonNullable<unknown> }} Nextepisodeis2Inputs */
 /** @typedef {{}} Nextlayout1Inputs */
-/** @typedef {{}} Nographicscard2Inputs */
 /** @typedef {{}} Nomoreepisodes2Inputs */
 /** @typedef {{}} Notnow1Inputs */
 /** @typedef {{}} Notsavedbody2Inputs */
@@ -150,6 +150,7 @@
 /** @typedef {{ action: NonNullable<unknown>, input: NonNullable<unknown> }} Nowon1Inputs */
 /** @typedef {{ layout: NonNullable<unknown> }} Nowusing1Inputs */
 /** @typedef {{}} OffInputs */
+/** @typedef {{}} OkInputs */
 /** @typedef {{}} OnInputs */
 /** @typedef {{ other: NonNullable<unknown>, input: NonNullable<unknown> }} Onlykey1Inputs */
 /** @typedef {{}} OopsInputs */
@@ -754,6 +755,10 @@ export const master = /** @type {(inputs: MasterInputs) => LocalizedString} */ (
 	return /** @type {LocalizedString} */ (`Everything`)
 };
 
+export const mayrunslowly2 = /** @type {(inputs: Mayrunslowly2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This game may run slowly on this device`)
+};
+
 export const more = /** @type {(inputs: MoreInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`More`)
 };
@@ -842,10 +847,6 @@ export const nextlayout1 = /** @type {(inputs: Nextlayout1Inputs) => LocalizedSt
 	return /** @type {LocalizedString} */ (`Next layout`)
 };
 
-export const nographicscard2 = /** @type {(inputs: Nographicscard2Inputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`This device has no graphics card the game can use, so it may run slowly.`)
-};
-
 export const nomoreepisodes2 = /** @type {(inputs: Nomoreepisodes2Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`That's every episode for now. Thanks for playing!`)
 };
@@ -872,6 +873,10 @@ export const nowusing1 = /** @type {(inputs: Nowusing1Inputs) => LocalizedString
 
 export const off = /** @type {(inputs: OffInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Off`)
+};
+
+export const ok = /** @type {(inputs: OkInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`OK`)
 };
 
 export const on = /** @type {(inputs: OnInputs) => LocalizedString} */ () => {

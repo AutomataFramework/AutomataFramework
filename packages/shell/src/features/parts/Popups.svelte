@@ -13,7 +13,8 @@
   let { parts, t, look }: Props = $props()
   // svelte-ignore state_referenced_locally
   const { popups } = parts
-  // Controls come, go and move under a pop-up, so its place is found each frame. A screen keeps `--popups` free below.
+  // Controls come, go and move under a pop-up, so its place is found again whenever the page changes round it (Observer).
+  // A screen keeps `--popups` free below.
   const around = '.touch .pad, .hud .slot[class*=bottom] .chip'
   // What a pop-up in play may never cover, wherever it is placed: every control and HUD chip, Pause among them.
   const kept = '.touch .pad, .hud .chip'
@@ -31,7 +32,13 @@
   function placed(box: HTMLElement) {
     const stage = box.parentElement as HTMLElement
     let [high, tooTall] = [0, '']
-    let frame = requestAnimationFrame(function measure() {
+    function measure(): void {
+      // With no pop-up showing nothing is measured: there is nothing to place, and no room to keep.
+      if (box.childElementCount === 0) {
+        high = 0
+        stage.style.setProperty('--popups', '0px')
+        return parts.hold(false)
+      }
       const em = parseFloat(getComputedStyle(stage).fontSize)
       // The pop-ups sit in the safe box, clear of a notch; placed in the stage's own pixels.
       const whole = stage.getBoundingClientRect()
@@ -56,9 +63,22 @@
       parts.hold(waits)
       high = 'side' in place ? high : box.childElementCount && box.offsetHeight
       stage.style.setProperty('--popups', `${'side' in place ? 0 : high && high + bottom + size.gap}px`)
-      frame = requestAnimationFrame(measure)
-    })
-    return () => cancelAnimationFrame(frame)
+    }
+    // Placed again when a pop-up comes or goes, the box or a pop-up changes size, or a control or screen comes, goes or
+    // moves; never for what placing them writes (their own box and the stage's `--popups`).
+    const sized = new ResizeObserver(measure)
+    const ours = ({ type, target }: MutationRecord): boolean =>
+      type === 'attributes' && (target === stage || box.contains(target))
+    const changed = new MutationObserver((records) => void (records.every(ours) || measure()))
+    sized.observe(stage)
+    sized.observe(box)
+    const watched = { childList: true, characterData: true, attributes: true, attributeFilter: ['style', 'class'] }
+    changed.observe(stage, { ...watched, subtree: true })
+    measure()
+    return () => {
+      sized.disconnect()
+      changed.disconnect()
+    }
   }
 </script>
 

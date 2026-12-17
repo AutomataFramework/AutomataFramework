@@ -7,7 +7,6 @@ import {
   expect,
   framed,
   frames,
-  noGraphicsCard,
   noticeStays,
   open,
   ownCopy,
@@ -15,6 +14,7 @@ import {
   reopened,
   screenIs,
   sixButtons,
+  standInPopup,
   test,
   withSixButtons,
 } from '../lib/fixture.ts'
@@ -293,15 +293,16 @@ test('15: the on-screen controls start apart, 8 px or more between any two, from
   }
 })
 
-// Step 10c, criterion 12: the same with six buttons and a pop-up up, the notice for a device with no graphics card.
+// Step 10c, criterion 12: the same with six buttons and a pop-up up (a stand-in since step 10a made the no-graphics-card
+// notice a full-screen page).
 // The pop-up meets no control: sideways, upright on a small phone and in the example's 212 px box.
 test('15, six buttons: the controls start apart and a pop-up showing meets none of them, in the 212 px box too', async ({
   page,
   served,
 }) => {
-  await noGraphicsCard(page)
+  await standInPopup(page)
   await noticeStays(page)
-  // The notice is said once per device; each visit here is a device that has not heard it yet.
+  // Each visit here is a device that has not been told it may run slowly: that page is answered on the way in.
   await page.addInitScript(() => {
     const key = 'automata:test-game:settings'
     const kept = localStorage.getItem(key)
@@ -400,7 +401,7 @@ test('15, six buttons at Bigger text 2 in the 212 px box: the arc leaves the pop
   page,
   served,
 }) => {
-  await noGraphicsCard(page)
+  await standInPopup(page)
   await page.addInitScript(() => {
     const key = 'automata:test-game:settings'
     const kept = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, unknown>
@@ -430,7 +431,7 @@ type Look = { language: string; readableFont: boolean }
 const normalTextPopup =
   (look: Look) =>
   async ({ page, served }: { page: Page; served: { built: string } }): Promise<void> => {
-    await noGraphicsCard(page)
+    await standInPopup(page)
     await page.addInitScript((wanted) => {
       const key = 'automata:test-game:settings'
       const kept = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, unknown>

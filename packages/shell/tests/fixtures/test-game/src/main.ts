@@ -34,8 +34,20 @@ if (strip) {
   document.body.append(pane, strip)
 }
 // `?things=N` adds things to use by the square's start (step 10a): see `things.ts`.
-startGame(withThings(game, location.search), {
+const { events: ownEvents } = startGame(withThings(game, location.search), {
   ...(edition ? { edition } : {}),
   ...(inside ? { root: inside } : {}),
   ...(strip ? { strip } : {}),
 })
+
+// A journey's stand-in pop-up (`standInPopup` in the fixture): its words in the page's language, said once on this
+// game's own events, as the first screen after start-up shows.
+const standIn = (globalThis as { standInPopup?: Record<string, string> }).standInPopup
+if (standIn) {
+  const said = ({ name }: { name: string }): void => {
+    if (name === 'pick-language') return
+    ownEvents.off('screen', said)
+    ownEvents.emit('popup', { word: standIn[document.documentElement.lang] ?? standIn['en'] ?? '' })
+  }
+  ownEvents.on('screen', said)
+}

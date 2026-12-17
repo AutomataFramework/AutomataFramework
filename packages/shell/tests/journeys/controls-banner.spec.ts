@@ -149,6 +149,35 @@ test('10c-strip: a game that says where the strip goes has it there, under its p
   }
 })
 
+test('10c-strip-full: Full screen in the bar takes a strip placed outside the game, so it stays in view', async ({
+  page,
+  served,
+}, info) => {
+  test.skip(info.project.name !== 'computer', 'full screen for a page part is a computer browser journey')
+  const copy = await framed(served.built, { controlsBanner: true, topBar: { source: 'https://example.com' } })
+  try {
+    await opened(page, copy.url, '?inside&strip')
+    await page.getByRole('banner').getByRole('button', { name: 'Full screen' }).click()
+    await page.waitForFunction(() => document.fullscreenElement !== null)
+    const holds = await page.evaluate(() => {
+      const full = document.fullscreenElement as Element
+      const parts = ['[data-automata="box"]', '.automata-controls-banner', '.pane']
+      return parts.map((part) => full.contains(document.querySelector(part)))
+    })
+    expect(holds).toEqual([true, true, true])
+    await expect(strip(page)).toBeVisible()
+    // Without a place for the strip, the bar's Full screen still takes the game's own part, as before.
+    await page.getByRole('banner').getByRole('button', { name: 'Leave full screen' }).click()
+    await page.waitForFunction(() => document.fullscreenElement === null)
+    await opened(page, copy.url, '?inside')
+    await page.getByRole('banner').getByRole('button', { name: 'Full screen' }).click()
+    await page.waitForFunction(() => document.fullscreenElement !== null)
+    expect(await page.evaluate(() => document.fullscreenElement === document.querySelector('body > div'))).toBe(true)
+  } finally {
+    await copy.close()
+  }
+})
+
 test('2, 3: under the game and never over it, at a fixed height that no slide, screen or language changes', async ({
   page,
   served,

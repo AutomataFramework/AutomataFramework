@@ -164,6 +164,7 @@
       sans-serif;
   }
   .automata-controls-banner {
+    touch-action: pan-x pan-y;
     box-sizing: border-box;
     display: flex;
     align-items: center;
@@ -239,17 +240,22 @@
     stroke-linecap: round;
     stroke-linejoin: round;
   }
-  .slides {
-    flex: 1 1 auto;
+  .slides,
+  .line {
     min-width: 0;
-    height: 100%;
     display: flex;
     overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    overscroll-behavior-x: contain;
     scrollbar-width: none;
   }
-  .slides::-webkit-scrollbar {
+  .slides {
+    touch-action: pan-x pan-y;
+    flex: 1 1 auto;
+    height: 100%;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+  }
+  .slides::-webkit-scrollbar,
+  .line::-webkit-scrollbar {
     display: none;
   }
   .slide {
@@ -267,11 +273,14 @@
     justify-content: center;
     gap: 8px;
   }
+  .hint,
   .name {
-    flex: none;
     display: inline-flex;
     align-items: center;
     gap: 6px;
+  }
+  .name {
+    flex: none;
     font-weight: 700;
     color: #c8c8d4;
   }
@@ -282,30 +291,21 @@
     background: #ffd23f;
   }
   .line {
-    min-width: 0;
-    display: flex;
     align-items: center;
     gap: 18px;
-    overflow-x: auto;
     white-space: nowrap;
-    scrollbar-width: none;
+  }
+  .tall .line:has(.hint:only-child) {
+    padding-block: 2px;
+    white-space: normal;
   }
   /* A replay's four hints wrap to a second row in a narrow strip, whole, rather than run under Next. */
   .line.wraps {
     flex-wrap: wrap;
-    row-gap: 4px;
-    column-gap: 14px;
-  }
-  .line::-webkit-scrollbar {
-    display: none;
+    gap: 4px 14px;
   }
   .line:global(.more) {
     mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
-  }
-  .hint {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
   }
   kbd {
     font: inherit;

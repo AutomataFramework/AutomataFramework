@@ -1,5 +1,6 @@
 import { context } from '../context/context.ts'
 import { type Game, type Inputs, type State, attach, setInputs } from './game.ts'
+import { updatePlayers } from './players.ts'
 import { runGroup } from './systems.ts'
 
 /**
@@ -9,6 +10,7 @@ import { runGroup } from './systems.ts'
 export function step<GameState>(game: Game<GameState>, state: State<GameState>, inputs: Inputs): State<GameState> {
   setInputs(inputs)
   if (state.outcome !== null) return state
+  updatePlayers(state, inputs)
   runGroup(game.systems, 'input', state, inputs)
   runGroup(game.systems, 'update', state, inputs)
   const returned = game.update(state, inputs)

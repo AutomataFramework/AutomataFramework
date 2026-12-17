@@ -1,6 +1,7 @@
 import { clamp } from '../maths/numbers.ts'
 import type { World } from 'koota'
 import { type Context, type Inputs, context, reset } from '../context/context.ts'
+import { startingPlayers } from './players.ts'
 import { type GameStore, storeOf, withStore } from './store.ts'
 import { type Systems, runGroup } from './systems.ts'
 
@@ -10,6 +11,8 @@ export type State<GameState> = {
   tick: number
   seed: number
   players: Player[]
+  /** Total places while some are away. When all are here, players.length already says it. */
+  places?: number
   outcome: null | 'win' | 'lose'
   /** The named place for the physics world's saved form (slice 3). Always null in 1a. */
   physics: unknown
@@ -30,6 +33,8 @@ export type State<GameState> = {
 }
 export type Start = {
   players: number
+  /** Ids of the players here at the start. Omit when every place is taken. */
+  here?: number[]
   seed: number
   /** The episode being played, for a game in episodes (its id in the episodes file). */
   episode?: string
@@ -72,12 +77,14 @@ export function attach<GameState>(state: Omit<State<GameState>, 'world' | 'store
 
 const noInputs: Inputs = []
 
-export function newState<GameState>(game: Game<GameState>, start: Start): State<GameState> {
+export function newState<GameState>(game: Game<GameState>, given: Start): State<GameState> {
   reset()
+  const start = startingPlayers(given)
   const state = attach<GameState>({
     tick: 0,
     seed: start.seed | 0,
-    players: Array.from({ length: start.players }, (_, id) => ({ id })),
+    players: start.here?.map((id) => ({ id })) ?? Array.from({ length: start.players }, (_, id) => ({ id })),
+    ...(start.here ? { places: start.players } : {}),
     outcome: null,
     physics: null,
     game: game.init(start, context().world),
@@ -111,6 +118,7 @@ export function setInputs(inputs: Inputs): void {
   own.before = own.now
   own.now = inputs
   own.presses = inputs.map((input, player) => {
+    if (!input || input.away) return {}
     const kept = { ...own.presses[player] }
     for (const [action, press] of Object.entries(kept)) kept[action] = { ...press, age: press.age + 1 }
     const before = own.before[player]?.down ?? []

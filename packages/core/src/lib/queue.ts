@@ -4,7 +4,7 @@
  */
 export type BoundedQueue<Item> = {
   push(item: Item): void
-  includes(item: Item): boolean
+  some(matches: (item: Item) => boolean): boolean
   /** Hands over everything since the last call, and forgets it. */
   take(): Item[]
 }
@@ -16,7 +16,7 @@ export function boundedQueue<Item>(limit: number): BoundedQueue<Item> {
       items.push(item)
       if (items.length > limit) items.shift()
     },
-    includes: (item) => items.includes(item),
+    some: (matches) => items.some(matches),
     take: () => items.splice(0),
   }
 }

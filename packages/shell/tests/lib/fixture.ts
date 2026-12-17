@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Locator, type Page, test as base, expect } from '@playwright/test'
-import { buildTestGame, copyOf, serve } from './test-game.ts'
+import { buildTestGame, copyOf, serve, setRoundSeconds } from './test-game.ts'
 
 type Automata = {
   ready: boolean
@@ -44,11 +44,12 @@ declare global {
 }
 
 type Worker = { built: string; url: string }
-export const test = base.extend<{ game: string }, { served: Worker }>({
+export const test = base.extend<{ game: string; shortGame: string }, { served: Worker }>({
   served: [
     // oxlint-disable-next-line no-empty-pattern -- Playwright reads the fixtures a function wants from its first argument
     async ({}, use) => {
       const built = await buildTestGame()
+      setRoundSeconds(built)
       const server = await serve(built)
       await use({ built, url: server.url })
       await server.close()
@@ -56,6 +57,12 @@ export const test = base.extend<{ game: string }, { served: Worker }>({
     { scope: 'worker' },
   ],
   game: async ({ served }, use) => use(served.url),
+  shortGame: async ({ served }, use) => {
+    const copy = await ownCopy(served.built)
+    setRoundSeconds(copy.dir, 6)
+    await use(copy.url)
+    await copy.close()
+  },
 })
 export { expect }
 

@@ -44,3 +44,18 @@ test('C7: the game starts with startGame from the shell, never the old run, and 
   expect(existsSync(join(folder, 'project.inlang'))).toBe(false)
   expect(main).not.toContain('paraglide')
 })
+
+test("it makes the agent guide, the skills in both places agents look, and the tools' address", () => {
+  const folder = join(fresh(), 'square-hunt')
+  create(folder, template, '1.0.0')
+  const read = (name: string) => readFileSync(join(folder, name), 'utf8')
+  expect(read('AGENTS.md').split('\n')[0]).toBe('# Square hunt')
+  expect(read('CLAUDE.md')).toBe('Read AGENTS.md in this folder and follow it.\n\n@AGENTS.md\n')
+  expect(JSON.parse(read('.mcp.json'))).toEqual({
+    mcpServers: { automata: { command: 'npx', args: ['--no-install', 'automata', 'mcp'] } },
+  })
+  for (const skill of ['where-things-go', 'code-or-json', 'use-the-tools', 'find-an-example']) {
+    for (const folderName of ['.agents', '.claude'])
+      expect(read(`${folderName}/skills/${skill}/SKILL.md`)).toContain(`name: ${skill}\n`)
+  }
+})

@@ -36,44 +36,38 @@ for (const [speed, ticks] of [
   [50, 90],
   [100, 180],
 ] as const)
-  test(`8: at ${speed}%, play runs ${ticks} ticks per 3 s of capped frame time`, async ({ page, served }) => {
-    const copy = await ownCopy(served.built)
-    try {
-      changeFile(copy.dir, 'content/level.json', (level) => ({ ...level, seconds: 120 }))
-      await keep(page, { gameSpeed: speed })
-      await play(page, copy.url)
-      await expect
-        .poll(() => page.evaluate(() => (window['__automata'] as unknown as { speed(): number }).speed()))
-        .toBe(speed / 100)
-      const { moved, owed } = await page.evaluate(
-        (rate) =>
-          new Promise<{ moved: number; owed: number }>((done) => {
-            let from = window['__automata'].state().tick
-            let first: number | undefined
-            let last = 0
-            let counted = 0
-            const measure = (time: number): void => {
-              const tick = window['__automata'].state().tick
-              // Play can appear before the loop steps. Start on its first tick and count at most 100 ms per frame.
-              if (first === undefined) {
-                if (tick !== from) {
-                  first = time
-                  from = tick
-                }
-              } else counted += (Math.min(100, time - last) * rate * 60) / 1000
-              last = time
-              if (first === undefined || time - first < 3000) requestAnimationFrame(measure)
-              else done({ moved: tick - from, owed: counted })
-            }
-            requestAnimationFrame(measure)
-          }),
-        speed / 100,
-      )
-      expect(owed).toBeGreaterThanOrEqual(ticks * 0.5)
-      expect(Math.abs(moved - owed)).toBeLessThanOrEqual(2)
-    } finally {
-      await copy.close()
-    }
+  test(`8: at ${speed}%, play runs ${ticks} ticks per 3 s of capped frame time`, async ({ page, game }) => {
+    await keep(page, { gameSpeed: speed })
+    await play(page, game)
+    await expect
+      .poll(() => page.evaluate(() => (window['__automata'] as unknown as { speed(): number }).speed()))
+      .toBe(speed / 100)
+    const { moved, owed } = await page.evaluate(
+      (rate) =>
+        new Promise<{ moved: number; owed: number }>((done) => {
+          let from = window['__automata'].state().tick
+          let first: number | undefined
+          let last = 0
+          let counted = 0
+          const measure = (time: number): void => {
+            const tick = window['__automata'].state().tick
+            // Play can appear before the loop steps. Start on its first tick and count at most 100 ms per frame.
+            if (first === undefined) {
+              if (tick !== from) {
+                first = time
+                from = tick
+              }
+            } else counted += (Math.min(100, time - last) * rate * 60) / 1000
+            last = time
+            if (first === undefined || time - first < 3000) requestAnimationFrame(measure)
+            else done({ moved: tick - from, owed: counted })
+          }
+          requestAnimationFrame(measure)
+        }),
+      speed / 100,
+    )
+    expect(owed).toBeGreaterThanOrEqual(ticks * 0.5)
+    expect(Math.abs(moved - owed)).toBeLessThanOrEqual(2)
   })
 
 const ways: Way[] = ['touch', 'keys', 'pad']

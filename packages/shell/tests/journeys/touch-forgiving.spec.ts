@@ -438,7 +438,6 @@ const normalTextPopup =
       localStorage.setItem(key, JSON.stringify({ ...kept, ...wanted, textSize: 0, gpuNoted: false }))
     }, look)
     const example = await framed(served.built, { topBar: {} }, { actions: sixButtons })
-    changeFile(example.dir, 'content/level.json', (level) => ({ ...level, seconds: 60 }))
     try {
       await page.setViewportSize({ width: 640, height: 360 })
       await openWithPopups(page, example.url)
@@ -524,9 +523,6 @@ test('14: a floating stick comes to the thumb, walks the square, and goes home w
   browserName,
 }) => {
   const copy = await gameWithRun(served.built, 'floating')
-  // A round longer than the case: on a slow runner (CI at 9f9e718 and 017e26e) the test game's round ran out before the
-  // last look, the controls went with it, and the stick read 76 px from home (no stick, so x 0).
-  changeFile(copy.dir, 'content/level.json', (level) => ({ ...level, seconds: 120 }))
   try {
     await play(page, copy.url)
     test.skip(!(await isTouch(page)), 'this profile has no touch screen')
@@ -571,6 +567,51 @@ test('14: a floating stick comes to the thumb, walks the square, and goes home w
       // oxlint-disable-next-line no-await-in-loop
       await test.info().attach(`let-go-${wait}`, { body: await page.screenshot(), contentType: 'image/png' })
     }
+  } finally {
+    await copy.close()
+  }
+})
+
+test('10-stick: 40 px above home in a small phone picture, a still thumb rests and a right push walks straight', async ({
+  page,
+  served,
+  browserName,
+}) => {
+  const copy = await gameWithRun(served.built, 'floating')
+  changeFile(copy.dir, 'content/level.json', (level) => ({ ...level, seconds: 120 }))
+  try {
+    await page.setViewportSize({ width: 360, height: 202 })
+    await play(page, copy.url)
+    test.skip(!(await isTouch(page)), 'this profile has no touch screen')
+    const [home] = await circles(page)
+    if (!home) throw new Error('Expected the stick')
+    const finger = await fingers(page, browserName)
+    // A real finger on the drawn stick still pushes from home.
+    if (browserName === 'chromium') {
+      const [before] = await players(page)
+      await finger.press(2, { x: home.x + 20, y: home.y })
+      await ticks(page, 5)
+      expect((await players(page))[0]?.x).toBeGreaterThan(before?.x ?? 0)
+      expect((await circles(page))[0]).toEqual(home)
+      await finger.lift(2)
+      await ticks(page, 2)
+    }
+    const [start] = await players(page)
+    if (!start) throw new Error('Expected the first player')
+    const thumb = { x: home.x, y: home.y - 40 }
+    await finger.press(1, thumb)
+    await ticks(page, 10)
+    expect((await players(page))[0]).toMatchObject({ x: start.x, y: start.y })
+    expect((await circles(page))[0]).toMatchObject(thumb)
+    await finger.move(1, { x: thumb.x + home.radius, y: thumb.y })
+    await ticks(page, 10)
+    const [walking] = await players(page)
+    expect(walking?.x).toBeGreaterThan(start.x)
+    expect(walking?.y).toBe(start.y)
+    await test.info().attach('straight-right', { body: await page.screenshot(), contentType: 'image/png' })
+    await finger.lift(1)
+    await ticks(page, 2)
+    expect(await held(page, 0)).toBe(false)
   } finally {
     await copy.close()
   }

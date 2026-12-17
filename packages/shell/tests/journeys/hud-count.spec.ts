@@ -1,6 +1,7 @@
 // Step 10a, criteria 12 and 13: a HUD count of pictures (filled for what you have, outlines for the rest, past 5 one
 // picture and the number) read aloud as "2 of 3", and text chips that show ticks as time and numbers in the language on.
 // The test game's own HUD is left as it is; each case plays a copy with the items it needs.
+import { gapBetween } from '../../src/features/touch-places/places.ts'
 import type { Page } from '@playwright/test'
 import { changeFile, expect, frames, open, ownCopy, screenIs, test } from '../lib/fixture.ts'
 
@@ -139,3 +140,24 @@ test('13: a number chip changes with the language at once, picked from the pause
     await copy.close()
   }
 })
+
+for (const textSize of [0, 2])
+  test(`10c-hud: Time clears Stars, a right count and Pause at 360 by 640, text ${textSize}`, async ({
+    page,
+    served,
+  }) => {
+    const copy = await withHud(served.built, [{ ...stars, of: 3 }])
+    try {
+      await page.setViewportSize({ width: 360, height: 640 })
+      await keep(page, { textSize })
+      await play(page, copy.url)
+      const chips = await page
+        .locator('.hud .chip')
+        .evaluateAll((items) => items.map((item) => item.getBoundingClientRect().toJSON() as DOMRect))
+      expect(chips).toHaveLength(4)
+      for (const [index, bounds] of chips.entries())
+        for (const other of chips.slice(index + 1)) expect(gapBetween(bounds, other)).toBeGreaterThanOrEqual(8)
+    } finally {
+      await copy.close()
+    }
+  })

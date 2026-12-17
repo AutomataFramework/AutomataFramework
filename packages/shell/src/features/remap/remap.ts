@@ -8,6 +8,8 @@ export function keyName(code: string): string {
   const arrows: Record<string, string> = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' }
   if (arrows[code]) return arrows[code]
   return code
+    .replace(/^(Shift|Alt|Meta)(Left|Right)$/, '$1')
+    .replace(/^Control(Left|Right)$/, 'Ctrl')
     .replace(/^Key/, '')
     .replace(/^Digit/, '')
     .replace(/^Numpad/, 'Num ')

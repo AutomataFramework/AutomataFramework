@@ -1,18 +1,22 @@
-import { clamp, distance2D } from '@automataframework/core'
-import type { Spot } from '../touch-places/nearest.ts'
+import { clamp } from '@automataframework/core'
+import { shortBoxHeight } from '../touch-arcs/arcs.ts'
+import { type Spot, controlMeant } from '../touch-places/nearest.ts'
+import type { Box } from '../touch-places/places.ts'
 
-/** The box the controls are drawn in, in pixels; a point in it is measured from its top left corner. */
-type Box = { width: number; height: number }
+/** In a short picture the floating stick's usual ring would cover most of its half. Only its drawn disc stays put. */
+export function nearbyControl(point: [number, number], box: Box, controls: Spot[], home?: Spot): number | undefined {
+  return controlMeant(point, controls, box.height <= shortBoxHeight ? home : undefined)
+}
 
 /**
  * True when a finger at `point` is the floating stick's to take: inside the box, on the half of it where the stick's
- * home is, and clear of every control's ring (its own home's ring included: that is a near miss on the stick).
+ * home is, and clear of every control's ring.
  */
 export function stickTakes(point: [number, number], box: Box, home: Spot, controls: Spot[]): boolean {
   const [x, y] = point
   if (x < 0 || y < 0 || x > box.width || y > box.height) return false
   if (home.x < box.width / 2 !== x < box.width / 2) return false
-  return controls.every((spot) => distance2D({ x, y }, spot) > spot.radius * 2)
+  return nearbyControl(point, box, controls, home) === undefined
 }
 
 /** Where the stick's middle sits for a finger at `point`: right under it, but always whole inside the box. */

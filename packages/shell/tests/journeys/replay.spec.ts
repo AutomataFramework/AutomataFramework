@@ -56,9 +56,8 @@ const still = { down: [], sticks: {} }
 const to = (x: number, y: number) => ({ down: ['pointer'], sticks: { pointer: [x, y] } })
 
 /**
- * A copy of the test game with 20 seconds on the clock, so the round is long enough for a 5-second jump, played to its
- * win: 150 ticks standing still, then a walk to each star in turn. The stars are caught far apart in time, so the dots
- * are more than 12 px apart on the narrowest line.
+ * A round long enough for a 5-second jump: 150 ticks standing still, then a walk to each star in turn.
+ * The stars are caught far enough apart to leave more than 12 px between dots on the narrowest line.
  */
 async function playRound(
   page: Page,
@@ -67,7 +66,6 @@ async function playRound(
   flow?: (flow: FlowFile) => FlowFile,
 ): Promise<{ close(): Promise<void>; hash: string }> {
   const copy = await ownCopy(built)
-  changeFile(copy.dir, 'content/level.json', (level) => ({ ...level, seconds: 20 }))
   if (flow) changeFile(copy.dir, 'screens/flow.json', (file) => flow(file as FlowFile))
   await open(page, copy.url, query)
   await page.evaluate(() => window['__automata'].send('skip'))
@@ -356,7 +354,6 @@ test('edge: offline after the start, a round is played, watched with two jumps a
   served,
 }) => {
   const copy = await ownCopy(served.built)
-  changeFile(copy.dir, 'content/level.json', (level) => ({ ...level, seconds: 20 }))
   try {
     await open(page, copy.url)
     test.skip(await isTouch(page), 'walked once, on the computer')

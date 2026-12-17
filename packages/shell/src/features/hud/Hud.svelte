@@ -5,6 +5,7 @@
   import { shape } from '../theme/shape.ts'
   import type { Hud } from '../formats/formats.ts'
   import type { Host } from '../host/host.ts'
+  import { spaceSlots } from './slots.ts'
   import Mark from './Mark.svelte'
   import Picture from '../hud-count/Picture.svelte'
   import { chipName, chipText } from './chip.ts'
@@ -29,7 +30,7 @@
   const share = (value: string): number => clamp(Number(value) || 0)
 </script>
 
-<div class="hud">
+<div class="hud" use:spaceSlots>
   {#each places as where (where)}
     <div class="slot {where}">
       {#each at(where) as { item, index } (index)}

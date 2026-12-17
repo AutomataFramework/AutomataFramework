@@ -1,7 +1,9 @@
 <script lang="ts">
   import { getContext } from 'svelte'
+  import type { MarkerPlace } from '../hint-markers/markers.ts'
   import type { Host } from '../host/host.ts'
   import type { Face as FaceShape } from './face.ts'
+  import Leader from '../hint-hold/Leader.svelte'
   import Face from './Face.svelte'
   import Ring from './Ring.svelte'
 
@@ -11,9 +13,7 @@
    * where `holdsPlace` puts it.
    */
   type Props = {
-    at: { x: number; y: number }
-    /** The Hold chip's box, placed by `holdsPlace` (keys or a pad); none when no place is clear. */
-    hold: { left: number; top: number } | undefined
+    at: MarkerPlace
     size: number
     lit: boolean
     touch: boolean
@@ -23,28 +23,35 @@
     onaim: () => void
     onlift: () => void
   }
-  let { at, hold, size, lit, touch, label, held, next, onaim, onlift }: Props = $props()
+  let { at, size, lit, touch, label, held, next, onaim, onlift }: Props = $props()
   const { t } = getContext<Host>('host')
+  const hold = $derived(at.hold)
 </script>
 
-{#if lit}
-  <span class="marker lit" style="left:{at.x}px;top:{at.y}px"></span>
-{:else}
+<span
+  class={['marker', lit && 'lit']}
+  style="left:{at.x}px;top:{at.y}px;width:{lit ? 22 : size}px;height:{lit ? 22 : size}px"
+>
+  {#if !lit && !touch}<Ring share={held} {size} />{/if}
+</span>
+{#if !lit || touch}
   <button
-    class="marker"
-    style="left:{at.x}px;top:{at.y}px;width:{size}px;height:{size}px"
+    class="marker-hit"
+    style="left:{at.hit.left}px;top:{at.hit.top}px;width:{size}px;height:{size}px"
     aria-label={label}
     onpointerdown={onaim}
     onpointerup={onlift}
     onpointercancel={onlift}
+  ></button>
+{/if}
+{#if !touch && !lit}
+  {#if hold}<Leader {at} {hold} radius={size / 2} />{/if}
+  <button
+    class={['hold-size', hold && 'hop']}
+    style={hold ? `left:${hold.left}px;top:${hold.top}px` : 'visibility:hidden;left:0;top:0'}
+    onpointerdown={onaim}
+    onpointerup={onlift}><Face face={next} />{$t('hintHold')}</button
   >
-    {#if !touch}<Ring share={held} {size} />{/if}
-  </button>
-  {#if !touch && hold}
-    <button class="hop" style="left:{hold.left}px;top:{hold.top}px" onpointerdown={onaim} onpointerup={onlift}
-      ><Face face={next} />{$t('hintHold')}</button
-    >
-  {/if}
 {/if}
 
 <style>
@@ -56,21 +63,27 @@
     border-radius: 50%;
     background: transparent;
     box-shadow: 0 0 0 2px var(--words);
+    z-index: 1;
+  }
+  .marker-hit {
+    position: absolute;
+    background: transparent;
+    border: none;
+    padding: 0;
     pointer-events: auto;
     touch-action: none;
     cursor: pointer;
   }
   /* Drawn above a neighbour's bigger ring, so the dot that says which thing the buttons are for is never covered. */
   .lit {
-    z-index: 1;
-    width: 22px;
-    height: 22px;
+    z-index: 2;
     border: 0;
     background: var(--page);
     outline: 3px solid var(--words);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
   }
-  .hop {
+  .hold-size {
+    width: max-content;
     position: absolute;
     display: flex;
     align-items: center;

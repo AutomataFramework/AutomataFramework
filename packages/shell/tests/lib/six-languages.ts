@@ -2,7 +2,7 @@
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { buildGame, gameDir, oneAtATime, serve } from './test-game.ts'
+import { buildGame, gameDir, oneAtATime, serve, setRoundSeconds } from './test-game.ts'
 
 const shellDir = fileURLToPath(new URL('../../', import.meta.url))
 export const six = ['en', 'es', 'pt', 'ja', 'zh', 'ko'] as const
@@ -34,6 +34,7 @@ export async function builtWithSix(): Promise<{ built: string; url: string }> {
   const built = join(dir, 'dist')
   mkdirSync(built, { recursive: true })
   await oneAtATime(join(dir, 'node_modules', '.lock'), () => buildGame(dir, built))
+  setRoundSeconds(built)
   const server = await serve(built)
   sixGame = { built, ...server, close: async () => (await server.close(), rmSync(dir, { recursive: true })) }
   return sixGame

@@ -16,6 +16,8 @@ import {
   setTap,
   stickWayWord,
 } from '../../../src/features/remap/remap.ts'
+import { shellLanguages } from '../../../src/features/languages/languages.ts'
+import { createWords } from '../../../src/features/words/words.ts'
 import { createPadReader } from '../../../src/features/remap/pad.ts'
 
 const two = [
@@ -72,6 +74,25 @@ test('Escape and Tab stay the shell keys; key caps read as people say them', () 
   expect([keyName('KeyJ'), keyName('Digit4'), keyName('ArrowUp'), keyName('Space')]).toEqual(['J', '4', '↑', 'Space'])
   expect(padName('button:0')).toBe('Pad 1')
 })
+
+for (const language of shellLanguages) {
+  test(`left and right modifiers have the same key cap in ${language} remap messages`, async () => {
+    const pack = (await import(`../../../messages/${language}.json`)).default as Record<string, string>
+    const words = createWords(
+      { shell: {} },
+      () => language,
+      () => pack,
+    )
+    for (const [modifier, label] of Object.entries({ Shift: 'Shift', Control: 'Ctrl', Alt: 'Alt', Meta: 'Meta' })) {
+      for (const side of ['Left', 'Right']) {
+        const input = keyName(`${modifier}${side}`)
+        expect(words.word('nowOn', { action: 'Run', input })).toBe(
+          pack.nowOn!.replace('{action}', 'Run').replace('{input}', label),
+        )
+      }
+    }
+  })
+}
 
 test('tap instead of hold sets only the actions that allow it, for every player', () => {
   const actions = [

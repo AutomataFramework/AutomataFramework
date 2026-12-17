@@ -1,39 +1,43 @@
-/**
- * Hint hold: where each hollow ring's Hold chip is drawn (keys or a pad), so it covers no thing, no other chip and no
- * HUD chip, and stays whole in the picture.
- */
-import { clamp } from '@automataframework/core'
+import { clearRow } from '../clear-row/row.ts'
+import { type Box, type Rect, gridPx } from '../touch-places/places.ts'
 
-import { type Rect, gapBetween, gridPx } from '../touch-places/places.ts'
+type Spot = { x: number; y: number; bounds?: Rect }
 
-type Spot = { x: number; y: number }
-
-/**
- * Each hollow ring's Hold chip, `width` by `height`, ring by ring. A thing is taken to fill `size` px each way from its
- * marker's centre. The chip goes in the first clear row above its thing, stacking upward, then below it, stacking
- * downward: clear means whole in the picture and off `others` (HUD chips), every thing and the chips placed before.
- * With no clear row the ring gets no chip (plain Next still reaches it); the lit ring shows none.
- */
+/** Reserve the drawn thing separately from the ring, which may have moved to clear a HUD chip. */
 export function holdsPlace(
   rings: Spot[],
   lit: number,
   size: number,
-  chip: { width: number; height: number },
+  chip: Box,
   picture: Rect,
   others: Rect[],
 ): (Rect | undefined)[] {
-  const things = rings.map(({ x, y }) => ({ left: x - size, top: y - size, right: x + size, bottom: y + size }))
-  const placed: Rect[] = []
-  const step = chip.height + gridPx
-  return rings.map((ring, index) => {
-    if (index === lit) return undefined
-    const left = clamp(ring.x - chip.width / 2, picture.left, picture.right - chip.width)
-    const at = (top: number): Rect => ({ left, top, right: left + chip.width, bottom: top + chip.height })
-    const rows: Rect[] = []
-    for (let top = ring.y - size - gridPx - chip.height; top >= picture.top; top -= step) rows.push(at(top))
-    for (let top = ring.y + size + gridPx; top + chip.height <= picture.bottom; top += step) rows.push(at(top))
-    const hold = rows.find((row) => [...others, ...things, ...placed].every((other) => gapBetween(row, other) > 0))
-    if (hold) placed.push(hold)
-    return hold
+  const blocked = [...others]
+  for (const { x, y, bounds } of rings) {
+    const half = bounds ? size / 2 : 22
+    blocked.push({ left: x - half, top: y - half, right: x + half, bottom: y + half })
+    if (bounds) blocked.push(bounds)
+  }
+
+  // CSS can round a fractional left edge down. Reserve whole pixels at each side of a blocker.
+  for (const [index, block] of blocked.entries())
+    blocked[index] = { ...block, left: Math.floor(block.left), right: Math.ceil(block.right) }
+
+  return rings.map(({ x, y, bounds }, index) => {
+    if (index === lit || !chip.width || !chip.height) return undefined
+    const left = x - chip.width / 2
+    const step = chip.height + gridPx
+    const offset = (bounds ? size / 2 : 22) + gridPx
+    const rows: number[] = []
+    for (let top = Math.floor(y - offset - chip.height); top >= picture.top; top -= step) rows.push(top)
+    for (let top = Math.ceil(y + offset); top + chip.height <= picture.bottom; top += step) rows.push(top)
+    for (const top of rows) {
+      const hold = clearRow({ left, top, right: left + chip.width, bottom: top + chip.height }, picture, blocked)
+      if (hold) {
+        blocked.push(hold)
+        return hold
+      }
+    }
+    return undefined
   })
 }

@@ -5,9 +5,17 @@ import type { Vector2D } from '../maths/vector-2d.ts'
  * One thing the player can do nearby, as the shell draws it: `label` is a message name (the button's word), `at` the
  * thing's place in the game's own size (its marker goes there), `thing` a message name read aloud for the thing, `hold`
  * a share from 0 to 1 that fills the ring, `lit` true on the one that `use` would do now. Hints with the same `at` are
- * one thing.
+ * one thing. `box` gives its drawn size in game units, centred on `at` unless you give its top left corner.
+ * Without a box the shell reserves 22 screen pixels each way from the marker.
  */
-export type Hint = { label: string; at: Vector2D; thing?: string; hold?: number; lit?: boolean }
+export type Hint = {
+  label: string
+  at: Vector2D
+  box?: { width: number; height: number; x?: number; y?: number }
+  thing?: string
+  hold?: number
+  lit?: boolean
+}
 
 /** How long `next` is held, in ticks (0.4 s), before it jumps to the next thing in reach. */
 export const nextHoldTicks = 24

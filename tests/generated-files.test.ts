@@ -4,7 +4,11 @@ import { expect, test } from 'bun:test'
 import { execFileSync } from 'node:child_process'
 
 /** Folders whose files a program writes. Paraglide's compiler writes the shell's compiled words. */
-export const generatedFolders = ['packages/shell/compiled/']
+export const generatedFolders = [
+  'packages/shell/compiled/',
+  'packages/create-automata/template/.agents/skills/',
+  'packages/create-automata/template/.claude/skills/',
+]
 
 function git(args: string[]): string[] {
   return execFileSync('git', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })

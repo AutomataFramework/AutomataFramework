@@ -69,10 +69,12 @@ async function answerFirstQuestions(page: Page, language?: string): Promise<void
  * everything it printed on standard output once every request with an id has its answer. It fails past the limit,
  * saying what it printed.
  */
-function talkToMcp(cwd: string, bin: string, requests: object[]): Promise<{ out: string; errors: string }> {
+function talkToMcp(cwd: string, requests: object[]): Promise<{ out: string; errors: string }> {
   const waiting = new Set(requests.flatMap((request) => ('id' in request ? [request.id] : [])))
   return new Promise((done, fail) => {
-    const server = spawn('node', [bin, 'mcp'], { cwd, stdio: ['pipe', 'pipe', 'pipe'] })
+    const settings = JSON.parse(readFileSync(join(cwd, '.mcp.json'), 'utf8'))
+    const { command, args } = settings.mcpServers.automata
+    const server = spawn(command, args, { cwd, stdio: ['pipe', 'pipe', 'pipe'] })
     let out = ''
     let errors = ''
     const timer = setTimeout(() => {
@@ -91,7 +93,7 @@ function talkToMcp(cwd: string, bin: string, requests: object[]): Promise<{ out:
           }
       if (waiting.size === 0) {
         clearTimeout(timer)
-        server.kill()
+        server.stdin.end()
         done({ out, errors })
       }
     })
@@ -220,7 +222,7 @@ test('a newcomer makes a game with one line, plays it, and puts it on a link', a
   // An agent drives the game through the built `automata mcp`, on Node, from the installed package: it plays twice
   // (both reads go through the loader hook; without it the second would get the first's copy) and checks. Every line it prints on
   // standard output is a JSON message, so nothing else (a Node warning, a log) can break the agent's connection.
-  const mcp = await talkToMcp(game, join(game, 'node_modules/@automataframework/tools/dist/bin.js'), [
+  const mcp = await talkToMcp(game, [
     {
       id: 1,
       method: 'initialize',
@@ -240,7 +242,24 @@ test('a newcomer makes a game with one line, plays it, and puts it on a link', a
   // to do, on the menu of the game as made. Then the newcomer adds Spanish: one line in automata.json, their own word
   // added to the English words, and a Spanish file that says every word the English one does, which the menu and the
   // win screen show. No other setup.
-  run(game, 'npm', ['run', 'check'])
+  const installed = join(game, 'node_modules/@automataframework/tools/skills')
+  const skills = readdirSync(installed).toSorted()
+  expect(skills).toHaveLength(4)
+  for (const place of ['.agents/skills', '.claude/skills']) {
+    expect(readdirSync(join(game, place)).toSorted()).toEqual(skills)
+    for (const skill of skills)
+      expect(readFileSync(join(game, place, skill, 'SKILL.md'))).toEqual(
+        readFileSync(join(installed, skill, 'SKILL.md')),
+      )
+  }
+  const ready = 'All good. The game is ready to play.'
+  expect(run(game, 'npm', ['run', 'check'])).toContain(ready)
+  const changed = '.agents/skills/use-the-tools/SKILL.md'
+  writeFileSync(join(game, changed), 'old instructions')
+  expect(() => run(game, 'npm', ['run', 'check'])).toThrow(changed)
+  expect(run(game, 'npm', ['run', 'check', '--', '--fix'])).toContain(ready)
+  expect(readFileSync(join(game, changed))).toEqual(readFileSync(join(installed, 'use-the-tools/SKILL.md')))
+
   const listed = JSON.parse(readFileSync(join(game, 'public/automata.json'), 'utf8')) as { languages: string[] }
   expect(listed.languages).toEqual(['en'])
   expect(existsSync(join(game, 'messages/es.json'))).toBe(false)

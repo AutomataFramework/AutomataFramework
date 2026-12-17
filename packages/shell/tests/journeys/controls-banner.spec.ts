@@ -17,6 +17,7 @@ import {
   test,
   unplug,
 } from '../lib/fixture.ts'
+import { setRoundSeconds } from '../lib/test-game.ts'
 
 // The Controls screen is a region named "Controls" too.
 const strip = (page: Page): Locator =>
@@ -279,8 +280,7 @@ test('6, 15: the strip follows the device as it is used, and the Controls screen
     await page.mouse.up()
     await slideAfter(page, 'touch')
 
-    // The Controls screen's key caps read the same store. The round above has run out by now, and the stray inputs
-    // may have pressed a button on the card (Watch the replay, step 8), so the page is opened again first.
+    // Check that the Controls screen's key caps read the same store on a fresh visit.
     await opened(page, copy.url)
     await page.evaluate(() => window['__automata'].send('pause'))
     await page.evaluate(() => window['__automata'].send('settings'))
@@ -485,6 +485,7 @@ for (const way of ['keys', 'pad'] as const)
     test.skip(desktopOnly(info.project.name), 'keys and the pad are read on one profile')
     test.setTimeout(60_000)
     const copy = await framed(served.built, top)
+    setRoundSeconds(copy.dir, 6)
     try {
       if (way === 'pad') await padStandIn(page)
       await opened(page, copy.url)
@@ -517,6 +518,7 @@ for (const language of ['en', 'es'])
       test.skip(desktopOnly(info.project.name), 'the keyboard slide, on one profile')
       test.setTimeout(60_000)
       const copy = await framed(served.built, top)
+      setRoundSeconds(copy.dir, 6)
       try {
         await page.setViewportSize({ width: 640, height: 360 })
         await page.addInitScript(
@@ -600,17 +602,17 @@ test('10: after a remap the strip shows the new key at once, and a swap on both 
     await toControls()
     await focusBy(page, 'keys', /^Jump/)
     await page.keyboard.press('Enter')
-    await page.keyboard.press('KeyJ')
+    await page.keyboard.press('ControlRight')
     await toPlay()
-    expect(await hintText(page, 'desk')).toBe('Move Arrows or Two-finger scroll Jump J or Right click Pause Esc')
+    expect(await hintText(page, 'desk')).toBe('Move Arrows or Two-finger scroll Jump Ctrl or Right click Pause Esc')
     await toControls()
     // Jump's own key, not its "Add a key": a key that takes Move's place swaps.
-    await focusBy(page, 'keys', 'Jump: J')
+    await focusBy(page, 'keys', 'Jump: Ctrl')
     await page.keyboard.press('Enter')
     await page.keyboard.press('ArrowLeft')
     await toPlay()
     expect(await hintText(page, 'desk')).toBe(
-      'Move Left J, right →, up ↑, down ↓ or Two-finger scroll Jump ← or Right click Pause Esc',
+      'Move Left Ctrl, right →, up ↑, down ↓ or Two-finger scroll Jump ← or Right click Pause Esc',
     )
   } finally {
     await copy.close()

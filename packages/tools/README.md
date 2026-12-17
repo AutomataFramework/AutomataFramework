@@ -8,6 +8,11 @@ and the game's own, written as JSON Schema files in `public/content/kinds/` and 
 `public/automata.json`. A kind of file with no shape written down is named. `automata content` lists each file with
 its shape, read from those files, without running the game's code.
 
+The starter copies the skills from `packages/tools/skills/` to `.agents/skills/` and `.claude/skills/`.
+When either folder is present, `automata check` checks both against the installed tools. Run `npm run check -- --fix`
+in a game to restore the framework skills or add them to an older game. To update the starter, edit the tools' copy
+and run `node scripts/sync-starter-skills.ts` from the repository root.
+
 ## Adding a language
 
 The framework speaks six languages: English (`en`), Spanish (`es`), Portuguese (`pt`), Japanese (`ja`), Chinese in

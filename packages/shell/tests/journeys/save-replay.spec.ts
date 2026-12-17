@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { type Way, expect, open, ownCopy, padPress, padStandIn, screenIs, test } from '../lib/fixture.ts'
+import { setRoundSeconds } from '../lib/test-game.ts'
 
 type Replay = { tick: number; first: number; last: number }
 const replay = (page: Page): Promise<Replay | null> =>
@@ -36,6 +37,7 @@ const to = (x: number, y: number) => ({ down: ['pointer'], sticks: { pointer: [x
 /** The test game's round, played until its 6 seconds run out, and its replay opened from the lose card. */
 async function openReplay(page: Page, built: string): Promise<{ close(): Promise<void> }> {
   const copy = await ownCopy(built)
+  setRoundSeconds(copy.dir, 6)
   await open(page, copy.url)
   await page.evaluate(() => window['__automata'].send('skip'))
   await page.evaluate(() => window['__automata'].send('new-game'))
@@ -275,6 +277,7 @@ for (const viewport of [
         { language: 'es', languagePicked: true, textSize: 2, readableFont },
       )
       const copy = await ownCopy(served.built)
+      setRoundSeconds(copy.dir, 6)
       try {
         await open(page, copy.url)
         await page.evaluate(() => window['__automata'].send('skip'))

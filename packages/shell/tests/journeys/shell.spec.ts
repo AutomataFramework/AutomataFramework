@@ -2,7 +2,7 @@
 // and lose, each reached and left. On the phone it goes by touch, on the computer by keys.
 import { choose, expect, open, padPress, padStandIn, pause, screenIs, test, walkTo } from '../lib/fixture.ts'
 
-test('splash to menu to play to pause to menu, then a win and a lose', async ({ page, game }) => {
+test('splash to menu to play to pause to menu, then a win and a lose', async ({ page, shortGame: game }) => {
   await open(page, game)
 
   // The splash shows the game's name, and any tap or key skips it.

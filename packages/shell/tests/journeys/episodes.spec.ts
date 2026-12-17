@@ -57,7 +57,7 @@ const ways: Way[] = ['touch', 'keys', 'pad']
 for (const way of ways) {
   test(`episodes: by ${way}, episode two starts with the stars of episode one, and keeps them through a reload`, async ({
     page,
-    game,
+    shortGame: game,
   }) => {
     await newGame(page, way, `${game}?edition=ultimate`)
     expect(await played(page)).toMatchObject({ episode: 'one', carried: 0 })

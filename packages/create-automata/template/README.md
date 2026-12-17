@@ -6,6 +6,9 @@ A little 2D game made with Automata Framework: walk the white square onto the ye
 - `npm run check` looks for mistakes.
 - `npm run link` puts it on a link anyone can open. Everything in this folder becomes public on GitHub.
 
+`AGENTS.md` is a guide for anyone helping you change the game. Edit it to explain your own rules.
+It points to four short guides on files, game data, tools and examples.
+
 ## Where things are
 
 - `src/game.ts` is the game: what is there at the start, and the list of rules the framework runs.

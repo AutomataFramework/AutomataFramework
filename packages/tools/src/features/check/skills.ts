@@ -7,7 +7,7 @@ import type { Problem } from '@automataframework/core'
 const ourSkills = fileURLToPath(new URL('../../../skills/', import.meta.url))
 
 // Where agents look for skills: the open format's folder, and Claude Code's.
-const places = ['.agents/skills', '.claude/skills']
+export const places = ['.agents/skills', '.claude/skills']
 
 const filesIn = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
@@ -21,6 +21,8 @@ const filesIn = (dir: string): string[] =>
  */
 export function skillProblems(cwd: string, fix: boolean, source = ourSkills, say: (line: string) => void = () => {}) {
   if (!existsSync(source)) return []
+  // Games without either folder opt in only when asked to put the skills back.
+  if (!fix && places.every((place) => !existsSync(join(cwd, place)))) return []
   const problems: Problem[] = []
   for (const file of filesIn(source)) {
     const name = relative(source, file)

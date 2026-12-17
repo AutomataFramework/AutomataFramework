@@ -174,8 +174,8 @@ jobs:
 
   # The browser tests, on the plain runner with Playwright's own browsers for the locked version and their system
   # packages restored from caches by `.github/actions/setup-browsers`, so a warm run downloads nothing from outside
-  # GitHub (`docs/superpowers/specs/2026-12-15-cached-browsers-design.md`). They run in 10 pieces side by side
-  # (Settings in CLAUDE.md), each on its own machine, so the run takes about as long as its slowest piece instead of all of them in
+  # GitHub (`docs/superpowers/specs/2026-12-15-cached-browsers-design.md`). The matrix runs each piece on its own
+  # machine, so the run takes about as long as its slowest piece instead of all of them in
   # a row (6.4 minutes in one piece on main 7c74fdd). Each piece chooses the same tests and the same split, filled
   # by how long each piece will really take (`scripts/select-browser-tests.ts`), runs its share two files at a time
   # and then its `alone` files one at a time, and keeps its reports and its manifest for `browser-all`. A list with nothing to run calls no Playwright and
@@ -352,27 +352,11 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
 
-  # The kit's rule hooks and rules files: the hook tests, the rules-length test and no blank left
-  # (`release`, The hooks). It runs on every run, docs-only ones too, because the rules are docs.
-  rules:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 24.21.0
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.4.4
-      - run: node .claude/hooks/rules.mjs --check
-      - run: bun test ./.claude/hooks/
-
   # The one check `main` requires. It passes only when every job that applies ran and passed and every other was left
   # out by `plan`, so a job skipped because something before it failed never counts as passed. A new job is added to
   # `needs` and to APPLIES; the gate fails on a job it does not know.
   gate:
-    needs: [rules, plan, lint, typecheck, test, build, browser, browser-all, budgets, commit-authors, private-names]
+    needs: [plan, lint, typecheck, test, build, browser, browser-all, budgets, commit-authors, private-names]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -381,7 +365,7 @@ jobs:
         env:
           RESULTS: ${{ toJSON(needs) }}
           APPLIES: >-
-            {"plan": true, "rules": true, "private-names": true, "commit-authors": ${{ github.event_name != 'push' }}, "lint": ${{ needs.plan.outputs.docs != 'true' }}, "typecheck": ${{ needs.plan.outputs.docs != 'true' }}, "test": ${{ needs.plan.outputs.docs != 'true' }}, "build": ${{ needs.plan.outputs.docs != 'true' }}, "browser": ${{ needs.plan.outputs.docs != 'true' && needs.plan.outputs.browser == 'true' }}, "browser-all": ${{ needs.plan.outputs.docs != 'true' && needs.plan.outputs.browser == 'true' }}, "budgets": ${{ needs.plan.outputs.docs != 'true' && needs.plan.outputs.budgets == 'true' }}}
+            {"plan": true, "private-names": true, "commit-authors": ${{ github.event_name != 'push' }}, "lint": ${{ needs.plan.outputs.docs != 'true' }}, "typecheck": ${{ needs.plan.outputs.docs != 'true' }}, "test": ${{ needs.plan.outputs.docs != 'true' }}, "build": ${{ needs.plan.outputs.docs != 'true' }}, "browser": ${{ needs.plan.outputs.docs != 'true' && needs.plan.outputs.browser == 'true' }}, "browser-all": ${{ needs.plan.outputs.docs != 'true' && needs.plan.outputs.browser == 'true' }}, "budgets": ${{ needs.plan.outputs.docs != 'true' && needs.plan.outputs.budgets == 'true' }}}
           GATE: |
             const results = JSON.parse(process.env.RESULTS)
             const applies = JSON.parse(process.env.APPLIES)

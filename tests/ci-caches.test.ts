@@ -35,10 +35,24 @@ function stepHolding(text: string, content: string): string {
 
 const browser = job(ci, 'browser')
 
-// The number of browser pieces is one Settings line in CLAUDE.md, and `ci.yml` is held to it
-// (`docs/superpowers/specs/2026-12-08-more-browser-pieces-design.md`, decision 4).
-const pieces = Number(/^- Browser test pieces in CI: (\d+)\./m.exec(read('CLAUDE.md'))?.[1])
-const pieceNumbers = Array.from({ length: pieces }, (_, index) => index + 1)
+const { jobs } = Bun.YAML.parse(ci) as {
+  jobs: {
+    browser: { strategy: { matrix: { piece: number[] } } }
+    gate: { needs: string[]; if: string; steps: [{ env: { APPLIES: string } }] }
+  }
+}
+const pieceNumbers = jobs.browser.strategy.matrix.piece
+const pieces = pieceNumbers.length
+
+test('the gate always checks every upstream job', () => {
+  const upstream = Object.keys(jobs)
+    .filter((name) => name !== 'gate')
+    .toSorted()
+  expect(jobs.gate.if).toBe('always()')
+  expect(jobs.gate.needs.toSorted()).toEqual(upstream)
+  const applies = jobs.gate.steps[0].env.APPLIES.replaceAll(/\$\{\{[^}]+\}\}/g, 'true')
+  expect(Object.keys(JSON.parse(applies)).toSorted()).toEqual(upstream)
+})
 
 // How many steps use the setup step with its 3-minute bound.
 const setupSteps = (text: string) =>
@@ -129,10 +143,10 @@ describe('sized browser runs', () => {
     const all = job(ci, 'browser-all')
     const check = step(all, '- run: node scripts/check-browser-shards.ts')
     const times = step(all, "- if: github.event_name == 'push' && github.ref == 'refs/heads/main'\n        run:")
-    // Told the folder and the Settings count only: a list of files by name is how a piece went missing before.
+    // Told the folder and the matrix count only: a list of files by name is how a piece went missing before.
     const byFolder = `--reports reports --pieces ${pieces}`
     for (const text of [check, times]) {
-      expect(text).toContain(byFolder)
+      expect(text).toMatch(new RegExp(`${byFolder}(?:\\s|$)`))
       expect(text).not.toMatch(/--manifest |reports\/piece-\d|reports\/manifest-\d/)
     }
   })
@@ -149,13 +163,12 @@ describe('sized browser runs', () => {
   })
 })
 
-describe('the number of browser pieces is the Settings line', () => {
-  test('CLAUDE.md names a whole number of pieces', () => {
-    expect(Number.isInteger(pieces) && pieces >= 1).toBe(true)
+describe('the browser matrix sets the number of pieces', () => {
+  test('the matrix runs all ten pieces in order', () => {
+    expect(pieceNumbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
   })
 
-  test('the matrix runs pieces 1 to N, and the job says "of N"', () => {
-    expect(browser).toContain(`        piece: [${pieceNumbers.join(', ')}]\n`)
+  test('the job name shows the matrix size', () => {
     expect(browser).toContain(`name: browser \${{ matrix.piece }} of ${pieces}\n`)
   })
 

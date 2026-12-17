@@ -2,15 +2,15 @@
 
 This file on Framework’s main branch sets the order and status across repositories. Update it when a step changes. Keep individual tasks, dependencies, tests and review results in the [roadmap details](superpowers/roadmap-details.md).
 
-**Now** — Before resuming game helpers, check once that Framework, Examples, Editors and Site each have only `main` and no open pull requests. Once cleanup is complete, move to the preview check below.
+**Now** — Initial cleanup is complete across Framework, Examples, Editors and Site. The preview checks passed. Step 10a is paused for mockup approval.
 
 **Approved** — Core steps 1 through 10 and screen fill (10c). The [approval record](superpowers/history.md) and [core rows](superpowers/roadmap-details.md#core) retain earlier reviews and open follow-ups. The core examples are still in preview.
 
 ## Order after cleanup
 
-**Before 10a** — The touch button arc (#249) and full-screen notices (#250) have merged. The Examples upgrade is pending. Wait for a published Framework preview containing both changes, then pin Examples to that version. Check both panes in Change it live and One more episode. Verify the layout upright and sideways and keep the controls strip visible in full screen. See the [screen fill follow-ups](superpowers/roadmap-details.md#screen-fill).
+**Before 10a** — Examples #108 merged with Framework pinned to `0.0.1-preview.237.sha-a9ddddc`. Checks confirmed the touch button arc (#249) and full-screen slow-device notices (#250). The panes in Change it live and One more episode passed upright and sideways checks. The controls strip stayed visible in full screen. See the [screen fill follow-ups](superpowers/roadmap-details.md#screen-fill).
 
-1. **[10a — Game helpers](superpowers/roadmap-details.md#game-helpers)** is partly built. The remaining UI and Little helpers are paused until the owner approves the postponed mockup at real device sizes. Examples #101 closed unmerged. Resume from its saved head `d205d6d`. Finish the event rules, Site page, tests and owner walk.
+1. **[10a — Game helpers](superpowers/roadmap-details.md#game-helpers)** is partly built. Framework merged the rule manager (`10a-events`) into `main` in #257. Error focus (`10a-ef`) and time formatting (`10a-mm`) followed in #258. The remaining UI helpers, **Little helpers** and a separate **Game rules** example focused on `10a-events` await owner approval of mockups at real device sizes. Ask design questions before Fable writes any new specs. Resume Little helpers from `d205d6d`, the saved head of Examples #101, which closed unmerged. Then finish the Site previews, tests and owner walk.
 2. **[10b — Multiplayer](superpowers/roadmap-details.md#multiplayer)** starts after 10a. Finish local join and play first, then online rooms with Colyseus and deterministic rollback. Show each in a public example. Ask the owner before spending money.
 3. **[CG — Publish the core examples](superpowers/roadmap-details.md#core-launch)** together only after the core reviews and approvals are complete, `10-skills` and `10-safe` have merged, and the owner explicitly approves deployment.
 4. **[14 → 14a → 14b — Game systems](superpowers/roadmap-details.md#game-systems)** follow the live core launch. Build interactions and fair play, then menus and game screens, then story. Give each feature a playable example.

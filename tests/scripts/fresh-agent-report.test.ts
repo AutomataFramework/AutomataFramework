@@ -1,16 +1,68 @@
-import { describe, expect, test } from 'bun:test'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { afterAll, describe, expect, test } from 'bun:test'
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { filesWithKeys, gameMade, overCeiling, readClaude, readOpenCode } from '../../scripts/fresh-agent-report.ts'
+import { changeMade, filesWithKeys, overCeiling, readClaude, readOpenCode } from '../../scripts/fresh-agent-report.ts'
 
-describe('gameMade', () => {
-  test('needs a page with a script and the win words', () => {
-    expect(gameMade('<html><script>go()</script><p>You win</p></html>')).toBe(true)
-    expect(gameMade('<html><p>You win</p></html>')).toBe(false)
-    expect(gameMade('<script></script>')).toBe(false)
-    expect(gameMade(null)).toBe(false)
-  })
+const item = { type: 'text', shows: 'game.reached', where: 'top', label: 'progress' }
+const hud = JSON.stringify({ items: [{}, item] })
+const words = JSON.stringify({ progress: 'Reached' })
+
+test('the change is made only when the HUD shows what was reached and its word is there', () => {
+  expect(changeMade(hud, words)).toBe(true)
+  for (const wrong of [{ shows: 'game.score' }, { where: 'bottom' }, { label: 'other' }]) {
+    expect(changeMade(JSON.stringify({ items: [{ ...item, ...wrong }] }), words)).toBe(false)
+  }
+  for (const bad of [null, 'broken', 'null', '{}', '{"items":{}}', '{"progress":"Score"}']) {
+    expect(changeMade(bad, words)).toBe(false)
+    expect(changeMade(hud, bad)).toBe(false)
+  }
+})
+
+test('both reports require the change and a passing check, and identify the starter', () => {
+  const game = mkdtempSync(join(tmpdir(), 'starter-'))
+  try {
+    mkdirSync(join(game, 'public/screens'), { recursive: true })
+    mkdirSync(join(game, 'messages'))
+    const dependencies = { '@automataframework/tools': '1.0.0-preview.2' }
+    writeFileSync(join(game, 'package.json'), JSON.stringify({ dependencies }))
+    writeFileSync(join(game, 'public/screens/hud.json'), hud)
+    const output = join(game, 'result.json')
+    writeFileSync(output, '{}')
+    for (const changed of [false, true]) {
+      if (changed) writeFileSync(join(game, 'messages/en.json'), words)
+      for (const checked of [false, true]) {
+        for (const agent of ['claude', 'opencode']) {
+          const extra = agent === 'claude' ? [] : ['example', '0.2']
+          const result = spawnSync(
+            'node',
+            ['scripts/fresh-agent-report.ts', agent, output, game, '12', ...extra, String(checked)],
+            {
+              encoding: 'utf8',
+              env: { PATH: process.env.PATH, ...(agent === 'claude' ? { STARTER_VERSION: '1.0.0' } : {}) },
+            },
+          )
+          expect(result.status).toBe(0)
+          expect(JSON.parse(result.stdout)).toMatchObject({
+            agent,
+            starter: agent === 'claude' ? '1.0.0' : '1.0.0-preview.2',
+            seconds: 12,
+            checked,
+            changed,
+            made: checked && changed,
+            usd: agent === 'claude' ? 0 : 0.2,
+          })
+        }
+      }
+    }
+    for (const invalid of [[], ['yes']]) {
+      const result = spawnSync('node', ['scripts/fresh-agent-report.ts', 'claude', output, game, '12', ...invalid])
+      expect(result.status).toBe(1)
+    }
+  } finally {
+    rmSync(game, { recursive: true })
+  }
 })
 
 describe('readClaude', () => {
@@ -77,16 +129,17 @@ describe('overCeiling', () => {
 
 describe('filesWithKeys', () => {
   const folder = mkdtempSync(join(tmpdir(), 'keep-'))
-  writeFileSync(join(folder, 'index.html'), '<script>const key = "sk-or-v1-abcdef0123456789"</script>')
+  afterAll(() => rmSync(folder, { recursive: true }))
+  writeFileSync(join(folder, 'change.patch'), '+ accidental value')
   writeFileSync(join(folder, 'report.json'), '{"usd": 0.1}')
   mkdirSync(join(folder, 'below'))
 
   test('names each file that holds a key', () => {
-    expect(filesWithKeys(folder, ['sk-or-v1-abcdef0123456789'])).toEqual(['index.html'])
+    expect(filesWithKeys(folder, ['accidental value'])).toEqual(['change.patch'])
   })
 
   test('finds nothing when no file holds one', () => {
-    expect(filesWithKeys(folder, ['sk-ant-0000000000000000'])).toEqual([])
+    expect(filesWithKeys(folder, ['different value'])).toEqual([])
   })
 
   test('refuses to pass when no key was given, since that would check nothing', () => {

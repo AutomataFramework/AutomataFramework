@@ -1,0 +1,6 @@
+This folder holds a small game.
+
+Make one change: while the game plays, show how many yellow squares the player has reached, at the top of the
+screen, with the word "Reached" beside the number.
+
+When the game's own check says it is all good, stop.

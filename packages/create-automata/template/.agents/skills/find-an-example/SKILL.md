@@ -22,3 +22,5 @@ Each small game shows one thing. Read its README, then open main.ts.
 | See changes to JSON files while the game runs | `core/change-it-live` |
 | Ship episodes and editions | `core/one-more-episode` |
 | Fill any screen and move through a world bigger than the screen | `core/wide-world` |
+| Use timers, dice, state stacks, HUD hearts and nearby action hints | `core/little-helpers` |
+| Drive game rules, flags, item counts and cooldowns from code or JSON | `core/game-rules` |

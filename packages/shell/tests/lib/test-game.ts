@@ -1,5 +1,5 @@
 // The test game, built the way a game's own `npm run build` builds it, and served on this computer only.
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { type Server, createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -83,6 +83,15 @@ export async function buildGame(root: string, outDir: string, configFile?: strin
     },
     build: { outDir, emptyOutDir: true },
   })
+}
+
+/** Only journey copies get long rounds. The preview plays the original levels, and live edits need formatted JSON. */
+export function setRoundSeconds(dir: string, seconds = 120): void {
+  for (const file of ['level.json', 'level-2.json']) {
+    const path = join(dir, 'content', file)
+    const level = JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>
+    writeFileSync(path, `${JSON.stringify({ ...level, seconds }, null, 2)}\n`)
+  }
 }
 
 /** A copy of a built game, so a test can change its files without touching the others. */

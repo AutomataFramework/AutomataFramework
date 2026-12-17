@@ -26,9 +26,6 @@ test('12, 13: in play the buttons fade to 30% two seconds after a touch and come
       { type: 'slider', id: 'touch-opacity', label: 'touchOpacity', setting: 'touchOpacity' },
     ],
   }))
-  // A round longer than the case: on a slow runner (CI at c9f282e) the test game's six-second round ran out during
-  // the case's waits, and the lose screen's backdrop took the last tap.
-  changeFile(copy.dir, 'content/level.json', (level) => ({ ...level, seconds: 120 }))
   try {
     await open(page, copy.url)
     test.skip(!(await isTouch(page)), 'the on-screen buttons show on a touch screen')

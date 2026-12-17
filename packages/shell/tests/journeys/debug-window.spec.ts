@@ -191,16 +191,37 @@ test('Rules shows the gate opening once during play', async ({ page, game }) => 
   await expect.poll(rows).toEqual(['tick 0  open-gate  (use)'])
 })
 
-/** Ticks a second over `ms`, both read inside the page, so no round trip to the test runner adds to the time. */
-const ticksPerSecond = (page: Page, ms: number): Promise<number> =>
-  page.evaluate(
-    (wait) =>
-      new Promise<number>((done) => {
-        const [from, time] = [window['__automata'].state().tick, performance.now()]
-        setTimeout(() => done(((window['__automata'].state().tick - from) * 1000) / (performance.now() - time)), wait)
+// A long journey round lets every speed run for the full sample. The loop counts at most 100 ms per frame.
+async function checkSpeed(page: Page, speed: number, milliseconds: number): Promise<void> {
+  const { ticks, elapsed } = await page.evaluate(
+    (duration) =>
+      new Promise<{ ticks: number; elapsed: number }>((done) => {
+        let from = window['__automata'].state().tick
+        let last: number | undefined
+        let counted = 0
+        const look = (time: number): void => {
+          const now = window['__automata'].state().tick
+          // Play can show before the loop runs. Start the sample at the first frame that advances play.
+          if (last === undefined) {
+            if (now !== from) {
+              from = now
+              last = time
+            }
+          } else {
+            counted += Math.min(100, time - last)
+            last = time
+          }
+          if (counted < duration) requestAnimationFrame(look)
+          else done({ ticks: now - from, elapsed: counted })
+        }
+        requestAnimationFrame(look)
       }),
-    ms,
+    milliseconds,
   )
+  const expected = (elapsed * speed * 60) / 1000
+  expect(Math.abs(ticks - expected)).toBeLessThanOrEqual(2)
+}
+
 const firstLine = async (page: Page): Promise<string> =>
   (await page.evaluate(() => window['__automata'].debug?.lines() ?? []))[0] ?? ''
 
@@ -225,14 +246,13 @@ test('22: the Speed line, set on the menu, runs the round at 25% and puts it bac
   const line = await firstLine(page)
   expect(line).toMatch(/^speed 2[2-8]%$/)
   // The slider lands anywhere from 22% to 28%, so the rate wanted is the speed the line shows, not 25% of 60.
-  const wanted = (60 * Number(line.replace(/\D/g, ''))) / 100
+  const speed = Number(line.replace(/\D/g, '')) / 100
   await send(page, 'new-game')
   await screenIs(page, 'play')
-  // Read over 2 s, where one tick more or less is still inside the band.
-  expect(Math.abs((await ticksPerSecond(page, 2000)) - wanted)).toBeLessThanOrEqual(3)
+  await checkSpeed(page, speed, 2000)
   await press(page, (await at(page, 'Normal'))?.x ?? 0, (await at(page, 'Normal'))?.y ?? 0)
   expect(await firstLine(page)).toMatch(/^fps /)
-  expect(Math.abs((await ticksPerSecond(page, 1000)) - 60)).toBeLessThanOrEqual(12)
+  await checkSpeed(page, 1, 1000)
 })
 
 // Step 8 walk, FAIL 2: a finger acted where the finger before it had been (25% did nothing; Normal then set 1000%).
@@ -268,32 +288,9 @@ test('22: the Speed line, set to 10 times on the menu, runs 180 ticks in the rou
   await unfold(page)
   await setSpeedOnMenu(page, 1000)
   expect(await firstLine(page)).toBe('speed 1000%')
-  // The test game's round is 360 ticks, so 2 s at 10 times would end it: 600 a second, read over the round's first
-  // 0.3 s (180 ticks). A slow phone draws fewer frames and the loop counts a late one as 100 ms at most, so the ticks
-  // are weighed against the frames that came, each at 10 times its time (up to 100 ms) at 60 ticks a second. The watch
-  // stops before a frame could reach the round's end at tick 360, where the ticks stop.
   await send(page, 'new-game')
   await screenIs(page, 'play')
-  const { ticks, owed } = await page.evaluate(
-    () =>
-      new Promise<{ ticks: number; owed: number }>((done) => {
-        // oxlint-disable-next-line consistent-function-scoping -- it runs inside the page, so it is written inside it
-        const tickNow = (): number => window['__automata'].state().tick
-        let [from, first, last, counted] = [tickNow(), -1, 0, 0]
-        const look = (time: number): void => {
-          // The watch starts on the first frame the loop has stepped in: play may show a frame before its loop runs.
-          if (first < 0) {
-            if (tickNow() !== from) [from, first] = [tickNow(), time]
-          } else counted += (Math.min(100, time - last) * 10 * 60) / 1000
-          last = time
-          if (first < 0 || (time - first < 300 && tickNow() < 360 - 60)) requestAnimationFrame(look)
-          else done({ ticks: tickNow() - from, owed: counted })
-        }
-        requestAnimationFrame(look)
-      }),
-  )
-  expect(owed).toBeGreaterThan(30)
-  expect(Math.abs(ticks - owed)).toBeLessThanOrEqual(2)
+  await checkSpeed(page, 10, 300)
 })
 
 test('a slow network: with the debug library’s request failed, the game still starts and plays', async ({

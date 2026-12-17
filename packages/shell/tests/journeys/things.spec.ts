@@ -163,7 +163,7 @@ test('the test game keeps the square in the picture when right, then down, is he
   await choose(page, 'New game')
   await screenIs(page, 'play')
   const at = async (): Promise<{ x: number; y: number } | undefined> => square(await seen(page))
-  // 3 pixels a tick, from 40, 170: 230 ticks right and 70 down walk past the 640 by 360 picture, inside its 6 seconds.
+  // 3 pixels a tick, from 40, 170: 230 ticks right and 70 down walk past the 640 by 360 picture.
   await page.evaluate(() => window['__automata'].feed([{ down: [], sticks: { move: [1, 0] } }]))
   await ticks(page, 230)
   expect((await at())?.x).toBe(624)
@@ -203,8 +203,7 @@ test('C4: the HUD shows each value the frame it changes, from setKey or in place
           if (truth !== last) changes += 1
           last = truth
           frames += 1
-          // 110 frames, or fewer on a slow device: stop with four seconds left, so the level is still on for the looks.
-          if (frames < 110 && now.seconds > 4) requestAnimationFrame(look)
+          if (frames < 110) requestAnimationFrame(look)
           else {
             automata.feed(null)
             done({ frames, wrong, sets: automata.hud().sets - startSets, changes, score: now.score })
@@ -218,7 +217,7 @@ test('C4: the HUD shows each value the frame it changes, from setKey or in place
   // Score went 0 to 1 and the time counted down at least once: the HUD changed with them, and only then.
   expect(run.changes).toBeGreaterThanOrEqual(3)
   expect(run.sets).toBeLessThanOrEqual(run.changes)
-  // Looked at twice, two seconds apart, before the six-second level ends: the time has gone down.
+  // Looked at twice, two seconds apart: the time has gone down.
   const [one, two] = await looksApart(page, 'things-hud', { first: 200, apart: 2000 })
   expect(Number(two.chips['Time'])).toBeLessThan(Number(one.chips['Time']))
 })

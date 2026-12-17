@@ -10,7 +10,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { createServer } from 'vite'
 import { debugAliases } from '../../vite.config.ts'
 import { automata } from '../../src/vite.ts'
-import { gameDir } from './test-game.ts'
+import { gameDir, setRoundSeconds } from './test-game.ts'
 
 const packages = fileURLToPath(new URL('../../../', import.meta.url))
 const shellDir = join(packages, 'shell')
@@ -24,6 +24,7 @@ export async function devGame(): Promise<{ dir: string; url: string; close(): Pr
   mkdirSync(copies, { recursive: true })
   const dir = mkdtempSync(join(copies, 'live-game-'))
   cpSync(gameDir, dir, { recursive: true, filter: (path) => !path.includes('node_modules') })
+  setRoundSeconds(join(dir, 'public'))
   // The page's server is bound here, on a port the system gives at once. Vite's own `port: 0` first asks the system for
   // a free port, lets it go and binds it a moment later, and another worker can take it in that moment
   // (docs/superpowers/flaky/2026-12-17-live-content-port-taken.md). Vite answers pages and live updates through it.

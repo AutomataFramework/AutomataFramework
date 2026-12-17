@@ -438,7 +438,6 @@ const normalTextPopup =
       localStorage.setItem(key, JSON.stringify({ ...kept, ...wanted, textSize: 0, gpuNoted: false }))
     }, look)
     const example = await framed(served.built, { topBar: {} }, { actions: sixButtons })
-    changeFile(example.dir, 'content/level.json', (level) => ({ ...level, seconds: 60 }))
     try {
       await page.setViewportSize({ width: 640, height: 360 })
       await openWithPopups(page, example.url)
@@ -524,9 +523,6 @@ test('14: a floating stick comes to the thumb, walks the square, and goes home w
   browserName,
 }) => {
   const copy = await gameWithRun(served.built, 'floating')
-  // A round longer than the case: on a slow runner (CI at 9f9e718 and 017e26e) the test game's round ran out before the
-  // last look, the controls went with it, and the stick read 76 px from home (no stick, so x 0).
-  changeFile(copy.dir, 'content/level.json', (level) => ({ ...level, seconds: 120 }))
   try {
     await play(page, copy.url)
     test.skip(!(await isTouch(page)), 'this profile has no touch screen')

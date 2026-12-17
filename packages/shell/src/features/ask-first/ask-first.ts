@@ -6,7 +6,15 @@ import { savedWhen } from '../saves-screen/saves-screen.ts'
 export const viewButtons = (root: HTMLElement): HTMLElement[] => [...root.querySelectorAll<HTMLElement>('.view button')]
 
 /** One question the shell asks before it acts: its words, and which answer is the main button ("keep" by default). */
-export type Question = { title: Words; body: Words; keep: Words; yes: Words; main?: 'keep' | 'yes' }
+export type Question = {
+  title: Words
+  body: Words
+  detail?: Words
+  stack?: boolean
+  keep: Words
+  yes: Words
+  main?: 'keep' | 'yes'
+}
 
 /**
  * The shell's own questions, asked in its dialog before a load, a save over, a delete, a leave or putting an earlier
@@ -23,13 +31,13 @@ export function createAskFirst(options: {
   let asked: (() => void) | undefined
 
   /** Asks first; `go` runs only on "yes". The main button is the safe "keep" one unless the question says otherwise. */
-  function askFirst(question: Question, go: () => void): void {
-    const keep = { id: 'keep', label: question.keep }
-    const yes = { id: 'yes', label: question.yes }
-    const buttons = question.main === 'yes' ? [{ ...yes, main: true }, keep] : [{ ...keep, main: true }, yes]
+  function askFirst({ keep: keepLabel, yes: yesLabel, main, ...question }: Question, go: () => void): void {
+    const keep = { id: 'keep', label: keepLabel }
+    const yes = { id: 'yes', label: yesLabel }
+    const buttons = main === 'yes' ? [{ ...yes, main: true }, keep] : [{ ...keep, main: true }, yes]
     const at = viewButtons(options.root).indexOf(document.activeElement as HTMLElement)
     asked = go
-    void options.ask({ title: question.title, body: question.body, buttons, safe: 'keep' }).then((answer) => {
+    void options.ask({ ...question, buttons, safe: 'keep' }).then((answer) => {
       // A "no" gives the focus back to the part that asked, once its screen is drawn again under no dialog.
       if (answer !== 'yes') requestAnimationFrame(() => (flushSync(), viewButtons(options.root)[at]?.focus()))
       if (asked !== go) return
@@ -63,7 +71,9 @@ export function earlierQuestion(
   const when = (): string => savedWhen(savedAt, Date.now(), document.documentElement.lang || 'en', word('today'))
   return {
     title: () => word('askEarlier', { save: save() }),
-    body: () => word('askEarlierBody', { when: when() }),
+    body: 'askEarlierBody',
+    detail: () => word('askEarlierWhen', { when: when() }),
+    stack: true,
     keep: 'notNow',
     yes: 'loadEarlier',
     main: 'yes',

@@ -50,8 +50,7 @@
   }
   // A full dialog is a page that fills the box in the card's colour (a start-up page, as the splash is): no outline,
   // corners or shadow. Its words and buttons sit in the middle, at most 26em wide. The button is always whole: when the
-  // words do not fit above it they scroll in their own area, with the list's fade and its 10 px of room. In any other
-  // dialog the words' wrapper is `display: contents`, so nothing there moves.
+  // words do not fit above it they scroll in their own area, with the list's fade and its 10 px of room.
   const full = {
     card: 'h-full! max-h-none! w-full! justify-center items-center bg-page gap-[clamp(8px,8cqh,1.6em)]! [&>.shape]:hidden',
     words:
@@ -60,11 +59,25 @@
   }
   // svelte-ignore state_referenced_locally
   const isFull = dialog.full === true
+  // Keep both answers whole even in a short frame. Only the words scroll if the larger letters need more lines.
+  // On a narrow, short phone, trim the wide spaces in OpenDyslexic so the time and main answer fit.
+  const stack = {
+    card:
+      'short-box:max-h-full! short-box:w-[min(100%,28em)]! short-box:py-[8px]! short-box:gap-[8px]! short-box:px-[12px]!' +
+      ' short-box:in-[.readable]:@max-[400px]:[word-spacing:-0.35em]',
+    words:
+      'flex flex-col gap-[inherit] min-h-0 overflow-y-auto overscroll-contain [&>*]:flex-none p-[6px] -m-[6px]' +
+      ' [@container(max-height:270px)]:gap-0 [@container(max-height:270px)]:leading-[1.2]' +
+      ' in-[.readable]:[@container(max-height:270px)]:[&_h1]:text-[1em]!',
+    list: 'flex-none short-box:gap-[6px]',
+    item: 'short-box:min-h-[44px] short-box:py-1 short-box:px-0 short-box:tracking-[-0.02em] [word-spacing:inherit]',
+  }
+  const stacked = $derived(!isFull && dialog.stack === true)
   const countLook = `count m-0 flex-none text-center font-title font-bold leading-none ${ui.bigTitle} ${short.title}`
 </script>
 
 <div
-  class={['screen dialog', ui.card, ui.tall, short.card, isFull && `full ${full.card}`]}
+  class={['screen dialog', ui.card, ui.tall, stacked ? stack.card : short.card, isFull && `full ${full.card}`]}
   role="dialog"
   aria-modal="true"
   aria-labelledby="automata-dialog-title"
@@ -73,7 +86,7 @@
   use:first
 >
   <div
-    class={['words', isFull ? full.words : 'contents', isFull && wordsMore && ui.fades]}
+    class={['words', isFull ? full.words : stacked ? stack.words : 'contents', isFull && wordsMore && ui.fades]}
     use:scrollBar={(list) => (wordsMore = list.scrollHeight - list.clientHeight - list.scrollTop > 6)}
   >
     <header class="{ui.header} flex flex-col items-center gap-8 {short.header}">
@@ -83,9 +96,10 @@
       {#if $count != null}<p class={countLook} aria-hidden="true">{$count}</p>{/if}
     </header>
     {#if dialog.body}<p class="text {ui.question}">{say(dialog.body)}</p>{/if}
+    {#if dialog.detail}<p class="detail {ui.question} font-bold! text-words">{say(dialog.detail)}</p>{/if}
   </div>
   <div
-    class={['items', ui.list, short.list, isFull && full.list, more && ui.fades]}
+    class={['items', ui.list, stacked ? stack.list : short.list, isFull && full.list, more && ui.fades]}
     use:scrollBar={(list) => (more = list.scrollHeight - list.clientHeight - list.scrollTop > 6)}
   >
     {#each dialog.buttons as button (button.id)}
@@ -93,7 +107,7 @@
         class={[
           'item',
           ui.button({ main: button.main === true }).button,
-          short.item,
+          stacked ? stack.item : short.item,
           { primary: button.main === true },
         ]}
         use:shape={{ corner: look.corners.button }}

@@ -143,3 +143,18 @@ export type { Ask, SoundOptions, TrackOptions } from './features/audio/queue.ts'
 export { cue } from './features/cues/cues.ts'
 export type { Cue, CueSide } from './features/cues/cues.ts'
 export type { Problem, Result } from './lib/result.ts'
+export { createRollbackSession } from './features/rollback/session.ts'
+export type { RollbackOptions } from './features/rollback/session.ts'
+export type { RollbackInput, RollbackMessage } from './features/rollback/ring.ts'
+export type { RollbackEffects } from './features/rollback/effects.ts'
+export type { Memento } from './features/plays/memento.ts'
+export {
+  driftTicks,
+  hashEveryTicks,
+  inputDelayTicks,
+  mementoCount,
+  mostCatchUpTicks,
+  mostPlayTicks,
+  mostRollbackTicks,
+  skipEveryTicks,
+} from './features/rollback/numbers.ts'

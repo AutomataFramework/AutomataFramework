@@ -32,6 +32,48 @@ means the player is here and idle. Recordings keep the starting places and all l
 Use `popup('foundKey', { player: 2 })` to address the third player or `popup('foundKey')` for everyone.
 Read the queue once with `takePopupDetails()` for the words and player ids or `takePopups()` for just the words.
 
+### Online rollback
+
+Keep everything the rules read in the saved state or in the tick's inputs. A correction can run the same tick
+again. Use the seeded dice and the framework's effect queues. Keep clocks, device reads and network traffic in the
+driver.
+
+```ts
+const match = createRollbackSession(game, { players: 2, seed: 7 }, {
+  place: 0,
+  context: loadedContext,
+  send: (packet) => relay({ type: 'inputs', ...packet }),
+  hash: ({ tick, hash }) => compare(tick, hash),
+  effects: ({ tick, sounds, buzzes, popups, cues }) => present(tick, sounds, buzzes, popups, cues),
+})
+
+// Once per fixed step
+for (const message of arrivals) match.receive(message)
+match.advance(readMyInput)
+```
+
+Each match needs its own context. Pass the one holding the game's content or let the session create one.
+Use `provide(match.context, ...)` when drawing `match.state` and `release(match.context)` when done.
+
+Input tick 0 runs on the initial state. The first two ticks are idle. A sample at tick 0 is sent for tick 2.
+The session holds each missing input at its last known value and corrects wrong guesses before the next step.
+It waits at 12 ticks beyond `match.confirmed`. After 30 ticks more than one tick ahead of the slowest player,
+it skips one step in ten. A wait or skip never reads the controller. Call `match.advance()` without a reader to
+apply arrivals without playing a new tick.
+
+Give `receive` validated messages. An `inputs` list starts at `from`, with `at` the sender's tick. Only the relay
+can declare a place idle (`idle`, inclusive `from` through `to`), away (`gone`) or present again (`back`).
+Send changes before the affected tick is confirmed. Effects go to the driver once per request, including new
+requests from corrected ticks. Checkpoints and slow motion have no effect online.
+
+Every 30 confirmed ticks the driver gets the hash of that exact state. The keeper's `match.capture()` returns a
+copy at the confirmed tick. Call `match.restore(memento, messages)` with the relayed history from that tick,
+including the local place's delayed inputs. Call `match.catchUp(targetTick)` once per frame until caught up,
+at most ten ticks per call. To catch up after a wait while still sampling, use `match.catchUp(targetTick, readMyInput)`.
+
+`match.play()` records confirmed inputs only. Pass a whole recording to `replayPlay`. After 36,000 ticks or
+a resync that skips missing history, `whole` is false and only a suffix remains.
+
 ### A press a little early: `takePress`
 
 A player often presses Jump a moment before their character lands. `wasPressed` is true only on the tick the press

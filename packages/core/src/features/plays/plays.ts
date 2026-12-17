@@ -1,4 +1,5 @@
 import { type Game, type Inputs, type Start, type State, newState } from '../game/game.ts'
+import { startingPlayers } from '../game/players.ts'
 import { step } from '../game/tick.ts'
 import { upgrade } from '../upgrade/upgrade.ts'
 import { hashState } from './hash.ts'
@@ -27,7 +28,7 @@ export type Runs = Play['runs']
  * `Play` and a round share). Gives back the copy, which is what the game is handed.
  */
 export function addingRuns(runs: Runs = []): { runs: Runs; add(inputs: Inputs): Inputs } {
-  let lastText = ''
+  let lastText = JSON.stringify(runs.at(-1)?.[1])
   return {
     runs,
     add(inputs) {
@@ -57,6 +58,21 @@ export function playRuns<GameState>(
   return next
 }
 
+export function playOf(start: Start, about: { game: string; build: string }, runs: Runs, end: Play['end']): Play {
+  return {
+    format: 1,
+    id: `play-${start.seed}`,
+    ...about,
+    seed: start.seed,
+    players: start.players,
+    ...(start.here ? { here: [...start.here] } : {}),
+    ...(start.episode === undefined ? {} : { episode: start.episode }),
+    ...(start.carried === undefined ? {} : { carried: structuredClone(start.carried) }),
+    runs: structuredClone(runs),
+    end,
+  }
+}
+
 /** `about` says which game and build made the play; a replay in CI uses it to find the right one. */
 export function recordPlay<GameState>(
   game: Game<GameState>,
@@ -64,25 +80,14 @@ export function recordPlay<GameState>(
   about: { game: string; build: string } = { game: '', build: '' },
 ): { push(inputs: Inputs): State<GameState>; finish(): Play } {
   let state = newState(game, start)
-  const here = state.places === undefined ? undefined : state.players.map(({ id }) => id)
+  const begun = startingPlayers(start)
   const { runs, add } = addingRuns()
   return {
     push(inputs) {
       state = step(game, state, add(inputs))
       return state
     },
-    finish: () => ({
-      format: 1,
-      id: `play-${start.seed}`,
-      ...about,
-      seed: start.seed,
-      players: start.players,
-      ...(here ? { here: [...here] } : {}),
-      ...(start.episode === undefined ? {} : { episode: start.episode }),
-      ...(start.carried === undefined ? {} : { carried: structuredClone(start.carried) }),
-      runs: structuredClone(runs),
-      end: { tick: state.tick, hash: hashState(state) },
-    }),
+    finish: () => playOf(begun, about, runs, { tick: state.tick, hash: hashState(state) }),
   }
 }
 

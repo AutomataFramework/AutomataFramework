@@ -211,6 +211,10 @@
 /** @typedef {{}} Rightstickright2Inputs */
 /** @typedef {{}} Rightstickup2Inputs */
 /** @typedef {{ action: NonNullable<unknown> }} Rowback1Inputs */
+/** @typedef {{}} Safestart1Inputs */
+/** @typedef {{}} Safestartagain2Inputs */
+/** @typedef {{}} Safestartbody2Inputs */
+/** @typedef {{}} Safestartdefaults2Inputs */
 /** @typedef {{}} SaveInputs */
 /** @typedef {{}} Savebroughtin2Inputs */
 /** @typedef {{}} Savedamaged1Inputs */
@@ -1117,6 +1121,22 @@ export const rightstickup2 = /** @type {(inputs: Rightstickup2Inputs) => Localiz
 
 export const rowback1 = /** @type {(inputs: Rowback1Inputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Put ${i?.action} back`)
+};
+
+export const safestart1 = /** @type {(inputs: Safestart1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The game didn't start last time`)
+};
+
+export const safestartagain2 = /** @type {(inputs: Safestartagain2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Try again as is`)
+};
+
+export const safestartbody2 = /** @type {(inputs: Safestartbody2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`It stopped before the menu opened. Your saves are safe.`)
+};
+
+export const safestartdefaults2 = /** @type {(inputs: Safestartdefaults2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Start with default settings`)
 };
 
 export const save = /** @type {(inputs: SaveInputs) => LocalizedString} */ () => {

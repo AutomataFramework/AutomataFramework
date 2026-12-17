@@ -210,6 +210,10 @@
 /** @typedef {{}} Rightstickright2Inputs */
 /** @typedef {{}} Rightstickup2Inputs */
 /** @typedef {{ action: NonNullable<unknown> }} Rowback1Inputs */
+/** @typedef {{}} Safestart1Inputs */
+/** @typedef {{}} Safestartagain2Inputs */
+/** @typedef {{}} Safestartbody2Inputs */
+/** @typedef {{}} Safestartdefaults2Inputs */
 /** @typedef {{}} SaveInputs */
 /** @typedef {{}} Savebroughtin2Inputs */
 /** @typedef {{}} Savedamaged1Inputs */
@@ -483,6 +487,10 @@ export const rightstickleft2: (inputs: Rightstickleft2Inputs) => LocalizedString
 export const rightstickright2: (inputs: Rightstickright2Inputs) => LocalizedString;
 export const rightstickup2: (inputs: Rightstickup2Inputs) => LocalizedString;
 export const rowback1: (inputs: Rowback1Inputs) => LocalizedString;
+export const safestart1: (inputs: Safestart1Inputs) => LocalizedString;
+export const safestartagain2: (inputs: Safestartagain2Inputs) => LocalizedString;
+export const safestartbody2: (inputs: Safestartbody2Inputs) => LocalizedString;
+export const safestartdefaults2: (inputs: Safestartdefaults2Inputs) => LocalizedString;
 export const save: (inputs: SaveInputs) => LocalizedString;
 export const savebroughtin2: (inputs: Savebroughtin2Inputs) => LocalizedString;
 export const savedamaged1: (inputs: Savedamaged1Inputs) => LocalizedString;
@@ -814,6 +822,10 @@ export type Rightstickup2Inputs = {};
 export type Rowback1Inputs = {
     action: NonNullable<unknown>;
 };
+export type Safestart1Inputs = {};
+export type Safestartagain2Inputs = {};
+export type Safestartbody2Inputs = {};
+export type Safestartdefaults2Inputs = {};
 export type SaveInputs = {};
 export type Savebroughtin2Inputs = {};
 export type Savedamaged1Inputs = {};

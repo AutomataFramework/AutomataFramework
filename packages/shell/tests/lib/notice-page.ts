@@ -54,7 +54,7 @@ export const asExample = (built: string) => framed(built, { controlsBanner: true
  * round it, its button whole, in view and 44 px tall, its words unbroken (Japanese and Chinese break anywhere), and
  * words that do not all fit must scroll in their own area with the fade showing. A notice's words never scroll.
  */
-const pageProblems = (page: Page, notice: boolean): Promise<string[]> =>
+export const pageProblems = (page: Page, notice: boolean): Promise<string[]> =>
   page.evaluate((isNotice) => {
     const problems: string[] = []
     const stage = document.querySelector('.automata-shell')?.getBoundingClientRect()
@@ -82,11 +82,17 @@ const pageProblems = (page: Page, notice: boolean): Promise<string[]> =>
         r.top >= stage.top - 1 && r.bottom <= stage.bottom + 1 && r.left >= stage.left - 1 && r.right <= stage.right + 1
       )
     }
-    const button = dialog.querySelector('.items button')
+    const buttons = [...dialog.querySelectorAll('.items button')]
     const list = dialog.querySelector('.items')
-    if (!button || !list) return [...problems, 'the page has no button']
-    if (!inView(button) || list.scrollHeight > list.clientHeight + 1) problems.push('the button is not whole in view')
-    if (button.getBoundingClientRect().height < 44) problems.push('the button is under 44 px tall')
+    if (!buttons.length || !list) return [...problems, 'the page has no button']
+    for (const [index, button] of buttons.entries()) {
+      if (!inView(button) || list.scrollHeight > list.clientHeight + 1) problems.push('the button is not whole in view')
+      const bounds = button.getBoundingClientRect()
+      if (bounds.height < 44) problems.push('the button is under 44 px tall')
+      const previous = buttons[index - 1]?.getBoundingClientRect()
+      if (previous && previous.bottom > bounds.top && previous.right > bounds.left)
+        problems.push('the answers overlap or are out of order')
+    }
     if (dialog.scrollHeight > dialog.clientHeight + 1) problems.push('the page itself scrolls')
     const area = dialog.querySelector<HTMLElement>('.words')
     const title = dialog.querySelector('h1')
@@ -97,7 +103,7 @@ const pageProblems = (page: Page, notice: boolean): Promise<string[]> =>
     const style = getComputedStyle(area)
     const faded = (style.maskImage || style.webkitMaskImage || 'none') !== 'none'
     if (hidden > 6 && !faded) problems.push('more words are hidden with no fade')
-    for (const part of [title, dialog.querySelector('p.text'), button]) {
+    for (const part of [title, dialog.querySelector('p.text'), ...buttons]) {
       if (!part) continue
       const walker = document.createTreeWalker(part, NodeFilter.SHOW_TEXT)
       for (let text = walker.nextNode(); text; text = walker.nextNode())

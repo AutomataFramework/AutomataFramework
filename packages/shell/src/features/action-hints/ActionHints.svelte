@@ -2,9 +2,9 @@
   import { getContext } from 'svelte'
   import { type Hint, nextHoldTicks } from '@automataframework/core'
   import type { Host } from '../host/host.ts'
-  import type { Rect } from '../touch-places/places.ts'
+  import { type MarkerPlace, around, hitBoxes, markerSpots } from '../hint-markers/markers.ts'
   import { holdsPlace } from '../hint-hold/hold.ts'
-  import { type BarPlace, barPlace, keyHeight, markerPlace, touchHeight } from '../hint-place/place.ts'
+  import { type BarPlace, barPlace, keyHeight, touchHeight } from '../hint-place/place.ts'
   import { measure } from '../hint-place/measure.ts'
   import { hintsReader } from '../hint-list/reader.ts'
   import { type Named, named, spoken, thingsOf } from '../hint-list/things.ts'
@@ -26,7 +26,7 @@
   let list = $state<Hint[]>([])
   let held = $state(0)
   let place = $state<BarPlace>()
-  let markers = $state<{ x: number; y: number; hold: Rect | undefined }[]>([])
+  let markers = $state<MarkerPlace[]>([])
   /** The thing last named aloud, so the light moving inside it reads one word (`things.ts`). */
   let heard = $state<Named>()
   let box: HTMLElement | undefined = $state()
@@ -57,24 +57,15 @@
     if (!box) return
     const { safe, pads, controls: boxes, chips, widths, more, next, hold } = measure(box)
     const picture = { left: 0, top: 0, right: safe.width, bottom: safe.height }
-    const half = ringSize / 2
-    const ringOf = ({ x, y }: { x: number; y: number }): Rect => ({
-      left: x - half,
-      top: y - half,
-      right: x + half,
-      bottom: y + half,
-    })
-    const spots = reach.things.map((one) => {
-      const [x, y] = now.toPage(one.at)
-      return markerPlace({ x: x - safe.left, y: y - safe.top }, ringSize, picture, chips)
-    })
-    const rings = spots.map(ringOf)
-    const holdsAt = holdsPlace(spots, reach.litThing, ringSize, hold, picture, chips)
-    markers = spots.map(({ x, y }, index) => ({ x, y, hold: holdsAt[index] }))
-    // The bar keeps clear of the markers and their Hold chips too, so it never covers a thing you can use.
-    const holds = touch ? [] : holdsAt.filter((one) => one !== undefined)
-    const others = [...chips, ...rings, ...holds]
+    const spots = markerSpots(reach, now.toPage, safe, ringSize, picture, chips)
+    const rings = spots.map((spot) => around(spot, ringSize / 2))
+    const hits = touch ? hitBoxes(spots, ringSize, picture) : rings
+    const others = [...chips, ...rings, ...(touch ? hits : [])]
     place = barPlace({ box: safe, controls: boxes, others, touch, widths, lit: reach.litHere, more, next })
+    const blocked = [...chips, ...place.buttons]
+    if (place.extra) blocked.push(place.extra)
+    const holds = touch ? [] : holdsPlace(spots, reach.litThing, ringSize, hold, picture, blocked)
+    markers = spots.map(({ x, y }, index) => ({ x, y, hit: hits[index]!, hold: holds[index] }))
     // The touch buttons under a bar that has no room anywhere else hide, and take no touch, while it shows.
     for (const [index, pad] of pads.entries()) pad.style.visibility = place.hidden.includes(index) ? 'hidden' : ''
   }
@@ -110,7 +101,6 @@
       {#if markers[index]}
         <Marker
           at={markers[index]}
-          hold={markers[index].hold}
           size={ringSize}
           lit={index === reach.litThing}
           {touch}
@@ -179,6 +169,7 @@
   }
   button {
     position: absolute;
+    width: max-content;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -208,6 +199,11 @@
     padding: 0 18px;
     background: var(--page);
     outline: 2px solid var(--words);
+  }
+  @container (max-height: 260px) {
+    .hint-touch .act {
+      padding-inline: 16px;
+    }
   }
   .more {
     color: var(--muted);

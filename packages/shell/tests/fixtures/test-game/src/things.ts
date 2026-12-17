@@ -18,7 +18,13 @@ import {
  * the game asks for one hint per action, nearest thing first, and keeps the lit one in its state (so saves and replays
  * agree); `use` does the lit one, `next` lights the next (Tap Next, hold Next). "Open" is held for 30 ticks.
  */
-type Thing = { name: string; at: { x: number; y: number }; actions: string[]; colour: string }
+type Thing = {
+  name: string
+  at: { x: number; y: number }
+  actions: string[]
+  colour: string
+  box?: { x: number; y: number; width: number; height: number }
+}
 type Kept = { used: string[]; lit: number; reach: string }
 const chestActions = ['look', 'open', 'lock', 'push', 'paint', 'nameIt', 'break']
 const holdTicks = 30
@@ -26,8 +32,29 @@ const reachPx = 40
 /** The marker goes this far above a thing's middle. */
 const above = 22
 
+function drawnBox({ at, box }: Thing) {
+  return box ?? { x: at.x - 10, y: at.y - 8, width: 20, height: 16 }
+}
+
 function thingsFor(search: string): Thing[] {
   const query = new URLSearchParams(search)
+  if (query.has('helpersBoard'))
+    return [
+      {
+        name: 'chest',
+        at: { x: 243, y: 253 },
+        actions: ['open'],
+        colour: '#a8642a',
+        box: { x: 216.5, y: 226, width: 53, height: 54 },
+      },
+      {
+        name: 'sign',
+        at: { x: 320, y: 255 },
+        actions: ['read', 'turnIt'],
+        colour: '#e8d9b0',
+        box: { x: 299, y: 230, width: 46, height: 50 },
+      },
+    ]
   const count = Number(query.get('things') ?? 0)
   if (count <= 0) return []
   const all: Thing[] = [
@@ -40,7 +67,9 @@ function thingsFor(search: string): Thing[] {
 
 /** The things in reach of the square's middle, nearest first (the first on a tie). */
 function inReach(things: Thing[], from: { x: number; y: number }): Thing[] {
-  const near = things.filter((one) => (one.at.x - from.x) ** 2 + (one.at.y - from.y) ** 2 < reachPx ** 2)
+  const near = things.filter(
+    (one) => (one.at.x - from.x) ** 2 + (one.at.y - from.y) ** 2 < (one.box ? 50 : reachPx) ** 2,
+  )
   const ordered: Thing[] = []
   while (near.length > 0)
     ordered.push(
@@ -81,7 +110,8 @@ export function withThings<GameState>(game: Game<GameState>, search: string): Ga
       hint({
         label: action,
         thing: thing.name,
-        at: { x: thing.at.x, y: thing.at.y - above },
+        at: { x: thing.at.x, y: thing.box ? 204 : thing.at.y - above },
+        box: drawnBox(thing),
         lit: index === lit,
         ...(action === 'open' ? { hold: index === lit ? (holding ?? 0) : 0 } : {}),
       })
@@ -94,7 +124,10 @@ export function withThings<GameState>(game: Game<GameState>, search: string): Ga
     if (done !== state.game.used) state.store.setKey('used', done)
   }
   function draw(): void {
-    for (const one of things) drawRect2D(one.at.x - 10, one.at.y - 8, 20, 16, one.colour)
+    for (const one of things) {
+      const { x, y, width, height } = drawnBox(one)
+      drawRect2D(x, y, width, height, one.colour)
+    }
   }
   const both = game as unknown as Game<Both>
   return {

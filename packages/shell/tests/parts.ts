@@ -55,6 +55,7 @@ export const parts: Part[] = [
   // its time and number words took `host` past 450, so the HUD is a part of its own, and its count (what a count shows
   // and its pictures) one below it.
   { name: 'hud-count', budget: 100, features: ['hud-count'] },
+  { name: 'clear-row', budget: 100, features: ['clear-row'] },
   { name: 'hud', budget: 200, features: ['hud'] },
   // New for step 9 (spec "The shell's parts"): a changed content file taken live (the plugin and the game's port).
   { name: 'live', budget: 200, features: ['live'] },
@@ -77,6 +78,7 @@ export const parts: Part[] = [
   { name: 'hint-place', budget: 200, features: ['hint-place'] },
   { name: 'hint-hold', budget: 100, features: ['hint-hold'] },
   { name: 'hint-list', budget: 150, features: ['hint-list'] },
+  { name: 'hint-markers', budget: 100, features: ['hint-markers'] },
   { name: 'hint-look', budget: 200, features: ['hint-look'] },
   { name: 'hints', budget: 250, features: ['action-hints'] },
   // New for step 7 (owner card D3, 2026-12-09 05:04 UTC): the language a player picks, its words and its letters.

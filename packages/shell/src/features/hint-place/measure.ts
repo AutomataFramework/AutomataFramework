@@ -24,16 +24,17 @@ export function measure(box: HTMLElement): Measured {
     return { left: r.left - safe.left, top: r.top - safe.top, right: r.right - safe.left, bottom: r.bottom - safe.top }
   }
   const pads = [...shell.querySelectorAll<HTMLElement>('.touch .pad')]
-  const hop = box.querySelector<HTMLElement>('.hop')
-  const width = (name: string): number => box.querySelector<HTMLElement>(`.bar .${name}`)?.offsetWidth ?? 0
+  const hop = box.querySelector<HTMLElement>('.hold-size')
+  const width = (name: string): number =>
+    box.querySelector<HTMLElement>(`.bar .${name}`)?.getBoundingClientRect().width ?? 0
   return {
     safe,
     pads,
     controls: pads.map(boxOf),
     chips: [...shell.querySelectorAll('.hud .chip')].map(boxOf),
-    widths: [...box.querySelectorAll<HTMLElement>('.bar .act')].map((one) => one.offsetWidth),
+    widths: [...box.querySelectorAll<HTMLElement>('.bar .act')].map((one) => one.getBoundingClientRect().width),
     more: width('more'),
     next: width('next'),
-    hold: { width: hop?.offsetWidth ?? 0, height: hop?.offsetHeight ?? 0 },
+    hold: { width: hop?.getBoundingClientRect().width ?? 0, height: hop?.getBoundingClientRect().height ?? 0 },
   }
 }

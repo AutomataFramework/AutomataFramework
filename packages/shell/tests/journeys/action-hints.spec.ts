@@ -2,6 +2,7 @@
 // right by it) asks for a hint on every tick the square is in reach; the shell draws a marker over the thing and the
 // thing's actions as buttons by the right thumb. Built and shot on the small phone first (touch is first class).
 import { writeFileSync } from 'node:fs'
+import { checkBoard } from '../lib/hint-layout.ts'
 import type { Page } from '@playwright/test'
 import {
   changeFile,
@@ -599,21 +600,14 @@ for (const size of sizes)
               'the 212 px box: a small phone on its side',
             )
             const copy = await withUse(served.built)
-            // A count of hearts (criterion 12) where the test game's HUD leaves room. Its fixed slots meet each other on
-            // an upright small phone (older than this step; reported for a queue row): at Normal text top-right meets
-            // the top chip, so the count sits top-left; at Bigger text 2 the top chip moves down a row, and top-left,
-            // top-right and bottom all meet a chip or the stick, so there the count is left out and only the bar is
-            // measured.
-            const upright = size === 'own' && info.project.name === 'small-phone'
             const where = textSize === 2 ? 'top-right' : 'top-left'
-            if (!(upright && textSize === 2))
-              changeFile(copy.dir, 'screens/hud.json', (file) => ({
-                ...file,
-                items: [
-                  ...(file['items'] as unknown[]),
-                  { type: 'count', icon: 'heart', shows: 'game.score', of: 3, label: 'stars', where },
-                ],
-              }))
+            changeFile(copy.dir, 'screens/hud.json', (file) => ({
+              ...file,
+              items: [
+                ...(file['items'] as unknown[]),
+                { type: 'count', icon: 'heart', shows: 'game.score', of: 3, label: 'stars', where },
+              ],
+            }))
             try {
               if (size === 'sideways') await page.setViewportSize({ width: 640, height: 360 })
               await page.addInitScript(
@@ -638,18 +632,20 @@ for (const size of sizes)
             }
           })
 
-/** Hold chips drawn over a thing: a thing is drawn within 22 px of its marker's centre in the test game. */
+/** Check the three rectangles in the game picture, independently of their markers. */
 const holdsOnThings = (page: Page): Promise<number> =>
   page.evaluate(() => {
-    const hints = document.querySelector('.automata-shell .action-hints') as HTMLElement
-    const things = [...hints.querySelectorAll('.marker')].map((marker) => {
-      const box = marker.getBoundingClientRect()
-      const [x, y] = [box.left + box.width / 2, box.top + box.height / 2]
-      return { left: x - 22, top: y - 22, right: x + 22, bottom: y + 22 }
+    const { canvas, scale, view } = window['__automata'].view()
+    const things = [172, 200, 228].map((x) => {
+      const left = canvas.left + (x - 10 - view.left) * scale
+      const top = canvas.top + (170 - view.top) * scale
+      return { left, top, right: left + 20 * scale, bottom: top + 16 * scale }
     })
-    const chips = [...hints.querySelectorAll('.hop')].map((chip) => chip.getBoundingClientRect())
+    const chips = [...document.querySelectorAll('.action-hints .hop')].map((chip) => chip.getBoundingClientRect())
     return chips.filter((chip) =>
-      things.some((at) => chip.left < at.right && at.left < chip.right && chip.top < at.bottom && at.top < chip.bottom),
+      things.some(
+        (at) => Math.max(chip.left - at.right, at.left - chip.right, chip.top - at.bottom, at.top - chip.bottom) < 8,
+      ),
     ).length
   })
 
@@ -717,3 +713,43 @@ test('10a review I2: when the game fails in a tick, the error screen keeps Tab a
     await copy.close()
   }
 })
+
+for (const [width, height] of [
+  [360, 640],
+  [640, 183],
+  [640, 212],
+] as const)
+  for (const language of ['en', 'es'])
+    for (const textSize of [0, 2])
+      test(`10a HUD and Hold clearance at ${width} by ${height}, ${language}, text ${textSize}`, async ({
+        page,
+        served,
+      }, info) => {
+        const copy = await withUse(served.built)
+        try {
+          changeFile(copy.dir, 'screens/hud.json', (file) => ({
+            ...file,
+            items: [
+              { type: 'count', icon: 'heart', of: 3, shows: 'game.score', label: 'stars', where: 'top-left' },
+              { type: 'bar', shows: 'game.score', label: 'dash', where: 'top-left' },
+              { type: 'text', as: 'time', shows: 'game.ticksLeft', label: 'time', where: 'top' },
+            ],
+          }))
+          await page.setViewportSize({ width, height })
+          await keepSettings(page, { language, languagePicked: true, textSize })
+          await play(page, copy.url, '?helpersBoard')
+          await walk(page, 276, 254, 85)
+          await expect(markers(page)).toHaveCount(2)
+          await frames(page, 5)
+          const picture = await page.screenshot()
+          await info.attach('HUD and hints', { body: picture, contentType: 'image/png' })
+          if (process.env['B7_SHOTS'])
+            writeFileSync(
+              `${process.env['B7_SHOTS']}/${info.project.name}-${width}-${height}-${language}-${textSize}.png`,
+              picture,
+            )
+          await checkBoard(page, width, height, info.project.name !== 'computer', language, textSize)
+        } finally {
+          await copy.close()
+        }
+      })

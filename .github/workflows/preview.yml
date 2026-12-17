@@ -2,9 +2,8 @@
 # (`scripts/preview.ts`), uploaded to the `automata-framework-preview` Worker under the alias `pr-<number>`, and one
 # comment on the pull request with the link, updated on each push. The link is also at the top of the pull request,
 # in the run's summary and on its "View deployment" button. A merge to `main` deploys the Worker, so its own
-# link plays `main`. It is not part of `gate`, but the hooks refuse marking ready or merging a pull request whose text
-# has no workflow link line, so a failed preview blocks the merge: the session fixes the preview and reports it,
-# and never writes the line by hand.
+# link plays `main`. Check the protected link for the current commit before marking ready or merging.
+# If the preview fails, fix it and let the workflow write the link.
 #
 # A pull request from a fork gets no secret, so it gets no preview. The token is `CLOUDFLARE_API_TOKEN` (Workers edit),
 # given only to the two steps that talk to Cloudflare.
@@ -12,7 +11,7 @@ name: preview
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened]
   push:
     branches: [main]
 

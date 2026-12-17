@@ -1,0 +1,27 @@
+import { type Context, context } from '../context/context.ts'
+import type { Inputs, State } from '../game/game.ts'
+import { type Serialized, restoreState, serialize } from '../game/serialize.ts'
+
+/**
+ * The state at one tick (Memento), with what the inputs of the tick before left behind (`now` for `wasPressed`, the
+ * presses for `takePress`), so play goes on from it exactly as it went.
+ */
+export type Memento<GameState = unknown> = {
+  tick: number
+  state: Serialized<GameState>
+  now: Inputs
+  presses: Context['presses']
+}
+
+export const mementoOf = <GameState>(state: State<GameState>, own: Context): Memento<GameState> =>
+  structuredClone({ tick: state.tick, state: serialize(state), now: own.now, presses: own.presses })
+
+export function restoreMemento<GameState>(saved: Memento<GameState>): State<GameState> {
+  const copy = structuredClone(saved)
+  const back = restoreState(copy.state)
+  if (!back.ok) throw new Error(`A replay has a "${back.missing}" this game does not have.`)
+  const own = context()
+  own.now = copy.now
+  own.presses = copy.presses
+  return back.state
+}

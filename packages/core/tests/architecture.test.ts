@@ -21,6 +21,7 @@ const layers = [
   'hints',
   'cues',
   'rules',
+  'rollback',
 ]
 
 test('core: every import goes down the layers', () => {

@@ -29,6 +29,8 @@ const coreParts: Part[] = [
   { name: 'helpers', budget: 450, features: ['maths', 'timers', 'state-machine', 'hints'] },
   { name: 'rules', budget: 450, features: ['rules'] },
   { name: 'input', budget: 750, features: ['input'] },
+  { name: 'world', budget: 250, features: ['world'] },
+  { name: 'rollback', budget: 450, features: ['rollback'] },
   { name: 'rest', budget: 2100, features: [] },
 ]
 

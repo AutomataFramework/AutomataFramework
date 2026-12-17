@@ -1,19 +1,13 @@
 import { clamp } from '../maths/numbers.ts'
-import { type Context, context } from '../context/context.ts'
+import { context } from '../context/context.ts'
 import type { Game, Inputs, State } from '../game/game.ts'
-import { type Serialized, restoreState, serialize } from '../game/serialize.ts'
+import { type Memento, mementoOf, restoreMemento } from './memento.ts'
 import { hashState } from './hash.ts'
 import { type Runs, addingRuns, playRuns } from './plays.ts'
 
 // A Memento every 5 seconds of game time, and at most the last 10 minutes kept. The two numbers live here only.
 const mementoEvery = 300
 const mostTicks = 36_000
-
-/**
- * The state at one tick (Memento), with what the inputs of the tick before left behind (`now` for `wasPressed`, the
- * presses for `takePress`), so play goes on from it exactly as it went.
- */
-type Memento = { tick: number; state: Serialized<unknown>; now: Inputs; presses: Context['presses'] }
 
 /**
  * A round kept as events (event sourcing): parts that each begin with a Memento and hold the inputs played from it, in
@@ -27,9 +21,6 @@ export type Round = {
   end: { tick: number; hash: string } | null
   parts: { memento: Memento; runs: Runs }[]
 }
-
-const mementoOf = (state: State<unknown>, own: Context): Memento =>
-  structuredClone({ tick: state.tick, state: serialize(state), now: own.now, presses: own.presses })
 
 /**
  * Keeps the round that begins at `state` (a new game, a retry, a load): `note(inputs)` before each step, `stepped(state,
@@ -90,13 +81,9 @@ export function recordRound(
 export function seekRound<GameState>(game: Game<GameState>, round: Round, tick: number): State<GameState> {
   const wanted = clamp(Math.round(tick), round.first, round.last)
   const part = round.parts.findLast((one) => one.memento.tick <= wanted) as Round['parts'][number]
-  const back = restoreState(structuredClone(part.memento.state) as Serialized<GameState>)
-  // A round's own Memento was made by this game, so every kind of thing in it is known.
-  if (!back.ok) throw new Error(`A replay has a "${back.missing}" this game does not have.`)
+  const back = restoreMemento(part.memento as Memento<GameState>)
   const own = context()
-  own.now = structuredClone(part.memento.now)
-  own.presses = structuredClone(part.memento.presses)
-  const state = playRuns(game, back.state, part.runs, wanted - part.memento.tick)
+  const state = playRuns(game, back, part.runs, wanted - part.memento.tick)
   own.checkpoint = false
   own.slowMotion = 1
   return state

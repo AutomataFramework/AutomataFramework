@@ -32,6 +32,7 @@ const layers = [
   'frame-counter',
   'startup',
   'hud-count',
+  'clear-row',
   'hud',
   'live',
   'card-place',
@@ -41,6 +42,7 @@ const layers = [
   'hint-place',
   'hint-hold',
   'hint-list',
+  'hint-markers',
   'hint-look',
   'action-hints',
   'letters',
@@ -74,7 +76,7 @@ const layers = [
   'start',
 ]
 
-test('shell: every import goes down the layers: formats, words, bus, settings, theme, safe-box, touch-arcs, touch-places, graphics, page, top-bar, press-to-start, sound, remap, device, shows, access, modals, parts, error, loading, host, frame-counter, startup, hud-count, hud, live, card-place, live-card, controls-banner, strip, hint-place, hint-hold, hint-list, hint-look, action-hints, letters, languages, touch-controls, controls-screen, save-picture, saves-screen, fold, replay, film, screens, root, flow, next-episode, speed, round, preload, pointer, play, ask-first, screen-focus, navigate, debug-frame, debug-rows, debug, fit, watch, api, make-host, start', () => {
+test('shell: every import goes down the layers: formats, words, bus, settings, theme, safe-box, touch-arcs, touch-places, graphics, page, top-bar, press-to-start, sound, remap, device, shows, access, modals, parts, error, loading, host, frame-counter, startup, hud-count, clear-row, hud, live, card-place, live-card, controls-banner, strip, hint-place, hint-hold, hint-list, hint-markers, hint-look, action-hints, letters, languages, touch-controls, controls-screen, save-picture, saves-screen, fold, replay, film, screens, root, flow, next-episode, speed, round, preload, pointer, play, ask-first, screen-focus, navigate, debug-frame, debug-rows, debug, fit, watch, api, make-host, start', () => {
   expect(layerProblems(`${import.meta.dir}/../src`, layers)).toEqual([])
 })
 

@@ -118,8 +118,14 @@ const meeting = (rects: Rect[]): string[] =>
   rects.flatMap((one, index) =>
     rects
       .slice(index + 1)
+      // Controls are round: two meet when their circles do (the arc mockup).
       .filter(
-        (two) => Math.max(two.left - one.right, one.left - two.right, two.top - one.bottom, one.top - two.bottom) < 0,
+        (two) =>
+          Math.sqrt(
+            (one.left + one.width / 2 - two.left - two.width / 2) ** 2 +
+              (one.top + one.width / 2 - two.top - two.width / 2) ** 2,
+          ) <
+          (one.width + two.width) / 2,
       )
       .map(() => `${index} meets another`)
       .concat(one.width < 44 ? [`${index} is ${one.width} px`] : []),
@@ -146,25 +152,37 @@ async function helpWithButtons(page: Page): Promise<void> {
   await reopened(page)
 }
 
-test('six buttons with Help with buttons: none meet upright or in the 212 px box; sideways the main is 120 px, the others 100; off puts them back', async ({
+// Each control's width: Help with buttons may draw it bigger, never smaller.
+const widths = (controls: { width: number }[]) => controls.map((one) => Math.round(one.width))
+const noneSmaller = (now: { width: number }[], first: { width: number }[]) =>
+  widths(now).filter((width, at) => width < (widths(first)[at] ?? 0))
+
+test('six buttons with Help with buttons: none meet or shrink upright or in the 212 px box; sideways the main is 120 px, the others 100; off puts them back', async ({
   page,
   served,
 }) => {
   const copy = await withSixButtons(served.built)
   const box = await framed(served.built, { controlsBanner: true, topBar: {} }, { start: 'own', actions: sixButtons })
   try {
-    await page.setViewportSize({ width: 640, height: 360 })
+    await page.setViewportSize({ width: 360, height: 640 })
     await open(page, copy.url, '?touch')
+    const uprightBefore = await inPlay(page)
+    await page.setViewportSize({ width: 640, height: 360 })
+    await page.reload()
+    await reopened(page)
     const before = await inPlay(page)
     await helpWithButtons(page)
     const sideways = await inPlay(page)
     expect(meeting(sideways)).toEqual([])
-    expect(sideways.slice(1).map((one) => Math.round(one.width))).toEqual([120, 100, 100, 100, 100, 100])
+    // The arc drawn at the biggest size (the bigger-size mockup).
+    expect(widths(sideways.slice(1))).toEqual([120, 100, 100, 100, 100, 100])
 
     await page.setViewportSize({ width: 360, height: 640 })
     await page.reload()
     await reopened(page)
-    expect(meeting(await inPlay(page))).toEqual([])
+    const upright = await inPlay(page)
+    expect(meeting(upright)).toEqual([])
+    expect(noneSmaller(upright, uprightBefore)).toEqual([])
 
     // Turned off, every control is back where and how big it was.
     await page.setViewportSize({ width: 640, height: 360 })
@@ -183,7 +201,7 @@ test('six buttons with Help with buttons: none meet upright or in the 212 px box
 
 // Critic C, I1 (criterion 16): in the 212 px box with Help with buttons on, the layout is shown a size smaller than it
 // is kept. In the editor a dragged button is still drawn under the finger, and a move button still moves it 8 px.
-test('six buttons with Help with buttons in the 212 px box, shown smaller: a dragged Dash is drawn under the finger; Right moves it 8 px', async ({
+test('six buttons with Help with buttons in the 212 px box, shown smaller: a dragged Run is drawn under the finger; Right moves it 8 px', async ({
   page,
   served,
 }) => {
@@ -196,15 +214,16 @@ test('six buttons with Help with buttons in the 212 px box, shown smaller: a dra
       for (const e of ['skip', 'settings', 'controls', 'move-controls']) window['__automata'].send(e)
     })
     await screenIs(page, 'move-controls')
-    const dash = page.locator('button.pad').nth(3)
-    const width = async (): Promise<number> => Math.round((await dash.boundingBox())?.width ?? 0)
+    // Run, low on the arc: in this short box the editor's panel lies over the arc's upper buttons.
+    const run = page.locator('button.pad').nth(2)
+    const width = async (): Promise<number> => Math.round((await run.boundingBox())?.width ?? 0)
     const middle = async (): Promise<[number, number]> => {
-      const at = (await dash.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 }
+      const at = (await run.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 }
       return [at.x + at.width / 2, at.y + at.height / 2]
     }
-    // Shown a size smaller than kept (1.25, 100 px): the box holds the grown layout only a size down.
-    const [, , , keptDash] = (await keptSettings(page)).touch as { size: number }[]
-    expect([keptDash?.size, await width()]).toEqual([1.25, 80])
+    // Shown smaller than kept (1.25, 100 px): the box holds the grown arc only at the first sizes (Run 60 px).
+    const [, , keptRun] = (await keptSettings(page)).touch as { size: number }[]
+    expect([keptRun?.size, await width()]).toEqual([1.25, 60])
     // Dragged one grid step to the right: drawn where the finger let go, at whatever size the layout is shown then.
     const [fromX, fromY] = await middle()
     const [toX, toY] = [fromX + 8, fromY]

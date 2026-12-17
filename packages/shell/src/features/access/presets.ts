@@ -8,7 +8,7 @@ import {
   fitsSetting,
   touchSizes,
 } from '../settings/settings.ts'
-import { grown, sizeLevel } from '../touch-places/places.ts'
+import { arcLevel, firstPlaces, grown, sizeLevel, touchActions } from '../touch-places/places.ts'
 
 /**
  * What a preset needs to know: the settings now, the ones a first visit starts with, the actions, the controls, and
@@ -23,9 +23,15 @@ type Part = {
   put(settings: Settings, value: unknown): Partial<Settings>
 }
 
-/** The layout grown as one until its biggest control is the biggest size: the others grow as many levels. */
-const biggest = (places: TouchPlace[]): TouchPlace[] =>
-  grown(places, touchSizes.length - 1 - Math.max(0, ...places.map((place) => sizeLevel(place))))
+/**
+ * The biggest layout: an arc as drawn becomes the arc drawn at the biggest size (each box shape draws its own); a
+ * layout a player made grows as one until its biggest control is the biggest size.
+ */
+function biggest(places: TouchPlace[], actions: Action[]): TouchPlace[] {
+  const onTouch = touchActions(actions)
+  if (arcLevel(onTouch, places) !== undefined) return firstPlaces(onTouch, 'sideways', 2)
+  return grown(places, touchSizes.length - 1 - Math.max(0, ...places.map((place) => sizeLevel(place))))
+}
 const max = (a: number, b: number): number => (a > b ? a : b)
 
 /** A setting a preset sets on its own. */
@@ -59,7 +65,7 @@ const presets: Record<PresetName, Part[]> = {
     plain('readableFont', ({ now, readable }) => readable || now.readableFont),
   ],
   hearing: [plain('captions', () => true)],
-  buttons: [tap, plain('touch', ({ places }) => biggest(places))],
+  buttons: [tap, plain('touch', ({ places, actions }) => biggest(places, actions))],
 }
 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)

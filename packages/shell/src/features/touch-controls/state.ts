@@ -42,8 +42,9 @@ export function createTouchState(
   const upright = atom(portrait?.matches === true)
   portrait?.addEventListener?.('change', (event) => upright.set(event.matches))
   const box = computed(safeBox, ({ width, height }): Box => ({ width, height }))
-  const shape = computed([upright, box], (isUpright, { height }): BoxShape =>
-    isUpright ? 'upright' : height > 0 && height <= 260 ? 'short' : 'sideways',
+  // A tablet held upright has the room a sideways phone has, so its arc grows the same way (the bigger-size mockup).
+  const shape = computed([upright, box], (isUpright, { width, height }): BoxShape =>
+    isUpright && width < 500 ? 'upright' : height > 0 && height <= 260 ? 'short' : 'sideways',
   )
   const draft = createDraft<Kept>(
     () => ({ touch: settings.get('touch'), tap: settings.get('bindings')[0]?.tap ?? [] }),

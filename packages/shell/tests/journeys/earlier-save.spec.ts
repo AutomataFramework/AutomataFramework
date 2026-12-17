@@ -23,8 +23,10 @@ import {
 const old = JSON.parse(
   readFileSync(new URL('../fixtures/saves/test-game-version-1.json', import.meta.url), 'utf8'),
 ) as Record<string, unknown> & { state: { game: Record<string, unknown> } }
-const earlierAt = Date.now() - 5 * 60_000
-/** The save before the newest: a good one, with its own stars, made five minutes ago. */
+/** Today's first moment: both saves stay on today, so the card reads "Saved Today" just after midnight too. */
+const todayStarts = new Date().setHours(0, 0, 0, 0)
+const earlierAt = Math.max(Date.now() - 5 * 60_000, todayStarts)
+/** The save before the newest: a good one, with its own stars, made five minutes ago (or at midnight, if sooner). */
 const earlierText = JSON.stringify({
   ...old,
   id: 'test-game-auto',
@@ -32,7 +34,11 @@ const earlierText = JSON.stringify({
   state: { ...old.state, game: { ...old.state.game, score: 2 } },
 })
 /** The newest save, half-written: the page closed while it was being kept. */
-const newerText = JSON.stringify({ ...old, savedAt: Date.now() - 60_000, state: { ...old.state, game: { score: 3 } } })
+const newerText = JSON.stringify({
+  ...old,
+  savedAt: Math.max(Date.now() - 60_000, earlierAt + 1),
+  state: { ...old.state, game: { score: 3 } },
+})
 const damagedText = newerText.slice(0, Math.floor(newerText.length / 2))
 const key = (slot: string) => `automata:test-game:save:${slot}`
 

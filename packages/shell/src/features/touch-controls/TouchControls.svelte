@@ -58,6 +58,8 @@
     }
   })
   const strength = $derived(strengthOf($settings.touchOpacity / 100, faded ? fadeAfterMs : 0, editing))
+  // The first button is the main one: drawn lighter, as the arc mockup draws it.
+  const main = $derived($touchDrawn.findIndex((one) => one.kind === 'button'))
   $effect(() => {
     if (box) fadeTo(box, strength)
   })
@@ -188,6 +190,7 @@
     {@const push = pushes[control.action] ?? [0, 0]}
     <button
       class="pad {control.kind}"
+      class:main={index === main}
       class:picked={editing && index === $touchPick}
       tabindex={editing ? 0 : -1}
       aria-label={$t(control.label)}

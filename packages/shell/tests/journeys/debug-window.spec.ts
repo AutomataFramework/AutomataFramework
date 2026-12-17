@@ -204,11 +204,14 @@ test('22: the Speed line, set on the menu, runs the round at 25% and puts it bac
   await withDebug(page, game)
   await unfold(page)
   await setSpeedOnMenu(page, 25)
-  expect(await firstLine(page)).toMatch(/^speed 2[2-8]%$/)
+  const line = await firstLine(page)
+  expect(line).toMatch(/^speed 2[2-8]%$/)
+  // The slider lands anywhere from 22% to 28%, so the rate wanted is the speed the line shows, not 25% of 60.
+  const wanted = (60 * Number(line.replace(/\D/g, ''))) / 100
   await send(page, 'new-game')
   await screenIs(page, 'play')
-  // 30 in 2 s is 15 a second; read over 2 s, where one tick more or less is still inside the band.
-  expect(Math.abs((await ticksPerSecond(page, 2000)) - 15)).toBeLessThanOrEqual(3)
+  // Read over 2 s, where one tick more or less is still inside the band.
+  expect(Math.abs((await ticksPerSecond(page, 2000)) - wanted)).toBeLessThanOrEqual(3)
   await press(page, (await at(page, 'Normal'))?.x ?? 0, (await at(page, 'Normal'))?.y ?? 0)
   expect(await firstLine(page)).toMatch(/^fps /)
   expect(Math.abs((await ticksPerSecond(page, 1000)) - 60)).toBeLessThanOrEqual(12)

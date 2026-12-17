@@ -149,23 +149,28 @@
   align-items: center;
   justify-content: center;
 }
-.automata-shell button.pad.stick {
+/* The stick and the buttons are see-through rings, so the game shows through (the arc mockup); the main one lighter. */
+.automata-shell button.pad.stick,
+.automata-shell button.pad.button {
   background: rgba(0, 0, 0, 0.32);
-  border: 2px solid rgba(255, 255, 255, 0.55);
+  border: 2px solid rgba(255, 255, 255, 0.75);
 }
 .automata-shell button.pad.stick b {
   display: block;
-  width: 44px;
-  height: 44px;
+  width: 44%;
+  height: 44%;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.55);
 }
 .automata-shell button.pad.button {
-  background: rgba(255, 255, 255, 0.85);
-  color: #111;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
   font-weight: 700;
   font-size: 1.3em;
-  border: 2px solid rgba(0, 0, 0, 0.5);
+}
+.automata-shell button.pad.button.main {
+  background: rgba(255, 255, 255, 0.26);
+  border-width: 3px;
 }
 /* A button's whole word, when it fits inside the ring, is drawn smaller than a lone letter and never wraps. */
 .automata-shell button.pad.button span {

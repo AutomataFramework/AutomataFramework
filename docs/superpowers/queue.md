@@ -2,18 +2,22 @@
 
 This file on Framework’s main branch sets the order and status across repositories. Update it when a step changes. Keep individual tasks, dependencies, tests and review results in the [roadmap details](roadmap-details.md).
 
-**Now** — Simplify the workflow, continuous integration and roadmap. Then finish the old pull requests and branch cleanup. Check each repository has only `main` and no open pull requests before resuming product work.
+**Now** — Before resuming game helpers, check once that Framework, Examples, Editors and Site each have only `main` and no open pull requests. Once cleanup is complete, move to the preview check below.
 
 **Approved** — Core steps 1 through 10 and screen fill (10c). The [approval record](history.md) and [core rows](roadmap-details.md#core) retain earlier reviews and open follow-ups. The core examples are still in preview.
 
 ## Order after cleanup
 
-1. **[10a — Game helpers](roadmap-details.md#game-helpers)** is partly built. Wait for the owner to approve the postponed mockup at real device sizes before finishing the interface and Little helpers example. Examples #101 closed unmerged. Resume from the saved work at `d205d6d`. Finish the event rules, Site page, tests and owner walk. Track the [10c follow-ups](roadmap-details.md#screen-fill). Examples #105 merged the controls strip and full-screen update for One more episode at `preview.230.sha-ad3360d`. After Framework #249 and #250 land, refresh the Examples preview for the arc and notice pages and check both pane examples.
+**Before 10a** — Once a published Framework preview contains both the touch button arc (#249) and the full-screen notices (#250), update the Examples pin to that version. Check both panes in Change it live and One more episode. Verify the layout upright and sideways and keep the controls strip visible in full screen. See the [screen fill follow-ups](roadmap-details.md#screen-fill).
+
+1. **[10a — Game helpers](roadmap-details.md#game-helpers)** is partly built. The remaining UI and Little helpers are paused until the owner approves the postponed mockup at real device sizes. Examples #101 closed unmerged. Resume from its saved head `d205d6d`. Finish the event rules, Site page, tests and owner walk.
 2. **[10b — Multiplayer](roadmap-details.md#multiplayer)** starts after 10a. Finish local join and play first, then online rooms with Colyseus and deterministic rollback. Show each in a public example. Ask the owner before spending money.
 3. **[CG — Publish the core examples](roadmap-details.md#core-launch)** together only after the core reviews and approvals are complete, `10-skills` and `10-safe` have merged, and the owner explicitly approves deployment.
 4. **[14 → 14a → 14b — Game systems](roadmap-details.md#game-systems)** follow the live core launch. Build interactions and fair play, then menus and game screens, then story. Give each feature a playable example.
 5. **[Pre-15 — Audit](roadmap-details.md#3d)** follows 14b. Review the 3D design and record which findings must be fixed before each step. Keep private implementation details out of public findings.
 6. **[15 onward — 3D](roadmap-details.md#3d)** starts with smooth drawing (8-i), rendering and scenes. The scene format (15-scene) requires both Pre-15 and [9-data](roadmap-details.md#core). Add figures, physics, worlds, cameras and cutscenes in order. Build the public test game last (21). [Later work](roadmap-details.md#after-3d) stays separate.
+
+<a name="2d-batch-pre-11-to-13a-and-14c-parked"></a>
 
 The [2D roadmap](roadmap-details.md#2d-archive) is historical. Leave existing packages in place. Dormant 2D examples require no work and block no step.
 
@@ -33,6 +37,8 @@ From step 15, alternate between a real private game and its editor tools. Keep t
 The game never needs an editor package or an editor build step.
 
 Framework owns the public API, versioned JSON, runtime behavior, saves and replay. Run identical inputs through code alone, hand-written JSON and, when available, editor output. Compare behavior after save, reload and replay. Editors own selection, controls, undo and draft recovery. Use TOML only for local editor settings.
+
+<a name="stage-2-editor-foundations"></a>
 
 Before World ships, pass the [S2-world checks](roadmap-details.md#world) on one 3D scene shared by plan, 3D and camera views. Design editing for touch on landscape tablets first and for computers. Landscape phones are optional for editing. Allow free placement and show measured gaps without automatic snapping.
 

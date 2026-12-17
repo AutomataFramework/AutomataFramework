@@ -1,9 +1,14 @@
 // Where a control the layout editor moves is kept, so it is drawn where the finger put it (critic C's I1, criterion 16).
 import { distance2D } from '@automataframework/core'
 import type { TouchPlace } from '../settings/settings.ts'
-import { type Box, type Placed, drawnBox, gridPx, moved, pauseOf, shown } from '../touch-places/places.ts'
+import { type Box, type Placed, drawnBox, gridPx, moved, pauseOf, scaleBetween, shown } from '../touch-places/places.ts'
 
-const biggest = (all: Placed[]): number => Math.max(...all.map((one) => one.place.size))
+/** How many times its distances a layout is drawn: as `grown` scales them. */
+const scaled = (drawn: Placed[], all: Placed[]): number =>
+  scaleBetween(
+    all.map((one) => one.place),
+    drawn.map((one) => one.place),
+  )
 
 /**
  * Where control `index` is kept so it is drawn with its middle at `x`, `y`: as far again as the layout is shown smaller
@@ -19,7 +24,7 @@ export function dropped(controls: Placed[], index: number, x: number, y: number,
     return {
       all,
       far: distance2D({ x: (left + right) / 2, y: (top + bottom) / 2 }, { x, y }),
-      by: biggest(drawn) / biggest(all),
+      by: scaled(drawn, all),
     }
   }
   let [best, by] = [looked(at(1)), looked(controls).by]

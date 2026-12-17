@@ -853,8 +853,9 @@ for (const size of [framedBox, uprightPicture])
 // the side column). One that fits still shows: the first case is the guard that the fix does not hide it everywhere.
 const popupCases: { name: string; size: Size; language: 'en' | 'es'; big: boolean; six: boolean; shows: boolean }[] = [
   { name: 'a 640 by 360 phone, one button', size: sidewaysPlain, language: 'en', big: false, six: false, shows: true },
-  { name: 'a 640 by 360 phone, six buttons', size: sidewaysPlain, language: 'es', big: true, six: true, shows: false },
-  { name: 'a 360 by 640 phone, six buttons', size: upright, language: 'en', big: true, six: true, shows: false },
+  // The arc (the arc mockup) leaves the pop-up room beside six buttons: it shows, meeting nothing.
+  { name: 'a 640 by 360 phone, six buttons', size: sidewaysPlain, language: 'es', big: true, six: true, shows: true },
+  { name: 'a 360 by 640 phone, six buttons', size: upright, language: 'en', big: true, six: true, shows: true },
   {
     name: "the example's framed 212 px box, one button",
     size: framedBox,

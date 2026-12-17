@@ -44,14 +44,15 @@ test('drawn smaller, a control dropped anywhere clear of the others is drawn wit
 })
 
 test('drawn smaller, a move button moves the drawn control 8 px', () => {
+  // The main button: 30 px of room all round it in the arc, so an 8 px push meets nothing.
   for (const [dx, dy] of [
     [8, 0],
     [-8, 0],
     [0, 8],
     [0, -8],
   ] as const) {
-    const [fromX, fromY] = drawnAt(kept, 2)
-    const [toX, toY] = drawnAt(changed(2, dropped(kept, 2, fromX + dx, fromY + dy, box, 1)), 2)
+    const [fromX, fromY] = drawnAt(kept, 1)
+    const [toX, toY] = drawnAt(changed(1, dropped(kept, 1, fromX + dx, fromY + dy, box, 1)), 1)
     expect([Math.round(toX - fromX) || 0, Math.round(toY - fromY) || 0]).toEqual([dx, dy])
   }
 })

@@ -1,6 +1,8 @@
 // The test game run the way a person making a game runs it, `npm run dev` (Vite's dev server), on a copy of its folder
 // so a journey can change its files. The packages are read from their source, as `buildGame` reads them.
 import { cpSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { createServer as createHttpServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
@@ -22,6 +24,11 @@ export async function devGame(): Promise<{ dir: string; url: string; close(): Pr
   mkdirSync(copies, { recursive: true })
   const dir = mkdtempSync(join(copies, 'live-game-'))
   cpSync(gameDir, dir, { recursive: true, filter: (path) => !path.includes('node_modules') })
+  // The page's server is bound here, on a port the system gives at once. Vite's own `port: 0` first asks the system for
+  // a free port, lets it go and binds it a moment later, and another worker can take it in that moment
+  // (docs/superpowers/flaky/2026-12-17-live-content-port-taken.md). Vite answers pages and live updates through it.
+  const page = createHttpServer()
+  await new Promise<void>((resolve) => page.listen(0, '127.0.0.1', resolve))
   const server = await createServer({
     root: dir,
     configFile: false,
@@ -39,15 +46,17 @@ export async function devGame(): Promise<{ dir: string; url: string; close(): Pr
     },
     // The debug library's stand-in loaders are aliases, which the dependency optimizer does not apply: it is left out.
     optimizeDeps: { exclude: ['@mori2003/jsimgui'] },
-    server: { host: '127.0.0.1', port: 0, strictPort: false },
+    server: { middlewareMode: true, hmr: { server: page } },
+    appType: 'spa',
   })
-  await server.listen()
-  const url = server.resolvedUrls?.local[0] ?? ''
+  page.on('request', server.middlewares)
+  const url = `http://127.0.0.1:${(page.address() as AddressInfo).port}/`
   return {
     dir,
     url,
     close: async () => {
       await server.close()
+      await new Promise<void>((resolve) => page.close(() => resolve()))
       rmSync(dir, { recursive: true, force: true })
     },
   }

@@ -8,7 +8,7 @@ This file on Framework’s main branch sets the order and status across reposito
 
 ## Order after cleanup
 
-**Before 10a** — Once a published Framework preview contains both the touch button arc (#249) and the full-screen notices (#250), update the Examples pin to that version. Check both panes in Change it live and One more episode. Verify the layout upright and sideways and keep the controls strip visible in full screen. See the [screen fill follow-ups](roadmap-details.md#screen-fill).
+**Before 10a** — The touch button arc (#249) and full-screen notices (#250) have merged. The Examples upgrade is pending. Wait for a published Framework preview containing both changes, then pin Examples to that version. Check both panes in Change it live and One more episode. Verify the layout upright and sideways and keep the controls strip visible in full screen. See the [screen fill follow-ups](roadmap-details.md#screen-fill).
 
 1. **[10a — Game helpers](roadmap-details.md#game-helpers)** is partly built. The remaining UI and Little helpers are paused until the owner approves the postponed mockup at real device sizes. Examples #101 closed unmerged. Resume from its saved head `d205d6d`. Finish the event rules, Site page, tests and owner walk.
 2. **[10b — Multiplayer](roadmap-details.md#multiplayer)** starts after 10a. Finish local join and play first, then online rooms with Colyseus and deterministic rollback. Show each in a public example. Ask the owner before spending money.

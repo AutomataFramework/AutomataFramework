@@ -22,6 +22,8 @@ export const parts: Part[] = [
   { name: 'look', budget: 550, features: ['theme'] },
   // New for step 10c (spec "The shell's parts"): the one safe box every part a player reads or presses sits in.
   { name: 'safe-box', budget: 100, features: ['safe-box'] },
+  // Split out of `touch-places` for the arc's bigger sizes (split, never raise): the drawn layouts per box and size.
+  { name: 'touch-arcs', budget: 100, features: ['touch-arcs'] },
   // New for step 10c (spec "The shell's parts"): where the touch controls sit, measured from the safe box's corners,
   // moved out of `touch`, which would not hold the change. Low in the list, so `access`'s "Help with buttons" may use it.
   { name: 'touch-places', budget: 200, features: ['touch-places'] },

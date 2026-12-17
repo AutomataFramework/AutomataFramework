@@ -1,7 +1,7 @@
 # Working in Framework
 
 Use the [queue](docs/superpowers/queue.md) for order and status and the linked roadmap rows for requirements.
-Previous plans, audits and decisions record their original context.
+Follow [owner rules](docs/superpowers/owner-rules.md) unless a later decision supersedes them.
 
 - Agree on observable results. Trace callers, test the change and review the diff. Use full words in names.
   Ask before changing product direction, UI mockups, dependencies, workflow, protections or approved golden pictures.

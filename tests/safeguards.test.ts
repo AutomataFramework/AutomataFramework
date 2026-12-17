@@ -49,6 +49,9 @@ function run(input: unknown, tool = 'Bash') {
 const commit = "git commit -m 'Change' -m 'Checked: tests'"
 test.each([
   commit,
+  'git log "$branch" --grep commit',
+  'git -C "$directory" log "$branch" --grep push',
+  'gh api -X GET repos/org/repo/pulls -f head="$branch"',
   "git commit -F - <<'EOF'\nChange\nChecked: tests\nEOF",
   'gh pr view "$number"',
   'gh api "repos/org/repo/pulls/$number"',
@@ -80,6 +83,14 @@ test.each([
   'git push origin main',
   'git push origin HEAD:heads/main',
   'git push origin heads/main',
+  'git -C work "$command" origin main',
+  'git -C work push origin "$branch"',
+  'gh api repos/org/repo/pulls -f head="$branch"',
+  'gh api -X GET repos/org/repo/pulls -f head=$branch',
+  'gh api -X GET repos/org/repo/pulls --unknown "$branch"',
+  'gh api -X GET repos/org/repo/pulls --unknown',
+  'gh api -X GET graphql -f query="$query"',
+  'gh pr merge 1 --merge --unknown',
   'gh pr merge "$number" --merge',
   'gh api "repos/org/repo/pulls/$number" -X PATCH',
   'gh api repos/org/repo/pulls/1 -X "$method"',
@@ -142,4 +153,15 @@ test('body edits preserve the generated link and read the right repository', () 
   expect(run(`gh pr edit 1 -b '${linked.replace('preview', 'other')}'`)).toBe(2)
   expect(run(`gh pr edit -R org/project --title 'Title' 4 -b '${credit}'`)).toBe(0)
   expect(run({ pullNumber: 1, body: credit }, 'mcp__github__update_pull_request')).toBe(2)
+})
+
+test('only body edits need a readable preview description', () => {
+  const update = 'mcp__github__update_pull_request'
+  expect(run('gh pr edit 3 --title Title')).toBe(0)
+  expect(run({ pullNumber: 3, title: 'Title' }, update)).toBe(0)
+  expect(run(`gh pr edit 3 --body='${credit}'`)).toBe(2)
+  expect(run(`gh pr edit 2 -F - <<'EOF'\n${credit}\nEOF`)).toBe(0)
+  expect(run({ pullNumber: 3, body: credit }, update)).toBe(2)
+  expect(run({ pullNumber: 1, body: linked }, update)).toBe(0)
+  expect(run({ owner: 'org', repo: 'project', pull_number: 4, body: credit }, update)).toBe(0)
 })

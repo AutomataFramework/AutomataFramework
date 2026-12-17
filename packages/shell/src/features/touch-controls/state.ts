@@ -2,6 +2,7 @@ import type { Action, Bindings } from '@automataframework/core'
 import { type ReadableAtom, atom, computed } from 'nanostores'
 import type { Device } from '../device/device.ts'
 import type { Settings, TouchPlace } from '../settings/settings.ts'
+import { shortBoxHeight } from '../touch-arcs/arcs.ts'
 import {
   type Box,
   type BoxShape,
@@ -44,7 +45,7 @@ export function createTouchState(
   const box = computed(safeBox, ({ width, height }): Box => ({ width, height }))
   // A tablet held upright has the room a sideways phone has, so its arc grows the same way (the bigger-size mockup).
   const shape = computed([upright, box], (isUpright, { width, height }): BoxShape =>
-    isUpright && width < 500 ? 'upright' : height > 0 && height <= 260 ? 'short' : 'sideways',
+    isUpright && width < 500 ? 'upright' : height > 0 && height <= shortBoxHeight ? 'short' : 'sideways',
   )
   const draft = createDraft<Kept>(
     () => ({ touch: settings.get('touch'), tap: settings.get('bindings')[0]?.tap ?? [] }),

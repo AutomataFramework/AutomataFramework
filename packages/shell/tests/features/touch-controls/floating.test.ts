@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { stickPlace, stickTakes } from '../../../src/features/touch-controls/floating.ts'
+import { nearbyControl, stickPlace, stickTakes } from '../../../src/features/touch-controls/floating.ts'
 
 // A sideways small phone's box: the stick's home low on the left, Jump low on the right.
 const box = { width: 667, height: 375 }
@@ -26,6 +26,22 @@ test('the stick never takes a finger in a control’s ring, or outside the box',
   expect(stickTakes([100, 200], box, home, [home])).toBe(false)
   expect(stickTakes([-5, 150], box, home, [home])).toBe(false)
   expect(stickTakes([200, 380], box, home, [home])).toBe(false)
+})
+
+test('40 px off home floats in a short picture but stays a near miss in a larger box', () => {
+  const picture = { width: 360, height: 202 }
+  const stick = { x: 66, y: 138, radius: 39 }
+  const thumb: [number, number] = [66, 98]
+  expect(stickTakes(thumb, picture, stick, [stick])).toBe(true)
+  expect(stickTakes(thumb, box, stick, [stick])).toBe(false)
+  expect(stickTakes([66, 99], picture, stick, [stick])).toBe(false)
+  expect(stickTakes([66, 138], picture, stick, [stick])).toBe(false)
+  // Even on the stick's half a button keeps its full near-miss ring.
+  const button = { x: 126, y: 98, radius: 30 }
+  expect(stickTakes(thumb, picture, stick, [stick, button])).toBe(false)
+  expect(nearbyControl(thumb, picture, [stick, button], stick)).toBe(1)
+  expect(nearbyControl(thumb, picture, [stick, button])).toBe(0)
+  expect(stickTakes([181, 98], picture, stick, [stick])).toBe(false)
 })
 
 test('the stick comes under the finger, kept whole inside the box at each corner', () => {

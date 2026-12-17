@@ -5,9 +5,9 @@
   import type { Host } from '../host/host.ts'
   import { easeOf, fadeTo } from '../theme/moves.ts'
   import { fadeAfterMs, strengthOf } from './fade.ts'
-  import { stickPlace, stickTakes } from './floating.ts'
+  import { nearbyControl, stickPlace, stickTakes } from './floating.ts'
   import { pxOf, sizeLevel } from '../touch-places/places.ts'
-  import { type Spot, controlMeant } from '../touch-places/nearest.ts'
+  import type { Spot } from '../touch-places/nearest.ts'
   import { stickPush } from '../touch-places/push.ts'
   import { wordOrLetter } from './word.ts'
 
@@ -110,23 +110,25 @@
     y: r.top + r.height / 2 - from.top,
     radius: r.width / 2,
   })
-  // A finger that lands on no control and on nothing else a person can press: a near miss presses the control it
-  // meant; else a floating stick comes under it on its half. Handled here, it is not also the game's picture finger.
+  // Chromium can send a touch just outside the stick to its button. Check where the finger actually landed.
   function landed(event: PointerEvent): void {
-    const target = event.target instanceof Element ? event.target : null
-    if (editing || !box || event.pointerType !== 'touch' || target?.closest(pressable)) return
+    const pressed = event.target instanceof Element ? event.target.closest(pressable) : null
+    if (editing || !box || event.pointerType !== 'touch' || (pressed && !pressed.matches('button.pad.stick'))) return
     const r = box.getBoundingClientRect()
     const point: [number, number] = [event.clientX - r.left, event.clientY - r.top]
     if (point[0] < 0 || point[1] < 0 || point[0] > r.width || point[1] > r.height) return
     const all = pads().map((pad) => middleOf(pad.getBoundingClientRect(), r))
     const controls = host.touchControls.get()
     const at = controls.findIndex((control) => control.kind === 'stick')
-    const meant = controlMeant(point, all) ?? -1
-    const home = all[at]
-    const floats = meant < 0 && host.touchStick === 'floating' && home !== undefined && stickTakes(point, r, home, all)
-    const control = controls[floats ? at : meant]
-    if (!control) return
+    const home = host.touchStick === 'floating' ? all[at] : undefined
+    const floats = home && stickTakes(point, r, home, all)
+    const control = controls[floats ? at : (nearbyControl(point, r, all, home) ?? -1)]
+    if (!control || (pressed && !floats && control.kind === 'stick')) return
     event.preventDefault()
+    if (pressed) {
+      event.stopPropagation()
+      if (pressed.hasPointerCapture(event.pointerId)) box.setPointerCapture(event.pointerId)
+    }
     if (floats && home) floatAt = stickPlace(point, r, home.radius)
     followed.set(event.pointerId, control)
     holding.set(control.action, control.kind)

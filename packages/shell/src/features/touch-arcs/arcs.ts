@@ -3,6 +3,7 @@
 
 /** A box held upright, one held sideways, and a sideways box 260 px tall or less (an example's frame on a phone). */
 export type BoxShape = 'upright' | 'sideways' | 'short'
+export const shortBoxHeight = 260
 /**
  * The arc, in px from the safe box's bottom right corner: the main button's middle, the inner and outer rings' radii,
  * and the inner ring's first and last angle, in degrees up from straight left.

@@ -88,6 +88,7 @@ export function createApi<GameState>(own: Context, feed: ReturnType<typeof creat
     debug: null as null | {
       lines(): string[]
       at(label: string): { x: number; y: number } | undefined
+      rules(): string[]
       changes(): { rows: string[]; picked: string[] }
     },
   }

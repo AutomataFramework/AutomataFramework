@@ -2,6 +2,7 @@ import type { Context } from './features/context/context.ts'
 import { type Content, type LoadOptions, type Read, loadGame as loadWith } from './features/content/load.ts'
 import { episodesSchema } from './features/episodes/episodes.ts'
 import { controlsSchema } from './features/input/controls.ts'
+import { rulesSchema } from './features/rules/schema.ts'
 import type { Result } from './lib/result.ts'
 
 export type { Game, Inputs, Player, PlayerInput, Start, State } from './features/game/game.ts'
@@ -44,6 +45,23 @@ export { entitiesOf, entityCounts, restore, snapshot } from './features/world/sn
 export type { Entities } from './features/world/snapshot.ts'
 // The ECS types a game's code names, so it needs no import of its own from Koota.
 export type { Entity, Trait, World } from 'koota'
+export { rulesSchema }
+export { parseJson } from './features/content/locate.ts'
+export type { Rule, RuleAction, RuleCondition, RulesFile } from './features/rules/schema.ts'
+export { clearFiredRules, createRuleManager, firedRules } from './features/rules/manager.ts'
+export type { FiredRule, RuleEvent, RuleOptions } from './features/rules/manager.ts'
+export type { RuleMemory } from './features/rules/memory.ts'
+export {
+  addItem,
+  addQuality,
+  createRuleMemory,
+  flagOf,
+  itemCountOf,
+  qualityOf,
+  removeItem,
+  setFlag,
+  setQuality,
+} from './features/rules/memory.ts'
 export type { Kind, Kinds } from './features/content/kinds.ts'
 export {
   checkFile,
@@ -56,7 +74,7 @@ export {
 export type { Content, Entry, LoadOptions, Read } from './features/content/load.ts'
 
 /** Core's own kinds of content file (a plain list, kept here, above the features they belong to). */
-export const coreKinds = { controls: controlsSchema, episodes: episodesSchema }
+export const coreKinds = { controls: controlsSchema, episodes: episodesSchema, rules: rulesSchema }
 
 /**
  * Reads a game's files, checking core's own kinds, the caller's (`kinds`, such as the shell's) and the game's own

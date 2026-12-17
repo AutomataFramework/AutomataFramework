@@ -53,6 +53,12 @@ test('the main entry loads and plays in plain Node', () => {
     let state = core.newState(game, { players: 1, seed: 1 })
     state = core.step(game, state, [{ down: [], sticks: {} }])
     core.playSound('x')
+    const rules = core.createRuleManager()
+    rules.registerTrigger('use')
+    rules.addRule({ id: 'open', trigger: 'use', when: [], then: [{ type: 'setFlag', name: 'open', value: true }] })
+    const memory = core.createRuleMemory()
+    rules.fire(memory, 'use', { tick: 0 })
+    if (!core.flagOf(memory, 'open')) throw new Error('The rule did not fire.')
     console.log(JSON.stringify({ n: state.game.n, window: typeof window, document: typeof document }))
   `
   const out = execFileSync('node', ['--input-type=module', '-e', script], {

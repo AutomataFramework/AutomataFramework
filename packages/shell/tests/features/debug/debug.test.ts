@@ -1,5 +1,10 @@
 import { expect, test } from 'bun:test'
-import { changeDetail, changeRow, debugLines, speedPercent, wantsDebug } from '../../../src/features/debug/debug.ts'
+import { changeDetail, changeRow, debugLines, ruleRow, speedPercent } from '../../../src/features/debug-rows/rows.ts'
+import { wantsDebug } from '../../../src/features/debug/debug.ts'
+
+test('a rule row names the tick, rule and trigger', () => {
+  expect(ruleRow({ tick: 12, ruleId: 'open-gate', trigger: 'use' })).toBe('tick 12  open-gate  (use)')
+})
 
 test('the debug window shows its lines in order, rounded, with the hash cut to 12 characters', () => {
   const lines = debugLines({

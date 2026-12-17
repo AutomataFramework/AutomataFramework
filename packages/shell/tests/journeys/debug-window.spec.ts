@@ -173,6 +173,24 @@ const press = async (page: Page, x: number, y: number): Promise<void> => {
   await page.mouse.up()
   await frames(page, 2)
 }
+
+test('Rules shows the gate opening once during play', async ({ page, game }) => {
+  await open(page, game, '?debug&rules')
+  await send(page, 'skip')
+  await screenIs(page, 'menu')
+  await unfold(page)
+  const tab = await at(page, 'Rules')
+  if (!tab) throw new Error('The Rules tab is missing.')
+  await press(page, tab.x, tab.y)
+  await expect.poll(() => at(page, 'Hold still')).toBeUndefined()
+  const rows = () => page.evaluate(() => window['__automata'].debug?.rules())
+  expect(await rows()).toEqual([])
+  await send(page, 'new-game')
+  await screenIs(page, 'play')
+  await expect.poll(() => tick(page)).toBeGreaterThan(2)
+  await expect.poll(rows).toEqual(['tick 0  open-gate  (use)'])
+})
+
 /** Ticks a second over `ms`, both read inside the page, so no round trip to the test runner adds to the time. */
 const ticksPerSecond = (page: Page, ms: number): Promise<number> =>
   page.evaluate(

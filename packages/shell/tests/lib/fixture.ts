@@ -18,6 +18,7 @@ type Automata = {
   debug: null | {
     lines(): string[]
     at(label: string): { x: number; y: number } | undefined
+    rules(): string[]
     changes(): { rows: string[]; picked: string[] }
   }
   state(): {

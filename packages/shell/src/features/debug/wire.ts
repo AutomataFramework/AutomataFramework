@@ -4,6 +4,7 @@ import {
   type State,
   type SystemTimes,
   entityCounts,
+  firedRules,
   hashState,
   provide,
 } from '@automataframework/core'
@@ -71,6 +72,7 @@ export function wireDebug(parts: { own: Context; session: Session; waiting(): bo
           setSpeed: (speed) => session.debugSpeed.set(speed),
         },
         events: reads.events,
+        rules: () => firedRules(own),
         changes: () => reads.changes?.() ?? [],
         // A library that cannot be fetched leaves the game as it is, with no window: it is only for the maker.
       }).catch((error: unknown) => {

@@ -178,6 +178,8 @@ function sayOne(issue: Issue, where: Where): Problem {
     case 'custom': {
       // The framework's own refinements (episodes, flow, controls) keep the sentences they write today.
       const at = path.length === 0 ? 'the file' : `"${path.join('.')}"`
+      const fix = issue.params?.['fix']
+      if (typeof fix === 'string') return said(`${at} ${issue.message}.`, fix)
       return said(`${at} is not right: ${issue.message}.`, `Change ${at} in ${where.file}.`)
     }
     default:

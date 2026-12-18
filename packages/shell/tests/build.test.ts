@@ -27,6 +27,14 @@ describe('the built shell', async () => {
     return specs.flatMap((spec) => (spec.startsWith('./') ? packagesOf(spec.slice(2), seen) : [spec]))
   }
 
+  test('installing and importing the shell does not require rooms', () => {
+    const manifest = JSON.parse(readFileSync(join(shell, 'package.json'), 'utf8'))
+    const rooms = '@automataframework/rooms'
+    for (const field of ['dependencies', 'peerDependencies', 'optionalDependencies'])
+      expect(Object.keys(manifest[field] ?? {})).not.toContain(rooms)
+    expect(packagesOf('index.js').some((name) => name === rooms || name.startsWith(rooms + '/'))).toBe(false)
+  })
+
   test('has no .css file: the look is carried inside index.js', () => {
     expect(files.filter((file) => file.endsWith('.css'))).toEqual([])
     expect(code.includes('.automata-shell')).toBe(true)

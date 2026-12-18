@@ -17,12 +17,12 @@ function onlineGame(most = 2) {
     flow['players'] = { least: 1, most }
     Object.assign(flow['screens'] as object, { together: { screen: 'join', on: { start: 'play', back: 'menu' } } })
   })
-  return (settings: object) => {
+  return (settings: object, language = 'en') => {
     writeFileSync(
       join(dir, 'public', entry.path),
       JSON.stringify({ format: 1, id: 'online', kind: 'online', ...settings }),
     )
-    return cli(dir, ['check'])
+    return cli(dir, ['check'], { LANG: language })
   }
 }
 
@@ -32,6 +32,24 @@ test('online play needs two places and a transport', async () => {
   expect((await check({})).said).toContain('room server')
   expect((await check({ channel: 'demo', sameBrowser: false })).said).toContain('room server')
   expect((await check({ sameBrowser: true, channel: 'demo' })).code).toBe(0)
+})
+
+test('online settings reject unknown keys even with a valid transport', async () => {
+  const result = await onlineGame()({ sameBrowser: true, chanel: 'demo' })
+  expect(result.code).toBe(1)
+  expect(result.said).toContain('config/online.json')
+})
+
+test.each([
+  ['en', 'two places', 'room server', 'Set', 'Add'],
+  ['es', 'dos plazas', 'servidor de salas', 'establece', 'Añade'],
+  ['pt', 'duas vagas', 'servidor de salas', 'defina', 'Adicione'],
+  ['ja', '2人分', 'ルームサーバー', '設定', '追加'],
+  ['ko', '두 자리', '방 서버', '설정', '추가'],
+  ['zh', '两个玩家席位', '房间服务器', '设为', '添加'],
+] as const)('online errors and fixes use %s', async (language, places, server, set, add) => {
+  const { said } = await onlineGame(1)({}, language)
+  for (const word of [places, server, set, add, 'players.most', 'sameBrowser']) expect(said).toContain(word)
 })
 
 test.each([

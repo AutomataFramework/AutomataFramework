@@ -190,7 +190,7 @@ const server = z.string().refine((address) => {
   return url.protocol === 'wss:' || url.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(url.hostname)
 }, 'Use wss:// or https:// except on localhost or 127.0.0.1.')
 
-export const onlineSchema = z.object({
+export const onlineSchema = z.strictObject({
   format: z.literal(1),
   id,
   kind: z.literal('online'),

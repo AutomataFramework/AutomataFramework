@@ -1,5 +1,4 @@
-import { type ClientMessage, type RoomListener, type RoomPort, serverMessage } from '@automataframework/rooms/protocol'
-import { sameBrowser } from '@automataframework/rooms/same-browser'
+import { type ClientMessage, type RoomListener, type RoomPort, serverMessage } from './protocol.ts'
 import type { onlineSchema } from '../formats/formats.ts'
 import type { z } from 'zod'
 
@@ -23,7 +22,7 @@ async function connect(server: string, listener: RoomListener): Promise<RoomPort
       stop()
       room.onLeave.remove(listener.closed)
       room.onError.remove(listener.closed)
-      void room.leave()
+      void room.leave().catch(() => {})
     },
   }
 }
@@ -68,8 +67,10 @@ export function openRoomPort(
     closed: failed,
   }
   async function start() {
-    if (address.sameBrowser) port = sameBrowser(target, address.channel)
-    else if (address.server) port = await connect(address.server, target)
+    if (address.sameBrowser) {
+      const { sameBrowser } = await import('@automataframework/rooms/same-browser')
+      port = sameBrowser(target, address.channel)
+    } else if (address.server) port = await connect(address.server, target)
     else throw new Error('Missing room server')
     if (closed) return port.close()
     for (const message of queue) port.send(message)

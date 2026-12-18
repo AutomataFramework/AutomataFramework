@@ -8,7 +8,7 @@ import {
   inputDelayTicks,
   release,
 } from '@automataframework/core'
-import type { ClientMessage, RoomListener, RoomPort, ServerMessage } from '@automataframework/rooms/protocol'
+import type { ClientMessage, RoomListener, RoomPort, ServerMessage } from '../online-port/protocol.ts'
 
 type Room = Extract<ServerMessage, { type: 'room' }>
 type Request = Extract<ClientMessage, { type: 'make' | 'join' }>
@@ -38,6 +38,7 @@ export function createOnlinePlay<GameState>(game: Game<GameState>, options: Opti
   let lostAt: number | undefined
   let waitingSince: number | undefined
   let waitingFor: number | undefined
+  let splitTick: number | undefined
   let fallback = false
   let restoring = false
   let resumeAt = 0
@@ -51,7 +52,7 @@ export function createOnlinePlay<GameState>(game: Game<GameState>, options: Opti
       if (!record.context) release(session.context)
     }
     session = undefined
-    status = lostAt = waitingSince = waitingFor = undefined
+    status = splitTick = lostAt = waitingSince = waitingFor = undefined
     latest.clear()
     restoring = false
     resumeAt = target = 0
@@ -98,12 +99,12 @@ export function createOnlinePlay<GameState>(game: Game<GameState>, options: Opti
   }
   function together() {
     const split = status === 'onlineSplit'
-    status = undefined
+    status = splitTick = undefined
     if (split) event('onlineTogether')
   }
   function receive(message: ServerMessage) {
     if (message.type === 'refused') {
-      if (fallback && request.type === 'join') {
+      if (fallback && request.type === 'join' && message.why === 'onlineCouldNotReturn') {
         fallback = false
         room = undefined
         return send({ type: 'join', code: request.code })
@@ -135,6 +136,7 @@ export function createOnlinePlay<GameState>(game: Game<GameState>, options: Opti
         dialog = message.why
         return finish()
       case 'split':
+        splitTick = message.tick
         status = 'onlineSplit'
         return
       case 'capture':
@@ -209,9 +211,10 @@ export function createOnlinePlay<GameState>(game: Game<GameState>, options: Opti
         status = 'onlineWaitingFor'
         waitingFor =
           connected.length < least
-            ? Array.from({ length: most }, (_, index) => index).find(
+            ? (places.find((seat) => !seat.connected)?.place ??
+              Array.from({ length: most }, (_, index) => index).find(
                 (index) => !connected.some((seat) => seat.place === index),
-              )
+              ))
             : connected
                 .filter((seat) => seat.place !== place)
                 .toSorted((a, b) => (latest.get(a.place) ?? 0) - (latest.get(b.place) ?? 0))[0]?.place
@@ -229,8 +232,14 @@ export function createOnlinePlay<GameState>(game: Game<GameState>, options: Opti
     finish()
   }
   return {
-    make: () => send({ type: 'make', most, least }),
-    join: (code: string) => send({ type: 'join', code }),
+    make() {
+      fallback = false
+      send({ type: 'make', most, least })
+    },
+    join(code: string) {
+      fallback = false
+      send({ type: 'join', code })
+    },
     retry() {
       if (dialog === 'onlineCouldNotReturn') {
         fallback = true
@@ -259,6 +268,9 @@ export function createOnlinePlay<GameState>(game: Game<GameState>, options: Opti
     },
     get status() {
       return status
+    },
+    get splitTick() {
+      return splitTick
     },
     get waitingFor() {
       return waitingFor

@@ -35,6 +35,7 @@ function network() {
             pending.push(() => {
               if (closed) return
               listener.receive(message)
+              if (message.type === 'split') expect(play.splitTick).toBe(message.tick)
               if (play.status) states.push(play.status)
             }),
           close: () => listener.closed(),
@@ -148,6 +149,7 @@ test('both sides replace a split on capture or restore, and a third split keeps 
           expect(peer.states.filter((word) => word === 'onlineSplit')).toHaveLength(split)
           expect(peer.events.at(-1)?.[0]).toBe('onlineTogether')
           expect(peer.play.status).toBeUndefined()
+          expect(peer.play.splitTick).toBeUndefined()
         }
         frames(30)
         expect(a.play()?.end).toEqual(b.play()?.end)
@@ -213,7 +215,7 @@ test('the held place expires, leaving one waiting player and a stale token that 
     start()
     frames(10)
     const token = b.lobby!.token
-    second.cut(63_000)
+    second.cut(65_000)
     frames(3710)
     expect(first.events).toEqual([
       ['onlineLostLine', 1],
@@ -223,6 +225,10 @@ test('the held place expires, leaving one waiting player and a stale token that 
     a.ok()
     expect(a.lobby).toMatchObject({ code, ready: false, waiting: true, places: [{ place: 0, ready: false }] })
     expect(b.dialog).toBe('onlineCouldNotReturn')
+    b.retry()
+    flush()
+    expect(b.dialog).toBe('onlineNoServer')
+    frames(120)
     b.retry()
     flush()
     expect(second.sent.slice(-2)).toEqual([
@@ -334,5 +340,63 @@ test('a quick return reuses relayed inputs before the quiet timer removes the pl
   } finally {
     a.leave()
     b.leave()
+  }
+})
+
+test('only a stale return token permits a second join without a token', () => {
+  const { a, b, second, start, frames, advance, flush } = network()
+  try {
+    start()
+    second.cut(61_000)
+    frames(3710)
+    expect(b.dialog).toBe('onlineCouldNotReturn')
+    a.leave()
+    advance(600_001)
+    const before = second.sent.length
+    b.retry()
+    flush()
+    expect(b.dialog).toBe('onlineNoRoom')
+    expect(second.sent).toHaveLength(before + 1)
+  } finally {
+    a.leave()
+    b.leave()
+  }
+})
+
+test('waiting names the held place before a lower empty place', () => {
+  let time = 0
+  let receive: RoomListener['receive']
+  const play = createOnlinePlay(game, {
+    most: 3,
+    least: 2,
+    now: () => time,
+    event: () => {},
+    open(listener) {
+      receive = listener.receive
+      return { send: () => {}, close: () => {} }
+    },
+  })
+  const local = { place: 0, ready: true, connected: true }
+  const other = { ...local, place: 2 }
+  const room = { type: 'room', code: 'ABCD', token: 'held', place: 0, count: 0 } as const
+  const step = () => play.step(() => ({ down: [], sticks: {} }))
+  try {
+    play.make()
+    receive!({ ...room, places: [local, other] })
+    receive!({ type: 'start', most: 3, here: [0, 2], seed: 1 })
+    receive!({ ...room, places: [local, { ...other, connected: false }] })
+    step()
+    time = 500
+    step()
+    expect(play.waitingFor).toBe(2)
+    receive!({ ...room, places: [local] })
+    step()
+    expect(play.waitingFor).toBe(1)
+    receive!({ type: 'split', tick: 3 })
+    expect(play.splitTick).toBe(3)
+    receive!({ type: 'ended', why: 'onlineTooFew' })
+    expect(play.splitTick).toBeUndefined()
+  } finally {
+    play.leave()
   }
 })

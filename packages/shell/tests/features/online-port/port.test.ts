@@ -1,16 +1,70 @@
 import { expect, expectTypeOf, test } from 'bun:test'
 import type { PlayerInput } from '@automataframework/core'
 import { startRoomServer } from '@automataframework/rooms'
-import type { PlayerInput as WireInput, ServerMessage } from '@automataframework/rooms/protocol'
+import * as relay from '@automataframework/rooms/protocol'
+import * as client from '../../../src/features/online-port/protocol.ts'
 import { openRoomPort } from '../../../src/features/online-port/port.ts'
 
 test('every player input fits on the wire and back', () => {
-  expectTypeOf<WireInput>().toEqualTypeOf<PlayerInput>()
+  expectTypeOf<relay.PlayerInput>().toEqualTypeOf<PlayerInput>()
+})
+
+test('the shell and relay agree on both directions of the room protocol', () => {
+  expectTypeOf<client.RoomPort>().toEqualTypeOf<relay.RoomPort>()
+  expectTypeOf<client.RoomListener>().toEqualTypeOf<relay.RoomListener>()
+  expectTypeOf<client.ClientMessage>().toEqualTypeOf<relay.ClientMessage>()
+  expectTypeOf<client.ServerMessage>().toEqualTypeOf<relay.ServerMessage>()
+
+  const inputs = { type: 'inputs', from: 1, at: 0, list: [{ down: ['jump'], sticks: {} }] } as const
+  const memento = { tick: 1, state: { tick: 1, score: 2 }, now: [], presses: [] }
+  const room = { type: 'room', code: 'ABCD', token: 'held', place: 3, count: 3, places: [] } as const
+  const outbound = [
+    { type: 'make', least: 1, most: 4 },
+    { type: 'join', code: 'ABCD', token: 'held' },
+    { type: 'ready' },
+    inputs,
+    { type: 'hash', tick: 1, hash: 'abc' },
+    { type: 'memento', memento },
+    { type: 'leave' },
+    { type: 'make', least: 3, most: 2 },
+    { ...inputs, list: [] },
+    { type: 'join', code: '1010' },
+  ]
+  const inbound = [
+    room,
+    { type: 'refused', why: 'onlineCouldNotReturn' },
+    { type: 'start', seed: 0, here: [0, 3], most: 4 },
+    { ...inputs, place: 0 },
+    { type: 'idle', place: 1, from: 1, to: 3 },
+    { type: 'gone', place: 0, tick: 1 },
+    { type: 'back', place: 0, tick: 2 },
+    { type: 'split', tick: 1 },
+    { type: 'capture' },
+    { type: 'resync', memento, inputs: [{ ...inputs, place: 3 }] },
+    { type: 'ended', why: 'onlineTooFew' },
+    { ...room, place: 4 },
+    { ...room, count: 4 },
+    { ...room, token: '' },
+    { ...room, extra: true },
+    { type: 'resync', memento, inputs: [{ ...inputs, place: -1 }] },
+    { type: 'resync', memento: { ...memento, state: { tick: 1, text: 'é'.repeat(140_000) } }, inputs: [] },
+  ]
+  for (const [local, remote, examples] of [
+    [client.clientMessage, relay.clientMessage, outbound],
+    [client.serverMessage, relay.serverMessage, inbound],
+  ] as const) {
+    for (const value of examples) {
+      const expected = remote.safeParse(value)
+      const actual = local.safeParse(value)
+      expect(actual.success).toBe(expected.success)
+      if (expected.success) expect(actual.data).toStrictEqual(expected.data)
+    }
+  }
 })
 
 test('a real local room answers queued messages and a server close ends the line once', async () => {
   const server = await startRoomServer({ port: 0 })
-  const reply = Promise.withResolvers<ServerMessage>()
+  const reply = Promise.withResolvers<client.ServerMessage>()
   const lost = Promise.withResolvers<void>()
   const events: string[] = []
   const port = openRoomPort(

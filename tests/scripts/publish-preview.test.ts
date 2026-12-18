@@ -144,6 +144,19 @@ describe('publishOrder', () => {
 })
 
 describe('plan', () => {
+  test('the five existing previews publish before rooms is on npm', () => {
+    const root = join(import.meta.dir, '../..')
+    const existing = [
+      '@automataframework/core',
+      '@automataframework/2d',
+      '@automataframework/shell',
+      '@automataframework/tools',
+      'create-automata',
+    ]
+    const { publish } = plan(publishable(root), new Set(existing))
+    expect(names(publish).toSorted()).toEqual(existing.toSorted())
+  })
+
   const all = [
     pkg('@automataframework/2d', { '@automataframework/core': 'workspace:*' }),
     pkg('@automataframework/core'),

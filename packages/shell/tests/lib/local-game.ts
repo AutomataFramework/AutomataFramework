@@ -63,23 +63,19 @@ export async function pad(
   action: 'press' | 'back' | 'disconnect' | 'right' | 'stop' = 'press',
 ) {
   await page.evaluate(
-    ([id, what]) => {
+    async ([id, what]) => {
       const device = navigator.getGamepads()[id]!
       if (what === 'disconnect') Object.assign(device, { connected: false })
-      else if (what === 'press' || what === 'back')
-        Object.assign(device.buttons[what === 'back' ? 1 : 0]!, { pressed: true, value: 1 })
-      else Object.assign(device.axes, { 0: what === 'right' ? 1 : 0 })
+      else if (what === 'press' || what === 'back') {
+        const button = device.buttons[what === 'back' ? 1 : 0]!
+        Object.assign(button, { pressed: true, value: 1 })
+        await new Promise(requestAnimationFrame)
+        Object.assign(button, { pressed: false, value: 0 })
+      } else Object.assign(device.axes, { 0: what === 'right' ? 1 : 0 })
     },
     [index, action] as const,
   )
   await frames(page, 3)
-  if (action === 'press' || action === 'back') {
-    await page.evaluate(
-      ([id, button]) => Object.assign(navigator.getGamepads()[id]!.buttons[button]!, { pressed: false, value: 0 }),
-      [index, action === 'back' ? 1 : 0] as const,
-    )
-    await frames(page, 3)
-  }
 }
 export async function fits(page: Page) {
   const broken = await page

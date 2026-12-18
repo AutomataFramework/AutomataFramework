@@ -1,0 +1,80 @@
+import { z } from 'zod'
+
+// Keep the client wire format in sync with the relay without requiring the server package.
+const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+const limits = { places: 4, actions: 16, ticks: 600, bytes: 256 * 1024 }
+
+const tick = z.int().nonnegative()
+const place = tick.max(limits.places - 1)
+const size = z.int().min(1).max(limits.places)
+const code = z.string().regex(new RegExp('^[' + alphabet + ']{4}$'))
+const token = z.string().min(1).max(64)
+const action = z.string().regex(/^[a-z][a-z0-9-]*$/)
+const axis = z.number().min(-1).max(1)
+const actions = z.strictObject({
+  down: z.array(action).max(limits.actions),
+  sticks: z.record(action, z.tuple([axis, axis])),
+  early: z.record(action, tick).exactOptional(),
+})
+// Presence belongs to the relay. Only a saved frame can include away players.
+const playerInput = actions.extend({ away: z.literal(true).exactOptional() })
+const memento = z
+  .strictObject({
+    tick,
+    state: z.looseObject({ tick }),
+    now: z.array(playerInput).max(limits.places),
+    presses: z.array(z.record(action, z.strictObject({ age: tick, taken: z.boolean() }))).max(limits.places),
+  })
+  .refine((saved) => {
+    try {
+      return new TextEncoder().encode(JSON.stringify(saved)).length <= limits.bytes
+    } catch {
+      return false
+    }
+  })
+const inputs = z.strictObject({
+  type: z.literal('inputs'),
+  from: tick,
+  list: z.array(actions).min(1).max(limits.ticks),
+  at: tick,
+})
+export const clientMessage = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('make'), least: size, most: size }).refine(({ least, most }) => least <= most),
+  z.strictObject({ type: z.literal('join'), code, token: token.exactOptional() }),
+  z.strictObject({ type: z.literal('ready') }),
+  inputs,
+  z.strictObject({ type: z.literal('hash'), tick, hash: z.string().min(1).max(128) }),
+  z.strictObject({ type: z.literal('memento'), memento }),
+  z.strictObject({ type: z.literal('leave') }),
+])
+const relay = z.discriminatedUnion('type', [
+  inputs.extend({ place }),
+  z.strictObject({ type: z.literal('idle'), place, from: tick, to: tick }),
+  z.strictObject({ type: z.literal('gone'), place, tick }),
+  z.strictObject({ type: z.literal('back'), place, tick }),
+])
+const seat = z.strictObject({ place, ready: z.boolean(), connected: z.boolean() })
+export const serverMessage = z.discriminatedUnion('type', [
+  z.strictObject({
+    type: z.literal('refused'),
+    why: z.enum(['onlineNoRoom', 'onlineTooManyTries', 'onlineRoomFull', 'onlineRoomPlaying', 'onlineCouldNotReturn']),
+  }),
+  z.strictObject({
+    type: z.literal('room'),
+    code,
+    place,
+    token,
+    places: z.array(seat).max(limits.places),
+    count: tick.max(3),
+  }),
+  z.strictObject({ type: z.literal('start'), seed: tick, here: z.array(place).max(limits.places), most: size }),
+  relay,
+  z.strictObject({ type: z.literal('split'), tick }),
+  z.strictObject({ type: z.literal('capture') }),
+  z.strictObject({ type: z.literal('resync'), memento, inputs: z.array(relay) }),
+  z.strictObject({ type: z.literal('ended'), why: z.enum(['onlineCannotKeep', 'onlineTooFew']) }),
+])
+export type ClientMessage = z.infer<typeof clientMessage>
+export type ServerMessage = z.infer<typeof serverMessage>
+export type RoomPort = { send(message: ClientMessage): void; close(): void }
+export type RoomListener = { receive(message: ServerMessage): void; closed(): void }

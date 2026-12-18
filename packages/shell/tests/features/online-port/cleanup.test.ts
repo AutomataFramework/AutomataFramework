@@ -32,6 +32,7 @@ test('malformed replies tear down the SDK listeners once and closed ports ignore
     },
     leave() {
       traffic.push('leave')
+      return Promise.reject(new Error('Already disconnected'))
     },
   }
   mock.module('@colyseus/sdk', () => ({

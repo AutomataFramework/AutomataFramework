@@ -467,6 +467,10 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A same-browser port ignores sends and repeated closes after it closes | `packages/rooms/tests/same-browser.test.ts` | "closing twice and sending after close are harmless" |
 | The same-browser host refuses excess connections and recovers when one closes | `packages/rooms/tests/same-browser.test.ts` | "the host refuses an excess connection once and accepts it after another closes" |
 | The game check requires two places and a way to connect | `packages/tools/tests/features/check/online.test.ts` | "online play needs two places and a transport" |
+| Installing the shell works before rooms is published | `packages/shell/tests/build.test.ts` | "installing and importing the shell does not require rooms" |
+| Online settings reject misspelled keys | `packages/tools/tests/features/check/online.test.ts` | "online settings reject unknown keys even with a valid transport" |
+| Waiting identifies a disconnected player before an empty place | `packages/shell/tests/features/online-play/match.test.ts` | "waiting names the held place before a lower empty place" |
+| Only a stale token triggers a fresh join | `packages/shell/tests/features/online-play/match.test.ts` | "only a stale return token permits a second join without a token" |
 | The demo connects without loading the Colyseus client | `packages/shell/tests/features/online-port/demo.test.ts` | "neither importing the adapter nor running the demo loads the SDK" |
 | Both players can replay the same match after late inputs | `packages/shell/tests/features/online-play/match.test.ts` | "late inputs roll both peers back and both recordings replay identically in Node" |
 | A dropped player returns, leaves and joins again | `packages/shell/tests/features/online-play/match.test.ts` | "a five-second outage returns by token, a leave frees the place and a drop-in comes back" |

@@ -15,6 +15,9 @@ messages with `delayMs`. The default host is loopback.
 
 ## Connect a game
 
+Keep all mutable data your game rules read in game state. Rollback restores that state, but it cannot
+restore variables outside it.
+
 Use the Colyseus SDK's `joinOrCreate('rooms')`. Send and receive on the `message` channel. Import
 `clientMessage`, `serverMessage` and the `RoomPort` type from `@automataframework/rooms/protocol`.
 Parse each incoming value with `serverMessage.safeParse` and treat a failed parse as a lost connection.

@@ -1,6 +1,6 @@
 import { test, expect } from 'bun:test'
 import { hostSameBrowser, sameBrowser } from '../src/same-browser.ts'
-import type { ServerMessage } from '../src/protocol.ts'
+import { limits, type ServerMessage } from '../src/protocol.ts'
 
 test('two ports meet through BroadcastChannel without a server', async () => {
   const name = crypto.randomUUID()
@@ -23,4 +23,42 @@ test('two ports meet through BroadcastChannel without a server', async () => {
     stop()
   }
   await Promise.all([first.closed, second.closed])
+  stop()
+})
+
+test('closing twice and sending after close are harmless', () => {
+  const port = sameBrowser({ receive: () => {}, closed: () => {} }, crypto.randomUUID())
+  port.close()
+  port.close()
+  port.send({ type: 'ready' })
+})
+
+test('the host refuses an excess connection once and accepts it after another closes', async () => {
+  const name = crypto.randomUUID()
+  const stop = hostSameBrowser(name)
+  const channel = new BroadcastChannel(name)
+  const post = channel.postMessage.bind(channel)
+  const joined = Promise.withResolvers<void>()
+  const replies: unknown[] = []
+  channel.addEventListener('message', ({ data }) => {
+    replies.push(data)
+    if (data.message?.type === 'room') joined.resolve()
+  })
+  try {
+    for (let index = 0; index < limits.connections; index++) post({ from: String(index), message: { type: 'ready' } })
+    const request = { from: 'extra', message: { type: 'make', least: 1, most: 2 } }
+    post(request)
+    post({ from: 'extra', closed: true })
+    post({ from: '0', closed: true })
+    post(request)
+    await joined.promise
+    expect(replies).toEqual([
+      { to: 'extra', closed: true },
+      { to: '0', closed: true },
+      { to: 'extra', message: expect.objectContaining({ type: 'room' }) },
+    ])
+  } finally {
+    channel.close()
+    stop()
+  }
 })

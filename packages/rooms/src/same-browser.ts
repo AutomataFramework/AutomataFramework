@@ -8,25 +8,28 @@ export function hostSameBrowser(name = channelName) {
   const channel = new BroadcastChannel(name)
   const post = channel.postMessage.bind(channel)
   const rooms = createRooms({ now: Date.now, dice: () => crypto.getRandomValues(new Uint32Array(1))[0]! })
-  const clients = new Map<string, ReturnType<typeof rooms.connect>>()
+  const clients = new Map<string, NonNullable<ReturnType<typeof rooms.connect>>>()
   function disconnect(id: string) {
     const client = clients.get(id)
+    if (!client) return
     clients.delete(id)
-    client?.disconnect()
+    client.disconnect()
     post({ to: id, closed: true })
   }
   channel.addEventListener('message', ({ data }) => {
     const id = data?.from
     if (typeof id !== 'string') return
     if (data.closed) return disconnect(id)
-    if (!clients.has(id)) {
-      const client = rooms.connect({
+    let client = clients.get(id)
+    if (!client) {
+      client = rooms.connect({
         send: (message) => post({ to: id, message }),
         close: () => disconnect(id),
       })
-      if (client) clients.set(id, client)
+      if (!client) return post({ to: id, closed: true })
+      clients.set(id, client)
     }
-    clients.get(id)?.receive(data.message)
+    client.receive(data.message)
   })
   const timer = setInterval(rooms.update, 50)
   return () => {
@@ -40,12 +43,15 @@ export function sameBrowser(listener: RoomListener, name = channelName): RoomPor
   const channel = new BroadcastChannel(name)
   const post = channel.postMessage.bind(channel)
   const from = crypto.randomUUID()
+  let closed = false
   function close() {
+    if (closed) return
+    closed = true
     post({ from, closed: true })
     channel.close()
   }
   channel.addEventListener('message', ({ data }) => {
-    if (data?.to !== from) return
+    if (closed || data?.to !== from) return
     const parsed = serverMessage.safeParse(data.message)
     if (parsed.success) listener.receive(parsed.data)
     else {
@@ -53,5 +59,10 @@ export function sameBrowser(listener: RoomListener, name = channelName): RoomPor
       listener.closed()
     }
   })
-  return { send: (message) => post({ from, message }), close }
+  return {
+    send(message) {
+      if (!closed) post({ from, message })
+    },
+    close,
+  }
 }

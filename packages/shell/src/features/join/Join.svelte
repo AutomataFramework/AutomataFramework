@@ -13,6 +13,11 @@
   const board = local.board.get()!
   let snapshot = $state.raw(board.read())
   const taken = $derived(snapshot.seats.filter(Boolean).length)
+  const freeKeys = $derived(
+    local
+      .joinKeys()
+      .flatMap((code, set) => (code && !snapshot.seats.some((one) => one?.keys === set) ? [keyName(code)] : [])),
+  )
   const missing = $derived(snapshot.places.findIndex((one) => one.action === 'takeOver'))
   const status = $derived(
     snapshot.status === 'joinOtherWay' || snapshot.status === 'tooFewPlayers'
@@ -72,6 +77,7 @@
         class="place {insetFocus}"
         class:open
         class:empty={!seat}
+        aria-label={open && !snapshot.canTouch && !freeKeys.length ? $t('tapToJoin') : undefined}
         style:--ink={open ? 'var(--muted)' : `var(--player-${index + 1})`}
         onpointerdown={(event) => down(event, !seat)}
         onpointerup={(event) => board.release(device(event))}
@@ -84,9 +90,7 @@
           {#if snapshot.canTouch}<strong>＋ {$t('tapToJoin')}</strong>{/if}
           <span class="free"
             >{@render padA()}
-            {#each local.joinKeys() as code, set (set)}
-              {#if code && !snapshot.seats.some((one) => one?.keys === set)}<kbd>{keyName(code)}</kbd>{/if}
-            {/each}</span
+            {#each freeKeys as name, set (set)}<kbd>{name}</kbd>{/each}</span
           >
         {:else}
           {#if place.held > 0}<span class="rails" style:width="{place.held * 100}%"></span>{/if}

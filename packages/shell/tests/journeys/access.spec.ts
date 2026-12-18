@@ -491,7 +491,7 @@ test('review focus 3: a pad that goes away pauses the game and says whose it was
   })
   await screenIs(page, 'pause')
   await expect(page.getByRole('alert')).toContainText('Player 1')
-  await expect(page.getByRole('alert')).toContainText('controller')
+  await expect(page.getByRole('alert')).toContainText('gamepad')
   await page.keyboard.press('Escape')
   await screenIs(page, 'play')
   const before = (await players(page))[0]?.x ?? 0

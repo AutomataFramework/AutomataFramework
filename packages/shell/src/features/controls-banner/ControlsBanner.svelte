@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { pages } from '../hint-pages/pages.ts'
+  import { keyName } from '../remap/remap.ts'
   import PlayerChip from '../player-chip/PlayerChip.svelte'
   import { deviceName } from '../local-input/local.ts'
   import type { ReadableAtom } from 'nanostores'
   import type { Device } from '../device/device.ts'
   import type { Host } from '../host/host.ts'
-  import { type Place, type Slide, hintsFor, slideOf, slides } from './hints.ts'
+  import { type Place, type Slide, hintsFor, slideOf, slides } from '../banner-hints/hints.ts'
   import { padPicture } from '../pad-pictures/pad-pictures.ts'
 
   /** The strip under the game: one slide per way to play, on the device in use, with the controls for where it is. */
@@ -16,9 +18,17 @@
   // svelte-ignore state_referenced_locally
   const selected = host.local?.selected,
     playing = host.local?.playing
-  const active = $derived(
-    $playing && $playing.filter(Boolean).length > 1 && $selected !== undefined ? $playing[$selected] : null,
-  )
+  // svelte-ignore state_referenced_locally
+  const pending = host.local?.pending,
+    board = host.local?.board
+  const player = $derived($board ? $pending?.index : $selected)
+  const active = $derived($board ? $pending?.seat : player === undefined ? null : $playing?.[player])
+  const colours = $derived(host.lookAt($settings.palette).colours)
+  const key = $derived(active?.keys === undefined ? undefined : host.local?.joinKeys()[active.keys])
+  let before = $state(false),
+    after = $state(false)
+  let pager: ReturnType<typeof pages> | undefined
+  const more = (step: number) => (step < 0 ? before : after)
   const names: Record<Slide, string> = { touch: 'deviceTouch', pad: 'devicePad', desk: 'deviceDesk' }
 
   let scroller: HTMLElement | undefined = $state()
@@ -26,13 +36,7 @@
   let showing: Slide = $state(slideOf(device.get()))
   const at = $derived(slides.indexOf(showing))
   const inUse = $derived(
-    active && $place.kind === 'play'
-      ? active.pad !== undefined
-        ? 'pad'
-        : active.keys !== undefined
-          ? 'desk'
-          : 'touch'
-      : slideOf($device),
+    active ? (active.pad !== undefined ? 'pad' : active.keys !== undefined ? 'desk' : 'touch') : slideOf($device),
   )
 
   const still = (): boolean =>
@@ -47,6 +51,7 @@
   let section: HTMLElement | undefined = $state()
   /** One slide along. At an end its button goes dim and drops the focus, so the other one takes it. */
   function turn(step: -1 | 1): void {
+    if (more(step)) return pager?.turn(step)
     const next = slides[at + step]
     if (!next) return
     const kept = section?.contains(document.activeElement) === true
@@ -55,7 +60,7 @@
       section?.querySelectorAll<HTMLElement>('.turn')[step < 0 ? 1 : 0]?.focus()
   }
   // The device store moves it (Observer); a new height or width keeps it on the same slide.
-  $effect(() => go(inUse))
+  $effect(() => go(inUse, !active))
   $effect(() => height.subscribe(() => requestAnimationFrame(() => go(showing, false))))
 
   /** After a swipe, the slide it settled on. */
@@ -87,8 +92,24 @@
 
   /** A line too long for its slide fades at its right edge while there is more of it to scroll to. */
   // `watched` is what the line is drawn from: when it changes, the check runs again.
-  function fades(line: HTMLElement, watched: unknown) {
-    void watched
+  function fades(line: HTMLElement, watched: unknown[]) {
+    if (watched[0]) {
+      const current = pages(line, (left, right) => {
+        before = left
+        after = right
+      })
+      pager = current
+      return {
+        update: current.update,
+        destroy() {
+          current.destroy()
+          if (pager === current) {
+            pager = undefined
+            before = after = false
+          }
+        },
+      }
+    }
     const check = (): void =>
       void line.classList.toggle('more', line.scrollLeft + line.clientWidth < line.scrollWidth - 1)
     const sizes = new ResizeObserver(check)
@@ -99,7 +120,7 @@
 </script>
 
 {#snippet hints(slide: Slide)}
-  {#each hintsFor(slide, $place, $controls) as hint, index (index)}
+  {#each hintsFor(slide, $board ? { kind: 'join', key: key ? keyName(key) : 'Space' } : $place, $controls) as hint, index (index)}
     <span class="hint">
       <span>{$t(hint.label)}</span>
       {#each hint.inputs as input, inputIndex (inputIndex)}
@@ -121,7 +142,7 @@
     type="button"
     class="turn"
     aria-label={$t(step < 0 ? 'previousControls' : 'nextControls')}
-    disabled={slides[at + step] === undefined}
+    disabled={!more(step) && slides[at + step] === undefined}
     onmousedown={(event) => event.preventDefault()}
     onclick={() => turn(step)}
   >
@@ -144,6 +165,7 @@
   {@render arrow(-1)}
   <div class="slides" bind:this={scroller} onscroll={scrolled} onscrollend={settled}>
     {#each slides as slide (slide)}
+      {@const paged = !!host.local && slide === showing}
       <div
         class="slide"
         role="group"
@@ -152,13 +174,15 @@
         aria-current={slide === inUse ? 'true' : undefined}
       >
         <span class="name"
-          >{#if active && $selected !== undefined && slide === inUse && $place.kind === 'play'}<span
+          >{#if active && player !== undefined && slide === inUse}<span
               class="owner"
-              style:--ink={host.lookAt($settings.palette).colours.player[$selected]}
+              style:--ink={colours.player[player]}
+              style:--page={colours.page}
+              style:color={colours.words}
               ><PlayerChip
-                player={$selected}
-                shape={host.look.playerMarks[$selected] ?? 'circle'}
-                label={$t('player', { number: $selected + 1 })}
+                {player}
+                shape={host.look.playerMarks[player] ?? 'circle'}
+                label={$t('player', { number: player + 1 })}
               /></span
             >{deviceName(active, $t)}{:else}{$t(names[slide])}{/if}{#if slide === inUse}<span
               class="dot"
@@ -166,9 +190,16 @@
               aria-label={$t('deviceInUse')}
             ></span>{/if}</span
         >
-        <span class="line" class:wraps={$place.kind === 'replay'} use:fades={[$place, $controls, $t, $waiting]}>
-          {#if !$waiting}{@render hints(slide)}{/if}
-        </span>
+        {#key paged}
+          <span
+            class="line"
+            class:paged
+            class:wraps={$place.kind === 'replay'}
+            use:fades={[paged, $place, $controls, $t, $waiting, $pending, $board]}
+          >
+            {#if !$waiting}{@render hints(slide)}{/if}
+          </span>
+        {/key}
       </div>
     {/each}
   </div>
@@ -181,6 +212,17 @@
 {/if}
 
 <style>
+  .slide .paged {
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+    gap: 12px;
+  }
+  .paged .hint {
+    flex: none;
+    max-width: 100%;
+    white-space: normal;
+  }
   .owner {
     background: var(--page, #f4f6f8);
     color: #131a22;

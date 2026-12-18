@@ -44,6 +44,8 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Take over a disconnected gamepad before resuming | `packages/shell/tests/journeys/join.spec.ts` | "An unseated gamepad can take over below the minimum" |
 | Reclaim saved places | `packages/shell/tests/journeys/join.spec.ts` | "Continue matches a saved pad before filling the first gap and sitting out the third player" |
 | Join and leave by touch | `packages/shell/tests/journeys/join.spec.ts` | "A touch joins, readies, hints on an open place and holds to leave" |
+| Page whole multiplayer hints | `packages/shell/tests/journeys/join-controls.spec.ts` | "Portuguese hints page whole actions on a narrow multiplayer strip" |
+| Keep gamepad movement read-only and show keyboard focus on multiplayer buttons | `packages/shell/tests/journeys/join-controls.spec.ts` | "Seated pad movement stays read-only and multiplayer buttons show keyboard focus" |
 | Remap a player's controls | `packages/shell/tests/journeys/join-controls.spec.ts` | "Controls refuse another player’s key and keep a new key with its set" |
 | Players join and ready before the countdown | `packages/shell/tests/features/seats/seats.test.ts` | "every taken place must be ready and the minimum met before 3, 2, 1 and start" |
 | Continue keeps each saved device with its place | `packages/shell/tests/features/flow/saved-seats.test.ts` | "saved devices travel with the slot outside the hashed state, including gaps and old saves" |

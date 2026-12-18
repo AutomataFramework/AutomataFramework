@@ -1,5 +1,5 @@
 import { test, expect, players, screenIs, reopened } from '../lib/fixture.ts'
-import { localGame, stationary } from '../lib/local-game.ts'
+import { localGame, pad, stationary } from '../lib/local-game.ts'
 import { send } from '../lib/notice-page.ts'
 import { closeSix } from '../lib/six-languages.ts'
 test.afterAll(closeSix)
@@ -40,6 +40,75 @@ test('Controls refuse another player’s key and keep a new key with its set', a
     await send(page, 'new-game')
     await page.keyboard.press('g')
     await expect(page.locator('.place').nth(1)).toContainText('Keys 2')
+  } finally {
+    await game.close()
+  }
+})
+
+test('Seated pad movement stays read-only and multiplayer buttons show keyboard focus', async ({ page }) => {
+  const game = await localGame(page)
+  async function ring(selector: string) {
+    const button = page.locator(selector).first()
+    await page.keyboard.press('Tab')
+    await button.focus()
+    await expect(button).toHaveCSS('outline-style', 'solid')
+    await expect(button).toHaveCSS('outline-width', '3px')
+  }
+  try {
+    await send(page, 'new-game')
+    await ring('.place')
+    await ring('.join footer button')
+    await pad(page, 0)
+    await page.keyboard.press('Space')
+    await pad(page, 0)
+    await screenIs(page, 'play')
+    await pad(page, 0, 'right')
+    await pad(page, 0, 'stop')
+    await page.keyboard.press('Escape')
+    await ring('.players')
+    await expect(page.locator('.slide[aria-current=true]')).toContainText('Gamepad 1')
+    await send(page, 'settings')
+    await send(page, 'controls')
+    await ring('.heading')
+    await page.locator('.heading').nth(1).click()
+    const move = page.locator('.bind').filter({ hasText: 'Move' })
+    await expect(move.locator('span.key.held')).toHaveText('Left stick')
+    await expect(move.locator('button.key')).toHaveCount(0)
+    await ring('.personal .back')
+  } finally {
+    await game.close()
+  }
+})
+
+test('Portuguese hints page whole actions on a narrow multiplayer strip', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  const game = await localGame(page, 2, 'pt')
+  try {
+    await send(page, 'new-game')
+    const slide = page.locator('.slide[aria-current=true]')
+    const next = page.locator('.turn').last()
+    await expect(slide).toContainText('Teclas 1')
+    await expect(slide).toContainText('Segurar')
+    await expect(next).toBeEnabled()
+    await next.click()
+    await expect(slide.locator('.hint').last()).toBeVisible()
+    await expect(slide.locator('.hint').last()).toContainText('Voltar')
+    await page.keyboard.press('f')
+    await page.keyboard.press('f')
+    await page.keyboard.press('Space')
+    await screenIs(page, 'play')
+    await send(page, 'pause')
+    await expect(next).toBeEnabled()
+    await next.click()
+    await expect(slide.locator('kbd').filter({ hasText: 'Enter' })).toBeVisible()
+    const bounds = await slide.locator('.line').evaluate((line) => {
+      const box = line.getBoundingClientRect()
+      return Array.from(line.children).every((hint) => {
+        const rect = hint.getBoundingClientRect()
+        return getComputedStyle(hint).visibility === 'hidden' || (rect.left >= box.left && rect.right <= box.right)
+      })
+    })
+    expect(bounds).toBe(true)
   } finally {
     await game.close()
   }

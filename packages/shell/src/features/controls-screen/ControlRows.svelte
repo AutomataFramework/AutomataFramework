@@ -3,7 +3,7 @@
   import { shape } from '../theme/shape.ts'
   import type { Host } from '../host/host.ts'
   import * as ui from '../theme/classes.ts'
-  import { type HintInput, keyInput } from '../controls-banner/hints.ts'
+  import { type HintInput, keyInput } from '../banner-hints/hints.ts'
   import { mostKeys } from '../remap/remap.ts'
 
   const host = getContext<Host>('host')
@@ -44,9 +44,9 @@
       <!-- The caps and the reset icon share the rest of the line: the caps wrap, the icon stays at the right end. -->
       <span class="end flex flex-[1_1_0] min-w-0 items-center justify-end gap-3">
         <span class="caps flex min-w-0 flex-wrap justify-end gap-3">
-          {#if row.kind === 'stick' && (!device || !pad)}
+          {#if row.kind === 'stick'}
             <span class="key held {row.key ? ui.stickKeys : ui.key}" use:shape={{ corner: host.look.corners.small }}
-              >{capText(keyInput(row))}</span
+              >{device && pad ? row.pad : capText(keyInput(row))}</span
             >
           {:else}
             <!-- One cap per place, kept across a change of device so a press that changes it still lands on it. -->

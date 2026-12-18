@@ -76,6 +76,8 @@ export const parts: Part[] = [
   // of 575 before the replay's hints and the focus's hint, so the strip's opener is a part of its own above it: 575 ->
   // `banner` 520 and `strip` 100.
   { name: 'pad-pictures', budget: 100, features: ['pad-pictures'] },
+  { name: 'banner-hints', budget: 160, features: ['banner-hints'] },
+  { name: 'hint-pages', budget: 100, features: ['hint-pages'] },
   { name: 'banner', budget: 520, features: ['controls-banner'] },
   { name: 'strip', budget: 100, features: ['strip'] },
   // New for step 10a (spec "Line budgets"): the buttons for a thing you can use, by the thumb. Split before it landed
@@ -98,6 +100,7 @@ export const parts: Part[] = [
   { name: 'touch', budget: 460, features: ['touch-controls'] },
   { name: 'capture', budget: 200, features: ['capture'] },
   { name: 'controls', budget: 400, features: ['controls-screen'] },
+  { name: 'player-controls', budget: 160, features: ['player-controls'] },
   // Split out of `pieces`, `flow` and `start` for step 5's saves (owner card D4, 2026-12-08 19:41 UTC).
   // Split out of `saves` for step 10 (owner, 2026-12-09 14:23 UTC: "if it goes over budget split it"): the save's
   // picture is taken by play and drawn by the cards, and it imports nothing of the shell.

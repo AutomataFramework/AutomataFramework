@@ -13,6 +13,7 @@ export type FocusKind = 'open' | 'closed' | 'slider' | 'other'
 /** Where the player is, as far as the controls go. */
 export type Place =
   | { kind: 'play' }
+  | { kind: 'join'; key: string }
   | { kind: 'replay' }
   /** A replay's video being saved: only Stop does anything. */
   | { kind: 'saving' }
@@ -74,6 +75,12 @@ const drawn = (...inputs: string[]): HintInput[] => inputs.map((picture) => ({ p
 /** The hints for one slide at one place (Strategy: one list per slide and place, chosen by data). */
 export function hintsFor(slide: Slide, place: Place, rows: readonly ControlRow[]): Hint[] {
   const pad = slide === 'pad'
+  if (place.kind === 'join')
+    return [
+      { label: 'ready', inputs: pad ? drawn('button:0') : slide === 'desk' ? caps(place.key) : [] },
+      { label: 'leave', inputs: [{ word: 'hintHold' }] },
+      { label: 'hintBack', inputs: pad ? drawn('button:1') : slide === 'desk' ? caps('Esc') : [] },
+    ]
   if (place.kind === 'splash') {
     if (!place.skippable) return []
     const any = { touch: 'tapAnywhere', pad: 'anyButton', desk: 'anyKey' }[slide]

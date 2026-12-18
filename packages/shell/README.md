@@ -12,7 +12,9 @@ Leave out `players` for a one-player game.
 Press the first button key of a key set, press A on a gamepad or tap a place to join. Press again to
 get ready. Hold to leave. One place takes touch and the first key set shares the mouse. Open Players
 from pause to change seats. Continue offers saved places first. In Controls, keys stay with their
-key set and gamepad buttons stay with their player number.
+key set and gamepad buttons stay with their player number. The Move row shows the assigned stick.
+With `"controlsBanner": true`, the strip shows the active player and device. On a narrow phone, use the
+arrows to read the remaining hints.
 
 ## Menus in a short game box
 

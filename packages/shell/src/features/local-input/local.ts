@@ -22,6 +22,7 @@ export function localInput(
   const seats: Seat[] = Array.from({ length: bounds.most }, () => null)
   const playing = atom<Seat[]>([])
   const selected = atom(0)
+  const pending = atom<{ index: number; seat: Device } | undefined>()
   const board = atom<Board | undefined>()
   const button = actions.find((one) => one.kind === 'button')?.id
   const joinKeys = () => bindings.map((one) => button && one.keys[button]?.[0])
@@ -34,6 +35,10 @@ export function localInput(
   let resume = false
   let paused = false
   let slot: string | undefined
+  function activePlayer(current: Seat[]) {
+    const last = current.findIndex((one) => one && one.pad === lastInput?.pad && one.keys === lastInput?.keys)
+    return last >= 0 ? last : current.findIndex(Boolean)
+  }
   function use(device: Device) {
     opening = device
     if (board.get()) {
@@ -49,7 +54,7 @@ export function localInput(
     const keys = Math.max(index, 0)
     const current = board.get()
     if (!current) {
-      if (event.type === 'keydown') use({ keys })
+      if (event.type === 'keydown' && (!inPlay || index >= 0)) use({ keys })
       return
     }
     if (event.key === 'Escape' && !current.back({ keys: 0 })) {
@@ -104,6 +109,14 @@ export function localInput(
     playing,
     selected,
     board,
+    pending,
+    preview(current: Seat[]) {
+      const index = activePlayer(current)
+      const seat = current[index]
+      const before = pending.get()
+      if (before?.index !== index || before?.seat.keys !== seat?.keys || before?.seat.pad !== seat?.pad)
+        pending.set(seat ? { index, seat } : undefined)
+    },
     joinKeys,
     actions,
     bindings,
@@ -157,9 +170,9 @@ export function localInput(
       if (commit && state) {
         seats.splice(0, seats.length, ...state.seats)
         playing.set(state.seats)
-        const last = seats.findIndex((one) => one && one.pad === lastInput?.pad && one.keys === lastInput?.keys)
-        selected.set(last >= 0 ? last : seats.findIndex(Boolean))
+        selected.set(activePlayer(seats))
       }
+      pending.set(undefined)
       board.set(undefined)
     },
   }

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { getContext, onMount } from 'svelte'
+  import { insetFocus } from '../theme/classes.ts'
   import type { Host } from '../host/host.ts'
   import { type Local, deviceName } from '../local-input/local.ts'
   import { padPicture } from '../pad-pictures/pad-pictures.ts'
@@ -30,6 +31,7 @@
     let frame = 0
     function draw() {
       snapshot = board.read()
+      local.preview(snapshot.seats)
       frame = requestAnimationFrame(draw)
     }
     draw()
@@ -40,13 +42,22 @@
     if (event.button !== 0) return
     if (event.isTrusted) (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
     board.down(device(event), open)
+    snapshot = board.read()
   }
 </script>
 
 <section class="join screen">
   <header>
+    {#if local.paused}<strong class="above">{$t('paused')}</strong>{/if}
     <h1>{$t(local.paused ? 'players' : 'whoIsPlaying')}</h1>
-    <p role="status"><span class:count={!!snapshot.count && !snapshot.status}>{status}</span></p>
+    <p role="status">
+      {#if local.paused && snapshot.status === 'gameFull'}<small>{$t('gameFull')}</small>{:else}
+        <span
+          class:count={!!snapshot.count && snapshot.status !== 'joinOtherWay' && snapshot.status !== 'tooFewPlayers'}
+          >{status}</span
+        >
+      {/if}
+    </p>
   </header>
   <div class="places">
     {#each snapshot.places as place, index (index)}
@@ -54,7 +65,7 @@
       {@const open = !seat && (!place.action || place.action === 'tapToJoin')}
       {@const key = seat?.keys === undefined ? undefined : local.joinKeys()[seat.keys]}
       <button
-        class="place"
+        class="place {insetFocus}"
         class:open
         class:empty={!seat}
         style:--ink={open ? 'var(--muted)' : `var(--player-${index + 1})`}
@@ -88,6 +99,14 @@
                   r="15"
                   fill="none"
                   stroke="currentColor"
+                  opacity=".2"
+                  stroke-width="3"
+                /><circle
+                  cx="18"
+                  cy="18"
+                  r="15"
+                  fill="none"
+                  stroke="currentColor"
                   stroke-width="3"
                   pathLength="1"
                   stroke-dasharray="{place.held} 1"
@@ -95,6 +114,18 @@
               >{/if}
           </span>
           <span class="device"
+            ><svg viewBox="0 0 24 24" aria-hidden="true"
+              ><path
+                d={!seat
+                  ? place.action === 'takeOver'
+                    ? 'M9 3v5m6-5v5M6 8h12v4a6 6 0 0 1-12 0ZM12 18v4M3 21 21 3'
+                    : 'M4 3h12l4 4v14H4ZM8 3v6h8V3M8 21v-7h8v7'
+                  : seat.pad !== undefined
+                    ? 'M7 6h10q4 0 5 11-1 5-6-2H8q-5 7-6 2Q3 6 7 6ZM6 11h4M8 9v4m7-2h.2m2-2h.2'
+                    : seat.keys !== undefined
+                      ? 'M2 5h20v14H2ZM6 9h.2M10 9h.2M14 9h.2M18 9h.2M7 14h10'
+                      : 'M9 13V4a2 2 0 0 1 4 0v6q9 0 7 7l-2 5H9l-6-8q0-4 6 1Z'}
+              /></svg
             >{seat ? deviceName(seat, $t) : $t(place.action === 'takeOver' ? 'unplugged' : 'savedPlace')}</span
           >
           <span class="hints">
@@ -122,21 +153,22 @@
             {/if}
           </span>
           <span class="pill" class:on={place.action === 'ready'}>
-            {#if place.action === 'ready'}✓{:else if place.action === 'readyAsk'}{key
-                ? keyName(key)
-                : seat?.pad !== undefined
-                  ? 'Ⓐ'
-                  : '☝︎'}{/if}
+            {#if place.action === 'ready'}✓{:else if place.action === 'readyAsk' || place.action === 'takeOver' || place.action === 'take'}
+              {#if key}<kbd>{keyName(key)}</kbd>{:else if !seat || seat.pad !== undefined}Ⓐ{:else}☝︎{/if}{/if}
             {place.action ? $t(place.action) : ''}</span
           >
         {/if}
       </button>
     {/each}
   </div>
-  <small aria-live="polite">{$t(snapshot.status === 'gameFull' ? 'gameFull' : 'holdToLeave')}</small>
+  {#if !local.paused}<small aria-live="polite">{$t(snapshot.status === 'gameFull' ? 'gameFull' : 'holdToLeave')}</small
+    >{/if}
   <footer>
-    <button onclick={() => host.send('back')}>‹ {$t('back')}</button>
-    {#if local.paused}<button class="resume" disabled={!snapshot.canResume} onclick={() => host.send('resume')}
+    <button class={insetFocus} onclick={() => host.send('back')}>‹ {$t('back')}</button>
+    {#if local.paused}<button
+        class="resume {insetFocus}"
+        disabled={!snapshot.canResume}
+        onclick={() => host.send('resume')}
         >{snapshot.resumeWithout
           ? $t('resumeWithout', { player: $t('player', { number: snapshot.resumeWithout }) })
           : $t('resume')}</button

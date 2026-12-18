@@ -93,8 +93,9 @@ export function makeHost(parts: {
   const tappable = actions.some((action) => action.canTap === true)
   const word = (name: string, inputs?: Record<string, unknown>): string => parts.words.word(name, inputs)
   const labelOf = (id: string | undefined): string => word(actions.find((one) => one.id === id)?.label ?? id ?? '')
-  /** Any input in words: a key's cap, a pad button, a stick's way or a mouse input. */
   const inputWord = (input: string): string => {
+    if (input === 'stick:left') return word('padLeftStick')
+    if (input === 'stick:right') return word('padRightStick')
     const way = stickWayWord(input)
     if (way) return word(way)
     if (/^(click|scroll)/.test(input)) return word(mouseWord(input))

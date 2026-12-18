@@ -54,10 +54,10 @@ export function createNavigator(options: NavigationOptions) {
   function showJoin() {
     view.set({ kind: 'screen', screen: { format: 1, id: 'join', kind: 'screen', items: [] } })
   }
-  function show(): void {
+  function show(message = ''): void {
     timed.stop()
     options.pads.rest()
-    notice.set('')
+    notice.set(message)
     options.capture.capturing.set(null)
     if (failed) {
       options.setPlace('error')
@@ -267,7 +267,7 @@ export function createNavigator(options: NavigationOptions) {
         const state = local.board.get()?.read()
         if (!(paused ? state?.canResume : state?.start)) return
         local.close(true)
-        if (slot) return void load(slot).then(() => show())
+        if (slot) return void load(slot).then((ok) => show(ok ? '' : notice.get()))
       } else return
     }
     if (view.get().kind === 'replay') return
@@ -295,7 +295,7 @@ export function createNavigator(options: NavigationOptions) {
     if (starts && (event === 'new-game' || (local && event === 'start'))) session.newGame()
     if (starts && event === 'retry') session.retry()
     // Play shows once the next episode has begun (its files read), as Continue does.
-    if (starts && event === 'next-episode') return void session.nextEpisode().then(show)
+    if (starts && event === 'next-episode') return void session.nextEpisode().then(() => show())
     // Play left on purpose is gone: loading another save then asks nothing.
     if (!after.play && (event === 'main-menu' || (event === 'ask-yes' && before.asking !== undefined))) session.forget()
     if (event === 'pause' || event === 'resume' || event === 'win' || event === 'lose') events.emit(event)

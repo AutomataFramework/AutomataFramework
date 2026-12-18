@@ -1,18 +1,22 @@
 <script lang="ts">
   import { getContext, tick } from 'svelte'
+  import { insetFocus } from '../theme/classes.ts'
   import type { Host } from '../host/host.ts'
   import PlayerChip from '../player-chip/PlayerChip.svelte'
   import { deviceName, type Local } from '../local-input/local.ts'
-  import ControlRows from './ControlRows.svelte'
-  import Status from './Status.svelte'
+  import ControlRows from '../controls-screen/ControlRows.svelte'
+  import Status from '../controls-screen/Status.svelte'
   let { local }: { local: Local } = $props()
   const host = getContext<Host>('host')
   const { t } = host
-  function reveal(node: HTMLElement) {
-    const observer = new ResizeObserver(() =>
-      node.querySelector<HTMLElement>('button.key:focus')?.scrollIntoView({ block: 'center' }),
-    )
-    observer.observe(node)
+  function keepHeading(list: HTMLElement) {
+    const observer = new ResizeObserver(() => {
+      const heading = list.querySelector<HTMLElement>('[aria-expanded=true]')
+      if (!heading) return
+      list.scrollTop = 0
+      list.scrollTop = heading.getBoundingClientRect().top - list.getBoundingClientRect().top - 4
+    })
+    observer.observe(list)
     return { destroy: () => observer.disconnect() }
   }
   let open = $state(-1)
@@ -22,17 +26,22 @@
     local.selected.set(index)
     host.reportControls(null)
     await tick()
-    button.scrollIntoView({ block: 'start' })
+    const list = button.parentElement!
+    list.scrollTop += button.getBoundingClientRect().top - list.getBoundingClientRect().top - 4
   }
 </script>
 
 <section class="screen personal">
-  <h1>{$t('controls')}</h1>
-  <div class="items" use:reveal>
+  <header>
+    <strong>{$t('settings')}</strong>
+    <h1>{$t('controls')}</h1>
+  </header>
+  <div class="items" use:keepHeading>
     {#each local.seats as seat, index (index)}
       {#if seat}
         <button
-          class="item heading"
+          class="item heading {insetFocus}"
+          data-fold={open === index ? 'open' : 'closed'}
           aria-expanded={open === index}
           onclick={(event) => toggle(index, event.currentTarget)}
         >
@@ -41,7 +50,7 @@
             shape={host.look.playerMarks[index] ?? 'circle'}
             label={$t('player', { number: index + 1 })}
           />
-          <span>{deviceName(seat, $t)} {open === index ? '⌃' : '⌄'}</span></button
+          <span>{deviceName(seat, $t)}<i></i></span></button
         >
         {#if open === index}
           {#if seat.keys === undefined && seat.pad === undefined}<p>{$t('hintScreenButtons')}</p>{:else}<ControlRows
@@ -51,7 +60,7 @@
     {/each}
   </div>
   <Status />
-  <button class="back" onclick={() => host.send('back')}>‹ {$t('back')}</button>
+  <button class="back {insetFocus}" onclick={() => host.send('back')}>‹ {$t('back')}</button>
 </section>
 
 <style>
@@ -74,6 +83,7 @@
   }
   .items {
     overflow: auto;
+    overflow-anchor: none;
     display: flex;
     flex-direction: column;
     gap: 0.4em;
@@ -94,6 +104,30 @@
     color: var(--button-words);
     border-radius: 0.8em;
   }
+  .heading[aria-expanded='true'] {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+  .items {
+    scroll-padding-top: max(48px, 3em);
+  }
+  i {
+    display: inline-block;
+    width: 0.55em;
+    height: 0.55em;
+    border: solid;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-0.16em) rotate(45deg);
+    margin-left: 0.6em;
+  }
+  [aria-expanded='true'] i {
+    transform: translateY(0.1em) rotate(225deg);
+  }
+  header strong {
+    font-size: 0.75em;
+    color: var(--muted);
+  }
   .heading span {
     font-size: 0.85em;
   }
@@ -113,6 +147,7 @@
       align-items: center;
     }
     .items {
+      font-size: min(1em, 16px);
       grid-area: 1/2/4/3;
       height: 100%;
     }

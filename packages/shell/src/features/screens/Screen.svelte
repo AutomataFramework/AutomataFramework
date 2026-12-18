@@ -6,7 +6,7 @@
 
 <script lang="ts">
   import Join from '../join/Join.svelte'
-  import PlayerControls from '../controls-screen/PlayerControls.svelte'
+  import PlayerControls from '../player-controls/PlayerControls.svelte'
   import { getContext, tick } from 'svelte'
   import { scrollBar } from '../scroll-bar/scroll-bar.ts'
   import { shape } from '../theme/shape.ts'
@@ -182,7 +182,7 @@
       'screen',
       ui.card,
       multiplayer &&
-        '[@container(max-height:256px)]:w-[min(96%,34em)]! [@container(max-height:256px)]:gap-2! [@container(max-height:256px)]:py-[10px]! [@container(max-height:256px)]:text-[length:min(1em,19px)]',
+        '[@container(max-height:256px)]:w-[min(96%,34em)]! [@container(max-height:256px)]:gap-[12px]! [@container(max-height:256px)]:py-[10px]! [@container(max-height:256px)]:text-[length:min(1em,19px)]',
       panel ? ['panel', ui.short] : [ui.tall, short.card],
       actions && '[@container(max-height:220px)]:py-[3px]!',
       saves && '[@container(max-height:16em)]:py-[5px]! [@container(max-height:16em)]:gap-[10px]!',
@@ -232,12 +232,15 @@
           {#if host.local && item.type === 'button' && item.does === 'resume'}
             {@const n = host.local.playing.get().filter(Boolean).length}
             <button
-              class="item players [@container(min-height:257px)]:basis-full! flex gap-3 items-center bg-button text-button-words px-10 rounded-[.85em] font-bold"
+              class="item players {ui.insetFocus} relative justify-center gap-x-0! [@container(min-height:257px)]:basis-full! flex items-center bg-button text-button-words px-10 rounded-[.85em] font-bold"
               aria-label="{$t('players')} · {$t('nPlaying', { n })}"
               onclick={() => host.send('players')}
-              >{$t('players')} · <span class="[@container(max-height:256px)]:hidden">{$t('nPlaying', { n })}</span><b
-                class="hidden [@container(max-height:256px)]:block">{n}</b
-              > <i class="ml-auto not-italic">›</i></button
+              >{$t('players')}
+              <span class="text-muted ml-[.25em]">
+                · <span class="[@container(max-height:256px)]:hidden">{$t('nPlaying', { n })}</span><b
+                  class="hidden [@container(max-height:256px)]:inline">{n}</b
+                ></span
+              > <i class="absolute right-5 not-italic">›</i></button
             >
           {/if}
         {/if}

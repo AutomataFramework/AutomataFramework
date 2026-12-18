@@ -14,6 +14,7 @@ independently of the implementation summary.
   Check permissions, Cloudflare Access for previews and release boundaries.
 - Verify the fast PR gate rejects failed, cancelled or missing checks. Each push to main runs the full browser
   and game suites once. Only passing commits may publish npm previews.
+- Check browser message adapters (such as `BroadcastChannel`) for idempotent `close`/`send` guards so duplicate cleanup or post-close sends cannot throw.
 
 ## Decisions
 

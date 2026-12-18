@@ -16,7 +16,9 @@ export function hostSameBrowser(name = channelName) {
     client.disconnect()
     post({ to: id, closed: true })
   }
+  let stopped = false
   channel.addEventListener('message', ({ data }) => {
+    if (stopped) return
     const id = data?.from
     if (typeof id !== 'string') return
     if (data.closed) return disconnect(id)
@@ -33,6 +35,8 @@ export function hostSameBrowser(name = channelName) {
   })
   const timer = setInterval(rooms.update, 50)
   return () => {
+    if (stopped) return
+    stopped = true
     clearInterval(timer)
     for (const id of clients.keys()) disconnect(id)
     channel.close()

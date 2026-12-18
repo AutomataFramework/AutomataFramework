@@ -41,6 +41,24 @@ export function multiplayerProblems(
       for (const event of ['start', 'back'])
         if (state.on[event] === undefined) report(name, words.exit(name, event), words.target(event))
   }
+  for (const file of files) {
+    if (file.kind !== 'online') continue
+    const { server, sameBrowser } = file.value as { server?: string; sameBrowser?: boolean }
+    if (most < 2)
+      problems.push({
+        file: file.path,
+        line: 1,
+        message: 'Online play needs at least two places.',
+        fix: 'Set "players.most" in the flow to 2, 3 or 4.',
+      })
+    if (!server && !sameBrowser)
+      problems.push({
+        file: file.path,
+        line: 1,
+        message: 'Online play needs a room server.',
+        fix: 'Add "server" or set "sameBrowser" to true for a local demo.',
+      })
+  }
   return files
     .filter((file) => file.kind === 'theme')
     .reduce((found, file) => found.concat(playerProblems(file.path, file.text, file.value, most, warn)), problems)

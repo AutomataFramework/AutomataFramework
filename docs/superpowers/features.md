@@ -466,3 +466,8 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A sixth try gets `onlineTooManyTries` even with a valid code, which works again after a minute | `packages/rooms/tests/protocol.test.ts` | "after five misses every join is refused for the rest of the minute" |
 | A same-browser port ignores sends and repeated closes after it closes | `packages/rooms/tests/same-browser.test.ts` | "closing twice and sending after close are harmless" |
 | The same-browser host refuses excess connections and recovers when one closes | `packages/rooms/tests/same-browser.test.ts` | "the host refuses an excess connection once and accepts it after another closes" |
+| The game check requires two places and a way to connect | `packages/tools/tests/features/check/online.test.ts` | "online play needs two places and a transport" |
+| The demo connects without loading the Colyseus client | `packages/shell/tests/features/online-port/demo.test.ts` | "neither importing the adapter nor running the demo loads the SDK" |
+| Both players can replay the same match after late inputs | `packages/shell/tests/features/online-play/match.test.ts` | "late inputs roll both peers back and both recordings replay identically in Node" |
+| A dropped player returns, leaves and joins again | `packages/shell/tests/features/online-play/match.test.ts` | "a five-second outage returns by token, a leave frees the place and a drop-in comes back" |
+| A third disagreement returns the players to the same room | `packages/shell/tests/features/online-play/match.test.ts` | "both sides replace a split on capture or restore, and a third split keeps the unready room" |

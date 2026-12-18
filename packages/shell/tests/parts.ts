@@ -18,6 +18,8 @@ export const parts: Part[] = [
   // Split for step 8 (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do not ask me"): the
   // Game speed setting and the drop-down row took `base` to 803 of 800, so the settings are a part of their own.
   { name: 'base', budget: 600, features: ['formats', 'words', 'bus'] },
+  { name: 'online-port', budget: 200, features: ['online-port'] },
+  { name: 'online-play', budget: 300, features: ['online-play'] },
   { name: 'settings', budget: 400, features: ['settings'] },
   { name: 'seats', budget: 200, features: ['seats'] },
   { name: 'player-chip', budget: 80, features: ['player-chip'] },

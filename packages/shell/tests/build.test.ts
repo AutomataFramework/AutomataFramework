@@ -120,6 +120,11 @@ describe('a game built with the shell', async () => {
     expect(files.some((file) => file.endsWith('live.js'))).toBe(false)
   })
 
+  test('a game without online content carries no Colyseus client', () => {
+    expect(code).not.toContain('@colyseus/sdk')
+    expect(code).not.toContain('joinOrCreate')
+  })
+
   test('the game is still built whole: its page and its code are there', () => {
     expect(files).toContain('index.html')
     expect(code.includes('__automata')).toBe(true)

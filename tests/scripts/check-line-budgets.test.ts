@@ -81,6 +81,8 @@ test("the shell has all feature rows, in the table's order", () => {
       .map((row) => row.name),
   ).toEqual([
     'shell/base',
+    'shell/online-port',
+    'shell/online-play',
     'shell/settings',
     'shell/seats',
     'shell/player-chip',

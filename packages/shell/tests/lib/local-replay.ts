@@ -1,7 +1,7 @@
 import { cpSync, mkdtempSync, rmSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
-import { type Play, type Start, loadGame, replayPlay } from '@automataframework/core'
+import { type Play, type Start, createContext, loadGame, provide, release, replayPlay } from '@automataframework/core'
 import type { Page } from '@playwright/test'
 import { game } from '../fixtures/test-game/src/game.ts'
 import { changeFile, expect } from './fixture.ts'
@@ -24,6 +24,7 @@ export async function replayLocal(page: Page) {
     }
   })
   const cwd = mkdtempSync(resolve(gameDir, '../.local-'))
+  const own = createContext()
   try {
     const content = join(cwd, 'public')
     cpSync(join(gameDir, 'public'), content, { recursive: true })
@@ -34,13 +35,14 @@ export async function replayLocal(page: Page) {
       content: (file.content as Record<string, unknown>[]).map((entry) => Object.assign(entry, { episode: undefined })),
     }))
     // CI runs browser tests from source without dist/, so replay in Playwright's Node process.
-    const loaded = await loadGame((path) => readFile(join(content, path), 'utf8'))
+    const loaded = await loadGame((path) => readFile(join(content, path), 'utf8'), own)
     expect(loaded.ok).toBe(true)
-    const again = replayPlay(game, play)
-    expect(again.same).toBe(true)
-    expect(again.hash).toBe(play.end.hash)
+    const again = provide(own, () => replayPlay(game, play))
     expect(again.state.tick).toBe(play.end.tick)
+    expect(again.hash).toBe(play.end.hash)
+    expect(again.same).toBe(true)
   } finally {
+    release(own)
     rmSync(cwd, { recursive: true, force: true })
   }
 }

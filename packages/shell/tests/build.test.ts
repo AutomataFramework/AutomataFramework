@@ -27,6 +27,14 @@ describe('the built shell', async () => {
     return specs.flatMap((spec) => (spec.startsWith('./') ? packagesOf(spec.slice(2), seen) : [spec]))
   }
 
+  test('installing and importing the shell does not require rooms', () => {
+    const manifest = JSON.parse(readFileSync(join(shell, 'package.json'), 'utf8'))
+    const rooms = '@automataframework/rooms'
+    for (const field of ['dependencies', 'peerDependencies', 'optionalDependencies'])
+      expect(Object.keys(manifest[field] ?? {})).not.toContain(rooms)
+    expect(packagesOf('index.js').some((name) => name === rooms || name.startsWith(rooms + '/'))).toBe(false)
+  })
+
   test('has no .css file: the look is carried inside index.js', () => {
     expect(files.filter((file) => file.endsWith('.css'))).toEqual([])
     expect(code.includes('.automata-shell')).toBe(true)
@@ -118,6 +126,11 @@ describe('a game built with the shell', async () => {
       for (const name of ['fileHasMistake', 'keepsLastGoodFile'] as const)
         expect(code.includes(liveWord(language, name))).toBe(false)
     expect(files.some((file) => file.endsWith('live.js'))).toBe(false)
+  })
+
+  test('a game without online content carries no Colyseus client', () => {
+    expect(code).not.toContain('@colyseus/sdk')
+    expect(code).not.toContain('joinOrCreate')
   })
 
   test('the game is still built whole: its page and its code are there', () => {

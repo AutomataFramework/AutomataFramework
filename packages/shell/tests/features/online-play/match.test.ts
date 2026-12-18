@@ -1,0 +1,402 @@
+import { expect, test } from 'bun:test'
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import { createRooms } from '@automataframework/rooms/logic'
+import type { ClientMessage, RoomListener } from '@automataframework/rooms/protocol'
+import { createOnlinePlay } from '../../../src/features/online-play/play.ts'
+import { game } from './game.ts'
+
+function network() {
+  let time = 0
+  let die = 0
+  const now = () => time
+  const relay = createRooms({ now, dice: () => ++die })
+  const pending: (() => void)[] = []
+  function flush() {
+    while (pending.length) pending.shift()!()
+  }
+  function player() {
+    const events: [string, number | undefined][] = []
+    const states: string[] = []
+    const attempts: number[] = []
+    const sent: ClientMessage[] = []
+    let offlineUntil = 0
+    let drop: () => void
+    const play = createOnlinePlay(game, {
+      most: 2,
+      least: 2,
+      now,
+      event: (word, place) => events.push([word, place]),
+      open(listener: RoomListener) {
+        attempts.push(time)
+        let closed = false
+        const connection = relay.connect({
+          send: (message) =>
+            pending.push(() => {
+              if (closed) return
+              listener.receive(message)
+              if (message.type === 'split') expect(play.splitTick).toBe(message.tick)
+              if (play.status) states.push(play.status)
+            }),
+          close: () => listener.closed(),
+        })!
+        function close() {
+          closed = true
+          connection.disconnect()
+        }
+        drop = () => {
+          close()
+          listener.closed()
+        }
+        return {
+          send(message) {
+            sent.push(message)
+            if (now() < offlineUntil) pending.push(drop)
+            else connection.receive(message)
+          },
+          close,
+        }
+      },
+    })
+    return {
+      play,
+      states,
+      events,
+      attempts,
+      sent,
+      cut(ms: number) {
+        offlineUntil = time + ms
+        drop()
+        flush()
+      },
+      step() {
+        play.step((place) => {
+          if (place !== play.lobby?.place) throw new Error('Not the local place')
+          return { down: ((play.state?.tick ?? 0) + place) % 5 < 2 ? ['move'] : [], sticks: {} }
+        })
+      },
+    }
+  }
+  const first = player()
+  const second = player()
+  const a = first.play
+  const b = second.play
+  a.make()
+  flush()
+  const code = a.lobby!.code
+  b.join(code)
+  flush()
+  function advance(ms: number) {
+    time += ms
+    relay.update()
+    flush()
+  }
+  function start() {
+    a.ready()
+    b.ready()
+    flush()
+    expect(a.lobby).toMatchObject({ ready: true, count: 3, place: 0, code })
+    advance(1000)
+    expect(b.lobby).toMatchObject({ ready: true, count: 2, place: 1, code })
+    advance(2000)
+    expect(a.state?.tick).toBe(0)
+    expect(b.state?.tick).toBe(0)
+  }
+  function frames(count: number, batch = 1) {
+    for (let index = 1; index <= count; index++) {
+      time += 17
+      first.step()
+      second.step()
+      relay.update()
+      if (index % batch === 0) flush()
+    }
+  }
+  return { first, second, a, b, player, code, start, frames, advance, flush, now }
+}
+
+test('late inputs roll both peers back and both recordings replay identically in Node', () => {
+  const { a, b, start, frames } = network()
+  try {
+    start()
+    frames(600, 6)
+    frames(1)
+    expect(a.confirmed).toBeGreaterThanOrEqual(600)
+    expect(a.rollbacks).toBeGreaterThan(0)
+    expect(b.rollbacks).toBeGreaterThan(0)
+    expect(a.state!.game.distance).toBeGreaterThan(0)
+    a.leave()
+    b.leave()
+    expect(a.play()?.whole).toBe(true)
+    expect(a.play()?.end).toEqual(b.play()?.end)
+    execFileSync('node', [fileURLToPath(import.meta.resolve('./replay.ts'))], {
+      input: JSON.stringify([a.play(), b.play()]),
+    })
+  } finally {
+    a.leave()
+    b.leave()
+  }
+})
+
+test('both sides replace a split on capture or restore, and a third split keeps the unready room', () => {
+  const { a, b, first, second, code, start, frames } = network()
+  try {
+    start()
+    for (let split = 1; split <= 3; split++) {
+      b.state!.store.setKey('distance', -10)
+      frames(30)
+      if (split < 3) {
+        for (const peer of [first, second]) {
+          expect(peer.states.filter((word) => word === 'onlineSplit')).toHaveLength(split)
+          expect(peer.events.at(-1)?.[0]).toBe('onlineTogether')
+          expect(peer.play.status).toBeUndefined()
+          expect(peer.play.splitTick).toBeUndefined()
+        }
+        frames(30)
+        expect(a.play()?.end).toEqual(b.play()?.end)
+      }
+    }
+    for (const play of [a, b]) {
+      expect(play.dialog).toBe('onlineCannotKeep')
+      play.ok()
+      expect(play.dialog).toBeUndefined()
+      expect(play.lobby).toMatchObject({ code, ready: false, waiting: false, count: 0 })
+      expect(play.lobby?.places.map((seat) => seat.ready)).toEqual([false, false])
+    }
+    start()
+  } finally {
+    a.leave()
+    b.leave()
+  }
+})
+
+test('a five-second outage returns by token, a leave frees the place and a drop-in comes back', () => {
+  const { a, b, first, second, code, start, frames, now, flush } = network()
+  try {
+    start()
+    frames(60)
+    const token = b.lobby!.token
+    const cut = now()
+    second.cut(5000)
+    expect(b.status).toBe('onlineYouLostLine')
+    expect(first.events).toEqual([['onlineLostLine', 1]])
+    frames(300)
+    expect(a.state!.players).toEqual([{ id: 0 }])
+    expect(a.status).toBe('onlineWaitingFor')
+    expect(a.waitingFor).toBe(1)
+    frames(180)
+    expect(second.attempts.slice(1).map((at) => at - cut)).toEqual([1003, 3009, 7021])
+    expect(second.sent).toContainEqual({ type: 'join', code, token })
+    expect(first.events.at(-1)).toEqual(['onlineBack', 1])
+    expect(b.status).toBeUndefined()
+    expect(a.state!.players).toHaveLength(2)
+    expect(a.play()?.end).toEqual(b.play()?.end)
+    frames(60)
+    expect(a.confirmed).toBeGreaterThan(400)
+    expect(a.play()?.end).toEqual(b.play()?.end)
+    first.events.length = 0
+    b.leave()
+    flush()
+    expect(first.events).toEqual([['onlineLeft', 1]])
+    frames(10)
+    b.join(code)
+    flush()
+    expect(first.events.at(-1)).toEqual(['onlineBack', 1])
+    frames(80)
+    expect(a.play()?.end).toEqual(b.play()?.end)
+  } finally {
+    a.leave()
+    b.leave()
+  }
+})
+
+test('the held place expires, leaving one waiting player and a stale token that retries without typing', () => {
+  const { a, b, first, second, start, frames, code, flush } = network()
+  try {
+    start()
+    frames(10)
+    const token = b.lobby!.token
+    second.cut(65_000)
+    frames(3710)
+    expect(first.events).toEqual([
+      ['onlineLostLine', 1],
+      ['onlineLeft', 1],
+    ])
+    expect(a.dialog).toBe('onlineTooFew')
+    a.ok()
+    expect(a.lobby).toMatchObject({ code, ready: false, waiting: true, places: [{ place: 0, ready: false }] })
+    expect(b.dialog).toBe('onlineCouldNotReturn')
+    b.retry()
+    flush()
+    expect(b.dialog).toBe('onlineNoServer')
+    frames(120)
+    b.retry()
+    flush()
+    expect(second.sent.slice(-2)).toEqual([
+      { type: 'join', code, token },
+      { type: 'join', code },
+    ])
+    expect(b.lobby).toMatchObject({ code, place: 1, ready: false })
+    expect(b.lobby?.token).not.toBe(token)
+  } finally {
+    a.leave()
+    b.leave()
+  }
+})
+
+test('wrong codes share one cooldown, then a full lobby and a running match give distinct answers', () => {
+  const { a, b, player, start, code, flush, advance } = network()
+  const extra = player().play
+  try {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      extra.join('ZZZZ')
+      flush()
+      expect(extra.dialog).toBe('onlineNoRoom')
+      extra.ok()
+    }
+    extra.join(code)
+    flush()
+    expect(extra.dialog).toBe('onlineTooManyTries')
+    advance(60_000)
+    extra.join(code)
+    flush()
+    expect(extra.dialog).toBe('onlineRoomFull')
+    start()
+    extra.join(code)
+    flush()
+    expect(extra.dialog).toBe('onlineRoomPlaying')
+  } finally {
+    extra.leave()
+    a.leave()
+    b.leave()
+  }
+})
+
+test('a silent peer gets half a second before a waiting state, cleared when input returns', () => {
+  const { a, b, first, second, start, advance, flush } = network()
+  try {
+    start()
+    for (let index = 0; index < 14; index++) first.step()
+    expect(a.state!.tick).toBe(14)
+    advance(499)
+    first.step()
+    expect(a.status).toBeUndefined()
+    advance(1)
+    first.step()
+    expect(a.status).toBe('onlineWaitingFor')
+    expect(a.waitingFor).toBe(1)
+    for (let index = 0; index < 14; index++) second.step()
+    flush()
+    first.step()
+    expect(a.status).toBeUndefined()
+  } finally {
+    a.leave()
+    b.leave()
+  }
+})
+
+test('waking, failure and retry keep the original code and allow cancellation', () => {
+  let lost: () => void
+  const sent: ClientMessage[] = []
+  const play = createOnlinePlay(game, {
+    most: 2,
+    least: 1,
+    now: () => 0,
+    event: () => {},
+    open(listener, notice) {
+      lost = listener.closed
+      notice('onlineWaking')
+      return { send: (message) => sent.push(message), close: () => {} }
+    },
+  })
+  play.join('ABCD')
+  expect(play.dialog).toBe('onlineWaking')
+  lost!()
+  expect(play.dialog).toBe('onlineNoServer')
+  play.retry()
+  expect(sent).toEqual([
+    { type: 'join', code: 'ABCD' },
+    { type: 'join', code: 'ABCD' },
+  ])
+  play.leave()
+  expect(play.dialog).toBeUndefined()
+})
+
+test('a quick return reuses relayed inputs before the quiet timer removes the player', () => {
+  const { a, b, first, second, start, frames } = network()
+  try {
+    start()
+    frames(60)
+    second.cut(900)
+    frames(180)
+    expect(first.events).toEqual([
+      ['onlineLostLine', 1],
+      ['onlineBack', 1],
+    ])
+    expect(a.confirmed).toBeGreaterThan(120)
+    expect(b.confirmed).toBeGreaterThan(120)
+    const hash = second.sent.find((message) => message.type === 'hash' && message.tick === 120)
+    expect(hash).toBeDefined()
+    expect(first.sent).toContainEqual(hash!)
+  } finally {
+    a.leave()
+    b.leave()
+  }
+})
+
+test('only a stale return token permits a second join without a token', () => {
+  const { a, b, second, start, frames, advance, flush } = network()
+  try {
+    start()
+    second.cut(61_000)
+    frames(3710)
+    expect(b.dialog).toBe('onlineCouldNotReturn')
+    a.leave()
+    advance(600_001)
+    const before = second.sent.length
+    b.retry()
+    flush()
+    expect(b.dialog).toBe('onlineNoRoom')
+    expect(second.sent).toHaveLength(before + 1)
+  } finally {
+    a.leave()
+    b.leave()
+  }
+})
+
+test('waiting names the held place before a lower empty place', () => {
+  let time = 0
+  let receive: RoomListener['receive']
+  const play = createOnlinePlay(game, {
+    most: 3,
+    least: 2,
+    now: () => time,
+    event: () => {},
+    open(listener) {
+      receive = listener.receive
+      return { send: () => {}, close: () => {} }
+    },
+  })
+  const local = { place: 0, ready: true, connected: true }
+  const other = { ...local, place: 2 }
+  const room = { type: 'room', code: 'ABCD', token: 'held', place: 0, count: 0 } as const
+  const step = () => play.step(() => ({ down: [], sticks: {} }))
+  try {
+    play.make()
+    receive!({ ...room, places: [local, other] })
+    receive!({ type: 'start', most: 3, here: [0, 2], seed: 1 })
+    receive!({ ...room, places: [local, { ...other, connected: false }] })
+    step()
+    time = 500
+    step()
+    expect(play.waitingFor).toBe(2)
+    receive!({ ...room, places: [local] })
+    step()
+    expect(play.waitingFor).toBe(1)
+    receive!({ type: 'split', tick: 3 })
+    expect(play.splitTick).toBe(3)
+    receive!({ type: 'ended', why: 'onlineTooFew' })
+    expect(play.splitTick).toBeUndefined()
+  } finally {
+    play.leave()
+  }
+})

@@ -26,11 +26,29 @@ test('two ports meet through BroadcastChannel without a server', async () => {
   stop()
 })
 
-test('closing twice and sending after close are harmless', () => {
-  const port = sameBrowser({ receive: () => {}, closed: () => {} }, crypto.randomUUID())
-  port.close()
-  port.close()
-  port.send({ type: 'ready' })
+test('closing twice and sending after close are harmless', async () => {
+  const name = crypto.randomUUID()
+  const peer = new BroadcastChannel(name)
+  const port = sameBrowser({ receive: () => {}, closed: () => {} }, name)
+  const messages: unknown[] = []
+  const done = Promise.withResolvers<void>()
+  const marker = new BroadcastChannel(name)
+  peer.addEventListener('message', ({ data }) => {
+    if (data === 'done') done.resolve()
+    else messages.push(data)
+  })
+  try {
+    port.close()
+    port.close()
+    port.send({ type: 'ready' })
+    const post = marker.postMessage.bind(marker)
+    post('done')
+    await done.promise
+    expect(messages).toEqual([{ from: expect.any(String), closed: true }])
+  } finally {
+    peer.close()
+    marker.close()
+  }
 })
 
 test('the host refuses an excess connection once and accepts it after another closes', async () => {

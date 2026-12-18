@@ -41,6 +41,13 @@ export function multiplayerProblems(
       for (const event of ['start', 'back'])
         if (state.on[event] === undefined) report(name, words.exit(name, event), words.target(event))
   }
+  for (const file of files) {
+    if (file.kind !== 'online') continue
+    const { server, sameBrowser } = file.value as { server?: string; sameBrowser?: boolean }
+    if (most < 2) problems.push({ file: file.path, line: 1, message: words.places, fix: words.setMost })
+    if (!server && !sameBrowser)
+      problems.push({ file: file.path, line: 1, message: words.server, fix: words.addServer })
+  }
   return files
     .filter((file) => file.kind === 'theme')
     .reduce((found, file) => found.concat(playerProblems(file.path, file.text, file.value, most, warn)), problems)

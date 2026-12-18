@@ -184,6 +184,21 @@ export const hudSchema = z.looseObject({
   ),
 })
 
+const server = z.string().refine((address) => {
+  const url = URL.parse(address)
+  if (!url || !/^(ws|http)s?:\/\//.test(address) || url.username || url.password) return false
+  return url.protocol === 'wss:' || url.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(url.hostname)
+}, 'Use wss:// or https:// except on localhost or 127.0.0.1.')
+
+export const onlineSchema = z.strictObject({
+  format: z.literal(1),
+  id,
+  kind: z.literal('online'),
+  server: server.optional(),
+  sameBrowser: z.boolean().optional(),
+  channel: z.string().min(1).optional(),
+})
+
 const goTo = z.union([id, z.object({ ask: word, yes: id })])
 /**
  * The `flow` content kind. A state shows a screen, or plays the game (`"play": true`), with a HUD over it when it names
@@ -315,6 +330,7 @@ export const shellKinds: Record<string, ZodType> = {
   screen: screenSchema,
   hud: hudSchema,
   flow: flowSchema,
+  online: onlineSchema,
   theme: themeSchema,
   credits: creditsSchema,
   page: pageSchema,

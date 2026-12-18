@@ -7,7 +7,17 @@ import { type Change, contentEvent } from './event.ts'
  * The framework's kinds (the shell's and core's): the shell builds its screens from these files once at the start, so
  * a change to one loads the page again. Written out, as this runs in Node and does not load the schemas.
  */
-export const frameworkKinds = new Set(['screen', 'hud', 'flow', 'theme', 'credits', 'page', 'controls', 'episodes'])
+export const frameworkKinds = new Set([
+  'screen',
+  'hud',
+  'flow',
+  'online',
+  'theme',
+  'credits',
+  'page',
+  'controls',
+  'episodes',
+])
 
 /** How long after a change the plugin looks at the file once more (Vite's watcher keeps quiet for 50 ms after one). */
 export const lookAgainAfter = 100

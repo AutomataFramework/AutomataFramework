@@ -1,0 +1,292 @@
+import {
+  type Game,
+  type Memento,
+  type Play,
+  type PlayerInput,
+  type RollbackOptions,
+  createRollbackSession,
+  inputDelayTicks,
+  release,
+} from '@automataframework/core'
+import type { ClientMessage, RoomListener, RoomPort, ServerMessage } from '../online-port/protocol.ts'
+
+type Room = Extract<ServerMessage, { type: 'room' }>
+type Request = Extract<ClientMessage, { type: 'make' | 'join' }>
+type Connection = 'onlineWaking' | 'onlineNoServer'
+type Dialog = Connection | Extract<ServerMessage, { type: 'refused' | 'ended' }>['why']
+type Event = 'onlineLeft' | 'onlineBack' | 'onlineLostLine' | 'onlineTogether'
+type Status = 'onlineWaitingFor' | 'onlineYouLostLine' | 'onlineSplit'
+type Options = Pick<RollbackOptions, 'about' | 'effects' | 'context'> & {
+  most: number
+  least: number
+  now(): number
+  open(listener: RoomListener, notice: (word: Connection) => void): RoomPort
+  event(word: Event, place?: number): void
+}
+
+export function createOnlinePlay<GameState>(game: Game<GameState>, options: Options) {
+  const { most, least, now, event, open, ...record } = options
+  let room: Room | undefined
+  let port: RoomPort | undefined
+  let session: ReturnType<typeof createRollbackSession<GameState>> | undefined
+  let lastPlay: (Play & { whole: boolean }) | undefined
+  let dialog: Dialog | undefined
+  let status: Status | undefined
+  let request: Request = { type: 'make', most, least }
+  let retryAt = 0
+  let delay = 1000
+  let lostAt: number | undefined
+  let waitingSince: number | undefined
+  let waitingFor: number | undefined
+  let splitTick: number | undefined
+  let fallback = false
+  let restoring = false
+  let resumeAt = 0
+  let target = 0
+  let stepMs = 0
+  const latest = new Map<number, number>()
+
+  function finish() {
+    if (session) {
+      lastPlay = session.play()
+      if (!record.context) release(session.context)
+    }
+    session = undefined
+    status = splitTick = lostAt = waitingSince = waitingFor = undefined
+    latest.clear()
+    restoring = false
+    resumeAt = target = 0
+    delay = 1000
+  }
+  function disconnected() {
+    port?.close()
+    port = undefined
+    if (!session) {
+      dialog = 'onlineNoServer'
+      room = undefined
+      return
+    }
+    status = 'onlineYouLostLine'
+    lostAt ??= now()
+    retryAt = now() + delay
+    delay = Math.min(delay * 2, 8000)
+  }
+  function send(next: Request) {
+    dialog = undefined
+    request = next
+    port ??= open({ receive, closed: disconnected }, (word) => {
+      if (!session) dialog = word
+    })
+    port.send(next)
+  }
+  function returnToRoom() {
+    if (room) send({ type: 'join', code: room.code, token: room.token })
+  }
+  function update(next: Room) {
+    if (session && room) {
+      for (let place = 0; place < most; place++) {
+        if (place === next.place) continue
+        const before = room.places.find((seat) => seat.place === place)
+        const after = next.places.find((seat) => seat.place === place)
+        if (before && !after) event('onlineLeft', place)
+        else if (before?.connected && after && !after.connected) event('onlineLostLine', place)
+        else if (!before?.connected && after?.connected) event('onlineBack', place)
+      }
+    }
+    room = next
+    fallback = false
+    if (dialog === 'onlineWaking') dialog = undefined
+  }
+  function together() {
+    const split = status === 'onlineSplit'
+    status = splitTick = undefined
+    if (split) event('onlineTogether')
+  }
+  function receive(message: ServerMessage) {
+    if (message.type === 'refused') {
+      if (fallback && request.type === 'join' && message.why === 'onlineCouldNotReturn') {
+        fallback = false
+        room = undefined
+        return send({ type: 'join', code: request.code })
+      }
+      dialog = session ? 'onlineCouldNotReturn' : message.why
+      return finish()
+    }
+    if (message.type === 'room') return update(message)
+    if (!room) return
+    const { place } = room
+    if (message.type === 'start') {
+      lastPlay = undefined
+      restoring = !!session || !room.places.find((seat) => seat.place === place)?.ready
+      session ??= createRollbackSession(
+        game,
+        { players: message.most, seed: message.seed, here: message.here },
+        {
+          ...record,
+          place,
+          send: ({ from, list, at }) => port?.send({ type: 'inputs', from, list, at }),
+          hash: (end) => port?.send({ type: 'hash', ...end }),
+        },
+      )
+      return
+    }
+    if (!session) return
+    switch (message.type) {
+      case 'ended':
+        dialog = message.why
+        return finish()
+      case 'split':
+        splitTick = message.tick
+        status = 'onlineSplit'
+        return
+      case 'capture':
+        port?.send({ type: 'memento', memento: session.capture() })
+        if (status === 'onlineSplit') together()
+        return
+      case 'resync':
+        try {
+          session.restore(message.memento as Memento<GameState>, message.inputs)
+        } catch {
+          return disconnected()
+        }
+        latest.clear()
+        const at = session.confirmed
+        resumeAt = target = at
+        let from = Math.max(at, inputDelayTicks)
+        for (const input of message.inputs) {
+          if (input.type === 'inputs') {
+            latest.set(input.place, input.at)
+            if (input.place === place) {
+              resumeAt = input.at + 1
+              from = input.from + input.list.length
+            }
+            target = Math.max(target, input.at + 1)
+          }
+          if (input.type === 'back' && input.place === place) {
+            from = input.tick
+            target = Math.max(target, input.tick - inputDelayTicks)
+          }
+        }
+        // A quick return can start right after our last relayed input. The first new press is two ticks away.
+        from = Math.max(from, at)
+        if (from < at + inputDelayTicks) {
+          const list = Array.from({ length: at + inputDelayTicks - from }, () => ({ down: [], sticks: {} }))
+          const idle = { type: 'inputs', from, list, at } as const
+          session.receive({ ...idle, place })
+          port?.send(idle)
+        }
+        restoring = false
+        lostAt = undefined
+        delay = 1000
+        return together()
+      default:
+        if (message.type === 'inputs') latest.set(message.place, message.at)
+        session.receive(message)
+    }
+  }
+  /** The loop keeps ticking at speed one under a menu. Only the menu reads the controls then. */
+  function step(read: (place: number) => PlayerInput, menuOpen = false) {
+    const started = now()
+    if (!session || !room) return
+    if (lostAt !== undefined) {
+      if (started - lostAt >= 60_000) {
+        port?.close()
+        port = undefined
+        dialog = 'onlineCouldNotReturn'
+        finish()
+      } else if (!port && started >= retryAt) returnToRoom()
+      return
+    }
+    if (restoring || status === 'onlineSplit') return
+    const { place, places } = room
+    const sample = () => (menuOpen ? { down: [], sticks: {} } : read(place))
+    // Reuse inputs already accepted by the relay before sampling this place again.
+    if (session.state.tick < resumeAt) session.catchUp(resumeAt)
+    else if (session.state.tick < target) session.catchUp(target, sample)
+    else session.advance(sample)
+    const connected = places.filter((seat) => seat.connected)
+    if (session.waiting || connected.length < least) {
+      waitingSince ??= started
+      if (started - waitingSince >= 500) {
+        status = 'onlineWaitingFor'
+        waitingFor =
+          connected.length < least
+            ? (places.find((seat) => !seat.connected)?.place ??
+              Array.from({ length: most }, (_, index) => index).find(
+                (index) => !connected.some((seat) => seat.place === index),
+              ))
+            : connected
+                .filter((seat) => seat.place !== place)
+                .toSorted((a, b) => (latest.get(a.place) ?? 0) - (latest.get(b.place) ?? 0))[0]?.place
+      }
+    } else {
+      status = waitingSince = waitingFor = undefined
+    }
+    stepMs = now() - started
+  }
+  function leave() {
+    if (room) port?.send({ type: 'leave' })
+    port?.close()
+    port = room = dialog = undefined
+    fallback = false
+    finish()
+  }
+  return {
+    make() {
+      fallback = false
+      send({ type: 'make', most, least })
+    },
+    join(code: string) {
+      fallback = false
+      send({ type: 'join', code })
+    },
+    retry() {
+      if (dialog === 'onlineCouldNotReturn') {
+        fallback = true
+        returnToRoom()
+      } else send(request)
+    },
+    ok() {
+      dialog = undefined
+    },
+    ready: () => port?.send({ type: 'ready' }),
+    leave,
+    step,
+    get lobby() {
+      return (
+        room && {
+          ...room,
+          most,
+          least,
+          ready: room.places.find((seat) => seat.place === room?.place)?.ready ?? false,
+          waiting: room.places.filter((seat) => seat.connected).length < least,
+        }
+      )
+    },
+    get dialog() {
+      return dialog
+    },
+    get status() {
+      return status
+    },
+    get splitTick() {
+      return splitTick
+    },
+    get waitingFor() {
+      return waitingFor
+    },
+    get state() {
+      return session?.state
+    },
+    get confirmed() {
+      return session?.confirmed
+    },
+    get rollbacks() {
+      return session?.rollbacks
+    },
+    get stepMs() {
+      return stepMs
+    },
+    play: () => session?.play() ?? lastPlay,
+  }
+}

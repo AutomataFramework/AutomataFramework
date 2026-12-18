@@ -443,3 +443,10 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | An editor that saves in two writes: the half file shows the card, the whole one takes it away | `packages/shell/tests/journeys/live-content.spec.ts` | "an editor that saves in two writes" |
 | The mistake card sits whole at the bottom of the game, clear of the HUD and pause; its cross closes it | `packages/shell/tests/journeys/live-content.spec.ts` | "the card sits whole at the bottom of the game" |
 | A changed screen file loads the page again | `packages/shell/tests/journeys/live-content.spec.ts` | "a changed screen file loads the page again" |
+
+## Online rooms
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| Friends start a match, reconnect and recover after their games disagree | `packages/rooms/tests/server.test.ts` | "local WebSockets carry a match through a lost line, resync and both endings" |
+| Two tabs share a room without a server | `packages/rooms/tests/same-browser.test.ts` | "two ports meet through BroadcastChannel without a server" |

@@ -14,7 +14,8 @@
     "types": ["node", "bun"],
     "paths": {
       "@automataframework/core/browser": ["./packages/core/src/browser.ts"],
-      "@automataframework/*": ["./packages/*/src/index.ts"]
+      "@automataframework/*": ["./packages/*/src/index.ts"],
+      "@automataframework/rooms/*": ["./packages/rooms/src/*.ts"]
     }
   },
   "include": ["scripts", "tests", "packages"],

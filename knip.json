@@ -10,7 +10,13 @@
       "project": ["src/**/*.{ts,svelte}", "tests/**/*.ts"],
       "ignore": ["tests/fixtures/**"],
       "ignoreDependencies": ["@fontsource/*", "@inlang/plugin-message-format", "tailwindcss"]
+    },
+    "packages/rooms": {
+      "entry": ["src/{index,protocol,logic,same-browser,serve}.ts", "tests/**/*.test.ts"],
+      "project": ["src/**/*.ts", "tests/**/*.ts"]
     }
   },
-  "ignoreIssues": { "packages/shell/src/features/theme/classes.ts": ["exports"] }
+  "ignoreIssues": {
+    "packages/shell/src/features/theme/classes.ts": ["exports"]
+  }
 }

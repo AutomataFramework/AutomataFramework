@@ -10,6 +10,7 @@ import { type Part, parts } from '../packages/shell/tests/parts.ts'
 export const budgets: Record<string, number> = {
   '2d': 1200,
   tools: 3000,
+  rooms: 800,
   art: 700,
   'create-automata/src': 300,
   'create-automata/template': 700,

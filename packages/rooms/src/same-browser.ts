@@ -1,0 +1,57 @@
+import { createRooms } from './logic.ts'
+import { type RoomListener, type RoomPort, serverMessage } from './protocol.ts'
+
+const channelName = 'automata-rooms'
+
+/** Run once in the demo's host tab. Each player, including the host, opens a separate port. */
+export function hostSameBrowser(name = channelName) {
+  const channel = new BroadcastChannel(name)
+  const post = channel.postMessage.bind(channel)
+  const rooms = createRooms({ now: Date.now, dice: () => crypto.getRandomValues(new Uint32Array(1))[0]! })
+  const clients = new Map<string, ReturnType<typeof rooms.connect>>()
+  function disconnect(id: string) {
+    const client = clients.get(id)
+    clients.delete(id)
+    client?.disconnect()
+    post({ to: id, closed: true })
+  }
+  channel.addEventListener('message', ({ data }) => {
+    const id = data?.from
+    if (typeof id !== 'string') return
+    if (data.closed) return disconnect(id)
+    if (!clients.has(id)) {
+      const client = rooms.connect({
+        send: (message) => post({ to: id, message }),
+        close: () => disconnect(id),
+      })
+      if (client) clients.set(id, client)
+    }
+    clients.get(id)?.receive(data.message)
+  })
+  const timer = setInterval(rooms.update, 50)
+  return () => {
+    clearInterval(timer)
+    for (const id of clients.keys()) disconnect(id)
+    channel.close()
+  }
+}
+
+export function sameBrowser(listener: RoomListener, name = channelName): RoomPort {
+  const channel = new BroadcastChannel(name)
+  const post = channel.postMessage.bind(channel)
+  const from = crypto.randomUUID()
+  function close() {
+    post({ from, closed: true })
+    channel.close()
+  }
+  channel.addEventListener('message', ({ data }) => {
+    if (data?.to !== from) return
+    const parsed = serverMessage.safeParse(data.message)
+    if (parsed.success) listener.receive(parsed.data)
+    else {
+      close()
+      listener.closed()
+    }
+  })
+  return { send: (message) => post({ from, message }), close }
+}

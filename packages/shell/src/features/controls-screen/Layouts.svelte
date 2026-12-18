@@ -6,7 +6,7 @@
   import type { Host } from '../host/host.ts'
   import * as ui from '../theme/classes.ts'
   import { padName, stickWayWord } from '../remap/remap.ts'
-  import { padPicture } from '../controls-banner/pad-pictures.ts'
+  import { padPicture } from '../pad-pictures/pad-pictures.ts'
   import { usableLayouts } from './layouts.ts'
 
   const host = getContext<Host>('host')

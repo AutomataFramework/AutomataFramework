@@ -20,17 +20,23 @@
     replaying = false,
   }: { hud: Hud; values: Readable<string[]>; players?: number; replaying?: boolean } = $props()
   const host = getContext<Host>('host')
+  let height = $state(0)
+  const playing = host.local?.playing
   const { t, settings } = host
   const { saving: filming } = host.film
   const places = ['top-left', 'top', 'top-right', 'bottom-left', 'bottom', 'bottom-right'] as const
   const at = (where: string) =>
     hud.items
       .map((item, index) => ({ item, index }))
-      .filter((one) => one.item.where === where && (one.item.player ?? 0) < players)
+      .filter(
+        (one) =>
+          one.item.where === where &&
+          (one.item.player === undefined || ($playing ? !!$playing[one.item.player] : one.item.player < players)),
+      )
   const share = (value: string): number => clamp(Number(value) || 0)
 </script>
 
-<div class="hud" use:spaceSlots>
+<div bind:clientHeight={height} class="hud" use:spaceSlots>
   {#each places as where (where)}
     <div class="slot {where}">
       {#each at(where) as { item, index } (index)}
@@ -47,6 +53,7 @@
             <PlayerChip
               shape={host.look.playerMarks[item.player] ?? 'circle'}
               label={$t('player', { number: item.player + 1 })}
+              compact={!!host.local && height > 0 && height <= 256}
               player={item.player}
             />
           {/if}

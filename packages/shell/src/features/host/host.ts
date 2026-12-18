@@ -55,6 +55,7 @@ type TouchControl = { action: string; label: string; kind: 'button' | 'stick'; p
  * Svelte's context under `host`. Its stores are Nano Stores, which Svelte reads with `$`.
  */
 export type Host = {
+  local?: import('../local-input/local.ts').Local | undefined
   /** A word by its message name, in the language now chosen. A new function whenever the language changes. */
   t: ReadableAtom<(name: string, inputs?: Record<string, unknown>) => string>
   settings: ReadableAtom<Settings>
@@ -110,6 +111,7 @@ export type Host = {
   /** Starts `action` waiting for a new input in key place `at` (default its first), or stops the wait with null. */
   capture(action: string | null, at?: number): void
   /** One sentence on what the last change on the Controls screen did, or empty. */
+  conflict?: ReadableAtom<number | undefined>
   controlStatus: ReadableAtom<string>
   /** Says what a change did on the Controls screen (`null` clears the line). */
   reportControls(report: Report | null): void
@@ -119,7 +121,7 @@ export type Host = {
   /** Gives player 1 a layout's keys, pad, mouse, taps and early times (the others the file's own), and says so. */
   useLayout(id: string): void
   /** Puts one action's keys, pad, mouse and tap back to how they came, and says so. */
-  resetAction(action: string): void
+  resetAction(action?: string): void
   /** True when the actions that may be tapped instead of held are set to tap. */
   tapping: ReadableAtom<boolean>
   setTapping(on: boolean): void

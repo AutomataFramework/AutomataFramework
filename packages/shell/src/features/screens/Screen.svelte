@@ -5,6 +5,8 @@
 </script>
 
 <script lang="ts">
+  import Join from '../join/Join.svelte'
+  import PlayerControls from '../player-controls/PlayerControls.svelte'
   import { getContext, tick } from 'svelte'
   import { scrollBar } from '../scroll-bar/scroll-bar.ts'
   import { shape } from '../theme/shape.ts'
@@ -15,7 +17,7 @@
   import Button from './Button.svelte'
   import Image from './Image.svelte'
   import List from './List.svelte'
-  import Slider from './Slider.svelte'
+  import Slider from '../slider/Slider.svelte'
   import Steps from './Steps.svelte'
   import Switch from './Switch.svelte'
   import Text from './Text.svelte'
@@ -109,6 +111,7 @@
   // box starts again from one column.
   let pairs = $state(false)
   const resized = (): void => void (pairs = false)
+  const multiplayer = $derived(host.local && items.some((one) => one.type === 'button' && one.does === 'resume'))
   const actions = $derived(!rows && !pinned)
   const menu = $derived(!rows && items.filter((item) => item.type === 'button').length > 2)
   // The last 2.2em of the list fades while more is hidden below, and the first 2.2em while some is hidden above. A list
@@ -148,7 +151,11 @@
   {/if}
 {/snippet}
 
-{#if screen.layout === 'splash'}
+{#if host.local && screen.id === 'join'}<Join local={host.local} />
+{:else if host.local && screen.layout !== 'splash' && screen.items.some(controlsList) && host.local.playing
+    .get()
+    .some(Boolean)}<PlayerControls local={host.local} />
+{:else if screen.layout === 'splash'}
   <!-- svelte-ignore a11y_click_events_have_key_events -- any key skips the splash: the shell listens for keys on the window -->
   <div
     class="splash {ui.splash}"
@@ -174,6 +181,8 @@
     class={[
       'screen',
       ui.card,
+      multiplayer &&
+        '[@container(max-height:256px)]:w-[min(96%,34em)]! [@container(max-height:256px)]:gap-[12px]! [@container(max-height:256px)]:py-[10px]! [@container(max-height:256px)]:text-[length:min(1em,19px)]',
       panel ? ['panel', ui.short] : [ui.tall, short.card],
       actions && '[@container(max-height:220px)]:py-[3px]!',
       saves && '[@container(max-height:16em)]:py-[5px]! [@container(max-height:16em)]:gap-[10px]!',
@@ -192,13 +201,17 @@
     <div
       class={[
         'items',
+        multiplayer &&
+          'flex! flex-row! flex-wrap! content-start [&>.nav]:pl-6! [&>.nav]:pr-16! [&_.chev]:right-5! [&>.item]:w-auto! [@container(max-height:256px)]:[&>.item]:basis-[calc(50%_-_.5em)]! [@container(max-height:256px)]:[&>.item]:min-h-[44px]! [@container(max-height:256px)]:gap-3! [&>.item]:flex-[1_0_calc(50%_-_.5em)] [&>.item]:min-w-max [&>.item]:min-h-[max(44px,2.5em)] [@container(min-height:257px)]:[&>.primary]:basis-full!',
         ui.list,
         short.list,
         { more, rows, pairs },
         saves && !faded && 'scroll-pt-[4px] scroll-pb-[10px]',
         actions &&
           '[@container(max-height:300px)]:[&>.item]:min-h-[44px] [@container(max-height:300px)]:pt-[4px] [@container(max-height:300px)]:gap-3',
-        pairs && 'grid! grid-cols-2 gap-x-5.5 [&>.item:not(.primary)]:px-6 [&>:not(.item:not(.primary))]:col-span-2',
+        !multiplayer &&
+          pairs &&
+          'grid! grid-cols-2 gap-x-5.5 [&>.item:not(.primary)]:px-6 [&>:not(.item:not(.primary))]:col-span-2',
         above ? (more ? ui.fadesBoth : ui.fadesAbove) : more && ui.fades,
         !faded && '[--fade:0.44em]',
       ]}
@@ -216,6 +229,20 @@
           </Section>
         {:else if item !== pinned}
           {@render row(item, i === mainIndex)}
+          {#if host.local && item.type === 'button' && item.does === 'resume'}
+            {@const n = host.local.playing.get().filter(Boolean).length}
+            <button
+              class="item players {ui.insetFocus} relative justify-center gap-x-0! [@container(min-height:257px)]:basis-full! flex items-center bg-button text-button-words px-10 rounded-[.85em] font-bold"
+              aria-label="{$t('players')} · {$t('nPlaying', { n })}"
+              onclick={() => host.send('players')}
+              >{$t('players')}
+              <span class="text-muted ml-[.25em]">
+                · <span class="[@container(max-height:256px)]:hidden">{$t('nPlaying', { n })}</span><b
+                  class="hidden [@container(max-height:256px)]:inline">{n}</b
+                ></span
+              > <i class="absolute right-5 not-italic">›</i></button
+            >
+          {/if}
         {/if}
       {/each}
     </div>

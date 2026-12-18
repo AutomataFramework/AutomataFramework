@@ -38,7 +38,7 @@ export function stickWayWord(id: string): string | undefined {
  * What the last change did, for the Controls screen's line: a message name, and the actions (by id) and the input it
  * names, or the layout's name. The screen turns them into words.
  */
-export type Report = { word: string; action?: string; other?: string; input?: string; layout?: string }
+export type Report = { player?: number; word: string; action?: string; other?: string; input?: string; layout?: string }
 
 /** True when `code` may be given to an action. */
 export const canTake = (code: string): boolean => !kept.has(code)

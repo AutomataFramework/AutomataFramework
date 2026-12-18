@@ -123,3 +123,21 @@ test('Resume without Player 2 leaves their place away when enough players remain
   game.unplug(2)
   expect(game.read()).toMatchObject({ canResume: true, resumeWithout: 2, seats: [{}, null, { keys: 1 }, null] })
 })
+
+test('unplugging while counting restarts the full count and leaves an open place', () => {
+  const game = lobby({ least: 1, opening: keys })
+  game.press(pad)
+  game.press(keys)
+  game.press(pad)
+  game.after(2900)
+  game.unplug(2)
+  expect(game.after(100)).toMatchObject({ count: 3, start: false })
+  expect(game.read().places[1]?.action).toBe('tapToJoin')
+})
+test('a mouse-only save matches the mouse and shares its place with the first key set', () => {
+  const game = lobby({ saved: [{}, { mouse: true }] })
+  game.press(keys)
+  expect(game.read().seats[1]).toEqual({ keys: 0, mouse: true })
+  game.press({ mouse: true })
+  expect(game.read().ready).toBe(1)
+})

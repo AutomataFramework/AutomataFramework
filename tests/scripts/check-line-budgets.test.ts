@@ -74,7 +74,7 @@ test("the shell's rows add up to the whole", () => {
   expect(shellRows.reduce((sum, row) => sum + row.lines, 0)).toBe(22)
 })
 
-test("the shell has sixty-one rows, in the table's order", () => {
+test("the shell has all feature rows, in the table's order", () => {
   expect(
     counts(plant(0))
       .filter((row) => row.name.startsWith('shell'))
@@ -98,13 +98,18 @@ test("the shell has sixty-one rows, in the table's order", () => {
     'shell/modals',
     'shell/pieces',
     'shell/loading',
+    'shell/local-input',
     'shell/host',
+    'shell/startup',
     'shell/hud-count',
     'shell/clear-row',
     'shell/hud',
     'shell/live',
     'shell/card-place',
     'shell/live-card',
+    'shell/pad-pictures',
+    'shell/banner-hints',
+    'shell/hint-pages',
     'shell/banner',
     'shell/strip',
     'shell/hint-place',
@@ -116,12 +121,16 @@ test("the shell has sixty-one rows, in the table's order", () => {
     'shell/letters',
     'shell/languages',
     'shell/touch',
+    'shell/capture',
     'shell/controls',
+    'shell/player-controls',
     'shell/save-picture',
     'shell/saves',
     'shell/fold',
     'shell/replay',
     'shell/film',
+    'shell/slider',
+    'shell/join',
     'shell/screens',
     'shell/root',
     'shell/flow',
@@ -129,9 +138,11 @@ test("the shell has sixty-one rows, in the table's order", () => {
     'shell/round',
     'shell/preload',
     'shell/pointer',
+    'shell/play-input',
     'shell/play',
     'shell/ask-first',
     'shell/screen-focus',
+    'shell/navigation-options',
     'shell/navigate',
     'shell/debug-frame',
     'shell/debug-rows',
@@ -140,6 +151,7 @@ test("the shell has sixty-one rows, in the table's order", () => {
     'shell/watch',
     'shell/api',
     'shell/facade',
+    'shell/load-files',
     'shell/start',
   ])
 })

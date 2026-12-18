@@ -6,7 +6,6 @@ import {
   type Result,
   type Start,
   type Game,
-  type Inputs,
   type Context,
   type State,
   type Seat,
@@ -21,14 +20,14 @@ import {
   takeCheckpoint,
   takeReloaded,
 } from '@automataframework/core'
-import { readInputs, startLoop } from '@automataframework/core/browser'
+import { startLoop } from '@automataframework/core/browser'
 import { rendererName2D } from '@automataframework/2d'
 import { atom } from 'nanostores'
 import type { Events } from '../bus/bus.ts'
 import { savedSeats } from '../flow/saved-seats.ts'
 import { takePicture } from '../save-picture/picture.ts'
 import { keepRounds } from '../round/round.ts'
-import { watchPointer } from '../pointer/pointer.ts'
+import { playInput } from '../play-input/input.ts'
 import { firstOpen } from '../preload/guess.ts'
 
 export { debugShowing } from '../pointer/pointer.ts'
@@ -74,16 +73,9 @@ export function createSession<GameState>(options: {
   readEpisode?(episode: string, quietly?: boolean): Promise<Result<void>>
 }) {
   const { game, own, stage, bindings, saves, feed, events } = options
-  const reader = options.controls ? readInputs(options.controls, bindings, { surface: stage.canvas }) : undefined
-  const pointer = watchPointer(stage.canvas, stage.pointAt)
-  const real = (): Inputs => {
-    const inputs = reader?.read() ?? [{ down: [], sticks: {} }]
-    const [first, at] = [inputs[0], pointer.at()]
-    if (first && at) [first.down, first.sticks] = [[...first.down, 'pointer'], { ...first.sticks, pointer: at }]
-    return inputs
-  }
-
-  const players = (): number => Math.max(1, bindings.length)
+  const seats = options.seats?.()
+  const { reader, pointer, real } = playInput(stage, options.controls, bindings, seats)
+  const players = (): number => seats?.length ?? Math.max(1, bindings.length)
   const set = (next: State<GameState>): State<GameState> => {
     options.setState(next)
     return next
@@ -99,6 +91,7 @@ export function createSession<GameState>(options: {
   const begin = (seed: number): State<GameState> => {
     reloadDue = false
     const start: Start = { players: players(), seed }
+    if (seats) start.here = seats.flatMap((seat, index) => (seat ? [index] : []))
     if (episode !== undefined) start.episode = episode
     if (carried !== undefined) start.carried = structuredClone(carried)
     return set(provide(own, () => newState(game, start)))
@@ -239,7 +232,7 @@ export function createSession<GameState>(options: {
     /** A fresh game from the first episode, with a new seed. It takes no slot: the game writes only the Autosave. */
     newGame(): void {
       ;[episode, carried, played] = [firstEpisode, undefined, 0]
-      current = take() ? current : begin(newSeed())
+      current = take() && !seats ? current : begin(newSeed())
       rounds.begin()
       playSaved.set(true)
     },

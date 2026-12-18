@@ -8,7 +8,7 @@ import {
   placeOf,
   slideOf,
   slides,
-} from '../../../src/features/controls-banner/hints.ts'
+} from '../../../src/features/banner-hints/hints.ts'
 import type { Screen } from '../../../src/features/formats/formats.ts'
 import type { ControlRow, View } from '../../../src/features/host/host.ts'
 

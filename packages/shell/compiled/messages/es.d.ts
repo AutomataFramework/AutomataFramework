@@ -62,6 +62,7 @@
 /** @typedef {{}} Framecounter1Inputs */
 /** @typedef {{ fps: NonNullable<unknown>, lowest: NonNullable<unknown> }} Framesnow1Inputs */
 /** @typedef {{}} FullscreenInputs */
+/** @typedef {{}} Gamefull1Inputs */
 /** @typedef {{}} Gamespeed1Inputs */
 /** @typedef {{}} Getnewversion2Inputs */
 /** @typedef {{}} Goon1Inputs */
@@ -96,18 +97,23 @@
 /** @typedef {{}} Hinttapabutton3Inputs */
 /** @typedef {{ thing: NonNullable<unknown>, actions: NonNullable<unknown> }} Hintthing1Inputs */
 /** @typedef {{}} Holdtap1Inputs */
+/** @typedef {{}} Holdtoleave2Inputs */
 /** @typedef {{}} Importsave1Inputs */
 /** @typedef {{}} Inuse1Inputs */
+/** @typedef {{}} Joinotherway2Inputs */
 /** @typedef {{}} Keepit1Inputs */
 /** @typedef {{ language: NonNullable<unknown> }} Keeplanguage1Inputs */
 /** @typedef {{ before: NonNullable<unknown> }} Keeplanguageback2Inputs */
 /** @typedef {{ before: NonNullable<unknown> }} Keeplanguagebody2Inputs */
 /** @typedef {{ language: NonNullable<unknown> }} Keeplanguageyes2Inputs */
 /** @typedef {{}} Keepplaying1Inputs */
+/** @typedef {{ player: NonNullable<unknown> }} Keyisplayers2Inputs */
+/** @typedef {{ n: NonNullable<unknown> }} Keysn1Inputs */
 /** @typedef {{}} LanguageInputs */
 /** @typedef {{}} Layoutnormal1Inputs */
 /** @typedef {{}} LeaveInputs */
 /** @typedef {{}} Leavefullscreen1Inputs */
+/** @typedef {{}} LeavingInputs */
 /** @typedef {{}} Leftasitwas3Inputs */
 /** @typedef {{}} Leftstickdown2Inputs */
 /** @typedef {{}} Leftstickleft2Inputs */
@@ -135,7 +141,9 @@
 /** @typedef {{}} MusicInputs */
 /** @typedef {{}} MuteInputs */
 /** @typedef {{}} Mutebutton1Inputs */
+/** @typedef {{ n: NonNullable<unknown> }} Nplaying1Inputs */
 /** @typedef {{}} NarrateInputs */
+/** @typedef {{ n: NonNullable<unknown> }} Needplayers1Inputs */
 /** @typedef {{}} Newgame1Inputs */
 /** @typedef {{}} Newversion1Inputs */
 /** @typedef {{}} Nextcontrol1Inputs */
@@ -167,11 +175,13 @@
 /** @typedef {{}} Padleftstick2Inputs */
 /** @typedef {{}} Padleftstickpress3Inputs */
 /** @typedef {{}} Padlefttrigger2Inputs */
+/** @typedef {{ n: NonNullable<unknown> }} Padn1Inputs */
 /** @typedef {{}} Padrightbumper2Inputs */
 /** @typedef {{}} Padrightstick2Inputs */
 /** @typedef {{}} Padrightstickpress3Inputs */
 /** @typedef {{}} Padrighttrigger2Inputs */
 /** @typedef {{}} Padstart1Inputs */
+/** @typedef {{ player: NonNullable<unknown> }} Padunplugged1Inputs */
 /** @typedef {{}} Padx1Inputs */
 /** @typedef {{}} Pady1Inputs */
 /** @typedef {{}} Paletteblue1Inputs */
@@ -194,6 +204,7 @@
 /** @typedef {{ minutes: NonNullable<unknown> }} Playedminutes1Inputs */
 /** @typedef {{}} Playedunderminute2Inputs */
 /** @typedef {{ number: NonNullable<unknown> }} PlayerInputs */
+/** @typedef {{}} PlayersInputs */
 /** @typedef {{}} PlayingInputs */
 /** @typedef {{}} Presskey1Inputs */
 /** @typedef {{}} Previouscontrols1Inputs */
@@ -202,10 +213,14 @@
 /** @typedef {{}} Putcontrolsback2Inputs */
 /** @typedef {{}} Quickhelp1Inputs */
 /** @typedef {{}} Readablefont1Inputs */
+/** @typedef {{}} ReadyInputs */
+/** @typedef {{}} Readyask1Inputs */
+/** @typedef {{ a: NonNullable<unknown>, b: NonNullable<unknown> }} Readycount1Inputs */
 /** @typedef {{}} Readymadelayouts2Inputs */
 /** @typedef {{}} ReplayInputs */
 /** @typedef {{ now: NonNullable<unknown>, all: NonNullable<unknown> }} Replayat1Inputs */
 /** @typedef {{}} ResumeInputs */
+/** @typedef {{ player: NonNullable<unknown> }} Resumewithout1Inputs */
 /** @typedef {{}} Rightstickdown2Inputs */
 /** @typedef {{}} Rightstickleft2Inputs */
 /** @typedef {{}} Rightstickright2Inputs */
@@ -224,6 +239,7 @@
 /** @typedef {{}} Savetoonew2Inputs */
 /** @typedef {{}} Savevideo1Inputs */
 /** @typedef {{}} Saveyourgame2Inputs */
+/** @typedef {{}} Savedplace1Inputs */
 /** @typedef {{}} SavesInputs */
 /** @typedef {{}} SavingInputs */
 /** @typedef {{}} Savingvideo1Inputs */
@@ -238,6 +254,7 @@
 /** @typedef {{}} Seethecode2Inputs */
 /** @typedef {{}} SeeingInputs */
 /** @typedef {{}} SettingsInputs */
+/** @typedef {{}} Sitsout1Inputs */
 /** @typedef {{}} Sizebig1Inputs */
 /** @typedef {{}} Sizebiggest1Inputs */
 /** @typedef {{}} Sizenormal1Inputs */
@@ -251,28 +268,35 @@
 /** @typedef {{}} Speednormal1Inputs */
 /** @typedef {{}} Speedslow1Inputs */
 /** @typedef {{}} Startrefused1Inputs */
+/** @typedef {{ n: NonNullable<unknown> }} Startingin1Inputs */
 /** @typedef {{}} StayInputs */
 /** @typedef {{ left: NonNullable<unknown>, right: NonNullable<unknown>, up: NonNullable<unknown>, down: NonNullable<unknown> }} Stickkeys1Inputs */
 /** @typedef {{}} Stopsaving1Inputs */
 /** @typedef {{ action: NonNullable<unknown>, other: NonNullable<unknown> }} SwappedInputs */
 /** @typedef {{}} Tabrefused1Inputs */
+/** @typedef {{}} TakeInputs */
+/** @typedef {{}} Takeover1Inputs */
 /** @typedef {{}} Tapanywhere1Inputs */
 /** @typedef {{}} Tapitagain2Inputs */
+/** @typedef {{}} Taptojoin2Inputs */
 /** @typedef {{}} Taptotry2Inputs */
 /** @typedef {{}} Textbig1Inputs */
 /** @typedef {{}} Textbigger1Inputs */
 /** @typedef {{}} Textnormal1Inputs */
 /** @typedef {{}} Textsize1Inputs */
 /** @typedef {{}} TodayInputs */
+/** @typedef {{}} Toofewplayers2Inputs */
 /** @typedef {{}} Touchopacity1Inputs */
 /** @typedef {{}} Tryagain1Inputs */
 /** @typedef {{}} Turnsideways1Inputs */
 /** @typedef {{}} Turnsidewaysbody2Inputs */
+/** @typedef {{}} UnpluggedInputs */
 /** @typedef {{}} Uselayout1Inputs */
 /** @typedef {{}} Videosavedhere2Inputs */
 /** @typedef {{ host: NonNullable<unknown> }} Videosavedtohost3Inputs */
 /** @typedef {{}} Watchagain1Inputs */
 /** @typedef {{}} Watchreplay1Inputs */
+/** @typedef {{}} Whoisplaying2Inputs */
 /** @typedef {{}} WinInputs */
 /** @typedef {{}} YesInputs */
 /** @typedef {{}} Yourbuttons1Inputs */
@@ -340,6 +364,7 @@ export const flashingtitle1: (inputs: Flashingtitle1Inputs) => LocalizedString;
 export const framecounter1: (inputs: Framecounter1Inputs) => LocalizedString;
 export const framesnow1: (inputs: Framesnow1Inputs) => LocalizedString;
 export const fullscreen: (inputs: FullscreenInputs) => LocalizedString;
+export const gamefull1: (inputs: Gamefull1Inputs) => LocalizedString;
 export const gamespeed1: (inputs: Gamespeed1Inputs) => LocalizedString;
 export const getnewversion2: (inputs: Getnewversion2Inputs) => LocalizedString;
 export const goon1: (inputs: Goon1Inputs) => LocalizedString;
@@ -374,18 +399,23 @@ export const hintspeed1: (inputs: Hintspeed1Inputs) => LocalizedString;
 export const hinttapabutton3: (inputs: Hinttapabutton3Inputs) => LocalizedString;
 export const hintthing1: (inputs: Hintthing1Inputs) => LocalizedString;
 export const holdtap1: (inputs: Holdtap1Inputs) => LocalizedString;
+export const holdtoleave2: (inputs: Holdtoleave2Inputs) => LocalizedString;
 export const importsave1: (inputs: Importsave1Inputs) => LocalizedString;
 export const inuse1: (inputs: Inuse1Inputs) => LocalizedString;
+export const joinotherway2: (inputs: Joinotherway2Inputs) => LocalizedString;
 export const keepit1: (inputs: Keepit1Inputs) => LocalizedString;
 export const keeplanguage1: (inputs: Keeplanguage1Inputs) => LocalizedString;
 export const keeplanguageback2: (inputs: Keeplanguageback2Inputs) => LocalizedString;
 export const keeplanguagebody2: (inputs: Keeplanguagebody2Inputs) => LocalizedString;
 export const keeplanguageyes2: (inputs: Keeplanguageyes2Inputs) => LocalizedString;
 export const keepplaying1: (inputs: Keepplaying1Inputs) => LocalizedString;
+export const keyisplayers2: (inputs: Keyisplayers2Inputs) => LocalizedString;
+export const keysn1: (inputs: Keysn1Inputs) => LocalizedString;
 export const language: (inputs: LanguageInputs) => LocalizedString;
 export const layoutnormal1: (inputs: Layoutnormal1Inputs) => LocalizedString;
 export const leave: (inputs: LeaveInputs) => LocalizedString;
 export const leavefullscreen1: (inputs: Leavefullscreen1Inputs) => LocalizedString;
+export const leaving: (inputs: LeavingInputs) => LocalizedString;
 export const leftasitwas3: (inputs: Leftasitwas3Inputs) => LocalizedString;
 export const leftstickdown2: (inputs: Leftstickdown2Inputs) => LocalizedString;
 export const leftstickleft2: (inputs: Leftstickleft2Inputs) => LocalizedString;
@@ -413,7 +443,9 @@ export const moveup1: (inputs: Moveup1Inputs) => LocalizedString;
 export const music: (inputs: MusicInputs) => LocalizedString;
 export const mute: (inputs: MuteInputs) => LocalizedString;
 export const mutebutton1: (inputs: Mutebutton1Inputs) => LocalizedString;
+export const nplaying1: (inputs: Nplaying1Inputs) => LocalizedString;
 export const narrate: (inputs: NarrateInputs) => LocalizedString;
+export const needplayers1: (inputs: Needplayers1Inputs) => LocalizedString;
 export const newgame1: (inputs: Newgame1Inputs) => LocalizedString;
 export const newversion1: (inputs: Newversion1Inputs) => LocalizedString;
 export const nextcontrol1: (inputs: Nextcontrol1Inputs) => LocalizedString;
@@ -445,11 +477,13 @@ export const padleftbumper2: (inputs: Padleftbumper2Inputs) => LocalizedString;
 export const padleftstick2: (inputs: Padleftstick2Inputs) => LocalizedString;
 export const padleftstickpress3: (inputs: Padleftstickpress3Inputs) => LocalizedString;
 export const padlefttrigger2: (inputs: Padlefttrigger2Inputs) => LocalizedString;
+export const padn1: (inputs: Padn1Inputs) => LocalizedString;
 export const padrightbumper2: (inputs: Padrightbumper2Inputs) => LocalizedString;
 export const padrightstick2: (inputs: Padrightstick2Inputs) => LocalizedString;
 export const padrightstickpress3: (inputs: Padrightstickpress3Inputs) => LocalizedString;
 export const padrighttrigger2: (inputs: Padrighttrigger2Inputs) => LocalizedString;
 export const padstart1: (inputs: Padstart1Inputs) => LocalizedString;
+export const padunplugged1: (inputs: Padunplugged1Inputs) => LocalizedString;
 export const padx1: (inputs: Padx1Inputs) => LocalizedString;
 export const pady1: (inputs: Pady1Inputs) => LocalizedString;
 export const paletteblue1: (inputs: Paletteblue1Inputs) => LocalizedString;
@@ -472,6 +506,7 @@ export const playedhours1: (inputs: Playedhours1Inputs) => LocalizedString;
 export const playedminutes1: (inputs: Playedminutes1Inputs) => LocalizedString;
 export const playedunderminute2: (inputs: Playedunderminute2Inputs) => LocalizedString;
 export const player: (inputs: PlayerInputs) => LocalizedString;
+export const players: (inputs: PlayersInputs) => LocalizedString;
 export const playing: (inputs: PlayingInputs) => LocalizedString;
 export const presskey1: (inputs: Presskey1Inputs) => LocalizedString;
 export const previouscontrols1: (inputs: Previouscontrols1Inputs) => LocalizedString;
@@ -480,10 +515,14 @@ export const putback1: (inputs: Putback1Inputs) => LocalizedString;
 export const putcontrolsback2: (inputs: Putcontrolsback2Inputs) => LocalizedString;
 export const quickhelp1: (inputs: Quickhelp1Inputs) => LocalizedString;
 export const readablefont1: (inputs: Readablefont1Inputs) => LocalizedString;
+export const ready: (inputs: ReadyInputs) => LocalizedString;
+export const readyask1: (inputs: Readyask1Inputs) => LocalizedString;
+export const readycount1: (inputs: Readycount1Inputs) => LocalizedString;
 export const readymadelayouts2: (inputs: Readymadelayouts2Inputs) => LocalizedString;
 export const replay: (inputs: ReplayInputs) => LocalizedString;
 export const replayat1: (inputs: Replayat1Inputs) => LocalizedString;
 export const resume: (inputs: ResumeInputs) => LocalizedString;
+export const resumewithout1: (inputs: Resumewithout1Inputs) => LocalizedString;
 export const rightstickdown2: (inputs: Rightstickdown2Inputs) => LocalizedString;
 export const rightstickleft2: (inputs: Rightstickleft2Inputs) => LocalizedString;
 export const rightstickright2: (inputs: Rightstickright2Inputs) => LocalizedString;
@@ -502,6 +541,7 @@ export const savepicture1: (inputs: Savepicture1Inputs) => LocalizedString;
 export const savetoonew2: (inputs: Savetoonew2Inputs) => LocalizedString;
 export const savevideo1: (inputs: Savevideo1Inputs) => LocalizedString;
 export const saveyourgame2: (inputs: Saveyourgame2Inputs) => LocalizedString;
+export const savedplace1: (inputs: Savedplace1Inputs) => LocalizedString;
 export const saves: (inputs: SavesInputs) => LocalizedString;
 export const saving: (inputs: SavingInputs) => LocalizedString;
 export const savingvideo1: (inputs: Savingvideo1Inputs) => LocalizedString;
@@ -516,6 +556,7 @@ export const sectionopen1: (inputs: Sectionopen1Inputs) => LocalizedString;
 export const seethecode2: (inputs: Seethecode2Inputs) => LocalizedString;
 export const seeing: (inputs: SeeingInputs) => LocalizedString;
 export const settings: (inputs: SettingsInputs) => LocalizedString;
+export const sitsout1: (inputs: Sitsout1Inputs) => LocalizedString;
 export const sizebig1: (inputs: Sizebig1Inputs) => LocalizedString;
 export const sizebiggest1: (inputs: Sizebiggest1Inputs) => LocalizedString;
 export const sizenormal1: (inputs: Sizenormal1Inputs) => LocalizedString;
@@ -529,28 +570,35 @@ export const speedfast1: (inputs: Speedfast1Inputs) => LocalizedString;
 export const speednormal1: (inputs: Speednormal1Inputs) => LocalizedString;
 export const speedslow1: (inputs: Speedslow1Inputs) => LocalizedString;
 export const startrefused1: (inputs: Startrefused1Inputs) => LocalizedString;
+export const startingin1: (inputs: Startingin1Inputs) => LocalizedString;
 export const stay: (inputs: StayInputs) => LocalizedString;
 export const stickkeys1: (inputs: Stickkeys1Inputs) => LocalizedString;
 export const stopsaving1: (inputs: Stopsaving1Inputs) => LocalizedString;
 export const swapped: (inputs: SwappedInputs) => LocalizedString;
 export const tabrefused1: (inputs: Tabrefused1Inputs) => LocalizedString;
+export const take: (inputs: TakeInputs) => LocalizedString;
+export const takeover1: (inputs: Takeover1Inputs) => LocalizedString;
 export const tapanywhere1: (inputs: Tapanywhere1Inputs) => LocalizedString;
 export const tapitagain2: (inputs: Tapitagain2Inputs) => LocalizedString;
+export const taptojoin2: (inputs: Taptojoin2Inputs) => LocalizedString;
 export const taptotry2: (inputs: Taptotry2Inputs) => LocalizedString;
 export const textbig1: (inputs: Textbig1Inputs) => LocalizedString;
 export const textbigger1: (inputs: Textbigger1Inputs) => LocalizedString;
 export const textnormal1: (inputs: Textnormal1Inputs) => LocalizedString;
 export const textsize1: (inputs: Textsize1Inputs) => LocalizedString;
 export const today: (inputs: TodayInputs) => LocalizedString;
+export const toofewplayers2: (inputs: Toofewplayers2Inputs) => LocalizedString;
 export const touchopacity1: (inputs: Touchopacity1Inputs) => LocalizedString;
 export const tryagain1: (inputs: Tryagain1Inputs) => LocalizedString;
 export const turnsideways1: (inputs: Turnsideways1Inputs) => LocalizedString;
 export const turnsidewaysbody2: (inputs: Turnsidewaysbody2Inputs) => LocalizedString;
+export const unplugged: (inputs: UnpluggedInputs) => LocalizedString;
 export const uselayout1: (inputs: Uselayout1Inputs) => LocalizedString;
 export const videosavedhere2: (inputs: Videosavedhere2Inputs) => LocalizedString;
 export const videosavedtohost3: (inputs: Videosavedtohost3Inputs) => LocalizedString;
 export const watchagain1: (inputs: Watchagain1Inputs) => LocalizedString;
 export const watchreplay1: (inputs: Watchreplay1Inputs) => LocalizedString;
+export const whoisplaying2: (inputs: Whoisplaying2Inputs) => LocalizedString;
 export const win: (inputs: WinInputs) => LocalizedString;
 export const yes: (inputs: YesInputs) => LocalizedString;
 export const yourbuttons1: (inputs: Yourbuttons1Inputs) => LocalizedString;
@@ -639,6 +687,7 @@ export type Framesnow1Inputs = {
     lowest: NonNullable<unknown>;
 };
 export type FullscreenInputs = {};
+export type Gamefull1Inputs = {};
 export type Gamespeed1Inputs = {};
 export type Getnewversion2Inputs = {};
 export type Goon1Inputs = {};
@@ -676,8 +725,10 @@ export type Hintthing1Inputs = {
     actions: NonNullable<unknown>;
 };
 export type Holdtap1Inputs = {};
+export type Holdtoleave2Inputs = {};
 export type Importsave1Inputs = {};
 export type Inuse1Inputs = {};
+export type Joinotherway2Inputs = {};
 export type Keepit1Inputs = {};
 export type Keeplanguage1Inputs = {
     language: NonNullable<unknown>;
@@ -692,10 +743,17 @@ export type Keeplanguageyes2Inputs = {
     language: NonNullable<unknown>;
 };
 export type Keepplaying1Inputs = {};
+export type Keyisplayers2Inputs = {
+    player: NonNullable<unknown>;
+};
+export type Keysn1Inputs = {
+    n: NonNullable<unknown>;
+};
 export type LanguageInputs = {};
 export type Layoutnormal1Inputs = {};
 export type LeaveInputs = {};
 export type Leavefullscreen1Inputs = {};
+export type LeavingInputs = {};
 export type Leftasitwas3Inputs = {};
 export type Leftstickdown2Inputs = {};
 export type Leftstickleft2Inputs = {};
@@ -723,7 +781,13 @@ export type Moveup1Inputs = {};
 export type MusicInputs = {};
 export type MuteInputs = {};
 export type Mutebutton1Inputs = {};
+export type Nplaying1Inputs = {
+    n: NonNullable<unknown>;
+};
 export type NarrateInputs = {};
+export type Needplayers1Inputs = {
+    n: NonNullable<unknown>;
+};
 export type Newgame1Inputs = {};
 export type Newversion1Inputs = {};
 export type Nextcontrol1Inputs = {};
@@ -767,11 +831,17 @@ export type Padleftbumper2Inputs = {};
 export type Padleftstick2Inputs = {};
 export type Padleftstickpress3Inputs = {};
 export type Padlefttrigger2Inputs = {};
+export type Padn1Inputs = {
+    n: NonNullable<unknown>;
+};
 export type Padrightbumper2Inputs = {};
 export type Padrightstick2Inputs = {};
 export type Padrightstickpress3Inputs = {};
 export type Padrighttrigger2Inputs = {};
 export type Padstart1Inputs = {};
+export type Padunplugged1Inputs = {
+    player: NonNullable<unknown>;
+};
 export type Padx1Inputs = {};
 export type Pady1Inputs = {};
 export type Paletteblue1Inputs = {};
@@ -803,6 +873,7 @@ export type Playedunderminute2Inputs = {};
 export type PlayerInputs = {
     number: NonNullable<unknown>;
 };
+export type PlayersInputs = {};
 export type PlayingInputs = {};
 export type Presskey1Inputs = {};
 export type Previouscontrols1Inputs = {};
@@ -811,6 +882,12 @@ export type Putback1Inputs = {};
 export type Putcontrolsback2Inputs = {};
 export type Quickhelp1Inputs = {};
 export type Readablefont1Inputs = {};
+export type ReadyInputs = {};
+export type Readyask1Inputs = {};
+export type Readycount1Inputs = {
+    a: NonNullable<unknown>;
+    b: NonNullable<unknown>;
+};
 export type Readymadelayouts2Inputs = {};
 export type ReplayInputs = {};
 export type Replayat1Inputs = {
@@ -818,6 +895,9 @@ export type Replayat1Inputs = {
     all: NonNullable<unknown>;
 };
 export type ResumeInputs = {};
+export type Resumewithout1Inputs = {
+    player: NonNullable<unknown>;
+};
 export type Rightstickdown2Inputs = {};
 export type Rightstickleft2Inputs = {};
 export type Rightstickright2Inputs = {};
@@ -838,6 +918,7 @@ export type Savepicture1Inputs = {};
 export type Savetoonew2Inputs = {};
 export type Savevideo1Inputs = {};
 export type Saveyourgame2Inputs = {};
+export type Savedplace1Inputs = {};
 export type SavesInputs = {};
 export type SavingInputs = {};
 export type Savingvideo1Inputs = {};
@@ -858,6 +939,7 @@ export type Sectionopen1Inputs = {
 export type Seethecode2Inputs = {};
 export type SeeingInputs = {};
 export type SettingsInputs = {};
+export type Sitsout1Inputs = {};
 export type Sizebig1Inputs = {};
 export type Sizebiggest1Inputs = {};
 export type Sizenormal1Inputs = {};
@@ -873,6 +955,9 @@ export type Speedfast1Inputs = {};
 export type Speednormal1Inputs = {};
 export type Speedslow1Inputs = {};
 export type Startrefused1Inputs = {};
+export type Startingin1Inputs = {
+    n: NonNullable<unknown>;
+};
 export type StayInputs = {};
 export type Stickkeys1Inputs = {
     left: NonNullable<unknown>;
@@ -886,18 +971,23 @@ export type SwappedInputs = {
     other: NonNullable<unknown>;
 };
 export type Tabrefused1Inputs = {};
+export type TakeInputs = {};
+export type Takeover1Inputs = {};
 export type Tapanywhere1Inputs = {};
 export type Tapitagain2Inputs = {};
+export type Taptojoin2Inputs = {};
 export type Taptotry2Inputs = {};
 export type Textbig1Inputs = {};
 export type Textbigger1Inputs = {};
 export type Textnormal1Inputs = {};
 export type Textsize1Inputs = {};
 export type TodayInputs = {};
+export type Toofewplayers2Inputs = {};
 export type Touchopacity1Inputs = {};
 export type Tryagain1Inputs = {};
 export type Turnsideways1Inputs = {};
 export type Turnsidewaysbody2Inputs = {};
+export type UnpluggedInputs = {};
 export type Uselayout1Inputs = {};
 export type Videosavedhere2Inputs = {};
 export type Videosavedtohost3Inputs = {
@@ -905,6 +995,7 @@ export type Videosavedtohost3Inputs = {
 };
 export type Watchagain1Inputs = {};
 export type Watchreplay1Inputs = {};
+export type Whoisplaying2Inputs = {};
 export type WinInputs = {};
 export type YesInputs = {};
 export type Yourbuttons1Inputs = {};

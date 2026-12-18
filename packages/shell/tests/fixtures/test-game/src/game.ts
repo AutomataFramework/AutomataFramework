@@ -1,12 +1,17 @@
 import { clear2D, drawCircle2D, drawRect2D, drawSet2D, drawText2D, shape2D, view2D } from '@automataframework/2d'
 import {
   type Game,
+  type Start,
+  type Inputs,
   type RuleMemory,
   type State,
   addItem,
   addVersionStep,
   buzz,
   checkpoint,
+  playersJoined,
+  playersLeft,
+  popup,
   clamp,
   clearFiredRules,
   content,
@@ -29,7 +34,11 @@ import {
   trait,
   win,
 } from '@automataframework/core'
-import { playerColours } from '@automataframework/shell'
+// The Node replay has no shell or display.
+let colours: () => readonly string[] = () => []
+export function useColours(read: typeof colours) {
+  colours = read
+}
 
 /**
  * Catch every star before the time runs out. Each player moves their own square with their own keys; the first player
@@ -84,8 +93,8 @@ function spawn(state: State<TestGameState>): void {
   // Episode two has its own level.
   const level = content<Level>(state.game.episode === 'two' ? 'level-2' : 'level')
   for (const [x, y] of level.stars) state.world.spawn(star, position2D({ x, y }), shape2D(starShape))
-  for (let number = 0; number < state.players.length; number += 1)
-    state.world.spawn(player({ number, jumping: 0 }), position2D({ x: 40, y: 170 + number * 60 }))
+  for (const { id: number } of state.players)
+    state.world.spawn(player({ number, jumping: 0 }), position2D({ x: 40, y: number < 3 ? 170 + number * 60 : 110 }))
 }
 
 /**
@@ -128,6 +137,12 @@ function soundTests(): void {
 
 /** Each player's square walks toward the finger (player 1) or along their own stick, and counts the ticks of Jump. */
 function move(state: State<TestGameState>): void {
+  if (playersLeft().length)
+    for (const entity of state.world.query(player))
+      if (playersLeft().includes(entity.get(player)!.number)) entity.destroy()
+  for (const number of playersJoined())
+    state.world.spawn(player({ number, jumping: 0 }), position2D({ x: 40, y: 110 + number * 50 }))
+  if (state.players.some((one) => one.id === 1) && state.tick === 1 && state.places === 4) popup('jump', { player: 1 })
   state.world.query(player, position2D).updateEach(([who, at]) => {
     const pointing = who.number === 0 && isDown('pointer')
     const [towardX, towardY] = pointing
@@ -201,7 +216,7 @@ function drawPlayers(state: State<TestGameState>): void {
     .map((entity) => [entity.get(player), entity.get(position2D)] as const)
   for (const [who, at] of squares) {
     if (who === undefined || at === undefined) continue
-    const colour = playerColours.get()[who.number] ?? '#ffffff'
+    const colour = colours()[who.number] ?? '#ffffff'
     if (who.number === 0) drawRect2D(at.x, at.y, size, size, colour)
     else drawCircle2D(at.x + size / 2, at.y + size / 2, size / 2, colour)
     drawText2D(`${who.number + 1}`, at.x + 4, at.y - 14, { size: 12, color: '#ffffff' })
@@ -220,10 +235,13 @@ rules?.addRule({
   then: [{ type: 'setFlag', name: 'open', value: true }],
 })
 
+// Only the local journey asks for the actual per-tick inputs to replay in Node.
+const recording = (globalThis as { localRecording?: { start: Start; runs: [number, Inputs][] } }).localRecording
 export const game: Game<TestGameState> = {
   // Version 2: the stars and the players moved from the store into the world (the step above).
   version: 2,
   init(start) {
+    if (recording) Object.assign(recording, { start: structuredClone(start), runs: [] })
     if (rules) clearFiredRules()
     const level = content<Level>(start.episode === 'two' ? 'level-2' : 'level')
     return {
@@ -236,7 +254,8 @@ export const game: Game<TestGameState> = {
       seconds: level.seconds,
     }
   },
-  update(state) {
+  update(state, inputs) {
+    recording?.runs.push([1, structuredClone(inputs)])
     if (rules && state.game.memory) {
       if (state.tick === 0) addItem(state.game.memory, 'key')
       rules.fire(state.game.memory, 'use', { tick: state.tick })

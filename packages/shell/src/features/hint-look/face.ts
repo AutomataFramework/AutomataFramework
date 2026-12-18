@@ -1,6 +1,6 @@
 // Which picture says Use and Next on this device (step 10a; Strategy: picked by device). Pure.
 import type { ControlRow } from '../host/host.ts'
-import { padPicture } from '../controls-banner/pad-pictures.ts'
+import { padPicture } from '../pad-pictures/pad-pictures.ts'
 
 /** How a control is shown on a button: its pad picture, its key's cap, or its words where it has no picture. */
 export type Face = { picture: string; word: string } | { cap: string } | { word: string }

@@ -22,7 +22,8 @@ export const leaveTime = (1000 * nextHoldTicks) / ticksPerSecond
 const touch = (device: Device) => device.keys === undefined && device.pad === undefined && !device.mouse
 const matches = (seat: Seat, device: Device) =>
   seat !== null &&
-  ((device.pad !== undefined && device.pad === seat.pad) ||
+  ((device.mouse && seat.mouse) ||
+    (device.pad !== undefined && device.pad === seat.pad) ||
     (device.keys !== undefined && device.keys === seat.keys) ||
     (touch(device) && touch(seat)))
 const input = (device: Device): Device => (device.mouse || device.keys === 0 ? { keys: 0, mouse: true } : { ...device })
@@ -73,7 +74,7 @@ export function createSeats({ least, most, opening, saved, playing }: Options, n
       const next =
         empty.find((place) => seat.pad !== undefined && place.unplugged === seat.pad) ??
         empty.find((place) => place.unplugged !== undefined) ??
-        empty.find((place) => !touch(seat) && matches(place.previous, seat)) ??
+        empty.find((place) => matches(place.previous, seat)) ??
         empty.find((place) => place.saved) ??
         empty[0]
       if (!next) {
@@ -118,7 +119,8 @@ export function createSeats({ least, most, opening, saved, playing }: Options, n
       delete place.heldFrom
       place.seat = null
       place.ready = false
-      place.unplugged = pad
+      deadline = undefined
+      if (paused) place.unplugged = pad
       count(now())
     },
     reconnect(pad: number) {

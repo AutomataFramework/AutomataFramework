@@ -1,14 +1,17 @@
-import { spawnSync } from 'node:child_process'
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdtempSync, rmSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
+import { type Play, type Start, loadGame, replayPlay } from '@automataframework/core'
 import type { Page } from '@playwright/test'
+import { game } from '../fixtures/test-game/src/game.ts'
 import { changeFile, expect } from './fixture.ts'
 import { gameDir, setRoundSeconds } from './test-game.ts'
 
 /** Replay the browser's exact inputs and end hash against the same game and level in plain Node. */
 export async function replayLocal(page: Page) {
-  const play = await page.evaluate(() => {
-    const { start, runs } = (window as unknown as { localRecording: { start: object; runs: unknown[] } }).localRecording
+  const play = await page.evaluate((): Play => {
+    const { start, runs } = (window as unknown as { localRecording: { start: Start; runs: Play['runs'] } })
+      .localRecording
     const api = window['__automata']
     return {
       format: 1,
@@ -22,23 +25,21 @@ export async function replayLocal(page: Page) {
   })
   const cwd = mkdtempSync(resolve(gameDir, '../.local-'))
   try {
-    cpSync(join(gameDir, 'src'), join(cwd, 'src'), { recursive: true })
     const content = join(cwd, 'public')
     cpSync(join(gameDir, 'public'), content, { recursive: true })
     setRoundSeconds(content)
-    // The CLI loads non-episode content at startup. Include the two levels the browser loads on demand.
+    // Include the two levels the browser loads on demand.
     changeFile(content, 'automata.json', (file) => ({
       ...file,
       content: (file.content as Record<string, unknown>[]).map((entry) => Object.assign(entry, { episode: undefined })),
     }))
-    mkdirSync(join(cwd, 'plays'))
-    writeFileSync(join(cwd, 'plays/local.json'), JSON.stringify(play))
-    const replay = spawnSync(process.execPath, [resolve(gameDir, '../../../../tools/dist/bin.js'), 'replay'], {
-      cwd,
-      encoding: 'utf8',
-    })
-    expect(replay.stdout + replay.stderr).toContain('All 1 plays end the same')
-    expect(replay.status).toBe(0)
+    // CI runs browser tests from source without dist/, so replay in Playwright's Node process.
+    const loaded = await loadGame((path) => readFile(join(content, path), 'utf8'))
+    expect(loaded.ok).toBe(true)
+    const again = replayPlay(game, play)
+    expect(again.same).toBe(true)
+    expect(again.hash).toBe(play.end.hash)
+    expect(again.state.tick).toBe(play.end.tick)
   } finally {
     rmSync(cwd, { recursive: true, force: true })
   }

@@ -8,12 +8,12 @@ export function pages(line: HTMLElement, changed: (before: boolean, after: boole
   const history: number[] = []
   function measure() {
     const hints = Array.from(line.children) as HTMLElement[]
-    const gap = parseFloat(getComputedStyle(line).columnGap)
+    const gap = parseFloat(getComputedStyle(line).columnGap) || 0
     let width = 0
     next = start
     for (const [index, hint] of hints.entries()) {
       const end = width + hint.getBoundingClientRect().width
-      const visible = index === next && (index === start || end <= line.clientWidth)
+      const visible = index === next && (index === start || Math.ceil(end) <= line.clientWidth)
       hint.style.position = visible ? '' : 'absolute'
       hint.style.visibility = visible ? '' : 'hidden'
       if (visible) {
@@ -29,6 +29,8 @@ export function pages(line: HTMLElement, changed: (before: boolean, after: boole
   }
   const observer = new ResizeObserver(reset)
   observer.observe(line)
+  void document.fonts?.ready.then(() => live && reset())
+  document.fonts?.addEventListener('loadingdone', reset)
   const update = async () => {
     await tick()
     if (!live) return
@@ -46,6 +48,7 @@ export function pages(line: HTMLElement, changed: (before: boolean, after: boole
     destroy() {
       live = false
       observer.disconnect()
+      document.fonts?.removeEventListener('loadingdone', reset)
       for (const hint of Array.from(line.children)) hint.removeAttribute('style')
     },
   }

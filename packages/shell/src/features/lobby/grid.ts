@@ -6,10 +6,9 @@ function vertical(active: HTMLElement | undefined, step: number) {
   const index = keys.indexOf(active as HTMLButtonElement)
   const next = index + step * columns
   if (next < 0) return
-  return (
-    keys[next] ??
-    (step > 0 && Math.floor(index / columns) < Math.floor((keys.length - 1) / columns) ? keys.at(-1) : undefined)
-  )
+  if (step > 0 && Math.floor(index / columns) === Math.floor((keys.length - 1) / columns))
+    return grid.closest('.entry')?.querySelector<HTMLButtonElement>('footer button')
+  return keys[next] ?? keys.at(-1)
 }
 export function gridMove(all: HTMLElement[], now: number, step: number, byRow: boolean) {
   return (

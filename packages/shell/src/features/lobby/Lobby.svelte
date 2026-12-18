@@ -10,7 +10,7 @@
   const host = getContext<Host>('host')
   const { t, send } = host
   const room = $derived(online.room)
-  const code = $derived(online.play.code)
+  const code = $derived($room?.code || online.play.code)
   let copied = $state(false)
   async function copy() {
     try {
@@ -74,8 +74,8 @@
                 label={$t('player', { number: player + 1 })}
               /></span
             >
-            <b class="pill" class:on={seat.ready}
-              >{seat.ready ? '✓ ' : ''}{$t(
+            <b class="pill" class:on={seat.connected && seat.ready}
+              >{seat.connected && seat.ready ? '✓ ' : ''}{$t(
                 !seat.connected ? 'lostLineShort' : mine ? 'you' : seat.ready ? 'ready' : 'notReady',
               )}</b
             >

@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { gapBetween } from '../../src/features/touch-places/places.ts'
 import { expect, frames, screenIs } from './fixture.ts'
 import { send, settled } from './notice-page.ts'
 import type { ServerMessage } from '../../src/features/online-port/protocol.ts'
@@ -90,6 +91,19 @@ export async function picture(page: Page, path: string, selector: string) {
   await page.evaluate(() => document.fonts.ready)
   await settled(page)
   await frames(page, 2)
+  await hintsFit(page)
+  if (await element.evaluate((el) => el.matches('.answer'))) {
+    const size = await element.locator('p').evaluate((body) => parseFloat(getComputedStyle(body).fontSize))
+    expect(size, path).toBeGreaterThanOrEqual(20)
+  } else {
+    await expect(page.locator('.hud .pausebtn')).toBeVisible()
+    const chips = await page
+      .locator('.hud .chip:visible')
+      .evaluateAll((items) => items.map((item) => item.getBoundingClientRect().toJSON() as DOMRect))
+    expect(chips.length).toBeGreaterThan(1)
+    for (const [index, chip] of chips.entries())
+      for (const other of chips.slice(index + 1)) expect(gapBetween(chip, other), path).toBeGreaterThanOrEqual(4)
+  }
   await page.screenshot({ path, scale: 'css' })
   const broken = await element.evaluate((el) => {
     const bounds = el.closest('.automata-shell')!.getBoundingClientRect()
@@ -110,4 +124,18 @@ export async function picture(page: Page, path: string, selector: string) {
       .map((one) => [one.className, one.clientWidth, one.scrollWidth, one.clientHeight, one.scrollHeight])
   })
   expect(broken, path).toEqual([])
+}
+
+export async function hintsFit(page: Page) {
+  const line = page.locator('.automata-controls-banner .line.paged')
+  const clipped = await line.evaluate((row) =>
+    [...row.querySelectorAll('.hint, .hint kbd')]
+      .filter(
+        (hint) =>
+          getComputedStyle(hint).visibility === 'visible' &&
+          hint.getBoundingClientRect().right > row.getBoundingClientRect().right,
+      )
+      .map((hint) => hint.textContent),
+  )
+  expect(clipped).toEqual([])
 }

@@ -191,7 +191,6 @@
 /** @typedef {{ other: NonNullable<unknown>, input: NonNullable<unknown> }} Onlykey1Inputs */
 /** @typedef {{}} OopsInputs */
 /** @typedef {{}} Oopsbody1Inputs */
-/** @typedef {{}} OpenInputs */
 /** @typedef {{}} Pada1Inputs */
 /** @typedef {{}} Padb1Inputs */
 /** @typedef {{}} Paddpad1Inputs */
@@ -1105,10 +1104,6 @@ export const oops = /** @type {(inputs: OopsInputs) => LocalizedString} */ () =>
 
 export const oopsbody1 = /** @type {(inputs: Oopsbody1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`El juego tuvo un problema. Tus partidas están a salvo.`)
-};
-
-export const open = /** @type {(inputs: OpenInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Libre`)
 };
 
 export const pada1 = /** @type {(inputs: Pada1Inputs) => LocalizedString} */ () => {

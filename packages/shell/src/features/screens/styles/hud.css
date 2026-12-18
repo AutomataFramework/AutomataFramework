@@ -50,6 +50,9 @@
   bottom: 0.7em;
   align-items: flex-end;
 }
+.automata-shell .hud .chip {
+  white-space: nowrap;
+}
 .automata-shell .chip {
   position: relative;
   isolation: isolate;

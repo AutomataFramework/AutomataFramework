@@ -190,7 +190,6 @@
 /** @typedef {{ other: NonNullable<unknown>, input: NonNullable<unknown> }} Onlykey1Inputs */
 /** @typedef {{}} OopsInputs */
 /** @typedef {{}} Oopsbody1Inputs */
-/** @typedef {{}} OpenInputs */
 /** @typedef {{}} Pada1Inputs */
 /** @typedef {{}} Padb1Inputs */
 /** @typedef {{}} Paddpad1Inputs */
@@ -531,7 +530,6 @@ export const onlineyoulostline3: (inputs: Onlineyoulostline3Inputs) => Localized
 export const onlykey1: (inputs: Onlykey1Inputs) => LocalizedString;
 export const oops: (inputs: OopsInputs) => LocalizedString;
 export const oopsbody1: (inputs: Oopsbody1Inputs) => LocalizedString;
-export const open: (inputs: OpenInputs) => LocalizedString;
 export const pada1: (inputs: Pada1Inputs) => LocalizedString;
 export const padb1: (inputs: Padb1Inputs) => LocalizedString;
 export const paddpad1: (inputs: Paddpad1Inputs) => LocalizedString;
@@ -932,7 +930,6 @@ export type Onlykey1Inputs = {
 };
 export type OopsInputs = {};
 export type Oopsbody1Inputs = {};
-export type OpenInputs = {};
 export type Pada1Inputs = {};
 export type Padb1Inputs = {};
 export type Paddpad1Inputs = {};

@@ -193,7 +193,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ other: NonNullable<unknown>, input: NonNullable<unknown> }} Onlykey1Inputs */
 /** @typedef {{}} OopsInputs */
 /** @typedef {{}} Oopsbody1Inputs */
-/** @typedef {{}} OpenInputs */
 /** @typedef {{}} Pada1Inputs */
 /** @typedef {{}} Padb1Inputs */
 /** @typedef {{}} Paddpad1Inputs */
@@ -3170,20 +3169,6 @@ const oopsbody1 = /** @type {((inputs?: Oopsbody1Inputs, options?: { locale?: "e
 	return __en.oopsbody1(inputs)
 });
 export { oopsbody1 as "oopsBody" }
-/**
-* | output |
-* | --- |
-* | "Open" |
-*
-* @param {OpenInputs} inputs
-* @param {{ locale?: "en" | "es" }} options
-* @returns {LocalizedString}
-*/
-export const open = /** @type {((inputs?: OpenInputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<OpenInputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "es") return __es.open(inputs)
-	return __en.open(inputs)
-});
 /**
 * | output |
 * | --- |

@@ -18,7 +18,9 @@ export function roomLoader(options: { root?: string }): Plugin {
         const manifest = JSON.parse(readFileSync(path, 'utf8')) as { content?: { kind: string; path: string }[] }
         const entry = manifest.content?.find((one) => one.kind === 'online')
         if (!entry) return
-        const address = JSON.parse(readFileSync(join(folder, entry.path), 'utf8')) as { sameBrowser?: boolean }
+        const target = join(folder, entry.path)
+        if (!existsSync(target)) return
+        const address = JSON.parse(readFileSync(target, 'utf8')) as { sameBrowser?: boolean }
         const loader = address.sameBrowser
           ? "demo:()=>import('@automataframework/rooms/same-browser')"
           : "connect:async server=>new (await import('@colyseus/sdk')).Client(server).joinOrCreate('rooms')"

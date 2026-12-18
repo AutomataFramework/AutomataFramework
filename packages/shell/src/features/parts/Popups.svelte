@@ -90,6 +90,9 @@
   }
 </script>
 
+{#snippet chip(player: number)}
+  <PlayerChip {player} shape={look.playerMarks[player] ?? 'circle'} label={$t('player', { number: player + 1 })} />
+{/snippet}
 <div class="popups {ui.popups} {beside}" role="status" aria-live="polite" {@attach placed}>
   {#each $network ? [...$popups, $network] : $popups as popup (popup.id)}
     <div
@@ -98,18 +101,14 @@
       use:shape={{ corner: look.corners.button }}
       use:enter={'pop'}
     >
-      {#if popup.player !== undefined}<PlayerChip
-          player={popup.player}
-          shape={look.playerMarks[popup.player] ?? 'circle'}
-          label={$t('player', { number: popup.player + 1 })}
-        />{/if}
-      <span class="lbl flex-auto" style:margin-left={popup.player !== undefined ? '-.32em' : undefined}>
-        {$t(
-          popup.word,
-          popup.inputs?.['place'] !== undefined
-            ? { player: $t('player', { number: Number(popup.inputs['place']) + 1 }) }
-            : popup.inputs,
-        )}
+      {#if popup.player !== undefined}{@render chip(popup.player)}{/if}
+      <span class="lbl {ui.popupLabel}" style:margin-left={popup.player !== undefined ? '-.32em' : undefined}>
+        {#if popup.inputs?.['place'] !== undefined}
+          {@const [before, after] = $t(popup.word, { player: '\0' }).split('\0')}
+          {before}{@render chip(Number(popup.inputs['place']))}{after}
+        {:else}
+          {$t(popup.word, popup.inputs)}
+        {/if}
         {#if popup.busy}<Progress />{/if}
       </span>
       {#if popup.action}

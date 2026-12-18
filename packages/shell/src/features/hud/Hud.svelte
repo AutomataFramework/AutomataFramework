@@ -20,6 +20,7 @@
     replaying = false,
   }: { hud: Hud; values: Readable<string[]>; players?: number; replaying?: boolean } = $props()
   const host = getContext<Host>('host')
+  let width = $state(0)
   let height = $state(0)
   const playing = host.local?.playing
   const room = host.online?.room
@@ -39,7 +40,7 @@
   const share = (value: string): number => clamp(Number(value) || 0)
 </script>
 
-<div bind:clientHeight={height} class="hud" use:spaceSlots>
+<div bind:clientWidth={width} bind:clientHeight={height} class="hud" use:spaceSlots>
   {#each places as where (where)}
     <div class="slot {where}">
       {#each at(where) as { item, index } (index)}
@@ -56,7 +57,8 @@
             <PlayerChip
               shape={host.look.playerMarks[item.player] ?? 'circle'}
               label={$t('player', { number: item.player + 1 })}
-              compact={!!host.local && height > 0 && height <= 256}
+              compact={!!host.local &&
+                ((height > 0 && height <= 256) || (width > 0 && width < 440 && $settings.textSize > 1))}
               player={item.player}
             />
           {/if}

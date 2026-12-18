@@ -561,20 +561,6 @@ export const oops: ((inputs?: OopsInputs, options?: {
 /**
 * | output |
 * | --- |
-* | "Open" |
-*
-* @param {OpenInputs} inputs
-* @param {{ locale?: "en" | "es" }} options
-* @returns {LocalizedString}
-*/
-export const open: ((inputs?: OpenInputs, options?: {
-    locale?: "en" | "es";
-}) => LocalizedString) & import("../runtime.js").MessageMetadata<OpenInputs, {
-    locale?: "en" | "es";
-}, {}>;
-/**
-* | output |
-* | --- |
 * | "Paste" |
 *
 * @param {PasteInputs} inputs
@@ -1201,7 +1187,6 @@ export type Onlykey1Inputs = {
 };
 export type OopsInputs = {};
 export type Oopsbody1Inputs = {};
-export type OpenInputs = {};
 export type Pada1Inputs = {};
 export type Padb1Inputs = {};
 export type Paddpad1Inputs = {};

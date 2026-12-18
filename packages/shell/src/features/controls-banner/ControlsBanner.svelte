@@ -216,6 +216,9 @@
     overflow: hidden;
     gap: 12px;
   }
+  .tall .slide .paged {
+    gap: 24px;
+  }
   .paged .hint {
     flex: none;
     max-width: 100%;

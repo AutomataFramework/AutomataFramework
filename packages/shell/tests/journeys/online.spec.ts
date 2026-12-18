@@ -3,7 +3,7 @@ import { startRoomServer } from '../../../rooms/src/index.ts'
 import { test, expect, open, players, screenIs, frames, padPress, padStandIn } from '../lib/fixture.ts'
 import { localGame } from '../lib/local-game.ts'
 import { keep, send, settled } from '../lib/notice-page.ts'
-import { board, picture } from '../lib/online-boards.ts'
+import { board, hintsFit, picture } from '../lib/online-boards.ts'
 import { closeSix, six, shellWords } from '../lib/six-languages.ts'
 import { replayRecording } from '../lib/local-replay.ts'
 
@@ -192,6 +192,9 @@ test('O3 · one grid accepts a pad, arrow keys, pointer and typing', async ({ pa
         buttons.every((button) => button.clientWidth >= 44 && button.clientHeight >= 44),
       ),
     ).toBe(true)
+    await keys.nth(28).focus()
+    await page.keyboard.press('ArrowDown')
+    await expect(page.locator('.entry footer button').first()).toBeFocused()
     await keys.first().focus()
     await page.keyboard.press('ArrowRight')
     await page.keyboard.press('ArrowDown')
@@ -264,6 +267,7 @@ test('O12 · every notice fits at Bigger text in its longest language', async ({
   const languages = six.map((language) => ({ language, words: shellWords(language) }))
   const notices = Object.keys(shellWords('en')).filter((name) => name.startsWith('online'))
   expect(notices).toHaveLength(16)
+  let dialogs = 0
   // oxlint-disable no-await-in-loop -- measure one screen at a time on the same phone
   for (const pack of languages) {
     const selected = notices.filter((name) => {
@@ -285,9 +289,30 @@ test('O12 · every notice fits at Bigger text in its longest language', async ({
         await picture(page, info.outputPath(name + '-' + pack.language + '.png'), selector)
         const popup = page.locator('.popup' + selector)
         if (await popup.count()) {
+          if (pack.words[name]!.includes('{player}')) {
+            const mark = popup.locator('.lbl .mark')
+            await expect(mark.locator('svg')).toBeVisible()
+            await expect(mark).toHaveCSS('display', 'inline')
+            await expect(mark).toHaveCSS('font-weight', '700')
+          }
           const busy = ['onlineWaitingFor', 'onlineSplit', 'onlineYouLostLine'].includes(name)
           await expect(popup.locator('button')).toHaveCount(busy ? 0 : 1)
           if (!busy) await popup.locator('button').click()
+        } else {
+          dialogs++
+          if (name === 'onlineWaking' && pack.language === 'es') {
+            const banner = page.locator('.automata-controls-banner')
+            const choose = banner.locator('.paged .hint').filter({ hasText: 'Elegir' })
+            await expect(choose).toBeHidden()
+            await banner.locator('.turn').last().click()
+            await expect(choose.locator('kbd')).toHaveText('Enter')
+            await expect(choose).toBeVisible()
+            await hintsFit(page)
+          }
+          await page.setViewportSize({ width: 640, height: 360 })
+          await expect(page.locator('.automata-shell')).toHaveCSS('height', '212px')
+          await picture(page, info.outputPath(name + '-short.png'), selector)
+          await page.setViewportSize({ width: 360, height: 640 })
         }
       }
     } finally {
@@ -296,4 +321,5 @@ test('O12 · every notice fits at Bigger text in its longest language', async ({
     }
   }
   // oxlint-enable no-await-in-loop
+  expect(dialogs).toBe(9)
 })

@@ -9,6 +9,7 @@ import {
   bindReport,
   createStickWatch,
   mouseInput,
+  resetAction,
 } from '../remap/remap.ts'
 
 type BindingsSetting = {
@@ -34,6 +35,7 @@ export function createCapture(
   actions: Action[],
   ignore: (event: Event) => boolean = () => false,
   axes: () => readonly number[] = () => [],
+  local?: import('../local-input/local.ts').Local,
 ) {
   const capturing = atom<string | null>(null)
   const place = atom(0)
@@ -49,8 +51,8 @@ export function createCapture(
   /** Gives the waiting action a pad input (a button or a stick way), swapped with any action that had it. */
   const takePad = (action: string, input: string): void => {
     const all = settings.get('bindings')
-    const report = bindReport(all[0]?.pad ?? {}, action, input)
-    settings.set('bindings', bindPad(all, 0, action, input))
+    const report = bindReport(all[local?.selected.get() ?? 0]?.pad ?? {}, action, input)
+    settings.set('bindings', bindPad(all, local?.selected.get() ?? 0, action, input))
     done(report)
   }
   window.addEventListener(
@@ -62,16 +64,25 @@ export function createCapture(
       event.preventDefault()
       event.stopPropagation()
       if (event.code === 'Escape') return done({ word: 'leftAsItWas' })
+      if (local?.seats[local.selected.get()]?.pad !== undefined) return
       if (event.code === 'Tab') return status.set({ word: 'tabRefused' })
       const all = settings.get('bindings')
+      const index = local?.keySet() ?? 0
+      const other = local?.seats.findIndex(
+        (seat) =>
+          seat?.keys !== undefined &&
+          seat.keys !== index &&
+          Object.values(all[seat.keys]?.keys ?? {}).some((keys) => keys.includes(event.code)),
+      )
+      if (other !== undefined && other >= 0) return done({ word: 'keyIsPlayers', player: other })
       const at = place.get()
-      if (at >= (all[0]?.keys[action]?.length ?? 0)) {
-        const added = addKey(all, 0, action, event.code, game())
+      if (at >= (all[index]?.keys[action]?.length ?? 0)) {
+        const added = addKey(all, index, action, event.code, game())
         settings.set('bindings', added.bindings)
         return done(added.report)
       }
-      const report = bindReport(all[0]?.keys ?? {}, action, event.code)
-      settings.set('bindings', bindKey(all, 0, action, event.code, game(), at))
+      const report = bindReport(all[index]?.keys ?? {}, action, event.code)
+      settings.set('bindings', bindKey(all, index, action, event.code, game(), at))
       done(report)
     },
     { capture: true },
@@ -81,6 +92,7 @@ export function createCapture(
   const takeMouse = (event: Event, input: string | undefined): void => {
     const action = capturing.get()
     if (action === null || input === undefined || ignore(event)) return
+    if (local?.playing.get().length && !local.seats[local.selected.get()]?.mouse) return
     event.preventDefault()
     event.stopPropagation()
     const all = settings.get('bindings')
@@ -106,6 +118,17 @@ export function createCapture(
     passive: false,
   })
   return {
+    reset(action?: string) {
+      const all = settings.get('bindings')
+      const defaults = settings.defaultBindings()
+      const reset = local
+        ? local.reset(all, defaults, action)
+        : action
+          ? resetAction(all, 0, action, defaults)
+          : defaults
+      settings.set('bindings', reset)
+      status.set(action ? { word: 'actionBack', action } : { word: 'allBack' })
+    },
     capturing,
     place,
     status,
@@ -121,6 +144,7 @@ export function createCapture(
     padButton(button: number | undefined): boolean {
       const action = capturing.get()
       if (action === null) return false
+      if (local?.seats[local.selected.get()]?.keys !== undefined) return true
       const way = stickWatch.feed(axes())
       if (way !== undefined) {
         takePad(action, way)

@@ -1,0 +1,46 @@
+import { test, expect, players, screenIs, reopened } from '../lib/fixture.ts'
+import { localGame, stationary } from '../lib/local-game.ts'
+import { send } from '../lib/notice-page.ts'
+import { closeSix } from '../lib/six-languages.ts'
+test.afterAll(closeSix)
+test('Controls refuse another player’s key and keep a new key with its set', async ({ page }) => {
+  const game = await localGame(page)
+  try {
+    await send(page, 'new-game')
+    await page.keyboard.press('f')
+    await page.keyboard.press('Space')
+    await page.keyboard.press('f')
+    await screenIs(page, 'play')
+    await page.keyboard.press('f')
+    await expect(page.locator('.slide[aria-current=true]')).toContainText('Keys 2')
+    await send(page, 'pause')
+    await send(page, 'settings')
+    await send(page, 'controls')
+    await page.locator('.heading').nth(1).click()
+    const steady = await stationary(page)
+    const cap = page.locator('button.key').first()
+    await cap.click()
+    await page.keyboard.press('Space')
+    await expect(page.locator('.controls-status')).toHaveText("That key is Player 1's.")
+    await steady()
+    await cap.click()
+    await page.keyboard.press('g')
+    await page.locator('.heading').first().click()
+    await page.getByRole('button', { name: 'Put the controls back' }).click()
+    await send(page, 'back')
+    await send(page, 'back')
+    await send(page, 'resume')
+    await page.keyboard.down('g')
+    await expect.poll(async () => (await players(page))[1]?.jumping).toBeGreaterThan(1)
+    await page.keyboard.up('g')
+    expect((await players(page))[0]?.jumping).toBe(0)
+    await page.reload()
+    await reopened(page)
+    await send(page, 'skip')
+    await send(page, 'new-game')
+    await page.keyboard.press('g')
+    await expect(page.locator('.place').nth(1)).toContainText('Keys 2')
+  } finally {
+    await game.close()
+  }
+})

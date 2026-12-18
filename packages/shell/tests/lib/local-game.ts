@@ -1,0 +1,106 @@
+import type { Page } from '@playwright/test'
+import { changeFile, framed, frames, open, expect } from './fixture.ts'
+import { keep, send } from './notice-page.ts'
+import { builtWithSix } from './six-languages.ts'
+
+export async function localGame(page: Page, least = 2, language = 'en', textSize = 0) {
+  const game = await framed(
+    (await builtWithSix()).built,
+    {
+      topBar: {},
+      controlsBanner: true,
+      turnSideways: false,
+      flashingWarning: false,
+      gpuWarning: false,
+    },
+    { start: 'own' },
+  )
+  changeFile(game.dir, 'screens/flow.json', (file) => {
+    const screens = file.screens as Record<string, { on: Record<string, string> }>
+    screens.menu!.on['new-game'] = 'join'
+    return {
+      ...file,
+      players: { least, most: 4 },
+      screens: { ...screens, join: { screen: 'join', on: { start: 'play', back: 'menu' } } },
+    }
+  })
+  changeFile(game.dir, 'config/controls.json', (file) => ({
+    ...file,
+    players: [
+      {},
+      { keys: { jump: ['KeyF'], move: ['KeyA', 'KeyD', 'KeyW', 'KeyS'] } },
+      { keys: { jump: [], move: [] } },
+      { keys: { jump: [], move: [] } },
+    ],
+  }))
+  changeFile(game.dir, 'screens/hud.json', (file) => ({
+    ...file,
+    items: [0, 1, 2, 3].map((player) => ({
+      type: 'text',
+      shows: 'game.score',
+      label: 'stars',
+      where: ['top-left', 'top', 'bottom-left', 'bottom-right'][player],
+      player,
+    })),
+  }))
+  await page.addInitScript(() => {
+    const pads = Array.from({ length: 4 }, (_, index) => ({
+      index,
+      connected: true,
+      axes: [0, 0, 0, 0],
+      buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })),
+    }))
+    Object.defineProperty(navigator, 'getGamepads', { value: () => pads })
+  })
+  await keep(page, { language, textSize, flashSeen: true })
+  await open(page, game.url)
+  await send(page, 'skip')
+  return game
+}
+export async function pad(
+  page: Page,
+  index: number,
+  action: 'press' | 'back' | 'disconnect' | 'right' | 'stop' = 'press',
+) {
+  await page.evaluate(
+    ([id, what]) => {
+      const device = navigator.getGamepads()[id]!
+      if (what === 'disconnect') Object.assign(device, { connected: false })
+      else if (what === 'press' || what === 'back')
+        Object.assign(device.buttons[what === 'back' ? 1 : 0]!, { pressed: true, value: 1 })
+      else Object.assign(device.axes, { 0: what === 'right' ? 1 : 0 })
+    },
+    [index, action] as const,
+  )
+  await frames(page, 3)
+  if (action === 'press' || action === 'back') {
+    await page.evaluate(
+      ([id, button]) => Object.assign(navigator.getGamepads()[id]!.buttons[button]!, { pressed: false, value: 0 }),
+      [index, action === 'back' ? 1 : 0] as const,
+    )
+    await frames(page, 3)
+  }
+}
+export async function fits(page: Page) {
+  const broken = await page
+    .locator('.view button:visible,.view .join,.view .personal')
+    .evaluateAll((buttons) =>
+      buttons
+        .filter(
+          (button) => button.scrollWidth > button.clientWidth + 1 || button.scrollHeight > button.clientHeight + 1,
+        )
+        .map((button) => button.textContent),
+    )
+  expect(broken).toEqual([])
+}
+export async function stationary(page: Page) {
+  const heading = page.locator('.view h1')
+  await expect(heading).toBeVisible()
+  const before = await heading.boundingBox()
+  return async () => {
+    const after = await heading.boundingBox()
+    expect(Math.abs(after!.y - before!.y)).toBeLessThanOrEqual(0.5)
+    expect(Math.abs(after!.x - before!.x)).toBeLessThanOrEqual(0.5)
+    await fits(page)
+  }
+}

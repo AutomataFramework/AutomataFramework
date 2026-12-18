@@ -9,7 +9,7 @@ import type { Viewer } from '../replay/viewer.ts'
 import { downloads } from './downloads.ts'
 import { readPath } from '../hud/read-path.ts'
 import type { Access } from '../access/access.ts'
-import { type Report, keyName, mouseWord, padName, resetAction, setTap, stickWayWord } from '../remap/remap.ts'
+import { type Report, keyName, mouseWord, padName, setTap, stickWayWord } from '../remap/remap.ts'
 import type { SettingName, Settings } from '../settings/settings.ts'
 import type { Look } from '../theme/default.ts'
 import type { Languages } from '../languages/languages.ts'
@@ -21,11 +21,11 @@ type SettingsApi = {
   store: ReadableAtom<Settings>
   get<Key extends SettingName>(name: Key): Settings[Key]
   set<Key extends SettingName>(name: Key, value: Settings[Key]): void
-  defaultBindings(): Bindings[]
 }
 
 /** The Facade the screens see: one object over the settings, the saves, the remapping and the on-screen controls. */
 export function makeHost(parts: {
+  local?: Host['local']
   settings: SettingsApi
   words: { word(name: string, inputs?: Record<string, unknown>, locale?: string): string }
   /** The language change that asks "Keep it?", and a count that goes up as a language's pack arrives. */
@@ -57,6 +57,7 @@ export function makeHost(parts: {
     settleFocus(): void
   }
   capture: {
+    reset(action?: string): void
     capturing: ReadableAtom<string | null>
     place: ReadableAtom<number>
     status: ReturnType<typeof atom<Report | null>>
@@ -82,7 +83,7 @@ export function makeHost(parts: {
   /** Saves the replay, through where files go. */
   film(files: Files): Film
 }): Host {
-  const { settings, actions, saves, touch } = parts
+  const { settings, actions, saves, touch, local } = parts
   const files = downloads()
   // A new function whenever the language changes, so every word on the screens is asked for again.
   const language = computed(settings.store, (all) => all.language)
@@ -101,8 +102,10 @@ export function makeHost(parts: {
     return input.includes(':') ? padName(input) : keyName(input)
   }
   const status = parts.capture.status
+  const selected = local?.selected ?? atom(0)
   return {
     t,
+    local,
     settings: settings.store,
     set: (name, value) => settings.set(name, value),
     changeLanguage: (code) => parts.keeper.change(code, parts.parts, parts.words.word),
@@ -141,15 +144,15 @@ export function makeHost(parts: {
     saveInto: (slot) => parts.navigator.saveInto(slot),
     load: (slot) => parts.events.emit('send', `slot-${slot}`),
     deleteSave: (slot) => parts.session.remove(slot),
-    controls: computed(settings.store, (all) =>
+    controls: computed([settings.store, selected, local?.playing ?? atom([])], (all, player, seats) =>
       actions.map((action) => {
-        const keys = all.bindings[0]?.keys[action.id] ?? []
+        const keys = all.bindings[local?.keySet() ?? 0]?.keys[action.id] ?? []
         const key = keys[0]
         // A stick on the four arrows says "Arrows"; once a swap gives it another key, it says which key goes which way.
         const [left, right, up, down] = keys.map((one) => (one ? keyName(one) : '–'))
         const stickKeys = keys.join() === arrowKeys ? '' : parts.words.word('stickKeys', { left, right, up, down })
-        const pad = all.bindings[0]?.pad[action.id]?.[0]
-        const mouse = all.bindings[0]?.mouse?.[action.id]?.[0]
+        const pad = all.bindings[player]?.pad[action.id]?.[0]
+        const mouse = (!seats.length || seats[player]?.mouse) && all.bindings[0]?.mouse?.[action.id]?.[0]
         return {
           id: action.id,
           label: action.label,
@@ -169,9 +172,11 @@ export function makeHost(parts: {
     capturing: parts.capture.capturing,
     capturePlace: parts.capture.place,
     capture: (action, at = 0) => parts.capture.wait(action, at),
+    conflict: computed(status, (report) => report?.player),
     controlStatus: computed([status, language], (report) =>
       report
         ? word(report.word, {
+            player: word('player', { number: (report.player ?? 0) + 1 }),
             action: labelOf(report.action),
             other: labelOf(report.other),
             input: report.input ? inputWord(report.input) : '',
@@ -188,10 +193,7 @@ export function makeHost(parts: {
       settings.set('bindings', parts.layoutBindings(id))
       status.set({ word: 'nowUsing', layout: layoutName(parts.layouts[at], at) })
     },
-    resetAction(action) {
-      settings.set('bindings', resetAction(settings.get('bindings'), 0, action, settings.defaultBindings()))
-      status.set({ word: 'actionBack', action })
-    },
+    resetAction: parts.capture.reset,
     tapping: computed(settings.store, (all) => tappable && (all.bindings[0]?.tap.length ?? 0) > 0),
     setTapping: (on) => settings.set('bindings', setTap(settings.get('bindings') as Bindings[], actions, on)),
     touchControls: touch.controls,

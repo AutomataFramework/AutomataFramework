@@ -8,6 +8,10 @@ and the game's own, written as JSON Schema files in `public/content/kinds/` and 
 `public/automata.json`. A kind of file with no shape written down is named. `automata content` lists each file with
 its shape, read from those files, without running the game's code.
 
+For local multiplayer, `automata check` verifies the player limits and both exits from Join. It checks each
+player colour on the page and on buttons. A partial colour or mark list names the players who use shell defaults.
+Omit a list to use all its defaults.
+
 The starter copies the skills from `packages/tools/skills/` to `.agents/skills/` and `.claude/skills/`.
 When either folder is present, `automata check` checks both against the installed tools. Run `npm run check -- --fix`
 in a game to restore the framework skills or add them to an older game. To update the starter, edit the tools' copy

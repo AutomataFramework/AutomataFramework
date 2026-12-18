@@ -1,9 +1,11 @@
 import '@fontsource/opendyslexic/400.css'
 import '@fontsource/opendyslexic/700.css'
-import { events, startGame } from '@automataframework/shell'
-import { game } from './game.ts'
+import { events, startGame, playerColours } from '@automataframework/shell'
+import { game, useColours } from './game.ts'
 import { helpersHash } from './helpers-agree.ts'
 import { withThings } from './things.ts'
+
+useColours(() => playerColours.get())
 
 // `?throw` makes the game's own code fail on tick 100, to show the screens carry on.
 if (new URLSearchParams(location.search).has('throw')) (globalThis as { throwAt?: number }).throwAt = 100

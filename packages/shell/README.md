@@ -3,6 +3,17 @@
 The game shell: the splash, the menus, pause, the end screens and the HUD around a game, drawn from its content
 files. Formats may change.
 
+## Local multiplayer
+
+Set `players` in the flow to `{ "least": 2, "most": 4 }` for two to four players. Point New game at a
+state with `"screen": "join"` and `"on": { "start": "play", "back": "menu" }`. The shell draws the places.
+Leave out `players` for a one-player game.
+
+Press the first button key of a key set, press A on a gamepad or tap a place to join. Press again to
+get ready. Hold to leave. One place takes touch and the first key set shares the mouse. Open Players
+from pause to change seats. Continue offers saved places first. In Controls, keys stay with their
+key set and gamepad buttons stay with their player number.
+
 ## Menus in a short game box
 
 Try the test game in a 360 by 260 px box. The menu keeps its buttons at least 44 px tall. Open Settings and

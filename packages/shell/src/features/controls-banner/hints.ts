@@ -1,7 +1,7 @@
 import type { Device } from '../device/device.ts'
 import type { PageFile } from '../formats/formats.ts'
 import type { ControlRow, View } from '../host/host.ts'
-import { padPicture } from './pad-pictures.ts'
+import { padPicture } from '../pad-pictures/pad-pictures.ts'
 
 /** The banner's slides, touch first, then the pad, then keys and mouse together (owner, D2: three slides). */
 export type Slide = 'touch' | 'pad' | 'desk'

@@ -31,6 +31,7 @@ const layers = [
   'parts',
   'error',
   'loading',
+  'local-input',
   'host',
   'frame-counter',
   'startup',
@@ -40,6 +41,7 @@ const layers = [
   'live',
   'card-place',
   'live-card',
+  'pad-pictures',
   'controls-banner',
   'strip',
   'hint-place',
@@ -51,12 +53,15 @@ const layers = [
   'letters',
   'languages',
   'touch-controls',
+  'capture',
   'controls-screen',
   'save-picture',
   'saves-screen',
   'fold',
   'replay',
   'film',
+  'slider',
+  'join',
   'screens',
   'root',
   'flow',
@@ -65,9 +70,11 @@ const layers = [
   'round',
   'preload',
   'pointer',
+  'play-input',
   'play',
   'ask-first',
   'screen-focus',
+  'navigation-options',
   'navigate',
   'debug-frame',
   'debug-rows',
@@ -76,10 +83,11 @@ const layers = [
   'watch',
   'api',
   'make-host',
+  'load-files',
   'start',
 ]
 
-test('shell: every import goes down the layers: formats, words, bus, settings, seats, player-chip, theme, safe-box, touch-arcs, touch-places, graphics, page, top-bar, press-to-start, sound, remap, device, shows, access, scroll-bar, modals, parts, error, loading, host, frame-counter, startup, hud-count, clear-row, hud, live, card-place, live-card, controls-banner, strip, hint-place, hint-hold, hint-list, hint-markers, hint-look, action-hints, letters, languages, touch-controls, controls-screen, save-picture, saves-screen, fold, replay, film, screens, root, flow, next-episode, speed, round, preload, pointer, play, ask-first, screen-focus, navigate, debug-frame, debug-rows, debug, fit, watch, api, make-host, start', () => {
+test('shell: every import goes down the layers: formats, words, bus, settings, seats, player-chip, theme, safe-box, touch-arcs, touch-places, graphics, page, top-bar, press-to-start, sound, remap, device, shows, access, scroll-bar, modals, parts, error, loading, local-input, host, frame-counter, startup, hud-count, clear-row, hud, live, card-place, live-card, pad-pictures, controls-banner, strip, hint-place, hint-hold, hint-list, hint-markers, hint-look, action-hints, letters, languages, touch-controls, capture, controls-screen, save-picture, saves-screen, fold, replay, film, slider, join, screens, root, flow, next-episode, speed, round, preload, pointer, play-input, play, ask-first, screen-focus, navigation-options, navigate, debug-frame, debug-rows, debug, fit, watch, api, make-host, load-files, start', () => {
   expect(layerProblems(`${import.meta.dir}/../src`, layers)).toEqual([])
 })
 

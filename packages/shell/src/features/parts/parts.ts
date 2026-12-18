@@ -7,7 +7,13 @@ export type { Dialog, Words } from '../modals/modals.ts'
 /** A button on a pop-up: its word and what it does. */
 export type PopupAction = { label: string; does(): void }
 /** A short message over the game. Its words are message names, so a language change shows at once. */
-export type Popup = { id: number; word: string; inputs?: Record<string, unknown>; action?: PopupAction }
+export type Popup = {
+  player?: number
+  id: number
+  word: string
+  inputs?: Record<string, unknown>
+  action?: PopupAction
+}
 /** How long a pop-up with no button stays. */
 const stays = 5000
 /** More than this many at once and the oldest leaves. */
@@ -39,10 +45,19 @@ export function createParts(clock: Clock = pageClock) {
     popups,
     ...createModals(),
     /** Shows a pop-up. One with a button stays until it is pressed or closed; one without leaves after 5 seconds. */
-    say(word: string, action?: PopupAction, inputs?: Record<string, unknown>): void {
-      if (popups.get().some((p) => p.word === word)) return
+    say(word: string, action?: PopupAction, inputs?: Record<string, unknown>, player?: number): void {
+      if (popups.get().some((p) => p.word === word && p.player === player)) return
       const id = next++
-      const all = [...popups.get(), { id, word, ...(inputs ? { inputs } : {}), ...(action ? { action } : {}) }]
+      const all = [
+        ...popups.get(),
+        {
+          id,
+          word,
+          ...(player === undefined ? {} : { player }),
+          ...(inputs ? { inputs } : {}),
+          ...(action ? { action } : {}),
+        },
+      ]
       for (const old of all.slice(0, Math.max(0, all.length - most))) remove(old.id)
       popups.set(all.slice(-most))
       if (!action) timers.set(id, held ? null : clock.wait(stays, () => remove(id)))

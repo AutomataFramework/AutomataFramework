@@ -54,7 +54,9 @@ export const parts: Part[] = [
   { name: 'modals', budget: 100, features: ['modals'] },
   { name: 'pieces', budget: 450, features: ['parts', 'error'] },
   { name: 'loading', budget: 120, features: ['loading'] },
-  { name: 'host', budget: 450, features: ['host', 'frame-counter', 'startup'] },
+  { name: 'local-input', budget: 200, features: ['local-input'] },
+  { name: 'host', budget: 450, features: ['host', 'frame-counter'] },
+  { name: 'startup', budget: 250, features: ['startup'] },
   // Split out of `host` for step 10a (owner, 2026-12-09 14:23 UTC: split, never raise): the HUD's count of pictures and
   // its time and number words took `host` past 450, so the HUD is a part of its own, and its count (what a count shows
   // and its pictures) one below it.
@@ -73,6 +75,7 @@ export const parts: Part[] = [
   // Split for step 8 (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do not ask me"): 573
   // of 575 before the replay's hints and the focus's hint, so the strip's opener is a part of its own above it: 575 ->
   // `banner` 520 and `strip` 100.
+  { name: 'pad-pictures', budget: 100, features: ['pad-pictures'] },
   { name: 'banner', budget: 520, features: ['controls-banner'] },
   { name: 'strip', budget: 100, features: ['strip'] },
   // New for step 10a (spec "Line budgets"): the buttons for a thing you can use, by the thumb. Split before it landed
@@ -93,6 +96,7 @@ export const parts: Part[] = [
   // `touch` and `controls` were one part (700), split for step 6's touch (owner card D2, 2026-12-09 02:22 UTC).
   // 450 -> 460: the controls' places come from their own box's height, not the page's (owner's overnight go, 2026-12-09).
   { name: 'touch', budget: 460, features: ['touch-controls'] },
+  { name: 'capture', budget: 200, features: ['capture'] },
   { name: 'controls', budget: 400, features: ['controls-screen'] },
   // Split out of `pieces`, `flow` and `start` for step 5's saves (owner card D4, 2026-12-08 19:41 UTC).
   // Split out of `saves` for step 10 (owner, 2026-12-09 14:23 UTC: "if it goes over budget split it"): the save's
@@ -107,6 +111,8 @@ export const parts: Part[] = [
   { name: 'film', budget: 300, features: ['film'] },
   // `screens` (850) split for step 8 (D3, taken under the owner's overnight go, 2026-12-09): `screens` 600 and a new
   // part `root` 350, which holds `Shell.svelte`, the frame around every screen.
+  { name: 'slider', budget: 100, features: ['slider'] },
+  { name: 'join', budget: 300, features: ['join'] },
   { name: 'screens', budget: 600, features: ['screens'] },
   { name: 'root', budget: 350, features: ['root'] },
   { name: 'flow', budget: 300, features: ['flow', 'next-episode'] },
@@ -122,12 +128,14 @@ export const parts: Part[] = [
   // Split out of `play` for step 9 (the owner's word of 2026-12-09 14:23 UTC, split, never raise): `play` was 350 of
   // 350 before the reload run and the ready pick, so the pointer's reading is a part of its own.
   { name: 'pointer', budget: 100, features: ['pointer'] },
+  { name: 'play-input', budget: 80, features: ['play-input'] },
   { name: 'play', budget: 350, features: ['play'] },
   // Split out of `navigate` for step 10 (as above): the shell's own question, asked before a load, a save over, a
   // delete, a leave and a damaged save's earlier one.
   { name: 'ask-first', budget: 100, features: ['ask-first'] },
   // Split out of `navigate` for 10c-strip's merge (the same word): which part a newly drawn screen focuses.
   { name: 'screen-focus', budget: 50, features: ['screen-focus'] },
+  { name: 'navigation-options', budget: 100, features: ['navigation-options'] },
   { name: 'navigate', budget: 450, features: ['navigate'] },
   // Split for step 8's debug window (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do not
   // ask me"): the window's frame and where it sits are a part of their own below it.
@@ -144,5 +152,6 @@ export const parts: Part[] = [
   // 700 before the live change's port, so the test api (`window.__automata`) is a part of its own.
   { name: 'api', budget: 150, features: ['api'] },
   { name: 'facade', budget: 250, features: ['make-host'] },
+  { name: 'load-files', budget: 150, features: ['load-files'] },
   { name: 'start', budget: 700, features: ['start'] },
 ]

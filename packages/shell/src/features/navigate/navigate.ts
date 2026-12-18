@@ -1,18 +1,16 @@
+import type { NavigationOptions } from '../navigation-options/options.ts'
 import { flushSync } from 'svelte'
 import { atom } from 'nanostores'
-import type { createSaves } from '@automataframework/core'
 import { createAskFirst, earlierQuestion, viewButtons as buttonsIn } from '../ask-first/ask-first.ts'
-import type { Events } from '../bus/bus.ts'
 import { somethingWentWrong } from '../error/error.ts'
-import { type createFlow, nextEpisodeName } from '../flow/flow.ts'
+import { nextEpisodeName } from '../flow/flow.ts'
 import { createTimedScreen, takesFocus } from '../flow/timed.ts'
 import type { Hud, Screen } from '../formats/formats.ts'
-import type { Dialog } from '../parts/parts.ts'
 import type { View } from '../host/host.ts'
 import { readsGame, valuesOf } from '../hud/read-path.ts'
-import { type Session, debugShowing } from '../play/session.ts'
-import type { PadCommand, createPadReader } from '../remap/pad.ts'
-import type { Viewer } from '../replay/viewer.ts'
+import { debugShowing } from '../play/session.ts'
+import type { PadCommand } from '../remap/pad.ts'
+
 import { focusDrawnScreen } from '../screen-focus/screen-focus.ts'
 import { createPlaces } from './places.ts'
 
@@ -24,44 +22,8 @@ const nothing = (): void => {}
  * screens draw, the game playing or not, saves on pause, the error screen when the game's code fails, and the pad on
  * the screens. Events come in on the game's bus as `send`; what happened goes out on it.
  */
-export function createNavigator(options: {
-  flow: ReturnType<typeof createFlow>
-  screens: Map<string, Screen>
-  /** A screen the shell makes itself when it shows (the next-episode screen), or undefined for the game's own. */
-  madeScreen?(name: string): Screen | undefined
-  huds: Map<string, Hud>
-  session: Session
-  /** The game's saves: why a slot cannot be read, and the save before a damaged one. */
-  saves: Pick<ReturnType<typeof createSaves>, 'stateOf' | 'earlierOf' | 'restoreEarlier'>
-  events: Events
-  root: HTMLElement
-  files: { copyNewest(): void; bringIn(): void }
-  capture: {
-    capturing: { get(): string | null; set(action: string | null): void }
-    padButton(button: number | undefined): boolean
-  }
-  pads: ReturnType<typeof createPadReader>
-  touch: { shown: { set(on: boolean): void } }
-  padGone(player: number): string
-  /** True while the device in use is a touch screen: a screen that opens by itself then takes no focus. */
-  touchScreen(): boolean
-  setPlace(name: string): void
-  /** Told after each frame is drawn. */
-  drawn(): void
-  /** Asks a question in the shell's own dialog; the answer is the id of the button pressed. */
-  ask(dialog: Dialog): Promise<string>
-  /** Answers the dialog showing now, as its button would. */
-  answer(id: string): void
-  /** A word by its message name, in the language now chosen. */
-  word(name: string, inputs?: Record<string, unknown>): string
-  /** On a device with a mouse, play pauses when the window is left; false when the page file turns it off. */
-  pauseWhenAway?: boolean
-  /** The replay's viewer, which `watch-replay` opens over the screen that asked. */
-  viewer: Viewer
-  /** How fast game time runs now (`speedOf`). */
-  speed(): number
-}) {
-  const { flow, session, events } = options
+export function createNavigator(options: NavigationOptions) {
+  const { flow, session, events, local } = options
   const view = atom<View>({ kind: 'none' })
   const hudValues = atom<string[]>([])
   const notice = atom('')
@@ -89,6 +51,9 @@ export function createNavigator(options: {
     hudValues.set(next)
   }
 
+  function showJoin() {
+    view.set({ kind: 'screen', screen: { format: 1, id: 'join', kind: 'screen', items: [] } })
+  }
   function show(): void {
     timed.stop()
     options.pads.rest()
@@ -114,7 +79,10 @@ export function createNavigator(options: {
       } else {
         playing = false
         if (here.asking !== undefined) view.set({ kind: 'ask', word: here.asking })
-        else view.set({ kind: 'screen', screen: screenOf(here.screen ?? '') })
+        else if (local && here.screen === 'join') {
+          local.open('new')
+          showJoin()
+        } else view.set({ kind: 'screen', screen: screenOf(here.screen ?? '') })
         if (here.asking === undefined)
           timed.start(here, () => {
             byTime = true
@@ -123,6 +91,7 @@ export function createNavigator(options: {
           })
       }
     }
+    local?.setPlaying(playing && !failed)
     session.reader?.inPlay(playing && !failed)
     // A screen takes focus for a keyboard (or, opened by time, for a device that is not a touch screen), never for a
     // finger: its first button, key cap or step, in order. It is
@@ -193,7 +162,11 @@ export function createNavigator(options: {
    * save" puts that save back and plays it; "Not now" changes nothing. The question comes before any file is read.
    */
   function play(which: string): void {
-    const go = (): void => void load(which).then((ok) => ok && show())
+    const go = (): void => {
+      if (!local) return void load(which).then((ok) => ok && show())
+      local.open('load', which, options.saves.aboutOf(which).seats)
+      showJoin()
+    }
     const earlier = options.saves.earlierOf(which)
     if (!earlier) return go()
     askFirst(
@@ -279,6 +252,24 @@ export function createNavigator(options: {
 
   function send(event: string): void {
     if (failed) return onFailed(event)
+    if (local?.missing() && !local.board.get() && flow.handles('resume') && (event === 'resume' || event === 'back'))
+      return send('players')
+    if (local && event === 'players' && flow.handles('resume')) {
+      local.open('players')
+      return showJoin()
+    }
+    if (local?.board.get()) {
+      const { paused, slot } = local
+      if (event === 'back') {
+        local.close(false)
+        if (paused || slot) return show()
+      } else if (event === (paused ? 'resume' : 'start')) {
+        const state = local.board.get()?.read()
+        if (!(paused ? state?.canResume : state?.start)) return
+        local.close(true)
+        if (slot) return void load(slot).then(() => show())
+      } else return
+    }
     if (view.get().kind === 'replay') return
     if (event === 'watch-replay' && !flow.handles('watch-replay')) return watchReplay()
     if (answerAsked(event)) return
@@ -301,7 +292,7 @@ export function createNavigator(options: {
     if (after.at !== before.at && !before.play) places.leave(before.at, leftAt)
     if (after.at !== before.at) comeBackTo = places.arrive(after.at, event === 'back')
     const starts = after.play && !before.play
-    if (starts && event === 'new-game') session.newGame()
+    if (starts && (event === 'new-game' || (local && event === 'start'))) session.newGame()
     if (starts && event === 'retry') session.retry()
     // Play shows once the next episode has begun (its files read), as Continue does.
     if (starts && event === 'next-episode') return void session.nextEpisode().then(show)
@@ -327,6 +318,13 @@ export function createNavigator(options: {
     // In play a held direction is the game's: the screens' repeat waits from the moment play stops.
     if (playing) options.pads.rest()
     const { commands, button } = options.pads.poll()
+    const board = local?.poll()
+    if (board) {
+      if (board.read().start) send('start')
+      else if (local?.back) send('back')
+      else if (local?.resume) send('resume')
+      return
+    }
     if (!options.capture.padButton(button)) {
       // A press goes to what had the focus as the frame began, before any step; once it starts an action waiting for
       // its new input, the rest of the frame belongs to the wait, not to the screen.
@@ -350,7 +348,8 @@ export function createNavigator(options: {
     gone.add(fresh)
     events.emit('padLost', { player: fresh })
     send('pause')
-    notice.set(options.padGone(fresh))
+    if (local) send('players')
+    else notice.set(options.padGone(fresh))
   }
 
   return {

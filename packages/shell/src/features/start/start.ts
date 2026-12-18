@@ -53,7 +53,8 @@ import { nextEpisodeScreen } from '../next-episode/next-episode.ts'
 import { createSession } from '../play/session.ts'
 import { firstOpen } from '../preload/guess.ts'
 import { preparePick } from '../preload/prepare.ts'
-import { createCapture } from '../controls-screen/capture.ts'
+import { localInput } from '../local-input/local.ts'
+import { createCapture } from '../capture/capture.ts'
 import { followBack } from '../page/back.ts'
 import { layoutsBindings } from '../controls-screen/layouts.ts'
 import { watchDevice } from '../device/device.ts'
@@ -74,7 +75,7 @@ import { type Api, createApi } from '../api/api.ts'
 import type { ChangeContent } from '../live/live.ts'
 import { makeHost } from '../make-host/make-host.ts'
 import { createFilm } from '../film/film.ts'
-import { type Files, loadFiles, openBox, readBlob, readText, say } from './page.ts'
+import { type Files, loadFiles, openBox, readBlob, readText, say } from '../load-files/page.ts'
 
 const pads = (): (Gamepad | null)[] => Array.from(globalThis.navigator.getGamepads?.() ?? [])
 type Row = Screen['items'][number]
@@ -195,7 +196,21 @@ async function begin<GameState>(
   const theme = ofKind<Theme>('theme')[0]
   const store = browserStore()
   const saves = createSaves(store, manifest.id, () => Date.now(), version)
-  const controls = ofKind<Controls>('controls')[0]
+  const fileControls = ofKind<Controls>('controls')[0]
+  const most = flowFile.players?.most ?? 1
+  // A pad can take any place even when the game defines fewer keyboard sets.
+  const controls =
+    fileControls && most > 1
+      ? {
+          ...fileControls,
+          players: Array.from(
+            { length: most },
+            (_, index) =>
+              fileControls.players[index] ??
+              (index === 0 ? {} : { keys: Object.fromEntries(fileControls.actions.map((action) => [action.id, []])) }),
+          ),
+        }
+      : fileControls
   const actions = controls?.actions ?? []
   const settings = createSettings(
     setup.safe.open(store, manifest.id),
@@ -272,7 +287,11 @@ async function begin<GameState>(
     ? provide(setup.own, () => timeSystems(() => performance.now()))
     : undefined
   const bindings: Bindings[] = structuredClone(settings.get('bindings'))
-  const players = atom(Math.max(1, bindings.length))
+  const local =
+    flowFile.players && flowFile.players.most > 1
+      ? localInput(flowFile.players, actions, bindings, pads, () => performance.now())
+      : undefined
+  const players = atom(local?.most ?? Math.max(1, bindings.length))
   // A round is kept only for a game with a button that watches it.
   const keepsRounds = lists(screens.values(), (item) => item.type === 'button' && item.does === 'watch-replay')
   const quietReads = new Set<string>()
@@ -282,6 +301,7 @@ async function begin<GameState>(
     stage,
     controls,
     bindings,
+    ...(local ? { seats: () => local.seats } : {}),
     saves,
     feed: setup.feed,
     events: setup.events,
@@ -327,7 +347,7 @@ async function begin<GameState>(
     read: readBlob,
     arrived: (path) => loading.done(path),
     canBuzz: page.buzz !== false,
-    popup: (word) => parts.say(word),
+    popup: (word, player) => parts.say(word, undefined, undefined, player),
   })
   setup.api.gain = sound.gain
   setup.api.played = sound.played
@@ -337,7 +357,7 @@ async function begin<GameState>(
     document.documentElement.lang = all.language
     graphics.settingChanged()
   })
-  setup.events.on('popup', ({ word }) => parts.say(word))
+  setup.events.on('popup', ({ word, player }) => parts.say(word, undefined, undefined, player))
 
   const fullscreen = createFullscreen(box)
   setup.events.on('send', (event) => event === 'fullscreen' && fullscreen.toggle())
@@ -354,8 +374,12 @@ async function begin<GameState>(
     touchScreen: 'ontouchstart' in window || globalThis.navigator.maxTouchPoints > 0,
     ignore: onStrip,
   })
-  const padReader = createPadReader(pads, undefined, () => capture.capturing.get() !== null)
-  const capture = createCapture(settings, actions, onStrip, () => padReader.axes())
+  function menuPads(): (Gamepad | null)[] {
+    const pad = local?.seats[local.selected.get()]?.pad
+    return pad === undefined || !capture.capturing.get() ? pads() : pads().filter((one) => one?.index === pad)
+  }
+  const padReader = createPadReader(menuPads, undefined, () => capture.capturing.get() !== null)
+  const capture = createCapture(settings, actions, onStrip, () => padReader.axes(), local)
   const touch = createTouchState(actions, settings, currentDevice.device, safeBox)
   thumbs(touch)
   const flow = createFlow(flowFile, { startPlaying: manifest.start === 'play' })
@@ -368,6 +392,7 @@ async function begin<GameState>(
     notice: (word) => navigator.notice.set(words.word(word)),
   })
   const navigator = createNavigator({
+    local,
     flow,
     screens,
     madeScreen: (name) =>
@@ -410,6 +435,7 @@ async function begin<GameState>(
     word: (name, inputs) => words.word(name, inputs),
   })
   const host = makeHost({
+    local,
     settings,
     words,
     keeper: languages,
@@ -430,7 +456,7 @@ async function begin<GameState>(
     touchStick: controls?.touchStick ?? 'fixed',
     layouts: controls?.layouts ?? [],
     layoutBindings: (id) => layoutsBindings(controls, id) ?? settings.defaultBindings(),
-    touchInput: (action, value) => session.reader?.touch(action, value),
+    touchInput: (action, value) => session.reader?.touch(action, value, local?.touch() ?? 0),
     hints: { own: setup.own, tick: () => session.state().tick, view: () => setup.api.view() },
     credits: () => ofKind<Credits>('credits')[0],
     access,

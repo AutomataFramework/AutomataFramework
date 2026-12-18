@@ -40,6 +40,11 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Join, change places, replay the inputs in Node and resume without a gamepad | `packages/shell/tests/journeys/join.spec.ts` | "Join, play, change places and lose a pad" |
+| Take over a disconnected gamepad before resuming | `packages/shell/tests/journeys/join.spec.ts` | "An unseated gamepad can take over below the minimum" |
+| Reclaim saved places | `packages/shell/tests/journeys/join.spec.ts` | "Continue matches a saved pad before filling the first gap and sitting out the third player" |
+| Join and leave by touch | `packages/shell/tests/journeys/join.spec.ts` | "A touch joins, readies, hints on an open place and holds to leave" |
+| Remap a player's controls | `packages/shell/tests/journeys/join-controls.spec.ts` | "Controls refuse another player’s key and keep a new key with its set" |
 | Players join and ready before the countdown | `packages/shell/tests/features/seats/seats.test.ts` | "every taken place must be ready and the minimum met before 3, 2, 1 and start" |
 | Continue keeps each saved device with its place | `packages/shell/tests/features/flow/saved-seats.test.ts` | "saved devices travel with the slot outside the hashed state, including gaps and old saves" |
 | An unseated device can take over an unplugged gamepad | `packages/shell/tests/features/seats/seats.test.ts` | "Players restores a pad or lets a free device take over without starting a count" |

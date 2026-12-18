@@ -109,10 +109,12 @@ export function playerProblems(
   const theme = value as Theme
   const problems: Problem[] = []
   function fallback(name: string, entries: string[] | undefined) {
-    if (most === 1 || (entries?.length ?? 0) >= most) return
-    const given = entries?.length ?? 0
+    if (most === 1 || !entries || entries.length >= most) return
+    const given = entries.length
     const players = Array.from({ length: most - given }, (_, index) => `Player ${given + index + 1}`)
-    warn(`${file}: ${players.join(' and ')} use the shell's ${name}. Give ${most} entries to set your own.`)
+    warn(
+      `${file}: ${new Intl.ListFormat('en').format(players)} use the shell's ${name}. Give ${most} entries to set your own.`,
+    )
   }
   fallback('marks', theme.playerMarks)
   for (const [name, defaults] of Object.entries(playerDefaults)) {

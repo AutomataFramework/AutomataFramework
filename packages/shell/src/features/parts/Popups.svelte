@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PlayerChip from '../player-chip/PlayerChip.svelte'
   import type { ReadableAtom } from 'nanostores'
   import { shape } from '../theme/shape.ts'
   import { enter } from '../theme/moves.ts'
@@ -45,6 +46,7 @@
         stage.style.setProperty('--popups', '0px')
         return parts.hold(false)
       }
+      if (stage.querySelector('.view .join, .view .personal')) return hold(true)
       const em = parseFloat(getComputedStyle(stage).fontSize)
       // The pop-ups sit in the safe box, clear of a notch; placed in the stage's own pixels.
       const whole = stage.getBoundingClientRect()
@@ -90,6 +92,11 @@
 <div class="popups {ui.popups} {beside}" role="status" aria-live="polite" {@attach placed}>
   {#each $popups as popup (popup.id)}
     <div class="popup {ui.popup}" use:shape={{ corner: look.corners.button }} use:enter={'pop'}>
+      {#if popup.player !== undefined}<PlayerChip
+          player={popup.player}
+          shape={look.playerMarks[popup.player] ?? 'circle'}
+          label={$t('player', { number: popup.player + 1 })}
+        />{/if}
       <span class="lbl flex-auto">{$t(popup.word, popup.inputs)}</span>
       {#if popup.action}
         <button

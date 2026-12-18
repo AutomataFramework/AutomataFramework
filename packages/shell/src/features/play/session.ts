@@ -49,6 +49,7 @@ type Stage = {
  * The screens decide when it plays; this keeps the state and says when it ends or fails.
  */
 export function createSession<GameState>(options: {
+  online?: import('../room-session/session.ts').RoomSession<GameState> | undefined
   game: Game<GameState>
   /** The game's own context: its inputs, its world and its renderer. */
   own: Context
@@ -72,7 +73,7 @@ export function createSession<GameState>(options: {
   /** Reads an episode's files if they are not read yet (`loadEpisode`), behind the loading screen; none: all are read. */
   readEpisode?(episode: string, quietly?: boolean): Promise<Result<void>>
 }) {
-  const { game, own, stage, bindings, saves, feed, events } = options
+  const { game, own, stage, bindings, saves, feed, events, online } = options
   const seats = options.seats?.()
   const { reader, pointer, real } = playInput(stage, options.controls, bindings, seats)
   const players = (): number => seats?.length ?? Math.max(1, bindings.length)
@@ -211,10 +212,10 @@ export function createSession<GameState>(options: {
 
   return {
     reader,
+    online,
     /** The debug window's speed, 1 until it sets another: one factor of the speed the game runs at. */
     debugSpeed: atom(1),
     hasSave,
-    // The round kept for a replay, and the slow moment of the last step (`keepRounds` says what each is).
     hasReplay: rounds.hasReplay,
     replay: rounds.port,
     slow: rounds.slow,
@@ -229,7 +230,6 @@ export function createSession<GameState>(options: {
     played: (): number => played,
     advance,
     takeChanges,
-    /** A fresh game from the first episode, with a new seed. It takes no slot: the game writes only the Autosave. */
     newGame(): void {
       ;[episode, carried, played] = [firstEpisode, undefined, 0]
       current = take() && !seats ? current : begin(newSeed())
@@ -238,7 +238,6 @@ export function createSession<GameState>(options: {
     },
     /** Play that was left on purpose (Main menu): nothing is lost any more by loading another save. */
     forget: (): void => playSaved.set(true),
-    /** Plays the same episode again, with what it started with; the play time goes on. */
     retry(): void {
       current = begin(newSeed())
       rounds.begin()
@@ -322,7 +321,12 @@ export function createSession<GameState>(options: {
       return startLoop({
         speed: hooks.speed,
         step(): void {
-          if (reading || !hooks.playing()) return hooks.replay()
+          if (online?.play.state) {
+            online.step(() => feed.next(real), !hooks.playing())
+            if (online.play.state) current = set(online.play.state)
+            return
+          }
+          if (online?.play.dialog || reading || !hooks.playing()) return hooks.replay()
           const begun = performance.now()
           advance()
           stage.timeUpdate(performance.now() - begun)

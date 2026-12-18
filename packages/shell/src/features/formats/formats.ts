@@ -58,7 +58,9 @@ const button = z.object({
    * Only with (or only without) a save to continue from; only while a finished round is kept to watch again; only
    * where the browser can go full screen; or a device.
    */
-  when: z.enum(['has-save', 'no-save', 'has-replay', 'can-fullscreen', ...device]).optional(),
+  when: z
+    .enum(['has-save', 'no-save', 'has-replay', 'can-fullscreen', 'can-multiplayer', 'has-online', ...device])
+    .optional(),
 })
 const text = z.object({
   type: z.literal('text'),

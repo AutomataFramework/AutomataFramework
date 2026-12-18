@@ -10,7 +10,7 @@ test('Join, play, change places and lose a pad', async ({ page }) => {
   })
   const game = await localGame(page)
   try {
-    await page.getByRole('button', { name: 'New game' }).click()
+    await page.getByRole('button', { name: 'Multiplayer' }).click()
     const steady = await stationary(page)
     await pad(page, 0)
     await pad(page, 1)

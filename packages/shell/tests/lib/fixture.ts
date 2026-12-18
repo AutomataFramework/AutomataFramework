@@ -5,6 +5,7 @@ import { type Locator, type Page, test as base, expect } from '@playwright/test'
 import { buildTestGame, copyOf, serve, setRoundSeconds } from './test-game.ts'
 
 type Automata = {
+  online: import('../../src/features/room-session/session.ts').RoomSession['inspect']
   ready: boolean
   started: boolean
   played(): number

@@ -1,6 +1,6 @@
 // Step 7, criterion 9: a screen remembers where you were, for Back only.
 import { expect, test } from 'bun:test'
-import { createPlaces } from '../../../src/features/navigate/places.ts'
+import { createPlaces } from '../../../src/features/screen-focus/places.ts'
 
 test('Back to a screen gives back the part it was left on', () => {
   const places = createPlaces()

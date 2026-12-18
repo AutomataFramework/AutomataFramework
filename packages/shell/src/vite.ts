@@ -1,4 +1,5 @@
 // `@automataframework/shell/vite`: the framework's Vite plugins, for a game's `vite.config.ts`. Formats may change.
+import { roomLoader } from './features/room-loader/plugin.ts'
 import type { Plugin } from 'vite'
 import { keepDebugLicence } from './features/debug/licence.ts'
 import { liveContent } from './features/live/plugin.ts'
@@ -10,6 +11,7 @@ import { automata as words } from './features/words/plugin.ts'
  */
 export const automata = (options: { root?: string } = {}): Plugin[] => [
   words(options),
+  roomLoader(options),
   keepDebugLicence(),
   liveContent(options),
 ]

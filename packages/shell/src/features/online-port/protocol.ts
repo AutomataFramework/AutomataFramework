@@ -1,7 +1,7 @@
 import { z } from 'zod'
+import { alphabet } from './alphabet.ts'
 
 // Keep the client wire format in sync with the relay without requiring the server package.
-const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const limits = { places: 4, actions: 16, ticks: 600, bytes: 256 * 1024 }
 
 const tick = z.int().nonnegative()
@@ -69,7 +69,11 @@ export const serverMessage = z.discriminatedUnion('type', [
   }),
   z.strictObject({ type: z.literal('start'), seed: tick, here: z.array(place).max(limits.places), most: size }),
   relay,
-  z.strictObject({ type: z.literal('split'), tick }),
+  z.strictObject({
+    type: z.literal('split'),
+    tick,
+    hashes: z.tuple([z.string().max(128), z.string().max(128)]).exactOptional(),
+  }),
   z.strictObject({ type: z.literal('capture') }),
   z.strictObject({ type: z.literal('resync'), memento, inputs: z.array(relay) }),
   z.strictObject({ type: z.literal('ended'), why: z.enum(['onlineCannotKeep', 'onlineTooFew']) }),

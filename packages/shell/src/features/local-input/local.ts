@@ -28,6 +28,7 @@ export function localInput(
   const joinKeys = () => bindings.map((one) => button && one.keys[button]?.[0])
   let lastInput: Device | undefined
   let inPlay = false
+  let solo: number | undefined
   let opening: Device = { keys: 0 }
   type PadState = { buttons: boolean[]; sticks: number[] }
   let previous = new Map<number, PadState>()
@@ -102,6 +103,17 @@ export function localInput(
     return current
   }
   return {
+    alone(place = 0) {
+      solo = place
+      seats.fill(null)
+      seats[place] = {
+        keys: 0,
+        mouse: true,
+        ...(opening.pad !== undefined || previous.has(0) ? { pad: opening.pad ?? 0 } : {}),
+      }
+      selected.set(place)
+      playing.set([...seats])
+    },
     setPlaying(value: boolean) {
       inPlay = value
     },
@@ -134,7 +146,7 @@ export function localInput(
     get slot() {
       return slot
     },
-    missing: () => seats.some((one) => one?.pad !== undefined && !previous.has(one.pad)),
+    missing: () => seats.some((one) => one?.keys === undefined && one?.pad !== undefined && !previous.has(one.pad)),
     // Key sets and gamepads can share a settings index while belonging to different people.
     reset(all: Bindings[], defaults: Bindings[], action?: string) {
       const player = selected.get()
@@ -152,7 +164,7 @@ export function localInput(
       return next
     },
     keySet: () => seats[selected.get()]?.keys ?? 0,
-    touch: () => seats.findIndex((one) => one && one.pad === undefined && one.keys === undefined),
+    touch: () => solo ?? seats.findIndex((one) => one && one.pad === undefined && one.keys === undefined),
     open(mode: 'new' | 'players' | 'load', save?: string, saved?: Seat[]) {
       lastInput = opening
       paused = mode === 'players'
@@ -168,6 +180,7 @@ export function localInput(
     close(commit: boolean) {
       const state = board.get()?.read()
       if (commit && state) {
+        solo = undefined
         seats.splice(0, seats.length, ...state.seats)
         playing.set(state.seats)
         selected.set(activePlayer(seats))

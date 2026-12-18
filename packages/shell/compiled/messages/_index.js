@@ -23,6 +23,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Asksaveoverbody3Inputs */
 /** @typedef {{}} AutosaveInputs */
 /** @typedef {{}} BackInputs */
+/** @typedef {{}} Backtogame2Inputs */
 /** @typedef {{}} BackgroundInputs */
 /** @typedef {{}} BiggerInputs */
 /** @typedef {{}} BuzzInputs */
@@ -42,6 +43,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Contrastmost1Inputs */
 /** @typedef {{}} Contrastnormal1Inputs */
 /** @typedef {{}} ControlsInputs */
+/** @typedef {{}} CopiedInputs */
+/** @typedef {{}} CopyInputs */
 /** @typedef {{}} Copysaved1Inputs */
 /** @typedef {{ count: NonNullable<unknown>, most: NonNullable<unknown> }} Countof1Inputs */
 /** @typedef {{}} CreditsInputs */
@@ -66,6 +69,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ fps: NonNullable<unknown>, lowest: NonNullable<unknown> }} Framesnow1Inputs */
 /** @typedef {{}} FullscreenInputs */
 /** @typedef {{}} Gamefull1Inputs */
+/** @typedef {{}} Gamemenu1Inputs */
 /** @typedef {{}} Gamespeed1Inputs */
 /** @typedef {{}} Getnewversion2Inputs */
 /** @typedef {{}} Goon1Inputs */
@@ -104,6 +108,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Importsave1Inputs */
 /** @typedef {{}} Inuse1Inputs */
 /** @typedef {{}} Joinotherway2Inputs */
+/** @typedef {{}} Joinroom1Inputs */
 /** @typedef {{}} Keepit1Inputs */
 /** @typedef {{ language: NonNullable<unknown> }} Keeplanguage1Inputs */
 /** @typedef {{ before: NonNullable<unknown> }} Keeplanguageback2Inputs */
@@ -116,6 +121,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Layoutnormal1Inputs */
 /** @typedef {{}} LeaveInputs */
 /** @typedef {{}} Leavefullscreen1Inputs */
+/** @typedef {{}} Leaveroom1Inputs */
 /** @typedef {{}} LeavingInputs */
 /** @typedef {{}} Leftasitwas3Inputs */
 /** @typedef {{}} Leftstickdown2Inputs */
@@ -127,8 +133,11 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Loadearlier1Inputs */
 /** @typedef {{}} LoadingInputs */
 /** @typedef {{}} LoseInputs */
+/** @typedef {{}} Lostlineshort2Inputs */
 /** @typedef {{}} Mainmenu1Inputs */
+/** @typedef {{}} Makeroom1Inputs */
 /** @typedef {{}} MasterInputs */
+/** @typedef {{}} Matchgoeson2Inputs */
 /** @typedef {{}} Mayrunslowly2Inputs */
 /** @typedef {{}} MoreInputs */
 /** @typedef {{}} MotionInputs */
@@ -141,6 +150,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Moveleft1Inputs */
 /** @typedef {{}} Moveright1Inputs */
 /** @typedef {{}} Moveup1Inputs */
+/** @typedef {{}} MultiplayerInputs */
 /** @typedef {{}} MusicInputs */
 /** @typedef {{}} MuteInputs */
 /** @typedef {{}} Mutebutton1Inputs */
@@ -156,6 +166,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Nextlayout1Inputs */
 /** @typedef {{}} Nomoreepisodes2Inputs */
 /** @typedef {{}} Notnow1Inputs */
+/** @typedef {{}} Notready1Inputs */
 /** @typedef {{}} Notsavedbody2Inputs */
 /** @typedef {{}} Nothingsaved1Inputs */
 /** @typedef {{ action: NonNullable<unknown>, input: NonNullable<unknown> }} Nowon1Inputs */
@@ -163,9 +174,26 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} OffInputs */
 /** @typedef {{}} OkInputs */
 /** @typedef {{}} OnInputs */
+/** @typedef {{ player: NonNullable<unknown> }} Onlineback1Inputs */
+/** @typedef {{}} Onlinecannotkeep2Inputs */
+/** @typedef {{ code: NonNullable<unknown> }} Onlinecouldnotreturn3Inputs */
+/** @typedef {{ player: NonNullable<unknown> }} Onlineleft1Inputs */
+/** @typedef {{ player: NonNullable<unknown> }} Onlinelostline2Inputs */
+/** @typedef {{}} Onlinenoroom2Inputs */
+/** @typedef {{}} Onlinenoserver2Inputs */
+/** @typedef {{}} Onlineroomfull2Inputs */
+/** @typedef {{}} Onlineroomplaying2Inputs */
+/** @typedef {{}} Onlinesplit1Inputs */
+/** @typedef {{}} Onlinetogether1Inputs */
+/** @typedef {{}} Onlinetoofew2Inputs */
+/** @typedef {{}} Onlinetoomanytries3Inputs */
+/** @typedef {{ player: NonNullable<unknown> }} Onlinewaitingfor2Inputs */
+/** @typedef {{}} Onlinewaking1Inputs */
+/** @typedef {{}} Onlineyoulostline3Inputs */
 /** @typedef {{ other: NonNullable<unknown>, input: NonNullable<unknown> }} Onlykey1Inputs */
 /** @typedef {{}} OopsInputs */
 /** @typedef {{}} Oopsbody1Inputs */
+/** @typedef {{}} OpenInputs */
 /** @typedef {{}} Pada1Inputs */
 /** @typedef {{}} Padb1Inputs */
 /** @typedef {{}} Paddpad1Inputs */
@@ -191,6 +219,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Palettegreen1Inputs */
 /** @typedef {{}} Palettenormal1Inputs */
 /** @typedef {{}} Palettered1Inputs */
+/** @typedef {{}} PasteInputs */
 /** @typedef {{}} PauseInputs */
 /** @typedef {{}} Pausereplay1Inputs */
 /** @typedef {{}} PausedInputs */
@@ -202,6 +231,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Playagain1Inputs */
 /** @typedef {{}} Playnextepisode2Inputs */
 /** @typedef {{}} Playreplay1Inputs */
+/** @typedef {{}} Playtogether1Inputs */
+/** @typedef {{ n: NonNullable<unknown> }} Playtogethersays2Inputs */
 /** @typedef {{}} Playupright1Inputs */
 /** @typedef {{ hours: NonNullable<unknown>, minutes: NonNullable<unknown> }} Playedhours1Inputs */
 /** @typedef {{ minutes: NonNullable<unknown> }} Playedminutes1Inputs */
@@ -228,6 +259,9 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Rightstickleft2Inputs */
 /** @typedef {{}} Rightstickright2Inputs */
 /** @typedef {{}} Rightstickup2Inputs */
+/** @typedef {{}} Roomcode1Inputs */
+/** @typedef {{}} Roomopen1Inputs */
+/** @typedef {{}} Roomsays1Inputs */
 /** @typedef {{ action: NonNullable<unknown> }} Rowback1Inputs */
 /** @typedef {{}} Safestart1Inputs */
 /** @typedef {{}} Safestartagain2Inputs */
@@ -257,6 +291,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Seethecode2Inputs */
 /** @typedef {{}} SeeingInputs */
 /** @typedef {{}} SettingsInputs */
+/** @typedef {{}} ShareInputs */
+/** @typedef {{}} Singleplayer1Inputs */
 /** @typedef {{}} Sitsout1Inputs */
 /** @typedef {{}} Sizebig1Inputs */
 /** @typedef {{}} Sizebiggest1Inputs */
@@ -279,6 +315,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Tabrefused1Inputs */
 /** @typedef {{}} TakeInputs */
 /** @typedef {{}} Takeover1Inputs */
+/** @typedef {{}} Takereadyback2Inputs */
 /** @typedef {{}} Tapanywhere1Inputs */
 /** @typedef {{}} Tapitagain2Inputs */
 /** @typedef {{}} Taptojoin2Inputs */
@@ -297,11 +334,13 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Uselayout1Inputs */
 /** @typedef {{}} Videosavedhere2Inputs */
 /** @typedef {{ host: NonNullable<unknown> }} Videosavedtohost3Inputs */
+/** @typedef {{}} Waitingplayers1Inputs */
 /** @typedef {{}} Watchagain1Inputs */
 /** @typedef {{}} Watchreplay1Inputs */
 /** @typedef {{}} Whoisplaying2Inputs */
 /** @typedef {{}} WinInputs */
 /** @typedef {{}} YesInputs */
+/** @typedef {{}} YouInputs */
 /** @typedef {{}} Yourbuttons1Inputs */
 /** @typedef {{}} Yourkeys1Inputs */
 import * as __en from "./en.js"
@@ -620,6 +659,21 @@ export const back = /** @type {((inputs?: BackInputs, options?: { locale?: "en" 
 /**
 * | output |
 * | --- |
+* | "Back to the game" |
+*
+* @param {Backtogame2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const backtogame2 = /** @type {((inputs?: Backtogame2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Backtogame2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.backtogame2(inputs)
+	return __en.backtogame2(inputs)
+});
+export { backtogame2 as "backToGame" }
+/**
+* | output |
+* | --- |
 * | "Background sound" |
 *
 * @param {BackgroundInputs} inputs
@@ -891,6 +945,34 @@ export const controls = /** @type {((inputs?: ControlsInputs, options?: { locale
 	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
 	if (locale === "es") return __es.controls(inputs)
 	return __en.controls(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Copied" |
+*
+* @param {CopiedInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const copied = /** @type {((inputs?: CopiedInputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<CopiedInputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.copied(inputs)
+	return __en.copied(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Copy" |
+*
+* @param {CopyInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const copy = /** @type {((inputs?: CopyInputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<CopyInputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.copy(inputs)
+	return __en.copy(inputs)
 });
 /**
 * | output |
@@ -1247,6 +1329,21 @@ const gamefull1 = /** @type {((inputs?: Gamefull1Inputs, options?: { locale?: "e
 	return __en.gamefull1(inputs)
 });
 export { gamefull1 as "gameFull" }
+/**
+* | output |
+* | --- |
+* | "Game menu" |
+*
+* @param {Gamemenu1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const gamemenu1 = /** @type {((inputs?: Gamemenu1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Gamemenu1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.gamemenu1(inputs)
+	return __en.gamemenu1(inputs)
+});
+export { gamemenu1 as "gameMenu" }
 /**
 * | output |
 * | --- |
@@ -1819,6 +1916,21 @@ export { joinotherway2 as "joinOtherWay" }
 /**
 * | output |
 * | --- |
+* | "Join a room" |
+*
+* @param {Joinroom1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const joinroom1 = /** @type {((inputs?: Joinroom1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Joinroom1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.joinroom1(inputs)
+	return __en.joinroom1(inputs)
+});
+export { joinroom1 as "joinRoom" }
+/**
+* | output |
+* | --- |
 * | "Keep it" |
 *
 * @param {Keepit1Inputs} inputs
@@ -1997,6 +2109,21 @@ export { leavefullscreen1 as "leaveFullscreen" }
 /**
 * | output |
 * | --- |
+* | "Leave room" |
+*
+* @param {Leaveroom1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const leaveroom1 = /** @type {((inputs?: Leaveroom1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Leaveroom1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.leaveroom1(inputs)
+	return __en.leaveroom1(inputs)
+});
+export { leaveroom1 as "leaveRoom" }
+/**
+* | output |
+* | --- |
 * | "Leaving…" |
 *
 * @param {LeavingInputs} inputs
@@ -2157,6 +2284,21 @@ export const lose = /** @type {((inputs?: LoseInputs, options?: { locale?: "en" 
 /**
 * | output |
 * | --- |
+* | "Lost the line" |
+*
+* @param {Lostlineshort2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const lostlineshort2 = /** @type {((inputs?: Lostlineshort2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Lostlineshort2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.lostlineshort2(inputs)
+	return __en.lostlineshort2(inputs)
+});
+export { lostlineshort2 as "lostLineShort" }
+/**
+* | output |
+* | --- |
 * | "Main menu" |
 *
 * @param {Mainmenu1Inputs} inputs
@@ -2172,6 +2314,21 @@ export { mainmenu1 as "mainMenu" }
 /**
 * | output |
 * | --- |
+* | "Make a room" |
+*
+* @param {Makeroom1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const makeroom1 = /** @type {((inputs?: Makeroom1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Makeroom1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.makeroom1(inputs)
+	return __en.makeroom1(inputs)
+});
+export { makeroom1 as "makeRoom" }
+/**
+* | output |
+* | --- |
 * | "Everything" |
 *
 * @param {MasterInputs} inputs
@@ -2183,6 +2340,21 @@ export const master = /** @type {((inputs?: MasterInputs, options?: { locale?: "
 	if (locale === "es") return __es.master(inputs)
 	return __en.master(inputs)
 });
+/**
+* | output |
+* | --- |
+* | "The match keeps going." |
+*
+* @param {Matchgoeson2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const matchgoeson2 = /** @type {((inputs?: Matchgoeson2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Matchgoeson2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.matchgoeson2(inputs)
+	return __en.matchgoeson2(inputs)
+});
+export { matchgoeson2 as "matchGoesOn" }
 /**
 * | output |
 * | --- |
@@ -2361,6 +2533,20 @@ const moveup1 = /** @type {((inputs?: Moveup1Inputs, options?: { locale?: "en" |
 	return __en.moveup1(inputs)
 });
 export { moveup1 as "moveUp" }
+/**
+* | output |
+* | --- |
+* | "Multiplayer" |
+*
+* @param {MultiplayerInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const multiplayer = /** @type {((inputs?: MultiplayerInputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<MultiplayerInputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.multiplayer(inputs)
+	return __en.multiplayer(inputs)
+});
 /**
 * | output |
 * | --- |
@@ -2586,6 +2772,21 @@ export { notnow1 as "notNow" }
 /**
 * | output |
 * | --- |
+* | "Not ready" |
+*
+* @param {Notready1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const notready1 = /** @type {((inputs?: Notready1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Notready1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.notready1(inputs)
+	return __en.notready1(inputs)
+});
+export { notready1 as "notReady" }
+/**
+* | output |
+* | --- |
 * | "What you did since your last save will be lost." |
 *
 * @param {Notsavedbody2Inputs} inputs
@@ -2688,6 +2889,246 @@ export const on = /** @type {((inputs?: OnInputs, options?: { locale?: "en" | "e
 /**
 * | output |
 * | --- |
+* | "{player} is back." |
+*
+* @param {Onlineback1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const onlineback1 = /** @type {((inputs: Onlineback1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Onlineback1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.onlineback1(inputs)
+	return __en.onlineback1(inputs)
+});
+export { onlineback1 as "onlineBack" }
+/**
+* | output |
+* | --- |
+* | "This game could not keep everyone together, so the match has ended." |
+*
+* @param {Onlinecannotkeep2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const onlinecannotkeep2 = /** @type {((inputs?: Onlinecannotkeep2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Onlinecannotkeep2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.onlinecannotkeep2(inputs)
+	return __en.onlinecannotkeep2(inputs)
+});
+export { onlinecannotkeep2 as "onlineCannotKeep" }
+/**
+* | output |
+* | --- |
+* | "Could not get back in. Your place was given up or the match ended while you were away. Join room {code} again." |
+*
+* @param {Onlinecouldnotreturn3Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const onlinecouldnotreturn3 = /** @type {((inputs: Onlinecouldnotreturn3Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Onlinecouldnotreturn3Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.onlinecouldnotreturn3(inputs)
+	return __en.onlinecouldnotreturn3(inputs)
+});
+export { onlinecouldnotreturn3 as "onlineCouldNotReturn" }
+/**
+* | output |
+* | --- |
+* | "{player} left the room." |
+*
+* @param {Onlineleft1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const onlineleft1 = /** @type {((inputs: Onlineleft1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Onlineleft1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.onlineleft1(inputs)
+	return __en.onlineleft1(inputs)
+});
+export { onlineleft1 as "onlineLeft" }
+/**
+* | output |
+* | --- |
+* | "{player} lost the line. Their place is kept for a minute." |
+*
+* @param {Onlinelostline2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const onlinelostline2 = /** @type {((inputs: Onlinelostline2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Onlinelostline2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.onlinelostline2(inputs)
+	return __en.onlinelostline2(inputs)
+});
+export { onlinelostline2 as "onlineLostLine" }
+/**
+* | output |
+* | --- |
+* | "No room has that code. Check it and try again." |
+*
+* @param {Onlinenoroom2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const onlinenoroom2 = /** @type {((inputs?: Onlinenoroom2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Onlinenoroom2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.onlinenoroom2(inputs)
+	return __en.onlinenoroom2(inputs)
+});
+export { onlinenoroom2 as "onlineNoRoom" }
+/**
+* | output |
+* | --- |
+* | "Could not reach the room server. Check your connection and try again." |
+*
+* @param {Onlinenoserver2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const onlinenoserver2 = /** @type {((inputs?: Onlinenoserver2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Onlinenoserver2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.onlinenoserver2(inputs)
+	return __en.onlinenoserver2(inputs)
+});
+export { onlinenoserver2 as "onlineNoServer" }
+/**
+* | output |
+* | --- |
+* | "That room is full." |
+*
+* @param {Onlineroomfull2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const onlineroomfull2 = /** @type {((inputs?: Onlineroomfull2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Onlineroomfull2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.onlineroomfull2(inputs)
+	return __en.onlineroomfull2(inputs)
+});
+export { onlineroomfull2 as "onlineRoomFull" }
+/**
+* | output |
+* | --- |
+* | "That room has started. You can join when a place is free." |
+*
+* @param {Onlineroomplaying2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const onlineroomplaying2 = /** @type {((inputs?: Onlineroomplaying2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Onlineroomplaying2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.onlineroomplaying2(inputs)
+	return __en.onlineroomplaying2(inputs)
+});
+export { onlineroomplaying2 as "onlineRoomPlaying" }
+/**
+* | output |
+* | --- |
+* | "The players' games no longer match. Putting everyone back together…" |
+*
+* @param {Onlinesplit1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const onlinesplit1 = /** @type {((inputs?: Onlinesplit1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Onlinesplit1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.onlinesplit1(inputs)
+	return __en.onlinesplit1(inputs)
+});
+export { onlinesplit1 as "onlineSplit" }
+/**
+* | output |
+* | --- |
+* | "Everyone is back together." |
+*
+* @param {Onlinetogether1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const onlinetogether1 = /** @type {((inputs?: Onlinetogether1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Onlinetogether1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.onlinetogether1(inputs)
+	return __en.onlinetogether1(inputs)
+});
+export { onlinetogether1 as "onlineTogether" }
+/**
+* | output |
+* | --- |
+* | "Not enough players are left, so the match has ended." |
+*
+* @param {Onlinetoofew2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const onlinetoofew2 = /** @type {((inputs?: Onlinetoofew2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Onlinetoofew2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.onlinetoofew2(inputs)
+	return __en.onlinetoofew2(inputs)
+});
+export { onlinetoofew2 as "onlineTooFew" }
+/**
+* | output |
+* | --- |
+* | "Too many tries. Wait a minute." |
+*
+* @param {Onlinetoomanytries3Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const onlinetoomanytries3 = /** @type {((inputs?: Onlinetoomanytries3Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Onlinetoomanytries3Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.onlinetoomanytries3(inputs)
+	return __en.onlinetoomanytries3(inputs)
+});
+export { onlinetoomanytries3 as "onlineTooManyTries" }
+/**
+* | output |
+* | --- |
+* | "Waiting for {player}…" |
+*
+* @param {Onlinewaitingfor2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const onlinewaitingfor2 = /** @type {((inputs: Onlinewaitingfor2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Onlinewaitingfor2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.onlinewaitingfor2(inputs)
+	return __en.onlinewaitingfor2(inputs)
+});
+export { onlinewaitingfor2 as "onlineWaitingFor" }
+/**
+* | output |
+* | --- |
+* | "Waking the room server. This can take a few seconds." |
+*
+* @param {Onlinewaking1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const onlinewaking1 = /** @type {((inputs?: Onlinewaking1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Onlinewaking1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.onlinewaking1(inputs)
+	return __en.onlinewaking1(inputs)
+});
+export { onlinewaking1 as "onlineWaking" }
+/**
+* | output |
+* | --- |
+* | "You lost the line. Trying again…" |
+*
+* @param {Onlineyoulostline3Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const onlineyoulostline3 = /** @type {((inputs?: Onlineyoulostline3Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Onlineyoulostline3Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.onlineyoulostline3(inputs)
+	return __en.onlineyoulostline3(inputs)
+});
+export { onlineyoulostline3 as "onlineYouLostLine" }
+/**
+* | output |
+* | --- |
 * | "{other} needs {input}. Give {other} another key first." |
 *
 * @param {Onlykey1Inputs} inputs
@@ -2729,6 +3170,20 @@ const oopsbody1 = /** @type {((inputs?: Oopsbody1Inputs, options?: { locale?: "e
 	return __en.oopsbody1(inputs)
 });
 export { oopsbody1 as "oopsBody" }
+/**
+* | output |
+* | --- |
+* | "Open" |
+*
+* @param {OpenInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const open = /** @type {((inputs?: OpenInputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<OpenInputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.open(inputs)
+	return __en.open(inputs)
+});
 /**
 * | output |
 * | --- |
@@ -3107,6 +3562,20 @@ export { palettered1 as "paletteRed" }
 /**
 * | output |
 * | --- |
+* | "Paste" |
+*
+* @param {PasteInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const paste = /** @type {((inputs?: PasteInputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<PasteInputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.paste(inputs)
+	return __en.paste(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Pause" |
 *
 * @param {PauseInputs} inputs
@@ -3267,6 +3736,36 @@ const playreplay1 = /** @type {((inputs?: Playreplay1Inputs, options?: { locale?
 	return __en.playreplay1(inputs)
 });
 export { playreplay1 as "playReplay" }
+/**
+* | output |
+* | --- |
+* | "Play together" |
+*
+* @param {Playtogether1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const playtogether1 = /** @type {((inputs?: Playtogether1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Playtogether1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.playtogether1(inputs)
+	return __en.playtogether1(inputs)
+});
+export { playtogether1 as "playTogether" }
+/**
+* | output |
+* | --- |
+* | "Up to {n} players on this device" |
+*
+* @param {Playtogethersays2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const playtogethersays2 = /** @type {((inputs: Playtogethersays2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Playtogethersays2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.playtogethersays2(inputs)
+	return __en.playtogethersays2(inputs)
+});
+export { playtogethersays2 as "playTogetherSays" }
 /**
 * | output |
 * | --- |
@@ -3651,6 +4150,51 @@ const rightstickup2 = /** @type {((inputs?: Rightstickup2Inputs, options?: { loc
 	return __en.rightstickup2(inputs)
 });
 export { rightstickup2 as "rightStickUp" }
+/**
+* | output |
+* | --- |
+* | "Room code" |
+*
+* @param {Roomcode1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const roomcode1 = /** @type {((inputs?: Roomcode1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Roomcode1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.roomcode1(inputs)
+	return __en.roomcode1(inputs)
+});
+export { roomcode1 as "roomCode" }
+/**
+* | output |
+* | --- |
+* | "Open" |
+*
+* @param {Roomopen1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const roomopen1 = /** @type {((inputs?: Roomopen1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Roomopen1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.roomopen1(inputs)
+	return __en.roomopen1(inputs)
+});
+export { roomopen1 as "roomOpen" }
+/**
+* | output |
+* | --- |
+* | "Each on their own device, with a room code" |
+*
+* @param {Roomsays1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const roomsays1 = /** @type {((inputs?: Roomsays1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Roomsays1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.roomsays1(inputs)
+	return __en.roomsays1(inputs)
+});
+export { roomsays1 as "roomSays" }
 /**
 * | output |
 * | --- |
@@ -4084,6 +4628,35 @@ export const settings = /** @type {((inputs?: SettingsInputs, options?: { locale
 /**
 * | output |
 * | --- |
+* | "Share" |
+*
+* @param {ShareInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const share = /** @type {((inputs?: ShareInputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<ShareInputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.share(inputs)
+	return __en.share(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Single player" |
+*
+* @param {Singleplayer1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const singleplayer1 = /** @type {((inputs?: Singleplayer1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Singleplayer1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.singleplayer1(inputs)
+	return __en.singleplayer1(inputs)
+});
+export { singleplayer1 as "singlePlayer" }
+/**
+* | output |
+* | --- |
 * | "Sits out" |
 *
 * @param {Sitsout1Inputs} inputs
@@ -4407,6 +4980,21 @@ export { takeover1 as "takeOver" }
 /**
 * | output |
 * | --- |
+* | "Take Ready back" |
+*
+* @param {Takereadyback2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const takereadyback2 = /** @type {((inputs?: Takereadyback2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Takereadyback2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.takereadyback2(inputs)
+	return __en.takereadyback2(inputs)
+});
+export { takereadyback2 as "takeReadyBack" }
+/**
+* | output |
+* | --- |
 * | "Tap anywhere" |
 *
 * @param {Tapanywhere1Inputs} inputs
@@ -4675,6 +5263,21 @@ export { videosavedtohost3 as "videoSavedToHost" }
 /**
 * | output |
 * | --- |
+* | "Waiting for players…" |
+*
+* @param {Waitingplayers1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const waitingplayers1 = /** @type {((inputs?: Waitingplayers1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Waitingplayers1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.waitingplayers1(inputs)
+	return __en.waitingplayers1(inputs)
+});
+export { waitingplayers1 as "waitingPlayers" }
+/**
+* | output |
+* | --- |
 * | "Watch again" |
 *
 * @param {Watchagain1Inputs} inputs
@@ -4744,6 +5347,20 @@ export const yes = /** @type {((inputs?: YesInputs, options?: { locale?: "en" | 
 	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
 	if (locale === "es") return __es.yes(inputs)
 	return __en.yes(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "You" |
+*
+* @param {YouInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const you = /** @type {((inputs?: YouInputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<YouInputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.you(inputs)
+	return __en.you(inputs)
 });
 /**
 * | output |

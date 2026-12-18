@@ -1,0 +1,1 @@
+export const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'

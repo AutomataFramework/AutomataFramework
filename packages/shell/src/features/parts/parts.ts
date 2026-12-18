@@ -8,6 +8,7 @@ export type { Dialog, Words } from '../modals/modals.ts'
 export type PopupAction = { label: string; does(): void }
 /** A short message over the game. Its words are message names, so a language change shows at once. */
 export type Popup = {
+  busy?: boolean
   player?: number
   id: number
   word: string
@@ -43,6 +44,7 @@ export function createParts(clock: Clock = pageClock) {
 
   return {
     popups,
+    network: atom<Popup | undefined>(),
     ...createModals(),
     /** Shows a pop-up. One with a button stays until it is pressed or closed; one without leaves after 5 seconds. */
     say(word: string, action?: PopupAction, inputs?: Record<string, unknown>, player?: number): void {

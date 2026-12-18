@@ -53,3 +53,6 @@ if (standIn) {
   }
   ownEvents.on('screen', said)
 }
+
+if (new URLSearchParams(location.search).has('online-frame'))
+  Object.assign(globalThis, { onlineFrame: async () => (await import('./online-frame.ts')).onlineFrame() })

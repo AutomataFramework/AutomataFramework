@@ -81,7 +81,11 @@ export const serverMessage = z.discriminatedUnion('type', [
   }),
   z.strictObject({ type: z.literal('start'), seed: tick, here: z.array(place).max(limits.places), most: size }),
   relay,
-  z.strictObject({ type: z.literal('split'), tick }),
+  z.strictObject({
+    type: z.literal('split'),
+    tick,
+    hashes: z.tuple([z.string().max(128), z.string().max(128)]).exactOptional(),
+  }),
   z.strictObject({ type: z.literal('capture') }),
   z.strictObject({ type: z.literal('resync'), memento, inputs: z.array(relay) }),
   z.strictObject({ type: z.literal('ended'), why: z.enum(['onlineCannotKeep', 'onlineTooFew']) }),

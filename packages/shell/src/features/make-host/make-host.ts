@@ -25,6 +25,7 @@ type SettingsApi = {
 
 /** The Facade the screens see: one object over the settings, the saves, the remapping and the on-screen controls. */
 export function makeHost(parts: {
+  online?: Host['online']
   local?: Host['local']
   settings: SettingsApi
   words: { word(name: string, inputs?: Record<string, unknown>, locale?: string): string }
@@ -106,6 +107,7 @@ export function makeHost(parts: {
   const selected = local?.selected ?? atom(0)
   return {
     t,
+    online: parts.online,
     local,
     settings: settings.store,
     set: (name, value) => settings.set(name, value),

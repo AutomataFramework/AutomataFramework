@@ -22,17 +22,20 @@
   const host = getContext<Host>('host')
   let height = $state(0)
   const playing = host.local?.playing
+  const room = host.online?.room
+  const present = (player: number) =>
+    $room
+      ? $room.places.some((seat) => seat.place === player && seat.connected)
+      : $playing
+        ? !!$playing[player]
+        : player < players
   const { t, settings } = host
   const { saving: filming } = host.film
   const places = ['top-left', 'top', 'top-right', 'bottom-left', 'bottom', 'bottom-right'] as const
   const at = (where: string) =>
     hud.items
       .map((item, index) => ({ item, index }))
-      .filter(
-        (one) =>
-          one.item.where === where &&
-          (one.item.player === undefined || ($playing ? !!$playing[one.item.player] : one.item.player < players)),
-      )
+      .filter((one) => one.item.where === where && (one.item.player === undefined || present(one.item.player)))
   const share = (value: string): number => clamp(Number(value) || 0)
 </script>
 

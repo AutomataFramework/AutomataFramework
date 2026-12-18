@@ -1,0 +1,235 @@
+/* In the short box, let the departure be read before showing the ongoing wait. */
+@container (max-height:300px) {
+  .automata-shell .popups:has([data-notice='onlineLostLine']) [data-notice='onlineWaitingFor'] {
+    display: none;
+  }
+}
+.automata-shell .lobby {
+  & {
+    position: relative;
+    background: var(--page);
+    color: var(--words);
+    border-radius: 1.3em;
+    line-height: 1.15;
+    text-align: center;
+    max-height: 100%;
+    overflow: auto;
+  }
+  &:not(.room) {
+    display: grid;
+    gap: 0.6em;
+    width: min(100%, 26em);
+    padding: 1.1em;
+  }
+  h1,
+  p {
+    margin: 0;
+  }
+  h1 {
+    font: bold min(1.55em, 8cqw)/1.12 var(--f-title);
+  }
+  p,
+  small {
+    font-size: 0.8em;
+  }
+  button {
+    position: relative;
+    background: var(--button);
+    color: var(--button-words);
+    border-radius: 0.8em;
+    font-weight: 700;
+    min-height: 44px;
+    padding: 0.4em 0.55em;
+  }
+  button.primary {
+    background: var(--primary);
+    color: var(--primary-words);
+  }
+  footer {
+    display: flex;
+    gap: 0.5em;
+    justify-content: center;
+  }
+  footer button {
+    flex: 1;
+  }
+  .mine {
+    box-shadow: inset 0 0 0 3px var(--ink);
+  }
+  .place {
+    border-radius: 0.85em;
+    font-weight: 700;
+  }
+  .code-row,
+  .slots {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4em;
+  }
+  .code-row h1 {
+    letter-spacing: 0.14em;
+    font-size: min(1.9em, 9cqw);
+  }
+  &.room .above {
+    display: block;
+    margin-bottom: 0.25em;
+  }
+  &.room footer button {
+    min-height: max(44px, 3.15em);
+  }
+  .copy {
+    align-items: center;
+    display: grid;
+    white-space: nowrap;
+  }
+  .copy span {
+    grid-area: 1/1;
+  }
+  &.room footer button:first-child {
+    flex: 1.5;
+  }
+  &.choices button {
+    min-height: max(44px, 2.7em);
+  }
+  &.choices button:has(small) {
+    padding: 0.65em 2em 0.65em 1em;
+    text-align: left;
+  }
+  small {
+    display: block;
+    margin-top: 0.25em;
+    font-weight: 500;
+  }
+  i {
+    font: 1.6em/1 var(--f-main);
+    position: absolute;
+    right: 0.45em;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  &.answer h1,
+  &.answer p {
+    line-height: 1.4;
+  }
+  &.answer p {
+    font-size: 1em;
+    text-wrap: balance;
+  }
+  &.answer footer {
+    display: grid;
+  }
+  .slots b {
+    display: grid;
+    place-items: center;
+    width: 2em;
+    height: 2.1em;
+    box-shadow: inset 0 0 0 2px var(--muted);
+    border-radius: 0.45em;
+    font-size: 1.25em;
+  }
+  .slots .next {
+    box-shadow: inset 0 0 0 3px var(--focus);
+  }
+  .next::after {
+    content: '';
+    width: 2px;
+    height: 1em;
+    background: var(--words);
+  }
+  .keys {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(44px, 1fr));
+    gap: 4px;
+  }
+  .keys button {
+    padding: 0;
+    border-radius: 0.45em;
+  }
+  .keys .erase {
+    grid-column: span 3;
+  }
+  .keys .digit {
+    background: var(--page);
+    color: var(--words);
+    box-shadow: inset 0 0 0 2px currentColor;
+  }
+  @container (max-width:599px) {
+    & {
+      border-radius: 1.3em 1.3em 0 0;
+    }
+    &.entry {
+      padding: 10px 12px;
+      gap: 6px;
+    }
+    &.room {
+      font-size: min(1em, 18px);
+    }
+    .code-row:has(.share) {
+      flex-wrap: wrap;
+      font-size: 0.85em;
+    }
+  }
+  @container (max-height:300px) {
+    &:not(.room) {
+      width: min(100% - 16px, 46em);
+      padding: 6px 8px;
+      gap: 5px;
+      font-size: min(1em, 19px);
+    }
+    h1 {
+      font-size: 1.2em;
+    }
+    &.choices {
+      grid-template-columns: 1fr 1fr;
+    }
+    &.choices header,
+    &.choices h1 {
+      grid-column: 1/-1;
+    }
+    &.choices button:has(small) {
+      padding: 0.35em 1.5em 0.35em 0.6em;
+    }
+    &.match button span {
+      display: none;
+    }
+    &.entry {
+      grid-template-columns: 1fr auto;
+      align-items: center;
+    }
+    .keys {
+      grid-template-columns: repeat(9, 44px);
+      grid-area: 1/2/4/3;
+    }
+    .keys .erase {
+      grid-column: span 4;
+    }
+    .slots b {
+      font-size: min(1em, 3cqw);
+    }
+    &.entry footer {
+      font-size: 0.8em;
+    }
+    &.answer:not(.room) {
+      font-size: min(1em, 18px);
+    }
+    &.answer footer {
+      display: flex;
+    }
+    &.room .above {
+      display: none;
+    }
+    &.room footer button {
+      min-height: 44px;
+    }
+    &.room header {
+      grid-template-columns: auto 1fr;
+    }
+    .code-row h1 {
+      font-size: 1.3em;
+    }
+    &.room footer button {
+      padding-block: 0;
+    }
+  }
+}

@@ -35,6 +35,14 @@ describe('the built shell', async () => {
     expect(packagesOf('index.js').some((name) => name === rooms || name.startsWith(rooms + '/'))).toBe(false)
   })
 
+  test('a consumer bundler sees no room transport imports in any browser chunk', () => {
+    for (const file of files.filter((name) => name.endsWith('.js') && name !== 'vite.js')) {
+      expect(read(file), file).not.toMatch(
+        /import\s*\(\s*['"]@(?:colyseus\/sdk|automataframework\/rooms\/same-browser)['"]/,
+      )
+    }
+  })
+
   test('has no .css file: the look is carried inside index.js', () => {
     expect(files.filter((file) => file.endsWith('.css'))).toEqual([])
     expect(code.includes('.automata-shell')).toBe(true)

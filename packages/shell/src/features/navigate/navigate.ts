@@ -1,3 +1,4 @@
+import { roomNavigation } from '../room-navigation/navigation.ts'
 import type { NavigationOptions } from '../navigation-options/options.ts'
 import { flushSync } from 'svelte'
 import { atom } from 'nanostores'
@@ -12,7 +13,7 @@ import { debugShowing } from '../play/session.ts'
 import type { PadCommand } from '../remap/pad.ts'
 
 import { focusDrawnScreen } from '../screen-focus/screen-focus.ts'
-import { createPlaces } from './places.ts'
+import { createPlaces } from '../screen-focus/places.ts'
 
 // Until the screens hand over what a pad press does, a press does nothing.
 const nothing = (): void => {}
@@ -39,6 +40,7 @@ export function createNavigator(options: NavigationOptions) {
   let loop: { pause(): void; resume(): void } | undefined
   let hudSets = 0
   const places = createPlaces()
+  const rooms = roomNavigation(options, show)
   // The part the next screen's focus goes to: the one kept for it when Back brought the player there, else its first.
   let comeBackTo = 0
 
@@ -66,7 +68,11 @@ export function createNavigator(options: NavigationOptions) {
       const here = flow.place()
       options.setPlace(here.at)
       events.emit('screen', { name: here.at })
-      if (here.play) {
+      const panel = rooms.screen()
+      if (panel) {
+        playing = false
+        view.set({ kind: 'screen', screen: panel })
+      } else if (here.play) {
         // A HUD is optional: with none, nothing is drawn over the game.
         hud = here.hud === undefined ? undefined : options.huds.get(here.hud)
         // A key tapped on a menu is the menu's: what came and went before play begins is dropped here, as play begins,
@@ -93,10 +99,6 @@ export function createNavigator(options: NavigationOptions) {
     }
     local?.setPlaying(playing && !failed)
     session.reader?.inPlay(playing && !failed)
-    // A screen takes focus for a keyboard (or, opened by time, for a device that is not a touch screen), never for a
-    // finger: its first button, key cap or step, in order. It is
-    // given on the next frame, not now: the key that opened the screen is still being handled, and focus moved now
-    // would let that same key press the new screen's first button too.
     cancelAnimationFrame(focusDue)
     focusAtOpen = document.activeElement
     const focuses = takesFocus({ keyboard, byTime, touchScreen: options.touchScreen() })
@@ -233,7 +235,6 @@ export function createNavigator(options: NavigationOptions) {
     show()
   }
 
-  // The screen's part that opened the replay: the focus goes back to it when the replay closes.
   let replayFrom = -1
   /** Shows the kept round over the screen that asked; the flow stays where it is and hears nothing from it. */
   function watchReplay(): void {
@@ -252,6 +253,7 @@ export function createNavigator(options: NavigationOptions) {
 
   function send(event: string): void {
     if (failed) return onFailed(event)
+    if (rooms.send(event)) return
     if (local?.missing() && !local.board.get() && flow.handles('resume') && (event === 'resume' || event === 'back'))
       return send('players')
     if (local && event === 'players' && flow.handles('resume')) {
@@ -304,12 +306,17 @@ export function createNavigator(options: NavigationOptions) {
     if (before.play && !after.play && event === 'pause' && session.cannotKeep.get()) cannotSave()
   }
   events.on('send', send)
-  // With a mouse, play pauses when the window is left (a click on another window), saving nothing; it never resumes
-  // by itself. Never on a touch screen, even one a mouse is used on (a hidden page already pauses there), and not
-  // while the `?debug` window is open.
   const hasTouch = 'ontouchstart' in window || globalThis.navigator.maxTouchPoints > 0
   window.addEventListener('blur', () => {
-    if (options.pauseWhenAway !== false && playing && !failed && !hasTouch && !debugShowing()) send('pause')
+    if (
+      !options.online?.play.state &&
+      options.pauseWhenAway !== false &&
+      playing &&
+      !failed &&
+      !hasTouch &&
+      !debugShowing()
+    )
+      send('pause')
   })
 
   // The pad on the screens, and a pad that goes away in play.
@@ -339,7 +346,7 @@ export function createNavigator(options: NavigationOptions) {
     if (pixels !== 0 && !playing) padScroll(pixels)
     if (commands.length > 0) options.touch.shown.set(false)
     const reader = session.reader
-    if (!playing || !reader) return
+    if (!playing || !reader || options.online?.play.state) return
     if (reader.lastUsed() === 'pad') options.touch.shown.set(false)
     const missing = reader.padsMissing()
     for (const player of gone) if (!missing.includes(player)) gone.delete(player)
@@ -369,7 +376,7 @@ export function createNavigator(options: NavigationOptions) {
     /** How many times the HUD's values were set: only when one of them changed. */
     hudSets: (): number => hudSets,
     /** How many steps of the flow Back would undo (a question counts, and so does a replay). */
-    depth: (): number => flow.depth() + Number(view.get().kind === 'replay'),
+    depth: (): number => rooms.depth + flow.depth() + Number(view.get().kind === 'replay'),
     replayClosed,
     /** Starts the game's loop; the game steps only while the player is playing. */
     run(): { pause(): void; resume(): void } {
@@ -383,6 +390,7 @@ export function createNavigator(options: NavigationOptions) {
         speed: options.speed,
         ended: (outcome) => send(outcome),
         drawn(): void {
+          if (!failed) rooms.sync()
           options.drawn()
           padFrame()
           // Once per drawn frame as well: a value written in place (no listener hears it) and paths outside `game.`.
@@ -420,6 +428,7 @@ export function createNavigator(options: NavigationOptions) {
         // A replay left playing waits, paused where it was, for the person to come back.
         if (view.get().kind === 'replay' && options.viewer.mode.get() === 'playing')
           options.viewer.command('play-or-pause')
+        if (options.online?.play.state) return
         if (playing && !failed) session.save()
         if (playing) send('pause')
       } else if (!failed) loop?.resume()

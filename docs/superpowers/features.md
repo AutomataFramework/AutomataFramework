@@ -472,6 +472,12 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Waiting identifies a disconnected player before an empty place | `packages/shell/tests/features/online-play/match.test.ts` | "waiting names the held place before a lower empty place" |
 | Only a stale token triggers a fresh join | `packages/shell/tests/features/online-play/match.test.ts` | "only a stale return token permits a second join without a token" |
 | The demo connects without loading the Colyseus client | `packages/shell/tests/features/online-port/demo.test.ts` | "neither importing the adapter nor running the demo loads the SDK" |
+| Join by code, ready up, recover a split, reconnect and replay in Node | `packages/shell/tests/journeys/online.spec.ts` | "O11 and O15 · two browsers share a room and replay a confirmed match" |
+| Measure the worst full rollback step on the computer | `packages/shell/tests/journeys/online.spec.ts` | "O7 · full twelve-tick correction" |
+| Type, point or use a gamepad to enter a room code | `packages/shell/tests/journeys/online.spec.ts` | "O3 · one grid accepts a pad, arrow keys, pointer and typing" |
+| Read all sixteen notices on a small phone | `packages/shell/tests/journeys/online.spec.ts` | "O12 · every notice fits at Bigger text in its longest language" |
+| Show the rate limit after five incorrect room codes | `packages/shell/tests/journeys/online.spec.ts` | "O12 · the sixth wrong code is refused" |
+| Play without installing room packages | `packages/shell/tests/journeys/online.spec.ts` | "O13 · single and local games never load room transports" |
 | Both players can replay the same match after late inputs | `packages/shell/tests/features/online-play/match.test.ts` | "late inputs roll both peers back and both recordings replay identically in Node" |
 | A dropped player returns, leaves and joins again | `packages/shell/tests/features/online-play/match.test.ts` | "a five-second outage returns by token, a leave frees the place and a drop-in comes back" |
 | A third disagreement returns the players to the same room | `packages/shell/tests/features/online-play/match.test.ts` | "both sides replace a split on capture or restore, and a third split keeps the unready room" |

@@ -53,6 +53,7 @@ import { nextEpisodeScreen } from '../next-episode/next-episode.ts'
 import { createSession } from '../play/session.ts'
 import { firstOpen } from '../preload/guess.ts'
 import { preparePick } from '../preload/prepare.ts'
+import type { Address } from '../online-port/transport.ts'
 import { localInput } from '../local-input/local.ts'
 import { createCapture } from '../capture/capture.ts'
 import { followBack } from '../page/back.ts'
@@ -291,11 +292,19 @@ async function begin<GameState>(
     flowFile.players && flowFile.players.most > 1
       ? localInput(flowFile.players, actions, bindings, pads, () => performance.now())
       : undefined
+  const parts = createParts()
+  const address = ofKind<Address>('online')[0]
+  const online =
+    address && local
+      ? (await import('../room-session/session.ts')).roomSession(game, setup.own, manifest.id, local, parts, address)
+      : undefined
+  if (online) Object.assign(setup.api, { online: online.inspect })
   const players = atom(local?.most ?? Math.max(1, bindings.length))
   // A round is kept only for a game with a button that watches it.
   const keepsRounds = lists(screens.values(), (item) => item.type === 'button' && item.does === 'watch-replay')
   const quietReads = new Set<string>()
   const session = createSession({
+    online,
     game,
     own: setup.own,
     stage,
@@ -339,7 +348,6 @@ async function begin<GameState>(
   const changes = wantsDebug(location.search)
     ? provide(setup.own, () => recordChanges(() => session.state().tick))
     : undefined
-  const parts = createParts()
   const sound = connectSound({
     own: setup.own,
     settings: { get: settings.all, subscribe: settings.subscribe },
@@ -393,6 +401,7 @@ async function begin<GameState>(
   })
   const navigator = createNavigator({
     local,
+    online,
     flow,
     screens,
     madeScreen: (name) =>
@@ -416,7 +425,7 @@ async function begin<GameState>(
     word: (name, inputs) => words.word(name, inputs),
     pauseWhenAway: pauseWhenAway(page),
     viewer,
-    speed: () => setup.api.speed(),
+    speed: () => (online?.play.state ? 1 : setup.api.speed()),
     drawn: () => {
       setup.api.ready = true
       sound.frame()
@@ -436,6 +445,7 @@ async function begin<GameState>(
   })
   const host = makeHost({
     local,
+    online,
     settings,
     words,
     keeper: languages,
@@ -586,7 +596,7 @@ async function begin<GameState>(
   }
   const madeFrom = [session.savesChanged.listen, (heard: () => void) => settings.subscribe(() => heard()), resized]
   const { hasSave, prepare, drop } = session
-  preparePick({ hasSave, prepare, drop, changes: madeFrom })
+  if (!online) preparePick({ hasSave, prepare, drop, changes: madeFrom })
   setup.api.started = true
 
   if (wantsDebug(location.search))

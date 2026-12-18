@@ -2,6 +2,7 @@ import { type Change, type FiredRule, clamp } from '@automataframework/core'
 
 /** What the debug window shows, read fresh each frame. */
 export type DebugRead = {
+  split?: string | undefined
   fps: number
   lowest: number
   /** The longest single frame since the page warmed up, in milliseconds. */
@@ -33,6 +34,7 @@ export function debugLines(now: DebugRead): string[] {
     `fps ${Math.round(now.fps)} (lowest ${Math.round(now.lowest)}, worst frame ${Math.round(now.worstMs)} ms)`,
     `tick ${now.tick}`,
     `hash ${now.hash.slice(0, 12)}`,
+    ...(now.split ? [now.split] : []),
     `screen ${now.screen}`,
     `graphics ${now.graphics}`,
     `sounds played ${now.sounds}`,

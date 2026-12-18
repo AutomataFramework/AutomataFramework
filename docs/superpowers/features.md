@@ -43,7 +43,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Join, change places, replay the inputs in Node and resume without a gamepad | `packages/shell/tests/journeys/join.spec.ts` | "Join, play, change places and lose a pad" |
 | Take over a disconnected gamepad before resuming | `packages/shell/tests/journeys/join.spec.ts` | "An unseated gamepad can take over below the minimum" |
 | Reclaim saved places | `packages/shell/tests/journeys/join.spec.ts` | "Continue matches a saved pad before filling the first gap and sitting out the third player" |
-| Join and leave by touch | `packages/shell/tests/journeys/join.spec.ts` | "A touch joins, readies, hints on an open place and holds to leave" |
+| Join and leave by touch and keep an accessible name on a gamepad-only place | `packages/shell/tests/journeys/join.spec.ts` | "A touch joins, readies, hints on an open place and holds to leave" |
 | Page whole multiplayer hints | `packages/shell/tests/journeys/join-controls.spec.ts` | "Portuguese hints page whole actions on a narrow multiplayer strip" |
 | Keep gamepad movement read-only and show keyboard focus on multiplayer buttons | `packages/shell/tests/journeys/join-controls.spec.ts` | "Seated pad movement stays read-only and multiplayer buttons show keyboard focus" |
 | Remap a player's controls | `packages/shell/tests/journeys/join-controls.spec.ts` | "Controls refuse another player’s key and keep a new key with its set" |
@@ -463,3 +463,6 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | --- | --- | --- |
 | Friends start a match, reconnect and recover after their games disagree | `packages/rooms/tests/server.test.ts` | "local WebSockets carry a match through a lost line, resync and both endings" |
 | Two tabs share a room without a server | `packages/rooms/tests/same-browser.test.ts` | "two ports meet through BroadcastChannel without a server" |
+| A sixth try gets `onlineTooManyTries` even with a valid code, which works again after a minute | `packages/rooms/tests/protocol.test.ts` | "after five misses every join is refused for the rest of the minute" |
+| A same-browser port ignores sends and repeated closes after it closes | `packages/rooms/tests/same-browser.test.ts` | "closing twice and sending after close are harmless" |
+| The same-browser host refuses excess connections and recovers when one closes | `packages/rooms/tests/same-browser.test.ts` | "the host refuses an excess connection once and accepts it after another closes" |

@@ -26,6 +26,7 @@
 @source '../../loading/*.svelte';
 @source '../../access/*.svelte';
 @source '../../controls-screen/*.svelte';
+@source '../../player-controls/*.svelte';
 @source '../../saves-screen/*.svelte';
 @source '../../fold/*.svelte';
 @source '../../theme/shape.ts';

@@ -1,10 +1,10 @@
 # Roadmap step 10b: multiplayer in core, on one screen (10b-l) and then online with rollback (10b-o)
 
 **Status, 2026-12-18.** The owner approved this spec and its multi-screen mockup. The mockup passed its design
-review after a second revision. Three parts with no new look are already merged: L-1a, core seats, joins and
-departures (#279); O-1a core, the creation-order fix (#270) and the rollback session (#280); O-1a rooms,
-`packages/rooms` (#282). Next are L-1b, the local shell UI and its example, and then O-1b, the online shell UI and
-its example.
+review after a second revision. Framework merged L-1a core seats (#279), O-1a creation order (#270), rollback
+(#280) and rooms (#282), and L-1b local shell UI and tools (#285 and #286). Framework builds O-1b (online shell
+UI and rooms) next. Examples builds "Play together" (L-2) once the L-1b preview packages publish and
+"Play online" (O-2) once the O-1b preview packages publish.
 
 This spec covers two units built one after the other: **10b-l**, local play on one screen, and **10b-o**, online
 rooms on Colyseus kept together by deterministic rollback. Each unit has its own public example that shows one thing,
@@ -776,12 +776,12 @@ journey.
 |---|---|---|---|---|---|
 | M-L, M-O | mockup, design lane | this spec | boards L1 to L7 and O1 to O7, the owner's yes | the owner's word | approved 2026-12-18 |
 | L-1a | Framework, lane 2: core | nothing | seats, away, `here`, joined and left | L1 to L5 | merged, #279 |
-| L-1b | Framework, lane 2: shell and tools | this spec merged | the flow's players, join, Players, chip, colours, controls, Continue, the theme checks | L6 to L17 | next |
-| L-2 | Examples, lane 2 | L-1b merged and its preview packages published | "Play together", harness case, feature map | L18, L20 | waiting |
+| L-1b | Framework, lane 2: shell and tools | this spec merged | the flow's players, join, Players, chip, colours, controls, Continue, the theme checks | L6 to L17 | merged, #285 and #286 |
+| L-2 | Examples, lane 2 | L-1b merged and its preview packages published | "Play together", harness case, feature map | L18, L20 | next after preview publication |
 | L-3 | Site, lane 2 | L-2 merged | the row and its frame | L19, L20 | waiting |
 | O-1a core | Framework, lane 2: core | nothing | the order fix, the rollback session | O1 to O6 | merged, #270 and #280 |
 | O-1a rooms | Framework, lane 2: `packages/rooms` | nothing | the room package | O8 to O10 | merged, #282 |
-| O-1b | Framework, lane 2: shell and `packages/rooms` | L-1b merged | the menu, room, online play, notices, words, `onlineTooManyTries`, the same-browser guards | O7, O9, O11 to O15, O19 | after L-1b |
+| O-1b | Framework, lane 2: shell and `packages/rooms` | L-1b merged | the menu, room, online play, notices, words, `onlineTooManyTries`, the same-browser guards | O7, O9, O11 to O15, O19 | next |
 | O-2 | Examples, lane 2 | O-1b merged and published | "Play online", `servers/rooms/`, harness case, feature map | O2 on every core example, O14, O16, O18 | waiting |
 | O-3 | Site, lane 2 | O-2 merged | the row, its two frames and the phone switch | O17, O18 | waiting |
 | O-deploy | Examples, lane 3 | O-2 merged **and the owner's explicit yes** | the room server deployed, the example's `online.json` pointing at it | not part of this spec's done | waiting |

@@ -294,9 +294,10 @@ export function createRooms(clock: Clock) {
         room.join(peer)
       } else if (message.type === 'join') {
         wrong = wrong.filter((at) => time - at < limits.holdMs)
-        const target = wrong.length < limits.wrongCodes ? rooms.get(message.code) : undefined
+        if (wrong.length >= limits.wrongCodes) return wire.send({ type: 'refused', why: 'onlineTooManyTries' })
+        const target = rooms.get(message.code)
         if (!target) {
-          if (wrong.length < limits.wrongCodes) wrong.push(time)
+          wrong.push(time)
           return wire.send({ type: 'refused', why: 'onlineNoRoom' })
         }
         const why = target.join(peer, message.token)

@@ -69,7 +69,7 @@ const seat = z.strictObject({ place, ready: z.boolean(), connected: z.boolean() 
 export const serverMessage = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('refused'),
-    why: z.enum(['onlineNoRoom', 'onlineRoomFull', 'onlineRoomPlaying', 'onlineCouldNotReturn']),
+    why: z.enum(['onlineNoRoom', 'onlineTooManyTries', 'onlineRoomFull', 'onlineRoomPlaying', 'onlineCouldNotReturn']),
   }),
   z.strictObject({
     type: z.literal('room'),

@@ -89,12 +89,33 @@ test('An unseated gamepad can take over below the minimum', async ({ page }) => 
     await page.keyboard.press('Space')
     await screenIs(page, 'play')
     await pad(page, 0, 'disconnect')
-    await expect(page.locator('.resume')).toBeDisabled()
+    const resume = page.locator('.resume')
+    await expect(resume).toBeDisabled()
+    const colours = await resume.evaluate((button) => {
+      const probe = document.createElement('span')
+      button.append(probe)
+      const colour = (value: string) => {
+        probe.style.color = value
+        return getComputedStyle(probe).color
+      }
+      const result = {
+        dimmed: colour('color-mix(in srgb, var(--primary) 60%, var(--page))'),
+        words: colour('var(--primary-words)'),
+        secondary: colour('var(--button)'),
+      }
+      probe.remove()
+      return result
+    })
+    await expect(resume).toHaveCSS('background-color', colours.dimmed)
+    await expect(resume).toHaveCSS('color', colours.words)
+    expect(colours.dimmed).not.toBe(colours.secondary)
     await expect(page.locator('.join p')).toHaveText('Too few players')
     const steady = await stationary(page)
     await pad(page, 1)
     await steady()
-    await page.locator('.resume').click()
+    await expect(resume).toBeEnabled()
+    await expect(resume).not.toHaveCSS('background-color', colours.dimmed)
+    await resume.click()
     await screenIs(page, 'play')
     await expect.poll(async () => (await players(page)).length).toBe(3)
   } finally {

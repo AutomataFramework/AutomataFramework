@@ -51,12 +51,10 @@
   let section: HTMLElement | undefined = $state()
   /** One slide along. At an end its button goes dim and drops the focus, so the other one takes it. */
   function turn(step: -1 | 1): void {
-    if (more(step)) return pager?.turn(step)
-    const next = slides[at + step]
-    if (!next) return
     const kept = section?.contains(document.activeElement) === true
-    go(next)
-    if (kept && slides[slides.indexOf(next) + step] === undefined)
+    if (more(step)) pager?.turn(step)
+    else go(slides[at + step])
+    if (kept && !more(step) && slides[at + step] === undefined)
       section?.querySelectorAll<HTMLElement>('.turn')[step < 0 ? 1 : 0]?.focus()
   }
   // The device store moves it (Observer); a new height or width keeps it on the same slide.

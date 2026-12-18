@@ -1,4 +1,4 @@
-import { test, expect, players, screenIs, reopened } from '../lib/fixture.ts'
+import { test, expect, frames, players, screenIs, reopened } from '../lib/fixture.ts'
 import { localGame, pad, stationary } from '../lib/local-game.ts'
 import { send } from '../lib/notice-page.ts'
 import { closeSix } from '../lib/six-languages.ts'
@@ -90,7 +90,9 @@ test('Portuguese hints page whole actions on a narrow multiplayer strip', async 
     await expect(slide).toContainText('Teclas 1')
     await expect(slide).toContainText('Segurar')
     await expect(next).toBeEnabled()
-    await next.click()
+    await next.focus()
+    await next.press('ArrowRight')
+    await expect(page.locator('.turn').first()).toBeFocused()
     await expect(slide.locator('.hint').last()).toBeVisible()
     await expect(slide.locator('.hint').last()).toContainText('Voltar')
     await page.keyboard.press('f')
@@ -113,3 +115,61 @@ test('Portuguese hints page whole actions on a narrow multiplayer strip', async 
     await game.close()
   }
 })
+
+for (const language of ['en', 'pt'])
+  test('Three players fit on large Controls screens and overflow fades on phones in ' + language, async ({ page }) => {
+    const game = await localGame(page, 2, language)
+    try {
+      await send(page, 'new-game')
+      await pad(page, 0)
+      await page.keyboard.press('f')
+      await pad(page, 0)
+      await page.keyboard.press('f')
+      await page.keyboard.press('Space')
+      await screenIs(page, 'play')
+      await send(page, 'pause')
+      await send(page, 'settings')
+      await send(page, 'controls')
+      await page.locator('.heading').nth(2).click()
+      const list = page.locator('.personal .items')
+      await expect(list.locator('.heading')).toHaveCount(3)
+      async function checkSize(width: number, height: number) {
+        await page.setViewportSize({ width, height })
+        await frames(page, 5)
+        if (width >= 810) {
+          const layout = await list.evaluate((element) => {
+            const box = element.getBoundingClientRect()
+            const clipped = Array.from(element.children).filter((row) => {
+              const bounds = row.getBoundingClientRect()
+              return bounds.top < box.top || bounds.bottom > box.bottom
+            })
+            return [element.scrollTop, element.scrollHeight - element.clientHeight, clipped.length]
+          })
+          expect(layout).toEqual([0, 0, 0])
+          await expect(list).toHaveCSS('mask-image', 'none')
+        } else {
+          if (width === 640) {
+            await list.locator('button.key').first().click()
+            await page.keyboard.press('Space')
+            await expect(page.locator('.controls-status .mark')).toBeVisible()
+            const heading = await list.locator('[aria-expanded=true]').boundingBox()
+            const move = await list.locator('.bind').first().boundingBox()
+            expect(move!.y).toBeGreaterThanOrEqual(heading!.y + heading!.height)
+          }
+          await list.evaluate((element) => (element.scrollTop = 0))
+          await expect(list).toHaveCSS('mask-image', /linear-gradient/)
+          const keys = await list
+            .locator('button.key')
+            .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().top))
+          expect(keys).toHaveLength(2)
+          expect(keys[0]).toBeCloseTo(keys[1]!, 0)
+        }
+      }
+      await checkSize(640, 360)
+      await checkSize(810, 1080)
+      await checkSize(360, 640)
+      await checkSize(1280, 720)
+    } finally {
+      await game.close()
+    }
+  })

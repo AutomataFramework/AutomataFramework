@@ -46,6 +46,10 @@
   }
 </script>
 
+{#snippet padA()}
+  <i class="pad-a" aria-hidden="true"><span>A</span></i>
+{/snippet}
+
 <section class="join screen">
   <header>
     {#if local.paused}<strong class="above">{$t('paused')}</strong>{/if}
@@ -79,7 +83,7 @@
         {#if open}
           {#if snapshot.canTouch}<strong>＋ {$t('tapToJoin')}</strong>{/if}
           <span class="free"
-            ><b>Ⓐ</b>
+            >{@render padA()}
             {#each local.joinKeys() as code, set (set)}
               {#if code && !snapshot.seats.some((one) => one?.keys === set)}<kbd>{keyName(code)}</kbd>{/if}
             {/each}</span
@@ -154,7 +158,8 @@
           </span>
           <span class="pill" class:on={place.action === 'ready'}>
             {#if place.action === 'ready'}✓{:else if place.action === 'readyAsk' || place.action === 'takeOver' || place.action === 'take'}
-              {#if key}<kbd>{keyName(key)}</kbd>{:else if !seat || seat.pad !== undefined}Ⓐ{:else}☝︎{/if}{/if}
+              {#if key}<kbd>{keyName(key)}</kbd
+                >{:else if !seat || seat.pad !== undefined}{@render padA()}{:else}☝︎{/if}{/if}
             {place.action ? $t(place.action) : ''}</span
           >
         {/if}
@@ -175,3 +180,24 @@
       >{/if}
   </footer>
 </section>
+
+<style>
+  .pad-a {
+    display: inline-grid;
+    place-items: center;
+    width: 1.05em;
+    height: 1.05em;
+    border-radius: 50%;
+    background: var(--button-words);
+    color: var(--button);
+    font-style: normal;
+    line-height: 1;
+  }
+  .pad-a span {
+    font-size: 0.75em;
+  }
+  .empty .pad-a {
+    color: var(--page);
+    background: var(--words);
+  }
+</style>

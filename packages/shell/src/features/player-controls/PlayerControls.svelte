@@ -1,56 +1,44 @@
 <script lang="ts">
-  import { getContext, tick } from 'svelte'
-  import { insetFocus } from '../theme/classes.ts'
+  import { getContext } from 'svelte'
+  import { eyebrow, insetFocus } from '../theme/classes.ts'
   import type { Host } from '../host/host.ts'
   import PlayerChip from '../player-chip/PlayerChip.svelte'
   import { deviceName, type Local } from '../local-input/local.ts'
+  import { playerList } from '../controls-screen/player-list.ts'
   import ControlRows from '../controls-screen/ControlRows.svelte'
   import Status from '../controls-screen/Status.svelte'
   let { local }: { local: Local } = $props()
   const host = getContext<Host>('host')
   const { t } = host
-  function keepHeading(list: HTMLElement) {
-    const observer = new ResizeObserver(() => {
-      const heading = list.querySelector<HTMLElement>('[aria-expanded=true]')
-      if (!heading) return
-      list.scrollTop = 0
-      list.scrollTop = heading.getBoundingClientRect().top - list.getBoundingClientRect().top - 4
-    })
-    observer.observe(list)
-    return { destroy: () => observer.disconnect() }
-  }
   let open = $state(-1)
-  async function toggle(index: number, button: HTMLElement) {
+  function toggle(index: number) {
     open = open === index ? -1 : index
     host.capture(null)
     local.selected.set(index)
     host.reportControls(null)
-    await tick()
-    const list = button.parentElement!
-    list.scrollTop += button.getBoundingClientRect().top - list.getBoundingClientRect().top - 4
   }
 </script>
 
-<section class="screen personal">
+<section class="screen personal relative text-center">
   <header>
-    <strong>{$t('settings')}</strong>
+    <strong class={eyebrow}>{$t('settings')}</strong>
     <h1>{$t('controls')}</h1>
   </header>
-  <div class="items" use:keepHeading>
+  <div class="items" use:playerList>
     {#each local.seats as seat, index (index)}
       {#if seat}
         <button
           class="item heading {insetFocus}"
           data-fold={open === index ? 'open' : 'closed'}
           aria-expanded={open === index}
-          onclick={(event) => toggle(index, event.currentTarget)}
+          onclick={() => toggle(index)}
         >
           <PlayerChip
             player={index}
             shape={host.look.playerMarks[index] ?? 'circle'}
             label={$t('player', { number: index + 1 })}
           />
-          <span>{deviceName(seat, $t)}<i></i></span></button
+          <span class="text-[0.85em]">{deviceName(seat, $t)}<i></i></span></button
         >
         {#if open === index}
           {#if seat.keys === undefined && seat.pad === undefined}<p>{$t('hintScreenButtons')}</p>{:else}<ControlRows
@@ -65,16 +53,14 @@
 
 <style>
   .personal {
-    background: var(--page);
-    position: relative;
-    width: min(100%, 27em);
-    height: min(100%, 27em);
     display: grid;
+    background: var(--page);
+    width: min(100%, 27em);
+    max-height: calc(100% - 1.4em);
     grid-template-rows: auto minmax(0, 1fr) 2.3em 44px;
     padding: 1em;
     border-radius: 1em;
     gap: 0.35em;
-    text-align: center;
   }
   h1 {
     font-size: 1.4em;
@@ -82,6 +68,8 @@
     margin: 0;
   }
   .items {
+    --fade: 2.2em;
+    scroll-padding-top: max(48px, 3em);
     overflow: auto;
     overflow-anchor: none;
     display: flex;
@@ -109,9 +97,6 @@
     top: 0;
     z-index: 1;
   }
-  .items {
-    scroll-padding-top: max(48px, 3em);
-  }
   i {
     display: inline-block;
     width: 0.55em;
@@ -124,29 +109,46 @@
   [aria-expanded='true'] i {
     transform: translateY(0.1em) rotate(225deg);
   }
-  header strong {
-    font-size: 0.75em;
-    color: var(--muted);
-  }
-  .heading span {
-    font-size: 0.85em;
-  }
   .personal :global(.key) {
-    padding-block: 0.3em;
+    min-width: 44px;
+    padding: 0.3em 0.7em;
     white-space: normal;
   }
   .personal :global(.item) {
     flex-shrink: 0;
   }
-  @container (max-height:300px) {
+  @container (min-width:600px) and (min-height:500px) {
     .personal {
-      width: 100%;
+      font-size: clamp(0.8em, 2.85cqh, 1em);
+    }
+  }
+  @container (max-width:599px) {
+    .personal {
+      max-height: 94%;
+      padding-inline: 0.5em;
+    }
+  }
+  @container (max-width:599px) or (max-height:300px) {
+    .personal :global(.bind) {
+      padding-inline: 0.45em;
+      column-gap: 0.4em;
+      font-size: clamp(0.85em, 4.1cqw, 1em);
+    }
+  }
+  @container (max-height:300px) {
+    .personal :global(.key) {
+      padding-inline: 0.55em;
+    }
+    .personal {
+      width: min(100% - 16px, 46em);
+      max-height: 100%;
       padding: 0.4em;
       grid-template-columns: 1fr 2fr;
       grid-template-rows: 1fr 1fr 44px;
       align-items: center;
     }
     .items {
+      --fade: 1.4em;
       font-size: min(1em, 16px);
       grid-area: 1/2/4/3;
       height: 100%;

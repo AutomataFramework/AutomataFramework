@@ -2,6 +2,7 @@ import { tick } from 'svelte'
 
 /** Page the seated player's strip at hint boundaries. Keep hidden hints measurable across font and size changes. */
 export function pages(line: HTMLElement, changed: (before: boolean, after: boolean) => void) {
+  let live = true
   let start = 0
   let next = 0
   const history: number[] = []
@@ -30,6 +31,7 @@ export function pages(line: HTMLElement, changed: (before: boolean, after: boole
   observer.observe(line)
   const update = async () => {
     await tick()
+    if (!live) return
     reset()
   }
   return {
@@ -42,6 +44,7 @@ export function pages(line: HTMLElement, changed: (before: boolean, after: boole
       measure()
     },
     destroy() {
+      live = false
       observer.disconnect()
       for (const hint of Array.from(line.children)) hint.removeAttribute('style')
     },

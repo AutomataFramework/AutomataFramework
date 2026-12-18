@@ -32,7 +32,7 @@
     use:shape={{ corner: host.look.corners.small }}
     onclick={(event) => {
       host.capture(waiting(id, at) ? null : id, at)
-      if (host.local) event.currentTarget.scrollIntoView({ block: 'center' })
+      if (host.local) event.currentTarget.scrollIntoView({ block: 'nearest' })
     }}>{waiting(id, at) ? $t('pressKey') : text}</button
   >
 {/snippet}

@@ -1,6 +1,6 @@
 // Fails when a package's source (without tests), or one part of a package, is over its line budget, and prints every
 // count so the slice report can show the trend. The whole-package budgets are the slice 1a plan's table; the shell is
-// counted part by part from `packages/shell/tests/parts.ts` (spec 2026-12-02-shell-parts-design.md).
+// counted part by part (including seats and player-chip) from `packages/shell/tests/parts.ts` (spec 2026-12-02-shell-parts-design.md).
 // Run: `bun scripts/check-line-budgets.ts [root]`.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'

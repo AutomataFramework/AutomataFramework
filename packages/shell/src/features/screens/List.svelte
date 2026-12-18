@@ -12,7 +12,7 @@
   import ControlRows from '../controls-screen/ControlRows.svelte'
   import Layouts from '../controls-screen/Layouts.svelte'
   import TapSwitch from '../controls-screen/TapSwitch.svelte'
-  import { paletteNames } from '../theme/palettes.ts'
+  import { paletteNames } from '../player-chip/palettes.ts'
 
   let { item }: { item: Extract<Item, { type: 'list' }> } = $props()
   const host = getContext<Host>('host')

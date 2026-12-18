@@ -5,6 +5,8 @@ import { type Manifest, type Problem, coreKinds, loadGame } from '@automataframe
 import { fail, ok } from '../../lib/result.ts'
 import { z } from 'zod'
 import { themeProblems } from '../check/contrast.ts'
+import { playerWords } from '../check/player-words.ts'
+import { multiplayerProblems } from '../check/players.ts'
 import { layoutProblems } from '../check/layout.ts'
 import { ruleProblems } from '../check/rules.ts'
 import { sectionProblems } from '../check/sections.ts'
@@ -74,8 +76,9 @@ export const check = {
   async run(input: { fix?: boolean | undefined }, io: Io) {
     const gated = await gate(io.cwd)
     const files = gated.manifest ? contentFiles(io.cwd, gated.manifest) : []
+    const words = playerWords(io.env)
     const problems = [
-      ...gated.problems,
+      ...gated.problems.map(words.schema),
       ...gated.keys.map(keyProblem),
       ...(gated.manifest ? layoutProblems(top(io.cwd), gated.manifest.content) : []),
       ...(gated.manifest ? shapelessProblems(top(io.cwd), gated.manifest, gated.known) : []),
@@ -86,6 +89,7 @@ export const check = {
       ...ruleProblems(files),
       ...sectionProblems(files),
       ...playProblems(files),
+      ...multiplayerProblems(files, io.say, words),
       ...startProblems(io.cwd),
       ...skillProblems(io.cwd, input.fix === true, undefined, io.say),
       ...(await systemProblems(io.cwd)),

@@ -1,6 +1,6 @@
 import { atom, type ReadableAtom } from 'nanostores'
 import type { Theme } from '../formats/formats.ts'
-import { paletteNames, shellPalettes } from './palettes.ts'
+import { paletteNames, shellPalettes } from '../player-chip/palettes.ts'
 
 export const plain = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 
@@ -16,7 +16,7 @@ export const softLook = {
     primaryWords: '#ffffff',
     line: '#c9d1d9',
     focus: '#2f5bff',
-    player: ['#2f5bff', '#c2410c'],
+    player: ['#2f5bff', '#c2410c', '#0f7b6c', '#a21caf'],
   },
   fonts: {
     title: plain,
@@ -32,7 +32,7 @@ export const softLook = {
   },
   outline: 0,
   pixelArt: false,
-  playerMarks: ['circle', 'square'],
+  playerMarks: ['circle', 'square', 'triangle', 'diamond'],
 }
 
 export type Look = typeof softLook
@@ -41,7 +41,9 @@ const players = atom<readonly string[]>(softLook.colours.player)
 /** The players' colours for the palette that is on, which a game draws its players in (owner 2026-12-08); one a page. */
 export const playerColours: ReadableAtom<readonly string[]> = players
 /** Shows a look's players' colours to the game: the shell calls it whenever the palette changes. */
-export const showPlayers = (look: Look): void => players.set(look.colours.player)
+export const showPlayers = (look: Look): void => {
+  if (look.colours.player.some((colour, index) => colour !== players.get()[index])) players.set(look.colours.player)
+}
 
 /** An object without its undefined keys, so a key a theme leaves out never wipes out the default. */
 const set = <Value extends object>(
@@ -55,12 +57,15 @@ const set = <Value extends object>(
  */
 export function lookOf(theme: Theme | undefined, palette = 0): Look {
   const name = paletteNames[palette] ?? 'normal'
+  const own = name === 'normal' ? theme?.colours : theme?.palettes?.[name]
+  const defaults = shellPalettes[name]?.player ?? softLook.colours.player
   return {
     colours: {
       ...softLook.colours,
       ...set(theme?.colours),
       ...shellPalettes[name],
-      ...set(name === 'normal' ? undefined : theme?.palettes?.[name]),
+      ...set(own),
+      player: defaults.map((colour, index) => own?.player?.[index] ?? colour),
     },
     fonts: { ...softLook.fonts, ...set(theme?.fonts) },
     corners: {
@@ -70,6 +75,6 @@ export function lookOf(theme: Theme | undefined, palette = 0): Look {
     },
     outline: theme?.outline ?? softLook.outline,
     pixelArt: theme?.pixelArt ?? softLook.pixelArt,
-    playerMarks: theme?.playerMarks ?? softLook.playerMarks,
+    playerMarks: softLook.playerMarks.map((mark, index) => theme?.playerMarks?.[index] ?? mark),
   }
 }

@@ -10,6 +10,8 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Check a flow's player limits and join destinations | `packages/tools/tests/features/commands/plays.test.ts` | "check: player bounds and both join exits have actionable failures" |
+| Check player colours and marks against a custom theme | `packages/tools/tests/features/check/check.test.ts` | "check: short palettes and marks warn without failing, dark surfaces fail with the colour and ratio" |
 | A newcomer makes a game with one line, plays it, saves and loads it, and puts it on a link (phone, tablet, computer) | `packages/tools/tests/journeys/newcomer.spec.ts` | "a newcomer makes a game with one line, plays it, and puts it on a link" |
 | A new game gets its name and the packages at their own version | `packages/create-automata/tests/create.test.ts` | "it makes a game with its name and the packages at its own version" |
 | A new game includes its own guide, both sets of skills and the MCP settings | `packages/create-automata/tests/create.test.ts` | "it makes the agent guide, the skills in both places agents look, and the tools' address" |
@@ -38,6 +40,10 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Players join and ready before the countdown | `packages/shell/tests/features/seats/seats.test.ts` | "every taken place must be ready and the minimum met before 3, 2, 1 and start" |
+| Continue keeps each saved device with its place | `packages/shell/tests/features/flow/saved-seats.test.ts` | "saved devices travel with the slot outside the hashed state, including gaps and old saves" |
+| An unseated device can take over an unplugged gamepad | `packages/shell/tests/features/seats/seats.test.ts` | "Players restores a pad or lets a free device take over without starting a count" |
+| Four players have distinct marks and colours | `packages/shell/tests/features/theme/palettes.test.ts` | "L9: four marks and game colours clear the page, button and unchanged held button in every palette" |
 | Splash to menu to play to pause to menu, then a win and a lose | `packages/shell/tests/journeys/shell.spec.ts` | "splash to menu to play to pause to menu, then a win and a lose" |
 | Every setting by touch, pad or keys alone, kept after a reload | `packages/shell/tests/journeys/settings.spec.ts` | "every setting by ${way} alone, kept after a reload" |
 | An arrow pressed the moment a screen opens is kept | `packages/shell/tests/journeys/settings.spec.ts` | "an arrow pressed the moment a screen opens is kept" |

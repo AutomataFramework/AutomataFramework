@@ -70,7 +70,7 @@ const picture = 'data:image/jpeg;base64,QUJD'
 function make(
   store = memory(),
   shot: () => string | undefined = () => picture,
-  more: Pick<Parameters<typeof createSession<Plain>>[0], 'episodes' | 'readEpisode'> & {
+  more: Pick<Parameters<typeof createSession<Plain>>[0], 'episodes' | 'readEpisode' | 'seats'> & {
     game?: Game<Plain>
     keepsRounds?: boolean
     own?: ReturnType<typeof createContext>
@@ -87,6 +87,7 @@ function make(
     game: more.game ?? game,
     keepsRounds: more.keepsRounds === true,
     episodes: more.episodes,
+    ...(more.seats ? { seats: more.seats } : {}),
     ...(more.readEpisode ? { readEpisode: more.readEpisode } : {}),
     own,
     stage: {
@@ -887,4 +888,15 @@ test('the menu’s ready pick never hands over a damaged newest save', async () 
   await readied.session.prepare('continue')
   expect(readied.session.state()).toBe(before)
   expect((await readied.session.load('2')).ok).toBe(false)
+})
+
+test('a manual save and Autosave each capture the current seat at write time', () => {
+  let pad = 2
+  const { session, saves } = make(memory(), undefined, { seats: () => [{ pad }] })
+  session.newGame()
+  expect(session.saveInto('1')).toBe(true)
+  pad = 3
+  expect(session.save()).toBe(true)
+  expect(saves.aboutOf('1').seats).toEqual([{ pad: 2 }])
+  expect(saves.aboutOf('auto').seats).toEqual([{ pad: 3 }])
 })

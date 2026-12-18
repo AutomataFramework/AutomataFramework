@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { type Problem, type Result, fail, ok } from '../../lib/result.ts'
 import { problem } from '../content/problems.ts'
+import type { Seat } from '../input/seats.ts'
 import type { State } from '../game/game.ts'
 import { type Serialized, restoreState, serialize } from '../game/serialize.ts'
 import { newest, upgrade } from '../upgrade/upgrade.ts'
@@ -42,6 +43,19 @@ const fileSchema = z.looseObject({
   carried: z.unknown().optional(),
   /** Ticks played over the whole playthrough, counted by the shell; a save without it reads as its `tick`. */
   played: z.unknown().optional(),
+  seats: z
+    .array(
+      z
+        .object({
+          pad: z.number().int().nonnegative().optional(),
+          keys: z.number().int().nonnegative().optional(),
+          mouse: z.boolean().optional(),
+        })
+        .nullable(),
+    )
+    .max(4)
+    .optional()
+    .catch(undefined),
   /** A small picture of the game as it was saved: a JPEG or WebP data URL, checked by `keptPicture`. */
   picture: z.unknown().optional(),
 })
@@ -266,7 +280,7 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number, 
     write(
       slot: string,
       state: State<unknown>,
-      about: { episode?: string; carried?: unknown; played?: number; picture?: string } = {},
+      about: { episode?: string; carried?: unknown; played?: number; picture?: string; seats?: readonly Seat[] } = {},
     ): Result<true> {
       const { episode, carried } = about
       if (!known(slot)) return noSlot(slot)
@@ -279,6 +293,7 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number, 
         savedAt: now(),
         tick: state.tick,
         state: serialize(state),
+        ...(about.seats ? { seats: [...about.seats] } : {}),
         ...(version === 1 ? {} : { version }),
         ...(episode === undefined ? {} : { episode }),
         ...(carried === undefined ? {} : { carried }),
@@ -290,13 +305,14 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number, 
      * The episode the slot's save was made in, what that episode started with (at the running version) and the ticks
      * played in all; empty when the slot holds no save that reads.
      */
-    aboutOf(slot: string): { episode?: string; carried?: unknown; played?: number } {
+    aboutOf(slot: string): { episode?: string; carried?: unknown; played?: number; seats?: Seat[] } {
       const text = known(slot) ? stored(slot) : null
       const file = text === null ? undefined : parse(slot, text)
       if (!file?.ok) return {}
       return {
         ...(file.value.episode === undefined ? {} : { episode: file.value.episode }),
         ...(file.value.carried === undefined ? {} : { carried: file.value.carried }),
+        ...(file.value.seats ? { seats: file.value.seats as Seat[] } : {}),
         played: keptPlayed(file.value.played) ?? file.value.tick,
       }
     },

@@ -249,3 +249,31 @@ test('check: a screen may name gameName, the game’s own name from automata.jso
   })
   expect(await cli(dir, ['check'])).toEqual({ code: 0, said: 'All good. The game is ready to play.' })
 })
+
+test('check: short palettes and marks warn without failing, dark surfaces fail with the colour and ratio', async () => {
+  const dir = gameWith('#111111')
+  const path = 'public/screens/flow.json'
+  const flow = JSON.parse(readFileSync(join(dir, path), 'utf8'))
+  flow.players = { least: 1, most: 4 }
+  flow.screens.together = { screen: 'join', on: { start: 'play', back: 'menu' } }
+  write(dir, path, flow)
+  const theme = {
+    format: 1,
+    id: 'theme',
+    kind: 'theme',
+    playerMarks: ['circle', 'square'],
+    colours: { player: ['#111111', '#222222'] },
+  }
+  write(dir, 'public/config/theme.json', theme)
+  const short = await cli(dir, ['check'])
+  expect(short.code).toBe(0)
+  expect(short.said).toContain('Player 3 and Player 4')
+  expect(short.said).toContain('marks')
+  expect(short.said).toContain('normal colours')
+  write(dir, 'public/config/theme.json', { ...theme, colours: { page: '#1e2b55', button: '#202020' } })
+  const dark = await cli(dir, ['check'])
+  expect(dark.code).toBe(1)
+  expect(dark.said).toContain('normal Player 4 colour #a21caf on page #1e2b55')
+  expect(dark.said).toContain('blue Player 4 colour #1f2937 on button #202020')
+  expect(dark.said).toContain('at least 3 to 1')
+})

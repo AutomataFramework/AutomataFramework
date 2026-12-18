@@ -9,6 +9,7 @@ import {
   type Inputs,
   type Context,
   type State,
+  type Seat,
   createFeed,
   createSaves,
   isOpen,
@@ -24,6 +25,7 @@ import { readInputs, startLoop } from '@automataframework/core/browser'
 import { rendererName2D } from '@automataframework/2d'
 import { atom } from 'nanostores'
 import type { Events } from '../bus/bus.ts'
+import { savedSeats } from '../flow/saved-seats.ts'
 import { takePicture } from '../save-picture/picture.ts'
 import { keepRounds } from '../round/round.ts'
 import { watchPointer } from '../pointer/pointer.ts'
@@ -56,6 +58,7 @@ export function createSession<GameState>(options: {
   /** The reader keeps this one list; a remap changes what is in it, so the next tick already reads the new keys. */
   bindings: Bindings[]
   saves: ReturnType<typeof createSaves>
+  seats?(): readonly Seat[]
   feed: ReturnType<typeof createFeed>
   events: Events
   setState(state: State<GameState>): void
@@ -164,15 +167,12 @@ export function createSession<GameState>(options: {
       return taken
     })
 
-  /**
-   * Writes the game as it is now into `slot`, with its picture and play time, in one synchronous step with no wait in
-   * it, so a save is whole or absent. The sign hears `saved` only when it was kept.
-   */
   function write(slot: string): boolean {
     const shot = picture(() => provide(own, () => stage.draw(game, current)))
     const about = {
       ...(run ? { ...(episode === undefined ? {} : { episode }), carried } : {}),
       played,
+      ...(options.seats ? { seats: savedSeats(current, options.seats()) } : {}),
       ...(shot === undefined ? {} : { picture: shot }),
     }
     const kept = saves.write(slot, current as State<unknown>, about).ok

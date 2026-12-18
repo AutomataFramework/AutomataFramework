@@ -6,7 +6,7 @@
   import type { Hud } from '../formats/formats.ts'
   import type { Host } from '../host/host.ts'
   import { spaceSlots } from './slots.ts'
-  import Mark from './Mark.svelte'
+  import PlayerChip from '../player-chip/PlayerChip.svelte'
   import Picture from '../hud-count/Picture.svelte'
   import { chipName, chipText } from './chip.ts'
   import { countLook, countOf } from '../hud-count/count.ts'
@@ -44,8 +44,8 @@
           use:shape={{ corner: host.look.corners.small }}
         >
           {#if item.player !== undefined}
-            <Mark
-              shape={host.look.playerMarks[item.player % host.look.playerMarks.length] ?? 'circle'}
+            <PlayerChip
+              shape={host.look.playerMarks[item.player] ?? 'circle'}
               label={$t('player', { number: item.player + 1 })}
               player={item.player}
             />

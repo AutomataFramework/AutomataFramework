@@ -3,8 +3,9 @@
 // stands out, and the two players' colours still differ for the eyes each palette is for (Machado 2009, full strength).
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'bun:test'
-import { lookOf } from '../../../src/features/theme/default.ts'
-import { paletteCount } from '../../../src/features/theme/palettes.ts'
+import { playerDefaults } from '../../../../tools/src/features/check/contrast.ts'
+import { lookOf, playerColours, showPlayers } from '../../../src/features/theme/default.ts'
+import { paletteCount } from '../../../src/features/player-chip/palettes.ts'
 
 type Rgb = [number, number, number]
 type Colours = Record<string, string>
@@ -153,10 +154,34 @@ test("a palette changes only colours, and a theme's own palette colours win over
   }
   const normal = lookOf(theme)
   const red = lookOf(theme, 1)
-  expect(red.colours.player).toEqual(['#0000ff', '#ffff00'])
+  expect(red.colours.player).toEqual(['#0000ff', '#ffff00', '#3b0fb0', '#8f1d4f'])
   expect(red.colours.page).toBe('#101010')
   expect({ ...red, colours: normal.colours }).toEqual(normal)
   // Where the theme gives a palette nothing, the shell's own palette colours are used.
   expect(lookOf(theme, 2).colours.player).toEqual(lookOf(undefined, 2).colours.player)
   expect(lookOf(theme, 0)).toEqual(normal)
+})
+
+test('L9: four marks and game colours clear the page, button and unchanged held button in every palette', () => {
+  const dark = JSON.parse(readFileSync(new URL('../../fixtures/themes/dark.json', import.meta.url), 'utf8'))
+  for (const palette of palettes) {
+    const light = lookOf(undefined, palette)
+    expect(light.colours.player).toEqual(Object.values(playerDefaults)[palette]!)
+    expect(light.colours.page).toBe('#f4f6f8')
+    expect(light.colours.button).toBe('#e2e7ec')
+    for (const look of [light, lookOf(dark, palette)]) {
+      showPlayers(look)
+      expect(look.playerMarks).toEqual(['circle', 'square', 'triangle', 'diamond'])
+      expect(new Set(playerColours.get()).size).toBe(4)
+      for (const colour of playerColours.get())
+        for (const surface of [look.colours.page, look.colours.button])
+          expect(contrast(rgbOf(colour), rgbOf(surface))).toBeGreaterThanOrEqual(3)
+    }
+  }
+  showPlayers(lookOf(undefined))
+})
+
+test('short custom marks preserve the third and fourth shapes without wrapping', () => {
+  const look = lookOf({ format: 1, id: 'theme', kind: 'theme', playerMarks: ['star', 'circle'] })
+  expect(look.playerMarks).toEqual(['star', 'circle', 'triangle', 'diamond'])
 })

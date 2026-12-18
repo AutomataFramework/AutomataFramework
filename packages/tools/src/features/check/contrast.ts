@@ -87,3 +87,59 @@ export function themeProblems(file: string, text: string, theme: unknown): Probl
   // A colour that cannot be read is in several pairs: say so once.
   return [...new Map(found.map((p) => [p.message, p])).values()]
 }
+
+// Kept in step with the shell by its palette tests, like softColours above.
+export const playerDefaults = {
+  normal: ['#2f5bff', '#c2410c', '#0f7b6c', '#a21caf'],
+  red: ['#0072b2', '#a86a00', '#3b0fb0', '#8f1d4f'],
+  green: ['#0072b2', '#a86a00', '#3b0fb0', '#8f1d4f'],
+  blue: ['#d55e00', '#007c7a', '#7c3aed', '#1f2937'],
+}
+
+type Colours = { page?: string; button?: string; player?: string[] }
+type Theme = { colours?: Colours; palettes?: Record<string, Colours>; playerMarks?: string[] }
+
+export function playerProblems(
+  file: string,
+  text: string,
+  value: unknown,
+  most: number,
+  warn: (message: string) => void,
+): Problem[] {
+  const theme = value as Theme
+  const problems: Problem[] = []
+  function fallback(name: string, entries: string[] | undefined) {
+    if (most === 1 || (entries?.length ?? 0) >= most) return
+    const given = entries?.length ?? 0
+    const players = Array.from({ length: most - given }, (_, index) => `Player ${given + index + 1}`)
+    warn(`${file}: ${players.join(' and ')} use the shell's ${name}. Give ${most} entries to set your own.`)
+  }
+  fallback('marks', theme.playerMarks)
+  for (const [name, defaults] of Object.entries(playerDefaults)) {
+    const own = name === 'normal' ? theme.colours : theme.palettes?.[name]
+    if (name === 'normal' || own) fallback(`${name} colours`, own?.player)
+    for (const [index, base] of defaults.slice(0, most).entries()) {
+      const colour = own?.player?.[index] ?? base
+      for (const surface of ['page', 'button'] as const) {
+        const background = own?.[surface] ?? theme.colours?.[surface] ?? softColours[surface]!
+        const front = readColour(colour)
+        const back = readColour(background)
+        const ratio = front && back ? contrast(front, back) : undefined
+        if (ratio !== undefined && ratio >= 3) continue
+        const why =
+          ratio === undefined ? 'cannot be read' : `has contrast ${(Math.floor(ratio * 100) / 100).toFixed(2)} to 1`
+        problems.push({
+          file,
+          line: Math.max(
+            1,
+            text.split('\n').findIndex((line) => line.includes(front && !own?.player?.[index] ? background : colour)) +
+              1,
+          ),
+          message: `${name} Player ${index + 1} colour ${colour} on ${surface} ${background} ${why}.`,
+          fix: `Set the ${name} player colour in #rrggbb form for at least 3 to 1 on both page and button.`,
+        })
+      }
+    }
+  }
+  return problems
+}

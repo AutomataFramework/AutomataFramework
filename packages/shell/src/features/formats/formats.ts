@@ -193,6 +193,13 @@ export const flowSchema = z.looseObject({
   format: z.literal(1),
   id,
   kind: z.literal('flow'),
+  players: z
+    .object({
+      least: z.number().int().min(1).max(4),
+      most: z.number().int().min(1).max(4),
+    })
+    .refine(({ least, most }) => least <= most, 'Set least no higher than most.')
+    .optional(),
   start: id,
   screens: z.record(
     id,

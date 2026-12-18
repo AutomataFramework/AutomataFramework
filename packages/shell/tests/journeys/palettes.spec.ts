@@ -46,6 +46,7 @@ test('21: Colours shows four one-of-four choices with their player colours; a ch
     .evaluate((part) => getComputedStyle(part).backgroundColor)
   expect(swatch).toBe('rgb(0, 114, 178)')
   expect(red).toBe('#0072b2')
+  expect(await token(page, '--player-2')).toBe('#a86a00')
 
   await page.reload()
   await reopened(page)
@@ -80,24 +81,25 @@ async function playerOneDrawn(page: Page): Promise<string> {
     ([x, y]) =>
       new Promise<string>((resolve, reject) =>
         requestAnimationFrame(() => {
-          const canvas = document.querySelector('canvas') as HTMLCanvasElement
-          const gl = (canvas.getContext('webgl2') ?? canvas.getContext('webgl')) as WebGL2RenderingContext | null
-          if (!gl) return reject(new Error('The game screen is not a WebGL canvas.'))
-          // The canvas shows the view (step 10c): a game pixel is found from the view's left and top, in the
-          // canvas's own pixels.
+          const canvas = document.querySelector('[data-automata=box] canvas:last-of-type') as HTMLCanvasElement
           const shown = window['__automata'].view()
           const across = (shown.scale * canvas.width) / shown.canvas.width
           const down = (shown.scale * canvas.height) / shown.canvas.height
-          const out = new Uint8Array(4)
-          gl.readPixels(
+          // Copy the same frame on WebGPU and WebGL. A WebGPU canvas cannot give a WebGL context.
+          const sample = document.createElement('canvas').getContext('2d')
+          if (!sample) return reject(new Error('Cannot read the frame.'))
+          sample.drawImage(
+            canvas,
             Math.round((x - shown.view.left) * across),
-            Math.round(canvas.height - 1 - (y - shown.view.top) * down),
+            Math.round((y - shown.view.top) * down),
             1,
             1,
-            gl.RGBA,
-            gl.UNSIGNED_BYTE,
-            out,
+            0,
+            0,
+            1,
+            1,
           )
+          const out = sample.getImageData(0, 0, 1, 1).data
           resolve(`rgb(${out[0]}, ${out[1]}, ${out[2]})`)
         }),
       ),

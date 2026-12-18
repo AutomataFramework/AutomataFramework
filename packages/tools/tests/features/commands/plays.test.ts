@@ -146,3 +146,50 @@ test('check: MCP: in one long-lived process, a fixed file that src/game.ts impor
   const fixed = await mcp(dir, 'check_game')
   expect(fixed.said).not.toContain('each wait for the other')
 })
+
+test('check: player bounds and both join exits have actionable failures', async () => {
+  const dir = templateGame()
+  const path = join(dir, 'public/screens/flow.json')
+  const flow = JSON.parse(readFileSync(path, 'utf8'))
+  const check = async (least: number, most: number) => {
+    writeFileSync(path, JSON.stringify({ ...flow, players: { least, most } }))
+    return cli(dir, ['check'])
+  }
+  for (const [least, most] of [
+    [0, 1],
+    [1, 5],
+    [4, 2],
+    [1, 1.5],
+  ] as const) {
+    // oxlint-disable-next-line no-await-in-loop -- each case rewrites the same flow file
+    const result = await check(least, most)
+    expect(result.code).toBe(1)
+    expect(result.said).toMatch(/flow.json.*"(least|most|players)"/)
+  }
+  expect((await check(1, 1)).code).toBe(0)
+  expect((await check(1, 4)).said).toContain('"screen": "join"')
+  flow.screens.together = { screen: 'join', on: {} }
+  const missing = await check(1, 4)
+  expect(missing.said).toContain('Add "start"')
+  expect(missing.said).toContain('Add "back"')
+  flow.screens.together.on = { start: 'play', back: 'menu' }
+  expect((await check(2, 4)).code).toBe(0)
+})
+
+test('check: join guidance follows the terminal language in all six languages', async () => {
+  const dir = templateGame()
+  const path = join(dir, 'public/screens/flow.json')
+  const flow = JSON.parse(readFileSync(path, 'utf8'))
+  writeFileSync(path, JSON.stringify({ ...flow, players: { least: 1, most: 2 } }))
+  for (const [LANG, word] of Object.entries({
+    en: 'Add a state',
+    es: 'Añade',
+    pt: 'Adicione',
+    ja: '追加',
+    ko: '추가',
+    zh: '添加',
+  })) {
+    // oxlint-disable-next-line no-await-in-loop -- the commands load the same game module
+    expect((await cli(dir, ['check'], { LANG })).said).toContain(word)
+  }
+})

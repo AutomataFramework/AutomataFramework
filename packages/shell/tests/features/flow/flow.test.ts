@@ -192,3 +192,40 @@ test('the flow gives the place its hold before a skip', () => {
   expect(createFlow(timed).place()).toMatchObject({ after: 4000, skipAfter: 2000 })
   expect(createFlow(flow).place().skipAfter).toBeUndefined()
 })
+
+test('player limits default to one and reject fractions, reversed limits and out of range counts', () => {
+  expect(createFlow(flow).players).toEqual({ least: 1, most: 1 })
+  for (const [least, most] of [
+    [0, 1],
+    [1, 5],
+    [2, 1],
+    [1.1, 2],
+    [1, 2.5],
+    [1, 0],
+    [5, 5],
+  ]) {
+    expect(flowSchema.safeParse({ ...flow, players: { least, most } }).success).toBe(false)
+  }
+  for (const players of [
+    { least: 1, most: 1 },
+    { least: 1, most: 4 },
+    { least: 4, most: 4 },
+  ])
+    expect(createFlow(flowSchema.parse({ ...flow, players })).players).toEqual(players)
+})
+
+test('multiplayer requires the built-in join screen and both exits', () => {
+  const many = { ...flow, players: { least: 2, most: 4 } }
+  const screens = new Set(['splash', 'menu', 'pause', 'settings', 'win'])
+  const problems = (value: Flow) => flowProblems(value, screens, new Set(['hud']))
+  expect(problems(many)[0]?.fix).toContain('join')
+  const withJoin = (on: Record<string, string>) => ({
+    ...many,
+    screens: { ...many.screens, lobby: { screen: 'join', on } },
+  })
+  expect(problems(withJoin({})).map((problem) => problem.fix)).toEqual([
+    'Add "start" to its "on".',
+    'Add "back" to its "on".',
+  ])
+  expect(problems(withJoin({ start: 'play', back: 'menu' }))).toEqual([])
+})

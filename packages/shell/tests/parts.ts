@@ -19,6 +19,8 @@ export const parts: Part[] = [
   // Game speed setting and the drop-down row took `base` to 803 of 800, so the settings are a part of their own.
   { name: 'base', budget: 600, features: ['formats', 'words', 'bus'] },
   { name: 'settings', budget: 400, features: ['settings'] },
+  { name: 'seats', budget: 200, features: ['seats'] },
+  { name: 'player-chip', budget: 80, features: ['player-chip'] },
   { name: 'look', budget: 550, features: ['theme'] },
   // New for step 10c (spec "The shell's parts"): the one safe box every part a player reads or presses sits in.
   { name: 'safe-box', budget: 100, features: ['safe-box'] },

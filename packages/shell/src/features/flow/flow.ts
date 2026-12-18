@@ -50,6 +50,7 @@ export function createFlow(flow: Flow, options: { startPlaying?: boolean } = {})
   }
 
   return {
+    players: flow.players ?? { least: 1, most: 1 },
     place,
     /** True when the event changed where the player is. */
     send(event: string): boolean {
@@ -118,6 +119,9 @@ export function flowProblems(
   const found: { name: string; message: string; fix: string }[] = []
   const known = new Set(Object.keys(flow.screens))
   const unknown = (name: string, message: string, fix: string): number => found.push({ name, message, fix })
+  const multiplayer = (flow.players?.most ?? 1) > 1
+  if (multiplayer && !Object.values(flow.screens).some((state) => state.screen === 'join'))
+    unknown('players', 'Players need a place to join.', 'Add a state with "screen": "join".')
   if (!known.has(flow.start))
     unknown(flow.start, `The flow starts at "${flow.start}", which it does not have.`, 'Start at one of its screens.')
   for (const [name, state] of Object.entries(flow.screens)) {
@@ -133,7 +137,11 @@ export function flowProblems(
     }
     if (state.screen === undefined && !plays(state))
       unknown(name, `"${name}" must show a screen or play the game.`, 'Give it a "screen", or "play": true.')
-    if (state.screen === nextEpisodeName) {
+    if (multiplayer && state.screen === 'join') {
+      for (const event of ['start', 'back'])
+        if (state.on[event] === undefined)
+          unknown(name, `"${name}" needs a "${event}" destination.`, `Add "${event}" to its "on".`)
+    } else if (state.screen === nextEpisodeName) {
       if (!episodes)
         unknown(
           name,

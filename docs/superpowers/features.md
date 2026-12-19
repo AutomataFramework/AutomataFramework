@@ -6,6 +6,17 @@ test that is not in its file. A new journey gets a row in the pull request that 
 
 Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnpm test`.
 
+## Screen settings in the game manifest
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| Load a game with the default screen settings | `packages/core/tests/features/content/load.test.ts` | "G47: a game with no screen settings loads both orientations and optional full screen" |
+| Find invalid screen settings before play | `packages/tools/tests/features/check/home-screen.test.ts` | "G47: check names both invalid screen settings with their lines and choices" |
+| Check the unchanged starter | `packages/tools/tests/features/check/home-screen.test.ts` | "G48: the starter needs no Home Screen files" |
+| Add the Home Screen tags and web manifest | `packages/tools/tests/features/check/home-screen.test.ts` | "G48: check gives the missing Home Screen lines for either setting" |
+| Remove the Home Screen setup after dropping both settings | `packages/tools/tests/features/check/home-screen.test.ts` | "G48: check points to each leftover tag and file when both settings go" |
+| Match the web manifest to the game | `packages/tools/tests/features/check/home-screen.test.ts` | "G48: check locates mismatched orientation and display with replacements" |
+
 ## Stats, maps and directional feedback
 
 | Journey | Test file | Test |
@@ -121,7 +132,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Read why a setting is dimmed in six languages | `packages/shell/tests/journeys/feel.spec.ts` | "A24 and A27: Playing notes stay readable and focusable" |
 | Keep notes inside their outlines when resizing | `packages/shell/tests/journeys/feel.spec.ts` | "A27: tablet outlines clear notes after a short layout" |
 | Keep the danger bar visible after resuming | `packages/shell/tests/journeys/feel.spec.ts` | "A28 and A29: a changed bar expires after two seconds, warns at half and stays at a quarter" |
-| Hide unchanged bars at the start of a round | `packages/shell/tests/journeys/feel.spec.ts` | "A28: a bar starting in danger waits for a change in each new round" |
+| Outline empty health tracks against the chip and hide unchanged bars at the start of a round | `packages/shell/tests/journeys/feel.spec.ts` | "A28: a bar starting in danger waits for a change in each new round" |
 | Distinguish bar levels in every palette | `packages/shell/tests/features/theme/palettes.test.ts` | "words read, the focus ring shows, the players differ" |
 | Pause a level change and cross the swap at each motion level | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A30: fade holds on pause and covers the swap" |
 | Read one sign for three seconds at full speed or six seconds at half speed | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A31, A32: one live sign for 180 ticks" |
@@ -138,7 +149,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Hold and leave credits on a phone or gamepad | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A34: pad A holds, B leaves, a finger holds and Back is always there in a short box" |
 | Hold the second pad to roll credits faster with no text scale | `packages/shell/tests/journeys/game-pieces.spec.ts` | "the second connected pad speeds up credits" |
 | Read still credits with reduced motion | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A34: still credits have Back and no hint" |
-| Pause during the count and replay a finished round | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A35: resume holds ticks, can pause again and replays exactly" |
+| Keep the countdown ring inside its card, pause during the count and replay a finished round | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A35: resume holds ticks, can pause again and replays exactly" |
 | Resume with Escape, browser Back, B or Start | `packages/shell/tests/journeys/game-pieces.spec.ts` | "on Pause starts the countdown before play steps" |
 | Compare a round with and without the count | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A35: the same seeded round has the same hash without the count" |
 
@@ -256,7 +267,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A screen reader hears the thing and its actions once, then the lit one as it changes, in English and Spanish | `packages/shell/tests/journeys/action-hints.spec.ts` | "10a criterion 9: a screen reader hears the thing and its actions once, then the lit one when it changes (${language})" |
 | A round played by touch on a sideways phone replays on a computer to the same hash, with no hint drawn | `packages/shell/tests/journeys/action-hints.spec.ts` | "10a criteria 9 and 10a: a round played by touch in the 212 px box replays in the computer's box to the same hash, with no hint drawn" |
 | A save and a load with the second thing lit keep it lit | `packages/shell/tests/journeys/action-hints.spec.ts` | "10a criterion 10b: a save and a load with the second thing lit keep it lit" |
-| The buttons for a thing and a HUD count sit whole inside the box and meet no HUD chip, control, marker or each other, at each size, text size, letters and language | `packages/shell/tests/journeys/action-hints.spec.ts` | "10a criteria 10 and 12 measured: ${actions} actions, ${size} box, ${language}" |
+| Action pills keep 8 px between their outlines and painted touch rings. The buttons and a HUD count sit whole inside the box and meet no HUD chip, control, marker or each other, at each size, text size, letters and language | `packages/shell/tests/journeys/action-hints.spec.ts` | "10a criteria 10 and 12 measured: ${actions} actions, ${size} box, ${language}" |
 | In 640 × 183 and 640 × 212 boxes, a pop-up waits while things are in reach on touch and keyboard, then shows for five seconds after walking away or pausing | `packages/shell/tests/journeys/action-hints.spec.ts` | "10a-pp: a pop-up waits for the chest, sign and action buttons" |
 | A HUD count shows filled pictures and outlines for the rest, and is read as "Stars 1 of 3" | `packages/shell/tests/journeys/hud-count.spec.ts` | "12: a count of 3 shows outlines, fills one as a star is caught, and is read as "Stars 1 of 3"" |
 | Past 5 in all a HUD count shows one picture and the number | `packages/shell/tests/journeys/hud-count.spec.ts` | "12: past 5 in all a count shows one picture and the number" |
@@ -463,9 +474,9 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A held picture the browser cancels, or a page left behind, stops a game with no shell | `packages/2d/tests/features/run/run.spec.ts` | "a held picture the browser cancels, or a page left behind, stops the walk (4-h1)" |
 | A finger just past a button presses it; where two rings meet the nearer wins; never a mouse | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "13: a finger 12 px past Jump jumps; where two rings meet the nearer button wins; a mouse never near-misses" |
 | A floating stick comes to the thumb and goes home when let go | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "14: a floating stick comes to the thumb, walks the square, and goes home when let go" |
-| Three-digit HUD chips stay at least 8 px apart when switching to touch at 640 × 360, 640 × 212 and 640 × 183 in English and Spanish | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "three-digit HUD chips stay apart in short touch frames" |
+| Three-digit HUD chips stay at least 8 px apart when switching to touch at 640 × 360, 640 × 212 and 640 × 183 in English and Spanish, including high contrast and a safe-area inset | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "three-digit HUD chips stay apart in short touch frames" |
 | The saving sign sits beside Pause in short frames, clear of the full touch arc | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "the saving sign clears Pause and every touch ring by 8 px in a short frame" |
-| On light ground, touch rings have a dark edge and names have a dark outline. A smaller font keeps more names whole | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "touch rings and their labels stay readable on white and Paint fits the smaller ring" |
+| Touch rings and labels stay legible on white, tan and dark ground. A smaller font keeps more names whole | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "touch rings and their labels stay readable on white and Paint fits the smaller ring" |
 | The on-screen controls start 8 px apart or more, 8 px inside the edges and clear of the pause button, in a 212 px game box under the top bar too | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "15: the on-screen controls start apart, 8 px or more between any two, from the edges and the pause button (4-o)" |
 | In the 212 px box with six buttons at Normal text, with the dyslexia letters, a pop-up shown in play meets no HUD chip, control or Pause; else it waits for the next screen | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "15, six buttons at Normal text in the 212 px box, en with the dyslexia letters: a pop-up in play meets no HUD chip, control or Pause" |
 | The same in Spanish with the usual letters | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "15, six buttons at Normal text in the 212 px box, es: a pop-up in play meets no HUD chip, control or Pause" |
@@ -537,6 +548,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | ?debug shows the worst frame and the last 20 game state changes, a key that changes every tick as one row; a picked one shows before and after | `packages/shell/tests/journeys/page.spec.ts` | "?debug shows the worst frame, folds a key that changes every tick into one row, and a picked one before and after" |
 | ?debug shows a game's own named timer | `packages/shell/tests/journeys/things.spec.ts` | "C6 and C16: ?debug shows the entity count, each group’s time and each set’s time" |
 | ?touch shows the touch controls on a computer, and keys do not hide them | `packages/shell/tests/journeys/page.spec.ts` | "?touch shows the touch controls on a computer in play, and a key press does not hide them" |
+| The top bar uses the same translated game name as the menu | `packages/shell/tests/journeys/top-bar.spec.ts` | "the top bar uses the Spanish game name" |
 | A game shown on a web page has a bar above it (name, Full screen, Mute, See the code) and waits, dimmed, under Click to try | `packages/shell/tests/journeys/top-bar.spec.ts` | "the bar shows the name, Full screen, Mute and the code link; the game waits, dimmed, until Click to try" |
 | An embedded game leaves the first Tab on the parent page | `packages/shell/tests/journeys/framed-example.spec.ts` | "Tab starts on the parent page" |
 | Swiping up on either bar scrolls the parent | `packages/shell/tests/journeys/framed-example.spec.ts` | "swiping up on ${selector} scrolls the parent" |
@@ -544,8 +556,9 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A swipe over the cover scrolls the page without starting play. After a tap the game keeps its own swipes. | `packages/shell/tests/journeys/framed-example.spec.ts` | "swiping up on the game scrolls the parent only before Tap to try" |
 | A sideways swipe changes the controls slide in a frame | `packages/shell/tests/journeys/framed-example.spec.ts` | "horizontal swipe changes the controls slide" |
 | The white cover keeps the mouse instructions readable at every contrast level | `packages/shell/tests/journeys/controls-banner.spec.ts` | "the white cover keeps mouse hints legible at contrast ${contrast}" |
+| The touch legend shows matching faces once and wraps whole face and label pairs in English and Spanish with Bigger text | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "the touch legend explains every face without clipping" |
 | The touch slide shows the button’s initial until the ring has been measured | `packages/shell/tests/journeys/controls-banner.spec.ts` | "9: each screen shows its own controls" |
-| The touch slide keeps the full label even when it starts with the button’s letter and a middle dot | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "touch rings and their labels stay readable on white" |
+| The touch slide reads the initial once when a label starts with that letter and a middle dot | `packages/shell/tests/journeys/touch-forgiving.spec.ts` | "touch rings and their labels stay readable on white" |
 | Without touch controls the slide says “Use the buttons on the screen” | `packages/shell/tests/features/controls-banner/hints.test.ts` | "a game with no controls file shows the screen hint on touch" |
 | The touch strip lists the translated names of the on-screen controls. They fit the 96 px strip in a 310 px frame in every shell language | `packages/shell/tests/journeys/framed-example.spec.ts` | "touch hints fit in the strip in ${language}" |
 | Enter on Click to try starts the game with no mouse | `packages/shell/tests/journeys/top-bar.spec.ts` | "Enter on Click to try starts it, with no mouse" |

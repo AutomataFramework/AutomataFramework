@@ -3,19 +3,19 @@ import { type Problem, type Result, fail, ok } from '../../lib/result.ts'
 import { type Context, context } from '../context/context.ts'
 import { type Kinds, frameworkKind, readKinds } from './kinds.ts'
 import { type Path, parseJson } from './locate.ts'
-import { type Manifest, envelopeSchema, manifestSchema } from './manifest.ts'
+import { type LoadedManifest, envelopeSchema, manifestSchema } from './manifest.ts'
 import { problem } from './problems.ts'
 import { notReadable, sayAll } from './say.ts'
 
 export type Read = (path: string) => Promise<string>
-export type Content = { manifest: Manifest; files: Record<string, unknown> }
+export type Content = { manifest: LoadedManifest; files: Record<string, unknown> }
 /**
  * `kinds`: the framework kinds the caller has (core's own and the shell's), checked beside the game's own. `later`:
  * files that name an episode are read only when `loadEpisode` asks for that episode.
  */
 export type LoadOptions = { later?: boolean; kinds?: Record<string, ZodType> }
 /** One file as `automata.json` lists it. */
-export type Entry = Manifest['content'][number]
+export type Entry = LoadedManifest['content'][number]
 
 type LinkCheck = {
   kind: string
@@ -90,7 +90,7 @@ async function readEntry(
 }
 
 /** Reads and checks `automata.json` itself. */
-async function readManifest(read: Read): Promise<Result<{ manifest: Manifest; lineOf: (path: Path) => number }>> {
+async function readManifest(read: Read): Promise<Result<{ manifest: LoadedManifest; lineOf: (path: Path) => number }>> {
   let text: string
   try {
     text = await read('automata.json')
@@ -108,7 +108,7 @@ async function readManifest(read: Read): Promise<Result<{ manifest: Manifest; li
 }
 
 /** The mistakes in `automata.json`'s list that no file needs to be read to see. */
-function listProblems(manifest: Manifest, lineOf: (path: Path) => number): Problem[] {
+function listProblems(manifest: LoadedManifest, lineOf: (path: Path) => number): Problem[] {
   const problems: Problem[] = []
   const seen = new Set<string>()
   for (const [index, entry] of manifest.content.entries()) {
@@ -139,7 +139,7 @@ function listProblems(manifest: Manifest, lineOf: (path: Path) => number): Probl
 
 /** Each `episode` a file names must be one the game's episodes file has. */
 function episodeProblems(
-  manifest: Manifest,
+  manifest: LoadedManifest,
   files: Record<string, unknown>,
   lineOf: (path: Path) => number,
 ): Problem[] {

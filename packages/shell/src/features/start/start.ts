@@ -257,7 +257,6 @@ async function begin<GameState>(
     const pageFullscreen = createFullscreen(fullscreenPart(root, options.strip))
     const bar = openTopBar({
       root,
-      name: manifest.name,
       source: page.topBar.source,
       fullscreen: pageFullscreen,
       muted: {

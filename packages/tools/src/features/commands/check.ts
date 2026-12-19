@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { themeProblems } from '../check/contrast.ts'
 import { playerWords } from '../check/player-words.ts'
 import { multiplayerProblems } from '../check/players.ts'
+import { homeScreenProblems } from '../check/home-screen.ts'
 import { layoutProblems } from '../check/layout.ts'
 import { walkProblems } from '../check/paths.ts'
 import { inventoryProblems } from '../check/inventory.ts'
@@ -79,12 +80,14 @@ export const check = {
   async run(input: { fix?: boolean | undefined }, io: Io) {
     const gated = await gate(io.cwd)
     const files = gated.manifest ? contentFiles(io.cwd, gated.manifest) : []
+    const manifestText = gated.manifest ? top(io.cwd) : ''
     const words = playerWords(io.env)
     const problems = [
       ...gated.problems.map(words.schema),
       ...gated.keys.map(keyProblem),
-      ...(gated.manifest ? layoutProblems(top(io.cwd), gated.manifest.content) : []),
-      ...(gated.manifest ? shapelessProblems(top(io.cwd), gated.manifest, gated.known) : []),
+      ...(gated.manifest ? layoutProblems(manifestText, gated.manifest.content) : []),
+      ...(gated.manifest ? shapelessProblems(manifestText, gated.manifest, gated.known) : []),
+      ...(gated.manifest ? homeScreenProblems(io.cwd, manifestText) : []),
       ...files
         .filter((file) => file.kind === 'theme')
         .flatMap((file) => themeProblems(file.path, file.text, file.value)),

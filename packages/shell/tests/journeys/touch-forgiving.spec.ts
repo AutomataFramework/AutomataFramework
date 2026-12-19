@@ -3,6 +3,7 @@
 // a walk. Chromium's fingers are real (its touch driver); WebKit's are pointer events sent where a finger would land.
 import type { Page } from '@playwright/test'
 import { gapBetween } from '../../src/features/touch-places/places.ts'
+import { checkTouchContrast } from '../lib/touch-contrast.ts'
 import { ratio, toRgb } from '../lib/contrast.ts'
 import {
   changeFile,
@@ -379,11 +380,11 @@ test('15, the arc: the stick and buttons are see-through rings, the main one lig
         }
       }),
     )
-    const stick = { main: false, fill: 'rgba(0, 0, 0, 0.32)', ring: '2px rgba(255, 255, 255, 0.75)' }
+    const stick = { main: false, fill: 'rgba(0, 0, 0, 0.32)', ring: '2px rgb(255, 255, 255)' }
     const small = { ...stick, knob: '' }
     expect(looks).toEqual([
       { ...stick, knob: '44% rgba(255, 255, 255, 0.55)' },
-      { main: true, fill: 'rgba(255, 255, 255, 0.26)', ring: '3px rgba(255, 255, 255, 0.75)', knob: '' },
+      { main: true, fill: 'rgba(255, 255, 255, 0.26)', ring: '3px rgb(255, 255, 255)', knob: '' },
       small,
       small,
       small,
@@ -700,14 +701,25 @@ test('touch rings and their labels stay readable on white and Paint fits the sma
   )
   try {
     await page.setViewportSize({ width: 1080, height: 810 })
+    await page.clock.install()
     await open(page, example.url, '?touch')
     await screenIs(page, 'play')
     await page.evaluate(async () => {
       await document.fonts.ready
     })
+    // Sample active buttons before the two-second idle fade, even on a slow browser.
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 500)
+    await page.locator('.touch').dispatchEvent('pointerdown', { pointerType: 'touch' })
+    await page.locator('.touch').dispatchEvent('pointerup', { pointerType: 'touch' })
+    await page.clock.runFor(700)
+    await expect(page.locator('.touch')).toHaveCSS('opacity', '1')
     const legend = page.locator('.slide').first().locator('.line')
     await expect(legend.locator('kbd')).toHaveText(['◎', 'Jump', 'Paint', 'S'])
-    await expect(legend.locator('.hint > span')).toHaveText(['Move', 'Jump', 'Paint', 'S · Spellcasting'])
+    await expect(legend.locator('.hint > span')).toHaveText(['Move', 'S · Spellcasting'])
+    await checkTouchContrast(page, 'rgb(255, 255, 255)')
+    await checkTouchContrast(page, 'rgb(156, 138, 106)')
+    await checkTouchContrast(page, 'rgb(16, 24, 32)')
+    await expect(legend.locator('kbd').last()).toHaveAttribute('aria-hidden', 'true')
     const buttons = page.locator('.touch .pad')
     await expect(buttons).toHaveCount(4)
     await expect(buttons.nth(2)).toHaveText('Paint')
@@ -731,10 +743,10 @@ test('touch rings and their labels stay readable on white and Paint fits the sma
     )
     expect(looks[2]!.label!.size).toBeLessThan(looks[1]!.label!.size)
     for (const { edge, label } of looks) {
-      expect(edge).toContain('0px 0px 0px 1px')
+      expect(edge).toContain('0px 0px 0px 2px')
       expect(ratio(onWhite(edge.match(/rgba?\([^)]+\)/)![0]), white)).toBeGreaterThanOrEqual(3)
       if (label) {
-        expect(label.width).toBe('2px')
+        expect(parseFloat(label.width)).toBeGreaterThanOrEqual(4)
         expect(label.order).toMatch(/^stroke/)
         expect(ratio(onWhite(label.stroke), toRgb(label.colour))).toBeGreaterThanOrEqual(4.5)
       }
@@ -784,7 +796,7 @@ test('the saving sign clears Pause and every touch ring by 8 px in a short frame
         Math.hypot(pad.x + radius - disc.x - disc.width / 2, pad.y + radius - disc.y - disc.height / 2) -
         radius -
         disc.width / 2 -
-        1
+        2
       expect(gap).toBeGreaterThanOrEqual(8)
     }
   } finally {
@@ -811,37 +823,110 @@ async function checkTouchChips(page: Page, height: number) {
       expect(gapBetween(one, other), `HUD gap at 640 × ${height}`).toBeGreaterThanOrEqual(8)
 }
 
+for (const [language, textSize, contrast = 0, inset = 0] of [
+  ['en', 0],
+  ['en', 2],
+  ['es', 0],
+  ['es', 2],
+  ['es', 2, 2],
+  ['es', 2, 0, 24],
+] as const)
+  test(`three-digit HUD chips stay apart in short touch frames, ${language}, text ${textSize}, contrast ${contrast}, inset ${inset}`, async ({
+    page,
+    served,
+  }) => {
+    const copy = await framed(served.built, {})
+    try {
+      changeFile(copy.dir, 'screens/hud.json', (file) => ({
+        ...file,
+        items: ['top-left', 'top', 'top-right'].map((where) => ({
+          type: 'text',
+          shows: 'game.seconds',
+          label: where === 'top' ? 'time' : 'stars',
+          where,
+        })),
+      }))
+      await page.addInitScript(
+        (settings) => localStorage.setItem('automata:test-game:settings', JSON.stringify(settings)),
+        { language, languagePicked: true, textSize, contrast },
+      )
+      await page.setViewportSize({ width: 640, height: 360 })
+      await open(page, copy.url)
+      await screenIs(page, 'play')
+      await page.evaluate(async () => {
+        await document.fonts.ready
+      })
+      await expect(page.locator('.hud .chip b')).toHaveText([/^\d{3}$/, /^\d{3}$/, /^\d{3}$/])
+      if (inset) {
+        await page.addStyleTag({ content: `:root { --automata-safe-right: ${inset}px }` })
+        await expect(page.locator('.hud')).toHaveCSS('right', `${inset}px`)
+      }
+      await checkTouchChips(page, 360)
+      await checkTouchChips(page, 212)
+      await checkTouchChips(page, 183)
+    } finally {
+      await copy.close()
+    }
+  })
+
 for (const language of ['en', 'es'])
   for (const textSize of [0, 2])
-    test(`three-digit HUD chips stay apart in short touch frames, ${language}, text ${textSize}`, async ({
+    test(`the touch legend explains every face without clipping, ${language}, text ${textSize}`, async ({
       page,
       served,
     }) => {
-      const copy = await framed(served.built, {})
+      const copy = await framed(
+        served.built,
+        { controlsBanner: true, gpuWarning: false, turnSideways: false },
+        {
+          actions: [
+            move,
+            jump,
+            { ...run, label: 'spellcasting' },
+            { ...run, id: 'paint', label: 'paint', keys: ['KeyP'], pad: ['button:3'] },
+          ],
+        },
+      )
       try {
-        changeFile(copy.dir, 'screens/hud.json', (file) => ({
-          ...file,
-          items: ['top-left', 'top', 'top-right'].map((where) => ({
-            type: 'text',
-            shows: 'game.seconds',
-            label: where === 'top' ? 'time' : 'stars',
-            where,
-          })),
-        }))
         await page.addInitScript(
           (settings) => localStorage.setItem('automata:test-game:settings', JSON.stringify(settings)),
           { language, languagePicked: true, textSize },
         )
-        await page.setViewportSize({ width: 640, height: 360 })
-        await open(page, copy.url)
+        await page.setViewportSize({ width: 360, height: 640 })
+        await open(page, copy.url, '?touch')
         await screenIs(page, 'play')
+        const legend = page.locator('.line.legend')
+        await expect(page.locator('.touch .pad')).toHaveCount(4)
         await page.evaluate(async () => {
           await document.fonts.ready
         })
-        await expect(page.locator('.hud .chip b')).toHaveText([/^\d{3}$/, /^\d{3}$/, /^\d{3}$/])
-        await checkTouchChips(page, 360)
-        await checkTouchChips(page, 212)
-        await checkTouchChips(page, 183)
+        const check = async (width: number, height: number) => {
+          await page.setViewportSize({ width, height })
+          await frames(page, 5)
+          const faces = await page.locator('.touch .pad').evaluateAll((pads) =>
+            pads.map((pad) => {
+              const face = pad.textContent!.trim() || '◎'
+              return face === pad.ariaLabel ? face : `${face} ${pad.ariaLabel}`
+            }),
+          )
+          await expect(legend.locator('.hint')).toHaveText(faces)
+          expect(
+            await legend.evaluate((line) => {
+              const strip = line.closest('section')!.getBoundingClientRect()
+              const box = line.getBoundingClientRect()
+              return (
+                getComputedStyle(line).maskImage === 'none' &&
+                line.scrollWidth <= line.clientWidth &&
+                line.scrollHeight <= line.clientHeight &&
+                box.top >= strip.top &&
+                box.bottom <= strip.bottom
+              )
+            }),
+          ).toBe(true)
+        }
+        await check(360, 640)
+        await check(640, 360)
+        await check(1080, 810)
       } finally {
         await copy.close()
       }

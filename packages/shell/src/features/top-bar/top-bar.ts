@@ -6,7 +6,6 @@
 export type TopBarParts = {
   /** The page part the bar goes at the top of; the game's box sits below it. */
   root: HTMLElement
-  name: string
   /** Where the game's files are read, for "See the code". No link without it. */
   source?: string | undefined
   fullscreen: {
@@ -78,7 +77,6 @@ export function openTopBar(parts: TopBarParts): { height: number } {
   const bar = document.createElement('header')
   bar.className = 'automata-top-bar'
   const title = document.createElement('h1')
-  title.textContent = parts.name
   const actions = document.createElement('div')
   actions.className = 'actions'
   bar.append(title, actions)
@@ -102,6 +100,7 @@ export function openTopBar(parts: TopBarParts): { height: number } {
     element.addEventListener('mousedown', (event) => event.preventDefault())
 
   const draw = (): void => {
+    title.textContent = parts.word('gameName')
     const full = parts.fullscreen.on.get()
     action(fullscreen, full ? icons.leave : icons.fullscreen, parts.word(full ? 'leaveFullscreen' : 'fullscreen'))
     const muted = parts.muted.get()

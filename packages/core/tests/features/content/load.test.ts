@@ -27,6 +27,32 @@ const levelKind = { level: z.looseObject({ goal: z.tuple([z.number(), z.number()
 const loadGame: typeof loadWith = (read, into, options = {}) =>
   loadWith(read, into, { kinds: { ...levelKind, ...options.kinds }, ...options })
 
+test('G47: a game with no screen settings loads both orientations and optional full screen', async () => {
+  const result = await loadGame(reader({ 'automata.json': manifest(), 'content/level.json': level }))
+  expect(result).toMatchObject({ ok: true, value: { manifest: { orientations: 'both', fullscreen: 'optional' } } })
+})
+
+for (const orientations of ['landscape', 'portrait', 'both'])
+  for (const fullscreen of ['required', 'optional'])
+    test(`G47: a game loads ${orientations} and ${fullscreen} full screen`, async () => {
+      const files = { 'automata.json': manifest({ orientations, fullscreen }), 'content/level.json': level }
+      expect(await loadGame(reader(files))).toMatchObject({
+        ok: true,
+        value: { manifest: { orientations, fullscreen } },
+      })
+    })
+
+for (const fields of [
+  { orientations: 'sideways' },
+  { fullscreen: 'always' },
+  { orientations: null },
+  { fullscreen: true },
+])
+  test(`G47: the loader refuses ${JSON.stringify(fields)}`, async () => {
+    const files = { 'automata.json': manifest(fields), 'content/level.json': level }
+    expect(await loadGame(reader(files))).toMatchObject({ ok: false, problems: [{ file: 'automata.json' }] })
+  })
+
 test('a good game loads and its content is found by id', async () => {
   const result = await loadGame(reader({ 'automata.json': manifest(), 'content/level.json': level }))
   expect(result.ok).toBe(true)

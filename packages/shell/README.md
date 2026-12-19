@@ -45,9 +45,13 @@ For a health bar, give the game a `health` message and add this item to its HUD.
 ```
 
 The first change reveals the bar. It stays for two seconds after the last change, or as long as
-health is at or below 25%. The heart becomes a warning triangle at 50% and a filled triangle at
-25%. The shell announces the percentage on appearance and on entering danger. A theme can set
-`good`, `warn` and `bad` under `colours` or in a palette. The flash and death tint use `bad`.
+health is at or below 25%, even after a pause. A new round starts with the bar hidden. The heart
+becomes a warning triangle at 50% and a filled triangle at 25%. The shell announces the percentage
+on appearance and on entering danger.
+
+A theme can set `good`, `warn` and `bad` under `colours` for the Normal palette. Each other palette
+uses its own defaults unless the theme sets its signals under `palettes`. Most contrast always uses
+bright signals on black. The flash and death tint use `bad`.
 
 ## Retry after a loss
 

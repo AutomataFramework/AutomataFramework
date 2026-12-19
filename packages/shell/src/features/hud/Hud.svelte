@@ -59,6 +59,7 @@
         {/snippet}
         {#if item.type === 'bar' && item.temporary}
           <Temporary
+            item={replaying ? undefined : item}
             share={share($values[index] ?? '')}
             name={chipName(item, $values[index] ?? '', $t)}
             children={player}

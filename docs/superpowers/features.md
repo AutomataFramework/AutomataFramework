@@ -47,7 +47,9 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Limit flashes and hold the death tint for game time | `packages/shell/tests/journeys/feel.spec.ts` | "A25: five hits a second light the edge three times, then death rises and clears on game ticks" |
 | Control the active gamepad's motors | `packages/shell/tests/journeys/feel.spec.ts` | "A26: only an active motor shows strength, and Buzz controls scaled dual rumble" |
 | Read why a setting is dimmed in six languages | `packages/shell/tests/journeys/feel.spec.ts` | "A24 and A27: Playing notes stay readable and focusable" |
-| See and hear the temporary health bar | `packages/shell/tests/journeys/feel.spec.ts` | "A28 and A29: a changed bar expires after two seconds, warns at half and stays at a quarter" |
+| Keep notes inside their outlines when resizing | `packages/shell/tests/journeys/feel.spec.ts` | "A27: tablet outlines clear notes after a short layout" |
+| Keep the danger bar visible after resuming | `packages/shell/tests/journeys/feel.spec.ts` | "A28 and A29: a changed bar expires after two seconds, warns at half and stays at a quarter" |
+| Hide unchanged bars at the start of a round | `packages/shell/tests/journeys/feel.spec.ts` | "A28: a bar starting in danger waits for a change in each new round" |
 | Distinguish bar levels in every palette | `packages/shell/tests/features/theme/palettes.test.ts` | "words read, the focus ring shows, the players differ" |
 
 ## Making a game (`create-automata`, `tools`)

@@ -1,7 +1,7 @@
 import type { Events } from '../bus/bus.ts'
 import type { Context } from '@automataframework/core'
 import type { ReadableAtom, WritableAtom } from 'nanostores'
-import type { Credits, Screen } from '../formats/formats.ts'
+import type { Credits, Hud, Screen } from '../formats/formats.ts'
 import type { Look } from '../theme/default.ts'
 import type { SettingName, Settings, TouchPlace } from '../settings/settings.ts'
 import type { Parts } from '../parts/parts.ts'
@@ -65,6 +65,8 @@ export type Host = {
   /** The player picked a language on the Language screen: changes it, and after start-up asks "Keep it?". */
   changeLanguage(code: string): void
   send(event: string): void
+  /** Temporary bars that changed this round, kept while the HUD is unmounted on pause. */
+  changedBars: Set<Hud['items'][number]>
   hasSave: ReadableAtom<boolean>
   languages: string[]
   look: Look

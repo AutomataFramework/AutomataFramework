@@ -22,6 +22,7 @@ import {
 } from '@automataframework/core'
 import { takeCues } from '@automataframework/core/browser'
 import { atom } from 'nanostores'
+import type { Hud } from '../formats/formats.ts'
 import type { ReplayPort } from '../replay/viewer.ts'
 
 /** The inputs the step to `tick` was handed, read from the round's runs. */
@@ -54,17 +55,20 @@ export function keepRounds<GameState>(options: {
   // Whether the last replay ended on the round's own hash; null before it ends.
   let same: boolean | null = null
   const hasReplay = atom(false)
+  const changedBars = new Set<Hud['items'][number]>()
   const at = (next: State<GameState>): void => {
     state.set(next)
     slow = takeSlowMotion(own)
   }
   return {
     hasReplay,
+    changedBars,
     /** The slowest speed the game asked for on its last step, or 1. */
     slow: (): number => slow,
     same: (): boolean | null => same,
     /** Play begins from a whole state (a new game, a retry, the next episode, a load): a new round replaces the last. */
     begin(): void {
+      changedBars.clear()
       slow = 1
       if (!options.on) return
       round = undefined

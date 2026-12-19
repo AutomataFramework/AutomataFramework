@@ -57,12 +57,13 @@ const set = <Value extends object>(
  */
 export function lookOf(theme: Theme | undefined, palette = 0): Look {
   const name = paletteNames[palette] ?? 'normal'
+  const { good: _good, warn: _warn, bad: _bad, ...base } = theme?.colours ?? {}
   const own = name === 'normal' ? theme?.colours : theme?.palettes?.[name]
   const defaults = shellPalettes[name]?.player ?? softLook.colours.player
   return {
     colours: {
       ...softLook.colours,
-      ...set(theme?.colours),
+      ...set(base),
       ...shellPalettes[name],
       ...set(own),
       player: defaults.map((colour, index) => own?.player?.[index] ?? colour),

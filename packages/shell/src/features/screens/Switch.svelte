@@ -15,6 +15,8 @@
   const host = getContext<Host>('host')
   const { t, settings, has } = host
   const note = $derived(rowNote(item, $settings))
+  const pad = $derived(item.setting === 'buzz' ? $has.canRumblePad : $has.pad)
+  const label = $derived($t(item.padLabel && pad ? item.padLabel : item.label))
   const lined = ui.button({ lineUp: true })
 </script>
 
@@ -22,14 +24,12 @@
   class="item switch {lined.button}"
   role="switch"
   aria-describedby={note?.id}
-  aria-label={note ? $t(item.label) : undefined}
+  aria-label={label}
   aria-checked={value}
   use:shape={{ corner: host.look.corners.button }}
   onclick={() => onchange(!value)}
 >
-  <span class:text-muted={note?.muted} class="lbl {lined.label}"
-    >{$t(item.padLabel && (item.setting === 'buzz' ? $has.canRumblePad : $has.pad) ? item.padLabel : item.label)}</span
-  >
+  <span class:text-muted={note?.muted} class="lbl {lined.label}">{label}</span>
   <span class:text-muted={note?.muted} class="sw {ui.switchSide}">
     <span>{$t(value ? 'on' : 'off')}</span>
     <span class:opacity-40={note?.dim} class="track {ui.track}"><span class="knob {ui.knob}"></span></span>

@@ -2,7 +2,10 @@
   let { id, words }: { id: string; words: string } = $props()
 </script>
 
-<span {id} class="row-note flex flex-[1_1_100%] items-start leading-tight gap-4 text-[0.85em] font-normal text-left">
+<span
+  {id}
+  class="row-note flex flex-[1_1_100%] items-start mb-3 leading-tight gap-4 text-[0.85em] font-normal text-left"
+>
   <svg
     aria-hidden="true"
     width="1.05em"

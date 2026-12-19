@@ -32,7 +32,7 @@ export function shape(node: HTMLElement, options: { corner: ShapeSize; curved?: 
     ring.setAttribute('d', shapePath(width, height, px, current.corner.steep, 4, current.curved))
   }
   const watcher = new ResizeObserver(draw)
-  watcher.observe(node)
+  watcher.observe(node, { box: 'border-box' })
   draw()
   return {
     update(next: { corner: ShapeSize; curved?: Curved }): void {

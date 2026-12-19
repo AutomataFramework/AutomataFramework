@@ -141,7 +141,7 @@ test('A26: only an active motor shows strength, and Buzz controls scaled dual ru
   await expect(slider).toHaveAttribute('step', '10')
   const request = { type: 'rumble', strength: 0.5, milliseconds: 200 } as const
   await send(page, request)
-  await page.getByRole('switch', { name: /Controller rumble/ }).click()
+  await page.getByRole('switch', { name: 'Controller rumble', exact: true }).click()
   await expect(slider).toHaveAccessibleDescription('Off while Controller rumble is off')
   await slider.focus()
   await expect(slider).toBeFocused()
@@ -188,6 +188,44 @@ for (const language of six)
       ).toBe(true)
     })
 
+async function checkClearance(page: Page, expected: number) {
+  await frames(page)
+  const gaps = await page.locator('.row-note').evaluateAll((notes) =>
+    notes.map((note) => {
+      const shape = note.closest('.item')!.querySelector('.shape .body')!
+      return shape.getBoundingClientRect().bottom - note.getBoundingClientRect().bottom
+    }),
+  )
+  expect(gaps).toHaveLength(expected)
+  expect(Math.min(...gaps)).toBeGreaterThanOrEqual(8)
+}
+
+for (const language of ['en', 'es'])
+  for (const textSize of [0, 2])
+    test(`A27: tablet outlines clear notes after a short layout in ${language} at size ${textSize}`, async ({
+      page,
+      game,
+    }) => {
+      const short = { width: 640, height: 212 }
+      const tablet = { width: 810, height: 1080 }
+      await page.setViewportSize(short)
+      await padStandIn(page)
+      await start(page, game, { language, textSize, contrast: 1, motion: 2, buzz: false }, 'settings')
+      await page.evaluate(() =>
+        Object.assign(navigator.getGamepads()[0]!, { vibrationActuator: { playEffect: async () => {} } }),
+      )
+      await padPress(page, 13)
+      await page.locator('#slider-rumble-strength').focus()
+      await page.setViewportSize(tablet)
+      await checkClearance(page, 1)
+      await page.setViewportSize(short)
+      await page.evaluate(() => window['__automata'].send('accessibility'))
+      await openSection(page, shellWords(language)['playing']!)
+      await page.locator('#slider-shake-strength').focus()
+      await page.setViewportSize(tablet)
+      await checkClearance(page, 2)
+    })
+
 test('A28 and A29: a changed bar expires after two seconds, warns at half and stays at a quarter', async ({
   page,
   served,
@@ -208,6 +246,13 @@ test('A28 and A29: a changed bar expires after two seconds, warns at half and st
       }, value)
       await page.clock.runFor(50)
     }
+    const pauseAndResume = async () => {
+      await page.evaluate(() => window['__automata'].send('pause'))
+      await expect(page.locator('.hud')).toHaveCount(0)
+      await page.evaluate(() => window['__automata'].send('resume'))
+      await expect(page.locator('.hud')).toBeVisible()
+    }
+    await pauseAndResume()
     await expect(bar).toHaveCount(0)
     await health(80)
     await expect(bar).toHaveClass(/good/)
@@ -228,8 +273,35 @@ test('A28 and A29: a changed bar expires after two seconds, warns at half and st
     await expect(bar.locator('i')).toHaveCSS('background-color', 'rgb(209, 36, 47)')
     await expect(bar.locator('.body')).toHaveCSS('stroke-width', '2.5px')
     await expect(page.locator('.hud [role=status]')).toHaveText('Health: 25%')
+    await pauseAndResume()
+    await expect(bar).toHaveClass(/bad/)
     await page.clock.fastForward(2200)
     await expect(bar).toBeVisible()
+  } finally {
+    await copy.close()
+  }
+})
+
+test('A28: a bar starting in danger waits for a change in each new round', async ({ page, served }) => {
+  const copy = await ownCopy(served.built)
+  try {
+    changeFile(copy.dir, 'screens/hud.json', (file) => ({
+      ...file,
+      items: [{ type: 'bar', temporary: true, shows: 'game.health', of: 400, label: 'Health', where: 'top-left' }],
+    }))
+    await start(page, copy.url, { motion: 2 })
+    const bar = page.getByRole('meter')
+    await expect(bar).toHaveCount(0)
+    await page.evaluate(() => {
+      Object.assign(window, { testHealth: 50 })
+    })
+    await expect(bar).toHaveClass(/bad/)
+    await page.evaluate(() => window['__automata'].send('win'))
+    await screenIs(page, 'win')
+    await page.evaluate(() => window['__automata'].send('new-game'))
+    await screenIs(page, 'play')
+    await expect(page.locator('.hud')).toBeVisible()
+    await expect(bar).toHaveCount(0)
   } finally {
     await copy.close()
   }

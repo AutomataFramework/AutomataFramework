@@ -2,10 +2,21 @@
   import { getContext, untrack, type Snippet } from 'svelte'
   import { fade } from 'svelte/transition'
   import { shape } from '../theme/shape.ts'
+  import type { Hud } from '../formats/formats.ts'
   import type { Host } from '../host/host.ts'
 
-  let { share, name, children }: { share: number; name: string; children: Snippet } = $props()
-  const { settings, t, access, look } = getContext<Host>('host')
+  let {
+    item,
+    share,
+    name,
+    children,
+  }: {
+    item: Hud['items'][number] | undefined
+    share: number
+    name: string
+    children: Snippet
+  } = $props()
+  const { settings, t, access, look, changedBars } = getContext<Host>('host')
   const level = $derived(share > 0.5 ? 'good' : share > 0.25 ? 'warn' : 'bad')
   const duration = $derived($settings.motion ? 0 : 200)
   let visible = $state(false)
@@ -14,7 +25,11 @@
   $effect(() => {
     const before = previous
     previous = share
-    if (before === undefined) return
+    if (before === undefined) {
+      visible = !!item && changedBars.has(item) && share <= 0.25
+      return
+    }
+    if (item) changedBars.add(item)
     if (!untrack(() => visible) || (before > 0.25 && share <= 0.25)) {
       announcement = untrack(() => $t('barAt', { name, percent: Math.round(share * 100) }))
       access.say(announcement)

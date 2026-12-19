@@ -200,9 +200,13 @@ test('A29: a theme can override one signal or give a palette its own', () => {
     format: 1 as const,
     id: 'theme',
     kind: 'theme' as const,
-    colours: { good: '#abcdef' },
+    colours: { good: '#abcdef', bad: '#445566' },
     palettes: { red: { good: '#123456', warn: '#999999' } },
   }
-  expect(signals(lookOf(theme).colours, 0, 2)).toEqual({ good: '#abcdef', warn: '#ffea00', bad: '#ff2d55' })
-  expect(signals(lookOf(theme, 1).colours, 1, 0)).toEqual({ good: '#123456', warn: '#999999', bad: '#5e0b2b' })
+  const at = (palette: number, level: number) => signals(lookOf(theme, palette).colours, palette, level)
+  expect(at(0, 1)).toEqual({ good: '#abcdef', warn: '#8c5e00', bad: '#445566' })
+  expect(at(0, 2)).toEqual({ good: '#3ddc84', warn: '#ffea00', bad: '#ff2d55' })
+  expect(at(1, 2)).toEqual({ good: '#5cc8ff', warn: '#ffea00', bad: '#ff2d55' })
+  expect(at(2, 0)).toEqual({ good: '#0a6fd6', warn: '#8c5e00', bad: '#5e0b2b' })
+  expect(at(1, 0)).toEqual({ good: '#123456', warn: '#999999', bad: '#5e0b2b' })
 })

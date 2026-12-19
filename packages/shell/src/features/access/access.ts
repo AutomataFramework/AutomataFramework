@@ -13,6 +13,7 @@ export type Caption = { id: number; words: string; side: CueSide | undefined }
 
 /** What the screens see of the Accessibility parts. */
 export type Access = {
+  say(words: string): void
   /** The presets that are on. */
   presets: ReadableAtom<PresetName[]>
   setPreset(name: PresetName, on: boolean): void
@@ -113,6 +114,7 @@ export function createAccess(parts: {
   requestAnimationFrame(frame)
 
   return {
+    say: narrator.say,
     presets: computed(settings.store, (all) => all.presets),
     setPreset(name, on): void {
       const changes = presetChanges(name, on, {

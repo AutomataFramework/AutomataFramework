@@ -20,7 +20,7 @@ import {
 import { browserStore } from '@automataframework/core/browser'
 import { frameStats, openStage2D } from '@automataframework/2d'
 import { mount, unmount } from 'svelte'
-import { atom } from 'nanostores'
+import { atom, computed } from 'nanostores'
 import * as shellMessages from '../../../compiled/messages.js'
 import { type Events, createEvents } from '../bus/bus.ts'
 import { wantsDebug } from '../debug/debug.ts'
@@ -60,6 +60,7 @@ import { followBack } from '../page/back.ts'
 import { layoutsBindings } from '../controls-screen/layouts.ts'
 import { watchDevice } from '../device/device.ts'
 import { bannerHolder, openControlsBanner } from '../strip/strip.ts'
+import { rumblePad } from '../rumble/pad.ts'
 import { createPadReader } from '../remap/pad.ts'
 import { createSaveFiles } from '../saves-screen/files.ts'
 import { createSavingSign } from '../saves-screen/sign.ts'
@@ -383,6 +384,8 @@ async function begin<GameState>(
     touchScreen: 'ontouchstart' in window || globalThis.navigator.maxTouchPoints > 0,
     ignore: onStrip,
   })
+  if (page.buzz !== false)
+    setup.events.on('feedback', (items) => rumblePad(currentDevice.activePad(), items, settings.all()))
   function menuPads(): (Gamepad | null)[] {
     const pad = local?.seats[local.selected.get()]?.pad
     return pad === undefined || !capture.capturing.get() ? pads() : pads().filter((one) => one?.index === pad)
@@ -429,8 +432,8 @@ async function begin<GameState>(
     speed: () => (online?.play.state ? 1 : setup.api.speed()),
     drawn: () => {
       setup.api.ready = true
-      sound.frame()
       currentDevice.poll()
+      sound.frame()
     },
   })
   const access = createAccess({
@@ -452,6 +455,7 @@ async function begin<GameState>(
     keeper: languages,
     events: setup.events,
     look,
+    picture: stage.canvas,
     lookAt: (palette) => languages.look(lookOf(theme, palette)),
     readableFont,
     languages: manifest.languages,
@@ -463,7 +467,8 @@ async function begin<GameState>(
     navigator,
     capture,
     touch,
-    has: currentDevice.has,
+    has:
+      page.buzz === false ? computed(currentDevice.has, (has) => ({ ...has, canRumblePad: false })) : currentDevice.has,
     touchStick: controls?.touchStick ?? 'fixed',
     layouts: controls?.layouts ?? [],
     layoutBindings: (id) => layoutsBindings(controls, id) ?? settings.defaultBindings(),

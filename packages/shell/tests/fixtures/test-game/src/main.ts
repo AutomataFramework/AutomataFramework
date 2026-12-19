@@ -42,6 +42,8 @@ const { events: ownEvents } = startGame(withThings(game, location.search), {
   ...(strip ? { strip } : {}),
 })
 
+if (new URLSearchParams(location.search).has('feedback')) Object.assign(globalThis, { ownEvents })
+
 // A journey's stand-in pop-up (`standInPopup` in the fixture): its words in the page's language, said once on this
 // game's own events, as the first screen after start-up shows.
 const standIn = (globalThis as { standInPopup?: Record<string, string> }).standInPopup

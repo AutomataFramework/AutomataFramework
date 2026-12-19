@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test } from 'bun:test'
 import { playerDefaults } from '../../../../tools/src/features/check/contrast.ts'
 import { lookOf, playerColours, showPlayers } from '../../../src/features/theme/default.ts'
+import { signals } from '../../../src/features/signal-colours/signals.ts'
 import { paletteCount } from '../../../src/features/player-chip/palettes.ts'
 
 type Rgb = [number, number, number]
@@ -127,6 +128,14 @@ for (const palette of palettes)
       expect(pair('buttonWords', 'button')).toBeGreaterThanOrEqual(4.5)
       expect(pair('primaryWords', 'primary')).toBeGreaterThanOrEqual(4.5)
       expect(pair('focus', 'page')).toBeGreaterThanOrEqual(3)
+      const inks = Object.values(signals(own, palette, level)).map(rgbOf)
+      for (const ink of inks) expect(contrast(ink, rgbOf(colours['page'] ?? ''))).toBeGreaterThanOrEqual(3)
+      for (const [index, ink] of inks.entries())
+        for (const other of inks.slice(index + 1)) {
+          const a = seenWith(palette, ink)
+          const b = seenWith(palette, other)
+          expect(contrast(a, b) >= 3 || deltaE(a, b) >= 40).toBe(true)
+        }
       const [first = '', second = ''] = own.player
       const [one, two] = [rgbOf(first), rgbOf(second)].map((colour) => seenWith(palette, colour)) as [Rgb, Rgb]
       expect(contrast(one, two) >= 3 || deltaE(one, two) >= 40).toBe(true)
@@ -184,4 +193,16 @@ test('L9: four marks and game colours clear the page, button and unchanged held 
 test('short custom marks preserve the third and fourth shapes without wrapping', () => {
   const look = lookOf({ format: 1, id: 'theme', kind: 'theme', playerMarks: ['star', 'circle'] })
   expect(look.playerMarks).toEqual(['star', 'circle', 'triangle', 'diamond'])
+})
+
+test('A29: a theme can override one signal or give a palette its own', () => {
+  const theme = {
+    format: 1 as const,
+    id: 'theme',
+    kind: 'theme' as const,
+    colours: { good: '#abcdef' },
+    palettes: { red: { good: '#123456', warn: '#999999' } },
+  }
+  expect(signals(lookOf(theme).colours, 0, 2)).toEqual({ good: '#abcdef', warn: '#ffea00', bad: '#ff2d55' })
+  expect(signals(lookOf(theme, 1).colours, 1, 0)).toEqual({ good: '#123456', warn: '#999999', bad: '#5e0b2b' })
 })

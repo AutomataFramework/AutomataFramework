@@ -42,6 +42,13 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Resume a sequence and restart after an interruption | `packages/core/tests/features/brains/brains.test.ts` | "A21: a sequence resumes its running child and restarts from the root after a switch" |
 | Replay two townsfolk for 600 ticks | `packages/core/tests/features/brains/brains.test.ts` | "A21: two townsfolk replay 600 ticks and resume a saved wait with the same hash" |
 | Play only the longest phone buzz in a visible frame with Buzz on | `packages/shell/tests/features/rumble/phone.test.ts` | "A22: the phone plays the longest buzz once and drops hidden and disabled requests" |
+| Keep the HUD and touch controls still during a hit | `packages/shell/tests/journeys/feel.spec.ts` | "moves only the canvas by" |
+| Lower shake, flash and the death tint | `packages/shell/tests/features/feel/feel.test.ts` | "A24: Less halves movement and light, None removes them, Hit flash controls only light" |
+| Limit flashes and hold the death tint for game time | `packages/shell/tests/journeys/feel.spec.ts` | "A25: five hits a second light the edge three times, then death rises and clears on game ticks" |
+| Control the active gamepad's motors | `packages/shell/tests/journeys/feel.spec.ts` | "A26: only an active motor shows strength, and Buzz controls scaled dual rumble" |
+| Read why a setting is dimmed in six languages | `packages/shell/tests/journeys/feel.spec.ts` | "A24 and A27: Playing notes stay readable and focusable" |
+| See and hear the temporary health bar | `packages/shell/tests/journeys/feel.spec.ts` | "A28 and A29: a changed bar expires after two seconds, warns at half and stays at a quarter" |
+| Distinguish bar levels in every palette | `packages/shell/tests/features/theme/palettes.test.ts` | "words read, the focus ring shows, the players differ" |
 
 ## Making a game (`create-automata`, `tools`)
 

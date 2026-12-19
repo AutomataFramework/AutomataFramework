@@ -78,6 +78,7 @@ export function makeHost(parts: {
   fullscreen: Host['fullscreen']
   sideways: Host['sideways']
   sharpScreen: boolean
+  picture: HTMLElement
   canBuzz: boolean
   /** The controls file's `touchStick`: a stick that stays put (`fixed`, when it says nothing) or comes to the thumb. */
   touchStick?: Host['touchStick'] | undefined
@@ -217,6 +218,8 @@ export function makeHost(parts: {
     fullscreen: parts.fullscreen,
     sideways: parts.sideways,
     sharpScreen: parts.sharpScreen,
+    events: parts.events,
+    picture: parts.picture,
     canBuzz: parts.canBuzz,
     replay: parts.viewer,
     hasReplay: parts.session.hasReplay,

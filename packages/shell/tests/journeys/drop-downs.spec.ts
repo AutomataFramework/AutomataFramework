@@ -74,7 +74,7 @@ test('18: by touch or click, a heading opens its rows and closes any other; Back
   const speed = page.getByRole('slider', { name: 'Game speed' })
   await expect(speed).toHaveAttribute('min', '50')
   await expect(speed).toHaveAttribute('step', '10')
-  await expect(page.locator('.automata-shell .slider .out')).toHaveText('100%')
+  await expect(page.locator('.slider').filter({ has: speed }).locator('.out')).toHaveText('100%')
   // Again on the open one closes it; again opens it.
   await heading(page, 'Playing').click()
   await expect(headings(page).locator('xpath=self::*[@data-fold="open"]')).toHaveCount(0)

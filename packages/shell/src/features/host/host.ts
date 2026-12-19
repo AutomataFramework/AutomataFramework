@@ -1,3 +1,4 @@
+import type { Events } from '../bus/bus.ts'
 import type { Context } from '@automataframework/core'
 import type { ReadableAtom, WritableAtom } from 'nanostores'
 import type { Credits, Screen } from '../formats/formats.ts'
@@ -157,6 +158,8 @@ export type Host = {
   sideways: { asking: ReadableAtom<boolean>; playUpright(): void }
   /** The screen has more than one pixel per point, so the Graphics levels draw differently and its row shows. */
   sharpScreen: boolean
+  picture: HTMLElement
+  events: Events
   /** The page lets the game buzz and the device can: a phone or tablet whose browser can vibrate it. */
   canBuzz: boolean
   /** The replay's viewer: what its bar reads, and the one table of commands the bar, keys and pad call. */

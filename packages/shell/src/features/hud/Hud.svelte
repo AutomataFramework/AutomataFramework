@@ -7,6 +7,7 @@
   import type { Host } from '../host/host.ts'
   import { spaceSlots } from './slots.ts'
   import PlayerChip from '../player-chip/PlayerChip.svelte'
+  import Temporary from '../hud-bar/Temporary.svelte'
   import HudBar from '../hud-bar/HudBar.svelte'
   import Picture from '../hud-count/Picture.svelte'
   import { chipName, chipText } from './chip.ts'
@@ -45,15 +46,7 @@
   {#each places as where (where)}
     <div class="slot {where}">
       {#each at(where) as { item, index } (index)}
-        <span
-          class="chip {item.type}"
-          role={item.type === 'bar' ? 'meter' : item.type === 'icon' || item.type === 'count' ? 'img' : undefined}
-          aria-label={chipName(item, $values[index] ?? '', $t)}
-          aria-valuenow={item.type === 'bar' ? share($values[index] ?? '') : undefined}
-          aria-valuemin={item.type === 'bar' ? 0 : undefined}
-          aria-valuemax={item.type === 'bar' ? 1 : undefined}
-          use:shape={{ corner: host.look.corners.small }}
-        >
+        {#snippet player()}
           {#if item.player !== undefined}
             <PlayerChip
               shape={host.look.playerMarks[item.player] ?? 'circle'}
@@ -63,21 +56,43 @@
               player={item.player}
             />
           {/if}
-          {#if item.type === 'bar'}
-            <HudBar share={share($values[index] ?? '')} player={item.player} />
-          {:else if item.type === 'text'}
-            <span>{$t(item.label)}</span> <b>{chipText(item, $values[index] ?? '', $settings.language)}</b>
-          {:else if item.type === 'count'}
-            {@const look = countLook(countOf($values[index] ?? ''))}
-            {#if 'number' in look}<Picture icon={item.icon} filled={look.picture === 'filled'} /><b>{look.number}</b>
-            {:else}{#each { length: look.filled }, at (at)}<Picture
-                  icon={item.icon}
-                  filled
-                />{/each}{#each { length: look.empty }, at (at)}<Picture icon={item.icon} filled={false} />{/each}{/if}
-          {:else}
-            <b>{$values[index] ?? ''}</b>
-          {/if}
-        </span>
+        {/snippet}
+        {#if item.type === 'bar' && item.temporary}
+          <Temporary
+            share={share($values[index] ?? '')}
+            name={chipName(item, $values[index] ?? '', $t)}
+            children={player}
+          />
+        {:else}
+          <span
+            class="chip {item.type}"
+            role={item.type === 'bar' ? 'meter' : item.type === 'icon' || item.type === 'count' ? 'img' : undefined}
+            aria-label={chipName(item, $values[index] ?? '', $t)}
+            aria-valuenow={item.type === 'bar' ? share($values[index] ?? '') : undefined}
+            aria-valuemin={item.type === 'bar' ? 0 : undefined}
+            aria-valuemax={item.type === 'bar' ? 1 : undefined}
+            use:shape={{ corner: host.look.corners.small }}
+          >
+            {@render player()}
+            {#if item.type === 'bar'}
+              <HudBar share={share($values[index] ?? '')} player={item.player} />
+            {:else if item.type === 'text'}
+              <span>{$t(item.label)}</span> <b>{chipText(item, $values[index] ?? '', $settings.language)}</b>
+            {:else if item.type === 'count'}
+              {@const look = countLook(countOf($values[index] ?? ''))}
+              {#if 'number' in look}<Picture icon={item.icon} filled={look.picture === 'filled'} /><b>{look.number}</b>
+              {:else}{#each { length: look.filled }, at (at)}<Picture
+                    icon={item.icon}
+                    filled
+                  />{/each}{#each { length: look.empty }, at (at)}<Picture
+                    icon={item.icon}
+                    filled={false}
+                  />{/each}{/if}
+            {:else}
+              <b>{$values[index] ?? ''}</b>
+            {/if}
+          </span>
+        {/if}
       {/each}
     </div>
   {/each}

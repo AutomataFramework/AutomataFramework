@@ -144,3 +144,13 @@ test('the health trait saves the same four fields as player health', () => {
   state.world.spawn(health(life.health))
   expect(snapshot(state.world)).toEqual([{ health: { now: 3, most: 4, safeUntil: 67, healAt: 187 } }])
 })
+
+test.each([0, -1, 0.5])('invalid amount %s fails even during safety and death', (amount) => {
+  const life = start()
+  hurt({ tick: 0 }, life, 1)
+  expect(() => hurt({ tick: 1 }, life, amount)).toThrow(RangeError)
+  expect(() => heal(life, amount)).toThrow(RangeError)
+  kill({ tick: 1 }, life)
+  expect(() => hurt({ tick: 2 }, life, amount)).toThrow(RangeError)
+  expect(() => heal(life, amount)).toThrow(RangeError)
+})

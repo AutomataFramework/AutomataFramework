@@ -14,6 +14,23 @@ Screen files can name `shakeStrength` (0–200%), `rumbleStrength` (0–100%) an
 The optional bar, text, credits, switch, flow and palette fields for step 14 are accepted by the file
 formats. Existing games keep their menus and appearance.
 
+## Retry after a loss
+
+Retry loads the Autosave written in this playthrough. Until the first Autosave, it uses the slot
+the player loaded. Starting a new game clears that choice, so an older run's Autosave stays out
+of the new game. If there is no readable retry point, Retry starts over. Online matches have no saves.
+
+Use the optional `Game.retry` hook to carry progress from the lost run. The shell starts a new
+round after the hook and writes the updated Autosave. The lost state has its own store and world
+during the hook. Copy the values you need before the hook returns.
+
+```ts
+retry(restored, lost) {
+  keepDeaths(restored.game.life, lost.game.life)
+  return restored
+}
+```
+
 ## Local multiplayer
 
 Set `players` in the flow to `{ "least": 2, "most": 4 }` for two to four players. Point New game at a

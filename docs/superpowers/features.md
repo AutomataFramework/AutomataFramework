@@ -25,6 +25,14 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Recover health between hits | `packages/core/tests/features/life/life.test.ts` | "A9: healing waits 180 ticks after each hit and adds one every 60 ticks up to full" |
 | Respawn with full health | `packages/core/tests/features/life/life.test.ts` | "A10: a fatal hit counts once and respawns once after 150 ticks with safety" |
 | Resume a death countdown from a save | `packages/core/tests/features/life/life.test.ts` | "A10: a save during death and a replay give the same respawn tick" |
+| Queue a respawn during a door fade | `packages/core/tests/features/levels/levels.test.ts` | "A11: swap at +21, finish at +42 and run urgent changes first in request order" |
+| Wait a second before using another door | `packages/core/tests/features/levels/levels.test.ts` | "A12: a door stays shut through the fade and until doneAt plus 60" |
+| Save a checkpoint and a completed level change | `packages/shell/tests/features/play/session.test.ts` | "A13: Use saves the lamp immediately, a door saves at completion and a dead player cannot autosave" |
+| Replay a death without reading a save | `packages/core/tests/features/levels/levels.test.ts` | "A14: a door, checkpoint, death and urgent respawn replay with empty saves" |
+| Retry twice by touch, keys and gamepad | `packages/shell/tests/journeys/saves.spec.ts` | "Try again keeps the star and saves each loss at the checkpoint" |
+| Retry from a manually loaded game | `packages/shell/tests/features/play/session.test.ts` | "A15: Retry falls back to the loaded slot, then uses its own Autosave and forgets it on New game" |
+| Read signs once or on every visit | `packages/core/tests/features/levels/levels.test.ts` | "A16: a once sign survives save and load and an always sign repeats only on reentry" |
+| Check linked doors | `packages/tools/tests/features/check/places.test.ts` | "check follows door links between rooms and points to the bad destination or arrival" |
 | Choose a branch and finish without a side goal | `packages/core/tests/features/goals/goals.test.ts` | "A17: completing a branch closes its rival and the optional goal cannot block the final goal" |
 | Load a saved goal chain | `packages/core/tests/features/goals/goals.test.ts` | "A18: goals completed by rules retain their statuses and hash through a mid-chain save and replay" |
 | Find a cycle in goal prerequisites | `packages/tools/tests/features/check/town.test.ts` | "A18: check names the goal, file, line and fix for a cycle through needsAny and needs" |

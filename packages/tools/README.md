@@ -13,6 +13,11 @@ It checks action names and parameters under the reserved prefixes `life.`, `leve
 `signs.`, `paths.` and `brains.`. It also checks destination doors, goal ids and sign messages
 against the game's files. Choose another prefix for custom actions that only your game knows.
 
+List each `places` file under `content`. Include `doors`, `checkpoints` and `signs`, using empty
+arrays where needed. The checker flags repeated ids across all three lists, missing positions,
+unknown destination levels or arrival doors and missing sign messages. Each problem names
+the file, line and a fix.
+
 List `goals` and `brain` files under `content`. Both kinds belong to Core. In a `goals` file,
 `automata check` checks message keys, unique ids, references in `needs`, `needsAny` and `closes`,
 and the limit of one final goal. For a dependency cycle it points to the reference that completes the loop.

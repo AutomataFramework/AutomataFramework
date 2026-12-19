@@ -274,6 +274,41 @@ Before adding rules, call `registerLifeActions(rules, read)`. The `read` functio
 and returns the current player's `Life`. The custom actions `life.hurt` and `life.heal` take a positive
 whole `amount`. The action `life.kill` takes no parameters.
 
+## Levels, checkpoints and signs
+
+List one `places` file per level under `content` in `automata.json`. Use a different id for each place
+in the file. Each door names a destination file and the door where the player arrives.
+
+```json
+{
+  "format": 1,
+  "kind": "places",
+  "id": "yard",
+  "doors": [{ "id": "east", "position2D": { "x": 600, "y": 180 }, "to": "hall", "arrive": "west" }],
+  "checkpoints": [{ "id": "lamp", "position2D": { "x": 320, "y": 180 } }],
+  "signs": [{ "id": "welcome", "position2D": { "x": 120, "y": 180 }, "words": "hello", "repeat": "once" }]
+}
+```
+
+Keep `createLevels('yard')` in `state.game.levels`. Call `addPlaces(state.world, file)` to spawn each
+`door`, `savePoint` and `sign` with its `position2D`. On Use, call `useDoor(state, levels, doorData)`
+or `reachCheckpoint(life, levels, position2D)`. A checkpoint copies the current level and position
+to `life.respawn` and marks the step for Autosave.
+
+Call `updateLevels(state, levels)` once a tick. It starts a fade and returns the change at tick +21.
+Replace the old level's things then. While `levelBusy(levels)` is true, skip movement and Use.
+The fade ends at +42 and marks an Autosave if the player is alive. Doors reopen 60 ticks later.
+When `updateLife` returns `'respawn'`, queue the saved position with
+`requestLevel(levels, { to: life.respawn.level, position2D: life.respawn.position2D, reason: 'respawn', urgent: true })`.
+An urgent change waits for the active fade and goes ahead of ordinary requests.
+
+Keep `createSigns()` per level. Call `updateSigns(state, signs, position2D, file.signs)` each tick,
+passing an empty list on departure. A sign emits feedback for 180 ticks on entry within its
+`reach` (48 pixels by default). Use `"once"` for the first visit or `"always"` for every entry.
+Register `registerLevelActions(rules, read)` before adding rules. Return `{ life, levels, position2D }`
+from `read(event)`. The actions are `levels.change` with `to` and `arrive`, `levels.checkpoint`
+without parameters and `signs.show` with `words` and optional `ticks`.
+
 ## Goal chains
 
 List a `goals` file under `content` in `automata.json`. Give each goal an `id` and a `words` message key.

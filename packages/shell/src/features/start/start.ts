@@ -355,6 +355,7 @@ async function begin<GameState>(
     read: readBlob,
     arrived: (path) => loading.done(path),
     canBuzz: page.buzz !== false,
+    feedback: (items) => setup.events.emit('feedback', items),
     popup: (word, player) => parts.say(word, undefined, undefined, player),
   })
   setup.api.gain = sound.gain

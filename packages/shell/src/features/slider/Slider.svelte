@@ -16,6 +16,7 @@
   const input = $derived(`slider-${item.id}`)
   // Each slider's lowest value and step from the table (0 to 100 in fives when it has no line there).
   const range = $derived(sliderRanges[item.setting] ?? { lowest: 0, step: 5 })
+  const highest = $derived(range.highest ?? 100)
   const lowest = $derived(range.lowest)
 </script>
 
@@ -27,17 +28,17 @@
     type="range"
     class={ui.range}
     min={lowest}
-    max="100"
+    max={highest}
     step={range.step}
     {value}
     aria-label={$t(item.label)}
-    style:--p="{((value - lowest) / (100 - lowest)) * 100}%"
+    style:--p="{((value - lowest) / (highest - lowest)) * 100}%"
     onpointerdown={(e) => {
       // A tap on the track sets the value there (the 28 px thumb's middle runs from 14 px in to 14 px from the end), in every browser (Safari's own slider only moves by its thumb).
       if (e.pointerType !== 'touch') return
       const r = e.currentTarget.getBoundingClientRect()
       const share = clamp((e.clientX - r.left - 14) / (r.width - 28))
-      onchange(lowest + Math.round((share * (100 - lowest)) / range.step) * range.step)
+      onchange(lowest + Math.round((share * (highest - lowest)) / range.step) * range.step)
     }}
     oninput={(e) => onchange(Number(e.currentTarget.value))}
   />

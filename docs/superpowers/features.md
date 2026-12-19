@@ -6,6 +6,22 @@ test that is not in its file. A new journey gets a row in the pull request that 
 
 Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnpm test`.
 
+## Game pieces
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| Drain feedback once without changing replay hashes | `packages/core/tests/features/haptics/feedback.test.ts` | "A1: a step hands over feedback once and replays to the same hash without it" |
+| Correct an online tick twice without repeating a shake | `packages/core/tests/features/rollback/effects.test.ts` | "A2: two corrections simulate tick 3 three times and present its single shake once" |
+| Replay effects without vibration or feedback on seek | `packages/shell/tests/features/round/feedback.test.ts` | "A3: replay keeps visual feedback, drops rumble and stays silent on seeks and close" |
+| Drop requests on hidden pages | `packages/shell/tests/features/round/feedback.test.ts` | "the frame sends feedback to bus listeners once and discards hidden requests" |
+| Request rumble from a rule | `packages/core/tests/features/rules/manager.test.ts` | "A4: a rumble rule fires once from code and JSON with the same hash" |
+| Check a rumble rule before play | `packages/tools/tests/features/check/rules.test.ts` | "A4: check points to rumble strength and gives its limit and fix" |
+| Find mistakes in framework actions | `packages/tools/tests/features/check/rules.test.ts` | "A5: check names a misspelt action, a bad destination and a missing door with the line and fix" |
+| Check conditions without firing a rule | `packages/core/tests/features/rules/manager.test.ts` | "A5: registered params reject the whole batch before firing and test only reads conditions" |
+| Offer a faced target first | `packages/core/tests/features/reach/reach.test.ts` | "A6: facing includes 45 degrees, then distance and lower id decide" |
+| Keep a target steady | `packages/core/tests/features/reach/reach.test.ts` | "A6: walking between targets holds for 12 ticks unless the choice leaves reach" |
+| Pull a nearby pickup into reach | `packages/core/tests/features/reach/reach.test.ts` | "A7: a pickup is taken on the same tick in play, replay and after loading mid-pull" |
+
 ## Making a game (`create-automata`, `tools`)
 
 | Journey | Test file | Test |

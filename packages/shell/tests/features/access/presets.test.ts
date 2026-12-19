@@ -37,6 +37,9 @@ const start: Settings = {
   layout: '',
   touchOpacity: 100,
   gameSpeed: 100,
+  shakeStrength: 100,
+  hitFlash: true,
+  rumbleStrength: 100,
 }
 const places = [
   { from: 'left' as const, across: 76, up: 76, size: 1 },

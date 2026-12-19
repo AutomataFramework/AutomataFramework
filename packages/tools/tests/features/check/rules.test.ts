@@ -34,3 +34,71 @@ test('check accepts a rules file in content and identifies both files when a rul
     said: 'public/content/gate.json, line 7: The rule id "gate" is already used in public/content/garden.json. Give each rule its own id.',
   })
 })
+
+function checkAction(action: unknown, listed = false) {
+  const dir = templateGame()
+  // oxlint-disable-next-line no-thenable -- a rule’s "then" is an action list, never a function
+  addFile(dir, 'garden', { then: [action] })
+  if (listed) {
+    const path = join(dir, 'public/automata.json')
+    const manifest = JSON.parse(readFileSync(path, 'utf8')) as { content: unknown[]; kinds: unknown[] }
+    for (const file of [
+      { kind: 'places', id: 'yard', doors: [{ id: 'gate' }] },
+      { kind: 'goals', id: 'jobs', goals: [{ id: 'visit' }] },
+    ]) {
+      const { id, kind } = file
+      manifest.kinds.push({ kind, path: `content/kinds/${kind}.json` })
+      manifest.content.push({ id, kind, path: `content/${id}.json` })
+      writeFileSync(join(dir, `public/content/kinds/${kind}.json`), JSON.stringify({ type: 'object' }))
+      writeFileSync(join(dir, `public/content/${id}.json`), JSON.stringify({ format: 1, ...file }))
+    }
+    writeFileSync(path, JSON.stringify(manifest))
+  }
+  return cli(dir, ['check'])
+}
+
+test('A4: check points to rumble strength and gives its limit and fix', async () => {
+  expect(await checkAction({ type: 'rumble', strength: 2 })).toEqual({
+    code: 1,
+    said: 'public/content/garden.json, line 13: "strength" is 2, but the most it can be is 1. Make it 1 or less.',
+  })
+  expect((await checkAction({ type: 'rumble', strength: 1, miliseconds: 500 })).said).toContain(
+    'public/content/garden.json, line 14: "miliseconds"',
+  )
+  expect((await checkAction({ type: 'rumble', strength: 0.5 })).code).toBe(0)
+})
+
+const custom = (name: string, params: unknown) => checkAction({ type: 'custom', name, params }, true)
+
+test('A5: check names a misspelt action, a bad destination and a missing door with the line and fix', async () => {
+  expect(await custom('life.hrut', {})).toEqual({
+    code: 1,
+    said: 'public/content/garden.json, line 13: Unknown framework action "life.hrut". Did you mean "life.hurt"?',
+  })
+  expect(await custom('levels.change', { to: 'yadr', arrive: 'gate' })).toEqual({
+    code: 1,
+    said: 'public/content/garden.json, line 15: No places file named "yadr" is listed. Set "to" to the id of a listed places file.',
+  })
+  expect(await custom('levels.change', { to: 'yard', arrive: 'porch' })).toEqual({
+    code: 1,
+    said: 'public/content/garden.json, line 16: "yard" has no door "porch". Set "arrive" to a door id in public/content/yard.json.',
+  })
+  expect(await custom('life.hurt', { amount: 0 })).toEqual({
+    code: 1,
+    said: 'public/content/garden.json, line 15: "life.hurt" needs "amount". Set "amount" to a whole number of 1 or more.',
+  })
+  expect((await custom('levels.change', { to: 'yard', arrive: 'gate' })).code).toBe(0)
+  expect((await custom('goals.complete', { id: 'visit' })).code).toBe(0)
+  expect((await custom('goals.complete', { id: 'absent' })).said).toContain('line 15: No goal named "absent"')
+  expect((await custom('signs.show', { words: 'absent' })).said).toContain('line 15: It names the word "absent"')
+  expect((await custom('garden.grow', { words: 'absent', amount: -1 })).code).toBe(0)
+})
+
+test.each(['life', 'levels', 'signs', 'goals', 'paths', 'brains'])(
+  'check reserves %s. for framework actions',
+  async (prefix) => {
+    expect((await checkAction({ type: 'custom', name: prefix + '.unknown' })).said).toContain(
+      'line 13: Unknown framework action',
+    )
+  },
+)

@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test'
+import { z } from 'zod'
 import {
   type Game,
   type Rule,
@@ -13,6 +14,9 @@ import {
   createRuleMemory,
   createSaves,
   firedRules,
+  frameworkActionParams,
+  rulesSchema,
+  takeFeedback,
   flagOf,
   hashState,
   itemCountOf,
@@ -269,4 +273,78 @@ test('only the latest 20 firings stay in each context, newest first, outside the
   expect(firedRules(first)).toEqual([])
   expect(firedRules(second)).toHaveLength(1)
   expect(hashState(state)).toBe(before)
+})
+
+test('A4: a rumble rule fires once from code and JSON with the same hash', () => {
+  const rule: Rule = {
+    ...gate,
+    when: [],
+    // oxlint-disable-next-line no-thenable -- a rule’s "then" is an action list, never a function
+    then: [{ type: 'rumble', strength: 0.7, milliseconds: 400 }],
+  }
+  const file = rulesSchema.parse(JSON.parse(JSON.stringify({ format: 1, kind: 'rules', id: 'hits', rules: [rule] })))
+  const recording = recordPlay(gameWith([rule]), start)
+  recording.push(inputs)
+  recording.push(inputs)
+  const play = recording.finish()
+  const expected = [{ type: 'rumble' as const, strength: 0.7, milliseconds: 400 }]
+  expect(takeFeedback()).toEqual(expected)
+  expect(replayPlay(gameWith(file), play).same).toBe(true)
+  expect(takeFeedback()).toEqual(expected)
+  for (const milliseconds of [0, 1001])
+    expect(() =>
+      gameWith([
+        {
+          ...rule,
+          // oxlint-disable-next-line no-thenable -- a rule’s "then" is an action list, never a function
+          then: [{ type: 'rumble', strength: 1, milliseconds }],
+        },
+      ]),
+    ).toThrow()
+})
+
+test('A5: registered params reject the whole batch before firing and test only reads conditions', () => {
+  const manager = createRuleManager<string>()
+  const memory = createRuleMemory()
+  manager.registerTrigger('use')
+  manager.registerCondition('near', ({ subject, tick }) => subject === 'lamp' && tick === 5)
+  const calls: unknown[] = []
+  manager.registerAction('life.hurt', (_, params) => calls.push(params), frameworkActionParams['life.hurt'])
+  const hurt = (amount: number): Rule => ({
+    ...gate,
+    id: 'hurt',
+    when: [{ type: 'custom', name: 'near' }],
+    // oxlint-disable-next-line no-thenable -- a rule’s "then" is an action list, never a function
+    then: [{ type: 'custom', name: 'life.hurt', params: { amount } }],
+  })
+  expect(() => manager.addRules([gate, hurt(0)])).toThrow()
+  manager.addRules([gate, hurt(1)])
+  const options = { tick: 5, subject: 'lamp' }
+  expect(manager.test(memory, hurt(1).when, options)).toBe(true)
+  expect(manager.test(memory, gate.when, options)).toBe(false)
+  expect(memory).toEqual(createRuleMemory())
+  expect(calls).toEqual([])
+  expect(manager.fire(memory, 'use', options)).toEqual(['hurt'])
+  expect(calls).toEqual([{ amount: 1 }])
+})
+
+test('a game can register a parameter shape and unregistered actions still fail when fired', () => {
+  const manager = createRuleManager()
+  manager.registerTrigger('use')
+  const rule: Rule = {
+    ...gate,
+    when: [],
+    // oxlint-disable-next-line no-thenable -- a rule’s "then" is an action list, never a function
+    then: [{ type: 'custom', name: 'garden.grow', params: { count: 0 } }],
+  }
+  manager.registerAction('garden.grow', () => {}, { count: z.int().positive() })
+  expect(() => manager.addRule(rule)).toThrow(z.ZodError)
+  manager.addRule({
+    ...rule,
+    // oxlint-disable-next-line no-thenable -- a rule’s "then" is an action list, never a function
+    then: [{ type: 'custom', name: 'garden.shrink' }],
+  })
+  expect(() => manager.fire(createRuleMemory(), 'use', { tick: 1 })).toThrow(
+    'Register the action "garden.shrink" first.',
+  )
 })

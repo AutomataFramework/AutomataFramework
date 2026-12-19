@@ -157,6 +157,9 @@ test('settings written by the shell before Nano Stores (main ea60b9d) read back 
   const old = JSON.parse(fromMain) as Record<string, unknown> & { bindings: object[] }
   // A player who has settings already chose a language (or kept the device's), so it is not asked again.
   const added = {
+    shakeStrength: 100,
+    hitFlash: true,
+    rumbleStrength: 100,
     graphics: 0,
     buzz: true,
     languagePicked: true,
@@ -340,4 +343,14 @@ test('Game speed starts at 100, keeps 50 to 100 in tens across visits, and reads
     expect(createSettings(kept, 'g', ['en'], asks(), one).get('gameSpeed')).toBe(100)
   }
   expect(settingNames).toContain('gameSpeed')
+})
+
+test('feedback defaults survive old settings and only slider steps in range are kept', () => {
+  const settings = createSettings(memory(), 'g', ['en'], asks()).all()
+  expect([settings.shakeStrength, settings.hitFlash, settings.rumbleStrength]).toEqual([100, true, 100])
+  expect(fitsSetting('shakeStrength', 200)).toBe(true)
+  expect(fitsSetting('shakeStrength', 210)).toBe(false)
+  expect(fitsSetting('rumbleStrength', 110)).toBe(false)
+  expect(fitsSetting('rumbleStrength', 5)).toBe(false)
+  expect(fitsSetting('hitFlash', 1)).toBe(false)
 })

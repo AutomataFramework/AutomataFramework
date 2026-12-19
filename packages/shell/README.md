@@ -3,6 +3,17 @@
 The game shell: the splash, the menus, pause, the end screens and the HUD around a game, drawn from its content
 files. Formats may change.
 
+## Feedback events
+
+Listen with `events.on('feedback', items => …)` for a frame's requests from core. Each item carries
+a `type` of `shake`, `flash`, `rumble`, `fade`, `sign` or `death`. The shell drops requests while hidden
+and on replay seeks. Normal replay forwards visual requests and drops rumble. A rollback correction
+only forwards fresh requests. The bus delivers data without drawing effects or driving motors.
+
+Screen files can name `shakeStrength` (0–200%), `rumbleStrength` (0–100%) and `hitFlash`.
+The optional bar, text, credits, switch, flow and palette fields for step 14 are accepted by the file
+formats. Existing games keep their menus and appearance.
+
 ## Local multiplayer
 
 Set `players` in the flow to `{ "least": 2, "most": 4 }` for two to four players. Point New game at a

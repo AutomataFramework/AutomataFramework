@@ -1,10 +1,18 @@
 import { type Ask, takeSounds } from '../audio/queue.ts'
 import { type Cue, takeCues } from '../cues/cues.ts'
+import { type Feedback, takeFeedback } from '../haptics/feedback.ts'
 import { takeBuzzes } from '../haptics/buzz.ts'
 import { type Popup, takePopupDetails } from '../popups/popups.ts'
 import { context } from '../context/context.ts'
 
-export type RollbackEffects = { tick: number; sounds: Ask[]; buzzes: number[]; popups: Popup[]; cues: Cue[] }
+export type RollbackEffects = {
+  tick: number
+  sounds: Ask[]
+  buzzes: number[]
+  popups: Popup[]
+  cues: Cue[]
+  feedback: Feedback[]
+}
 
 /** Remember even requests that disappear on one correction and come back on the next. */
 export function collectEffects(tick: number, seen: Set<string>, emit?: (effects: RollbackEffects) => void): void {
@@ -28,5 +36,7 @@ export function collectEffects(tick: number, seen: Set<string>, emit?: (effects:
   const buzzes = fresh('buzz', takeBuzzes())
   const popups = fresh('popup', takePopupDetails())
   const cues = fresh('cue', takeCues())
-  if (sounds.length || buzzes.length || popups.length || cues.length) emit?.({ tick, sounds, buzzes, popups, cues })
+  const feedback = fresh('feedback', takeFeedback())
+  if (feedback.length || sounds.length || buzzes.length || popups.length || cues.length)
+    emit?.({ tick, sounds, buzzes, popups, cues, feedback })
 }

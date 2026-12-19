@@ -27,7 +27,7 @@ const coreParts: Part[] = [
   // 3000, so the saves are a part of their own and `rest` keeps the rest less 400.
   { name: 'saves', budget: 600, features: ['saves'] },
   // Step 10a's game helpers, a part of their own from the start (the same rule): pure, and imported by the rest.
-  { name: 'helpers', budget: 450, features: ['maths', 'timers', 'state-machine', 'hints'] },
+  { name: 'helpers', budget: 450, features: ['maths', 'timers', 'state-machine', 'hints', 'reach'] },
   { name: 'rules', budget: 450, features: ['rules'] },
   { name: 'input', budget: 750, features: ['input'] },
   { name: 'world', budget: 250, features: ['world'] },

@@ -47,6 +47,7 @@ export type { Entities } from './features/world/snapshot.ts'
 // The ECS types a game's code names, so it needs no import of its own from Koota.
 export type { Entity, Trait, World } from 'koota'
 export { rulesSchema }
+export { frameworkActionParams, reservedActionPrefixes, nearestFrameworkAction } from './features/rules/parameters.ts'
 export { parseJson } from './features/content/locate.ts'
 export type { Rule, RuleAction, RuleCondition, RulesFile } from './features/rules/schema.ts'
 export { clearFiredRules, createRuleManager, firedRules } from './features/rules/manager.ts'
@@ -107,6 +108,10 @@ export type { Play } from './features/plays/plays.ts'
 export { recordRound, seekRound } from './features/plays/round.ts'
 export type { Round } from './features/plays/round.ts'
 export { playBackground, playMusic, playSound, stopBackground, stopMusic, takeSounds } from './features/audio/queue.ts'
+export type { Reachable, Target } from './features/reach/reach.ts'
+export { pickTarget, pullPickup2D } from './features/reach/reach.ts'
+export type { Feedback } from './features/haptics/feedback.ts'
+export { feedback, shake, hitFlash, rumble, fade, signpost, death, takeFeedback } from './features/haptics/feedback.ts'
 export { buzz, takeBuzzes } from './features/haptics/buzz.ts'
 export type { Popup } from './features/popups/popups.ts'
 export { popup, takePopupDetails, takePopups } from './features/popups/popups.ts'
@@ -119,6 +124,7 @@ export {
   add2D,
   clampLength2D,
   distance2D,
+  distanceSquared2D,
   length2D,
   lerp2D,
   moveToward2D,

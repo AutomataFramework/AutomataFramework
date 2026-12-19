@@ -1,3 +1,4 @@
+import { ratio, toRgb } from '../lib/contrast.ts'
 import type { Page } from '@playwright/test'
 import type { Feedback } from '@automataframework/core'
 import {
@@ -296,6 +297,12 @@ test('A28: a bar starting in danger waits for a change in each new round', async
       Object.assign(window, { testHealth: 50 })
     })
     await expect(bar).toHaveClass(/bad/)
+    const track = await bar.locator('.bar').evaluate((part) => ({
+      edge: getComputedStyle(part).boxShadow,
+      chip: getComputedStyle(part.closest('.chip')!.querySelector('.body')!).fill,
+    }))
+    expect(track.edge).toContain('inset')
+    expect(ratio(toRgb(track.edge), toRgb(track.chip))).toBeGreaterThanOrEqual(3)
     await page.evaluate(() => window['__automata'].send('win'))
     await screenIs(page, 'win')
     await page.evaluate(() => window['__automata'].send('new-game'))

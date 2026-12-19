@@ -139,11 +139,11 @@
     {@const label = $t(hint.label)}
     <span class="hint">
       {#if hint.face && !$waiting}
-        <kbd class="face" aria-hidden={hint.face === label || hint.face === '◎'}>{hint.face}</kbd>
+        <kbd class="face" aria-hidden={hint.face === '◎' || label.startsWith(`${hint.face} · `)}>{hint.face}</kbd>
       {:else if hint.face && index > 0}
         <span>·</span>
       {/if}
-      <span>{label}</span>
+      {#if $waiting || hint.face !== label}<span>{label}</span>{/if}
       {#each hint.inputs as input, inputIndex (inputIndex)}
         {#if 'picture' in input}
           {@const picture = padPicture(input.picture)}
@@ -427,7 +427,8 @@
     white-space: normal;
   }
   .line.legend:not(.paged) {
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: 4px 12px;
     padding-block: 2px;
   }
   @container (max-width: 339px) {
@@ -463,7 +464,7 @@
     flex-wrap: wrap;
     gap: 4px 14px;
   }
-  .line:global(.more) {
+  .line:global(.more):not(.legend) {
     mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
   }
   kbd {

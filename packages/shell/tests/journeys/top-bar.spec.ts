@@ -222,7 +222,7 @@ for (const title of ['Music and sounds', 'The page around the game']) {
     try {
       changeFile(copy.dir, 'automata.json', (list) => ({ ...list, name: title }))
       await page.setViewportSize({ width: 310, height: 560 })
-      await firstFrame(page, copy.url)
+      await firstFrame(page, copy.url + '?plainName')
       const name = page.getByRole('banner').getByRole('heading', { name: title })
       await expect(name).toBeVisible()
       const shown = await name.evaluate((heading) => {
@@ -255,3 +255,16 @@ for (const title of ['Music and sounds', 'The page around the game']) {
     }
   })
 }
+
+test('the top bar uses the Spanish game name', async ({ page, served }) => {
+  const copy = await framed(served.built, { topBar: {} })
+  try {
+    await page.addInitScript(() =>
+      localStorage.setItem('automata:test-game:settings', JSON.stringify({ languagePicked: true, language: 'es' })),
+    )
+    await firstFrame(page, copy.url)
+    await expect(page.locator('.automata-top-bar h1')).toHaveText('Juego de prueba')
+  } finally {
+    await copy.close()
+  }
+})

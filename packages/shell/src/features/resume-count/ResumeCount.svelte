@@ -16,7 +16,7 @@
       size = Math.round(clamp(0.28 * Math.min(box.width, box.height), 64, 6.5 * em))
       const chips = node.parentElement!.querySelectorAll('.hud .slot[class*="top"] .chip, .pausebtn')
       const below = Math.max(0, ...Array.from(chips, (chip) => chip.getBoundingClientRect().bottom - box.top))
-      const gap = normal ? 17 : 8
+      const gap = 8
       top = Math.round(clamp((box.height - size) / 2, below + gap, box.height - gap - size))
     }
     const observer = new ResizeObserver(place)
@@ -41,19 +41,19 @@
         style:scale={normal ? Math.min(1, 0.85 + count.progress * 0.6) : 1}>{count.number}</span
       >
       {#if normal}
-        {@const radius = size / 2 + 6}
+        {@const radius = size / 2 - 6}
         <svg
-          class="absolute -inset-[9px] overflow-visible"
-          width={size + 18}
-          height={size + 18}
-          viewBox="{-radius - 3} {-radius - 3} {size + 18} {size + 18}"
+          class="absolute inset-0"
+          width={size}
+          height={size}
+          viewBox="{-size / 2} {-size / 2} {size} {size}"
           fill="none"
           stroke-width="5"
         >
           <circle r={radius} stroke="rgba(0,0,0,.4)" />
           <circle
             r={radius}
-            stroke={$settings.contrast === 2 ? 'var(--primary)' : '#fff'}
+            stroke="var(--primary)"
             pathLength="1"
             stroke-dasharray="{count.progress} 1"
             stroke-linecap="round"

@@ -162,8 +162,9 @@ test.describe('310 × 496 frame', () => {
         const buttons = game.locator('.touch .pad')
         await expect(buttons).toHaveCount(2)
         const labels = await buttons.evaluateAll((pads) => pads.map((pad) => pad.ariaLabel))
-        await expect(line.locator('.hint > span')).toHaveText(labels.map(String))
-        await expect(line.locator('kbd')).toHaveText(['◎', (await buttons.last().innerText()).trim()])
+        const face = (await buttons.last().innerText()).trim()
+        await expect(line.locator('.hint > span')).toHaveText(labels.filter((label) => label !== face).map(String))
+        await expect(line.locator('kbd')).toHaveText(['◎', face])
         await line.evaluate(async () => {
           await document.fonts.ready
         })

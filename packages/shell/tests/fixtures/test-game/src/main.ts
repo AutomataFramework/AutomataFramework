@@ -52,6 +52,7 @@ if (strip) {
 }
 // `?things=N` adds things to use by the square's start (step 10a): see `things.ts`.
 const { events: ownEvents } = startGame(withThings(game, location.search), {
+  ...(new URLSearchParams(location.search).has('plainName') ? { messages: {} } : {}),
   ...(edition ? { edition } : {}),
   ...(inside ? { root: inside } : {}),
   ...(strip ? { strip } : {}),

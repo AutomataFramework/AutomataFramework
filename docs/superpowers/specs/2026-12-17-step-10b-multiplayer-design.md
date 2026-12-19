@@ -3,8 +3,9 @@
 **Status, 2026-12-18.** The owner approved this spec and its multi-screen mockup after the second revision
 passed design review. Local play is merged and green from L-1a through L-3 (Framework #279, #285, #286 and #288,
 Examples #118 and Site #197). Framework’s O-1a (#270, #280 and #282) and O-1b (#287, #289, #290 and #291)
-are merged and green. Preview `0.0.1-preview.273.sha-a969889` is published. **Play online** (O-2) needs the
-owner’s one-time initial npm publish and OIDC trusted-publisher setup for `@automataframework/rooms`. O-3 follows O-2.
+are merged and green. All seven packages, including `@automataframework/rooms`, shipped through OIDC trusted
+publishing as `0.0.1-preview.275.sha-b49eed5`. **Play online** (O-2) merged in Examples #119, #120 and #121.
+Site #198 (O-3) is open pending the owner’s decision on the desktop **Join a room** keypad overflow.
 
 This spec covers two units built one after the other: **10b-l**, local play on one screen, and **10b-o**, online
 rooms on Colyseus kept together by deterministic rollback. Each unit has its own public example that shows one thing,
@@ -781,10 +782,10 @@ journey.
 | L-3 | Site, lane 2 | L-2 merged | the row and its frame | L19, L20 | merged, Site #197 |
 | O-1a core | Framework, lane 2: core | nothing | the order fix, the rollback session | O1 to O6 | merged, #270 and #280 |
 | O-1a rooms | Framework, lane 2: `packages/rooms` | nothing | the room package | O8 to O10 | merged, #282 |
-| O-1b | Framework, lane 2: shell and `packages/rooms` | L-1b merged | the menu, room, online play, notices, words, `onlineTooManyTries`, the same-browser guards | O7, O9, O11 to O15, O19 | merged, #287, #289, #290 and #291; preview `0.0.1-preview.273.sha-a969889` |
-| O-2 | Examples, lane 2 | O-1b merged and published | "Play online", `servers/rooms/`, harness case, feature map | O2 on every core example, O14, O16, O18 | waiting on initial npm publish and OIDC setup for `@automataframework/rooms` |
-| O-3 | Site, lane 2 | O-2 merged | the row, its two frames and the phone switch | O17, O18 | waiting on O-2 |
-| O-deploy | Examples, lane 3 | O-2 merged **and the owner's explicit yes** | the room server deployed, the example's `online.json` pointing at it | not part of this spec's done | owner approved 2026-12-18; waiting on O-2 |
+| O-1b | Framework, lane 2: shell and `packages/rooms` | L-1b merged | the menu, room, online play, notices, words, `onlineTooManyTries`, the same-browser guards | O7, O9, O11 to O15, O19 | merged, #287, #289, #290 and #291. Preview `0.0.1-preview.275.sha-b49eed5` published for all seven packages, including `@automataframework/rooms` |
+| O-2 | Examples, lane 2 | O-1b merged and published | "Play online", `servers/rooms/`, harness case, feature map | O2 on every core example, O14, O16, O18 | merged in Examples #119, #120 (controls frame for `script-src 'none'`) and #121 (Node 24 rollback parity workers) |
+| O-3 | Site, lane 2 | O-2 merged | the row, its two frames and the phone switch | O17, O18 | Site #198 (`O-3`) is open. CI and code review passed, but visual review found that the shell’s desktop **Join a room** keypad overflows frames 360 px tall. Await the owner’s decision. |
+| O-deploy | Examples, lane 3 | O-2 merged **and the owner's explicit yes** | the room server deployed, the example's `online.json` pointing at it | not part of this spec's done | owner approved 2026-12-18. O-2 merged |
 
 Each unit ends with the feature map, the READMEs of the packages it changed, and the roadmap and queue rows brought
 up to date. 10b is done when L-1b to L-3 and O-1b to O-3 are merged and the owner has approved their real

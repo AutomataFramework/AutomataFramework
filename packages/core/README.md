@@ -482,6 +482,23 @@ The view is for drawing only. `view2D()` (from `@automataframework/2d`) says how
 the same inputs must give the same game on every screen, or a replay plays one way on a phone and another on a
 computer. Read in a check with no screen, both throw "Drawing has not started", so a slip is found at once.
 
+## Allowed orientations and full screen
+
+In `public/automata.json`, put the screen settings beside `size` and `grows`. For example, a game that
+needs a wide touch screen and full screen on every device can use these fields.
+
+```json
+{ "size": [640, 360], "grows": "wider", "orientations": "landscape", "fullscreen": "required" }
+```
+
+`orientations` accepts `"landscape"`, `"portrait"` or `"both"`. `fullscreen` accepts `"required"` or
+`"optional"`. When omitted, `loadGame` supplies `"both"` and `"optional"` on the loaded manifest. An
+unknown value stops loading. These fields describe the game. The shell’s turn and full-screen prompts
+are separate work.
+
+If you write either field, even with its default value, add the [Home Screen tags and web manifest](../tools/README.md#home-screen).
+Leave both fields out to keep the starter’s page unchanged.
+
 ## Saves
 
 `createSaves(store, gameId, now, version)` keeps a game's four slots, `auto` and `1` to `3`, behind a small

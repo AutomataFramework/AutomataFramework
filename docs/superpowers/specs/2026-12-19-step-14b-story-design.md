@@ -9,6 +9,12 @@ so the owner can keep or overrule each one on waking. Three of them narrow or se
 and that section lists them first. Nothing is built. Every new screen and screen part waits for a mockup and the
 owner's approval. The units that draw nothing new start first, after step 14a's first unit.
 
+**Revised, 2026-12-19.** An independent audit read this spec against `main` dce00a89, which holds step 14's units
+U-1 and U-2. It found five places where the plan did not meet the code and five smaller ones. All ten are fixed
+here and listed under [Calls made in the revision](#calls-made-in-the-revision). While the revision was written,
+step 14's last open pull request, #306, merged too. Every count and list below is `main` 03c0f706's, which holds
+all of step 14's U units.
+
 Sources: `docs/superpowers/roadmap-details.md` rows 14b, 14-talk, 14-director, 14-journal, 14-tips, 14-access,
 14-ngplus, 20-t and 20-q; `docs/queue.md` item 4; `docs/owner-rules.md` lines of 2026-12-01 16:34 UTC and
 2026-12-02 02:58 UTC (patterns of three kinds), 2026-12-08 13:10 UTC (a mockup before new UI), 2026-12-09 05:04 UTC
@@ -17,16 +23,16 @@ budget: split, never raise), 2026-12-13 (every feature usable through code), 202
 rows themselves, the Journal's tabs, sequences moved up beside dialogue) and 2026-12-17 (design questions before a
 spec); `AGENTS.md`; `REVIEW.md`; the [step 14 spec](2026-12-19-step-14-game-pieces-design.md), the
 [14-paths spec](2026-12-19-step-14-paths-design.md) and the
-[step 14a spec](2026-12-19-step-14a-select-and-screens-design.md). Code read at `main` 4bc69e74, which holds step
-14's unit H-1 and the step 14a spec: `packages/core/src/features/{context,game,rules,goals,haptics,popups,hints,
-cues,saves,plays,rollback,input,brains,paths,levels,life,content,timers,state-machine}/`,
-`packages/core/src/index.ts`, `packages/shell/src/features/{formats,bus,settings,shows,access,remap,
-controls-screen,player-controls,saves-screen,fold,hint-look,hint-hold,credits,screens,play-overlays,root,flow,
-next-episode,round,play-input,play,navigation-options,navigate,host,make-host,start}/`,
-`packages/shell/messages/en.json`, `packages/shell/tests/parts.ts`, `packages/tools/src/features/check/`, both
-`architecture.test.ts` files, `tests/lib/layers.ts` and `scripts/check-line-budgets.ts`. Two pull requests of step
-14 were open and not merged when this was written, #305 (units U-1 and U-2) and #306 (units U-3 to U-5). What each
-would change in a count or a layer list is marked as pending wherever it matters.
+[step 14a spec](2026-12-19-step-14a-select-and-screens-design.md). Code read at `main` 03c0f706, which holds step
+14's units H-1 and U-1 to U-5 and the step 14a spec: `packages/core/src/features/{context,game,rules,goals,haptics,
+popups,hints,cues,saves,plays,rollback,input,brains,paths,levels,life,content,timers,state-machine}/`,
+`packages/core/src/index.ts`, `packages/shell/src/features/{formats,bus,settings,shows,access,remap,banner-hints,
+strip,controls-screen,player-controls,saves-screen,fold,hint-look,hint-hold,row-notes,credits,screens,
+play-overlays,root,flow,next-episode,round,preload,play-input,retry-point,play,screen-focus,navigation-options,
+room-navigation,navigate,host,make-host,start}/`, `packages/shell/messages/en.json`,
+`packages/shell/tests/parts.ts`, `packages/tools/src/features/check/`, both `architecture.test.ts` files,
+`tests/lib/layers.ts` and `scripts/check-line-budgets.ts`. No pull request of step 14 was open when
+the revision was finished.
 
 **Goal:** a game gets talks with choices, sequences that play a scene step by step, a Journal to look back in,
 tips that show once, four accessibility extras and New Game+. Each is a small core piece a game calls from code or
@@ -159,20 +165,56 @@ holds: (state, player) => talkHolds(state.game.talks, player) || sequenceHolds(s
 anything reads an input. It hands the answers to `setInputs`.
 
 ```ts
-/** `held[player]` true: that player's `down` and `sticks` read empty this tick. Their `commands` are not touched. */
+/** `held[player]` true: the game reads that player's `down` and `sticks` as empty this tick. */
 export function setInputs(inputs: Inputs, held?: readonly boolean[]): void
 ```
 
-| A held player's | Reads as |
+The inputs as they were sent are never changed. The context keeps them where it keeps them today, and gains a
+second pair beside them: the same inputs as the game reads them.
+
+```ts
+export type Context = {
+  /** This tick's inputs and the last, as sent. A recording and a rollback read these. Not changed by a hold. */
+  now: Inputs
+  before: Inputs
+  /** The same two as the game reads them: a held player's `down` and `sticks` empty, a masked action left out. */
+  seen: Inputs
+  seenBefore: Inputs
+  /** Each player's actions kept out of `seen` since a hold ended, until each is up. Not part of the state. */
+  masked: string[][]
+  // ...the rest as today
+}
+```
+
+`setInputs` sets `now` to the very `inputs` it was given, as today, and makes `seen` from them.
+
+| A held player's | Reads in `seen` as |
 |---|---|
 | `down` | empty |
 | `sticks` | empty |
 | `commands` | as sent, so `talk.next` and `sequences.skip` still arrive |
 | `early`, `away` | as sent |
 
-`isDown`, `wasPressed`, `takePress`, `heldTicks` and `stick` all read the emptied input, so no game code checks
-for a hold. The order of one tick is then: read the holds from the state, set the inputs, stop if the game has an
-outcome, run the commands, `updatePlayers`, then the groups as today.
+When no player is held and nothing is masked, `seen` is `inputs` itself, with no copy. A game with no `holds`
+runs exactly as it does today.
+
+Three readers move to `seen`.
+
+- `isDown`, `wasPressed`, `takePress`, `heldTicks` and `stick` read `seen` and `seenBefore`, and the presses
+  `takePress` counts are counted from them. No game code checks for a hold.
+- `step` hands `seen` to `updatePlayers`, to the `input`, `update` and `late` groups and to `game.update`, where
+  it hands `inputs` today. A system that reads its `inputs` value is held like one that calls `isDown`.
+- `drawFrame` hands `seen` to the `draw` group.
+
+Three readers stay on `now`, so nothing of theirs changes.
+
+- A `Play` and a round record the inputs as sent.
+- Rollback predicts a late player's input from `now` (`ring.resolve`), compares a late input with `now`
+  (`ring.correction`) and records `now` (`session.confirm`).
+- Step 14a's commands are read from the inputs as sent.
+
+The order of one tick is then: read the holds from the state, set the inputs, stop if the game has an outcome,
+run the commands, `updatePlayers`, then the groups as today.
 
 Two consequences are fixed here.
 
@@ -186,34 +228,28 @@ Two consequences are fixed here.
 A player who pressed Use to close the last line still has a finger on Use when the hold ends. Read plainly, that
 would be a fresh press, and the game would open the talk again.
 
-Core keeps, for each player, the actions that were down when a hold last ended, in the context beside `presses`.
+Core keeps, for each player, the actions that were down when a hold last ended. This is `masked`, above.
 
-```ts
-export type Context = {
-  // ...as today
-  /** Each player's actions kept out of `down` since a hold ended, until each is up. Not part of the state. */
-  masked: string[][]
-}
-```
-
-- While a player is held, `masked[player]` is that input's own `down`.
-- On a tick the player is not held, `down` reads without the masked actions, and an action leaves `masked` on the
-  tick it is up.
+- While a player is held, `masked[player]` is that input's own `down`, as sent.
+- On a tick the player is not held, `seen` leaves the masked actions out of `down`, and an action leaves `masked`
+  on the tick it is up in the inputs as sent.
 - A stick is read again at once, so a player who held a direction through a talk walks on.
 
-`masked` travels where `presses` travels. `reset` empties it. A `Memento` carries it, so a rollback correction and
-a seek in a replay mask the same actions. A load starts it empty, as it starts `presses` empty today.
+`seen` and `masked` travel where `presses` travels. `reset` empties them. A `Memento` carries both beside the
+`now` it carries today, so a rollback correction and a seek in a replay read the same masked inputs. It needs no
+`seenBefore`, as it needs no `before` today: the next `setInputs` makes each from the one kept. A load starts
+`masked` empty, as it starts `presses` empty today.
 
 ### Replay, rollback and online
 
 | Place | Change |
 |---|---|
-| `core/src/features/game/tick.ts` | `step` reads the holds and passes them to `setInputs` |
-| `core/src/features/game/game.ts` | `Game.holds`, `setInputs`' second value and the mask |
-| `core/src/features/context/context.ts` | `masked`, made empty by `createContext` and `reset` |
-| `core/src/features/plays/memento.ts` | `Memento` gains `masked`. `mementoOf` copies it and `restoreMemento` puts it back |
-| `core/src/features/plays/plays.ts` | none. A `Play` and a `Round` record the inputs as they were sent, before the mask. A replay asks the same state and masks the same inputs |
-| `core/src/features/rollback/` | none. A predicted input is masked like any other, from the state it is simulated on |
+| `core/src/features/game/tick.ts` | `step` reads the holds, passes them to `setInputs`, and hands `seen` on where it hands `inputs` today. `drawFrame` hands `seen` on too |
+| `core/src/features/game/game.ts` | `Game.holds`, `setInputs`' second value, the mask, and the five input calls, which read `seen` |
+| `core/src/features/context/context.ts` | `seen`, `seenBefore` and `masked`, made empty by `createContext` and `reset` |
+| `core/src/features/plays/memento.ts` | `Memento` gains `seen` and `masked`. `mementoOf` copies them and `restoreMemento` puts them back. `now` stays the inputs as sent |
+| `core/src/features/plays/plays.ts` | none for the hold. A `Play` and a `Round` record the inputs as they were sent. A replay asks the same state and masks the same inputs. The file gains `plus`, for [New Game+](#new-game) |
+| `core/src/features/rollback/` | none. `now` is still the inputs as sent, so `ring.resolve`, `ring.correction` and `session.confirm` read what they read today. A predicted input is masked like any other, from the state it is simulated on |
 | `rooms/src/protocol.ts` | none. Nothing new crosses the wire beyond step 14a's `commands` |
 | `shell/src/features/pause-holders/` | none. `pauseHolderNames` gains no name. `menu` still holds the ticks, so Pause pauses a talk and a sequence |
 
@@ -438,8 +474,9 @@ export const reservedStepPrefixes = ['camera.'] as const
 export const frameworkStepParams: Record<string, ZodType> = {}
 ```
 
-`registerStep` refuses a name under a reserved prefix that `frameworkStepParams` does not have, as `registerAction`
-refuses an action under a reserved prefix that `frameworkActionParams` does not have.
+`registerStep` itself refuses a name under a reserved step prefix that `frameworkStepParams` does not have. The
+rule manager makes no such check for an action today: `automata check` does, from `reservedActionPrefixes`. The
+sequencer does its own because a named step is registered in code, where `automata check` does not look.
 
 **The eight step types.** This is decision 7. The schema's set is closed.
 
@@ -568,13 +605,16 @@ The save's file gains two optional fields. `format` stays 1, since a save withou
 | Field | Holds | Written |
 |---|---|---|
 | `plus` | `{ cycle, kept }`, the start the run began with | with every save of a New Game+ run |
-| `finished` | `true` | with the Autosave written when the last episode, or a game with none, is won |
+| `finished` | `true` | with the Autosave written when a game that has `plus` is won at its last episode, or with no episodes |
 
 `createSaves`' `write` takes both in its `about`, `aboutOf` gives them back, and `list()` and `playable()` rows
 gain `plus` (the cycle) and `finished`. `kept` is moved forward across the game's versions like `carried`:
 `addVersionStep(gameId, 'plus', from, step)`, with `'plus'` a fourth `Part`.
 
-A `Play` holds its `Start`, so a recorded New Game+ run replays from the same `plus`.
+A `Play` does not hold its `Start`. It copies the fields it needs, as it copies `episode` and `carried`. So
+`Play` gains `plus?: Start['plus']`, in `packages/core/src/features/plays/plays.ts`: `playOf` copies `start.plus`
+with `structuredClone`, and `replayPlay` puts it back on the `Start` it begins from. A play with no `plus` replays
+as before, so `format` stays 1.
 
 ### Rule actions
 
@@ -874,7 +914,8 @@ Behaviour is fixed here. How each piece looks is fixed by the mockups below.
 
 ### The game port
 
-Step 14a's `GamePort`, on `host.game`, gains three members. The talk box, the tip and `Shell.svelte` read them.
+Step 14a's `GamePort`, on `host.game`, gains five members. The talk box, the tip, the settings rows and
+`Shell.svelte` read them.
 
 ```ts
 export type GamePort = {
@@ -885,13 +926,21 @@ export type GamePort = {
   talk: ReadableAtom<{ player: number; talk: OpenTalk } | null>
   /** True once for each fresh press of a game action by a player on this page, read from the inputs as sent. */
   pressed(action: string, player?: number): boolean
+  /** True when the game has `plus` and the newest save that reads is finished. The rule `can-plus` reads it. */
+  canPlus: ReadableAtom<boolean>
+  /** The page's difficulty file, the level that shows now and a pick. Not there when the page names no file. */
+  difficulty?: { file: DifficultyFile; level: ReadableAtom<string>; pick(level: string): void }
 }
 ```
+
+`wireGame` makes the first three. `story-start` makes the last two, and `start.ts` hands them to `wireGame`,
+which puts them on the port as they are.
 
 Step 14a's `wireGame`, in `game-port`, does three more things.
 
 6. **The hold and the talk.** Each drawn frame it asks the game's `holds` for each player on this page and reads
-   the game's `Talks` at the page file's `talks` path. It sets `held` and `talk` only when they change.
+   the game's `Talks` at the page file's `talks` path. It sets `held` and `talk` only when they change. In a
+   replay it reads the state the replay shows.
 7. **No game screen under a hold.** `show` answers false while `held` is true. A `select` press and the wheel do
    nothing then. Pause still opens.
 8. **Presses.** `pressed` answers from the watch `commandFeed` already keeps for `select` and `wheel`. The watch
@@ -905,6 +954,11 @@ so `pressed` still answers. `inPlay` decides only whether a bound key is taken f
 While `held` is true the on-screen game controls, the action hints and the Select button are not drawn, since
 none of them would do anything. The pause button stays. Each HUD piece keeps following its own rule in step 14a's
 clean screen.
+
+**What the settings rows show by.** `screens/Screen.svelte` adds two facts to the `now` its rows show by:
+`canPlus`, from the port's store, and `difficulty`, true when the port has that member. `shows.ts` reads both. A
+button with `"when": "can-plus"` shows while `canPlus` is true, and a list `"from": "difficulty"` draws only when
+`difficulty` is true.
 
 ### File formats
 
@@ -956,24 +1010,63 @@ const gameKeys = $derived($view.kind === 'play' && $open === null && $talk === n
 const gameKeys = (): boolean => playing && options.game.open.get() === null && options.game.talk.get() === null
 ```
 
-Both are changes to a line step 14a adds, so neither file gains a line for them. `Shell.svelte`'s markup draws
-`TouchControls` and `ActionHints` only when no game screen is open and `$held` is false, on the line step 14a
-changes for the first half. `navigation-options` types `talk` beside `open`.
+Both are changes to a line step 14a adds, so neither file gains a line for them. `navigation-options` types
+`talk` beside `open`. Every place step 14a moved onto `gameKeys` then treats a talk box as it treats a game
+screen: the arrows and the d-pad move the focus, a held direction repeats, a pad's main button presses the focused
+button, and `navigate.ts` hands the right stick to `padScroll`. Step 14a's `back` already pauses when no game
+screen is open, and its `padPress` still pauses on Start.
 
 The talk box is not a game screen. It holds no pause holder, `host.game.open` stays `null`, and the ticks keep
 stepping. It only borrows the focus.
 
-- The box gives its outer element the class `view` and its list of choices the class `items`, the two names the
-  shell's focus movers read. Arrows, the d-pad, held repeat and narration then work in it with no code of its own.
-- Enter, Space, a pad's main button, a tap and a click each press the focused button, as on any screen.
-- The game's own `use` action presses the focused button too. The box asks `host.game.pressed('use', player)`
-  each frame it shows. The key that opened the talk then also moves it on, after a remap as well.
-- The press that opened a talk never presses Next. The box asks `pressed` once as it opens and throws the answer
-  away.
-- Escape, the browser's Back and a pad's B pause, as in play. Resume comes back to the same line.
+**Where the box is drawn.** `Shell.svelte` mounts `PlayOverlays` outside the part that changes with the view, so
+it is in the page on the pause screen and under a dialog too. The one line that mounts it is changed in place, and
+no line is added. It hands on the view, as today, and `under`, true while a dialog or the turn-sideways prompt is
+open. `PlayOverlays` hands both to the new part `story-overlays`, which decides what is in the page.
+
+| Piece | Play, nothing over it | A replay, nothing over it | A screen, a question, or under a modal |
+|---|---|---|---|
+| the talk box | drawn, with its buttons | drawn with no button, no focus and no `use` asked | not in the page |
+| the tip | drawn | not in the page | not in the page |
+| a spoken line | drawn | drawn | not in the page. None runs out, since the tick stands still |
+| a cue's caption | as today | as today | as today |
+
+Pause is a screen, so pausing takes the box out of the page and Resume puts it back.
+
+**The focus.** The box gives its outer element the class `view`, the name the shell's focus movers read. When the
+box comes into the page, and each time its line changes, it moves the focus to Next, or to the first choice, with
+`focus({ preventScroll: true })`, as `focusDrawnScreen` does for a newly drawn screen. A choice that is not open
+has no `disabled` attribute, so it takes the focus as the others do. When the box leaves the page its button
+gives the focus up.
+
+**One press, one command.** A talk command comes from two places: a click on a button (a tap, a mouse click,
+Enter, Space, or a pad's main button through `padPress`), and the game's own `use` action, which the box asks for
+with `host.game.pressed('use', player)` each frame it shows, so that the key that opened the talk also moves it
+on, after a remap as well. One key is often both: Space, Enter or a pad's A bound to `use`. Space clicks a button
+when the key comes up, several frames after `use` went down. The box keeps two rules so that such a press sends
+one command.
+
+- A click that sends a command throws away a `use` press that is waiting, and the box does not ask for `use`
+  again until `use` has been up.
+- A `use` press that sends a command makes the box pass over a click made by a key or a pad, which is a click
+  whose `detail` is 0, until the frame after `use` is up. A tap and a mouse click always count.
+
+The press that opened a talk never presses Next: the box asks `pressed` once as it comes into the page and throws
+the answer away.
 
 Each press becomes a command: `host.game.command('talk.next', undefined, player)` or
 `host.game.command('talk.choose', { index }, player)`. Nothing in the shell changes the talk.
+
+**Pause.** Escape, the browser's Back, a pad's B and Start pause, as in play. Resume comes back to the same line.
+
+**The right stick.** `padScroll` scrolls the element `.view .items`. Its condition is changed in place, on the
+line step 14a changes, so that it also runs while `$talk` is not `null`. The box gives the class `items` to the
+element that scrolls, which is the words and not the list of choices. Where the choices sit two to a row, in a
+short box, their list is `items pairs`, the menus' own class, so Left and Right move to the button beside.
+
+**`Shell.svelte` gains no line.** `talk` and `held` are read on the line step 14a adds for `open`. The markup draws
+`TouchControls` and `ActionHints` only when no game screen is open and `$held` is false, on the line step 14a
+changes for the first half. The mount of `PlayOverlays` and `padScroll`'s condition are changed in place.
 
 ### Reading aloud
 
@@ -1014,6 +1107,11 @@ A part that shows game text says it on the bus, `events.emit('say', { words, kin
 voice. `access` hears `say` and hands it to the queue when `narrateGame` is on. The parts that step 14 and step
 14a build with a live region for a screen reader keep it.
 
+**A row that cannot be pressed.** `access/narrate.ts` reads a row note with the part that has the focus. It
+gains one rule, about 2 lines: a part with `aria-disabled="true"` and no row note is read with the word
+`choiceClosed` after its own. A choice that is not open is then read as its words and "Not available". A
+difficulty row in an online match has a row note, which is read as today.
+
 A game's cues are read aloud today under `narrate`. They become `game` lines under `narrateGame`. So nobody loses
 them, a device that has never stored `narrateGame` starts it at what its `narrate` holds. Help seeing turns both
 on.
@@ -1031,12 +1129,19 @@ from the `line` feedback, and a game's cue captions, which leave `access` with `
 
 - A spoken line reads "Ferryman: All aboard." The speaker's name is in words, never a colour alone. A line with
   no speaker shows its words alone.
-- A line stays for its `ticks`, counted on the game's tick (`host.hints.tick()`), as every step 14 overlay is. It
-  holds still on pause and runs slower at a lower Game speed. A cue's caption stays 240 ticks, where today it
+- A line stays for its `ticks`, counted on the tick that is drawn (`host.drawnTick`), as step 14's sign and fade
+  are. It holds still on pause and runs slower at a lower Game speed. A line whose time is up, or that a rewind
+  left ahead of the tick, is dropped, and a new round, a win and a loss clear the list, as `PlayOverlays` does
+  for the sign. A cue's caption stays 240 ticks, where today it
   stays 4 s by the clock and runs on through a pause.
 - At most 2 spoken lines show, the newer under the older, and at most 3 captions, as today.
 - A cue's caption takes the same size and background, so the two never look different. It keeps its arrow for
   the side it came from. It still follows its own switch, "Show sounds as words".
+- Core hands out a game's cues once: `takeCues` empties its list. `access` stays the one caller, once a frame, as
+  today. For each cue it plays the tone, says the words, and when the switch is on emits the bus event `cue` with
+  the words and the side. `subtitles` hears `cue` and keeps the captions. `access` no longer keeps the list, the
+  `setTimeout` or `Captions.svelte`, and `host.access.captions` goes.
+- `subtitles` ends a line and a caption by the drawn tick alone. It has no timer.
 - A line shown in the talk box is not repeated as a subtitle.
 - With More or Most contrast, None draws as Dim, so the words always pass the contrast rule.
 - The row `"from": "subtitles"` draws one sample line under the three rows, in the size and background chosen.
@@ -1051,15 +1156,17 @@ New part `dialogue-box`. The name keeps it apart from `parts/Dialog.svelte`, the
 - **Next.** One button with the live face of the `use` action, from `faceOf`, so it follows the device and a
   remap. On touch the whole box is the button.
 - **Choices.** 2 to 4 rows, each a 44 px target at least. A choice whose `open` is false is dimmed and carries
-  `aria-disabled="true"`. It still takes the focus and is read as its words and "Not available", and pressing it
-  sends nothing.
-- **A long line.** The box grows to half of the safe box at most. Past that its words scroll with the shell's
-  scroll bar, and the button or the choices stay in sight under them.
+  `aria-disabled="true"`. It still takes the focus and is read as its words and "Not available", by the rule in
+  [Reading aloud](#reading-aloud), and pressing it sends nothing.
+- **A long line.** The box grows to half of the safe box at most, or in the short frames to what two lines of
+  words and the choices two to a row need. Past that its words scroll with the shell's scroll bar, by a finger,
+  the wheel and the right stick, and the button or the choices stay in sight under them.
 - **Reading aloud.** A new line emits `say` with the kind `talk`, as "Ferryman: …". Each choice is read as it
   takes the focus, by the menus' narrator.
 - **Local multiplayer.** The box draws one talk at a time, the lowest-numbered player's first, with that player's
   chip. A second player's talk stays open in the state and shows when the first has ended.
-- **A replay.** The box is drawn with no button, since the round's own inputs move it on.
+- **A replay.** The box is drawn with no button and takes no focus, and it does not ask for `use`, since the
+  round's own inputs move it on.
 - **Online.** Only a talk of a player on this page is drawn. The other players walk on behind it.
 
 ### The tip prompt
@@ -1069,6 +1176,8 @@ This is decision 14. New part `tip-prompt`.
 - It shows one `tip` line at a time. Others wait in a list of 8 at most, and a ninth is dropped, since its flag is
   set and the Journal has it.
 - It never stops play and holds nothing. A tip that arrives while `held` is true waits for the hold to end.
+- It is in the page only while play shows with nothing over it. On the pause screen it is not drawn, and its time
+  does not run, since the tick stands still.
 - Where the words have `{button}` it draws the action's live face: a pad's picture, a key's cap, or on touch the
   word on that on-screen button.
 - It leaves when `host.game.pressed(action, player)` answers true, or after 480 ticks, 8 s, by step 14a's
@@ -1110,15 +1219,20 @@ for the Journal. Treatment B asks nothing of it.
 **(a) Difficulty.** New part `difficulty-row`, drawn by the list row `"from": "difficulty"`.
 
 - It lists the file's levels as a group of radio rows, each with its name and its one line of words.
-- Choosing a level stores it in the setting `difficulty` and, in a running local game, sends `difficulty.set`
-  for each player on this page. From the pause screen the game is held, so step 14a's port runs the command at
-  once and the row shows the new level.
-- On a new game, `story-start` sends `difficulty.set` with the remembered level on the first tick, when it is not
-  the file's default. The command is in the round, so a replay plays at the same level.
+- Choosing a level calls the port's `pick`. It stores the level in the setting `difficulty` and, in a running
+  local game, sends one `difficulty.set`, as the first player on this page. From the pause screen the game is
+  held, so step 14a's port runs the command at once and the row shows the new level.
+- On a new game, `story-start` sends one `difficulty.set` with the remembered level, as the first player on
+  this page, when the level is not the file's default. The command is in the round, so a replay plays at the same
+  level. `wireStory` wraps `session.newGame` once, before the navigator takes the session. That one call is what
+  the three ways into a new local game reach: a game whose `start` is `play`, the event `new-game`, and a couch
+  game's `start`. A load, the next episode, a retry and an online match do not go through it.
 - A loaded save keeps its own level. The row then shows the save's, read with `difficultyOf`, and the remembered
   pick is left as it was.
-- In an online match every row is dimmed and carries `aria-disabled="true"`. Each still takes the focus, and its
-  note, "Cannot be changed in an online match", is read aloud. The match plays at the file's default.
+- In an online match every row is dimmed and carries `aria-disabled="true"`. Each still takes the focus. The
+  note, "Cannot be changed in an online match", is drawn once under the rows with step 14's `RowNote`, from
+  `row-notes`. The rows and the note share one `.item`, so the narrator reads the note with each row, as it reads
+  a switch's note today. The match plays at the file's default.
 
 **(b) Hold or toggle for each action.** This is decision 12. Core already latches an action for a player whose
 `Bindings.tap` lists it, on touch, keys, a pad and the mouse. Only the touch layout editor can set one action
@@ -1126,7 +1240,9 @@ today. Each row of `ControlRows.svelte` whose action has `canTap` gains a switch
 aloud with the action's name. A stick has none.
 
 - The switch calls a new `host.setTap(action, on, player)`, over a new pure `setTapFor` in `remap/remap.ts`.
-- In couch play the rows are the chosen player's, as the caps are, so each player sets their own.
+- The rows already know whose they are: `ControlRows.svelte` reads `host.local?.selected`. A switch is on when
+  `$settings.bindings[$selected ?? 0]?.tap.includes(row.id)`, and a press calls
+  `host.setTap(row.id, on, $selected ?? 0)`. In couch play each player then sets their own.
 - The all-at-once switch and the Help with buttons preset stay. They turn every action's switch on or off.
 - `PlayerControls.svelte` draws `ControlRows` and is not touched.
 
@@ -1138,7 +1254,8 @@ aloud with the action's name. A stick has none.
 ### New Game+ in the shell
 
 - **`episode-run`.** A new part below `play`. The bookkeeping for which episode is played and what was carried
-  leaves `play/session.ts` for it, with no change a player can see, and the New Game+ start joins it there.
+  leaves `play/session.ts` for it, with no change a player can see, and the New Game+ start joins it there. It
+  takes `firstOpen` from `preload`, where the session takes it today.
 
 ```ts
 // packages/shell/src/features/episode-run/run.ts
@@ -1161,12 +1278,17 @@ export function createEpisodeRun(episodes: { file: Episodes; edition: Edition } 
 }
 ```
 
-- **A finished run.** When the game is won and `last()` is true, the session writes the Autosave with
-  `finished: true`. Continue on a finished save comes back to the win.
-- **`can-plus`.** True when the game has `plus` and the newest save that reads is `finished`.
-- **The start.** The event `new-game-plus` is the shell's on a state that plays. The session takes the state just
-  won, or reads the newest finished save, calls `game.plus`, starts a new game one cycle on, and writes the
-  Autosave at once, as the next episode does.
+- **A finished run.** On the step that wins a game that has `plus`, with `last()` true, the session calls its own
+  `write('auto')` with `finished: true`. It does not go through `retry.save`, which asks `canAutosave`, and that
+  answers false once the state has an outcome. The retry point is left alone. Continue on a finished save comes
+  back to the win. A game with no `plus` writes no such save, so its Continue is as it is today.
+- **`can-plus`.** True when the game has `plus` and the newest save that reads is `finished`. The session
+  answers it, `story-start` keeps it in the port's `canPlus`, and `shows` reads it from `Screen.svelte`'s `now`.
+- **The start.** The event `new-game-plus` is the shell's on a state that plays. `startNext` takes the state
+  just won when there is one. After a page was loaded again there is none: it then reads the newest finished save
+  with `saves.read` and hands that save's `about` to the run's `load` first, so the cycle counted on is the
+  save's. Either way it calls `game.plus`, then the run's `plus(kept)`, starts a new game one cycle on, and
+  writes the Autosave at once, as the next episode does. A finished save of cycle 1 therefore starts cycle 2.
 - **`navigate`.** Its two lines for `next-episode` each take `new-game-plus` as well, through one session call
   for both, `session.canStart(event, screen)` and `session.startNext(event)`. `navigate` gains no line.
 - **The offer.** New part `plus-offer`. `plusOfferScreen(can)` makes the screen `new-game-plus` as
@@ -1199,6 +1321,10 @@ export function createEpisodeRun(episodes: { file: Episodes; edition: Edition } 
 - **`access-rows`**: the Accessibility presets' rows and the palettes' rows, taken out of `screens/List.svelte`
   with no change a player can see, so `screens` has room for three new mounts.
 - **`subtitles`**: spoken lines and cue captions, and the sample line. See [Subtitles](#subtitles).
+- **`story-overlays`**: one component that `play-overlays` mounts. It mounts `Subtitles`, `DialogueBox` and
+  `TipPrompt` and decides which is in the page, by the table in
+  [Keys, pad and touch while a talk is open](#keys-pad-and-touch-while-a-talk-is-open). It exists so that
+  `play-overlays` gains one mount and not three with their rules.
 - **`difficulty-row`**: the levels to pick from. See [Accessibility extras](#accessibility-extras).
 - **`journal-goals`**, **`journal-found`**, **`journal-talk`**, **`journal-tips`** and **`journal`**: see
   [The Journal](#the-journal).
@@ -1206,11 +1332,14 @@ export function createEpisodeRun(episodes: { file: Episodes; edition: Edition } 
 - **`tip-prompt`**: see [The tip prompt](#the-tip-prompt).
 - **`plus-offer`**: the screen the shell makes after the credits.
 - **`episode-run`** and **`story-start`**: no drawing. The first is the run's bookkeeping. The second is one
-  function, `wireStory(parts)`, that `start.ts` calls in one line. It sends the remembered difficulty on a new
-  game's first tick, answers the navigator's `madeScreen` for `new-game-plus`, and keeps `can-plus` and whether
-  the page has a difficulty file for `shows`.
-- **`play-overlays`** mounts `Subtitles`, `DialogueBox` and `TipPrompt`. It no longer imports `access`.
-- **`banner-hints`**: the controls strip says Next and Choose while the talk box shows.
+  function, `wireStory(parts)`, that `start.ts` calls before it makes the navigator. It wraps `session.newGame`
+  to send the remembered difficulty, answers the navigator's `madeScreen` for `new-game-plus`, and makes the
+  port's `canPlus` and `difficulty`.
+- **`play-overlays`** mounts `StoryOverlays` where it mounts `Captions` today. It no longer imports `access`.
+- **`banner-hints`** and **`strip`**: the controls strip under an example says Next, or Choose on a line with
+  choices, while the talk box shows. `hintsFor` gains a place for it. That place is made from stores in
+  `strip/strip.ts`, the only file that sees them, so `strip` hands `host.game.talk` to `placeOf` (about 3
+  lines).
 
 ### Words
 
@@ -1256,8 +1385,9 @@ five are written with the unit that uses them and checked by the existing fit te
 | `plusOfferTitle` | You finished the game | the offer |
 | `plusOfferSays` | Start again and keep what you earned. | the offer |
 
-No key is in `packages/shell/messages/en.json` at 4bc69e74, in step 14's thirteen keys or in step 14a's
-forty-three. A script compared all four lists before this spec was committed. Seven existing keys are used again:
+No key is in `packages/shell/messages/en.json` at 03c0f706, which has 354 keys and step 14's thirteen among
+them, or in step 14a's forty-three. A script compared the lists before this spec was committed. Seven existing
+keys are used again:
 `sizeSmall`, `sizeNormal` and `sizeBig` name the subtitle sizes, `countOf` says how many things are found,
 `holdTap` is the word on each row's switch, and `hintNext` and `hintChoose` are the controls strip's two hints.
 The Journal's drop-down in treatment B takes step 14a's `sections`.
@@ -1282,7 +1412,7 @@ Step 20 adds its names to the table that check reads and removes nothing.
 
 ## Line budgets
 
-Counted at `main` 4bc69e74 with `bun scripts/check-line-budgets.ts`. A part that would pass its budget is split,
+Counted at `main` 03c0f706 with `bun scripts/check-line-budgets.ts`. A part that would pass its budget is split,
 never raised, and this step raises none. Each unit counts again before it starts. Every "about" number is an
 estimate.
 
@@ -1291,19 +1421,18 @@ A new core feature is added to the layer list in `packages/core/tests/architectu
 `packages/shell/tests/architecture.test.ts` and to one part in `packages/shell/tests/parts.ts`, in the same pull
 request. The architecture tests fail until both agree.
 
-Three kinds of name are in the lists below that are not in the real lists at 4bc69e74.
+Two kinds of name are in the lists below that are not in the real lists at 03c0f706.
 
 | Mark | Means |
 |---|---|
 | `+` | new in this step |
 | `~` | planned by step 14a's spec, and not built |
-| `^` | in step 14's open pull requests #305 and #306, and not merged |
 
 The layer order was checked by a script with the rule in `tests/lib/layers.ts`: a feature imports only features
 before it in the list, which is `layers.indexOf(to) < layers.indexOf(from)`. The script read the two lists in this
-section and the two real lists at 4bc69e74. It found that each list here, with every marked name taken out, is the
+section and the two real lists at 03c0f706. It found that each list here, with every marked name taken out, is the
 real one, that the `~` names stand in the order step 14a's spec gives them, and that every import named in this
-section's tables goes down: 45 in core and 172 in the shell, counting the imports step 14a's spec plans.
+section's tables goes down, with the imports step 14a's spec plans.
 
 ### Core
 
@@ -1338,7 +1467,7 @@ What each new core feature imports, and each existing one whose imports change.
 | `sequences` (new) | `rules`, `rule-parameters`, `talk`, `paths-schema`, `paths`, `maths`, `timers`, `content` |
 | `life`, `levels`, `goals`, `paths` | each imports `rule-parameters` where it imports `rules/parameters.ts` today |
 
-`rule-parameters` sits just under `rules`, which does not import it: at 4bc69e74 no file of `rules` reads
+`rule-parameters` sits just under `rules`, which does not import it: at 03c0f706 no file of `rules` reads
 `parameters.ts`. `sequences` sits above `paths`, for a `move` step's route, and below `brains`, which it does not
 need. `talk`, `journal`, `tips` and `difficulty` import nothing of step 14a, so each can be built before step
 14a's items exist. `give` reaches `items.give` by its name, through the rule manager.
@@ -1347,11 +1476,11 @@ Existing core parts this step touches.
 
 | Part | Now | Step 14b adds | Plan |
 |---|---|---|---|
-| `rest` | 2014 of 2100 | `Game.holds`, `setInputs`' second value and the mask (about 24), `step` (about 6), `masked` in the context (about 5) and in the memento (about 4), two feedback lines (about 8), `Start.plus` and `Game.plus` (about 8), exports and five lines of `coreKinds` (about 40) | waits for step 14a's K-0, which moves `audio` (409 lines) to a part of its own. `rest` is then 1605, about 1770 after step 14a and about 1865 after this step |
+| `rest` | 2014 of 2100 | `Game.holds`, `setInputs`' second value, the mask and the five input calls on `seen` (about 30), `step` and `drawFrame` (about 8), `seen`, `seenBefore` and `masked` in the context (about 8) and in the memento (about 5), two feedback lines (about 8), `Start.plus` and `Game.plus` (about 8), `Play.plus` in `plays.ts` (about 4), exports and five lines of `coreKinds` (about 40) | waits for step 14a's K-0, which moves `audio` (409 lines) to a part of its own. `rest` is then 1605, about 1770 after step 14a and about 1881 after this step |
 | `rules` | 355 of 450 | `run` on the manager (about 10) and the `ruleAction` export (1) | split first: Y-0 moves `parameters.ts` (28 lines) to `rule-parameters`. `rules` is then 327, and about 366 after both steps |
 | `saves` | 549 of 600 | `plus` and `finished` in the file, in `write`, `aboutOf`, `list()` and `playable()`, and `'plus'` as a fourth `Part` (about 18) | stays, about 567 |
 | `life`, `levels`, `goals`, `paths` | 115 of 250, 243 of 350, 128 of 200, 293 of 300 | one import path each (0) | stay as they are |
-| `content`, `helpers`, `input`, `world`, `brains`, `rollback`, `paths-schema` | 779 of 800, 360 of 450, 674 of 750, 176 of 250, 245 of 400, 329 of 450, 96 of 150 | nothing | not touched. Each kind's schema is in its own feature, as `goals/schema.ts` is |
+| `content`, `helpers`, `input`, `world`, `brains`, `rollback`, `paths-schema` | 779 of 800, 360 of 450, 674 of 750, 176 of 250, 245 of 400, 329 of 450, 96 of 150 | nothing | not touched. Each kind's schema is in its own feature, as `goals/schema.ts` is. `rollback` reads `now`, which a hold does not change |
 | `tools` | 2178 of 3000 | the checks in [What automata check says](#what-automata-check-says) (about 160) | stays, about 2570 with step 14a's 231 |
 | `rooms`, `2d` | 595 of 800, 1064 of 1200 | nothing | not touched. Nothing new crosses the wire |
 
@@ -1362,48 +1491,49 @@ New shell parts, lowest first. Each is one feature folder of the same name.
 | Part | Sits | Budget | Imports |
 |---|---|---|---|
 | `speech` | after `shows` (after step 14a's `context-show`), before `access` | 100 | none |
-| `access-rows` | after `credits` (after `resume-count`, once #306 is merged) | 80 | `host`, `theme`, `player-chip` |
-| `subtitles` | after `access-rows` | 150 | `access`, `host`, `theme` |
-| `difficulty-row` | after `subtitles`, before `screens` | 80 | `host`, `theme` |
+| `access-rows` | after `resume-count` | 80 | `host`, `theme`, `player-chip` |
+| `subtitles` | after `access-rows` | 150 | `host`, `theme` |
+| `difficulty-row` | after `subtitles`, before `screens` | 80 | `host`, `theme`, `row-notes` |
 | `journal-goals` | after step 14a's `crafting` | 100 | `host`, `theme`, `scroll-bar` |
 | `journal-found` | after `journal-goals` | 150 | `host`, `theme`, `scroll-bar` |
 | `journal-talk` | after `journal-found` | 120 | `host`, `theme`, `scroll-bar` |
 | `journal-tips` | after `journal-talk` | 80 | `host`, `theme`, `hint-look`, `scroll-bar` |
 | `journal` | after `journal-tips`, before step 14a's `select-menu` | 120 | `tab-strip`, `game-formats`, `journal-goals`, `journal-found`, `journal-talk`, `journal-tips`, `host`, `theme` |
 | `dialogue-box` | after `select-menu` | 220 | `host`, `theme`, `hint-look`, `player-chip`, `scroll-bar` |
-| `tip-prompt` | after `dialogue-box`, before `play-overlays` | 120 | `host`, `theme`, `hint-look`, `context-show` |
+| `tip-prompt` | after `dialogue-box` | 120 | `host`, `theme`, `hint-look`, `context-show` |
+| `story-overlays` | after `tip-prompt`, before `play-overlays` | 60 | `subtitles`, `dialogue-box`, `tip-prompt`, `host` |
 | `plus-offer` | after `next-episode`, before `speed` | 80 | `formats`, `flow` |
-| `episode-run` | after `retry-point`, before `play` | 100 | none |
-| `story-start` | after `room-loader`, before `start` | 80 | `plus-offer`, `play`, `settings`, `host`, `game-port`, `formats` |
+| `episode-run` | after `retry-point`, before `play` | 100 | `preload` |
+| `story-start` | after `room-loader`, before `start` | 80 | `plus-offer`, `play`, `settings`, `host`, `formats` |
 
 Four places follow from what must import what.
 
 - `speech` sits below `access`, which hands every line to it, and imports nothing of the shell.
 - `access-rows`, `subtitles` and `difficulty-row` sit just below `screens`, whose list draws all three.
-  `subtitles` sits above `access`, for the caption's type.
+  `row-notes`, which step 14's U-1 merged, is below them.
 - The Journal's five parts sit between `crafting` and `select-menu`, which mounts the Journal. `tab-strip` is
   below them all, where step 14a's V-1 put it for this.
-- `dialogue-box` and `tip-prompt` sit just below `play-overlays`, which mounts both. `play-overlays` stays
-  immediately below `root`.
+- `dialogue-box`, `tip-prompt` and `story-overlays` sit just below `play-overlays`, which mounts the last.
+  `play-overlays` stays immediately below `root`.
 
 The shell's whole layer list after this step.
 
 ```text
 formats, ~game-formats, words, bus, ~pause-holders, online-port, online-play, settings, seats, player-chip, theme,
-^signal-colours, safe-box, ~edge-pointer, touch-arcs, touch-places, touch-drop, graphics, page, top-bar,
-press-to-start, remap, device, rumble, sound, shows, ~context-show, +speech, access, ^feel, ^level-fade, ^signpost,
-^touch-aside, scroll-bar, modals, progress, ~notices, parts, error, ~loading-art, loading, local-input,
+signal-colours, safe-box, ~edge-pointer, touch-arcs, touch-places, touch-drop, graphics, page, top-bar,
+press-to-start, remap, device, rumble, sound, shows, ~context-show, +speech, access, feel, level-fade, signpost,
+touch-aside, scroll-bar, modals, progress, ~notices, parts, error, ~loading-art, loading, local-input,
 room-session, host, frame-counter, startup, hud-count, clear-row, hud-bar, ~hit-marks, ~sound-marks, ~goal-line,
 ~goal-marks, ~minimap, ~select-button, hud, live, card-place, live-card, pad-pictures, banner-hints, hint-pages,
 controls-banner, strip, hint-place, hint-hold, hint-list, hint-markers, hint-look, action-hints, letters,
 languages, touch-controls, capture, controls-screen, player-controls, save-picture, saves-screen, fold, replay,
-film, ^row-notes, slider, join, lobby, ~focus-moves, credits, ^resume-count, +access-rows, +subtitles,
+film, row-notes, slider, join, lobby, ~focus-moves, credits, resume-count, +access-rows, +subtitles,
 +difficulty-row, screens, ~tab-strip, ~item-tile, ~item-wheel, ~inventory, ~equipment, ~skill-tree, ~stats-screen,
 ~map-screen, ~shop, ~crafting, +journal-goals, +journal-found, +journal-talk, +journal-tips, +journal,
-~select-menu, +dialogue-box, +tip-prompt, play-overlays, root, flow, next-episode, +plus-offer, speed, round,
-preload, pointer, play-input, retry-point, +episode-run, play, ask-first, screen-focus, navigation-options,
-room-navigation, navigate, ~game-port, debug-frame, debug-rows, debug, fit, watch, api, ^downloads, make-host,
-load-files, room-loader, +story-start, start
+~select-menu, +dialogue-box, +tip-prompt, +story-overlays, play-overlays, root, flow, next-episode, +plus-offer,
+speed, round, preload, pointer, play-input, retry-point, +episode-run, play, ask-first, screen-focus,
+navigation-options, room-navigation, navigate, ~game-port, debug-frame, debug-rows, debug, fit, watch, api,
+downloads, make-host, load-files, room-loader, +story-start, start
 ```
 
 Existing shell features that gain an import, and one that loses one. Each goes down the list above.
@@ -1413,7 +1543,7 @@ Existing shell features that gain an import, and one that loses one. Each goes d
 | `access` | `speech` |
 | `screens` | `access-rows`, `subtitles`, `difficulty-row` |
 | `select-menu` (step 14a's) | `journal` |
-| `play-overlays` | `subtitles`, `dialogue-box`, `tip-prompt`. It no longer imports `access` |
+| `play-overlays` | `story-overlays`. It no longer imports `access` |
 | `play` | `episode-run` |
 | `start` | `speech`, `story-start` |
 
@@ -1422,30 +1552,32 @@ Existing parts this step touches.
 | Part | Now | Step 14b adds | Plan |
 |---|---|---|---|
 | `formats` | 362 of 450 | the page's `talks` and `difficulty`, four setting names and two step counts, two list sources, `can-plus`, the screen name `new-game-plus` (about 10) | stays, about 400 with step 14a's 28 |
-| `base` | 262 of 300 | the bus event `say` (3) | stays, about 268 |
+| `base` | 262 of 300 | the bus events `say` and `cue` (about 6) | stays, about 271 |
 | `settings` | 318 of 400 | five settings and what a first visit has (about 14) | stays, about 336 |
-| `input` | 549 of 600 | `setTapFor` in `remap` (about 7) | stays, about 571 with #305's 15 |
-| `shows` | 57 of 100 | `can-plus` and the difficulty row's rule (about 5) | about 93 with the 31 lines #305 and #306 add between them. Counted first. If it would pass 100, the rules for what a game's own files turn on leave for a part of their own first |
-| `access` | 406 of 450 | hears `say` and reads `narrateGame` (about 12), two presets' lines (2). `Speaker` and `browserSpeaker` leave for `speech` (about 25) and `Captions.svelte` and the captions' clock leave for `subtitles` (about 30) | ends lower than it is, about 370 |
-| `look` | 546 of 550 | nothing | not touched. Each new part keeps its classes in a `look.ts` of its own, as `screens` does |
-| `host` | 233 of 450 | three members of `GamePort` (about 8), `setTap` (2), `SaveRow.plus` (1) | stays, about 279 with step 14a's 26 and the pull requests' 9 |
-| `banner-hints` | 135 of 160 | Next and Choose while the talk box shows (about 6) | stays, about 145 |
+| `input` | 564 of 600 | `setTapFor` in `remap` (about 7) | stays, about 571 |
+| `shows` | 93 of 100 | `canPlus` and `difficulty` in `Now`, and their two rules (about 5) | about 98. Counted first. If it would pass 100, the rules for what a game's own files turn on leave for a part of their own first |
+| `access` | 410 of 450 | hears `say` and reads `narrateGame` (about 12), two presets' lines (2), the `cue` event (2), the rule for a row that cannot be pressed (2). `Speaker` and `browserSpeaker` leave for `speech` (about 25), and `Captions.svelte`, the captions' list and their timer leave for `subtitles` (about 30) | ends lower than it is, about 375 |
+| `look` | 547 of 550 | nothing | not touched. Each new part keeps its classes in a `look.ts` of its own, as `screens` does |
+| `row-notes` | 22 of 60 | nothing | not touched. `difficulty-row` draws its `RowNote` |
+| `host` | 244 of 450 | five members of `GamePort` (about 14), `setTap` (2), `SaveRow.plus` (1). `access.captions` goes (1) | stays, about 286 with step 14a's 26 |
+| `banner-hints` | 135 of 160 | a place for the talk box, with Next and Choose (about 6) | stays, about 145 |
+| `strip` | 97 of 100 | hands `host.game.talk` to `placeOf` (about 3) | 100 of 100. Counted first. If it would pass 100, the store that makes the strip's place leaves `strip.ts` for a part of its own just below it first, and gains the talk there |
 | `controls` | 304 of 400 | each row's switch in `ControlRows.svelte` (about 22) | stays, about 326 |
 | `player-controls` | 160 of 160 | nothing | not touched. It draws `ControlRows` |
 | `saves` | 296 of 350 | the card's New Game+ words (about 8) | stays, about 304 |
-| `screens` | 584 of 600 | three mounts in `List.svelte` (about 9) | split first: Y-0 moves the presets' and the palettes' rows to `access-rows` (about 37 lines). `screens` then ends lower than it is. #305 and #306 take it to about 601 between them, which #306 must settle before it merges |
-| `play-overlays` | 13 of 80 | three mounts, less the captions' mount (about 5) | stays, about 55 with the pull requests' 29 and step 14a's 8 |
-| `root` | 347 of 350 | nothing: `talk` and `held` are read on lines step 14a adds or changes | no line added. Step 14a's K-0 first takes it to about 308 |
-| `flow` | 269 of 300 | `flowProblems`' sentence for `new-game-plus` (about 8) | stays, about 280 with #306's 3 |
-| `round` | 130 of 150 | `drain` passes a `line` on and drops a `tip` (1) | stays |
+| `screens` | 597 of 600 | three mounts in `List.svelte` (about 9), two facts in `Screen.svelte`'s `now` (2) | split first: Y-0 moves the presets' and the palettes' rows to `access-rows` (about 37 lines). `screens` then ends at about 571 |
+| `play-overlays` | 65 of 80 | mounts `StoryOverlays` where it mounts `Captions` (0), and hands on `under` (1) | about 74 with step 14a's 8. The three mounts and their rules are in `story-overlays` for this reason |
+| `root` | 350 of 350 | nothing: `talk` and `held` are read on lines step 14a adds or changes, and the mount and `padScroll` are changed in place | no line added. Step 14a's K-0 first takes it to about 312 |
+| `flow` | 272 of 300 | `flowProblems`' sentence for `new-game-plus` (about 8) | stays, about 280 |
+| `round` | 141 of 150 | `drain` passes a `line` on and drops a `tip` (1) | stays, about 143 with step 14a's 1 |
 | `play-input` | 22 of 80 | the watch gains `use` and a tip's action (about 6) | about 78 with step 14a's 50. Counted first. Step 14a's way out holds: if it would pass 80, the watch becomes a part of its own first |
-| `play` | 348 of 350 | a finished run's save, `canStart` and `startNext` (about 22) | split first: Y-0 moves the episode's bookkeeping to `episode-run` (about 40 lines). `play` ends at about 332 with step 14a's 2 |
-| `navigation-options` | 49 of 100 | `talk` beside `open` (1) | stays |
-| `navigate` | 437 of 450 | nothing: its two `next-episode` lines are changed in place | no line added. Step 14a and the two pull requests take it to about 450, so this step must add none |
-| `facade` | 247 of 250 | `host.setTap` (2) | stays, about 241 once `downloads` is a part of its own, which #306 does. If #306 is not merged when Y-0 starts, Y-0 makes that split, exactly as #306 has it |
+| `play` | 350 of 350 | a finished run's save, `canStart` and `startNext` (about 22) | split first: Y-0 moves the episode's bookkeeping to `episode-run` (about 40 lines). `play` ends at about 334 with step 14a's 2. Until Y-0, `play` has no line free, so step 14a's K-0 takes the way out its spec names for `touched()` |
+| `navigation-options` | 50 of 100 | `talk` beside `open` (1) | stays, about 54 |
+| `navigate` | 447 of 450 | nothing: its two `next-episode` lines are changed in place | no line added. Step 14a's 4 would pass 450, which is step 14a's to settle with the way out its spec names. This step must add none |
+| `facade` | 237 of 250 | `host.setTap` (2) | stays, about 241 with step 14a's 2. Step 14's U-5 made `downloads` a part of its own, which is what gives it room |
 | `load-files` | 81 of 150 | nothing | not touched. `shellKinds` already comes from `game-formats` |
-| `start` | 657 of 700 | makes the speech queue and calls `wireStory` (about 4) | stays, about 690 with step 14a's 19 and the pull requests' 10. The rest of the wiring is in `story-start` |
-| `touch`, `hints`, `replay`, `online-play`, `online-port`, `credits`, `film` | 457 of 460, 238 of 250, 249 of 250, 300 of 300, 192 of 200, 15 of 150, 262 of 300 | nothing | not touched |
+| `start` | 667 of 700 | makes the speech queue, calls `wireStory` and hands its two port members on (about 5) | stays, about 691 with step 14a's 19. The rest of the wiring is in `story-start` |
+| `touch`, `hints`, `replay`, `online-play`, `online-port`, `credits`, `film` | 459 of 460, 238 of 250, 249 of 250, 300 of 300, 192 of 200, 114 of 150, 261 of 300 | nothing | not touched |
 
 Parts step 14a's spec plans, which this step adds to once they exist.
 
@@ -1455,15 +1587,7 @@ Parts step 14a's spec plans, which this step adds to once they exist.
 | `context-show` | 80 | `tip: 480` (1) |
 | `tab-strip` | 100 | `narrow`, for treatment A (about 10). Nothing for treatment B |
 | `select-menu` | 200 | the Journal's mount (about 6) |
-| `game-port` | 120 | `held`, `talk` and `pressed` (about 22). Counted first. If it would pass 120, the reading of the hold and the talk is done in `story-start`, which sits above it |
-
-What the two open pull requests of step 14 change, read from their branches on 2026-12-19. These are not counts
-of `main`.
-
-| Pull request | New parts | Parts it changes that this step also touches |
-|---|---|---|
-| #305, units U-1 and U-2 | `signal-colours` (23 of 80), `feel` (116 of 150), `row-notes` (19 of 60) | `input` 564, `shows` 72, `access` 410, `host` 236, `screens` 592, `play-overlays` 15, `root` 349, `navigate` 440, `facade` 250, `start` 662 |
-| #306, units U-3 to U-5 | `level-fade` (23 of 80), `signpost` (47 of 150), `touch-aside` (65 of 80), `resume-count` (93 of 100), `downloads` (20 of 50) | `shows` 73, `host` 239, `screens` 593, `play-overlays` 40, `root` 348, `flow` 272, `navigation-options` 50, `navigate` 443, `facade` 237, `start` 662 |
+| `game-port` | 120 | `held`, `talk` and `pressed`, and the two members it is handed (about 24). Counted first. If it would pass 120, the reading of the hold and the talk is done in `story-start`, which sits above it |
 
 ## Mockups before any new UI
 
@@ -1531,22 +1655,22 @@ Core and shell units that draw nothing new come first and do not wait for a mock
 
 | Unit | Repo | Waits on | Output | Criteria |
 |---|---|---|---|---|
-| Y-0 | Framework: core, shell | step 14a's K-0 | four splits with no change a player can see: `rule-parameters`, `access-rows`, `episode-run` and `speech`. `downloads` too, if #306 is not merged | C1 to C6 |
-| Y-1 | Framework: core, tools | Y-0 | the control hold (`Game.holds`, `setInputs`, `masked`, the memento); the rule manager's `run` and `ruleAction`; the `line` feedback; `talk`, the `dialogue` kind, its five actions, its condition and its checks | C7 to C19 |
+| Y-0 | Framework: core, shell | step 14a's K-0 | four splits with no change a player can see: `rule-parameters`, `access-rows`, `episode-run` and `speech` | C1 to C6 |
+| Y-1 | Framework: core, tools | Y-0 | the control hold (`Game.holds`, `setInputs`, `seen` and `masked` in the context and the memento, `step` and `drawFrame`); the rule manager's `run` and `ruleAction`; the `line` feedback; `talk`, the `dialogue` kind, its five actions, its condition and its checks | C7 to C19, C78, C79 |
 | Y-2 | Framework: core, tools | Y-1, and step 14a's K-1 for `give` | `sequences`, the `sequence` kind, the step table, `registerStep`, skip, its two actions, its condition and its checks | C20 to C29 |
 | Y-3 | Framework: core, shell, tools | Y-0 | `journal`, `tips` and `difficulty` with their kinds, actions and checks; the `tip` feedback; the `journal` tab type and `selectProblems`' sentences | C30 to C37 |
-| Y-4 | Framework: core, shell, tools | Y-0 | `Game.plus`, `Start.plus`, the save's two fields and its version step; the session's finished save, `canStart` and `startNext`; `can-plus`; `flowProblems`' sentence | C38 to C43 |
+| Y-4 | Framework: core, shell, tools | Y-0 | `Game.plus`, `Start.plus`, `Play.plus` in `plays.ts`, the save's two fields and its version step; the session's finished save, `canStart` and `startNext`; `flowProblems`' sentence | C38 to C43, C80, C81 |
 | M-14b | mockup, design lane | this spec | the thirteen surfaces above, and the owner's approval | the owner's word |
-| W-1 | Framework: shell | Y-1, M-14b | the port's `held`, `talk` and `pressed`; the keys' clause; `dialogue-box`; `subtitles`, its three settings and the captions' move; the speech queue, the `say` event and `narrateGame`; the strip's Next and Choose | C44 to C57 |
+| W-1 | Framework: shell | Y-1, M-14b | the port's `held`, `talk` and `pressed`; the keys' clause; `dialogue-box` and `story-overlays`; `subtitles`, its three settings, the `cue` event and the captions' move; the speech queue, the `say` event, `narrateGame` and the narrator's rule for a row that cannot be pressed; the strip's Next and Choose, in `banner-hints` and `strip` | C44 to C57, C82 to C86 |
 | W-2 | Framework: shell | Y-3, W-1, step 14a's V-1 | `journal` and its four inner parts; `tab-strip`'s `narrow`; `tip-prompt` | C58 to C65 |
-| W-3 | Framework: shell | Y-3, Y-4, M-14b | `difficulty-row` and `story-start`; each Controls row's switch and `host.setTap`; `plus-offer` and the marked save card | C66 to C70 |
+| W-3 | Framework: shell | Y-3, Y-4, M-14b | `difficulty-row` and `story-start`, with the port's `canPlus` and `difficulty` and the two facts in `Screen.svelte`; each Controls row's switch and `host.setTap`; `plus-offer` and the marked save card | C66 to C70, C87 |
 | Z-1 to Z-3 | Examples | the units each uses, published as preview packages | the three examples, one pull request each | C71 to C73 |
 | T-1 to T-3 | Site | its example merged | the three preview rows | C74 |
 
 Y-1, Y-3, Y-4 and M-14b can run beside one another once Y-0 is merged. Y-2 follows Y-1. Each unit ends with the
 feature map, the READMEs of the packages it changed, and the roadmap and queue rows brought up to date. Step 14b
 is done when every unit is merged and the owner has approved the real screenshots. Criteria C75 to C77 belong to
-no one unit and are checked at the end.
+no one unit and are checked at the end. Criteria C78 to C87 were added in the revision, and each names its unit.
 
 ## Acceptance criteria
 
@@ -1559,12 +1683,13 @@ Each is a named test, a measured number or a picture a reviewer reads.
 - C2. The presets' rows and the palettes' rows are drawn by `access-rows`. Every journey and golden picture of
   the Accessibility screen passes unchanged, and `shell/screens` is at least 30 lines lower than before the unit.
 - C3. The episode's bookkeeping is in `episode-run`. The journeys of the example One more episode pass unchanged,
-  and `shell/play` is 320 or under.
+  and `shell/play` is 315 or under.
 - C4. `Speaker` and `browserSpeaker` are in `speech`. Every existing test of the menus read aloud passes with only
   its import changed.
-- C5. `downloads` is a part of its own and `shell/facade` is 240 or under.
+- C5. Each split moves lines and adds none to the part it leaves: `core/rules`, `shell/screens`, `shell/play`
+  and `shell/access` are each lower than before the unit.
 - C6. Both architecture tests pass. `bun scripts/check-line-budgets.ts` passes, and no existing part in
-  `packages/shell/tests/parts.ts` or in `coreParts` has a budget higher than at 4bc69e74.
+  `packages/shell/tests/parts.ts` or in `coreParts` has a budget higher than at 03c0f706.
 
 **The control hold and talks (Y-1)**
 
@@ -1575,7 +1700,8 @@ Each is a named test, a measured number or a picture a reviewer reads.
 - C9. An action held down when a hold ends is not down and is not a press until it has been up for a tick. A
   stick held through the hold reads at once.
 - C10. A rollback session where the input that ends a hold arrives late ends on the confirmed hash of a session
-  where it arrived in time. A seek in a replay to a tick just after a hold masks the same actions.
+  where it arrived in time. A seek in a replay to a tick just after a hold masks the same actions. No file under
+  `packages/core/src/features/rollback/` changes.
 - C11. With three cards about one thing, the card with the most conditions that pass opens. With a tie, the
   higher `priority` opens, then the earlier file, then the earlier card. The same facts open the same card after
   a save and a load, and in a replay.
@@ -1644,14 +1770,16 @@ Each is a named test, a measured number or a picture a reviewer reads.
 
 - C38. What `Game.plus` returns reaches the next `init` as `start.plus.kept`, with `cycle` 1. A New Game+ of that
   run has `cycle` 2. A game with no `plus` never has `start.plus`.
-- C39. A save of a New Game+ run has `plus`, and the Autosave written at the last win has `finished`. `list()`
-  and `playable()` give both. A save file from before this step reads as it did, with neither.
+- C39. A save of a New Game+ run has `plus`, and the Autosave written at the last win of a game that has `plus`
+  has `finished`. `list()` and `playable()` give both. A save file from before this step reads as it did, with
+  neither.
 - C40. A version step added with `addVersionStep(gameId, 'plus', …)` moves `kept` forward when an older save is
   the source of a New Game+.
-- C41. A recorded New Game+ run replays to the same hash from its own `Start`.
-- C42. `can-plus` is true only when the game has `plus` and the newest save that reads is finished. The event
-  `new-game-plus` starts the run and writes the Autosave before the first tick. `shell/navigate` has no more
-  lines than before the unit.
+- C41. A recorded New Game+ run replays to the same hash: its `Play` holds `plus`, and `replayPlay` begins from
+  it.
+- C42. The session answers that a New Game+ can start only when the game has `plus` and the newest save that
+  reads is finished. The event `new-game-plus` starts the run and writes the Autosave before the first tick.
+  `shell/navigate` has no more lines than before the unit.
 - C43. A flow whose `new-game-plus` screen does not say where `new-game-plus` goes fails `automata check` with
   the sentence in the table.
 
@@ -1662,10 +1790,12 @@ Each is a named test, a measured number or a picture a reviewer reads.
 - C45. While the box shows, the arrows and the d-pad move the focus among the choices and the game's input
   holds no direction. The press that opened the talk does not press Next. After `use` is remapped to another
   key, that key presses the focused button.
-- C46. A choice that is not open is dimmed, has `aria-disabled="true"`, takes the focus, is read as its words
-  and "Not available", and a press on it sends no command.
-- C47. At every mockup size and in each of the six languages the box is at most half of the safe box, a long
-  line scrolls inside it, and Next or every choice is in sight with a target of 44 px or more.
+- C46. A choice that is not open is dimmed, has `aria-disabled="true"`, takes the focus, and a press on it
+  sends no command. With "Read menus out loud" on it is read as its words and "Not available", by the narrator's
+  rule for a part with `aria-disabled="true"` and no row note.
+- C47. At every mockup size and in each of the six languages the box is at most half of the safe box, or in
+  the short frames what two lines of words and the choices two to a row need. A long line scrolls inside it, and
+  Next or every choice is in sight with a target of 44 px or more.
 - C48. In couch play with two talks open, one box shows with player 1's chip, and player 2's shows when the
   first has ended. In an online match a talk of a player on another page is not drawn.
 - C49. While `held` is true the on-screen game controls, the action hints and the Select button are not drawn,
@@ -1679,7 +1809,7 @@ Each is a named test, a measured number or a picture a reviewer reads.
   and the sample row. With More contrast, None draws as Dim and the words pass the contrast rule. Help hearing
   turns `subtitles` on.
 - C53. A cue's caption draws in the size and background chosen, keeps its arrow, follows its own switch, and
-  stays 240 ticks on the game's tick.
+  stays 240 ticks on the game's tick. `takeCues` has one caller in the shell, in `access`.
 - C54. With a test `Speaker`: a `menu` line stops the line being said and empties the queue. A `talk` line drops
   an older `talk` line waiting and waits for a `game` line to end. A fourth `game` line waiting pushes out the
   oldest.
@@ -1718,7 +1848,7 @@ Each is a named test, a measured number or a picture a reviewer reads.
   changes `difficultyOf` before the next tick. A new game sends the remembered level on its first tick, and the
   round's replay plays at that level. A loaded save shows its own level and leaves the remembered pick alone.
 - C67. In an online match each difficulty row has `aria-disabled="true"`, takes the focus, is read with
-  "Cannot be changed in an online match", and a press sends no command.
+  "Cannot be changed in an online match", which a `RowNote` draws under the rows, and a press sends no command.
 - C68. Each Controls row of an action with `canTap` has a switch. With it on, one press of that action on a
   keyboard and on a gamepad holds it until the next press, and the other actions are as before. In couch play
   player 2's switch changes only player 2. The all-at-once switch sets every row.
@@ -1744,7 +1874,35 @@ Each is a named test, a measured number or a picture a reviewer reads.
 - C76. Every function named in [Core design](#core-design) is exported from `@automataframework/core` and called
   by a test with data built in code.
 - C77. `bun scripts/check-line-budgets.ts` passes after every unit, and no existing part has a budget higher than
-  at 4bc69e74.
+  at 03c0f706.
+
+**Added in the revision**
+
+- C78. Y-1. After a tick with a held player, `context().now` is the inputs as sent, with that player's `down`
+  and `sticks` as sent, and a `Play` recorded over the hold holds them. In a game with no `holds`, `game.update`
+  is handed the very `inputs` object `step` was given, and every existing test of replays and rollback passes
+  unchanged.
+- C79. Y-1. A system in the `input` group and `game.update` are handed the inputs the game reads: for a held
+  player, `inputs[player].down` is empty there, and a system that reads it does not act.
+- C80. Y-4. A `Play` of a New Game+ run has `plus`, and one of any other run has none and replays as before.
+  The same recorded run with `plus` taken out of the `Play` does not replay to the same hash.
+- C81. Y-4. The step that wins a game with `plus` at its last episode writes the Autosave with `finished`, though
+  the state has an outcome. A game with no `plus` writes none, and its Continue after a win is as it is today.
+  With the page loaded again on a finished save of cycle 1, `new-game-plus` starts cycle 2.
+- C82. W-1. With `use` bound to Space, to Enter and to a pad's A, one press moves the talk on by exactly one
+  line, and one press takes exactly one choice. One journey for each of the three.
+- C83. W-1. On the pause screen, on a question and under a dialog, the talk box and the tip are not in the page.
+  Resume puts the box back with the focus on Next or on the first choice. A new line moves the focus to its Next
+  or its first choice.
+- C84. W-1. The right stick scrolls a long line's words in the talk box. `shell/root` has no more lines than
+  before the unit.
+- C85. W-1. The controls strip under the game says Next on a line with none, and Choose on a line with choices,
+  while the box shows, for touch, a pad and keys. `shell/strip` is 100 or under.
+- C86. W-1. With the clock moved on 10 s and no tick stepped, a cue's caption and a spoken line are still drawn.
+  No `setTimeout` ends either.
+- C87. W-3. The remembered level is sent once on a new game started by a game whose `start` is `play`, by
+  `new-game` and by a couch game's `start`. Nothing is sent on a load, the next episode, a retry or in an online
+  match. The row is not drawn for a page that names no difficulty file.
 
 ## Verification
 
@@ -1769,7 +1927,7 @@ owner's walk, since no emulation proves them. Examples and Site run their own ro
 not run is reported as not run.
 
 This spec was checked before it was committed by a script that is not kept: every planned import against the
-layer rule, every count against the budget script's output at 4bc69e74, every link and anchor, every message key
+layer rule, every count against the budget script's output at 03c0f706, every link and anchor, every message key
 against the shell's English file and the two earlier specs, and every example name against the Examples
 repository and the two earlier specs.
 
@@ -1824,7 +1982,7 @@ These come first because each one differs from something the owner said.
 4. **`play-overlays` stays immediately below `root`** and mounts the talk box, the subtitles and the tip.
 5. **Cue captions and spoken lines share one look**, drawn by one part.
 6. **A New Game+ save is marked in words**, never by a colour or an icon alone.
-7. **`downloads` is split out by step 14's #306.** Y-0 makes the same split only if #306 is not merged.
+7. **`downloads` is split out by step 14's U-5**, which is what leaves `facade` room for `host.setTap`.
 
 ### Calls made in writing
 
@@ -1856,27 +2014,64 @@ These come first because each one differs from something the owner said.
     focused button. It is not a game screen and holds no pause holder.
 15. **Couch play shows one talk box at a time**, the lowest-numbered player's first.
 16. **A tip waits for a hold to end**, and at most 8 wait.
-17. **Each inner tab of the Journal is a part of its own**, and so are `access-rows`, `episode-run`, `speech`
-    and `story-start`. Each exists so that an existing part gains no line it has no room for.
+17. **Each inner tab of the Journal is a part of its own**, and so are `access-rows`, `episode-run`, `speech`,
+    `story-overlays` and `story-start`. Each exists so that an existing part gains no line it has no room for.
 18. **`navigate` gains no line.** Its two `next-episode` lines each ask the session one question that covers
     `new-game-plus` too.
 19. **`frameworkStepParams` is empty in this step.** It is the one table step 20 fills.
 20. **The Journal lists no locked goal and no thing not found**, so it never gives away what is ahead.
+
+### Calls made in the revision
+
+An independent audit read the first draft against `main` dce00a89. Each call below answers one of its findings.
+
+1. **The inputs as sent are never masked.** The first draft emptied a held player's input in `now`. Rollback
+   predicts and corrects from `now` and records it, and `step` hands its own `inputs` to the groups and to
+   `game.update`. The context now keeps a second pair, `seen` and `seenBefore`, which the game reads and `step`
+   hands on. `now` stays as sent, and `rollback` does not change.
+2. **A `Play` gains `plus`.** The first draft said a `Play` holds its `Start`. It copies fields from it, so
+   `playOf` and `replayPlay` carry `plus` as they carry `carried`.
+3. **One press, one command.** A key bound to `use` that also clicks the focused button sent two commands. The
+   box keeps two rules between a click and a `use` press.
+4. **The box and the tip are not drawn on a screen, a question or under a modal**, and a replay's box has no
+   button. `PlayOverlays` stays in the page on the pause screen, so `story-overlays` decides.
+5. **The box takes the focus** when it comes into the page and when its line changes.
+6. **The right stick scrolls the words.** `items` is on the element that scrolls, and `padScroll`'s condition is
+   changed in place.
+7. **`strip` is touched.** `banner-hints` sees only what `strip.ts` hands it. `strip` goes to 100 of 100, with
+   a named split if it would pass.
+8. **The narrator reads a row that cannot be pressed.** `access/narrate.ts` gains one rule for
+   `aria-disabled="true"`. The difficulty row draws its note with `RowNote` and imports `row-notes`.
+9. **`canPlus` and `difficulty` are on the game port**, and `Screen.svelte` hands both to `shows`.
+10. **`story-overlays` is a new part.** `play-overlays` is 65 of 80, which three mounts with their rules would
+    pass.
+11. **A finished run's Autosave is written directly**, since `canAutosave` is false for a state with an outcome,
+    and only for a game that has `plus`, so no other game's Continue changes.
+12. **New Game+ after the page is loaded again reads the finished save's own cycle** before it counts on.
+13. **`access` stays the one caller of `takeCues`** and hands each cue to `subtitles` on the bus. `subtitles` has
+    no timer.
+14. **Four smaller points.** `registerStep` makes its own check of the reserved prefix. `episode-run` imports
+    `preload` for `firstOpen`. `ControlRows.svelte` reads the chosen player's own list. `story-start` wraps
+    `session.newGame`, the one call every new local game goes through.
+15. **Counts are `main` 03c0f706's.** Step 14's two open pull requests merged while this spec was drafted and
+    revised, so no part carries a pending mark. `play` is 350 of 350 and `navigate` is 447 of 450. Step 14a's own
+    additions to both need the ways out its spec names. This step adds no line to either.
 
 ## Risks
 
 - **This step stands on a spec that is not built.** Step 14a's commands, notice, game port, `tab-strip` and
   `audio` split are all planned and not merged. A change to any of them in review changes this spec. Y-0 waits
   for K-0, and W-2 for V-1.
-- **Two pull requests are open.** #305 and #306 change twelve parts this step also touches. The "after" numbers
-  here are estimates until both merge, and each unit counts again first.
-- **Tight parts.** `navigate` (437 of 450), `root` (347 of 350), `play` (348 of 350), `screens` (584 of 600),
-  `look` (546 of 550), `facade` (247 of 250), `start` (657 of 700), `shows` and `play-input` have little room.
-  `screens` and `play` are split before they gain a line. `navigate`, `root` and `look` gain none. `shows`,
-  `play-input` and `game-port` each have a named way out.
+- **Tight parts.** `navigate` (447 of 450), `root` (350 of 350), `play` (350 of 350), `screens` (597 of 600),
+  `look` (547 of 550), `shows` (93 of 100), `strip` (97 of 100), `play-overlays` (65 of 80), `start`
+  (667 of 700) and `play-input` have little room. `screens` and `play` are split before they gain a line.
+  `navigate`, `root` and `look` gain none. `play-overlays` gains one. `shows`, `strip`, `play-input` and
+  `game-port` each have a named way out.
+- **One key, two meanings.** A key bound to `use` often also presses the focused button. The box's two rules
+  rest on the order a browser sends a key's events in, and criterion C82 is a journey for each of three keys.
 - **The hold changes how every input is read.** `setInputs` is on every tick of every game. A game with no
-  `holds` must hash exactly as before, and criterion C7's other half is that every existing replay test passes
-  unchanged.
+  `holds` must hash exactly as before, and criterion C78 asks that every existing test of replays and rollback
+  passes unchanged.
 - **New kind names.** A game outside this repository that already has a kind named `dialogue`, `sequence`,
   `found`, `tips` or `difficulty` must rename it. The Examples use none.
 - **Reserved fact names.** A game that already keeps a fact starting `talk.`, `sequence.`, `found.` or `tip.`, or

@@ -143,3 +143,10 @@ test('paths source uses no roots, trigonometry or powers', () => {
     expect(source).not.toMatch(/\bMath\s*\.\s*(hypot|sqrt|pow|a?(sin|cos|tan)h?|atan2)\b/)
   }
 })
+
+test('graph construction rejects invalid costs even on closed edges', () => {
+  for (const cost of [0, -1, 0.1, Infinity, NaN, Number.MAX_SAFE_INTEGER + 1]) {
+    const edges = [{ from: 0, to: 1, cost, blocker: 'gate' }]
+    expect(() => graphNeighbours({ places, edges }, () => true)).toThrow(/cost.*whole number/)
+  }
+})

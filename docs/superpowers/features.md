@@ -323,6 +323,15 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Handle missing graph places | `packages/core/tests/features/paths/search.test.ts` | "a route with a start or goal outside the graph returns null" |
 | Follow weighted graph edges in the allowed direction | `packages/core/tests/features/paths/search.test.ts` | "graph routes use edge costs, file order, one-way edges and current closures" |
 | Bound the work of a route search | `packages/core/tests/features/paths/search.test.ts` | "a search opens exactly the limit of places, 4096 by default" |
+| Choose a route on either map | `packages/core/tests/features/paths/walk.test.ts` | "P6: the grid and graph both switch from the long way to the shortcut" |
+| Open a gate from a rule | `packages/core/tests/features/paths/walk.test.ts` | "P7: code and paths.block share one version and repeated values leave it alone" |
+| Finish the current step before turning | `packages/core/tests/features/paths/walk.test.ts` | "P8: opening mid-step changes the route exactly at the next place" |
+| Wait for a way to reopen | `packages/core/tests/features/paths/walk.test.ts` | "P9: closing the next step turns the walker back and a blocked walker waits without searching" |
+| Limit searches as gates change | `packages/core/tests/features/paths/walk.test.ts` | "P10: 600 ticks and two gate changes cost exactly three searches" |
+| Save and replay three walkers | `packages/core/tests/features/paths/walk.test.ts` | "P11: three walkers replay every route and resume a mid-step save across four gate changes" |
+| Send a townsperson to the market | `packages/core/tests/features/brains/walk.test.ts` | "P12: walk-to fails while the gate is closed and finishes at the market when it opens" |
+| Locate mistakes in a paths file | `packages/tools/tests/features/check/paths.test.ts` | "P11: check locates a ragged row, a place on a wall and a missing graph endpoint" |
+| Check rule and brain destinations | `packages/tools/tests/features/check/paths.test.ts` | "check validates paths.block and nested walk-to against listed maps" |
 | Keep route calculations deterministic across engines | `packages/core/tests/features/paths/search.test.ts` | "paths source uses no roots, trigonometry or powers" |
 | Holding right moves the shape right and nothing else | `packages/2d/tests/move-a-shape.test.ts` | "holding right moves the shape right and nothing else" |
 | Touch beats pad beats keys in the same tick | `packages/core/tests/features/input/input.spec.ts` | "touch beats pad beats keys when two are used in the same tick" |

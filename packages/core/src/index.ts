@@ -2,6 +2,7 @@ import type { Context } from './features/context/context.ts'
 import { type Content, type LoadOptions, type Read, loadGame as loadWith } from './features/content/load.ts'
 import { episodesSchema } from './features/episodes/episodes.ts'
 import { controlsSchema } from './features/input/controls.ts'
+import { pathsSchema } from './features/paths-schema/schema.ts'
 import { brainSchema } from './features/brains/schema.ts'
 import { goalsSchema } from './features/goals/schema.ts'
 import { rulesSchema } from './features/rules/schema.ts'
@@ -67,6 +68,7 @@ export type { GoalStatus } from './features/goals/goals.ts'
 export { goalStatus, openGoals, completeGoal, finalDone, registerGoalActions } from './features/goals/goals.ts'
 export type { BrainFile, BrainNode } from './features/brains/schema.ts'
 export type { BrainState, Brains, BrainAction, BrainStatus } from './features/brains/tree.ts'
+export { registerWalkAction } from './features/brains/walk.ts'
 export { mind, createBrainRunner, hourOf, withinSteps } from './features/brains/brains.ts'
 export { frameworkActionParams, reservedActionPrefixes, nearestFrameworkAction } from './features/rules/parameters.ts'
 export { parseJson } from './features/content/locate.ts'
@@ -102,6 +104,7 @@ export const coreKinds = {
   episodes: episodesSchema,
   rules: rulesSchema,
   goals: goalsSchema,
+  paths: pathsSchema,
   brain: brainSchema,
 }
 
@@ -182,6 +185,12 @@ export { centreOf2D, gridEstimate, gridNeighbours, placeAt2D } from './features/
 export type { Grid } from './features/paths/grid.ts'
 export { graphNeighbours } from './features/paths/graph.ts'
 export type { Graph } from './features/paths/graph.ts'
+export { pathsSchema }
+export type { PathsFile } from './features/paths-schema/schema.ts'
+export { createBlockers, setBlocker, registerPathActions, createPathMap } from './features/paths/map.ts'
+export type { Blockers, PathMap } from './features/paths/map.ts'
+export { createWalk, requestRoute, followRoute2D } from './features/paths/walk.ts'
+export type { Walk } from './features/paths/walk.ts'
 export { createRollbackSession } from './features/rollback/session.ts'
 export type { RollbackOptions } from './features/rollback/session.ts'
 export type { RollbackInput, RollbackMessage } from './features/rollback/ring.ts'

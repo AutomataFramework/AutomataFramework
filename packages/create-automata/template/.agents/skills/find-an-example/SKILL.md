@@ -26,3 +26,8 @@ Each small game shows one thing. Read its README, then open main.ts.
 | Fill any screen and move through a world bigger than the screen | `core/wide-world` |
 | Use timers, dice, state stacks, HUD hearts and nearby action hints | `core/little-helpers` |
 | Drive game rules, flags, item counts and cooldowns from code or JSON | `core/game-rules` |
+| Take damage, flash on hits, shake the screen, heal and fall | `core/take-a-hit` |
+| Light checkpoints, trigger traps, retry a run and roll credits | `core/checkpoints-and-doors` |
+| Show signposts, pull in pickups, target nearby things and count down on resume | `core/signs-and-fair-play` |
+| Track goals, steer characters with states and remember player choices | `core/a-day-in-town` |
+| Find grid and graph routes around gates and walk along a path | `core/find-the-way` |

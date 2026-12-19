@@ -131,7 +131,10 @@ test("every command and MCP tool is in the tools skill and the game's scripts", 
 })
 
 const examples = [
+  'a-day-in-town',
   'change-it-live',
+  'checkpoints-and-doors',
+  'find-the-way',
   'game-rules',
   'little-helpers',
   'move-with-anything',
@@ -145,6 +148,8 @@ const examples = [
   'save-and-come-back',
   'say-hello',
   'settings-for-everyone',
+  'signs-and-fair-play',
+  'take-a-hit',
   'wide-world',
 ].map((name) => `core/${name}`)
 

@@ -92,7 +92,7 @@ function sizeSentence(
 }
 
 /** How many letters must change to turn `a` into `b` (Levenshtein). */
-function distance(a: string, b: string): number {
+export function distance(a: string, b: string): number {
   const row = Array.from({ length: b.length + 1 }, (_, n) => n)
   for (let i = 1; i <= a.length; i++) {
     let diagonal = row[0] ?? 0

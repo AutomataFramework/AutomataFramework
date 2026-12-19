@@ -31,6 +31,9 @@ export type Settings = {
   graphics: 0 | 1 | 2 | 3
   /** The phone may buzz when the game asks. */
   buzz: boolean
+  shakeStrength: number
+  hitFlash: boolean
+  rumbleStrength: number
   /** The player has answered "Pick your language" (or played before it was asked). */
   languagePicked: boolean
   /** While "Keep it?" asks: the language the player came from, so a page closed mid-count starts in it; '' is none. */
@@ -129,6 +132,9 @@ const fits: { [Key in SettingName]: (value: unknown) => boolean } = {
   touch: (v) => Array.isArray(v) && v.every(isPlace),
   frameCounter: (v) => typeof v === 'boolean',
   graphics: (v) => levelOf(v, 3),
+  shakeStrength: (value) => levelOf(value, 200) && value % 10 === 0,
+  hitFlash: (value) => typeof value === 'boolean',
+  rumbleStrength: (value) => levelOf(value, 100) && value % 10 === 0,
   buzz: (v) => typeof v === 'boolean',
   languagePicked: (v) => typeof v === 'boolean',
   languageBefore: (v) => typeof v === 'string',
@@ -202,6 +208,9 @@ export function createSettings(
     frameCounter: false,
     graphics: 0,
     buzz: true,
+    shakeStrength: 100,
+    hitFlash: true,
+    rumbleStrength: 100,
     languagePicked: false,
     languageBefore: '',
     flashSeen: false,

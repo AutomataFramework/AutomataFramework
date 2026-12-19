@@ -6,6 +6,8 @@ import {
   type Round,
   type State,
   cue,
+  feedback,
+  takeFeedback,
   hashState,
   playSound,
   provide,
@@ -88,6 +90,7 @@ export function keepRounds<GameState>(options: {
       const seek = (tick: number): void => {
         same = null
         at(provide(own, () => seekRound(game, kept, tick)))
+        takeFeedback(own)
       }
       return {
         first: kept.first,
@@ -108,11 +111,13 @@ export function keepRounds<GameState>(options: {
         drain(keep: boolean): Ask[] {
           const sounds = takeSounds(own)
           const cues = takeCues(own)
+          const items = takeFeedback(own)
           takeBuzzes(own)
           takePopups(own)
           if (!keep) return sounds
           // The music plays on untouched: only the effects are asked again, and the cues are left to be shown.
           provide(own, () => {
+            for (const item of items) if (item.type !== 'rumble') feedback(item)
             for (const ask of sounds) if (!('track' in ask)) playSound(ask.id, ask.options)
             for (const { words, ...where } of cues) cue(words, where as Parameters<typeof cue>[1])
           })

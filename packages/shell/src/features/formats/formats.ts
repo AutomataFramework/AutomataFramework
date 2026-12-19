@@ -19,6 +19,9 @@ export const settingNames = [
   'frameCounter',
   'graphics',
   'buzz',
+  'shakeStrength',
+  'hitFlash',
+  'rumbleStrength',
   'narrate',
   'captions',
   'soundCues',
@@ -29,10 +32,12 @@ export const settingNames = [
 const setting = z.enum(settingNames)
 /** Each slider's lowest value, its step, and whether it reads as "70%". A setting not here runs 0 to 100 in fives. */
 export const sliderRanges: Partial<
-  Record<(typeof settingNames)[number], { lowest: number; step: number; percent?: true }>
+  Record<(typeof settingNames)[number], { lowest: number; highest?: number; step: number; percent?: true }>
 > = {
   // The buttons never fade out of sight: how much they show goes down to 30.
   touchOpacity: { lowest: 30, step: 5 },
+  shakeStrength: { lowest: 0, highest: 200, step: 10, percent: true },
+  rumbleStrength: { lowest: 0, highest: 100, step: 10, percent: true },
   gameSpeed: { lowest: 50, step: 10, percent: true },
 }
 
@@ -67,6 +72,7 @@ const text = z.object({
   words: word,
   /** Words put into the gaps of `words`, by gap: `{ "name": "episodeTwo" }` fills `{name}`. Each is a message too. */
   fills: z.record(z.string(), word).optional(),
+  shows: z.record(z.string(), z.string().min(1)).optional(),
   when: onlyWith,
 })
 const image = z.object({ type: z.literal('image'), asset: id, when: onlyWith })
@@ -99,6 +105,7 @@ const steps = z
   })
 const switchItem = z.object({
   type: z.literal('switch'),
+  padLabel: word.optional(),
   id,
   label: word,
   setting,
@@ -110,6 +117,7 @@ const detail = z.object({ label: word, shows: z.string().min(1) })
 const list = z
   .object({
     type: z.literal('list'),
+    scrolls: z.literal(true).optional(),
     /**
      * `touch` is the panel that moves and resizes the on-screen controls; `presets` the Accessibility presets;
      * `palettes` the colour-blind palettes; `layouts` the layout picker; `tap` the "Tap instead of hold" switch.
@@ -120,6 +128,10 @@ const list = z
     /** For `saves`: `save` makes it "Save your game", Save 1 to 3 to save into; without it a save is picked to play. */
     does: z.literal('save').optional(),
     when: onlyWith,
+  })
+  .refine((row) => !row.scrolls || row.from === 'credits', {
+    path: ['scrolls'],
+    message: '"scrolls" is only for a list "from": "credits"',
   })
   .refine((row) => row.does === undefined || row.from === 'saves', {
     path: ['does'],
@@ -159,6 +171,7 @@ export const screenSchema = z.looseObject({
 })
 
 const where = z.enum(['top-left', 'top', 'top-right', 'bottom-left', 'bottom', 'bottom-right'])
+const total = z.union([z.number().int().min(1), z.string().min(1)]).optional()
 const hudItem = z.object({
   /** A path into the game's state, such as `game.score`. A bar reads a number from 0 to 1. */
   shows: z.string().min(1),
@@ -173,14 +186,15 @@ export const hudSchema = z.looseObject({
   kind: z.literal('hud'),
   items: z.array(
     z.discriminatedUnion('type', [
-      hudItem.extend({ type: z.enum(['icon', 'bar']) }),
+      hudItem.extend({ type: z.literal('icon') }),
+      hudItem.extend({ type: z.literal('bar'), of: total, temporary: z.literal(true).optional() }),
       /** `as`: the value is ticks shown as time (`1:05`), or a number in the player's language (`12,500`). */
       hudItem.extend({ type: z.literal('text'), as: z.enum(['time', 'number']).optional() }),
       /** That many pictures filled and, with `of` (a number, or a path into the state), the rest as outlines. */
       hudItem.extend({
         type: z.literal('count'),
         icon: z.enum(['heart', 'star', 'circle']),
-        of: z.union([z.number().int().min(1), z.string().min(1)]).optional(),
+        of: total,
       }),
     ]),
   ),
@@ -220,22 +234,31 @@ export const flowSchema = z.looseObject({
   start: id,
   screens: z.record(
     id,
-    z.object({
-      screen: id.optional(),
-      play: z.boolean().optional(),
-      hud: id.optional(),
-      /** Milliseconds until `timeout` happens by itself. */
-      after: z.number().int().positive().optional(),
-      /** Milliseconds before a key, tap, click or pad button may `skip`; needs an `after` later than it. */
-      skipAfter: z.number().int().positive().optional(),
-      on: z.record(event, goTo),
-    }),
+    z
+      .object({
+        screen: id.optional(),
+        play: z.boolean().optional(),
+        resumeCount: z.literal(true).optional(),
+        hud: id.optional(),
+        /** Milliseconds until `timeout` happens by itself. */
+        after: z.number().int().positive().optional(),
+        /** Milliseconds before a key, tap, click or pad button may `skip`; needs an `after` later than it. */
+        skipAfter: z.number().int().positive().optional(),
+        on: z.record(event, goTo),
+      })
+      .refine((state) => !state.resumeCount || state.play || state.hud !== undefined, {
+        path: ['resumeCount'],
+        message: 'Use "resumeCount" only on a state that plays.',
+      }),
   ),
 })
 
 const corner = z.object({ size: z.number().min(0), steep: z.number().min(1) })
 const colour = z.string().min(1)
 const colours = z.object({
+  good: colour.optional(),
+  warn: colour.optional(),
+  bad: colour.optional(),
   page: colour.optional(),
   words: colour.optional(),
   muted: colour.optional(),

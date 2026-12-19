@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Manifest, Problem } from '@automataframework/core'
+import type { Manifest, Problem, RulesFile } from '@automataframework/core'
 import { findShell } from './shell.ts'
 
 /** A content file's text and its checked value, by its path under `public/`. */
@@ -63,6 +63,13 @@ const fileOf = (area: string, language: string): string =>
  */
 export function wordProblems(cwd: string, manifest: Manifest, files: Loaded[]): Problem[] {
   const named = files.filter((f) => wordKinds.has(f.kind))
+  for (const file of files) {
+    if (file.kind !== 'rules') continue
+    for (const rule of (file.value as RulesFile).rules)
+      for (const action of rule.then)
+        if (action.type === 'custom' && action.name === 'signs.show')
+          named.push({ ...file, value: { words: action.params?.['words'] } })
+  }
   const folder = join(cwd, 'messages')
   if (!existsSync(folder) && named.every((f) => namedWords(f.value, new Set()).size === 0))
     return tipProblems(files, new Map(), manifest.languages[0] ?? 'en')

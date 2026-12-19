@@ -19,6 +19,12 @@ const condition = z.discriminatedUnion('type', [
 ])
 
 const action = z.discriminatedUnion('type', [
+  z.strictObject({
+    type: z.literal('rumble'),
+    strength: z.number().min(0).max(1),
+    milliseconds: z.int().min(1).max(1000).optional(),
+    order,
+  }),
   z.strictObject({ type: z.literal('setQuality'), name, value: quality, order }),
   z.strictObject({ type: z.literal('addQuality'), name, by: z.number(), order }),
   z.strictObject({ type: z.literal('setFlag'), name, value: z.boolean(), order }),

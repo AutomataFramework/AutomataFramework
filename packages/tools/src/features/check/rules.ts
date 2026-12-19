@@ -1,4 +1,12 @@
-import { type Problem, type RulesFile, parseJson } from '@automataframework/core'
+import {
+  type Problem,
+  type RuleAction,
+  type RulesFile,
+  frameworkActionParams,
+  reservedActionPrefixes,
+  nearestFrameworkAction,
+  parseJson,
+} from '@automataframework/core'
 import type { Loaded } from './words.ts'
 
 /** The loader has checked each file. Rule ids also share one saved history across files. */
@@ -19,7 +27,66 @@ export function ruleProblems(files: Loaded[]): Problem[] {
           fix: 'Give each rule its own id.',
         })
       else first.set(rule.id, file.path)
+      for (const [position, action] of rule.then.entries()) {
+        if (action.type !== 'custom') continue
+        const report = (path: string[], message: string, fix: string): void => {
+          const line = parsed.lineOf(['rules', index, 'then', position, ...path])
+          problems.push({ file: file.path, line, message, fix })
+        }
+        checkAction(action, files, report)
+      }
     }
   }
   return problems
+}
+
+function hasId(file: Loaded, field: string, id: string): boolean {
+  const entries = (file.value as Record<string, unknown>)[field]
+  return Array.isArray(entries) && entries.some((entry) => entry?.id === id)
+}
+
+function checkAction(
+  action: Extract<RuleAction, { type: 'custom' }>,
+  files: Loaded[],
+  report: (path: string[], message: string, fix: string) => void,
+): void {
+  const { name, params = {} } = action
+  if (!Object.hasOwn(frameworkActionParams, name)) {
+    if (!reservedActionPrefixes.some((prefix) => name.startsWith(prefix))) return
+    const nearest = nearestFrameworkAction(name)
+    report(
+      ['name'],
+      `Unknown framework action "${name}".`,
+      nearest ? `Did you mean "${nearest}"?` : 'Use a registered action outside this reserved prefix.',
+    )
+    return
+  }
+  const schema = frameworkActionParams[name as keyof typeof frameworkActionParams]
+  const checked = schema.safeParse(params)
+  if (!checked.success) {
+    for (const issue of checked.error.issues) {
+      if (issue.code === 'unrecognized_keys') {
+        for (const key of issue.keys)
+          report(['params', key], `"${name}" has no parameter "${key}".`, `Remove "${key}".`)
+      } else {
+        const field = String(issue.path[0])
+        const expected = field === 'ticks' || field === 'amount' ? 'a whole number of 1 or more' : 'nonempty text'
+        report(['params', field], `"${name}" needs "${field}".`, `Set "${field}" to ${expected}.`)
+      }
+    }
+    return
+  }
+  if (name === 'levels.change' && 'to' in checked.data) {
+    const { to, arrive } = checked.data
+    const room = files.find((one) => one.kind === 'places' && (one.value as { id: string }).id === to)
+    if (!room)
+      report(['params', 'to'], `No places file named "${to}" is listed.`, 'Set "to" to the id of a listed places file.')
+    else if (!hasId(room, 'doors', arrive))
+      report(['params', 'arrive'], `"${to}" has no door "${arrive}".`, `Set "arrive" to a door id in ${room.path}.`)
+  }
+  if (name === 'goals.complete' && 'id' in checked.data) {
+    const { id } = checked.data
+    if (!files.some((one) => one.kind === 'goals' && hasId(one, 'goals', id)))
+      report(['params', 'id'], `No goal named "${id}" is listed.`, 'Set "id" to a goal in a listed goals file.')
+  }
 }

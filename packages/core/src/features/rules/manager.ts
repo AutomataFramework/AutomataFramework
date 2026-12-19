@@ -1,3 +1,5 @@
+import { ZodType, strictObject } from 'zod'
+import { rumble } from '../haptics/feedback.ts'
 import { context, partOf } from '../context/context.ts'
 import {
   type RuleMemory,
@@ -76,12 +78,19 @@ function matches<Subject>(
   }
 }
 
-function run<Subject>(action: RuleAction, event: RuleEvent<Subject>, actions: Map<string, Hook<Subject, void>>): void {
+type RegisteredAction<Subject> = { run: Hook<Subject, void>; params: ZodType | undefined }
+
+function run<Subject>(
+  action: RuleAction,
+  event: RuleEvent<Subject>,
+  actions: Map<string, RegisteredAction<Subject>>,
+): void {
+  if (action.type === 'rumble') return rumble(action.strength, action.milliseconds)
   const { name } = action
   const { memory } = event
   switch (action.type) {
     case 'custom':
-      return registered(actions, 'action', name)(event, action.params ?? {})
+      return registered(actions, 'action', name).run(event, action.params ?? {})
     case 'setQuality':
       return setQuality(memory, name, action.value)
     case 'addQuality':
@@ -104,7 +113,7 @@ function ready(rule: Rule, memory: RuleMemory, tick: number): boolean {
 export function createRuleManager<Subject = undefined>() {
   const triggers = new Map<string, Rule[]>()
   const conditions = new Map<string, Hook<Subject, boolean>>()
-  const actions = new Map<string, Hook<Subject, void>>()
+  const actions = new Map<string, RegisteredAction<Subject>>()
   const ids = new Set<string>()
 
   function addRules(source: readonly Rule[] | RulesFile): void {
@@ -113,6 +122,8 @@ export function createRuleManager<Subject = undefined>() {
     for (const rule of rules) {
       registered(triggers, 'trigger', rule.trigger)
       if (ids.has(rule.id) || batch.has(rule.id)) throw new Error(`The rule id "${rule.id}" is already in use.`)
+      for (const action of rule.then)
+        if (action.type === 'custom') actions.get(action.name)?.params?.parse(action.params ?? {})
       batch.add(rule.id)
     }
     // Stable sorts keep equal actions in array order and equal rules in registration order.
@@ -135,8 +146,13 @@ export function createRuleManager<Subject = undefined>() {
     registerCondition(name: string, test: Hook<Subject, boolean>): void {
       conditions.set(name, test)
     },
-    registerAction(name: string, action: Hook<Subject, void>): void {
-      actions.set(name, action)
+    registerAction(name: string, action: Hook<Subject, void>, params?: ZodType | Record<string, ZodType>): void {
+      const schema = params && !(params instanceof ZodType) ? strictObject(params) : params
+      actions.set(name, { run: action, params: schema })
+    },
+    test(memory: RuleMemory, tests: readonly RuleCondition[], options: RuleOptions<Subject>): boolean {
+      const event = { ...options, trigger: '', memory }
+      return tests.every((condition) => matches(condition, event, conditions))
     },
     addRule(rule: Rule): void {
       addRules([rule])

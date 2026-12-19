@@ -23,6 +23,11 @@ export const lerp2D = (from: Vector2D, to: Vector2D, share: number, into?: Vecto
 // A square root, never `Math.hypot`, whose last digit may differ between browser engines.
 const lengthOf = (x: number, y: number): number => Math.sqrt(x * x + y * y)
 export const length2D = (vector: Vector2D): number => lengthOf(vector.x, vector.y)
+export function distanceSquared2D(one: Vector2D, two: Vector2D): number {
+  const across = one.x - two.x
+  const down = one.y - two.y
+  return across * across + down * down
+}
 export const distance2D = (one: Vector2D, two: Vector2D): number => lengthOf(one.x - two.x, one.y - two.y)
 
 /** `vector` at length 1, the same way; a zero vector stays zero. */
@@ -51,9 +56,7 @@ export function nearestIndex2D(from: Vector2D, places: readonly Vector2D[]): num
   let least = Number.POSITIVE_INFINITY
   for (const [index, place] of places.entries()) {
     // Squared lengths order the same as lengths, with no square root.
-    const across = place.x - from.x
-    const down = place.y - from.y
-    const squared = across * across + down * down
+    const squared = distanceSquared2D(from, place)
     if (squared < least) [nearest, least] = [index, squared]
   }
   return nearest

@@ -10,7 +10,7 @@ export const ticksFromSeconds = (seconds: number): number => Math.round(seconds 
 export const secondsFromTicks = (ticks: number): number => ticks / ticksPerSecond
 
 /** What a timer reads: only the state's tick. */
-type Ticking = { readonly tick: number }
+export type Ticking = { readonly tick: number }
 
 /** A timer that ends `ticks` from now: the tick it ends at. */
 export const timerAfter = (state: Ticking, ticks: number): number => state.tick + ticks

@@ -20,6 +20,7 @@ const layers = [
   'popups',
   'hints',
   'cues',
+  'reach',
   'rules',
   'paths',
   'rollback',

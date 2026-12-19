@@ -223,6 +223,22 @@ Lessons no test or diff can show, in the `review` skill's form. A plan carries t
   on the test game gives its game a round longer than the case, unless it tests the round's end; a builder runs a new
   real-time case once under CPU throttling before pushing. TRIGGER: a journey with a timed wait or a frame watch. LOOK
   FOR: the round set, or the throttled run named. LANDS IN: the builder's and the critic's brief.
+- ACCEPTED: in O-1b #290, container `font-size` caps kept Bigger text 2 from enlarging copy. The controls strip
+  could fit one hint too many before web fonts loaded or when the available width rounded up. DERIVED: compare
+  computed sizes, remeasure when fonts load and floor the available width. TRIGGER: a text size or strip change.
+  LOOK FOR: larger copy and whole hints at fractional widths. LANDS IN: `REVIEW.md`, Experience.
+- ACCEPTED: in O-1b #290 Rev 2, a stale player number could put a `<PlayerChip>` on a disconnect notice.
+  DERIVED: pass the player only for a player notice and render the chip only if the translation has its placeholder.
+  TRIGGER: an optional slot in a notice. LOOK FOR: switch from waiting for a player to a disconnect and check
+  that the chip disappears. LANDS IN: the notice review and regression case.
+- ACCEPTED: with O-1b #291, Ubuntu `[computer]` `O7` timings fell from 0.80 / 1.20 / 5.00 ms at `d9e23da2` to
+  0.40 / 0.80 / 1.50 ms at `a9698896` (min / median / max). DERIVED: isolate wall-clock specs from the second
+  worker and avoid per-tick allocations for redundant rollback copies. TRIGGER: a browser timing budget.
+  LOOK FOR: a `docs/superpowers/flaky/` record, an `alone` entry in `scripts/select-browser-tests.ts`
+  and the slowest correction under 4 ms. LANDS IN: `REVIEW.md`, Experience, and the rollback review.
+- ACCEPTED: in L-3 (Site #197), a fractional `calc()` height left a 1 px black seam on the framed preview.
+  DERIVED: round the container height down with `round(down, ..., 1px)`. TRIGGER: a framed or overflowing surface.
+  LOOK FOR: an unbroken edge at sizes that yield fractional heights. LANDS IN: `REVIEW.md`, Experience.
 
 ## Budgets
 

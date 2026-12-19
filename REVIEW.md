@@ -39,6 +39,12 @@ independently of the implementation summary.
 - Test shell screens and both answers to each question in a real example’s 212 px game box at 640 × 360.
   Check English (`en`) and Spanish (`es`) with Normal and Bigger text 2 and dyslexia letters.
   Inspect every clipping boundary and make sure words stay whole.
+  Verify that no container `font-size` cap stops Bigger text 2 from enlarging copy and that Tailwind’s
+  `@source` lists cover new feature folders that use utilities.
+- Check framed and overflowing surfaces for fractional pixel seams. Round calculated container heights down
+  to whole pixels. Wait for web fonts before measuring text and round available widths down. Put wall-clock
+  browser budget specs in `alone` in `scripts/select-browser-tests.ts` with a `docs/superpowers/flaky/` record
+  so a second CI worker cannot skew timings.
 - Check touch first, then gamepad, keyboard with visible focus, mouse and trackpad. For input or menu changes,
   complete separate keyboard-only and gamepad-only walks. Release keys and buttons before waits unless testing repeat.
 - Target 60 fps and keep at least 30 fps. Measure on real target hardware.

@@ -40,12 +40,18 @@ async function openReplay(page: Page, built: string): Promise<{ close(): Promise
   setRoundSeconds(copy.dir, 6)
   await open(page, copy.url)
   await page.evaluate(() => window['__automata'].send('skip'))
-  await page.evaluate(() => window['__automata'].send('new-game'))
-  await screenIs(page, 'play')
   // Half a second still, then back and forth until the time runs out: no two moments a little apart look alike.
   const still = { down: [], sticks: {} }
   const zigzag = Array.from({ length: 20 }, (_, n) => [20, [n % 2 === 0 ? to(600, 60) : to(80, 300)]])
-  await page.evaluate((runs) => window['__automata'].feedRuns(runs), [[30, [still]], ...zigzag])
+  // Queue the walk at tick zero so the last five ticks never straddle a turn.
+  await page.evaluate(
+    (runs) => {
+      window['__automata'].send('new-game')
+      window['__automata'].feedRuns(runs)
+    },
+    [[30, [still]], ...zigzag],
+  )
+  await screenIs(page, 'play')
   await screenIs(page, 'lose')
   await page.getByRole('button', { name: 'Watch the replay' }).click()
   await expect(page.locator('.replay-bar')).toBeVisible()
@@ -178,10 +184,10 @@ test('11a: the film camera makes the whole round a video: its size the canvas, a
         scaled.drawImage(endPicture, 0, 0, width, height)
         const want = scaled.getImageData(0, 0, width, height).data
         // How many of the small picture's pixels differ plainly from the end's look (compression moves each a little).
-        const apart = (have: Uint8ClampedArray): number => {
+        const apart = (have: Uint8ClampedArray, reference: Uint8ClampedArray = want): number => {
           let differ = 0
           for (let at = 0; at < have.length; at += 4) {
-            const off = [0, 1, 2].reduce((sum, c) => sum + Math.abs((have[at + c] ?? 0) - (want[at + c] ?? 0)), 0)
+            const off = [0, 1, 2].reduce((sum, c) => sum + Math.abs((have[at + c] ?? 0) - (reference[at + c] ?? 0)), 0)
             if (off > 90) differ += 1
           }
           return differ
@@ -196,13 +202,15 @@ test('11a: the film camera makes the whole round a video: its size the canvas, a
             for (const value of samples) loudest = Math.max(loudest, Math.abs(value))
             sample.close()
           }
+        const lastFrame = await pixels(duration - 0.001)
         return {
           sound: sound && { codec: sound.codec, duration: await sound.computeDuration(), loudest },
           duration,
           size: [track.codedWidth, track.codedHeight],
           frames: stats.packetCount,
           codec: await track.getCodecParameterString(),
-          lastApart: apart(await pixels(duration - 0.001)),
+          lastApart: apart(lastFrame),
+          movement: apart(await pixels(duration - 2 / 60 - 0.001), lastFrame),
           firstApart: apart(await pixels(0)),
           fiveBefore: apart(await pixels(duration - 5 / 60 - 0.001)),
         }
@@ -217,6 +225,8 @@ test('11a: the film camera makes the whole round a video: its size the canvas, a
     expect(read?.sound?.codec).toMatch(/^(aac|opus)$/)
     expect(Math.abs((read?.sound?.duration ?? 0) - (read?.duration ?? 99))).toBeLessThan(0.1)
     expect(read?.sound?.loudest ?? 0).toBeGreaterThan(0.01)
+    // While the square walks, the final three ticks must not all reuse the same canvas snapshot.
+    expect(read?.movement ?? 0).toBeGreaterThan(0)
     // The last frame is the end: nearer the end's picture than the frame five ticks before it, or the first, is.
     expect(read?.lastApart ?? 999).toBeLessThan((read?.fiveBefore ?? 0) / 1.5)
     expect(read?.lastApart ?? 999).toBeLessThan((read?.firstApart ?? 0) / 1.5)

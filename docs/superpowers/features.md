@@ -243,6 +243,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | The browser's Back closes a replay, and the flow stays put while it shows | `packages/shell/tests/journeys/replay.spec.ts` | "the browser's Back closes a replay, and the flow does not move while it shows" |
 | The replay clock and slider round down to whole seconds and the clock shows hours from one hour | `packages/shell/tests/features/replay/viewer.test.ts` | "the replay clock and slider count only whole seconds, with hours from an hour" |
 | A saved picture has the same time as the replay bar, with hyphens between hours, minutes and seconds | `packages/shell/tests/features/film/plan.test.ts` | "a picture adds the moment, as the bar reads it" |
+| Saved video follows the moving player through the final tick | `packages/shell/tests/journeys/save-replay.spec.ts` | "the film camera makes the whole round a video" |
 | A replay's line has a dot for each checkpoint; watching writes no save, plays sounds at Normal only and leaves the music | `packages/shell/tests/journeys/replay.spec.ts` | "a dot for each star caught; a replay writes no save" |
 | A jump in a replay lands at once (under 100 ms on a computer) | `packages/shell/tests/journeys/replay.spec.ts` | "a jump lands in under 100 ms at the median of 20" |
 | A round played at a slower Game speed plays back the same | `packages/shell/tests/journeys/replay.spec.ts` | "a round played at 70% Game speed plays back to the same hash" |

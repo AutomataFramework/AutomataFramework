@@ -138,6 +138,32 @@ const close = distance2D(state.game.place, chest) < 8
 const nearest = nearestIndex2D(state.game.place, [chest, { x: 10, y: 10 }]) // 1, the nearer: -1 for none
 ```
 
+### Finding a route on a grid or graph
+
+`findRoute(from, to, neighbours, options)` returns the cheapest route as `{ places, cost }`, including both ends.
+It returns `null` if the goal is unreachable or the search opens `limit` places (4096 by default).
+
+```ts
+const grid = { columns: 3, rows: 2, cellSize: 32, diagonals: true, open: [true, false, true, true, true, true] }
+const neighbours = gridNeighbours(grid, () => false)
+const route = findRoute(0, 2, neighbours, { estimate: gridEstimate(grid, 2) })
+// The wall at 1 sends the route through [0, 3, 4, 5, 2] for a cost of 40.
+```
+
+Each cell's number is `row * columns + column`. `placeAt2D(grid, position2D)` returns the cell number or
+`-1` for a position outside the grid or an invalid cell size. Check for `-1` before requesting a route.
+Use `centreOf2D(grid, place, into?)` to get a cell's centre. A straight step costs 10. A diagonal costs 14 and needs
+both adjacent cells open. The second argument to `gridNeighbours` tells whether a cell is temporarily closed.
+
+For a graph, pass `graphNeighbours(graph, closed)`. Both ends of each edge must be valid indices in
+`graph.places`. Each edge works both ways unless it has `oneWay: true`. The search checks `closed(id)` for
+edges with a named blocker. Edge costs decide the route even when the cheapest path looks longer on screen.
+
+For your own map, supply a `Neighbours` function that calls `visit(next, cost)` in a fixed order. Use whole
+place numbers starting at zero and whole costs of at least one. The optional `estimate(place)` defaults to zero.
+It must return a nonnegative whole number no greater than the remaining cost. Ties on cost so far plus estimate
+favour the smaller estimate, then the smaller place number. The first equal-cost route to a place wins.
+
 ### Timers and cooldowns (Update Method: counted in ticks)
 
 A timer is one number, the tick it ends at, kept in the game's state, so saves and replays keep it. A cooldown is the

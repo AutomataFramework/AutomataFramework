@@ -1,7 +1,8 @@
 import { clamp } from '../maths/numbers.ts'
 import { length2D } from '../maths/vector-2d.ts'
 import type { Inputs, PlayerInput } from '../game/game.ts'
-import type { Bindings, Controls } from './controls.ts'
+import type { Action, Bindings, Controls } from './controls.ts'
+import { stickDirections } from './directions.ts'
 import { type Seat, seatAt } from './seats.ts'
 
 type Events = Pick<EventTarget, 'addEventListener' | 'removeEventListener'>
@@ -53,6 +54,16 @@ const pixels = (event: WheelEvent): number => (event.deltaMode === 1 ? 16 : even
 
 const nonzero = (vector: Vector | undefined): vector is Vector =>
   vector !== undefined && (vector[0] !== 0 || vector[1] !== 0)
+
+function firstPush(action: Action, sources: (Vector | undefined)[]): Vector | undefined {
+  if (!action.axis) return sources.find(nonzero)
+  for (const source of sources) {
+    if (!source) continue
+    const push: Vector = action.axis === 'horizontal' ? [source[0], 0] : [0, source[1]]
+    if (nonzero(push)) return push
+  }
+  return undefined
+}
 
 /**
  * Reads the keyboard, the gamepads, the touch controls, and the mouse and trackpad on `surface`, into the `Inputs` a
@@ -147,7 +158,14 @@ export function readInputs(
 
   const keyOn = (code: string | undefined): number =>
     code !== undefined && (held.has(code) || keysPending.has(code)) ? 1 : 0
-  const keyVector = (codes: string[]): Vector => [keyOn(codes[1]) - keyOn(codes[0]), keyOn(codes[3]) - keyOn(codes[2])]
+  const keyVector = (action: Action, codes: string[]): Vector => {
+    const directions = stickDirections(action)
+    const left = keyOn(codes[directions.indexOf('left')])
+    const right = keyOn(codes[directions.indexOf('right')])
+    const up = keyOn(codes[directions.indexOf('up')])
+    const down = keyOn(codes[directions.indexOf('down')])
+    return [right - left, down - up]
+  }
 
   return {
     /** The inputs for this tick. A press that began and ended since the last call still counts once. */
@@ -182,9 +200,9 @@ export function readInputs(
           const touch = touchHeld.get(key)
           if (action.kind === 'stick') {
             const fromTouch = Array.isArray(touch) ? touch : undefined
-            const fromPad = one ? padIds.map((id) => padVector(one, id)).find(nonzero) : undefined
+            const fromPad = one ? padIds.map((id) => padVector(one, id)) : []
             const fromMouse = mouseIds.includes('scroll') ? mouse.scroll() : undefined
-            const chosen = [fromTouch, fromPad, fromMouse, keyVector(codes)].find(nonzero)
+            const chosen = firstPush(action, [fromTouch, ...fromPad, fromMouse, keyVector(action, codes)])
             if (chosen) sticks[action.id] = chosen
             continue
           }

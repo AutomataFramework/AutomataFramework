@@ -91,7 +91,7 @@ export function createNavigator(options: NavigationOptions) {
         else if (local && here.screen === 'join') {
           local.open('new')
           showJoin()
-        } else view.set({ kind: 'screen', screen: screenOf(here.screen ?? '') })
+        } else view.set({ kind: 'screen', screen: screenOf(here.screen ?? ''), paused: flow.handles('resume') })
         if (here.asking === undefined)
           timed.start(here, () => {
             byTime = true
@@ -297,7 +297,8 @@ export function createNavigator(options: NavigationOptions) {
     if (after.at !== before.at && !before.play) places.leave(before.at, leftAt)
     if (after.at !== before.at) comeBackTo = places.arrive(after.at, event === 'back')
     const starts = after.play && !before.play
-    if (starts && event === 'resume' && after.resumeCount && !options.online?.play.state) count.start(options.motion())
+    const resumes = event === 'resume' || event === 'back'
+    if (starts && resumes && after.resumeCount && !options.online?.play.state) count.start(options.motion())
     if (starts && (event === 'new-game' || (local && event === 'start'))) session.newGame()
     if (starts && event === 'retry') session.retry()
     // Play shows once the next episode has begun (its files read), as Continue does.

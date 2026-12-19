@@ -25,7 +25,7 @@
   import Switch from './Switch.svelte'
   import Text from './Text.svelte'
   import * as ui from '../theme/classes.ts'
-  import { type Now, shows } from '../shows/shows.ts'
+  import { controlsList, type Now, shows } from '../shows/shows.ts'
   import Section from '../fold/Section.svelte'
   import { before, settle } from '../fold/drop.ts'
   import Status from '../controls-screen/Status.svelte'
@@ -61,10 +61,6 @@
   })
   const items = $derived(menuItems(screen, now))
   type Row = Exclude<Item, { type: 'section' }>
-  const controlsList = (item: Item): boolean =>
-    item.type === 'section'
-      ? item.items.some(controlsList)
-      : item.type === 'list' && ['controls', 'layouts'].includes(item.from)
   // A press on a heading opens it and closes the other; then its rows fade in and the list makes room (`fold/`).
   let pressedAt = $state(0)
   const open = $derived((void pressedAt, folds.openOn(screen.id)))

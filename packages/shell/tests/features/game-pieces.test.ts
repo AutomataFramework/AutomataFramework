@@ -64,6 +64,10 @@ test('A35: count duration follows motion and an interrupted count starts afresh'
     [1, 400],
   ] as const) {
     count.start(motion)
+    now--
+    count.draw()
+    expect(count.current.get()).toEqual({ number: 3, progress: 0 })
+    now++
     for (const number of [3, 2, 1]) {
       now += duration - 1
       count.draw()

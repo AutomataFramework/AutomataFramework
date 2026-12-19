@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, frames, open, padStandIn, screenIs, test } from '../lib/fixture.ts'
+import { changeFile, expect, frames, open, padStandIn, screenIs, test } from '../lib/fixture.ts'
 import { begin, pieces, reach, send, tick } from '../lib/game-pieces.ts'
 import { builtWithSix, closeSix, shellWords, six } from '../lib/six-languages.ts'
 
@@ -14,7 +14,7 @@ const pads = (page: Page) =>
 
 for (const motion of [0, 1, 2]) {
   test(`A30: fade holds on pause and covers the swap, motion ${motion}`, async ({ page, served }) => {
-    const copy = await pieces(served.built)
+    const copy = await pieces(served.built, 12, false)
     try {
       await begin(page, copy.url, { motion })
       await reach(page, 42)
@@ -102,6 +102,17 @@ for (const language of six) {
   })
 }
 
+async function hold(page: Page, button: number, pressed: boolean) {
+  await page.evaluate(
+    ([index, on]) => {
+      const { buttons } = (window as unknown as { __pad: Gamepad })['__pad']
+      Object.assign(buttons[index]!, { pressed: on, value: Number(on) })
+    },
+    [button, pressed] as const,
+  )
+  await page.clock.runFor(48)
+}
+
 async function credits(page: Page) {
   await send(page, 'win')
   await send(page, 'credits')
@@ -147,26 +158,16 @@ test('A34: pad A holds, B leaves, a finger holds and Back is always there in a s
     await padStandIn(page)
     await begin(page, copy.url, { textSize: 2, language: 'es' })
     await credits(page)
-    const pad = async (button: number, pressed: boolean) => {
-      await page.evaluate(
-        ([index, on]) => {
-          const { buttons } = (window as unknown as { __pad: Gamepad })['__pad']
-          Object.assign(buttons[index]!, { pressed: on, value: Number(on) })
-        },
-        [button, pressed] as const,
-      )
-      await page.clock.runFor(48)
-    }
     await page.locator('.back').focus()
-    await pad(0, true)
+    await hold(page, 0, true)
     await expect(page.locator('.credits-hint [role=img]')).toBeVisible()
     expect(await speed(page)).toBeCloseTo(208, 1)
-    await pad(0, false)
-    await pad(2, true)
+    await hold(page, 0, false)
+    await hold(page, 2, true)
     expect(await speed(page)).toBeCloseTo(208, 1)
-    await pad(2, false)
-    await pad(1, true)
-    await pad(1, false)
+    await hold(page, 2, false)
+    await hold(page, 1, true)
+    await hold(page, 1, false)
     expect(await screen(page)).toBe('win')
     await credits(page)
     const list = page.locator('.screen .items')
@@ -299,4 +300,188 @@ test('A35: the same seeded round has the same hash without the count', async ({ 
     }
   }
   expect(await play(true)).toBe(await play(false))
+})
+
+for (const [feature, at] of [
+  ['level-fade', 42],
+  ['signpost', 110],
+] as const)
+  test(`A30, A31: losing during a ${feature} leaves no round feedback behind Lose`, async ({ page, served }) => {
+    const copy = await pieces(served.built)
+    try {
+      await begin(page, copy.url)
+      await reach(page, at)
+      await expect(page.locator('.' + feature)).toHaveCount(1)
+      await send(page, 'lose')
+      expect(await screen(page)).toBe('lose')
+      await expect(page.locator('.level-fade,.signpost')).toHaveCount(0)
+    } finally {
+      await copy.close()
+    }
+  })
+
+test('A31: pause and resume keep one live sign, leaving for the menu removes it', async ({ page, served }) => {
+  const copy = await pieces(served.built, 12, false)
+  try {
+    await begin(page, copy.url)
+    await reach(page, 110)
+    const sign = page.locator('.signpost')
+    const original = await sign.elementHandle()
+    await sign.evaluate((node) => {
+      const updates: string[] = []
+      new MutationObserver(() => updates.push(node.textContent ?? '')).observe(node.parentElement!, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      })
+      Object.assign(window, { updates })
+    })
+    await send(page, 'pause')
+    await page.clock.runFor(500)
+    await expect(sign).toHaveCount(1)
+    await send(page, 'resume')
+    await page.clock.runFor(64)
+    expect(await original!.evaluate((node) => node.isConnected)).toBe(true)
+    expect(await page.evaluate(() => (window as unknown as { updates: string[] }).updates)).toEqual([])
+    await send(page, 'pause')
+    await send(page, 'main-menu')
+    await send(page, 'ask-yes')
+    expect(await screen(page)).toBe('menu')
+    await expect(sign).toHaveCount(0)
+  } finally {
+    await copy.close()
+  }
+})
+
+test('A31: loading an earlier save inside the same sign window clears the abandoned sign', async ({ page, served }) => {
+  const copy = await pieces(served.built, 12, false)
+  try {
+    await begin(page, copy.url)
+    await reach(page, 110)
+    await send(page, 'pause')
+    await send(page, 'save-slot-1')
+    await send(page, 'resume')
+    await reach(page, 140)
+    await send(page, 'pause')
+    await expect(page.locator('.signpost')).toHaveCount(1)
+    await send(page, 'load')
+    await expect(page.locator('.signpost')).toHaveCount(0)
+    await send(page, 'slot-1')
+    await send(page, 'ask-yes')
+    await expect.poll(() => screen(page)).toBe('play')
+    await page.clock.runFor(32)
+    expect(await tick(page)).toBeGreaterThanOrEqual(110)
+    expect(await tick(page)).toBeLessThan(140)
+    await expect(page.locator('.signpost')).toHaveCount(0)
+  } finally {
+    await copy.close()
+  }
+})
+
+test('A31: starting over from Pause clears a sign whose start is tick zero', async ({ page, served }) => {
+  const copy = await pieces(served.built)
+  try {
+    changeFile(copy.dir, 'screens/flow.json', (file) => {
+      const { pause } = file['screens'] as { pause: { on: Record<string, string> } }
+      pause.on['new-game'] = 'play'
+      return file
+    })
+    await begin(page, copy.url, {}, true)
+    await expect(page.locator('.signpost')).toHaveCount(1)
+    await send(page, 'pause')
+    await send(page, 'new-game')
+    expect(await tick(page)).toBe(0)
+    await expect(page.locator('.signpost')).toHaveCount(0)
+  } finally {
+    await copy.close()
+  }
+})
+
+test('A32: a floating stick follows the thumb while a sign holds its home higher', async ({ page, served }) => {
+  const copy = await pieces(served.built)
+  try {
+    changeFile(copy.dir, 'config/controls.json', (file) => ({ ...file, touchStick: 'floating' }))
+    await page.setViewportSize({ width: 360, height: 640 })
+    await begin(page, copy.url)
+    const home = (await pads(page))[0]!
+    await reach(page, 110)
+    const settle = () => page.evaluate(() => document.getAnimations().forEach((move) => move.finish()))
+    await settle()
+    const raised = (await pads(page))[0]!
+    expect(raised.top).toBeLessThan(home.top)
+    const finger = { pointerId: 5, pointerType: 'touch', clientX: 90, clientY: 300 }
+    await page.locator('.hud').dispatchEvent('pointerdown', finger)
+    await page.clock.runFor(32)
+    const floating = (await pads(page))[0]!
+    expect(floating.left + floating.width / 2).toBeCloseTo(finger.clientX, 0)
+    expect(floating.top + floating.height / 2).toBeCloseTo(finger.clientY, 0)
+    await page.locator('.hud').dispatchEvent('pointerup', finger)
+    await page.clock.runFor(32)
+    await settle()
+    expect((await pads(page))[0]!.top).toBeCloseTo(raised.top, 0)
+  } finally {
+    await copy.close()
+  }
+})
+
+for (const key of ['Escape', 'B', 'Start', 'browser Back']) {
+  test(`A35: ${key} on Pause starts the countdown before play steps`, async ({ page, served }) => {
+    const copy = await pieces(served.built)
+    try {
+      await padStandIn(page)
+      await begin(page, copy.url)
+      await page.keyboard.press('Escape')
+      expect(await screen(page)).toBe('pause')
+      const frozen = await tick(page)
+      if (key === 'Escape') await page.keyboard.press(key)
+      else if (key === 'browser Back') await page.goBack()
+      else {
+        const button = key === 'B' ? 1 : 9
+        await hold(page, button, true)
+        await hold(page, button, false)
+      }
+      const number = page.locator('.resume-count span')
+      await expect(number).toHaveText('3')
+      // Render the first frame past one second (the last frame before it is at 992 ms).
+      await page.clock.runFor(1024)
+      await expect(number).toHaveText('2')
+      await page.clock.runFor(1776)
+      await expect(number).toHaveText('1')
+      expect(await tick(page)).toBe(frozen)
+      await page.clock.runFor(300)
+      expect(await tick(page)).toBeGreaterThan(frozen)
+      await expect(number).toHaveCount(0)
+    } finally {
+      await copy.close()
+    }
+  })
+}
+
+test('A34: the second connected pad speeds up credits even without a text scale', async ({ page, served }) => {
+  const copy = await pieces(served.built)
+  try {
+    await begin(page, copy.url)
+    await credits(page)
+    await page.locator('.credits-roll').evaluate((node) => node.style.setProperty('--ts', 'initial'))
+    expect(await speed(page)).toBeCloseTo(40, 1)
+    await page.evaluate(() => {
+      const gamepads = [false, true].map((pressed, index) => ({
+        id: 'pad ' + index,
+        index,
+        connected: true,
+        mapping: 'standard',
+        axes: [0, 0, 0, 0],
+        timestamp: 0,
+        buttons: Array.from({ length: 17 }, (_, button) => ({
+          pressed: pressed && button === 0,
+          touched: false,
+          value: Number(pressed && button === 0),
+        })),
+      }))
+      Object.defineProperty(navigator, 'getGamepads', { value: () => gamepads })
+    })
+    expect(await speed(page)).toBeCloseTo(160, 1)
+  } finally {
+    await copy.close()
+  }
 })

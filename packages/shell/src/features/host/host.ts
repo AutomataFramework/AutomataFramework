@@ -58,6 +58,7 @@ export type Host = {
   events: import('../bus/bus.ts').Events
   device: ReadableAtom<import('../device/device.ts').Device>
   readPath(path: string): string
+  round: ReadableAtom<number>
   drawnTick: ReadableAtom<number>
   signBox: WritableAtom<HTMLElement | null>
   counting: ReadableAtom<{ number: number; progress: number } | null>
@@ -214,7 +215,7 @@ type Replay = {
 /** What the shell shows right now. */
 export type View =
   | { kind: 'none' }
-  | { kind: 'screen'; screen: Screen; asking?: undefined }
+  | { kind: 'screen'; screen: Screen; paused?: boolean; asking?: undefined }
   | { kind: 'ask'; word: string }
   | { kind: 'play' }
   | { kind: 'replay' }

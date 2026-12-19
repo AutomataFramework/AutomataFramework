@@ -45,10 +45,7 @@ type Stage = {
   seen(): { left: number; top: number; width: number; height: number }
 }
 
-/**
- * One game being played behind the screens: its context, its state, the inputs it reads, its saves and its loop.
- * The screens decide when it plays; this keeps the state and says when it ends or fails.
- */
+/** The screens decide when to play. The session owns the game state, inputs, saves and loop. */
 export function createSession<GameState>(options: {
   online?: import('../room-session/session.ts').RoomSession<GameState> | undefined
   game: Game<GameState>
@@ -215,6 +212,7 @@ export function createSession<GameState>(options: {
     /** The debug window's speed, 1 until it sets another: one factor of the speed the game runs at. */
     debugSpeed: atom(1),
     hasSave,
+    round: rounds.generation,
     hasReplay: rounds.hasReplay,
     replay: rounds.port,
     slow: rounds.slow,
@@ -237,7 +235,10 @@ export function createSession<GameState>(options: {
       playSaved.set(true)
     },
     /** Play that was left on purpose (Main menu): nothing is lost any more by loading another save. */
-    forget: (): void => playSaved.set(true),
+    forget(): void {
+      rounds.invalidate()
+      playSaved.set(true)
+    },
     retry(): void {
       const restored = online?.play.state ? undefined : retry.read(current)
       current = restored ? set(restored) : begin(newSeed())

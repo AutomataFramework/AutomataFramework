@@ -55,3 +55,8 @@ export function shows(item: Item, now: Now): boolean {
   if (item.when === 'has-replay') return now.replay
   return (item.when === 'has-save') === now.saved
 }
+
+export const controlsList = (item: Item): boolean =>
+  item.type === 'section'
+    ? item.items.some(controlsList)
+    : item.type === 'list' && ['controls', 'layouts'].includes(item.from)

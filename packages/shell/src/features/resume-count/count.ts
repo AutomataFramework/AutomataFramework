@@ -6,7 +6,7 @@ export function resumeCount(now: () => number) {
   let start = 0
   let duration = 0
   const stop = () => current.set(null)
-  const elapsed = () => (now() - start) / duration
+  const elapsed = () => Math.max(0, (now() - start) / duration)
   return {
     current,
     stop,

@@ -343,6 +343,6 @@
     {/if}
     <SavingSign overScreen={$view.kind !== 'play'} underPause={$view.kind === 'play' && $touchShown} />
     <Popups parts={host.parts} {t} look={host.look} />
-    <PlayOverlays {stats} kind={$view.kind} />
+    <PlayOverlays {stats} view={$view} />
   </div>
 </div>

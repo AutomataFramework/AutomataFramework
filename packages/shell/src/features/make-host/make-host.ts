@@ -41,6 +41,7 @@ export function makeHost(parts: {
   device: Host['device']
   drawnTick: Host['drawnTick']
   session: {
+    round: Host['round']
     state(): unknown
     hasSave: ReadableAtom<boolean>
     savesChanged: ReadableAtom<number>
@@ -114,6 +115,7 @@ export function makeHost(parts: {
     device: parts.device,
     events: parts.events,
     readPath: (path) => readPath(parts.session.state(), path),
+    round: parts.session.round,
     drawnTick: parts.drawnTick,
     counting: parts.navigator.counting,
     signBox: atom<HTMLElement | null>(null),

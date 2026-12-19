@@ -11,23 +11,34 @@ export function rise(group: Bounds[], card: Pick<DOMRect, 'left' | 'right' | 'to
   return Math.ceil(Math.max(0, ...hits.map((pad) => pad.bottom - card.top + 8)))
 }
 
-export function aside(box: HTMLElement, store: ReadableAtom<HTMLElement | null> | null) {
-  if (!store) return
+type Placement = { store: ReadableAtom<HTMLElement | null>; floating: boolean }
+export function aside(box: HTMLElement, placement: Placement | null) {
+  if (!placement) return
+  let { floating } = placement
+  const slides = new WeakMap<HTMLElement, ReturnType<typeof waapi.animate>>()
   let card: HTMLElement | null = null
   const pads = (kind: string) => [...box.querySelectorAll<HTMLElement>(kind)]
   function move(group: HTMLElement[], up: number) {
     for (const pad of group) {
+      if (floating && pad.classList.contains('stick')) {
+        slides.get(pad)?.revert()
+        pad.style.translate = ''
+        continue
+      }
       const to = up ? `0px ${-up}px` : '0px'
       if ((pad.style.translate || '0px') === to) continue
       const from = getComputedStyle(pad).translate
       pad.style.translate = to
       if (box.closest('.motion-0') && box.clientHeight > shortBoxHeight)
-        waapi.animate(pad, {
-          translate: [from === 'none' ? '0px 0px' : from, to],
-          duration: 200,
-          ease: easeOf('ease'),
-          onComplete: (slide) => void slide.revert(),
-        })
+        slides.set(
+          pad,
+          waapi.animate(pad, {
+            translate: [from === 'none' ? '0px 0px' : from, to],
+            duration: 200,
+            ease: easeOf('ease'),
+            onComplete: (slide) => void slide.revert(),
+          }),
+        )
     }
   }
   function place() {
@@ -49,13 +60,17 @@ export function aside(box: HTMLElement, store: ReadableAtom<HTMLElement | null> 
   }
   const resize = new ResizeObserver(place)
   resize.observe(box)
-  const stop = store.subscribe((next) => {
+  const stop = placement.store.subscribe((next) => {
     if (card) resize.unobserve(card)
     card = next
     if (card) resize.observe(card)
     place()
   })
   return {
+    update(next: Placement | null) {
+      floating = !!next?.floating
+      place()
+    },
     destroy() {
       stop()
       resize.disconnect()

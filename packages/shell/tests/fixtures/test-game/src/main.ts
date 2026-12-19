@@ -10,9 +10,11 @@ useColours(() => playerColours.get())
 
 // The shell journeys opt into a door, a sign and three deaths without changing the ordinary game or its goldens.
 if (new URLSearchParams(location.search).has('pieces')) {
+  const opening = new URLSearchParams(location.search).has('opening')
   const update = game.update
   game.update = (state, inputs) => {
     const tick = state.tick + 1
+    if (opening && tick === 1) signpost('bridge', 0)
     if (tick === 30) fade(tick, 18, 6, 18)
     if (tick === 90) signpost('bridge', tick)
     if ([10, 20, 30].includes(tick)) Object.assign(state.game, { life: { deaths: tick / 10 } })

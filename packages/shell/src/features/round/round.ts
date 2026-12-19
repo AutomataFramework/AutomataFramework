@@ -53,18 +53,24 @@ export function keepRounds<GameState>(options: {
   let slow = 1
   // Whether the last replay ended on the round's own hash; null before it ends.
   let same: boolean | null = null
+  // A save can land on the very same tick as the abandoned round. Invalidate its feedback even without recording.
+  const generation = atom(0)
+  const invalidate = () => generation.set(generation.get() + 1)
   const hasReplay = atom(false)
   const at = (next: State<GameState>): void => {
     state.set(next)
     slow = takeSlowMotion(own)
   }
   return {
+    generation,
+    invalidate,
     hasReplay,
     /** The slowest speed the game asked for on its last step, or 1. */
     slow: (): number => slow,
     same: (): boolean | null => same,
     /** Play begins from a whole state (a new game, a retry, the next episode, a load): a new round replaces the last. */
     begin(): void {
+      invalidate()
       slow = 1
       if (!options.on) return
       round = undefined

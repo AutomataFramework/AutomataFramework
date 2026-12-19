@@ -34,13 +34,13 @@ export async function pieces(built: string, seconds = 12, count = true) {
   return copy
 }
 
-export async function begin(page: Page, url: string, settings: Record<string, unknown> = {}) {
+export async function begin(page: Page, url: string, settings: Record<string, unknown> = {}, opening = false) {
   await page.addInitScript((kept) => localStorage.setItem('automata:test-game:settings', JSON.stringify(kept)), {
     languagePicked: true,
     ...settings,
   })
   await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
-  await open(page, url, '?pieces&touch')
+  await open(page, url, opening ? '?pieces&touch&opening' : '?pieces&touch')
   await page.clock.pauseAt(new Date('2026-01-01T00:05:00Z'))
   await send(page, 'skip')
   await send(page, 'new-game')

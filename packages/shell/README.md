@@ -25,7 +25,7 @@ Use `signpost('bridge', state.tick)` in an update and put `bridge` in the game's
 announces the sign and shows it for 180 ticks. Touch controls slide clear as groups. In boxes up to
 260 px tall the sign uses the space between the groups.
 
-Set `"resumeCount": true` on a flow state with `play` or a HUD to count down after `resume`.
+Set `"resumeCount": true` on a flow state with `play` or a HUD to count down after Resume or Back from pause.
 The game waits three seconds, or 1.2 seconds at Less motion. Pause interrupts the count. None,
 replays and online matches take no extra time. The count adds no ticks to a recording.
 

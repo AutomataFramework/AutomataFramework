@@ -29,13 +29,14 @@ export function roll(node: HTMLElement, host: Host) {
   let before = performance.now()
   let frame = requestAnimationFrame(move)
   function move(now: number) {
-    const pad = Array.from(navigator.getGamepads?.() ?? []).find((one) => one?.connected)
     const use = host.settings.get().bindings[0]?.pad['use']
-    const pressed = pad?.buttons.some(
-      (button, index) => button.pressed && (index === 0 || use?.includes(`button:${index}`)),
+    const pressed = Array.from(navigator.getGamepads?.() ?? []).some(
+      (pad) =>
+        pad?.connected &&
+        pad.buttons.some((button, index) => button.pressed && (index === 0 || use?.includes(`button:${index}`))),
     )
-    const held = keys.size > 0 || fingers.size > 0 || !!pressed
-    const scale = Number(getComputedStyle(node).getPropertyValue('--ts'))
+    const held = keys.size > 0 || fingers.size > 0 || pressed
+    const scale = Number(getComputedStyle(node).getPropertyValue('--ts')) || 1
     distance += travel(Math.max(0, now - before), scale, held)
     before = now
     const top = viewport.clientHeight - distance

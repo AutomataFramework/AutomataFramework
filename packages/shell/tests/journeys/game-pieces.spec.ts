@@ -213,6 +213,25 @@ for (const motion of [0, 1, 2])
       const card = page.locator('.resume-count')
       if (motion !== 2) {
         await page.clock.runFor(160)
+        if (motion === 0) {
+          const ring = await card
+            .locator('circle')
+            .last()
+            .evaluate((arc) => {
+              const box = arc.closest('svg')!.parentElement!.getBoundingClientRect()
+              const circle = arc.getBoundingClientRect()
+              const edge = parseFloat(getComputedStyle(arc).strokeWidth) / 2
+              return (
+                Math.min(
+                  circle.left - box.left,
+                  circle.top - box.top,
+                  box.right - circle.right,
+                  box.bottom - circle.bottom,
+                ) - edge
+              )
+            })
+          expect(ring).toBeGreaterThanOrEqual(0)
+        }
         await page.keyboard.press('Escape')
         expect(await screen(page)).toBe('pause')
         await expect(card).toHaveCount(0)

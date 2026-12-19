@@ -199,6 +199,7 @@
     padding: 0 18px;
     background: var(--page);
     outline: 2px solid var(--words);
+    box-shadow: none;
   }
   @container (max-height: 260px) {
     .hint-touch .act {

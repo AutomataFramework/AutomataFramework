@@ -7,6 +7,7 @@
   import type { Host } from '../host/host.ts'
   import { spaceSlots } from './slots.ts'
   import PlayerChip from '../player-chip/PlayerChip.svelte'
+  import HudBar from '../hud-bar/HudBar.svelte'
   import Picture from '../hud-count/Picture.svelte'
   import { chipName, chipText } from './chip.ts'
   import { countLook, countOf } from '../hud-count/count.ts'
@@ -63,14 +64,7 @@
             />
           {/if}
           {#if item.type === 'bar'}
-            <span class="bar"
-              ><i
-                style:width="{share($values[index] ?? '') * 100}%"
-                style:background={item.player === undefined
-                  ? undefined
-                  : `var(--player-${item.player + 1}, var(--primary))`}
-              ></i></span
-            >
+            <HudBar share={share($values[index] ?? '')} player={item.player} />
           {:else if item.type === 'text'}
             <span>{$t(item.label)}</span> <b>{chipText(item, $values[index] ?? '', $settings.language)}</b>
           {:else if item.type === 'count'}

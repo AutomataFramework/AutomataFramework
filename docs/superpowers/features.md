@@ -21,6 +21,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Offer a faced target first | `packages/core/tests/features/reach/reach.test.ts` | "A6: facing includes 45 degrees, then distance and lower id decide" |
 | Keep a target steady | `packages/core/tests/features/reach/reach.test.ts` | "A6: walking between targets holds for 12 ticks unless the choice leaves reach" |
 | Pull a nearby pickup into reach | `packages/core/tests/features/reach/reach.test.ts` | "A7: a pickup is taken on the same tick in play, replay and after loading mid-pull" |
+| Play only the longest phone buzz in a visible frame with Buzz on | `packages/shell/tests/features/rumble/phone.test.ts` | "A22: the phone plays the longest buzz once and drops hidden and disabled requests" |
 
 ## Making a game (`create-automata`, `tools`)
 

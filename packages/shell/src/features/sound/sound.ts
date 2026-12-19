@@ -1,5 +1,6 @@
 import { type Context, type Feedback, takeFeedback, takeBuzzes, takePopupDetails } from '@automataframework/core'
 import { createAudio } from '@automataframework/core/browser'
+import { buzzPhone } from '../rumble/phone.ts'
 import type { Settings } from '../settings/settings.ts'
 
 type Sliders = Pick<Settings, 'master' | 'music' | 'effects' | 'background' | 'mute'>
@@ -38,13 +39,8 @@ export function mix(sliders: Sliders, now: { playing: boolean; hidden: boolean }
   }
 }
 
-/**
- * The sound mixer, buzzes and a game's pop-ups. Loads the game's sounds, and each frame plays what the game asked for
- * with `playSound` (and buzzes, and shows its `popup`s): the update only writes them in lists (Event Queue). Gives
- * back what the shell reads, or a mixer that plays nothing where there is no Web Audio.
- */
+/** Loads the game's sounds and drains its queues each frame, even without Web Audio. */
 export function connectSound(parts: {
-  /** The game's own context: its lists of sounds, buzzes and pop-ups. */
   own: Context
   settings: { get(): Settings; subscribe(listener: (all: Settings) => void): () => void }
   sounds: { id: string; path: string }[]
@@ -100,8 +96,7 @@ export function connectSound(parts: {
       performance.measure(timing, { start: began })
       if (now.hidden) return
       if (items.length) parts.feedback(items)
-      const longest = Math.max(0, ...buzzes)
-      if (longest > 0 && parts.canBuzz && parts.settings.get().buzz) globalThis.navigator?.vibrate?.(longest)
+      buzzPhone(buzzes, parts)
       for (const { word, player } of popups) parts.popup(word, player)
     },
     playing(on: boolean): void {

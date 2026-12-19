@@ -23,9 +23,10 @@ const layers = [
   'page',
   'top-bar',
   'press-to-start',
-  'sound',
   'remap',
   'device',
+  'rumble',
+  'sound',
   'shows',
   'access',
   'scroll-bar',
@@ -41,6 +42,7 @@ const layers = [
   'startup',
   'hud-count',
   'clear-row',
+  'hud-bar',
   'hud',
   'live',
   'card-place',
@@ -70,7 +72,9 @@ const layers = [
   'slider',
   'join',
   'lobby',
+  'credits',
   'screens',
+  'play-overlays',
   'root',
   'flow',
   'next-episode',
@@ -97,7 +101,7 @@ const layers = [
   'start',
 ]
 
-test('shell: every import goes down the layers: formats, words, bus, online-port, online-play, settings, seats, player-chip, theme, safe-box, touch-arcs, touch-places, graphics, page, top-bar, press-to-start, sound, remap, device, shows, access, scroll-bar, modals, progress, parts, error, loading, local-input, room-session, host, frame-counter, startup, hud-count, clear-row, hud, live, card-place, live-card, pad-pictures, banner-hints, hint-pages, controls-banner, strip, hint-place, hint-hold, hint-list, hint-markers, hint-look, action-hints, letters, languages, touch-controls, capture, controls-screen, player-controls, save-picture, saves-screen, fold, replay, film, slider, join, lobby, screens, root, flow, next-episode, speed, round, preload, pointer, play-input, play, ask-first, screen-focus, navigation-options, room-navigation, navigate, debug-frame, debug-rows, debug, fit, watch, api, make-host, load-files, room-loader, start', () => {
+test(`shell: every import goes down the layers: ${layers.join(', ')}`, () => {
   expect(layerProblems(`${import.meta.dir}/../src`, layers)).toEqual([])
 })
 

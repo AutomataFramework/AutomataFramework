@@ -8,6 +8,7 @@
   import type { Host } from '../host/host.ts'
   import type { Item } from '../formats/formats.ts'
   import * as ui from '../theme/classes.ts'
+  import Credits from '../credits/Credits.svelte'
   import Steps from './Steps.svelte'
   import ControlRows from '../controls-screen/ControlRows.svelte'
   import Layouts from '../controls-screen/Layouts.svelte'
@@ -169,10 +170,5 @@
   </button>
   {@render plain('cancel', () => host.send('back'))}
 {:else}
-  {#each host.credits()?.lines ?? [] as line (line.role)}
-    <div class="credit {ui.credit}">
-      <small class={ui.role}>{$t(line.role)}</small>
-      <span>{line.names.join(', ')}</span>
-    </div>
-  {/each}
+  <Credits />
 {/if}

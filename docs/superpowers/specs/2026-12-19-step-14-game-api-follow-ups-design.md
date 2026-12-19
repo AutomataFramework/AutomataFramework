@@ -3,9 +3,9 @@
 **Status, 2026-12-19, revision 3.** Drafted. The owner approved the four features on 2026-12-19, after the
 five step 14 examples (AutomataFrameworkExamples #123) each needed a workaround. The owner answered the design
 questions by card at 2026-12-19 19:14 UTC and added a fifth feature: the ways a game may be held, and full
-screen it requires. Decisions 1 to 12 in [Product decisions](#product-decisions) are marked **Owner**. Four
-questions the owner's answers opened are answered with the recommended answer and marked **Assumed** (13 to
-16). Nothing is built. Every unit that changes what a player sees waits for a mockup and the owner's approval.
+screen it requires. Those answers opened four more questions, which the owner answered by card at 19:50 UTC.
+All sixteen decisions in [Product decisions](#product-decisions) are the owner's, and none is assumed. Nothing
+is built. Every unit that changes what a player sees waits for a mockup and the owner's approval.
 
 Revision 3 follows the owner's cards and a second independent review. A saved file now shows the whole screen,
 with a switch for the game alone. A picture never steps the replay. The uncovered rectangle is searched inside
@@ -17,8 +17,8 @@ Sources: `docs/superpowers/roadmap-details.md` rows 14, 14-goal, 14-talk and 14-
 things a player can use), 2026-12-08 13:10 UTC (a mockup before new UI), 2026-12-08 13:12 UTC (no caption unless
 it is needed), 2026-12-09 05:04 UTC (six languages), 2026-12-09 14:23 UTC (over budget: split, never raise),
 2026-12-09 16:22 UTC (saved videos), 2026-12-16 02:35 UTC (every HUD piece shows only when it matters),
-2026-12-16 02:45 UTC (touch first), 2026-12-17 00:05 UTC (the strip stays in full screen) and 2026-12-19
-19:14 UTC (this spec's cards); `AGENTS.md`; `REVIEW.md`. Code read at `main` 875b8031:
+2026-12-16 02:45 UTC (touch first), 2026-12-17 00:05 UTC (the strip stays in full screen), and 2026-12-19
+19:14 UTC and 19:50 UTC (this spec's cards); `AGENTS.md`; `REVIEW.md`. Code read at `main` 875b8031:
 `packages/2d/src/features/{renderer,stage,text}/`, `packages/core/src/features/{input,content,haptics}/`,
 `packages/shell/src/features/{hud,hud-bar,hud-count,formats,fit,safe-box,touch-places,touch-arcs,touch-aside,
 touch-controls,hint-place,action-hints,film,round,replay,watch,navigate,play,play-overlays,feel,signpost,access,
@@ -46,8 +46,7 @@ device is held stops and starts the loop from outside, as the pause menu does.
 
 ## Product decisions
 
-**Owner** means the owner's card of 2026-12-19 19:14 UTC. **Assumed** means a new question, answered here with
-the recommended answer until the owner keeps or overrules it.
+**Owner** means the owner's card: decisions 1 to 12 at 2026-12-19 19:14 UTC, and 13 to 16 at 19:50 UTC.
 
 1. **The uncovered part of the screen is one rectangle, in the game's own pixels, named `uncoveredView2D()`.
    Owner.** It sits beside `view2D()` in `@automataframework/2d` and gives the biggest rectangle nothing of the
@@ -82,34 +81,24 @@ the recommended answer until the owner keeps or overrules it.
     for with "Tap to play in full screen", and leaving it stops play under "Back to full screen". Where full
     screen is not possible (Safari on iPhone), play goes on with a one-time "Add to Home Screen" tip. The ways
     to hold apply on touch devices only. Full screen applies on every device.
-13. **A file holds what the replay shows, so no on-screen control and no menu. Assumed. New question.** Every
-    file is made from a replay. A replay draws no on-screen controls and no action buttons, and a recording
-    holds no menu, since no tick passes in one. The choices:
-    - **(a) The file is what the replay shows, recommended.** Controls and menus are in a file the day the
-      replay shows them.
-    - **(b) The replay learns to draw the on-screen controls,** lit by the recorded presses, so files hold them
-      too. This is new UI in the replay with its own mockup, and a row of its own.
-14. **The replay's own parts are never in a file. Assumed. New question.** They are the cross, the two save
-    buttons, the new switch, the replay bar, and the saving bar with Stop. The choices:
-    - **(a) Out of every file, recommended.** A video cannot show the replay bar: while it is made the screen
-      shows the saving bar in its place. A picture would show the button that took it. So the file's frame is
-      the game's box above the bar's row.
-    - **(b) In pictures only,** as a plain screenshot. A picture and a video of one moment then differ.
-    - **(c) In both.** The saving bar must then float over the replay bar, which changes an approved screen.
-15. **What belongs to the moment and not to the round is in a picture and never in a video. Assumed. New
-    question.** These are a notice, a pop-up, a question over the replay, the save disc, the frame counter and
-    the debug window. A picture is the screen at one moment, so it shows them as they are. In a video the
-    choices:
-    - **(a) Out, recommended.** How long a notice is up counts in seconds of the player's day, not in ticks.
-      The same replay saved twice would give two different videos, and a slow encoder would hold a notice for
-      half the film.
-    - **(b) In for as long as they are up.** Simple to say, and no two saves match.
-16. **The "Turn your device" screen has no way round it. Assumed. New question.** The owner's card reads
-    "resuming when turned". The choices:
-    - **(a) No way round, as the card reads.** This spec is written so.
-    - **(b) A small "My device can't turn" button, recommended.** A phone or tablet fixed to a wheelchair mount
-      cannot be turned, and today's softer card has "Play upright anyway". The game then plays as it fits. It is
-      one button on mockup 7, which draws both for the owner to pick.
+13. **A file holds what the replay shows, so no on-screen control and no menu. Owner.** Every file is made
+    from a replay. A replay draws no on-screen controls and no action buttons, and a recording holds no menu,
+    since no tick passes in one. Controls and menus are in a file the day the replay shows them. The other
+    choice was a replay that learns to draw the on-screen controls, lit by the recorded presses.
+14. **The replay's own parts are never in a file. Owner.** They are the cross, the two save buttons, the new
+    switch, the replay bar, and the saving bar with Stop. A video cannot show the replay bar: while it is made
+    the screen shows the saving bar in its place. A picture would show the button that took it. So the file's
+    frame is the game's box above the bar's row. The other choices were to keep them in pictures only, or in
+    both with the saving bar floating over the replay bar.
+15. **What belongs to the moment and not to the round is in a picture and never in a video. Owner.** These are
+    a notice, a pop-up, a question over the replay, the save disc, the frame counter and the debug window. A
+    picture is the screen at one moment, so it shows them as they are. How long a notice is up counts in
+    seconds of the player's day, not in ticks, so in a video the same replay saved twice would give two
+    different files. The other choice was to keep them in for as long as they are up.
+16. **The "Turn your device" screen has a small "My device can't turn" button. Owner.** A phone or tablet fixed
+    to a wheelchair mount cannot be turned, and today's softer card has "Play upright anyway". After the press
+    the game plays as it fits. The other choice was no way round, as the 19:14 UTC card's "resuming when
+    turned" read alone.
 
 Folded in, since it is the same words: the top bar shows the game's name in the player's language. Left out,
 with a row proposed: words drawn on the canvas (row 14-canvas-words, see [Boundaries](#boundaries)).
@@ -509,7 +498,8 @@ all of these hold, and "fine" otherwise:
 - the game has the screen: its page is not in a frame, or it is in full screen;
 - the screen is held the other way (`screen.orientation.type` where the browser has it, else the window's
   shape);
-- the browser's lock is not holding it.
+- the browser's lock is not holding it;
+- the player has not pressed "My device can't turn" on this visit.
 
 **The lock.** Whenever the game goes into full screen on a touch device, by the gate below, the top bar's
 button or the shell's own, it asks `screen.orientation.lock` for the game's way. Where the browser grants it
@@ -530,7 +520,10 @@ with an arrow. Its words are "Turn your device sideways" or "Turn your device up
 - **A game that names its way never shows today's softer card** ("Turn your screen sideways", with "Play
   upright anyway"). A game that does not name one keeps that card, and `turnSideways` in its page file, as
   they are.
-- It has no button (decision 16).
+- **It has one small button, "My device can't turn"** (decision 16). Its press closes the card for the visit,
+  as "Play upright anyway" does on the softer card, and the lock is not asked for again. The game then plays
+  as it fits the screen as held, and play goes on as it does when the device is turned. The button takes the
+  focus when the card shows, and touch, Enter and a gamepad press it.
 
 **Required full screen.** In the new shell part `full-gate`.
 
@@ -593,6 +586,7 @@ In `en`, `es`, `ja`, `ko`, `pt` and `zh`. The English is fixed here. OK is the s
 | `saveGameOnly` | Game only |
 | `turnToLandscape` | Turn your device sideways |
 | `turnToPortrait` | Turn your device upright |
+| `turnCannot` | My device can't turn |
 | `fullscreenTap` | Tap to play in full screen |
 | `fullscreenClick` | Click to play in full screen |
 | `fullscreenLeft` | This game plays in full screen |
@@ -688,7 +682,7 @@ More contrast.
 6. **The action buttons on touch:** two and "…" for a thing with five actions, a button whose words wrap, and
    one and "…" in the short box, sideways and upright.
 7. **The "Turn your device" screen:** to sideways and to upright, the turning phone as a strip of frames and
-   the still one for Less motion, with and without "My device can't turn" (decision 16).
+   the still one for Less motion, each with its "My device can't turn" button (decision 16).
 8. **Full screen:** the gate for touch and for a mouse, the gate standing in for "Click to try", the gate in a
    540 px frame as on the Site, the "Back to full screen" card over play and over a menu, and the Home Screen
    tip on an iPhone.
@@ -731,9 +725,9 @@ Each readme names the feature it now shows. The `find-an-example` skill's index 
 | G-3a | Framework: core | this spec | `axis` in the schema, `stickDirections`, the zero before the pick | G22 to G24 |
 | G-3b | Framework: shell | G-3a, G-M (mockup 2) | kept bindings, the words, the legend, the on-screen stick | G25 to G29 |
 | G-4a | Framework: shell, a spike that is not merged | this spec | `shown-frame` and `paintLayer` on a branch, compared with the browser's own screenshot in Chromium and WebKit; its findings go into G-4's pull request | G30 |
-| G-4 | Framework: shell | G-4a, G-M (mockups 4 and 5), the owner's word on decisions 13 to 15 | `shown-frame`, the clock, `film-layer`, `save-choice`, the marks, the order of a frame, the sizes | G31 to G44 |
+| G-4 | Framework: shell | G-4a, G-M (mockups 4 and 5) | `shown-frame`, the clock, `film-layer`, `save-choice`, the marks, the order of a frame, the sizes | G31 to G44 |
 | G-5a | Framework: core, tools, create-automata | this spec | `orientations` and `fullscreen` in the manifest, the checks, the starter's tags | G45, G46 |
-| G-5b | Framework: shell | G-5a, G-M (mockup 7), the owner's word on decision 16 | `turn`: the rule, the lock, the screen | G47 to G51 |
+| G-5b | Framework: shell | G-5a, G-M (mockup 7) | `turn`: the rule, the lock, the screen and its button | G47 to G51 |
 | G-5c | Framework: shell | G-5a, G-M (mockup 8) | `full-gate`, `first-steps`: the gate, the back card, the tip, the order | G52 to G58 |
 | G-E | Examples | G-1a to G-4 published as preview packages | the migration above | G59 to G61 |
 | G-S | Site | G-E merged | the five preview rows at the new pin; each frame may go full screen | G62 |
@@ -879,8 +873,8 @@ Each is a named test, a measured number or a picture a reviewer reads.
 - G46. `automata check` names a game that requires full screen or names a way, and whose page has no Home
   Screen tags, with the file and the lines to add. The starter passes.
 - G47. `turnOf` unit tests: a landscape game on a touch device held upright answers "turn it". It answers
-  "fine" with a mouse, in a frame that is not full screen, while the lock holds, held the right way, and for a
-  game that names `both`.
+  "fine" with a mouse, in a frame that is not full screen, while the lock holds, held the right way, for a
+  game that names `both`, and after "My device can't turn" was pressed.
 - G48. On an emulated phone held upright, a landscape game shows the turn screen before its first screen, and
   again when turned back in play. The state's tick does not move over 60 frames under it. When the device is
   turned the screen goes and play goes on, through the resume count where the flow has one. The softer card
@@ -891,7 +885,10 @@ Each is a named test, a measured number or a picture a reviewer reads.
   languages at Bigger text 2 at 360 by 640 and 640 by 360 nothing leaves the safe box. It matches the approved
   mockup.
 - G51. The turn screen is an `alertdialog` named by its words and is read once. No part under it takes the
-  focus, a press or a key. When it goes, the focus is where it was.
+  focus, a press or a key. When it goes, the focus is where it was. "My device can't turn" has the focus when
+  the screen shows, and a tap, Enter and a gamepad's press each close the screen. Play then goes on with the
+  game fitted to the screen as held, the screen does not come back on that visit, and the lock is not asked
+  for.
 - G52. A game that requires full screen shows the gate before anything else. A tap goes into full screen
   through the page's door, and a controls strip placed outside the game is still in view. Enter presses it.
   With "Click to try" on, one press does both.
@@ -993,7 +990,7 @@ iPhone. Examples and Site run their own roots' checks. A check that could not ru
 8. **`orientations` and `fullscreen` are in `automata.json`,** beside `grows`, and not in the page file, which
    holds what one page may switch off.
 9. **A game that names its way never shows the softer card.** `turnSideways` in the page file then does
-   nothing for it.
+   nothing for it. **"My device can't turn" holds for the visit,** as "Play upright anyway" does.
 10. **The ways to hold apply only when the game has the screen:** not in a frame until the frame is in full
     screen.
 11. **Play stops under either card with a pause holder,** not with the pause menu, so it goes on when the card
@@ -1028,7 +1025,7 @@ iPhone. Examples and Site run their own roots' checks. A check that could not ru
 - **Full screen needs a press the browser counts.** Browsers differ, above all for gamepads and frames. A
   refused request never blocks play, and the owner's walk tries each device.
 - **The lock.** It is granted in few browsers and only in full screen. Everywhere else the turn screen is the
-  whole feature, and it stops play for a player whose device cannot turn (decision 16).
+  whole feature. A player whose device cannot turn has the button, and presses it once a visit.
 - **Safari on iPhone** has no full screen for a page and reports how it is held in its own way. The rule falls
   back to the window's shape, and the tip is all a game can offer there.
 - **Tight parts.** `touch` (459 of 460), `start` (699 of 700), `navigate` (447 of 450), `replay`, `banner`,

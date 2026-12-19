@@ -22,7 +22,9 @@
     height: 28px;
   }
   .automata-shell .hud:has(~ .touch) .slot.top-right {
-    right: calc(0.7em + 56px + 28px + 8px);
+    /* Include the save disc in the measured slot so switching to touch also reflows the middle chip. */
+    right: calc(0.7em + 56px);
+    padding-right: calc(28px + 8px);
   }
   .automata-shell .hud .slot.top-left {
     flex-direction: row;

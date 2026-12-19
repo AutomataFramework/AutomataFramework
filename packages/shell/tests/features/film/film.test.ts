@@ -13,11 +13,12 @@ class Plain {
 }
 
 /** A stand-in round of `ticks` ticks from tick 100, a canvas, an encoder, and where the files go. */
-function standIn(options: { sandboxed?: boolean; ticks?: number; stopAfter?: number } = {}) {
+function standIn(options: { sandboxed?: boolean; ticks?: number; stopAfter?: number; stopAudioAfter?: number } = {}) {
   const ticks = options.ticks ?? 90
   let tick = 0
   const drawn: number[] = []
   const filmed: { at: number; tick: number }[] = []
+  const buffers: number[] = []
   const saved: Saved[] = []
   let cancelled = 0
   const port: ReplayPort = {
@@ -64,9 +65,14 @@ function standIn(options: { sandboxed?: boolean; ticks?: number; stopAfter?: num
         if (filmed.length === options.stopAfter) film.stop()
       }
     },
-    AudioBufferSource: Plain,
+    AudioBufferSource: class {
+      async add(buffer: AudioBuffer): Promise<void> {
+        buffers.push(buffer.length)
+        if (buffers.length === options.stopAudioAfter) film.stop()
+      }
+    },
     canEncodeVideo: async () => true,
-    getFirstEncodableAudioCodec: async () => null,
+    getFirstEncodableAudioCodec: async () => (options.stopAudioAfter ? 'aac' : null),
   })
   const files: Files = {
     sandboxed: options.sandboxed === true,
@@ -85,7 +91,17 @@ function standIn(options: { sandboxed?: boolean; ticks?: number; stopAfter?: num
     media: media as never,
     now: () => new Date(2026, 11, 9, 16, 5),
   })
-  return { film, viewer, drawn, filmed, saved, cancelled: () => cancelled, tick: () => tick, loads: () => loads }
+  return {
+    film,
+    viewer,
+    drawn,
+    filmed,
+    buffers,
+    saved,
+    cancelled: () => cancelled,
+    tick: () => tick,
+    loads: () => loads,
+  }
 }
 
 test('a picture is the moment shown, drawn afresh and saved as a PNG named after the game, the time and the moment', async () => {
@@ -170,4 +186,34 @@ test('the encoder is not loaded with the game: once, when a replay first shows i
   }
   expect(away.loads()).toBe(0)
   expect(away.film.canVideo.get()).toBe(false)
+})
+
+test('Stop between audio buffers cancels the export before the next codec frame', async () => {
+  const { film, buffers, cancelled, saved } = standIn({ ticks: 5, stopAudioAfter: 2 })
+  const audio = class {
+    length: number
+    numberOfChannels = 2
+    constructor({ length }: { length: number }) {
+      this.length = length
+    }
+    getChannelData() {
+      return new Float32Array(this.length)
+    }
+    copyFromChannel() {}
+  }
+  const context = class {
+    async startRendering() {
+      return new audio({ length: 4000 })
+    }
+  }
+  const originals = { AudioBuffer: globalThis.AudioBuffer, OfflineAudioContext: globalThis.OfflineAudioContext }
+  Object.assign(globalThis, { AudioBuffer: audio, OfflineAudioContext: context })
+  try {
+    await film.saveVideo()
+    expect(buffers).toEqual([1024, 1024])
+    expect(cancelled()).toBe(1)
+    expect(saved).toEqual([])
+  } finally {
+    Object.assign(globalThis, originals)
+  }
 })

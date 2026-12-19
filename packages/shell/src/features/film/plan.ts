@@ -22,3 +22,9 @@ export function fileName(game: string, at: Date, kind: 'mp4' | 'png', moment?: n
   const when = moment === undefined ? '' : ` ${timeWords(moment).replaceAll(':', '-')}`
   return `${game} ${day} ${two(at.getHours())}-${two(at.getMinutes())}${when}.${kind}`
 }
+
+/** One buffer per codec frame gives each packet its own timestamp in WebKit. Opus defaults to 20 ms. */
+export function* audioFrames(codec: 'aac' | 'opus', sampleRate: number, samples: number) {
+  const size = codec === 'aac' ? 1024 : sampleRate / 50
+  for (let start = 0; start < samples; start += size) yield { start, length: Math.min(size, samples - start) }
+}

@@ -45,8 +45,9 @@ export function mapPins(file: MapFile, memory: RuleMemory): MapPin[] {
 }
 
 export function pinMap(file: MapFile, memory: RuleMemory, position2D: Vector2D): number | null {
-  const x = Math.round(position2D.x)
-  const y = Math.round(position2D.y)
+  if (!Number.isFinite(position2D.x) || !Number.isFinite(position2D.y)) return null
+  const x = Math.round(position2D.x) || 0
+  const y = Math.round(position2D.y) || 0
   if (!Number.isSafeInteger(x) || !Number.isSafeInteger(y)) return null
   for (let slot = 0; slot < slots; slot++) {
     const key = pinKey(file, slot)
@@ -135,7 +136,7 @@ export function registerMapActions<Subject>(
       const travel = file && destination(file, event.memory, place, manager, event)
       if (!travel) return
       const { life, levels } = read(event)
-      if (isDead(life) || levelBusy(levels)) return
+      if (isDead(life) || levelBusy(levels) || levels.queue.length > 0) return
       const { to, arrive } = travel
       requestLevel(levels, { to, arrive, reason: 'rule' })
     },

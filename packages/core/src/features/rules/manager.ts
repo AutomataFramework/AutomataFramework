@@ -107,6 +107,11 @@ function run<Subject>(
   }
 }
 
+function presentationOnly(action: RuleAction): boolean {
+  if (action.type === 'notice') return true
+  return action.type === 'custom' && (action.name === 'shop.open' || action.name === 'recipes.open')
+}
+
 function ready(rule: Rule, memory: RuleMemory, tick: number): boolean {
   if (rule.repeat === 'always' || !Object.hasOwn(memory.fired, rule.id)) return true
   return rule.repeat === 'cooldown' && tick - (memory.fired[rule.id] ?? 0) >= (rule.cooldownTicks ?? 0)
@@ -196,8 +201,7 @@ export function createRuleManager<Subject = undefined>() {
       for (const rule of selected) {
         // A previous action may itself have fired another selected rule.
         if (!ready(rule, memory, tick)) continue
-        if (rule.repeat !== 'always' || rule.then.some((action) => action.type !== 'notice'))
-          writeFact(memory.fired, rule.id, tick)
+        if (rule.repeat !== 'always' || !rule.then.every(presentationOnly)) writeFact(memory.fired, rule.id, tick)
         fired.push(rule.id)
         const log = logOf()
         log.unshift({ tick, ruleId: rule.id, trigger })

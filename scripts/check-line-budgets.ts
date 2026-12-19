@@ -35,6 +35,8 @@ const coreParts: Part[] = [
   { name: 'levels', budget: 350, features: ['levels'] },
   { name: 'goals', budget: 200, features: ['goals'] },
   { name: 'items', budget: 300, features: ['items'] },
+  { name: 'skills', budget: 150, features: ['skills'] },
+  { name: 'trade', budget: 300, features: ['trade'] },
   { name: 'stats', budget: 150, features: ['stats'] },
   { name: 'paths-schema', budget: 150, features: ['paths-schema'] },
   { name: 'maps', budget: 250, features: ['maps'] },

@@ -19,6 +19,7 @@ const queue = (own: Context) => partOf(key, () => boundedQueue<Feedback>(64), ow
 
 /** Presentation requests stay outside the saved state. All times except rumble duration are game ticks. */
 export function feedback(one: Feedback): void {
+  if (one.type === 'screen' && context().replaying) return
   const item = { ...one }
   if ('strength' in item) {
     if (!(item.strength > 0)) return

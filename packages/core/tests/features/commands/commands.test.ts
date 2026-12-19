@@ -179,3 +179,16 @@ test('B10: a stack accepts only the remaining space and taking too many changes 
   expect(takeItem(file, memory, 'apple', 2)).toBe(false)
   expect(itemCountOf(memory, 'apple')).toBe(1)
 })
+
+test('an empty held batch leaves the commands field absent', () => {
+  const state = newState(game, start)
+  runCommandsNow(game, state, 0, [])
+  expect(withRunCommands([idle])[0]).not.toHaveProperty('commands')
+})
+
+test('a queued notice keeps the fills it was given', () => {
+  const fills = { name: 'apple' }
+  notice('got', { fills })
+  fills.name = 'pear'
+  expect(takePopupDetails()).toEqual([{ word: 'got', count: 1, fills: { name: 'apple' } }])
+})

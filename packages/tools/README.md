@@ -10,10 +10,22 @@ its shape, read from those files, without running the game's code.
 
 For rules, `automata check` checks rumble strength (0 to 1) and duration (1 to 1000 milliseconds).
 It checks action names and parameters under the reserved prefixes `life.`, `levels.`, `goals.`,
-`signs.`, `paths.`, `brains.`, `stats.` and `map.`. It checks destination doors, goal ids and sign messages
+`signs.`, `paths.`, `brains.`, `items.`, `equipment.`, `skills.`, `shop.`, `recipes.`, `stats.` and `map.`.
+It checks destination doors, goal ids and sign messages
 against the game's files. It also checks each stat's source, item and achievement ids, map places
 against the paths grid or graph, and travel destinations against the doors in the named level.
-Choose another prefix for custom actions that only your game knows.
+Choose another prefix for custom actions that only your game knows. The checker warns when a rule
+writes a fact under `equip.`, `stat.`, `skill.`, `shop.`, `achievement.` or `map.`.
+
+List `items`, `skills`, `shop` and `recipes` files under `content`. The checker verifies item kinds, slots,
+whole-number stat bonuses, message keys and image ids. It checks skill costs, the points item, missing
+prerequisites, cycles and shared cells. A shop's currency and goods and a recipe's ingredients and
+output must appear in the named items file. List each ingredient once. Stacks, costs, prices, stock
+and counts must be positive whole numbers.
+
+The checker also verifies action targets. A purchase must name an item the shop sells. A crafting action
+must name a recipe in the selected file. Use a slot name for `equipment.unequip` and a number from 0 to 7
+for `map.unpin`.
 
 List each `places` file under `content`. Include `doors`, `checkpoints` and `signs`, using empty
 arrays where needed. The checker flags repeated ids across all three lists, missing positions,

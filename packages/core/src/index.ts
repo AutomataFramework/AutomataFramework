@@ -1,4 +1,6 @@
 import type { Context } from './features/context/context.ts'
+import { skillsSchema } from './features/skills/skills.ts'
+import { shopSchema, recipesSchema } from './features/trade/schema.ts'
 import { statsSchema } from './features/stats/stats.ts'
 import { mapSchema } from './features/maps/schema.ts'
 import { itemsSchema } from './features/items/items.ts'
@@ -28,7 +30,27 @@ export {
   canTravel,
   registerMapActions,
 } from './features/maps/maps.ts'
-export { itemOf, giveItem, takeItem, itemsSchema } from './features/items/items.ts'
+export { skillsSchema, shopSchema, recipesSchema }
+export { skillsProblems, skillStatus, unlockSkill, registerSkillActions } from './features/skills/skills.ts'
+export type { SkillsFile, SkillStatus } from './features/skills/skills.ts'
+export { tradeProblems } from './features/trade/schema.ts'
+export type { ShopFile, RecipesFile } from './features/trade/schema.ts'
+export { buy, sell, craft, stockLeft, registerShopActions, registerRecipeActions } from './features/trade/trade.ts'
+export type { Bought, Sold, Crafted } from './features/trade/trade.ts'
+export {
+  itemOf,
+  giveItem,
+  takeItem,
+  itemsSchema,
+  itemsProblems,
+  heldItems,
+  useItem,
+  equippedIn,
+  equip,
+  unequip,
+  equipChange,
+  registerItemActions,
+} from './features/items/items.ts'
 export type { Item, ItemsFile } from './features/items/items.ts'
 export { commandRunner } from './features/commands/commands.ts'
 export { runCommandsNow, withRunCommands } from './features/game/tick.ts'
@@ -147,6 +169,9 @@ export const coreKinds = {
   stats: statsSchema,
   map: mapSchema,
   items: itemsSchema,
+  skills: skillsSchema,
+  shop: shopSchema,
+  recipes: recipesSchema,
   controls: controlsSchema,
   episodes: episodesSchema,
   rules: rulesSchema,

@@ -7,10 +7,11 @@ import {
   nearestFrameworkAction,
   parseJson,
 } from '@automataframework/core'
+import { checkInventoryAction } from './inventory.ts'
 import type { Loaded } from './words.ts'
 
 /** The loader has checked each file. Rule ids also share one saved history across files. */
-export function ruleProblems(files: Loaded[]): Problem[] {
+export function ruleProblems(files: Loaded[], warn: (message: string) => void): Problem[] {
   const first = new Map<string, string>()
   const problems: Problem[] = []
   for (const file of files) {
@@ -28,6 +29,15 @@ export function ruleProblems(files: Loaded[]): Problem[] {
         })
       else first.set(rule.id, file.path)
       for (const [position, action] of rule.then.entries()) {
+        if (
+          (action.type === 'setFlag' || action.type === 'setQuality' || action.type === 'addQuality') &&
+          /^(equip|stat|skill|shop|achievement|map)\./.test(action.name)
+        ) {
+          const line = parsed.lineOf(['rules', index, 'then', position, 'name'])
+          warn(
+            `${file.path}, line ${line}: The framework also writes "${action.name}". Use another name for an unrelated fact.`,
+          )
+        }
         if (action.type !== 'custom') continue
         const report = (path: string[], message: string, fix: string): void => {
           const line = parsed.lineOf(['rules', index, 'then', position, ...path])
@@ -49,7 +59,7 @@ const expectedValues: Record<string, string> = {
   closed: 'true or false',
   ticks: 'a whole number of 1 or more',
   amount: 'a whole number of 1 or more',
-  slot: 'a whole number from 0 to 7',
+  count: 'a whole number of 1 or more',
   x: 'a number',
   y: 'a number',
   from2D: 'a direction with numbers for "x" and "y"',
@@ -80,7 +90,10 @@ function checkAction(
           report(['params', ...issue.path.map(String), key], `"${name}" has no parameter "${key}".`, `Remove "${key}".`)
       } else {
         const field = String(issue.path[0])
-        const expected = expectedValues[field] ?? 'nonempty text'
+        const expected =
+          name === 'map.unpin' && field === 'slot'
+            ? 'a whole number from 0 to 7'
+            : (expectedValues[field] ?? 'nonempty text')
         const message =
           params[field] === undefined ? `"${name}" needs "${field}".` : `"${name}" has an invalid "${field}".`
         report(['params', field], message, `Set "${field}" to ${expected}.`)
@@ -88,6 +101,7 @@ function checkAction(
     }
     return
   }
+  checkInventoryAction(name, checked.data, files, report)
   if (name === 'levels.change' && 'to' in checked.data) {
     const { to, arrive } = checked.data
     const room = files.find((one) => one.kind === 'places' && (one.value as { id: string }).id === to)

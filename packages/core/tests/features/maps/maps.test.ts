@@ -210,3 +210,25 @@ test('B24: map registration rejects missing graph places and doors', () => {
   ])
   expect(() => registerMapActions(createRuleManager(), [file], init, references)).toThrow('graph.places')
 })
+
+test('pins round small negative coordinates to positive zero and reject non-finite coordinates', () => {
+  const memory = createRuleMemory()
+  expect(pinMap(file, memory, { x: Number.NaN, y: 0 })).toBeNull()
+  expect(pinMap(file, memory, { x: -0.1, y: -0.5 })).toBe(0)
+  const pin = mapPins(file, memory)[0]!
+  expect(Object.is(pin.position2D.x, 0)).toBe(true)
+  expect(Object.is(pin.position2D.y, 0)).toBe(true)
+})
+
+test('two travel commands in one tick queue only the first destination', () => {
+  const rules = createRuleManager<Trip>()
+  const other = { ...entry, id: 'tower', found: true, travel: { to: 'tower', arrive: 'north' } }
+  registerMapActions(rules, [mapSchema.parse({ ...file, places: [...file.places, other] })], (event) => event.subject!)
+  const subject = init()
+  findPlace(file, subject.memory, 'gate')
+  setFlag(subject.memory, 'open', true)
+  const options = { tick: 0, player: 0, subject }
+  rules.command(subject.memory, travel, options)
+  rules.command(subject.memory, { name: 'map.travel', params: { map: 'town', place: 'tower' } }, options)
+  expect(subject.levels.queue).toEqual([{ to: 'hall', arrive: 'west', reason: 'rule' }])
+})

@@ -129,3 +129,10 @@ test('B7: check names the file and line of a zero notice count and suggests a po
   expect(result.said).toContain('public/content/garden.json, line 14: "count"')
   expect(result.said).toContain('1 or more')
 })
+
+test('check distinguishes numbered map slots from named equipment slots', async () => {
+  const pin = await custom('map.unpin', { map: 'town', slot: 'hand' })
+  expect(pin.said).toContain('Set "slot" to a whole number from 0 to 7.')
+  const gear = await custom('equipment.unequip', { slot: 0 })
+  expect(gear.said).toContain('Set "slot" to nonempty text.')
+})

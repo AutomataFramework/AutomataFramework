@@ -40,7 +40,6 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Reject unregistered, private and malformed actions | `packages/core/tests/features/commands/commands.test.ts` | "B4: only registered player actions with matching values can change memory" |
 | Correct a late purchase without predicting another | `packages/core/tests/features/commands/commands.test.ts` | "B5: a late purchase corrects both peers without repeating in predictions" |
 | Combine repeated notices without changing the game hash | `packages/core/tests/features/commands/commands.test.ts` | "B7: code and JSON notices combine counts outside the game hash" |
-| Limit an item stack and refuse an oversized withdrawal | `packages/core/tests/features/commands/commands.test.ts` | "B10: a stack accepts only the remaining space and taking too many changes nothing" |
 | Step through a debug hold only after play starts and other holds end | `packages/shell/tests/features/game-port/port.test.ts` | "B8 and B61: only a lone debug hold permits one step after the first press" |
 | Lower the music until the last hold ends | `packages/shell/tests/features/game-port/port.test.ts` | "B64: music follows both the view and the last holder" |
 | Mark a local game unsaved after a menu purchase | `packages/shell/tests/features/game-port/port.test.ts` | "B63: a held local purchase changes the selected memory and marks play unsaved before any tick" |
@@ -54,6 +53,25 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Explain how to fix a zero notice count | `packages/tools/tests/features/check/rules.test.ts` | "B7: check names the file and line of a zero notice count and suggests a positive count" |
 | Renew a looping sound mark while it is audible | `packages/core/tests/features/audio/audio.spec.ts` | "B66: a looping marked sound renews its mark on each audible tick without restarting" |
 | Arrive without searching again when a blocker changes on the final step | `packages/core/tests/features/paths/walk.test.ts` | "a blocker change mid-step does not search from the goal to itself" |
+
+## Items, equipment, skills and trade
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| Limit an item stack and refuse an oversized withdrawal | `packages/core/tests/features/commands/commands.test.ts` | "B10: a stack accepts only the remaining space and taking too many changes nothing" |
+| Use a consumable or equip a tool | `packages/core/tests/features/items/items.test.ts` | "B11: using a held apple fires once and spends one, a tool equips and a coin does nothing" |
+| Preview a swap and remove worn gear | `packages/core/tests/features/items/items.test.ts` | "B12: the stat preview matches the swap and removing the last copy restores base stats" |
+| Find and fix an invalid item | `packages/tools/tests/features/check/inventory.test.ts` | "B13: check locates duplicate items, an unknown slot and a zero stack with fixes" |
+| Load a save with equipment, learned skills and limited stock | `packages/core/tests/features/trade/replay.test.ts` | "B13: a mid-play save restores gear, skill costs and sold stock and ends at the replay hash" |
+| Unlock a skill after learning its prerequisites | `packages/core/tests/features/skills/skills.test.ts` | "B14: only an open skill can spend points and fire its trigger once" |
+| Find circular prerequisites and overlapping skills | `packages/tools/tests/features/check/inventory.test.ts` | "B15: check names both skills in a cycle and in a shared cell" |
+| Buy only when the entire purchase fits | `packages/core/tests/features/trade/trade.test.ts` | "B16: purchases require access, money, stock and room for the whole order" |
+| Sell items for the full price | `packages/core/tests/features/trade/trade.test.ts` | "a sale pays for every item or leaves both counts untouched" |
+| Craft an item from several ingredients | `packages/core/tests/features/trade/trade.test.ts` | "B17: crafting checks every ingredient and output space before taking anything" |
+| Open a shop in live play only | `packages/core/tests/features/trade/trade.test.ts` | "B18: a screen request keeps the hash and replay passes no screen on" |
+| Correct late menu commands in an online match | `packages/core/tests/features/trade/replay.test.ts` | "late trade, equipment and skill commands converge to the on-time confirmed hash" |
+| Check the items, words and pictures used across files | `packages/tools/tests/features/check/inventory.test.ts` | "check resolves points, money, ingredients, messages and icons across files" |
+| Find a rule action that names a missing item, skill or recipe | `packages/tools/tests/features/check/inventory.test.ts` | "check verifies framework action names, positive counts and targets within the selected file" |
 
 ## Game pieces
 

@@ -360,6 +360,49 @@ Rules can read `goal.<id>.done` and `goal.<id>.closed` in the same saved rule me
 Register `registerGoalActions(rules, file)` before adding rules that use `goals.complete` with an `id`.
 Call `finalDone(file, memory)` to decide when to end play.
 
+## Items and equipment
+
+List an `items` file under `content` in `automata.json`. Give each item a kind, a name, an icon and a
+positive whole-number `stack`. Use `itemOf(file, id)` for the definition and `heldItems(file, memory, kind)`
+for the player's items in file order. Omit `kind` to include all kinds.
+
+`giveItem(file, memory, id, count)` returns how many fit in the stack. `takeItem` takes the whole count or
+returns false. Both default to one. Taking the last copy of a worn item removes its stat bonuses.
+`useItem(file, memory, id)` equips an item with a slot or uses one with `use`. Set `use.spends` to true
+to consume one copy.
+
+Call `equipChange(file, memory, id)` to preview each stat's change before calling `equip` with the same
+arguments. A swap updates `stat.<id>` by the difference between the two items. Read the worn item with
+`equippedIn(file, memory, slot)` and take it off with `unequip(file, memory, slot)`.
+
+Register `registerItemActions(rules, file)` before adding rules. Players can send `items.use`, `items.drop`
+and `equipment.equip` with an item `id`, or `equipment.unequip` with a named `slot`. The use action fires
+`item.<id>` when the item is used. Only rules can send `items.give` and `items.take`. Giving, taking and
+dropping accept an optional `count`.
+
+## Skills, shops and crafting
+
+A `skills` file names a `points` item. Each node lists its cost, its cell and any skills it `needs`.
+`skillStatus(file, memory, id)` returns `locked`, `open` or `unlocked`. Call `unlockSkill(file, memory, id)`
+to spend points on an open node. Register `registerSkillActions(rules, file, itemIds)` to let players send
+`skills.unlock` with an `id`. It fires `skill.<id>` on success. Pass a set of item ids to check the points item.
+
+A `shop` names its `items` file and the item it takes as `money`. Call `buy(shop, items, memory, item, count)`
+or `sell` with the same arguments. The whole transaction must fit. `stockLeft(shop, memory, item)` returns
+the remaining stock or null for unlimited stock. A `recipes` file lists what each recipe `makes` and the
+ingredients it takes `from` the inventory. `craft(recipes, items, memory, recipe)` leaves the inventory
+untouched if ingredients are missing or the result will not fit.
+
+Call `registerShopActions(rules, shops, items)` and `registerRecipeActions(rules, books, items)` with arrays
+of shops and recipe files. Players can send `shop.buy` and `shop.sell` with `shop`, `item` and optional `count`,
+or `recipes.craft` with `recipes` and `recipe`. Only rules can request a screen with `shop.open` or
+`recipes.open` and the file's `id`. The requests stay out of saves and replay feedback. All transactions
+check the file's `when` conditions. Use registered actions for custom conditions. Direct calls return
+`closed` when a custom condition needs the rule manager.
+
+For files built in code, use `itemsProblems(file, images)`, `skillsProblems(file, itemIds, images)` or
+`tradeProblems(file, items)` to find mistakes before registration. The image and item id sets are optional.
+
 ## Stats, achievements and maps
 
 List a `stats` file with `counts` and `achievements`. Give each count exactly one source. For `quality`
@@ -376,7 +419,7 @@ eight pins. `pinMap` returns the first free slot or null. `unpinMap` releases a 
 Register `registerMapActions(rules, maps, read)` before adding rules. Return the player's `life` and
 `levels` from `read(event)`. Players may send `map.pin`, `map.unpin` and `map.travel`. Only a rule
 can send `map.find`. Travel checks discovery and the destination's conditions, then requests the
-level change if the player is alive and no change is running. For cross-file checks during registration,
+level change if the player is alive and no change is queued or running. For cross-file checks during registration,
 pass a set of item ids after the stats file or `{ paths, places }` arrays after the map reader.
 
 Call `marker({ kind: 'goal', position2D })` or use `'player'` each tick. The latest tick holds up to 16

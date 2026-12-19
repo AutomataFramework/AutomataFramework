@@ -10,7 +10,7 @@ export function runCommandsNow<GameState>(
   player: number,
   commands: readonly Command[],
 ): void {
-  if (!game.command || state.outcome || !state.players.some(({ id }) => id === player)) return
+  if (!commands.length || !game.command || state.outcome || !state.players.some(({ id }) => id === player)) return
   const { pending } = context()
   const kept = pending.get(player) ?? []
   for (const command of commands) {

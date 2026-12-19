@@ -42,7 +42,7 @@
   const share = (value: string): number => clamp(Number(value) || 0)
 </script>
 
-<div bind:clientWidth={width} bind:clientHeight={height} class="hud" use:spaceSlots>
+<div bind:clientWidth={width} bind:clientHeight={height} class="hud" use:spaceSlots={host.placedHud}>
   {#each places as where (where)}
     <div class="slot {where}">
       {#each at(where) as { item, index } (index)}

@@ -2,14 +2,15 @@ import { expect, test } from 'bun:test'
 import { atom } from 'nanostores'
 import { wireReplay } from '../../../src/features/watch/watch.ts'
 
-// The page fits the picture on the next frame; here the next frame is now.
-Object.assign(globalThis, { requestAnimationFrame: (next: () => void) => next() })
+// Leave the next frame pending so these tests see what the first draw will see.
+Object.assign(globalThis, { requestAnimationFrame: () => 1 })
 
 /** The page's side of a replay, with stand-ins for the parts it reads. */
 function wired(offersSpeed: boolean, view: 'screen' | 'replay' = 'screen') {
   const kept = { gameSpeed: 50, motion: 0 }
   const parts = {
-    navigator: { view: atom({ kind: view }) },
+    navigator: { view: atom({ kind: view }), hud: atom(undefined) },
+    clearHud: () => undefined,
     session: { slow: () => 1, same: () => null, debugSpeed: atom(1), state: () => ({ tick: 7 }) },
     viewer: { speed: atom('fast'), at: atom({ first: 0, now: 7, last: 90 }) },
     settings: { get: (name: string) => kept[name as keyof typeof kept] },
@@ -28,4 +29,26 @@ test("in a replay the replay's own speed counts, and replay() reads the moment s
   expect(wired(true, 'replay').speed()).toBe(2)
   expect(wired(true, 'replay').replay()).toEqual({ tick: 7, first: 0, last: 90, speed: 'fast', same: null })
   expect(wired(true).replay()).toBeNull()
+})
+
+test('G6, G7: bare play and replay clear the previous HUD before the next frame, screens keep it', () => {
+  const view = atom({ kind: 'screen' })
+  const hud = atom<object | undefined>({})
+  const cleared: string[] = []
+  wireReplay({
+    navigator: { view, hud },
+    clearHud: () => cleared.push(view.get().kind),
+    fit: () => undefined,
+  } as unknown as Parameters<typeof wireReplay>[0])
+  view.set({ kind: 'play' })
+  view.set({ kind: 'replay' })
+  hud.set(undefined)
+  view.set({ kind: 'screen' })
+  view.set({ kind: 'ask' })
+  expect(cleared).toEqual([])
+  view.set({ kind: 'play' })
+  expect(cleared).toEqual(['play'])
+  view.set({ kind: 'screen' })
+  view.set({ kind: 'replay' })
+  expect(cleared).toEqual(['play', 'replay'])
 })

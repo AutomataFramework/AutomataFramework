@@ -7,6 +7,7 @@ declare global {
   interface Window {
     stage: {
       fit(width: number, height: number, keep?: { left: number; top: number; width: number; height: number }): void
+      uncovered(box?: { left: number; top: number; width: number; height: number }): void
       pointAt(x: number, y: number): [number, number]
       view(): { scale: number; canvas: { left: number; top: number; width: number; height: number } }
       canvas: HTMLCanvasElement
@@ -18,6 +19,7 @@ declare global {
     frame(x: number, y: number): [number, number, number]
     /** The view and size the game is told. */
     told(): { view: unknown; size: unknown }
+    clearView(): unknown
     resizes: number
   }
 }
@@ -62,6 +64,7 @@ async function openStage(page: import('@playwright/test').Page, grows?: string, 
         fit(width, height, keep)
       }
       window.stage = stage
+      window.clearView = () => core.provide(own, renderer.uncoveredView2D)
       window.told = () => core.provide(own, () => ({ view: renderer.view2D(), size: renderer.screenSize() }))
       const game = {
         draw: () => {
@@ -224,3 +227,25 @@ for (const [name, grows, pixelArt, width, height] of [
       [0, 0, 0],
     ])
   })
+
+test('G7: without a shell the view is whole, and a kept box rounds inward and clips again on fit', async ({ page }) => {
+  await openStage(page)
+  const views = await page.evaluate(() => {
+    const { stage, clearView, told } = window
+    const before = clearView()
+    stage.fit(800, 360)
+    const bare = clearView()
+    const whole = told().view
+    stage.uncovered({ left: 5, top: 11, width: 700, height: 340 })
+    const first = clearView()
+    stage.fit(640, 360)
+    const next = clearView()
+    stage.uncovered()
+    return { before, bare, whole, first, next, restored: clearView(), view: told().view }
+  })
+  expect(views.before).toEqual({ left: 0, top: 0, right: 320, bottom: 180 })
+  expect(views.bare).toEqual(views.whole)
+  expect(views.first).toEqual({ left: -37, top: 6, right: 312, bottom: 175 })
+  expect(views.next).toEqual({ left: 3, top: 6, right: 320, bottom: 175 })
+  expect(views.restored).toEqual(views.view)
+})

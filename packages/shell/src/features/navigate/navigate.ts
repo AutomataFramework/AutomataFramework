@@ -28,7 +28,7 @@ export function createNavigator(options: NavigationOptions) {
   const view = atom<View>({ kind: 'none' })
   const hudValues = atom<string[]>([])
   const notice = atom('')
-  let hud: Hud | undefined
+  const hud = atom<Hud | undefined>(undefined)
   const count = navigationCount(options, view)
   let playing = false
   let failed = false
@@ -48,7 +48,7 @@ export function createNavigator(options: NavigationOptions) {
   /** Reads what the HUD shows from the state, and sets its values only when one of them changed. */
   function refreshHud(): void {
     if (!playing && view.get().kind !== 'replay') return
-    const next = valuesOf(hud?.items ?? [], session.state())
+    const next = valuesOf(hud.get()?.items ?? [], session.state())
     if (next.join('\u0000') === hudValues.get().join('\u0000')) return
     hudSets += 1
     hudValues.set(next)
@@ -76,7 +76,7 @@ export function createNavigator(options: NavigationOptions) {
         view.set({ kind: 'screen', screen: panel })
       } else if (here.play) {
         // A HUD is optional: with none, nothing is drawn over the game.
-        hud = here.hud === undefined ? undefined : options.huds.get(here.hud)
+        hud.set(here.hud === undefined ? undefined : options.huds.get(here.hud))
         // A key tapped on a menu is the menu's: what came and went before play begins is dropped here, as play begins,
         // so the game's first tick does not see it. A key or pad button pressed on the menu and still held is a button
         // only once let go and pressed again; a stick takes it at once, and a key held since play stays held.
@@ -86,6 +86,8 @@ export function createNavigator(options: NavigationOptions) {
         // Mount temporary bars with the initial share, before the first change of the round.
         refreshHud()
         view.set({ kind: 'play' })
+        // Unmount now so returning to the same HUD in this task mounts and measures it again.
+        if (!hud.get()) flushSync()
       } else {
         playing = false
         if (here.asking !== undefined) view.set({ kind: 'ask', word: here.asking })
@@ -373,7 +375,7 @@ export function createNavigator(options: NavigationOptions) {
     notice,
     /** False while the screen showing holds its skip (`skipAfter`). */
     canSkip: timed.canSkip,
-    hud: (): Hud | undefined => hud,
+    hud,
     show,
     noteKeyboard: (on = true): void => void (keyboard = on),
     settleFocus: (): void => void (focusDue !== 0 && focusScreen()),
@@ -390,7 +392,7 @@ export function createNavigator(options: NavigationOptions) {
     run(): { pause(): void; resume(): void } {
       // The HUD hears the game's store (Observer): a `setKey` on a value it shows is on it at once.
       session.state().store.listen(() => {
-        if ((hud?.items ?? []).some(readsGame)) refreshHud()
+        if ((hud.get()?.items ?? []).some(readsGame)) refreshHud()
       })
       loop = session.start({
         playing: () =>

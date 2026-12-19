@@ -89,6 +89,16 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Read the uncovered part of the screen | `packages/2d/tests/features/stage/stage.spec.ts` | "G7: without a shell the view is whole, and a kept box rounds inward and clips again on fit" |
+| Keep clear of bigger controls | `packages/shell/tests/journeys/uncovered-view.spec.ts` | "G5: bigger controls leave less room upright and sideways" |
+| Keep clear of moved controls | `packages/shell/tests/journeys/uncovered-view.spec.ts` | "G4: moving the stick to the bottom middle changes the clear rectangle" |
+| Keep the play area stable under menus | `packages/shell/tests/journeys/uncovered-view.spec.ts` | "G6: pause and resume keep the last measured play area" |
+| Clear the previous HUD when play has none | `packages/shell/tests/journeys/uncovered-view.spec.ts` | "G6: resuming into play without a HUD gives the same area as starting there" |
+| Keep clear of chips when the screen turns with a red bar | `packages/shell/tests/journeys/uncovered-view.spec.ts` | "G6: a red temporary bar allows the HUD to be measured on rotation and remount" |
+| Change HUDs directly during play | `packages/shell/tests/journeys/uncovered-view.spec.ts` | "G6: switching between two play HUDs replaces the measured band in both directions" |
+| Clear the band immediately in bare play | `packages/shell/tests/journeys/uncovered-view.spec.ts` | "G6: switching directly to bare play drops the HUD and its band immediately" |
+| Track standing chips while a bar stays red | `packages/shell/tests/journeys/uncovered-view.spec.ts` | "G6: while a red bar shows" |
+| Keep one band for the HUD's top row | `packages/shell/tests/journeys/uncovered-view.spec.ts` | "G6: one top band stays still on the first row and moves once for a second row" |
 | Limit a stick to one axis before choosing an input | `packages/core/tests/features/input/axis.test.ts` | "G22: off-axis drift lets a held key, a scroll and the d-pad through" |
 | Replay a stick with one axis | `packages/core/tests/features/input/axis.test.ts` | "G23: a horizontal stick records only sideways pushes from every source and replays to the same hash" |
 | Check stick keys on actions, players and layouts | `packages/core/tests/features/input/axis-schema.test.ts` | "G24: each wrong key count and axis has a file, line and fix" |

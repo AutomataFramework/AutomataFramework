@@ -11,6 +11,7 @@ type Live = {
   drawn: Rectangle
   /** What the game is told it may draw across (`view2D`): `drawn`, rounded out to whole pixels. */
   view: View
+  uncovered?: View
   /** The size and resolution the renderer was last given, so that it is resized only when one changes. */
   resized: string
   /** Every sprite ever made, in call order. A frame uses the first `used` of them. */
@@ -108,6 +109,27 @@ export const screenSize = (): [number, number] => [started().width, started().he
  * background across all of it, a camera): a game's update never reads it, so a replay plays the same on every screen.
  */
 export const view2D = (): View => ({ ...started().view })
+
+/** The stage supplies this in game pixels after layout and every fit. */
+export const setUncovered = (view: View): void => {
+  started().uncovered = view
+}
+
+/**
+ * The biggest part of `view2D()` clear of standing HUD chips, Pause and on-screen controls.
+ * Whole game pixels inside `view2D()`. Read only in draw so a replay plays the same on every screen.
+ * Before layout or without a shell this is the full view. If no 44 by 44 CSS pixel space fits,
+ * the shell returns the safe part of the picture even if something covers it.
+ *
+ * A temporary bar may overlap the rectangle. It shows for two seconds after its last change
+ * and stays visible while its value is at or below 25%. The bar appearing alone does not move
+ * the rectangle. Standing chips and slots still count when they resize while the bar is visible.
+ * Touch action buttons may also overlap until G-1b adds their row.
+ */
+export const uncoveredView2D = (): View => {
+  const live = started()
+  return { ...(live.uncovered ?? live.view) }
+}
 
 /** The colour the canvas is cleared to, as `#rrggbb`. */
 export const backgroundColor = (): string => started().app.renderer.background.color.toHex()

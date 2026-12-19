@@ -276,7 +276,7 @@ async function begin<GameState>(
   const stage = await provide(setup.own, () =>
     openStage2D({ manifest, pixelArt: look.pixelArt, parent: box, read: readAsset }),
   )
-  const { fit, thumbs, safeBox } = fitStage(box, stage, root === document.body, setup.api)
+  const { fit, thumbs, safeBox, placedHud, clearHud } = fitStage(box, stage, root === document.body, setup.api)
   const graphics = createGraphics({
     setting: () => settings.get('graphics'),
     coarse: globalThis.matchMedia?.('(pointer: coarse)').matches === true,
@@ -487,6 +487,7 @@ async function begin<GameState>(
     events: setup.events,
     look,
     picture: stage.canvas,
+    placedHud,
     lookAt: (palette) => languages.look(lookOf(theme, palette)),
     readableFont,
     languages: manifest.languages,
@@ -520,9 +521,7 @@ async function begin<GameState>(
     props: {
       host,
       view: navigator.view,
-      get hud() {
-        return navigator.hud()
-      },
+      hud: navigator.hud,
       hudValues: navigator.hudValues,
       asking: (word: string) => questionScreen(word, words.has),
       players,
@@ -561,7 +560,7 @@ async function begin<GameState>(
   setup.api.hud = () => ({ values: navigator.hudValues.get(), sets: navigator.hudSets() })
   // Game speed counts only in a game that offers its slider; any other runs at 100%.
   const offersSpeed = lists(screens.values(), (item) => 'setting' in item && item.setting === 'gameSpeed')
-  Object.assign(setup.api, wireReplay({ navigator, session, viewer, settings, fit, offersSpeed }))
+  Object.assign(setup.api, wireReplay({ navigator, session, viewer, settings, fit, clearHud, offersSpeed }))
   await sound.loaded
   loading.finish()
   unmount(loadingScreen)

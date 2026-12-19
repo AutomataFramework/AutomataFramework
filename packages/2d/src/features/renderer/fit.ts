@@ -1,3 +1,5 @@
+import { clamp } from '@automataframework/core'
+
 /**
  * How many times bigger than the game's own size the canvas is shown in a box. Pixel art keeps whole numbers, except
  * in a box smaller than the game itself, where it is shrunk rather than cropped; anything else fills the box and keeps
@@ -20,6 +22,19 @@ export type Shown = { scale: number; canvas: Rectangle; origin: [number, number]
 // A hair under a whole pixel is that pixel, so a sum that lands a float's width past a whole number is not one more.
 const hair = 1e-6
 const roundOut = (value: number): number => Math.ceil(value - hair) + 0
+
+/** A box in page units, clipped and rounded inwards to whole game pixels. */
+export function insideView({ scale, origin: [x, y], view }: Shown, box?: Rectangle): View {
+  if (!box) return view
+  const left = clamp(roundOut((box.left - x) / scale), view.left, view.right)
+  const top = clamp(roundOut((box.top - y) / scale), view.top, view.bottom)
+  return {
+    left,
+    top,
+    right: clamp(-roundOut((x - box.left - box.width) / scale) + 0, left, view.right),
+    bottom: clamp(-roundOut((y - box.top - box.height) / scale) + 0, top, view.bottom),
+  }
+}
 
 /**
  * One way across (or down). Where the way grows the canvas runs from the box's start to its end; pixel art keeps the

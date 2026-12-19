@@ -135,8 +135,9 @@ Names are fixed here. How each new thing looks is fixed by the mockups below.
  * on-screen control. In the game's own pixels, whole numbers, always inside `view2D()`. For drawing only: a
  * game's update never reads it, so a replay plays the same on every screen.
  *
- * A bar that shows for two seconds when its value changes is not kept clear of: it may stand over the
- * rectangle's top edge for that time.
+ * A temporary bar may overlap the rectangle. It shows for two seconds after its last change
+ * and stays visible while its value is at or below 25%. The bar appearing alone does not move
+ * the rectangle. Standing chips and slots still count when they resize while the bar is visible.
  */
 export const uncoveredView2D = (): View
 ```
@@ -144,7 +145,7 @@ export const uncoveredView2D = (): View
 It is exported from `@automataframework/2d`. `View` is the type `view2D()` already gives. Without a shell (the
 bare loop of `features/run/`), and before the first layout, it equals `view2D()`. It throws in Node as every
 draw call does, which keeps it out of `update`: each example's Node replay test would fail. Its page in the
-API docs says the same about the two-second bar, and says that until unit G-1b merges the action buttons on
+API docs says the same about temporary bars, and says that until unit G-1b merges the action buttons on
 touch are not kept clear of either.
 
 **Where it is looked for.** Inside the safe box and inside the canvas as the page shows it, whichever is
@@ -172,8 +173,15 @@ replay bar while a video is made cannot move it.
 that comes, goes, fills or empties on that row does not move it. When a chip stands lower, on a second row or
 as a taller chip, the band ends at that chip's bottom edge, and the rectangle moves once.
 
-**A temporary bar never counts.** It comes for 2 s and goes. While one shows, the HUD's boxes are not measured
-again, so a neighbour it pushed aside does not move the rectangle. When it hides they are measured once.
+**A temporary bar never counts.** After a change it stays for 2 s, or indefinitely while at or below 25%.
+Showing the bar can push a neighbouring chip down. Skip the measurement only when the slots that grew to
+hold new temporary bars were the only things that resized. Measure when the HUD mounts, when it resizes
+and when a bar disappears. A standing chip or another slot resizing in the same pass also counts. Once the
+bar is visible, keep measuring every slot and chip resize, even if the bar stays red for the whole round.
+
+A menu keeps the last HUD measurement while the game draws behind it. Entering play or replay without a
+HUD clears that measurement immediately, before the next draw. Switching between play states replaces
+the HUD and measures the new one even when no menu opens between them.
 
 **The rule.** `uncoveredBox` is a pure function in the new shell part `uncovered-view`. It takes the search
 area and the boxes that count, in the safe box's pixels, each edge rounded outward to a whole pixel.
@@ -186,8 +194,8 @@ area and the boxes that count, in the safe box's pixels, each edge rounded outwa
 3. Ties are settled in a fixed order, so the same boxes always give the same answer: the larger area; then the
    one whose middle is nearer the search area's middle, compared as whole numbers (twice each middle, squared
    distance); then the higher; then the one further left; then the wider.
-4. An answer under 44 px either way is not used. The search area is, since no rectangle is then worth drawing
-   in. With no box that counts, the answer is the search area.
+4. Only rectangles at least 44 px wide and 44 px tall are ranked. If none fit, or no box counts, the answer
+   is the search area.
 5. The stage turns the answer into the game's pixels with its own scale and origin, rounds each edge inward to
    a whole pixel and clips it to the view.
 
@@ -405,7 +413,7 @@ frame is fixed from the fit as it stands when the save starts, so the saving bar
 - `drawnTick`, which ends a sign when its ticks are over, is set only in `start`'s `drawn` hook.
 - `spaceSlots` and `shape` place and draw chips from a `ResizeObserver`, which runs after the page is laid out,
   so a chip that changed size is in its old place until the next frame.
-- A temporary bar hides on a 2 s `setTimeout` and fades with a Svelte transition. A caption goes after 4 s on a
+- Above 25%, a temporary bar hides after 2 s with a Svelte fade. A caption goes after 4 s on a
   `setTimeout`. The shake and the flash run on `performance.now()`. How many frames each is in would depend on
   how fast the encoder runs.
 
@@ -450,7 +458,7 @@ by `drain`.
 | Part | Today | While `filming` |
 |---|---|---|
 | The HUD's values | the loop's `drawn` hook | `film()` refreshes them |
-| A temporary bar (`hud-bar`) | hides after 2 s, fades | shows on a change, hides 120 ticks after the last, stays while red; no transition at all, so it leaves the page in the same task |
+| A temporary bar (`hud-bar`) | fades after a change above 25%, stays while red | shows on a change, hides 120 ticks after the last, stays while red; no transition at all, so it leaves the page in the same task |
 | A caption (`access`) | a cue is taken on a display frame, shown 4 s | handed by `film()`, shown 240 ticks, as words alone |
 | The shake and the flash (`feel`) | `performance.now()`, a display frame loop | `clock.now()`, worked out when `drawnTick` changes |
 | A sign, the level fade, the death | ticks | unchanged |

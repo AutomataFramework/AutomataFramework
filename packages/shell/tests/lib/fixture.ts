@@ -12,6 +12,9 @@ type Automata = {
   graphics(): { level: number; resolution: number }
   /** Step 10c: the scale, the canvas's box on the page and the view, in the game's own pixels. */
   view(): {
+    searches: number
+    origin: [number, number]
+    uncovered: { left: number; top: number; right: number; bottom: number }
     scale: number
     canvas: { left: number; top: number; width: number; height: number }
     view: { left: number; top: number; right: number; bottom: number }

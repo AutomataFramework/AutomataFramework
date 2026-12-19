@@ -14,13 +14,18 @@ export function wireReplay(parts: {
   viewer: Viewer
   settings: { get<Key extends keyof Settings>(name: Key): Settings[Key] }
   fit(): void
+  clearHud(): void
   /** The game lists the Game speed slider: else it runs at 100% whatever is kept. */
   offersSpeed: boolean
 }) {
   const { navigator, session, viewer, settings } = parts
   const replaying = (): boolean => navigator.view.get().kind === 'replay'
-  // The bar is drawn on the frame after the view changes; the picture is fitted once it is there, or gone.
-  navigator.view.subscribe(() => requestAnimationFrame(parts.fit))
+  navigator.view.subscribe(({ kind }) => {
+    // Bare play and replay need the new rectangle before their first draw. Menus keep the previous one.
+    if ((kind === 'play' || kind === 'replay') && !navigator.hud.get()) parts.clearHud()
+    // Fit once the replay bar has mounted or gone away.
+    requestAnimationFrame(parts.fit)
+  })
   return {
     speed: (): number =>
       speedOf({

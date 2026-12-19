@@ -525,6 +525,7 @@ describe('better on the real times of one run (AC3)', () => {
 describe('two workers, and the tests that must run alone', () => {
   test('the alone list names real spec files, each with its flaky record', () => {
     expect(Object.keys(alone)).toContain('shell/tests/journeys/menus.spec.ts')
+    expect(Object.keys(alone)).toContain('shell/tests/journeys/online.spec.ts')
     for (const [file, record] of Object.entries(alone)) {
       expect(files).toContain(file)
       expect(existsSync(join(root, 'docs/superpowers/flaky', record))).toBe(true)

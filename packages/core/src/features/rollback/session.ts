@@ -59,7 +59,7 @@ export function createRollbackSession<GameState>(game: Game<GameState>, start: S
 
   function simulate() {
     const tick = state.tick
-    state = step(game, state, structuredClone(ring.resolve(tick).inputs))
+    state = step(game, state, ring.inputsForStep(tick))
     ring.save(mementoOf(state, own))
     collectEffects(tick, ring.frame(tick).seen, tick < silentUntil ? undefined : options.effects)
   }

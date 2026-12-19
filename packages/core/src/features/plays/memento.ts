@@ -13,8 +13,16 @@ export type Memento<GameState = unknown> = {
   presses: Context['presses']
 }
 
-export const mementoOf = <GameState>(state: State<GameState>, own: Context): Memento<GameState> =>
-  structuredClone({ tick: state.tick, state: serialize(state), now: own.now, presses: own.presses })
+export function mementoOf<GameState>(state: State<GameState>, own: Context): Memento<GameState> {
+  const saved = { tick: state.tick, state: serialize(state), now: own.now, presses: own.presses }
+  // snapshot already copied every trait. Only reuse entities added by serialize, never a field from the live state.
+  const entities = saved.state.entities
+  if (!entities || Object.hasOwn(state, 'entities')) return structuredClone(saved)
+  delete saved.state.entities
+  const copy = structuredClone(saved)
+  copy.state.entities = entities
+  return copy
+}
 
 export function restoreMemento<GameState>(saved: Memento<GameState>): State<GameState> {
   const copy = structuredClone(saved)

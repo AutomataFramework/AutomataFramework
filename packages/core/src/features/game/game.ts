@@ -1,11 +1,11 @@
 import { clamp } from '../maths/numbers.ts'
 import type { World } from 'koota'
-import { type Context, type Inputs, context, reset } from '../context/context.ts'
+import { type Command, type Context, type Inputs, context, reset } from '../context/context.ts'
 import { startingPlayers } from './players.ts'
 import { type GameStore, storeOf, withStore } from './store.ts'
 import { type Systems, runGroup } from './systems.ts'
 
-export type { Inputs, PlayerInput } from '../context/context.ts'
+export type { Command, Inputs, PlayerInput } from '../context/context.ts'
 export type Player = { id: number }
 export type State<GameState> = {
   tick: number
@@ -49,6 +49,7 @@ export type Game<GameState> = {
   init(start: Start, world: World): GameState
   /** May change the state and return it. Runs in plain Node: no drawing, no clock, no `Math.random`. */
   update(state: State<GameState>, inputs: Inputs): State<GameState>
+  command?(state: State<GameState>, command: Command, player: number): void
   draw?(state: State<GameState>): void
   /**
    * The game's systems, in groups the framework runs (`start`, then each tick `input`, `update` and `late`, and `draw`

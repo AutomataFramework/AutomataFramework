@@ -122,3 +122,10 @@ test('check distinguishes a missing parameter from an invalid optional duration'
     said: 'public/content/garden.json, line 16: "signs.show" has an invalid "ticks". Set "ticks" to a whole number of 1 or more.',
   })
 })
+
+test('B7: check names the file and line of a zero notice count and suggests a positive count', async () => {
+  const result = await checkAction({ type: 'notice', words: 'picked', count: 0 })
+  expect(result.code).toBe(1)
+  expect(result.said).toContain('public/content/garden.json, line 14: "count"')
+  expect(result.said).toContain('1 or more')
+})

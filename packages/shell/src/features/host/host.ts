@@ -1,5 +1,6 @@
 import type { Events } from '../bus/bus.ts'
-import type { Context } from '@automataframework/core'
+import type { PauseHolders } from '../pause-holders/holders.ts'
+import type { Context, Command, State, RuleMemory } from '@automataframework/core'
 import type { ReadableAtom, WritableAtom } from 'nanostores'
 import type { Credits, Hud, Screen } from '../formats/formats.ts'
 import type { Look } from '../theme/default.ts'
@@ -51,11 +52,38 @@ type Corner = { left: number; top: number }
 /** One on-screen control: the action it does, and where it sits. */
 type TouchControl = { action: string; label: string; kind: 'button' | 'stick'; place: TouchPlace }
 
+export type GameScreen = { type: 'select' | 'shop' | 'crafting'; id: string; player: number }
+
+/** What the game's own screens and HUD pieces read and ask (a port; the play session is its adapter). */
+export type GamePort = {
+  state(): State<unknown>
+  /** The game's rule memory for a player, read at the page file's `ruleMemory` path. */
+  memory(player?: number): RuleMemory
+  /** A content file by kind and id, already checked. */
+  file(kind: string, id: string): unknown
+  /** Sends a command. In a held local game it runs at once. Otherwise it rides the next input. */
+  command(name: string, params?: Command['params'], player?: number): void
+  /** The game screen that shows now. */
+  open: ReadableAtom<GameScreen | null>
+  /** How many steps Back would undo in the open game screen: 0 with none open, 1 for the screen, 2 with a card. */
+  depth: ReadableAtom<number>
+  /** Opens a game screen. False, with nothing opened, in a replay, on a menu and once the game has an outcome. */
+  show(screen: GameScreen): boolean
+  /** One step back: a card or a question closed, else the screen itself. */
+  back(): void
+  /** The tab before (-1) or after (1) the open one. Nothing on a shop or a crafting screen, or with none open. */
+  tab(step: 1 | -1): void
+  /** Closes whatever is open, at once. */
+  close(): void
+  holders: PauseHolders
+}
+
 /**
  * Everything a screen's parts need from the game around them (a Facade over the shell's parts). Handed down with
  * Svelte's context under `host`. Its stores are Nano Stores, which Svelte reads with `$`.
  */
 export type Host = {
+  game: GamePort
   device: ReadableAtom<import('../device/device.ts').Device>
   readPath(path: string): string
   round: ReadableAtom<number>

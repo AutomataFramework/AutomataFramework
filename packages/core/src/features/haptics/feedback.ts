@@ -3,6 +3,7 @@ import { type Context, context, partOf } from '../context/context.ts'
 import { clamp } from '../maths/numbers.ts'
 
 export type Feedback =
+  | { type: 'screen'; open: 'shop' | 'crafting'; id: string; player?: number }
   | { type: 'shake'; strength: number }
   | { type: 'flash'; strength: number }
   | { type: 'rumble'; strength: number; milliseconds: number }

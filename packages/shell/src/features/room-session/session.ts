@@ -11,6 +11,7 @@ import {
   playBackground,
   stopBackground,
   cue,
+  notice,
   popup,
   buzz,
   feedback,
@@ -24,7 +25,7 @@ import { type Address, type Transports, openTransport } from '../online-port/tra
 export type RoomSession<GameState = unknown> = ReturnType<typeof roomSession<GameState>>
 
 // Requeue only fresh effects, after the rollback session has drained every simulated tick.
-function emit({ sounds, cues, popups, buzzes, feedback: items }: RollbackEffects) {
+export function emit({ sounds, cues, popups, buzzes, feedback: items }: RollbackEffects) {
   for (const ask of sounds) {
     if (!('track' in ask)) playSound(ask.id, ask.options)
     else if (ask.track === 'music') {
@@ -34,7 +35,10 @@ function emit({ sounds, cues, popups, buzzes, feedback: items }: RollbackEffects
     else stopBackground()
   }
   for (const { words, sound, side } of cues) cue(words, { ...(sound ? { sound } : {}), ...(side ? { side } : {}) })
-  for (const item of popups) popup(item.word, item.player === undefined ? {} : { player: item.player })
+  for (const item of popups) {
+    if (item.count !== undefined) notice(item.word, item)
+    else popup(item.word, item)
+  }
   for (const item of items) feedback(item)
   for (const ms of buzzes) buzz(ms)
 }
@@ -92,7 +96,7 @@ export function roomSession<GameState>(
         parts.say(word, undefined, { place })
       }
     },
-    open: (listener, notice) => openTransport(loaders, address, listener, notice),
+    open: (listener, report) => openTransport(loaders, address, listener, report),
   })
   const room = atom<typeof play.lobby>()
   function update() {

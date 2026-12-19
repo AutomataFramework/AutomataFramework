@@ -26,6 +26,8 @@ export function restoreState<GameState>(
   const { entities, ...rest } = saved
   const own = context()
   own.presses = []
+  own.pending.clear()
+  delete own.recorded
   delete own.joined
   delete own.left
   own.checkpoint = false

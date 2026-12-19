@@ -1,9 +1,13 @@
+import type { Vector2D } from '../maths/vector-2d.ts'
 import { boundedQueue } from '../../lib/queue.ts'
 import { type Context, context, partOf } from '../context/context.ts'
 import type { TrackOptions } from './director.ts'
 
 export type { TrackOptions } from './director.ts'
 export type SoundOptions = {
+  position2D?: Vector2D
+  reach?: { near: number; far: number }
+  mark?: string
   volume?: number
   bus?: 'effects' | 'music' | 'background'
   loop?: boolean
@@ -20,7 +24,10 @@ const asks = (own: Context) => partOf(key, () => boundedQueue<Ask>(256), own)
 
 /** Asks for a sound. A game's `update` calls this; it only writes a line in its context's list. The browser plays the list (`createAudio().playQueued(own)`); in Node nobody does, so it is silent and keeps no more than the newest 256. */
 export function playSound(id: string, options: SoundOptions = {}): void {
-  asks(context()).push({ id, options })
+  asks(context()).push({
+    id,
+    options: options.position2D ? { ...options, position2D: { ...options.position2D } } : options,
+  })
 }
 
 /**

@@ -90,3 +90,30 @@ test('a real local room answers queued messages and a server close ends the line
   port.send({ type: 'ready' })
   expect(events).toEqual(['closed'])
 })
+
+test('B6: relay and shell accept at most four bounded flat commands in both directions', () => {
+  const allowed = { name: 'a'.repeat(48), params: { item: 'x'.repeat(64), count: 1, here: true } }
+  for (const wire of [relay, client]) {
+    const check = (commands: unknown[], expected: boolean) => {
+      const message = { type: 'inputs', from: 2, at: 0, list: [{ down: [], sticks: {}, commands }] }
+      expect(wire.clientMessage.safeParse(message).success).toBe(expected)
+      expect(wire.serverMessage.safeParse({ ...message, place: 1 }).success).toBe(expected)
+    }
+    check(
+      Array.from({ length: 4 }, () => allowed),
+      true,
+    )
+    check(
+      Array.from({ length: 5 }, () => allowed),
+      false,
+    )
+    for (const command of [
+      { name: '' },
+      { name: 'x'.repeat(49) },
+      { name: 'use', params: { id: {} } },
+      { name: 'use', params: { id: 'x'.repeat(65) } },
+      { name: 'pin', params: Object.fromEntries(Array.from({ length: 9 }, (_, index) => [index, index])) },
+    ])
+      check([command], false)
+  }
+})

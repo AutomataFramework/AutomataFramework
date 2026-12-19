@@ -1,6 +1,8 @@
 import type { World } from 'koota'
 import { createGameWorld } from './world.ts'
 
+export type Command = { name: string; params?: Record<string, string | number | boolean> }
+
 /**
  * One player's input for one tick. `early` is how many ticks early a press of each action may come and still be taken
  * (`takePress`); it travels with the inputs, so a replay reads the times it was recorded with.
@@ -11,6 +13,7 @@ export type PlayerInput = {
   early?: Record<string, number>
   /** Nobody holds this place this tick. A missing input means present and idle. */
   away?: true
+  commands?: Command[]
 }
 /** Per action, how many ticks ago its last press went down, and whether `takePress` has taken it. */
 type Presses = Record<string, { age: number; taken: boolean }>
@@ -25,6 +28,9 @@ export type Inputs = PlayerInput[]
 export type Context = {
   now: Inputs
   before: Inputs
+  /** Held commands awaiting recording, then the prefixes to skip on that one input. */
+  pending: Map<number, Command[]>
+  recorded?: { inputs: Inputs; counts: number[] }
   joined?: readonly number[]
   left?: readonly number[]
   /** Each player's presses, for `takePress`. Not part of the state: a new game and a load start them empty. */
@@ -53,6 +59,7 @@ export function createContext(): Context {
   const made: Context = {
     now: [],
     before: [],
+    pending: new Map(),
     presses: [],
     checkpoint: false,
     slowMotion: 1,
@@ -96,6 +103,8 @@ export function provide<Value>(next: Context, work: () => Value): Value {
 export function reset(target: Context = current): void {
   target.now = []
   target.before = []
+  target.pending.clear()
+  delete target.recorded
   delete target.joined
   delete target.left
   target.presses = []

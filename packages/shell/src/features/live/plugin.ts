@@ -9,6 +9,7 @@ import { type Change, contentEvent } from './event.ts'
  */
 export const frameworkKinds = new Set([
   'screen',
+  'select',
   'hud',
   'flow',
   'online',

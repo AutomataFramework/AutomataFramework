@@ -95,3 +95,17 @@ test('the connection cap applies across all rooms and recovers on close', () => 
   first.drop()
   expect(browser().closed).toBe(false)
 })
+
+test('B6: only valid player commands reach the other seat', () => {
+  const { start, first, second } = setup()
+  start()
+  const before = second.messages.length
+  const send = (commands: unknown[]) => first.send({ ...inputs(2), list: [{ ...input, commands }] })
+  const buy = { name: 'shop.buy', params: { item: 'apple', count: 1 } }
+  send(Array.from({ length: 5 }, () => buy))
+  send([{ name: 'x'.repeat(49) }])
+  send([{ ...buy, params: { item: ['apple'] } }])
+  expect(second.messages.length).toBe(before)
+  send([buy])
+  expect(second.messages.at(-1)).toMatchObject({ type: 'inputs', list: [{ ...input, commands: [buy] }] })
+})

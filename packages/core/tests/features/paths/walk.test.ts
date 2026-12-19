@@ -209,3 +209,14 @@ test('a blocked graph route resumes from the bridge when its gate opens', () => 
   expect(position2D).toEqual({ x: 11, y: 0 })
   expect(searches).toEqual([1, 1])
 })
+
+test('a blocker change mid-step does not search from the goal to itself', () => {
+  const { map, walk, blockers, tick, position2D, searches } = fixture(roads)
+  setBlocker(blockers, 'gate', false)
+  Object.assign(position2D, map.positions2D[1])
+  expect(requestRoute(map, blockers, walk, 1, 2)).toBe(true)
+  expect(tick()).toBe('walking')
+  setBlocker(blockers, 'gate', true)
+  expect(tick(100)).toBe('arrived')
+  expect(searches).toEqual([1])
+})

@@ -1,4 +1,5 @@
 import type { Context } from './features/context/context.ts'
+import { itemsSchema } from './features/items/items.ts'
 import { type Content, type LoadOptions, type Read, loadGame as loadWith } from './features/content/load.ts'
 import { episodesSchema } from './features/episodes/episodes.ts'
 import { controlsSchema } from './features/input/controls.ts'
@@ -9,7 +10,11 @@ import { goalsSchema } from './features/goals/schema.ts'
 import { rulesSchema } from './features/rules/schema.ts'
 import type { Result } from './lib/result.ts'
 
-export type { Game, Inputs, Player, PlayerInput, Start, State } from './features/game/game.ts'
+export { itemOf, giveItem, takeItem, itemsSchema } from './features/items/items.ts'
+export type { Item, ItemsFile } from './features/items/items.ts'
+export { commandRunner } from './features/commands/commands.ts'
+export { runCommandsNow, withRunCommands } from './features/game/tick.ts'
+export type { Command, Game, Inputs, Player, PlayerInput, Start, State } from './features/game/game.ts'
 export {
   checkpoint,
   heldTicks,
@@ -121,6 +126,7 @@ export type { Content, Entry, LoadOptions, Read } from './features/content/load.
 
 /** Core's own kinds of content file (a plain list, kept here, above the features they belong to). */
 export const coreKinds = {
+  items: itemsSchema,
   controls: controlsSchema,
   episodes: episodesSchema,
   rules: rulesSchema,
@@ -166,7 +172,7 @@ export type { Feedback } from './features/haptics/feedback.ts'
 export { feedback, shake, hitFlash, rumble, fade, signpost, death, takeFeedback } from './features/haptics/feedback.ts'
 export { buzz, takeBuzzes } from './features/haptics/buzz.ts'
 export type { Popup } from './features/popups/popups.ts'
-export { popup, takePopupDetails, takePopups } from './features/popups/popups.ts'
+export { notice, popup, takePopupDetails, takePopups } from './features/popups/popups.ts'
 export { hint, nextHoldTicks, nextLit, takeHints } from './features/hints/hints.ts'
 export type { Hint } from './features/hints/hints.ts'
 export { clamp, inverseLerp, lerp } from './features/maths/numbers.ts'
@@ -197,6 +203,8 @@ export {
 } from './features/timers/timers.ts'
 export { stateMachine } from './features/state-machine/state-machine.ts'
 export type { StateDefinition, StateMachine } from './features/state-machine/state-machine.ts'
+export { listenFrom2D, takeListener2D, placeSound2D } from './features/audio/position.ts'
+export type { Listener2D, Heard } from './features/audio/position.ts'
 export type { Ask, SoundOptions, TrackOptions } from './features/audio/queue.ts'
 export { cue } from './features/cues/cues.ts'
 export type { Cue, CueSide } from './features/cues/cues.ts'

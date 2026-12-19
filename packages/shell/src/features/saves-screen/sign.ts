@@ -1,6 +1,6 @@
 import { atom, type ReadableAtom } from 'nanostores'
 import type { Events } from '../bus/bus.ts'
-import { type Clock, pageClock } from '../parts/clock.ts'
+import { type Clock, pageClock } from '../notices/clock.ts'
 
 /** How long the saving sign stays up after the newest save, in milliseconds (part 30: long enough to be seen). */
 const signTime = 350

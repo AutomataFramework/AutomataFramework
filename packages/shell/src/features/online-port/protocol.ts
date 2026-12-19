@@ -11,7 +11,14 @@ const code = z.string().regex(new RegExp('^[' + alphabet + ']{4}$'))
 const token = z.string().min(1).max(64)
 const action = z.string().regex(/^[a-z][a-z0-9-]*$/)
 const axis = z.number().min(-1).max(1)
+const value = z.union([z.string().max(64), z.number(), z.boolean()])
+const params = z.record(z.string(), value).refine((values) => Object.keys(values).length <= 8)
+const command = z.strictObject({
+  name: z.string().min(1).max(48),
+  params: params.exactOptional(),
+})
 const actions = z.strictObject({
+  commands: z.array(command).max(4).exactOptional(),
   down: z.array(action).max(limits.actions),
   sticks: z.record(action, z.tuple([axis, axis])),
   early: z.record(action, tick).exactOptional(),

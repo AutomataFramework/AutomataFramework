@@ -1,8 +1,8 @@
 import { type ZodType, z } from 'zod'
 
-const id = z.string().regex(/^[a-z][a-z0-9-]*$/, 'use small letters, numbers and dashes, starting with a letter')
+export const id = z.string().regex(/^[a-z][a-z0-9-]*$/, 'use small letters, numbers and dashes, starting with a letter')
 /** The name of a message. A word is never written out in a screen file; the words live in `messages/`. */
-const word = z.string().min(1)
+export const word = z.string().min(1)
 const event = z.string().regex(/^[a-z][a-z0-9-]*$/, 'use small letters, numbers and dashes, starting with a letter')
 
 /** The settings a slider, steps or switch may change. Each is a key of `Settings`. */
@@ -240,11 +240,16 @@ export const flowSchema = z.looseObject({
         play: z.boolean().optional(),
         resumeCount: z.literal(true).optional(),
         hud: id.optional(),
+        select: id.optional(),
         /** Milliseconds until `timeout` happens by itself. */
         after: z.number().int().positive().optional(),
         /** Milliseconds before a key, tap, click or pad button may `skip`; needs an `after` later than it. */
         skipAfter: z.number().int().positive().optional(),
         on: z.record(event, goTo),
+      })
+      .refine((state) => !state.select || state.play || state.hud !== undefined, {
+        path: ['select'],
+        message: 'Use "select" only on a state that plays.',
       })
       .refine((state) => !state.resumeCount || state.play || state.hud !== undefined, {
         path: ['resumeCount'],
@@ -326,6 +331,7 @@ const pageSchema = z.strictObject({
   /** On unless false. On a device with a mouse, play pauses when the game's window is left (its `blur`). */
   pauseWhenAway: z.boolean().optional(),
   /** Off unless given. The names of the game's own words; the loading screen shows one of them, picked at random. */
+  ruleMemory: z.string().min(1).optional(),
   loadingTips: z.array(z.string()).optional(),
 })
 
@@ -351,7 +357,7 @@ export const pauseWhenAway = (page: Partial<PageFile>): boolean => page.pauseWhe
  * The shell's content kinds by name, handed to `loadGame` (`{ kinds: shellKinds }`) by the shell and by `automata
  * check`, so a mistake in one of its files is named with its file and line.
  */
-export const shellKinds: Record<string, ZodType> = {
+export const formatKinds: Record<string, ZodType> = {
   screen: screenSchema,
   hud: hudSchema,
   flow: flowSchema,

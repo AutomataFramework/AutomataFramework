@@ -18,7 +18,9 @@ export const parts: Part[] = [
   // Split for step 8 (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do not ask me"): the
   // Game speed setting and the drop-down row took `base` to 803 of 800, so the settings are a part of their own.
   { name: 'formats', budget: 450, features: ['formats'] },
+  { name: 'game-formats', budget: 200, features: ['game-formats'] },
   { name: 'base', budget: 300, features: ['words', 'bus'] },
+  { name: 'pause-holders', budget: 60, features: ['pause-holders'] },
   { name: 'online-port', budget: 200, features: ['online-port'] },
   { name: 'online-play', budget: 300, features: ['online-play'] },
   { name: 'settings', budget: 400, features: ['settings'] },
@@ -62,6 +64,7 @@ export const parts: Part[] = [
   // priority stack and the dialog's full-screen look took `pieces` to 467 of 450, so the stack is a part of its own.
   { name: 'modals', budget: 100, features: ['modals'] },
   { name: 'progress', budget: 50, features: ['progress'] },
+  { name: 'notices', budget: 180, features: ['notices'] },
   { name: 'pieces', budget: 450, features: ['parts', 'error'] },
   { name: 'loading', budget: 120, features: ['loading'] },
   { name: 'local-input', budget: 200, features: ['local-input'] },
@@ -130,9 +133,11 @@ export const parts: Part[] = [
   { name: 'slider', budget: 100, features: ['slider'] },
   { name: 'join', budget: 300, features: ['join'] },
   { name: 'lobby', budget: 350, features: ['lobby'] },
+  { name: 'focus-moves', budget: 80, features: ['focus-moves'] },
   { name: 'credits', budget: 150, features: ['credits'] },
   { name: 'resume-count', budget: 100, features: ['resume-count'] },
   { name: 'screens', budget: 600, features: ['screens'] },
+  { name: 'select-menu', budget: 200, features: ['select-menu'] },
   { name: 'play-overlays', budget: 80, features: ['play-overlays'] },
   { name: 'root', budget: 350, features: ['root'] },
   { name: 'flow', budget: 300, features: ['flow', 'next-episode'] },
@@ -159,6 +164,7 @@ export const parts: Part[] = [
   { name: 'navigation-options', budget: 100, features: ['navigation-options'] },
   { name: 'room-navigation', budget: 150, features: ['room-navigation'] },
   { name: 'navigate', budget: 450, features: ['navigate'] },
+  { name: 'game-port', budget: 120, features: ['game-port'] },
   // Split for step 8's debug window (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do not
   // ask me"): the window's frame and where it sits are a part of their own below it.
   { name: 'debug-frame', budget: 150, features: ['debug-frame'] },

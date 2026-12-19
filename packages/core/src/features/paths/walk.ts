@@ -40,8 +40,10 @@ export function followRoute2D(
     moveToward2D(position2D, target, speed, position2D)
     if (!atPlace2D(position2D, target)) return 'walking'
     walk.index++
-    if (walk.version !== blockers.version && !requestRoute(map, blockers, walk, next, walk.goal)) return 'blocked'
-    if (next !== walk.goal) return 'walking'
+    if (next !== walk.goal) {
+      if (walk.version !== blockers.version && !requestRoute(map, blockers, walk, next, walk.goal)) return 'blocked'
+      return 'walking'
+    }
   }
   walk.goal = -1
   return 'arrived'

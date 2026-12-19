@@ -1,5 +1,5 @@
 import { atom } from 'nanostores'
-import { type Clock, pageClock } from '../parts/clock.ts'
+import { type Clock, pageClock } from '../notices/clock.ts'
 
 /**
  * The waits of the screen showing now (State: a timed state). `after` sends its timeout; `skipAfter` holds every

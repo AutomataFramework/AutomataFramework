@@ -184,3 +184,5 @@ export function createRuleManager<Subject = undefined>() {
     },
   }
 }
+
+export type RuleManager<Subject = undefined> = ReturnType<typeof createRuleManager<Subject>>

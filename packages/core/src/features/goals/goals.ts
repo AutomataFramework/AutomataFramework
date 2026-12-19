@@ -1,0 +1,46 @@
+import type { RuleManager } from '../rules/manager.ts'
+import { type RuleMemory, flagOf, setFlag } from '../rules/memory.ts'
+import { frameworkActionParams } from '../rules/parameters.ts'
+import type { Goal, GoalsFile } from './schema.ts'
+
+export type GoalStatus = 'locked' | 'open' | 'done' | 'closed'
+
+const done = (memory: RuleMemory, id: string) => flagOf(memory, `goal.${id}.done`)
+
+function status(file: GoalsFile, memory: RuleMemory, goal: Goal): GoalStatus {
+  if (done(memory, goal.id)) return 'done'
+  if (flagOf(memory, `goal.${goal.id}.closed`)) return 'closed'
+  const required = (id: string) => !goal.final || !file.goals.some((one) => one.id === id && one.optional)
+  if (goal.needs?.some((id) => required(id) && !done(memory, id))) return 'locked'
+  if (goal.needsAny?.some(required) && !goal.needsAny.some((id) => done(memory, id))) return 'locked'
+  return 'open'
+}
+
+export function goalStatus(file: GoalsFile, memory: RuleMemory, id: string): GoalStatus {
+  const goal = file.goals.find((one) => one.id === id)
+  return goal ? status(file, memory, goal) : 'locked'
+}
+
+export function openGoals(file: GoalsFile, memory: RuleMemory): Goal[] {
+  return file.goals.filter((goal) => status(file, memory, goal) === 'open')
+}
+
+export function completeGoal(file: GoalsFile, memory: RuleMemory, id: string): boolean {
+  const goal = file.goals.find((one) => one.id === id)
+  if (!goal || status(file, memory, goal) !== 'open') return false
+  setFlag(memory, `goal.${id}.done`, true)
+  for (const other of goal.closes ?? []) setFlag(memory, `goal.${other}.closed`, true)
+  return true
+}
+
+export function finalDone(file: GoalsFile, memory: RuleMemory): boolean {
+  return file.goals.some((goal) => goal.final && done(memory, goal.id))
+}
+
+export function registerGoalActions<Subject>(manager: RuleManager<Subject>, file: GoalsFile): void {
+  manager.registerAction(
+    'goals.complete',
+    ({ memory }, params) => completeGoal(file, memory, params['id'] as string),
+    frameworkActionParams['goals.complete'],
+  )
+}

@@ -19,7 +19,7 @@
   }
 </script>
 
-<div role="status" aria-atomic="true">
+<div role="status" aria-atomic="true" class:sr-only={!words}>
   {#if words}
     <div
       class="absolute -z-1 [inset:var(--safe-top,0px)_var(--safe-right,0px)_var(--safe-bottom,0px)_var(--safe-left,0px)]"

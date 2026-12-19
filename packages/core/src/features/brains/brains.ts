@@ -12,10 +12,11 @@ export const mind = trait('mind', { brain: '' })
 
 export function withinSteps(from: Vector2D, to: Vector2D, steps: number, stepSize: number): boolean {
   const reach = steps * stepSize
-  return reach >= 0 && distanceSquared2D(from, to) <= reach * reach
+  return steps >= 0 && stepSize >= 0 && distanceSquared2D(from, to) <= reach * reach
 }
 
 export function hourOf(state: Ticking, dayTicks: number): number {
+  if (!Number.isSafeInteger(dayTicks) || dayTicks < 1) throw new RangeError('Use a whole day of at least one tick.')
   const today = state.tick - Math.floor(state.tick / dayTicks) * dayTicks
   return Math.floor((today * 24) / dayTicks)
 }
@@ -57,6 +58,8 @@ function planFor(file: BrainFile) {
   }
   return { choose, machine }
 }
+
+export type BrainRunner<Subject> = ReturnType<typeof createBrainRunner<Subject>>
 
 export function createBrainRunner<Subject>(rules: RuleManager<Subject>) {
   const plans = new WeakMap<BrainFile, ReturnType<typeof planFor>>()

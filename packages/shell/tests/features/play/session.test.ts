@@ -7,6 +7,15 @@ import {
   content,
   createContext,
   createFeed,
+  createLevels,
+  createLife,
+  keepDeaths,
+  kill,
+  lose,
+  position2D,
+  reachCheckpoint,
+  updateLevels,
+  useDoor,
   createSaves,
   cue,
   hashState,
@@ -76,6 +85,17 @@ function make(
     own?: ReturnType<typeof createContext>
   } = {},
 ) {
+  return sessionFor(more.game ?? game, store, more, shot)
+}
+
+function sessionFor<GameState>(
+  playedGame: Game<GameState>,
+  store = memory(),
+  more: Pick<Parameters<typeof createSession<GameState>>[0], 'episodes' | 'readEpisode' | 'seats' | 'keepsRounds'> & {
+    own?: ReturnType<typeof createContext>
+  } = {},
+  shot: () => string | undefined = () => picture,
+) {
   const events = createEvents()
   const saved: string[] = []
   events.on('saved', ({ slot }) => saved.push(slot))
@@ -84,7 +104,7 @@ function make(
   const own = more.own ?? createContext()
   made.push(own)
   const session = createSession({
-    game: more.game ?? game,
+    game: playedGame,
     keepsRounds: more.keepsRounds === true,
     episodes: more.episodes,
     ...(more.seats ? { seats: more.seats } : {}),
@@ -899,4 +919,155 @@ test('a manual save and Autosave each capture the current seat at write time', (
   expect(session.save()).toBe(true)
   expect(saves.aboutOf('1').seats).toEqual([{ pad: 2 }])
   expect(saves.aboutOf('auto').seats).toEqual([{ pad: 3 }])
+})
+
+const startRoom = () => ({
+  life: createLife(3, { level: 'yard', position2D: { x: 1, y: 1 } }),
+  levels: createLevels('yard'),
+  here: { x: 20, y: 30 },
+})
+type Room = ReturnType<typeof startRoom>
+
+test('A13: Use saves the lamp immediately, a door saves at completion and a dead player cannot autosave', () => {
+  const { session, saved, saves } = sessionFor({
+    init: startRoom,
+    update(state) {
+      const { life, levels, here } = state.game
+      if (state.tick === 0) reachCheckpoint(life, levels, here)
+      if (state.tick === 1) useDoor(state, levels, { to: 'hall', arrive: 'west' })
+      updateLevels(state, levels)
+      if (state.tick === 44) {
+        reachCheckpoint(life, levels, here)
+        kill(state, life)
+      }
+      return state
+    },
+  })
+  session.newGame()
+  session.advance()
+  expect(saved).toEqual(['auto'])
+  expect(JSON.parse(saves.exportSlot('auto')).state.game.life.respawn).toEqual({
+    level: 'yard',
+    position2D: { x: 20, y: 30 },
+  })
+  for (let n = 1; n < 43; n++) {
+    session.advance()
+    // The page can be hidden on any frame of the fade.
+    expect(session.save()).toBe(false)
+  }
+  expect(saved).toEqual(['auto'])
+  session.advance()
+  expect(saved).toEqual(['auto', 'auto'])
+  expect(JSON.parse(saves.exportSlot('auto')).state.game.levels).toMatchObject({ now: 'hall', change: null })
+  session.advance()
+  expect(session.save()).toBe(false)
+  expect(saved).toEqual(['auto', 'auto'])
+})
+
+const losingGame: Game<Room> = {
+  init: startRoom,
+  update(state) {
+    if (state.tick === 0) reachCheckpoint(state.game.life, state.game.levels, state.game.here)
+    else {
+      state.world.spawn(position2D(state.game.here))
+      kill(state, state.game.life)
+      lose(state)
+    }
+    return state
+  },
+  retry(restored, lost) {
+    expect(lost.world.query(position2D)).toHaveLength(1)
+    expect(restored.world.query(position2D)).toHaveLength(0)
+    keepDeaths(restored.game.life, lost.game.life)
+    return restored
+  },
+}
+
+test('A15: Retry preserves the lost count, rewrites auto and starts a replayable round there', () => {
+  const { session, saves, saved } = sessionFor(losingGame, memory(), { keepsRounds: true })
+  session.newGame()
+  session.advance()
+  for (const deaths of [1, 2]) {
+    session.advance()
+    expect(session.state().outcome).toBe('lose')
+    session.retry()
+    expect(session.state().tick).toBe(1)
+    expect(session.state().game.life.deaths).toBe(deaths)
+    expect(JSON.parse(saves.exportSlot('auto')).state.game.life.deaths).toBe(deaths)
+  }
+  expect(saved).toEqual(['auto', 'auto', 'auto'])
+  session.advance()
+  const replay = session.replay()
+  expect(replay?.first).toBe(1)
+  saves.remove('auto')
+  replay?.seek(2)
+  expect(session.state().game.life.deaths).toBe(3)
+  replay?.close()
+})
+
+test('A15: Retry falls back to the loaded slot, then uses its own Autosave and forgets it on New game', async () => {
+  const { session, saves } = sessionFor(losingGame)
+  session.newGame()
+  session.advance()
+  session.state().game.here.x = 55
+  session.saveInto('1')
+  expect((await session.load('1')).ok).toBe(true)
+  session.advance()
+  session.retry()
+  expect(session.state().game.here.x).toBe(55)
+  expect(JSON.parse(saves.exportSlot('1')).state.game.life.deaths).toBe(0)
+  saves.remove('1')
+  session.advance()
+  session.retry()
+  expect(session.state().game.life.deaths).toBe(2)
+  session.newGame()
+  lose(session.state())
+  session.retry()
+  expect(session.state().tick).toBe(0)
+  expect(session.state().game.life.deaths).toBe(0)
+})
+
+test('A15: an unreadable checkpoint starts over and a failed autosave never adopts an older run', () => {
+  let full = false
+  const { session, saves } = sessionFor(
+    losingGame,
+    memory(() => full),
+  )
+  session.newGame()
+  session.advance()
+  full = true
+  session.newGame()
+  session.advance()
+  session.advance()
+  session.retry()
+  expect(session.state().tick).toBe(0)
+  full = false
+  session.advance()
+  saves.remove('auto')
+  session.advance()
+  session.retry()
+  expect(session.state().tick).toBe(0)
+})
+
+test('Retry without a hook restores the checkpoint, and a returned copy retains the live world and store', () => {
+  for (const gameToPlay of [
+    { init: losingGame.init, update: losingGame.update },
+    {
+      ...losingGame,
+      retry(restored, lost) {
+        return { ...restored, game: { ...restored.game, here: { x: lost.game.life.deaths, y: 42 } } }
+      },
+    },
+  ] satisfies Game<Room>[]) {
+    const { session, saves } = sessionFor(gameToPlay)
+    session.newGame()
+    session.advance()
+    session.advance()
+    session.retry()
+    const state = session.state()
+    expect(state.world.query(position2D)).toHaveLength(0)
+    expect(state.store.get()).toBe(state.game)
+    expect(state.game.here).toEqual('retry' in gameToPlay ? { x: 1, y: 42 } : { x: 20, y: 30 })
+    expect(JSON.parse(saves.exportSlot('auto')).state.game).toEqual(state.game)
+  }
 })

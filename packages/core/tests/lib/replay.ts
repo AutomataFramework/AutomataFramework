@@ -28,9 +28,12 @@ export function checkReplay<GameState>(
     }
   }
   const play = recording.finish()
+  const slot = saves.exportSlot('1')
+  storage.clear()
   const replay = replayPlay(game, play)
   expect(replay.same).toBe(true)
   expect(replay.state.tick).toBe(end)
+  expect(saves.importInto('1', slot).ok).toBe(true)
   const loaded = saves.read('1')
   if (!loaded.ok) throw new Error(JSON.stringify(loaded.problems))
   let state = loaded.value as State<GameState>

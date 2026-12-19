@@ -41,16 +41,18 @@ function checkAction(action: unknown, listed = false) {
   addFile(dir, 'garden', { then: [action] })
   if (listed) {
     const path = join(dir, 'public/automata.json')
-    const manifest = JSON.parse(readFileSync(path, 'utf8')) as { content: unknown[]; kinds: unknown[] }
+    const manifest = JSON.parse(readFileSync(path, 'utf8')) as { content: unknown[] }
     for (const file of [
-      { kind: 'places', id: 'yard', doors: [{ id: 'gate' }] },
+      {
+        kind: 'places',
+        id: 'yard',
+        doors: [{ id: 'gate', to: 'yard', arrive: 'gate', position2D: { x: 0, y: 0 } }],
+        checkpoints: [],
+        signs: [],
+      },
       { kind: 'goals', id: 'jobs', goals: [{ id: 'visit', words: 'gameName' }] },
     ]) {
       const { id, kind } = file
-      if (kind === 'places') {
-        manifest.kinds.push({ kind, path: `content/kinds/${kind}.json` })
-        writeFileSync(join(dir, `public/content/kinds/${kind}.json`), JSON.stringify({ type: 'object' }))
-      }
       manifest.content.push({ id, kind, path: `content/${id}.json` })
       writeFileSync(join(dir, `public/content/${id}.json`), JSON.stringify({ format: 1, ...file }))
     }

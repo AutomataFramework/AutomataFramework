@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Manifest, Problem, RulesFile } from '@automataframework/core'
+import { type Manifest, type PlacesFile, type Problem, type RulesFile, parseJson } from '@automataframework/core'
 import { findShell } from './shell.ts'
 
 /** A content file's text and its checked value, by its path under `public/`. */
@@ -9,7 +9,7 @@ export type Loaded = { path: string; kind: string; text: string; value: unknown 
 // The fields of the shell's screen, HUD, flow and credits files that name a word (`padLabel`: a drop-down's heading
 // once a pad is in use).
 const wordFields = new Set(['label', 'padLabel', 'title', 'above', 'words', 'ask', 'role'])
-const wordKinds = new Set(['screen', 'hud', 'flow', 'credits', 'goals'])
+const wordKinds = new Set(['screen', 'hud', 'flow', 'credits', 'goals', 'places'])
 
 function namedWords(value: unknown, found: Set<string>): Set<string> {
   if (Array.isArray(value)) for (const item of value) namedWords(item, found)
@@ -145,12 +145,21 @@ export function wordProblems(cwd: string, manifest: Manifest, files: Loaded[]): 
         if (!base.has(word) && !brought.has(word))
           problems.push({
             file: f.path,
-            line: lineOf(f.text, word),
+            line: wordLine(f, word),
             message: `It names the word "${word}", which is not in messages/${first}.json or an area of it.`,
             fix: `Add "${word}" to messages/${first}.json and every other language, or use a word that is there.`,
           })
   problems.push(...tipProblems(files, base, first ?? 'en'))
   return problems
+}
+
+function wordLine(file: Loaded, word: string): number {
+  if (file.kind === 'places') {
+    const index = (file.value as PlacesFile).signs.findIndex((sign) => sign.words === word)
+    const parsed = parseJson(file.text)
+    if (parsed.ok) return parsed.lineOf(['signs', index, 'words'])
+  }
+  return lineOf(file.text, word)
 }
 
 /** A page file's `loadingTips`: never empty, and each a word the game wrote itself (row 9-t). */

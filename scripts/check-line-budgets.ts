@@ -30,6 +30,7 @@ const coreParts: Part[] = [
   { name: 'helpers', budget: 450, features: ['maths', 'timers', 'state-machine', 'hints', 'reach'] },
   { name: 'rules', budget: 450, features: ['rules'] },
   { name: 'life', budget: 250, features: ['life'] },
+  { name: 'levels', budget: 350, features: ['levels'] },
   { name: 'goals', budget: 200, features: ['goals'] },
   { name: 'brains', budget: 400, features: ['brains'] },
   { name: 'input', budget: 750, features: ['input'] },

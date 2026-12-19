@@ -53,8 +53,9 @@ export function kill(state: Ticking, life: Life, settings = lifeSettings): void 
 
 export function hurt(state: Ticking, life: Life, amount: number, settings = lifeSettings): 'safe' | 'hurt' | 'died' {
   const { health: points } = life
+  positive(amount)
   if (isDead(life) || state.tick < points.safeUntil) return 'safe'
-  const strength = positive(amount) / points.most
+  const strength = amount / points.most
   shake(strength)
   hitFlash(strength)
   rumble(strength)
@@ -69,9 +70,10 @@ export function hurt(state: Ticking, life: Life, amount: number, settings = life
 }
 
 export function heal(life: Life, amount: number): void {
+  positive(amount)
   if (isDead(life)) return
   const { health: points } = life
-  points.now = Math.min(points.most, points.now + positive(amount))
+  points.now = Math.min(points.most, points.now + amount)
   if (points.now === points.most) points.healAt = 0
 }
 

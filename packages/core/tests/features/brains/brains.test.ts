@@ -239,3 +239,12 @@ test('life, goals and brains use deterministic arithmetic', () => {
       )
   }
 })
+
+test('a pair of negative distances cannot make a positive reach and a day needs whole ticks', () => {
+  const here = { x: 0, y: 0 }
+  expect(withinSteps(here, here, -1, -2)).toBe(false)
+  expect(withinSteps(here, here, -1, 0)).toBe(false)
+  expect(withinSteps(here, here, 0, -1)).toBe(false)
+  expect(withinSteps(here, here, 0, 0)).toBe(true)
+  for (const ticks of [0, -1, 0.5, NaN]) expect(() => hourOf({ tick: 0 }, ticks)).toThrow(RangeError)
+})

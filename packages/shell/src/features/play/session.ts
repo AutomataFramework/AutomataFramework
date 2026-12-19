@@ -28,6 +28,7 @@ import { savedSeats } from '../flow/saved-seats.ts'
 import { takePicture } from '../save-picture/picture.ts'
 import { keepRounds } from '../round/round.ts'
 import { playInput } from '../play-input/input.ts'
+import { retryPoint } from '../retry-point/retry.ts'
 import { firstOpen } from '../preload/guess.ts'
 
 export { debugShowing } from '../pointer/pointer.ts'
@@ -74,6 +75,7 @@ export function createSession<GameState>(options: {
   readEpisode?(episode: string, quietly?: boolean): Promise<Result<void>>
 }) {
   const { game, own, stage, bindings, saves, feed, events, online } = options
+  const retry = retryPoint(game, own, saves)
   const seats = options.seats?.()
   const { reader, pointer, real } = playInput(stage, options.controls, bindings, seats)
   const players = (): number => seats?.length ?? Math.max(1, bindings.length)
@@ -179,10 +181,7 @@ export function createSession<GameState>(options: {
     return kept
   }
 
-  /** The Autosave, the one slot the game writes by itself; never after a win or lose. True when it was kept. */
-  function save(): boolean {
-    return current.outcome === null && write('auto')
-  }
+  const save = (): boolean => retry.save(current, write)
 
   /** One step of the game, the play time with it, and the Autosave when the step called `checkpoint()`. */
   function advance(): void {
@@ -231,6 +230,7 @@ export function createSession<GameState>(options: {
     advance,
     takeChanges,
     newGame(): void {
+      retry.start()
       ;[episode, carried, played] = [firstEpisode, undefined, 0]
       current = take() && !seats ? current : begin(newSeed())
       rounds.begin()
@@ -239,8 +239,10 @@ export function createSession<GameState>(options: {
     /** Play that was left on purpose (Main menu): nothing is lost any more by loading another save. */
     forget: (): void => playSaved.set(true),
     retry(): void {
-      current = begin(newSeed())
+      const restored = online?.play.state ? undefined : retry.read(current)
+      current = restored ? set(restored) : begin(newSeed())
       rounds.begin()
+      if (restored) save()
     },
     /** The episode being played, for a game in episodes. */
     episode: (): string | undefined => episode,
@@ -254,6 +256,7 @@ export function createSession<GameState>(options: {
       const next = nextOpen()
       if (!next || !(await readOf(next.id)).ok) return false
       carried = game.carry ? structuredClone(game.carry(current)) : undefined
+      retry.start()
       episode = next.id
       current = begin(newSeed())
       rounds.begin()
@@ -275,10 +278,7 @@ export function createSession<GameState>(options: {
     /** A ready pick goes (the saves, a setting, the language or the size changed): its press starts as any other. */
     drop: unready,
     save,
-    /**
-     * Saves the game as it is into one of Save 1 to 3, by the player's hand. A slot holding a save from a newer version
-     * is never written over; a damaged one may be. True when it was kept.
-     */
+    /** Save by hand into slots 1 to 3. A damaged slot can be overwritten, a newer version cannot. */
     saveInto(which: string): boolean {
       if (!['1', '2', '3'].includes(which) || saves.stateOf(which) === 'newer') return false
       return write(which)
@@ -298,6 +298,7 @@ export function createSession<GameState>(options: {
       if (!files.ok) return files
       const read = take(which) ? { ok: true as const, value: current } : provide(own, () => saves.read(which))
       if (!read.ok) return read
+      retry.start(which)
       played = about.played ?? 0
       episode = run ? (about.episode ?? firstEpisode) : undefined
       carried = about.carried

@@ -36,9 +36,10 @@ export const parts: Part[] = [
   // where a control the editor moves is kept, so it is drawn under the finger when the layout is shown smaller.
   { name: 'touch-drop', budget: 100, features: ['touch-drop'] },
   { name: 'page', budget: 550, features: ['graphics', 'page', 'top-bar', 'press-to-start'] },
+  { name: 'input', budget: 600, features: ['remap', 'device'] },
+  { name: 'rumble', budget: 100, features: ['rumble'] },
   // Split out of `page` for step 6's sound (owner card D2, 2026-12-09 02:22 UTC).
   { name: 'sound', budget: 200, features: ['sound'] },
-  { name: 'input', budget: 600, features: ['remap', 'device'] },
   // Split out of `screens` for step 8 (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do
   // not ask me"): the drop-downs took `screens` to 631 of 600, so the rules for which rows show are a part of their own.
   { name: 'shows', budget: 100, features: ['shows'] },
@@ -67,6 +68,7 @@ export const parts: Part[] = [
   // and its pictures) one below it.
   { name: 'hud-count', budget: 100, features: ['hud-count'] },
   { name: 'clear-row', budget: 100, features: ['clear-row'] },
+  { name: 'hud-bar', budget: 120, features: ['hud-bar'] },
   { name: 'hud', budget: 200, features: ['hud'] },
   // New for step 9 (spec "The shell's parts"): a changed content file taken live (the plugin and the game's port).
   { name: 'live', budget: 200, features: ['live'] },
@@ -122,7 +124,9 @@ export const parts: Part[] = [
   { name: 'slider', budget: 100, features: ['slider'] },
   { name: 'join', budget: 300, features: ['join'] },
   { name: 'lobby', budget: 350, features: ['lobby'] },
+  { name: 'credits', budget: 150, features: ['credits'] },
   { name: 'screens', budget: 600, features: ['screens'] },
+  { name: 'play-overlays', budget: 80, features: ['play-overlays'] },
   { name: 'root', budget: 350, features: ['root'] },
   { name: 'flow', budget: 300, features: ['flow', 'next-episode'] },
   // `play` (650) split in two for step 7 (owner card D3, 2026-12-09 05:04 UTC).

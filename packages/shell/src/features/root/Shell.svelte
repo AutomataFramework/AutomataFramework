@@ -12,12 +12,11 @@
   import type { Host, View } from '../host/host.ts'
   import TouchControls from '../touch-controls/TouchControls.svelte'
   import ActionHints from '../action-hints/ActionHints.svelte'
-  import FrameCounter from '../frame-counter/FrameCounter.svelte'
+  import PlayOverlays from '../play-overlays/PlayOverlays.svelte'
   import Dialog from '../parts/Dialog.svelte'
   import { gridMove } from '../lobby/grid.ts'
   import Popups from '../parts/Popups.svelte'
   import type { Dialog as DialogFile } from '../parts/parts.ts'
-  import Captions from '../access/Captions.svelte'
   import SavingSign from '../saves-screen/SavingSign.svelte'
   import Screen from '../screens/Screen.svelte'
   import ReplayBar from '../replay/ReplayBar.svelte'
@@ -343,7 +342,6 @@
     {/if}
     <SavingSign overScreen={$view.kind !== 'play'} underPause={$view.kind === 'play' && $touchShown} />
     <Popups parts={host.parts} {t} look={host.look} />
-    {#if $settings.frameCounter}<FrameCounter {stats} />{/if}
-    <Captions captions={host.access.captions} />
+    <PlayOverlays {stats} />
   </div>
 </div>

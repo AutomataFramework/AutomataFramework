@@ -452,6 +452,27 @@ test('A32: a floating stick follows the thumb while a sign holds its home higher
     await page.clock.runFor(32)
     await settle()
     expect((await pads(page))[0]!.top).toBeCloseTo(raised.top, 0)
+
+    // A late sign resize can arrive while the stick is still near the finger on its way home.
+    await page.locator('.hud').dispatchEvent('pointerdown', finger)
+    await page.locator('.hud').dispatchEvent('pointerup', finger)
+    await page.locator('.signpost').evaluate(
+      (sign) =>
+        new Promise<void>((done) => {
+          for (const move of document.querySelector('.pad.stick')!.getAnimations()) {
+            move.pause()
+            move.currentTime = 0
+          }
+          const observer = new ResizeObserver(() => {
+            observer.disconnect()
+            done()
+          })
+          observer.observe(sign)
+          sign.style.height = `${sign.getBoundingClientRect().height + 12}px`
+        }),
+    )
+    await settle()
+    expect((await pads(page))[0]!.top).toBeCloseTo(raised.top - 12, 0)
   } finally {
     await copy.close()
   }

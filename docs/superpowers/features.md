@@ -25,7 +25,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Place sounds by distance and side | `packages/core/tests/features/audio/position.test.ts` | "B25: sound pans to the view edges and falls linearly from near to far" |
 | Point a hit flash at the attacker and sound a defeat | `packages/core/tests/features/audio/position.test.ts` | "a directional rule hit flashes from the attacker and a defeat sounds at the target" |
 | Measure left and centre sound levels in a browser | `packages/core/tests/features/audio/audio.spec.ts` | "B26: the left edge favours the left channel and an unplaced sound is centred" |
-| Decode both placed sounds in a saved replay video | `packages/shell/tests/journeys/save-replay.spec.ts` | "B27: a round replays to its hash and both placed sounds are centred in its saved video" |
+| Decode both centred sounds at their own times in a saved replay video | `packages/shell/tests/journeys/save-replay.spec.ts` | "B27: a round replays to its hash and both placed sounds are centred in its saved video" |
 | Weight the four edges by hit direction | `packages/shell/tests/features/edge-pointer/edge-pointer.test.ts` | "B28: a left hit lights only the left side and an unknown direction lights every side" |
 | Point to an offscreen place from the safe edge | `packages/shell/tests/features/edge-pointer/edge-pointer.test.ts` | "B28: a marker stays inside or meets the safe edge along its direction" |
 | Choose a loading picture by level, episode and page | `packages/shell/tests/features/loading-art/loading-art.test.ts` | "B29: loading art prefers the saved level, the episode, the page, then nothing" |
@@ -120,6 +120,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Distinguish bar levels in every palette | `packages/shell/tests/features/theme/palettes.test.ts` | "words read, the focus ring shows, the players differ" |
 | Pause a level change and cross the swap at each motion level | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A30: fade holds on pause and covers the swap" |
 | Read one sign for three seconds at full speed or six seconds at half speed | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A31, A32: one live sign for 180 ticks" |
+| Return a floating stick above a sign even if the sign resizes mid-slide | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A32: a floating stick follows the thumb while a sign holds its home higher" |
 | Read a sign between the stick and buttons in a short game | `packages/shell/tests/journeys/game-pieces.spec.ts` | "the short sign fits between unmoved controls" |
 | Watch a fade or sign in a replay and clear it by seeking or closing | `packages/shell/tests/journeys/game-pieces.spec.ts` | "at Normal and clears it on seek and close" |
 | Clear a sign or fade on Lose | `packages/shell/tests/journeys/game-pieces.spec.ts` | "leaves no round feedback behind Lose" |

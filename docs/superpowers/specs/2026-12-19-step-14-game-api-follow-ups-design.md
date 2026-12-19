@@ -1,19 +1,21 @@
 # Roadmap step 14-api: what the step 14 examples had to work around (row 14-api)
 
-**Status, 2026-12-19, revision 5.** Drafted. The owner approved the four features on 2026-12-19, after the
+**Status, 2026-12-19, revision 6.** Drafted. The owner approved the four features on 2026-12-19, after the
 five step 14 examples (AutomataFrameworkExamples #123) each needed a workaround. The owner answered the design
 questions by card at 2026-12-19 19:14 UTC and added a fifth feature: the ways a game may be held, and full
 screen it requires. Those answers opened four more questions, which the owner answered by card at 19:50 UTC.
 All sixteen decisions in [Product decisions](#product-decisions) are the owner's, and none is assumed. Nothing
 is built. Every unit that changes what a player sees waits for a mockup and the owner's approval.
 
-Revision 5 closes the one seam a fourth review left: the button that measures the action row's height is a part
-of its own, on the page whether or not a thing is in reach. Revision 4 answered a third independent review: the
-replay's buttons keep their room while a video is made, the film's clock starts clean, the Home Screen tip and
-tags are narrowed, and the action buttons' row is as tall as two lines of words. Revision 3 followed the
-owner's cards and a second independent review. A saved file now shows the whole screen, with a switch for the
-game alone. A picture never steps the replay. The uncovered rectangle is searched inside the picture as shown,
-and the top row of the HUD counts as one band. On touch the action buttons show two and "…". Section 6 is new.
+Revision 6 corrects how a replay gets its sign, fade and darkening back after a save: they are read from the
+parts that hold them when the save starts. Revision 5 closed the one seam a fourth review left: the button that
+measures the action row's height is a part of its own, on the page whether or not a thing is in reach. Revision
+4 answered a third independent review: the replay's buttons keep their room while a video is made, the film's
+clock starts clean, the Home Screen tip and tags are narrowed, and the action buttons' row is as tall as two
+lines of words. Revision 3 followed the owner's cards and a second independent review. A saved file now shows
+the whole screen, with a switch for the game alone. A picture never steps the replay. The uncovered rectangle
+is searched inside the picture as shown, and the top row of the HUD counts as one band. On touch the action
+buttons show two and "…". Section 6 is new.
 
 Sources: `docs/superpowers/roadmap-details.md` rows 14, 14-goal, 14-talk and 14-access; `docs/queue.md` item 4;
 `docs/owner-rules.md` lines of 2026-12-02 02:58 UTC (patterns of three kinds), 2026-12-02 15:17 UTC (part 49:
@@ -216,15 +218,23 @@ bar whose size is not known until a thing is near.
   round to the first, as today. It shows only when the thing has more actions than the bar shows.
 - **A touch button is 88 to 120 px wide.** Longer words wrap onto two lines, and past that end in "…". Its
   full words stay its name for a screen reader. It gains no padding above or below: today's button has none
-  and is at least 48 px tall, and two 22 px lines at the first text size are 44 px, so they fit in 48. At
-  Bigger text two lines are taller than 48 px, and the button is as tall as they are.
+  and is at least 48 px tall. In a box under 900 px wide at the first text size the letters are 17 px and a
+  line is 22 px, so two lines are 44 px and fit in 48. The shell's letters step up to 21 px in a box 900 px
+  wide or more and to 22 px at 1200 px, with lines 1.3 times as tall, so there two lines are 55 to 57 px even
+  at the first text size, and more at Bigger text. The button is then as tall as its two lines. No number is
+  the rule: the height read from the measuring button is.
 - **The measuring button.** The height of a two-line button is read from the page, not worked out. A part of
   its own, `.act-measure`, is on the page whenever the on-screen controls show and the controls file has a
   `use` action. It stands outside the block that draws the bar, which is on the page only while a thing is in
-  reach, so it is there with nothing in reach too. It is a touch action button like any other, 120 px wide,
-  holding two sample words forced onto two lines in the player's letters and text size. It is off the screen,
-  `visibility: hidden`, `aria-hidden` and `tabindex="-1"`, so nobody sees, hears or reaches it. `uncovered-view`
-  reads its height by a query, as `fit` already reads `.replay-bar`, and so does the bar itself.
+  reach, so it is there with nothing in reach too. It carries the `act` class inside a wrapper with the bar's
+  own classes, `action-hints` and `hint-touch`, so it gets the 18 px at each side and the 88 px least width a
+  touch action button gets, and is 120 px wide. It holds two sample words forced onto two lines in the
+  player's letters and text size. It is off the screen, `visibility: hidden`, `aria-hidden` and
+  `tabindex="-1"`, so nobody sees, hears or reaches it, and nothing is over the game. The comment above the bar
+  in `ActionHints.svelte`, which says nothing at all is on the page while no thing is in reach, is brought up
+  to date. Its height is read by a query, as `fit` already reads `.replay-bar`: by the watching code of
+  `uncovered-view`, which hands `uncoveredBox` the row as boxes, and by the bar itself. `uncoveredBox` stays
+  pure and reads nothing from the page.
 - **The row is found once and does not move.** `barPlace` is asked for the fullest bar, two buttons of 120 px
   and "…" of 88 px, each as tall as the measuring button. The row is slid left of the right-hand controls when
   the box is sideways, and is a column above them when it is upright. Where that has no room it is asked for
@@ -416,6 +426,11 @@ export function createShownFrame(parts: {
   clock: { now(): number; wait(ms: number, fire: () => void): () => void }
   /** The loop's frame: sets `drawnTick`. The loop refreshes the HUD and takes the sounds as it does today. */
   drawn(): void
+  /** A part that holds lines with a tick and a length (a sign, a fade, a death) says how to read them now. */
+  holds(read: () => Feedback[]): void
+  /** When a save starts: keeps what those parts hold. When it ends: hands back what is still due, and forgets. */
+  keep(): void
+  restore(): void
   /**
    * A filmed tick, after `port.drain(true)` put the tick's lines back. Takes them, with the sounds, cues, buzzes
    * and pop-ups put back beside them, so that none sounds. Hands the lines to the parts that draw them and the
@@ -444,9 +459,13 @@ A temporary bar is made anew when `filming` starts and when it ends, hidden and 
 the seek to the first tick is not read as a change, and the replay gets its bars back as they were shown.
 
 **After a save the replay is as it was.** The film puts the viewer back with `go-to`, as today. A sign, a
-level fade and a death's darkening each carry their own tick and length, so `shown-frame`, which hears every
-line the page is handed, keeps the last of each. After the `go-to` it hands the ones still due at that tick to
-the page again, through the same `emit` the `drain(true)` path uses, and each part shows what it showed. A
+level fade and a death's darkening each carry their own tick and length, and each is held by the part that
+draws it: the sign and the fade by `play-overlays`, the darkening by `feel`. `shown-frame` cannot know them
+from what it hears: in play it only sets `drawnTick`, and while a video is made it hears the whole round, so
+the last sign it heard is the round's last and not the one that was showing. So each of the two parts gives
+`shown-frame` a way to read the lines it holds now. When a save starts, before the seek to the first tick,
+`shown-frame` reads them and keeps them. After the `go-to` it hands the ones still due at that tick to the
+page again, through the same `emit` the `drain(true)` path uses, and each part shows what it showed. A
 shake, a flash and a caption that were half-way are not brought back: they are reset, as below. If the save
 was started with a key or a gamepad, the focus goes back to the film camera button when it ends, since that
 button was hidden and lost it.
@@ -702,9 +721,9 @@ and a new folder with a Svelte file that uses utilities is added to the `@source
 | `shell/hud-count` | 52 of 100 | the flag's path (2) | stays |
 | `shell/hud-bar` | 97 of 120 | the clock, no transition while `filming`, made anew (about 16) | stays, about 113 |
 | `shell/access` | 410 of 450 | `say` and the tones say nothing while `filming`; captions handed in, timed by the clock and cleared (about 20) | stays |
-| `shell/feel` | 116 of 150 | the clock, the reset, the frame on `drawnTick`, its three `filmed` paintings (about 28) | stays, about 144. Counted first. If it would pass, the three paintings move to `film-layer` |
+| `shell/feel` | 116 of 150 | the clock, the reset, the frame on `drawnTick`, says what it holds, its three `filmed` paintings (about 30) | stays, about 146. Counted first. If it would pass, the three paintings move to `film-layer` |
 | `shell/notices` | 108 of 180 | the `still` mark (2) | stays |
-| `shell/play-overlays` | 65 of 80 | `aria-hidden` while `filming`; `drawnTick` comes from `shown-frame` (about 2) | stays |
+| `shell/play-overlays` | 65 of 80 | `aria-hidden` while `filming`; `drawnTick` comes from `shown-frame`; says what it holds (about 5) | stays |
 | `shell/banner-hints` | 143 of 160 | the axis words (about 6) | stays |
 | `shell/banner` | 497 of 520 | the legend's arrow (about 4) | stays |
 | `shell/touch` | 459 of 460 | the knob's axis and the arrowheads | split first: `floating.ts` becomes a part of its own, as the step 14 spec planned |
@@ -847,11 +866,14 @@ Each is a named test, a measured number or a picture a reviewer reads.
 - G9. On touch at 1280 by 720, a thing with five actions shows the first two and "…". "…" shows the third and
   fourth with the third lit, then the fifth alone, then the first two. A thing with two actions shows no "…".
 - G10. No button changes place as the thing in reach changes from one action to two to five.
-- G11. In the longest of the six languages at Bigger text 2 a button is 88 to 120 px wide and at most two lines.
-  A button is 48 px tall where two lines fit in that, as at the first text size, and taller at Bigger text.
-  The row is as tall as the measuring button at every text size, read from the page, and no button's box
-  leaves the row. The measuring button is on the page with nothing in reach, is not in the accessibility tree,
-  takes no focus and is not seen. A screen reader's name for a button is its full words.
+- G11. In the longest of the six languages at Bigger text 2 a button is 88 to 120 px wide and at most two
+  lines. A button is 48 px tall where two lines fit in that, as in a 640 by 360 box at the first text size. It
+  is taller in a box 900 px wide or more, as on a tablet held sideways, and at Bigger text. In every box and at
+  every text size the row is as tall as the measuring button, read from the page, and no button's box leaves
+  the row: the test compares with that height and with no fixed number but the least, 48 px. The measuring
+  button has the side padding and least width of a touch action button. The measuring button is on the page
+  with nothing in reach, is not in the accessibility tree, takes no focus and is not seen. A screen reader's
+  name for a button is its full words.
 - G12. At 640 by 183, where two and "…" do not fit, one and "…" show. Each matches the approved mockup.
 - G13. With keys and with a gamepad the row shows the same pictures as before.
 - G14. On touch, in a game with a `use` action, the rectangle is the same with a thing in reach and with none,
@@ -929,8 +951,10 @@ Each is a named test, a measured number or a picture a reviewer reads.
   in English. The state hash at the end is the same.
 - G39. While a video is made a screen reader's live regions say nothing from the HUD, a sign or a caption,
   `access.say` is not called through, and no sound, tone or rumble plays. The saving bar and Stop are read as
-  today. When it ends the replay's temporary bars are as they were shown, and so is its moment: a save started
-  and stopped while a sign and a death's darkening show leaves both showing, for the ticks they have left. A
+  today. When it ends the replay's temporary bars are as they were shown, and so is its moment. In a round
+  with two signs, a save started while the first shows, with a death's darkening, and run to its end leaves
+  the first sign and the darkening showing for the ticks they have left, not the second sign. The same holds
+  when the save is stopped half-way. A
   save started with Enter on the film camera ends with the focus on that button.
 - G40. A notice that is up is in a picture. Put up while a video is made, it is in none of its frames.
 - G41. Sizes. A game that is not pixel art: Game only is the canvas's size, as today, and Whole screen is the
@@ -1121,8 +1145,8 @@ answers. They are not owner cards.
     `fullscreen`.** The starter has neither, and `automata check` names ones left behind.
 27. **The Home Screen tip is only for a game that requires full screen.**
 28. **The lock is written as Android's alone,** and an iPhone is covered by the turn screen.
-29. **After a save the replay's sign, fade and darkening are handed to the page again,** and the focus goes
-    back to the film camera button.
+29. **After a save the replay's sign, fade and darkening are handed to the page again,** read from the parts
+    that hold them when the save starts, and the focus goes back to the film camera button.
 30. **The uncovered rectangle's search area comes from the stage's last fit,** not from the bar on the page.
 
 ## Risks

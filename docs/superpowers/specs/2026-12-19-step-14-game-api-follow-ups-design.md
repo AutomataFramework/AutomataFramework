@@ -1,18 +1,19 @@
 # Roadmap step 14-api: what the step 14 examples had to work around (row 14-api)
 
-**Status, 2026-12-19, revision 4.** Drafted. The owner approved the four features on 2026-12-19, after the
+**Status, 2026-12-19, revision 5.** Drafted. The owner approved the four features on 2026-12-19, after the
 five step 14 examples (AutomataFrameworkExamples #123) each needed a workaround. The owner answered the design
 questions by card at 2026-12-19 19:14 UTC and added a fifth feature: the ways a game may be held, and full
 screen it requires. Those answers opened four more questions, which the owner answered by card at 19:50 UTC.
 All sixteen decisions in [Product decisions](#product-decisions) are the owner's, and none is assumed. Nothing
 is built. Every unit that changes what a player sees waits for a mockup and the owner's approval.
 
-Revision 4 answers a third independent review: the replay's buttons keep their room while a video is made,
-the film's clock starts clean, the Home Screen tip and tags are narrowed, and the action buttons' row is as
-tall as two lines of words. Revision 3 followed the owner's cards and a second independent review. A saved file now shows the whole screen,
-with a switch for the game alone. A picture never steps the replay. The uncovered rectangle is searched inside
-the picture as shown, and the top row of the HUD counts as one band. On touch the action buttons show two and
-"…". Section 6 is new.
+Revision 5 closes the one seam a fourth review left: the button that measures the action row's height is a part
+of its own, on the page whether or not a thing is in reach. Revision 4 answered a third independent review: the
+replay's buttons keep their room while a video is made, the film's clock starts clean, the Home Screen tip and
+tags are narrowed, and the action buttons' row is as tall as two lines of words. Revision 3 followed the
+owner's cards and a second independent review. A saved file now shows the whole screen, with a switch for the
+game alone. A picture never steps the replay. The uncovered rectangle is searched inside the picture as shown,
+and the top row of the HUD counts as one band. On touch the action buttons show two and "…". Section 6 is new.
 
 Sources: `docs/superpowers/roadmap-details.md` rows 14, 14-goal, 14-talk and 14-access; `docs/queue.md` item 4;
 `docs/owner-rules.md` lines of 2026-12-02 02:58 UTC (patterns of three kinds), 2026-12-02 15:17 UTC (part 49:
@@ -146,7 +147,9 @@ touch are not kept clear of either.
 
 **Where it is looked for.** Inside the safe box and inside the canvas as the page shows it, whichever is
 smaller each way. A pixel-art game with bars beside it is searched inside its picture. A replay is searched
-above its bar. This is the search area below.
+above its bar. This is the search area below. The canvas as shown is read from the stage's last fit
+(`stage.view().canvas`), never from the bar's height on the page now, so the saving bar that stands in for the
+replay bar while a video is made cannot move it.
 
 **What counts as covering.** Each line says whether a thing counts, and at which box.
 
@@ -190,9 +193,11 @@ On a 640 by 212 box this gives the room between the stick and the buttons. On a 
 room under the band and above the controls and the action buttons' row. No case is written out.
 
 **When it is worked out.** Only when a measured box changed: the game's box, the safe box, the canvas as shown,
-the touch controls' `drawn` and `shown` stores, and the HUD's standing chips. The HUD is measured in the pass
-`spaceSlots` already makes on its `ResizeObserver`, which gains a call out when it has placed the slots. No
-`MutationObserver` is added. The measured boxes are compared with the last ones, and equal boxes do no work.
+the touch controls' `drawn` and `shown` stores, the HUD's standing chips, and the action row's measuring button
+(section 2). The HUD is measured in the pass `spaceSlots` already makes on its `ResizeObserver`, which gains a
+call out when it has placed the slots. The measuring button has a `ResizeObserver` of its own, which hears a
+change of language, letters or text size. No `MutationObserver` is added. The measured boxes are compared with
+the last ones, and equal boxes do no work.
 
 **How it reaches a game.** `openStage2D` gains `uncovered(box?: Rectangle)`, a box in the game box's pixels as
 `fit`'s `keep` is. The stage keeps it, converts it again after every `fit`, and tells the renderer, which holds
@@ -210,17 +215,23 @@ bar whose size is not known until a thing is near.
   third and fourth, and so on, in the thing's own order. "…" lights the first action of the next pair and goes
   round to the first, as today. It shows only when the thing has more actions than the bar shows.
 - **A touch button is 88 to 120 px wide.** Longer words wrap onto two lines, and past that end in "…". Its
-  full words stay its name for a screen reader. With one line it is 48 px tall. With two it is as tall as its
-  two lines and its padding at the text size on: about 60 px at the first size (17 px letters, 22 px lines),
-  and more at Bigger text.
+  full words stay its name for a screen reader. It gains no padding above or below: today's button has none
+  and is at least 48 px tall, and two 22 px lines at the first text size are 44 px, so they fit in 48. At
+  Bigger text two lines are taller than 48 px, and the button is as tall as they are.
+- **The measuring button.** The height of a two-line button is read from the page, not worked out. A part of
+  its own, `.act-measure`, is on the page whenever the on-screen controls show and the controls file has a
+  `use` action. It stands outside the block that draws the bar, which is on the page only while a thing is in
+  reach, so it is there with nothing in reach too. It is a touch action button like any other, 120 px wide,
+  holding two sample words forced onto two lines in the player's letters and text size. It is off the screen,
+  `visibility: hidden`, `aria-hidden` and `tabindex="-1"`, so nobody sees, hears or reaches it. `uncovered-view`
+  reads its height by a query, as `fit` already reads `.replay-bar`, and so does the bar itself.
 - **The row is found once and does not move.** `barPlace` is asked for the fullest bar, two buttons of 120 px
-  and "…" of 88 px, each as tall as a two-line button. That height is measured, not worked out: the bar keeps
-  one button with two lines of words off the screen, as it already keeps the buttons it does not show, and
-  reads its height at the text size and letters on. The row is a row slid left of the right-hand controls when the box is sideways, and a column above
-  them when it is upright. Where that has no room it is asked for one button and "…", and the bar then shows
-  one action at a time. Where even that has no room it keeps its corner over the controls, as today. The buttons
-  that show stand in that row from the thumb's end and on its bottom edge, so a button never changes place as
-  the thing in reach changes, and a button with two lines never leaves the row.
+  and "…" of 88 px, each as tall as the measuring button. The row is slid left of the right-hand controls when
+  the box is sideways, and is a column above them when it is upright. Where that has no room it is asked for
+  one button and "…", and the bar then shows one action at a time. Where even that has no room it keeps its
+  corner over the controls, as today. The buttons that show stand in that row from the thumb's end and on its
+  bottom edge, so a button never changes place as the thing in reach changes, and a button with two lines never
+  leaves the row.
 - **That row is what counts for the uncovered rectangle,** as two or three boxes, whether or not a thing is in
   reach. Where the bar keeps the corner over the controls it adds nothing: the controls already count.
 - **Keys and gamepads are unchanged:** the row 12 px in from the corner, every action that fits, and Next.
@@ -432,6 +443,14 @@ by `drain`.
 A temporary bar is made anew when `filming` starts and when it ends, hidden and with no value before it. So
 the seek to the first tick is not read as a change, and the replay gets its bars back as they were shown.
 
+**After a save the replay is as it was.** The film puts the viewer back with `go-to`, as today. A sign, a
+level fade and a death's darkening each carry their own tick and length, so `shown-frame`, which hears every
+line the page is handed, keeps the last of each. After the `go-to` it hands the ones still due at that tick to
+the page again, through the same `emit` the `drain(true)` path uses, and each part shows what it showed. A
+shake, a flash and a caption that were half-way are not brought back: they are reset, as below. If the save
+was started with a key or a gamepad, the focus goes back to the film camera button when it ends, since that
+button was hidden and lost it.
+
 **The clock starts clean.** `feel` keeps the moment of its last shake and flash as numbers of the display's
 clock, and a caption waits on the page's 4 s timer. Read against a clock that has just gone back to 0, a shake
 from a moment ago would be enormous and a flash brighter than full. So when a video starts and again when it
@@ -495,9 +514,9 @@ picture, in the same language.
 Two other ways were weighed and not taken. The browser's own picture of the page (an SVG image holding the
 page) needs every font written into every frame's image and is decoded on a later task for each frame. In the
 past WebKit also made a canvas unreadable once such an image was drawn on it (the review names WebKit bugs
-156176, 119492 and 180301). Whether today's Safari still does was not checked for this spec: G-4a tries it
-once and reports, and the other two reasons stand either way. The screen-capture permission records in the player's own time, asks the
-player each time, and takes whatever else is on the screen.
+156176, 119492 and 180301). Whether today's Safari still does was not checked for this spec: G-4a tries it once
+and reports, and the other two reasons stand either way. The screen-capture permission records in the player's
+own time, asks the player each time, and takes whatever else is on the screen.
 
 **Sizes.**
 
@@ -543,9 +562,11 @@ all of these hold, and "fine" otherwise:
 - the player has not pressed "My device can't turn" on this visit.
 
 **The lock.** Whenever the game goes into full screen on a touch device, by the gate below, the top bar's
-button or the shell's own, it asks `screen.orientation.lock` for the game's way. Where the browser grants it
-(Chrome on Android in full screen, and a game opened from the Home Screen), the page turns itself and no screen
-is shown. Leaving full screen unlocks. Where it is refused the rule above decides.
+button or the shell's own, it asks `screen.orientation.lock` for the game's way. In practice this is Android
+alone: Chrome there grants it in full screen, and a game installed from its manifest is held its way. The page
+then turns itself and no screen is shown. Leaving full screen unlocks. Safari on an iPhone or iPad refuses the
+lock, and is expected to pay no heed to the manifest's `orientation` either, so there the turn screen is the
+whole answer, from the Home Screen too. Wherever the lock is refused the rule above decides.
 
 **The "Turn your device" screen.** A full card over everything of the game: play, a menu, the touch editor and
 a replay alike. It shows a phone turning to the game's way, and under Less motion a still phone in that way
@@ -583,22 +604,25 @@ with an arrow. Its words are "Turn your device sideways" or "Turn your device up
 - **Where full screen is not possible** (`fullscreenEnabled` is false: Safari on iPhone, or a frame without
   leave), there is no gate and play goes on. An iPad can put a part of a page in full screen, so it gets the
   gate.
-- **The Home Screen tip is for an iPhone alone.** It shows in Safari on an iPhone, on a page that is not in a
-  frame and was not opened from the Home Screen, once on the device, and only while this device holds no save
-  for this game. Its words are in section 7, with OK. It comes last of the cards before the first screen. The
+- **The Home Screen tip is for an iPhone alone, and only for a game that requires full screen.** A game that
+  only names a way to be held shows no tip. It shows in Safari on an iPhone, on a page that is not in a frame
+  and was not opened from the Home Screen, once on the device, and only while this device holds no save for
+  this game. Its words are in section 7, with OK. It comes last of the cards before the first screen. The
   reason for "no save": a game opened from the Home Screen keeps its saves apart from Safari's, so a player
   with a save would seem to lose it. The words say the game starts fresh there.
-- **From the Home Screen** a game is full screen and held its way only if its page says so: two tags in
-  `index.html` and a `manifest.webmanifest` with `"display": "fullscreen"` and the game's `orientation`. Only
-  a game that sets `orientations` or `fullscreen` has them. The starter sets neither and is not changed, so a
-  game that asks for nothing opens from the Home Screen as it does today. `automata check` names a game that
-  sets either field and whose page has neither, with the file and the lines to add.
+- **From the Home Screen** a game is full screen, and on Android held its way, only if its page says so: two
+  tags in `index.html` and a `manifest.webmanifest` with `"display": "fullscreen"` and the game's
+  `orientation`. Only a game that sets `orientations` or `fullscreen` has them. The starter sets neither and is
+  not changed, so a game that asks for nothing opens from the Home Screen as it does today. `automata check`
+  names a game that sets either field and whose page has neither, with the file and the lines to add. It also
+  names a game that sets neither field and still has them, left behind when the fields were dropped, with the
+  lines to take out, and one whose manifest names another way than `automata.json` does.
 - **The top bar's Full screen button** is unchanged and reads "Leave full screen" while in it. Pressing it
   leaves, and the card above shows.
 
 **The order before the first screen**, one at a time and each only when needed, so none can show in play:
-"Click to try" or the gate (one press); the safe start's card (`setup.safe.step`, which is first today); the turn screen; the language; the flashing-lights warning; "may run
-slowly"; the Home Screen tip.
+"Click to try" or the gate (one press); the safe start's card (`setup.safe.step`, which is first today); the
+turn screen; the language; the flashing-lights warning; "may run slowly"; the Home Screen tip.
 
 **Where it meets the rest.**
 
@@ -672,7 +696,7 @@ and a new folder with a Svelte file that uses utilities is added to the `@source
 | `shell/fit` | 68 of 100 | the call into `uncovered-view` (about 12) | stays |
 | `shell/uncovered-view` (new) | none | `uncoveredBox`, what counts, the band, the watching | budget 150, about 120, right under `fit` and above `hint-place` |
 | `shell/hint-place` | 181 of 200 | the cap, the fixed row, `barRoom` (about 15) | stays, about 196. Counted first. If it would pass, `barRoom` lives in `uncovered-view` |
-| `shell/hints` | 238 of 250 | the button's width and wrap (about 6) | stays |
+| `shell/hints` | 238 of 250 | the button's width and wrap (about 6), the measuring button (about 5) | about 249. Counted first. If it would pass, the measuring button is a part of its own, `hint-probe` (budget 30), which `hints` mounts |
 | `shell/hud` | 187 of 200 | the `words` chip's mount, the `role`, the call out from `spaceSlots` (about 10) | stays. Its logic is `hud-words` |
 | `shell/hud-words` (new) | none | the message, its gaps, the two-line wrap, the icon's label, the reading aloud | budget 80, about 60, right under `hud` |
 | `shell/hud-count` | 52 of 100 | the flag's path (2) | stays |
@@ -824,9 +848,10 @@ Each is a named test, a measured number or a picture a reviewer reads.
   fourth with the third lit, then the fifth alone, then the first two. A thing with two actions shows no "…".
 - G10. No button changes place as the thing in reach changes from one action to two to five.
 - G11. In the longest of the six languages at Bigger text 2 a button is 88 to 120 px wide and at most two lines.
-  A one-line button is 48 px tall. A two-line button is as tall as its two lines and padding, about 60 px at
-  the first text size, and the row is that tall at every text size, read from the page. No button's box leaves
-  the row. A screen reader's name for a button is its full words.
+  A button is 48 px tall where two lines fit in that, as at the first text size, and taller at Bigger text.
+  The row is as tall as the measuring button at every text size, read from the page, and no button's box
+  leaves the row. The measuring button is on the page with nothing in reach, is not in the accessibility tree,
+  takes no focus and is not seen. A screen reader's name for a button is its full words.
 - G12. At 640 by 183, where two and "…" do not fit, one and "…" show. Each matches the approved mockup.
 - G13. With keys and with a gamepad the row shows the same pictures as before.
 - G14. On touch, in a game with a `use` action, the rectangle is the same with a thing in reach and with none,
@@ -904,15 +929,17 @@ Each is a named test, a measured number or a picture a reviewer reads.
   in English. The state hash at the end is the same.
 - G39. While a video is made a screen reader's live regions say nothing from the HUD, a sign or a caption,
   `access.say` is not called through, and no sound, tone or rumble plays. The saving bar and Stop are read as
-  today. When it ends the replay's temporary bars are as they were shown.
+  today. When it ends the replay's temporary bars are as they were shown, and so is its moment: a save started
+  and stopped while a sign and a death's darkening show leaves both showing, for the ticks they have left. A
+  save started with Enter on the film camera ends with the focus on that button.
 - G40. A notice that is up is in a picture. Put up while a video is made, it is in none of its frames.
 - G41. Sizes. A game that is not pixel art: Game only is the canvas's size, as today, and Whole screen is the
   frame at the canvas's density. A 320 by 180 pixel-art game with `"grows": "none"` is put in a box the test
   pins so that the replay shows it at 4 times, which the test reads from `view().scale` first (a 1280 by 720
   box shows it at 3, since the bar takes a row). Game only then saves a 1280 by 720 picture and a 1280 by 720
   video with sharp pixels, and in Whole screen its chips are the size they are on the screen against the
-  picture. In a box pinned to show it at 12 times, both are 1920 by 1080. A video's width and height are even. The game's box made smaller
-  while a video is made stops the save, and nothing is saved.
+  picture. In a box pinned to show it at 12 times, both are 1920 by 1080. A video's width and height are even.
+  The game's box made smaller while a video is made stops the save, and nothing is saved.
 - G42. The switch is Whole screen at first and is kept after the page is loaded again. It is reached and
   changed by touch, keys and a gamepad, and named for a screen reader. It matches the approved mockup in
   English and Spanish at 640 by 183.
@@ -928,7 +955,11 @@ Each is a named test, a measured number or a picture a reviewer reads.
 - G46. In a box under 600 px wide with a chip in the top-middle slot, a video's frame and a picture of the
   same tick have the same chip boxes, and `view().uncovered` is the same before, during and after the save.
   In a replay the band covers the cross, the two save buttons and the switch, also while a video is made. The
-  "Picture saved" sign is in no file.
+  "Picture saved" sign is in no file. The search area does not change when the saving bar takes the replay
+  bar's place. This changes a test on purpose: `save-replay.spec.ts` asserts today that `.film-buttons` and
+  the cross are gone from the page while a video is made. It now asserts that they are hidden: not seen, with
+  no focus and not in the accessibility tree. The comment above the cross in `Hud.svelte` ("Put away while a
+  video of the replay is made") is brought up to date.
 
 **The ways a game is held, and full screen (G-5a, G-5b, G-5c)**
 
@@ -936,8 +967,9 @@ Each is a named test, a measured number or a picture a reviewer reads.
   names each with its file, line and fix. With both left out every game in the three repositories loads and
   plays as before.
 - G48. `automata check` names a game that requires full screen or names a way, and whose page has no Home
-  Screen tags, with the file and the lines to add. The starter, which sets neither, has no such tags, passes,
-  and opens from the Home Screen as before.
+  Screen tags, with the file and the lines to add. It names a game that sets neither and still has them, and
+  one whose manifest names another way. The starter, which sets neither, has no such tags, passes, and opens
+  from the Home Screen as before.
 - G49. `turnOf` unit tests: a landscape game on a touch device held upright answers "turn it". It answers
   "fine" with a mouse, in a frame that is not full screen, while the lock holds, held the right way, for a
   game that names `both`, and after "My device can't turn" was pressed.
@@ -961,9 +993,10 @@ Each is a named test, a measured number or a picture a reviewer reads.
 - G55. Leaving full screen by Escape and by the top bar's button stops the state's tick and shows "Back to full
   screen". Its press goes back in and play goes on. Over a menu, the menu is where it was. Both match the
   approved mockup.
-- G56. Where full screen is not possible there is no gate and play starts. In Safari on an iPhone with no save
-  for the game the tip shows once. It does not show on the second visit, with a save on the device, from the
-  Home Screen, in a frame, or on an iPad, which gets the gate.
+- G56. Where full screen is not possible there is no gate and play starts. In Safari on an iPhone, for a game
+  that requires full screen and has no save on the device, the tip shows once. It does not show on the second
+  visit, with a save on the device, from the Home Screen, in a frame, for a game that only names a way, or on
+  an iPad, which gets the gate.
 - G57. A request the browser refuses, as after a gamepad's press, lets play go on, and the gate does not show
   again that visit.
 - G58. In an online round of two, one player's turn screen or back card does not stop the other's ticks. That
@@ -1018,8 +1051,9 @@ the starter with `node scripts/preview.ts build <empty-output-directory>`, serve
 touch, keys and a gamepad. A saved video is opened and watched. A reviewer also checks the `@source` lines for
 each new folder and Bigger text 2 in the 212 px box, as `REVIEW.md` asks. Some things no emulation proves, and
 they are tried in the owner's walk on real devices: a screen reader, a thumb on the axis stick, the time a
-video takes to save, the lock on an Android phone, full screen from a gamepad, and the Home Screen on an
-iPhone. Examples and Site run their own roots' checks. A check that could not run is reported as not run.
+video takes to save, the lock on an Android phone, full screen from a gamepad, and on an iPhone the Home Screen
+and the turn screen, in Safari and from the Home Screen, since no lock holds there. Examples and Site run their
+own roots' checks. A check that could not run is reported as not run.
 
 ## Boundaries
 
@@ -1075,7 +1109,8 @@ iPhone. Examples and Site run their own roots' checks. A check that could not ru
 21. **The on-screen stick keeps its ring and its place.** Only its knob and two arrowheads change.
 22. **The top bar's name is folded in.**
 23. **The replay's buttons are hidden, not removed, while a video is made.**
-24. **The action buttons' row is as tall as a two-line button** at the text size on, and is measured.
+24. **The action buttons' row is as tall as a two-line button** at the text size on, and is measured from a
+    hidden button that is always on the page. A button gains no padding above or below.
 
 Two calls were made by the coordinator under the owner's instruction of 2026-12-19 to go with the recommended
 answers. They are not owner cards.
@@ -1083,7 +1118,12 @@ answers. They are not owner cards.
 25. **The Home Screen tip shows only while the device holds no save for the game,** and its words say the game
     starts fresh there.
 26. **The Home Screen tags and `manifest.webmanifest` are only in a game that sets `orientations` or
-    `fullscreen`.** The starter has neither.
+    `fullscreen`.** The starter has neither, and `automata check` names ones left behind.
+27. **The Home Screen tip is only for a game that requires full screen.**
+28. **The lock is written as Android's alone,** and an iPhone is covered by the turn screen.
+29. **After a save the replay's sign, fade and darkening are handed to the page again,** and the focus goes
+    back to the film camera button.
+30. **The uncovered rectangle's search area comes from the stage's last fit,** not from the bar on the page.
 
 ## Risks
 
@@ -1101,8 +1141,9 @@ answers. They are not owner cards.
   videos. G37 saves twice and compares, and each new timed part in the frame is added to it.
 - **Full screen needs a press the browser counts.** Browsers differ, above all for gamepads and frames. A
   refused request never blocks play, and the owner's walk tries each device.
-- **The lock.** It is granted in few browsers and only in full screen. Everywhere else the turn screen is the
-  whole feature. A player whose device cannot turn has the button, and presses it once a visit.
+- **The lock.** It is granted on Android alone, and only in full screen or installed. Everywhere else, and on
+  every iPhone and iPad, the turn screen is the whole feature. A player whose device cannot turn has the
+  button, and presses it once a visit.
 - **Safari on iPhone** has no full screen for a page and reports how it is held in its own way. The rule falls
   back to the window's shape, and the tip is all a game can offer there.
 - **A game on the Home Screen keeps its own saves.** WebKit gives it storage apart from Safari's. So a player

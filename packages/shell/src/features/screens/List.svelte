@@ -170,5 +170,5 @@
   </button>
   {@render plain('cancel', () => host.send('back'))}
 {:else}
-  <Credits />
+  <Credits moving={!!item.scrolls && !$settings.motion} />
 {/if}

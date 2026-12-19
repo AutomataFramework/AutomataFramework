@@ -44,6 +44,7 @@ export type NavigationOptions = {
   pauseWhenAway?: boolean
   /** The replay's viewer, which `watch-replay` opens over the screen that asked. */
   viewer: Viewer
+  motion(): 0 | 1 | 2
   /** How fast game time runs now (`speedOf`). */
   speed(): number
 }

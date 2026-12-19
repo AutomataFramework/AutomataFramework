@@ -347,5 +347,10 @@
   "onlineCannotKeep": "全員の状態を同期できなかったため、対戦が終了しました。",
   "onlineTooFew": "人数が足りなくなったため、対戦が終了しました。",
   "onlineLeft": "{player}が部屋を出ました。",
-  "roomOpen": "空き"
+  "roomOpen": "空き",
+  "deaths": "死亡回数：{count}",
+  "resumeIn": "再開まであと{count}秒",
+  "creditsFaster": "長押しで早送り",
+  "sign": "看板",
+  "checkpointReached": "チェックポイントに到達しました"
 }

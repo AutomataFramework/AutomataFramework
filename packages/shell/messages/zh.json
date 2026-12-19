@@ -347,5 +347,10 @@
   "onlineCannotKeep": "无法同步所有玩家的游戏状态，比赛已结束。",
   "onlineTooFew": "剩余玩家人数不足，比赛已结束。",
   "onlineLeft": "{player}离开了房间。",
-  "roomOpen": "空位"
+  "roomOpen": "空位",
+  "deaths": "死亡次数：{count}",
+  "resumeIn": "{count}秒后继续",
+  "creditsFaster": "按住加速",
+  "sign": "路牌",
+  "checkpointReached": "已到达检查点"
 }

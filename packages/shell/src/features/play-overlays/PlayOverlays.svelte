@@ -1,15 +1,65 @@
 <script lang="ts">
-  import { getContext, type ComponentProps } from 'svelte'
+  import { getContext, onMount, type ComponentProps } from 'svelte'
+  import type { Feedback } from '@automataframework/core'
   import Feel from '../feel/Feel.svelte'
   import Captions from '../access/Captions.svelte'
   import FrameCounter from '../frame-counter/FrameCounter.svelte'
-  import type { Host } from '../host/host.ts'
+  import type { Host, View } from '../host/host.ts'
+  import LevelFade from '../level-fade/LevelFade.svelte'
+  import Signpost from '../signpost/Signpost.svelte'
+  import ResumeCount from '../resume-count/ResumeCount.svelte'
 
-  let { stats, playing }: ComponentProps<typeof FrameCounter> & { playing: boolean } = $props()
+  let { stats, view }: ComponentProps<typeof FrameCounter> & { view: View } = $props()
   const host = getContext<Host>('host')
-  const { settings } = host
+  const { settings, t, events, drawnTick, counting } = host
+  let fade = $state<Extract<Feedback, { type: 'fade' }>>()
+  let sign = $state<Extract<Feedback, { type: 'sign' }>>()
+  const visible = $derived(view.kind === 'play' || view.kind === 'replay' || (view.kind === 'screen' && view.paused))
+  function clear() {
+    fade = undefined
+    sign = undefined
+  }
+  function receive(lines: Feedback[]) {
+    if (!visible) return
+    for (const line of lines) {
+      if (line.type === 'fade') fade = line
+      if (line.type === 'sign') sign = line
+    }
+  }
+  onMount(() => {
+    const stopRound = host.round.listen(clear)
+    events.on('win', clear)
+    events.on('lose', clear)
+    events.on('feedback', receive)
+    // Discard a finished line or a line left behind by a rewind, even while the menu hides it.
+    const stop = drawnTick.listen((tick) => {
+      if (fade && (tick < fade.at || tick >= fade.at + fade.out + fade.hold + fade.in)) fade = undefined
+      if (sign && (tick < sign.at || tick >= sign.at + sign.ticks)) sign = undefined
+    })
+    return () => {
+      stop()
+      stopRound()
+      events.off('win', clear)
+      events.off('lose', clear)
+      events.off('feedback', receive)
+    }
+  })
 </script>
 
-<Feel events={host.events} picture={host.picture} settings={$settings} hints={host.hints} {playing} />
+<Feel
+  events={host.events}
+  picture={host.picture}
+  settings={$settings}
+  hints={host.hints}
+  playing={view.kind === 'play' || view.kind === 'replay'}
+/>
+{#if visible && fade}<LevelFade {fade} tick={$drawnTick} motion={$settings.motion} />{/if}
+<Signpost
+  box={host.signBox}
+  corner={host.look.corners.card}
+  label={$t('sign')}
+  words={visible && sign ? $t(sign.words) : ''}
+/>
 {#if $settings.frameCounter}<FrameCounter {stats} />{/if}
 <Captions captions={host.access.captions} />
+<ResumeCount count={view.kind === 'play' ? $counting : null} />

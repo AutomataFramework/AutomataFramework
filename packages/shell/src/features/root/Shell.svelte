@@ -254,6 +254,7 @@
       return
     }
     if (command === 'press') {
+      if (root?.querySelector('.credits-roll')) return
       if (focusable().includes(active as HTMLElement)) (active as HTMLElement).click()
       else moveFocus(1)
       return
@@ -344,6 +345,6 @@
     {/if}
     <SavingSign overScreen={$view.kind !== 'play'} underPause={$view.kind === 'play' && $touchShown} />
     <Popups parts={host.parts} {t} look={host.look} />
-    <PlayOverlays {stats} playing={$view.kind === 'play' || $view.kind === 'replay'} />
+    <PlayOverlays {stats} view={$view} />
   </div>
 </div>

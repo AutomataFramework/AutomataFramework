@@ -112,8 +112,14 @@ export function roomSession<GameState>(
       if (current) network.set(undefined)
       return
     }
-    if (current?.word !== word || current.inputs?.['place'] !== play.waitingFor)
-      network.set({ word, id: 0, busy: word !== 'onlineTogether', inputs: { place: play.waitingFor } })
+    const place = word === 'onlineWaitingFor' ? play.waitingFor : undefined
+    if (current?.word !== word || current.inputs?.['place'] !== place)
+      network.set({
+        word,
+        id: 0,
+        busy: word !== 'onlineTogether',
+        ...(place === undefined ? {} : { inputs: { place } }),
+      })
   }
   return {
     play,

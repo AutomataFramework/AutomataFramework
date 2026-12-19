@@ -475,6 +475,8 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Join by code, ready up, recover a split, reconnect and replay in Node | `packages/shell/tests/journeys/online.spec.ts` | "O11 and O15 · two browsers share a room and replay a confirmed match" |
 | Measure the worst full rollback step on the computer | `packages/shell/tests/journeys/online.spec.ts` | "O7 · full twelve-tick correction" |
 | Type, point or use a gamepad to enter a room code | `packages/shell/tests/journeys/online.spec.ts` | "O3 · one grid accepts a pad, arrow keys, pointer and typing" |
+| The online controls strip switches between touch and keyboard hints | `packages/shell/tests/journeys/online.spec.ts` | "O4 · the online controls strip follows touch and keys in play" |
+| A local disconnect clears the waiting player's mark | `packages/shell/tests/journeys/online.spec.ts` | "O12 · losing your connection replaces the wait for Player 2 without a player mark" |
 | Read all sixteen notices on a small phone and all nine dialogs in landscape at Bigger text | `packages/shell/tests/journeys/online.spec.ts` | "O12 · every notice fits at Bigger text in its longest language" |
 | Show the rate limit after five incorrect room codes | `packages/shell/tests/journeys/online.spec.ts` | "O12 · the sixth wrong code is refused" |
 | Play without installing room packages | `packages/shell/tests/journeys/online.spec.ts` | "O13 · single and local games never load room transports" |

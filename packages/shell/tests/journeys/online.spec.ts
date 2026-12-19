@@ -3,7 +3,7 @@ import { startRoomServer } from '../../../rooms/src/index.ts'
 import { test, expect, open, players, screenIs, frames, padPress, padStandIn } from '../lib/fixture.ts'
 import { localGame } from '../lib/local-game.ts'
 import { keep, send, settled } from '../lib/notice-page.ts'
-import { board, hintsFit, picture } from '../lib/online-boards.ts'
+import { board, disconnect, hintsFit, picture } from '../lib/online-boards.ts'
 import { closeSix, six, shellWords } from '../lib/six-languages.ts'
 import { replayRecording } from '../lib/local-replay.ts'
 
@@ -258,6 +258,35 @@ test('O13 · single and local games never load room transports', async ({ page, 
     expect(requests.filter((url) => /colyseus|same-browser/i.test(url))).toEqual([])
   } finally {
     await copy.close()
+  }
+})
+
+test('O12 · losing your connection replaces the wait for Player 2 without a player mark', async ({ page }) => {
+  const game = await localGame(page, 2, 'en', 2, 'http://127.0.0.1')
+  try {
+    await board(page, 'onlineWaitingFor')
+    await expect(notice(page, 'onlineWaitingFor').locator('.lbl .mark')).toHaveText('Player 2')
+    await disconnect(page)
+    await expect(notice(page, 'onlineYouLostLine')).toBeVisible()
+    await expect(page.locator('.popup[data-notice="onlineYouLostLine"] .lbl .mark')).toHaveCount(0)
+  } finally {
+    await game.close()
+  }
+})
+
+test('O4 · the online controls strip follows touch and keys in play', async ({ page }, info) => {
+  if (info.project.name !== 'small-phone') return
+  const game = await localGame(page, 2, 'en', 2, 'http://127.0.0.1')
+  try {
+    await board(page, 'onlineWaitingFor')
+    const device = page.locator('.automata-controls-banner .slide[aria-current=true] .name')
+    await expect(device).toContainText('Keys 1')
+    await page.touchscreen.tap(10, 132)
+    await expect(device).toContainText('Touch')
+    await page.keyboard.press('ArrowRight')
+    await expect(device).toContainText('Keys 1')
+  } finally {
+    await game.close()
   }
 })
 

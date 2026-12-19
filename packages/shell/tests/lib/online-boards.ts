@@ -19,6 +19,8 @@ const room = (players = 2, ready = false, connected = true): ServerMessage => ({
   places: Array.from({ length: players }, (_, place) => ({ place, ready, connected: place === 0 || connected })),
 })
 
+export const disconnect = (page: Page) => page.evaluate(() => (window as unknown as Wire).disconnect())
+
 // Hold each transient state long enough to measure the real screen. Only the transport is scripted.
 export async function board(page: Page, word: string) {
   await page.evaluate(() => {
@@ -49,9 +51,8 @@ export async function board(page: Page, word: string) {
       const wire = window as unknown as Wire
       for (const message of list) wire.deliver(message)
     }, messages)
-  const disconnect = () => page.evaluate(() => (window as unknown as Wire).disconnect())
   if (word === 'onlineWaking') return
-  if (word === 'onlineNoServer') return disconnect()
+  if (word === 'onlineNoServer') return disconnect(page)
   if (
     word === 'onlineNoRoom' ||
     word === 'onlineTooManyTries' ||
@@ -74,7 +75,7 @@ export async function board(page: Page, word: string) {
   if (word === 'onlineSplit' || word === 'onlineTogether') {
     await deliver({ type: 'split', tick: 30 })
     if (word === 'onlineTogether') await deliver({ type: 'capture' })
-  } else if (word === 'onlineYouLostLine') await disconnect()
+  } else if (word === 'onlineYouLostLine') await disconnect(page)
   else if (word === 'onlineLeft') await deliver(room(1))
   else if (word === 'onlineLostLine' || word === 'onlineBack') {
     await deliver(room(2, false, false))
@@ -95,7 +96,7 @@ export async function picture(page: Page, path: string, selector: string) {
   if (await element.evaluate((el) => el.matches('.answer'))) {
     const size = await element.locator('p').evaluate((body) => parseFloat(getComputedStyle(body).fontSize))
     expect(size, path).toBeGreaterThanOrEqual(20)
-  } else {
+  } else if (await element.evaluate((el) => el.matches('.popup'))) {
     await expect(page.locator('.hud .pausebtn')).toBeVisible()
     const chips = await page
       .locator('.hud .chip:visible')

@@ -22,7 +22,8 @@
   const pending = host.local?.pending,
     board = host.local?.board
   const player = $derived($board ? $pending?.index : $selected)
-  const active = $derived($board ? $pending?.seat : player === undefined ? null : $playing?.[player])
+  const seat = $derived($board ? $pending?.seat : player === undefined ? null : $playing?.[player])
+  const active = $derived<typeof seat>(seat && !$board && $device === 'touch' && host.online?.play.state ? {} : seat)
   const colours = $derived(host.lookAt($settings.palette).colours)
   const key = $derived(active?.keys === undefined ? undefined : host.local?.joinKeys()[active.keys])
   let before = $state(false),

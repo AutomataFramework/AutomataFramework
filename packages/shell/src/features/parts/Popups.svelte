@@ -105,7 +105,7 @@
       <span class="lbl {ui.popupLabel}" style:margin-left={popup.player !== undefined ? '-.32em' : undefined}>
         {#if popup.inputs?.['place'] !== undefined}
           {@const [before, after] = $t(popup.word, { player: '\0' }).split('\0')}
-          {before}{@render chip(Number(popup.inputs['place']))}{after}
+          {before}{#if after !== undefined}{@render chip(Number(popup.inputs['place']))}{after}{/if}
         {:else}
           {$t(popup.word, popup.inputs)}
         {/if}

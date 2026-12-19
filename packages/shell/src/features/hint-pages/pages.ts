@@ -9,11 +9,12 @@ export function pages(line: HTMLElement, changed: (before: boolean, after: boole
   function measure() {
     const hints = Array.from(line.children) as HTMLElement[]
     const gap = parseFloat(getComputedStyle(line).columnGap) || 0
+    const available = Math.floor(line.getBoundingClientRect().width)
     let width = 0
     next = start
     for (const [index, hint] of hints.entries()) {
       const end = width + hint.getBoundingClientRect().width
-      const visible = index === next && (index === start || Math.ceil(end) <= line.clientWidth)
+      const visible = index === next && (index === start || Math.ceil(end) <= available)
       hint.style.position = visible ? '' : 'absolute'
       hint.style.visibility = visible ? '' : 'hidden'
       if (visible) {

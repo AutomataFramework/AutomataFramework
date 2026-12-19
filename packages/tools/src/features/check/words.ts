@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { type Manifest, type PlacesFile, type Problem, type RulesFile, parseJson } from '@automataframework/core'
+import { inventoryWords } from './inventory.ts'
 import { findShell } from './shell.ts'
 
 /** A content file's text and its checked value, by its path under `public/`. */
@@ -64,6 +65,8 @@ const fileOf = (area: string, language: string): string =>
 export function wordProblems(cwd: string, manifest: Manifest, files: Loaded[]): Problem[] {
   const named = files.filter((f) => wordKinds.has(f.kind))
   for (const file of files) {
+    const labels = [...inventoryWords(file)].map((words) => ({ words }))
+    if (labels.length) named.push({ ...file, value: labels })
     if (file.kind !== 'rules') continue
     for (const rule of (file.value as RulesFile).rules)
       for (const action of rule.then)

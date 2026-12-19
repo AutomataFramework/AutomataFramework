@@ -1,3 +1,4 @@
+import { context } from '../context/context.ts'
 import { type Game, type Inputs, type Start, type State, newState } from '../game/game.ts'
 import { startingPlayers } from '../game/players.ts'
 import { step } from '../game/tick.ts'
@@ -102,9 +103,16 @@ export function replayPlay<GameState>(
   if (file.here !== undefined) begun.here = file.here
   if (file.episode !== undefined) begun.episode = file.episode
   if (file.carried !== undefined) begun.carried = structuredClone(file.carried)
-  const begunState = newState(game, begun)
-  if (!upgraded.ok) return { state: begunState, hash: '', same: false }
-  const state = playRuns(game, begunState, file.runs)
-  const hash = hashState(state)
-  return { state, hash, same: hash === file.end.hash && state.tick === file.end.tick }
+  const own = context()
+  const wasReplaying = own.replaying
+  own.replaying = true
+  try {
+    const begunState = newState(game, begun)
+    if (!upgraded.ok) return { state: begunState, hash: '', same: false }
+    const state = playRuns(game, begunState, file.runs)
+    const hash = hashState(state)
+    return { state, hash, same: hash === file.end.hash && state.tick === file.end.tick }
+  } finally {
+    if (!wasReplaying) delete own.replaying
+  }
 }

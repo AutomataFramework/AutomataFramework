@@ -7,10 +7,11 @@ import {
   nearestFrameworkAction,
   parseJson,
 } from '@automataframework/core'
+import { checkInventoryAction } from './inventory.ts'
 import type { Loaded } from './words.ts'
 
 /** The loader has checked each file. Rule ids also share one saved history across files. */
-export function ruleProblems(files: Loaded[]): Problem[] {
+export function ruleProblems(files: Loaded[], warn: (message: string) => void): Problem[] {
   const first = new Map<string, string>()
   const problems: Problem[] = []
   for (const file of files) {
@@ -28,6 +29,15 @@ export function ruleProblems(files: Loaded[]): Problem[] {
         })
       else first.set(rule.id, file.path)
       for (const [position, action] of rule.then.entries()) {
+        if (
+          (action.type === 'setFlag' || action.type === 'setQuality' || action.type === 'addQuality') &&
+          /^(equip|stat|skill|shop)\./.test(action.name)
+        ) {
+          const line = parsed.lineOf(['rules', index, 'then', position, 'name'])
+          warn(
+            `${file.path}, line ${line}: The framework also writes "${action.name}". Use another name for an unrelated fact.`,
+          )
+        }
         if (action.type !== 'custom') continue
         const report = (path: string[], message: string, fix: string): void => {
           const line = parsed.lineOf(['rules', index, 'then', position, ...path])
@@ -73,7 +83,7 @@ function checkAction(
         const expected =
           field === 'closed'
             ? 'true or false'
-            : field === 'ticks' || field === 'amount'
+            : field === 'ticks' || field === 'amount' || field === 'count'
               ? 'a whole number of 1 or more'
               : 'nonempty text'
         const message =
@@ -83,6 +93,7 @@ function checkAction(
     }
     return
   }
+  checkInventoryAction(name, checked.data, files, report)
   if (name === 'levels.change' && 'to' in checked.data) {
     const { to, arrive } = checked.data
     const room = files.find((one) => one.kind === 'places' && (one.value as { id: string }).id === to)

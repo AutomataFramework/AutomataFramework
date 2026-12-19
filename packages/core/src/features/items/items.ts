@@ -1,30 +1,60 @@
 import { clamp } from '../maths/numbers.ts'
 import { z } from 'zod'
-import { type RuleMemory, addItem, removeItem, itemCountOf } from '../rules/memory.ts'
+import { fileIssues, iconIssues, requireValid } from '../../lib/file-issues.ts'
+import type { RuleManager } from '../rules/manager.ts'
+import { frameworkActionParams } from '../rules/parameters.ts'
+import { type RuleMemory, addItem, removeItem, itemCountOf, addQuality, flagOf, setFlag } from '../rules/memory.ts'
 
 const identifier = z.string().min(1)
 const labels = z.array(z.strictObject({ id: identifier, label: identifier }))
-export const itemsSchema = z.strictObject({
-  format: z.literal(1),
-  id: identifier,
-  kind: z.literal('items'),
-  kinds: labels,
-  slots: labels.optional(),
-  stats: labels.optional(),
-  items: z.array(
-    z.strictObject({
-      id: identifier,
-      name: identifier,
-      icon: identifier,
-      kind: identifier,
-      stack: z.int().positive(),
-      says: identifier.optional(),
-      slot: identifier.optional(),
-      stats: z.record(identifier, z.number()).optional(),
-      use: z.strictObject({ spends: z.boolean().optional() }).optional(),
-    }),
-  ),
-})
+export const itemsSchema = z
+  .strictObject({
+    format: z.literal(1),
+    id: identifier,
+    kind: z.literal('items'),
+    kinds: labels,
+    slots: labels.optional(),
+    stats: labels.optional(),
+    items: z.array(
+      z.strictObject({
+        id: identifier,
+        name: identifier,
+        icon: identifier,
+        kind: identifier,
+        stack: z.int().min(1),
+        says: identifier.optional(),
+        slot: identifier.optional(),
+        stats: z.record(identifier, z.int()).optional(),
+        use: z.strictObject({ spends: z.boolean().optional() }).optional(),
+      }),
+    ),
+  })
+  .superRefine((file, check) => {
+    const issue = (path: (string | number)[], message: string, fix: string) =>
+      check.addIssue({ code: 'custom', path, message, params: { fix } })
+    function ids(field: 'kinds' | 'slots' | 'stats' | 'items') {
+      const seen = new Set<string>()
+      for (const [index, { id }] of (file[field] ?? []).entries()) {
+        if (seen.has(id))
+          issue([field, index, 'id'], `repeats the id "${id}"`, `Give each entry in "${field}" its own id.`)
+        seen.add(id)
+      }
+      return seen
+    }
+    ids('items')
+    const kinds = ids('kinds')
+    const slots = ids('slots')
+    const stats = ids('stats')
+    for (const [index, item] of file.items.entries()) {
+      if (!kinds.has(item.kind))
+        issue(['items', index, 'kind'], `names an unknown kind "${item.kind}"`, 'Use an id from "kinds".')
+      if (item.slot && !slots.has(item.slot))
+        issue(['items', index, 'slot'], `names an unknown slot "${item.slot}"`, 'Use an id from "slots".')
+      for (const stat of Object.keys(item.stats ?? {}))
+        if (!stats.has(stat))
+          issue(['items', index, 'stats', stat], `names an unknown stat "${stat}"`, 'Use an id from "stats".')
+    }
+  })
 export type ItemsFile = z.infer<typeof itemsSchema>
 export type Item = ItemsFile['items'][number]
 export const itemOf = (file: ItemsFile, id: string): Item | undefined => file.items.find((item) => item.id === id)
@@ -38,7 +68,106 @@ export function giveItem(file: ItemsFile, memory: RuleMemory, id: string, count 
 }
 
 export function takeItem(file: ItemsFile, memory: RuleMemory, id: string, count = 1): boolean {
-  if (!itemOf(file, id) || !Number.isSafeInteger(count) || count <= 0 || itemCountOf(memory, id) < count) return false
+  const item = itemOf(file, id)
+  if (!item || !Number.isSafeInteger(count) || count <= 0 || itemCountOf(memory, id) < count) return false
+  if (item.slot && itemCountOf(memory, id) === count && equippedIn(file, memory, item.slot) === item)
+    unequip(file, memory, item.slot)
   removeItem(memory, id, count)
   return true
+}
+
+export function itemsProblems(file: ItemsFile, images?: ReadonlySet<string>) {
+  const problems = fileIssues(itemsSchema, file)
+  if (images) problems.push(...iconIssues('items', file.items, images))
+  return problems
+}
+
+export function heldItems(file: ItemsFile, memory: RuleMemory, kind?: string): { item: Item; count: number }[] {
+  return file.items.flatMap((item) => {
+    const count = itemCountOf(memory, item.id)
+    return count && (kind === undefined || kind === item.kind) ? [{ item, count }] : []
+  })
+}
+
+export function equippedIn(file: ItemsFile, memory: RuleMemory, slot: string): Item | undefined {
+  return file.items.find((item) => item.slot === slot && flagOf(memory, `equip.${slot}.${item.id}`))
+}
+
+function changes(before?: Item, after?: Item): Record<string, number> {
+  const delta = new Map<string, number>(Object.entries(after?.stats ?? {}))
+  for (const [stat, value] of Object.entries(before?.stats ?? {})) delta.set(stat, (delta.get(stat) ?? 0) - value)
+  return Object.fromEntries([...delta].filter(([, value]) => value !== 0))
+}
+
+export function equipChange(file: ItemsFile, memory: RuleMemory, id: string): Record<string, number> {
+  const item = itemOf(file, id)
+  return item?.slot ? changes(equippedIn(file, memory, item.slot), item) : {}
+}
+
+function wear(memory: RuleMemory, before?: Item, after?: Item): void {
+  if (before === after) return
+  if (before) setFlag(memory, `equip.${before.slot}.${before.id}`, false)
+  if (after) setFlag(memory, `equip.${after.slot}.${after.id}`, true)
+  for (const [stat, value] of Object.entries(changes(before, after))) addQuality(memory, `stat.${stat}`, value)
+}
+
+export function equip(file: ItemsFile, memory: RuleMemory, id: string): boolean {
+  const item = itemOf(file, id)
+  if (!item?.slot || !itemCountOf(memory, id)) return false
+  wear(memory, equippedIn(file, memory, item.slot), item)
+  return true
+}
+
+export function unequip(file: ItemsFile, memory: RuleMemory, slot: string): boolean {
+  const item = equippedIn(file, memory, slot)
+  if (!item) return false
+  wear(memory, item)
+  return true
+}
+
+export function useItem(file: ItemsFile, memory: RuleMemory, id: string): 'equipped' | 'used' | 'nothing' {
+  const item = itemOf(file, id)
+  if (!item || !itemCountOf(memory, id)) return 'nothing'
+  if (item.slot) return equip(file, memory, id) ? 'equipped' : 'nothing'
+  if (!item.use) return 'nothing'
+  if (item.use.spends) takeItem(file, memory, id)
+  return 'used'
+}
+
+export function registerItemActions<Subject>(manager: RuleManager<Subject>, file: ItemsFile): void {
+  requireValid(itemsProblems(file))
+  for (const item of file.items) if (item.use) manager.registerTrigger(`item.${item.id}`)
+  const player = { player: true } as const
+  for (const name of ['items.give', 'items.take', 'items.drop'] as const) {
+    const change = name === 'items.give' ? giveItem : takeItem
+    manager.registerAction(
+      name,
+      ({ memory }, params) => change(file, memory, params['id'] as string, params['count'] as number | undefined),
+      frameworkActionParams[name],
+      name === 'items.drop' ? player : undefined,
+    )
+  }
+  manager.registerAction(
+    'items.use',
+    (event, params) => {
+      const id = params['id'] as string
+      if (useItem(file, event.memory, id) === 'used') manager.fire(event.memory, `item.${id}`, event)
+    },
+    frameworkActionParams['items.use'],
+    player,
+  )
+  for (const prefix of ['items', 'equipment'] as const) {
+    manager.registerAction(
+      `${prefix}.equip`,
+      ({ memory }, params) => equip(file, memory, params['id'] as string),
+      frameworkActionParams[`${prefix}.equip`],
+      player,
+    )
+    manager.registerAction(
+      `${prefix}.unequip`,
+      ({ memory }, params) => unequip(file, memory, params['slot'] as string),
+      frameworkActionParams[`${prefix}.unequip`],
+      player,
+    )
+  }
 }

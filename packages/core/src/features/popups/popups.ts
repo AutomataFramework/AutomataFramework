@@ -37,7 +37,7 @@ export function notice(
     const item: Popup = { word, count }
     if (player !== undefined) item.player = player
     if (icon !== undefined) item.icon = icon
-    if (fills) item.fills = fills
+    if (fills) item.fills = { ...fills }
     queue.push(item)
   }
 }

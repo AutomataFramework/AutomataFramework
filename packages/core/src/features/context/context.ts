@@ -31,6 +31,7 @@ export type Context = {
   /** Held commands awaiting recording, then the prefixes to skip on that one input. */
   pending: Map<number, Command[]>
   recorded?: { inputs: Inputs; counts: number[] }
+  replaying?: true
   joined?: readonly number[]
   left?: readonly number[]
   /** Each player's presses, for `takePress`. Not part of the state: a new game and a load start them empty. */

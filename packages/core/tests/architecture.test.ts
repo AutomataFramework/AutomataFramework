@@ -27,6 +27,8 @@ const layers = [
   'levels',
   'goals',
   'items',
+  'skills',
+  'trade',
   'paths-schema',
   'paths',
   'brains',

@@ -1,4 +1,6 @@
 import type { Context } from './features/context/context.ts'
+import { skillsSchema } from './features/skills/skills.ts'
+import { shopSchema, recipesSchema } from './features/trade/schema.ts'
 import { itemsSchema } from './features/items/items.ts'
 import { type Content, type LoadOptions, type Read, loadGame as loadWith } from './features/content/load.ts'
 import { episodesSchema } from './features/episodes/episodes.ts'
@@ -10,7 +12,35 @@ import { goalsSchema } from './features/goals/schema.ts'
 import { rulesSchema } from './features/rules/schema.ts'
 import type { Result } from './lib/result.ts'
 
-export { itemOf, giveItem, takeItem, itemsSchema } from './features/items/items.ts'
+export { skillsSchema, shopSchema, recipesSchema }
+export {
+  skillsProblems,
+  skillsProblems as skillProblems,
+  skillStatus,
+  unlockSkill,
+  unlockSkill as unlock,
+  registerSkillActions,
+} from './features/skills/skills.ts'
+export type { SkillsFile, SkillStatus } from './features/skills/skills.ts'
+export { tradeProblems } from './features/trade/schema.ts'
+export type { ShopFile, RecipesFile } from './features/trade/schema.ts'
+export { buy, sell, craft, stockLeft, registerShopActions, registerRecipeActions } from './features/trade/trade.ts'
+export type { Bought, Sold, Crafted } from './features/trade/trade.ts'
+export {
+  itemOf,
+  giveItem,
+  takeItem,
+  itemsSchema,
+  itemsProblems,
+  itemsProblems as itemProblems,
+  heldItems,
+  useItem,
+  equippedIn,
+  equip,
+  unequip,
+  equipChange,
+  registerItemActions,
+} from './features/items/items.ts'
 export type { Item, ItemsFile } from './features/items/items.ts'
 export { commandRunner } from './features/commands/commands.ts'
 export { runCommandsNow, withRunCommands } from './features/game/tick.ts'
@@ -127,6 +157,9 @@ export type { Content, Entry, LoadOptions, Read } from './features/content/load.
 /** Core's own kinds of content file (a plain list, kept here, above the features they belong to). */
 export const coreKinds = {
   items: itemsSchema,
+  skills: skillsSchema,
+  shop: shopSchema,
+  recipes: recipesSchema,
   controls: controlsSchema,
   episodes: episodesSchema,
   rules: rulesSchema,

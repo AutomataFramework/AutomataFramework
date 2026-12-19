@@ -9,6 +9,7 @@ import { playerWords } from '../check/player-words.ts'
 import { multiplayerProblems } from '../check/players.ts'
 import { layoutProblems } from '../check/layout.ts'
 import { walkProblems } from '../check/paths.ts'
+import { inventoryProblems } from '../check/inventory.ts'
 import { ruleProblems } from '../check/rules.ts'
 import { sectionProblems } from '../check/sections.ts'
 import { shapelessProblems } from '../check/shapes.ts'
@@ -87,7 +88,8 @@ export const check = {
         .filter((file) => file.kind === 'theme')
         .flatMap((file) => themeProblems(file.path, file.text, file.value)),
       ...(gated.manifest ? wordProblems(io.cwd, gated.manifest, files) : []),
-      ...ruleProblems(files),
+      ...(gated.manifest ? inventoryProblems(files, gated.manifest) : []),
+      ...ruleProblems(files, io.say),
       ...walkProblems(files),
       ...sectionProblems(files),
       ...playProblems(files),

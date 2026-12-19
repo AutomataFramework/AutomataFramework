@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { buzz, createContext, provide, release } from '@automataframework/core'
 import { createSettings } from '../../../src/features/settings/settings.ts'
+import { buzzPhone } from '../../../src/features/rumble/phone.ts'
 import { connectSound } from '../../../src/features/sound/sound.ts'
 
 test('A22: the phone plays the longest buzz once and drops hidden and disabled requests', () => {
@@ -31,6 +32,8 @@ test('A22: the phone plays the longest buzz once and drops hidden and disabled r
       buzz(20)
     })
     sound.frame()
+    expect(calls).toEqual([80])
+    buzzPhone([120], { canBuzz: false, settings: { get: settings.all } })
     expect(calls).toEqual([80])
     sound.hidden(true)
     provide(own, () => buzz(100))

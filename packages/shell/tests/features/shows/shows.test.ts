@@ -56,3 +56,20 @@ test('"Tap instead of hold" shows only when an action can be tapped', () => {
   expect(shows({ type: 'list', from: 'tap' }, now({ canTap: true }))).toBe(true)
   expect(shows({ type: 'list', from: 'tap' }, now({ canTap: false }))).toBe(false)
 })
+
+test('A26: a phone alone gets Buzz, a pad with a motor also gets strength', () => {
+  const buzz: Item = { type: 'switch', id: 'buzz', label: 'buzz', setting: 'buzz', when: 'can-buzz' }
+  const slider: Item = {
+    type: 'slider',
+    id: 'rumble',
+    label: 'rumbleStrength',
+    setting: 'rumbleStrength',
+    when: 'has-pad',
+  }
+  const rows = (options: Partial<Now>) => [buzz, slider].filter((row) => shows(row, now(options)))
+  const pad = { keys: true, pad: true, touch: false }
+  expect(rows({})).toEqual([])
+  expect(rows({ canBuzz: true })).toEqual([buzz])
+  expect(rows({ has: pad })).toEqual([])
+  expect(rows({ has: { ...pad, canRumblePad: true } })).toEqual([buzz, slider])
+})

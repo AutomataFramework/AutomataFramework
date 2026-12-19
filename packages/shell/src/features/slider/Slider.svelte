@@ -1,6 +1,8 @@
 <script lang="ts">
   import { clamp } from '@automataframework/core'
   import { getContext } from 'svelte'
+  import RowNote from '../row-notes/RowNote.svelte'
+  import { rowNote } from '../shows/shows.ts'
   import { shape } from '../theme/shape.ts'
   import type { Host } from '../host/host.ts'
   import { type Item, sliderRanges } from '../formats/formats.ts'
@@ -12,7 +14,8 @@
     onchange,
   }: { item: Extract<Item, { type: 'slider' }>; value: number; onchange(value: number): void } = $props()
   const host = getContext<Host>('host')
-  const { t } = host
+  const { t, settings } = host
+  const note = $derived(rowNote(item, $settings))
   const input = $derived(`slider-${item.id}`)
   // Each slider's lowest value and step from the table (0 to 100 in fives when it has no line there).
   const range = $derived(sliderRanges[item.setting] ?? { lowest: 0, step: 5 })
@@ -21,16 +24,18 @@
 </script>
 
 <label class="item slider {ui.slider}" for={input} use:shape={{ corner: host.look.corners.button }}>
-  <span class="lbl {ui.label}">{$t(item.label)}</span>
-  <span class="out {ui.out}">{value}{range.percent ? '%' : ''}</span>
+  <span class:text-muted={note?.muted} class="lbl {ui.label}">{$t(item.label)}</span>
+  <span class:text-muted={note?.muted} class="out {ui.out}">{value}{range.percent ? '%' : ''}</span>
   <input
     id={input}
     type="range"
+    class:opacity-40={note?.dim}
     class={ui.range}
     min={lowest}
     max={highest}
     step={range.step}
     {value}
+    aria-describedby={note?.id}
     aria-label={$t(item.label)}
     style:--p="{((value - lowest) / (highest - lowest)) * 100}%"
     onpointerdown={(e) => {
@@ -42,4 +47,5 @@
     }}
     oninput={(e) => onchange(Number(e.currentTarget.value))}
   />
+  {#if note}<RowNote id={note.id} words={$t(note.word)} />{/if}
 </label>

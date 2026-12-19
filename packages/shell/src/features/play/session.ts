@@ -214,6 +214,7 @@ export function createSession<GameState>(options: {
     hasSave,
     round: rounds.generation,
     hasReplay: rounds.hasReplay,
+    changedBars: rounds.changedBars,
     replay: rounds.port,
     slow: rounds.slow,
     same: rounds.same,

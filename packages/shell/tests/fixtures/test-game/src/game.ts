@@ -54,6 +54,7 @@ type Level = { stars: [number, number][]; seconds: number }
 type TestGameState = {
   memory?: RuleMemory
   deaths?: number
+  health?: number
   score: number
   ticksLeft: number
   seconds: number
@@ -249,6 +250,7 @@ export const game: Game<TestGameState> = {
     if (rules) clearFiredRules()
     const level = content<Level>(start.episode === 'two' ? 'level-2' : 'level')
     return {
+      ...('ownEvents' in globalThis ? { health: 100 } : {}),
       ...(rules ? { memory: createRuleMemory() } : {}),
       episode: start.episode ?? 'one',
       // It starts knowing how many stars were caught in the episodes before it.
@@ -259,6 +261,11 @@ export const game: Game<TestGameState> = {
     }
   },
   update(state, inputs) {
+    const hit = globalThis as { testHealth?: number }
+    if (hit.testHealth !== undefined) {
+      state.store.setKey('health', hit.testHealth)
+      delete hit.testHealth
+    }
     recording?.runs.push([1, structuredClone(inputs)])
     if (rules && state.game.memory) {
       if (state.tick === 0) addItem(state.game.memory, 'key')

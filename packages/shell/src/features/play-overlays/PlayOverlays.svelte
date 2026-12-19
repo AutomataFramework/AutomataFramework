@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getContext, onMount, type ComponentProps } from 'svelte'
   import type { Feedback } from '@automataframework/core'
+  import Feel from '../feel/Feel.svelte'
   import Captions from '../access/Captions.svelte'
   import FrameCounter from '../frame-counter/FrameCounter.svelte'
   import type { Host, View } from '../host/host.ts'
@@ -45,6 +46,13 @@
   })
 </script>
 
+<Feel
+  events={host.events}
+  picture={host.picture}
+  settings={$settings}
+  hints={host.hints}
+  playing={view.kind === 'play' || view.kind === 'replay'}
+/>
 {#if visible && fade}<LevelFade {fade} tick={$drawnTick} motion={$settings.motion} />{/if}
 <Signpost
   box={host.signBox}

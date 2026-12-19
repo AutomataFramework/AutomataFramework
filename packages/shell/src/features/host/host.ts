@@ -1,6 +1,7 @@
+import type { Events } from '../bus/bus.ts'
 import type { Context } from '@automataframework/core'
 import type { ReadableAtom, WritableAtom } from 'nanostores'
-import type { Credits, Screen } from '../formats/formats.ts'
+import type { Credits, Hud, Screen } from '../formats/formats.ts'
 import type { Look } from '../theme/default.ts'
 import type { SettingName, Settings, TouchPlace } from '../settings/settings.ts'
 import type { Parts } from '../parts/parts.ts'
@@ -55,7 +56,6 @@ type TouchControl = { action: string; label: string; kind: 'button' | 'stick'; p
  * Svelte's context under `host`. Its stores are Nano Stores, which Svelte reads with `$`.
  */
 export type Host = {
-  events: import('../bus/bus.ts').Events
   device: ReadableAtom<import('../device/device.ts').Device>
   readPath(path: string): string
   round: ReadableAtom<number>
@@ -71,6 +71,8 @@ export type Host = {
   /** The player picked a language on the Language screen: changes it, and after start-up asks "Keep it?". */
   changeLanguage(code: string): void
   send(event: string): void
+  /** Temporary bars that changed this round, kept while the HUD is unmounted on pause. */
+  changedBars: Set<Hud['items'][number]>
   hasSave: ReadableAtom<boolean>
   languages: string[]
   look: Look
@@ -164,6 +166,8 @@ export type Host = {
   sideways: { asking: ReadableAtom<boolean>; playUpright(): void }
   /** The screen has more than one pixel per point, so the Graphics levels draw differently and its row shows. */
   sharpScreen: boolean
+  picture: HTMLElement
+  events: Events
   /** The page lets the game buzz and the device can: a phone or tablet whose browser can vibrate it. */
   canBuzz: boolean
   /** The replay's viewer: what its bar reads, and the one table of commands the bar, keys and pad call. */

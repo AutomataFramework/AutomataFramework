@@ -1,0 +1,35 @@
+.automata-shell .chip.temporary {
+  padding-left: 0.6em;
+  gap: 0.35em;
+}
+.automata-shell .chip.temporary .bar i {
+  background: var(--signal);
+  box-shadow: 2px 0 0 var(--page);
+}
+.automata-shell .chip.temporary.warn .bar i {
+  background: repeating-linear-gradient(135deg, var(--signal) 0 4px, var(--page) 4px 6px);
+}
+.automata-shell .chip.temporary .bar b {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--page);
+}
+.automata-shell:is(.contrast-1, .contrast-2) .chip.temporary .bar {
+  background: var(--page);
+  box-shadow: inset 0 0 0 2px var(--words);
+}
+.automata-shell:is(.contrast-1, .contrast-2) .chip.temporary .bar b {
+  inset-block: 2px;
+}
+.automata-shell:is(.contrast-1, .contrast-2) .chip.temporary .bar b.empty {
+  background: var(--words);
+}
+.automata-shell .chip.temporary.bad > .shape .body {
+  stroke: var(--bad);
+  stroke-width: 2.5px;
+}
+.automata-shell.contrast-2 .chip.temporary.bad > .shape .body {
+  stroke-width: 3px;
+}

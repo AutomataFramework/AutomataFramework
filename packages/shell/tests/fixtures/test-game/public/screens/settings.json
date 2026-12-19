@@ -39,7 +39,15 @@
       "id": "buzz",
       "label": "buzz",
       "setting": "buzz",
-      "when": "can-buzz"
+      "when": "can-buzz",
+      "padLabel": "rumble"
+    },
+    {
+      "type": "slider",
+      "id": "rumble-strength",
+      "label": "rumbleStrength",
+      "setting": "rumbleStrength",
+      "when": "has-pad"
     },
     {
       "type": "button",

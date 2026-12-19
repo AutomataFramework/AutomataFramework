@@ -25,6 +25,7 @@ export const parts: Part[] = [
   { name: 'seats', budget: 200, features: ['seats'] },
   { name: 'player-chip', budget: 80, features: ['player-chip'] },
   { name: 'look', budget: 550, features: ['theme'] },
+  { name: 'signal-colours', budget: 80, features: ['signal-colours'] },
   // New for step 10c (spec "The shell's parts"): the one safe box every part a player reads or presses sits in.
   { name: 'safe-box', budget: 100, features: ['safe-box'] },
   // Split out of `touch-places` for the arc's bigger sizes (split, never raise): the drawn layouts per box and size.
@@ -44,6 +45,7 @@ export const parts: Part[] = [
   // not ask me"): the drop-downs took `screens` to 631 of 600, so the rules for which rows show are a part of their own.
   { name: 'shows', budget: 100, features: ['shows'] },
   { name: 'access', budget: 450, features: ['access'] },
+  { name: 'feel', budget: 150, features: ['feel'] },
   { name: 'level-fade', budget: 80, features: ['level-fade'] },
   { name: 'signpost', budget: 150, features: ['signpost'] },
   { name: 'touch-aside', budget: 80, features: ['touch-aside'] },
@@ -122,6 +124,7 @@ export const parts: Part[] = [
   // New for step 8's saved video and picture (criterion 11a, owner 2026-12-09 16:14 to 17:07 UTC): a part of its own
   // rather than room taken from `replay`, which was 241 of 250.
   { name: 'film', budget: 300, features: ['film'] },
+  { name: 'row-notes', budget: 60, features: ['row-notes'] },
   // `screens` (850) split for step 8 (D3, taken under the owner's overnight go, 2026-12-09): `screens` 600 and a new
   // part `root` 350, which holds `Shell.svelte`, the frame around every screen.
   { name: 'slider', budget: 100, features: ['slider'] },

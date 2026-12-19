@@ -11,6 +11,7 @@
 @import './base.css' layer(base);
 @import './levels.css';
 @import './hud.css';
+@import '../../hud-bar/temporary.css';
 @import './multiplayer.css';
 @import '../../lobby/lobby.css';
 @import './replay.css';
@@ -27,6 +28,9 @@
 @source '../../join/*.svelte';
 @source '../../progress/*.svelte';
 @source '../../lobby/*.svelte';
+@source '../../row-notes/*.svelte';
+@source '../../feel/*.svelte';
+@source '../../hud-bar/*.svelte';
 @source '../../slider/*.svelte';
 @source '../../root/*.svelte';
 @source '../../theme/classes.ts';

@@ -10,7 +10,27 @@ import {
 } from '@automataframework/core'
 import { frameStats } from '@automataframework/2d'
 import type { Session } from '../play/session.ts'
+import type { PauseHolders } from '../pause-holders/holders.ts'
 import { openDebug } from './debug.ts'
+
+export function debugGate(holders: PauseHolders, waiting: () => boolean, online: () => boolean) {
+  let oneTick = false
+  return {
+    freeze(on: boolean) {
+      oneTick = false
+      holders.set('debug', on)
+    },
+    stepOnce() {
+      oneTick = !waiting() && holders.free('debug') && holders.held.get().includes('debug')
+    },
+    playing(ready: () => boolean) {
+      const go = oneTick
+      oneTick = false
+      if (waiting() || !ready()) return false
+      return online() || !holders.held.get().includes('debug') || go
+    },
+  }
+}
 
 /**
  * What the page does to feed and steer the `?debug` window, in one place. Called before the game's loop runs, it puts
@@ -18,21 +38,14 @@ import { openDebug } from './debug.ts'
  * (before "Click to try" is pressed, the game stays on its first frame). `open` shows the window with its reads; its
  * Speed line sets `session.debugSpeed`.
  */
-export function wireDebug(parts: { own: Context; session: Session; waiting(): boolean }) {
-  const { own, session } = parts
-  let held = false
-  let oneTick = false
+export function wireDebug(parts: { own: Context; session: Session; holders: PauseHolders; waiting(): boolean }) {
+  const { own, session, holders } = parts
+  const gate = debugGate(holders, parts.waiting, () => !!session.online?.play.state)
   const start = session.start
   session.start = (hooks) =>
     start({
       ...hooks,
-      playing: () => {
-        if (parts.waiting() || !hooks.playing()) return false
-        if (!held) return true
-        const go = oneTick
-        oneTick = false
-        return go
-      },
+      playing: () => gate.playing(hooks.playing),
     })
   return {
     open: (reads: {
@@ -67,8 +80,8 @@ export function wireDebug(parts: { own: Context; session: Session; waiting(): bo
           }
         },
         actions: {
-          freeze: (on) => void (held = on),
-          stepOnce: () => void (oneTick = true),
+          freeze: gate.freeze,
+          stepOnce: gate.stepOnce,
           send: reads.send,
           setSpeed: (speed) => session.debugSpeed.set(speed),
         },

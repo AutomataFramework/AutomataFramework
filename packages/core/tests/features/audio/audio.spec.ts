@@ -10,7 +10,7 @@ type Audio = {
   mute(on: boolean): void
   gain(bus: string): number
   load(id: string, bytes: ArrayBuffer): Promise<void>
-  playQueued(): void
+  playQueued(): import('../../../src/index.ts').Heard[]
   played(): number
   stop(id: string): void
   state(): { time: number; tracks: { music: TrackLevel[]; background: TrackLevel[] }; effects: number }
@@ -426,4 +426,26 @@ test('criterion 6: the same sound asked twice in one frame plays once', async ({
     return audio.played() - before
   })
   expect(more).toBe(1)
+})
+
+test('B66: a looping marked sound renews its mark on each audible tick without restarting', async ({ page }) => {
+  await wake(page)
+  const result = await page.evaluate(async () => {
+    const { playSound } = await import(`${'/src/features/audio/queue.ts'}`)
+    const { listenFrom2D } = await import(`${'/src/features/audio/position.ts'}`)
+    const { audio, wav } = window
+    await audio.load('water', wav(1))
+    const tick = (x: number) => {
+      listenFrom2D({ x: 0, y: 0 }, 200)
+      playSound('water', { loop: true, mark: 'stream', position2D: { x, y: 0 }, reach: { near: 100, far: 300 } })
+      return audio.playQueued()
+    }
+    const marks = Array.from({ length: 300 }, () => tick(-200))
+    return { marks, silent: tick(300), again: tick(0), started: audio.played() }
+  })
+  const mark = { id: 'water', mark: 'stream', position2D: { x: -200, y: 0 }, pan: -0.8, gain: 0.5, seconds: 1 }
+  expect(result.marks).toEqual(Array.from({ length: 300 }, () => [mark]))
+  expect(result.silent).toEqual([])
+  expect(result.again).toEqual([{ ...mark, position2D: { x: 0, y: 0 }, pan: 0, gain: 1 }])
+  expect(result.started).toBe(1)
 })

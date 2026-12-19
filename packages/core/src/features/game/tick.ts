@@ -1,13 +1,59 @@
-import { context } from '../context/context.ts'
+import { type Command, type Context, context } from '../context/context.ts'
 import { type Game, type Inputs, type State, attach, setInputs } from './game.ts'
 import { updatePlayers } from './players.ts'
 import { runGroup } from './systems.ts'
+
+/** Apply a held local menu press immediately, keeping its values for the next recorded tick. */
+export function runCommandsNow<GameState>(
+  game: Game<GameState>,
+  state: State<GameState>,
+  player: number,
+  commands: readonly Command[],
+): void {
+  if (!game.command || state.outcome || !state.players.some(({ id }) => id === player)) return
+  const { pending } = context()
+  const kept = pending.get(player) ?? []
+  for (const command of commands) {
+    if (state.outcome) break
+    kept.push(structuredClone(command))
+    game.command(state, command, player)
+  }
+  pending.set(player, kept)
+}
+
+export function withRunCommands(inputs: Inputs, own: Context = context()): Inputs {
+  if (!own.pending.size) return inputs
+  const result = inputs.slice()
+  const counts: number[] = []
+  for (const [player, commands] of own.pending) {
+    while (result.length <= player) result.push({ down: [], sticks: {} })
+    const input = result[player]!
+    result[player] = { ...input, commands: [...commands, ...(input.commands ?? [])] }
+    counts[player] = commands.length
+  }
+  own.pending.clear()
+  own.recorded = { inputs: result, counts }
+  return result
+}
 
 /**
  * One fixed tick with `inputs` as the ones `isDown` reads: the `input` group, the `update` group, the game's `update`,
  * then the `late` group. The browser calls this 60 times a second. Nothing runs once the game has an outcome.
  */
 export function step<GameState>(game: Game<GameState>, state: State<GameState>, inputs: Inputs): State<GameState> {
+  const own = context()
+  const skip = own.recorded?.inputs === inputs ? own.recorded.counts : []
+  delete own.recorded
+  if (game.command && !state.outcome) {
+    for (const { id } of state.players) {
+      const commands = inputs[id]?.commands
+      if (!commands) continue
+      for (const command of commands.slice(skip[id] ?? 0)) {
+        if (state.outcome) return state
+        game.command(state, command, id)
+      }
+    }
+  }
   setInputs(inputs)
   if (state.outcome !== null) return state
   updatePlayers(state, inputs)

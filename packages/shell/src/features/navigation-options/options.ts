@@ -1,3 +1,6 @@
+import { onGameResume } from '../pause-holders/holders.ts'
+import { resumeCount } from '../resume-count/count.ts'
+import type { ReadableAtom } from 'nanostores'
 import type { createSaves } from '@automataframework/core'
 import type { Viewer } from '../replay/viewer.ts'
 import type { Events } from '../bus/bus.ts'
@@ -7,7 +10,9 @@ import type { createPadReader } from '../remap/pad.ts'
 import type { createFlow } from '../flow/flow.ts'
 import type { Session } from '../play/session.ts'
 import type { Local } from '../local-input/local.ts'
+import type { GamePort, View } from '../host/host.ts'
 export type NavigationOptions = {
+  game: Pick<GamePort, 'open' | 'holders'>
   online?: import('../room-session/session.ts').RoomSession | undefined
   local?: Local | undefined
 
@@ -47,4 +52,14 @@ export type NavigationOptions = {
   motion(): 0 | 1 | 2
   /** How fast game time runs now (`speedOf`). */
   speed(): number
+}
+
+export function navigationCount(options: NavigationOptions, view: ReadableAtom<View>) {
+  const { holders } = options.game
+  const count = resumeCount(() => performance.now())
+  view.subscribe((value) => holders.set('menu', value.kind !== 'play'))
+  onGameResume(holders, () => {
+    if (options.flow.place().resumeCount && !options.online?.play.state) count.start(options.motion())
+  })
+  return count
 }

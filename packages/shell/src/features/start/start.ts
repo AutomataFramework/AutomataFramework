@@ -44,6 +44,11 @@ import { watchVersion } from '../page/version.ts'
 import { createParts } from '../parts/parts.ts'
 import { createSafeStart } from '../startup/safe-start.ts'
 import { askFlashing, askLanguage, runSteps, tellSlowDevice, waitSideways } from '../startup/startup.ts'
+import { createPauseHolders, followSound } from '../pause-holders/holders.ts'
+import { wireGame } from '../game-port/game.ts'
+import { commandFeed } from '../play-input/commands.ts'
+import { createGameScreens } from '../select-menu/screens.ts'
+import type { SelectFile } from '../game-formats/formats.ts'
 import { createNavigator } from '../navigate/navigate.ts'
 import { createViewer } from '../replay/viewer.ts'
 import { wireReplay } from '../watch/watch.ts'
@@ -304,6 +309,9 @@ async function begin<GameState>(
   // A round is kept only for a game with a button that watches it.
   const keepsRounds = lists(screens.values(), (item) => item.type === 'button' && item.does === 'watch-replay')
   const quietReads = new Set<string>()
+  const holders = createPauseHolders()
+  const place = () => (online?.play.state ? online.play.lobby?.place : undefined)
+  const feed = commandFeed(setup.feed, { own: setup.own, holders, place })
   const session = createSession({
     online,
     game,
@@ -313,7 +321,7 @@ async function begin<GameState>(
     bindings,
     ...(local ? { seats: () => local.seats } : {}),
     saves,
-    feed: setup.feed,
+    feed,
     events: setup.events,
     setState: setup.setState,
     loaded: (now) => void (setup.api.loaded = hashState(now as State<unknown>)),
@@ -357,7 +365,7 @@ async function begin<GameState>(
     arrived: (path) => loading.done(path),
     canBuzz: page.buzz !== false,
     feedback: (items) => setup.events.emit('feedback', items),
-    popup: (word, player) => parts.say(word, undefined, undefined, player),
+    popup: parts.say,
   })
   setup.api.gain = sound.gain
   setup.api.played = sound.played
@@ -404,7 +412,14 @@ async function begin<GameState>(
     notice: (word) => navigator.notice.set(words.word(word)),
   })
   const drawnTick = atom(0)
+  const selects = new Map(ofKind<SelectFile>('select').map((file) => [file.id, file]))
+  const gameScreens = createGameScreens({
+    holders,
+    allowed: (): boolean => navigator.view.get().kind === 'play' && !session.state().outcome,
+    tabs: (id) => selects.get(id)?.tabs.length ?? 0,
+  })
   const navigator = createNavigator({
+    game: gameScreens,
     motion: () => settings.get('motion'),
     local,
     online,
@@ -431,13 +446,24 @@ async function begin<GameState>(
     word: (name, inputs) => words.word(name, inputs),
     pauseWhenAway: pauseWhenAway(page),
     viewer,
-    speed: () => (online?.play.state ? 1 : setup.api.speed()),
+    speed: () => (online?.play.state ? 1 : setup.api.speed() * port.speed()),
     drawn: () => {
       setup.api.ready = true
       currentDevice.poll()
       sound.frame()
+      port.frame()
       drawnTick.set(host.hints.tick())
     },
+  })
+  const port = wireGame({
+    ...setup,
+    game,
+    page,
+    session,
+    screens: gameScreens,
+    feed,
+    view: navigator.view,
+    select: () => selects.get(flowFile.screens[flow.place().at]?.select ?? ''),
   })
   const access = createAccess({
     own: setup.own,
@@ -451,6 +477,7 @@ async function begin<GameState>(
     word: (name, inputs) => words.word(name, inputs),
   })
   const host = makeHost({
+    game: port,
     drawnTick,
     device: currentDevice.device,
     local,
@@ -523,10 +550,15 @@ async function begin<GameState>(
     on: page.backGesture !== false && !inFrame(),
     history,
     events: window,
-    depth: () => navigator.depth() + Number(parts.dialog.get() !== null) + Number(capture.capturing.get() !== null),
+    depth: () =>
+      port.depth.get() +
+      navigator.depth() +
+      Number(parts.dialog.get() !== null) +
+      Number(capture.capturing.get() !== null),
     back: () => shell.goBack(),
   })
-  for (const stepsMoved of [navigator.view, parts.dialog, capture.capturing]) stepsMoved.listen(() => back.sync())
+  for (const stepsMoved of [navigator.view, port.depth, parts.dialog, capture.capturing])
+    stepsMoved.listen(() => back.sync())
   setup.api.hud = () => ({ values: navigator.hudValues.get(), sets: navigator.hudSets() })
   // Game speed counts only in a game that offers its slider; any other runs at 100%.
   const offersSpeed = lists(screens.values(), (item) => 'setting' in item && item.setting === 'gameSpeed')
@@ -542,7 +574,7 @@ async function begin<GameState>(
 
   // The game's loop, held still by the debug window when it asks, and on its first frame until "Click to try".
   let waitingForPress = page.pressToStart === true
-  const debug = wireDebug({ own: setup.own, session, waiting: () => waitingForPress })
+  const debug = wireDebug({ holders, own: setup.own, session, waiting: () => waitingForPress })
   navigator.run()
 
   const newVersion = watchVersion({
@@ -554,10 +586,8 @@ async function begin<GameState>(
       parts.say('newVersion', { label: 'getNewVersion', does: () => location.reload() })
   }
   newVersion.ready.subscribe(offerNewVersion)
-  navigator.view.subscribe((view) => {
-    sound.playing(view.kind === 'play')
-    offerNewVersion()
-  })
+  navigator.view.subscribe(offerNewVersion)
+  followSound(navigator.view, holders, sound)
   document.addEventListener('visibilitychange', () => {
     navigator.hidden(document.hidden)
     sound.hidden(document.hidden)

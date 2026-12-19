@@ -2,7 +2,7 @@
 // and content folder." `automata check` holds every game to three folders under `public/`, and the starter and the
 // shell's test game follow them.
 import { expect, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { folderFor, layoutProblems } from '../../../src/features/check/layout.ts'
 import { cli, templateGame } from '../../lib/tools.ts'
@@ -80,4 +80,32 @@ test('check takes a controls file with layouts, and names a layout that changes 
   const result = await cli(dir, ['check'])
   expect(result.code).toBe(1)
   expect(result.said).toContain('there is no action "fly" in this file')
+})
+
+test('B65: check accepts Select in screens and names the fix in content', async () => {
+  await Promise.all(
+    ['screens', 'content'].map(async (folder) => {
+      const dir = templateGame()
+      const path = join(dir, 'public/automata.json')
+      const manifest = read(path)
+      const entry = { kind: 'select', id: 'pack', path: folder + '/pack.json' }
+      manifest.content.push(entry)
+      writeFileSync(path, JSON.stringify(manifest))
+      writeFileSync(
+        join(dir, 'public', entry.path),
+        JSON.stringify({
+          format: 1,
+          id: 'pack',
+          kind: 'select',
+          tabs: [{ type: 'inventory', id: 'inventory', items: 'items' }],
+        }),
+      )
+      const result = await cli(dir, ['check'])
+      if (folder === 'screens') expect(result.code).toBe(0)
+      else {
+        expect(result.code).toBe(1)
+        expect(result.said).toContain('public/screens/pack.json')
+      }
+    }),
+  )
 })

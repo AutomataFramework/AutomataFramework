@@ -1,5 +1,6 @@
 import { type Context, type Episodes, type Manifest, type Problem, loadGame } from '@automataframework/core'
-import { type Flow, type Hud, type Screen, shellKinds } from '../formats/formats.ts'
+import { type Flow, type Hud, type Screen } from '../formats/formats.ts'
+import { shellKinds } from '../game-formats/formats.ts'
 import { flowProblems } from '../flow/flow.ts'
 
 export const readText = (path: string): Promise<string> =>

@@ -9,7 +9,7 @@ import type { Problem } from '@automataframework/core'
 export type Folder = 'config' | 'screens' | 'content'
 
 const configKinds = new Set(['controls', 'page', 'theme', 'online'])
-const screenKinds = new Set(['screen', 'flow', 'hud'])
+const screenKinds = new Set(['screen', 'flow', 'hud', 'select'])
 
 const holds: Record<Folder, string> = {
   config: 'only how the game is set up',

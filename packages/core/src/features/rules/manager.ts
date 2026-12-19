@@ -1,6 +1,7 @@
 import { ZodType, strictObject } from 'zod'
 import { rumble } from '../haptics/feedback.ts'
-import { context, partOf } from '../context/context.ts'
+import { notice } from '../popups/popups.ts'
+import { type Command, context, partOf } from '../context/context.ts'
 import {
   type RuleMemory,
   addItem,
@@ -27,6 +28,7 @@ export function clearFiredRules(own = context()): void {
 
 type ParametersByName = Record<string, unknown>
 export type RuleOptions<Subject = undefined> = {
+  player?: number
   tick: number
   subject?: Subject
   params?: ParametersByName
@@ -78,13 +80,14 @@ function matches<Subject>(
   }
 }
 
-type RegisteredAction<Subject> = { run: Hook<Subject, void>; params: ZodType | undefined }
+type RegisteredAction<Subject> = { player: boolean; run: Hook<Subject, void>; params: ZodType | undefined }
 
 function run<Subject>(
   action: RuleAction,
   event: RuleEvent<Subject>,
   actions: Map<string, RegisteredAction<Subject>>,
 ): void {
+  if (action.type === 'notice') return notice(action.words, { ...action, player: event.player })
   if (action.type === 'rumble') return rumble(action.strength, action.milliseconds)
   const { name } = action
   const { memory } = event
@@ -114,6 +117,7 @@ export function createRuleManager<Subject = undefined>() {
   const triggers = new Map<string, Rule[]>()
   const conditions = new Map<string, Hook<Subject, boolean>>()
   const actions = new Map<string, RegisteredAction<Subject>>()
+  const refused = new Set<string>()
   const ids = new Set<string>()
 
   function addRules(source: readonly Rule[] | RulesFile): void {
@@ -146,9 +150,28 @@ export function createRuleManager<Subject = undefined>() {
     registerCondition(name: string, test: Hook<Subject, boolean>): void {
       conditions.set(name, test)
     },
-    registerAction(name: string, action: Hook<Subject, void>, params?: ZodType | Record<string, ZodType>): void {
+    registerAction(
+      name: string,
+      action: Hook<Subject, void>,
+      params?: ZodType | Record<string, ZodType>,
+      options?: { player?: true },
+    ): void {
       const schema = params && !(params instanceof ZodType) ? strictObject(params) : params
-      actions.set(name, { run: action, params: schema })
+      actions.set(name, { run: action, params: schema, player: options?.player === true })
+    },
+    command(
+      memory: RuleMemory,
+      { name, params = {} }: Command,
+      options: RuleOptions<Subject> & { player: number },
+    ): boolean {
+      const action = actions.get(name)
+      if (!action?.player || (action.params && !action.params.safeParse(params).success)) {
+        if (!refused.has(name)) console.warn(`Refused player command "${name}".`)
+        refused.add(name)
+        return false
+      }
+      action.run({ ...options, trigger: 'command', memory }, params)
+      return true
     },
     test(memory: RuleMemory, tests: readonly RuleCondition[], options: RuleOptions<Subject>): boolean {
       const event = { ...options, trigger: '', memory }
@@ -173,7 +196,8 @@ export function createRuleManager<Subject = undefined>() {
       for (const rule of selected) {
         // A previous action may itself have fired another selected rule.
         if (!ready(rule, memory, tick)) continue
-        writeFact(memory.fired, rule.id, tick)
+        if (rule.repeat !== 'always' || rule.then.some((action) => action.type !== 'notice'))
+          writeFact(memory.fired, rule.id, tick)
         fired.push(rule.id)
         const log = logOf()
         log.unshift({ tick, ruleId: rule.id, trigger })

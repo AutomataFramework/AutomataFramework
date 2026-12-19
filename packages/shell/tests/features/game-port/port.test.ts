@@ -1,0 +1,247 @@
+import { expect, test } from 'bun:test'
+import { atom } from 'nanostores'
+import {
+  type Game,
+  type RuleMemory,
+  createRuleMemory,
+  addItem,
+  createContext,
+  createFeed,
+  provide,
+  newState,
+  step,
+  release,
+  createRollbackSession,
+  notice,
+} from '@automataframework/core'
+import {
+  createPauseHolders,
+  followSound,
+  pauseHolderNames,
+  type PauseHolder,
+} from '../../../src/features/pause-holders/holders.ts'
+import { debugGate } from '../../../src/features/debug/wire.ts'
+import { createGameScreens } from '../../../src/features/select-menu/screens.ts'
+import { commandFeed } from '../../../src/features/play-input/commands.ts'
+import { wireGame } from '../../../src/features/game-port/game.ts'
+import { createEvents } from '../../../src/features/bus/bus.ts'
+import type { View } from '../../../src/features/host/host.ts'
+import { loadFiles } from '../../../src/features/load-files/page.ts'
+import { createSettings } from '../../../src/features/settings/settings.ts'
+import { connectSound } from '../../../src/features/sound/sound.ts'
+import { createParts } from '../../../src/features/parts/parts.ts'
+import { emit } from '../../../src/features/room-session/session.ts'
+import { handClock } from '../../lib/hand-clock.ts'
+
+const read = () => [{ down: ['jump'], sticks: {} }]
+const idle = { down: [], sticks: {} }
+const select = {
+  format: 1,
+  kind: 'select',
+  id: 'pack',
+  tabs: [{ type: 'inventory', id: 'bag', items: 'items' }],
+} as const
+test('B8 and B61: only a lone debug hold permits one step after the first press', () => {
+  const holders = createPauseHolders()
+  const names: readonly PauseHolder[] = ['menu', 'select', 'screen', 'wheel', 'debug']
+  expect(names).toEqual(pauseHolderNames)
+  let waiting = true
+  const gate = debugGate(
+    holders,
+    () => waiting,
+    () => false,
+  )
+  const playing = () => gate.playing(() => holders.free('debug'))
+  expect(playing()).toBe(false)
+  gate.freeze(true)
+  gate.stepOnce()
+  expect(playing()).toBe(false)
+  waiting = false
+  expect(playing()).toBe(false)
+  gate.stepOnce()
+  expect(playing()).toBe(true)
+  expect(playing()).toBe(false)
+  holders.set('select', true)
+  holders.set('select', true)
+  expect(holders.held.get()).toEqual(['select', 'debug'])
+  gate.stepOnce()
+  expect(playing()).toBe(false)
+  gate.freeze(false)
+  expect(playing()).toBe(false)
+  holders.set('select', false)
+  expect(playing()).toBe(true)
+})
+
+test('B64: music follows both the view and the last holder', () => {
+  const holders = createPauseHolders()
+  const view = atom({ kind: 'play' })
+  const heard: boolean[] = []
+  followSound(view, holders, { playing: (on) => heard.push(on) })
+  holders.set('debug', true)
+  holders.set('screen', true)
+  holders.set('debug', false)
+  holders.set('screen', false)
+  view.set({ kind: 'screen' })
+  expect(heard).toEqual([true, false, false, false, true, false])
+})
+
+test('B63: a held local purchase changes the selected memory and marks play unsaved before any tick', () => {
+  const own = createContext()
+  const game: Game<{ memories: RuleMemory[] }> = {
+    init: () => ({ memories: [createRuleMemory(), createRuleMemory()] }),
+    command: (state, command, player) => addItem(state.game.memories[player]!, command.name),
+    update: (state) => state,
+  }
+  const state = provide(own, () => newState(game, { players: 2, seed: 1 }))
+  const view = atom<View>({ kind: 'play' })
+  const holders = createPauseHolders()
+  const screens = createGameScreens({
+    holders,
+    allowed: () => view.get().kind === 'play' && !state.outcome,
+    tabs: () => 3,
+  })
+  const feed = commandFeed(createFeed(), { own, holders })
+  const events = createEvents()
+  const playSaved = atom(true)
+  const port = wireGame({
+    own,
+    game,
+    view,
+    feed,
+    events,
+    screens,
+    page: { ruleMemory: 'game.memories.{player}' },
+    session: { state: () => state, reader: undefined, online: undefined, playSaved },
+    select: () => ({ ...select, tabs: [...select.tabs] }),
+  })
+  const toggle = () => [idle, { down: ['select'], sticks: {} }]
+  expect(feed.next(toggle)).toEqual([idle, idle])
+  expect(port.open.get()?.player).toBe(1)
+  port.tab(-1)
+  expect(screens.selected.get()).toBe(2)
+  screens.card()
+  expect(port.depth.get()).toBe(2)
+  port.back()
+  expect(port.depth.get()).toBe(1)
+  expect(playSaved.get()).toBe(true)
+  port.command('apple')
+  expect(playSaved.get()).toBe(false)
+  expect(port.memory().items).toEqual({ apple: 1 })
+  expect(state.tick).toBe(0)
+  feed.frame(() => [idle, idle])
+  feed.frame(toggle)
+  expect(port.open.get()).toBeNull()
+  const inputs = feed.next(() => [idle, idle])
+  expect(inputs[1]?.commands).toEqual([{ name: 'apple' }])
+  provide(own, () => step(game, state, inputs))
+  expect(port.memory(1).items).toEqual({ apple: 1 })
+  events.emit('feedback', [{ type: 'screen', open: 'shop', id: 'smith' }])
+  expect(holders.held.get()).toEqual(['screen'])
+  view.set({ kind: 'replay' })
+  expect(port.open.get()).toBeNull()
+  expect(port.show({ type: 'select', id: 'pack', player: 1 })).toBe(false)
+  release(own)
+})
+
+test('a fifth command waits a tick while a held feed suppresses gameplay controls', () => {
+  const holders = createPauseHolders()
+  const feed = commandFeed(createFeed(), { own: createContext(), holders })
+  holders.set('select', true)
+  for (const name of ['one', 'two', 'three', 'four', 'five']) feed.enqueue(0, { name })
+
+  const first = feed.next(read)[0]!
+  expect(first.down).toEqual([])
+  expect(first.commands?.map((command) => command.name)).toEqual(['one', 'two', 'three', 'four'])
+  expect(feed.next(read)[0]?.commands).toEqual([{ name: 'five' }])
+  holders.set('select', false)
+  expect(feed.next(read)).toEqual(read())
+})
+
+test('the joining player can open Select and send commands with a single local input', () => {
+  const own = createContext()
+  const holders = createPauseHolders()
+  const feed = commandFeed(createFeed(), { own, holders, place: () => 2 })
+  const local = [{ down: ['select'], sticks: {} }]
+  feed.watch((inputs) => holders.set('select', !!inputs[2]?.down.includes('select')))
+  feed.enqueue(2, { name: 'apple' })
+  expect(feed.next(() => local)[2]).toEqual({ ...idle, commands: [{ name: 'apple' }] })
+  expect(holders.free()).toBe(false)
+  expect(local).toEqual([{ down: ['select'], sticks: {} }])
+  release(own)
+})
+
+test('B62: local and corrected online notices reach the page once with every field', () => {
+  const own = createContext()
+  const clock = handClock()
+  const parts = createParts(clock)
+  const settings = createSettings({ get: () => null, set: () => {}, remove: () => {} }, 'test', ['en'], {
+    languages: ['en'],
+    lessMotion: false,
+    moreContrast: false,
+    fontPx: 16,
+  })
+  const sound = connectSound({
+    own,
+    settings: { get: settings.all, subscribe: settings.subscribe },
+    sounds: [],
+    read: async () => new Blob(),
+    arrived: () => {},
+    canBuzz: false,
+    popup: parts.say,
+    feedback: () => {},
+  })
+  const details = { icon: 'coin', count: 2, fills: { name: 'gold' }, player: 1 }
+  const ask = () => notice('found', details)
+  provide(own, ask)
+  sound.frame()
+  expect(parts.popups.get()).toEqual([{ id: 1, word: 'found', ...details }])
+  clock.run(5000)
+  const peer = createRollbackSession(
+    {
+      init: () => ({}),
+      update: (state) => {
+        if (state.tick === 3) ask()
+        return state
+      },
+    },
+    { players: 2, seed: 1 },
+    { place: 0, effects: (effects) => provide(own, () => emit(effects)) },
+  )
+  for (let index = 0; index < 6; index++) peer.advance(() => idle)
+  peer.receive({ type: 'inputs', place: 1, from: 2, list: [{ down: ['jump'], sticks: {} }], at: 0 })
+  peer.advance()
+  expect(peer.rollbacks).toBe(1)
+  sound.frame()
+  expect(parts.popups.get()).toEqual([{ id: 2, word: 'found', ...details }])
+  release(peer.context)
+  release(own)
+})
+
+test('B65: the page loads a Select file through the same kinds as check', async () => {
+  const files: Record<string, unknown> = {
+    'automata.json': {
+      format: 1,
+      id: 'shop',
+      name: 'Shop',
+      size: [320, 180],
+      languages: ['en'],
+      start: 'play',
+      assets: [],
+      content: [
+        { kind: 'flow', id: 'flow', path: 'screens/flow.json' },
+        { kind: 'select', id: 'pack', path: 'screens/pack.json' },
+      ],
+    },
+    'screens/flow.json': {
+      format: 1,
+      id: 'flow',
+      kind: 'flow',
+      start: 'play',
+      screens: { play: { play: true, select: 'pack', on: {} } },
+    },
+    'screens/pack.json': select,
+  }
+  const loaded = await loadFiles(async (path) => JSON.stringify(files[path]))
+  if (!loaded.ok) throw new Error(JSON.stringify(loaded.problems))
+  expect(loaded.value.ofKind('select')).toEqual([select])
+})

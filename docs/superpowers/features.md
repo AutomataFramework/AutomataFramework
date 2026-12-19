@@ -6,6 +6,31 @@ test that is not in its file. A new journey gets a row in the pull request that 
 
 Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnpm test`.
 
+## Menu commands and pause holders
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| Replay a recorded purchase | `packages/core/tests/features/commands/commands.test.ts` | "B1: a recording replays the same purchases and detects a missing command" |
+| Apply held commands once and record them on the next tick | `packages/core/tests/features/commands/commands.test.ts` | "B2: held commands precede new presses and run once with no online cap" |
+| Discard pending presses on load or restart | `packages/core/tests/features/commands/commands.test.ts` | "B3: loading and starting over discard commands and any mark on a previous input" |
+| Reject unregistered, private and malformed actions | `packages/core/tests/features/commands/commands.test.ts` | "B4: only registered player actions with matching values can change memory" |
+| Correct a late purchase without predicting another | `packages/core/tests/features/commands/commands.test.ts` | "B5: a late purchase corrects both peers without repeating in predictions" |
+| Combine repeated notices without changing the game hash | `packages/core/tests/features/commands/commands.test.ts` | "B7: code and JSON notices combine counts outside the game hash" |
+| Limit an item stack and refuse an oversized withdrawal | `packages/core/tests/features/commands/commands.test.ts` | "B10: a stack accepts only the remaining space and taking too many changes nothing" |
+| Step through a debug hold only after play starts and other holds end | `packages/shell/tests/features/game-port/port.test.ts` | "B8 and B61: only a lone debug hold permits one step after the first press" |
+| Lower the music until the last hold ends | `packages/shell/tests/features/game-port/port.test.ts` | "B64: music follows both the view and the last holder" |
+| Mark a local game unsaved after a menu purchase | `packages/shell/tests/features/game-port/port.test.ts` | "B63: a held local purchase changes the selected memory and marks play unsaved before any tick" |
+| Send up to four queued commands per input | `packages/shell/tests/features/game-port/port.test.ts` | "a fifth command waits a tick while a held feed suppresses gameplay controls" |
+| Apply the first controller to the assigned room slot | `packages/shell/tests/features/game-port/port.test.ts` | "the joining player can open Select and send commands with a single local input" |
+| Keep a notice’s icon, count and fills across a correction | `packages/shell/tests/features/game-port/port.test.ts` | "B62: local and corrected online notices reach the page once with every field" |
+| Load the game's Select file | `packages/shell/tests/features/game-port/port.test.ts` | "B65: the page loads a Select file through the same kinds as check" |
+| Validate commands on both sides of the room connection | `packages/shell/tests/features/online-port/port.test.ts` | "B6: relay and shell accept at most four bounded flat commands in both directions" |
+| Keep the online match running while one player holds Select | `packages/shell/tests/journeys/held-online.spec.ts` | "an online Select hold idles one player while the peer keeps moving" |
+| Check that Select files live in public/screens/ | `packages/tools/tests/features/check/layout.test.ts` | "B65: check accepts Select in screens and names the fix in content" |
+| Explain how to fix a zero notice count | `packages/tools/tests/features/check/rules.test.ts` | "B7: check names the file and line of a zero notice count and suggests a positive count" |
+| Renew a looping sound mark while it is audible | `packages/core/tests/features/audio/audio.spec.ts` | "B66: a looping marked sound renews its mark on each audible tick without restarting" |
+| Arrive without searching again when a blocker changes on the final step | `packages/core/tests/features/paths/walk.test.ts` | "a blocker change mid-step does not search from the goal to itself" |
+
 ## Game pieces
 
 | Journey | Test file | Test |

@@ -14,10 +14,15 @@ const idle: PlayerInput = { down: [], sticks: {} }
 const away: PlayerInput = { ...idle, away: true }
 
 /** The relay owns presence. A controller can only supply actions. */
-export function actions({ down, sticks, early }: PlayerInput): PlayerInput {
+export function actions({ down, sticks, early, commands }: PlayerInput): PlayerInput {
   const names = Object.keys(sticks)
   // Two sticks may refer to the same tuple. Keep that relationship when copying them.
-  if (names.length > 1) return structuredClone(early === undefined ? { down, sticks } : { down, sticks, early })
+  if (names.length > 1 || commands) {
+    const input: PlayerInput = { down, sticks }
+    if (early) input.early = early
+    if (commands) input.commands = commands
+    return structuredClone(input)
+  }
   const name = names[0]
   const copy: PlayerInput = { down: down.slice(), sticks: name === undefined ? {} : { [name]: [...sticks[name]!] } }
   if (early !== undefined) copy.early = { ...early }
@@ -74,7 +79,11 @@ export function createRing<GameState>(initial: Memento<GameState>, places: numbe
       if (command.idle || tick < inputDelayTicks) return idle
       if (command.input) return command.input
       complete = false
-      return held && !held.away ? held : idle
+      if (!held || held.away) return idle
+      if (!held.commands) return held
+      const predicted = Object.assign({}, held)
+      delete predicted.commands
+      return predicted
     })
     return { inputs, complete }
   }

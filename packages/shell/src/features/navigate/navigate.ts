@@ -1,6 +1,5 @@
-import { resumeCount } from '../resume-count/count.ts'
 import { roomNavigation } from '../room-navigation/navigation.ts'
-import type { NavigationOptions } from '../navigation-options/options.ts'
+import { type NavigationOptions, navigationCount } from '../navigation-options/options.ts'
 import { flushSync } from 'svelte'
 import { atom } from 'nanostores'
 import { createAskFirst, earlierQuestion, viewButtons as buttonsIn } from '../ask-first/ask-first.ts'
@@ -26,11 +25,11 @@ const nothing = (): void => {}
  */
 export function createNavigator(options: NavigationOptions) {
   const { flow, session, events, local } = options
-  const count = resumeCount(() => performance.now())
   const view = atom<View>({ kind: 'none' })
   const hudValues = atom<string[]>([])
   const notice = atom('')
   let hud: Hud | undefined
+  const count = navigationCount(options, view)
   let playing = false
   let failed = false
   let keyboard = false
@@ -103,7 +102,7 @@ export function createNavigator(options: NavigationOptions) {
       }
     }
     local?.setPlaying(playing && !failed)
-    session.reader?.inPlay(playing && !failed)
+    session.reader?.inPlay(playing && !failed && !options.game.open.get())
     cancelAnimationFrame(focusDue)
     focusAtOpen = document.activeElement
     const focuses = takesFocus({ keyboard, byTime, touchScreen: options.touchScreen() })
@@ -394,7 +393,8 @@ export function createNavigator(options: NavigationOptions) {
         if ((hud?.items ?? []).some(readsGame)) refreshHud()
       })
       loop = session.start({
-        playing: () => playing && !count.holds(),
+        playing: () =>
+          playing && (!!options.online?.play.state || (options.game.holders.free('debug') && !count.holds())),
         replay: () => void (view.get().kind === 'replay' && options.viewer.step()),
         speed: options.speed,
         ended: (outcome) => send(outcome),

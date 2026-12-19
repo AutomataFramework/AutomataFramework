@@ -1,3 +1,4 @@
+import { type Heard, type Listener2D, takeListener2D, placeSound2D } from './position.ts'
 import { clamp } from '../maths/numbers.ts'
 import type { Context as GameContext } from '../context/context.ts'
 import { type Order, createDirector, fadeLevel } from './director.ts'
@@ -59,37 +60,56 @@ export function createAudio() {
     }
     return buffer
   }
-  const source = (buffer: AudioBuffer, volume: number, bus: Bus) => {
+  const source = (buffer: AudioBuffer, volume: number, bus: Bus, pan?: number) => {
     const node = context.createBufferSource()
     node.buffer = buffer
     const gain = context.createGain()
     gain.gain.value = volume
-    node.connect(gain).connect(buses[bus])
+    const panner = pan === undefined ? undefined : context.createStereoPanner?.()
+    node.connect(gain)
+    if (panner) {
+      panner.pan.value = pan ?? 0
+      gain.connect(panner).connect(buses[bus])
+    } else gain.connect(buses[bus])
     started += 1
-    return { node, gain }
+    return { node, gain, panner }
   }
 
   const playing = new Map<string, Set<AudioBufferSourceNode>>()
   /** The sounds looping now, by id: one copy each, so music asked for at the start of every game never stacks. */
-  const looping = new Map<string, AudioBufferSourceNode>()
+  const looping = new Map<string, ReturnType<typeof source>>()
   const voices = createVoices({ random: seededRandom(0x50f7) })
   const sources = new Map<number, AudioBufferSourceNode>()
 
-  function play(id: string, options: QueuedSound['options'] = {}): void {
+  function play(id: string, options: QueuedSound['options'] = {}, listener?: Listener2D): Heard | undefined {
     const buffer = ready(id)
     if (!buffer) return
     const loop = options.loop === true
-    if (loop && looping.has(id)) return
+    const { position2D, mark } = options
+    const { pan, gain } =
+      position2D && listener ? placeSound2D(position2D, listener, options.reach) : { pan: 0, gain: 1 }
+    const volume = (options.volume ?? 1) * gain
+    const heard =
+      position2D && mark && volume > 0
+        ? { id, mark, position2D, pan, gain: volume, seconds: clamp(buffer.duration, 0.4, 3) }
+        : undefined
+    const existing = loop && looping.get(id)
+    if (existing) {
+      existing.gain.gain.setTargetAtTime(volume, context.currentTime, 0.05)
+      existing.panner?.pan.setTargetAtTime(pan, context.currentTime, 0.05)
+      return heard
+    }
     // Before the first press an effect would only wait and then play late, in a burst with the rest.
     if (!loop && context.state !== 'running') return
     const voice = loop ? undefined : voices.start(id, context.currentTime, options.pitch ?? pitchSpread)
     if (!loop && !voice) return
-    const { node } = source(buffer, options.volume ?? 1, options.bus ?? 'effects')
+    const startedSound = source(buffer, volume, options.bus ?? 'effects', position2D || loop ? pan : undefined)
+    const { node } = startedSound
     node.loop = loop
     const copies = playing.get(id) ?? new Set<AudioBufferSourceNode>()
     playing.set(id, copies)
     copies.add(node)
-    if (loop) looping.set(id, node)
+    if (loop) looping.set(id, startedSound)
     if (voice) {
       node.playbackRate.value = voice.rate
       sources.set(voice.voice, node)
@@ -97,13 +117,14 @@ export function createAudio() {
     }
     node.addEventListener('ended', () => {
       copies.delete(node)
-      if (looping.get(id) === node) looping.delete(id)
+      if (looping.get(id) === startedSound) looping.delete(id)
       if (voice) {
         voices.end(voice.voice)
         sources.delete(voice.voice)
       }
     })
     node.start()
+    return heard
   }
 
   const lengthOf = (id: string): number => sounds.get(id)?.duration ?? 0
@@ -154,12 +175,18 @@ export function createAudio() {
       sounds.set(id, await context.decodeAudioData(bytes))
     },
     /** Plays what the game whose context is `own` asked for since the last call: sounds, music, background. Once a frame. */
-    playQueued(own?: GameContext): void {
+    playQueued(own?: GameContext): Heard[] {
+      const listener = takeListener2D(own)
+      const heard: Heard[] = []
       settle()
       for (const asked of takeSounds(own)) {
         if ('track' in asked) ask(asked)
-        else play(asked.id, asked.options)
+        else {
+          const item = play(asked.id, asked.options, listener)
+          if (item) heard.push(item)
+        }
       }
+      return heard
     },
     /** A loaded sound's own samples, by its id: what a saved video of a replay mixes its sound from. */
     buffer: (id: string): AudioBuffer | undefined => sounds.get(id),

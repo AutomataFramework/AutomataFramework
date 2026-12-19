@@ -32,6 +32,14 @@ export const condition = z
 
 const action = z.discriminatedUnion('type', [
   z.strictObject({
+    type: z.literal('notice'),
+    words: name,
+    icon: name.optional(),
+    count: z.int().min(1).optional(),
+    fills: z.record(z.string(), name).optional(),
+    order,
+  }),
+  z.strictObject({
     type: z.literal('rumble'),
     strength: z.number().min(0).max(1),
     milliseconds: z.int().min(1).max(1000).optional(),

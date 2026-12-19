@@ -1,4 +1,11 @@
-import { type Context, type Feedback, takeFeedback, takeBuzzes, takePopupDetails } from '@automataframework/core'
+import {
+  type Context,
+  type Popup,
+  type Feedback,
+  takeFeedback,
+  takeBuzzes,
+  takePopupDetails,
+} from '@automataframework/core'
 import { createAudio } from '@automataframework/core/browser'
 import { buzzPhone } from '../rumble/phone.ts'
 import type { Settings } from '../settings/settings.ts'
@@ -50,7 +57,7 @@ export function connectSound(parts: {
   /** The page and the device let the game buzz. */
   canBuzz: boolean
   feedback(items: Feedback[]): void
-  popup(word: string, player?: number): void
+  popup(item: Popup): void
 }) {
   let audio: ReturnType<typeof createAudio> | undefined
   try {
@@ -97,7 +104,7 @@ export function connectSound(parts: {
       if (now.hidden) return
       if (items.length) parts.feedback(items)
       buzzPhone(buzzes, parts)
-      for (const { word, player } of popups) parts.popup(word, player)
+      for (const item of popups) parts.popup(item)
     },
     playing(on: boolean): void {
       now.playing = on

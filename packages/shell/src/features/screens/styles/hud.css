@@ -14,6 +14,16 @@
   pointer-events: none;
 }
 @container (max-height: 260px) {
+  /* In the short arc the main button reaches under Pause. Keep the save disc beside it. */
+  .automata-shell .saving.by-pause {
+    top: calc(var(--safe-top, 0px) + 8px);
+    right: calc(var(--safe-right, 0px) + 0.7em + 56px);
+    width: 28px;
+    height: 28px;
+  }
+  .automata-shell .hud:has(~ .touch) .slot.top-right {
+    right: calc(0.7em + 56px + 28px + 8px);
+  }
   .automata-shell .hud .slot.top-left {
     flex-direction: row;
   }
@@ -162,6 +172,7 @@
 .automata-shell button.pad.button {
   background: rgba(0, 0, 0, 0.32);
   border: 2px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
 }
 .automata-shell button.pad.stick b {
   display: block;
@@ -172,7 +183,6 @@
 }
 .automata-shell button.pad.button {
   color: #fff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
   font-weight: 700;
   font-size: 1.3em;
 }
@@ -181,11 +191,18 @@
   border-width: 3px;
 }
 /* A button's whole word, when it fits inside the ring, is drawn smaller than a lone letter and never wraps. */
+.automata-shell button.pad.button span[aria-hidden] {
+  -webkit-text-stroke: 2px rgba(0, 0, 0, 0.75);
+  paint-order: stroke fill;
+}
 .automata-shell button.pad.button span {
   white-space: nowrap;
 }
 .automata-shell button.pad.button span.word {
   font-size: 0.7em;
+}
+.automata-shell button.pad.button span.compact {
+  font-size: max(13px, 0.5em);
 }
 .automata-shell button.pad.picked,
 .automata-shell button.pad:focus-visible {

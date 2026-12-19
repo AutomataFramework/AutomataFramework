@@ -1,5 +1,5 @@
 import type { Action, Bindings, Layout, createSaves } from '@automataframework/core'
-import { type ReadableAtom, atom, computed } from 'nanostores'
+import { type ReadableAtom, atom, computed, map } from 'nanostores'
 import type { Events } from '../bus/bus.ts'
 import type { Credits } from '../formats/formats.ts'
 import type { Files, Film, Host, SaveRow } from '../host/host.ts'
@@ -211,6 +211,7 @@ export function makeHost(parts: {
     setTapping: (on) => settings.set('bindings', setTap(settings.get('bindings') as Bindings[], actions, on)),
     touchControls: touch.controls,
     touchDrawn: touch.drawn,
+    touchFaces: map<Record<string, string>>({}),
     touchStick: parts.touchStick ?? 'fixed',
     touchPick: touch.pick,
     moveTouch: touch.move,

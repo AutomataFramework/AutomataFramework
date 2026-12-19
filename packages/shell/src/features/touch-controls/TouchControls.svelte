@@ -216,10 +216,14 @@
       {#if control.kind === 'stick'}
         <b style:transform="translate({push[0] * px * 0.3}px, {push[1] * px * 0.3}px)"></b>
       {:else}
-        <!-- The whole word when it fits inside the ring, else its first letter; a screen reader hears the label. -->
         <span
           aria-hidden="true"
-          use:wordOrLetter={{ word: $t(control.label), ring: px, looks: [$settings.textSize, $settings.readableFont] }}
+          use:wordOrLetter={{
+            word: $t(control.label),
+            ring: px,
+            looks: [$settings.textSize, $settings.readableFont],
+            report: (face) => host.touchFaces.setKey(control.action, face),
+          }}
         ></span>
       {/if}
       {#if editing && index === $touchPick}

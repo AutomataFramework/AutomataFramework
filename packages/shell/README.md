@@ -114,6 +114,11 @@ key set and gamepad buttons stay with their player number. The Move row shows th
 With `"controlsBanner": true`, the strip shows the active player and device. On a narrow phone, use the
 arrows to read the remaining hints.
 
+For example, with a stick labelled Move and a button labelled Jump, the touch strip pairs the
+stick symbol with Move and the button face with Jump.
+It uses the game's translated labels and leaves out buttons with `"touch": false`. If a label still
+won't fit its ring at the smaller size, the ring shows the first letter and the strip keeps the full name.
+
 ## Online rooms
 
 With at least two places, the shell turns the menu's New game button into Single player and Multiplayer.

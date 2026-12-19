@@ -1,7 +1,7 @@
 import type { Events } from '../bus/bus.ts'
 import type { PauseHolders } from '../pause-holders/holders.ts'
 import type { Context, Command, State, RuleMemory } from '@automataframework/core'
-import type { ReadableAtom, WritableAtom } from 'nanostores'
+import type { MapStore, ReadableAtom, WritableAtom } from 'nanostores'
 import type { Credits, Hud, Screen } from '../formats/formats.ts'
 import type { Look } from '../theme/default.ts'
 import type { SettingName, Settings, TouchPlace } from '../settings/settings.ts'
@@ -166,6 +166,8 @@ export type Host = {
   /** The on-screen controls, where they are kept (in the editor, drafted); `touchDrawn` is where they are drawn. */
   touchControls: ReadableAtom<TouchControl[]>
   touchDrawn: ReadableAtom<TouchControl[]>
+  /** The word or letter visible on each mounted button, keyed by action for the touch legend. */
+  touchFaces: MapStore<Record<string, string>>
   /** Where the on-screen stick sits, from the controls file: at its home, or under the thumb for each hold. */
   touchStick: 'fixed' | 'floating'
   /** Which on-screen control the move-and-resize panel works on. */

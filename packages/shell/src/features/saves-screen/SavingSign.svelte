@@ -10,7 +10,7 @@
    */
   /**
    * Over a screen the sign sits top right: a screen on a phone is a sheet up from the bottom, with buttons in that corner.
-   * In play with the on-screen controls showing, the main button has the bottom right (step 10c), so it sits under Pause.
+   * In play with the on-screen controls showing, the main button has the bottom right (step 10c), so it sits by Pause.
    */
   let { overScreen, underPause = false }: { overScreen: boolean; underPause?: boolean } = $props()
   const host = getContext<Host>('host')
@@ -28,7 +28,7 @@
   <div
     class={[
       'saving absolute z-2 size-[36px] rounded-full bg-[rgba(20,27,35,0.72)] flex items-center justify-center pointer-events-none',
-      underPause ? 'right-[calc(0.7em+6px)] top-[calc(0.7em+56px)]' : 'right-[16px]',
+      underPause ? 'by-pause right-[calc(0.7em+6px)] top-[calc(0.7em+56px)]' : 'right-[16px]',
       !underPause && (overScreen ? 'top-[16px]' : 'bottom-[16px]'),
     ]}
     aria-hidden="true"

@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { FrameLocator, Locator, Page } from '@playwright/test'
 import { expect, framed, frames, test as base } from '../lib/fixture.ts'
-import { builtWithSix, closeSix, shellWords, six } from '../lib/six-languages.ts'
+import { builtWithSix, closeSix, six } from '../lib/six-languages.ts'
 
 const example = { topBar: {}, controlsBanner: true, pressToStart: true }
 const test = base.extend<{ embedded: FrameLocator }>({
@@ -159,7 +159,11 @@ test.describe('310 × 496 frame', () => {
         const strip = game.locator('.automata-controls-banner')
         const touch = strip.locator('.slide').first()
         const line = touch.locator('.line')
-        await expect(line).toHaveText(shellWords(language)['hintScreenButtons']!)
+        const buttons = game.locator('.touch .pad')
+        await expect(buttons).toHaveCount(2)
+        const labels = await buttons.evaluateAll((pads) => pads.map((pad) => pad.ariaLabel))
+        await expect(line.locator('.hint > span')).toHaveText(labels.map(String))
+        await expect(line.locator('kbd')).toHaveText(['◎', (await buttons.last().innerText()).trim()])
         await line.evaluate(async () => {
           await document.fonts.ready
         })

@@ -26,7 +26,7 @@ type Marks = { languagePicked: boolean; flashSeen: boolean }
 /** One way to give a hint's action: a pad picture, the text on a key cap, or a message name. */
 export type HintInput = { picture: string } | { cap: string } | { word: string }
 /** `label` is a message name; an empty `inputs` is a hint that is only its words. */
-export type Hint = { label: string; inputs: HintInput[] }
+export type Hint = { label: string; inputs: HintInput[]; face?: string }
 
 /** A question comes before the first screen: turn sideways (`turned`: held the wrong way), the language, or flashing. */
 export const asksFirst = (seen: Marks, languages: number, page: Partial<PageFile>, turned: boolean): boolean =>
@@ -73,7 +73,12 @@ const caps = (...texts: string[]): HintInput[] => texts.map((cap) => ({ cap }))
 const drawn = (...inputs: string[]): HintInput[] => inputs.map((picture) => ({ picture }))
 
 /** The hints for one slide at one place (Strategy: one list per slide and place, chosen by data). */
-export function hintsFor(slide: Slide, place: Place, rows: readonly ControlRow[]): Hint[] {
+export function hintsFor(
+  slide: Slide,
+  place: Place,
+  rows: readonly ControlRow[],
+  touch: readonly { label: string; face: string }[] = [],
+): Hint[] {
   const pad = slide === 'pad'
   if (place.kind === 'join')
     return [
@@ -91,7 +96,10 @@ export function hintsFor(slide: Slide, place: Place, rows: readonly ControlRow[]
     return [{ label: 'hintKeepKey', inputs: keep }]
   }
   if (place.kind === 'play') {
-    if (slide === 'touch') return [{ label: 'hintScreenButtons', inputs: [] }]
+    if (slide === 'touch')
+      return touch.length
+        ? touch.map(({ label, face }) => ({ label, face, inputs: [] }))
+        : [{ label: 'hintPause', inputs: [] }]
     const each = rows.map((row) => {
       if (pad) return { label: row.label, inputs: [padInput(row)] }
       const mouse: HintInput[] = row.mouse ? [{ word: 'hintOr' }, { word: row.mouse }] : []

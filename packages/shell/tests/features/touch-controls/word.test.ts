@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { roomIn, shownWord } from '../../../src/features/touch-controls/word.ts'
+import { roomIn, shownWord } from '../../../src/features/touch-places/word.ts'
 
 test('a button shows its whole word when its line fits inside the ring, else its first letter (criterion 15)', () => {
   // An 80 px ring, a 16 px line: the circle inside the border is 76 px, 74.3 px wide at the line's edges, less 8.

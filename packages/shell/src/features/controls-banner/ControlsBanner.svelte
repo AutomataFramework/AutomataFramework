@@ -14,13 +14,19 @@
     $props()
   type Props = { host: Host; device: ReadableAtom<Device>; place: ReadableAtom<Place>; height: ReadableAtom<number> }
   // svelte-ignore state_referenced_locally
-  const { t, controls, settings } = host
+  const { t, controls, touchControls, touchFaces, settings } = host
   // svelte-ignore state_referenced_locally
   const selected = host.local?.selected,
     playing = host.local?.playing
   // svelte-ignore state_referenced_locally
   const pending = host.local?.pending,
     board = host.local?.board
+  const legend = $derived(
+    $touchControls.map(({ action, label, kind }) => ({
+      label,
+      face: kind === 'stick' ? '◎' : ($touchFaces[action] ?? $t(label)),
+    })),
+  )
   const player = $derived($board ? $pending?.index : $selected)
   const seat = $derived($board ? $pending?.seat : player === undefined ? null : $playing?.[player])
   const active = $derived<typeof seat>(seat && !$board && $device === 'touch' && host.online?.play.state ? {} : seat)
@@ -127,9 +133,17 @@
 </script>
 
 {#snippet hints(slide: Slide)}
-  {#each hintsFor(slide, $board ? { kind: 'join', key: key ? keyName(key) : 'Space' } : $place, $controls) as hint, index (index)}
+  {@const here = $board ? ({ kind: 'join', key: key ? keyName(key) : 'Space' } as const) : $place}
+  {#each hintsFor(slide, here, $controls, legend) as hint, index (index)}
+    {@const label = $t(hint.label)}
     <span class="hint">
-      <span>{$t(hint.label)}</span>
+      {#if hint.face && !$waiting}
+        <kbd class="face" aria-hidden={hint.face === label || hint.face === '◎'}>{hint.face}</kbd>
+        <span>{label.startsWith(hint.face + ' · ') ? label.slice(hint.face.length + 3) : label}</span>
+      {:else}
+        {#if hint.face && index > 0}<span>·</span>{/if}
+        <span>{label}</span>
+      {/if}
       {#each hint.inputs as input, inputIndex (inputIndex)}
         {#if 'picture' in input}
           {@const picture = padPicture(input.picture)}
@@ -201,8 +215,9 @@
           <span
             class="line"
             class:paged
+            class:legend={slide === 'touch' && $place.kind === 'play' && !$board}
             class:wraps={$place.kind === 'replay'}
-            use:fades={[paged, $place, $controls, $t, $waiting, $pending, $board]}
+            use:fades={[paged, $place, $controls, legend, $t, $waiting, $pending, $board]}
           >
             {#if !$waiting}{@render hints(slide)}{/if}
           </span>
@@ -261,6 +276,7 @@
       sans-serif;
   }
   .automata-controls-banner {
+    container-type: inline-size;
     touch-action: pan-x pan-y;
     box-sizing: border-box;
     display: flex;
@@ -293,6 +309,19 @@
     color: #131a22;
     box-shadow: 0 6px 24px #0006;
     font-weight: 600;
+  }
+  .automata-floating-hint:has(.hint + .hint) {
+    width: max-content;
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 4px;
+    border-radius: 24px;
+  }
+  .automata-floating-hint .hint {
+    max-width: 100%;
+    white-space: normal;
+    flex-wrap: wrap;
+    justify-content: center;
   }
   .automata-floating-hint i {
     flex: none;
@@ -397,6 +426,38 @@
     padding-block: 2px;
     white-space: normal;
   }
+  .line.legend:not(.paged) {
+    gap: 12px;
+    padding-block: 2px;
+  }
+  @container (max-width: 339px) {
+    .line.legend:not(.paged) {
+      gap: 6px;
+    }
+    .legend .hint {
+      gap: 4px;
+    }
+  }
+  @container (min-width: 500px) {
+    .tall .slide:has(.line.legend:not(.paged)) {
+      flex-direction: row;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 16px;
+    }
+  }
+  kbd.face {
+    box-sizing: border-box;
+    min-width: 26px;
+    height: 26px;
+    padding: 0 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-color: #c9d1d9;
+    font-size: 13px;
+    font-weight: 700;
+  }
   /* A replay's four hints wrap to a second row in a narrow strip, whole, rather than run under Next. */
   .line.wraps {
     flex-wrap: wrap;
@@ -414,7 +475,7 @@
     border: 1px solid #8a8a9a;
     border-radius: 6px;
   }
-  .words {
+  .line .words {
     color: #c8c8d4;
   }
   .picture {

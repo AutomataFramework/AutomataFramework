@@ -144,7 +144,14 @@ const play: Place = { kind: 'play' }
 const menu = (back: boolean, focus: 'open' | 'closed' | 'slider' | 'other'): Place => ({ kind: 'menu', back, focus })
 
 test('hints in play: the screen buttons on touch; each action and Pause on the pad and the keys', () => {
-  expect(hintsFor('touch', play, rows)).toEqual([{ label: 'hintScreenButtons', inputs: [] }])
+  const stick = { label: 'move', face: '◎' }
+  const paintFace = { label: 'paint', face: 'P' }
+  expect(hintsFor('touch', play, rows, [stick])).toEqual([{ ...stick, inputs: [] }])
+  expect(hintsFor('touch', play, [])).toEqual([{ label: 'hintPause', inputs: [] }])
+  expect(hintsFor('touch', play, rows, [stick, paintFace])).toEqual([
+    { ...stick, inputs: [] },
+    { ...paintFace, inputs: [] },
+  ])
   expect(hintsFor('pad', play, rows)).toEqual([
     { label: 'move', inputs: [{ picture: 'stick:left' }] },
     { label: 'paint', inputs: [{ picture: 'button:0' }] },

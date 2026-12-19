@@ -1,5 +1,6 @@
 // The controls banner: a game shown on a web page can ask, in its `page` file, for a strip under it with the controls
 // for the device in the player's hands and the screen they are on: a carousel, one slide per way to play.
+import { ratio, toRgb } from '../lib/contrast.ts'
 import type { Locator, Page } from '@playwright/test'
 import {
   answerStartup,
@@ -396,7 +397,7 @@ test('9: each screen shows its own controls: play, a menu, a slider, a waiting r
   try {
     await opened(page, copy.url)
     expect(await hintText(page, 'desk')).toBe('Move Arrows or Two-finger scroll Jump Space or Right click Pause Esc')
-    expect(await hintText(page, 'touch')).toBe('Use the buttons on the screen')
+    expect(await hintText(page, 'touch')).toBe('◎ Move Jump Jump')
     await expect(strip(page).getByRole('img', { name: 'Left stick' })).toHaveCount(1)
     await expect(strip(page).getByRole('img', { name: 'A button' })).toHaveCount(1)
     await expect(strip(page).getByRole('img', { name: 'Start' })).toHaveCount(1)
@@ -802,7 +803,7 @@ for (const held of ['upright', 'sideways'] as const)
       await page.goto(copy.url)
       await page.waitForFunction(() => window['__automata']?.ready === true)
       const cover = page.getByRole('button', { name: 'Tap to try' })
-      const says = held === 'upright' ? 'Tap a button' : 'Use the buttons on the screen'
+      const says = held === 'upright' ? 'Tap a button' : 'Move · Jump'
       await expect.poll(() => floatingText(page)).toBe(says)
       expect(await hintText(page, 'touch')).toBe('')
       const gameBox = page.locator('.automata-shell').locator('xpath=..')
@@ -880,3 +881,33 @@ for (const width of [382, 482, 512, 638])
       await copy.close()
     }
   })
+
+test.describe('desk cover', () => {
+  test.use({ hasTouch: false })
+  for (const contrast of [0, 1, 2]) {
+    test(`the white cover keeps mouse hints legible at contrast ${contrast}`, async ({ page, served }) => {
+      const copy = await framed(served.built, { ...top, pressToStart: true, turnSideways: false, gpuWarning: false })
+      try {
+        await page.addInitScript(
+          (level) =>
+            localStorage.setItem(
+              'automata:test-game:settings',
+              JSON.stringify({ languagePicked: true, flashSeen: true, contrast: level, palette: level }),
+            ),
+          contrast,
+        )
+        await page.goto(copy.url)
+        const cover = floating(page)
+        await expect(cover).toContainText('Right click')
+        const { background, words } = await cover.evaluate((bar) => ({
+          background: getComputedStyle(bar).backgroundColor,
+          words: Array.from(bar.querySelectorAll('.words'), (part) => getComputedStyle(part).color),
+        }))
+        expect(words.length).toBeGreaterThan(0)
+        for (const colour of words) expect(ratio(toRgb(colour), toRgb(background))).toBeGreaterThanOrEqual(4.5)
+      } finally {
+        await copy.close()
+      }
+    })
+  }
+})

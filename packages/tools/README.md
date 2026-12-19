@@ -64,3 +64,24 @@ simplified letters (`zh`) and Korean (`ko`). To add one to a game:
 
 Then run `automata check`. It names a words file that is missing, and a word missing from one. The menus' words and
 the letters (Noto Sans) come with the framework, so nothing else is needed.
+
+## Home Screen
+
+If you set `orientations` or `fullscreen` in `public/automata.json`, add these two lines inside
+`<head>` in `index.html`. This includes writing `"both"` or `"optional"` explicitly.
+
+```html
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+```
+
+Create `public/manifest.webmanifest`. For a landscape game, use the following values.
+
+```json
+{ "display": "fullscreen", "orientation": "landscape" }
+```
+
+Use `"portrait"` for a portrait game and `"any"` when `orientations` is `"both"` or omitted.
+Keep `"display": "fullscreen"` even when full screen is optional in the browser.
+If you remove both settings, remove both tags and the web manifest too. The starter needs none of them.
+Run `automata check` to see the file, line and fix for each missing, leftover or mismatched setting.

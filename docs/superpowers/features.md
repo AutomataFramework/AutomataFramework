@@ -6,6 +6,17 @@ test that is not in its file. A new journey gets a row in the pull request that 
 
 Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnpm test`.
 
+## Screen settings in the game manifest
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| Load a game with the default screen settings | `packages/core/tests/features/content/load.test.ts` | "G47: a game with no screen settings loads both orientations and optional full screen" |
+| Find invalid screen settings before play | `packages/tools/tests/features/check/home-screen.test.ts` | "G47: check names both invalid screen settings with their lines and choices" |
+| Check the unchanged starter | `packages/tools/tests/features/check/home-screen.test.ts` | "G48: the starter needs no Home Screen files" |
+| Add the Home Screen tags and web manifest | `packages/tools/tests/features/check/home-screen.test.ts` | "G48: check gives the missing Home Screen lines for either setting" |
+| Remove the Home Screen setup after dropping both settings | `packages/tools/tests/features/check/home-screen.test.ts` | "G48: check points to each leftover tag and file when both settings go" |
+| Match the web manifest to the game | `packages/tools/tests/features/check/home-screen.test.ts` | "G48: check locates mismatched orientation and display with replacements" |
+
 ## Stats, maps and directional feedback
 
 | Journey | Test file | Test |

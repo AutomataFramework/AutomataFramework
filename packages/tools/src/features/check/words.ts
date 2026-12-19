@@ -9,7 +9,7 @@ export type Loaded = { path: string; kind: string; text: string; value: unknown 
 // The fields of the shell's screen, HUD, flow and credits files that name a word (`padLabel`: a drop-down's heading
 // once a pad is in use).
 const wordFields = new Set(['label', 'padLabel', 'title', 'above', 'words', 'ask', 'role'])
-const wordKinds = new Set(['screen', 'hud', 'flow', 'credits'])
+const wordKinds = new Set(['screen', 'hud', 'flow', 'credits', 'goals'])
 
 function namedWords(value: unknown, found: Set<string>): Set<string> {
   if (Array.isArray(value)) for (const item of value) namedWords(item, found)
@@ -67,8 +67,10 @@ export function wordProblems(cwd: string, manifest: Manifest, files: Loaded[]): 
     if (file.kind !== 'rules') continue
     for (const rule of (file.value as RulesFile).rules)
       for (const action of rule.then)
-        if (action.type === 'custom' && action.name === 'signs.show')
-          named.push({ ...file, value: { words: action.params?.['words'] } })
+        if (action.type === 'custom' && action.name === 'signs.show') {
+          const words = action.params?.['words']
+          if (typeof words === 'string' && words.length > 0) named.push({ ...file, value: { words } })
+        }
   }
   const folder = join(cwd, 'messages')
   if (!existsSync(folder) && named.every((f) => namedWords(f.value, new Set()).size === 0))

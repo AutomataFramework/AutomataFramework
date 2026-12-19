@@ -22,7 +22,10 @@ const layers = [
   'cues',
   'reach',
   'rules',
+  'life',
+  'goals',
   'paths',
+  'brains',
   'rollback',
 ]
 

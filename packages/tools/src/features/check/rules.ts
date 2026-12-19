@@ -71,7 +71,9 @@ function checkAction(
       } else {
         const field = String(issue.path[0])
         const expected = field === 'ticks' || field === 'amount' ? 'a whole number of 1 or more' : 'nonempty text'
-        report(['params', field], `"${name}" needs "${field}".`, `Set "${field}" to ${expected}.`)
+        const message =
+          params[field] === undefined ? `"${name}" needs "${field}".` : `"${name}" has an invalid "${field}".`
+        report(['params', field], message, `Set "${field}" to ${expected}.`)
       }
     }
     return

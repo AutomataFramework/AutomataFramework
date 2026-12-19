@@ -2,6 +2,8 @@ import type { Context } from './features/context/context.ts'
 import { type Content, type LoadOptions, type Read, loadGame as loadWith } from './features/content/load.ts'
 import { episodesSchema } from './features/episodes/episodes.ts'
 import { controlsSchema } from './features/input/controls.ts'
+import { brainSchema } from './features/brains/schema.ts'
+import { goalsSchema } from './features/goals/schema.ts'
 import { rulesSchema } from './features/rules/schema.ts'
 import type { Result } from './lib/result.ts'
 
@@ -46,12 +48,31 @@ export { entitiesOf, entityCounts, restore, snapshot } from './features/world/sn
 export type { Entities } from './features/world/snapshot.ts'
 // The ECS types a game's code names, so it needs no import of its own from Koota.
 export type { Entity, Trait, World } from 'koota'
-export { rulesSchema }
+export { rulesSchema, goalsSchema, brainSchema }
+export type { Health, Respawn, Life, LifeSettings } from './features/life/life.ts'
+export {
+  health,
+  lifeSettings,
+  createLife,
+  hurt,
+  heal,
+  kill,
+  updateLife,
+  isDead,
+  keepDeaths,
+  registerLifeActions,
+} from './features/life/life.ts'
+export type { Goal, GoalsFile } from './features/goals/schema.ts'
+export type { GoalStatus } from './features/goals/goals.ts'
+export { goalStatus, openGoals, completeGoal, finalDone, registerGoalActions } from './features/goals/goals.ts'
+export type { BrainFile, BrainNode } from './features/brains/schema.ts'
+export type { BrainState, Brains, BrainAction, BrainStatus } from './features/brains/tree.ts'
+export { mind, createBrainRunner, hourOf, withinSteps } from './features/brains/brains.ts'
 export { frameworkActionParams, reservedActionPrefixes, nearestFrameworkAction } from './features/rules/parameters.ts'
 export { parseJson } from './features/content/locate.ts'
 export type { Rule, RuleAction, RuleCondition, RulesFile } from './features/rules/schema.ts'
 export { clearFiredRules, createRuleManager, firedRules } from './features/rules/manager.ts'
-export type { FiredRule, RuleEvent, RuleOptions } from './features/rules/manager.ts'
+export type { FiredRule, RuleEvent, RuleManager, RuleOptions } from './features/rules/manager.ts'
 export type { RuleMemory } from './features/rules/memory.ts'
 export {
   addItem,
@@ -76,7 +97,13 @@ export {
 export type { Content, Entry, LoadOptions, Read } from './features/content/load.ts'
 
 /** Core's own kinds of content file (a plain list, kept here, above the features they belong to). */
-export const coreKinds = { controls: controlsSchema, episodes: episodesSchema, rules: rulesSchema }
+export const coreKinds = {
+  controls: controlsSchema,
+  episodes: episodesSchema,
+  rules: rulesSchema,
+  goals: goalsSchema,
+  brain: brainSchema,
+}
 
 /**
  * Reads a game's files, checking core's own kinds, the caller's (`kinds`, such as the shell's) and the game's own

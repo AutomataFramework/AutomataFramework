@@ -21,6 +21,18 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Offer a faced target first | `packages/core/tests/features/reach/reach.test.ts` | "A6: facing includes 45 degrees, then distance and lower id decide" |
 | Keep a target steady | `packages/core/tests/features/reach/reach.test.ts` | "A6: walking between targets holds for 12 ticks unless the choice leaves reach" |
 | Pull a nearby pickup into reach | `packages/core/tests/features/reach/reach.test.ts` | "A7: a pickup is taken on the same tick in play, replay and after loading mid-pull" |
+| Ignore hits for one second | `packages/core/tests/features/life/life.test.ts` | "A8: hits change neither health nor feedback during safety and land at tick 60" |
+| Recover health between hits | `packages/core/tests/features/life/life.test.ts` | "A9: healing waits 180 ticks after each hit and adds one every 60 ticks up to full" |
+| Respawn with full health | `packages/core/tests/features/life/life.test.ts` | "A10: a fatal hit counts once and respawns once after 150 ticks with safety" |
+| Resume a death countdown from a save | `packages/core/tests/features/life/life.test.ts` | "A10: a save during death and a replay give the same respawn tick" |
+| Choose a branch and finish without a side goal | `packages/core/tests/features/goals/goals.test.ts` | "A17: completing a branch closes its rival and the optional goal cannot block the final goal" |
+| Load a saved goal chain | `packages/core/tests/features/goals/goals.test.ts` | "A18: goals completed by rules retain their statuses and hash through a mid-chain save and replay" |
+| Find a cycle in goal prerequisites | `packages/tools/tests/features/check/town.test.ts` | "A18: check names the goal, file, line and fix for a cycle through needsAny and needs" |
+| Follow a daily schedule | `packages/core/tests/features/brains/brains.test.ts` | "A19: the baker follows the schedule every hour across midnight" |
+| Keep a running want until another leads by 11 | `packages/core/tests/features/brains/brains.test.ts` | "A19: a lead of 10 keeps the running want and 11 switches, with file order breaking ties" |
+| React to a nearby player after a theft | `packages/core/tests/features/brains/brains.test.ts` | "A20: the remembered theft and squared three-step reach trigger scolding on the next tick" |
+| Resume a sequence and restart after an interruption | `packages/core/tests/features/brains/brains.test.ts` | "A21: a sequence resumes its running child and restarts from the root after a switch" |
+| Replay two townsfolk for 600 ticks | `packages/core/tests/features/brains/brains.test.ts` | "A21: two townsfolk replay 600 ticks and resume a saved wait with the same hash" |
 
 ## Making a game (`create-automata`, `tools`)
 

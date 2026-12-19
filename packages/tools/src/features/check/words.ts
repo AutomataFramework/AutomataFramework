@@ -1,6 +1,14 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { type Manifest, type PlacesFile, type Problem, type RulesFile, parseJson } from '@automataframework/core'
+import {
+  type MapFile,
+  type StatsFile,
+  type Manifest,
+  type PlacesFile,
+  type Problem,
+  type RulesFile,
+  parseJson,
+} from '@automataframework/core'
 import { inventoryWords } from './inventory.ts'
 import { findShell } from './shell.ts'
 
@@ -67,6 +75,16 @@ export function wordProblems(cwd: string, manifest: Manifest, files: Loaded[]): 
   for (const file of files) {
     const labels = [...inventoryWords(file)].map((words) => ({ words }))
     if (labels.length) named.push({ ...file, value: labels })
+    if (file.kind === 'stats') {
+      const { counts, achievements } = file.value as StatsFile
+      for (const { label } of counts) named.push({ ...file, value: { label } })
+      for (const { name, says } of achievements) named.push({ ...file, value: { label: name, words: says } })
+    }
+    if (file.kind === 'map') {
+      const { legend, places } = file.value as MapFile
+      named.push({ ...file, value: legend })
+      for (const { name } of places) named.push({ ...file, value: { label: name } })
+    }
     if (file.kind !== 'rules') continue
     for (const rule of (file.value as RulesFile).rules)
       for (const action of rule.then)

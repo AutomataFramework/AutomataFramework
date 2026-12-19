@@ -6,13 +6,19 @@ const amount = z.strictObject({ amount: z.int().positive() })
 const byId = z.strictObject({ id: identifier })
 const count = z.int().positive().optional()
 const counted = byId.extend({ count })
-const slot = z.strictObject({ slot: identifier })
 const purchase = z.strictObject({ shop: identifier, item: identifier, count })
+const destination = z.strictObject({ map: identifier, place: identifier })
+const point = z.strictObject({ x: z.number(), y: z.number() })
 const none = z.strictObject({})
 
 /** The same checks are used by registered actions and by automata check before a game runs. */
 export const frameworkActionParams = {
-  'life.hurt': amount,
+  'life.hurt': amount.extend({ from2D: point.optional() }),
+  'stats.earn': byId,
+  'map.find': destination,
+  'map.travel': destination,
+  'map.pin': point.extend({ map: identifier }),
+  'map.unpin': z.strictObject({ map: identifier, slot: z.int().min(0).max(7) }),
   'life.heal': amount,
   'life.kill': none,
   'levels.change': z.strictObject({ to: identifier, arrive: identifier }),
@@ -23,10 +29,8 @@ export const frameworkActionParams = {
   'items.take': counted,
   'items.drop': counted,
   'items.use': byId,
-  'items.equip': byId,
-  'items.unequip': slot,
   'equipment.equip': byId,
-  'equipment.unequip': slot,
+  'equipment.unequip': z.strictObject({ slot: identifier }),
   'skills.unlock': byId,
   'shop.open': byId,
   'shop.buy': purchase,
@@ -48,6 +52,8 @@ export const reservedActionPrefixes = [
   'skills.',
   'shop.',
   'recipes.',
+  'stats.',
+  'map.',
 ] as const
 
 export function nearestFrameworkAction(name: string): string | undefined {

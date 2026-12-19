@@ -74,3 +74,21 @@ export function nextLit(lit: number, counts: readonly number[], pressed: boolean
   }
   return lit
 }
+
+export type Marker = { kind: 'goal' | 'player'; position2D: Vector2D; label?: string }
+const markers = Symbol('markers')
+const markersOf = (own: Context) => partOf(markers, () => ({ tick: own.presses, items: [] as Marker[] }), own)
+
+export function marker(one: Marker): void {
+  const own = context()
+  const list = markersOf(own)
+  if (list.tick !== own.presses) [list.tick, list.items] = [own.presses, []]
+  if (list.items.length < 16) list.items.push({ ...one, position2D: { ...one.position2D } })
+}
+
+export function takeMarkers(own: Context = context()): Marker[] {
+  const list = markersOf(own)
+  const items = list.tick === own.presses ? list.items : []
+  list.items = []
+  return items
+}

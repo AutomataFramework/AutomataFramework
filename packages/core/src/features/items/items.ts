@@ -78,6 +78,7 @@ export function takeItem(file: ItemsFile, memory: RuleMemory, id: string, count 
 
 export function itemsProblems(file: ItemsFile, images?: ReadonlySet<string>) {
   const problems = fileIssues(itemsSchema, file)
+  if (problems.length) return problems
   if (images) problems.push(...iconIssues('items', file.items, images))
   return problems
 }
@@ -156,18 +157,16 @@ export function registerItemActions<Subject>(manager: RuleManager<Subject>, file
     frameworkActionParams['items.use'],
     player,
   )
-  for (const prefix of ['items', 'equipment'] as const) {
-    manager.registerAction(
-      `${prefix}.equip`,
-      ({ memory }, params) => equip(file, memory, params['id'] as string),
-      frameworkActionParams[`${prefix}.equip`],
-      player,
-    )
-    manager.registerAction(
-      `${prefix}.unequip`,
-      ({ memory }, params) => unequip(file, memory, params['slot'] as string),
-      frameworkActionParams[`${prefix}.unequip`],
-      player,
-    )
-  }
+  manager.registerAction(
+    'equipment.equip',
+    ({ memory }, params) => equip(file, memory, params['id'] as string),
+    frameworkActionParams['equipment.equip'],
+    player,
+  )
+  manager.registerAction(
+    'equipment.unequip',
+    ({ memory }, params) => unequip(file, memory, params['slot'] as string),
+    frameworkActionParams['equipment.unequip'],
+    player,
+  )
 }

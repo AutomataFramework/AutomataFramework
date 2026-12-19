@@ -75,6 +75,7 @@ export type SkillStatus = 'locked' | 'open' | 'unlocked'
 
 export function skillsProblems(file: SkillsFile, items?: ReadonlySet<string>, images?: ReadonlySet<string>) {
   const problems = fileIssues(skillsSchema, file)
+  if (problems.length) return problems
   if (images) problems.push(...iconIssues('nodes', file.nodes, images))
   if (items && !items.has(file.points))
     problems.push({

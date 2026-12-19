@@ -55,3 +55,8 @@ test('the skill registry rejects missing points, unknown links and long cycles w
   }))
   expect(skillsProblems({ ...skills, nodes })[0]?.path).toEqual(['nodes', 5999, 'needs', 0])
 })
+
+test('a malformed skill tree reports its path even when checking icons', () => {
+  const file = { ...skills, nodes: null } as unknown as typeof skills
+  expect(skillsProblems(file, new Set(), new Set()).map((issue) => issue.path)).toEqual([['nodes']])
+})

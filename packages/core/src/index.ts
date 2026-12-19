@@ -1,6 +1,8 @@
 import type { Context } from './features/context/context.ts'
 import { skillsSchema } from './features/skills/skills.ts'
 import { shopSchema, recipesSchema } from './features/trade/schema.ts'
+import { statsSchema } from './features/stats/stats.ts'
+import { mapSchema } from './features/maps/schema.ts'
 import { itemsSchema } from './features/items/items.ts'
 import { type Content, type LoadOptions, type Read, loadGame as loadWith } from './features/content/load.ts'
 import { episodesSchema } from './features/episodes/episodes.ts'
@@ -12,15 +14,24 @@ import { goalsSchema } from './features/goals/schema.ts'
 import { rulesSchema } from './features/rules/schema.ts'
 import type { Result } from './lib/result.ts'
 
-export { skillsSchema, shopSchema, recipesSchema }
+export { statsSchema, mapSchema }
+export { statCount, earned, earn, registerStatActions, statsProblems } from './features/stats/stats.ts'
+export type { StatsFile } from './features/stats/stats.ts'
+export type { MapFile, MapReferences } from './features/maps/schema.ts'
+export { mapsProblems } from './features/maps/schema.ts'
+export type { MapPin } from './features/maps/maps.ts'
 export {
-  skillsProblems,
-  skillsProblems as skillProblems,
-  skillStatus,
-  unlockSkill,
-  unlockSkill as unlock,
-  registerSkillActions,
-} from './features/skills/skills.ts'
+  placeFound,
+  findPlace,
+  updateMap,
+  mapPins,
+  pinMap,
+  unpinMap,
+  canTravel,
+  registerMapActions,
+} from './features/maps/maps.ts'
+export { skillsSchema, shopSchema, recipesSchema }
+export { skillsProblems, skillStatus, unlockSkill, registerSkillActions } from './features/skills/skills.ts'
 export type { SkillsFile, SkillStatus } from './features/skills/skills.ts'
 export { tradeProblems } from './features/trade/schema.ts'
 export type { ShopFile, RecipesFile } from './features/trade/schema.ts'
@@ -32,7 +43,6 @@ export {
   takeItem,
   itemsSchema,
   itemsProblems,
-  itemsProblems as itemProblems,
   heldItems,
   useItem,
   equippedIn,
@@ -156,6 +166,8 @@ export type { Content, Entry, LoadOptions, Read } from './features/content/load.
 
 /** Core's own kinds of content file (a plain list, kept here, above the features they belong to). */
 export const coreKinds = {
+  stats: statsSchema,
+  map: mapSchema,
   items: itemsSchema,
   skills: skillsSchema,
   shop: shopSchema,
@@ -202,12 +214,22 @@ export { playBackground, playMusic, playSound, stopBackground, stopMusic, takeSo
 export type { Reachable, Target } from './features/reach/reach.ts'
 export { pickTarget, pullPickup2D } from './features/reach/reach.ts'
 export type { Feedback } from './features/haptics/feedback.ts'
-export { feedback, shake, hitFlash, rumble, fade, signpost, death, takeFeedback } from './features/haptics/feedback.ts'
+export {
+  feedback,
+  shake,
+  hitFlash,
+  hitMark,
+  rumble,
+  fade,
+  signpost,
+  death,
+  takeFeedback,
+} from './features/haptics/feedback.ts'
 export { buzz, takeBuzzes } from './features/haptics/buzz.ts'
 export type { Popup } from './features/popups/popups.ts'
 export { notice, popup, takePopupDetails, takePopups } from './features/popups/popups.ts'
-export { hint, nextHoldTicks, nextLit, takeHints } from './features/hints/hints.ts'
-export type { Hint } from './features/hints/hints.ts'
+export { hint, marker, takeMarkers, nextHoldTicks, nextLit, takeHints } from './features/hints/hints.ts'
+export type { Hint, Marker } from './features/hints/hints.ts'
 export { clamp, inverseLerp, lerp } from './features/maths/numbers.ts'
 export { ease, eases, tween } from './features/maths/eases.ts'
 export type { EaseName } from './features/maths/eases.ts'

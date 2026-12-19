@@ -105,3 +105,20 @@ test('writing a framework fact warns without rejecting a rule that sets a base s
   expect(result.code).toBe(0)
   expect(result.said).toContain('The framework also writes "stat.attack".')
 })
+
+test('check warns about reserved map and achievement facts and rejects item-prefixed equipment actions', async () => {
+  const actions = [
+    { type: 'setFlag', name: 'map.town.found.home', value: true },
+    { type: 'setFlag', name: 'achievement.found', value: true },
+    action('items.equip', { id: 'ore' }),
+    action('items.unequip', { slot: 'hand' }),
+  ]
+  // oxlint-disable-next-line no-thenable -- rule actions
+  const rules = [{ id: 'visit', trigger: 'start', when: [], then: actions }]
+  const result = await check(pack, { id: 'actions', kind: 'rules', rules })
+  expect(result.code).toBe(1)
+  expect(result.said).toContain('The framework also writes "map.town.found.home".')
+  expect(result.said).toContain('The framework also writes "achievement.found".')
+  expect(result.said).toContain('Unknown framework action "items.equip".')
+  expect(result.said).toContain('Unknown framework action "items.unequip".')
+})

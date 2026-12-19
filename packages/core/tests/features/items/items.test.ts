@@ -67,7 +67,7 @@ test('B12: the stat preview matches the swap and removing the last copy restores
   expect(unequip(pack, memory, 'hand')).toBe(false)
   const manager = createRuleManager()
   registerItemActions(manager, pack)
-  manager.command(memory, { name: 'items.equip', params: { id: 'axe' } }, options)
+  manager.command(memory, { name: 'equipment.equip', params: { id: 'axe' } }, options)
   expect(qualityOf(memory, 'stat.attack')).toBe(7)
   manager.command(memory, { name: 'items.drop', params: { id: 'axe' } }, options)
   expect(equippedIn(pack, memory, 'hand')).toBeUndefined()
@@ -109,4 +109,9 @@ test('item registration rejects unknown kinds and stats, duplicate labels and fr
     expect(() => registerItemActions(createRuleManager(), file)).toThrow()
   }
   expect(itemsProblems({ ...pack, kinds: [...pack.kinds, ...pack.kinds] })).toHaveLength(2)
+})
+
+test('a malformed item list reports its path even when checking icons', () => {
+  const file = { ...pack, items: [null] } as unknown as typeof pack
+  expect(itemsProblems(file, new Set()).map((issue) => issue.path)).toEqual([['items', 0]])
 })

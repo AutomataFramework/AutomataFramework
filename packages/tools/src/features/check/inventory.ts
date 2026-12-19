@@ -54,15 +54,15 @@ export function inventoryProblems(files: Loaded[], manifest: Manifest): Problem[
 
 export function checkInventoryAction(
   name: string,
-  params: Record<string, string | number | boolean | undefined>,
+  params: Record<string, unknown>,
   files: Loaded[],
   report: (path: string[], message: string, fix: string) => void,
 ): void {
   const missing = (key: string, kind: string, fix: string) =>
     report(['params', key], `No ${kind} named "${params[key]}" is listed.`, fix)
-  if (name.startsWith('items.') || name.startsWith('equipment.')) {
+  if (name.startsWith('items.') || name === 'equipment.equip' || name === 'equipment.unequip') {
     const packs = files.filter((file) => file.kind === 'items').map((file) => file.value as ItemsFile)
-    if ('slot' in params) {
+    if (name === 'equipment.unequip') {
       if (!packs.some((pack) => pack.slots?.some((slot) => slot.id === params['slot'])))
         missing('slot', 'slot', 'Use a slot from a listed items file.')
     } else if (!packs.some((pack) => pack.items.some((item) => item.id === params['id'])))

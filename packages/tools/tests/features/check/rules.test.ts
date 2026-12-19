@@ -41,15 +41,19 @@ function checkAction(action: unknown, listed = false) {
   addFile(dir, 'garden', { then: [action] })
   if (listed) {
     const path = join(dir, 'public/automata.json')
-    const manifest = JSON.parse(readFileSync(path, 'utf8')) as { content: unknown[]; kinds: unknown[] }
+    const manifest = JSON.parse(readFileSync(path, 'utf8')) as { content: unknown[] }
     for (const file of [
-      { kind: 'places', id: 'yard', doors: [{ id: 'gate' }] },
-      { kind: 'goals', id: 'jobs', goals: [{ id: 'visit' }] },
+      {
+        kind: 'places',
+        id: 'yard',
+        doors: [{ id: 'gate', to: 'yard', arrive: 'gate', position2D: { x: 0, y: 0 } }],
+        checkpoints: [],
+        signs: [],
+      },
+      { kind: 'goals', id: 'jobs', goals: [{ id: 'visit', words: 'gameName' }] },
     ]) {
       const { id, kind } = file
-      manifest.kinds.push({ kind, path: `content/kinds/${kind}.json` })
       manifest.content.push({ id, kind, path: `content/${id}.json` })
-      writeFileSync(join(dir, `public/content/kinds/${kind}.json`), JSON.stringify({ type: 'object' }))
       writeFileSync(join(dir, `public/content/${id}.json`), JSON.stringify({ format: 1, ...file }))
     }
     writeFileSync(path, JSON.stringify(manifest))
@@ -85,7 +89,7 @@ test('A5: check names a misspelt action, a bad destination and a missing door wi
   })
   expect(await custom('life.hurt', { amount: 0 })).toEqual({
     code: 1,
-    said: 'public/content/garden.json, line 15: "life.hurt" needs "amount". Set "amount" to a whole number of 1 or more.',
+    said: 'public/content/garden.json, line 15: "life.hurt" has an invalid "amount". Set "amount" to a whole number of 1 or more.',
   })
   expect((await custom('levels.change', { to: 'yard', arrive: 'gate' })).code).toBe(0)
   expect((await custom('goals.complete', { id: 'visit' })).code).toBe(0)
@@ -102,3 +106,19 @@ test.each(['life', 'levels', 'signs', 'goals', 'paths', 'brains'])(
     )
   },
 )
+
+test('an empty sign message reports only the invalid parameter', async () => {
+  expect(await custom('signs.show', { words: '' })).toEqual({
+    code: 1,
+    said: 'public/content/garden.json, line 15: "signs.show" has an invalid "words". Set "words" to nonempty text.',
+  })
+})
+
+test('check distinguishes a missing parameter from an invalid optional duration', async () => {
+  expect((await custom('signs.show', {})).said).toContain('"signs.show" needs "words".')
+  expect((await custom('signs.show', { words: 'gameName' })).code).toBe(0)
+  expect(await custom('signs.show', { words: 'gameName', ticks: 0 })).toEqual({
+    code: 1,
+    said: 'public/content/garden.json, line 16: "signs.show" has an invalid "ticks". Set "ticks" to a whole number of 1 or more.',
+  })
+})

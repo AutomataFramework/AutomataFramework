@@ -109,7 +109,7 @@ Anything with a 3D twin to come ends in `2D`.
 No pattern: plain sums.
 
 ```ts
-const health = clamp(state.game.health - 30, 0, 100) // never under 0 or over 100
+const remainingHealth = clamp(state.game.health - 30, 0, 100) // never under 0 or over 100
 const halfway = lerp(0, 200, 0.5) // 100
 const share = inverseLerp(0, 200, 50) // 0.25: how far 50 is from 0 to 200
 ```
@@ -137,6 +137,69 @@ state.store.setKey('place', moveToward2D(state.game.place, chest, 2)) // 2 pixel
 const close = distance2D(state.game.place, chest) < 8
 const nearest = nearestIndex2D(state.game.place, [chest, { x: 10, y: 10 }]) // 1, the nearer: -1 for none
 ```
+
+### Finding a route on a grid or graph
+
+`findRoute(from, to, neighbours, options)` returns the cheapest route as `{ places, cost }`, including both ends.
+It returns `null` if the goal is unreachable or the search opens `limit` places (4096 by default).
+
+```ts
+const grid = { columns: 3, rows: 2, cellSize: 32, diagonals: true, open: [true, false, true, true, true, true] }
+const neighbours = gridNeighbours(grid, () => false)
+const route = findRoute(0, 2, neighbours, { estimate: gridEstimate(grid, 2) })
+// The wall at 1 sends the route through [0, 3, 4, 5, 2] for a cost of 40.
+```
+
+Each cell's number is `row * columns + column`. `placeAt2D(grid, position2D)` returns the cell number or
+`-1` for a position outside the grid or an invalid cell size. Check for `-1` before requesting a route.
+Use `centreOf2D(grid, place, into?)` to get a cell's centre. A straight step costs 10. A diagonal costs 14 and needs
+both adjacent cells open. The second argument to `gridNeighbours` tells whether a cell is temporarily closed.
+
+For a graph, pass `graphNeighbours(graph, closed)`. Both ends of each edge must be valid indices in
+`graph.places`. Each edge works both ways unless it has `oneWay: true`. The search checks `closed(id)` for
+edges with a named blocker. Edge costs decide the route even when the cheapest path looks longer on screen.
+
+For your own map, supply a `Neighbours` function that calls `visit(next, cost)` in a fixed order. Use whole
+place numbers starting at zero and whole costs of at least one. The optional `estimate(place)` defaults to zero.
+It must return a nonnegative whole number no greater than the remaining cost. Ties on cost so far plus estimate
+favour the smaller estimate, then the smaller place number. The first equal-cost route to a place wins.
+
+### Walking through a gate
+
+List a `paths` file in `automata.json` or check an object with `pathsSchema.parse`. Prepare the map once.
+Keep the blockers, each walk and its position in `state.game` so a save can resume between places.
+
+```ts
+const file = pathsSchema.parse({
+  format: 1,
+  id: 'town',
+  kind: 'paths',
+  grid: { cellSize: 32, diagonals: false, rows: ['...', '...'] },
+  places: [{ id: 'market', cell: [2, 0] }],
+  blockers: [{ id: 'gate', cells: [[1, 0]], closed: true }],
+})
+const map = createPathMap(file)
+const blockers = createBlockers(file)
+const walk = createWalk()
+const courierPosition2D = { ...map.positions2D[0]! }
+requestRoute(map, blockers, walk, 0, map.places.get('market')!)
+// Call once per tick, in walker creation order.
+const status = followRoute2D(map, blockers, walk, courierPosition2D, 2)
+```
+
+Grid cells use zero-based `[column, row]` coordinates. A dot is open and `#` is a wall.
+For a graph, put `places` and `edges` inside `graph`. Give each place an `id` and a `position2D`.
+Use place ids for `from` and `to` and a positive whole number for `cost`. An edge can name a `blocker`.
+Graph blockers need only `id` and `closed`. Both maps support up to 4096 places.
+
+Open the gate with `setBlocker(blockers, 'gate', false)`. Only a change increments the shared version.
+To use rules, call `registerPathActions(rules, readBlockers)` before adding rules. The callback returns
+the game's current blockers for a rule event. Use `paths.block` with `{ id: 'gate', closed: false }`.
+
+`requestRoute` stores place numbers in `walk.places`. It returns false if no route exists.
+Keep calling `followRoute2D` even when it returns `'blocked'`. The walker waits for a change, then tries again.
+A moving walker returns `'walking'` and checks for changes at each place before taking another step.
+It returns `'arrived'` when it reaches the goal, then `'idle'` until the next request.
 
 ### Timers and cooldowns (Update Method: counted in ticks)
 
@@ -232,6 +295,92 @@ The pick holds for 12 ticks while in reach. Set `until` to `state.tick + 60` for
 `distanceSquared2D(one, two)` compares positions without a square root.
 `pullPickup2D(pickup, player, { pullReach: 48, takeReach: 4, speed: 2 })` moves the pickup in place.
 Remove it when the result is `'taken'` so the game awards it once.
+
+## Health and respawn
+
+Keep `createLife(4, { level: 'yard', position2D: { x: 20, y: 30 } })` in `state.game.life`.
+Call `hurt(state, life, 1)` for a hit and `updateLife(state, life)` once per tick. A hit gives 60 ticks
+of safety. Healing starts 180 ticks after the last hit and restores one point every 60 ticks up to full health.
+Use `heal(life, amount)` for immediate healing. Use `kill(state, life)` to bypass safety.
+
+A fatal hit increments `life.deaths`. After 150 ticks, `updateLife` returns `'respawn'` once and restores
+full health and safety. Move the player to `life.respawn` then. Use `keepDeaths(checkpoint, lost)` to
+carry the count into a retry. For other things that take damage, use the named `health` trait.
+
+Before adding rules, call `registerLifeActions(rules, read)`. The `read` function receives the rule event
+and returns the current player's `Life`. The custom actions `life.hurt` and `life.heal` take a positive
+whole `amount`. The action `life.kill` takes no parameters.
+
+## Levels, checkpoints and signs
+
+List one `places` file per level under `content` in `automata.json`. Use a different id for each place
+in the file. Each door names a destination file and the door where the player arrives.
+
+```json
+{
+  "format": 1,
+  "kind": "places",
+  "id": "yard",
+  "doors": [{ "id": "east", "position2D": { "x": 600, "y": 180 }, "to": "hall", "arrive": "west" }],
+  "checkpoints": [{ "id": "lamp", "position2D": { "x": 320, "y": 180 } }],
+  "signs": [{ "id": "welcome", "position2D": { "x": 120, "y": 180 }, "words": "hello", "repeat": "once" }]
+}
+```
+
+Keep `createLevels('yard')` in `state.game.levels`. Call `addPlaces(state.world, file)` to spawn each
+`door`, `savePoint` and `sign` with its `position2D`. On Use, call `useDoor(state, levels, doorData)`
+or `reachCheckpoint(life, levels, position2D)`. A checkpoint copies the current level and position
+to `life.respawn` and marks the step for Autosave.
+
+Call `updateLevels(state, levels)` once a tick. It starts a fade and returns the change at tick +21.
+Replace the old level's things then. While `levelBusy(levels)` is true, skip movement and Use.
+The fade ends at +42 and marks an Autosave if the player is alive. Doors reopen 60 ticks later.
+When `updateLife` returns `'respawn'`, queue the saved position with
+`requestLevel(levels, { to: life.respawn.level, position2D: life.respawn.position2D, reason: 'respawn', urgent: true })`.
+An urgent change waits for the active fade and goes ahead of ordinary requests.
+
+Keep `createSigns()` per level. Call `updateSigns(state, signs, position2D, file.signs)` each tick,
+passing an empty list on departure. A sign emits feedback for 180 ticks on entry within its
+`reach` (48 pixels by default). Use `"once"` for the first visit or `"always"` for every entry.
+Register `registerLevelActions(rules, read)` before adding rules. Return `{ life, levels, position2D }`
+from `read(event)`. The actions are `levels.change` with `to` and `arrive`, `levels.checkpoint`
+without parameters and `signs.show` with `words` and optional `ticks`.
+
+## Goal chains
+
+List a `goals` file under `content` in `automata.json`. Give each goal an `id` and a `words` message key.
+Use `needs` for prerequisites and `needsAny` for alternatives. To offer a choice, put each goal's id in
+the other's `closes` list. Mark side goals with `optional: true` and the last goal with `final: true`.
+
+`openGoals(file, memory)` lists available goals in file order. Check one with `goalStatus(file, memory, id)`.
+When `completeGoal(file, memory, id)` returns true, the game can fire its goal trigger with `params: { id }`.
+Rules can read `goal.<id>.done` and `goal.<id>.closed` in the same saved rule memory.
+Register `registerGoalActions(rules, file)` before adding rules that use `goals.complete` with an `id`.
+Call `finalDone(file, memory)` to decide when to end play.
+
+## Townsfolk
+
+Create one `createBrainRunner(rules)` and register each leaf action with `runner.registerAction(name, run)`.
+An action receives the subject and its parameters and returns `'running'`, `'done'` or `'failed'`.
+Give each townsperson a `mind` trait with its `brain` file id. Keep a separate
+`{ stack: [], path: [], waitUntil: 0 }` in saved game state for each one.
+
+Each tick, visit townsfolk in creation order. Use `withinSteps(from, to, file.near.steps, file.near.stepSize)`
+for straight-line reach. Pass the result to `runner.update(state, own, file, memory, subject, near)`.
+The runner writes `brain.<id>.near` and `brain.<id>.hour`. Remember other facts with calls such as
+`setFlag(memory, 'brain.baker.robbed', true)`.
+
+Each schedule entry names a start hour (`from`) and a `want`. The current entry adds 50 to its want's
+score by default. Each matching `adds` entry contributes its `add` when all its `when` conditions pass.
+A challenger needs a lead greater than 10 to interrupt. Set `scheduleScore` or `margin` to tune these values.
+A new winner starts at the root. Use `sequence` or `selector` with `children`, `condition` with `when`,
+`wait` with `ticks`, and `action` with a registered `name` and optional `params`.
+
+For a want that walks to the market, call `registerWalkAction(runner, read)` once.
+Have `read(subject)` return `{ map, blockers, walk, position2D, speed }`. Start at a place in `map.positions2D`.
+Use `{ "type": "action", "name": "walk-to", "params": { "place": "market" } }` in the tree.
+The action advances the walk each tick. It returns `'running'` on the way, `'done'` at the market and
+`'failed'` when the way is blocked. A selector can then choose another action.
 
 ## Content files and their kinds
 

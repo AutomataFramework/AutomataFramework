@@ -59,6 +59,8 @@ export type Game<GameState> = {
   version?: number
   /** What a won episode hands to the next one: the choices that carry over. The next episode's `init` gets it. */
   carry?(state: State<GameState>): unknown
+  /** Bring progress from a lost run into its checkpoint. Modify it in place or return the updated state. */
+  retry?(checkpoint: State<GameState>, lost: State<GameState>): State<GameState> | void
 }
 
 /** Puts the running game's world on `state`, out of its JSON, and gives `state` back. */

@@ -12,6 +12,7 @@ export const frameworkActionParams = {
   'life.kill': none,
   'levels.change': z.strictObject({ to: identifier, arrive: identifier }),
   'levels.checkpoint': none,
+  'paths.block': z.strictObject({ id: identifier, closed: z.boolean() }),
   'goals.complete': z.strictObject({ id: identifier }),
   'signs.show': z.strictObject({ words: identifier, ticks: z.int().positive().optional() }),
 }

@@ -83,6 +83,7 @@ const layers = [
   'preload',
   'pointer',
   'play-input',
+  'retry-point',
   'play',
   'ask-first',
   'screen-focus',

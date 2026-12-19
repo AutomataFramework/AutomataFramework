@@ -23,7 +23,7 @@ import {
   trait,
 } from '../../../src/index.ts'
 import { forAll } from '../../lib/property.ts'
-import { type G, health, jump, none, position2D, right, worldGame } from './world-game.ts'
+import { type G, hitPoints, jump, none, position2D, right, worldGame } from './world-game.ts'
 
 const memory = () => {
   const data = new Map<string, string>()
@@ -160,8 +160,8 @@ test('a trait made outside core, without a name, is refused by the snapshot in p
 
 test('two traits with one name and different fields are refused; the same fields give the same trait', () => {
   expect(trait('position2D', { x: 0, y: 0 })).toBe(position2D)
-  expect(() => trait('health', { hp: 1, mp: 2 })).toThrow(/two traits named "health"/)
-  expect(health).toBeDefined()
+  expect(() => trait('hitPoints', { hp: 1, mp: 2 })).toThrow(/two traits named "hitPoints"/)
+  expect(hitPoints).toBeDefined()
 })
 
 const runOrder = (order: string): string =>
@@ -192,13 +192,13 @@ test('entityCounts gives the entity count and the count per named trait, for ?de
   const state = newState(worldGame, { players: 1, seed: 1 })
   const counts = entityCounts(state.world)
   expect(counts.entities).toBe(200)
-  expect(Object.fromEntries(counts.traits)).toEqual({ enemy: 67, follows: 39, health: 200, position2D: 200 })
+  expect(Object.fromEntries(counts.traits)).toEqual({ enemy: 67, follows: 39, hitPoints: 200, position2D: 200 })
 })
 
 test('a save from before 2D names said 2D still loads: its "position" comes back as position2D', () => {
   const world = createWorld()
-  expect(restore(world, [{ position: { x: 3, y: 4 }, health: { hp: 9 } }])).toEqual({ ok: true })
-  expect(snapshot(world)).toEqual([{ health: { hp: 9 }, position2D: { x: 3, y: 4 } }])
+  expect(restore(world, [{ position: { x: 3, y: 4 }, hitPoints: { hp: 9 } }])).toEqual({ ok: true })
+  expect(snapshot(world)).toEqual([{ hitPoints: { hp: 9 }, position2D: { x: 3, y: 4 } }])
   world.destroy()
 })
 

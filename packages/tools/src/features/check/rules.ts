@@ -70,8 +70,15 @@ function checkAction(
           report(['params', key], `"${name}" has no parameter "${key}".`, `Remove "${key}".`)
       } else {
         const field = String(issue.path[0])
-        const expected = field === 'ticks' || field === 'amount' ? 'a whole number of 1 or more' : 'nonempty text'
-        report(['params', field], `"${name}" needs "${field}".`, `Set "${field}" to ${expected}.`)
+        const expected =
+          field === 'closed'
+            ? 'true or false'
+            : field === 'ticks' || field === 'amount'
+              ? 'a whole number of 1 or more'
+              : 'nonempty text'
+        const message =
+          params[field] === undefined ? `"${name}" needs "${field}".` : `"${name}" has an invalid "${field}".`
+        report(['params', field], message, `Set "${field}" to ${expected}.`)
       }
     }
     return
@@ -83,6 +90,11 @@ function checkAction(
       report(['params', 'to'], `No places file named "${to}" is listed.`, 'Set "to" to the id of a listed places file.')
     else if (!hasId(room, 'doors', arrive))
       report(['params', 'arrive'], `"${to}" has no door "${arrive}".`, `Set "arrive" to a door id in ${room.path}.`)
+  }
+  if (name === 'paths.block' && 'id' in checked.data) {
+    const { id } = checked.data
+    if (!files.some((one) => one.kind === 'paths' && hasId(one, 'blockers', id)))
+      report(['params', 'id'], `No blocker named "${id}" is listed.`, 'Set "id" to a blocker in a listed paths file.')
   }
   if (name === 'goals.complete' && 'id' in checked.data) {
     const { id } = checked.data

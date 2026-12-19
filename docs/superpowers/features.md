@@ -21,6 +21,26 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Offer a faced target first | `packages/core/tests/features/reach/reach.test.ts` | "A6: facing includes 45 degrees, then distance and lower id decide" |
 | Keep a target steady | `packages/core/tests/features/reach/reach.test.ts` | "A6: walking between targets holds for 12 ticks unless the choice leaves reach" |
 | Pull a nearby pickup into reach | `packages/core/tests/features/reach/reach.test.ts` | "A7: a pickup is taken on the same tick in play, replay and after loading mid-pull" |
+| Ignore hits for one second | `packages/core/tests/features/life/life.test.ts` | "A8: hits change neither health nor feedback during safety and land at tick 60" |
+| Recover health between hits | `packages/core/tests/features/life/life.test.ts` | "A9: healing waits 180 ticks after each hit and adds one every 60 ticks up to full" |
+| Respawn with full health | `packages/core/tests/features/life/life.test.ts` | "A10: a fatal hit counts once and respawns once after 150 ticks with safety" |
+| Resume a death countdown from a save | `packages/core/tests/features/life/life.test.ts` | "A10: a save during death and a replay give the same respawn tick" |
+| Queue a respawn during a door fade | `packages/core/tests/features/levels/levels.test.ts` | "A11: swap at +21, finish at +42 and run urgent changes first in request order" |
+| Wait a second before using another door | `packages/core/tests/features/levels/levels.test.ts` | "A12: a door stays shut through the fade and until doneAt plus 60" |
+| Save a checkpoint and a completed level change | `packages/shell/tests/features/play/session.test.ts` | "A13: Use saves the lamp immediately, a door saves at completion and a dead player cannot autosave" |
+| Replay a death without reading a save | `packages/core/tests/features/levels/levels.test.ts` | "A14: a door, checkpoint, death and urgent respawn replay with empty saves" |
+| Retry twice by touch, keys and gamepad | `packages/shell/tests/journeys/saves.spec.ts` | "Try again keeps the star and saves each loss at the checkpoint" |
+| Retry from a manually loaded game | `packages/shell/tests/features/play/session.test.ts` | "A15: Retry falls back to the loaded slot, then uses its own Autosave and forgets it on New game" |
+| Read signs once or on every visit | `packages/core/tests/features/levels/levels.test.ts` | "A16: a once sign survives save and load and an always sign repeats only on reentry" |
+| Check linked doors | `packages/tools/tests/features/check/places.test.ts` | "check follows door links between rooms and points to the bad destination or arrival" |
+| Choose a branch and finish without a side goal | `packages/core/tests/features/goals/goals.test.ts` | "A17: completing a branch closes its rival and the optional goal cannot block the final goal" |
+| Load a saved goal chain | `packages/core/tests/features/goals/goals.test.ts` | "A18: goals completed by rules retain their statuses and hash through a mid-chain save and replay" |
+| Find a cycle in goal prerequisites | `packages/tools/tests/features/check/town.test.ts` | "A18: check names the goal, file, line and fix for a cycle through needsAny and needs" |
+| Follow a daily schedule | `packages/core/tests/features/brains/brains.test.ts` | "A19: the baker follows the schedule every hour across midnight" |
+| Keep a running want until another leads by 11 | `packages/core/tests/features/brains/brains.test.ts` | "A19: a lead of 10 keeps the running want and 11 switches, with file order breaking ties" |
+| React to a nearby player after a theft | `packages/core/tests/features/brains/brains.test.ts` | "A20: the remembered theft and squared three-step reach trigger scolding on the next tick" |
+| Resume a sequence and restart after an interruption | `packages/core/tests/features/brains/brains.test.ts` | "A21: a sequence resumes its running child and restarts from the root after a switch" |
+| Replay two townsfolk for 600 ticks | `packages/core/tests/features/brains/brains.test.ts` | "A21: two townsfolk replay 600 ticks and resume a saved wait with the same hash" |
 | Play only the longest phone buzz in a visible frame with Buzz on | `packages/shell/tests/features/rumble/phone.test.ts` | "A22: the phone plays the longest buzz once and drops hidden and disabled requests" |
 
 ## Making a game (`create-automata`, `tools`)
@@ -305,6 +325,23 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Find the cheapest grid route around walls | `packages/core/tests/features/paths/grid.test.ts` | "200 seeded pairs on a 20 by 11 grid match exhaustive costs with and without diagonals" |
+| Repeat a route when several cost the same | `packages/core/tests/features/paths/grid.test.ts` | "equal routes on an open grid give the same places every time" |
+| Keep diagonal steps clear of corners | `packages/core/tests/features/paths/grid.test.ts` | "a diagonal cannot squeeze between touching walls or skim a single closed cell" |
+| Ignore a position beyond the grid | `packages/core/tests/features/paths/grid.test.ts` | "positions outside any of the four grid edges return -1" |
+| Handle missing graph places | `packages/core/tests/features/paths/search.test.ts` | "a route with a start or goal outside the graph returns null" |
+| Follow weighted graph edges in the allowed direction | `packages/core/tests/features/paths/search.test.ts` | "graph routes use edge costs, file order, one-way edges and current closures" |
+| Bound the work of a route search | `packages/core/tests/features/paths/search.test.ts` | "a search opens exactly the limit of places, 4096 by default" |
+| Choose a route on either map | `packages/core/tests/features/paths/walk.test.ts` | "P6: the grid and graph both switch from the long way to the shortcut" |
+| Open a gate from a rule | `packages/core/tests/features/paths/walk.test.ts` | "P7: code and paths.block share one version and repeated values leave it alone" |
+| Finish the current step before turning | `packages/core/tests/features/paths/walk.test.ts` | "P8: opening mid-step changes the route exactly at the next place" |
+| Wait for a way to reopen | `packages/core/tests/features/paths/walk.test.ts` | "P9: closing the next step turns the walker back and a blocked walker waits without searching" |
+| Limit searches as gates change | `packages/core/tests/features/paths/walk.test.ts` | "P10: 600 ticks and two gate changes cost exactly three searches" |
+| Save and replay three walkers | `packages/core/tests/features/paths/walk.test.ts` | "P11: three walkers replay every route and resume a mid-step save across four gate changes" |
+| Send a townsperson to the market | `packages/core/tests/features/brains/walk.test.ts` | "P12: walk-to fails while the gate is closed and finishes at the market when it opens" |
+| Locate mistakes in a paths file | `packages/tools/tests/features/check/paths.test.ts` | "P11: check locates a ragged row, a place on a wall and a missing graph endpoint" |
+| Check rule and brain destinations | `packages/tools/tests/features/check/paths.test.ts` | "check validates paths.block and nested walk-to against listed maps" |
+| Keep route calculations deterministic across engines | `packages/core/tests/features/paths/search.test.ts` | "paths source uses no roots, trigonometry or powers" |
 | Holding right moves the shape right and nothing else | `packages/2d/tests/move-a-shape.test.ts` | "holding right moves the shape right and nothing else" |
 | Touch beats pad beats keys in the same tick | `packages/core/tests/features/input/input.spec.ts` | "touch beats pad beats keys when two are used in the same tick" |
 | A pad that drops out is named, and comes back | `packages/core/tests/features/input/input.spec.ts` | "a pad that drops out is named, and comes back when it does" |

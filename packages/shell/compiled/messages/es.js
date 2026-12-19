@@ -21,6 +21,7 @@
 /** @typedef {{}} Asksaveoverbody3Inputs */
 /** @typedef {{}} AutosaveInputs */
 /** @typedef {{}} BackInputs */
+/** @typedef {{}} Backtogame2Inputs */
 /** @typedef {{}} BackgroundInputs */
 /** @typedef {{}} BiggerInputs */
 /** @typedef {{}} BuzzInputs */
@@ -40,6 +41,8 @@
 /** @typedef {{}} Contrastmost1Inputs */
 /** @typedef {{}} Contrastnormal1Inputs */
 /** @typedef {{}} ControlsInputs */
+/** @typedef {{}} CopiedInputs */
+/** @typedef {{}} CopyInputs */
 /** @typedef {{}} Copysaved1Inputs */
 /** @typedef {{ count: NonNullable<unknown>, most: NonNullable<unknown> }} Countof1Inputs */
 /** @typedef {{}} CreditsInputs */
@@ -64,6 +67,7 @@
 /** @typedef {{ fps: NonNullable<unknown>, lowest: NonNullable<unknown> }} Framesnow1Inputs */
 /** @typedef {{}} FullscreenInputs */
 /** @typedef {{}} Gamefull1Inputs */
+/** @typedef {{}} Gamemenu1Inputs */
 /** @typedef {{}} Gamespeed1Inputs */
 /** @typedef {{}} Getnewversion2Inputs */
 /** @typedef {{}} Goon1Inputs */
@@ -102,6 +106,7 @@
 /** @typedef {{}} Importsave1Inputs */
 /** @typedef {{}} Inuse1Inputs */
 /** @typedef {{}} Joinotherway2Inputs */
+/** @typedef {{}} Joinroom1Inputs */
 /** @typedef {{}} Keepit1Inputs */
 /** @typedef {{ language: NonNullable<unknown> }} Keeplanguage1Inputs */
 /** @typedef {{ before: NonNullable<unknown> }} Keeplanguageback2Inputs */
@@ -114,6 +119,7 @@
 /** @typedef {{}} Layoutnormal1Inputs */
 /** @typedef {{}} LeaveInputs */
 /** @typedef {{}} Leavefullscreen1Inputs */
+/** @typedef {{}} Leaveroom1Inputs */
 /** @typedef {{}} LeavingInputs */
 /** @typedef {{}} Leftasitwas3Inputs */
 /** @typedef {{}} Leftstickdown2Inputs */
@@ -125,8 +131,11 @@
 /** @typedef {{}} Loadearlier1Inputs */
 /** @typedef {{}} LoadingInputs */
 /** @typedef {{}} LoseInputs */
+/** @typedef {{}} Lostlineshort2Inputs */
 /** @typedef {{}} Mainmenu1Inputs */
+/** @typedef {{}} Makeroom1Inputs */
 /** @typedef {{}} MasterInputs */
+/** @typedef {{}} Matchgoeson2Inputs */
 /** @typedef {{}} Mayrunslowly2Inputs */
 /** @typedef {{}} MoreInputs */
 /** @typedef {{}} MotionInputs */
@@ -139,6 +148,7 @@
 /** @typedef {{}} Moveleft1Inputs */
 /** @typedef {{}} Moveright1Inputs */
 /** @typedef {{}} Moveup1Inputs */
+/** @typedef {{}} MultiplayerInputs */
 /** @typedef {{}} MusicInputs */
 /** @typedef {{}} MuteInputs */
 /** @typedef {{}} Mutebutton1Inputs */
@@ -154,6 +164,7 @@
 /** @typedef {{}} Nextlayout1Inputs */
 /** @typedef {{}} Nomoreepisodes2Inputs */
 /** @typedef {{}} Notnow1Inputs */
+/** @typedef {{}} Notready1Inputs */
 /** @typedef {{}} Notsavedbody2Inputs */
 /** @typedef {{}} Nothingsaved1Inputs */
 /** @typedef {{ action: NonNullable<unknown>, input: NonNullable<unknown> }} Nowon1Inputs */
@@ -161,6 +172,22 @@
 /** @typedef {{}} OffInputs */
 /** @typedef {{}} OkInputs */
 /** @typedef {{}} OnInputs */
+/** @typedef {{ player: NonNullable<unknown> }} Onlineback1Inputs */
+/** @typedef {{}} Onlinecannotkeep2Inputs */
+/** @typedef {{ code: NonNullable<unknown> }} Onlinecouldnotreturn3Inputs */
+/** @typedef {{ player: NonNullable<unknown> }} Onlineleft1Inputs */
+/** @typedef {{ player: NonNullable<unknown> }} Onlinelostline2Inputs */
+/** @typedef {{}} Onlinenoroom2Inputs */
+/** @typedef {{}} Onlinenoserver2Inputs */
+/** @typedef {{}} Onlineroomfull2Inputs */
+/** @typedef {{}} Onlineroomplaying2Inputs */
+/** @typedef {{}} Onlinesplit1Inputs */
+/** @typedef {{}} Onlinetogether1Inputs */
+/** @typedef {{}} Onlinetoofew2Inputs */
+/** @typedef {{}} Onlinetoomanytries3Inputs */
+/** @typedef {{ player: NonNullable<unknown> }} Onlinewaitingfor2Inputs */
+/** @typedef {{}} Onlinewaking1Inputs */
+/** @typedef {{}} Onlineyoulostline3Inputs */
 /** @typedef {{ other: NonNullable<unknown>, input: NonNullable<unknown> }} Onlykey1Inputs */
 /** @typedef {{}} OopsInputs */
 /** @typedef {{}} Oopsbody1Inputs */
@@ -189,6 +216,7 @@
 /** @typedef {{}} Palettegreen1Inputs */
 /** @typedef {{}} Palettenormal1Inputs */
 /** @typedef {{}} Palettered1Inputs */
+/** @typedef {{}} PasteInputs */
 /** @typedef {{}} PauseInputs */
 /** @typedef {{}} Pausereplay1Inputs */
 /** @typedef {{}} PausedInputs */
@@ -200,6 +228,8 @@
 /** @typedef {{}} Playagain1Inputs */
 /** @typedef {{}} Playnextepisode2Inputs */
 /** @typedef {{}} Playreplay1Inputs */
+/** @typedef {{}} Playtogether1Inputs */
+/** @typedef {{ n: NonNullable<unknown> }} Playtogethersays2Inputs */
 /** @typedef {{}} Playupright1Inputs */
 /** @typedef {{ hours: NonNullable<unknown>, minutes: NonNullable<unknown> }} Playedhours1Inputs */
 /** @typedef {{ minutes: NonNullable<unknown> }} Playedminutes1Inputs */
@@ -226,6 +256,9 @@
 /** @typedef {{}} Rightstickleft2Inputs */
 /** @typedef {{}} Rightstickright2Inputs */
 /** @typedef {{}} Rightstickup2Inputs */
+/** @typedef {{}} Roomcode1Inputs */
+/** @typedef {{}} Roomopen1Inputs */
+/** @typedef {{}} Roomsays1Inputs */
 /** @typedef {{ action: NonNullable<unknown> }} Rowback1Inputs */
 /** @typedef {{}} Safestart1Inputs */
 /** @typedef {{}} Safestartagain2Inputs */
@@ -255,6 +288,8 @@
 /** @typedef {{}} Seethecode2Inputs */
 /** @typedef {{}} SeeingInputs */
 /** @typedef {{}} SettingsInputs */
+/** @typedef {{}} ShareInputs */
+/** @typedef {{}} Singleplayer1Inputs */
 /** @typedef {{}} Sitsout1Inputs */
 /** @typedef {{}} Sizebig1Inputs */
 /** @typedef {{}} Sizebiggest1Inputs */
@@ -277,6 +312,7 @@
 /** @typedef {{}} Tabrefused1Inputs */
 /** @typedef {{}} TakeInputs */
 /** @typedef {{}} Takeover1Inputs */
+/** @typedef {{}} Takereadyback2Inputs */
 /** @typedef {{}} Tapanywhere1Inputs */
 /** @typedef {{}} Tapitagain2Inputs */
 /** @typedef {{}} Taptojoin2Inputs */
@@ -295,11 +331,13 @@
 /** @typedef {{}} Uselayout1Inputs */
 /** @typedef {{}} Videosavedhere2Inputs */
 /** @typedef {{ host: NonNullable<unknown> }} Videosavedtohost3Inputs */
+/** @typedef {{}} Waitingplayers1Inputs */
 /** @typedef {{}} Watchagain1Inputs */
 /** @typedef {{}} Watchreplay1Inputs */
 /** @typedef {{}} Whoisplaying2Inputs */
 /** @typedef {{}} WinInputs */
 /** @typedef {{}} YesInputs */
+/** @typedef {{}} YouInputs */
 /** @typedef {{}} Yourbuttons1Inputs */
 /** @typedef {{}} Yourkeys1Inputs */
 
@@ -388,6 +426,10 @@ export const back = /** @type {(inputs: BackInputs) => LocalizedString} */ () =>
 	return /** @type {LocalizedString} */ (`Volver`)
 };
 
+export const backtogame2 = /** @type {(inputs: Backtogame2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Volver al juego`)
+};
+
 export const background = /** @type {(inputs: BackgroundInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Sonido de fondo`)
 };
@@ -462,6 +504,14 @@ export const contrastnormal1 = /** @type {(inputs: Contrastnormal1Inputs) => Loc
 
 export const controls = /** @type {(inputs: ControlsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Controles`)
+};
+
+export const copied = /** @type {(inputs: CopiedInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Copiado`)
+};
+
+export const copy = /** @type {(inputs: CopyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Copiar`)
 };
 
 export const copysaved1 = /** @type {(inputs: Copysaved1Inputs) => LocalizedString} */ () => {
@@ -558,6 +608,10 @@ export const fullscreen = /** @type {(inputs: FullscreenInputs) => LocalizedStri
 
 export const gamefull1 = /** @type {(inputs: Gamefull1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`La partida está completa.`)
+};
+
+export const gamemenu1 = /** @type {(inputs: Gamemenu1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Menú del juego`)
 };
 
 export const gamespeed1 = /** @type {(inputs: Gamespeed1Inputs) => LocalizedString} */ () => {
@@ -712,6 +766,10 @@ export const joinotherway2 = /** @type {(inputs: Joinotherway2Inputs) => Localiz
 	return /** @type {LocalizedString} */ (`Conecta un mando o pulsa una tecla para unirte`)
 };
 
+export const joinroom1 = /** @type {(inputs: Joinroom1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Unirse a una sala`)
+};
+
 export const keepit1 = /** @type {(inputs: Keepit1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Conservarla`)
 };
@@ -760,6 +818,10 @@ export const leavefullscreen1 = /** @type {(inputs: Leavefullscreen1Inputs) => L
 	return /** @type {LocalizedString} */ (`Salir de pantalla completa`)
 };
 
+export const leaveroom1 = /** @type {(inputs: Leaveroom1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Salir de la sala`)
+};
+
 export const leaving = /** @type {(inputs: LeavingInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Saliendo…`)
 };
@@ -804,12 +866,24 @@ export const lose = /** @type {(inputs: LoseInputs) => LocalizedString} */ () =>
 	return /** @type {LocalizedString} */ (`Se acabó el tiempo`)
 };
 
+export const lostlineshort2 = /** @type {(inputs: Lostlineshort2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Sin conexión`)
+};
+
 export const mainmenu1 = /** @type {(inputs: Mainmenu1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Menú principal`)
 };
 
+export const makeroom1 = /** @type {(inputs: Makeroom1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Crear una sala`)
+};
+
 export const master = /** @type {(inputs: MasterInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Todo`)
+};
+
+export const matchgoeson2 = /** @type {(inputs: Matchgoeson2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`La partida sigue.`)
 };
 
 export const mayrunslowly2 = /** @type {(inputs: Mayrunslowly2Inputs) => LocalizedString} */ () => {
@@ -858,6 +932,10 @@ export const moveright1 = /** @type {(inputs: Moveright1Inputs) => LocalizedStri
 
 export const moveup1 = /** @type {(inputs: Moveup1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Arriba`)
+};
+
+export const multiplayer = /** @type {(inputs: MultiplayerInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Multijugador`)
 };
 
 export const music = /** @type {(inputs: MusicInputs) => LocalizedString} */ () => {
@@ -920,6 +998,10 @@ export const notnow1 = /** @type {(inputs: Notnow1Inputs) => LocalizedString} */
 	return /** @type {LocalizedString} */ (`Ahora no`)
 };
 
+export const notready1 = /** @type {(inputs: Notready1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Aún no`)
+};
+
 export const notsavedbody2 = /** @type {(inputs: Notsavedbody2Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Se perderá lo que hiciste desde la última vez que guardaste.`)
 };
@@ -946,6 +1028,70 @@ export const ok = /** @type {(inputs: OkInputs) => LocalizedString} */ () => {
 
 export const on = /** @type {(inputs: OnInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Sí`)
+};
+
+export const onlineback1 = /** @type {(inputs: Onlineback1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.player} ha vuelto.`)
+};
+
+export const onlinecannotkeep2 = /** @type {(inputs: Onlinecannotkeep2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Este juego no pudo mantener a todos juntos, así que la partida ha terminado.`)
+};
+
+export const onlinecouldnotreturn3 = /** @type {(inputs: Onlinecouldnotreturn3Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`No pudiste volver. Se liberó tu lugar o la partida terminó mientras no estabas. Vuelve a la sala ${i?.code}.`)
+};
+
+export const onlineleft1 = /** @type {(inputs: Onlineleft1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.player} salió de la sala.`)
+};
+
+export const onlinelostline2 = /** @type {(inputs: Onlinelostline2Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.player} perdió la conexión. Su lugar se guarda un minuto.`)
+};
+
+export const onlinenoroom2 = /** @type {(inputs: Onlinenoroom2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ninguna sala tiene ese código. Revísalo y vuelve a intentarlo.`)
+};
+
+export const onlinenoserver2 = /** @type {(inputs: Onlinenoserver2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`No se pudo llegar al servidor de salas. Revisa tu conexión y vuelve a intentarlo.`)
+};
+
+export const onlineroomfull2 = /** @type {(inputs: Onlineroomfull2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Esa sala está llena.`)
+};
+
+export const onlineroomplaying2 = /** @type {(inputs: Onlineroomplaying2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Esa sala ya empezó. Podrás unirte cuando haya un lugar libre.`)
+};
+
+export const onlinesplit1 = /** @type {(inputs: Onlinesplit1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Las partidas de los jugadores ya no coinciden. Juntando a todos otra vez…`)
+};
+
+export const onlinetogether1 = /** @type {(inputs: Onlinetogether1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Todos están juntos otra vez.`)
+};
+
+export const onlinetoofew2 = /** @type {(inputs: Onlinetoofew2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`No quedan suficientes jugadores, así que la partida ha terminado.`)
+};
+
+export const onlinetoomanytries3 = /** @type {(inputs: Onlinetoomanytries3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Demasiados intentos. Espera un minuto.`)
+};
+
+export const onlinewaitingfor2 = /** @type {(inputs: Onlinewaitingfor2Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Esperando a ${i?.player}…`)
+};
+
+export const onlinewaking1 = /** @type {(inputs: Onlinewaking1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Despertando el servidor de salas. Puede tardar unos segundos.`)
+};
+
+export const onlineyoulostline3 = /** @type {(inputs: Onlineyoulostline3Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Perdiste la conexión. Intentando de nuevo…`)
 };
 
 export const onlykey1 = /** @type {(inputs: Onlykey1Inputs) => LocalizedString} */ (i) => {
@@ -1060,6 +1206,10 @@ export const palettered1 = /** @type {(inputs: Palettered1Inputs) => LocalizedSt
 	return /** @type {LocalizedString} */ (`Me cuesta ver el rojo`)
 };
 
+export const paste = /** @type {(inputs: PasteInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pegar`)
+};
+
 export const pause = /** @type {(inputs: PauseInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Pausa`)
 };
@@ -1102,6 +1252,14 @@ export const playnextepisode2 = /** @type {(inputs: Playnextepisode2Inputs) => L
 
 export const playreplay1 = /** @type {(inputs: Playreplay1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Reproducir`)
+};
+
+export const playtogether1 = /** @type {(inputs: Playtogether1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Jugar juntos`)
+};
+
+export const playtogethersays2 = /** @type {(inputs: Playtogethersays2Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Hasta ${i?.n} jugadores en este dispositivo`)
 };
 
 export const playupright1 = /** @type {(inputs: Playupright1Inputs) => LocalizedString} */ () => {
@@ -1206,6 +1364,18 @@ export const rightstickright2 = /** @type {(inputs: Rightstickright2Inputs) => L
 
 export const rightstickup2 = /** @type {(inputs: Rightstickup2Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Palanca derecha arriba`)
+};
+
+export const roomcode1 = /** @type {(inputs: Roomcode1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Código de la sala`)
+};
+
+export const roomopen1 = /** @type {(inputs: Roomopen1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Libre`)
+};
+
+export const roomsays1 = /** @type {(inputs: Roomsays1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Cada quien en su dispositivo, con un código`)
 };
 
 export const rowback1 = /** @type {(inputs: Rowback1Inputs) => LocalizedString} */ (i) => {
@@ -1324,6 +1494,14 @@ export const settings = /** @type {(inputs: SettingsInputs) => LocalizedString} 
 	return /** @type {LocalizedString} */ (`Ajustes`)
 };
 
+export const share = /** @type {(inputs: ShareInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Compartir`)
+};
+
+export const singleplayer1 = /** @type {(inputs: Singleplayer1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Un jugador`)
+};
+
 export const sitsout1 = /** @type {(inputs: Sitsout1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`No juega`)
 };
@@ -1412,6 +1590,10 @@ export const takeover1 = /** @type {(inputs: Takeover1Inputs) => LocalizedString
 	return /** @type {LocalizedString} */ (`Ocupar`)
 };
 
+export const takereadyback2 = /** @type {(inputs: Takereadyback2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Quitar «Todo listo»`)
+};
+
 export const tapanywhere1 = /** @type {(inputs: Tapanywhere1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Toca donde quieras`)
 };
@@ -1484,6 +1666,10 @@ export const videosavedtohost3 = /** @type {(inputs: Videosavedtohost3Inputs) =>
 	return /** @type {LocalizedString} */ (`Video guardado en ${i?.host}`)
 };
 
+export const waitingplayers1 = /** @type {(inputs: Waitingplayers1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Esperando jugadores…`)
+};
+
 export const watchagain1 = /** @type {(inputs: Watchagain1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Ver otra vez`)
 };
@@ -1502,6 +1688,10 @@ export const win = /** @type {(inputs: WinInputs) => LocalizedString} */ () => {
 
 export const yes = /** @type {(inputs: YesInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Sí`)
+};
+
+export const you = /** @type {(inputs: YouInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tú`)
 };
 
 export const yourbuttons1 = /** @type {(inputs: Yourbuttons1Inputs) => LocalizedString} */ () => {

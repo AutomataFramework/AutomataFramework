@@ -139,6 +139,7 @@ const examples = [
   'one-more-episode',
   'open-a-window',
   'page-around-the-game',
+  'play-together',
   'record-and-replay',
   'save-and-come-back',
   'say-hello',

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Progress from '../progress/Progress.svelte'
   import PlayerChip from '../player-chip/PlayerChip.svelte'
   import type { ReadableAtom } from 'nanostores'
   import { shape } from '../theme/shape.ts'
@@ -14,7 +15,7 @@
   type Props = { parts: Parts; t: ReadableAtom<(name: string, inputs?: Record<string, unknown>) => string>; look: Look }
   let { parts, t, look }: Props = $props()
   // svelte-ignore state_referenced_locally
-  const { popups } = parts
+  const { popups, network } = parts
   // Controls come, go and move under a pop-up, so its place is found again whenever the page changes round it (Observer).
   // A screen keeps `--popups` free below.
   const around = '.touch .pad, .hud .slot[class*=bottom] .chip, .replay-bar'
@@ -46,7 +47,7 @@
         stage.style.setProperty('--popups', '0px')
         return parts.hold(false)
       }
-      if (stage.querySelector('.view .join, .view .personal')) return hold(true)
+      if (stage.querySelector('.view .join, .view .personal, .view .lobby')) return hold(true)
       const em = parseFloat(getComputedStyle(stage).fontSize)
       // The pop-ups sit in the safe box, clear of a notch; placed in the stage's own pixels.
       const whole = stage.getBoundingClientRect()
@@ -89,15 +90,27 @@
   }
 </script>
 
+{#snippet chip(player: number)}
+  <PlayerChip {player} shape={look.playerMarks[player] ?? 'circle'} label={$t('player', { number: player + 1 })} />
+{/snippet}
 <div class="popups {ui.popups} {beside}" role="status" aria-live="polite" {@attach placed}>
-  {#each $popups as popup (popup.id)}
-    <div class="popup {ui.popup}" use:shape={{ corner: look.corners.button }} use:enter={'pop'}>
-      {#if popup.player !== undefined}<PlayerChip
-          player={popup.player}
-          shape={look.playerMarks[popup.player] ?? 'circle'}
-          label={$t('player', { number: popup.player + 1 })}
-        />{/if}
-      <span class="lbl flex-auto">{$t(popup.word, popup.inputs)}</span>
+  {#each $network ? [...$popups, $network] : $popups as popup (popup.id)}
+    <div
+      data-notice={popup.word}
+      class="popup {ui.popup}"
+      use:shape={{ corner: look.corners.button }}
+      use:enter={'pop'}
+    >
+      {#if popup.player !== undefined}{@render chip(popup.player)}{/if}
+      <span class="lbl {ui.popupLabel}" style:margin-left={popup.player !== undefined ? '-.32em' : undefined}>
+        {#if popup.inputs?.['place'] !== undefined}
+          {@const [before, after] = $t(popup.word, { player: '\0' }).split('\0')}
+          {before}{#if after !== undefined}{@render chip(Number(popup.inputs['place']))}{after}{/if}
+        {:else}
+          {$t(popup.word, popup.inputs)}
+        {/if}
+        {#if popup.busy}<Progress />{/if}
+      </span>
       {#if popup.action}
         <button
           class="item primary {ui.button({ main: true, small: true }).button}"
@@ -105,7 +118,11 @@
           onclick={() => parts.press(popup.id)}>{$t(popup.action.label)}</button
         >
       {/if}
-      <button class="close {ui.close}" aria-label={$t('close')} onclick={() => parts.close(popup.id)}>×</button>
+      {#if !popup.busy}<button
+          class="close {ui.close} {ui.insetFocus}"
+          aria-label={$t('close')}
+          onclick={() => (popup.id === 0 ? network.set(undefined) : parts.close(popup.id))}>×</button
+        >{/if}
     </div>
   {/each}
 </div>

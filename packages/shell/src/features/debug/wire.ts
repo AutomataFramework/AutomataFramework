@@ -50,6 +50,7 @@ export function wireDebug(parts: { own: Context; session: Session; waiting(): bo
         read: () => {
           const stats = provide(own, frameStats)
           return {
+            split: session.online?.diagnostic,
             fps: stats.fps,
             lowest: stats.lowest,
             worstMs: stats.worstMs,

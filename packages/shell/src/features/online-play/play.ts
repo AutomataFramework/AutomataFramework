@@ -21,6 +21,8 @@ type Options = Pick<RollbackOptions, 'about' | 'effects' | 'context'> & {
   least: number
   now(): number
   open(listener: RoomListener, notice: (word: Connection) => void): RoomPort
+  split?(tick: number, hashes?: string[]): void
+  confirmedHash?(end: Play['end']): void
   event(word: Event, place?: number): void
 }
 
@@ -125,7 +127,10 @@ export function createOnlinePlay<GameState>(game: Game<GameState>, options: Opti
           ...record,
           place,
           send: ({ from, list, at }) => port?.send({ type: 'inputs', from, list, at }),
-          hash: (end) => port?.send({ type: 'hash', ...end }),
+          hash: (end) => {
+            options.confirmedHash?.(end)
+            port?.send({ type: 'hash', ...end })
+          },
         },
       )
       return
@@ -137,6 +142,7 @@ export function createOnlinePlay<GameState>(game: Game<GameState>, options: Opti
         return finish()
       case 'split':
         splitTick = message.tick
+        options.split?.(splitTick, message.hashes)
         status = 'onlineSplit'
         return
       case 'capture':
@@ -167,7 +173,6 @@ export function createOnlinePlay<GameState>(game: Game<GameState>, options: Opti
             target = Math.max(target, input.tick - inputDelayTicks)
           }
         }
-        // A quick return can start right after our last relayed input. The first new press is two ticks away.
         from = Math.max(from, at)
         if (from < at + inputDelayTicks) {
           const list = Array.from({ length: at + inputDelayTicks - from }, () => ({ down: [], sticks: {} }))
@@ -184,7 +189,6 @@ export function createOnlinePlay<GameState>(game: Game<GameState>, options: Opti
         session.receive(message)
     }
   }
-  /** The loop keeps ticking at speed one under a menu. Only the menu reads the controls then. */
   function step(read: (place: number) => PlayerInput, menuOpen = false) {
     const started = now()
     if (!session || !room) return
@@ -200,7 +204,6 @@ export function createOnlinePlay<GameState>(game: Game<GameState>, options: Opti
     if (restoring || status === 'onlineSplit') return
     const { place, places } = room
     const sample = () => (menuOpen ? { down: [], sticks: {} } : read(place))
-    // Reuse inputs already accepted by the relay before sampling this place again.
     if (session.state.tick < resumeAt) session.catchUp(resumeAt)
     else if (session.state.tick < target) session.catchUp(target, sample)
     else session.advance(sample)
@@ -241,13 +244,18 @@ export function createOnlinePlay<GameState>(game: Game<GameState>, options: Opti
       send({ type: 'join', code })
     },
     retry() {
-      if (dialog === 'onlineCouldNotReturn') {
+      if (dialog === 'onlineCouldNotReturn' && room) {
         fallback = true
-        returnToRoom()
+        const { code, token } = room
+        room = undefined
+        send({ type: 'join', code, token })
       } else send(request)
     },
     ok() {
       dialog = undefined
+    },
+    get code() {
+      return room?.code ?? (request.type === 'join' ? request.code : '')
     },
     ready: () => port?.send({ type: 'ready' }),
     leave,

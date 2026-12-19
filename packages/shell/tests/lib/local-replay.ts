@@ -23,6 +23,9 @@ export async function replayLocal(page: Page) {
       end: { tick: api.state().tick, hash: api.hash() },
     }
   })
+  await replayRecording(play)
+}
+export async function replayRecording(play: Play) {
   const cwd = mkdtempSync(resolve(gameDir, '../.local-'))
   const own = createContext()
   try {

@@ -54,9 +54,11 @@ export const parts: Part[] = [
   // Split out of `pieces` for step 10a's notice page (owner, 2026-12-09 14:23 UTC: split, never raise): the modals'
   // priority stack and the dialog's full-screen look took `pieces` to 467 of 450, so the stack is a part of its own.
   { name: 'modals', budget: 100, features: ['modals'] },
+  { name: 'progress', budget: 50, features: ['progress'] },
   { name: 'pieces', budget: 450, features: ['parts', 'error'] },
   { name: 'loading', budget: 120, features: ['loading'] },
   { name: 'local-input', budget: 200, features: ['local-input'] },
+  { name: 'room-session', budget: 200, features: ['room-session'] },
   { name: 'host', budget: 450, features: ['host', 'frame-counter'] },
   { name: 'startup', budget: 250, features: ['startup'] },
   // Split out of `host` for step 10a (owner, 2026-12-09 14:23 UTC: split, never raise): the HUD's count of pictures and
@@ -118,6 +120,7 @@ export const parts: Part[] = [
   // part `root` 350, which holds `Shell.svelte`, the frame around every screen.
   { name: 'slider', budget: 100, features: ['slider'] },
   { name: 'join', budget: 300, features: ['join'] },
+  { name: 'lobby', budget: 350, features: ['lobby'] },
   { name: 'screens', budget: 600, features: ['screens'] },
   { name: 'root', budget: 350, features: ['root'] },
   { name: 'flow', budget: 300, features: ['flow', 'next-episode'] },
@@ -141,6 +144,7 @@ export const parts: Part[] = [
   // Split out of `navigate` for 10c-strip's merge (the same word): which part a newly drawn screen focuses.
   { name: 'screen-focus', budget: 50, features: ['screen-focus'] },
   { name: 'navigation-options', budget: 100, features: ['navigation-options'] },
+  { name: 'room-navigation', budget: 150, features: ['room-navigation'] },
   { name: 'navigate', budget: 450, features: ['navigate'] },
   // Split for step 8's debug window (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do not
   // ask me"): the window's frame and where it sits are a part of their own below it.
@@ -158,5 +162,6 @@ export const parts: Part[] = [
   { name: 'api', budget: 150, features: ['api'] },
   { name: 'facade', budget: 250, features: ['make-host'] },
   { name: 'load-files', budget: 150, features: ['load-files'] },
+  { name: 'room-loader', budget: 100, features: ['room-loader'] },
   { name: 'start', budget: 700, features: ['start'] },
 ]

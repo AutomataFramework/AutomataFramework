@@ -1,0 +1,156 @@
+import {
+  type Game,
+  type Context,
+  type Play,
+  type Inputs,
+  type RollbackEffects,
+  provide,
+  playSound,
+  playMusic,
+  stopMusic,
+  playBackground,
+  stopBackground,
+  cue,
+  popup,
+  buzz,
+} from '@automataframework/core'
+import { atom } from 'nanostores'
+import type { Local } from '../local-input/local.ts'
+import type { Parts } from '../parts/parts.ts'
+import { createOnlinePlay } from '../online-play/play.ts'
+import { type Address, type Transports, openTransport } from '../online-port/transport.ts'
+
+export type RoomSession<GameState = unknown> = ReturnType<typeof roomSession<GameState>>
+
+// Requeue only fresh effects, after the rollback session has drained every simulated tick.
+function emit({ sounds, cues, popups, buzzes }: RollbackEffects) {
+  for (const ask of sounds) {
+    if (!('track' in ask)) playSound(ask.id, ask.options)
+    else if (ask.track === 'music') {
+      if (ask.id) playMusic(ask.id, ask.options)
+      else stopMusic()
+    } else if (ask.id) playBackground(ask.id, ask.options)
+    else stopBackground()
+  }
+  for (const { words, sound, side } of cues) cue(words, { ...(sound ? { sound } : {}), ...(side ? { side } : {}) })
+  for (const item of popups) popup(item.word, item.player === undefined ? {} : { player: item.player })
+  for (const ms of buzzes) buzz(ms)
+}
+
+const now = () => performance.now()
+export function roomSession<GameState>(
+  game: Game<GameState>,
+  context: Context,
+  id: string,
+  local: Local,
+  parts: Parts,
+  address: Address,
+) {
+  const loaders = (globalThis as { __automataRooms?: Transports })['__automataRooms'] ?? {}
+  const fresh: RollbackEffects[] = []
+  let requested = 0
+  let recording: Play | undefined
+  const hashes: Play['end'][] = []
+  const { network } = parts
+  let diagnostic = ''
+  let leftUntil = 0
+  let splitUntil = 0
+  let togetherUntil = 0
+  function showingDeparture() {
+    return play.dialog === 'onlineTooFew' && now() < leftUntil
+  }
+  function dismiss(place?: number) {
+    for (const item of parts.popups.get())
+      if (item.word.startsWith('online') && (place === undefined || place === item.inputs?.['place']))
+        parts.close(item.id)
+  }
+  const play = createOnlinePlay(game, {
+    context,
+    about: { game: id, build: '' },
+    least: local.least,
+    most: local.most,
+    now,
+    effects: (effects) => fresh.push(effects),
+    confirmedHash(end) {
+      if (requested === end.tick) recording = play.play()
+      hashes.push(end)
+      if (hashes.length > 30) hashes.shift()
+    },
+    split(tick, pair) {
+      diagnostic = 'Split at tick ' + tick + ' ' + (pair ?? []).join(' / ')
+      console.warn(diagnostic)
+      splitUntil = now() + 1000
+      network.set({ id: 0, word: 'onlineSplit', busy: true })
+    },
+    event(word, place) {
+      if (word === 'onlineTogether') togetherUntil = Math.max(splitUntil, now()) + 5000
+      else {
+        dismiss(place)
+        if (word === 'onlineLeft') leftUntil = now() + 1500
+        parts.say(word, undefined, { place })
+      }
+    },
+    open: (listener, notice) => openTransport(loaders, address, listener, notice),
+  })
+  const room = atom<typeof play.lobby>()
+  function update() {
+    const next = play.lobby
+    if (room.get()?.places !== next?.places || room.get()?.count !== next?.count) room.set(next)
+    const current = network.get()
+    if (!play.state) {
+      splitUntil = togetherUntil = 0
+      if (current) network.set(undefined)
+      // The relay can free the last missing place and end the match in the same frame.
+      if (showingDeparture()) return
+      if (leftUntil || parts.popups.get().some((one) => one.word.startsWith('online'))) dismiss()
+      leftUntil = 0
+      return
+    }
+    if (now() < splitUntil) return
+    const word = play.status ?? (now() < togetherUntil ? 'onlineTogether' : undefined)
+    if (!word || (!current && word === 'onlineTogether')) {
+      if (current) network.set(undefined)
+      return
+    }
+    const place = word === 'onlineWaitingFor' ? play.waitingFor : undefined
+    if (current?.word !== word || current.inputs?.['place'] !== place)
+      network.set({
+        word,
+        id: 0,
+        busy: word !== 'onlineTogether',
+        ...(place === undefined ? {} : { inputs: { place } }),
+      })
+  }
+  return {
+    play,
+    room,
+    update,
+    showingDeparture,
+    get diagnostic() {
+      return diagnostic
+    },
+    step(read: () => Inputs, menu: boolean) {
+      play.step((place) => {
+        const inputs = read()
+        return inputs[place] ?? inputs[0] ?? { down: [], sticks: {} }
+      }, menu)
+      if (fresh.length)
+        provide(context, () => {
+          for (const effects of fresh.splice(0)) emit(effects)
+        })
+    },
+    inspect: {
+      recordAt(tick: number) {
+        requested = tick
+        recording = undefined
+      },
+      recording: () => recording,
+      hashes: () => hashes.slice(),
+      play: play.play,
+      rollbacks: () => play.rollbacks,
+      nudge() {
+        if (play.state) play.state.seed++
+      },
+    },
+  }
+}

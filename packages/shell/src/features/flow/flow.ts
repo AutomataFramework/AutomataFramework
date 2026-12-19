@@ -52,6 +52,10 @@ export function createFlow(flow: Flow, options: { startPlaying?: boolean } = {})
   return {
     players: flow.players ?? { least: 1, most: 1 },
     place,
+    join() {
+      const state = Object.entries(flow.screens).find(([, one]) => one.screen === 'join')
+      if (state) go(state[0])
+    },
     /** True when the event changed where the player is. */
     send(event: string): boolean {
       if (question) {

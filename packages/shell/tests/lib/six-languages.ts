@@ -18,9 +18,12 @@ export const names: Record<string, string> = {
 export const shellWords = (language: string): Record<string, string> =>
   JSON.parse(readFileSync(join(shellDir, 'messages', `${language}.json`), 'utf8')) as Record<string, string>
 
+let includesOnline = false
 let sixGame: { built: string; url: string; close(): Promise<void> } | undefined
 /** The test game built with all six languages listed and the game's own words for the four new ones, served once. */
-export async function builtWithSix(): Promise<{ built: string; url: string }> {
+export async function builtWithSix(online = false): Promise<{ built: string; url: string }> {
+  if (includesOnline !== online) await closeSix()
+  includesOnline = online
   if (sixGame) return sixGame
   // Beside the shell's own node_modules, so the copy finds the same packages the test game does.
   const dir = mkdtempSync(join(shellDir, 'node_modules', '.six-languages-'))
@@ -31,6 +34,15 @@ export async function builtWithSix(): Promise<{ built: string; url: string }> {
   const list = JSON.parse(readFileSync(listPath, 'utf8')) as { languages: string[] }
   list.languages = [...six]
   writeFileSync(listPath, JSON.stringify(list))
+  if (online) {
+    const manifest = JSON.parse(readFileSync(listPath, 'utf8'))
+    manifest.content.push({ id: 'online', kind: 'online', path: 'config/online.json' })
+    writeFileSync(listPath, JSON.stringify(manifest))
+    writeFileSync(
+      join(dir, 'public/config/online.json'),
+      JSON.stringify({ format: 1, id: 'online', kind: 'online', server: 'http://127.0.0.1' }),
+    )
+  }
   const built = join(dir, 'dist')
   mkdirSync(built, { recursive: true })
   await oneAtATime(join(dir, 'node_modules', '.lock'), () => buildGame(dir, built))

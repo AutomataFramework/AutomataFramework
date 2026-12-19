@@ -55,6 +55,7 @@ type TouchControl = { action: string; label: string; kind: 'button' | 'stick'; p
  * Svelte's context under `host`. Its stores are Nano Stores, which Svelte reads with `$`.
  */
 export type Host = {
+  online?: import('../room-session/session.ts').RoomSession | undefined
   local?: import('../local-input/local.ts').Local | undefined
   /** A word by its message name, in the language now chosen. A new function whenever the language changes. */
   t: ReadableAtom<(name: string, inputs?: Record<string, unknown>) => string>

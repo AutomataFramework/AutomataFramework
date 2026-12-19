@@ -166,10 +166,11 @@ function createMatch(code: string, least: number, most: number, { now, dice }: C
         return
       for (const old of seat.hashes.keys()) if (old < seat.last - limits.ticks) seat.hashes.delete(old)
       seat.hashes.set(tick, hash)
-      if (!connected().some((other) => other.hashes.has(tick) && other.hashes.get(tick) !== hash)) return
+      const different = connected().find((other) => other.hashes.has(tick) && other.hashes.get(tick) !== hash)
+      if (!different) return
       splitTick = tick
       if (++splits === 3) return end('onlineCannotKeep')
-      broadcast({ type: 'split', tick })
+      broadcast({ type: 'split', tick, hashes: [different.hashes.get(tick)!, hash] })
       for (const other of connected()) if (other !== keeper) waiting.add(other)
       capture()
     } else if (message.type === 'memento' && seat === keeper) {

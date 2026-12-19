@@ -5,6 +5,8 @@
 </script>
 
 <script lang="ts">
+  import { menuItems } from '../lobby/menu.ts'
+  import Lobby from '../lobby/Lobby.svelte'
   import Join from '../join/Join.svelte'
   import PlayerControls from '../player-controls/PlayerControls.svelte'
   import { getContext, tick } from 'svelte'
@@ -46,6 +48,8 @@
   const now: Now = $derived({
     has: $has,
     saved: $hasSave,
+    multiplayer: !!host.local,
+    online: !!host.online,
     replay: $hasReplay,
     sharpScreen: host.sharpScreen,
     readableFont: host.readableFont,
@@ -54,7 +58,7 @@
     layouts: usableLayouts(host.layouts, $has).length > 0,
     canTap: $controls.some((row) => row.canTap),
   })
-  const items = $derived(screen.items.filter((item) => shows(item, now)))
+  const items = $derived(menuItems(screen, now))
   type Row = Exclude<Item, { type: 'section' }>
   const controlsList = (item: Item): boolean =>
     item.type === 'section'
@@ -151,7 +155,8 @@
   {/if}
 {/snippet}
 
-{#if host.local && screen.id === 'join'}<Join local={host.local} />
+{#if host.online && screen.id.startsWith('lobby-')}<Lobby name={screen.id.slice(6)} online={host.online} />
+{:else if host.local && screen.id === 'join'}<Join local={host.local} />
 {:else if host.local && screen.layout !== 'splash' && screen.items.some(controlsList) && host.local.playing
     .get()
     .some(Boolean)}<PlayerControls local={host.local} />

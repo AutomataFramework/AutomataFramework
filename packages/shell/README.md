@@ -16,6 +16,31 @@ key set and gamepad buttons stay with their player number. The Move row shows th
 With `"controlsBanner": true`, the strip shows the active player and device. On a narrow phone, use the
 arrows to read the remaining hints.
 
+## Online rooms
+
+With at least two places, the shell turns the menu's New game button into Single player and Multiplayer.
+Single player starts with the first place alone. Multiplayer opens the local join screen directly unless
+the manifest lists a file of kind `online`. To write your own buttons, use the events `single-player` and
+`multiplayer`. The conditions `can-multiplayer` and `has-online` follow the flow and the manifest.
+
+For a server game, install the shell's optional peer `@colyseus/sdk` and list `config/online.json` in
+`public/automata.json`. For local testing, the file can read as follows.
+
+```json
+{ "format": 1, "id": "online", "kind": "online", "server": "http://127.0.0.1:2567" }
+```
+
+Use the address of a running room server. For a demo in two tabs, install `@automataframework/rooms`
+and replace the server field with `"sameBrowser": true`. Start `hostSameBrowser` once on the same origin.
+Rebuild after changing transports. The Vite plugin includes only the selected adapter.
+
+Choose Make a room and share the four characters. On the other device, choose Join a room and type
+or paste the code. Each browser controls one place. The countdown starts when enough people have
+joined and everyone is ready. The Game menu keeps the match running while you change settings.
+Leave room releases your place immediately. If your connection drops, the room holds it for a minute.
+If the games disagree, the console and the `?debug` panel show the tick and both hashes while the
+browsers get back in sync.
+
 ## Menus in a short game box
 
 Try the test game in a 360 by 260 px box. The menu keeps its buttons at least 44 px tall. Open Settings and

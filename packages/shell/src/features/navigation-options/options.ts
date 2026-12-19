@@ -8,6 +8,7 @@ import type { createFlow } from '../flow/flow.ts'
 import type { Session } from '../play/session.ts'
 import type { Local } from '../local-input/local.ts'
 export type NavigationOptions = {
+  online?: import('../room-session/session.ts').RoomSession | undefined
   local?: Local | undefined
 
   flow: ReturnType<typeof createFlow>

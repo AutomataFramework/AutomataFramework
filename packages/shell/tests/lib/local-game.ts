@@ -3,9 +3,9 @@ import { changeFile, framed, frames, open, expect } from './fixture.ts'
 import { keep, send } from './notice-page.ts'
 import { builtWithSix } from './six-languages.ts'
 
-export async function localGame(page: Page, least = 2, language = 'en', textSize = 0) {
+export async function localGame(page: Page, least = 2, language = 'en', textSize = 0, server?: string) {
   const game = await framed(
-    (await builtWithSix()).built,
+    (await builtWithSix(!!server)).built,
     {
       topBar: {},
       controlsBanner: true,
@@ -15,6 +15,7 @@ export async function localGame(page: Page, least = 2, language = 'en', textSize
     },
     { start: 'own' },
   )
+  if (server) changeFile(game.dir, 'config/online.json', (file) => ({ ...file, server }))
   changeFile(game.dir, 'screens/flow.json', (file) => {
     const screens = file.screens as Record<string, { on: Record<string, string> }>
     screens.menu!.on['new-game'] = 'join'
@@ -43,15 +44,16 @@ export async function localGame(page: Page, least = 2, language = 'en', textSize
       player,
     })),
   }))
-  await page.addInitScript(() => {
-    const pads = Array.from({ length: 4 }, (_, index) => ({
-      index,
-      connected: true,
-      axes: [0, 0, 0, 0],
-      buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })),
-    }))
-    Object.defineProperty(navigator, 'getGamepads', { value: () => pads })
-  })
+  if (!server)
+    await page.addInitScript(() => {
+      const pads = Array.from({ length: 4 }, (_, index) => ({
+        index,
+        connected: true,
+        axes: [0, 0, 0, 0],
+        buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })),
+      }))
+      Object.defineProperty(navigator, 'getGamepads', { value: () => pads })
+    })
   await keep(page, { language, textSize, flashSeen: true })
   await open(page, game.url)
   await send(page, 'skip')

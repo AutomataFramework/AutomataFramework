@@ -14,6 +14,7 @@
   import ActionHints from '../action-hints/ActionHints.svelte'
   import FrameCounter from '../frame-counter/FrameCounter.svelte'
   import Dialog from '../parts/Dialog.svelte'
+  import { gridMove } from '../lobby/grid.ts'
   import Popups from '../parts/Popups.svelte'
   import type { Dialog as DialogFile } from '../parts/parts.ts'
   import Captions from '../access/Captions.svelte'
@@ -105,11 +106,11 @@
   }
 
   /** Moves the focus one part along the screen, round from the end to the start. */
-  function moveFocus(step: 1 | -1): void {
+  function moveFocus(step: 1 | -1, vertical = false): void {
     const all = focusable()
     if (all.length === 0) return
     const now = all.indexOf(document.activeElement as HTMLElement)
-    focus(all[now < 0 ? (step > 0 ? 0 : all.length - 1) : (now + step + all.length) % all.length])
+    focus(gridMove(all, now, step, vertical))
   }
   /** In a menu of two buttons to a row, Left and Right move only to the button beside, on the same row. */
   function alongRow(step: 1 | -1): boolean {
@@ -137,7 +138,7 @@
     // In play the arrows are the game's; while an action waits for its new key, the arrow is that key.
     if ($view.kind === 'play' || $capturing !== null || onSplash() || slides(document.activeElement, key)) return false
     if ((key === 'ArrowLeft' || key === 'ArrowRight') && alongRow(key === 'ArrowLeft' ? -1 : 1)) return true
-    moveFocus(key === 'ArrowUp' || key === 'ArrowLeft' ? -1 : 1)
+    moveFocus(key === 'ArrowUp' || key === 'ArrowLeft' ? -1 : 1, key === 'ArrowUp' || key === 'ArrowDown')
     return true
   }
 
@@ -257,7 +258,7 @@
       return
     }
     if ((command === 'left' || command === 'right') && alongRow(command === 'left' ? -1 : 1)) return
-    moveFocus(command === 'up' || command === 'left' ? -1 : 1)
+    moveFocus(command === 'up' || command === 'left' ? -1 : 1, command === 'up' || command === 'down')
   }
   /** One step back, as Escape takes it: a dialog closed, a waiting action left as it was, play paused, a screen back. */
   export function goBack(): void {

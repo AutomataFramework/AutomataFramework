@@ -17,6 +17,8 @@ export function deviceShows(when: string | undefined, has: Has): boolean | undef
 /** What a screen's rows show by: the device, a save, a finished round kept, and what the page and the game can do. */
 export type Now = {
   has: Has
+  multiplayer?: boolean
+  online?: boolean
   saved: boolean
   replay: boolean
   sharpScreen: boolean
@@ -47,6 +49,8 @@ export function shows(item: Item, now: Now): boolean {
   if (item.type === 'switch') return item.when !== 'can-buzz' || now.canBuzz
   if (item.type === 'list') return lists[item.from]?.(now) ?? true
   if (item.type !== 'button' || item.when === undefined) return true
+  if (item.when === 'can-multiplayer') return !!now.multiplayer
+  if (item.when === 'has-online') return !!now.online
   if (item.when === 'can-fullscreen') return now.fullscreen
   if (item.when === 'has-replay') return now.replay
   return (item.when === 'has-save') === now.saved

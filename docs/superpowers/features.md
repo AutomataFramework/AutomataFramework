@@ -288,6 +288,12 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Find the cheapest grid route around walls | `packages/core/tests/features/paths/grid.test.ts` | "200 seeded pairs on a 20 by 11 grid match exhaustive costs with and without diagonals" |
+| Repeat a route when several cost the same | `packages/core/tests/features/paths/grid.test.ts` | "equal routes on an open grid give the same places every time" |
+| Keep diagonal steps clear of corners | `packages/core/tests/features/paths/grid.test.ts` | "a diagonal cannot squeeze between touching walls or skim a single closed cell" |
+| Follow weighted graph edges in the allowed direction | `packages/core/tests/features/paths/search.test.ts` | "graph routes use edge costs, file order, one-way edges and current closures" |
+| Bound the work of a route search | `packages/core/tests/features/paths/search.test.ts` | "a search opens exactly the limit of places, 4096 by default" |
+| Keep route calculations deterministic across engines | `packages/core/tests/features/paths/search.test.ts` | "paths source uses no roots, trigonometry or powers" |
 | Holding right moves the shape right and nothing else | `packages/2d/tests/move-a-shape.test.ts` | "holding right moves the shape right and nothing else" |
 | Touch beats pad beats keys in the same tick | `packages/core/tests/features/input/input.spec.ts` | "touch beats pad beats keys when two are used in the same tick" |
 | A pad that drops out is named, and comes back | `packages/core/tests/features/input/input.spec.ts` | "a pad that drops out is named, and comes back when it does" |

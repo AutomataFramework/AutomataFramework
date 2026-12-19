@@ -203,7 +203,7 @@
   }
   @container (max-height: 260px) {
     .hint-touch .act {
-      padding-inline: 16px;
+      padding-inline: 14px;
     }
   }
   .more {

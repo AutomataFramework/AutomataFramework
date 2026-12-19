@@ -380,11 +380,11 @@ test('15, the arc: the stick and buttons are see-through rings, the main one lig
         }
       }),
     )
-    const stick = { main: false, fill: 'rgba(0, 0, 0, 0.32)', ring: '2px rgba(255, 255, 255, 0.75)' }
+    const stick = { main: false, fill: 'rgba(0, 0, 0, 0.32)', ring: '2px rgb(255, 255, 255)' }
     const small = { ...stick, knob: '' }
     expect(looks).toEqual([
       { ...stick, knob: '44% rgba(255, 255, 255, 0.55)' },
-      { main: true, fill: 'rgba(255, 255, 255, 0.26)', ring: '3px rgba(255, 255, 255, 0.75)', knob: '' },
+      { main: true, fill: 'rgba(255, 255, 255, 0.26)', ring: '3px rgb(255, 255, 255)', knob: '' },
       small,
       small,
       small,

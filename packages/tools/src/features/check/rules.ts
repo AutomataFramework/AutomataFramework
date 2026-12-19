@@ -45,6 +45,16 @@ function hasId(file: Loaded, field: string, id: string): boolean {
   return Array.isArray(entries) && entries.some((entry) => entry?.id === id)
 }
 
+const expectedValues: Record<string, string> = {
+  closed: 'true or false',
+  ticks: 'a whole number of 1 or more',
+  amount: 'a whole number of 1 or more',
+  slot: 'a whole number from 0 to 7',
+  x: 'a number',
+  y: 'a number',
+  from2D: 'a direction with numbers for "x" and "y"',
+}
+
 function checkAction(
   action: Extract<RuleAction, { type: 'custom' }>,
   files: Loaded[],
@@ -67,15 +77,10 @@ function checkAction(
     for (const issue of checked.error.issues) {
       if (issue.code === 'unrecognized_keys') {
         for (const key of issue.keys)
-          report(['params', key], `"${name}" has no parameter "${key}".`, `Remove "${key}".`)
+          report(['params', ...issue.path.map(String), key], `"${name}" has no parameter "${key}".`, `Remove "${key}".`)
       } else {
         const field = String(issue.path[0])
-        const expected =
-          field === 'closed'
-            ? 'true or false'
-            : field === 'ticks' || field === 'amount'
-              ? 'a whole number of 1 or more'
-              : 'nonempty text'
+        const expected = expectedValues[field] ?? 'nonempty text'
         const message =
           params[field] === undefined ? `"${name}" needs "${field}".` : `"${name}" has an invalid "${field}".`
         report(['params', field], message, `Set "${field}" to ${expected}.`)
@@ -100,5 +105,26 @@ function checkAction(
     const { id } = checked.data
     if (!files.some((one) => one.kind === 'goals' && hasId(one, 'goals', id)))
       report(['params', 'id'], `No goal named "${id}" is listed.`, 'Set "id" to a goal in a listed goals file.')
+  }
+
+  if (name === 'stats.earn' && 'id' in checked.data) {
+    const { id } = checked.data
+    if (!files.some((one) => one.kind === 'stats' && hasId(one, 'achievements', id)))
+      report(
+        ['params', 'id'],
+        `No achievement named "${id}" is listed.`,
+        'Use an achievement id from a listed stats file.',
+      )
+  }
+  if ('map' in checked.data) {
+    const { map } = checked.data
+    const target = files.find((one) => one.kind === 'map' && (one.value as { id: string }).id === map)
+    if (!target) report(['params', 'map'], `No map named "${map}" is listed.`, 'Use a listed map id.')
+    else if ('place' in checked.data && !hasId(target, 'places', checked.data.place))
+      report(
+        ['params', 'place'],
+        `"${map}" has no place "${checked.data.place}".`,
+        `Use a place id from ${target.path}.`,
+      )
   }
 }

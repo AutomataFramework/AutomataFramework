@@ -309,7 +309,9 @@ carry the count into a retry. For other things that take damage, use the named `
 
 Before adding rules, call `registerLifeActions(rules, read)`. The `read` function receives the rule event
 and returns the current player's `Life`. The custom actions `life.hurt` and `life.heal` take a positive
-whole `amount`. The action `life.kill` takes no parameters.
+whole `amount`. The action `life.kill` takes no parameters. Pass `from2D` to `life.hurt` or as the fifth
+argument to `hurt` to point from the player toward the attacker. Use `hitMark(position2D, { defeat, sound })`
+for the target of a hit. The optional sound plays at the target.
 
 ## Levels, checkpoints and signs
 
@@ -357,6 +359,30 @@ When `completeGoal(file, memory, id)` returns true, the game can fire its goal t
 Rules can read `goal.<id>.done` and `goal.<id>.closed` in the same saved rule memory.
 Register `registerGoalActions(rules, file)` before adding rules that use `goals.complete` with an `id`.
 Call `finalDone(file, memory)` to decide when to end play.
+
+## Stats, achievements and maps
+
+List a `stats` file with `counts` and `achievements`. Give each count exactly one source. For `quality`
+or `item`, read the number with `statCount(file, memory, id)`. For `shows`, the shell reads a state path
+and `statCount` returns null. Call `earn(file, memory, id)` or register `stats.earn` with
+`registerStatActions(rules, file)`. The first call sets `achievement.<id>` and queues an
+`achievementEarned` notice. A repeated call returns false. Check the flag with `earned`.
+
+A `map` file names a `picture`, a `paths` file or both. Each place names an entry in the legend.
+Call `updateMap(file, memory, position2D)` each tick to discover places within reach. Use `findPlace`
+to reveal one explicitly. Read discoveries with `placeFound` and pins with `mapPins`. A map holds
+eight pins. `pinMap` returns the first free slot or null. `unpinMap` releases a slot.
+
+Register `registerMapActions(rules, maps, read)` before adding rules. Return the player's `life` and
+`levels` from `read(event)`. Players may send `map.pin`, `map.unpin` and `map.travel`. Only a rule
+can send `map.find`. Travel checks discovery and the destination's conditions, then requests the
+level change if the player is alive and no change is running. For cross-file checks during registration,
+pass a set of item ids after the stats file or `{ paths, places }` arrays after the map reader.
+
+Call `marker({ kind: 'goal', position2D })` or use `'player'` each tick. The latest tick holds up to 16
+markers. Call `listenFrom2D(position2D, width)` at the camera centre and pass `position2D` to `playSound`.
+A marked loop renews its entry in `playQueued()` each time the game requests it within hearing range.
+Neither markers nor the listener enter saves or hashes. Replay videos keep the sound centred.
 
 ## Townsfolk
 

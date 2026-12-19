@@ -51,13 +51,19 @@ export function kill(state: Ticking, life: Life, settings = lifeSettings): void 
   rumble(1, 400)
 }
 
-export function hurt(state: Ticking, life: Life, amount: number, settings = lifeSettings): 'safe' | 'hurt' | 'died' {
+export function hurt(
+  state: Ticking,
+  life: Life,
+  amount: number,
+  settings = lifeSettings,
+  from2D?: Vector2D,
+): 'safe' | 'hurt' | 'died' {
   const { health: points } = life
   positive(amount)
   if (isDead(life) || state.tick < points.safeUntil) return 'safe'
   const strength = amount / points.most
   shake(strength)
-  hitFlash(strength)
+  hitFlash(strength, from2D)
   rumble(strength)
   if (amount >= points.now) {
     kill(state, life, settings)
@@ -103,7 +109,8 @@ export function registerLifeActions<Subject>(
 ): void {
   manager.registerAction(
     'life.hurt',
-    (event, params) => hurt(event, read(event), params['amount'] as number),
+    (event, params) =>
+      hurt(event, read(event), params['amount'] as number, lifeSettings, params['from2D'] as Vector2D | undefined),
     frameworkActionParams['life.hurt'],
   )
   manager.registerAction(

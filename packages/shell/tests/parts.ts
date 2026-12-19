@@ -30,6 +30,7 @@ export const parts: Part[] = [
   { name: 'signal-colours', budget: 80, features: ['signal-colours'] },
   // New for step 10c (spec "The shell's parts"): the one safe box every part a player reads or presses sits in.
   { name: 'safe-box', budget: 100, features: ['safe-box'] },
+  { name: 'edge-pointer', budget: 80, features: ['edge-pointer'] },
   // Split out of `touch-places` for the arc's bigger sizes (split, never raise): the drawn layouts per box and size.
   { name: 'touch-arcs', budget: 100, features: ['touch-arcs'] },
   // New for step 10c (spec "The shell's parts"): where the touch controls sit, measured from the safe box's corners,
@@ -66,6 +67,7 @@ export const parts: Part[] = [
   { name: 'progress', budget: 50, features: ['progress'] },
   { name: 'notices', budget: 180, features: ['notices'] },
   { name: 'pieces', budget: 450, features: ['parts', 'error'] },
+  { name: 'loading-art', budget: 80, features: ['loading-art'] },
   { name: 'loading', budget: 120, features: ['loading'] },
   { name: 'local-input', budget: 200, features: ['local-input'] },
   { name: 'room-session', budget: 200, features: ['room-session'] },

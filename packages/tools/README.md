@@ -10,8 +10,10 @@ its shape, read from those files, without running the game's code.
 
 For rules, `automata check` checks rumble strength (0 to 1) and duration (1 to 1000 milliseconds).
 It checks action names and parameters under the reserved prefixes `life.`, `levels.`, `goals.`,
-`signs.`, `paths.` and `brains.`. It also checks destination doors, goal ids and sign messages
-against the game's files. Choose another prefix for custom actions that only your game knows.
+`signs.`, `paths.`, `brains.`, `stats.` and `map.`. It checks destination doors, goal ids and sign messages
+against the game's files. It also checks each stat's source, item and achievement ids, map places
+against the paths grid or graph, and travel destinations against the doors in the named level.
+Choose another prefix for custom actions that only your game knows.
 
 List each `places` file under `content`. Include `doors`, `checkpoints` and `signs`, using empty
 arrays where needed. The checker flags repeated ids across all three lists, missing positions,

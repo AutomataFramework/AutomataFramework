@@ -306,6 +306,9 @@ const pageSchema = z.strictObject({
   format: z.literal(1),
   id,
   kind: z.literal('page'),
+  loadingArt: z
+    .strictObject({ picture: id.optional(), levels: z.record(id, id).optional(), level: z.string().min(1).optional() })
+    .optional(),
   /** Allow phone buzz and controller rumble. */
   buzz: z.boolean().optional(),
   /** A note when the device draws without a graphics card. */

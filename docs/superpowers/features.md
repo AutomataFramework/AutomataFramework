@@ -93,6 +93,9 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Keep clear of bigger controls | `packages/shell/tests/journeys/uncovered-view.spec.ts` | "G5: bigger controls leave less room upright and sideways" |
 | Keep clear of moved controls | `packages/shell/tests/journeys/uncovered-view.spec.ts` | "G4: moving the stick to the bottom middle changes the clear rectangle" |
 | Keep one band for the HUD's top row | `packages/shell/tests/journeys/uncovered-view.spec.ts` | "G6: one top band stays still on the first row and moves once for a second row" |
+| Limit a stick to one axis before choosing an input | `packages/core/tests/features/input/axis.test.ts` | "G22: off-axis drift lets a held key, a scroll and the d-pad through" |
+| Replay a stick with one axis | `packages/core/tests/features/input/axis.test.ts` | "G23: a horizontal stick records only sideways pushes from every source and replays to the same hash" |
+| Check stick keys on actions, players and layouts | `packages/core/tests/features/input/axis-schema.test.ts` | "G24: each wrong key count and axis has a file, line and fix" |
 | Drain feedback once without changing replay hashes | `packages/core/tests/features/haptics/feedback.test.ts` | "A1: a step hands over feedback once and replays to the same hash without it" |
 | Correct an online tick twice without repeating a shake | `packages/core/tests/features/rollback/effects.test.ts` | "A2: two corrections simulate tick 3 three times and present its single shake once" |
 | Replay effects without vibration or feedback on seek | `packages/shell/tests/features/round/feedback.test.ts` | "A3: replay keeps visual feedback, drops rumble and stays silent on seeks and close" |

@@ -1,7 +1,8 @@
 import { clamp } from '../maths/numbers.ts'
 import { length2D } from '../maths/vector-2d.ts'
 import type { Inputs, PlayerInput } from '../game/game.ts'
-import type { Bindings, Controls } from './controls.ts'
+import type { Action, Bindings, Controls } from './controls.ts'
+import { stickDirections } from './directions.ts'
 import { type Seat, seatAt } from './seats.ts'
 
 type Events = Pick<EventTarget, 'addEventListener' | 'removeEventListener'>
@@ -30,13 +31,24 @@ function padDown(pad: Gamepad, id: string): boolean {
   return false
 }
 
-/** One pad input as a push in two directions: `stick:left`, `stick:right` or `dpad`. Down is positive, as on the screen. */
-function padVector(pad: Gamepad, id: string): Vector {
-  if (id === 'dpad')
-    return [Number(press(pad, 15)) - Number(press(pad, 14)), Number(press(pad, 13)) - Number(press(pad, 12))]
+function stickPush(vector: Vector, stickAxis: Action['axis']): Vector {
+  if (!stickAxis) return vector
+  const amount = stickAxis === 'horizontal' ? vector[0] : vector[1]
+  if (Math.abs(amount) < deadzone) return [0, 0]
+  return stickAxis === 'horizontal' ? [amount, 0] : [0, amount]
+}
+
+/** One pad input as a push: `stick:left`, `stick:right` or `dpad`. Down is positive, as on the screen. */
+function padVector(pad: Gamepad, id: string, stickAxis: Action['axis']): Vector {
+  if (id === 'dpad') {
+    const x = Number(press(pad, 15)) - Number(press(pad, 14))
+    const y = Number(press(pad, 13)) - Number(press(pad, 12))
+    return stickPush([x, y], stickAxis)
+  }
   if (id !== 'stick:left' && id !== 'stick:right') return [0, 0]
   const start = id === 'stick:left' ? 0 : 2
   const vector: Vector = [axis(pad, start), axis(pad, start + 1)]
+  if (stickAxis) return stickPush(vector, stickAxis)
   const length = length2D({ x: vector[0], y: vector[1] })
   if (length < deadzone) return [0, 0]
   return length > 1 ? [vector[0] / length, vector[1] / length] : vector
@@ -147,7 +159,14 @@ export function readInputs(
 
   const keyOn = (code: string | undefined): number =>
     code !== undefined && (held.has(code) || keysPending.has(code)) ? 1 : 0
-  const keyVector = (codes: string[]): Vector => [keyOn(codes[1]) - keyOn(codes[0]), keyOn(codes[3]) - keyOn(codes[2])]
+  const keyVector = (action: Action, codes: string[]): Vector => {
+    const directions = stickDirections(action)
+    const left = keyOn(codes[directions.indexOf('left')])
+    const right = keyOn(codes[directions.indexOf('right')])
+    const up = keyOn(codes[directions.indexOf('up')])
+    const down = keyOn(codes[directions.indexOf('down')])
+    return [right - left, down - up]
+  }
 
   return {
     /** The inputs for this tick. A press that began and ended since the last call still counts once. */
@@ -181,10 +200,10 @@ export function readInputs(
           const mouseIds = place.mouse ? (bindings[0]?.mouse?.[action.id] ?? []) : []
           const touch = touchHeld.get(key)
           if (action.kind === 'stick') {
-            const fromTouch = Array.isArray(touch) ? touch : undefined
-            const fromPad = one ? padIds.map((id) => padVector(one, id)).find(nonzero) : undefined
-            const fromMouse = mouseIds.includes('scroll') ? mouse.scroll() : undefined
-            const chosen = [fromTouch, fromPad, fromMouse, keyVector(codes)].find(nonzero)
+            const fromTouch = Array.isArray(touch) ? stickPush(touch, action.axis) : undefined
+            const fromPad = one ? padIds.map((id) => padVector(one, id, action.axis)) : []
+            const fromMouse = mouseIds.includes('scroll') ? mouse.scroll(action.axis) : undefined
+            const chosen = [fromTouch, ...fromPad, fromMouse, keyVector(action, codes)].find(nonzero)
             if (chosen) sticks[action.id] = chosen
             continue
           }
@@ -332,7 +351,11 @@ function listenToMouse(bound: () => string[], env: InputEnv, onUse: () => void) 
   return {
     down: (id: string): boolean => held.has(id) || pending.has(id) || ways[id]?.() === true,
     /** This tick's two-finger scroll as a push, or nothing when there was none. */
-    scroll: (): Vector | undefined => (x === 0 && y === 0 ? undefined : [share(x), share(y)]),
+    scroll(stickAxis: Action['axis']): Vector | undefined {
+      if (stickAxis === 'horizontal') return Math.abs(x) > scrollPress ? [share(x), 0] : undefined
+      if (stickAxis === 'vertical') return Math.abs(y) > scrollPress ? [0, share(y)] : undefined
+      return x === 0 && y === 0 ? undefined : [share(x), share(y)]
+    },
     /** Ends the tick: its clicks and scrolls are counted. */
     next(): void {
       pending.clear()

@@ -18,6 +18,33 @@ Each takes the player as a last number, from 0 for player 1: `isDown('jump', 1)`
 On a touch screen the stick stays in its place. A controls file that says `"touchStick": "floating"` has the stick
 come to the thumb wherever it lands on the stick's half of the screen; `"fixed"`, the same as leaving it out, keeps it.
 
+### Limit a stick to one axis
+
+In `config/controls.json`, set `axis` on a stick to restrict movement. For example, this action moves left and right.
+
+```json
+{
+  "id": "move",
+  "label": "move",
+  "kind": "stick",
+  "axis": "horizontal",
+  "keys": ["KeyA", "KeyD"],
+  "pad": ["stick:left", "dpad"]
+}
+```
+
+| `axis` | Key order | `stick('move')` |
+| --- | --- | --- |
+| `"horizontal"` | left, right | `[x, 0]` |
+| `"vertical"` | up, down | `[0, y]` |
+| omitted | left, right, up, down | `[x, y]` |
+
+`stickDirections(action)` gives this order for the action, each player's keys and each layout's keys.
+Use `[]` to leave a stick without keys. A button cannot have an `axis`.
+
+The reader ignores movement outside the axis on each input before choosing which push to record.
+For example, a gamepad stick drifting up still lets the right key move the player right.
+
 ### Local players
 
 Start with `{ players: 3, here: [0, 2], seed: 7 }` to leave the middle place open. Omit `here` to start with everyone.

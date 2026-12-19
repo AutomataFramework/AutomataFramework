@@ -145,6 +145,8 @@ function sayOne(issue: Issue, where: Where): Problem {
       return said(message, fix)
     }
     case 'invalid_value':
+      if (where.kind === 'controls' && last === 'axis')
+        return said(`${name} cannot be ${show(value)}.`, `Use ${orList(issue.values)} or remove "axis".`)
       return said(`${name} should be ${orList(issue.values)}, not ${show(value)}.`)
     case 'invalid_format': {
       if (example !== undefined) return said(`${name} should look like ${show(example)}, not ${show(value)}.`)

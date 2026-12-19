@@ -58,9 +58,17 @@
     if (kept && !more(step) && slides[at + step] === undefined)
       section?.querySelectorAll<HTMLElement>('.turn')[step < 0 ? 1 : 0]?.focus()
   }
-  // The device store moves it (Observer); a new height or width keeps it on the same slide.
-  $effect(() => go(inUse, !active))
-  $effect(() => height.subscribe(() => requestAnimationFrame(() => go(showing, false))))
+  let previous: Slide | undefined
+  $effect(() => {
+    go(inUse, previous !== undefined && previous !== inUse && !active)
+    previous = inUse
+  })
+  $effect(() => {
+    if (!scroller) return
+    const sizes = new ResizeObserver(() => go(showing, false))
+    sizes.observe(scroller)
+    return () => sizes.disconnect()
+  })
 
   /** After a swipe, the slide it settled on. */
   function settled(): void {

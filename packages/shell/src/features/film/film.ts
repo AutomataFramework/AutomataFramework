@@ -5,7 +5,7 @@ import type { ReplayPort, Viewer } from '../replay/viewer.ts'
 import type { Settings } from '../settings/settings.ts'
 import { mixDown, sampleRate, soundPlan } from '../sound/mixdown.ts'
 import { mix } from '../sound/sound.ts'
-import { bitrateFor, fileName } from './plan.ts'
+import { audioFrames, bitrateFor, fileName } from './plan.ts'
 
 type Media = typeof import('./encode.ts')
 /** The MP4 pieces of Mediabunny, loaded the first time a replay shows its buttons, never with the game. */
@@ -112,12 +112,8 @@ export function createFilm<GameState>(parts: {
     const levels = mix(parts.settings.all(), { playing: true, hidden: false })
     if (sound) {
       const audio = await mixDown(soundPlan(asks, levels), parts.sound.buffer, all)
-      // Linux WebKit repeats the input timestamp across packets from one buffer. Feed one codec frame
-      // at a time so each has its own timestamp (AAC-LC uses 1024 samples, Opus defaults to 20 ms).
-      const frames = codec === 'aac' ? 1024 : sampleRate / 50
-      for (let start = 0; start < audio.length; start += frames) {
+      for (const { start, length } of audioFrames(codec === 'aac' ? 'aac' : 'opus', sampleRate, audio.length)) {
         if (stopped) return cancel()
-        const length = Math.min(frames, audio.length - start)
         const part = new AudioBuffer({ length, sampleRate, numberOfChannels: audio.numberOfChannels })
         for (let channel = 0; channel < audio.numberOfChannels; channel++)
           audio.copyFromChannel(part.getChannelData(channel), channel, start)

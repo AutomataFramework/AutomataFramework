@@ -147,7 +147,7 @@ test('hints in play: the screen buttons on touch; each action and Pause on the p
   const stick = { label: 'move', face: '◎' }
   const paintFace = { label: 'paint', face: 'P' }
   expect(hintsFor('touch', play, rows, [stick])).toEqual([{ ...stick, inputs: [] }])
-  expect(hintsFor('touch', play, [])).toEqual([{ label: 'hintPause', inputs: [] }])
+  expect(hintsFor('touch', play, rows)).toEqual([{ label: 'hintScreenButtons', inputs: [] }])
   expect(hintsFor('touch', play, rows, [stick, paintFace])).toEqual([
     { ...stick, inputs: [] },
     { ...paintFace, inputs: [] },
@@ -240,7 +240,8 @@ test('after a swap, the rows come through word for word', () => {
   expect(keyInput(paint)).toEqual({ cap: 'Space' })
 })
 
-test('a game with no controls file shows Pause alone on the pad and the keys', () => {
+test('a game with no controls file shows the screen hint on touch and Pause on the pad and keys', () => {
+  expect(hintsFor('touch', play, [])).toEqual([{ label: 'hintScreenButtons', inputs: [] }])
   expect(hintsFor('pad', play, [])).toEqual([{ label: 'hintPause', inputs: [{ picture: 'button:9' }] }])
   expect(hintsFor('desk', play, [])).toEqual([{ label: 'hintPause', inputs: [{ cap: 'Esc' }] }])
 })

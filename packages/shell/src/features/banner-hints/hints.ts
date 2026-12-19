@@ -99,7 +99,7 @@ export function hintsFor(
     if (slide === 'touch')
       return touch.length
         ? touch.map(({ label, face }) => ({ label, face, inputs: [] }))
-        : [{ label: 'hintPause', inputs: [] }]
+        : [{ label: 'hintScreenButtons', inputs: [] }]
     const each = rows.map((row) => {
       if (pad) return { label: row.label, inputs: [padInput(row)] }
       const mouse: HintInput[] = row.mouse ? [{ word: 'hintOr' }, { word: row.mouse }] : []

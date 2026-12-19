@@ -397,7 +397,7 @@ test('9: each screen shows its own controls: play, a menu, a slider, a waiting r
   try {
     await opened(page, copy.url)
     expect(await hintText(page, 'desk')).toBe('Move Arrows or Two-finger scroll Jump Space or Right click Pause Esc')
-    expect(await hintText(page, 'touch')).toBe('◎ Move Jump Jump')
+    expect(await hintText(page, 'touch')).toBe('◎ Move J Jump')
     await expect(strip(page).getByRole('img', { name: 'Left stick' })).toHaveCount(1)
     await expect(strip(page).getByRole('img', { name: 'A button' })).toHaveCount(1)
     await expect(strip(page).getByRole('img', { name: 'Start' })).toHaveCount(1)

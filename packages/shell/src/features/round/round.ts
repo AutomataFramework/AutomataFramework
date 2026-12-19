@@ -94,6 +94,7 @@ export function keepRounds<GameState>(options: {
       const kept = round
       if (!kept) return undefined
       const seek = (tick: number): void => {
+        invalidate()
         same = null
         at(provide(own, () => seekRound(game, kept, tick)))
         takeFeedback(own)

@@ -13,7 +13,7 @@
   const { settings, t, events, drawnTick, counting } = host
   let fade = $state<Extract<Feedback, { type: 'fade' }>>()
   let sign = $state<Extract<Feedback, { type: 'sign' }>>()
-  const visible = $derived(view.kind === 'play' || (view.kind === 'screen' && view.paused))
+  const visible = $derived(view.kind === 'play' || view.kind === 'replay' || (view.kind === 'screen' && view.paused))
   function clear() {
     fade = undefined
     sign = undefined

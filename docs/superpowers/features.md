@@ -45,6 +45,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Pause a level change and cross the swap at each motion level | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A30: fade holds on pause and covers the swap" |
 | Read one sign for three seconds at full speed or six seconds at half speed | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A31, A32: one live sign for 180 ticks" |
 | Read a sign between the stick and buttons in a short game | `packages/shell/tests/journeys/game-pieces.spec.ts` | "the short sign fits between unmoved controls" |
+| Watch a fade or sign in a replay and clear it by seeking or closing | `packages/shell/tests/journeys/game-pieces.spec.ts` | "at Normal and clears it on seek and close" |
 | Clear a sign or fade on Lose | `packages/shell/tests/journeys/game-pieces.spec.ts` | "leaves no round feedback behind Lose" |
 | Load a save from the same sign window | `packages/shell/tests/journeys/game-pieces.spec.ts` | "loading an earlier save inside the same sign window" |
 | Start over with a sign from tick zero | `packages/shell/tests/journeys/game-pieces.spec.ts` | "starting over from Pause" |

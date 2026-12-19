@@ -305,7 +305,7 @@ test('A35: the same seeded round has the same hash without the count', async ({ 
 for (const [feature, at] of [
   ['level-fade', 42],
   ['signpost', 110],
-] as const)
+] as const) {
   test(`A30, A31: losing during a ${feature} leaves no round feedback behind Lose`, async ({ page, served }) => {
     const copy = await pieces(served.built)
     try {
@@ -319,6 +319,39 @@ for (const [feature, at] of [
       await copy.close()
     }
   })
+
+  test(`A30, A31: replay shows ${feature} at Normal and clears it on seek and close`, async ({ page, served }) => {
+    const copy = await pieces(served.built, 3)
+    try {
+      await begin(page, copy.url)
+      await reach(page, 180)
+      expect(await screen(page)).toBe('lose')
+      await send(page, 'watch-replay')
+      await reach(page, at)
+      await expect(page.getByRole('radio', { name: 'Normal' })).toBeChecked()
+      const overlay = page.locator('.' + feature)
+      await expect(overlay).toBeVisible()
+
+      // Seek inside the same event's lifetime. Its tick alone cannot distinguish a jump from ordinary play.
+      const line = await page.getByRole('slider', { name: 'Replay' }).boundingBox()
+      if (!line) throw new Error('Expected the replay slider')
+      const target = at + 10
+      await page.mouse.click(line.x + 12 + ((line.width - 24) * target) / 180, line.y + line.height / 2)
+      expect(Math.abs((await tick(page)) - target)).toBeLessThanOrEqual(2)
+      await page.clock.runFor(32)
+      await expect(overlay).toHaveCount(0)
+
+      await page.keyboard.press('ArrowLeft')
+      await reach(page, at)
+      await expect(overlay).toBeVisible()
+      await page.keyboard.press('Escape')
+      expect(await screen(page)).toBe('lose')
+      await expect(overlay).toHaveCount(0)
+    } finally {
+      await copy.close()
+    }
+  })
+}
 
 test('A31: pause and resume keep one live sign, leaving for the menu removes it', async ({ page, served }) => {
   const copy = await pieces(served.built, 12, false)

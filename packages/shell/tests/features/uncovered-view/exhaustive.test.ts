@@ -45,12 +45,13 @@ const size = (box: Rect) => width(box) * (box.bottom - box.top)
 const distance = (box: Rect) => ((box.left + box.right) / 2 - 75) ** 2 + ((box.top + box.bottom) / 2 - 75) ** 2
 
 test('G3: 300 seeded layouts agree with exhaustive search in three orders', () => {
+  // With this grid, seed 228 needs the nearer centre and seed 208 needs the further left rectangle.
   for (let seed = 1; seed <= 300; seed++) {
     const dice = { seed } as State<unknown>
     const boxes = Array.from({ length: 1 + (seed % 8) }, () => {
-      const left = randomInteger(dice, 0, 12) * 10
-      const top = randomInteger(dice, 0, 12) * 10
-      return { left, top, right: left + 25, bottom: top + 25 }
+      const left = randomInteger(dice, 0, 25) * 5
+      const top = randomInteger(dice, 0, 25) * 5
+      return { left, top, right: left + randomInteger(dice, 1, 5) * 5, bottom: top + randomInteger(dice, 1, 5) * 5 }
     })
     const expected = exhaustive(boxes)
     const shuffled = boxes

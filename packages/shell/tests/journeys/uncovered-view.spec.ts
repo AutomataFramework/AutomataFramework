@@ -150,6 +150,41 @@ test('G6: pause and resume keep the last measured play area', async ({ page, gam
   expect(after.searches).toBe(before.searches)
 })
 
+test('G6: resuming into play without a HUD gives the same area as starting there', async ({ page, game }) => {
+  let startBare = false
+  await page.route('**/screens/flow.json', async (route) => {
+    const response = await route.fetch()
+    const flow = (await response.json()) as { screens: Record<string, { play?: boolean; on: Record<string, string> }> }
+    flow.screens.bare = { play: true, on: { pause: 'pause', win: 'win', lose: 'lose' } }
+    flow.screens.pause!.on.resume = 'bare'
+    if (startBare) flow.screens.menu!.on['new-game'] = 'bare'
+    await route.fulfill({ response, json: flow })
+  })
+  await page.setViewportSize({ width: 640, height: 360 })
+  await open(page, game, '?touch')
+  await play(page)
+  const withHud = (await view(page)).uncovered
+  await send(page, 'pause')
+  await screenIs(page, 'pause')
+  await frames(page, 5)
+  expect((await view(page)).uncovered).toEqual(withHud)
+  await send(page, 'resume')
+  await screenIs(page, 'bare')
+  await frames(page, 5)
+  await expect(page.locator('.hud')).toHaveCount(0)
+  const resumed = (await view(page)).uncovered
+
+  startBare = true
+  await page.reload()
+  await reopened(page)
+  await send(page, 'skip', 'new-game')
+  await screenIs(page, 'bare')
+  await frames(page, 5)
+  const fresh = (await view(page)).uncovered
+  expect(fresh).not.toEqual(withHud)
+  expect(resumed).toEqual(fresh)
+})
+
 test('G4: moving the stick to the bottom middle changes the clear rectangle', async ({ page, game }) => {
   await page.setViewportSize({ width: 640, height: 360 })
   await open(page, game, '?touch')
@@ -278,17 +313,60 @@ test('G6: Spanish at Bigger text 2 puts the time below Pause', async ({ page, ga
   expect((await measured(page)).top).toBeGreaterThan(before.top)
 })
 
+function temporaryBar(dir: string) {
+  changeFile(dir, 'screens/hud.json', (file) => ({
+    ...file,
+    items: [
+      { type: 'bar', temporary: true, shows: 'game.health', of: 100, label: 'Health', where: 'top-left' },
+      { type: 'text', label: 'stars', shows: 'game.score', where: 'top-left' },
+      { type: 'text', label: 'time', shows: 'game.seconds', where: 'bottom' },
+    ],
+  }))
+}
+
+test('G6: a red temporary bar allows the HUD to be measured on rotation and remount', async ({ page, served }) => {
+  const copy = await ownCopy(served.built)
+  try {
+    temporaryBar(copy.dir)
+    const upright = { width: 360, height: 640 }
+    const sideways = { width: 640, height: 360 }
+    await page.setViewportSize(upright)
+    await open(page, copy.url)
+    await play(page)
+    await page.evaluate(() => {
+      Object.assign(window, { testHealth: 20 })
+    })
+    const red = page.locator('.temporary.bad')
+    await expect(red).toBeVisible()
+    const check = async () => {
+      await frames(page, 5)
+      await expect(red).toBeVisible()
+      await expect(page.locator('.slot.bottom .chip')).toBeVisible()
+      await measured(page)
+      return (await view(page)).uncovered
+    }
+    await page.setViewportSize(sideways)
+    const wide = await check()
+    await page.setViewportSize(upright)
+    const tall = await check()
+    expect(tall.right).toBe((await view(page)).view.right)
+
+    await send(page, 'pause')
+    await screenIs(page, 'pause')
+    await page.setViewportSize(sideways)
+    await frames(page, 5)
+    await send(page, 'resume')
+    await screenIs(page, 'play')
+    expect(await check()).toEqual(wide)
+  } finally {
+    await copy.close()
+  }
+})
+
 test('G6: a temporary bar pushes a neighbour down without moving the band', async ({ page, served }) => {
   const copy = await ownCopy(served.built)
   try {
-    changeFile(copy.dir, 'screens/hud.json', (file) => ({
-      ...file,
-      items: [
-        { type: 'bar', temporary: true, shows: 'game.health', of: 100, label: 'Health', where: 'top-left' },
-        { type: 'text', label: 'stars', shows: 'game.score', where: 'top-left' },
-        { type: 'text', label: 'time', shows: 'game.seconds', where: 'bottom' },
-      ],
-    }))
+    temporaryBar(copy.dir)
     await open(page, copy.url)
     await play(page)
     const first = await view(page)

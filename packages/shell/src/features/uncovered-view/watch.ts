@@ -29,9 +29,10 @@ export function watchUncovered(box: HTMLElement, publish: (box: SafeBox) => void
   return {
     searches: () => searches,
     placed(element: HTMLElement): void {
-      // A temporary bar may push another chip down. Keep the previous layout through its fade.
-      if (hud && element.querySelector('.temporary')) return
       hud = standing(element)
+    },
+    clearHud(): void {
+      hud = undefined
     },
     update(safe: SafeBox, canvas: SafeBox, controls: Placed[]): void {
       const x = canvas.left - safe.left

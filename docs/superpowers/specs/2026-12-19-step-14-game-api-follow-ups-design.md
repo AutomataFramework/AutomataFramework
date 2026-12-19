@@ -136,7 +136,8 @@ Names are fixed here. How each new thing looks is fixed by the mockups below.
  * game's update never reads it, so a replay plays the same on every screen.
  *
  * A temporary bar may overlap the rectangle. It shows for two seconds after its last change
- * and stays visible while its value is at or below 25%.
+ * and stays visible while its value is at or below 25%. The shell still measures the standing
+ * chips when the HUD mounts or changes size.
  */
 export const uncoveredView2D = (): View
 ```
@@ -173,8 +174,11 @@ that comes, goes, fills or empties on that row does not move it. When a chip sta
 as a taller chip, the band ends at that chip's bottom edge, and the rectangle moves once.
 
 **A temporary bar never counts.** After a change it stays for 2 s, or indefinitely while at or below 25%.
-While it shows, the HUD's boxes are not measured again, so a neighbour it pushed aside does not move the
-rectangle. When it hides they are measured once.
+Showing the bar can push a neighbouring chip down. That shift alone does not move the rectangle. The shell
+measures the standing chips on every HUD mount and resize, even with the bar visible, and once when it hides.
+
+A menu keeps the last HUD measurement while the game draws behind it. Entering play without a HUD clears
+that measurement, so the same boxes count as on a fresh start without a HUD.
 
 **The rule.** `uncoveredBox` is a pure function in the new shell part `uncovered-view`. It takes the search
 area and the boxes that count, in the safe box's pixels, each edge rounded outward to a whole pixel.

@@ -75,7 +75,10 @@ export function fitStage(
     }
   }
   return {
-    fit,
+    fit(barePlay: boolean): void {
+      if (barePlay) uncovered.clearHud()
+      fit()
+    },
     safeBox,
     placedHud(element: HTMLElement): void {
       uncovered.placed(element)

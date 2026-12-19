@@ -20,7 +20,7 @@ export function commandFeed(feed: ReturnType<typeof createFeed>, parts: Parts) {
       queues.set(player, queue)
     },
     frame(read: () => Inputs) {
-      if (!parts.holders.free() && !parts.holders.held.get().includes('menu')) watch?.(read())
+      if (!parts.holders.free('debug') && !parts.holders.held.get().includes('menu')) watch?.(read())
     },
     next(real: () => Inputs) {
       let inputs = feed.next(real)
@@ -31,10 +31,10 @@ export function commandFeed(feed: ReturnType<typeof createFeed>, parts: Parts) {
         inputs = inputs.slice()
         inputs[place] = first
       }
-      const held = !parts.holders.free()
+      const held = !parts.holders.free('debug')
       watch?.(inputs)
       const result = inputs.map((input, player) => {
-        const idle = held || !parts.holders.free() || wheel === player
+        const idle = held || !parts.holders.free('debug') || wheel === player
         const queue = queues.get(player)
         if (!idle && !queue?.length) return input
         const commands = [

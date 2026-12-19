@@ -42,11 +42,12 @@ const lists: Partial<Record<Extract<Item, { type: 'list' }>['from'], (now: Now) 
 export function shows(item: Item, now: Now): boolean {
   const device = deviceShows(item.when, now.has)
   if (item.type === 'section') return device !== false && item.items.some((row) => shows(row, now))
+  if (item.type === 'slider' && item.setting === 'rumbleStrength' && !now.has.canRumblePad) return false
   if (device !== undefined) return device
   if (item.type === 'steps') return item.when !== 'sharp-screen' || now.sharpScreen
   // The letters switch would do nothing without the font: where the game has none, it is not there.
   if (item.type === 'switch' && item.setting === 'readableFont' && !now.readableFont) return false
-  if (item.type === 'switch') return item.when !== 'can-buzz' || now.canBuzz
+  if (item.type === 'switch') return item.when !== 'can-buzz' || now.canBuzz || !!now.has.canRumblePad
   if (item.type === 'list') return lists[item.from]?.(now) ?? true
   if (item.type !== 'button' || item.when === undefined) return true
   if (item.when === 'can-multiplayer') return !!now.multiplayer
@@ -54,4 +55,18 @@ export function shows(item: Item, now: Now): boolean {
   if (item.when === 'can-fullscreen') return now.fullscreen
   if (item.when === 'has-replay') return now.replay
   return (item.when === 'has-save') === now.saved
+}
+
+/** Rows keep their stored value even when another setting changes its effect. */
+export function rowNote(
+  item: { setting: string; id: string },
+  settings: { motion: number; buzz: boolean; contrast: number },
+) {
+  const id = 'note-' + item.id
+  // Most uses white for muted text and for button faces. Keep the button ink there.
+  const off = (word: string) => ({ id, word, dim: true, muted: settings.contrast !== 2 })
+  if (item.setting === 'rumbleStrength' && !settings.buzz) return off('offByRumble')
+  if (item.setting !== 'shakeStrength' && item.setting !== 'hitFlash') return
+  if (settings.motion === 2) return off('offByLessMotion')
+  if (settings.motion === 1) return { id, word: 'halvedByLessMotion', dim: false, muted: false }
 }

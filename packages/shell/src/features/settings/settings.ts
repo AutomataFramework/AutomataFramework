@@ -29,7 +29,7 @@ export type Settings = {
   frameCounter: boolean
   /** Auto (0), Low, Medium or High: how sharp the game is drawn. */
   graphics: 0 | 1 | 2 | 3
-  /** The phone may buzz when the game asks. */
+  /** The phone or active controller may vibrate when the game asks. */
   buzz: boolean
   shakeStrength: number
   hitFlash: boolean

@@ -1,5 +1,7 @@
 <script lang="ts">
   import { getContext } from 'svelte'
+  import RowNote from '../row-notes/RowNote.svelte'
+  import { rowNote } from '../shows/shows.ts'
   import { shape } from '../theme/shape.ts'
   import type { Host } from '../host/host.ts'
   import type { Item } from '../formats/formats.ts'
@@ -11,20 +13,26 @@
     onchange,
   }: { item: Extract<Item, { type: 'switch' }>; value: boolean; onchange(value: boolean): void } = $props()
   const host = getContext<Host>('host')
-  const { t } = host
+  const { t, settings, has } = host
+  const note = $derived(rowNote(item, $settings))
+  const pad = $derived(item.setting === 'buzz' ? $has.canRumblePad : $has.pad)
+  const label = $derived($t(item.padLabel && pad ? item.padLabel : item.label))
   const lined = ui.button({ lineUp: true })
 </script>
 
 <button
   class="item switch {lined.button}"
   role="switch"
+  aria-describedby={note?.id}
+  aria-label={label}
   aria-checked={value}
   use:shape={{ corner: host.look.corners.button }}
   onclick={() => onchange(!value)}
 >
-  <span class="lbl {lined.label}">{$t(item.label)}</span>
-  <span class="sw {ui.switchSide}">
+  <span class:text-muted={note?.muted} class="lbl {lined.label}">{label}</span>
+  <span class:text-muted={note?.muted} class="sw {ui.switchSide}">
     <span>{$t(value ? 'on' : 'off')}</span>
-    <span class="track {ui.track}"><span class="knob {ui.knob}"></span></span>
+    <span class:opacity-40={note?.dim} class="track {ui.track}"><span class="knob {ui.knob}"></span></span>
   </span>
+  {#if note}<RowNote id={note.id} words={$t(note.word)} />{/if}
 </button>

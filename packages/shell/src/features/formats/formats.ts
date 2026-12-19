@@ -109,7 +109,7 @@ const switchItem = z.object({
   id,
   label: word,
   setting,
-  /** Only on a device that can buzz: a phone or tablet whose browser lets a page vibrate it; or a device. */
+  /** Only with vibration available on the phone or the active pad, or on a named device. */
   when: z.enum(['can-buzz', ...device]).optional(),
 })
 /** One part of a save's small line: a word, then what the saved game holds at a path into its state. */
@@ -301,7 +301,7 @@ const pageSchema = z.strictObject({
   format: z.literal(1),
   id,
   kind: z.literal('page'),
-  /** The phone buzzes when the game calls `buzz`. */
+  /** Allow phone buzz and controller rumble. */
   buzz: z.boolean().optional(),
   /** A note when the device draws without a graphics card. */
   gpuWarning: z.boolean().optional(),

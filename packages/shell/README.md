@@ -8,14 +8,50 @@ files. Formats may change.
 Listen with `events.on('feedback', items => …)` for a frame's requests from core. Each item carries
 a `type` of `shake`, `flash`, `rumble`, `fade`, `sign` or `death`. The shell drops requests while hidden
 and on replay seeks. Normal replay forwards visual requests and drops rumble. A rollback correction
-only forwards fresh requests. The bus delivers data without drawing effects or driving motors.
+only forwards fresh requests.
 
-Phone vibration uses the separate `buzz(ms)` queue. When the page allows vibration and the player
-has Buzz on, the phone plays the longest request in each visible frame. Hidden frames discard requests.
+A full shake moves the canvas up to eight game pixels at the default strength. The HUD and controls
+stay still. The edge flash fades over 0.3 seconds and can start at most three times a second. Death
+tints the picture for the game ticks in its event. Put the `shakeStrength` slider (0–200%) and
+`hitFlash` switch in Accessibility → Playing. Less motion halves both effects at Less and turns them
+off at None. The switch also controls the death tint.
 
-Screen files can name `shakeStrength` (0–200%), `rumbleStrength` (0–100%) and `hitFlash`.
-The optional bar, text, credits, switch, flow and palette fields for step 14 are accepted by the file
-formats. Existing games keep their menus and appearance.
+Phone vibration uses the separate `buzz(ms)` queue. The phone plays the longest request in each
+visible frame. Controller rumble uses the active gamepad's dual rumble motor. Both follow Buzz and
+the page's vibration permission. To show strength only when the active controller has a motor,
+place these rows together in Settings.
+
+```json
+[
+  { "type": "switch", "id": "buzz", "label": "buzz", "padLabel": "rumble", "setting": "buzz", "when": "can-buzz" },
+  { "type": "slider", "id": "rumble-strength", "label": "rumbleStrength", "setting": "rumbleStrength", "when": "has-pad" }
+]
+```
+
+## Temporary HUD bars
+
+A bar reads a share from 0 to 1, or divides its value by `of`, a number or another state path.
+For a health bar, give the game a `health` message and add this item to its HUD.
+
+```json
+{
+  "type": "bar",
+  "label": "health",
+  "where": "top-left",
+  "shows": "game.life.health.now",
+  "of": "game.life.health.most",
+  "temporary": true
+}
+```
+
+The first change reveals the bar. It stays for two seconds after the last change, or as long as
+health is at or below 25%, even after a pause. A new round starts with the bar hidden. The heart
+becomes a warning triangle at 50% and a filled triangle at 25%. The shell announces the percentage
+on appearance and on entering danger.
+
+A theme can set `good`, `warn` and `bad` under `colours` for the Normal palette. Each other palette
+uses its own defaults unless the theme sets its signals under `palettes`. Most contrast always uses
+bright signals on black. The flash and death tint use `bad`.
 
 ## Retry after a loss
 

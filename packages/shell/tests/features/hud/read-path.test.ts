@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { readPath } from '../../../src/features/hud/read-path.ts'
+import { readPath, readsGame, valuesOf } from '../../../src/features/hud/read-path.ts'
 
 test('a path reads a value from the game state as text', () => {
   const state = { game: { score: 12, name: 'x', nested: { a: true } } }
@@ -13,4 +13,12 @@ test('a missing value, a whole object or a path through nothing is empty text', 
   expect(readPath(state, 'game.nested')).toBe('')
   expect(readPath(state, 'game.score.deeper')).toBe('')
   expect(readPath(null, 'game.score')).toBe('')
+})
+
+test('A28: bars accept a fraction, a fixed total or a changing total from the game', () => {
+  const bar = { type: 'bar', where: 'top-left', label: 'health', shows: 'now', temporary: true } as const
+  const path = { ...bar, of: 'game.max' }
+  expect(readsGame(path)).toBe(true)
+  expect(valuesOf([bar, { ...bar, of: 2 }, path], { now: 0.5, game: { max: 4 } })).toEqual(['0.5', '0.25', '0.125'])
+  expect(valuesOf([path], { now: 0.5, game: { max: 0 } })).toEqual(['0'])
 })

@@ -11,17 +11,21 @@ export function readPath(state: unknown, path: string): string {
 }
 
 /**
- * What each HUD item shows now, as text: its value at its path, and for a count with `of` the most too ("2/3"), read
- * from the number written or from its own path into the state.
+ * What each HUD item shows now, as text: its value at its path, with `of` giving a count its total
+ * ("2/3") or turning a bar's value into a share. Either can read its total from a path.
  */
 export function valuesOf(items: readonly Hud['items'][number][], state: unknown): string[] {
   return items.map((item) => {
     const value = readPath(state, item.shows)
-    if (item.type !== 'count' || item.of === undefined) return value
-    return `${value}/${typeof item.of === 'number' ? item.of : readPath(state, item.of)}`
+    if ((item.type !== 'count' && item.type !== 'bar') || item.of === undefined) return value
+    const total = typeof item.of === 'number' ? item.of : readPath(state, item.of)
+    if (item.type === 'bar') return Number(total) > 0 ? String(Number(value) / Number(total)) : '0'
+    return `${value}/${total}`
   })
 }
 
-/** True when an item reads the game's store: what it shows, or a count's `of` path. */
+/** True when an item reads the game's store: what it shows, or a count or bar's `of` path. */
 export const readsGame = (item: Hud['items'][number]): boolean =>
-  [item.shows, item.type === 'count' ? item.of : undefined].some((path) => String(path).startsWith('game.'))
+  [item.shows, item.type === 'count' || item.type === 'bar' ? item.of : undefined].some((path) =>
+    String(path).startsWith('game.'),
+  )

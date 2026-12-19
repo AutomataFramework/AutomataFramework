@@ -208,3 +208,23 @@ test('a touch screen is told by the page', () => {
   const watcher = watchDevice({ events: listeners, pads: () => [], now: () => 0, coarse: true, touchScreen: true })
   expect(watcher.has.get().touch).toBe(true)
 })
+
+test('A26: rumble follows the last pad used, including after a different pad disconnects', () => {
+  const page = standIn()
+  const silent = Object.assign(pad(), { index: 0 })
+  const motor = Object.assign(pad({ pressed: true }), {
+    index: 1,
+    vibrationActuator: { playEffect: async () => 'complete' },
+  })
+  page.setPads([silent, motor])
+  page.watcher.poll()
+  expect(page.watcher.activePad()).toBe(motor)
+  expect(page.watcher.has.get().canRumblePad).toBe(true)
+  page.setPads([null, motor])
+  page.watcher.poll()
+  expect(page.watcher.activePad()).toBe(motor)
+  page.setPads([Object.assign(pad({ pressed: true }), { index: 0 }), motor])
+  page.watcher.poll()
+  expect(page.watcher.has.get().canRumblePad).toBe(false)
+  expect(page.watcher.activePad()?.index).toBe(0)
+})

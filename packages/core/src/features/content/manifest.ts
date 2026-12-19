@@ -11,6 +11,10 @@ export const manifestSchema = z.object({
   size: z.tuple([z.number().int().positive(), z.number().int().positive()]),
   /** Which ways a screen of another shape shows more of the world: `both` when left out; `none` keeps one screen. */
   grows: z.enum(['both', 'wider', 'taller', 'none']).optional(),
+  /** Which ways a touch device may be held. */
+  orientations: z.enum(['landscape', 'portrait', 'both']).default('both'),
+  /** Whether the game asks to enter full screen before play. */
+  fullscreen: z.enum(['required', 'optional']).default('optional'),
   languages: z.array(z.string().min(2)).min(1),
   start: z.enum(['menu', 'play']),
   /** The game's own kinds of file, each with its shape as a JSON Schema file under `content/kinds/`. */
@@ -19,7 +23,9 @@ export const manifestSchema = z.object({
   content: z.array(z.object({ id, kind: id, path: z.string().min(1), episode: id.optional() })),
   assets: z.array(z.object({ id, kind: z.enum(['image', 'sound', 'font']), path: z.string().min(1) })),
 })
-export type Manifest = z.infer<typeof manifestSchema>
+// Games may leave the screen settings out. A loaded game always has both values.
+export type Manifest = z.input<typeof manifestSchema>
+export type LoadedManifest = z.output<typeof manifestSchema>
 
 /** What every content file starts with. */
 export const envelopeSchema = z.looseObject({ format: z.number().int().positive(), id, kind: id })

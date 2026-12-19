@@ -11,19 +11,12 @@
 }
 .automata-shell .chip.temporary .bar b {
   position: absolute;
-  inset-block: 0;
+  inset-block: 2px;
   width: 2px;
   margin-left: -1px;
   background: var(--page);
 }
-.automata-shell:is(.contrast-1, .contrast-2) .chip.temporary .bar {
-  background: var(--page);
-  box-shadow: inset 0 0 0 2px var(--words);
-}
-.automata-shell:is(.contrast-1, .contrast-2) .chip.temporary .bar b {
-  inset-block: 2px;
-}
-.automata-shell:is(.contrast-1, .contrast-2) .chip.temporary .bar b.empty {
+.automata-shell .chip.temporary .bar b.empty {
   background: var(--words);
 }
 .automata-shell .chip.temporary.bad > .shape .body {

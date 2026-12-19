@@ -82,7 +82,8 @@
   display: block;
   width: 6em;
   height: 0.6em;
-  background: var(--line);
+  background: var(--page);
+  box-shadow: inset 0 0 0 2px var(--words);
   border-radius: 3px;
   overflow: hidden;
 }
@@ -173,8 +174,9 @@
 .automata-shell button.pad.stick,
 .automata-shell button.pad.button {
   background: rgba(0, 0, 0, 0.32);
-  border: 2px solid rgba(255, 255, 255, 0.75);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+  --ring-edge: 2px;
+  border: 2px solid white;
+  box-shadow: 0 0 0 var(--ring-edge) black;
 }
 .automata-shell button.pad.stick b {
   display: block;
@@ -194,7 +196,7 @@
 }
 /* A button's whole word, when it fits inside the ring, is drawn smaller than a lone letter and never wraps. */
 .automata-shell button.pad.button span[aria-hidden] {
-  -webkit-text-stroke: 2px rgba(0, 0, 0, 0.75);
+  -webkit-text-stroke: 4px black;
   paint-order: stroke fill;
 }
 .automata-shell button.pad.button span {

@@ -552,6 +552,21 @@ const measured = (page: Page): Promise<string[]> =>
     for (const [at, one] of buttons.entries()) {
       if (!inside(one.box)) found.push(`${one.kind} is not whole inside the box`)
       if (one.part.scrollWidth > one.part.clientWidth + 1) found.push(`${one.kind}'s word is cut`)
+      for (const pad of others.filter(({ part }) => part.matches('.pad'))) {
+        const shadow = getComputedStyle(pad.part).boxShadow
+        const edge = parseFloat(shadow.match(/[\d.]+px/g)!.at(-1)!)
+        const outline = parseFloat(getComputedStyle(one.part).outlineWidth)
+        const gap =
+          Math.max(
+            pad.box.left - one.box.right,
+            one.box.left - pad.box.right,
+            pad.box.top - one.box.bottom,
+            one.box.top - pad.box.bottom,
+          ) -
+          edge -
+          outline
+        if (!Number.isFinite(gap) || gap < 8) found.push(`${one.kind} is ${gap}px from ${pad.kind}`)
+      }
       for (const other of [...others, ...buttons.slice(at + 1)])
         if (meet(one.box, other.box)) found.push(`${one.kind} meets ${other.kind}`)
     }
@@ -749,6 +764,7 @@ for (const [width, height] of [
               `${process.env['B7_SHOTS']}/${info.project.name}-${width}-${height}-${language}-${textSize}.png`,
               picture,
             )
+          if (info.project.name !== 'computer') expect(await measured(page)).toEqual([])
           await checkBoard(page, width, height, info.project.name !== 'computer', language, textSize)
         } finally {
           await copy.close()

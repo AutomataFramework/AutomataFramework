@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { downloads } from '../../../src/features/make-host/downloads.ts'
+import { downloads } from '../../../src/features/downloads/downloads.ts'
 
 function fakePage() {
   const clicked: { href: string; download: string }[] = []

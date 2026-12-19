@@ -1,5 +1,6 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
+  "bridge": "El puente está roto. Toma el camino de la colina hacia el este.",
   "gameName": "Juego de prueba",
   "stars": "Estrellas",
   "time": "Tiempo",
@@ -41,6 +42,6 @@
   "lift": "Levantar",
   "kick": "Patear",
   "chest": "Cofre",
-  "sign": "Cartel",
+  "sign": "Letrero",
   "box": "Caja"
 }

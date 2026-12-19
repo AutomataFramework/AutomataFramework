@@ -10,8 +10,6 @@ import { bitrateFor, fileName } from './plan.ts'
 type Media = typeof import('./encode.ts')
 /** The MP4 pieces of Mediabunny, loaded the first time a replay shows its buttons, never with the game. */
 const loadMedia = (): Promise<Media> => import('./encode.ts')
-/** How many frames are made between two looks at the page, so the bar moves and Stop can be pressed. */
-const framesAWait = 4
 /** How long "saved" shows. */
 const savedFor = 2000
 
@@ -106,8 +104,9 @@ export function createFilm<GameState>(parts: {
       // oxlint-disable-next-line no-await-in-loop -- one frame at a time, as the encoder takes them
       await video.add(secondsFromTicks(done), secondsFromTicks(1))
       saving.set({ done: done + 1, all })
+      // WebKit reuses the first canvas snapshot within a task. Yield between ticks so every frame is distinct.
       // oxlint-disable-next-line no-await-in-loop
-      if (done % framesAWait === 0) await new Promise((wait) => setTimeout(wait))
+      if (done + 1 < all) await new Promise((wait) => setTimeout(wait))
     }
     if (stopped) return cancel()
     const levels = mix(parts.settings.all(), { playing: true, hidden: false })

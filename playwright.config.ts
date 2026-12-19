@@ -26,7 +26,7 @@ export default defineConfig({
     {
       name: 'tablet',
       testMatch: [
-        '**/shell/tests/journeys/{online,join,join-controls,shell,settings,access,inputs,presets,cues,page,menus,top-bar,controls-banner,remap-extras,layouts,device-sections,touch-editor,back,splash,palettes,letters,saves,save-cards,earlier-save,sound,touch-forgiving,small-screens,languages,menus-help,replay,save-replay,game-speed,drop-downs,loading-tip,preload,episode-files,fill-the-screen,action-hints,feel,hud-count,safe-start,notice-page,notice-page-sizes-1,notice-page-sizes-2}.spec.ts',
+        '**/shell/tests/journeys/{online,join,join-controls,shell,settings,access,inputs,presets,cues,page,menus,top-bar,controls-banner,remap-extras,layouts,device-sections,touch-editor,back,splash,palettes,letters,saves,save-cards,earlier-save,sound,touch-forgiving,small-screens,languages,menus-help,replay,save-replay,game-speed,drop-downs,loading-tip,preload,episode-files,fill-the-screen,action-hints,feel,hud-count,game-pieces,safe-start,notice-page,notice-page-sizes-1,notice-page-sizes-2}.spec.ts',
         // Core's sound runs on WebKit too: Safari wakes sound, ramps a gain and sets a speed in its own way (step 6).
         '**/core/tests/features/audio/audio.spec.ts',
         // A game made with the starter is played, saved and loaded on all three profiles (C10).
@@ -37,7 +37,7 @@ export default defineConfig({
     {
       name: 'computer',
       testMatch: [
-        '**/shell/tests/journeys/{online,join,join-controls,shell,settings,access,inputs,presets,cues,page,menus,things,top-bar,controls-banner,remap-extras,layouts,device-sections,touch-editor,back,splash,palettes,letters,saves,save-cards,earlier-save,sound,touch-forgiving,small-screens,languages,menus-help,replay,save-replay,game-speed,drop-downs,debug-window,loading-tip,live-content,preload,episode-files,fill-the-screen,action-hints,feel,hud-count,helpers-agree,safe-start,notice-page,notice-page-sizes-1,notice-page-sizes-2,notice-page-boards}.spec.ts',
+        '**/shell/tests/journeys/{online,join,join-controls,shell,settings,access,inputs,presets,cues,page,menus,things,top-bar,controls-banner,remap-extras,layouts,device-sections,touch-editor,back,splash,palettes,letters,saves,save-cards,earlier-save,sound,touch-forgiving,small-screens,languages,menus-help,replay,save-replay,game-speed,drop-downs,debug-window,loading-tip,live-content,preload,episode-files,fill-the-screen,action-hints,feel,hud-count,game-pieces,helpers-agree,safe-start,notice-page,notice-page-sizes-1,notice-page-sizes-2,notice-page-boards}.spec.ts',
         '**/2d/tests/features/draw/draw.spec.ts',
         '**/tools/tests/journeys/newcomer.spec.ts',
       ],

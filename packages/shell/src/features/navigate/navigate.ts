@@ -1,3 +1,4 @@
+import { resumeCount } from '../resume-count/count.ts'
 import { roomNavigation } from '../room-navigation/navigation.ts'
 import type { NavigationOptions } from '../navigation-options/options.ts'
 import { flushSync } from 'svelte'
@@ -25,6 +26,7 @@ const nothing = (): void => {}
  */
 export function createNavigator(options: NavigationOptions) {
   const { flow, session, events, local } = options
+  const count = resumeCount(() => performance.now())
   const view = atom<View>({ kind: 'none' })
   const hudValues = atom<string[]>([])
   const notice = atom('')
@@ -57,6 +59,7 @@ export function createNavigator(options: NavigationOptions) {
     view.set({ kind: 'screen', screen: { format: 1, id: 'join', kind: 'screen', items: [] } })
   }
   function show(message = ''): void {
+    if (failed || !flow.place().play) count.stop()
     timed.stop()
     options.pads.rest()
     notice.set(message)
@@ -90,7 +93,7 @@ export function createNavigator(options: NavigationOptions) {
         else if (local && here.screen === 'join') {
           local.open('new')
           showJoin()
-        } else view.set({ kind: 'screen', screen: screenOf(here.screen ?? '') })
+        } else view.set({ kind: 'screen', screen: screenOf(here.screen ?? ''), paused: flow.handles('resume') })
         if (here.asking === undefined)
           timed.start(here, () => {
             byTime = true
@@ -297,6 +300,8 @@ export function createNavigator(options: NavigationOptions) {
     if (after.at !== before.at && !before.play) places.leave(before.at, leftAt)
     if (after.at !== before.at) comeBackTo = places.arrive(after.at, event === 'back')
     const starts = after.play && !before.play
+    const resumes = event === 'resume' || event === 'back'
+    if (starts && resumes && after.resumeCount && !options.online?.play.state) count.start(options.motion())
     if (starts && (event === 'new-game' || (local && event === 'start'))) session.newGame()
     if (starts && event === 'retry') session.retry()
     // Play shows once the next episode has begun (its files read), as Continue does.
@@ -364,6 +369,7 @@ export function createNavigator(options: NavigationOptions) {
 
   return {
     view,
+    counting: count.current,
     hudValues,
     notice,
     /** False while the screen showing holds its skip (`skipAfter`). */
@@ -388,12 +394,13 @@ export function createNavigator(options: NavigationOptions) {
         if ((hud?.items ?? []).some(readsGame)) refreshHud()
       })
       loop = session.start({
-        playing: () => playing,
+        playing: () => playing && !count.holds(),
         replay: () => void (view.get().kind === 'replay' && options.viewer.step()),
         speed: options.speed,
         ended: (outcome) => send(outcome),
         drawn(): void {
           if (!failed) rooms.sync()
+          count.draw()
           options.drawn()
           padFrame()
           // Once per drawn frame as well: a value written in place (no listener hears it) and paths outside `game.`.

@@ -53,6 +53,32 @@ A theme can set `good`, `warn` and `bad` under `colours` for the Normal palette.
 uses its own defaults unless the theme sets its signals under `palettes`. Most contrast always uses
 bright signals on black. The flash and death tint use `bad`.
 
+## Level changes, signs and resuming play
+
+A level change fades the picture to black under the HUD. Less motion shortens the visible ramps.
+None cuts straight to the new level. The fade and a sign both follow game ticks, so they stop on pause.
+Use `signpost('bridge', state.tick)` in an update and put `bridge` in the game's messages. The shell
+announces the sign and shows it for 180 ticks. Touch controls slide clear as groups. In boxes up to
+260 px tall the sign uses the space between the groups.
+
+Set `"resumeCount": true` on a flow state with `play` or a HUD to count down after Resume or Back from pause.
+The game waits three seconds, or 1.2 seconds at Less motion. Pause interrupts the count. None,
+replays and online matches take no extra time. The count adds no ticks to a recording.
+
+## Lose and credits
+
+A text row can fill a translated gap from the game's state. For a game with a life counter, put this
+above the Retry button on Lose.
+
+```json
+{ "type": "text", "words": "deaths", "shows": { "count": "game.life.deaths" } }
+```
+
+Use `{ "type": "list", "from": "credits", "scrolls": true }` on a credits screen and give its flow
+state a destination such as `"on": { "done": "menu", "back": "menu" }`. The list moves at 40 pixels
+per second times the text scale. Hold Use, Enter, the main gamepad button or a finger to go four
+times as fast. Back stays available. Less and None keep the list still until the player leaves.
+
 ## Retry after a loss
 
 Retry loads the Autosave written in this playthrough. Until the first Autosave, it uses the slot

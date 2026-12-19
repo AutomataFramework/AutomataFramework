@@ -29,6 +29,7 @@
 /** @typedef {{}} CancelInputs */
 /** @typedef {{}} Cannotkeepsaves2Inputs */
 /** @typedef {{}} CaptionsInputs */
+/** @typedef {{}} Checkpointreached1Inputs */
 /** @typedef {{}} ChosenInputs */
 /** @typedef {{}} Clickleft1Inputs */
 /** @typedef {{}} Clickmiddle1Inputs */
@@ -47,6 +48,8 @@
 /** @typedef {{}} Copysaved1Inputs */
 /** @typedef {{ count: NonNullable<unknown>, most: NonNullable<unknown> }} Countof1Inputs */
 /** @typedef {{}} CreditsInputs */
+/** @typedef {{}} Creditsfaster1Inputs */
+/** @typedef {{ count: NonNullable<unknown> }} DeathsInputs */
 /** @typedef {{}} _DeleteInputs */
 /** @typedef {{ save: NonNullable<unknown> }} Deletesave1Inputs */
 /** @typedef {{}} Devicedesk1Inputs */
@@ -256,6 +259,7 @@
 /** @typedef {{}} ReplayInputs */
 /** @typedef {{ now: NonNullable<unknown>, all: NonNullable<unknown> }} Replayat1Inputs */
 /** @typedef {{}} ResumeInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Resumein1Inputs */
 /** @typedef {{ player: NonNullable<unknown> }} Resumewithout1Inputs */
 /** @typedef {{}} Rightstickdown2Inputs */
 /** @typedef {{}} Rightstickleft2Inputs */
@@ -297,6 +301,7 @@
 /** @typedef {{}} SettingsInputs */
 /** @typedef {{}} Shakestrength1Inputs */
 /** @typedef {{}} ShareInputs */
+/** @typedef {{}} SignInputs */
 /** @typedef {{}} Singleplayer1Inputs */
 /** @typedef {{}} Sitsout1Inputs */
 /** @typedef {{}} Sizebig1Inputs */
@@ -466,6 +471,10 @@ export const captions = /** @type {(inputs: CaptionsInputs) => LocalizedString} 
 	return /** @type {LocalizedString} */ (`Show sounds as words`)
 };
 
+export const checkpointreached1 = /** @type {(inputs: Checkpointreached1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Checkpoint reached`)
+};
+
 export const chosen = /** @type {(inputs: ChosenInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`chosen`)
 };
@@ -536,6 +545,14 @@ export const countof1 = /** @type {(inputs: Countof1Inputs) => LocalizedString} 
 
 export const credits = /** @type {(inputs: CreditsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Credits`)
+};
+
+export const creditsfaster1 = /** @type {(inputs: Creditsfaster1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Hold to speed up`)
+};
+
+export const deaths = /** @type {(inputs: DeathsInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Deaths: ${i?.count}`)
 };
 
 export const _delete = /** @type {(inputs: _DeleteInputs) => LocalizedString} */ () => {
@@ -1374,6 +1391,10 @@ export const resume = /** @type {(inputs: ResumeInputs) => LocalizedString} */ (
 	return /** @type {LocalizedString} */ (`Resume`)
 };
 
+export const resumein1 = /** @type {(inputs: Resumein1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Resuming in ${i?.count}`)
+};
+
 export const resumewithout1 = /** @type {(inputs: Resumewithout1Inputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Resume without ${i?.player}`)
 };
@@ -1536,6 +1557,10 @@ export const shakestrength1 = /** @type {(inputs: Shakestrength1Inputs) => Local
 
 export const share = /** @type {(inputs: ShareInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Share`)
+};
+
+export const sign = /** @type {(inputs: SignInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Sign`)
 };
 
 export const singleplayer1 = /** @type {(inputs: Singleplayer1Inputs) => LocalizedString} */ () => {

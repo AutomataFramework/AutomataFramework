@@ -70,3 +70,8 @@ export function rowNote(
   if (settings.motion === 2) return off('offByLessMotion')
   if (settings.motion === 1) return { id, word: 'halvedByLessMotion', dim: false, muted: false }
 }
+
+export const controlsList = (item: Item): boolean =>
+  item.type === 'section'
+    ? item.items.some(controlsList)
+    : item.type === 'list' && ['controls', 'layouts'].includes(item.from)

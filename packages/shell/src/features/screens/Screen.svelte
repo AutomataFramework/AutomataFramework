@@ -16,6 +16,7 @@
   import type { Curved } from '../theme/corner.ts'
   import type { Item, Screen } from '../formats/formats.ts'
   import type { Host } from '../host/host.ts'
+  import Footer from '../credits/Footer.svelte'
   import Button from './Button.svelte'
   import Image from './Image.svelte'
   import List from './List.svelte'
@@ -24,7 +25,7 @@
   import Switch from './Switch.svelte'
   import Text from './Text.svelte'
   import * as ui from '../theme/classes.ts'
-  import { type Now, shows } from '../shows/shows.ts'
+  import { controlsList, type Now, shows } from '../shows/shows.ts'
   import Section from '../fold/Section.svelte'
   import { before, settle } from '../fold/drop.ts'
   import Status from '../controls-screen/Status.svelte'
@@ -60,10 +61,6 @@
   })
   const items = $derived(menuItems(screen, now))
   type Row = Exclude<Item, { type: 'section' }>
-  const controlsList = (item: Item): boolean =>
-    item.type === 'section'
-      ? item.items.some(controlsList)
-      : item.type === 'list' && ['controls', 'layouts'].includes(item.from)
   // A press on a heading opens it and closes the other; then its rows fade in and the list makes room (`fold/`).
   let pressedAt = $state(0)
   const open = $derived((void pressedAt, folds.openOn(screen.id)))
@@ -87,6 +84,8 @@
   // A list can grow past the box (six languages on "Pick your language"), so its screen's main button is pinned under
   // the rows, out of the scrolling part: the rows scroll and the one main action stays in sight. A screen may also pin
   // a button itself (the next-episode screen's Main menu, step 10 design round I2).
+  const scrolls = $derived(items.some((item) => item.type === 'list' && item.scrolls))
+  const moving = $derived(scrolls && !$settings.motion)
   const lists = $derived(items.some((item) => item.type === 'list'))
   // Short save lists trade space around the heading and Back for a whole card and bin above the fade.
   const saves = $derived(items.some((item) => item.type === 'list' && item.from === 'saves'))
@@ -186,6 +185,7 @@
     class={[
       'screen',
       ui.card,
+      moving && 'h-full [&>.scroll-bar]:hidden',
       multiplayer &&
         '[@container(max-height:256px)]:w-[min(96%,34em)]! [@container(max-height:256px)]:gap-[12px]! [@container(max-height:256px)]:py-[10px]! [@container(max-height:256px)]:text-[length:min(1em,19px)]',
       panel ? ['panel', ui.short] : [ui.tall, short.card],
@@ -209,6 +209,8 @@
         multiplayer &&
           'flex! flex-row! flex-wrap! content-start [&>.nav]:pl-6! [&>.nav]:pr-16! [&_.chev]:right-5! [&>.item]:w-auto! [@container(max-height:256px)]:[&>.item]:basis-[calc(50%_-_.5em)]! [@container(max-height:256px)]:[&>.item]:min-h-[44px]! [@container(max-height:256px)]:gap-3! [&>.item]:flex-[1_0_calc(50%_-_.5em)] [&>.item]:min-w-max [&>.item]:min-h-[max(44px,2.5em)] [@container(min-height:257px)]:[&>.primary]:basis-full!',
         ui.list,
+        moving &&
+          'flex-1 overflow-clip! m-0! p-0! [mask-image:linear-gradient(transparent,#000_min(2.2em,25%),#000_max(100%_-_2.2em,75%),transparent)]!',
         short.list,
         { more, rows, pairs },
         saves && !faded && 'scroll-pt-[4px] scroll-pb-[10px]',
@@ -217,7 +219,7 @@
         !multiplayer &&
           pairs &&
           'grid! grid-cols-2 gap-x-5.5 [&>.item:not(.primary)]:px-6 [&>:not(.item:not(.primary))]:col-span-2',
-        above ? (more ? ui.fadesBoth : ui.fadesAbove) : more && ui.fades,
+        !moving && (above ? (more ? ui.fadesBoth : ui.fadesAbove) : more && ui.fades),
         !faded && '[--fade:0.44em]',
       ]}
       use:scrollBar={fade}
@@ -257,7 +259,8 @@
       </div>
     {/if}
     {#if screen.items.some(controlsList)}<Status />{/if}
-    {#if screen.back}
+    {#if moving}<Footer />
+    {:else if screen.back || scrolls}
       <button class="back {ui.back}" onclick={() => host.send('back')}>‹ {$t('back')}</button>
     {/if}
   </section>

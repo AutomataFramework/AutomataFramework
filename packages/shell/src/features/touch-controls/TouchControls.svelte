@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { aside } from '../touch-aside/aside.ts'
   import { waapi } from 'animejs/waapi'
   import { getContext, onMount, tick } from 'svelte'
   import { SvelteMap } from 'svelte/reactivity'
@@ -34,6 +35,7 @@
   // floating stick sits now, in the box's pixels.
   const followed = new Map<number, { action: string; kind: 'button' | 'stick' }>()
   let floatAt: [number, number] | null = $state(null)
+  const placement = $derived(editing ? null : { store: host.signBox, floating: !!floatAt })
 
   // The editor works on a draft: opened, it copies what is kept; left without Save, it keeps nothing.
   onMount(() => {
@@ -183,7 +185,7 @@
   })
 </script>
 
-<div class="touch" class:editing bind:this={box}>
+<div class="touch" class:editing bind:this={box} use:aside={placement}>
   {#if editing}<div class="grid" aria-hidden="true"></div>{/if}
   <!-- Each control's middle is measured from a bottom corner of the safe box, held whole inside it. -->
   {#each $touchDrawn as control, index (control.action)}

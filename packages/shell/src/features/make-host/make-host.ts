@@ -7,7 +7,7 @@ import { layoutName, layoutRow } from '../controls-screen/layouts.ts'
 import type { Parts } from '../parts/parts.ts'
 import type { Session } from '../play/session.ts'
 import type { Viewer } from '../replay/viewer.ts'
-import { downloads } from './downloads.ts'
+import { downloads } from '../downloads/downloads.ts'
 import { readPath } from '../hud/read-path.ts'
 import type { Access } from '../access/access.ts'
 import { type Report, keyName, mouseWord, padName, setTap, stickWayWord } from '../remap/remap.ts'
@@ -39,15 +39,18 @@ export function makeHost(parts: {
   languages: string[]
   actions: Action[]
   saves: ReturnType<typeof createSaves>
+  device: Host['device']
+  drawnTick: Host['drawnTick']
   session: Pick<
     Session,
-    'changedBars' | 'hasSave' | 'savesChanged' | 'playSaved' | 'cannotKeep' | 'hasReplay' | 'remove'
+    'round' | 'state' | 'changedBars' | 'hasSave' | 'savesChanged' | 'playSaved' | 'cannotKeep' | 'hasReplay' | 'remove'
   >
   /** The replay's viewer: the bar reads it and calls its commands. */
   viewer: Viewer
   /** True while the saving sign shows. */
   saving: ReadableAtom<boolean>
   navigator: {
+    counting: Host['counting']
     notice: ReadableAtom<string>
     saveInto(slot: string): boolean
     canSkip: ReadableAtom<boolean>
@@ -105,6 +108,12 @@ export function makeHost(parts: {
   const selected = local?.selected ?? atom(0)
   return {
     t,
+    device: parts.device,
+    readPath: (path) => readPath(parts.session.state(), path),
+    round: parts.session.round,
+    drawnTick: parts.drawnTick,
+    counting: parts.navigator.counting,
+    signBox: atom<HTMLElement | null>(null),
     online: parts.online,
     local,
     settings: settings.store,

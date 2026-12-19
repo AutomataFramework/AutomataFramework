@@ -51,6 +51,23 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Keep the danger bar visible after resuming | `packages/shell/tests/journeys/feel.spec.ts` | "A28 and A29: a changed bar expires after two seconds, warns at half and stays at a quarter" |
 | Hide unchanged bars at the start of a round | `packages/shell/tests/journeys/feel.spec.ts` | "A28: a bar starting in danger waits for a change in each new round" |
 | Distinguish bar levels in every palette | `packages/shell/tests/features/theme/palettes.test.ts` | "words read, the focus ring shows, the players differ" |
+| Pause a level change and cross the swap at each motion level | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A30: fade holds on pause and covers the swap" |
+| Read one sign for three seconds at full speed or six seconds at half speed | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A31, A32: one live sign for 180 ticks" |
+| Read a sign between the stick and buttons in a short game | `packages/shell/tests/journeys/game-pieces.spec.ts` | "the short sign fits between unmoved controls" |
+| Watch a fade or sign in a replay and clear it by seeking or closing | `packages/shell/tests/journeys/game-pieces.spec.ts` | "at Normal and clears it on seek and close" |
+| Clear a sign or fade on Lose | `packages/shell/tests/journeys/game-pieces.spec.ts` | "leaves no round feedback behind Lose" |
+| Load a save from the same sign window | `packages/shell/tests/journeys/game-pieces.spec.ts` | "loading an earlier save inside the same sign window" |
+| Start over with a sign from tick zero | `packages/shell/tests/journeys/game-pieces.spec.ts` | "starting over from Pause" |
+| Keep the sign through pause and clear it when leaving | `packages/shell/tests/journeys/game-pieces.spec.ts` | "pause and resume keep one live sign" |
+| Float a stick during a sign | `packages/shell/tests/journeys/game-pieces.spec.ts` | "a floating stick follows the thumb" |
+| Read the loss count in all six languages | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A33: Lose reads the three deaths" |
+| Speed up the credits or wait for them to end | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A34: Enter and Use quadruple travel, Escape leaves and the last line sends done" |
+| Hold and leave credits on a phone or gamepad | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A34: pad A holds, B leaves, a finger holds and Back is always there in a short box" |
+| Hold the second pad to roll credits faster with no text scale | `packages/shell/tests/journeys/game-pieces.spec.ts` | "the second connected pad speeds up credits" |
+| Read still credits with reduced motion | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A34: still credits have Back and no hint" |
+| Pause during the count and replay a finished round | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A35: resume holds ticks, can pause again and replays exactly" |
+| Resume with Escape, browser Back, B or Start | `packages/shell/tests/journeys/game-pieces.spec.ts` | "on Pause starts the countdown before play steps" |
+| Compare a round with and without the count | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A35: the same seeded round has the same hash without the count" |
 
 ## Making a game (`create-automata`, `tools`)
 
@@ -226,6 +243,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | The browser's Back closes a replay, and the flow stays put while it shows | `packages/shell/tests/journeys/replay.spec.ts` | "the browser's Back closes a replay, and the flow does not move while it shows" |
 | The replay clock and slider round down to whole seconds and the clock shows hours from one hour | `packages/shell/tests/features/replay/viewer.test.ts` | "the replay clock and slider count only whole seconds, with hours from an hour" |
 | A saved picture has the same time as the replay bar, with hyphens between hours, minutes and seconds | `packages/shell/tests/features/film/plan.test.ts` | "a picture adds the moment, as the bar reads it" |
+| Saved video follows the moving player through the final tick | `packages/shell/tests/journeys/save-replay.spec.ts` | "the film camera makes the whole round a video" |
 | A replay's line has a dot for each checkpoint; watching writes no save, plays sounds at Normal only and leaves the music | `packages/shell/tests/journeys/replay.spec.ts` | "a dot for each star caught; a replay writes no save" |
 | A jump in a replay lands at once (under 100 ms on a computer) | `packages/shell/tests/journeys/replay.spec.ts` | "a jump lands in under 100 ms at the median of 20" |
 | A round played at a slower Game speed plays back the same | `packages/shell/tests/journeys/replay.spec.ts` | "a round played at 70% Game speed plays back to the same hash" |

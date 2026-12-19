@@ -29,6 +29,7 @@ const coreParts: Part[] = [
   { name: 'audio', budget: 550, features: ['audio'] },
   // Step 10a's game helpers, a part of their own from the start (the same rule): pure, and imported by the rest.
   { name: 'helpers', budget: 450, features: ['maths', 'timers', 'state-machine', 'hints', 'reach'] },
+  { name: 'rule-parameters', budget: 150, features: ['rule-parameters'] },
   { name: 'rules', budget: 450, features: ['rules'] },
   { name: 'commands', budget: 80, features: ['commands'] },
   { name: 'life', budget: 250, features: ['life'] },

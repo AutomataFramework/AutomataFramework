@@ -3,7 +3,7 @@ import { type Life, isDead } from '../life/life.ts'
 import { type Vector2D, distanceSquared2D } from '../maths/vector-2d.ts'
 import type { RuleEvent, RuleManager, RuleOptions } from '../rules/manager.ts'
 import { type RuleMemory, flagOf, qualityOf, setFlag, setQuality } from '../rules/memory.ts'
-import { frameworkActionParams } from '../rules/parameters.ts'
+import { frameworkActionParams } from '../rule-parameters/parameters.ts'
 import { type MapFile, type MapReferences, mapsProblems } from './schema.ts'
 
 const foundKey = (file: MapFile, id: string) => `map.${file.id}.found.${id}`

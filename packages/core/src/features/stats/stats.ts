@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { notice } from '../popups/popups.ts'
 import type { RuleManager } from '../rules/manager.ts'
 import { type RuleMemory, flagOf, itemCountOf, qualityOf, setFlag } from '../rules/memory.ts'
-import { frameworkActionParams } from '../rules/parameters.ts'
+import { frameworkActionParams } from '../rule-parameters/parameters.ts'
 
 const identifier = z.string().min(1)
 const count = z.strictObject({

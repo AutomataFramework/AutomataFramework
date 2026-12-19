@@ -111,6 +111,34 @@ test('G22: off-axis drift lets a held key, a scroll and the d-pad through', () =
   ])
 })
 
+test('G22: almost vertical pad, scroll and touch pushes each leave the held right key in control', () => {
+  const { pad, reader, key, scroll, tick, recording } = setup(horizontal)
+  key('KeyD')
+  pad.axes = [0.03, -1]
+  tick()
+  pad.axes = [0, 0]
+  scroll(1, -40)
+  tick()
+  reader.touch('move', [0.03, -1])
+  tick()
+  expect(recording.finish().runs).toEqual([[3, [{ down: [], sticks: { move: [1, 0] } }]]])
+})
+
+test('G22: a vertical stick measures the dead zone and scroll threshold on its own axis', () => {
+  const { pad, reader, key, scroll } = setup({ ...move, axis: 'vertical', keys: ['KeyW', 'KeyS'] })
+  key('KeyS')
+  pad.axes = [1, -0.03]
+  scroll(40, -2)
+  reader.touch('move', [1, -0.03])
+  expect(reader.read()[0]?.sticks.move).toEqual([0, 1])
+  scroll(40, -3)
+  expect(reader.read()[0]?.sticks.move).toEqual([0, -0.075])
+  pad.axes = [1, -0.2]
+  expect(reader.read()[0]?.sticks.move).toEqual([0, -0.2])
+  reader.touch('move', [1, 0.2])
+  expect(reader.read()[0]?.sticks.move).toEqual([0, 0.2])
+})
+
 test('G23: a horizontal stick records only sideways pushes from every source and replays to the same hash', () => {
   const { pad, reader, key, scroll, tick, recording } = setup(horizontal)
   key('KeyW')

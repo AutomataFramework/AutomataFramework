@@ -8,34 +8,60 @@ export function inFrame(): boolean {
   }
 }
 
-/**
- * Turns off what the browser does with touches and clicks over the game: scrolling, pull to refresh and swipe back
- * (`overscroll-behavior`), pinch and double-tap zoom (`touch-action`, Safari's gesture events, the viewport), text
- * selection, the long-press menu and the right-click menu. A file picker the shell opens still works.
- */
-export function quietBrowser(box: HTMLElement, doc: Document = document): void {
+const editable = 'input,textarea,select,[contenteditable=""],[contenteditable="true"]'
+
+function stopOutsideEditor(event: Event): void {
+  const target = event.target
+  let element: Element | null = null
+  if (target && 'closest' in target) element = target as Element
+  else if (target && 'parentElement' in target) element = (target as Node).parentElement
+  if (!element?.closest(editable)) event.preventDefault()
+}
+
+/** The whole panel ignores long presses. Only a running game takes over swipes. */
+export function quietBrowser(
+  box: HTMLElement,
+  doc: Document = document,
+  options: { waitForPress?: boolean } = {},
+): { lockTouch(): void } {
   const framed = inFrame()
   for (const element of [doc.documentElement, doc.body]) {
     if (!framed) element.style.overscrollBehavior = 'none'
     element.style.overflow = 'hidden'
   }
-  Object.assign(box.style, {
-    touchAction: 'none',
-    userSelect: 'none',
-    webkitUserSelect: 'none',
-    webkitTouchCallout: 'none',
-    webkitTapHighlightColor: 'transparent',
-  })
-  for (const type of ['contextmenu', 'selectstart', 'dblclick', 'gesturestart', 'gesturechange']) {
-    box.addEventListener(type, stop)
+  for (const element of [doc.documentElement, doc.body, box]) {
+    Object.assign(element.style, {
+      userSelect: 'none',
+      webkitUserSelect: 'none',
+      webkitTouchCallout: 'none',
+      webkitTapHighlightColor: 'transparent',
+    })
   }
-  // Two fingers moving is a pinch: the game may read them, the page does not zoom.
-  box.addEventListener('touchmove', (event) => event.touches.length > 1 && event.preventDefault(), { passive: false })
+  if (doc.head && !doc.querySelector('style[data-automata-gestures]')) {
+    const style = doc.createElement('style')
+    style.dataset['automataGestures'] = ''
+    style.textContent = `${editable}{user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}`
+    doc.head.append(style)
+  }
+  for (const type of ['contextmenu', 'selectstart']) doc.addEventListener(type, stopOutsideEditor)
+  for (const type of ['dblclick', 'gesturestart', 'gesturechange']) box.addEventListener(type, stop)
+
+  let locked = false
+  function lockTouch(): void {
+    if (locked) return
+    locked = true
+    box.style.touchAction = 'none'
+    box.addEventListener('touchmove', (event) => event.touches.length > 1 && event.preventDefault(), { passive: false })
+  }
+  if (options.waitForPress) box.style.touchAction = 'pan-x pan-y'
+  else lockTouch()
+
   let viewport = doc.querySelector<HTMLMetaElement>('meta[name=viewport]')
   if (!viewport) {
     viewport = doc.createElement('meta')
     viewport.name = 'viewport'
-    doc.head.append(viewport)
+    doc.head?.append(viewport)
   }
   viewport.content = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover'
+  return { lockTouch }
 }

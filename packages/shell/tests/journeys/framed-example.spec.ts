@@ -50,6 +50,41 @@ async function swipe(page: Page, target: Locator, direction: 'left' | 'up'): Pro
   await session.detach()
 }
 
+async function startGame(page: Page, cover: Locator) {
+  await page.evaluate(async () => {
+    let previous = window.scrollY
+    let stable = 0
+    while (stable < 6) {
+      // oxlint-disable-next-line no-await-in-loop -- wait for the swipe's momentum to end before resetting the page
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+      stable = window.scrollY === previous ? stable + 1 : 0
+      previous = window.scrollY
+    }
+    window.scrollTo(0, 0)
+  })
+  await cover.tap()
+  await expect(cover).toBeHidden()
+  await page.evaluate(() => window.scrollTo(0, 0))
+}
+
+async function checkGestures(target: Locator, touchAction: string) {
+  const gestures = await target.evaluate((element) => {
+    const style = getComputedStyle(element)
+    const prevented = (type: string) => {
+      const event = new Event(type, { bubbles: true, cancelable: true })
+      element.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    return {
+      userSelect: style.userSelect,
+      touchAction: style.touchAction,
+      contextmenu: prevented('contextmenu'),
+      selectstart: prevented('selectstart'),
+    }
+  })
+  expect(gestures).toEqual({ userSelect: 'none', touchAction, contextmenu: true, selectstart: true })
+}
+
 for (const [width, height] of [
   [360, 640],
   [640, 360],
@@ -69,13 +104,34 @@ for (const [width, height] of [
         expect(await scroll()).toBe(0)
         await swipe(page, embedded.locator(selector), 'up')
         await expect.poll(scroll).toBeGreaterThan(0)
+
+        await startGame(page, embedded.locator('.automata-press-to-start'))
+        expect(await scroll()).toBe(0)
+        await swipe(page, embedded.locator(selector), 'up')
+        await expect.poll(scroll).toBeGreaterThan(0)
       })
     }
 
-    test('swiping up on the game leaves the parent in place', async ({ page, embedded }) => {
-      await swipe(page, embedded.locator('[data-automata="box"]'), 'up')
+    test('the panel blocks selection and long-press menus without blocking panning', async ({ embedded }) => {
+      await checkGestures(embedded.locator('.automata-top-bar'), 'pan-y')
+      await checkGestures(embedded.locator('.automata-controls-banner'), 'pan-x pan-y')
+      await checkGestures(embedded.locator('.automata-press-to-start'), 'pan-x pan-y')
+      await checkGestures(embedded.locator('[data-automata="box"]'), 'pan-x pan-y')
+    })
+
+    test('swiping up on the game scrolls the parent only before Tap to try', async ({ page, embedded }) => {
+      const box = embedded.locator('[data-automata="box"]')
+      const cover = embedded.locator('.automata-press-to-start')
+      const scroll = () => page.evaluate(() => window.scrollY)
+      await swipe(page, box, 'up')
+      await expect.poll(scroll).toBeGreaterThan(0)
+      await expect(cover).toBeVisible()
+
+      await startGame(page, cover)
+      await checkGestures(box, 'none')
+      await swipe(page, box, 'up')
       await frames(page, 10)
-      expect(await page.evaluate(() => window.scrollY)).toBe(0)
+      expect(await scroll()).toBe(0)
     })
 
     test('horizontal swipe changes the controls slide', async ({ page, embedded }) => {

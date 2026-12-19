@@ -6,6 +6,7 @@ import { inFrame } from '../page/gestures.ts'
 
 const styles = `
 .automata-press-to-start{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;
+touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
 justify-content:center;gap:16px;margin:0;padding:0;border:0;background:rgba(0,0,0,.6);color:#fff;cursor:pointer;
 font:700 clamp(20px,4vmin,30px)/1.2 var(--automata-letters,'Noto Sans'),system-ui,-apple-system,"Segoe UI",sans-serif}
 .automata-press-to-start .play{display:flex;align-items:center;justify-content:center;width:clamp(72px,18vmin,112px);

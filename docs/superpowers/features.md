@@ -383,7 +383,8 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A game shown on a web page has a bar above it (name, Full screen, Mute, See the code) and waits, dimmed, under Click to try | `packages/shell/tests/journeys/top-bar.spec.ts` | "the bar shows the name, Full screen, Mute and the code link; the game waits, dimmed, until Click to try" |
 | An embedded game leaves the first Tab on the parent page | `packages/shell/tests/journeys/framed-example.spec.ts` | "Tab starts on the parent page" |
 | Swiping up on either bar scrolls the parent | `packages/shell/tests/journeys/framed-example.spec.ts` | "swiping up on ${selector} scrolls the parent" |
-| The game keeps its own gestures | `packages/shell/tests/journeys/framed-example.spec.ts` | "swiping up on the game leaves the parent in place" |
+| The whole panel blocks selection and long-press menus | `packages/shell/tests/journeys/framed-example.spec.ts` | "the panel blocks selection and long-press menus without blocking panning" |
+| A swipe over the cover scrolls the page without starting play. After a tap the game keeps its own swipes. | `packages/shell/tests/journeys/framed-example.spec.ts` | "swiping up on the game scrolls the parent only before Tap to try" |
 | A sideways swipe changes the controls slide in a frame | `packages/shell/tests/journeys/framed-example.spec.ts` | "horizontal swipe changes the controls slide" |
 | Touch hints fit the 96 px strip in a 310 px frame in every shell language | `packages/shell/tests/journeys/framed-example.spec.ts` | "touch hints fit in the strip in ${language}" |
 | Enter on Click to try starts the game with no mouse | `packages/shell/tests/journeys/top-bar.spec.ts` | "Enter on Click to try starts it, with no mouse" |

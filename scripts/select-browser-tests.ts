@@ -159,15 +159,43 @@ export function playwrightOrder(pairs: Pair[], projects: string[]): Pair[] {
   return pairs.toSorted((a, b) => rank(a.project) - rank(b.project))
 }
 
-/**
- * Each listed order's places, worked out once: `pack` asks `estimate` thousands of times with the same order. Kept by
- * the array itself, so an order must not be changed after its first use (none is: `pack` makes or takes each whole).
- */
-const places = new WeakMap<string[], Map<string, number>>()
-function placesIn(order: string[]): Map<string, number> {
-  let place = places.get(order)
-  if (!place) places.set(order, (place = new Map(order.map((key, index) => [key, index]))))
-  return place
+interface ReplayPair {
+  key: string
+  weight: number
+  rank: number
+  alone: boolean
+}
+
+function replayOrder(order: string[]) {
+  const places = new Map(order.map((key, index) => [key, index]))
+  return (key: string, weight: number): ReplayPair => ({
+    key,
+    weight,
+    rank: places.get(key) ?? order.length,
+    alone: isAlone(key),
+  })
+}
+
+const listed = (a: ReplayPair, b: ReplayPair): number => a.rank - b.rank || byName(a.key, b.key)
+
+// Keep both sums in listed order, including fractional times for tests that run alone.
+function replay(pairs: ReplayPair[], workers: number): number {
+  const free = Array.from({ length: Math.max(1, workers) }, (_, index) => (index + 1) * startCost)
+  let hasTogether = false
+  let hasAlone = false
+  let aloneTime = 0
+  for (const pair of pairs) {
+    if (pair.alone) {
+      hasAlone = true
+      aloneTime += pair.weight
+      continue
+    }
+    hasTogether = true
+    let first = 0
+    for (let index = 1; index < free.length; index++) if ((free[index] ?? 0) < (free[first] ?? 0)) first = index
+    free[first] = (free[first] ?? 0) + pair.weight
+  }
+  return (hasTogether ? Math.max(...free) : 0) + (hasAlone ? startCost + aloneTime : 0)
 }
 
 /**
@@ -177,23 +205,8 @@ function placesIn(order: string[]): Map<string, number> {
  * their times in a row. `times` is in milliseconds; a pair with none weighs nothing here (`pack` fills them in).
  */
 export function estimate(keys: string[], order: string[], times: Record<string, number>, workers: number): number {
-  const place = placesIn(order)
-  const listed = (a: string, b: string): number =>
-    (place.get(a) ?? order.length) - (place.get(b) ?? order.length) || byName(a, b)
-  const { together, alone: lone } = splitAlone([...new Set(keys)].toSorted(listed))
-  const timeOf = (key: string): number => times[key] ?? 0
-  let end = 0
-  if (together.length > 0) {
-    const free = Array.from({ length: Math.max(1, workers) }, (_, index) => (index + 1) * startCost)
-    for (const key of together) {
-      let first = 0
-      for (let index = 1; index < free.length; index++) if ((free[index] ?? 0) < (free[first] ?? 0)) first = index
-      free[first] = (free[first] ?? 0) + timeOf(key)
-    }
-    end = Math.max(...free)
-  }
-  if (lone.length > 0) end += startCost + lone.reduce((sum, key) => sum + timeOf(key), 0)
-  return end
+  const pair = replayOrder(order)
+  return replay([...new Set(keys)].map((key) => pair(key, times[key] ?? 0)).toSorted(listed), workers)
 }
 
 /**
@@ -215,24 +228,30 @@ export function packBySum(pairs: string[], times: Record<string, number>, count:
 /** Longest first, each into the piece whose replayed time after taking it is lowest; ties by the lower sum, then piece. */
 function packByReplay(
   weighed: { key: string; weight: number }[],
-  weights: Record<string, number>,
   count: number,
   order: string[],
   workers: number,
 ): string[][] {
-  const pieces = Array.from({ length: count }, () => ({ keys: [] as string[], load: 0 }))
+  const pair = replayOrder(order)
+  const pieces = Array.from({ length: count }, () => ({ pairs: [] as ReplayPair[], load: 0 }))
   for (const { key, weight } of weighed) {
-    let best: { piece: (typeof pieces)[number]; after: number } | undefined
+    const candidate = pair(key, weight)
+    let best: { piece: (typeof pieces)[number]; after: number; at: number } | undefined
     for (const piece of pieces) {
-      const after = estimate([...piece.keys, key], order, weights, workers)
+      // weigh already removed duplicates. Try one insertion, then keep only the winning placement.
+      let at = piece.pairs.length
+      while (at > 0 && listed(piece.pairs[at - 1]!, candidate) > 0) at--
+      piece.pairs.splice(at, 0, candidate)
+      const after = replay(piece.pairs, workers)
+      piece.pairs.splice(at, 1)
       if (best === undefined || after < best.after || (after === best.after && piece.load < best.piece.load))
-        best = { piece, after }
+        best = { piece, after, at }
     }
     if (best === undefined) break
-    best.piece.keys.push(key)
+    best.piece.pairs.splice(best.at, 0, candidate)
     best.piece.load += weight
   }
-  return pieces.map((piece) => piece.keys.toSorted())
+  return pieces.map((piece) => piece.pairs.map(({ key }) => key).toSorted())
 }
 
 /**
@@ -255,7 +274,7 @@ export function pack(
   const workers = options.workers ?? defaultWorkers
   const slowest = (pieces: string[][]): number =>
     Math.max(0, ...pieces.map((piece) => estimate(piece, order, weights, workers)))
-  const replayed = packByReplay(weighed, weights, count, order, workers)
+  const replayed = packByReplay(weighed, count, order, workers)
   const summed = packBySum(pairs, times, count)
   return slowest(replayed) <= slowest(summed) ? replayed : summed
 }

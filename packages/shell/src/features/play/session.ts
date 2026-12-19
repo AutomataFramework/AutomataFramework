@@ -216,6 +216,7 @@ export function createSession<GameState>(options: {
     debugSpeed: atom(1),
     hasSave,
     hasReplay: rounds.hasReplay,
+    changedBars: rounds.changedBars,
     replay: rounds.port,
     slow: rounds.slow,
     same: rounds.same,

@@ -5,6 +5,7 @@ import type { Credits } from '../formats/formats.ts'
 import type { Files, Film, Host, SaveRow } from '../host/host.ts'
 import { layoutName, layoutRow } from '../controls-screen/layouts.ts'
 import type { Parts } from '../parts/parts.ts'
+import type { Session } from '../play/session.ts'
 import type { Viewer } from '../replay/viewer.ts'
 import { downloads } from './downloads.ts'
 import { readPath } from '../hud/read-path.ts'
@@ -38,14 +39,10 @@ export function makeHost(parts: {
   languages: string[]
   actions: Action[]
   saves: ReturnType<typeof createSaves>
-  session: {
-    hasSave: ReadableAtom<boolean>
-    savesChanged: ReadableAtom<number>
-    playSaved: ReadableAtom<boolean>
-    cannotKeep: ReadableAtom<boolean>
-    hasReplay: ReadableAtom<boolean>
-    remove(slot: string): boolean
-  }
+  session: Pick<
+    Session,
+    'changedBars' | 'hasSave' | 'savesChanged' | 'playSaved' | 'cannotKeep' | 'hasReplay' | 'remove'
+  >
   /** The replay's viewer: the bar reads it and calls its commands. */
   viewer: Viewer
   /** True while the saving sign shows. */
@@ -78,6 +75,7 @@ export function makeHost(parts: {
   fullscreen: Host['fullscreen']
   sideways: Host['sideways']
   sharpScreen: boolean
+  picture: HTMLElement
   canBuzz: boolean
   /** The controls file's `touchStick`: a stick that stays put (`fixed`, when it says nothing) or comes to the thumb. */
   touchStick?: Host['touchStick'] | undefined
@@ -113,6 +111,7 @@ export function makeHost(parts: {
     set: (name, value) => settings.set(name, value),
     changeLanguage: (code) => parts.keeper.change(code, parts.parts, parts.words.word),
     send: (event) => parts.events.emit('send', event),
+    changedBars: parts.session.changedBars,
     hasSave: parts.session.hasSave,
     languages: parts.languages,
     look: parts.look,
@@ -217,6 +216,8 @@ export function makeHost(parts: {
     fullscreen: parts.fullscreen,
     sideways: parts.sideways,
     sharpScreen: parts.sharpScreen,
+    events: parts.events,
+    picture: parts.picture,
     canBuzz: parts.canBuzz,
     replay: parts.viewer,
     hasReplay: parts.session.hasReplay,

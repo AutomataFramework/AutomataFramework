@@ -25,6 +25,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} BackInputs */
 /** @typedef {{}} Backtogame2Inputs */
 /** @typedef {{}} BackgroundInputs */
+/** @typedef {{ name: NonNullable<unknown>, percent: NonNullable<unknown> }} Barat1Inputs */
 /** @typedef {{}} BiggerInputs */
 /** @typedef {{}} BuzzInputs */
 /** @typedef {{}} CancelInputs */
@@ -78,6 +79,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Graphicshigh1Inputs */
 /** @typedef {{}} Graphicslow1Inputs */
 /** @typedef {{}} Graphicsmedium1Inputs */
+/** @typedef {{}} Halvedbylessmotion3Inputs */
 /** @typedef {{}} Hearingandspeech2Inputs */
 /** @typedef {{}} Helpbuttons1Inputs */
 /** @typedef {{}} Helpbuttonssays2Inputs */
@@ -103,6 +105,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Hintspeed1Inputs */
 /** @typedef {{}} Hinttapabutton3Inputs */
 /** @typedef {{ thing: NonNullable<unknown>, actions: NonNullable<unknown> }} Hintthing1Inputs */
+/** @typedef {{}} Hitflash1Inputs */
 /** @typedef {{}} Holdtap1Inputs */
 /** @typedef {{}} Holdtoleave2Inputs */
 /** @typedef {{}} Importsave1Inputs */
@@ -172,6 +175,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ action: NonNullable<unknown>, input: NonNullable<unknown> }} Nowon1Inputs */
 /** @typedef {{ layout: NonNullable<unknown> }} Nowusing1Inputs */
 /** @typedef {{}} OffInputs */
+/** @typedef {{}} Offbylessmotion3Inputs */
+/** @typedef {{}} Offbyrumble2Inputs */
 /** @typedef {{}} OkInputs */
 /** @typedef {{}} OnInputs */
 /** @typedef {{ player: NonNullable<unknown> }} Onlineback1Inputs */
@@ -262,6 +267,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Roomopen1Inputs */
 /** @typedef {{}} Roomsays1Inputs */
 /** @typedef {{ action: NonNullable<unknown> }} Rowback1Inputs */
+/** @typedef {{}} RumbleInputs */
+/** @typedef {{}} Rumblestrength1Inputs */
 /** @typedef {{}} Safestart1Inputs */
 /** @typedef {{}} Safestartagain2Inputs */
 /** @typedef {{}} Safestartbody2Inputs */
@@ -290,6 +297,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Seethecode2Inputs */
 /** @typedef {{}} SeeingInputs */
 /** @typedef {{}} SettingsInputs */
+/** @typedef {{}} Shakestrength1Inputs */
 /** @typedef {{}} ShareInputs */
 /** @typedef {{}} Singleplayer1Inputs */
 /** @typedef {{}} Sitsout1Inputs */
@@ -684,6 +692,21 @@ export const background = /** @type {((inputs?: BackgroundInputs, options?: { lo
 	if (locale === "es") return __es.background(inputs)
 	return __en.background(inputs)
 });
+/**
+* | output |
+* | --- |
+* | "{name}: {percent}%" |
+*
+* @param {Barat1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const barat1 = /** @type {((inputs: Barat1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Barat1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.barat1(inputs)
+	return __en.barat1(inputs)
+});
+export { barat1 as "barAt" }
 /**
 * | output |
 * | --- |
@@ -1465,6 +1488,21 @@ export { graphicsmedium1 as "graphicsMedium" }
 /**
 * | output |
 * | --- |
+* | "Halved while Less motion is Less" |
+*
+* @param {Halvedbylessmotion3Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const halvedbylessmotion3 = /** @type {((inputs?: Halvedbylessmotion3Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Halvedbylessmotion3Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.halvedbylessmotion3(inputs)
+	return __en.halvedbylessmotion3(inputs)
+});
+export { halvedbylessmotion3 as "halvedByLessMotion" }
+/**
+* | output |
+* | --- |
 * | "Hearing and speech" |
 *
 * @param {Hearingandspeech2Inputs} inputs
@@ -1837,6 +1875,21 @@ const hintthing1 = /** @type {((inputs: Hintthing1Inputs, options?: { locale?: "
 	return __en.hintthing1(inputs)
 });
 export { hintthing1 as "hintThing" }
+/**
+* | output |
+* | --- |
+* | "Hit flash" |
+*
+* @param {Hitflash1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const hitflash1 = /** @type {((inputs?: Hitflash1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Hitflash1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.hitflash1(inputs)
+	return __en.hitflash1(inputs)
+});
+export { hitflash1 as "hitFlash" }
 /**
 * | output |
 * | --- |
@@ -2857,6 +2910,36 @@ export const off = /** @type {((inputs?: OffInputs, options?: { locale?: "en" | 
 	if (locale === "es") return __es.off(inputs)
 	return __en.off(inputs)
 });
+/**
+* | output |
+* | --- |
+* | "Off while Less motion is None" |
+*
+* @param {Offbylessmotion3Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const offbylessmotion3 = /** @type {((inputs?: Offbylessmotion3Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Offbylessmotion3Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.offbylessmotion3(inputs)
+	return __en.offbylessmotion3(inputs)
+});
+export { offbylessmotion3 as "offByLessMotion" }
+/**
+* | output |
+* | --- |
+* | "Off while Controller rumble is off" |
+*
+* @param {Offbyrumble2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const offbyrumble2 = /** @type {((inputs?: Offbyrumble2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Offbyrumble2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.offbyrumble2(inputs)
+	return __en.offbyrumble2(inputs)
+});
+export { offbyrumble2 as "offByRumble" }
 /**
 * | output |
 * | --- |
@@ -4198,6 +4281,35 @@ export { rowback1 as "rowBack" }
 /**
 * | output |
 * | --- |
+* | "Controller rumble" |
+*
+* @param {RumbleInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const rumble = /** @type {((inputs?: RumbleInputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<RumbleInputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.rumble(inputs)
+	return __en.rumble(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Rumble strength" |
+*
+* @param {Rumblestrength1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const rumblestrength1 = /** @type {((inputs?: Rumblestrength1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Rumblestrength1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.rumblestrength1(inputs)
+	return __en.rumblestrength1(inputs)
+});
+export { rumblestrength1 as "rumbleStrength" }
+/**
+* | output |
+* | --- |
 * | "The game didn't start last time" |
 *
 * @param {Safestart1Inputs} inputs
@@ -4610,6 +4722,21 @@ export const settings = /** @type {((inputs?: SettingsInputs, options?: { locale
 	if (locale === "es") return __es.settings(inputs)
 	return __en.settings(inputs)
 });
+/**
+* | output |
+* | --- |
+* | "Screen shake" |
+*
+* @param {Shakestrength1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const shakestrength1 = /** @type {((inputs?: Shakestrength1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Shakestrength1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.shakestrength1(inputs)
+	return __en.shakestrength1(inputs)
+});
+export { shakestrength1 as "shakeStrength" }
 /**
 * | output |
 * | --- |

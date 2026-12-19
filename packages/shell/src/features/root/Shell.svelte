@@ -3,6 +3,7 @@
   import type { ReadableAtom as Readable } from 'nanostores'
   import type { Hud as HudFile } from '../formats/formats.ts'
   import Hud from '../hud/Hud.svelte'
+  import { signalVars } from '../signal-colours/signals.ts'
   import { cssVars } from '../theme/css.ts'
   import { showPlayers } from '../theme/default.ts'
   import { enter, moves } from '../theme/moves.ts'
@@ -53,9 +54,10 @@
   // svelte-ignore state_referenced_locally
   const { settings, capturing, t } = host
   // The look's colours follow the palette at once (a palette is a Decorator over the theme), the game's players too.
-  $effect(() => showPlayers(host.lookAt($settings.palette)))
+  const look = $derived(host.lookAt($settings.palette))
+  $effect(() => showPlayers(look))
   const vars = $derived(
-    Object.entries(cssVars(host.lookAt($settings.palette)))
+    Object.entries({ ...cssVars(look), ...signalVars(look, $settings.palette, $settings.contrast) })
       .map(([name, value]) => `${name}:${value}`)
       .join(';'),
   )
@@ -296,7 +298,7 @@
   onfocusin={noteFocus}
 >
   <div
-    class="layer absolute inset-0 font-main text-words text-[length:calc(17px*var(--ts))] @min-[900px]:text-[length:calc(21px*var(--ts))] @min-[1200px]:text-[length:calc(22px*var(--ts))]"
+    class="layer isolate absolute inset-0 font-main text-words text-[length:calc(17px*var(--ts))] @min-[900px]:text-[length:calc(21px*var(--ts))] @min-[1200px]:text-[length:calc(22px*var(--ts))]"
   >
     {#if $view.kind === 'play'}
       {#if hud}<Hud {hud} values={hudValues} players={$players} />{/if}
@@ -342,6 +344,6 @@
     {/if}
     <SavingSign overScreen={$view.kind !== 'play'} underPause={$view.kind === 'play' && $touchShown} />
     <Popups parts={host.parts} {t} look={host.look} />
-    <PlayOverlays {stats} />
+    <PlayOverlays {stats} playing={$view.kind === 'play' || $view.kind === 'replay'} />
   </div>
 </div>

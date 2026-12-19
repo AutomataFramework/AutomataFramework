@@ -22,6 +22,7 @@
 /** @typedef {{}} BackInputs */
 /** @typedef {{}} Backtogame2Inputs */
 /** @typedef {{}} BackgroundInputs */
+/** @typedef {{ name: NonNullable<unknown>, percent: NonNullable<unknown> }} Barat1Inputs */
 /** @typedef {{}} BiggerInputs */
 /** @typedef {{}} BuzzInputs */
 /** @typedef {{}} CancelInputs */
@@ -75,6 +76,7 @@
 /** @typedef {{}} Graphicshigh1Inputs */
 /** @typedef {{}} Graphicslow1Inputs */
 /** @typedef {{}} Graphicsmedium1Inputs */
+/** @typedef {{}} Halvedbylessmotion3Inputs */
 /** @typedef {{}} Hearingandspeech2Inputs */
 /** @typedef {{}} Helpbuttons1Inputs */
 /** @typedef {{}} Helpbuttonssays2Inputs */
@@ -100,6 +102,7 @@
 /** @typedef {{}} Hintspeed1Inputs */
 /** @typedef {{}} Hinttapabutton3Inputs */
 /** @typedef {{ thing: NonNullable<unknown>, actions: NonNullable<unknown> }} Hintthing1Inputs */
+/** @typedef {{}} Hitflash1Inputs */
 /** @typedef {{}} Holdtap1Inputs */
 /** @typedef {{}} Holdtoleave2Inputs */
 /** @typedef {{}} Importsave1Inputs */
@@ -169,6 +172,8 @@
 /** @typedef {{ action: NonNullable<unknown>, input: NonNullable<unknown> }} Nowon1Inputs */
 /** @typedef {{ layout: NonNullable<unknown> }} Nowusing1Inputs */
 /** @typedef {{}} OffInputs */
+/** @typedef {{}} Offbylessmotion3Inputs */
+/** @typedef {{}} Offbyrumble2Inputs */
 /** @typedef {{}} OkInputs */
 /** @typedef {{}} OnInputs */
 /** @typedef {{ player: NonNullable<unknown> }} Onlineback1Inputs */
@@ -259,6 +264,8 @@
 /** @typedef {{}} Roomopen1Inputs */
 /** @typedef {{}} Roomsays1Inputs */
 /** @typedef {{ action: NonNullable<unknown> }} Rowback1Inputs */
+/** @typedef {{}} RumbleInputs */
+/** @typedef {{}} Rumblestrength1Inputs */
 /** @typedef {{}} Safestart1Inputs */
 /** @typedef {{}} Safestartagain2Inputs */
 /** @typedef {{}} Safestartbody2Inputs */
@@ -287,6 +294,7 @@
 /** @typedef {{}} Seethecode2Inputs */
 /** @typedef {{}} SeeingInputs */
 /** @typedef {{}} SettingsInputs */
+/** @typedef {{}} Shakestrength1Inputs */
 /** @typedef {{}} ShareInputs */
 /** @typedef {{}} Singleplayer1Inputs */
 /** @typedef {{}} Sitsout1Inputs */
@@ -362,6 +370,7 @@ export const autosave: (inputs: AutosaveInputs) => LocalizedString;
 export const back: (inputs: BackInputs) => LocalizedString;
 export const backtogame2: (inputs: Backtogame2Inputs) => LocalizedString;
 export const background: (inputs: BackgroundInputs) => LocalizedString;
+export const barat1: (inputs: Barat1Inputs) => LocalizedString;
 export const bigger: (inputs: BiggerInputs) => LocalizedString;
 export const buzz: (inputs: BuzzInputs) => LocalizedString;
 export const cancel: (inputs: CancelInputs) => LocalizedString;
@@ -415,6 +424,7 @@ export const graphicsauto1: (inputs: Graphicsauto1Inputs) => LocalizedString;
 export const graphicshigh1: (inputs: Graphicshigh1Inputs) => LocalizedString;
 export const graphicslow1: (inputs: Graphicslow1Inputs) => LocalizedString;
 export const graphicsmedium1: (inputs: Graphicsmedium1Inputs) => LocalizedString;
+export const halvedbylessmotion3: (inputs: Halvedbylessmotion3Inputs) => LocalizedString;
 export const hearingandspeech2: (inputs: Hearingandspeech2Inputs) => LocalizedString;
 export const helpbuttons1: (inputs: Helpbuttons1Inputs) => LocalizedString;
 export const helpbuttonssays2: (inputs: Helpbuttonssays2Inputs) => LocalizedString;
@@ -440,6 +450,7 @@ export const hintskip1: (inputs: Hintskip1Inputs) => LocalizedString;
 export const hintspeed1: (inputs: Hintspeed1Inputs) => LocalizedString;
 export const hinttapabutton3: (inputs: Hinttapabutton3Inputs) => LocalizedString;
 export const hintthing1: (inputs: Hintthing1Inputs) => LocalizedString;
+export const hitflash1: (inputs: Hitflash1Inputs) => LocalizedString;
 export const holdtap1: (inputs: Holdtap1Inputs) => LocalizedString;
 export const holdtoleave2: (inputs: Holdtoleave2Inputs) => LocalizedString;
 export const importsave1: (inputs: Importsave1Inputs) => LocalizedString;
@@ -509,6 +520,8 @@ export const nothingsaved1: (inputs: Nothingsaved1Inputs) => LocalizedString;
 export const nowon1: (inputs: Nowon1Inputs) => LocalizedString;
 export const nowusing1: (inputs: Nowusing1Inputs) => LocalizedString;
 export const off: (inputs: OffInputs) => LocalizedString;
+export const offbylessmotion3: (inputs: Offbylessmotion3Inputs) => LocalizedString;
+export const offbyrumble2: (inputs: Offbyrumble2Inputs) => LocalizedString;
 export const ok: (inputs: OkInputs) => LocalizedString;
 export const on: (inputs: OnInputs) => LocalizedString;
 export const onlineback1: (inputs: Onlineback1Inputs) => LocalizedString;
@@ -599,6 +612,8 @@ export const roomcode1: (inputs: Roomcode1Inputs) => LocalizedString;
 export const roomopen1: (inputs: Roomopen1Inputs) => LocalizedString;
 export const roomsays1: (inputs: Roomsays1Inputs) => LocalizedString;
 export const rowback1: (inputs: Rowback1Inputs) => LocalizedString;
+export const rumble: (inputs: RumbleInputs) => LocalizedString;
+export const rumblestrength1: (inputs: Rumblestrength1Inputs) => LocalizedString;
 export const safestart1: (inputs: Safestart1Inputs) => LocalizedString;
 export const safestartagain2: (inputs: Safestartagain2Inputs) => LocalizedString;
 export const safestartbody2: (inputs: Safestartbody2Inputs) => LocalizedString;
@@ -627,6 +642,7 @@ export const sectionopen1: (inputs: Sectionopen1Inputs) => LocalizedString;
 export const seethecode2: (inputs: Seethecode2Inputs) => LocalizedString;
 export const seeing: (inputs: SeeingInputs) => LocalizedString;
 export const settings: (inputs: SettingsInputs) => LocalizedString;
+export const shakestrength1: (inputs: Shakestrength1Inputs) => LocalizedString;
 export const share: (inputs: ShareInputs) => LocalizedString;
 export const singleplayer1: (inputs: Singleplayer1Inputs) => LocalizedString;
 export const sitsout1: (inputs: Sitsout1Inputs) => LocalizedString;
@@ -715,6 +731,10 @@ export type AutosaveInputs = {};
 export type BackInputs = {};
 export type Backtogame2Inputs = {};
 export type BackgroundInputs = {};
+export type Barat1Inputs = {
+    name: NonNullable<unknown>;
+    percent: NonNullable<unknown>;
+};
 export type BiggerInputs = {};
 export type BuzzInputs = {};
 export type CancelInputs = {};
@@ -776,6 +796,7 @@ export type Graphicsauto1Inputs = {};
 export type Graphicshigh1Inputs = {};
 export type Graphicslow1Inputs = {};
 export type Graphicsmedium1Inputs = {};
+export type Halvedbylessmotion3Inputs = {};
 export type Hearingandspeech2Inputs = {};
 export type Helpbuttons1Inputs = {};
 export type Helpbuttonssays2Inputs = {};
@@ -804,6 +825,7 @@ export type Hintthing1Inputs = {
     thing: NonNullable<unknown>;
     actions: NonNullable<unknown>;
 };
+export type Hitflash1Inputs = {};
 export type Holdtap1Inputs = {};
 export type Holdtoleave2Inputs = {};
 export type Importsave1Inputs = {};
@@ -896,6 +918,8 @@ export type Nowusing1Inputs = {
     layout: NonNullable<unknown>;
 };
 export type OffInputs = {};
+export type Offbylessmotion3Inputs = {};
+export type Offbyrumble2Inputs = {};
 export type OkInputs = {};
 export type OnInputs = {};
 export type Onlineback1Inputs = {
@@ -1026,6 +1050,8 @@ export type Roomsays1Inputs = {};
 export type Rowback1Inputs = {
     action: NonNullable<unknown>;
 };
+export type RumbleInputs = {};
+export type Rumblestrength1Inputs = {};
 export type Safestart1Inputs = {};
 export type Safestartagain2Inputs = {};
 export type Safestartbody2Inputs = {};
@@ -1060,6 +1086,7 @@ export type Sectionopen1Inputs = {
 export type Seethecode2Inputs = {};
 export type SeeingInputs = {};
 export type SettingsInputs = {};
+export type Shakestrength1Inputs = {};
 export type ShareInputs = {};
 export type Singleplayer1Inputs = {};
 export type Sitsout1Inputs = {};

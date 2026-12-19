@@ -81,6 +81,8 @@ export function createNavigator(options: NavigationOptions) {
         if (!playing) session.reader?.forget()
         places.forget()
         playing = true
+        // Mount temporary bars with the initial share, before the first change of the round.
+        refreshHud()
         view.set({ kind: 'play' })
       } else {
         playing = false
@@ -244,6 +246,7 @@ export function createNavigator(options: NavigationOptions) {
     timed.stop()
     view.set({ kind: 'replay' })
     options.viewer.open(port)
+    refreshHud()
   }
   /** The viewer closed it: the game is back at the round's end, and the screen that opened it shows again. */
   function replayClosed(): void {

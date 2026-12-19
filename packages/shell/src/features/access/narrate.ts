@@ -82,7 +82,9 @@ export function createNarrator(parts: {
   root.addEventListener('focusin', (event) => {
     if (drawing) title = titleNow()
     drawing = false
-    const said = opening(event.target as Element) + describe(event.target as Element, parts.word)
+    const part = event.target as Element
+    const note = part.closest('.item')?.querySelector('.row-note')?.textContent?.trim()
+    const said = opening(part) + describe(part, parts.word) + (note ? '. ' + note : '')
     clearTimeout(titleDue)
     say(title ? `${title}. ${said}` : said)
     title = ''

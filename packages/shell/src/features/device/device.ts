@@ -2,7 +2,7 @@ import { distance2D } from '@automataframework/core'
 import { type ReadableAtom, atom } from 'nanostores'
 
 /** What the page has now: keys, a pad in use, a touch screen. A screen's part can follow each (`when`). */
-export type Has = { keys: boolean; pad: boolean; touch: boolean }
+export type Has = { keys: boolean; pad: boolean; touch: boolean; canRumblePad?: boolean }
 
 /** The device the player used last. Keys and the mouse are told apart: the key caps show clicks after the mouse. */
 export type Device = 'touch' | 'pad' | 'keys' | 'mouse'
@@ -36,7 +36,13 @@ export function watchDevice(options: {
   ignore?(event: Event): boolean
   /** True where the page has a touch screen. */
   touchScreen?: boolean
-}): { device: ReadableAtom<Device>; has: ReadableAtom<Has>; poll(): void; stop(): void } {
+}): {
+  device: ReadableAtom<Device>
+  has: ReadableAtom<Has>
+  activePad(): Gamepad | undefined
+  poll(): void
+  stop(): void
+} {
   const first: Device = options.coarse ? 'touch' : 'keys'
   const device = atom<Device>(first)
   // A finger-first device has keys only once one is pressed; a pad counts from its first press until it is gone.
@@ -83,22 +89,31 @@ export function watchDevice(options: {
   })
 
   const busyBefore = new Map<number, boolean>()
+  let active: Gamepad | undefined
   let padSeenAt = options.now()
   return {
     device,
     has,
+    activePad: () => active,
     poll(): void {
       const now = options.now()
       const connected = options.pads().filter((one): one is Gamepad => one?.connected === true)
       if (connected.length === 0) hasNow('pad', false)
       if (connected.length > 0) padSeenAt = now
       else if (device.get() === 'pad' && now - padSeenAt >= padGoneMs) use(first)
-      connected.forEach((pad, index) => {
+      active = connected.find((pad) => pad.index === active?.index)
+      connected.forEach((pad) => {
+        const index = pad.index
         const busy = busyNow(pad)
-        if (busy && !busyBefore.get(index)) use('pad')
+        if (busy && !busyBefore.get(index)) {
+          active = pad
+          use('pad')
+        }
         busyBefore.set(index, busy)
       })
-      for (const index of busyBefore.keys()) if (index >= connected.length) busyBefore.delete(index)
+      for (const index of busyBefore.keys()) if (!connected.some((pad) => pad.index === index)) busyBefore.delete(index)
+      const canRumble = typeof active?.vibrationActuator?.playEffect === 'function'
+      if (canRumble || has.get().canRumblePad) hasNow('canRumblePad', canRumble)
     },
     stop(): void {
       for (const [type, listener] of listeners) options.events.removeEventListener(type, listener, { capture: true })

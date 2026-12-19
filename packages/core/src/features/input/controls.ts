@@ -1,11 +1,13 @@
 import { z } from 'zod'
+import { type StickAxis, stickAxes, stickDirections } from './directions.ts'
 import { ticksFromSeconds } from '../timers/timers.ts'
 
-/** What one thing a player can do. A stick action's `keys` are four: left, right, up, down. */
+/** What one thing a player can do. A stick's keys follow `stickDirections` in order. */
 export type Action = {
   id: string
   label: string
   kind: 'button' | 'stick'
+  axis?: StickAxis
   keys: string[]
   pad: string[]
   /**
@@ -18,6 +20,7 @@ export type Action = {
   /** `false`: no standing on-screen touch button (`use` and `next`, whose button on touch is the hint bar). */
   touch?: boolean
 }
+
 /**
  * A ready-made control layout (Type Object: a row of data, not a class): what it changes from the file's own actions,
  * for player 1. The first one in the list is the file's own and may go without a name; it is "Normal". `label` and
@@ -100,6 +103,7 @@ export const controlsSchema = z
           id,
           label: z.string().min(1),
           kind: z.enum(['button', 'stick']),
+          axis: z.enum(stickAxes).optional(),
           keys: z.array(z.string().min(1)),
           pad: z.array(z.string().min(1)),
           mouse: z.array(z.enum([...mouseButtons, ...mouseSticks])).optional(),
@@ -118,12 +122,30 @@ export const controlsSchema = z
       if (seen.has(action.id))
         context.addIssue({ code: 'custom', path: ['actions', index, 'id'], message: 'is used twice' })
       seen.add(action.id)
-      if (action.kind === 'stick' && action.keys.length !== 0 && action.keys.length !== 4)
+      if (action.kind === 'button' && action.axis !== undefined)
         context.addIssue({
           code: 'custom',
-          path: ['actions', index, 'keys'],
-          message: 'a stick needs four keys: left, right, up, down',
+          path: ['actions', index, 'axis'],
+          message: 'only applies to a stick',
+          params: { fix: 'Remove "axis" from this button.' },
         })
+      if (action.kind === 'stick') {
+        const directions = stickDirections(action)
+        const checkKeys = (keys: string[] | undefined, path: (string | number)[]) => {
+          if (!keys?.length || keys.length === directions.length) return
+          context.addIssue({
+            code: 'custom',
+            path,
+            message: `needs ${directions.length === 2 ? 'two' : 'four'} keys or none`,
+            params: { fix: `List the keys in this order: ${directions.join(', ')}. Use [] for no keys.` },
+          })
+        }
+        checkKeys(action.keys, ['actions', index, 'keys'])
+        for (const [player, own] of controls.players.entries())
+          checkKeys(own.keys?.[action.id], ['players', player, 'keys', action.id])
+        for (const [place, preset] of (controls.layouts ?? []).entries())
+          checkKeys(preset.keys?.[action.id], ['layouts', place, 'keys', action.id])
+      }
       const fits: readonly string[] = action.kind === 'stick' ? mouseSticks : mouseButtons
       for (const [at, input] of (action.mouse ?? []).entries())
         if (!fits.includes(input))

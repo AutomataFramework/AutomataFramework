@@ -198,6 +198,7 @@ export {
   mouseButtons,
   mouseSticks,
 } from './features/input/controls.ts'
+export { stickDirections } from './features/input/directions.ts'
 export type { Action, Bindings, Controls, Layout } from './features/input/controls.ts'
 export { createSaves, slots } from './features/saves/saves.ts'
 export type { KeyValue } from './features/saves/saves.ts'

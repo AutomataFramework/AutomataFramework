@@ -80,6 +80,7 @@ test("the shell has all feature rows, in the table's order", () => {
       .filter((row) => row.name.startsWith('shell'))
       .map((row) => row.name),
   ).toEqual([
+    'shell/formats',
     'shell/base',
     'shell/online-port',
     'shell/online-play',

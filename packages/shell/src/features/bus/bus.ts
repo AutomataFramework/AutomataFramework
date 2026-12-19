@@ -1,3 +1,4 @@
+import type { Feedback } from '@automataframework/core'
 import mittImport, { type Emitter, type EventType } from 'mitt'
 
 // mitt's types describe a CommonJS default export; its ES module's default is the function itself.
@@ -5,6 +6,7 @@ const mitt = mittImport as unknown as <EventMap extends Record<EventType, unknow
 
 /** What the shell says happened, with what each carries. */
 export type ShellEvents = {
+  feedback: Feedback[]
   win: undefined
   lose: undefined
   pause: undefined

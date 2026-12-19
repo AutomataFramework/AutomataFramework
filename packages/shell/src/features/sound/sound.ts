@@ -1,4 +1,4 @@
-import { type Context, takeBuzzes, takePopupDetails } from '@automataframework/core'
+import { type Context, type Feedback, takeFeedback, takeBuzzes, takePopupDetails } from '@automataframework/core'
 import { createAudio } from '@automataframework/core/browser'
 import type { Settings } from '../settings/settings.ts'
 
@@ -53,6 +53,7 @@ export function connectSound(parts: {
   arrived(path: string): void
   /** The page and the device let the game buzz. */
   canBuzz: boolean
+  feedback(items: Feedback[]): void
   popup(word: string, player?: number): void
 }) {
   let audio: ReturnType<typeof createAudio> | undefined
@@ -89,6 +90,7 @@ export function connectSound(parts: {
     buffer: (id: string): AudioBuffer | undefined => audio?.buffer(id),
     /** Once a frame: plays the sounds, buzzes and pop-ups the game asked for. None of them while hidden. */
     frame(): void {
+      const items = takeFeedback(parts.own)
       const buzzes = takeBuzzes(parts.own)
       const popups = takePopupDetails(parts.own)
       const began = performance.now()
@@ -97,6 +99,7 @@ export function connectSound(parts: {
       performance.clearMeasures(timing)
       performance.measure(timing, { start: began })
       if (now.hidden) return
+      if (items.length) parts.feedback(items)
       const longest = Math.max(0, ...buzzes)
       if (longest > 0 && parts.canBuzz && parts.settings.get().buzz) globalThis.navigator?.vibrate?.(longest)
       for (const { word, player } of popups) parts.popup(word, player)

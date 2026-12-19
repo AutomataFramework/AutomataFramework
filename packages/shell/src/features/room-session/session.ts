@@ -13,6 +13,7 @@ import {
   cue,
   popup,
   buzz,
+  feedback,
 } from '@automataframework/core'
 import { atom } from 'nanostores'
 import type { Local } from '../local-input/local.ts'
@@ -23,7 +24,7 @@ import { type Address, type Transports, openTransport } from '../online-port/tra
 export type RoomSession<GameState = unknown> = ReturnType<typeof roomSession<GameState>>
 
 // Requeue only fresh effects, after the rollback session has drained every simulated tick.
-function emit({ sounds, cues, popups, buzzes }: RollbackEffects) {
+function emit({ sounds, cues, popups, buzzes, feedback: items }: RollbackEffects) {
   for (const ask of sounds) {
     if (!('track' in ask)) playSound(ask.id, ask.options)
     else if (ask.track === 'music') {
@@ -34,6 +35,7 @@ function emit({ sounds, cues, popups, buzzes }: RollbackEffects) {
   }
   for (const { words, sound, side } of cues) cue(words, { ...(sound ? { sound } : {}), ...(side ? { side } : {}) })
   for (const item of popups) popup(item.word, item.player === undefined ? {} : { player: item.player })
+  for (const item of items) feedback(item)
   for (const ms of buzzes) buzz(ms)
 }
 

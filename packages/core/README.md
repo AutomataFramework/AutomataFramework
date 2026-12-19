@@ -44,7 +44,7 @@ const match = createRollbackSession(game, { players: 2, seed: 7 }, {
   context: loadedContext,
   send: (packet) => relay({ type: 'inputs', ...packet }),
   hash: ({ tick, hash }) => compare(tick, hash),
-  effects: ({ tick, sounds, buzzes, popups, cues }) => present(tick, sounds, buzzes, popups, cues),
+  effects: ({ tick, sounds, buzzes, popups, cues, feedback }) => present(tick, sounds, buzzes, popups, cues, feedback),
 })
 
 // Once per fixed step
@@ -211,6 +211,27 @@ state.store.setKey('memory', memory)
 
 Use `setFlag` and `addQuality` for flags and numbers. Like `addItem` and `fire`, they write in place.
 The Rules tab in `?debug` shows the last 20 firings. Call `clearFiredRules()` in `init` for a fresh list.
+
+Pass a Zod schema or field shape as the third argument to `registerAction(name, run, params)` before adding rules.
+`addRules` validates the entire batch before installing it. `frameworkActionParams` lists the schemas for
+framework actions. Use `rules.test(memory, conditions, { tick: state.tick })` to check conditions without firing.
+
+## Feedback and reach
+
+In an update, call `shake(0.5)`, `hitFlash(0.5)` or `rumble(0.5)`. Rumble defaults to 200 ms. A rule can
+request the same effect with `{ "type": "rumble", "strength": 0.5 }`. Strength runs from 0 to 1.
+For timed effects, use `fade(at, out, hold, durationIn)`, `signpost(words, at, ticks)` or `death(at, ticks)`,
+where `at` is the current tick. You can also pass a `Feedback` object to `feedback`.
+`takeFeedback(own)` drains the newest 64 requests in order. They never enter the state hash.
+
+Start with `target = { id: null, until: 0 }` and save the result of
+`pickTarget(state, target, from, facing, things)` each tick. The default reach is 48 game units.
+A thing within 45 degrees of the facing direction wins, then the nearest, then the lowest id.
+The pick holds for 12 ticks while in reach. Set `until` to `state.tick + 60` for a manual choice.
+
+`distanceSquared2D(one, two)` compares positions without a square root.
+`pullPickup2D(pickup, player, { pullReach: 48, takeReach: 4, speed: 2 })` moves the pickup in place.
+Remove it when the result is `'taken'` so the game awards it once.
 
 ## Content files and their kinds
 

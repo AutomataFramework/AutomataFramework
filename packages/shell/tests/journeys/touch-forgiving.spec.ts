@@ -2,6 +2,7 @@
 // the stick can come to the thumb, the buttons start where they never overlap, and lifting a second finger does not stop
 // a walk. Chromium's fingers are real (its touch driver); WebKit's are pointer events sent where a finger would land.
 import type { Page } from '@playwright/test'
+import { gapBetween } from '../../src/features/touch-places/places.ts'
 import { ratio, toRgb } from '../lib/contrast.ts'
 import {
   changeFile,
@@ -692,7 +693,7 @@ test('touch rings and their labels stay readable on white and Paint fits the sma
         move,
         jump,
         { ...run, label: 'paint' },
-        { ...run, id: 'spell', label: 'spellcasting', keys: ['KeyS'], pad: ['button:3'] },
+        { ...run, id: 'spell', label: 'S · Spellcasting', keys: ['KeyS'], pad: ['button:3'] },
         { ...run, id: 'other', label: 'kick', touch: false, keys: ['KeyK'], pad: ['button:2'] },
       ],
     },
@@ -706,7 +707,7 @@ test('touch rings and their labels stay readable on white and Paint fits the sma
     })
     const legend = page.locator('.slide').first().locator('.line')
     await expect(legend.locator('kbd')).toHaveText(['◎', 'Jump', 'Paint', 'S'])
-    await expect(legend.locator('.hint > span')).toHaveText(['Move', 'Jump', 'Paint', 'Spellcasting'])
+    await expect(legend.locator('.hint > span')).toHaveText(['Move', 'Jump', 'Paint', 'S · Spellcasting'])
     const buttons = page.locator('.touch .pad')
     await expect(buttons).toHaveCount(4)
     await expect(buttons.nth(2)).toHaveText('Paint')
@@ -790,3 +791,58 @@ test('the saving sign clears Pause and every touch ring by 8 px in a short frame
     await example.close()
   }
 })
+
+async function checkTouchChips(page: Page, height: number) {
+  // Let the keyboard layout settle first. Showing the rings changes the space beside Pause without resizing the HUD.
+  await page.keyboard.press('Shift')
+  await page.setViewportSize({ width: 640, height })
+  await expect(page.locator('.touch')).toHaveCount(0)
+  await frames(page)
+  await page.locator('canvas').dispatchEvent('pointerdown', { pointerType: 'touch', pointerId: 1 })
+  await page.locator('canvas').dispatchEvent('pointerup', { pointerType: 'touch', pointerId: 1 })
+  await expect(page.locator('.touch')).toBeVisible()
+  await frames(page)
+  const boxes = await page
+    .locator('.hud .chip')
+    .evaluateAll((chips) => chips.map((chip) => chip.getBoundingClientRect().toJSON()))
+  expect(boxes).toHaveLength(4)
+  for (const [index, one] of boxes.entries())
+    for (const other of boxes.slice(index + 1))
+      expect(gapBetween(one, other), `HUD gap at 640 × ${height}`).toBeGreaterThanOrEqual(8)
+}
+
+for (const language of ['en', 'es'])
+  for (const textSize of [0, 2])
+    test(`three-digit HUD chips stay apart in short touch frames, ${language}, text ${textSize}`, async ({
+      page,
+      served,
+    }) => {
+      const copy = await framed(served.built, {})
+      try {
+        changeFile(copy.dir, 'screens/hud.json', (file) => ({
+          ...file,
+          items: ['top-left', 'top', 'top-right'].map((where) => ({
+            type: 'text',
+            shows: 'game.seconds',
+            label: where === 'top' ? 'time' : 'stars',
+            where,
+          })),
+        }))
+        await page.addInitScript(
+          (settings) => localStorage.setItem('automata:test-game:settings', JSON.stringify(settings)),
+          { language, languagePicked: true, textSize },
+        )
+        await page.setViewportSize({ width: 640, height: 360 })
+        await open(page, copy.url)
+        await screenIs(page, 'play')
+        await page.evaluate(async () => {
+          await document.fonts.ready
+        })
+        await expect(page.locator('.hud .chip b')).toHaveText([/^\d{3}$/, /^\d{3}$/, /^\d{3}$/])
+        await checkTouchChips(page, 360)
+        await checkTouchChips(page, 212)
+        await checkTouchChips(page, 183)
+      } finally {
+        await copy.close()
+      }
+    })

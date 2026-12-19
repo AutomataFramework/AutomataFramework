@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { initial } from '../touch-places/word.ts'
   import { pages } from '../hint-pages/pages.ts'
   import { keyName } from '../remap/remap.ts'
   import PlayerChip from '../player-chip/PlayerChip.svelte'
@@ -24,7 +25,7 @@
   const legend = $derived(
     $touchControls.map(({ action, label, kind }) => ({
       label,
-      face: kind === 'stick' ? '◎' : ($touchFaces[action] ?? $t(label)),
+      face: kind === 'stick' ? '◎' : ($touchFaces[action] ?? initial($t(label))),
     })),
   )
   const player = $derived($board ? $pending?.index : $selected)
@@ -139,11 +140,10 @@
     <span class="hint">
       {#if hint.face && !$waiting}
         <kbd class="face" aria-hidden={hint.face === label || hint.face === '◎'}>{hint.face}</kbd>
-        <span>{label.startsWith(hint.face + ' · ') ? label.slice(hint.face.length + 3) : label}</span>
-      {:else}
-        {#if hint.face && index > 0}<span>·</span>{/if}
-        <span>{label}</span>
+      {:else if hint.face && index > 0}
+        <span>·</span>
       {/if}
+      <span>{label}</span>
       {#each hint.inputs as input, inputIndex (inputIndex)}
         {#if 'picture' in input}
           {@const picture = padPicture(input.picture)}

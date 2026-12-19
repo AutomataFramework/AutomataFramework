@@ -16,6 +16,6 @@ export function spaceSlots(hud: HTMLElement) {
     }
   })
   sizes.observe(hud)
-  for (const slot of hud.querySelectorAll('.slot, .chip')) sizes.observe(slot)
+  for (const slot of hud.querySelectorAll('.slot, .chip')) sizes.observe(slot, { box: 'border-box' })
   return { destroy: () => sizes.disconnect() }
 }

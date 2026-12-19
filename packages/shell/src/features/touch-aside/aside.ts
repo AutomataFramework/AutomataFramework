@@ -67,8 +67,8 @@ export function aside(box: HTMLElement, placement: Placement | null) {
     place()
   })
   return {
-    update(next: Placement | null) {
-      if (next) current = next
+    update(next: Placement) {
+      current = next
       place()
     },
     destroy() {

@@ -138,6 +138,7 @@ export const parts: Part[] = [
   // 350 before the reload run and the ready pick, so the pointer's reading is a part of its own.
   { name: 'pointer', budget: 100, features: ['pointer'] },
   { name: 'play-input', budget: 80, features: ['play-input'] },
+  { name: 'retry-point', budget: 80, features: ['retry-point'] },
   { name: 'play', budget: 350, features: ['play'] },
   // Split out of `navigate` for step 10 (as above): the shell's own question, asked before a load, a save over, a
   // delete, a leave and a damaged save's earlier one.

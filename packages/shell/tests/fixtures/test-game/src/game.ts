@@ -53,6 +53,7 @@ type Level = { stars: [number, number][]; seconds: number }
 /** `episode` is the one played; `carried` is the stars caught in the episodes before it, handed on by `carry`. */
 type TestGameState = {
   memory?: RuleMemory
+  deaths?: number
   score: number
   ticksLeft: number
   seconds: number
@@ -203,7 +204,10 @@ function end(state: State<TestGameState>): void {
   if (state.world.query(star).length === 0) {
     buzz(80)
     win(state)
-  } else if (state.game.ticksLeft <= 0) lose(state)
+  } else if (state.game.ticksLeft <= 0) {
+    state.game.deaths = (state.game.deaths ?? 0) + 1
+    lose(state)
+  }
 }
 
 /**
@@ -264,6 +268,10 @@ export const game: Game<TestGameState> = {
     if ((globalThis as { throwAt?: number }).throwAt === state.tick + 1)
       throw new Error('The test game broke on purpose.')
     return state
+  },
+  retry(restored, lost) {
+    restored.game.deaths = lost.game.deaths ?? 0
+    return restored
   },
   carry: (state) => ({ stars: state.game.carried + state.game.score }),
   // The sky and the ground run across the whole view (step 10c): a wider or taller screen shows more of them. With

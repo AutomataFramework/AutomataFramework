@@ -775,3 +775,31 @@ test('13, 13a, 13b: in a short game box both answers of every question show with
   }
   expect(found).toEqual([])
 })
+
+for (const way of ways) {
+  test(`A15: by ${way}, Try again keeps the star and saves each loss at the checkpoint`, async ({
+    page,
+    shortGame,
+  }, info) => {
+    test.skip((way === 'touch') !== (info.project.name !== 'computer'), 'Touch on mobile, keys and pad on computer')
+    if (way === 'pad') await padStandIn(page)
+    await open(page, shortGame)
+    await send(page, 'skip')
+    await screenIs(page, 'menu')
+    await pressBy(page, way, 'New game')
+    await screenIs(page, 'play')
+    await catchStar(page, 300, 160, 1)
+    const auto = async () => JSON.parse((await kept(page))['auto'] ?? '') as { tick: number; state: { game: unknown } }
+    const first = await auto()
+    // oxlint-disable no-await-in-loop -- the second loss starts at the first retry
+    for (const deaths of [1, 2]) {
+      await screenIs(page, 'lose')
+      expect(await page.evaluate(() => window['__automata'].state().game)).toMatchObject({ score: 1, deaths })
+      await pressBy(page, way, 'Try again')
+      await screenIs(page, 'play')
+      expect(await page.evaluate(() => window['__automata'].state().game)).toMatchObject({ score: 1, deaths })
+      expect(await auto()).toMatchObject({ tick: first.tick, state: { game: { score: 1, deaths } } })
+    }
+    // oxlint-enable no-await-in-loop
+  })
+}

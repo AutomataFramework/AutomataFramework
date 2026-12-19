@@ -17,8 +17,14 @@ export type LoadOptions = { later?: boolean; kinds?: Record<string, ZodType> }
 /** One file as `automata.json` lists it. */
 export type Entry = Manifest['content'][number]
 
+type LinkCheck = {
+  kind: string
+  locate(file: object, lineOf: (path: Path) => number): void
+  problems(content: Content): Problem[]
+}
 /** What one game has loaded, kept in its context, so two games on one page each read and check their own. */
 type Loaded = Content & {
+  links: LinkCheck | undefined
   kinds: Kinds
   /** Each episode's read, once begun: a second ask shares it. A failed read is forgotten, so it can be asked again. */
   episodes: Map<string, Promise<Result<void>>>
@@ -34,7 +40,7 @@ const loadedIn = (own: Context): Loaded | undefined => own.parts.get(key) as Loa
  * The one way a file's text is checked (Pipes and Filters): read it, check its first three lines and that they match
  * `automata.json`, then its kind's shape. A game's own kind leaves the first three lines out of its schema.
  */
-export function checkFile(text: string, entry: Entry, kinds: Kinds): Result<unknown> {
+export function checkFile(text: string, entry: Entry, kinds: Kinds, links?: LinkCheck): Result<unknown> {
   const parsed = parseJson(text)
   if (!parsed.ok) return fail([notReadable(entry.path, parsed.line)])
   const where = { file: entry.path, kind: entry.kind, value: parsed.value, lineOf: parsed.lineOf }
@@ -55,11 +61,18 @@ export function checkFile(text: string, entry: Entry, kinds: Kinds): Result<unkn
   const { format: _format, id: _id, kind: _kind, ...rest } = envelope.data
   const checked = kind.check.safeParse(kind.own ? rest : parsed.value)
   if (!checked.success) return fail(sayAll(checked.error.issues, { ...where, shape: kind.shape }))
+  if (entry.kind === links?.kind && checked.data instanceof Object) links.locate(checked.data, parsed.lineOf)
   return ok(kind.own ? parsed.value : checked.data)
 }
 
 /** Reads one listed file and checks it; a file that is not there is blamed on its line in `automata.json`. */
-async function readEntry(read: Read, entry: Entry, kinds: Kinds, listedLine: number): Promise<Result<unknown>> {
+async function readEntry(
+  read: Read,
+  entry: Entry,
+  kinds: Kinds,
+  listedLine: number,
+  links?: LinkCheck,
+): Promise<Result<unknown>> {
   let text: string
   try {
     text = await read(entry.path)
@@ -73,7 +86,7 @@ async function readEntry(read: Read, entry: Entry, kinds: Kinds, listedLine: num
       ),
     ])
   }
-  return checkFile(text, entry, kinds)
+  return checkFile(text, entry, kinds, links)
 }
 
 /** Reads and checks `automata.json` itself. */
@@ -169,6 +182,7 @@ export async function loadGame(
   read: Read,
   into: Context = context(),
   options: LoadOptions = {},
+  links?: LinkCheck,
 ): Promise<Result<Content>> {
   const top = await readManifest(read)
   if (!top.ok) return top
@@ -187,10 +201,11 @@ export async function loadGame(
   for (const [index, entry] of manifest.content.entries()) {
     if (options.later === true && entry.episode !== undefined) continue
     // oxlint-disable-next-line no-await-in-loop -- one file after another keeps the problems in file order
-    const file = await readEntry(read, entry, kinds, lineOf(['content', index, 'path']))
+    const file = await readEntry(read, entry, kinds, lineOf(['content', index, 'path']), links)
     if (file.ok) files[entry.id] = file.value
     else problems.push(...file.problems)
   }
+  if (links) problems.push(...links.problems({ manifest, files }))
   problems.push(...episodeProblems(manifest, files, lineOf))
   if (problems.length > 0) return fail(problems)
   const episodesIn = new Set(
@@ -198,7 +213,7 @@ export async function loadGame(
       ? []
       : manifest.content.flatMap((entry) => (entry.episode === undefined ? [] : [entry.episode])),
   )
-  const loaded: Loaded = { manifest, files, kinds, episodes: new Map(), episodesIn, reloaded: new Set() }
+  const loaded: Loaded = { manifest, files, kinds, links, episodes: new Map(), episodesIn, reloaded: new Set() }
   for (const episode of episodesIn) loaded.episodes.set(episode, Promise.resolve(ok(undefined)))
   into.parts.set(key, loaded)
   return ok({ manifest, files })
@@ -224,10 +239,12 @@ export function loadEpisode(read: Read, episode: string, own: Context = context(
     for (const entry of loaded.manifest.content) {
       if (entry.episode !== episode) continue
       // oxlint-disable-next-line no-await-in-loop -- one file at a time, as the menu reads them
-      const file = await readEntry(read, entry, loaded.kinds, 1)
+      const file = await readEntry(read, entry, loaded.kinds, 1, loaded.links)
       if (file.ok) got[entry.id] = file.value
       else problems.push(...file.problems)
     }
+    if (loaded.links)
+      problems.push(...loaded.links.problems({ manifest: loaded.manifest, files: { ...loaded.files, ...got } }))
     if (problems.length > 0) {
       loaded.episodes.delete(episode)
       return fail(problems)
@@ -255,8 +272,15 @@ export function replaceContent(id: string, text: string, own: Context = context(
     return fail([
       problem('automata.json', 1, `"${id}" is not a file the game lists.`, `List "${id}" in automata.json first.`),
     ])
-  const checked = checkFile(text, entry, loaded.kinds)
+  const checked = checkFile(text, entry, loaded.kinds, loaded.links)
   if (!checked.ok) return checked
+  if (entry.kind === loaded.links?.kind) {
+    const problems = loaded.links.problems({
+      manifest: loaded.manifest,
+      files: { ...loaded.files, [id]: checked.value },
+    })
+    if (problems.length) return fail(problems)
+  }
   loaded.files[id] = checked.value
   loaded.reloaded.add(id)
   return checked

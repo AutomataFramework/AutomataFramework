@@ -23,6 +23,7 @@ const layers = [
   'reach',
   'rules',
   'life',
+  'levels',
   'goals',
   'paths-schema',
   'paths',

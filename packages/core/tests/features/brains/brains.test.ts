@@ -230,12 +230,21 @@ test('brain files check hours, references, ids, whole scores, rule conditions an
   }
 })
 
-test('life, goals and brains use deterministic arithmetic', () => {
-  for (const feature of ['life', 'goals', 'brains']) {
+test('life, levels, goals and brains use deterministic arithmetic', () => {
+  for (const feature of ['life', 'levels', 'goals', 'brains']) {
     const folder = join(import.meta.dir, '../../../src/features', feature)
     for (const file of readdirSync(folder))
       expect(readFileSync(join(folder, file), 'utf8')).not.toMatch(
         /Math\.(hypot|a?sin|a?cos|a?tan|pow|random)|Date\.now/,
       )
   }
+})
+
+test('a pair of negative distances cannot make a positive reach and a day needs whole ticks', () => {
+  const here = { x: 0, y: 0 }
+  expect(withinSteps(here, here, -1, -2)).toBe(false)
+  expect(withinSteps(here, here, -1, 0)).toBe(false)
+  expect(withinSteps(here, here, 0, -1)).toBe(false)
+  expect(withinSteps(here, here, 0, 0)).toBe(true)
+  for (const ticks of [0, -1, 0.5, NaN]) expect(() => hourOf({ tick: 0 }, ticks)).toThrow(RangeError)
 })

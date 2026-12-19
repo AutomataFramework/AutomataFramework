@@ -1,14 +1,11 @@
 import type { Vector2D } from '../maths/vector-2d.ts'
 import type { Blockers, PathMap } from '../paths/map.ts'
 import { atPlace2D, currentPlace, followRoute2D, requestRoute, type Walk } from '../paths/walk.ts'
-import type { createBrainRunner } from './brains.ts'
+import type { BrainRunner } from './brains.ts'
 
 type Walker = { map: PathMap; blockers: Blockers; walk: Walk; position2D: Vector2D; speed: number }
 
-export function registerWalkAction<Subject>(
-  runner: ReturnType<typeof createBrainRunner<Subject>>,
-  read: (subject: Subject) => Walker,
-): void {
+export function registerWalkAction<Subject>(runner: BrainRunner<Subject>, read: (subject: Subject) => Walker): void {
   runner.registerAction('walk-to', (subject, params) => {
     const { map, blockers, walk, position2D, speed } = read(subject)
     const place = params['place']

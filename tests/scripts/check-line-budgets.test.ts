@@ -27,6 +27,8 @@ test("core's content part has its own budget apart from the rest of core", () =>
   expect(over(plant(601, 'core/src/features/saves'))).toEqual(['core/saves'])
   expect(over(plant(451, 'core/src/features/rules'))).toEqual(['core/rules'])
   expect(over(plant(251, 'core/src/features/life'))).toEqual(['core/life'])
+  expect(over(plant(351, 'core/src/features/levels'))).toEqual(['core/levels'])
+  expect(over(plant(81, 'shell/src/features/retry-point'))).toEqual(['shell/retry-point'])
   expect(over(plant(201, 'core/src/features/goals'))).toEqual(['core/goals'])
   expect(over(plant(151, 'core/src/features/paths-schema'))).toEqual(['core/paths-schema'])
   expect(over(plant(301, 'core/src/features/paths'))).toEqual(['core/paths'])
@@ -150,6 +152,7 @@ test("the shell has all feature rows, in the table's order", () => {
     'shell/preload',
     'shell/pointer',
     'shell/play-input',
+    'shell/retry-point',
     'shell/play',
     'shell/ask-first',
     'shell/screen-focus',

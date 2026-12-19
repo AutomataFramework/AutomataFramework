@@ -829,3 +829,54 @@ for (const held of ['upright', 'sideways'] as const)
       await copy.close()
     }
   })
+
+for (const width of [382, 482, 512, 638])
+  test(`the controls strip opens aligned at ${width} px and stays aligned on resize`, async ({
+    page,
+    served,
+  }, info) => {
+    test.skip(desktopOnly(info.project.name), 'the desktop slide starts two widths from the left')
+    const copy = await framed(served.built, { ...top, flashingWarning: false, gpuWarning: false })
+    try {
+      await page.setViewportSize({ width, height: 540 })
+      await page.addInitScript(() => {
+        const firstFrame = (): void => {
+          const scroller = document.querySelector<HTMLElement>('.automata-controls-banner .slides')
+          if (!scroller?.clientWidth) {
+            requestAnimationFrame(firstFrame)
+            return
+          }
+          scroller.dataset.firstOffset = String(Math.round(scroller.scrollLeft) - 2 * scroller.clientWidth)
+        }
+        requestAnimationFrame(firstFrame)
+      })
+      await opened(page, copy.url)
+      const scroller = strip(page).locator('.slides')
+      expect(await scroller.getAttribute('data-first-offset')).toBe('0')
+      const aligned = async (): Promise<void> => {
+        await frames(page, 2)
+        const result = await scroller.evaluate((row) => {
+          const showing = row.parentElement?.dataset.slide ?? ''
+          const index = ['touch', 'pad', 'desk'].indexOf(showing)
+          const view = row.getBoundingClientRect()
+          const neighbours = Array.from(row.children).flatMap((slide, position) => {
+            if (position === index) return []
+            const words = document.createRange()
+            words.selectNodeContents(slide)
+            return Array.from(words.getClientRects()).some((rect) => rect.left < view.right && rect.right > view.left)
+              ? [slide.textContent]
+              : []
+          })
+          return { showing, offset: Math.round(row.scrollLeft) - index * row.clientWidth, neighbours }
+        })
+        expect(result).toEqual({ showing: 'desk', offset: 0, neighbours: [] })
+      }
+      await aligned()
+      if (width === 482 || width === 382) {
+        await page.setViewportSize({ width: width === 482 ? 382 : 482, height: 540 })
+        await aligned()
+      }
+    } finally {
+      await copy.close()
+    }
+  })

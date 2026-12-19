@@ -79,6 +79,7 @@ function createMatch(code: string, least: number, most: number, { now, dice }: C
     // Fill missing inputs through the latest relayed tick before removing this player.
     relay({ type: 'idle', place: seat.place, from, to })
     relay({ type: 'gone', place: seat.place, tick: to + 1 })
+    for (const other of seats) if (other !== seat && other.wire) other.heard = Math.max(other.heard, time)
     if (seats.filter((other) => other.gone === undefined).length < least) belowSince ??= time
   }
   function leave(wire: Wire, voluntary = false) {
@@ -178,9 +179,11 @@ function createMatch(code: string, least: number, most: number, { now, dice }: C
       if (memento.tick > seat.last + limits.ticks) return
       const inputs = history.from(memento.tick)
       for (const other of waiting) {
+        other.heard = now()
         other.synchronized = true
         other.wire?.send({ type: 'resync', memento, inputs })
       }
+      seat.heard = now()
       waiting.clear()
       keeper = undefined
     }
@@ -215,6 +218,8 @@ function createMatch(code: string, least: number, most: number, { now, dice }: C
     if (!start) return
     for (const seat of seats) {
       if (seat.gone === undefined && time - seat.heard >= limits.quietMs) {
+        // A player at the rollback limit cannot send again until the slower player advances or leaves.
+        if (seat.wire && seats.some((other) => other.gone === undefined && other.last < seat.last)) continue
         const wire = seat.wire
         seat.wire = undefined
         waiting.delete(seat)

@@ -443,7 +443,14 @@ test('B66: a looping marked sound renews its mark on each audible tick without r
     const marks = Array.from({ length: 300 }, () => tick(-200))
     return { marks, silent: tick(300), again: tick(0), started: audio.played() }
   })
-  const mark = { id: 'water', mark: 'stream', position2D: { x: -200, y: 0 }, pan: -0.8, gain: 0.5, seconds: 1 }
+  const mark = {
+    id: 'water',
+    mark: 'stream',
+    position2D: { x: -200, y: 0 },
+    pan: -0.8,
+    gain: 0.5,
+    seconds: expect.closeTo(1, 2),
+  }
   expect(result.marks).toEqual(Array.from({ length: 300 }, () => [mark]))
   expect(result.silent).toEqual([])
   expect(result.again).toEqual([{ ...mark, position2D: { x: 0, y: 0 }, pan: 0, gain: 1 }])

@@ -245,3 +245,23 @@ test('B65: the page loads a Select file through the same kinds as check', async 
   if (!loaded.ok) throw new Error(JSON.stringify(loaded.problems))
   expect(loaded.value.ofKind('select')).toEqual([select])
 })
+
+test('debug hold alone leaves frame input buffered and preserves live input on step', () => {
+  const own = createContext()
+  const holders = createPauseHolders()
+  const feed = commandFeed(createFeed(), { own, holders })
+  let reads = 0
+  const watched: unknown[] = []
+  feed.watch((inputs) => watched.push(inputs))
+  holders.set('debug', true)
+  feed.frame(() => {
+    reads++
+    return [{ down: ['down'], sticks: {} }]
+  })
+  expect(reads).toBe(0)
+  expect(watched).toEqual([])
+  expect(feed.next(() => [{ down: ['down'], sticks: { move: [1, 0] } }])).toEqual([
+    { down: ['down'], sticks: { move: [1, 0] } },
+  ])
+  release(own)
+})

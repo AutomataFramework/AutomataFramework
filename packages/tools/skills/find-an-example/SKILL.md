@@ -15,6 +15,7 @@ Each small game shows one thing. Read its README, then open main.ts.
 | Set up the splash, menu, loading and win screens | `core/page-around-the-game` |
 | Move with touch, a gamepad, keys, a mouse or a trackpad and remap controls | `core/move-with-anything` |
 | Join a local game, score as a player and change players from pause | `core/play-together` |
+| Make or join an online room with rollback and reconnects | `core/play-online` |
 | Offer settings and accessibility choices | `core/settings-for-everyone` |
 | Save at checkpoints and in slots, then load a save | `core/save-and-come-back` |
 | Play music and sounds and adjust volume | `core/music-and-sounds` |

@@ -110,7 +110,21 @@ export function createFilm<GameState>(parts: {
     }
     if (stopped) return cancel()
     const levels = mix(parts.settings.all(), { playing: true, hidden: false })
-    if (sound) await sound.add(await mixDown(soundPlan(asks, levels), parts.sound.buffer, all))
+    if (sound) {
+      const audio = await mixDown(soundPlan(asks, levels), parts.sound.buffer, all)
+      // Linux WebKit repeats the input timestamp across packets from one buffer. Feed one codec frame
+      // at a time so each has its own timestamp (AAC-LC uses 1024 samples, Opus defaults to 20 ms).
+      const frames = codec === 'aac' ? 1024 : sampleRate / 50
+      for (let start = 0; start < audio.length; start += frames) {
+        if (stopped) return cancel()
+        const length = Math.min(frames, audio.length - start)
+        const part = new AudioBuffer({ length, sampleRate, numberOfChannels: audio.numberOfChannels })
+        for (let channel = 0; channel < audio.numberOfChannels; channel++)
+          audio.copyFromChannel(part.getChannelData(channel), channel, start)
+        // oxlint-disable-next-line no-await-in-loop -- the source timestamps buffers in order and applies backpressure
+        await sound.add(part)
+      }
+    }
     await output.finalize()
     return new Blob([output.target.buffer as ArrayBuffer], { type: 'video/mp4' })
   }

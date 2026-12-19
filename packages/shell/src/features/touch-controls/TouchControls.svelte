@@ -35,7 +35,7 @@
   // floating stick sits now, in the box's pixels.
   const followed = new Map<number, { action: string; kind: 'button' | 'stick' }>()
   let floatAt: [number, number] | null = $state(null)
-  const placement = $derived(editing ? null : { store: host.signBox, floating: !!floatAt })
+  const placement = $derived(editing ? null : { store: host.signBox, controls: $touchDrawn, floating: !!floatAt })
 
   // The editor works on a draft: opened, it copies what is kept; left without Save, it keeps nothing.
   onMount(() => {

@@ -11,14 +11,12 @@ function standing(hud: HTMLElement) {
     const { left, top, right, bottom, width, height } = chip.getBoundingClientRect()
     if (!width || !height) continue
     if (chip.closest('.bottom, .bottom-left, .bottom-right')) {
-      chips.push(
-        outward({
-          left: left - origin.left,
-          top: top - origin.top,
-          right: right - origin.left,
-          bottom: bottom - origin.top,
-        }),
-      )
+      chips.push({
+        left: left - origin.left,
+        top: top - origin.top,
+        right: right - origin.left,
+        bottom: bottom - origin.top,
+      })
     } else band = Math.max(band, bottom - origin.top)
   }
   return { chips, band }
@@ -30,10 +28,10 @@ export function watchUncovered(box: HTMLElement, publish: (box: SafeBox) => void
   let searches = 0
   return {
     searches: () => searches,
-    placed(element?: HTMLElement): void {
+    placed(element: HTMLElement): void {
       // A temporary bar may push another chip down. Keep the previous layout through its fade.
-      if (hud && element?.querySelector('.temporary')) return
-      hud = element && standing(element)
+      if (hud && element.querySelector('.temporary')) return
+      hud = standing(element)
     },
     update(safe: SafeBox, canvas: SafeBox, controls: Placed[]): void {
       const x = canvas.left - safe.left
@@ -45,7 +43,7 @@ export function watchUncovered(box: HTMLElement, publish: (box: SafeBox) => void
         bottom: Math.min(safe.height, y + canvas.height),
       }
       const area = outward(picture)
-      const boxes = controls.map((control) => outward(drawnBox(control, safe)))
+      const boxes = controls.map((control) => drawnBox(control, safe))
       if (hud) boxes.push(...hud.chips)
       const buttons = box.querySelector('.film-buttons')
       const saves = buttons ? buttons.getBoundingClientRect().bottom - box.getBoundingClientRect().top - safe.top : 0

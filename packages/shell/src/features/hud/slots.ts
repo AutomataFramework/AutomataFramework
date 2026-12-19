@@ -1,7 +1,7 @@
 import { slotPlace } from '../clear-row/row.ts'
 
 /** Measure from the CSS anchors on each resize, so the slots return to their original places when space opens up. */
-export function spaceSlots(hud: HTMLElement, placedHud: (element?: HTMLElement) => void) {
+export function spaceSlots(hud: HTMLElement, placedHud: (element: HTMLElement) => void) {
   const slots = [...hud.querySelectorAll<HTMLElement>('.slot.top-right, .slot.top')].toReversed()
   const sizes = new ResizeObserver(() => {
     for (const slot of slots) slot.style.translate = ''
@@ -18,10 +18,6 @@ export function spaceSlots(hud: HTMLElement, placedHud: (element?: HTMLElement) 
   })
   sizes.observe(hud)
   for (const slot of hud.querySelectorAll('.slot, .chip')) sizes.observe(slot, { box: 'border-box' })
-  return {
-    destroy() {
-      sizes.disconnect()
-      placedHud()
-    },
-  }
+  // The game keeps drawing under menus. Keep the last measurement until the next HUD lays out.
+  return { destroy: () => sizes.disconnect() }
 }

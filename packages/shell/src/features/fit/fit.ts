@@ -77,9 +77,9 @@ export function fitStage(
   return {
     fit,
     safeBox,
-    placedHud(element?: HTMLElement): void {
+    placedHud(element: HTMLElement): void {
       uncovered.placed(element)
-      if (element) update()
+      update()
     },
     thumbs(controls: Thumbs): void {
       touch = controls

@@ -133,12 +133,37 @@ test('G5: no touch controls with a gamepad or a computer keyboard', async ({ pag
   expect((await measured(page)).area).toBeGreaterThan(before.area)
 })
 
+test('G6: pause and resume keep the last measured play area', async ({ page, game }) => {
+  await page.setViewportSize({ width: 640, height: 360 })
+  await open(page, game, '?touch')
+  await play(page)
+  const before = await view(page)
+  await send(page, 'pause')
+  await screenIs(page, 'pause')
+  await frames(page, 5)
+  expect((await view(page)).uncovered).toEqual(before.uncovered)
+  await send(page, 'resume')
+  await screenIs(page, 'play')
+  await frames(page, 5)
+  const after = await view(page)
+  expect(after.uncovered).toEqual(before.uncovered)
+  expect(after.searches).toBe(before.searches)
+})
+
 test('G4: moving the stick to the bottom middle changes the clear rectangle', async ({ page, game }) => {
   await page.setViewportSize({ width: 640, height: 360 })
   await open(page, game, '?touch')
   await play(page)
   const before = (await view(page)).uncovered
   await send(page, 'pause', 'settings', 'controls', 'move-controls')
+  await screenIs(page, 'move-controls')
+  await frames(page, 5)
+  expect((await view(page)).uncovered).toEqual(before)
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await screenIs(page, 'controls')
+  await frames(page, 5)
+  expect((await view(page)).uncovered).toEqual(before)
+  await send(page, 'move-controls')
   await screenIs(page, 'move-controls')
   const stick = page.locator('button.pad.stick')
   const at = (await stick.boundingBox())!

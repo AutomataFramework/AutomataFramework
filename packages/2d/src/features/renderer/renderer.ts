@@ -121,7 +121,8 @@ export const setUncovered = (view: View): void => {
  * Before layout or without a shell this is the full view. If no 44 by 44 CSS pixel space fits,
  * the shell returns the safe part of the picture even if something covers it.
  *
- * A temporary bar may cover the top edge for the two seconds it shows after a change.
+ * A temporary bar may overlap the rectangle. It shows for two seconds after its last change
+ * and stays visible while its value is at or below 25%.
  * Touch action buttons may also overlap until G-1b adds their row.
  */
 export const uncoveredView2D = (): View => {

@@ -109,7 +109,7 @@ Anything with a 3D twin to come ends in `2D`.
 No pattern: plain sums.
 
 ```ts
-const health = clamp(state.game.health - 30, 0, 100) // never under 0 or over 100
+const remainingHealth = clamp(state.game.health - 30, 0, 100) // never under 0 or over 100
 const halfway = lerp(0, 200, 0.5) // 100
 const share = inverseLerp(0, 200, 50) // 0.25: how far 50 is from 0 to 200
 ```
@@ -232,6 +232,51 @@ The pick holds for 12 ticks while in reach. Set `until` to `state.tick + 60` for
 `distanceSquared2D(one, two)` compares positions without a square root.
 `pullPickup2D(pickup, player, { pullReach: 48, takeReach: 4, speed: 2 })` moves the pickup in place.
 Remove it when the result is `'taken'` so the game awards it once.
+
+## Health and respawn
+
+Keep `createLife(4, { level: 'yard', position2D: { x: 20, y: 30 } })` in `state.game.life`.
+Call `hurt(state, life, 1)` for a hit and `updateLife(state, life)` once per tick. A hit gives 60 ticks
+of safety. Healing starts 180 ticks after the last hit and restores one point every 60 ticks up to full health.
+Use `heal(life, amount)` for immediate healing. Use `kill(state, life)` to bypass safety.
+
+A fatal hit increments `life.deaths`. After 150 ticks, `updateLife` returns `'respawn'` once and restores
+full health and safety. Move the player to `life.respawn` then. Use `keepDeaths(checkpoint, lost)` to
+carry the count into a retry. For other things that take damage, use the named `health` trait.
+
+Before adding rules, call `registerLifeActions(rules, read)`. The `read` function receives the rule event
+and returns the current player's `Life`. The custom actions `life.hurt` and `life.heal` take a positive
+whole `amount`. The action `life.kill` takes no parameters.
+
+## Goal chains
+
+List a `goals` file under `content` in `automata.json`. Give each goal an `id` and a `words` message key.
+Use `needs` for prerequisites and `needsAny` for alternatives. To offer a choice, put each goal's id in
+the other's `closes` list. Mark side goals with `optional: true` and the last goal with `final: true`.
+
+`openGoals(file, memory)` lists available goals in file order. Check one with `goalStatus(file, memory, id)`.
+When `completeGoal(file, memory, id)` returns true, the game can fire its goal trigger with `params: { id }`.
+Rules can read `goal.<id>.done` and `goal.<id>.closed` in the same saved rule memory.
+Register `registerGoalActions(rules, file)` before adding rules that use `goals.complete` with an `id`.
+Call `finalDone(file, memory)` to decide when to end play.
+
+## Townsfolk
+
+Create one `createBrainRunner(rules)` and register each leaf action with `runner.registerAction(name, run)`.
+An action receives the subject and its parameters and returns `'running'`, `'done'` or `'failed'`.
+Give each townsperson a `mind` trait with its `brain` file id. Keep a separate
+`{ stack: [], path: [], waitUntil: 0 }` in saved game state for each one.
+
+Each tick, visit townsfolk in creation order. Use `withinSteps(from, to, file.near.steps, file.near.stepSize)`
+for straight-line reach. Pass the result to `runner.update(state, own, file, memory, subject, near)`.
+The runner writes `brain.<id>.near` and `brain.<id>.hour`. Remember other facts with calls such as
+`setFlag(memory, 'brain.baker.robbed', true)`.
+
+Each schedule entry names a start hour (`from`) and a `want`. The current entry adds 50 to its want's
+score by default. Each matching `adds` entry contributes its `add` when all its `when` conditions pass.
+A challenger needs a lead greater than 10 to interrupt. Set `scheduleScore` or `margin` to tune these values.
+A new winner starts at the root. Use `sequence` or `selector` with `children`, `condition` with `when`,
+`wait` with `ticks`, and `action` with a registered `name` and optional `params`.
 
 ## Content files and their kinds
 

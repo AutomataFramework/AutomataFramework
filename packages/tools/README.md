@@ -13,6 +13,12 @@ It checks action names and parameters under the reserved prefixes `life.`, `leve
 `signs.`, `paths.` and `brains.`. It also checks destination doors, goal ids and sign messages
 against the game's files. Choose another prefix for custom actions that only your game knows.
 
+List `goals` and `brain` files under `content`. Both kinds belong to Core. In a `goals` file,
+`automata check` checks message keys, unique ids, references in `needs`, `needsAny` and `closes`,
+and the limit of one final goal. For a dependency cycle it points to the reference that completes the loop.
+Two goals may close each other. In a `brain` file, the command checks want ids, schedule hours
+(0 to 23, each at most once), rule conditions and the limit of eight nodes along each tree branch.
+
 For local multiplayer, `automata check` verifies the player limits and both exits from Join. It checks each
 player colour on the page and on buttons. A partial colour or mark list names the players who use shell defaults.
 Omit a list to use all its defaults.

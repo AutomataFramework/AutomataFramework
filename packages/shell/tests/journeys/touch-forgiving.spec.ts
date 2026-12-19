@@ -2,6 +2,7 @@
 // the stick can come to the thumb, the buttons start where they never overlap, and lifting a second finger does not stop
 // a walk. Chromium's fingers are real (its touch driver); WebKit's are pointer events sent where a finger would land.
 import type { Page } from '@playwright/test'
+import { ratio, toRgb } from '../lib/contrast.ts'
 import {
   changeFile,
   expect,
@@ -16,6 +17,7 @@ import {
   sixButtons,
   standInPopup,
   test,
+  walkTo,
   withSixButtons,
 } from '../lib/fixture.ts'
 
@@ -669,5 +671,122 @@ test('13, never: no near miss while the layout editor is open, or for a finger o
     if (browserName === 'chromium') await screenIs(page, 'pause')
   } finally {
     await copy.close()
+  }
+})
+
+const white: [number, number, number] = [255, 255, 255]
+function onWhite(colour: string): [number, number, number] {
+  const [red, green, blue, alpha = 1] = colour.match(/[\d.]+/g)!.map(Number)
+  return [red!, green!, blue!].map((part) => part * alpha + 255 * (1 - alpha)) as [number, number, number]
+}
+
+test('touch rings and their labels stay readable on white and Paint fits the smaller ring', async ({
+  page,
+  served,
+}) => {
+  const example = await framed(
+    served.built,
+    { controlsBanner: true },
+    {
+      actions: [
+        move,
+        jump,
+        { ...run, label: 'paint' },
+        { ...run, id: 'spell', label: 'spellcasting', keys: ['KeyS'], pad: ['button:3'] },
+        { ...run, id: 'other', label: 'kick', touch: false, keys: ['KeyK'], pad: ['button:2'] },
+      ],
+    },
+  )
+  try {
+    await page.setViewportSize({ width: 1080, height: 810 })
+    await open(page, example.url, '?touch')
+    await screenIs(page, 'play')
+    await page.evaluate(async () => {
+      await document.fonts.ready
+    })
+    const legend = page.locator('.slide').first().locator('.line')
+    await expect(legend.locator('kbd')).toHaveText(['◎', 'Jump', 'Paint', 'S'])
+    await expect(legend.locator('.hint > span')).toHaveText(['Move', 'Jump', 'Paint', 'Spellcasting'])
+    const buttons = page.locator('.touch .pad')
+    await expect(buttons).toHaveCount(4)
+    await expect(buttons.nth(2)).toHaveText('Paint')
+    await expect(buttons.last()).toHaveText('S')
+    const looks = await buttons.evaluateAll((pads) =>
+      pads.map((pad) => {
+        const style = getComputedStyle(pad)
+        const label = pad.querySelector('span')
+        const text = label && getComputedStyle(label)
+        return {
+          edge: style.boxShadow,
+          label: text && {
+            stroke: text.webkitTextStrokeColor,
+            width: text.webkitTextStrokeWidth,
+            colour: text.color,
+            order: text.paintOrder,
+            size: parseFloat(text.fontSize),
+          },
+        }
+      }),
+    )
+    expect(looks[2]!.label!.size).toBeLessThan(looks[1]!.label!.size)
+    for (const { edge, label } of looks) {
+      expect(edge).toContain('0px 0px 0px 1px')
+      expect(ratio(onWhite(edge.match(/rgba?\([^)]+\)/)![0]), white)).toBeGreaterThanOrEqual(3)
+      if (label) {
+        expect(label.width).toBe('2px')
+        expect(label.order).toMatch(/^stroke/)
+        expect(ratio(onWhite(label.stroke), toRgb(label.colour))).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+  } finally {
+    await example.close()
+  }
+})
+
+test('the saving sign clears Pause and every touch ring by 8 px in a short frame', async ({ page, served }) => {
+  const example = await framed(
+    served.built,
+    { controlsBanner: true, topBar: {}, gpuWarning: false },
+    { actions: sixButtons },
+  )
+  try {
+    changeFile(example.dir, 'screens/hud.json', (hud) => ({
+      ...hud,
+      items: [{ type: 'text', label: 'stars', shows: 'game.score', where: 'top-right' }],
+    }))
+    await page.setViewportSize({ width: 640, height: 360 })
+    await page.clock.install()
+    await open(page, example.url, '?touch')
+    await screenIs(page, 'play')
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 500)
+    await walkTo(page, 300, 160)
+    const sign = page.locator('.automata-shell .saving')
+    for (let step = 0; step < 60; step++) {
+      // oxlint-disable-next-line no-await-in-loop -- stop the clock while the 350 ms sign is visible
+      await page.clock.runFor(80)
+      // oxlint-disable-next-line no-await-in-loop
+      if (await sign.count()) break
+    }
+    await expect(sign).toBeVisible()
+    const disc = (await sign.boundingBox())!
+    const pause = (await page.locator('.pausebtn').boundingBox())!
+    expect(pause.x - disc.x - disc.width).toBeGreaterThanOrEqual(8)
+    const score = (await page.locator('.slot.top-right .chip').boundingBox())!
+    expect(disc.x - score.x - score.width).toBeGreaterThanOrEqual(8)
+    const pads = await page
+      .locator('.touch .pad')
+      .evaluateAll((parts) => parts.map((part) => part.getBoundingClientRect().toJSON()))
+    expect(pads).toHaveLength(7)
+    for (const pad of pads) {
+      const radius = pad.width / 2
+      const gap =
+        Math.hypot(pad.x + radius - disc.x - disc.width / 2, pad.y + radius - disc.y - disc.height / 2) -
+        radius -
+        disc.width / 2 -
+        1
+      expect(gap).toBeGreaterThanOrEqual(8)
+    }
+  } finally {
+    await example.close()
   }
 })

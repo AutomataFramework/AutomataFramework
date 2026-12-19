@@ -29,7 +29,7 @@ const freshState = () =>
   )
 
 test('the Game helpers section shows one use per helper group, and each runs as written', () => {
-  expect(uses.length).toBe(9)
+  expect(uses.length).toBe(10)
   const rules = core.createRuleManager()
   rules.registerTrigger('pickup')
   rules.addRule({

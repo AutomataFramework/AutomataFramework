@@ -157,7 +157,7 @@ function wordLine(file: Loaded, word: string): number {
   if (file.kind === 'places') {
     const index = (file.value as PlacesFile).signs.findIndex((sign) => sign.words === word)
     const parsed = parseJson(file.text)
-    if (parsed.ok) return parsed.lineOf(['signs', index, 'words'])
+    if (index >= 0 && parsed.ok) return parsed.lineOf(['signs', index, 'words'])
   }
   return lineOf(file.text, word)
 }

@@ -164,6 +164,43 @@ place numbers starting at zero and whole costs of at least one. The optional `es
 It must return a nonnegative whole number no greater than the remaining cost. Ties on cost so far plus estimate
 favour the smaller estimate, then the smaller place number. The first equal-cost route to a place wins.
 
+### Walking through a gate
+
+List a `paths` file in `automata.json` or check an object with `pathsSchema.parse`. Prepare the map once.
+Keep the blockers, each walk and its position in `state.game` so a save can resume between places.
+
+```ts
+const file = pathsSchema.parse({
+  format: 1,
+  id: 'town',
+  kind: 'paths',
+  grid: { cellSize: 32, diagonals: false, rows: ['...', '...'] },
+  places: [{ id: 'market', cell: [2, 0] }],
+  blockers: [{ id: 'gate', cells: [[1, 0]], closed: true }],
+})
+const map = createPathMap(file)
+const blockers = createBlockers(file)
+const walk = createWalk()
+const courierPosition2D = { ...map.positions2D[0]! }
+requestRoute(map, blockers, walk, 0, map.places.get('market')!)
+// Call once per tick, in walker creation order.
+const status = followRoute2D(map, blockers, walk, courierPosition2D, 2)
+```
+
+Grid cells use zero-based `[column, row]` coordinates. A dot is open and `#` is a wall.
+For a graph, put `places` and `edges` inside `graph`. Give each place an `id` and a `position2D`.
+Use place ids for `from` and `to` and a positive whole number for `cost`. An edge can name a `blocker`.
+Graph blockers need only `id` and `closed`. Both maps support up to 4096 places.
+
+Open the gate with `setBlocker(blockers, 'gate', false)`. Only a change increments the shared version.
+To use rules, call `registerPathActions(rules, readBlockers)` before adding rules. The callback returns
+the game's current blockers for a rule event. Use `paths.block` with `{ id: 'gate', closed: false }`.
+
+`requestRoute` stores place numbers in `walk.places`. It returns false if no route exists.
+Keep calling `followRoute2D` even when it returns `'blocked'`. The walker waits for a change, then tries again.
+A moving walker returns `'walking'` and checks for changes at each place before taking another step.
+It returns `'arrived'` when it reaches the goal, then `'idle'` until the next request.
+
 ### Timers and cooldowns (Update Method: counted in ticks)
 
 A timer is one number, the tick it ends at, kept in the game's state, so saves and replays keep it. A cooldown is the
@@ -338,6 +375,12 @@ score by default. Each matching `adds` entry contributes its `add` when all its 
 A challenger needs a lead greater than 10 to interrupt. Set `scheduleScore` or `margin` to tune these values.
 A new winner starts at the root. Use `sequence` or `selector` with `children`, `condition` with `when`,
 `wait` with `ticks`, and `action` with a registered `name` and optional `params`.
+
+For a want that walks to the market, call `registerWalkAction(runner, read)` once.
+Have `read(subject)` return `{ map, blockers, walk, position2D, speed }`. Start at a place in `map.positions2D`.
+Use `{ "type": "action", "name": "walk-to", "params": { "place": "market" } }` in the tree.
+The action advances the walk each tick. It returns `'running'` on the way, `'done'` at the market and
+`'failed'` when the way is blocked. A selector can then choose another action.
 
 ## Content files and their kinds
 

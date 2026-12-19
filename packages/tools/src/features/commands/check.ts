@@ -8,6 +8,7 @@ import { themeProblems } from '../check/contrast.ts'
 import { playerWords } from '../check/player-words.ts'
 import { multiplayerProblems } from '../check/players.ts'
 import { layoutProblems } from '../check/layout.ts'
+import { walkProblems } from '../check/paths.ts'
 import { ruleProblems } from '../check/rules.ts'
 import { sectionProblems } from '../check/sections.ts'
 import { shapelessProblems } from '../check/shapes.ts'
@@ -87,6 +88,7 @@ export const check = {
         .flatMap((file) => themeProblems(file.path, file.text, file.value)),
       ...(gated.manifest ? wordProblems(io.cwd, gated.manifest, files) : []),
       ...ruleProblems(files),
+      ...walkProblems(files),
       ...sectionProblems(files),
       ...playProblems(files),
       ...multiplayerProblems(files, io.say, words),

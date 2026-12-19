@@ -2,6 +2,7 @@ import type { Context } from './features/context/context.ts'
 import { type Content, type LoadOptions, type Read, loadGame as loadWith } from './features/content/load.ts'
 import { episodesSchema } from './features/episodes/episodes.ts'
 import { controlsSchema } from './features/input/controls.ts'
+import { pathsSchema } from './features/paths-schema/schema.ts'
 import { brainSchema } from './features/brains/schema.ts'
 import { placesSchema, placeProblems } from './features/levels/schema.ts'
 import { goalsSchema } from './features/goals/schema.ts'
@@ -49,7 +50,7 @@ export { entitiesOf, entityCounts, restore, snapshot } from './features/world/sn
 export type { Entities } from './features/world/snapshot.ts'
 // The ECS types a game's code names, so it needs no import of its own from Koota.
 export type { Entity, Trait, World } from 'koota'
-export { rulesSchema, placesSchema, goalsSchema, brainSchema }
+export { rulesSchema, placesSchema, goalsSchema, pathsSchema, brainSchema }
 export type { Health, Respawn, Life, LifeSettings } from './features/life/life.ts'
 export {
   health,
@@ -87,6 +88,7 @@ export type { GoalStatus } from './features/goals/goals.ts'
 export { goalStatus, openGoals, completeGoal, finalDone, registerGoalActions } from './features/goals/goals.ts'
 export type { BrainFile, BrainNode } from './features/brains/schema.ts'
 export type { BrainState, Brains, BrainAction, BrainStatus } from './features/brains/tree.ts'
+export { registerWalkAction } from './features/brains/walk.ts'
 export type { BrainRunner } from './features/brains/brains.ts'
 export { mind, createBrainRunner, hourOf, withinSteps } from './features/brains/brains.ts'
 export { frameworkActionParams, reservedActionPrefixes, nearestFrameworkAction } from './features/rules/parameters.ts'
@@ -124,6 +126,7 @@ export const coreKinds = {
   rules: rulesSchema,
   places: placesSchema,
   goals: goalsSchema,
+  paths: pathsSchema,
   brain: brainSchema,
 }
 
@@ -204,6 +207,11 @@ export { centreOf2D, gridEstimate, gridNeighbours, placeAt2D } from './features/
 export type { Grid } from './features/paths/grid.ts'
 export { graphNeighbours } from './features/paths/graph.ts'
 export type { Graph } from './features/paths/graph.ts'
+export type { PathsFile } from './features/paths-schema/schema.ts'
+export { createBlockers, setBlocker, registerPathActions, createPathMap } from './features/paths/map.ts'
+export type { Blockers, PathMap } from './features/paths/map.ts'
+export { createWalk, requestRoute, followRoute2D } from './features/paths/walk.ts'
+export type { Walk } from './features/paths/walk.ts'
 export { createRollbackSession } from './features/rollback/session.ts'
 export type { RollbackOptions } from './features/rollback/session.ts'
 export type { RollbackInput, RollbackMessage } from './features/rollback/ring.ts'

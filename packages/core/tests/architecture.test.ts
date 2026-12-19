@@ -25,6 +25,7 @@ const layers = [
   'life',
   'levels',
   'goals',
+  'paths-schema',
   'paths',
   'brains',
   'rollback',

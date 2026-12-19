@@ -266,7 +266,7 @@ async function begin<GameState>(
     box.style.top = `${bar.height}px`
   }
   box.append(holder)
-  quietBrowser(box)
+  const browser = quietBrowser(box, document, { waitForPress: page.pressToStart === true })
   const readAsset = (path: string): Promise<Blob> => readBlob(path).finally(() => loading.done(path))
   const stage = await provide(setup.own, () =>
     openStage2D({ manifest, pixelArt: look.pixelArt, parent: box, read: readAsset }),
@@ -556,6 +556,7 @@ async function begin<GameState>(
   if (waitingForPress) {
     setup.api.waiting = true
     await waitForPress(box, (name) => words.word(name))
+    browser.lockTouch()
     waitingForPress = false
     setup.api.waiting = false
     sideways.release()

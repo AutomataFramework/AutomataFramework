@@ -26,6 +26,8 @@ export type TopBarParts = {
 const topBarHeight = 52
 
 const styles = `
+.automata-top-bar,.automata-top-bar button,.automata-top-bar a{
+user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;}
 .automata-top-bar{position:absolute;top:0;left:0;right:0;height:${topBarHeight}px;box-sizing:border-box;display:flex;
 touch-action:pan-y;align-items:center;gap:8px;padding:0 8px 0 16px;background:#14141c;color:#fff;border-bottom:1px solid #2e2e3a;
 font:600 17px/1.2 var(--automata-letters,'Noto Sans'),system-ui,-apple-system,"Segoe UI",sans-serif;z-index:20}

@@ -249,6 +249,10 @@
   }
   .automata-controls-banner,
   .automata-floating-hint {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
     font:
       500 15px/1.2 var(--automata-letters, 'Noto Sans'),
       system-ui,
@@ -302,6 +306,7 @@
     padding-bottom: 64px;
   }
   .turn {
+    -webkit-tap-highlight-color: transparent;
     flex: none;
     width: 44px;
     height: 44px;

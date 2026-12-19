@@ -1,96 +1,115 @@
 # Roadmap step 14-api: what the step 14 examples had to work around (row 14-api)
 
-**Status, 2026-12-19, revision 2.** Drafted. The owner approved the four features on 2026-12-19, after the
-five step 14 examples (AutomataFrameworkExamples #123) each needed a workaround. The nine design questions in
-[Product decisions](#product-decisions) are answered here with the recommended answer. Each is marked
-**Assumed** until the owner keeps or overrules it. Decisions 1 and 2 name a public API, so the owner confirms
-them before unit G-1 merges. Nothing is built. The units that change what a player sees wait for a mockup and
-the owner's approval.
+**Status, 2026-12-19, revision 3.** Drafted. The owner approved the four features on 2026-12-19, after the
+five step 14 examples (AutomataFrameworkExamples #123) each needed a workaround. The owner answered the design
+questions by card at 2026-12-19 19:14 UTC and added a fifth feature: the ways a game may be held, and full
+screen it requires. Decisions 1 to 12 in [Product decisions](#product-decisions) are marked **Owner**. Four
+questions the owner's answers opened are answered with the recommended answer and marked **Assumed** (13 to
+16). Nothing is built. Every unit that changes what a player sees waits for a mockup and the owner's approval.
 
-Revision 2 answers an independent review of revision 1. It fixes how a saved frame gets its tick's HUD and
-signs, adds decision 9 for pixel-art games, replaces the rule for the uncovered rectangle with one that has no
-special cases, drops plural forms, corrects the Controls screen criterion and renames `clearView2D` to
-`uncoveredView2D`.
+Revision 3 follows the owner's cards and a second independent review. A saved file now shows the whole screen,
+with a switch for the game alone. A picture never steps the replay. The uncovered rectangle is searched inside
+the picture as shown, and the top row of the HUD counts as one band. On touch the action buttons show two and
+"…". Section 6 is new.
 
 Sources: `docs/superpowers/roadmap-details.md` rows 14, 14-goal, 14-talk and 14-access; `docs/queue.md` item 4;
-`docs/owner-rules.md` lines of 2026-12-02 02:58 UTC (patterns of three kinds), 2026-12-08 13:10 UTC (a mockup
-before new UI), 2026-12-08 13:12 UTC (no caption unless it is needed), 2026-12-09 05:04 UTC (six languages),
-2026-12-09 14:23 UTC (over budget: split, never raise), 2026-12-09 16:22 UTC (saved videos), 2026-12-16 02:35 UTC
-(every HUD piece shows only when it matters) and 2026-12-16 02:45 UTC (touch first); `AGENTS.md`; `REVIEW.md`.
-Code read at `main` 875b8031: `packages/2d/src/features/{renderer,stage,text}/`,
-`packages/core/src/features/input/`, `packages/shell/src/features/{hud,hud-bar,hud-count,formats,fit,safe-box,
-touch-places,touch-arcs,touch-aside,touch-controls,hint-place,film,round,replay,navigate,play,play-overlays,
-signpost,access,start,make-host,banner-hints,controls-banner,controls-screen,remap,top-bar,words,api}/`,
-`packages/shell/messages/`, `packages/shell/tests/parts.ts`, `packages/tools/src/features/check/words.ts` and
+`docs/owner-rules.md` lines of 2026-12-02 02:58 UTC (patterns of three kinds), 2026-12-02 15:17 UTC (part 49:
+things a player can use), 2026-12-08 13:10 UTC (a mockup before new UI), 2026-12-08 13:12 UTC (no caption unless
+it is needed), 2026-12-09 05:04 UTC (six languages), 2026-12-09 14:23 UTC (over budget: split, never raise),
+2026-12-09 16:22 UTC (saved videos), 2026-12-16 02:35 UTC (every HUD piece shows only when it matters),
+2026-12-16 02:45 UTC (touch first), 2026-12-17 00:05 UTC (the strip stays in full screen) and 2026-12-19
+19:14 UTC (this spec's cards); `AGENTS.md`; `REVIEW.md`. Code read at `main` 875b8031:
+`packages/2d/src/features/{renderer,stage,text}/`, `packages/core/src/features/{input,content,haptics}/`,
+`packages/shell/src/features/{hud,hud-bar,hud-count,formats,fit,safe-box,touch-places,touch-arcs,touch-aside,
+touch-controls,hint-place,action-hints,film,round,replay,watch,navigate,play,play-overlays,feel,signpost,access,
+notices,start,make-host,banner-hints,controls-banner,controls-screen,remap,top-bar,page,press-to-start,root,
+words,api}/`, `packages/shell/messages/`, `packages/shell/tests/parts.ts`,
+`packages/tools/src/features/check/words.ts`, `packages/create-automata/template/` and
 `scripts/check-line-budgets.ts`. Examples read at #123: `examples/core/find-the-way/layout.ts`,
 `examples/core/shared/caption.ts`, `examples/core/shared/caption.css` and the five examples' `messages/`.
 
 **Goal:** a game asks where the screen is uncovered and draws there. A HUD chip shows the game's own words in
 the player's language. A stick that only goes left and right says so everywhere. A saved picture or video shows
-the words the player read. The five examples then delete every workaround.
+the screen as the replay showed it, or the game alone. A game says which way it is held and whether it needs
+the whole screen. The five examples then delete every workaround.
 
-**Architecture, in one paragraph.** Nothing here enters the state. All four features are the shell's: where its
-own parts sit, which language its chips speak, how it names a stick and what it copies into a file. Two players
-on different screens, in different languages, replay one recording to one hash. The uncovered rectangle reaches
-a game the way `view2D()` does, through the stage, for `draw` alone. The HUD translates a message name it reads
-from the state, so the state holds a name and never a sentence. The stick's axis is applied where the inputs
-are read, before they are recorded. The film shows each tick the way the loop shows a frame, then paints the
-shell's readable parts from the page onto the frame it already copies.
+**Architecture, in one paragraph.** Nothing here enters the state. All five features are the shell's: where its
+own parts sit, which language its chips speak, how it names a stick, what it copies into a file and how the
+device is held. Two players on different screens, in different languages, replay one recording to one hash. The
+uncovered rectangle reaches a game the way `view2D()` does, through the stage, for `draw` alone. The HUD
+translates a message name it reads from the state, so the state holds a name and never a sentence. The stick's
+axis is applied where the inputs are read, before they are recorded. The film shows each tick the way the loop
+shows a frame, on a clock that counts ticks, then paints the page's own parts onto the frame it copies. How the
+device is held stops and starts the loop from outside, as the pause menu does.
 
 **Tech stack:** no new dependency.
 
 ## Product decisions
 
-Each line is the recommended answer to a design question. **Assumed** means the owner has not yet answered.
+**Owner** means the owner's card of 2026-12-19 19:14 UTC. **Assumed** means a new question, answered here with
+the recommended answer until the owner keeps or overrules it.
 
 1. **The uncovered part of the screen is one rectangle, in the game's own pixels, named `uncoveredView2D()`.
-   Assumed.** It sits beside `view2D()` in `@automataframework/2d` and gives the biggest rectangle nothing of
-   the shell's stands on. The other shapes were a list of every covered box, or four insets. A list makes every
-   game write its own packing rule, which is the workaround this replaces. Insets cannot say "between the stick
-   and the buttons", which Find the way needs on a short phone. The name is not `clearView2D`: `clear2D()`
-   already means "paint the background", and two meanings of one word in one package would mislead.
-2. **A game reads it each frame in `draw`. There is no event. Assumed.** This is how `view2D()` and every draw
-   call already work. The other choice was a store or a callback. The shell keeps the rectangle true as the box,
-   the safe box, the input in use, the control sizes, a moved control, the HUD's chips and the language change.
-3. **A HUD text value is a message name with `"as": "words"`. Assumed.** The other choices were translated text
-   in the state, which changes a save with the language, or a new chip type for each use. Gaps in the message
-   are filled from paths into the state. A text chip may also show one of the shell's own pictures, and the set
-   gains a flag.
-4. **No words anchored to a thing in the world in this step. Assumed.** The baker's line becomes a chip in a HUD
-   slot. A line over a speaker's head is step 14b's (`talk.say`, the `line` feedback and the subtitles of row
-   14-access (d)), which has its own mockup. Building a second way here would leave two.
-5. **A stick names one axis in the controls file: `"axis": "horizontal"` or `"vertical"`. Assumed.** The other
-   choices were a flag on the game's code, or hiding words by overriding a message, as the examples do today.
-   The axis changes the inputs read, the Controls screen, the keys strip, the touch legend and the on-screen
-   stick. An axis stick lists two keys.
-6. **A saved picture or video shows what the player reads, and never what the player presses. Assumed.** In:
-   the game's picture, the HUD's chips, bars and counts, and a signpost's words. Never: the on-screen controls,
-   the action buttons and markers, Pause or the cross, the replay bar, the save buttons, menus, questions,
-   notices, sound captions, the frame counter and the debug window. Effects (the level fade, shake, the red
-   edge, the death moment) are not added in this step. The other choices were the HUD's words alone, or the
-   whole screen as seen.
-7. **A saved file uses the language, text size, contrast and palette chosen when it is saved. Assumed.** A
-   recording holds no settings, so there is nothing else to use. The other choice was to record them, which
-   would put a player's settings in a file that is shared.
-8. **No switch for a clean video. Assumed.** One rule for every game is simpler, and the owner can ask for a
-   switch later. The cost is stated plainly: a game cannot keep its HUD in play and leave it out of its videos.
-   The only way to a video without the HUD is a game with no HUD at all.
-9. **A pixel-art game's saved file is its canvas grown by a whole number. Assumed. New in revision 2.** A
-   pixel-art game draws at its own size (320 by 180, say) and the page grows it by whole steps. A chip that is
-   16 px on a screen showing the game at 4 times would be painted 4 px tall in a file of the canvas's own size,
-   which nobody can read. The choices:
-   - **(a) Grow the frame, recommended.** Every saved picture and video of a pixel-art game is the canvas grown
-     by the whole number it is shown at, with sharp pixels, the longer side at most 1920. The chips are then the
-     size they were on the screen. This changes the 2026-12-09 16:22 UTC rule ("at the canvas's pixel size") for
-     pixel-art games: a 320 by 180 game shown at 4 times saves 1280 by 720. It is decided for the game, never
-     frame by frame, so a file never changes size with what its HUD shows.
-   - **(b) A least painted size.** The file keeps the canvas's size and chips are painted no smaller than a size
-     that can be read. The chips then cover far more of the picture than they did on the screen, and their
-     places are no longer the page's.
-   - **(c) Leave the HUD out of a pixel-art game's files.** The owner's rule stands as written, and decision 6
-     has an exception.
-
-   A game that is not pixel art keeps its canvas's size, as today.
+   Owner.** It sits beside `view2D()` in `@automataframework/2d` and gives the biggest rectangle nothing of the
+   shell's stands on. The name is not `clearView2D`: `clear2D()` already means "paint the background".
+2. **A game reads it each frame in `draw`. There is no event. Owner.** This is how `view2D()` and every draw
+   call already work.
+3. **A HUD text value is a message name with `"as": "words"`. Owner.** Gaps in the message are filled from
+   paths into the state. A text chip may also show one of the shell's own pictures, and the set gains a flag.
+   There are no plural forms.
+4. **No words anchored to a thing in the world in this step. Owner.** The baker's line becomes a chip in a HUD
+   slot. A line over a speaker's head is step 14b's.
+5. **A stick names one axis in the controls file: `"axis": "horizontal"` or `"vertical"`. Owner.** An axis
+   stick lists two keys.
+6. **A saved picture or video shows the whole screen as seen. Owner. Changed from revision 2**, which kept only
+   what a player reads. The file is the game's box as the replay shows it: the picture, its edges, the HUD,
+   signs, captions, the level fade, the flash, the red edge, the shake and whatever else stands there.
+7. **A saved file uses the language, text size, contrast and palette chosen when it is saved. Owner.**
+8. **Each save has a switch with two choices: Whole screen, or Game only. Owner. Changed from revision 2**,
+   which had no switch. Game only is the bare canvas, as every file is today.
+9. **A pixel-art game's saved file is its canvas grown by a whole number, the longer side at most 1920.
+   Owner.** `grown` is the canvas's CSS width over `canvas.width`, rounded, at least 1, lowered until the longer
+   side fits. It is fixed once when a save starts. A picture grows by the same number as a video. This changes
+   the 2026-12-09 16:22 UTC rule ("at the canvas's pixel size") for pixel-art games only.
+10. **The top row of the HUD counts as one band the full width of the screen. Owner.** A chip that comes or
+    goes on the first row never moves the rectangle. A second row moves it once.
+11. **On touch the action buttons show at most two actions and "…". Owner.** This changes part 49 as step 10a
+    built it ("as many as fit"). It supersedes that for touch. Keys and gamepads keep their row and Next.
+12. **A game names the ways it may be held and whether it needs full screen. Owner. New.** `orientations` is
+    `landscape`, `portrait` or `both` (both when left out). `fullscreen` is `required` or `optional` (optional
+    when left out). Held the wrong way on a touch device, the browser's own lock is used where it is allowed,
+    and otherwise play stops under a "Turn your device" screen until it is turned. Required full screen is asked
+    for with "Tap to play in full screen", and leaving it stops play under "Back to full screen". Where full
+    screen is not possible (Safari on iPhone), play goes on with a one-time "Add to Home Screen" tip. The ways
+    to hold apply on touch devices only. Full screen applies on every device.
+13. **A file holds what the replay shows, so no on-screen control and no menu. Assumed. New question.** Every
+    file is made from a replay. A replay draws no on-screen controls and no action buttons, and a recording
+    holds no menu, since no tick passes in one. The choices:
+    - **(a) The file is what the replay shows, recommended.** Controls and menus are in a file the day the
+      replay shows them.
+    - **(b) The replay learns to draw the on-screen controls,** lit by the recorded presses, so files hold them
+      too. This is new UI in the replay with its own mockup, and a row of its own.
+14. **The replay's own parts are never in a file. Assumed. New question.** They are the cross, the two save
+    buttons, the new switch, the replay bar, and the saving bar with Stop. The choices:
+    - **(a) Out of every file, recommended.** A video cannot show the replay bar: while it is made the screen
+      shows the saving bar in its place. A picture would show the button that took it. So the file's frame is
+      the game's box above the bar's row.
+    - **(b) In pictures only,** as a plain screenshot. A picture and a video of one moment then differ.
+    - **(c) In both.** The saving bar must then float over the replay bar, which changes an approved screen.
+15. **What belongs to the moment and not to the round is in a picture and never in a video. Assumed. New
+    question.** These are a notice, a pop-up, a question over the replay, the save disc, the frame counter and
+    the debug window. A picture is the screen at one moment, so it shows them as they are. In a video the
+    choices:
+    - **(a) Out, recommended.** How long a notice is up counts in seconds of the player's day, not in ticks.
+      The same replay saved twice would give two different videos, and a slow encoder would hold a notice for
+      half the film.
+    - **(b) In for as long as they are up.** Simple to say, and no two saves match.
+16. **The "Turn your device" screen has no way round it. Assumed. New question.** The owner's card reads
+    "resuming when turned". The choices:
+    - **(a) No way round, as the card reads.** This spec is written so.
+    - **(b) A small "My device can't turn" button, recommended.** A phone or tablet fixed to a wheelchair mount
+      cannot be turned, and today's softer card has "Play upright anyway". The game then plays as it fits. It is
+      one button on mockup 7, which draws both for the owner to pick.
 
 Folded in, since it is the same words: the top bar shows the game's name in the player's language. Left out,
 with a row proposed: words drawn on the canvas (row 14-canvas-words, see [Boundaries](#boundaries)).
@@ -99,13 +118,15 @@ with a row proposed: words drawn on the canvas (row 14-canvas-words, see [Bounda
 
 | Pattern | Kind | Where |
 |---|---|---|
-| Ports and adapters | architecture | the stage is the one door between the shell's boxes and a game's pixels: `fit` for the view, `uncovered` for the uncovered rectangle |
-| Observer | design | the shell hears its own boxes change (`ResizeObserver`, the touch stores, the safe box) and hands the stage a new rectangle |
-| Dirty Flag | game | the rectangle is worked out again only when a box it reads has changed; a filmed tick waits for the page only when a marked part changed |
-| Type Object | game | a text chip's `as`, `gaps`, `choices` and `icon` in the `hud` file; a stick's `axis` in the `controls` file |
+| Ports and adapters | architecture | the stage is the one door between the shell's boxes and a game's pixels: `fit` for the view, `uncovered` for the uncovered rectangle; the page's one door to full screen |
+| Observer | design | the shell hears its own boxes change (`ResizeObserver`, the touch stores, the safe box), the device turn and full screen end |
+| Dirty Flag | game | the rectangle is worked out again only when a measured box changed; a filmed tick waits for the page only when the page changed |
+| Type Object | game | a text chip's `as`, `gaps`, `choices` and `icon`; a stick's `axis`; a game's `orientations` and `fullscreen` |
 | Update Method | game | `shown-frame`: the one thing that happens for each shown tick, called by the loop and by the film |
-| Visitor | design | the film's painter walks the marked parts of the page and paints each box, shape and line of words |
-| Layered | architecture | `uncovered-view` under `fit`, `hud-words` under `hud`, `film-layer` and `shown-frame` under `film`; core's `input` owns the axis |
+| Strategy | design | the shell's clock: the display's time in play, the tick's time while a file is made |
+| Visitor | design | the film's painter walks the page's parts and paints each box, shape, picture and line of words |
+| State | design | how the device stands: fine, to be turned, full screen to be asked, full screen left |
+| Layered | architecture | `uncovered-view` under `fit`, `hud-words` under `hud`, `film-layer` and `shown-frame` under `film`, `turn` and `full-gate` over `page`; core's `input` owns the axis |
 | Data-driven content kinds | architecture | every addition is a field of a file a game already has, and `automata check` reads each |
 
 ## Design
@@ -127,62 +148,86 @@ It is exported from `@automataframework/2d`. `View` is the type `view2D()` alrea
 bare loop of `features/run/`), and before the first layout, it equals `view2D()`. It throws in Node as every
 draw call does, which keeps it out of `update`: each example's Node replay test would fail.
 
-**What counts as covering.** Each line says whether a thing counts, and at which box, so nothing is left to
-the reader.
+**Where it is looked for.** Inside the safe box and inside the canvas as the page shows it, whichever is
+smaller each way. A pixel-art game with bars beside it is searched inside its picture. A replay is searched
+above its bar. This is the search area below.
+
+**What counts as covering.** Each line says whether a thing counts, and at which box.
 
 | Thing | Counts | At |
 |---|---|---|
-| A HUD chip that stands: `icon`, `count`, a bar that is not temporary, `text` | yes | its box as drawn |
-| A `words` chip with a value | yes | its box as drawn |
+| The top row of the HUD: Pause (in a replay the cross, the two save buttons and the switch) and every standing chip in a top slot | yes | one band, the search area's full width, from its top to the lowest of their bottom edges |
+| A standing chip in any other slot: `icon`, `count`, a bar that is not temporary, `text`, a `words` chip with a value | yes | its box as drawn |
 | A `words` chip with an empty value | no | it has no box |
 | A temporary bar | never | see below |
-| Pause, and in a replay the cross and the two save buttons beside it | yes | each as drawn |
 | An on-screen control that shows | yes | its resting place and drawn size: the size level, a place or size from the touch editor, and the smaller layout `shown` falls back to |
 | A floating stick, or a control a signpost pushed up | yes | its home |
 | An on-screen control that does not show (keys or a gamepad in use, a laptop with a touch screen) | no | |
-| The action buttons, on touch, when the controls file has a `use` action | always | the reserve below, whether or not a thing is in reach |
+| The action buttons, on touch, when the controls file has a `use` action | always | their row, see section 2, whether or not a thing is in reach |
 | The action buttons with keys or a gamepad | never | a 40 px row in the corner that shows only in reach |
-| A menu, a question, a notice, a signpost, the replay bar (it sits under the picture) | never | |
+| A menu, a question, a notice, a signpost, the save disc, the replay bar (it sits under the picture) | never | |
 
-**A temporary bar never counts, and never moves the rectangle.** It comes for 2 s and goes. While one shows,
-the rectangle is not worked out again for a change the HUD alone made (the bar came, went, or pushed a
-neighbour). A change of the box, the safe box or the controls still works it out, from every box but the bar's.
+**The band.** While nothing in a top slot stands lower than Pause, the band ends at Pause's bottom edge. A chip
+that comes, goes, fills or empties on that row does not move it. When a chip stands lower, on a second row or
+as a taller chip, the band ends at that chip's bottom edge, and the rectangle moves once.
 
-**A `words` chip that fills or empties** counts from the frame it is drawn. Pause's bottom edge (68 px) is
-below one row of chips, so a chip that joins a row does not move the rectangle. One that starts a second row
-does, once. A game that wants no move keeps the item's value from being empty.
+**A temporary bar never counts.** It comes for 2 s and goes. While one shows, the HUD's boxes are not measured
+again, so a neighbour it pushed aside does not move the rectangle. When it hides they are measured once.
 
-**The reserve for the action buttons, on touch.** It is what `barPlace` in `hint-place` answers for the least
-the bar ever takes: `{ touch: true, widths: [touchWidth, touchWidth], lit: 0, more: touchWidth, next: 0 }` with
-the box, the standing controls and the other boxes above. That is two 88 by 48 px boxes: a row slid left of the
-right-hand controls when the box is sideways, and a column above them when it is upright. When `barPlace` finds
-no room and answers the corner over the controls, the reserve adds nothing: the controls already count.
-
-**The rule.** `uncoveredBox` is a pure function in the new shell part `uncovered-view`. It takes the safe box
-and the boxes that count, in the safe box's pixels.
+**The rule.** `uncoveredBox` is a pure function in the new shell part `uncovered-view`. It takes the search
+area and the boxes that count, in the safe box's pixels, each edge rounded outward to a whole pixel.
 
 1. Each box is grown by 8 px (`gridPx`) on every side.
-2. The answer is the rectangle of the largest area inside the safe box that overlaps none of them. Its edges
-   lie on the safe box's edges or on a grown box's edge, so every candidate is tried: there are few boxes, and
-   the answer is worked out only when one changes.
-3. Of equal areas the one whose middle is nearer the safe box's middle wins, then the higher, then the one
-   further left.
-4. An answer under 44 px either way is not used. The safe box is, since no rectangle is then worth drawing in.
+2. The answer is the rectangle of the largest area inside the search area that overlaps none of them. For each
+   pair of a top and a bottom edge (the search area's and every grown box's), it takes the widest free run
+   between the boxes that cross that strip. With twenty boxes that is a few thousand steps.
+3. Ties are settled in a fixed order, so the same boxes always give the same answer: the larger area; then the
+   one whose middle is nearer the search area's middle, compared as whole numbers (twice each middle, squared
+   distance); then the higher; then the one further left; then the wider.
+4. An answer under 44 px either way is not used. The search area is, since no rectangle is then worth drawing
+   in. With no box that counts, the answer is the search area.
 5. The stage turns the answer into the game's pixels with its own scale and origin, rounds each edge inward to
    a whole pixel and clips it to the view.
 
 On a 640 by 212 box this gives the room between the stick and the buttons. On a 360 by 640 box it gives the
-room above the controls and their reserve. With no control it gives everything under the HUD's top row, or
-everything beside Pause when that is bigger. No case is written out.
+room under the band and above the controls and the action buttons' row. No case is written out.
+
+**When it is worked out.** Only when a measured box changed: the game's box, the safe box, the canvas as shown,
+the touch controls' `drawn` and `shown` stores, and the HUD's standing chips. The HUD is measured in the pass
+`spaceSlots` already makes on its `ResizeObserver`, which gains a call out when it has placed the slots. No
+`MutationObserver` is added. The measured boxes are compared with the last ones, and equal boxes do no work.
 
 **How it reaches a game.** `openStage2D` gains `uncovered(box?: Rectangle)`, a box in the game box's pixels as
 `fit`'s `keep` is. The stage keeps it, converts it again after every `fit`, and tells the renderer, which holds
 it beside `view`. `fitStage` in the shell's `fit` part already holds the box, the safe box, the stage and the
-touch controls' `drawn` and `shown` stores. It calls `uncovered-view` on the same changes, and on a
-`ResizeObserver` and a `MutationObserver` over the HUD's chips, as `spaceSlots` and `hint-place` already measure
-them. The test API's `view()` gains `uncovered`, in the game's pixels, for the journeys.
+touch controls' stores, and calls `uncovered-view`. The test API's `view()` gains `uncovered`, in the game's
+pixels, for the journeys.
 
-### 2. A HUD chip in the player's language
+### 2. The action buttons on touch: two and "…"
+
+Decision 11. Today the bar shows as many actions as fit, and each button is as wide as its words, so the room
+it takes changes with the thing in reach and with the language. The uncovered rectangle cannot keep clear of a
+bar whose size is not known until a thing is near.
+
+- **At most two actions show, and "…".** The two are the pair the lit action is in: the first and second, the
+  third and fourth, and so on, in the thing's own order. "…" lights the first action of the next pair and goes
+  round to the first, as today. It shows only when the thing has more actions than the bar shows.
+- **A touch button is 88 to 120 px wide and 48 px tall.** Longer words wrap onto two lines, and past that end
+  in "…". Its full words stay its name for a screen reader.
+- **The row is found once and does not move.** `barPlace` is asked for the fullest bar, two buttons of 120 px
+  and "…" of 88 px: a row slid left of the right-hand controls when the box is sideways, and a column above
+  them when it is upright. Where that has no room it is asked for one button and "…", and the bar then shows
+  one action at a time. Where even that has no room it keeps its corner over the controls, as today. The buttons
+  that show stand in that row from the thumb's end, so a button never changes place as the thing in reach
+  changes.
+- **That row is what counts for the uncovered rectangle,** as two or three boxes, whether or not a thing is in
+  reach. Where the bar keeps the corner over the controls it adds nothing: the controls already count.
+- **Keys and gamepads are unchanged:** the row 12 px in from the corner, every action that fits, and Next.
+
+`barPlace` gains the cap and the fixed row. A new function beside it, `barRoom`, answers the row for the
+uncovered rectangle from the same ask.
+
+### 3. A HUD chip in the player's language
 
 In `formats.ts`. Every addition is optional, so every game's files stay valid.
 
@@ -215,9 +260,9 @@ In `formats.ts`. Every addition is optional, so every game's files stay valid.
 - `icon`, on any `text` item: one of the shell's pictures. The pictures of a `count` (`heart`, `star`,
   `circle`) gain `flag`.
 
-A message with plural forms is not part of this step. `automata check` reads a message that is not plain text
-as missing (`packages/tools/src/features/check/words.ts`), and no message in the shell or the examples has
-forms today. A game writes "Loaves to bring: {count}", which reads rightly for every number.
+A message with plural forms is not part of this step (decision 3). `automata check` reads a message that is
+not plain text as missing (`packages/tools/src/features/check/words.ts`), and no message in the shell or the
+examples has forms today. A game writes "Loaves to bring: {count}", which reads rightly for every number.
 
 **Behaviour**, in the new part `hud-words`.
 
@@ -241,7 +286,7 @@ shell's, and falls back to the name in `automata.json` (`plain`). So the title c
 the comment on `TopBarParts.word`, which says "a shell word", is corrected. A game with no `gameName` message
 keeps the name in `automata.json`, as today.
 
-### 3. A stick with one axis
+### 4. A stick with one axis
 
 In core's `controls` kind:
 
@@ -280,8 +325,7 @@ In the shell:
   (`arrowsHorizontal`, `arrowsVertical`). A game's own `stickKeys` message still wins for a stick with no axis,
   so nothing breaks before an example moves.
 - **A stick's row stays words, not a button.** Today the row is a `span`: a stick's keys change only when
-  another action's button takes one of them (a swap), and through Reset. That does not change here. Rebinding
-  a stick's keys from its own row would be new UI with a mockup, and is not asked for.
+  another action's button takes one of them (a swap), and through Reset. That does not change here.
 - **Touch legend.** The stick's face on the strip is a two-headed arrow along the axis in place of the ring.
 - **On-screen stick.** Its place, size and ring are unchanged, so every drawn layout and the touch editor stay
   as they are. Its knob moves along the axis only. The push is how far the thumb is along the axis, whatever its
@@ -289,36 +333,50 @@ In the shell:
   does the same.
 - **Gamepad.** The stick's picture is unchanged.
 
-Four new shell message keys in `en`, `es`, `ja`, `ko`, `pt` and `zh`. The English is fixed here.
+### 5. What a saved picture or video shows
 
-| Key | English |
-|---|---|
-| `stickKeysHorizontal` | Left {left}, right {right} |
-| `stickKeysVertical` | Up {up}, down {down} |
-| `arrowsHorizontal` | Left and right arrows |
-| `arrowsVertical` | Up and down arrows |
+**The switch (decision 8).** Each save is Whole screen or Game only. The recommended place is a two-part switch
+beside the two save buttons in the replay, set to Whole screen at first and kept on the device as a shell
+setting, never in a recording or a save. Mockup 5 draws that and the other way (asked after the camera is
+pressed) for the owner to pick. Its words are in the table in section 7.
 
-### 4. What a saved picture or video shows
+**Game only** is today's file: the stage's canvas alone, with no step of what follows but decision 9's growth.
 
-Decision 6 lists what is in and what never is. The rule a later part follows: **a part a player reads marks
-itself with `data-film`; a part a player presses, or one that is about the shell, never does.** In this step the
-HUD's chips, bars and counts and the signpost's card carry the mark. Step 14a's goal chip and step 14b's
-subtitles add theirs in their own units.
+**Whole screen (decision 6)** is the game's box as the replay shows it.
+
+- **The frame** is the room the replay fits the picture into: the game's box above the bar's row (decision
+  14). It holds the picture, the edges beside a picture that does not fill the box, and every part of the shell
+  that stands there. A chip that stands over an edge and not over the picture is in the file.
+- **In, on the round's own time:** the HUD's chips, counts and bars, a temporary bar, a signpost, a sound
+  caption, the level fade, the flash and the red edge, the darkening at a death, and the shake.
+- **In a picture, never in a video (decision 15):** a notice, a pop-up, a question over the replay, the save
+  disc (which shows while the game itself is saved, and never in a replay), the frame counter and the debug
+  window.
+- **Never (decision 14):** the cross, the save buttons, the switch, the replay bar, the saving bar and Stop.
+- **Not on the screen in a replay, so not in a file (decision 13):** the on-screen controls, the action
+  buttons and markers, and every menu.
+
+A part that is never in a file carries `data-film="out"`. A part of the moment carries `data-film="still"`.
+Every other part of the shell in the frame is painted. A later part is in a file without doing anything.
+
+**Two names that must not be mixed.** `host.saving` is the game's own save and its disc. The film's store is
+`host.film.saving`, which the shell reads as `filming`. This spec says `filming` for the second, everywhere.
 
 **Why the film cannot just step and paint.** Read at 875b8031:
 
-- `film.ts` calls `port.drain(false)`, which throws the tick's feedback away, so a signpost never hears its
-  `sign` line.
+- `film.ts` calls `port.drain(false)`, which throws the tick's feedback away, so a signpost, a fade and a
+  shake never hear their lines.
 - The HUD's values are set by the navigator's `refreshHud`, which the loop's `drawn` hook calls. The film calls
   `stage.draw` itself and never runs that hook, so the HUD holds an old tick.
 - `drawnTick`, which ends a sign when its ticks are over, is set only in `start`'s `drawn` hook.
 - `spaceSlots` and `shape` place and draw chips from a `ResizeObserver`, which runs after the page is laid out,
   so a chip that changed size is in its old place until the next frame.
-- A temporary bar hides on a 2 s `setTimeout` and fades with a Svelte transition, so how many frames it is in
-  would depend on how fast the encoder runs.
+- A temporary bar hides on a 2 s `setTimeout` and fades with a Svelte transition. A caption goes after 4 s on a
+  `setTimeout`. The shake and the flash run on `performance.now()`. How many frames each is in would depend on
+  how fast the encoder runs.
 
-**The shown frame.** A new part, `shown-frame`, owns what happens for each tick that is shown, and both callers
-use it.
+**The shown frame and its clock.** A new part, `shown-frame`, owns what happens for each tick that is shown,
+and the clock the round's parts read.
 
 ```ts
 export function createShownFrame(parts: {
@@ -326,71 +384,232 @@ export function createShownFrame(parts: {
   tick(): number
   refreshHud(): void
   emit(lines: Feedback[]): void
+  captions(cues: Cue[]): void
 }): {
   /** The tick the page shows now. It moves out of `start`. */
   drawnTick: ReadableAtom<number>
+  /** The round's clock in ms: the display's in play, and 1000 / 60 for each tick while a file is made. */
+  clock: { now(): number; wait(ms: number, fire: () => void): () => void }
   /** The loop's frame: sets `drawnTick`. The loop refreshes the HUD and takes the sounds as it does today. */
   drawn(): void
   /**
    * A filmed tick, after `port.drain(true)` put the tick's lines back. Takes them, with the sounds, cues, buzzes
-   * and pop-ups put back beside them, so that none plays or shows. Hands on only the lines a marked part draws
-   * (`sign` in this step), sets `drawnTick` and refreshes the HUD. True when a marked part's values changed.
+   * and pop-ups put back beside them, so that none sounds. Hands the lines to the parts that draw them and the
+   * cues to the captions, as words alone. Sets `drawnTick`, fires the clock's waits that are due and refreshes
+   * the HUD.
    */
-  film(): boolean
+  film(): void
 }
 ```
 
 `round` and `replay` are not changed: `drain(true)` already puts the lines back and gives the sounds, which the
-film keeps for its mix as it does now. Rumble and screens are already left out by `drain`.
+film keeps for its mix as it does now. Rumble and a shop's or a crafting screen's opening are already left out
+by `drain`.
 
-**One frame, one tick.** For each tick of a video, and once for a picture:
+**While `filming`, the round's parts run on ticks.** Each reads `clock` in place of the page's timers.
+
+| Part | Today | While `filming` |
+|---|---|---|
+| The HUD's values | the loop's `drawn` hook | `film()` refreshes them |
+| A temporary bar (`hud-bar`) | hides after 2 s, fades | shows on a change, hides 120 ticks after the last, stays while red; no transition at all, so it leaves the page in the same task |
+| A caption (`access`) | a cue is taken on a display frame, shown 4 s | handed by `film()`, shown 240 ticks, as words alone |
+| The shake and the flash (`feel`) | `performance.now()`, a display frame loop | `clock.now()`, worked out when `drawnTick` changes |
+| A sign, the level fade, the death | ticks | unchanged |
+
+A temporary bar is made anew when `filming` starts and when it ends, hidden and with no value before it. So
+the seek to the first tick is not read as a change, and the replay gets its bars back as they were shown.
+
+The root carries the class `filming`, which turns off every CSS transition and animation in the frame.
+
+**One frame, one tick, for a video.**
 
 1. `port.step()`, then `port.drain(true)`, then `shown.film()`.
-2. Svelte's `flushSync()`, so the HUD and the sign hold this tick's values.
-3. If `film()` answered true, wait until the page has laid them out: one animation frame and the task after
-   it, since the `ResizeObserver`s run after the frame's own callbacks. A tick where nothing marked changed
-   keeps today's short wait.
+2. Svelte's `flushSync()`, so every part holds this tick's values.
+3. If the page changed, wait until it has laid the change out: one animation frame and the task after it,
+   since the `ResizeObserver`s run after the frame's own callbacks. "Changed" is read from a `MutationObserver`
+   over the frame's parts with `takeRecords()`, so a part that came or went counts as well as a changed value.
+   A change inside a part marked `out` or `still` does not count. A tick where nothing changed keeps today's
+   short wait.
 4. In one task, as WebKit needs: draw the stage, copy it, and paint the layer.
 
-**While a file is being saved**, `host.film.saving` is set, and:
+**While the page is hidden, saving waits.** A hidden page is given no animation frame and no
+`ResizeObserver`. The film makes no frame until the page is seen again, and the saving bar stands still. No
+tick is skipped or made twice.
 
-- A temporary bar is driven by ticks: it shows on a change, hides 120 ticks after the last one, and stays while
-  red, read from `drawnTick`. Its fade is 0. In play it keeps its 2 s clock, as approved.
-- The shell says nothing: `access.say` returns at once, and the HUD and the play overlays are
-  `aria-hidden`, so no `role="status"` line in them (a bar's, a sign's, a `words` chip's) is read out 60 times
-  a second. The saving bar and its Stop button are outside both and are read as today.
-- The fonts are loaded before the first frame (`document.fonts.ready`).
+**A picture never steps.** `savePicture` does not seek, step or drain. It calls `flushSync()`, draws the stage,
+copies it and paints the layer, in one task, at the viewer's tick. The parts of the moment are painted as they
+are. The replay is where it was, playing or paused.
 
-**The painter.** The new part `film-layer` has one function, `paintLayer(pen, canvas, grown)`. `canvas` is the
-stage's canvas and `grown` is decision 9's whole number, 1 for a game that is not pixel art. One CSS pixel of
-the page is `grown × canvas.width / (the canvas's CSS width)` pixels of the file, the same both ways, and a
-part's place in the file is its place on the page less the canvas's, times that. For each marked part, in the
-page's order, it paints:
+**While `filming` the shell says nothing.** `access.say` returns at once, no tone plays, and the HUD and the
+play overlays are `aria-hidden`, so no `role="status"` line in them is read out 60 times a second. The saving
+bar and its Stop button are outside both and are read as today. The fonts are loaded before the first frame
+(`document.fonts.ready`).
 
-- its box in its own background colour, with its corner shape (the path `shape` already draws) and its outline;
-- each inline picture's path, with its fill and stroke;
+**The painter.** The new part `film-layer` has one function, `paintLayer(pen, frame, density, video)`. `frame`
+is the frame's box on the page. `density` is how many pixels of the file one CSS pixel is:
+`grown × canvas.width / (the canvas's CSS width)`, the same both ways, where `grown` is decision 9's number and
+1 for a game that is not pixel art. A part's place in the file is its place on the page less the frame's, times
+`density`. The painter walks the shell's parts in the frame in the order the page stacks them, and for each
+part that shows it paints:
+
+- its box in its own background colour, with its corner shape (the path `shape` already draws), its border and
+  its outline;
+- each inline picture's shapes (`path`, `rect`, `circle`, `line`) with their fill and stroke;
 - each line of its words, in its own font, colour and size, where the page wrapped it;
-- at its own opacity.
+- at its own opacity and its own `translate`, clipped where the page clips it.
 
-Nothing else is painted: no shadow, no filter and no image. Layout has one owner, the page. A chip is in the
-file where it was on the screen, at the same size against the picture, in the same language. A marked part
-outside the canvas's box is clipped to it.
+A part whose look is more than that gives the painter its own painting with `use:filmed`. In this step that is
+the flash, the red edge and the darkening, which the page draws with an inset glow and a gradient. The canvas
+is copied where the page shows it, so the shake moves it in the file as on the screen. The edges beside the
+picture are painted in the game's background colour: the page's blurred copy of the picture is not.
 
-**Pixel art (decision 9).** For a game whose look is pixel art, the film's plain canvas is the stage's canvas
-times `grown`: the whole number of screen pixels the page shows for each of the game's, at least 1, lowered
-until the longer side is 1920 or less. The copy is drawn with smoothing off. `check()` asks the encoder for that
-size, and the bit rate follows it. Every other game keeps `grown` at 1 and its file's size as today.
+Not painted: a drop shadow, a blur, a focus ring and the pointer. `video` leaves out the parts marked `still`.
+Layout has one owner, the page. A part is in the file where it was on the screen, at the same size against the
+picture, in the same language.
+
+Two other ways were weighed and not taken. The browser's own picture of the page (an SVG image holding the
+page) needs every font written into every frame's image, is decoded on a later task for each frame, and has
+made a canvas unreadable in WebKit. The screen-capture permission records in the player's own time, asks the
+player each time, and takes whatever else is on the screen.
+
+**Sizes.**
+
+- Game only, not pixel art: the canvas's pixel size, as today.
+- Whole screen, not pixel art: the frame at the canvas's own density, so where the canvas fills the frame the
+  file is the size it is today. If the encoder refuses that size, the density is halved until it takes it.
+- Pixel art, both choices (decision 9): `grown` is the canvas's CSS width over `canvas.width`, rounded, at
+  least 1, and lowered by one at a time until the longer side of the file is 1920 or less. It is worked out
+  once when a save starts. A picture uses the number a video would. The copy is drawn with smoothing off. A
+  video's width and height are then made even, as `even()` does today.
+- The frame's size is fixed when a save starts. If the game's box changes size while a video is made, the save
+  stops as Stop does, and nothing is saved.
 
 The video's frame rate and sound are unchanged. A save's small picture on the saves list is unchanged.
 
+### 6. The ways a game is held, and full screen it requires
+
+Decision 12. Both are set in `automata.json`, beside `size` and `grows`, since they are what the game is and
+not how one page shows it.
+
+```json
+{ "size": [640, 360], "grows": "wider", "orientations": "landscape", "fullscreen": "required" }
+```
+
+- `orientations`: `"landscape"`, `"portrait"` or `"both"`. Left out, it is `both`.
+- `fullscreen`: `"required"` or `"optional"`. Left out, it is `optional`.
+
+Both are in core's `manifestSchema`, so a wrong value is refused when the game loads and `automata check` names
+it with its file, line and fix. A game that sets neither plays exactly as today.
+
+**Which way is the device held.** A pure rule, `turnOf`, in the new shell part `turn`. It answers "turn it" when
+all of these hold, and "fine" otherwise:
+
+- the game names `landscape` or `portrait`;
+- the device is a touch device (its main pointer is coarse, the test `needsTurning` already uses);
+- the game has the screen: its page is not in a frame, or it is in full screen;
+- the screen is held the other way (`screen.orientation.type` where the browser has it, else the window's
+  shape);
+- the browser's lock is not holding it.
+
+**The lock.** Whenever the game goes into full screen on a touch device, by the gate below, the top bar's
+button or the shell's own, it asks `screen.orientation.lock` for the game's way. Where the browser grants it
+(Chrome on Android in full screen, and a game opened from the Home Screen), the page turns itself and no screen
+is shown. Leaving full screen unlocks. Where it is refused the rule above decides.
+
+**The "Turn your device" screen.** A full card over everything of the game: play, a menu, the touch editor and
+a replay alike. It shows a phone turning to the game's way, and under Less motion a still phone in that way
+with an arrow. Its words are "Turn your device sideways" or "Turn your device upright".
+
+- **Play stops under it** with a pause holder, as the debug window stops it, and no pause menu is put under
+  it. When the device is turned the card goes, and play goes on through the resume count where the flow has
+  one. A replay that was playing pauses and plays again. A menu is where it was.
+- **It is read aloud once** when it shows, as an `alertdialog` named by its words, and the focus goes back
+  where it was when it goes.
+- It is drawn inside the safe box. When the device turns, the safe box and the picture are fitted again by
+  the watchers that already do so.
+- **A game that names its way never shows today's softer card** ("Turn your screen sideways", with "Play
+  upright anyway"). A game that does not name one keeps that card, and `turnSideways` in its page file, as
+  they are.
+- It has no button (decision 16).
+
+**Required full screen.** In the new shell part `full-gate`.
+
+- **The gate.** Before the first screen, the game's first frame waits, dimmed, under one button: "Tap to play
+  in full screen", or "Click to play in full screen" with a mouse. The press is the press the browser needs. It
+  goes into full screen through the page's one door (`createFullscreen` on `fullscreenPart(root, strip)`), so a
+  controls strip placed outside the game stays in view, by the 2026-12-17 00:05 UTC rule. Enter and Space
+  press it.
+- **With "Click to try" on, there is one press, not two:** the card reads the gate's words and its press does
+  both.
+- **A press the browser does not count** (a gamepad's button), or a page that may not go full screen, is not a
+  wall: the request is refused, play goes on, and the gate is not shown again that visit.
+- **Leaving full screen** by Escape, the system's gesture or the top bar's button stops play with the same
+  pause holder and shows "This game plays in full screen" with one button, "Back to full screen". Its press
+  goes back in, and play goes on through the resume count. Over a menu, the menu is where it was.
+- **Where full screen is not possible** (`fullscreenEnabled` is false: Safari on iPhone, or a frame without
+  leave), there is no gate and play goes on. In Safari on an iPhone or iPad, on a page that is not in a frame
+  and was not opened from the Home Screen, a tip shows once on the device: "Tap Share, then Add to Home
+  Screen", with OK. It comes last of the cards before the first screen.
+- **From the Home Screen** a game is already full screen and locked. The starter's `index.html` gains the two
+  tags that say so and a `manifest.webmanifest` with `"display": "fullscreen"` and the game's `orientation`.
+  `automata check` names a game with `"fullscreen": "required"` or a named way whose page has neither, with
+  the file and the lines to add.
+- **The top bar's Full screen button** is unchanged and reads "Leave full screen" while in it. Pressing it
+  leaves, and the card above shows.
+
+**The order before the first screen**, one at a time and each only when needed, so none can show in play:
+"Click to try" or the gate (one press); the turn screen; the language; the flashing-lights warning; "may run
+slowly"; the Home Screen tip.
+
+**Where it meets the rest.**
+
+- **In a frame**, as on the Site: the gate shows inside the frame and its press takes the frame into full
+  screen, which the frame's page must allow. The ways to hold apply only once it is there, since a frame's
+  shape is the page's choice and not the device's.
+- **Online** a round cannot stop for one player. Under either card it goes on, and that player sends no
+  presses and is marked away, as under their own pause menu. The gate and the first turn screen come before a
+  room is joined.
+- **In a replay** the viewer pauses under either card. While a video is made, turning the device changes the
+  box, so the save stops (section 5) and the card then shows. Neither card is ever in a file.
+- **The touch editor** and every menu sit under the turn screen, so a control is never placed for the wrong
+  shape.
+- **While a game is being made** (`automata dev`), the gate is not shown and the console says once that it
+  would be. The ways to hold still apply on a touch device.
+- **The test API** gains `device()`: whether the turn screen shows, and whether the gate or the back card
+  does.
+
+### 7. New words
+
+In `en`, `es`, `ja`, `ko`, `pt` and `zh`. The English is fixed here. OK is the shell's own word.
+
+| Key | English |
+|---|---|
+| `stickKeysHorizontal` | Left {left}, right {right} |
+| `stickKeysVertical` | Up {up}, down {down} |
+| `arrowsHorizontal` | Left and right arrows |
+| `arrowsVertical` | Up and down arrows |
+| `saveWhat` | What to save |
+| `saveWholeScreen` | Whole screen |
+| `saveGameOnly` | Game only |
+| `turnToLandscape` | Turn your device sideways |
+| `turnToPortrait` | Turn your device upright |
+| `fullscreenTap` | Tap to play in full screen |
+| `fullscreenClick` | Click to play in full screen |
+| `fullscreenLeft` | This game plays in full screen |
+| `fullscreenBack` | Back to full screen |
+| `addToHome` | Tap Share, then Add to Home Screen |
+
 ### Deterministic replay rules
 
-1. None of the four features writes to the state, reads a clock in a step or reads a setting in a step.
+1. None of the five features writes to the state, reads a clock in a step or reads a setting in a step.
 2. `uncoveredView2D()` is read in `draw` only. The stick's axis is applied to the inputs before they are
    recorded.
 3. The state holds a message's name. The words are found when the chip is drawn.
-4. A saved frame's chips and signs show the tick its picture shows, never the tick before, and how many frames
-   a part is in never depends on how fast the file is made.
+4. A video's frame shows the tick its picture shows, never the tick before. How many frames a part is in never
+   depends on how fast the file is made, and the same replay saved twice with the same settings gives the same
+   frames.
+5. A picture changes nothing: not the tick, not the viewer's place.
+6. A card about how the device is held stops the loop from outside. It adds no tick and no input.
 
 ## Line budgets
 
@@ -398,57 +617,83 @@ Counted at `main` 875b8031 with `bun scripts/check-line-budgets.ts`. A part that
 split, never raised. Each unit counts again before it starts. A new shell part is added to the layer list in
 `packages/shell/tests/architecture.test.ts` and to `packages/shell/tests/parts.ts` in the same pull request,
 and a new folder with a Svelte file that uses utilities is added to the `@source` lines of
-`packages/shell/src/features/screens/styles/shell.css` (`hud-words`, and any other that gains one).
+`packages/shell/src/features/screens/styles/shell.css` (`hud-words`, `save-choice`, `turn`, `full-gate`).
 
 | Part | Now | This step adds | Plan |
 |---|---|---|---|
 | `2d` | 1064 of 1200 | `uncoveredView2D`, the stage's `uncovered` (about 25) | stays |
 | `core/input` | 674 of 750 | `axis` and its schema rules, `stickDirections`, the zero before the pick (about 40) | stays |
-| `tools` | 2376 of 3000 | the `choices`, `gaps` and `icon` checks (about 35). The axis is the schema's | stays |
+| `core/content` | 779 of 800 | `orientations` and `fullscreen` in `manifestSchema` (about 8) | stays, about 787 |
+| `tools` | 2376 of 3000 | the `choices`, `gaps` and `icon` checks, the Home Screen tags check (about 60) | stays |
+| `create-automata/template` | 348 of 700 | the two tags and `manifest.webmanifest` (about 15) | stays |
 | `shell/formats` | 371 of 450 | `as`, `gaps`, `choices`, `icon` (about 15) | stays |
 | `shell/fit` | 68 of 100 | the call into `uncovered-view` (about 12) | stays |
-| `shell/uncovered-view` (new) | none | `uncoveredBox`, what counts, the reserve, the watching | budget 150, about 110, right under `fit` and above `hint-place` |
-| `shell/hud` | 187 of 200 | the `words` chip's mount, the `role`, the marks (about 8) | stays. Its logic is `hud-words` |
+| `shell/uncovered-view` (new) | none | `uncoveredBox`, what counts, the band, the watching | budget 150, about 120, right under `fit` and above `hint-place` |
+| `shell/hint-place` | 181 of 200 | the cap, the fixed row, `barRoom` (about 15) | stays, about 196. Counted first. If it would pass, `barRoom` lives in `uncovered-view` |
+| `shell/hints` | 238 of 250 | the button's width and wrap (about 6) | stays |
+| `shell/hud` | 187 of 200 | the `words` chip's mount, the `role`, the call out from `spaceSlots` (about 10) | stays. Its logic is `hud-words` |
 | `shell/hud-words` (new) | none | the message, its gaps, the two-line wrap, the icon's label, the reading aloud | budget 80, about 60, right under `hud` |
 | `shell/hud-count` | 52 of 100 | the flag's path (2) | stays |
-| `shell/hud-bar` | 97 of 120 | ticks while a file is saved, no fade, no word (about 14) | stays |
-| `shell/access` | 410 of 450 | `say` says nothing while a file is saved (about 3) | stays |
-| `shell/play-overlays` | 65 of 80 | `aria-hidden` while a file is saved; `drawnTick` comes from `shown-frame` (about 2) | stays |
+| `shell/hud-bar` | 97 of 120 | the clock, no transition while `filming`, made anew (about 16) | stays, about 113 |
+| `shell/access` | 410 of 450 | `say` and the tones say nothing while `filming`; captions handed in and timed by the clock (about 18) | stays |
+| `shell/feel` | 116 of 150 | the clock, the frame on `drawnTick`, its three `filmed` paintings (about 25) | stays, about 141 |
+| `shell/notices` | 108 of 180 | the `still` mark (2) | stays |
+| `shell/play-overlays` | 65 of 80 | `aria-hidden` while `filming`; `drawnTick` comes from `shown-frame` (about 2) | stays |
 | `shell/banner-hints` | 143 of 160 | the axis words (about 6) | stays |
 | `shell/banner` | 497 of 520 | the legend's arrow (about 4) | stays |
 | `shell/touch` | 459 of 460 | the knob's axis and the arrowheads | split first: `floating.ts` becomes a part of its own, as the step 14 spec planned |
 | `shell/controls` | 304 of 400 | the row's words (about 8) | stays |
 | `shell/facade` | 240 of 250 | the rows read `stickDirections` and pick the words (about 6) | stays if they fit. Else the stick's words move to a new part `stick-words` (40) that `facade` calls |
 | `shell/input` | 564 of 600 | `remap` reads `stickDirections` (about 6) | stays |
-| `shell/shown-frame` (new) | none | `createShownFrame` | budget 60, about 40, right under `film`. It is handed `refreshHud` and `emit` as functions, so it reads no part above it |
-| `shell/film` | 275 of 300 | the new order of a frame, the grown canvas (about 18) | stays |
-| `shell/film-layer` (new) | none | the painter | budget 150, about 120, right under `film` |
+| `shell/settings` | 318 of 400 | the switch's choice, the tip seen (about 6) | stays |
+| `shell/shown-frame` (new) | none | `createShownFrame`, the clock | budget 100, about 70, right under `film`. It is handed `refreshHud`, `emit` and `captions` as functions, so it reads no part above it |
+| `shell/film` | 275 of 300 | the order of a frame, the picture that does not step, the choice (about 20) | stays, about 295 |
+| `shell/film-layer` (new) | none | the painter, `use:filmed`, the sizes (`grown`, the density, the cap) | budget 220, about 180, right under `film` |
+| `shell/save-choice` (new) | none | the switch beside the save buttons | budget 60, about 35, beside `film` |
 | `shell/round` | 141 of 150 | nothing | not touched: `drain(true)` already puts the lines back |
 | `shell/replay` | 249 of 250 | nothing | not touched: `ReplayPort` keeps its shape |
 | `shell/navigate` | 447 of 450 | `refreshHud` on what it returns (1) | stays at 448. Counted first. If it would pass, `refreshHud` and `hudValues` move to `hud`'s `read-path.ts`, which `navigate` calls |
-| `shell/page` | 516 of 550 | the title follows the language (about 4); the bar's opening from `start` (about 18) | stays, about 538 |
-| `shell/start` | 699 of 700 | makes `shown-frame`, hands `film` its `frame` and the look's pixel art (about 5); loses the `drawnTick` atom and its set (2) | split first: the block that opens the top bar (about 18 lines) moves into `top-bar` as one call, so `start` ends near 684 |
+| `shell/turn` (new) | none | `turnOf`, the watch, the lock, the turn screen | budget 150, about 110, over `page` and under `start` |
+| `shell/full-gate` (new) | none | the gate, the back card, the Home Screen tip | budget 150, about 120, over `page` and under `start` |
+| `shell/first-steps` (new) | none | the cards before the first screen, in their order, moved out of `start` with the two new ones | budget 80, about 50, under `start` |
+| `shell/page` | 516 of 550 | the title follows the language (about 4); the bar's opening from `start` (about 18); the softer card stands down for a named way (2) | stays, about 540 |
+| `shell/strip` | 97 of 100 | the two cards count as a question (1) | stays at 98 |
+| `shell/root` | 312 of 350 | mounts the two cards and the switch (about 8) | stays |
+| `shell/host` | 274 of 450 | `device`, `film.choice` (about 10) | stays |
+| `shell/start` | 699 of 700 | makes `shown-frame`, `turn` and `full-gate` (about 10); loses the `drawnTick` atom and its set (2) | split first, twice: the block that opens the top bar (about 18 lines) moves into `top-bar`, and the cards before the first screen (about 30 lines) move into `first-steps`. `start` ends near 660 |
 
 ## Mockups before any new UI
 
 The design lane (Opus, per `AGENTS.md`) draws each surface at real device sizes and the owner approves it
 before its unit starts: 360 by 640, 640 by 360 with the game's box at 640 by 212, the short frames 640 by 212
-and 640 by 183, 810 by 1080, 1080 by 810 and 1280 by 720. Each is drawn in English and in the longest of the six
-languages, at Bigger text 2, with the dyslexia letters and with More contrast.
+and 640 by 183, 810 by 1080, 1080 by 810 and 1280 by 720. Each is drawn in English and Spanish, and where
+words may not fit in the longest of the six languages, at Bigger text 2, with the dyslexia letters and with
+More contrast.
 
-1. A `words` chip: one line, two lines, beside Pause, and three chips in one slot. With the flag it is drawn
-   twice, with its label and without, for the owner to pick.
-2. The on-screen stick with one axis, at each size level, with the keys strip, the touch legend and the
+1. **A `words` chip:** one line, two lines, beside Pause, and three chips in one slot. With the flag it is
+   drawn twice, with its label and without, for the owner to pick.
+2. **The on-screen stick with one axis,** at each size level, with the keys strip, the touch legend and the
    Controls row for it.
-3. A day in town and Find the way with the shell's chips in place of their own: the goal, the map, and the
+3. **A day in town and Find the way** with the shell's chips in place of their own: the goal, the map, and the
    baker's line in a slot. Both pages change from the pages approved for step 14. The upright phone is drawn
-   with the uncovered rectangle outlined and the action buttons' column above the right-hand controls, in reach
-   and out of reach, so the owner sees what the reserve costs.
-4. A saved frame at a phone's and a computer's size, beside the replay it was saved from, showing what is in
-   the file and what is not. A pixel-art game's saved frame is drawn each way of decision 9: grown, and at the
-   canvas's own size.
+   with the uncovered rectangle outlined, the band and the action buttons' column, in reach and out of reach,
+   so the owner sees what each costs.
+4. **A saved frame:** Whole screen beside Game only, for a phone held upright with edges above and below the
+   picture, a phone held sideways and a computer, each beside the replay it came from. One frame holds a
+   caption and the red edge. One is a pixel-art game's, grown. A list beside them says what is left out
+   (decisions 13 to 15).
+5. **The switch** beside the save buttons in the replay, at 640 by 183 as well, in English and Spanish, and the
+   other way (asked after the camera is pressed) for the owner to pick. It shows which choice is on at first
+   and that it is kept.
+6. **The action buttons on touch:** two and "…" for a thing with five actions, a button whose words wrap, and
+   one and "…" in the short box, sideways and upright.
+7. **The "Turn your device" screen:** to sideways and to upright, the turning phone as a strip of frames and
+   the still one for Less motion, with and without "My device can't turn" (decision 16).
+8. **Full screen:** the gate for touch and for a mouse, the gate standing in for "Click to try", the gate in a
+   540 px frame as on the Site, the "Back to full screen" card over play and over a menu, and the Home Screen
+   tip on an iPhone.
 
-Units G-1, G-3a and G-4a draw nothing new and wait for no mockup.
+Units G-1a, G-3a, G-4a and G-5a draw nothing new and wait for no mockup.
 
 ## Migration of the examples
 
@@ -463,150 +708,231 @@ In the Examples repository, after the Framework units are published as preview p
 | all five | `examples/core/shared/caption.ts` and `caption.css` | nothing |
 | the four that walk one way | the `stickKeys` message in every language | `"axis": "horizontal"` and two keys in `controls.json` |
 
+No example sets `orientations` or `fullscreen` in this step: each plays both ways today, and the Site shows
+each in a frame. The test game gains a second manifest that sets both, for the journeys.
+
 **A day in town's saves.** Its state gains the goal's message name, so a save made by an earlier preview does
 not fit. The example raises its `version` and adds a step with `addVersionStep` that works the name out from
 the old save's goal, and a test loads a save made at the pin before. If #123 has not merged when G-E starts,
 the change goes into #123 and no step is needed, since no player has a save.
 
 Each example's recorded play is recorded again where its state changed, with the reason in the pull request.
-Each readme names the feature it now shows. The `find-an-example` skill's index gains the four features.
+Each readme names the feature it now shows. The `find-an-example` skill's index gains the five features.
 
 ## Units
 
 | Unit | Repo | Waits on | Output | Criteria |
 |---|---|---|---|---|
-| G-1 | Framework: 2d, shell | this spec to start; the owner's word on decisions 1 and 2 to merge | `uncoveredView2D`, the stage's `uncovered`, `uncovered-view`, the test API's `uncovered` | G1 to G8 |
-| G-M | mockup, design lane | this spec | the four surfaces above, and the owner's approval | the owner's word |
-| G-2 | Framework: shell, tools | G-M (mockup 1) | the `words` chip, `gaps`, `choices`, `icon`, the flag, the chips' role, the top bar's name | G9 to G15 |
-| G-3a | Framework: core | this spec | `axis` in the schema, `stickDirections`, the zero before the pick | G16 to G18 |
-| G-3b | Framework: shell | G-3a, G-M (mockup 2) | kept bindings, the words, the legend, the on-screen stick | G19 to G23 |
-| G-4a | Framework: shell | this spec | a spike: `shown-frame` and `paintLayer` put one existing `text` chip, one count, one bar and a signpost in a saved picture in Chromium and WebKit | G24 |
-| G-4 | Framework: shell | G-4a, G-M (mockup 4), the owner's word on decision 9 | `film-layer`, `shown-frame`, the marks, the order of a frame, the ticks for a temporary bar, the silence, the grown canvas | G25 to G33 |
-| G-E | Examples | G-1 to G-4 published as preview packages | the migration above | G34 to G36 |
-| G-S | Site | G-E merged | the five preview rows at the new pin | G37 |
+| G-1a | Framework: 2d, shell | this spec | `uncoveredView2D`, the stage's `uncovered`, `uncovered-view` with the band, the test API's `uncovered` | G1 to G8 |
+| G-M | mockup, design lane | this spec | the eight surfaces above, and the owner's approval of each | the owner's word |
+| G-B | Framework: shell | G-M (mockup 6) | two and "…" on touch, the button's width, the fixed row | G9 to G13 |
+| G-1b | Framework: shell | G-1a, G-B | the action buttons' row counts | G14 |
+| G-2 | Framework: shell, tools | G-M (mockup 1) | the `words` chip, `gaps`, `choices`, `icon`, the flag, the chips' role, the top bar's name | G15 to G21 |
+| G-3a | Framework: core | this spec | `axis` in the schema, `stickDirections`, the zero before the pick | G22 to G24 |
+| G-3b | Framework: shell | G-3a, G-M (mockup 2) | kept bindings, the words, the legend, the on-screen stick | G25 to G29 |
+| G-4a | Framework: shell, a spike that is not merged | this spec | `shown-frame` and `paintLayer` on a branch, compared with the browser's own screenshot in Chromium and WebKit; its findings go into G-4's pull request | G30 |
+| G-4 | Framework: shell | G-4a, G-M (mockups 4 and 5), the owner's word on decisions 13 to 15 | `shown-frame`, the clock, `film-layer`, `save-choice`, the marks, the order of a frame, the sizes | G31 to G44 |
+| G-5a | Framework: core, tools, create-automata | this spec | `orientations` and `fullscreen` in the manifest, the checks, the starter's tags | G45, G46 |
+| G-5b | Framework: shell | G-5a, G-M (mockup 7), the owner's word on decision 16 | `turn`: the rule, the lock, the screen | G47 to G51 |
+| G-5c | Framework: shell | G-5a, G-M (mockup 8) | `full-gate`, `first-steps`: the gate, the back card, the tip, the order | G52 to G58 |
+| G-E | Examples | G-1a to G-4 published as preview packages | the migration above | G59 to G61 |
+| G-S | Site | G-E merged | the five preview rows at the new pin; each frame may go full screen | G62 |
 
-G-1, G-M, G-3a and G-4a can start together. G-4 does not wait on G-2: the `text`, `count` and bar chips that
-exist today prove the film, and a `words` chip is one more marked chip. Each unit ends with the feature map,
-the READMEs of the packages it changed (`packages/2d`, `packages/core` and `packages/shell`), and the roadmap
-and queue rows brought up to date. If G-4a shows a browser cannot paint a part faithfully, G-4 paints that
-part's box and words only and says so in its pull request.
+G-1a, G-M, G-3a, G-4a and G-5a can start together. G-4 does not wait on G-2: the chips that exist today prove
+the film. G-5b and G-5c do not wait on each other. Each unit ends with the feature map, the READMEs of the
+packages it changed, and the roadmap and queue rows brought up to date. If G-4a shows a browser cannot paint a
+part faithfully, the part is named in G-4's pull request with what the file shows in its place, and the owner
+sees it in mockup 4 before G-4 starts.
 
 ## Acceptance criteria
 
 Each is a named test, a measured number or a picture a reviewer reads.
 
-**The uncovered rectangle (G-1)**
+**The uncovered rectangle (G-1a)**
 
 - G1. `uncoveredBox` unit tests, in the safe box's pixels: the answer overlaps no counted box and lies 8 px or
   more from each, with a stick and an arc at each of the three size levels in each box shape. On a 640 by 212
-  box it is the room between the stick and the buttons. On a 360 by 640 box it is the room above the controls.
-  With no box that counts it is the safe box.
-- G2. Of two rectangles of equal area the one nearer the middle is answered, on every run. An answer under
-  44 px either way gives the safe box.
-- G3. A control moved in the touch editor to the middle of the bottom edge changes the answer, and it still
+  box it is the room between the stick and the buttons. On a 360 by 640 box it is the room under the band and
+  above the controls. With no box that counts it is the search area.
+- G2. The answer lies inside the canvas as shown: for a pixel-art game with bars beside its picture, and in a
+  replay, where it ends above the bar. When nothing of 44 px either way fits, the answer is the search area.
+- G3. The same boxes in any order give the same answer. A test for each step of the tie order holds two
+  rectangles equal up to that step and names the one answered.
+- G4. A control moved in the touch editor to the middle of the bottom edge changes the answer, and it still
   overlaps nothing.
-- G4. A browser journey on the test game reads `view().uncovered` and every `.pad` and standing `.chip` box at
+- G5. A browser journey on the test game reads `view().uncovered` and every `.pad` and standing `.chip` box at
   the three sizes, upright and sideways: none overlaps. After Help with buttons goes from 0 to 2 the rectangle
-  is smaller and still overlaps none.
-- G5. With `?touch` off on a computer the rectangle reaches the safe box's bottom, also for a game with a `use`
-  action and a thing in reach. With `?touch` on it does not reach it. A gamepad button pressed on a phone hides
-  the controls and the rectangle grows on the next frame.
-- G6. On touch, in a game with a `use` action, the rectangle is the same with a thing in reach and with none,
-  sideways and upright, and no action button overlaps it. In a game with no `use` action no room is kept.
-- G7. A temporary bar that shows and hides does not change the rectangle, also when it pushes a neighbour onto
-  a second row. A `words` chip that fills on a row that already has a chip does not change it. A change to
-  Spanish at Bigger text 2 that wraps a standing chip onto a second row does.
-- G8. In a replay the cross and the two save buttons do not overlap the rectangle. Without a shell
+  is smaller and still overlaps none. With `?touch` off on a computer the rectangle reaches the search area's
+  bottom. A gamepad button pressed on a phone hides the controls and the rectangle grows on the next frame.
+- G6. A chip that comes and goes on the first row of the HUD does not change the rectangle, and neither does a
+  `words` chip that fills there. A chip that starts a second row changes it once, and so does a change to
+  Spanish at Bigger text 2 that wraps a chip lower than Pause. A temporary bar that shows and hides does not
+  change it, also when it pushes a neighbour onto a second row, and the boxes are measured once after it hides.
+- G7. In a replay the band covers the cross, the two save buttons and the switch. Without a shell
   `uncoveredView2D()` equals `view2D()`. A replay recorded at 640 by 360 with touch controls plays at 1280 by
   720 with none to the same hash.
+- G8. `uncoveredBox` answers twenty boxes in under 1 ms, the middle of 1000 runs. Over 600 frames of play in
+  which no measured box changes, it is called no times.
+
+**The action buttons on touch (G-B, G-1b)**
+
+- G9. On touch at 1280 by 720, a thing with five actions shows the first two and "…". "…" shows the third and
+  fourth with the third lit, then the fifth alone, then the first two. A thing with two actions shows no "…".
+- G10. No button changes place as the thing in reach changes from one action to two to five.
+- G11. In the longest of the six languages at Bigger text 2 a button is 88 to 120 px wide and at most two lines.
+  A screen reader's name for it is its full words.
+- G12. At 640 by 183, where two and "…" do not fit, one and "…" show. Each matches the approved mockup.
+- G13. With keys and with a gamepad the row shows the same pictures as before.
+- G14. On touch, in a game with a `use` action, the rectangle is the same with a thing in reach and with none,
+  sideways and upright, and no action button overlaps it for a thing with one, two and five actions. In a game
+  with no `use` action no room is kept. With keys, no room is kept.
 
 **Words on the HUD (G-2)**
 
-- G9. A `words` item whose value is `baker` shows "Goal: Help the baker" in `en` and its Spanish in `es`. A
+- G15. A `words` item whose value is `baker` shows "Goal: Help the baker" in `en` and its Spanish in `es`. A
   change of language shows the other with the same state hash before and after.
-- G10. `gaps` fills `{count}` from the state, and 12500 reads `12,500` in `en` and `12.500` in `es`.
-- G11. An empty value draws no chip, and the HUD's other chips take its room.
-- G12. `automata check` names a `choices` word missing in one language, a `gaps` or `choices` on an item that
+- G16. `gaps` fills `{count}` from the state, and 12500 reads `12,500` in `en` and `12.500` in `es`.
+- G17. An empty value draws no chip, and the HUD's other chips take its room.
+- G18. `automata check` names a `choices` word missing in one language, a `gaps` or `choices` on an item that
   is not `words`, and an `icon` that is not in the set, each with its file, line and fix.
-- G13. In the browser's accessibility tree every `text` chip is a group named by its label and its value, a
+- G19. In the browser's accessibility tree every `text` chip is a group named by its label and its value, a
   `words` chip by its label and its translated words, and one with an icon still by its label. The icon is not
   in the tree. The words are said once more when they change.
-- G14. At 640 by 212 and 640 by 183, in the longest of the six languages at Bigger text 2 with the dyslexia
+- G20. At 640 by 212 and 640 by 183, in the longest of the six languages at Bigger text 2 with the dyslexia
   letters, the chip is at most two lines, its words are whole, it does not overlap Pause or another chip, and
   it matches the approved mockup. Its colours pass the contrast rule the theme tests use, at each contrast level
   and in each palette.
-- G15. The top bar's title is the game's own Spanish `gameName` in Spanish and changes with the language while
+- G21. The top bar's title is the game's own Spanish `gameName` in Spanish and changes with the language while
   a game runs. A game with no `gameName` message shows the name in `automata.json`.
 
 **A stick with one axis: core (G-3a)**
 
-- G16. With `"axis": "horizontal"`, a push up and to the right from keys, a gamepad's stick, the d-pad, a
+- G22. With `"axis": "horizontal"`, a push up and to the right from keys, a gamepad's stick, the d-pad, a
   scroll and touch each records a push with 0 up or down. With the gamepad's stick held straight up and the
   right key held, the push recorded is the key's, to the right. A vertical stick's two keys record up and down.
   A stick with no axis records what it did before.
-- G17. A recorded play with an axis stick replays to the same hash, and its recorded inputs hold no push off
+- G23. A recorded play with an axis stick replays to the same hash, and its recorded inputs hold no push off
   the axis.
-- G18. `controlsSchema` refuses four keys on an axis stick in `keys`, in a player's `keys` and in a layout's
+- G24. `controlsSchema` refuses four keys on an axis stick in `keys`, in a player's `keys` and in a layout's
   `keys`, an `axis` on a button, and an unknown `axis`. `automata check` reports each with its file, line and
   fix.
 
 **A stick with one axis: shell (G-3b)**
 
-- G19. Kept bindings with four keys for a stick that now has an axis load as the axis's two.
-- G20. The Controls row and the keys strip read "Left A, right D", and "Left and right arrows" on the arrow
+- G25. Kept bindings with four keys for a stick that now has an axis load as the axis's two.
+- G26. The Controls row and the keys strip read "Left A, right D", and "Left and right arrows" on the arrow
   keys, in the six languages. Neither names up or down.
-- G21. On touch the knob stays on the axis while a finger circles the stick, and the push at the stick's edge
+- G27. On touch the knob stays on the axis while a finger circles the stick, and the push at the stick's edge
   is 1. The legend shows the arrow. Both match the approved mockup.
-- G22. Keyboard-only and gamepad-only walks of the Controls screen: a button rebound to the axis stick's left
+- G28. Keyboard-only and gamepad-only walks of the Controls screen: a button rebound to the axis stick's left
   key swaps with it, and the stick's row and the keys strip show the new key. Reset puts both back. The
   stick's row takes no press of its own, as today.
-- G23. The test game, the starter and every example with a stick that goes both ways show the same pictures as
+- G29. The test game, the starter and every example with a stick that goes both ways show the same pictures as
   before.
 
 **Saved pictures and videos (G-4a, G-4)**
 
-- G24. The spike's saved picture of one text chip, one count, one bar and a signpost lies within 8 px of the
-  page's own screenshot in place and size in Chromium and in WebKit, and the words read the same.
-- G25. A picture saved from a replay of the test game holds its HUD chips where the replay showed them. No
-  pixel of it differs from the bare game's picture inside the boxes of the on-screen controls, the cross, the
-  replay bar and the save buttons.
-- G26. A video saved from a replay whose HUD counts time shows a different time in two frames taken 3 s apart,
-  and each frame's time is the time of the tick that frame shows.
-- G27. A chip that grows wider at one tick is in its new place in that tick's frame, not the frame after.
-- G28. A signpost's words are in the frames of the ticks it showed for, and in no other. A temporary bar is in
-  the frames from its change to 120 ticks after, and in the same frames when the same replay is saved with the
-  encoder slowed to a quarter.
-- G29. The same replay saved twice at the same moment gives two pictures with the same pixels.
-- G30. Saved in Spanish at Bigger text 2 the chips are in Spanish at that size. Saved again in English they are
+- G30. The spike saves a Whole screen picture of a scene with a text chip, a count, a bar, a signpost, a
+  caption and the red edge, and compares it with the browser's own screenshot of the frame, in Chromium and in
+  WebKit. Every part is within 2 px in place and size, and the share of pixels that differ is reported. What
+  the painter cannot draw is listed.
+- G31. A picture saved twice while the replay is paused leaves the state's tick, the viewer's place and the
+  state hash as they were. Its HUD shows the viewer's tick. Saved while the replay plays, the replay plays on.
+- G32. A Whole screen picture of the test game holds its HUD chips where the replay showed them, and a chip
+  that stands over an edge beside the picture. It holds nothing of the cross, the save buttons, the switch or
+  the replay bar.
+- G33. A Game only picture has the pixels of the bare canvas, and a Game only video's frames do. Neither holds
+  a chip.
+- G34. A Whole screen video of a replay whose HUD counts time shows a different time in two frames taken 3 s
+  apart, and each frame's time is the time of the tick that frame shows.
+- G35. A chip that grows wider at one tick is in its new place in that tick's frame, not the frame after.
+- G36. A signpost's words are in the frames of the ticks it showed for, and in no other. A temporary bar is in
+  the frames from its change to 120 ticks after, and no frame holds it half faded. The first frame holds no bar
+  that the seek to the first tick alone would have shown. A caption is in the 240 frames from its cue's tick.
+  All are in the same frames when the same replay is saved with the encoder slowed to a quarter.
+- G37. The same replay saved twice with the same settings gives the same pixels in three frames taken from
+  each, one of them during a shake.
+- G38. Saved in Spanish at Bigger text 2 the chips are in Spanish at that size. Saved again in English they are
   in English. The state hash at the end is the same.
-- G31. While a video is saved a screen reader's live regions say nothing from the HUD or a sign, `access.say`
-  is not called through, no sound plays, no gamepad rumbles and no caption shows. The saving bar and Stop are
-  read as today.
-- G32. A game that is not pixel art saves a file of its canvas's size, as today. If the owner keeps decision
-  9 (a), a 320 by 180 pixel-art game shown at 4 times saves 1280 by 720 with sharp pixels, its chips are the
-  size they are on the screen against the picture, and one shown at 12 times saves 1920 by 1080.
-- G33. A video keeps its frame count and its sound. The time a 30 s video takes to save with four chips and
-  without is measured on the owner's devices and reported.
+- G39. While a video is made a screen reader's live regions say nothing from the HUD, a sign or a caption,
+  `access.say` is not called through, and no sound, tone or rumble plays. The saving bar and Stop are read as
+  today. When it ends the replay's temporary bars are as they were shown.
+- G40. A notice that is up is in a picture. Put up while a video is made, it is in none of its frames.
+- G41. Sizes. A game that is not pixel art: Game only is the canvas's size, as today, and Whole screen is the
+  frame at the canvas's density. A 320 by 180 pixel-art game shown at 4 times saves a 1280 by 720 picture and a
+  1280 by 720 video with sharp pixels, and its chips are the size they are on the screen against the picture.
+  Shown at 12 times, both are 1920 by 1080. A video's width and height are even. The game's box made smaller
+  while a video is made stops the save, and nothing is saved.
+- G42. The switch is Whole screen at first and is kept after the page is loaded again. It is reached and
+  changed by touch, keys and a gamepad, and named for a screen reader. It matches the approved mockup in
+  English and Spanish at 640 by 183.
+- G43. With the page hidden for 5 s while a video is made, no frame is made in that time, and the file holds
+  every tick once.
+- G44. A video keeps its frame count and its sound. The time a 30 s video takes to save as Whole screen and as
+  Game only is measured on the owner's devices and reported.
+
+**The ways a game is held, and full screen (G-5a, G-5b, G-5c)**
+
+- G45. `manifestSchema` refuses an unknown `orientations` and an unknown `fullscreen`, and `automata check`
+  names each with its file, line and fix. With both left out every game in the three repositories loads and
+  plays as before.
+- G46. `automata check` names a game that requires full screen or names a way, and whose page has no Home
+  Screen tags, with the file and the lines to add. The starter passes.
+- G47. `turnOf` unit tests: a landscape game on a touch device held upright answers "turn it". It answers
+  "fine" with a mouse, in a frame that is not full screen, while the lock holds, held the right way, and for a
+  game that names `both`.
+- G48. On an emulated phone held upright, a landscape game shows the turn screen before its first screen, and
+  again when turned back in play. The state's tick does not move over 60 frames under it. When the device is
+  turned the screen goes and play goes on, through the resume count where the flow has one. The softer card
+  never shows for this game, and shows as before for a game that names no way.
+- G49. With a lock that is granted, going into full screen asks for the game's way, no turn screen shows, and
+  leaving unlocks. With a lock that is refused the turn screen shows.
+- G50. The phone turns in the picture, and under Less motion nothing on the screen is animated. In the six
+  languages at Bigger text 2 at 360 by 640 and 640 by 360 nothing leaves the safe box. It matches the approved
+  mockup.
+- G51. The turn screen is an `alertdialog` named by its words and is read once. No part under it takes the
+  focus, a press or a key. When it goes, the focus is where it was.
+- G52. A game that requires full screen shows the gate before anything else. A tap goes into full screen
+  through the page's door, and a controls strip placed outside the game is still in view. Enter presses it.
+  With "Click to try" on, one press does both.
+- G53. Leaving full screen by Escape and by the top bar's button stops the state's tick and shows "Back to full
+  screen". Its press goes back in and play goes on. Over a menu, the menu is where it was. Both match the
+  approved mockup.
+- G54. Where full screen is not possible there is no gate and play starts. In Safari on an iPhone the tip shows
+  once, and not on the second visit, not from the Home Screen and not in a frame.
+- G55. A request the browser refuses, as after a gamepad's press, lets play go on, and the gate does not show
+  again that visit.
+- G56. In an online round of two, one player's turn screen or back card does not stop the other's ticks. That
+  player's presses are empty and they are marked away, and they play again when the card goes.
+- G57. A replay that was playing pauses under either card and plays again after. A video being made when the
+  device is turned stops, nothing is saved, and the card shows. No pixel of either card is in a file.
+- G58. The cards before the first screen come one at a time in the order of section 6, and none shows in play.
+  A game that sets neither field shows the same first screens as before. Under `automata dev` the gate does not
+  show and the console says so once.
 
 **The examples and the Site (G-E, G-S)**
 
-- G34. `caption.ts`, `caption.css`, the copied 104 and 24 in `layout.ts` and every `stickKeys` message are
+- G59. `caption.ts`, `caption.css`, the copied 104 and 24 in `layout.ts` and every `stickKeys` message are
   gone. A search of the Examples finds no `.hud` or `.slot` selector and no `safe-bottom` read.
-- G35. Each example's Node test replays to the same hash and loads a mid-play save. A day in town loads a save
+- G60. Each example's Node test replays to the same hash and loads a mid-play save. A day in town loads a save
   made at the pin before. Each harness case passes by touch, keys and gamepad at the three sizes, with Help with
   buttons at 0 and at 2, in `en` and `es`.
-- G36. A video saved from A day in town on the second day holds the baker's line that remembers. Each
-  example's real screenshots at every size are shown to the owner inline and match the mockups.
-- G37. Each Site preview row loads its example and passes the Site's own checks.
+- G61. A Whole screen video saved from A day in town on the second day holds the baker's line that remembers.
+  Each example's real screenshots at every size are shown to the owner inline and match the mockups.
+- G62. Each Site preview row loads its example and passes the Site's own checks, and its frame may go full
+  screen.
 
 ## Feature map rows
 
 Added to `docs/superpowers/features.md` under **Game pieces**, each with its test file and test name when its
-unit merges: read the uncovered part of the screen; keep clear of bigger and moved controls; keep room for the
-action buttons on touch; show a HUD word in the player's language; fill a HUD word's gaps; check a HUD word in
-every language; name the game in the player's language on the top bar; limit a stick to one axis; name only the
-keys an axis stick uses; show the HUD in a saved picture; show each tick's HUD and signs in a saved video; keep
-controls and menus out of a saved file; stay silent while a file is saved.
+unit merges: read the uncovered part of the screen; keep clear of bigger and moved controls; keep one band for
+the HUD's top row; show two actions and "…" on touch; keep room for the action buttons on touch; show a HUD
+word in the player's language; fill a HUD word's gaps; check a HUD word in every language; name the game in the
+player's language on the top bar; limit a stick to one axis; name only the keys an axis stick uses; save the
+whole screen or the game alone; show each tick's own HUD, signs, captions and effects in a saved video; save a
+picture without moving the replay; grow a pixel-art game's saved file; stay silent while a file is made; name
+the ways a game is held; ask to turn the device; lock the way where the browser allows; require full screen;
+go back to full screen; tip the Home Screen where full screen is not possible.
 
 ## Verification
 
@@ -626,69 +952,93 @@ git diff --check
 A shell unit also runs its journeys with `pnpm test:browser`, including WebKit, then builds the test game and
 the starter with `node scripts/preview.ts build <empty-output-directory>`, serves them and plays the change by
 touch, keys and a gamepad. A saved video is opened and watched. A reviewer also checks the `@source` lines for
-each new folder and Bigger text 2 in the 212 px box, as `REVIEW.md` asks. A screen reader, a real phone's
-thumbs on the axis stick and the time a video takes to save are tried in the owner's walk, since no emulation
-proves them. Examples and Site run their own roots' checks. A check that could not run is reported as not run.
+each new folder and Bigger text 2 in the 212 px box, as `REVIEW.md` asks. Some things no emulation proves, and
+they are tried in the owner's walk on real devices: a screen reader, a thumb on the axis stick, the time a
+video takes to save, the lock on an Android phone, full screen from a gamepad, and the Home Screen on an
+iPhone. Examples and Site run their own roots' checks. A check that could not run is reported as not run.
 
 ## Boundaries
 
 - **Words drawn on the canvas.** `drawText2D` uses the system's font, not the shell's Noto Sans, and a game's
   `draw` has no way to ask for a word in the player's language: the examples read the page's `lang` and import
-  their own JSON. Both need a font and a words port in `2d`, and both move every example's pictures. Row
-  14-canvas-words in the roadmap, proposed and not yet approved.
+  their own JSON. Row 14-canvas-words in the roadmap, proposed and not yet approved.
 - **Words over a thing in the world.** Step 14b (decision 4).
+- **On-screen controls and menus in a replay,** and so in a file. Decision 13 (b), a row of its own if the
+  owner asks.
 - **Plural forms in a HUD message.** They need `automata check` to read a message with forms, which it calls
   missing today. A row of its own when a game needs one.
 - **Rebinding a stick's keys from its own row.** New UI, with a mockup, when it is asked for.
-- **Effects in a saved file.** The level fade, shake, the red edge and the death moment run on the page's own
-  time. A later row may mark them once each is drawn from the tick, through `shown-frame`.
+- **A drop shadow and a blur in a saved file.** The painter draws neither. The edges beside the picture are the
+  background colour.
 - **An uncovered rectangle for 3D.** Row 15 gives its own, in the units a 3D camera needs.
-- **A list of covered boxes, a store or an event for the rectangle.** Decisions 1 and 2.
-- **A switch for a clean video, and a recording that keeps its settings.** Decisions 7 and 8.
+- **A way to hold for each level or screen.** One game, one answer.
+- **Locking the way outside full screen.** No browser allows it.
+- **A recording that keeps its settings.** Decision 7.
 - **The goal chip, markers and arrow of row 14-goal.** Step 14a. Its `goal` item replaces A day in town's
   `words` chip only if the owner asks.
 
 ## Calls made in writing (the owner may overrule any)
 
-1. **On touch the action buttons' room always counts** when the controls file has `use`, as two 88 by 48 px
-   boxes where `barPlace` puts them. With keys or a gamepad it never counts.
-2. **The rectangle is the largest one, found by trying every candidate**, with 8 px kept from every box and a
-   fixed order for ties. No case is written for a box shape.
-3. **A temporary bar never counts and never moves the rectangle. A `words` chip counts while it has words.**
-4. **A floating stick and a control pushed up by a signpost count at their homes.**
-5. **`choices` is optional.** Without it a misspelt message name shows as its name, as every word does.
-6. **A `words` chip wraps onto two lines at most.** The mockup may settle on one line with a smaller slot.
-7. **A number in a gap is written in the player's language. No plural forms.** Changed in revision 2.
-8. **With an icon the label is spoken and not drawn**, unless the owner picks the other drawing in mockup 1.
-9. **An axis stick lists two keys**, so the Controls screen never names a key that does nothing and a hidden
-   key never blocks another action.
-10. **The axis is applied in core's reader, to each source before the pick**, so every source and every
-    recording agree and a drifting stick never hides a held key.
-11. **The on-screen stick keeps its ring and its place.** Only its knob and two arrowheads change.
-12. **The film paints from the page**, not from a second layout of its own, so a chip cannot sit in one place
-    on the screen and another in the file.
-13. **The film shows a tick through the same part the loop does** (`shown-frame`), and `round` and `replay`
-    keep their shapes.
-14. **While a file is saved a temporary bar runs on ticks.** In play it keeps its clock.
-15. **The top bar's name is folded in.** It is four lines beside the words unit.
+1. **The frame of a Whole screen file is the game's box above the replay bar's row,** not the picture alone, so
+   a chip that stands over an edge is in the file. Mockup 4 shows it.
+2. **The switch stands beside the save buttons, starts at Whole screen and is kept on the device.** Mockup 5
+   draws the other way too.
+3. **Pixel art is grown under both choices of the switch,** so a Game only file is not a quarter the size of
+   the Whole screen one.
+4. **A save stops when the game's box changes size,** and nothing is saved.
+5. **Saving waits while the page is hidden.**
+6. **While a file is made a temporary bar and a caption run on ticks:** 120 and 240. In play they keep their
+   clocks.
+7. **The film paints from the page,** not from a second layout of its own.
+8. **`orientations` and `fullscreen` are in `automata.json`,** beside `grows`, and not in the page file, which
+   holds what one page may switch off.
+9. **A game that names its way never shows the softer card.** `turnSideways` in the page file then does
+   nothing for it.
+10. **The ways to hold apply only when the game has the screen:** not in a frame until the frame is in full
+    screen.
+11. **Play stops under either card with a pause holder,** not with the pause menu, so it goes on when the card
+    goes.
+12. **A refused full screen never blocks play,** so a gamepad alone can still start a game.
+13. **With "Click to try" on, the gate stands in for it.** One press.
+14. **Under `automata dev` the gate does not show.**
+15. **A touch action button is at most 120 px wide,** and its words wrap. Mockup 6 may change the number, and
+    the row that counts follows it.
+16. **Where two actions and "…" do not fit, one and "…" show,** as the least bar does today.
+17. **The band ends at Pause's bottom edge** while no chip stands lower.
+18. **`choices` is optional.** Without it a misspelt message name shows as its name, as every word does.
+19. **With an icon the label is spoken and not drawn,** unless the owner picks the other drawing in mockup 1.
+20. **The axis is applied in core's reader, to each source before the pick.**
+21. **The on-screen stick keeps its ring and its place.** Only its knob and two arrowheads change.
+22. **The top bar's name is folded in.**
 
 ## Risks
 
-- **The painter and the page drift.** A new chip style that the painter does not know would be in the page and
-  not in the file. G24's comparison runs for every marked part, and a part marks itself only in a unit that
-  adds its picture to that test.
-- **WebKit.** The film already works around two WebKit faults. G-4a proves the painter and the order of a
-  frame there before G-4 starts.
-- **Saving takes longer.** A tick where a marked part changed waits a whole frame of the screen. A HUD that
-  counts time changes once a second, so about one tick in sixty waits. G33 measures it.
-- **A bigger file for pixel art.** Decision 9 (a) saves sixteen times the pixels for a game shown at 4 times.
-  The bit rate follows the size, and the 1920 cap holds the worst case.
-- **Tight parts.** `touch` (459 of 460), `start` (699 of 700), `navigate` (447 of 450), `replay`, `banner` and
-  `hud` have almost no room. Each unit counts first and splits as planned before it adds a line.
+- **The painter and the page drift.** It now paints every part in the frame, so a new style it does not know
+  would be on the screen and not in the file. G30's comparison with the browser's own screenshot runs for the
+  reference scene in every later change to a part in the frame.
+- **WebKit.** The film already works around two WebKit faults, and the whole screen asks more of the painter
+  than the HUD alone did. G-4a proves the painter and the order of a frame there before G-4 starts, and is not
+  merged.
+- **Saving takes longer.** A tick where the page changed waits a whole frame of the screen. A HUD that counts
+  time changes once a second. A shake changes every tick for half a second. G44 measures it.
+- **A bigger file.** A Whole screen file of a phone held upright is the whole tall box. A pixel-art game shown
+  at 4 times saves sixteen times the pixels. The bit rate follows the size.
+- **The clock.** A part that shows the round and still reads the page's own timer would give two different
+  videos. G37 saves twice and compares, and each new timed part in the frame is added to it.
+- **Full screen needs a press the browser counts.** Browsers differ, above all for gamepads and frames. A
+  refused request never blocks play, and the owner's walk tries each device.
+- **The lock.** It is granted in few browsers and only in full screen. Everywhere else the turn screen is the
+  whole feature, and it stops play for a player whose device cannot turn (decision 16).
+- **Safari on iPhone** has no full screen for a page and reports how it is held in its own way. The rule falls
+  back to the window's shape, and the tip is all a game can offer there.
+- **Tight parts.** `touch` (459 of 460), `start` (699 of 700), `navigate` (447 of 450), `replay`, `banner`,
+  `strip`, `hint-place` and `hud` have almost no room. Each unit counts first and splits as planned before it
+  adds a line.
+- **Two approved behaviours change:** the action buttons on touch (part 49) and what a saved file holds. Both
+  are the owner's cards, and each is drawn as a mockup first.
 - **Changed example pages.** The baker's line moves from over the baker to a HUD slot. The owner sees it as a
-  mockup first, and may ask for step 14b's line instead and leave the example as it is until then.
+  mockup first.
 - **Kept bindings.** A player who rebound a four-way stick in an example that now has an axis keeps only that
-  axis's two keys. The other two are dropped without a word.
-- **Chips gain a role.** A screen reader that read nothing for a text chip now reads a group. It is the
-  intent, and every HUD journey that reads the accessibility tree is checked.
+  axis's two keys.
+- **Chips gain a role.** A screen reader that read nothing for a text chip now reads a group.
 - **Words in five languages are drafts** until a native read. The fit tests catch a word that leaves its row.

@@ -33,6 +33,17 @@ A `flash` can carry `from2D`, the direction toward the attacker. A `hit` carries
 a `levels` table of picture ids and an optional `level` state path. The lookup tries the saved
 level first, then the episode, then the default. These fields do not add a visible overlay.
 
+## Finding room to draw
+
+Call `uncoveredView2D()` from `@automataframework/2d` in the game's `draw` function. The shell looks
+inside the safe box where it meets the displayed canvas. The top band reaches the lowest bottom edge
+of Pause and the top chips. In a replay it includes the cross and save buttons. Other standing chips
+and visible controls count at their own boxes. A floating stick counts at home.
+
+The test API exposes the same game pixels as `view().uncovered`. Its `searches` count changes only
+when a measured box changes. A temporary bar can overlap for two seconds. The shell measures the HUD
+again when the bar disappears. Touch action buttons can overlap until G-1b.
+
 ## Temporary HUD bars
 
 A bar reads a share from 0 to 1, or divides its value by `of`, a number or another state path.

@@ -12,6 +12,9 @@ of the world (see core's README). Everything a game draws keeps 0, 0 at the top 
 - `screenSize()`: the game's `size`, `[width, height]`.
 - `view2D()`: what this screen shows, `{ left, top, right, bottom }` in the game's own pixels. `left` and `top` are 0
   or less, `right` and `bottom` the size or more.
+- `uncoveredView2D()` returns the largest clear rectangle inside the safe part of the displayed canvas.
+  Its edges have the same names as `view2D()` and round inward to whole game pixels. Before the first
+  layout and without the shell, it returns the full view.
 
 Draw the background and ground across the view, not the size, so a wide or tall screen has no empty strip:
 
@@ -23,5 +26,20 @@ draw(state) {
 }
 ```
 
-Read the view only in `draw`, never in `update`: a game's rules must not see the screen, so a replay plays the same
+For a map, fit its contents between the edges returned by `uncoveredView2D()`. Read it again in each
+`draw` so the map follows a change in screen size, text or controls.
+
+```ts
+const { left, top, right, bottom } = uncoveredView2D()
+const tileSize = Math.floor(Math.min((right - left) / columns, (bottom - top) / rows))
+if (tileSize > 0) drawMap(left, top, tileSize)
+```
+
+The shell keeps 8 CSS pixels clear of standing HUD chips and visible controls at their resting places.
+The top row, including Pause or the replay buttons, counts as one full-width band. If no space at
+least 44 CSS pixels wide and tall fits, the result is the safe part of the picture even if covered.
+A temporary bar may overlap the rectangle for the two seconds after its value changes. Touch action
+buttons may also overlap until G-1b adds their row.
+
+Read either view only in `draw`, never in `update`: a game's rules must not see the screen, so a replay plays the same
 on every screen. With no shell, `run(game)` fills its window the same way.

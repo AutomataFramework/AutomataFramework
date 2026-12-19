@@ -277,7 +277,7 @@ async function begin<GameState>(
   const stage = await provide(setup.own, () =>
     openStage2D({ manifest, pixelArt: look.pixelArt, parent: box, read: readAsset }),
   )
-  const { fit, thumbs, safeBox } = fitStage(box, stage, root === document.body, setup.api)
+  const { fit, thumbs, safeBox, placedHud } = fitStage(box, stage, root === document.body, setup.api)
   const graphics = createGraphics({
     setting: () => settings.get('graphics'),
     coarse: globalThis.matchMedia?.('(pointer: coarse)').matches === true,
@@ -488,6 +488,7 @@ async function begin<GameState>(
     events: setup.events,
     look,
     picture: stage.canvas,
+    placedHud,
     lookAt: (palette) => languages.look(lookOf(theme, palette)),
     readableFont,
     languages: manifest.languages,

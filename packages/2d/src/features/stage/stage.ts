@@ -1,7 +1,16 @@
 import { type Game, type Manifest, type State, context, drawFrame, provide } from '@automataframework/core'
 import { frameCounter } from '../frame-count/frame-count.ts'
-import { type Rectangle, type Shown, viewOf } from '../renderer/fit.ts'
-import { backgroundColor, beginFrame, present, resolution, showArea, startRenderer } from '../renderer/renderer.ts'
+import { type Rectangle, type Shown, insideView, viewOf } from '../renderer/fit.ts'
+import {
+  backgroundColor,
+  beginFrame,
+  present,
+  resolution,
+  setUncovered,
+  showArea,
+  startRenderer,
+  uncoveredView2D,
+} from '../renderer/renderer.ts'
 import { loadTextures } from '../sprites/sprites.ts'
 import { coverOf, edgeFill2D } from './edge.ts'
 
@@ -55,6 +64,8 @@ export async function openStage2D(options: {
   // The game's pixels the canvas covers.
   let drawn: Rectangle = { left: 0, top: 0, width, height }
   let box: [number, number, Rectangle | undefined] | undefined
+  let clearBox: Rectangle | undefined
+  const updateUncovered = (): void => provide(own, () => setUncovered(insideView(shown, clearBox)))
   let cap = Number.POSITIVE_INFINITY
   // Made only the first time a way that does not grow leaves room (Strategy: more world, or this copy, per way).
   let edge: { element: HTMLCanvasElement; copy(): void } | undefined
@@ -94,6 +105,7 @@ export async function openStage2D(options: {
     // at the size it is shown, on this screen's own pixel grid (or fewer pixels, under the graphics setting's cap).
     const wanted = options.pixelArt ? undefined : scale * Math.min(cap, globalThis.devicePixelRatio || 1)
     provide(own, () => showArea(drawn, shown.view, wanted))
+    updateUncovered()
     showEdge(boxWidth, boxHeight)
   }
   return {
@@ -104,7 +116,12 @@ export async function openStage2D(options: {
      */
     fit,
     /** How the game is shown now: its scale, the canvas's box and its 0, 0 in the box's pixels, and the view. */
-    view: (): Shown => structuredClone(shown),
+    view: () => ({ ...structuredClone(shown), uncovered: provide(own, uncoveredView2D) }),
+    /** The shell's clear rectangle in the same box pixels as fit's keep. Omit to restore the full view. */
+    uncovered(next?: Rectangle): void {
+      clearBox = next && { ...next }
+      updateUncovered()
+    },
     /**
      * The part always seen, in the canvas's own pixels (its `width` and `height`), so `drawImage(canvas, left, top,
      * width, height, ...)` copies just that part: a save's picture looks the same from every screen.

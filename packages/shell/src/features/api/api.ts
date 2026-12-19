@@ -21,6 +21,10 @@ type Place = { left: number; top: number; width: number; height: number }
 export type ViewNow = {
   scale: number
   canvas: Place
+  /** Number of rectangle searches since startup, so a test can spot work on unchanged frames. */
+  searches: number
+  /** The area the game can draw in, in whole game pixels. */
+  uncovered: ViewNow['view']
   view: { left: number; top: number; right: number; bottom: number }
 }
 const none: Place = { left: 0, top: 0, width: 0, height: 0 }
@@ -66,7 +70,13 @@ export function createApi<GameState>(own: Context, feed: ReturnType<typeof creat
     /** The graphics level drawn now (1 Low, 2 Medium, 3 High) and the canvas's pixels per game pixel. */
     graphics: (): { level: number; resolution: number } => ({ level: 0, resolution: 1 }),
     /** Step 10c: how the picture is shown: the scale, the canvas's box on the page, and the view in game pixels. */
-    view: (): ViewNow => ({ scale: 0, canvas: none, view: { left: 0, top: 0, right: 0, bottom: 0 } }),
+    view: (): ViewNow => ({
+      scale: 0,
+      canvas: none,
+      searches: 0,
+      uncovered: { left: 0, top: 0, right: 0, bottom: 0 },
+      view: { left: 0, top: 0, right: 0, bottom: 0 },
+    }),
     /** What the HUD shows now, and how many times its values were set (only when one changed). */
     hud: (): { values: string[]; sets: number } => ({ values: [], sets: 0 }),
     /** The language files fetched so far (packs and fonts, each by its file name, once), and the "Keep it?" count. */

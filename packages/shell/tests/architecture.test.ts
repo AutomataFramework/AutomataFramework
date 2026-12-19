@@ -108,6 +108,7 @@ const layers = [
   'debug-frame',
   'debug-rows',
   'debug',
+  'uncovered-view',
   'fit',
   'watch',
   'api',

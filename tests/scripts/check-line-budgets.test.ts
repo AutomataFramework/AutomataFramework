@@ -188,6 +188,7 @@ test("the shell has all feature rows, in the table's order", () => {
     'shell/debug-frame',
     'shell/debug-rows',
     'shell/debug',
+    'shell/uncovered-view',
     'shell/fit',
     'shell/watch',
     'shell/api',

@@ -3,6 +3,7 @@
 import type { ReadableAtom } from 'nanostores'
 import { type SafeBox, openSafeBox } from '../safe-box/safe-box.ts'
 import { type Placed, thumbRoom } from '../touch-places/places.ts'
+import { watchUncovered } from '../uncovered-view/watch.ts'
 
 type Place = { left: number; top: number; width: number; height: number }
 type View = { left: number; top: number; right: number; bottom: number }
@@ -42,27 +43,49 @@ type Thumbs = { drawn: ReadableAtom<Placed[]>; shown: ReadableAtom<boolean> }
  * its safe box or the thumbs' room change; `view()` goes on the test API. Gives the fit, for a replay to call, the safe
  * box, and a way to hand it the touch controls once they are made.
  */
-export function fitStage(box: HTMLElement, stage: Stage, page: boolean, api: { view(): unknown }) {
+export function fitStage(
+  box: HTMLElement,
+  stage: Stage & { uncovered(box?: Place): void },
+  page: boolean,
+  api: { view(): unknown },
+) {
   const { safeBox } = openSafeBox(box, page)
+  const uncovered = watchUncovered(box, stage.uncovered)
   let touch: Thumbs | undefined
   const thumbs = (): number =>
     touch?.shown.get() && box.clientHeight > box.clientWidth ? thumbRoom(touch.drawn.get(), safeBox.get()) : 0
-  const fit = (): void => fitAboveBar(box, stage, safeBox.get(), thumbs())
+  const update = (): void => {
+    const controls = touch?.shown.get() && !box.querySelector('.replay-bar') ? touch.drawn.get() : []
+    uncovered.update(safeBox.get(), stage.view().canvas, controls)
+  }
+  const fit = (): void => {
+    fitAboveBar(box, stage, safeBox.get(), thumbs())
+    update()
+  }
   new ResizeObserver(fit).observe(box)
   safeBox.listen(fit)
   fit()
   api.view = () => {
     const now = stage.view()
     const at = box.getBoundingClientRect()
-    return { ...now, canvas: { ...now.canvas, left: at.left + now.canvas.left, top: at.top + now.canvas.top } }
+    return {
+      ...now,
+      searches: uncovered.searches(),
+      canvas: { ...now.canvas, left: at.left + now.canvas.left, top: at.top + now.canvas.top },
+    }
   }
   return {
     fit,
     safeBox,
+    placedHud(element?: HTMLElement): void {
+      uncovered.placed(element)
+      if (element) update()
+    },
     thumbs(controls: Thumbs): void {
       touch = controls
       controls.drawn.listen(fit)
       controls.shown.listen(fit)
+      fit()
     },
   }
 }

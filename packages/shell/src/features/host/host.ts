@@ -196,6 +196,7 @@ export type Host = {
   sideways: { asking: ReadableAtom<boolean>; playUpright(): void }
   /** The screen has more than one pixel per point, so the Graphics levels draw differently and its row shows. */
   sharpScreen: boolean
+  placedHud(element?: HTMLElement): void
   picture: HTMLElement
   events: Events
   /** The page lets the game buzz and the device can: a phone or tablet whose browser can vibrate it. */

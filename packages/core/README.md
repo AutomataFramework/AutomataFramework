@@ -150,13 +150,14 @@ const route = findRoute(0, 2, neighbours, { estimate: gridEstimate(grid, 2) })
 // The wall at 1 sends the route through [0, 3, 4, 5, 2] for a cost of 40.
 ```
 
-Each cell's number is `row * columns + column`. Use `placeAt2D(grid, position2D)` to find a cell and
-`centreOf2D(grid, place, into?)` to get its centre. A straight step costs 10. A diagonal costs 14 and needs
+Each cell's number is `row * columns + column`. `placeAt2D(grid, position2D)` returns the cell number or
+`-1` for a position outside the grid or an invalid cell size. Check for `-1` before requesting a route.
+Use `centreOf2D(grid, place, into?)` to get a cell's centre. A straight step costs 10. A diagonal costs 14 and needs
 both adjacent cells open. The second argument to `gridNeighbours` tells whether a cell is temporarily closed.
 
-For a graph, pass `graphNeighbours(graph, closed)`. Each edge joins two indices in `graph.places` and works
-both ways unless it has `oneWay: true`. The search checks `closed(id)` for edges with a named blocker.
-Edge costs decide the route even when the cheapest path looks longer on screen.
+For a graph, pass `graphNeighbours(graph, closed)`. Both ends of each edge must be valid indices in
+`graph.places`. Each edge works both ways unless it has `oneWay: true`. The search checks `closed(id)` for
+edges with a named blocker. Edge costs decide the route even when the cheapest path looks longer on screen.
 
 For your own map, supply a `Neighbours` function that calls `visit(next, cost)` in a fixed order. Use whole
 place numbers starting at zero and whole costs of at least one. The optional `estimate(place)` defaults to zero.

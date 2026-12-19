@@ -112,6 +112,33 @@ test('straight neighbours start east, diagonals start south-east and neither wra
   expect(gridEstimate(grid, 3)(2)).toBe(30)
 })
 
+test('positions outside any of the four grid edges return -1', () => {
+  const grid = gridOf(5, 3)
+  const width = grid.columns * grid.cellSize
+  const height = grid.rows * grid.cellSize
+  expect(placeAt2D(grid, { x: -1, y: 32 })).toBe(-1)
+  expect(placeAt2D(grid, { x: width, y: 0 })).toBe(-1)
+  expect(placeAt2D(grid, { x: 0, y: -1 })).toBe(-1)
+  expect(placeAt2D(grid, { x: 0, y: height })).toBe(-1)
+  expect(placeAt2D(grid, { x: 0, y: 0 })).toBe(0)
+  expect(placeAt2D(grid, { x: width - 1, y: height - 1 })).toBe(14)
+})
+
+test('an invalid cell size or position cannot identify a cell', () => {
+  const grid = gridOf(5, 3)
+  expect(placeAt2D(grid, { x: NaN, y: 0 })).toBe(-1)
+  for (const cellSize of [0, -1, NaN, Infinity]) {
+    expect(placeAt2D({ ...grid, cellSize }, { x: 0, y: 0 })).toBe(-1)
+  }
+})
+
+test('extra entries in the open list cannot extend the grid', () => {
+  const grid = gridOf(2, 2)
+  grid.open.push(true)
+  const neighbours = gridNeighbours(grid, () => false)
+  expect(findRoute(4, 2, neighbours)).toBeNull()
+})
+
 test('positions and cell centres use row-major place numbers', () => {
   const grid = gridOf(5, 3)
   const into = { x: 0, y: 0 }

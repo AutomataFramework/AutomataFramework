@@ -5,7 +5,7 @@ export type Grid = { columns: number; rows: number; cellSize: number; diagonals:
 
 export function gridNeighbours(grid: Grid, closed: (place: number) => boolean): Neighbours {
   const { columns, rows } = grid
-  const open = (place: number) => grid.open[place] && !closed(place)
+  const open = (place: number) => place >= 0 && place < rows * columns && grid.open[place] && !closed(place)
   return (place, visit) => {
     if (!open(place)) return
     const column = place % columns
@@ -33,8 +33,11 @@ export function gridEstimate({ columns, diagonals }: Grid, to: number): (place: 
   }
 }
 
-export function placeAt2D({ columns, cellSize }: Grid, position2D: Vector2D): number {
-  return Math.floor(position2D.y / cellSize) * columns + Math.floor(position2D.x / cellSize)
+export function placeAt2D({ columns, rows, cellSize }: Grid, position2D: Vector2D): number {
+  if (!Number.isFinite(cellSize) || cellSize <= 0) return -1
+  const column = Math.floor(position2D.x / cellSize)
+  const row = Math.floor(position2D.y / cellSize)
+  return column >= 0 && column < columns && row >= 0 && row < rows ? row * columns + column : -1
 }
 
 export function centreOf2D({ columns, cellSize }: Grid, place: number, into: Vector2D = { x: 0, y: 0 }): Vector2D {

@@ -319,6 +319,8 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Find the cheapest grid route around walls | `packages/core/tests/features/paths/grid.test.ts` | "200 seeded pairs on a 20 by 11 grid match exhaustive costs with and without diagonals" |
 | Repeat a route when several cost the same | `packages/core/tests/features/paths/grid.test.ts` | "equal routes on an open grid give the same places every time" |
 | Keep diagonal steps clear of corners | `packages/core/tests/features/paths/grid.test.ts` | "a diagonal cannot squeeze between touching walls or skim a single closed cell" |
+| Ignore a position beyond the grid | `packages/core/tests/features/paths/grid.test.ts` | "positions outside any of the four grid edges return -1" |
+| Handle missing graph places | `packages/core/tests/features/paths/search.test.ts` | "a route with a start or goal outside the graph returns null" |
 | Follow weighted graph edges in the allowed direction | `packages/core/tests/features/paths/search.test.ts` | "graph routes use edge costs, file order, one-way edges and current closures" |
 | Bound the work of a route search | `packages/core/tests/features/paths/search.test.ts` | "a search opens exactly the limit of places, 4096 by default" |
 | Keep route calculations deterministic across engines | `packages/core/tests/features/paths/search.test.ts` | "paths source uses no roots, trigonometry or powers" |

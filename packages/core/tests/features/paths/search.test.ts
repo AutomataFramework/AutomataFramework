@@ -7,6 +7,24 @@ const open = () => false
 const step: Neighbours = (place, visit) => visit(place + 1, Number.MAX_SAFE_INTEGER)
 const places = ['home', 'ford', 'bridge', 'market'].map((id, index) => ({ id, position2D: { x: index, y: 0 } }))
 
+test('a route with a start or goal outside the graph returns null', () => {
+  const neighbours = graphNeighbours({ places, edges: [{ from: 0, to: 1, cost: 1 }] }, open)
+  expect(findRoute(99, 0, neighbours)).toBeNull()
+  expect(findRoute(0, 99, neighbours)).toBeNull()
+})
+
+test('both ends of a graph edge must be valid place indices, even on a one-way edge', () => {
+  for (const invalid of [-1, places.length, 1.5, NaN]) {
+    for (const endpoints of [
+      { from: invalid, to: 0 },
+      { from: 0, to: invalid },
+    ]) {
+      const graph: Graph = { places, edges: [{ ...endpoints, cost: 1, oneWay: true }] }
+      expect(() => graphNeighbours(graph, open)).toThrow(/Both ends of a graph edge must/)
+    }
+  }
+})
+
 test('graph routes use edge costs, file order, one-way edges and current closures', () => {
   const graph: Graph = {
     places,

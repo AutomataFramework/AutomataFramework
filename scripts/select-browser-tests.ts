@@ -105,6 +105,7 @@ export function reachedBy(packages: Record<string, PackageJson>): Map<string, Se
  */
 export const alone: Record<string, string> = {
   'shell/tests/journeys/menus.spec.ts': '2026-12-08-menus-stick-resume-two-workers.md',
+  'shell/tests/journeys/online.spec.ts': '2026-12-19-online-o7-two-workers.md',
 }
 
 const isAlone = (key: string): boolean => (key.split(' › ')[1] ?? '') in alone

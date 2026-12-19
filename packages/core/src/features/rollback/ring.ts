@@ -15,7 +15,13 @@ const away: PlayerInput = { ...idle, away: true }
 
 /** The relay owns presence. A controller can only supply actions. */
 export function actions({ down, sticks, early }: PlayerInput): PlayerInput {
-  return structuredClone(early === undefined ? { down, sticks } : { down, sticks, early })
+  const names = Object.keys(sticks)
+  // Two sticks may refer to the same tuple. Keep that relationship when copying them.
+  if (names.length > 1) return structuredClone(early === undefined ? { down, sticks } : { down, sticks, early })
+  const name = names[0]
+  const copy: PlayerInput = { down: down.slice(), sticks: name === undefined ? {} : { [name]: [...sticks[name]!] } }
+  if (early !== undefined) copy.early = { ...early }
+  return copy
 }
 
 export function createRing<GameState>(initial: Memento<GameState>, places: number[]) {
@@ -73,6 +79,13 @@ export function createRing<GameState>(initial: Memento<GameState>, places: numbe
     return { inputs, complete }
   }
 
+  function inputsForStep(tick: number): Inputs {
+    const { inputs, complete } = resolve(tick)
+    // Predictions come from game state, and idle or away players can share the same input.
+    if (!complete || inputs.includes(idle) || inputs.includes(away)) return structuredClone(inputs)
+    return inputs.map(actions)
+  }
+
   function correction(present: number) {
     let first = present
     for (const tick of changed) {
@@ -87,6 +100,7 @@ export function createRing<GameState>(initial: Memento<GameState>, places: numbe
     save,
     receive,
     resolve,
+    inputsForStep,
     correction,
     frame,
     latest,

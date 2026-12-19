@@ -6,6 +6,30 @@ test that is not in its file. A new journey gets a row in the pull request that 
 
 Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnpm test`.
 
+## Stats, maps and directional feedback
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| Earn an achievement once per save | `packages/core/tests/features/stats/stats.test.ts` | "B19: earning an achievement sets its flag and sends one notice per save" |
+| Read stat counts from qualities and items | `packages/core/tests/features/stats/stats.test.ts` | "B20: counts read one fact and leave state paths for the shell" |
+| Discover a place and keep it through a load | `packages/core/tests/features/maps/maps.test.ts` | "B21: discovery includes the reach boundary and survives a save and load" |
+| Free a full map’s pin slot | `packages/core/tests/features/maps/maps.test.ts` | "B22: eight rounded pins fill a map and removing one frees its slot" |
+| Reveal places from rules and edit pins with commands | `packages/core/tests/features/maps/maps.test.ts` | "only a rule can reveal a place while a player may add and remove pins" |
+| Refuse travel while dead, blocked or changing levels | `packages/core/tests/features/maps/maps.test.ts` | "B23: travel requires discovery, open conditions, life and an idle level queue" |
+| Replay a trip and correct late travel input | `packages/core/tests/features/maps/maps.test.ts` | "B23: a recorded trip changes levels and a late command reaches the same confirmed hash" |
+| Check graph ids and destination doors at registration | `packages/core/tests/features/maps/maps.test.ts` | "B24: map registration rejects missing graph places and doors" |
+| Locate bad map coordinates and doors | `packages/tools/tests/features/check/paths.test.ts` | "B24: check locates a place beyond the grid and a missing arrival door" |
+| Locate ambiguous stats and missing items | `packages/tools/tests/features/check/paths.test.ts` | "B20: check locates conflicting count sources and unknown items" |
+| Validate map and achievement action targets | `packages/tools/tests/features/check/paths.test.ts` | "check matches stats and map actions against their listed files" |
+| Drain markers and the listener outside the state hash | `packages/core/tests/features/audio/position.test.ts` | "B24: markers and the listener leave the hash unchanged and drain once" |
+| Place sounds by distance and side | `packages/core/tests/features/audio/position.test.ts` | "B25: sound pans to the view edges and falls linearly from near to far" |
+| Point a hit flash at the attacker and sound a defeat | `packages/core/tests/features/audio/position.test.ts` | "a directional rule hit flashes from the attacker and a defeat sounds at the target" |
+| Measure left and centre sound levels in a browser | `packages/core/tests/features/audio/audio.spec.ts` | "B26: the left edge favours the left channel and an unplaced sound is centred" |
+| Decode both placed sounds in a saved replay video | `packages/shell/tests/journeys/save-replay.spec.ts` | "B27: a round replays to its hash and both placed sounds are centred in its saved video" |
+| Weight the four edges by hit direction | `packages/shell/tests/features/edge-pointer/edge-pointer.test.ts` | "B28: a left hit lights only the left side and an unknown direction lights every side" |
+| Point to an offscreen place from the safe edge | `packages/shell/tests/features/edge-pointer/edge-pointer.test.ts` | "B28: a marker stays inside or meets the safe edge along its direction" |
+| Choose a loading picture by level, episode and page | `packages/shell/tests/features/loading-art/loading-art.test.ts` | "B29: loading art prefers the saved level, the episode, the page, then nothing" |
+
 ## Menu commands and pause holders
 
 | Journey | Test file | Test |

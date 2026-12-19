@@ -357,3 +357,64 @@ test('11a: the two buttons are named for a screen reader, and the cross keeps it
     await round.close()
   }
 })
+
+test('B27: a round replays to its hash and both placed sounds are centred in its saved video', async ({
+  page,
+  served,
+}) => {
+  const copy = await ownCopy(served.built)
+  try {
+    setRoundSeconds(copy.dir, 2)
+    await open(page, copy.url)
+    await page.evaluate(() => {
+      const api = window['__automata']
+      api.send('skip')
+      api.send('new-game')
+      api.feedRuns([[120, [{ down: ['placed'], sticks: {} }]]])
+    })
+    await screenIs(page, 'lose')
+    const hash = await page.evaluate(() => window['__automata'].hash())
+    await page.getByRole('button', { name: 'Watch the replay' }).click()
+    await expect.poll(async () => (await replay(page))?.tick).toBe(120)
+    expect(await page.evaluate(() => window['__automata'].hash())).toBe(hash)
+    const download = page.waitForEvent('download')
+    await pressSave(page, 'touch', 'Save the video')
+    const bytes = await bytesOf(await download)
+    await page.addScriptTag({ content: readFileSync(mediabunny, 'utf8') })
+    const sounds = await page.evaluate(
+      async (video) => {
+        const { Input, BufferSource, ALL_FORMATS, AudioSampleSink } = (
+          window as unknown as { Mediabunny: typeof import('mediabunny') }
+        ).Mediabunny
+        const input = new Input({ source: new BufferSource(new Uint8Array(video)), formats: ALL_FORMATS })
+        const track = await input.getPrimaryAudioTrack()
+        if (!track) throw new Error('The saved video has no audio track.')
+        const levels = [
+          { left: 0, right: 0 },
+          { left: 0, right: 0 },
+        ]
+        for await (const sample of new AudioSampleSink(track).samples()) {
+          const buffer = sample.toAudioBuffer()
+          const left = buffer.getChannelData(0)
+          const right = buffer.getChannelData(1)
+          for (let frame = 0; frame < buffer.length; frame++) {
+            const time = sample.timestamp + frame / buffer.sampleRate
+            if (Math.abs((time % 1) - 0.5) > 0.15) continue
+            const level = levels[Math.floor(time)]!
+            level.left += left[frame]! ** 2
+            level.right += right[frame]! ** 2
+          }
+          sample.close()
+        }
+        return levels
+      },
+      [...bytes],
+    )
+    for (const { left, right } of sounds) {
+      expect(left).toBeGreaterThan(0.01)
+      expect(Math.sqrt(right / left)).toBeCloseTo(1, 2)
+    }
+  } finally {
+    await copy.close()
+  }
+})

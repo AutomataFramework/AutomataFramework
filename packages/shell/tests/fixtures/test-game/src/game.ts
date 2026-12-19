@@ -19,6 +19,7 @@ import {
   createRuleMemory,
   cue,
   isDown,
+  listenFrom2D,
   length2D,
   lose,
   playBackground,
@@ -116,6 +117,12 @@ function reload(state: State<TestGameState>): void {
  * a list, so a replay plays the same.
  */
 function music(state: State<TestGameState>): void {
+  if (isDown('placed')) {
+    listenFrom2D({ x: 0, y: 0 }, 200)
+    if (state.tick === 30 || state.tick === 90)
+      playSound('point', { position2D: { x: state.tick === 30 ? -100 : 100, y: 0 }, pitch: 0 })
+    return
+  }
   playMusic(state.game.episode === 'two' ? 'music-two' : 'music')
   playBackground('wind')
   soundTests()

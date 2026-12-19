@@ -449,3 +449,44 @@ test('B66: a looping marked sound renews its mark on each audible tick without r
   expect(result.again).toEqual([{ ...mark, position2D: { x: 0, y: 0 }, pan: 0, gain: 1 }])
   expect(result.started).toBe(1)
 })
+
+test('B26: the left edge favours the left channel and an unplaced sound is centred', async ({ page }) => {
+  await wake(page)
+  const levels = await page.evaluate(async () => {
+    const { playSound } = await import(`${'/src/features/audio/queue.ts'}`)
+    const { listenFrom2D } = await import(`${'/src/features/audio/position.ts'}`)
+    const { context, audio, made, until, wav } = window
+    const split = context.createChannelSplitter(2)
+    // A splitter uses discrete channels. Match the speaker destination's mono-to-stereo upmix first.
+    const stereo = new GainNode(context, { channelCount: 2, channelCountMode: 'explicit' })
+    made[0]!.connect(stereo).connect(split)
+    const meters = [0, 1].map((channel) => {
+      const meter = context.createAnalyser()
+      split.connect(meter, channel)
+      return meter
+    })
+    const tone = wav(1)
+    const data = new DataView(tone)
+    for (let index = 0; index < 8000; index++)
+      data.setInt16(44 + index * 2, 8000 * Math.sin((index * Math.PI) / 10), true)
+    await audio.load('tone', tone)
+    const measure = async (placed: boolean) => {
+      listenFrom2D({ x: 0, y: 0 }, 200)
+      playSound('tone', { pitch: 0, ...(placed && { position2D: { x: -100, y: 0 } }) })
+      audio.playQueued()
+      await until(context.currentTime + 0.15)
+      const result = meters.map((meter) => {
+        const samples = new Float32Array(meter.fftSize)
+        meter.getFloatTimeDomainData(samples)
+        return Math.sqrt(samples.reduce((sum, value) => sum + value * value, 0) / samples.length)
+      })
+      audio.stop('tone')
+      return { left: result[0]!, right: result[1]! }
+    }
+    return { edge: await measure(true), centre: await measure(false) }
+  })
+  expect(levels.edge.left).toBeGreaterThan(0.05)
+  expect(levels.edge.left).toBeGreaterThanOrEqual(4 * levels.edge.right)
+  expect(levels.centre.left).toBeGreaterThan(0.05)
+  expect(levels.centre.left).toBeCloseTo(levels.centre.right, 4)
+})

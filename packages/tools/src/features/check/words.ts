@@ -1,6 +1,14 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { type Manifest, type PlacesFile, type Problem, type RulesFile, parseJson } from '@automataframework/core'
+import {
+  type MapFile,
+  type StatsFile,
+  type Manifest,
+  type PlacesFile,
+  type Problem,
+  type RulesFile,
+  parseJson,
+} from '@automataframework/core'
 import { findShell } from './shell.ts'
 
 /** A content file's text and its checked value, by its path under `public/`. */
@@ -64,6 +72,16 @@ const fileOf = (area: string, language: string): string =>
 export function wordProblems(cwd: string, manifest: Manifest, files: Loaded[]): Problem[] {
   const named = files.filter((f) => wordKinds.has(f.kind))
   for (const file of files) {
+    if (file.kind === 'stats') {
+      const { counts, achievements } = file.value as StatsFile
+      for (const { label } of counts) named.push({ ...file, value: { label } })
+      for (const { name, says } of achievements) named.push({ ...file, value: { label: name, words: says } })
+    }
+    if (file.kind === 'map') {
+      const { legend, places } = file.value as MapFile
+      named.push({ ...file, value: legend })
+      for (const { name } of places) named.push({ ...file, value: { label: name } })
+    }
     if (file.kind !== 'rules') continue
     for (const rule of (file.value as RulesFile).rules)
       for (const action of rule.then)

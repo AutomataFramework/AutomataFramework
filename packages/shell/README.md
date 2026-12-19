@@ -6,7 +6,7 @@ files. Formats may change.
 ## Feedback events
 
 Listen with `events.on('feedback', items => …)` for a frame's requests from core. Each item carries
-a `type` of `shake`, `flash`, `rumble`, `fade`, `sign` or `death`. The shell drops requests while hidden
+a `type` of `shake`, `flash`, `hit`, `rumble`, `fade`, `sign`, `death` or `screen`. The shell drops requests while hidden
 and on replay seeks. Normal replay forwards visual requests and drops rumble. A rollback correction
 only forwards fresh requests.
 
@@ -27,6 +27,11 @@ place these rows together in Settings.
   { "type": "slider", "id": "rumble-strength", "label": "rumbleStrength", "setting": "rumbleStrength", "when": "has-pad" }
 ]
 ```
+
+A `flash` can carry `from2D`, the direction toward the attacker. A `hit` carries the target's
+`position2D` and can mark a defeat. The page file accepts `loadingArt` with a default `picture`,
+a `levels` table of picture ids and an optional `level` state path. The lookup tries the saved
+level first, then the episode, then the default. These fields do not add a visible overlay.
 
 ## Temporary HUD bars
 

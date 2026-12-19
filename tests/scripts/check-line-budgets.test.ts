@@ -30,7 +30,9 @@ test("core's content part has its own budget apart from the rest of core", () =>
   expect(over(plant(351, 'core/src/features/levels'))).toEqual(['core/levels'])
   expect(over(plant(81, 'shell/src/features/retry-point'))).toEqual(['shell/retry-point'])
   expect(over(plant(201, 'core/src/features/goals'))).toEqual(['core/goals'])
+  expect(over(plant(151, 'core/src/features/stats'))).toEqual(['core/stats'])
   expect(over(plant(151, 'core/src/features/paths-schema'))).toEqual(['core/paths-schema'])
+  expect(over(plant(251, 'core/src/features/maps'))).toEqual(['core/maps'])
   expect(over(plant(301, 'core/src/features/paths'))).toEqual(['core/paths'])
   expect(over(plant(401, 'core/src/features/brains'))).toEqual(['core/brains'])
   expect(over(plant(2601, 'core/src'))).toEqual(['core/rest'])
@@ -52,6 +54,8 @@ test('the real repo is under every budget', () => {
 test('a shell part at its budget passes and one line more fails, by its name', () => {
   expect(over(plant(550, 'shell/src/features/theme'))).toEqual([])
   expect(over(plant(101, 'shell/src/features/debug-rows'))).toEqual(['shell/debug-rows'])
+  expect(over(plant(81, 'shell/src/features/edge-pointer'))).toEqual(['shell/edge-pointer'])
+  expect(over(plant(81, 'shell/src/features/loading-art'))).toEqual(['shell/loading-art'])
   expect(over(plant(551, 'shell/src/features/theme'))).toEqual(['shell/look'])
 })
 
@@ -99,6 +103,7 @@ test("the shell has all feature rows, in the table's order", () => {
     'shell/look',
     'shell/signal-colours',
     'shell/safe-box',
+    'shell/edge-pointer',
     'shell/touch-arcs',
     'shell/touch-places',
     'shell/touch-drop',
@@ -117,6 +122,7 @@ test("the shell has all feature rows, in the table's order", () => {
     'shell/progress',
     'shell/notices',
     'shell/pieces',
+    'shell/loading-art',
     'shell/loading',
     'shell/local-input',
     'shell/room-session',

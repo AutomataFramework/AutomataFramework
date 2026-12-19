@@ -15,6 +15,7 @@ import { shapelessProblems } from '../check/shapes.ts'
 import { shellKindsFor } from '../check/shell.ts'
 import { skillProblems } from '../check/skills.ts'
 import { playProblems, startProblems } from '../check/start.ts'
+import { statsAndMapProblems } from '../check/stats-maps.ts'
 import { systemProblems } from '../check/systems.ts'
 import { type Loaded, wordProblems } from '../check/words.ts'
 import { type KeyHit, scanFolder } from '../keys/find-keys.ts'
@@ -89,6 +90,7 @@ export const check = {
       ...(gated.manifest ? wordProblems(io.cwd, gated.manifest, files) : []),
       ...ruleProblems(files),
       ...walkProblems(files),
+      ...statsAndMapProblems(files),
       ...sectionProblems(files),
       ...playProblems(files),
       ...multiplayerProblems(files, io.say, words),

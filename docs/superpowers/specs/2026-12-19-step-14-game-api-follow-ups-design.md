@@ -428,7 +428,7 @@ export function createShownFrame(parts: {
   drawn(): void
   /** A part that holds lines with a tick and a length (a sign, a fade, a death) says how to read them now. */
   holds(read: () => Feedback[]): void
-  /** When a save starts: keeps what those parts hold. When it ends: hands back what is still due, and forgets. */
+  /** When a video starts: keeps what those parts hold. When it ends: hands all of it back, and forgets. Not called for a picture. */
   keep(): void
   restore(): void
   /**
@@ -463,9 +463,12 @@ level fade and a death's darkening each carry their own tick and length, and eac
 draws it: the sign and the fade by `play-overlays`, the darkening by `feel`. `shown-frame` cannot know them
 from what it hears: in play it only sets `drawnTick`, and while a video is made it hears the whole round, so
 the last sign it heard is the round's last and not the one that was showing. So each of the two parts gives
-`shown-frame` a way to read the lines it holds now. When a save starts, before the seek to the first tick,
-`shown-frame` reads them and keeps them. After the `go-to` it hands the ones still due at that tick to the
-page again, through the same `emit` the `drain(true)` path uses, and each part shows what it showed. A
+`shown-frame` a way to read the lines it holds now. When a video starts, before the seek to the first tick,
+`shown-frame` reads them and keeps them. After the `go-to` it hands all of them to the page again, through the
+same `emit` the `drain(true)` path uses. Each part's own `drawnTick` check then drops a line that has ended, so
+the rule for when a sign, a fade or a death ends stays in the part that draws it, and each part shows what it
+showed. The order is fixed: keep, then reset `feel` and clear the captions, then seek; at the end `go-to`, then
+reset `feel` and clear the captions, then restore. A picture never seeks, so it neither keeps nor restores. A
 shake, a flash and a caption that were half-way are not brought back: they are reset, as below. If the save
 was started with a key or a gamepad, the focus goes back to the film camera button when it ends, since that
 button was hidden and lost it.
@@ -731,7 +734,7 @@ and a new folder with a Svelte file that uses utilities is added to the `@source
 | `shell/facade` | 240 of 250 | the rows read `stickDirections` and pick the words (about 6) | stays if they fit. Else the stick's words move to a new part `stick-words` (40) that `facade` calls |
 | `shell/input` | 564 of 600 | `remap` reads `stickDirections` (about 6) | stays |
 | `shell/settings` | 318 of 400 | the switch's choice, the tip seen (about 6) | stays |
-| `shell/shown-frame` (new) | none | `createShownFrame`, the clock | budget 100, about 70, right under `film`. It is handed `refreshHud`, `emit` and `captions` as functions, so it reads no part above it |
+| `shell/shown-frame` (new) | none | `createShownFrame`, the clock | budget 100, about 80 with `holds`, `keep` and `restore`, right under `film`. It is handed `refreshHud`, `emit` and `captions` as functions, so it reads no part above it |
 | `shell/film` | 275 of 300 (the review counted 277) | the order of a frame, the picture that does not step, the choice, the hidden buttons (about 20) | stays, about 297. Counted first. If it would pass, the save buttons move to `save-choice` |
 | `shell/film-layer` (new) | none | the painter, `use:filmed`, the sizes (`grown`, the density, the cap) | budget 220, about 180, right under `film` |
 | `shell/save-choice` (new) | none | the switch beside the save buttons | budget 60, about 35, beside `film` |
@@ -954,7 +957,8 @@ Each is a named test, a measured number or a picture a reviewer reads.
   today. When it ends the replay's temporary bars are as they were shown, and so is its moment. In a round
   with two signs, a save started while the first shows, with a death's darkening, and run to its end leaves
   the first sign and the darkening showing for the ticks they have left, not the second sign. The same holds
-  when the save is stopped half-way. A
+  when the save is stopped half-way. The restored sign may be read once more by a screen reader when its
+  `aria-hidden` lifts; that is expected. A
   save started with Enter on the film camera ends with the focus on that button.
 - G40. A notice that is up is in a picture. Put up while a video is made, it is in none of its frames.
 - G41. Sizes. A game that is not pixel art: Game only is the canvas's size, as today, and Whole screen is the

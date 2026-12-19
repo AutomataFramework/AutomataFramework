@@ -7,8 +7,8 @@ screen it requires. Those answers opened four more questions, which the owner an
 All sixteen decisions in [Product decisions](#product-decisions) are the owner's, and none is assumed. Nothing
 is built. Every unit that changes what a player sees waits for a mockup and the owner's approval.
 
-Revision 6 corrects how a replay gets its sign, fade and darkening back after a save: they are read from the
-parts that hold them when the save starts. Revision 5 closed the one seam a fourth review left: the button that
+Revision 6 corrects how a replay gets its sign, fade and darkening back after a video: they are read from the
+parts that hold them when the video starts. Revision 5 closed the one seam a fourth review left: the button that
 measures the action row's height is a part of its own, on the page whether or not a thing is in reach. Revision
 4 answered a third independent review: the replay's buttons keep their room while a video is made, the film's
 clock starts clean, the Home Screen tip and tags are narrowed, and the action buttons' row is as tall as two
@@ -1149,8 +1149,8 @@ answers. They are not owner cards.
     `fullscreen`.** The starter has neither, and `automata check` names ones left behind.
 27. **The Home Screen tip is only for a game that requires full screen.**
 28. **The lock is written as Android's alone,** and an iPhone is covered by the turn screen.
-29. **After a save the replay's sign, fade and darkening are handed to the page again,** read from the parts
-    that hold them when the save starts, and the focus goes back to the film camera button.
+29. **After a video the replay's sign, fade and darkening are handed to the page again,** read from the parts
+    that hold them when the video starts; after any save the focus goes back to the film camera button.
 30. **The uncovered rectangle's search area comes from the stage's last fit,** not from the bar on the page.
 
 ## Risks

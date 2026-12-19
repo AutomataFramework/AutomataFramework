@@ -7,6 +7,12 @@ spec takes the six recommended answers and records them, with every smaller call
 so the owner can keep or overrule each one on waking. Nothing is built. Every new screen and screen part waits for a
 mockup and the owner's approval. The units that draw nothing new start first, after step 14.
 
+**Revised, 2026-12-19,** against `main` 4dcf4d82 after an independent audit. The shell's layer plan and line
+counts now start from step 14's merged unit H-1. The spec names the exact seam that routes keys, the pad and
+touch to an open game screen, with the split that makes room for it. Ten smaller findings are folded into the
+units. Two seams asked for by step 14b's pre-spec audit are taken: no sequence holds the ticks, and the tab strip
+is a low part of its own.
+
 Sources: `docs/superpowers/roadmap-details.md` rows 14a, 14-select, 14-notice, 14-inv, 14-equip, 14-skilltree,
 14-shop, 14-stats, 14-goal, 14-map, 14-hits, 14-sounddir and 14-load; `docs/queue.md` item 4;
 `docs/owner-rules.md` lines of 2026-12-01 16:34 UTC and 2026-12-02 02:58 UTC (patterns of three kinds), 2026-12-08
@@ -15,12 +21,14 @@ tabs, where options are many), 2026-12-09 14:23 UTC (over budget: split, never r
 (the rows themselves, the clean screen, Pause apart from Select, touch first) and 2026-12-17 (design questions
 before a spec, maps back in step 14a); `AGENTS.md`; `REVIEW.md`; the
 [step 14 spec](2026-12-19-step-14-game-pieces-design.md) and the
-[14-paths spec](2026-12-19-step-14-paths-design.md). Code read at `main` 730c2593:
+[14-paths spec](2026-12-19-step-14-paths-design.md). Code read at `main` 4dcf4d82, which holds step 14's unit H-1:
 `packages/core/src/features/{context,game,rules,popups,haptics,hints,audio,cues,plays,rollback,levels,goals,life,
-content,paths-schema}/`, `packages/shell/src/features/{formats,bus,sound,parts,
-modals,loading,hud,host,flow,navigate,play,play-input,round,speed,access,settings,debug,root,online-play,
-online-port,film}/`, `packages/rooms/src/protocol.ts`, `packages/shell/messages/`, `packages/shell/tests/parts.ts`,
-both `architecture.test.ts` files, `tests/lib/layers.ts` and `scripts/check-line-budgets.ts`.
+content,paths-schema,input}/`, `packages/shell/src/features/{formats,bus,sound,rumble,parts,modals,loading,hud,
+hud-bar,host,flow,navigate,navigation-options,play,play-input,play-overlays,room-session,round,speed,access,
+settings,debug,root,start,load-files,online-play,online-port,film}/`, `packages/shell/src/kinds.ts`,
+`packages/tools/src/features/check/layout.ts`, `packages/rooms/src/protocol.ts`, `packages/shell/messages/`,
+`packages/shell/tests/parts.ts`, both `architecture.test.ts` files, `tests/lib/layers.ts` and
+`scripts/check-line-budgets.ts`.
 
 **Goal:** a game gets a Select menu for its own screens (Inventory, Equipment, Skills, Map and Stats), a quick
 item wheel, a shop and a crafting screen, notices, a goal line with markers, a minimap, hit and sound direction, and
@@ -84,7 +92,8 @@ Five combined public examples replace one example per row, for step 14a only, as
 ### Out of scope
 
 - Step 14b's rows: Journal (a Select tab of step 14b, which this menu takes without change), dialogue, sequences,
-  tips, the accessibility extras and New Game+. The `sequence` pause holder is named here and first used there.
+  tips, the accessibility extras and New Game+. A sequence there is no pause holder. See
+  [Pause holders](#pause-holders).
 - Row 17-compass, the compass bar.
 - Sound placed in 3D. Step 14a pans in stereo. The 3D steps place the same call in 3D.
 - Sight and hearing for townsfolk, and anything else row 16-t1 holds.
@@ -221,9 +230,10 @@ menu presses may hold more.
 | `core/src/features/rollback/ring.ts` | `actions` copies `commands`. A predicted input is the last input without its `commands`, so a guess never repeats a purchase |
 | `core/src/features/rollback/effects.ts` | none. A notice or a screen line that a correction replays is emitted once, by `fresh` |
 | `rooms/src/protocol.ts` and `shell/src/features/online-port/protocol.ts` | the input's shape gains `commands`, with the limits above |
-| `shell/src/features/play-input/` | `commandFeed(feed, parts)` wraps the session's feed. Each tick it puts up to 4 queued commands on the player's input. While a pause holder holds or that player's wheel is open, the input it hands on is idle apart from its commands |
+| `shell/src/features/play-input/` | `commandFeed(feed, parts)` wraps the session's feed. Each tick it puts up to 4 queued commands on the player's input. While a pause holder holds or that player's wheel is open, the input it hands on is idle apart from its commands. It also watches the `select` and `wheel` actions: in the input each tick reads, and, while local play is held and no tick reads the input, in one read each drawn frame (`frame()`) |
 | `shell/src/features/navigate/navigate.ts` | the loop's `playing` answers true for an online match while a game screen is open, so the match steps and the wrapped feed sends idle inputs with the commands |
-| `shell/src/features/play/session.ts` and `shell/src/features/online-play/play.ts` | none. `session.ts` is 348 of 350 lines and `play.ts` is 300 of 300, so the feed is wrapped before the session receives it |
+| `shell/src/features/play/session.ts` | one member, `touched()`, beside `forget()`: it sets `playSaved` to false. The game port calls it after `runCommandsNow`, so Pause then Main menu still asks about progress that is not saved. The feed is wrapped before the session receives it, so nothing else changes |
+| `shell/src/features/online-play/play.ts` | none. `play.ts` is 300 of 300 lines, and the wrapped feed is all it needs |
 
 A command travels with its input, so the online input delay applies to it as it does to a button. A correction
 simulates the confirmed commands again and reaches the same state. A replay shows a round's purchases and swaps
@@ -270,6 +280,14 @@ export function notice(
 
 A `notice` counts 1 when no count is given. A plain `popup` has no count and still drops a repeat, as today. The
 list is not part of the state. A replay shows no notices, as it shows no pop-ups today.
+
+The shell hands on the whole `Popup`, since today both of its paths keep only the word and the player.
+
+- `packages/shell/src/features/sound/sound.ts`: `frame()` calls `parts.popup(item)` with the `Popup` it took, in
+  place of `parts.popup(word, player)`. The page's pop-up list receives the icon, the count and the fills.
+- `packages/shell/src/features/room-session/session.ts`: `emit`, which asks again for an online correction's fresh
+  effects, calls `notice(item.word, item)` for a line with a count and `popup` for one without. An online notice
+  then arrives as a local one does.
 
 `notice` also joins the rule schema, as `rumble` did, because popups sit below the rules in the layer list.
 
@@ -373,8 +391,8 @@ room. Money is the item the shop names. A shop or a recipes file may list `when`
 manager's `test`. `closed` is the answer while they fail, so a game can open a shop only while the player stands
 at it.
 
-`shop.open` and `recipes.open` write one line to step 14's feedback list. The shell opens the screen and holds the
-pause. The line is not part of the state.
+`shop.open` and `recipes.open` write one line to step 14's feedback list, which is in `haptics`, a feature below
+`trade`. The shell opens the screen and holds the pause. The line is not part of the state.
 
 ```ts
 export type Feedback =
@@ -511,6 +529,9 @@ view's width, held to 0.8 each way so no sound sits in one ear alone. The gain f
 - With no listener set, a placed sound plays from the middle at its own volume, as today.
 - `playQueued(own)` now answers `Heard[]`: each marked, placed sound it started with a gain above 0. `seconds` is
   the sound's length, held from 0.4 to 3.
+- A looping marked sound that is asked for again, and so only moved, is answered too, each time its gain is above
+  0. A stream or a fire that plays for a minute then renews its mark for as long as the game keeps asking, and
+  the mark goes within its `seconds` once the game stops.
 
 The listener is kept in the context and is not a line of the sound list. A round's kept sounds therefore hold no
 listener, and a saved video of a replay mixes every sound in the middle at its asked volume, as it does today. The
@@ -716,7 +737,7 @@ Behaviour is fixed here. How each piece looks is fixed by the mockups below.
 today (the flow not being on its play state, and the debug window's freeze).
 
 ```ts
-export const pauseHolderNames = ['menu', 'select', 'screen', 'wheel', 'sequence', 'debug'] as const
+export const pauseHolderNames = ['menu', 'select', 'screen', 'wheel', 'debug'] as const
 export type PauseHolder = (typeof pauseHolderNames)[number]
 
 export function createPauseHolders(): {
@@ -724,8 +745,8 @@ export function createPauseHolders(): {
   held: ReadableAtom<readonly PauseHolder[]>
   /** Holds, or lets go. Saying the same thing twice changes nothing. */
   set(name: PauseHolder, on: boolean): void
-  /** True when nobody holds: local play steps. */
-  free(): boolean
+  /** True when nobody holds: local play steps. With `but`, true when nobody else holds. */
+  free(but?: PauseHolder): boolean
 }
 ```
 
@@ -735,7 +756,6 @@ export function createPauseHolders(): {
 | `select` | the Select menu is open |
 | `screen` | a shop or a crafting screen is open |
 | `wheel` | the quick wheel is open in a game that asked for `"play": "hold"` |
-| `sequence` | a sequence runs. Named here, first held in step 14b |
 | `debug` | the debug window holds the game still |
 
 Local play steps only while `free()` is true. Each holder lets go of its own name and no other, so closing the
@@ -743,13 +763,41 @@ debug window never resumes a game that Select still holds, and `set` is safe to 
 online match ignores every holder, as it ignores the pause screen today. It keeps stepping, and the player whose
 screen is open sends idle inputs with any commands. Step 14's resume count runs when the last holder lets go.
 
-Music and background sound play lower while any holder holds, as they do under a menu today.
+**Only the page's own screens and the debug window hold the ticks.** Nothing the game itself runs is a holder.
+Step 14b's sequences and talks advance on ticks and keep their place in `state.game`, so holding the ticks would
+stop the sequence itself. They hold the player's controls inside the game instead, with the deterministic hold
+that step 14b's spec designs (`Game.holds`), and this store gains no name for them. `menu` still holds the ticks
+under a sequence, so a cutscene pauses with the Pause screen and needs no code of its own.
+
+**The debug window.** `packages/shell/src/features/debug/wire.ts` keeps its Decorator over the loop's hooks. Its
+own `held` value becomes the `debug` holder (`freeze: (on) => holders.set('debug', on)`), and its `playing` reads
+the store.
+
+```ts
+playing: () => {
+  if (parts.waiting() || !hooks.playing()) return false
+  if (!holders.held.get().includes('debug')) return true
+  const go = oneTick
+  oneTick = false
+  return go
+},
+```
+
+The navigator's own hook answers `holders.free('debug')` for local play, so the debug window alone decides what
+its hold lets through. Step one tick still steps one tick. It steps none while Select also holds. The game still
+waits on its first frame until "Click to try", because `waiting()` is asked first, as today.
+
+**Sound.** Music and background sound play lower while any holder holds, as they do under a menu today. `start.ts`
+says `sound.playing(navigator.view.get().kind === 'play' && holders.free())` when the view changes and when
+`holders.held` changes. The debug window's hold lowers them too, which it does not do today.
 
 ### The game port
 
 The screens reach the game through one new member of the host, `host.game`, typed in `host.ts`.
 
 ```ts
+type GameScreen = { type: 'select' | 'shop' | 'crafting'; id: string; player: number }
+
 /** What the game's own screens and HUD pieces read and ask (a port; the play session is its adapter). */
 export type GamePort = {
   state(): State<unknown>
@@ -760,10 +808,44 @@ export type GamePort = {
   /** Sends a command. In a held local game it runs at once. Otherwise it rides the next input. */
   command(name: string, params?: Command['params'], player?: number): void
   /** The game screen that shows now. */
-  open: ReadableAtom<{ type: 'select' | 'shop' | 'crafting'; id: string; player: number } | null>
+  open: ReadableAtom<GameScreen | null>
+  /** How many steps Back would undo in the open game screen: 0 with none open, 1 for the screen, 2 with a card. */
+  depth: ReadableAtom<number>
+  /** Opens a game screen. False, with nothing opened, in a replay, on a menu and once the game has an outcome. */
+  show(screen: GameScreen): boolean
+  /** One step back: a card or a question closed, else the screen itself. */
+  back(): void
+  /** The tab before (-1) or after (1) the open one. Nothing on a shop or a crafting screen, or with none open. */
+  tab(step: 1 | -1): void
+  /** Closes whatever is open, at once. */
+  close(): void
   holders: ReturnType<typeof createPauseHolders>
 }
 ```
+
+The port is made in two halves.
+
+- `select-menu`'s `createGameScreens(parts)` makes `open`, `depth`, `show`, `back`, `tab` and `close`. It is the
+  stack on core's `stateMachine`, with no drawing, and it holds `select` or `screen` while something is open.
+- The new part `game-port` makes the rest with `wireGame(parts)`, the adapter over the play session, as
+  `wireDebug` and `wireReplay` are for theirs.
+
+`wireGame` does five things.
+
+1. **`command`.** In a held local game it runs `provide(own, () => runCommandsNow(game, session.state(), player,
+   [command]))` and then calls `session.touched()`. Otherwise it queues the command for `commandFeed`.
+2. **Leaving play.** It listens to the navigator's `view` and calls `close()` when the view is no longer `play`.
+   A win, a loss, a lost pad's pause and Start therefore all close an open game screen.
+3. **The game's keys.** When `open` changes it calls `session.reader?.inPlay`, with true only while the view is
+   `play` and no game screen is open. The reader then stops taking a bound key from the page (Tab as `next`, an
+   arrow as a move) while a game screen is open. On a close it calls `session.reader?.forget()`, so the key or
+   button that closed the screen is not a game's press.
+4. **The `select` and `wheel` actions.** Each drawn frame it calls `commandFeed`'s `frame()`. A fresh `select`
+   press calls `show` for that player, or `close()` when Select is open.
+5. **A shop or a crafting screen.** It calls `show` for each `screen` line of the feedback list.
+
+`start.ts` makes the holders and the game screens before the navigator, which reads them, and calls `wireGame`
+after it.
 
 ### File formats
 
@@ -777,7 +859,13 @@ In `formats.ts` and the new `game-formats`. Every addition is optional, so every
 - `hud` item `{ "type": "minimap", "where": "top-right", "map": "town-map" }`, with an optional `"always": true`.
 - `settingNames` gains `soundMarks`.
 
-The `select` kind is the shell's.
+The `select` kind is the shell's. `formats` sits below `game-formats` in the layer list, so `formats.ts` cannot
+name `selectSchema`. `game-formats` therefore exports the whole table, `shellKinds`: the table of `formats.ts`,
+which keeps its own under the name `formatKinds`, with `select: selectSchema` added. `packages/shell/src/kinds.ts`
+and `packages/shell/src/features/load-files/page.ts` import `shellKinds` from `game-formats`. Both sit above it, so
+the page, `automata check` and `automata content` read a `select` file with the one table. In
+`packages/tools/src/features/check/layout.ts`, `screenKinds` gains `select`. The file then belongs in
+`public/screens/`, and one put in another folder is named with its fix.
 
 ```ts
 const tab = z.discriminatedUnion('type', [
@@ -836,11 +924,13 @@ under it, and it holds `select`.
   while the game has an outcome.
 - **Closing.** The `select` action again, Back, Escape, a pad's B, or the menu's own close button. Start closes
   Select and opens Pause.
-- **Tabs.** This is decision 2. At 480 px of width or more, the tabs are a strip of icons, each with its word
-  under it, and the open tab's is marked by more than colour. Under 480 px the strip is one drop-down, built on the
-  `fold` part's drop-down, that names the open tab and lists the rest. A pad's shoulder buttons and the `[` and `]`
-  keys step through the tabs either way. Inventory's tabs for each kind of item follow the same rule one level
-  down.
+- **Tabs.** This is decision 2. The new part `tab-strip` draws them. At 480 px of width or more, the tabs are a
+  strip of icons, each with its word under it, and the open tab's is marked by more than colour. Under 480 px the
+  strip is one drop-down, built on the `fold` part's drop-down, that names the open tab and lists the rest. A
+  pad's shoulder buttons and the `[` and `]` keys step through the tabs either way. `tab-strip` knows nothing of
+  Select: it takes the tabs (an id, a word and an icon each), the open id and what to call on a pick. It sits low
+  in the layer list, so Inventory's tabs for each kind of item use it one level down, and step 14b's Journal uses
+  it with no change here.
 - **Inside.** What is open is a stack on core's `stateMachine`: the menu, a tab, then a card or a question. Back
   pops one. The focus returns to the row it left.
 - **Reading aloud.** Each tab and each card is read as it opens, with the narrator the screens already use.
@@ -849,6 +939,123 @@ under it, and it holds `select`.
 
 The shop and the crafting screen open from a `screen` feedback line, hold `screen`, and close the same ways. They
 never have tabs.
+
+### Keys, pad and touch while a game screen is open
+
+A game screen opens over the state that plays, so the navigator's view stays `play`. At `main` 4dcf4d82 the shell
+reads that one fact as "every key and button is the game's". Each place below would leave an open Select menu with
+no way to move in it.
+
+| Place at 4dcf4d82 | What `view.kind === 'play'` does there today |
+|---|---|
+| `Shell.svelte`, `arrow()` (line 138) | answers false, so no arrow moves the focus |
+| `Shell.svelte`, `keydown` (lines 187, 214 and 215) | leaves a held arrow to the computer's own repeat, does not tick for Tab, and returns before the arrows |
+| `Shell.svelte`, `keydown` (lines 209 to 212) and `goBack()` (line 270) | Escape and Back send `pause` |
+| `Shell.svelte`, `padPress()` (line 226) | drops both shoulder buttons, in every view |
+| `Shell.svelte`, `padPress()` (lines 239 to 242) | drops every pad command but Start |
+| `Shell.svelte`, `padScroll()` (line 274) | scrolls only when the view is a `screen` |
+| `Shell.svelte`, markup (lines 301 to 304) | draws the on-screen game controls and the action hints |
+| `navigate.ts`, `show()` (line 101) | tells the input reader that play shows, so it keeps the game's bound keys from the page |
+| `navigate.ts`, `padFrame()` (line 326) | calls `options.pads.rest()` every frame, so a held direction never repeats |
+| `navigate.ts`, `padFrame()` (line 346) | never passes the right stick to `padScroll` |
+
+**The rule.** The keys, the pad and the on-screen controls are the game's only while play shows and no game screen
+is open. Both files ask that one question, each with a value of its own.
+
+```ts
+// Shell.svelte
+const { open } = host.game
+/** True while keys and the pad are the game's: play shows and no game screen is open over it. */
+const gameKeys = $derived($view.kind === 'play' && $open === null)
+/** Escape, Back and a pad's B: one step back in an open game screen, else Pause in play, else the flow's Back. */
+const back = (): void => ($open ? host.game.back() : host.send($view.kind === 'play' ? 'pause' : 'back'))
+
+// navigate.ts
+/** True while the pad is the game's: play shows and no game screen is open over it. */
+const gameKeys = (): boolean => playing && options.game.open.get() === null
+```
+
+`options.game` is the port's `open` and `holders`, typed in `navigation-options`.
+
+**No second focus mover.** `GameScreens.svelte`, the one component `select-menu` mounts, gives its outer element
+the class `view`, and the one list that scrolls in the open tab or screen the class `items`. Those are the two
+names `focusable()` and `padScroll()` already look for. The shell's own arrows, d-pad, held repeat, slider steps,
+rows of two and narration then work inside a game screen as they do on any screen. No game screen handles a
+direction itself.
+
+**`Shell.svelte`, change by change.**
+
+| Where | Change | Lines |
+|---|---|---|
+| the two values and `back`, above | new, with the comment over `const { open }` that Svelte asks for | +6 |
+| `arrow()` | `$view.kind === 'play'` becomes `gameKeys` | 0 |
+| `keydown`, the repeat's line and Tab's line | `$view.kind !== 'play'` becomes `!gameKeys` | 0 |
+| `keydown`, the arrows' line | `$view.kind === 'play'` becomes `gameKeys` | 0 |
+| `keydown`, Escape | the four-line block becomes `if (event.key === 'Escape') return back()` | -3 |
+| `padPress()`, the shoulder buttons | `slower` and `faster` call `host.game.tab(-1)` and `host.game.tab(1)` when no dialog shows. `video` and `picture` are dropped, as today | +1 |
+| `padPress()`, play | the block is entered when `gameKeys`, or when the command is `start`. Start still sends `pause`, and `wireGame` closes the game screen as the view leaves play | 0 |
+| `padPress()`, `back` | `host.send('back')` becomes `back()` | 0 |
+| `goBack()` | its last line becomes `back()` | 0 |
+| `padScroll()` | returns when a dialog shows, or when the view is not a `screen` and no game screen is open | 0 |
+| markup, the `play` branch | `<GameScreens />` is drawn when `$open`. `TouchControls` and `ActionHints` are drawn only when it is not | +2 |
+| the import of `GameScreens.svelte` | new | +1 |
+
+That is 7 lines. The `[` and `]` keys, and the `select` action pressed again, are not `Shell.svelte`'s:
+`GameScreens.svelte` listens for the two keys on its own element, and `wireGame` watches the action.
+
+**`navigate.ts`, change by change.**
+
+| Where | Change | Lines |
+|---|---|---|
+| `gameKeys`, above | new | +2 |
+| `show()` | adds `options.game.holders.set('menu', !playing)` | +1 |
+| `show()` | `inPlay(playing && !failed)` becomes `inPlay(gameKeys() && !failed)` | 0 |
+| `padFrame()`, the rest | `if (playing)` becomes `if (gameKeys())`, so a held d-pad repeats in a game screen | 0 |
+| `padFrame()`, the scroll | `!playing` becomes `!gameKeys()`, so the right stick scrolls a game screen's list | 0 |
+| `run()` | the loop's `playing` answers `playing` for an online match and `options.game.holders.free('debug')` for local play | +1 |
+
+That is 4 lines. The pad that goes away in play, the pause when the page loses the focus and `depth()` do not
+change.
+
+**Back and the browser's Back.** `start.ts` adds `host.game.depth` to `followBack`'s `depth`, and to the stores
+whose change calls `back.sync()`. The browser's Back, a phone's Back gesture and Escape then each take one step in
+an open game screen before anything else.
+
+**Touch.** While a game screen is open the on-screen game controls and the action hints are not drawn, so no
+thumb presses the game through the menu. The HUD stays, under the screen's own scrim.
+
+**The split that makes room.** `shell/root` is 347 of 350 lines at 4dcf4d82, so it cannot take 7. K-0 first moves
+the focus movers out of `Shell.svelte` into a new part below it, `focus-moves`, with no change a player can see.
+
+```ts
+// packages/shell/src/features/focus-moves/moves.ts
+/** Moves the focus along a screen's parts or a dialog's buttons. `navigated` ticks for the part it lands on. */
+export function focusMoves(
+  root: () => HTMLElement | undefined,
+  navigated: (move: () => void) => void,
+): {
+  focusable(): HTMLElement[]
+  moveFocus(step: 1 | -1, vertical?: boolean): void
+  alongRow(step: 1 | -1): boolean
+  moveInModal(step: 1 | -1): void
+  slides(part: Element | null, key: string): boolean
+}
+```
+
+It takes `moveInModal`, `focusable`, `focus`, `moveFocus`, `alongRow` and `slides`: 43 lines of `Shell.svelte` at
+4dcf4d82 (lines 78 to 84, 92 to 105, 107 to 125 and 128 to 130), with the import of `gridMove`. `Shell.svelte`
+keeps one import and one call. No game screen imports `focus-moves`, so `Shell.svelte` stays the one mover.
+
+| Part | At 4dcf4d82 | After K-0 | After V-1 | Budget |
+|---|---|---|---|---|
+| `root` | 347 | about 308: 43 lines and an import out, about 5 in | about 315 | 350, not raised |
+| `focus-moves` (new) | none | about 55 | about 55 | 80 |
+| `navigate` | 437 | 439: the `menu` holder and the loop's `playing` | 441 | 450, not raised |
+| `navigation-options` | 49 | about 52: `game` | about 52 | 100, not raised |
+
+Each unit counts again before it starts. If `navigate` has fewer than 4 lines free when V-1 starts, `padFrame()`
+(37 lines at 4dcf4d82, 324 to 360) first becomes a part of its own below it, `pad-frame`, and its two changes are
+made there.
 
 ### The clean screen
 
@@ -885,6 +1092,11 @@ adds one row here and one number to `stayTicks`.
 - **`notices`**: the pop-up list, moved out of `parts.ts`, with the adding-up rule. A notice whose words, icon and
   player match one that shows adds its count to it and restarts its 5 s. It reads "Coin ×3". The list still shows
   at most 3, the oldest leaving first. Each notice is read aloud once, and an added count is read as the new total.
+  The list's clock, `parts/clock.ts`, moves with it to `notices/clock.ts`. Its other users change their import in
+  the same unit: `saves-screen/sign.ts`, `flow/timed.ts` and the tests' `hand-clock.ts`. All three sit above
+  `notices`.
+- **`tab-strip`**: the icon strip and its one drop-down under 480 px, described under
+  [Pause and Select](#pause-and-select).
 - **`select-button`**: the touch button for Select, drawn by the HUD. A tap sends `select`. A hold of 0.3 s opens
   the quick wheel under the thumb.
 - **`item-tile`**: one item's picture, name and count, shared by Inventory, the wheel, Equipment, the shop and
@@ -913,8 +1125,15 @@ adds one row here and one number to `stayTicks`.
   pins. A place not found is not drawn. Choosing a spot offers Add a pin, a pin offers Remove pin, and a found
   place with an open `travel` offers Travel here, which asks first. The commands are `map.pin`, `map.unpin` and
   `map.travel`. After a travel the menu closes. Filters last until the page closes and are not saved.
-- **`goal-line`**: the first open goal's words (`openGoals(file, memory)[0]`), not counting optional ones, in its
-  HUD slot. It is read aloud when it changes.
+- **`goal-line`**: the words of the first open goal that is not optional, which is
+  `openGoals(file, memory).find((goal) => !goal.optional)`, in its HUD slot. `openGoals` lists optional goals too,
+  so its first entry is not always the one to show. With no such goal the line shows nothing. It is read aloud
+  when it changes.
+- **The HUD's two new items.** A `goal` and a `minimap` item have no `shows` and no `label`, which every item has
+  today. `hud/read-path.ts` gains `isChip(item)`, true for the four types that have them. `valuesOf` answers an
+  empty value for the other two, `readsGame` answers false, and `chip.ts` takes a chip only. `Hud.svelte` branches
+  on `item.type` first: a `goal` draws `goal-line`, a `minimap` draws `minimap`, and every other item is the chip
+  it is today.
 - **`goal-marks`**: a marker on each `goal` marker's place while it is in view. Out of view, an arrow at the edge
   of the safe box points to it. It also takes `takeMarkers` once a frame and keeps the list in a store, which the
   minimap and the Map tab read.
@@ -926,12 +1145,17 @@ adds one row here and one number to `stayTicks`.
   the opacity at Less, nothing at None or with Hit flash off. The sounds still play.
 - **`sound-marks`**: with the Sound marks setting on, each `Heard` draws a mark for its `seconds`: at the sound's
   own place when that is in view, else at the edge with an arrow. At most 4 show, and a repeat of the same mark
-  from the same side renews the one that shows. The mark's word is read aloud once with its side. The setting is a
+  from the same side renews the one that shows, which is how a looping sound's mark stays while the mixer keeps
+  answering it. The mark's word is read aloud once with its side. The setting is a
   switch row a game lists under Accessibility, off by default, and the Help hearing preset turns it on. A cue's
   caption keeps its arrow as today.
 - **`shop`** and **`crafting`**: described next.
-- **`select-menu`**: the menu's frame, the tab strip and its drop-down, which game screen is open, and the one
-  component the shell mounts for all three game screens.
+- **`select-menu`**: the menu's frame around `tab-strip`, which game screen is open (`createGameScreens`), and
+  `GameScreens.svelte`, the one component the shell mounts for all three game screens.
+- **`focus-moves`** and **`game-port`**: no drawing. The first is the focus movers taken out of `Shell.svelte`,
+  and the second is `wireGame`. See
+  [Keys, pad and touch while a game screen is open](#keys-pad-and-touch-while-a-game-screen-is-open) and
+  [The game port](#the-game-port).
 
 ### The shop and the crafting screen
 
@@ -1035,50 +1259,65 @@ five are written with the unit that uses them and checked by the existing fit te
 | `mapNotFound` | Not found yet | the map |
 | `soundMarks` | Sound marks | Accessibility |
 
-No key is in `packages/shell/messages/en.json` at 730c2593. An example's own words (an item's name, a shop's name,
+No key is in `packages/shell/messages/en.json` at 4dcf4d82. An example's own words (an item's name, a shop's name,
 a goal's words) live in that example's `messages/`.
 
 ## Line budgets
 
-Counted at `main` 730c2593 with `bun scripts/check-line-budgets.ts`. A part that would pass its budget is split,
-never raised. Each unit counts again before it starts. The "after" numbers are estimates.
+Counted at `main` 4dcf4d82 with `bun scripts/check-line-budgets.ts`. A part that would pass its budget is split,
+never raised, and this step raises none. Each unit counts again before it starts. The "after" numbers are
+estimates.
 
 A new core feature is added to the layer list in `packages/core/tests/architecture.test.ts` and to `coreParts` in
 `scripts/check-line-budgets.ts`, in the same pull request. A new shell feature is added to the layer list in
 `packages/shell/tests/architecture.test.ts` and to one part in `packages/shell/tests/parts.ts`, in the same pull
 request. The architecture tests fail until both agree.
 
-The layer order below was checked with the rule in `tests/lib/layers.ts`: a feature imports only features before
-it in the list, which is `layers.indexOf(to) < layers.indexOf(from)`. The two planned lists were built from the
-lists at 730c2593, and every import in the two "Imports" columns was tested against them, with every existing
-feature that gains an import. All of them go down.
+The layer order below was checked by a script with the rule in `tests/lib/layers.ts`: a feature imports only
+features before it in the list, which is `layers.indexOf(to) < layers.indexOf(from)`. The script read the two
+lists in this section and the two real lists at 4dcf4d82. It found that each list here is the real one with only
+the `+` names added, that each new part sits where its "Sits" cell says, and that every import named in this
+section's tables goes down: 16 in core and 116 in the shell, counting the one `feel` gains.
 
 ### Core
 
-Layer order after this step. A new name has a `+` before it.
+The whole layer list after this step. A new name has a `+` before it.
 
 ```text
-…, cues, reach, rules, +commands, life, levels, goals, +items, +skills, +trade, +stats, paths-schema, +maps,
-paths, brains, rollback
+maths, timers, state-machine, context, content, world, game, upgrade, input, episodes, saves, plays, audio,
+haptics, popups, hints, cues, reach, rules, +commands, life, levels, goals, +items, +skills, +trade, +stats,
+paths-schema, +maps, paths, brains, rollback
 ```
 
 | Part | Now | Step 14a | Plan |
 |---|---|---|---|
 | `rest` | 2014 of 2100 | `Command` and the remembered commands (about 20), `step` and `runCommandsNow` (about 30), `notice` (about 22), three feedback lines (about 14), exports and `coreKinds` (about 80) | split first: `audio` (409 lines) leaves `rest` for a part of its own. `rest` is then 1605 and ends at about 1770 |
-| `audio` (new part, the existing feature) | 409, inside `rest` | `position2D`, `reach`, `mark`, the listener, `placeSound2D`, the panner chain, `Heard` (about 75) | budget 550, about 485 |
+| `audio` (new part, the existing feature) | 409, inside `rest` | `position2D`, `reach`, `mark`, the listener, `placeSound2D`, the panner chain, `Heard` and a looping sound's renewed `Heard` (about 80) | budget 550, about 490 |
 | `rules` | 355 of 450 | the `notice` action (10), `registerAction`'s options and `command` (about 18), seventeen shapes and seven prefixes (about 32) | stays, about 415 |
-| `commands` (new) | none | `commandRunner` | budget 80, about 30. Imports `rules`, `game`, `context` |
+| `commands` (new) | none | `commandRunner` | budget 80, about 30 |
 | `helpers` | 360 of 450 | `marker` and `takeMarkers` in `hints` (about 28) | stays, about 388 |
 | `rollback` | 329 of 450 | `actions` and the predicted input (about 6) | stays |
 | `life` | 115 of 250 | `from2D` (about 4) | stays |
-| `items` (new) | none | the `items` kind, giving, taking, using, equipment, its actions | budget 300, about 220. Imports `rules` |
-| `skills` (new) | none | the `skills` kind, status, unlocking, its action | budget 150, about 100. Imports `rules` |
-| `trade` (new) | none | the `shop` and `recipes` kinds, buying, selling, crafting, their actions | budget 300, about 220. Imports `rules`, `items` |
-| `stats` (new) | none | the `stats` kind, counts, earning, its action | budget 150, about 95. Imports `rules`, `popups` |
-| `maps` (new) | none | the `map` kind, finding, pins, travel, its actions | budget 250, about 180. Imports `rules`, `levels`, `life`, `paths-schema`, `maths` |
+| `items` (new) | none | the `items` kind, giving, taking, using, equipment, its actions | budget 300, about 220 |
+| `skills` (new) | none | the `skills` kind, status, unlocking, its action | budget 150, about 100 |
+| `trade` (new) | none | the `shop` and `recipes` kinds, buying, selling, crafting, their actions | budget 300, about 220 |
+| `stats` (new) | none | the `stats` kind, counts, earning, its action | budget 150, about 95 |
+| `maps` (new) | none | the `map` kind, finding, pins, travel, its actions | budget 250, about 180 |
 | `content` | 779 of 800 | nothing | not touched: the checks across files are each feature's own functions |
-| `tools` | 2178 of 3000 | the checks above (about 230) | stays |
+| `tools` | 2178 of 3000 | the checks above (about 230), and `select` in `screenKinds` (1) | stays |
 | `rooms` | 595 of 800 | the input's `commands` (about 8) | stays |
+
+What each new core feature imports, and each existing one that gains an import.
+
+| Feature | Imports |
+|---|---|
+| `commands` (new) | `rules`, `game`, `context` |
+| `items` (new) | `rules` |
+| `skills` (new) | `rules` |
+| `trade` (new) | `rules`, `items`, `haptics` |
+| `stats` (new) | `rules`, `popups` |
+| `maps` (new) | `rules`, `levels`, `life`, `paths-schema`, `maths` |
+| `rules` | gains `popups` |
 
 ### Shell
 
@@ -1092,67 +1331,107 @@ New shell parts, lowest first. Each is one feature folder of the same name.
 | `context-show` | after `shows` | 80 | none |
 | `notices` | after `progress`, before `parts` | 180 | `theme` |
 | `loading-art` | after `error`, before `loading` | 80 | `formats` |
-| `hit-marks` | after `clear-row` | 120 | `bus`, `settings`, `theme`, `edge-pointer`, `host` |
+| `hit-marks` | after `hud-bar` | 120 | `bus`, `settings`, `theme`, `edge-pointer`, `host` |
 | `sound-marks` | after `hit-marks` | 120 | `bus`, `settings`, `theme`, `edge-pointer`, `context-show`, `host` |
 | `goal-line` | after `sound-marks` | 100 | `formats`, `context-show`, `host`, `theme` |
 | `goal-marks` | after `goal-line` | 150 | `edge-pointer`, `host`, `theme` |
 | `minimap` | after `goal-marks` | 200 | `formats`, `goal-marks`, `context-show`, `host`, `theme` |
 | `select-button` | after `minimap`, before `hud` | 100 | `host`, `theme`, `touch-places` |
-| `item-tile` | after `screens` | 100 | `host`, `theme` |
+| `focus-moves` | after `lobby`, before `credits` | 80 | `lobby` |
+| `tab-strip` | after `screens` | 100 | `fold`, `theme` |
+| `item-tile` | after `tab-strip` | 100 | `host`, `theme` |
 | `item-wheel` | after `item-tile` | 200 | `item-tile`, `game-formats`, `host`, `theme`, `remap` |
-| `inventory` | after `item-wheel` | 250 | `item-tile`, `fold`, `scroll-bar`, `screens`, `host`, `theme` |
+| `inventory` | after `item-wheel` | 250 | `tab-strip`, `item-tile`, `scroll-bar`, `screens`, `host`, `theme` |
 | `equipment` | after `inventory` | 200 | `item-tile`, `inventory`, `scroll-bar`, `screens`, `host`, `theme` |
 | `skill-tree` | after `equipment` | 250 | `scroll-bar`, `screens`, `host`, `theme` |
 | `stats-screen` | after `skill-tree` | 150 | `hud`, `scroll-bar`, `host`, `theme` |
 | `map-screen` | after `stats-screen` | 300 | `minimap`, `goal-marks`, `fold`, `screens`, `host`, `theme` |
-| `shop` | after `map-screen` | 250 | `item-tile`, `inventory`, `screens`, `host`, `theme` |
+| `shop` | after `map-screen` | 250 | `item-tile`, `inventory`, `fold`, `screens`, `host`, `theme` |
 | `crafting` | after `shop` | 200 | `item-tile`, `screens`, `host`, `theme` |
-| `select-menu` | after `crafting`, before `root` | 250 | `game-formats`, `pause-holders`, `fold`, the seven screen parts, `host`, `theme` |
+| `select-menu` | after `crafting`, before `play-overlays` | 200 | `game-formats`, `pause-holders`, `tab-strip`, `inventory`, `equipment`, `skill-tree`, `stats-screen`, `map-screen`, `shop`, `crafting`, `host`, `theme` |
+| `game-port` | after `navigate`, before `debug-frame` | 120 | `host`, `pause-holders`, `select-menu`, `play-input`, `play`, `navigate` |
 
-The shell's layer list after this step. A new name has a `+` before it. Step 14's own planned parts keep the
-places its spec gives them.
+Three places follow from what must import what.
+
+- `tab-strip` sits below `inventory`, so Inventory, `select-menu` and step 14b's Journal each import it downward.
+  The strip was first drawn inside `select-menu`, which the Journal could not have imported.
+- `play-overlays`, which step 14's H-1 merged just above `screens`, stays just below `root`. Every game screen
+  part goes in between `screens` and it. It then sits above `hit-marks`, `sound-marks`, `goal-marks`, `item-tile`
+  and `item-wheel`, the four it mounts and the one the wheel draws with.
+- `sound` sits after `rumble`, where H-1 left it (`remap`, `device`, `rumble`, `sound`). Step 14a moves neither.
+
+The shell's whole layer list after this step. A new name has a `+` before it. The four parts H-1 merged, `rumble`,
+`hud-bar`, `credits` and `play-overlays`, are in their real places.
 
 ```text
 formats, +game-formats, words, bus, +pause-holders, online-port, online-play, settings, seats, player-chip, theme,
-safe-box, +edge-pointer, touch-arcs, touch-places, touch-drop, graphics, page, top-bar, press-to-start, sound,
-remap, device, shows, +context-show, access, scroll-bar, modals, progress, +notices, parts, error, +loading-art,
-loading, local-input, room-session, host, frame-counter, startup, hud-count, clear-row, +hit-marks, +sound-marks,
-+goal-line, +goal-marks, +minimap, +select-button, hud, live, …, lobby, screens, +item-tile, +item-wheel,
-+inventory, +equipment, +skill-tree, +stats-screen, +map-screen, +shop, +crafting, +select-menu, root, flow, …,
-start
+safe-box, +edge-pointer, touch-arcs, touch-places, touch-drop, graphics, page, top-bar, press-to-start, remap,
+device, rumble, sound, shows, +context-show, access, scroll-bar, modals, progress, +notices, parts, error,
++loading-art, loading, local-input, room-session, host, frame-counter, startup, hud-count, clear-row, hud-bar,
++hit-marks, +sound-marks, +goal-line, +goal-marks, +minimap, +select-button, hud, live, card-place, live-card,
+pad-pictures, banner-hints, hint-pages, controls-banner, strip, hint-place, hint-hold, hint-list, hint-markers,
+hint-look, action-hints, letters, languages, touch-controls, capture, controls-screen, player-controls,
+save-picture, saves-screen, fold, replay, film, slider, join, lobby, +focus-moves, credits, screens, +tab-strip,
++item-tile, +item-wheel, +inventory, +equipment, +skill-tree, +stats-screen, +map-screen, +shop, +crafting,
++select-menu, play-overlays, root, flow, next-episode, speed, round, preload, pointer, play-input, retry-point,
+play, ask-first, screen-focus, navigation-options, room-navigation, navigate, +game-port, debug-frame, debug-rows,
+debug, fit, watch, api, make-host, load-files, room-loader, start
 ```
+
+Existing shell features that gain an import. Each goes down the list above.
+
+| Feature | Gains an import of |
+|---|---|
+| `parts` | `notices` |
+| `saves-screen` | `notices` |
+| `flow` | `notices` |
+| `loading` | `loading-art` |
+| `host` | `pause-holders` |
+| `hud` | `context-show`, `goal-line`, `minimap`, `select-button` |
+| `play-overlays` | `hit-marks`, `sound-marks`, `goal-marks`, `item-wheel` |
+| `root` | `focus-moves`, `select-menu` |
+| `navigation-options` | `host` |
+| `debug` | `pause-holders` |
+| `load-files` | `game-formats` |
+| `start` | `pause-holders`, `select-menu`, `game-port`, `loading-art` |
+
+`packages/shell/src/kinds.ts` is no feature. It imports `game-formats` in place of `formats`.
 
 Existing parts this step touches.
 
 | Part | Now | Step 14a adds | Plan |
 |---|---|---|---|
-| `formats` | 362 of 450 | two HUD items, the flow's `select`, the page's `ruleMemory` and `loadingArt`, `soundMarks` (about 28) | stays, about 390. The `select` kind is in `game-formats` |
+| `formats` | 362 of 450 | two HUD items, the flow's `select`, the page's `ruleMemory` and `loadingArt`, `soundMarks` (about 28) | stays, about 390. Its table of kinds is renamed `formatKinds` in place. The `select` kind is in `game-formats` |
 | `base` | 262 of 300 | the bus event `heard` (3) | stays |
 | `settings` | 318 of 400 | `soundMarks` (about 4) | stays |
-| `sound` | 195 of 200 | hands `playQueued`'s `Heard[]` to a `heard` callback (3) | stays at 198. `mixdown.ts` is not touched, since the listener is not a sound line |
+| `sound` | 190 of 200 | hands `playQueued`'s `Heard[]` to a `heard` callback (3). `parts.popup` takes the whole `Popup` in place (0) | stays at 193. `mixdown.ts` is not touched, since the listener is not a sound line |
 | `access` | 406 of 450 | Help hearing turns Sound marks on (2) | stays |
-| `pieces` | 445 of 450 | the notice's icon and count in `Popups.svelte` (about 8) | split first: `notices` takes the pop-up list and its clock out of `parts.ts` (about 70 lines), so `pieces` ends lower than it is |
+| `pieces` | 445 of 450 | the notice's icon and count in `Popups.svelte` (about 8) | split first: `notices` takes the pop-up list and `clock.ts` out of `parts/` (about 80 lines), so `pieces` ends lower than it is |
 | `loading` | 102 of 120 | the picture behind the words (about 12) | stays, about 114 |
-| `host` | 233 of 450 | `GamePort` (about 16) | stays |
-| `hud` | 173 of 200 | three imports and three branches (about 14) | stays, about 187 |
-| `input` | 549 of 600 | the shoulder buttons step the tabs (about 4) | stays |
+| `room-session` | 158 of 200 | `emit` asks for a notice again with its icon, count and fills (about 2) | stays, about 160 |
+| `host` | 233 of 450 | `GamePort` (about 26) | stays, about 259 |
+| `hud` | 167 of 200 | `isChip` and the empty value (about 5), the two items' branches and the Select button's mount (about 10), three imports (3) | stays, about 185 |
+| `input` | 549 of 600 | nothing | not touched. The shoulder buttons already arrive as `slower` and `faster`, and `Shell.svelte` hands them to the open game screen |
 | `banner-hints` | 135 of 160 | the Select hint (about 4) | stays |
+| `saves`, `flow` | 296 of 350, 269 of 300 | the clock's new import path (0) | stay as they are |
+| `play-overlays` | 13 of 80 | mounts `hit-marks`, `sound-marks`, `goal-marks` and `item-wheel` (about 8) | stays, about 21, before step 14's own mounts |
+| `root` | 347 of 350 | the input seam (7) | split first: K-0 moves the focus movers to `focus-moves`, so `root` is about 308 before V-1 and about 315 after. See [Keys, pad and touch while a game screen is open](#keys-pad-and-touch-while-a-game-screen-is-open) |
 | `speed` | 22 of 100 | the wheel's factor (3) | stays |
-| `play-input` | 22 of 80 | `commandFeed` (about 40) | stays, about 62 |
-| `play` | 348 of 350 | nothing | not touched: the feed is wrapped before the session receives it |
-| `online-play` | 300 of 300 | nothing | not touched, for the same reason |
-| `online-port` | 192 of 200 | the input's `commands` (about 6) | stays at about 198. Counted first. If it would pass 200, the input's shape becomes a part of its own first |
-| `navigate` | 437 of 450 | the `menu` holder, the `select` event and the loop's `playing` (about 6) | stays only if it is 6 lines or fewer. Counted first. The open and close rules are in `select-menu` |
-| `root` | 349 of 350 | one mount and one store (3) | waits for step 14's H-1, which takes two mounts out of `Shell.svelte`. Escape's two lines change in place |
-| `debug` | 281 of 350 | the freeze becomes the `debug` holder (0) | stays |
-| `facade` | 247 of 250 | `host.game` (2) | stays at 249. If it would pass 250, `downloads.ts` is split out first, as step 14 planned |
-| `start` | 657 of 700 | the port's wiring, the wrapped feed, `heard`, the loading picture (about 25) | stays, about 682 |
 | `round` | 130 of 150 | `drain` passes no `screen` line on (1) | stays |
-| `screens`, `replay`, `touch`, `film`, `flow` | as counted | nothing | not touched. `flowProblems`' check for `select` is `selectProblems`, in `game-formats` |
+| `play-input` | 22 of 80 | `commandFeed`, with its watch of `select` and `wheel` (about 50) | stays, about 72. Counted first. If it would pass 80, the watch becomes a part of its own first |
+| `play` | 348 of 350 | `touched()` beside `forget()` (2) | 350 of 350. Counted first. If `play` has fewer than 2 lines free, `wireGame` sets `session.playSaved`, the store the session already hands out, and `play` is not touched |
+| `online-play` | 300 of 300 | nothing | not touched: the feed is wrapped before the session receives it |
+| `online-port` | 192 of 200 | the input's `commands` (about 6) | stays at about 198. Counted first. If it would pass 200, the input's shape becomes a part of its own first |
+| `navigation-options` | 49 of 100 | `game`, the port's `open` and `holders` (about 3) | stays, about 52 |
+| `navigate` | 437 of 450 | the `menu` holder and the loop's `playing` in K-0 (2), `gameKeys` in V-1 (2) | stays, 441. The open and close rules are in `select-menu`, and the wiring is in `game-port` |
+| `debug` | 281 of 350 | the freeze becomes the `debug` holder (about 2) | stays, about 283. Step one tick and `waiting()` are kept |
+| `facade` | 247 of 250 | `host.game` (2) | stays at 249. If it would pass 250, `downloads.ts` is split out first, as step 14 planned |
+| `load-files` | 81 of 150 | `shellKinds` comes from `game-formats` (0) | stays |
+| `start` | 657 of 700 | makes the holders and the game screens and calls `wireGame` (about 8), `sound.playing` on the holders (2), `followBack`'s depth (1), `heard` (2), the loading picture (about 6) | stays, about 676. The rest of the port's wiring is in `game-port` |
+| `screens`, `replay`, `touch`, `film` | 584 of 600, 249 of 250, 457 of 460, 262 of 300 | nothing | not touched. `flowProblems`' check for `select` is `selectProblems`, in `game-formats` |
 
-Two parts of step 14 that are planned and not yet built gain a little: `feel` reads `sidesFrom2D` (about 6), and
-`play-overlays` mounts `hit-marks`, `sound-marks`, `goal-marks` and `item-wheel` (about 8). Each is counted when
-its unit starts.
+One part of step 14 is not merged at 4dcf4d82 and gains a little: `feel` reads `sidesFrom2D` (about 6). Step 14's
+spec puts it after `access`, which is above `edge-pointer`. It is counted when its unit starts.
 
 ## Mockups before any new UI
 
@@ -1213,22 +1492,22 @@ The Site gets a preview row for each, in the order above.
 
 ## Units
 
-Core and shell units that draw nothing new come first and do not wait for a mockup. Step 14a starts after step 14,
-and every `V` unit waits for step 14's H-1.
+Core and shell units that draw nothing new come first and do not wait for a mockup. Step 14a starts after step 14.
+Step 14's H-1 is merged at 4dcf4d82, so no unit waits for it. V-5 still waits for step 14's U-1.
 
 | Unit | Repo | Waits on | Output | Criteria |
 |---|---|---|---|---|
-| K-0 | Framework: core, shell, rooms, tools | step 14 | `PlayerInput.commands`, `Game.command`, `runCommandsNow`, `commandRunner`, the rule manager's `command`, the ring's and both protocols' changes, `commandFeed`, `GamePort`; the `notice` action and core `notice`; `pause-holders`, with the flow and the debug window moved onto it; the `audio` part, `notices` and `game-formats` splits with no change a player can see | B1 to B9 |
+| K-0 | Framework: core, shell, rooms, tools | step 14 | `PlayerInput.commands`, `Game.command`, `runCommandsNow`, `commandRunner`, the rule manager's `command`, the ring's and both protocols' changes, `commandFeed`, the session's `touched()`; the `notice` action and core `notice`, with the whole `Popup` handed on by `sound.ts` and by `room-session`'s `emit`; `pause-holders`, with the flow and the debug window moved onto it, Step one tick and "Click to try" kept, and `sound.playing` following the holders; `GamePort`, `createGameScreens` and `game-port`'s `wireGame`; `shellKinds` from `game-formats`, and `select` in the tools' `screenKinds`; the `audio`, `notices`, `game-formats` and `focus-moves` splits with no change a player can see, `clock.ts` and its three importers moved with `notices` | B1 to B9, B60 to B65 |
 | K-1 | Framework: core, tools | K-0 | `items`, equipment, the `items` kind, their actions and checks | B10 to B13 |
-| K-2 | Framework: core, tools | K-1 | `skills` and `trade`, the `skills`, `shop` and `recipes` kinds, their actions and checks, the `screen` line | B14 to B18 |
+| K-2 | Framework: core, tools | K-1 | `skills` and `trade`, the `skills`, `shop` and `recipes` kinds, their actions and checks, the `screen` line, which `trade` writes through `haptics` | B14 to B18 |
 | K-3 | Framework: core, tools | K-0 | `stats`, `maps`, `marker`, the `stats` and `map` kinds, their actions and checks | B19 to B24 |
-| K-4 | Framework: core, shell | K-0 | sound placed in 2D, the listener, `Heard`; `hitFlash`'s direction and `hitMark`; `edge-pointer`; `loadingArtFor` and the page file's `loadingArt` | B25 to B29 |
+| K-4 | Framework: core, shell | K-0 | sound placed in 2D, the listener, `Heard`, also for a looping marked sound each time it is asked for again; `hitFlash`'s direction and `hitMark`; `edge-pointer`; `loadingArtFor` and the page file's `loadingArt` | B25 to B29, B66 |
 | M-14a | mockup, design lane | this spec | the seventeen surfaces above, and the owner's approval | the owner's word |
-| V-1 | Framework: shell | K-0, M-14a | `select-menu`'s frame and tabs, `select-button`, `context-show`, the notice's look | B30 to B35 |
+| V-1 | Framework: shell | K-0, M-14a | `tab-strip`; `select-menu`'s frame and `GameScreens.svelte`; the input seam in `Shell.svelte` and `navigate.ts`, and `followBack`'s depth; `select-button`, `context-show`, the notice's look | B30 to B35, B67 to B70 |
 | V-2 | Framework: shell | K-1, V-1 | `item-tile`, `inventory`, `item-wheel`, `equipment` | B36 to B40 |
 | V-3 | Framework: shell | K-2, K-3, V-2 | `skill-tree`, `shop`, `crafting`, `stats-screen` | B41 to B45 |
-| V-4 | Framework: shell | K-3, K-4, V-1 | `goal-line`, `goal-marks`, `minimap`, `map-screen` | B46 to B50 |
-| V-5 | Framework: shell | K-4, M-14a, step 14's U-1 | `hit-marks`, the red edge's sides, `sound-marks`, the Sound marks setting, the loading picture | B51 to B55 |
+| V-4 | Framework: shell | K-3, K-4, V-1 | `goal-line`, which shows the first open goal that is not optional; `goal-marks`, `minimap`, `map-screen`; the HUD's `isChip` and its two new items | B46 to B50, B71 |
+| V-5 | Framework: shell | K-4, M-14a, step 14's U-1 | `hit-marks`, the red edge's sides, `sound-marks`, which a looping sound's `Heard` renews, the Sound marks setting, the loading picture | B51 to B55 |
 | X-1 to X-5 | Examples | the units each uses, published as preview packages | the five examples, one pull request each | B56 to B58 |
 | S-1 to S-5 | Site | its example merged | the five preview rows | B59 |
 
@@ -1257,9 +1536,10 @@ Each is a named test, a measured number or a picture a reviewer reads.
   the rule removed. Two notices with the same words, icon and player in one tick are one line with a count of 2.
   `{ "type": "notice", "count": 0 }` fails `automata check` with its file, line and fix.
 - B8. Local play steps only while no holder holds. With `select` and `debug` both held, letting `debug` go steps
-  no tick. Setting a holder twice and letting it go once frees it.
+  no tick. Setting a holder twice and letting it go once frees it. `free('debug')` is true while `debug` alone
+  holds and false while `select` holds too. `pauseHolderNames` has no name for a sequence.
 - B9. Every existing journey and golden picture passes unchanged. `bun scripts/check-line-budgets.ts` shows
-  `core/rest` at 1800 or under and `shell/pieces` lower than at 730c2593.
+  `core/rest` at 1800 or under and `shell/pieces` under 445.
 
 **Items and equipment (K-1)**
 
@@ -1316,7 +1596,8 @@ Each is a named test, a measured number or a picture a reviewer reads.
 - B31. With Select open in local play, the game's tick does not change. In an online match the tick keeps
   counting, the player with Select open sends idle inputs, and the other player moves on the first one's screen.
 - B32. At 479 px of width the tabs are one drop-down. At 480 px they are a strip. Each of the five tabs is
-  reached by touch, by keys and by a pad's shoulder buttons in both.
+  reached by touch, by keys and by a pad's shoulder buttons in both. `tab-strip` draws both and imports no shell
+  feature but `fold` and `theme`.
 - B33. Start with Select open leaves Pause showing and `select` not held. Select does not open in a replay.
 - B34. A notice that adds up reads "Coin ×3" and leaves 5 s after the last one. A fourth notice removes the
   oldest. No notice overlaps an on-screen control at any tested size.
@@ -1378,6 +1659,37 @@ Each is a named test, a measured number or a picture a reviewer reads.
   the example supports it, with its top bar, Click or Tap to try and controls strip.
 - B58. Each example's real screenshots at every size are shown to the owner inline and match its mockup.
 - B59. Each Site preview row loads its example and passes the Site's own checks.
+
+**Added in the revision (K-0, K-4, V-1 and V-4)**
+
+- B60. K-0. After the `focus-moves` split every existing journey and golden picture passes unchanged, and
+  `shell/root` is 320 lines or under with its budget still 350.
+- B61. K-0. With `debug` alone held, Step one tick steps exactly one tick. With `select` held too it steps none.
+  Before "Click to try" no tick is stepped, with or without a holder.
+- B62. K-0. A notice with an icon, a count of 2 and a fill reaches the page's pop-up list with all three: once in
+  local play, and once after an online correction simulates its tick again.
+- B63. K-0. A command run in a held local game leaves `playSaved` false, so Pause then Main menu asks before it
+  leaves. With no command run it does not ask.
+- B64. K-0. With the view on `play`, `sound.playing` is false while any holder holds and true again when the last
+  one lets go.
+- B65. K-0. `automata check` reads a `select` file in `public/screens/` with no problem, and names one in
+  `public/content/` with its file and the folder to move it to. The page loads the same file through `shellKinds`.
+- B66. K-4. A looping marked sound asked for on every tick for 5 s answers a `Heard` each time its gain is above
+  0, and none while its gain is 0.
+- B67. V-1. With Select open in local play, a browser journey proves each of these: ArrowDown and the d-pad's down
+  each move the focus one row, a d-pad held for 1 s moves it more than once, Tab moves it and ticks, the right
+  stick scrolls a tab longer than its box, each shoulder button changes the tab, A presses the focused row, and
+  Escape and B each go one step back. The game's tick does not change, and no action bound to one of those keys
+  or buttons is down in the game's next input.
+- B68. V-1. Under an open Select, shop or crafting screen no on-screen game control and no action hint is drawn.
+  Both return when it closes. The key or the button that closed it is not a press in the game's next input.
+- B69. V-1. With a card open in Select, the browser's Back closes the card, a second Back closes Select, and a
+  third pauses, as Back does in play today.
+- B70. V-1. `bun scripts/check-line-budgets.ts` shows `shell/root` at 350 or under and `shell/navigate` at 450 or
+  under, and `packages/shell/tests/parts.ts` holds no budget higher than it does at 4dcf4d82.
+- B71. V-4. With an optional goal first in the file and open, the goal line shows the first open goal that is not
+  optional. A HUD file with a `goal` and a `minimap` item beside the four chip types passes `pnpm typecheck`,
+  every chip's value and read-aloud name is as before, and `shell/hud` is 200 or under.
 
 ## Verification
 
@@ -1471,6 +1783,24 @@ mockups are approved, so overruling any of them costs a change to this spec and 
 25. **The pause holders replace the flow's and the debug window's own yes-or-no values**, so one rule says when
     play steps.
 
+### Calls made in the revision
+
+1. **No sequence holds the ticks.** This is step 14b's pre-spec audit's first seam. `sequence` is not a pause
+   holder, because a sequence advances on ticks. Step 14b designs its own hold on the player's controls.
+2. **The tab strip is a low part of its own, `tab-strip`.** This is the same audit's second seam. Step 14b's
+   Journal can then import it downward with no change to step 14a's parts.
+3. **One rule, `gameKeys`, hands the keys and the pad to an open game screen**, and a game screen draws inside the
+   two class names the shell's focus movers already read. No game screen moves the focus itself.
+4. **`root` is split before it gains a line**: the focus movers become `focus-moves` in K-0.
+5. **The port's adapter is a part of its own, `game-port`**, as the debug window's and the replay's wiring are.
+   `start` then gains about 19 lines, not about 35.
+6. **The debug window's hold is the debug window's to count.** The navigator asks `free('debug')`, so Step one
+   tick keeps working. One side effect: music plays lower while the debug window holds the game.
+7. **Start, a win, a loss and a lost pad each close an open game screen**, because the screen closes whenever the
+   view leaves play.
+8. **The new HUD parts sit after `hud-bar`, and every game screen part between `screens` and `play-overlays`**,
+   so nothing H-1 merged moves.
+
 ## Risks
 
 - **A wide first unit.** K-0 changes core, the shell, the room's relay and the tools. It draws nothing, and each
@@ -1483,11 +1813,16 @@ mockups are approved, so overruling any of them costs a change to this spec and 
   reports that it did not play back the same. A recording already names its build.
 - **Commands from a changed client.** A peer can send any `player: true` command at any time, such as a purchase
   from a shop it is not at. Each action checks what it can, and a `when` on the shop closes the rest.
-- **Tight parts.** `root` (349 of 350), `play` (348 of 350), `online-play` (300 of 300), `online-port`, `facade`,
-  `navigate`, `sound` and `pieces` have almost no room. The design keeps the first three untouched. Each unit
-  counts first and splits as planned before it adds a line.
-- **Step 14 parts not built yet.** `play-overlays`, `feel` and `rumble` are planned in step 14 and not merged at
-  730c2593. The `V` units wait for them.
+- **Tight parts.** `root` (347 of 350), `play` (348 of 350), `online-play` (300 of 300), `online-port`, `facade`,
+  `navigate` (437 of 450), `play-input` and `pieces` have almost no room. `root` and `pieces` are split before
+  they gain a line. `online-play` is not touched. `play` takes 2 lines, and `navigate` 4, each with a named way
+  out if the room is gone when its unit starts. Each unit counts first and splits as planned before it adds a
+  line.
+- **Two class names are a contract.** A game screen is reached by the shell's focus movers through the classes
+  `view` and `items`. A game screen that drops either cannot be moved in with keys or a pad. Criterion B67 fails
+  when that happens.
+- **One step 14 part is not built yet.** `feel` is planned in step 14's U-1 and not merged at 4dcf4d82. V-5 waits
+  for it.
 - **Stereo panning differs by device.** A phone's one speaker shows no side. Sound marks are the answer for that
   player, and criterion B26 is tested in a browser with two channels.
 - **Words in five languages are drafts** until a native read. The fit tests catch a word that leaves its row.

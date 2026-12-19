@@ -252,6 +252,7 @@
       return
     }
     if (command === 'press') {
+      if (root?.querySelector('.credits-roll')) return
       if (focusable().includes(active as HTMLElement)) (active as HTMLElement).click()
       else moveFocus(1)
       return
@@ -296,7 +297,7 @@
   onfocusin={noteFocus}
 >
   <div
-    class="layer absolute inset-0 font-main text-words text-[length:calc(17px*var(--ts))] @min-[900px]:text-[length:calc(21px*var(--ts))] @min-[1200px]:text-[length:calc(22px*var(--ts))]"
+    class="layer isolate absolute inset-0 font-main text-words text-[length:calc(17px*var(--ts))] @min-[900px]:text-[length:calc(21px*var(--ts))] @min-[1200px]:text-[length:calc(22px*var(--ts))]"
   >
     {#if $view.kind === 'play'}
       {#if hud}<Hud {hud} values={hudValues} players={$players} />{/if}
@@ -342,6 +343,6 @@
     {/if}
     <SavingSign overScreen={$view.kind !== 'play'} underPause={$view.kind === 'play' && $touchShown} />
     <Popups parts={host.parts} {t} look={host.look} />
-    <PlayOverlays {stats} />
+    <PlayOverlays {stats} kind={$view.kind} />
   </div>
 </div>

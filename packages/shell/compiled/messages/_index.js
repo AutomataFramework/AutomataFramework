@@ -30,6 +30,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} CancelInputs */
 /** @typedef {{}} Cannotkeepsaves2Inputs */
 /** @typedef {{}} CaptionsInputs */
+/** @typedef {{}} Checkpointreached1Inputs */
 /** @typedef {{}} ChosenInputs */
 /** @typedef {{}} Clickleft1Inputs */
 /** @typedef {{}} Clickmiddle1Inputs */
@@ -48,6 +49,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Copysaved1Inputs */
 /** @typedef {{ count: NonNullable<unknown>, most: NonNullable<unknown> }} Countof1Inputs */
 /** @typedef {{}} CreditsInputs */
+/** @typedef {{}} Creditsfaster1Inputs */
+/** @typedef {{ count: NonNullable<unknown> }} DeathsInputs */
 /** @typedef {{}} _DeleteInputs */
 /** @typedef {{ save: NonNullable<unknown> }} Deletesave1Inputs */
 /** @typedef {{}} Devicedesk1Inputs */
@@ -253,6 +256,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} ReplayInputs */
 /** @typedef {{ now: NonNullable<unknown>, all: NonNullable<unknown> }} Replayat1Inputs */
 /** @typedef {{}} ResumeInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Resumein1Inputs */
 /** @typedef {{ player: NonNullable<unknown> }} Resumewithout1Inputs */
 /** @typedef {{}} Rightstickdown2Inputs */
 /** @typedef {{}} Rightstickleft2Inputs */
@@ -291,6 +295,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} SeeingInputs */
 /** @typedef {{}} SettingsInputs */
 /** @typedef {{}} ShareInputs */
+/** @typedef {{}} SignInputs */
 /** @typedef {{}} Singleplayer1Inputs */
 /** @typedef {{}} Sitsout1Inputs */
 /** @typedef {{}} Sizebig1Inputs */
@@ -758,6 +763,21 @@ export const captions = /** @type {((inputs?: CaptionsInputs, options?: { locale
 /**
 * | output |
 * | --- |
+* | "Checkpoint reached" |
+*
+* @param {Checkpointreached1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const checkpointreached1 = /** @type {((inputs?: Checkpointreached1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Checkpointreached1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.checkpointreached1(inputs)
+	return __en.checkpointreached1(inputs)
+});
+export { checkpointreached1 as "checkpointReached" }
+/**
+* | output |
+* | --- |
 * | "chosen" |
 *
 * @param {ChosenInputs} inputs
@@ -1016,6 +1036,35 @@ export const credits = /** @type {((inputs?: CreditsInputs, options?: { locale?:
 	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
 	if (locale === "es") return __es.credits(inputs)
 	return __en.credits(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Hold to speed up" |
+*
+* @param {Creditsfaster1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const creditsfaster1 = /** @type {((inputs?: Creditsfaster1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Creditsfaster1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.creditsfaster1(inputs)
+	return __en.creditsfaster1(inputs)
+});
+export { creditsfaster1 as "creditsFaster" }
+/**
+* | output |
+* | --- |
+* | "Deaths: {count}" |
+*
+* @param {DeathsInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const deaths = /** @type {((inputs: DeathsInputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<DeathsInputs, { locale?: "en" | "es" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.deaths(inputs)
+	return __en.deaths(inputs)
 });
 /**
 * | output |
@@ -4063,6 +4112,21 @@ export const resume = /** @type {((inputs?: ResumeInputs, options?: { locale?: "
 /**
 * | output |
 * | --- |
+* | "Resuming in {count}" |
+*
+* @param {Resumein1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const resumein1 = /** @type {((inputs: Resumein1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Resumein1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.resumein1(inputs)
+	return __en.resumein1(inputs)
+});
+export { resumein1 as "resumeIn" }
+/**
+* | output |
+* | --- |
 * | "Resume without {player}" |
 *
 * @param {Resumewithout1Inputs} inputs
@@ -4623,6 +4687,20 @@ export const share = /** @type {((inputs?: ShareInputs, options?: { locale?: "en
 	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
 	if (locale === "es") return __es.share(inputs)
 	return __en.share(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Sign" |
+*
+* @param {SignInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const sign = /** @type {((inputs?: SignInputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<SignInputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.sign(inputs)
+	return __en.sign(inputs)
 });
 /**
 * | output |

@@ -44,6 +44,9 @@ export const parts: Part[] = [
   // not ask me"): the drop-downs took `screens` to 631 of 600, so the rules for which rows show are a part of their own.
   { name: 'shows', budget: 100, features: ['shows'] },
   { name: 'access', budget: 450, features: ['access'] },
+  { name: 'level-fade', budget: 80, features: ['level-fade'] },
+  { name: 'signpost', budget: 150, features: ['signpost'] },
+  { name: 'touch-aside', budget: 80, features: ['touch-aside'] },
   // Short lists in screens and dialogs share the same scroll bar.
   { name: 'scroll-bar', budget: 100, features: ['scroll-bar'] },
   // 1200 -> 1210 for step 6's notice at the bottom middle (owner card, 2026-12-09 04:35 UTC); 1210 -> 1228 for the
@@ -125,6 +128,7 @@ export const parts: Part[] = [
   { name: 'join', budget: 300, features: ['join'] },
   { name: 'lobby', budget: 350, features: ['lobby'] },
   { name: 'credits', budget: 150, features: ['credits'] },
+  { name: 'resume-count', budget: 100, features: ['resume-count'] },
   { name: 'screens', budget: 600, features: ['screens'] },
   { name: 'play-overlays', budget: 80, features: ['play-overlays'] },
   { name: 'root', budget: 350, features: ['root'] },
@@ -166,6 +170,7 @@ export const parts: Part[] = [
   // Split out of `start` for step 9 (the owner's word of 2026-12-09 14:23 UTC, split, never raise): `start` was 700 of
   // 700 before the live change's port, so the test api (`window.__automata`) is a part of its own.
   { name: 'api', budget: 150, features: ['api'] },
+  { name: 'downloads', budget: 50, features: ['downloads'] },
   { name: 'facade', budget: 250, features: ['make-host'] },
   { name: 'load-files', budget: 150, features: ['load-files'] },
   { name: 'room-loader', budget: 100, features: ['room-loader'] },

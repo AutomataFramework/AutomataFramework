@@ -1,3 +1,4 @@
+import { fade, signpost } from '@automataframework/core'
 import '@fontsource/opendyslexic/400.css'
 import '@fontsource/opendyslexic/700.css'
 import { events, startGame, playerColours } from '@automataframework/shell'
@@ -6,6 +7,18 @@ import { helpersHash } from './helpers-agree.ts'
 import { withThings } from './things.ts'
 
 useColours(() => playerColours.get())
+
+// The shell journeys opt into a door, a sign and three deaths without changing the ordinary game or its goldens.
+if (new URLSearchParams(location.search).has('pieces')) {
+  const update = game.update
+  game.update = (state, inputs) => {
+    const tick = state.tick + 1
+    if (tick === 30) fade(tick, 18, 6, 18)
+    if (tick === 90) signpost('bridge', tick)
+    if ([10, 20, 30].includes(tick)) Object.assign(state.game, { life: { deaths: tick / 10 } })
+    return update(state, inputs)
+  }
+}
 
 // `?throw` makes the game's own code fail on tick 100, to show the screens carry on.
 if (new URLSearchParams(location.search).has('throw')) (globalThis as { throwAt?: number }).throwAt = 100

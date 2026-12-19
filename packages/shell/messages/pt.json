@@ -339,5 +339,10 @@
   "onlineCannotKeep": "Este jogo não conseguiu manter todos juntos, então a partida terminou.",
   "onlineTooFew": "Não há jogadores suficientes, então a partida terminou.",
   "onlineLeft": "{player} saiu da sala.",
-  "roomOpen": "Livre"
+  "roomOpen": "Livre",
+  "deaths": "Mortes: {count}",
+  "resumeIn": "Retomando em {count}",
+  "creditsFaster": "Segure para acelerar",
+  "sign": "Placa",
+  "checkpointReached": "Ponto de controle alcançado"
 }

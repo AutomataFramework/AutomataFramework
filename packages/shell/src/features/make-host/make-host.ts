@@ -6,7 +6,7 @@ import type { Files, Film, Host, SaveRow } from '../host/host.ts'
 import { layoutName, layoutRow } from '../controls-screen/layouts.ts'
 import type { Parts } from '../parts/parts.ts'
 import type { Viewer } from '../replay/viewer.ts'
-import { downloads } from './downloads.ts'
+import { downloads } from '../downloads/downloads.ts'
 import { readPath } from '../hud/read-path.ts'
 import type { Access } from '../access/access.ts'
 import { type Report, keyName, mouseWord, padName, setTap, stickWayWord } from '../remap/remap.ts'
@@ -38,7 +38,10 @@ export function makeHost(parts: {
   languages: string[]
   actions: Action[]
   saves: ReturnType<typeof createSaves>
+  device: Host['device']
+  drawnTick: Host['drawnTick']
   session: {
+    state(): unknown
     hasSave: ReadableAtom<boolean>
     savesChanged: ReadableAtom<number>
     playSaved: ReadableAtom<boolean>
@@ -51,6 +54,7 @@ export function makeHost(parts: {
   /** True while the saving sign shows. */
   saving: ReadableAtom<boolean>
   navigator: {
+    counting: Host['counting']
     notice: ReadableAtom<string>
     saveInto(slot: string): boolean
     canSkip: ReadableAtom<boolean>
@@ -107,6 +111,12 @@ export function makeHost(parts: {
   const selected = local?.selected ?? atom(0)
   return {
     t,
+    device: parts.device,
+    events: parts.events,
+    readPath: (path) => readPath(parts.session.state(), path),
+    drawnTick: parts.drawnTick,
+    counting: parts.navigator.counting,
+    signBox: atom<HTMLElement | null>(null),
     online: parts.online,
     local,
     settings: settings.store,

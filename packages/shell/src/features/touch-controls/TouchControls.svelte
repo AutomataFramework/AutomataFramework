@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { aside } from '../touch-aside/aside.ts'
   import { waapi } from 'animejs/waapi'
   import { getContext, onMount, tick } from 'svelte'
   import { SvelteMap } from 'svelte/reactivity'
@@ -183,7 +184,7 @@
   })
 </script>
 
-<div class="touch" class:editing bind:this={box}>
+<div class="touch" class:editing bind:this={box} use:aside={editing ? null : host.signBox}>
   {#if editing}<div class="grid" aria-hidden="true"></div>{/if}
   <!-- Each control's middle is measured from a bottom corner of the safe box, held whole inside it. -->
   {#each $touchDrawn as control, index (control.action)}

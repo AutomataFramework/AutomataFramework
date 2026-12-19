@@ -9,6 +9,7 @@ export type Place = {
   hud?: string | undefined
   /** True on the state that plays the game, with or without a HUD. */
   play: boolean
+  resumeCount?: boolean | undefined
   /** Set while a question is up: the word that asks it. */
   asking?: string | undefined
   /** Milliseconds until `timeout` happens by itself, when this state says so. */
@@ -42,7 +43,7 @@ export function createFlow(flow: Flow, options: { startPlaying?: boolean } = {})
     const state = flow.screens[at]
     const play = state !== undefined && plays(state)
     const { screen, hud, after, skipAfter } = state ?? {}
-    return { at, screen, hud, play, asking: question?.word, after, skipAfter }
+    return { at, screen, hud, play, resumeCount: state?.resumeCount, asking: question?.word, after, skipAfter }
   }
   function go(target: string): void {
     if (!machine.popTo(stack, target, undefined)) machine.push(stack, target, undefined)
@@ -129,6 +130,8 @@ export function flowProblems(
   if (!known.has(flow.start))
     unknown(flow.start, `The flow starts at "${flow.start}", which it does not have.`, 'Start at one of its screens.')
   for (const [name, state] of Object.entries(flow.screens)) {
+    if (state.resumeCount && !plays(state))
+      unknown(name, `"${name}" counts down without play.`, 'Use "resumeCount" only on a state that plays.')
     if (state.screen !== undefined && plays(state))
       unknown(name, `"${name}" must show a screen or play the game, not both.`, 'Take out its "screen", or its "play".')
     if (state.skipAfter !== undefined && !(state.after !== undefined && state.after > state.skipAfter)) {

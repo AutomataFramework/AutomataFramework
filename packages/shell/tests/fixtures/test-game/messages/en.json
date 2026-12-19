@@ -1,5 +1,6 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
+  "bridge": "The bridge is out. Take the hill path to the east.",
   "gameName": "Test Game",
   "stars": "Stars",
   "time": "Time",

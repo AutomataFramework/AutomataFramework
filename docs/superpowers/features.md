@@ -42,6 +42,15 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Resume a sequence and restart after an interruption | `packages/core/tests/features/brains/brains.test.ts` | "A21: a sequence resumes its running child and restarts from the root after a switch" |
 | Replay two townsfolk for 600 ticks | `packages/core/tests/features/brains/brains.test.ts` | "A21: two townsfolk replay 600 ticks and resume a saved wait with the same hash" |
 | Play only the longest phone buzz in a visible frame with Buzz on | `packages/shell/tests/features/rumble/phone.test.ts` | "A22: the phone plays the longest buzz once and drops hidden and disabled requests" |
+| Pause a level change and cross the swap at each motion level | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A30: fade holds on pause and covers the swap" |
+| Read one sign for three seconds at full speed or six seconds at half speed | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A31, A32: one live sign for 180 ticks" |
+| Read a sign between the stick and buttons in a short game | `packages/shell/tests/journeys/game-pieces.spec.ts` | "the short sign fits between unmoved controls" |
+| Read the loss count in all six languages | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A33: Lose reads the three deaths" |
+| Speed up the credits or wait for them to end | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A34: Enter and Use quadruple travel, Escape leaves and the last line sends done" |
+| Hold and leave credits on a phone or gamepad | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A34: pad A holds, B leaves, a finger holds and Back is always there in a short box" |
+| Read still credits with reduced motion | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A34: still credits have Back and no hint" |
+| Pause during the count and replay a finished round | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A35: resume holds ticks, can pause again and replays exactly" |
+| Compare a round with and without the count | `packages/shell/tests/journeys/game-pieces.spec.ts` | "A35: the same seeded round has the same hash without the count" |
 
 ## Making a game (`create-automata`, `tools`)
 

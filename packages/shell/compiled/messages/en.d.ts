@@ -27,6 +27,7 @@
 /** @typedef {{}} CancelInputs */
 /** @typedef {{}} Cannotkeepsaves2Inputs */
 /** @typedef {{}} CaptionsInputs */
+/** @typedef {{}} Checkpointreached1Inputs */
 /** @typedef {{}} ChosenInputs */
 /** @typedef {{}} Clickleft1Inputs */
 /** @typedef {{}} Clickmiddle1Inputs */
@@ -45,6 +46,8 @@
 /** @typedef {{}} Copysaved1Inputs */
 /** @typedef {{ count: NonNullable<unknown>, most: NonNullable<unknown> }} Countof1Inputs */
 /** @typedef {{}} CreditsInputs */
+/** @typedef {{}} Creditsfaster1Inputs */
+/** @typedef {{ count: NonNullable<unknown> }} DeathsInputs */
 /** @typedef {{}} _DeleteInputs */
 /** @typedef {{ save: NonNullable<unknown> }} Deletesave1Inputs */
 /** @typedef {{}} Devicedesk1Inputs */
@@ -250,6 +253,7 @@
 /** @typedef {{}} ReplayInputs */
 /** @typedef {{ now: NonNullable<unknown>, all: NonNullable<unknown> }} Replayat1Inputs */
 /** @typedef {{}} ResumeInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Resumein1Inputs */
 /** @typedef {{ player: NonNullable<unknown> }} Resumewithout1Inputs */
 /** @typedef {{}} Rightstickdown2Inputs */
 /** @typedef {{}} Rightstickleft2Inputs */
@@ -288,6 +292,7 @@
 /** @typedef {{}} SeeingInputs */
 /** @typedef {{}} SettingsInputs */
 /** @typedef {{}} ShareInputs */
+/** @typedef {{}} SignInputs */
 /** @typedef {{}} Singleplayer1Inputs */
 /** @typedef {{}} Sitsout1Inputs */
 /** @typedef {{}} Sizebig1Inputs */
@@ -367,6 +372,7 @@ export const buzz: (inputs: BuzzInputs) => LocalizedString;
 export const cancel: (inputs: CancelInputs) => LocalizedString;
 export const cannotkeepsaves2: (inputs: Cannotkeepsaves2Inputs) => LocalizedString;
 export const captions: (inputs: CaptionsInputs) => LocalizedString;
+export const checkpointreached1: (inputs: Checkpointreached1Inputs) => LocalizedString;
 export const chosen: (inputs: ChosenInputs) => LocalizedString;
 export const clickleft1: (inputs: Clickleft1Inputs) => LocalizedString;
 export const clickmiddle1: (inputs: Clickmiddle1Inputs) => LocalizedString;
@@ -385,6 +391,8 @@ export const copy: (inputs: CopyInputs) => LocalizedString;
 export const copysaved1: (inputs: Copysaved1Inputs) => LocalizedString;
 export const countof1: (inputs: Countof1Inputs) => LocalizedString;
 export const credits: (inputs: CreditsInputs) => LocalizedString;
+export const creditsfaster1: (inputs: Creditsfaster1Inputs) => LocalizedString;
+export const deaths: (inputs: DeathsInputs) => LocalizedString;
 export const _delete: (inputs: _DeleteInputs) => LocalizedString;
 export const deletesave1: (inputs: Deletesave1Inputs) => LocalizedString;
 export const devicedesk1: (inputs: Devicedesk1Inputs) => LocalizedString;
@@ -590,6 +598,7 @@ export const readymadelayouts2: (inputs: Readymadelayouts2Inputs) => LocalizedSt
 export const replay: (inputs: ReplayInputs) => LocalizedString;
 export const replayat1: (inputs: Replayat1Inputs) => LocalizedString;
 export const resume: (inputs: ResumeInputs) => LocalizedString;
+export const resumein1: (inputs: Resumein1Inputs) => LocalizedString;
 export const resumewithout1: (inputs: Resumewithout1Inputs) => LocalizedString;
 export const rightstickdown2: (inputs: Rightstickdown2Inputs) => LocalizedString;
 export const rightstickleft2: (inputs: Rightstickleft2Inputs) => LocalizedString;
@@ -628,6 +637,7 @@ export const seethecode2: (inputs: Seethecode2Inputs) => LocalizedString;
 export const seeing: (inputs: SeeingInputs) => LocalizedString;
 export const settings: (inputs: SettingsInputs) => LocalizedString;
 export const share: (inputs: ShareInputs) => LocalizedString;
+export const sign: (inputs: SignInputs) => LocalizedString;
 export const singleplayer1: (inputs: Singleplayer1Inputs) => LocalizedString;
 export const sitsout1: (inputs: Sitsout1Inputs) => LocalizedString;
 export const sizebig1: (inputs: Sizebig1Inputs) => LocalizedString;
@@ -720,6 +730,7 @@ export type BuzzInputs = {};
 export type CancelInputs = {};
 export type Cannotkeepsaves2Inputs = {};
 export type CaptionsInputs = {};
+export type Checkpointreached1Inputs = {};
 export type ChosenInputs = {};
 export type Clickleft1Inputs = {};
 export type Clickmiddle1Inputs = {};
@@ -741,6 +752,10 @@ export type Countof1Inputs = {
     most: NonNullable<unknown>;
 };
 export type CreditsInputs = {};
+export type Creditsfaster1Inputs = {};
+export type DeathsInputs = {
+    count: NonNullable<unknown>;
+};
 export type _DeleteInputs = {};
 export type Deletesave1Inputs = {
     save: NonNullable<unknown>;
@@ -1013,6 +1028,9 @@ export type Replayat1Inputs = {
     all: NonNullable<unknown>;
 };
 export type ResumeInputs = {};
+export type Resumein1Inputs = {
+    count: NonNullable<unknown>;
+};
 export type Resumewithout1Inputs = {
     player: NonNullable<unknown>;
 };
@@ -1061,6 +1079,7 @@ export type Seethecode2Inputs = {};
 export type SeeingInputs = {};
 export type SettingsInputs = {};
 export type ShareInputs = {};
+export type SignInputs = {};
 export type Singleplayer1Inputs = {};
 export type Sitsout1Inputs = {};
 export type Sizebig1Inputs = {};

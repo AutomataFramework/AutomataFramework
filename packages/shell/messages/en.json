@@ -339,5 +339,10 @@
   "onlineCannotKeep": "This game could not keep everyone together, so the match has ended.",
   "onlineTooFew": "Not enough players are left, so the match has ended.",
   "onlineLeft": "{player} left the room.",
-  "roomOpen": "Open"
+  "roomOpen": "Open",
+  "deaths": "Deaths: {count}",
+  "resumeIn": "Resuming in {count}",
+  "creditsFaster": "Hold to speed up",
+  "sign": "Sign",
+  "checkpointReached": "Checkpoint reached"
 }

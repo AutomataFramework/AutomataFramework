@@ -400,7 +400,9 @@ async function begin<GameState>(
     changed: () => session.refreshSaves(),
     notice: (word) => navigator.notice.set(words.word(word)),
   })
+  const drawnTick = atom(0)
   const navigator = createNavigator({
+    motion: () => settings.get('motion'),
     local,
     online,
     flow,
@@ -430,6 +432,7 @@ async function begin<GameState>(
     drawn: () => {
       setup.api.ready = true
       sound.frame()
+      drawnTick.set(host.hints.tick())
       currentDevice.poll()
     },
   })
@@ -445,6 +448,8 @@ async function begin<GameState>(
     word: (name, inputs) => words.word(name, inputs),
   })
   const host = makeHost({
+    drawnTick,
+    device: currentDevice.device,
     local,
     online,
     settings,

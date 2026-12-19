@@ -1,0 +1,165 @@
+/* oxlint-disable unicorn/no-array-fill-with-reference-type -- CanvasRenderingContext2D.fill takes a Path2D. */
+type Pen = CanvasRenderingContext2D
+const pixels = Number.parseFloat
+
+// Use the actual SVG viewport transform, including viewBox fitting and nested offsets.
+function vector(pen: Pen, node: SVGGraphicsElement, style: CSSStyleDeclaration) {
+  const matrix = node.getScreenCTM()
+  if (!matrix || node.classList.contains('ring')) return
+  pen.transform(matrix.a, matrix.b, matrix.c, matrix.d, Math.round(matrix.e), Math.round(matrix.f))
+  const path = new Path2D(node.getAttribute('d') ?? '')
+  if (node instanceof SVGRectElement)
+    path.roundRect(
+      node.x.baseVal.value,
+      node.y.baseVal.value,
+      node.width.baseVal.value,
+      node.height.baseVal.value,
+      node.rx.baseVal.value,
+    )
+  if (node instanceof SVGCircleElement)
+    path.arc(node.cx.baseVal.value, node.cy.baseVal.value, node.r.baseVal.value, 0, Math.PI * 2)
+  if (node instanceof SVGLineElement) {
+    path.moveTo(node.x1.baseVal.value, node.y1.baseVal.value)
+    path.lineTo(node.x2.baseVal.value, node.y2.baseVal.value)
+  }
+  if (style.fill !== 'none') {
+    pen.fillStyle = style.fill
+    pen.fill(path)
+  }
+  if (style.stroke !== 'none') {
+    pen.lineWidth = pixels(style.strokeWidth)
+    pen.strokeStyle = style.stroke
+    pen.lineCap = style.strokeLinecap as CanvasLineCap
+    pen.lineJoin = style.strokeLinejoin as CanvasLineJoin
+    pen.stroke(path)
+  }
+}
+
+// Group measured word ranges on each line. Keep kerning within a line.
+function words(pen: Pen, text: Text, style: CSSStyleDeclaration) {
+  const range = document.createRange()
+  pen.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+  pen.fillStyle = style.color
+  const metrics = pen.measureText('Mg')
+  const lines = new Map<number, { x: number; baseline: number; start: number; end: number }>()
+  for (const match of text.data.matchAll(/\S+/gu)) {
+    const end = match.index + match[0].length
+    range.setStart(text, match.index)
+    range.setEnd(text, end)
+    const rect = range.getBoundingClientRect()
+    if (!rect.width) continue
+    const previous = lines.get(rect.top)
+    if (previous) previous.end = end
+    else
+      lines.set(rect.top, {
+        x: rect.left,
+        baseline: rect.top + (rect.height + metrics.fontBoundingBoxAscent - metrics.fontBoundingBoxDescent) / 2,
+        start: match.index,
+        end,
+      })
+  }
+  for (const line of lines.values())
+    pen.fillText(text.data.slice(line.start, line.end), line.x, Math.round(line.baseline))
+}
+
+function ring(pen: Pen, rect: DOMRect, inset: number, thickness: number, color: string, radius = 0) {
+  const path = new Path2D()
+  for (const gap of [inset, inset + thickness])
+    path.roundRect(rect.x + gap, rect.y + gap, rect.width - gap * 2, rect.height - gap * 2, Math.max(0, radius - gap))
+  pen.fillStyle = color
+  pen.fill(path, 'evenodd')
+}
+
+// Cast the shadow of an opaque frame through its hole. Shift the source off the destination.
+function glow(pen: Pen, rect: DOMRect, style: CSSStyleDeclaration, density: number) {
+  const shadow = style.boxShadow
+  const values = shadow.match(/[-.\d]+px/g)!.map(pixels)
+  const spread = values[3]!
+  const pad = values[2]! * 3
+  const offset = rect.width + pad * 2
+  const path = new Path2D()
+  path.rect(rect.left - offset - pad, rect.top - pad, rect.width + pad * 2, rect.height + pad * 2)
+  path.rect(rect.left - offset + spread, rect.top + spread, rect.width - 2 * spread, rect.height - 2 * spread)
+  pen.shadowColor = shadow.match(/rgba?\([^)]+\)/)![0]
+  // The harness also tries a 128 CSS pixel cap against the same WebKit reference.
+  const limit = document.documentElement.hasAttribute('data-cap') ? 128 : Infinity
+  pen.shadowBlur = Math.min(limit, values[2]!) * density
+  pen.shadowOffsetX = offset * density
+  pen.fillStyle = 'black'
+  pen.fill(path, 'evenodd')
+}
+
+function box(pen: Pen, node: Element, style: CSSStyleDeclaration, density: number) {
+  const bounds = node.getBoundingClientRect()
+  if (!bounds.width || !bounds.height) return
+  if (node.matches('.hit-flash')) return glow(pen, bounds, style, density)
+  const { round } = Math
+  const rect = new DOMRect(
+    round(bounds.left),
+    round(bounds.top),
+    round(bounds.right) - round(bounds.left),
+    round(bounds.bottom) - round(bounds.top),
+  )
+  const { x, y, width, height } = rect
+  const radius = pixels(style.borderTopLeftRadius) || 0
+  const path = new Path2D()
+  path.roundRect(x, y, width, height, radius)
+  const shadow = style.boxShadow
+  if (shadow !== 'none' && !shadow.includes('inset')) {
+    pen.fillStyle = shadow.match(/rgba?\([^)]+\)/)![0]
+    pen.fillRect(x + pixels(shadow.match(/[-.\d]+px/)![0]), y, width, height)
+  }
+  pen.fillStyle = style.backgroundColor
+  pen.fill(path)
+  const border = pixels(style.borderTopWidth)
+  if (border) ring(pen, rect, 0, border, style.borderTopColor, radius)
+  if (shadow.includes('inset')) {
+    ring(pen, rect, border, pixels(shadow.match(/[-.\d]+px/g)![3]!), shadow.match(/rgba?\([^)]+\)/)![0], radius)
+  }
+  if (style.backgroundImage.startsWith('repeating-linear-gradient')) {
+    // At 135 degrees projection on the gradient axis is (x + y) / sqrt(2).
+    const colors = style.backgroundImage.match(/rgba?\([^)]+\)/g)!
+    const amber = colors[0]
+    const page = colors.at(-1)
+    const periods = Math.ceil((width + height) / Math.SQRT2 / 6)
+    const extent = (periods * 6) / Math.SQRT2
+    const gradient = pen.createLinearGradient(x, y, x + extent, y + extent)
+    for (let index = 0; index < periods; index++) {
+      const stop = (index + 4 / 6) / periods
+      gradient.addColorStop(index / periods, amber!)
+      gradient.addColorStop(stop, amber!)
+      gradient.addColorStop(stop, page!)
+      gradient.addColorStop((index + 1) / periods, page!)
+    }
+    pen.fillStyle = gradient
+    pen.fill(path)
+  }
+  if (style.overflow === 'hidden') pen.clip(path)
+}
+
+export function paintLayer(pen: Pen, frame: DOMRect, density: number, video: boolean) {
+  pen.save()
+  pen.setTransform(density, 0, 0, density, -frame.left * density, -frame.top * density)
+  function visit(node: Element) {
+    if (node.matches('.sr-only,[data-film="out"]') || (video && node.matches('[data-film="still"]'))) return
+    const style = getComputedStyle(node)
+    if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return
+    pen.save()
+    pen.globalAlpha *= Number(style.opacity)
+    if (node instanceof SVGGeometryElement) vector(pen, node, style)
+    else {
+      if (node instanceof HTMLElement) box(pen, node, style, density)
+      for (const child of node.childNodes) {
+        if (child instanceof Text && child.data.trim()) words(pen, child, style)
+        else if (child instanceof Element) visit(child)
+      }
+    }
+    pen.restore()
+  }
+  // The two negative layers and sign are behind the HUD. Captions are in front.
+  for (const selector of ['.hit-flash', '.hit-edge', '.signpost', '.hud', '.captions']) {
+    const node = document.querySelector('.automata-shell ' + selector)
+    if (node) visit(node)
+  }
+  pen.restore()
+}

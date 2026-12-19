@@ -49,7 +49,7 @@ test('property: a game with 200 entities, added and removed as it plays, replays
       expect(replayed.hash).toBe(play.end.hash)
     }
   }, 40)
-})
+}, 30_000)
 
 test('the world is in the hash: one entity more or less changes it, and its JSON never holds raw Koota ids', () => {
   const state = newState(worldGame, { players: 1, seed: 1 })

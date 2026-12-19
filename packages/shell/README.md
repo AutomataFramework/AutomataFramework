@@ -10,6 +10,9 @@ a `type` of `shake`, `flash`, `rumble`, `fade`, `sign` or `death`. The shell dro
 and on replay seeks. Normal replay forwards visual requests and drops rumble. A rollback correction
 only forwards fresh requests. The bus delivers data without drawing effects or driving motors.
 
+Phone vibration uses the separate `buzz(ms)` queue. When the page allows vibration and the player
+has Buzz on, the phone plays the longest request in each visible frame. Hidden frames discard requests.
+
 Screen files can name `shakeStrength` (0–200%), `rumbleStrength` (0–100%) and `hitFlash`.
 The optional bar, text, credits, switch, flow and palette fields for step 14 are accepted by the file
 formats. Existing games keep their menus and appearance.

@@ -41,6 +41,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | React to a nearby player after a theft | `packages/core/tests/features/brains/brains.test.ts` | "A20: the remembered theft and squared three-step reach trigger scolding on the next tick" |
 | Resume a sequence and restart after an interruption | `packages/core/tests/features/brains/brains.test.ts` | "A21: a sequence resumes its running child and restarts from the root after a switch" |
 | Replay two townsfolk for 600 ticks | `packages/core/tests/features/brains/brains.test.ts` | "A21: two townsfolk replay 600 ticks and resume a saved wait with the same hash" |
+| Play only the longest phone buzz in a visible frame with Buzz on | `packages/shell/tests/features/rumble/phone.test.ts` | "A22: the phone plays the longest buzz once and drops hidden and disabled requests" |
 
 ## Making a game (`create-automata`, `tools`)
 

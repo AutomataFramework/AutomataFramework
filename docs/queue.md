@@ -2,7 +2,7 @@
 
 This file on Framework’s main branch sets the order and status across repositories. Update it when a step changes. Keep individual tasks, dependencies, tests and review results in the [roadmap details](superpowers/roadmap-details.md).
 
-**Now** — [14 → 14a → 14b — Game systems](superpowers/roadmap-details.md#game-systems) is in progress. C-1 and C-2 cover feedback, rule checks and reach. C-3 through C-6 add health, levels, checkpoints, signs, goal chains and townsfolk in Core. C-4 also restores the last checkpoint on Retry in the shell. The specs for [step 14](superpowers/specs/2026-12-19-step-14-game-pieces-design.md) and [14-paths](superpowers/specs/2026-12-19-step-14-paths-design.md) are drafted. Step 10b is complete and all 15 core examples are live.
+**Now** — [14 → 14a → 14b — Game systems](superpowers/roadmap-details.md#game-systems) is in progress. C-1 and C-2 cover feedback, rule checks and reach. C-3 through C-6 add health, levels, checkpoints, signs, goal chains and townsfolk in Core. C-4 also restores the last checkpoint on Retry in the shell. H-1 separates the phone buzz, HUD bar, still credits and play overlays without changing play. The specs for [step 14](superpowers/specs/2026-12-19-step-14-game-pieces-design.md) and [14-paths](superpowers/specs/2026-12-19-step-14-paths-design.md) are drafted. Step 10b is complete and all 15 core examples are live.
 
 **Approved** — Core steps 1 through 10 and screen fill (10c). The [approval record](superpowers/history.md) and [core rows](superpowers/roadmap-details.md#core) retain earlier reviews and open follow-ups.
 

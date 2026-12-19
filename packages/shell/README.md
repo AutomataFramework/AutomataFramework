@@ -41,12 +41,14 @@ of Pause and the top chips. In a replay it includes the cross and save buttons. 
 and visible controls count at their own boxes. A floating stick counts at home.
 
 The test API exposes the same game pixels as `view().uncovered`. Its `searches` count changes only
-when a measured box changes. Opening a menu keeps the last HUD measurement. Entering play without
-a HUD clears it.
+when a measured box changes. Opening a menu keeps the last HUD measurement. Switching directly
+between play states replaces the HUD. Entering play or replay without a HUD clears its measurement
+before the next draw.
 
 A temporary bar can overlap for two seconds after its last change or as long as its value stays at or
-below 25%. The shell measures standing chips whenever the HUD mounts or changes size, even while the
-bar shows, and once when it disappears. Touch action buttons can overlap until G-1b.
+below 25%. The shell skips measurement only when newly visible bars shift their slots and nothing
+else resizes. It measures again when the HUD mounts, when the HUD, a slot or a standing chip changes
+size, and when a bar disappears. Touch action buttons can overlap until G-1b.
 
 ## Temporary HUD bars
 

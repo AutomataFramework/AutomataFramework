@@ -185,6 +185,85 @@ test('G6: resuming into play without a HUD gives the same area as starting there
   expect(resumed).toEqual(fresh)
 })
 
+async function switchingHud(page: Page, copy: { dir: string; url: string }) {
+  changeFile(copy.dir, 'automata.json', (file) => ({
+    ...file,
+    content: [...(file.content as unknown[]), { kind: 'hud', id: 'tall', path: 'screens/tall.json' }],
+  }))
+  const time = { type: 'text', label: 'time', shows: 'game.seconds', where: 'top-right' }
+  writeFileSync(
+    join(copy.dir, 'screens/tall.json'),
+    JSON.stringify({
+      format: 1,
+      kind: 'hud',
+      id: 'tall',
+      items: [time, time],
+    }),
+  )
+  changeFile(copy.dir, 'screens/flow.json', (file) => {
+    const screens = file.screens as Record<string, { on: Record<string, string> }>
+    const on = { ...screens.play!.on, 'to-bare': 'bare', 'to-tall': 'tall', 'to-play': 'play' }
+    return {
+      ...file,
+      screens: { ...screens, play: { hud: 'hud', on }, bare: { play: true, on }, tall: { hud: 'tall', on } },
+    }
+  })
+  await page.setViewportSize({ width: 640, height: 360 })
+  await open(page, copy.url, '?touch')
+  await play(page)
+}
+
+test('G6: switching directly to bare play drops the HUD and its band immediately', async ({ page, served }) => {
+  const copy = await ownCopy(served.built)
+  try {
+    await switchingHud(page, copy)
+    const before = await view(page)
+    const immediate = await page.evaluate(() => {
+      window['__automata'].send('to-bare')
+      return window['__automata'].view().uncovered
+    })
+    await screenIs(page, 'bare')
+    await frames(page, 5)
+    expect(await page.locator('.hud').count()).toBe(0)
+    const bare = (await view(page)).uncovered
+    expect(bare).toEqual({ left: 0, top: 0, right: 640, bottom: 224 })
+    expect(immediate).toEqual(bare)
+    await send(page, 'to-play')
+    await frames(page, 5)
+    await measured(page)
+    expect((await view(page)).uncovered).toEqual(before.uncovered)
+    // Two flow events can run in the same task, before the page has drawn bare play.
+    await send(page, 'to-bare', 'to-play')
+    await frames(page, 5)
+    await measured(page)
+    expect((await view(page)).uncovered).toEqual(before.uncovered)
+  } finally {
+    await copy.close()
+  }
+})
+
+test('G6: switching between two play HUDs replaces the measured band in both directions', async ({ page, served }) => {
+  const copy = await ownCopy(served.built)
+  try {
+    await switchingHud(page, copy)
+    const before = await measured(page)
+    await send(page, 'to-tall')
+    await screenIs(page, 'tall')
+    await frames(page, 5)
+    expect(await page.locator('.top-right .chip').count()).toBe(2)
+    const tall = await measured(page)
+    expect(tall.top).toBeGreaterThan(before.top)
+    await send(page, 'to-play')
+    await frames(page, 5)
+    expect((await measured(page)).top).toBe(before.top)
+    await send(page, 'to-bare', 'to-tall')
+    await frames(page, 5)
+    expect((await measured(page)).top).toBe(tall.top)
+  } finally {
+    await copy.close()
+  }
+})
+
 test('G4: moving the stick to the bottom middle changes the clear rectangle', async ({ page, game }) => {
   await page.setViewportSize({ width: 640, height: 360 })
   await open(page, game, '?touch')
@@ -322,6 +401,60 @@ function temporaryBar(dir: string) {
       { type: 'text', label: 'time', shows: 'game.seconds', where: 'bottom' },
     ],
   }))
+}
+
+for (const change of ['a second row appears', 'a second row disappears', 'a bottom chip grows'] as const) {
+  test(`G6: while a red bar shows, ${change}`, async ({ page, served }) => {
+    const copy = await ownCopy(served.built)
+    try {
+      const stars = { type: 'text', label: 'stars', shows: 'game.score', where: 'top-right' }
+      const removing = change === 'a second row disappears'
+      changeFile(copy.dir, 'screens/hud.json', (file) => ({
+        ...file,
+        items: [
+          { type: 'bar', temporary: true, shows: 'game.health', of: 100, label: 'Health', where: 'top-left' },
+          stars,
+          ...(removing ? [stars] : []),
+          { type: 'text', label: 'time', shows: 'game.seconds', where: 'bottom' },
+        ],
+      }))
+      await page.setViewportSize({ width: 820, height: 480 })
+      await open(page, copy.url)
+      await play(page)
+      const before = await measured(page)
+      await page.evaluate(() => {
+        Object.assign(window, { testHealth: 20 })
+      })
+      const red = page.locator('.temporary.bad')
+      await expect(red).toBeVisible()
+      await frames(page, 4)
+      const slot = page.locator('.slot.top-right')
+      const bottom = page.locator('.slot.bottom .chip')
+      if (removing) await slot.evaluate((element) => element.lastElementChild!.remove())
+      else if (change === 'a second row appears')
+        await slot.evaluate((element) => element.append(element.firstElementChild!.cloneNode(true)))
+      // Grow beyond the resting touch controls, which already reserve the bottom 136 px.
+      else await bottom.evaluate((element) => (element.style.height = '160px'))
+      await frames(page, 5)
+      await expect(red).toBeVisible()
+      const after = await measured(page)
+      const pause = (await page.locator('.pausebtn').boundingBox())!
+      const last = (await slot.locator('.chip').last().boundingBox())!
+      const band = Math.max(pause.y + pause.height, last.y + last.height)
+      expect(after.top).toBeGreaterThanOrEqual(band + 8)
+      expect(after.top).toBeLessThan(band + 9 + after.scale)
+      if (removing) expect(after.top).toBeLessThan(before.top)
+      else if (change === 'a second row appears') expect(after.top).toBeGreaterThan(before.top)
+      else {
+        expect(after.bottom).toBeLessThan(before.bottom)
+        await bottom.evaluate((element) => (element.style.height = ''))
+        await frames(page, 5)
+        expect((await measured(page)).bottom).toBe(before.bottom)
+      }
+    } finally {
+      await copy.close()
+    }
+  })
 }
 
 test('G6: a red temporary bar allows the HUD to be measured on rotation and remount', async ({ page, served }) => {

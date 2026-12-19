@@ -38,7 +38,7 @@
   }: {
     host: Host
     view: Readable<View>
-    hud: HudFile | undefined
+    hud: Readable<HudFile | undefined>
     hudValues: Readable<string[]>
     /** The built-in question: a screen made from the words of the question the flow asks. */
     asking: (word: string) => ScreenFile
@@ -264,12 +264,14 @@
     class="layer isolate absolute inset-0 font-main text-words text-[length:calc(17px*var(--ts))] @min-[900px]:text-[length:calc(21px*var(--ts))] @min-[1200px]:text-[length:calc(22px*var(--ts))]"
   >
     {#if $view.kind === 'play'}
-      {#if hud}<Hud {hud} values={hudValues} players={$players} />{/if}
+      {#key $hud}
+        {#if $hud}<Hud hud={$hud} values={hudValues} players={$players} />{/if}
+      {/key}
       {#if $touchShown}<TouchControls />{/if}
       <ActionHints touch={$touchShown} />
     {:else if $view.kind === 'replay'}
       <!-- A replay: the HUD shows what it showed, with a cross where pause was, and the bar under the picture. -->
-      {#if hud}<Hud {hud} values={hudValues} players={$players} replaying />{/if}
+      {#if $hud}<Hud hud={$hud} values={hudValues} players={$players} replaying />{/if}
       {#if !modal && $filming}<SavingBar />{:else if !modal}<SaveButtons /><ReplayBar />{/if}
     {:else if !modal && ($view.kind === 'screen' || $view.kind === 'ask')}
       <!-- Under a dialog the screen is not drawn: one question at a time, and nothing of it shows around the card. -->

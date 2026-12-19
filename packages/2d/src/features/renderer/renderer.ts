@@ -122,8 +122,8 @@ export const setUncovered = (view: View): void => {
  * the shell returns the safe part of the picture even if something covers it.
  *
  * A temporary bar may overlap the rectangle. It shows for two seconds after its last change
- * and stays visible while its value is at or below 25%. The shell still measures the standing
- * chips when the HUD mounts or changes size.
+ * and stays visible while its value is at or below 25%. The bar appearing alone does not move
+ * the rectangle. Standing chips and slots still count when they resize while the bar is visible.
  * Touch action buttons may also overlap until G-1b adds their row.
  */
 export const uncoveredView2D = (): View => {

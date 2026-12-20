@@ -76,3 +76,48 @@ for (const [name, shapes, field, fix] of cases)
       rmSync(cwd, { recursive: true, force: true })
     }
   })
+
+test('PHY-33 movement defaults agree in code and JSON and check names the unknown field line', async () => {
+  const { movement3D, physicsKinds3D } = await import('../../../../physics/src/kinds.ts')
+  const data = { format: 1, id: 'movement', kind: 'movement3D', floating: { rayRing: 0.25 }, movement: { speed: 7 } }
+  const json = JSON.stringify(data, null, 2)
+  const settings = physicsKinds3D.movement3D.parse(JSON.parse(json))
+  expect(settings).toEqual(movement3D(data))
+  expect(settings.floating.hoverFrequency).toBe(3)
+  expect(settings.movement.acceleration).toBe(40)
+  const cwd = mkdtempSync(join(tmpdir(), 'movement-'))
+  try {
+    const modules = join(cwd, 'node_modules/@automataframework')
+    mkdirSync(modules, { recursive: true })
+    symlinkSync(resolve(import.meta.dirname, '../../../../physics'), join(modules, 'physics'))
+    const folder = join(cwd, 'public')
+    mkdirSync(join(folder, 'config'), { recursive: true })
+    const path = 'config/movement.json'
+    writeFileSync(
+      join(folder, 'automata.json'),
+      JSON.stringify({
+        format: 1,
+        id: 'test',
+        name: 'Test',
+        size: [320, 180],
+        languages: ['en'],
+        start: 'play',
+        content: [{ id: 'movement', kind: 'movement3D', path }],
+        assets: [],
+      }),
+    )
+    const lines: string[] = []
+    const check = () => main(['check'], { cwd, env: {}, say: (line) => lines.push(line) })
+    writeFileSync(join(folder, path), json)
+    expect(await check(), lines.join('\n')).toBe(0)
+    lines.length = 0
+    const bad = json.replace('rayRing', 'rayRings')
+    writeFileSync(join(folder, path), bad)
+    expect(await check()).toBe(1)
+    const line = bad.split('\n').findIndex((row) => row.includes('rayRings')) + 1
+    expect(lines[0]).toContain('public/config/movement.json, line ' + line + ':')
+    expect(lines[0]).toContain('rayRings')
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})

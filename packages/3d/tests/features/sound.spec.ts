@@ -26,6 +26,10 @@ test('CAM-50 to CAM-52 the last camera drives stereo, listener overrides and ele
   expect(front.right).toBeGreaterThan(0)
   expect(back.left).toBeGreaterThan(0)
   expect(back.right).toBeLessThan(0)
+  for (const frame of [front, back]) {
+    expect(frame.savedLeft).toBeCloseTo(frame.left, 5)
+    expect(frame.savedRight).toBeCloseTo(frame.right, 5)
+  }
   expect(front.lift).toBe('below')
   expect(front.mark).toEqual({ x: 200, y: 300, name: 'bell, above', tag: true })
 })

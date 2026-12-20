@@ -1,9 +1,13 @@
-import { type Game, listenFrom3D, newState, playSound, takeListener3D } from '@automataframework/core'
+import { type Game, listenFrom3D, newState, playSound, takeListener3D, takeSounds } from '@automataframework/core'
 import { createAudio } from '@automataframework/core/browser'
 import { camera3D, openStage3D } from '../../../src/index.ts'
 import { manifest } from '../../fixtures/blockout/game.ts'
 import { heardSounds } from '../../../../shell/src/features/heard-sounds/heard.ts'
+import { mixDown, soundPlan } from '../../../../shell/src/features/mixdown/mixdown.ts'
 import { arrange } from '../../../../shell/src/features/ring-layout/layout.ts'
+
+const balance = (buffer: AudioBuffer, index: number) =>
+  buffer.getChannelData(1)[index]! - buffer.getChannelData(0)[index]!
 
 const ask = (id: string, x: number, y: number, z: number, lift?: 'below') =>
   playSound(id, { position3D: { x, y, z }, mark: id, loop: true, ...(lift && { lift }) })
@@ -54,7 +58,12 @@ export async function checkSound3D() {
     ask('right', 7, 0, 0)
     ask('bell', 2, 5, 5)
     ask('override', 2, 5, 5, 'below')
+    const asks = takeSounds()
+    for (const request of asks) if (!('track' in request)) playSound(request.id, request.options)
     const heard = audio.playQueued()
+    stage.draw(game, state)
+    const plan = soundPlan([asks], { master: 1, music: 1, effects: 1, background: 1 }, [takeListener3D()])
+    const saved = await mixDown(plan, audio.buffer, 1)
     const { cues } = heardSounds()(
       heard.filter((sound) => sound.id === 'bell'),
       eye,
@@ -76,10 +85,11 @@ export async function checkSound3D() {
       cues,
     )?.marks[0]
     const buffer = await recording.startRendering()
-    const balance = (index: number) => buffer.getChannelData(1)[index]! - buffer.getChannelData(0)[index]!
     return {
-      left: balance(128),
-      right: balance(256),
+      left: balance(buffer, 128),
+      savedLeft: balance(saved, 128),
+      right: balance(buffer, 256),
+      savedRight: balance(saved, 256),
       lift: heard[3]?.lift,
       mark: mark && { x: mark.cx, y: mark.cy, name: mark.name, tag: !!mark.tag },
     }

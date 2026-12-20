@@ -185,6 +185,7 @@ export const parts: Part[] = [
   // Split for step 8 (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do not ask me"):
   // `play` was 321 of 350 before step 8's game speed and round, so the speed a step runs at (`speedOf`) is a part of
   // its own below it.
+  { name: 'plus-offer', budget: 80, features: ['plus-offer'] },
   { name: 'speed', budget: 100, features: ['speed'] },
   // Split for step 8 (the same word of the owner): the round kept for a replay, and its port, did not fit in `play`.
   { name: 'round', budget: 150, features: ['round'] },
@@ -231,5 +232,6 @@ export const parts: Part[] = [
   { name: 'first-steps', budget: 80, features: ['first-steps'] },
   { name: 'kit', budget: 60, features: ['kit'] },
   { name: 'extension-start', budget: 80, features: ['extension-start'] },
+  { name: 'story-start', budget: 80, features: ['story-start'] },
   { name: 'start', budget: 700, features: ['start'] },
 ]

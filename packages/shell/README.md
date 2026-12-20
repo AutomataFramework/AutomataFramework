@@ -410,3 +410,29 @@ buttons or `[` and `]` change Select tabs. Back closes a found item's card first
 
 An overlay with `persistent: true` stays mounted across menus. Use its `visible` prop to draw
 only during unobstructed play. This lets the tip prompt keep its queue while the player reads.
+
+### Difficulty, Controls and New Game+
+
+Try the [single-star example](tests/lib/difficulty.ts) at `/levels/` in the playable preview.
+Choose Settings → Accessibility before starting or while paused. Catch the star and choose Credits.
+After the credits, New Game+ starts the next cycle. Pause and choose Load to see the cycle on the Autosave.
+
+Add [difficultyUi](../extensions/README.md#difficulty-in-settings) and a list with `"from": "difficulty"`.
+A local game records the remembered level at the start. Loading keeps the save's level.
+In online play the levels remain readable and the match uses the default.
+
+Give a button action `"canTap": true` to show its Tap instead of hold switch in Controls.
+In couch play, open a player's heading to change their switches or swap their colour with the next colour in the palette.
+A separate list with `"from": "tap"` switches every eligible action for every player.
+
+For a game with `Game.plus`, send both credits events (`done` and `back`) to a state like this one.
+
+```json
+{ "screen": "new-game-plus", "on": { "new-game-plus": "play", "main-menu": "menu" } }
+```
+
+On the menu, route `new-game-plus` to play and add the following button. It appears when the newest save is finished.
+
+```json
+{ "type": "button", "id": "plus", "label": "newGamePlus", "does": "new-game-plus", "when": "can-plus" }
+```

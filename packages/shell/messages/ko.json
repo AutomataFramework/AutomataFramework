@@ -434,5 +434,12 @@
   "talkEarlier": "이전 대화는 저장되지 않습니다",
   "tipsNone": "아직 도움말이 없습니다",
   "tipSays": "도움말: {words}",
-  "foundProgress": "{count}개 중 {at}개"
+  "foundProgress": "{count}개 중 {at}개",
+  "difficulty": "난이도",
+  "difficultyOnline": "온라인 대전 중에는 변경할 수 없습니다",
+  "newGamePlus": "새 게임+",
+  "plusOfferTitle": "게임을 완료했습니다",
+  "plusOfferSays": "획득한 것을 유지하고 다시 시작하세요.",
+  "changeColour": "색상 변경",
+  "newGamePlusCount": "새 게임+ {count}"
 }

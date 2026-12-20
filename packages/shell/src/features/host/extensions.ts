@@ -13,13 +13,19 @@ export type TabProps = ScreenProps & {
 }
 export type HudPiece = { component: Component<HudPieceProps>; show: Show }
 export type Overlay = { persistent?: boolean; id: string; component: Component<OverlayProps>; show: Show }
+type DifficultyUi = {
+  row: Component
+  read(file: import('./host.ts').Difficulty, memory: import('@automataframework/core').RuleMemory): string
+}
 export type ShellUi = {
+  difficulty?: DifficultyUi | undefined
   hudItems: ReadonlyMap<string, HudPiece>
   tabs: ReadonlyMap<string, Component<TabProps>>
   screens: ReadonlyMap<string, Component<ScreenProps>>
   overlays: readonly Overlay[]
 }
 export type ShellExtension = {
+  difficulty?: DifficultyUi
   name: string
   hudItems?: Readonly<Record<string, HudPiece>>
   tabs?: Readonly<Record<string, Component<TabProps>>>

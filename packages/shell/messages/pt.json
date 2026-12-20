@@ -434,5 +434,12 @@
   "talkEarlier": "As falas anteriores não são salvas",
   "tipsNone": "Ainda não há dicas",
   "tipSays": "Dica: {words}",
-  "foundProgress": "{at} de {count}"
+  "foundProgress": "{at} de {count}",
+  "difficulty": "Dificuldade",
+  "difficultyOnline": "Não é possível mudar em uma partida online",
+  "newGamePlus": "Novo jogo+",
+  "plusOfferTitle": "Você terminou o jogo",
+  "plusOfferSays": "Recomece e mantenha o que ganhou.",
+  "changeColour": "Mudar cor",
+  "newGamePlusCount": "Novo jogo+ {count}"
 }

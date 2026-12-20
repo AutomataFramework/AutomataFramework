@@ -434,5 +434,12 @@
   "talkEarlier": "これより前の会話は保存されません",
   "tipsNone": "まだヒントはありません",
   "tipSays": "ヒント：{words}",
-  "foundProgress": "{count}件中{at}件"
+  "foundProgress": "{count}件中{at}件",
+  "difficulty": "難易度",
+  "difficultyOnline": "オンライン対戦中は変更できません",
+  "newGamePlus": "ニューゲーム+",
+  "plusOfferTitle": "ゲームクリア",
+  "plusOfferSays": "獲得したものを引き継いで最初から遊べます。",
+  "changeColour": "色を変える",
+  "newGamePlusCount": "ニューゲーム+ {count}"
 }

@@ -32,6 +32,7 @@ const extensionParts: Part[] = [
   { name: 'ui-journal-found', budget: 150, features: ['ui-journal-found'] },
   { name: 'ui-journal-talk', budget: 120, features: ['ui-journal-talk'] },
   { name: 'ui-journal-tips', budget: 80, features: ['ui-journal-tips'] },
+  { name: 'ui-difficulty-row', budget: 80, features: ['ui-difficulty-row'] },
   { name: 'ui-journal', budget: 120, features: ['ui-journal'] },
   { name: 'ui-tip-prompt', budget: 120, features: ['ui-tip-prompt'] },
 

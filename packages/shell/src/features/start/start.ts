@@ -46,6 +46,7 @@ import { createParts } from '../parts/parts.ts'
 import { lists } from '../startup/startup.ts'
 import { createSafeStart } from '../startup/safe-start.ts'
 import { createPauseHolders, followSound } from '../pause-holders/holders.ts'
+import { wireStory } from '../story-start/story.ts'
 import { storyPort } from '../story-port/story.ts'
 import { wireGame } from '../game-port/game.ts'
 import { commandFeed } from '../play-input/commands.ts'
@@ -378,6 +379,15 @@ async function begin<GameState>(
     allowed: (): boolean => navigator.view.get().kind === 'play' && !session.state().outcome,
     tabs: (id) => selects.get(id)?.tabs.length ?? 0,
   })
+  const extras = wireStory({
+    session,
+    settings,
+    game,
+    own: setup.own,
+    ui: setup.extension.ui,
+    path: page.ruleMemory,
+    file: ofKind<import('../host/host.ts').Difficulty>('difficulty').find((file) => file.id === page.difficulty),
+  })
   const navigator = createNavigator({
     game: { ...gameScreens, talk: story.talk },
     motion: () => settings.get('motion'),
@@ -388,7 +398,7 @@ async function begin<GameState>(
     madeScreen: (name) =>
       name === nextEpisodeName && episodes
         ? nextEpisodeScreen(episodes.file, episodes.edition, session.episode())
-        : undefined,
+        : extras.screen(name),
     huds,
     session,
     saves,
@@ -426,6 +436,8 @@ async function begin<GameState>(
     view: navigator.view,
     select: () => selects.get(flowFile.screens[flow.place().at]?.select ?? ''),
   })
+  Object.assign(port, extras.port)
+  navigator.view.subscribe(extras.show)
   const shown = createShownFrame({
     own: setup.own,
     tick: () => session.state().tick,
@@ -465,7 +477,11 @@ async function begin<GameState>(
     picture: stage.canvas,
     actionRow,
     placedHud,
-    lookAt: (palette) => languages.look(lookOf(theme, palette)),
+    lookAt: (palette, order = settings.get('playerOrder')) => {
+      const chosen = languages.look(lookOf(theme, palette))
+      chosen.colours.player = order.map((index) => chosen.colours.player[index]!)
+      return chosen
+    },
     readableFont,
     languages: manifest.languages,
     actions,

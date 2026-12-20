@@ -434,5 +434,12 @@
   "talkEarlier": "Earlier lines are not kept",
   "tipsNone": "No tips yet",
   "tipSays": "Tip: {words}",
-  "foundProgress": "{at} of {count}"
+  "foundProgress": "{at} of {count}",
+  "difficulty": "Difficulty",
+  "difficultyOnline": "Cannot be changed in an online match",
+  "newGamePlus": "New Game+",
+  "plusOfferTitle": "You finished the game",
+  "plusOfferSays": "Start again and keep what you earned.",
+  "changeColour": "Change colour",
+  "newGamePlusCount": "New Game+ {count}"
 }

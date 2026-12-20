@@ -1,4 +1,5 @@
 import { giveItem, registerItemActions, type ItemsFile } from '@automataframework/extensions/items'
+import { setDifficulty, difficultyOf, type DifficultyFile } from '@automataframework/extensions/difficulty'
 import { startJournal, teachJump } from './journal.ts'
 import { clear2D, drawCircle2D, drawRect2D, drawSet2D, drawText2D, shape2D, view2D } from '@automataframework/2d'
 import {
@@ -63,6 +64,9 @@ type TestGameState = {
   talks?: {
     open: Record<number, { speaker: string; words: string; line: number; choices?: { open: boolean; words: string }[] }>
   }
+  cycle?: number
+  changed?: number
+  level?: string
   memory?: RuleMemory
   deaths?: number
   health?: number
@@ -284,11 +288,21 @@ rules?.addRule({
 
 // Only the local journey asks for the actual per-tick inputs to replay in Node.
 const recording = (globalThis as { localRecording?: { start: Start; runs: [number, Inputs][] } }).localRecording
+const levels =
+  new URLSearchParams(globalThis.location?.search).has('levels') || globalThis.location?.pathname.endsWith('/levels/')
 export const game: Game<TestGameState> = {
   // Version 2: the stars and the players moved from the store into the world (the step above).
   version: 2,
   holds: (state, seat) => !!state.game.talks?.open[seat],
+  ...(levels ? { plus: () => ({}) } : {}),
   command(state, command, seat) {
+    if (levels && command.name === 'difficulty.set' && state.game.memory) {
+      const file = content<DifficultyFile>('levels')
+      setDifficulty(file, state.game.memory, String(command.params?.level))
+      state.game.changed = (state.game.changed ?? 0) + 1
+      state.game.level = difficultyOf(file, state.game.memory)
+      return
+    }
     if (inventory && state.game.rules && (command.name.startsWith('items.') || command.name.startsWith('equipment.')))
       return inventory.command(state.game.rules, command, { tick: state.tick, player: seat })
     const open = state.game.talks?.open
@@ -309,6 +323,7 @@ export const game: Game<TestGameState> = {
     const level = content<Level>(start.episode === 'two' ? 'level-2' : 'level')
     return {
       ...('ownEvents' in globalThis ? { health: 100 } : {}),
+      ...(levels ? { memory: createRuleMemory(), cycle: start.plus?.cycle ?? 0 } : {}),
       ...(inventory ? { rules: pack() } : {}),
       ...(new URLSearchParams(globalThis.location?.search).has('journal') ? startJournal() : {}),
       ...(rules ? { memory: createRuleMemory() } : {}),

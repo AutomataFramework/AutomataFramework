@@ -57,5 +57,11 @@
   "charm": "Charm",
   "charmStar": "Star",
   "charmBoot": "Boot",
-  "power": "Power"
+  "power": "Power",
+  "gentle": "Gentle",
+  "steady": "Steady",
+  "hard": "Hard",
+  "gentleSays": "Slower hazards and more time.",
+  "steadySays": "The game as it was made.",
+  "hardSays": "Faster hazards and fewer checkpoints."
 }

@@ -57,5 +57,11 @@
   "charm": "Amuleto",
   "charmStar": "Estrella",
   "charmBoot": "Bota",
-  "power": "Poder"
+  "power": "Poder",
+  "gentle": "Suave",
+  "steady": "Normal",
+  "hard": "Difícil",
+  "gentleSays": "Peligros más lentos y más tiempo.",
+  "steadySays": "El juego tal como se creó.",
+  "hardSays": "Peligros más rápidos y menos puntos de control."
 }

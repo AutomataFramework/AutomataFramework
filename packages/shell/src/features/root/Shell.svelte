@@ -58,7 +58,7 @@
   const { open, talk, held } = host.game
   const gameKeys = $derived($view.kind === 'play' && !$open && $talk === null)
   const turning = turn.asking
-  const look = $derived(host.lookAt($settings.palette))
+  const look = $derived(host.lookAt($settings.palette, $settings.playerOrder))
   $effect(() => showPlayers(look))
   const vars = $derived(
     Object.entries({ ...cssVars(look), ...signalVars(look, $settings.palette, $settings.contrast) })

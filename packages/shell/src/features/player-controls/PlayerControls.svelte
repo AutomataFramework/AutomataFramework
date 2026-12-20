@@ -6,6 +6,7 @@
   import { deviceName, type Local } from '../local-input/local.ts'
   import { playerList } from '../controls-screen/player-list.ts'
   import ControlRows from '../controls-screen/ControlRows.svelte'
+  import ChangeColour from '../controls-screen/ChangeColour.svelte'
   import Status from '../controls-screen/Status.svelte'
   let { local }: { local: Local } = $props()
   const host = getContext<Host>('host')
@@ -28,7 +29,7 @@
     {#each local.seats as seat, index (index)}
       {#if seat}
         <button
-          class="item heading {insetFocus}"
+          class="item heading shrink-0 {insetFocus}"
           data-fold={open === index ? 'open' : 'closed'}
           aria-expanded={open === index}
           onclick={() => toggle(index)}
@@ -41,6 +42,7 @@
           <span class="text-[0.85em]">{deviceName(seat, $t)}<i></i></span></button
         >
         {#if open === index}
+          <ChangeColour player={index} />
           {#if seat.keys === undefined && seat.pad === undefined}<p>{$t('hintScreenButtons')}</p>{:else}<ControlRows
             />{/if}
         {/if}
@@ -114,9 +116,7 @@
     padding: 0.3em 0.7em;
     white-space: normal;
   }
-  .personal :global(.item) {
-    flex-shrink: 0;
-  }
+
   @container (min-width:600px) and (min-height:500px) {
     .personal {
       font-size: clamp(0.8em, 2.85cqh, 1em);

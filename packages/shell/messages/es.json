@@ -434,5 +434,12 @@
   "talkEarlier": "No se guardan las líneas anteriores",
   "tipsNone": "Aún no hay consejos",
   "tipSays": "Consejo: {words}",
-  "foundProgress": "{at} de {count}"
+  "foundProgress": "{at} de {count}",
+  "difficulty": "Dificultad",
+  "difficultyOnline": "No se puede cambiar en una partida en línea",
+  "newGamePlus": "Nuevo juego+",
+  "plusOfferTitle": "Terminaste el juego",
+  "plusOfferSays": "Empieza de nuevo y conserva lo que ganaste.",
+  "changeColour": "Cambiar color",
+  "newGamePlusCount": "Nuevo juego+ {count}"
 }

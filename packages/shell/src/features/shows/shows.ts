@@ -19,6 +19,8 @@ export type Now = {
   has: Has
   multiplayer?: boolean
   online?: boolean
+  canPlus?: boolean
+  difficulty?: boolean
   saved: boolean
   replay: boolean
   sharpScreen: boolean
@@ -35,6 +37,7 @@ export type Now = {
 const lists: Partial<Record<Extract<Item, { type: 'list' }>['from'], (now: Now) => boolean>> = {
   controls: (now) => devices['has-buttons'](now.has),
   layouts: (now) => now.layouts,
+  difficulty: (now) => !!now.difficulty,
   tap: (now) => now.canTap,
 }
 
@@ -53,6 +56,7 @@ export function shows(item: Item, now: Now): boolean {
   if (item.when === 'can-multiplayer') return !!now.multiplayer
   if (item.when === 'has-online') return !!now.online
   if (item.when === 'can-fullscreen') return now.fullscreen
+  if (item.when === 'can-plus') return !!now.canPlus
   if (item.when === 'has-replay') return now.replay
   return (item.when === 'has-save') === now.saved
 }

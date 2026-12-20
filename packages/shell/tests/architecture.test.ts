@@ -129,6 +129,7 @@ const layers = [
   'root',
   'flow',
   'next-episode',
+  'plus-offer',
   'speed',
   'round',
   'preload',
@@ -160,6 +161,7 @@ const layers = [
   'first-steps',
   'kit',
   'extension-start',
+  'story-start',
   'start',
 ]
 

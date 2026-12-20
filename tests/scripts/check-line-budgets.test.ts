@@ -45,6 +45,7 @@ test("core's content part has its own budget apart from the rest of core", () =>
   expect(over(plant(151, 'extensions/src/features/ui-journal-found'))).toEqual(['extensions/ui-journal-found'])
   expect(over(plant(121, 'extensions/src/features/ui-journal-talk'))).toEqual(['extensions/ui-journal-talk'])
   expect(over(plant(81, 'extensions/src/features/ui-journal-tips'))).toEqual(['extensions/ui-journal-tips'])
+  expect(over(plant(81, 'extensions/src/features/ui-difficulty-row'))).toEqual(['extensions/ui-difficulty-row'])
   expect(over(plant(121, 'extensions/src/features/ui-journal'))).toEqual(['extensions/ui-journal'])
   expect(over(plant(121, 'extensions/src/features/ui-tip-prompt'))).toEqual(['extensions/ui-tip-prompt'])
   expect(over(plant(301, 'extensions/src/features/items'))).toEqual(['extensions/items'])
@@ -227,6 +228,7 @@ test("the shell has all feature rows, in the table's order", () => {
     'shell/play-overlays',
     'shell/root',
     'shell/flow',
+    'shell/plus-offer',
     'shell/speed',
     'shell/round',
     'shell/preload',
@@ -258,6 +260,7 @@ test("the shell has all feature rows, in the table's order", () => {
     'shell/first-steps',
     'shell/kit',
     'shell/extension-start',
+    'shell/story-start',
     'shell/start',
   ])
 })

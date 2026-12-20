@@ -157,6 +157,8 @@ test('settings written by the shell before Nano Stores (main ea60b9d) read back 
   const old = JSON.parse(fromMain) as Record<string, unknown> & { bindings: object[] }
   // A player who has settings already chose a language (or kept the device's), so it is not asked again.
   const added = {
+    difficulty: '',
+    playerOrder: [0, 1, 2, 3],
     hudMode: 0,
     shakeStrength: 100,
     hitFlash: true,

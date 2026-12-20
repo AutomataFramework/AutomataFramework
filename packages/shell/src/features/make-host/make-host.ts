@@ -10,18 +10,13 @@ import type { Viewer } from '../replay/viewer.ts'
 import { downloads } from '../downloads/downloads.ts'
 import { readPath } from '../hud-values/read-path.ts'
 import type { Access } from '../access/access.ts'
-import { type Report, keyName, mouseWord, padName, setTap, stickWayWord } from '../remap/remap.ts'
-import type { SettingName, Settings } from '../settings/settings.ts'
+import { type Report, keyName, mouseWord, padName, allTap, setTapFor, setTap, stickWayWord } from '../remap/remap.ts'
 import type { Look } from '../theme/default.ts'
 import type { Languages } from '../languages/languages.ts'
 import type { createTouchState } from '../touch-controls/state.ts'
 import { stickLabel } from '../remap/stick-label.ts'
 
-type SettingsApi = {
-  store: ReadableAtom<Settings>
-  get<Key extends SettingName>(name: Key): Settings[Key]
-  set<Key extends SettingName>(name: Key, value: Settings[Key]): void
-}
+type SettingsApi = Pick<ReturnType<typeof import('../settings/settings.ts').createSettings>, 'get' | 'set' | 'store'>
 
 /** The Facade the screens see: one object over the settings, the saves, the remapping and the on-screen controls. */
 export function makeHost(parts: {
@@ -33,7 +28,7 @@ export function makeHost(parts: {
   keeper: Pick<Languages, 'change' | 'arrived'>
   events: Events
   look: Look
-  lookAt(palette: number): Look
+  lookAt(palette: number, order?: number[]): Look
   readableFont: boolean
   languages: string[]
   actions: Action[]
@@ -96,7 +91,6 @@ export function makeHost(parts: {
   const arrived = parts.keeper.arrived
   const t = computed([language, arrived], () => (name: string, inputs?: Record<string, unknown>) => word(name, inputs))
   const width = atom(0)
-  const tappable = actions.some((action) => action.canTap === true)
   const word = (name: string, inputs?: Record<string, unknown>): string => parts.words.word(name, inputs)
   const labelOf = (id: string | undefined): string => word(actions.find((one) => one.id === id)?.label ?? id ?? '')
   const inputWord = (input: string): string => {
@@ -152,6 +146,7 @@ export function makeHost(parts: {
         if (state === 'newer') row.unread = true
         if (state === 'damaged') row.damaged = true
         if (found?.earlier) row.earlier = true
+        if (found?.plus) row.plus = found.plus
         if (found) row.played = found.played
         if (found?.picture) row.picture = found.picture
         return row
@@ -210,7 +205,9 @@ export function makeHost(parts: {
       status.set({ word: 'nowUsing', layout: layoutName(parts.layouts[at], at) })
     },
     resetAction: parts.capture.reset,
-    tapping: computed(settings.store, (all) => tappable && (all.bindings[0]?.tap.length ?? 0) > 0),
+    tapping: computed(settings.store, (all) => allTap(all.bindings, actions)),
+    setTap: (action, on, player) =>
+      settings.set('bindings', setTapFor(settings.store.get().bindings, action, on, player)),
     setTapping: (on) => settings.set('bindings', setTap(settings.get('bindings') as Bindings[], actions, on)),
     touchControls: touch.controls,
     touchShown: touch.shown,

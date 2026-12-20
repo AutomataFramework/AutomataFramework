@@ -366,3 +366,19 @@ the pack in `items`. Set `wheel.items` to that pack and optionally limit `wheel.
 The wheel offers the first eight matching held items in file order.
 Inventory closes the detail card when the last copy leaves the pack, including after an online update.
 Select an equipment slot to compare each candidate with the current stats before swapping.
+
+### Difficulty in Settings
+
+```ts
+import { difficulty } from '@automataframework/extensions/difficulty'
+import { difficultyUi } from '@automataframework/extensions/ui/difficulty'
+
+startGame(game, { extensions: [difficulty], ui: [difficultyUi] })
+```
+
+List `difficulty` in the manifest's extensions and set the page's `difficulty` to the file id.
+Point `ruleMemory` at the memory used by your command handler (default `game.rules`).
+Add `{ "type": "list", "from": "difficulty" }` to the settings screen.
+Use `registerDifficultyActions` with your rule manager, or call `setDifficulty` for
+`difficulty.set` as in the [example game](../shell/tests/fixtures/test-game/src/game.ts).
+Read the level with `difficultyOf(file, memory)` when applying the game's rules.

@@ -12,6 +12,9 @@
 @import './levels.css';
 @import './hud.css';
 @import './tabs.css';
+@import '../../saves-screen/short.css';
+@import '../../controls-screen/controls.css';
+@import '../../plus-offer/short.css';
 @import '../../hud-bar/temporary.css';
 @import './multiplayer.css';
 @import '../../lobby/lobby.css';

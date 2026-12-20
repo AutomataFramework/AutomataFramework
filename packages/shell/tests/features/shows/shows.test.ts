@@ -73,3 +73,14 @@ test('A26: a phone alone gets Buzz, a pad with a motor also gets strength', () =
   expect(rows({ has: pad })).toEqual([])
   expect(rows({ has: { ...pad, canRumblePad: true } })).toEqual([buzz, slider])
 })
+
+test('C69 C87 a finished game and a named difficulty file independently enable their rows', () => {
+  const plus: Item = { type: 'button', id: 'plus', does: 'new-game-plus', label: 'newGamePlus', when: 'can-plus' }
+  const levels: Item = { type: 'list', from: 'difficulty' }
+  for (const saved of [false, true]) {
+    expect(shows(plus, now({ saved }))).toBe(false)
+    expect(shows(plus, now({ saved, canPlus: true }))).toBe(true)
+    expect(shows(section([levels]), now({ saved }))).toBe(false)
+    expect(shows(section([levels]), now({ saved, difficulty: true }))).toBe(true)
+  }
+})

@@ -7,7 +7,7 @@
   import { mostKeys } from '../remap/remap.ts'
 
   const host = getContext<Host>('host')
-  const { t, controls, usingPad, usingMouse, capturing, capturePlace, has } = host
+  const { t, settings, controls, usingPad, usingMouse, capturing, capturePlace, has } = host
   /** Rows of actions are drawn only where keys or a pad can press them. */
   const selected = host.local?.selected
   const device = $derived($selected === undefined ? null : host.local?.seats[$selected])
@@ -77,6 +77,22 @@
           >
         </button>
       </span>
+      {#if row.canTap && row.kind === 'button'}
+        {@const player = $selected ?? 0}
+        {@const on = $settings.bindings[player]?.tap.includes(row.id) ?? false}
+        <button
+          class="switch tap {ui.insetFocus} flex w-full flex-wrap items-center justify-between min-h-[44px] gap-3 bg-page text-words px-5 rounded-[.4em] text-[.85em]"
+          role="switch"
+          aria-label="{$t(row.label)}, {$t('holdTap')}"
+          aria-checked={on}
+          onclick={() => host.setTap(row.id, !on, player)}
+        >
+          <span>{$t('holdTap')}</span>
+          <span class="sw {ui.switchSide}"
+            >{$t(on ? 'on' : 'off')}<span class="track {ui.track}"><span class="knob {ui.knob}"></span></span></span
+          >
+        </button>
+      {/if}
     </div>
   {/each}
   <button

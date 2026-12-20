@@ -25,6 +25,7 @@
   const played = $derived(row.played === undefined ? undefined : playedWords(row.played))
   const about = $derived(
     [
+      ...(row.plus ? [row.plus === 1 ? $t('newGamePlus') : $t('newGamePlusCount', { count: row.plus })] : []),
       ...details.map((detail, i) => `${$t(detail.label)} ${row.values[i] ?? ''}`.trim()),
       ...(played ? [$t(played.word, played.inputs)] : []),
     ].join(' · '),
@@ -67,7 +68,7 @@
           <span class="picture empty-box {box} border-2 border-dashed border-current opacity-45" aria-hidden="true"
           ></span>
         {/if}
-        <span class={['words flex flex-col min-w-0 gap-1 wrap-anywhere', row.damaged && flow]}>
+        <span class={['words flex flex-col min-w-0 gap-1', row.damaged && flow]}>
           <span class="lbl {ui.label}">{name}</span>
           {#if row.empty}
             <small class={ui.small}>{$t('empty')}</small>

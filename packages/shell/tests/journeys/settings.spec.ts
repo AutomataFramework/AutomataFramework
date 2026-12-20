@@ -141,7 +141,7 @@ for (const way of ['touch', 'pad', 'keys'] as const) {
       await expect(page.getByRole('button', { name: way === 'pad' ? 'Jump: Pad 4' : 'Jump: J' })).toBeVisible()
     }
     await pressBy(page, way, 'Tap instead of hold')
-    await expect(page.getByRole('switch', { name: /Tap instead of hold/ })).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByRole('switch', { name: /^Tap instead of hold/ })).toHaveAttribute('aria-checked', 'true')
 
     // The on-screen controls: the stick one size bigger and one step to the right.
     await pressBy(page, way, 'Move the on-screen buttons')

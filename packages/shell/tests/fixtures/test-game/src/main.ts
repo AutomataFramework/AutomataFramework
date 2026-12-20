@@ -9,6 +9,8 @@ import { itemsUi } from '@automataframework/extensions/ui/items'
 import { goals } from '@automataframework/extensions/goals'
 import { journal } from '@automataframework/extensions/journal'
 import { tips } from '@automataframework/extensions/tips'
+import { difficulty } from '@automataframework/extensions/difficulty'
+import { difficultyUi } from '@automataframework/extensions/ui/difficulty'
 import { journalUi } from '@automataframework/extensions/ui/journal'
 import { tipsUi } from '@automataframework/extensions/ui/tips'
 import { extensionOptions } from './extension.ts'
@@ -103,6 +105,9 @@ const { events: ownEvents } = startGame(withThings(game, location.search), {
   ...(new URLSearchParams(location.search).has('plainName') ? { messages: {} } : {}),
   ...(new URLSearchParams(location.search).has('uiOnly') ? { ui: extensionOptions.ui } : {}),
   ...(new URLSearchParams(location.search).has('extension') ? extensionOptions : {}),
+  ...(new URLSearchParams(location.search).has('levels') || location.pathname.endsWith('/levels/')
+    ? { extensions: [difficulty], ui: [difficultyUi] }
+    : {}),
   ...(showPack ? { extensions: [items], ui: [itemsUi] } : {}),
   ...(new URLSearchParams(location.search).has('journal') ? journalOptions : {}),
   ...(edition ? { edition } : {}),

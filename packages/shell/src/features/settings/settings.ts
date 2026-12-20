@@ -45,6 +45,8 @@ export type Settings = {
   /** The player has been told this device has no graphics card the game can use: once is enough. */
   gpuNoted: boolean
   /** Read menus aloud: each screen's title and each part as it takes the focus. */
+  difficulty: string
+  playerOrder: number[]
   subtitles: boolean
   subtitleSize: 0 | 1 | 2
   subtitleBackground: 0 | 1 | 2
@@ -149,6 +151,8 @@ const fits: { [Key in SettingName]: (value: unknown) => boolean } = {
   languageBefore: (v) => typeof v === 'string',
   flashSeen: (v) => typeof v === 'boolean',
   gpuNoted: (v) => typeof v === 'boolean',
+  difficulty: (v) => typeof v === 'string',
+  playerOrder: (v) => Array.isArray(v) && v.toSorted().join() === '0,1,2,3' && v.every(Number.isInteger),
   subtitles: (v) => typeof v === 'boolean',
   narrateGame: (v) => typeof v === 'boolean',
   subtitleSize: (v) => levelOf(v, 2),
@@ -234,6 +238,8 @@ export function createSettings(
     gpuNoted: false,
     narrate: false,
     narrateGame: false,
+    difficulty: '',
+    playerOrder: [0, 1, 2, 3],
     subtitles: true,
     subtitleSize: 1,
     subtitleBackground: 1,

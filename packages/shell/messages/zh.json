@@ -434,5 +434,12 @@
   "talkEarlier": "更早的对话不会保留",
   "tipsNone": "暂无提示",
   "tipSays": "提示：{words}",
-  "foundProgress": "{at}/{count}"
+  "foundProgress": "{at}/{count}",
+  "difficulty": "难度",
+  "difficultyOnline": "在线对战中无法更改",
+  "newGamePlus": "新游戏+",
+  "plusOfferTitle": "游戏通关",
+  "plusOfferSays": "保留已获得的物品，重新开始游戏。",
+  "changeColour": "更改颜色",
+  "newGamePlusCount": "新游戏+ {count}"
 }

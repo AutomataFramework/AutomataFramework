@@ -1,100 +1,93 @@
-import type { Heard } from '@automataframework/core'
-export type Cue = Heard & { angle: number; name: string }
-import { badge, box, clear, findTag, type Stage, type Box } from '../ring-room/room.ts'
+import { box, clear, type Stage } from '../ring-room/room.ts'
+import { disc, fits, growWings, pieces, type Mark, type Cue } from '../ring-wings/wings.ts'
+import { ahead, groupedRing, label } from '../ring-fit/fit.ts'
+export type { Cue }
 export function arrange(stage: Stage, sounds: Cue[], radius = stage.radius) {
-  const { bounds, controls, x, y, size, more } = stage
-  const blocked = [...controls, box(x, y, 80)]
-  const ink: Box[] = []
-  const marks = []
-  const extra: Cue[] = []
-  const free = (area: Box) =>
-    area.left >= bounds.left + 6 &&
-    area.top >= bounds.top + 6 &&
-    area.right <= bounds.right - 6 &&
-    area.bottom <= bounds.bottom - 6 &&
-    blocked.every((other) => clear(area, other)) &&
-    ink.every((other) => clear(area, other, 6))
+  const { x, y, size } = stage
+  if (radius - size / 2 - 2 < 48.5) return
+  const marks: Mark[] = []
   const order = sounds.toSorted((a, b) => Number(!!b.danger) - Number(!!a.danger) || b.gain - a.gain)
-  const ahead = order.some((item) => item.facing !== undefined)
-  const bar = box(x, Math.max(bounds.top + 10, y - radius - size / 2 - 22), 40, 6)
-  if (ahead) blocked.push(bar)
+  const bar = order.some((item) => item.facing !== undefined) ? ahead(stage, radius) : undefined
   for (const cue of order) {
-    const { angle, gain, danger } = cue
-    const length = Math.max(danger ? 9 : 4, Math.round(stage.radius * (gain > 0.66 ? 0.32 : gain > 0.33 ? 0.2 : 0.1)))
-    const place = (a: number) => badge(x, y, a, radius, size, length, free)
-    let spot: ReturnType<typeof badge> = marks.length < 4 ? place(angle) : undefined
-    if (!spot && marks.length === 0) {
-      // When the player stands against a wall, use the closest clear bearing.
-      for (let step = 1; step <= 24 && !spot; step++) {
-        const turn = (step * Math.PI) / 24
-        spot = place(angle + turn) ?? place(angle - turn)
-      }
-    }
-    if (spot) {
-      ink.push(spot.area)
-      marks.push({ ...spot, cue, count: 0, name: cue.name, loudest: gain, tag: undefined as Box | undefined })
-    } else extra.push(cue)
+    const mark = disc(stage, cue, radius)
+    if (
+      mark.parts.every(
+        (part) => fits(stage, part) && marks.every((other) => other.parts.every((area) => clear(area, part, 6))),
+      )
+    )
+      marks.push(mark)
+    if (marks.length === 4) break
   }
-  if (!marks.length) return
-  for (const cue of extra) {
-    const distance = (angle: number) => Math.cos(angle - cue.angle)
-    const nearest = marks.reduce((a, b) => (distance(a.angle) > distance(b.angle) ? a : b))
+  growWings(stage, radius, marks)
+  const active = marks.filter((mark) => mark.wings.length)
+  if (!active.length) return
+  for (const cue of order) {
+    if (active.some((mark) => mark.cue === cue)) continue
+    const distance = (mark: Mark) => Math.cos(mark.angle - cue.angle)
+    const nearest = active.reduce((a, b) => (distance(a) > distance(b) ? a : b))
+    if (!nearest.count) nearest.parts.push(box(nearest.cx + size / 2 - 3, nearest.cy + size / 2 - 3, 18))
     nearest.count++
     if (cue.gain > nearest.loudest) {
       nearest.name = cue.name
       nearest.loudest = cue.gain
     }
   }
-  for (const mark of marks.toSorted(
+  for (const mark of active.toSorted(
     (a, b) =>
       Number(!!b.cue.danger) - Number(!!a.cue.danger) ||
       Number(!!b.count) - Number(!!a.count) ||
-      Number(b.cue.near) - Number(a.cue.near),
+      Number(b.cue.near) - Number(a.cue.near) ||
+      b.loudest - a.loudest,
   )) {
-    if (mark.count) mark.name = more(mark.name, mark.count)
-    mark.tag = findTag(stage, mark, (tag) => free(tag) && ink.every((other) => clear(tag, other)))
-    if (mark.tag) ink.push(mark.tag)
+    if (mark.count) mark.name = stage.more(mark.name, mark.count)
+    label(stage, active, mark, bar)
     if (mark.count && !mark.tag) return
   }
-  if (ahead) ink.push(bar)
   const circle = box(x, y, radius * 2)
-  const guide =
-    circle.left >= bounds.left + 6 &&
-    circle.right <= bounds.right - 6 &&
-    circle.top >= bounds.top + 6 &&
-    circle.bottom <= bounds.bottom - 6 &&
-    controls.every((control) => clear(circle, control))
-      ? circle
-      : undefined
-  return { marks, ink, guide, bar: ahead ? bar : undefined, radius }
+  return {
+    marks: active,
+    ink: [...active.flatMap(pieces), ...(bar ? [bar] : [])],
+    guide: fits(stage, circle) ? circle : undefined,
+    bar,
+    radius,
+  }
 }
-
 export function layouts(stage: Stage, cues: Cue[]) {
+  if (!cues.length)
+    return {
+      full: { marks: [] as Mark[], ink: [], guide: undefined, bar: undefined, radius: stage.radius },
+      small: undefined,
+    }
   let full = arrange(stage, cues)
-  if (!full && cues.length > 1) {
-    const loudest = cues.reduce((a, b) => (a.gain > b.gain ? a : b))
-    const danger = cues.find((cue) => cue.danger)
-    const name = stage.more(loudest.name, cues.length - 1)
-    full = arrange(stage, [{ ...(danger ?? loudest), name }])
-    if (full?.marks[0]?.tag) full.marks[0].count = cues.length - 1
-    else full = undefined
+  const bearings = new Set(cues.map((cue) => cue.angle))
+  for (
+    let r = (full?.radius ?? stage.radius) - 4;
+    r >= stage.size / 2 + 50.5 && (!full || full.marks.length < Math.min(4, bearings.size));
+    r -= 4
+  ) {
+    const candidate = arrange(stage, cues, r)
+    if (candidate && (!full || candidate.marks.length > full.marks.length)) full = candidate
   }
-  if (!full) {
-    return { full, small: undefined }
+  if (full?.bar) {
+    const room = stage.y - full.bar.bottom - stage.size / 2 - 6
+    if (room < full.radius && room >= stage.size / 2 + 50.5) {
+      const below = arrange(stage, cues, room)
+      if (below && below.marks.length >= full.marks.length) full = below
+    }
   }
-  const small = arrange(stage, cues, stage.radius - 14)
-  const fits =
+  if (!full) return { full: groupedRing(stage, cues), small: undefined }
+  const small = arrange(stage, cues, full.radius - 14)
+  const fitsSmall =
     small &&
     small.marks.length === full.marks.length &&
-    full.marks.every((m, i) => {
+    full.marks.every((mark, i) => {
       const other = small.marks[i]!
       return (
-        m.cue === other.cue &&
-        m.name === other.name &&
-        m.angle === other.angle &&
-        (!m.tag || other.tag) &&
-        m.wings.every((side) => other.wings.includes(side))
+        mark.cue === other.cue &&
+        mark.name === other.name &&
+        (!mark.tag || other.tag) &&
+        mark.wings.every((wing) => other.wings.some((next) => next.side === wing.side && next.length === wing.length))
       )
     })
-  return { full, small: fits ? small : undefined }
+  return { full, small: fitsSmall ? small : undefined }
 }

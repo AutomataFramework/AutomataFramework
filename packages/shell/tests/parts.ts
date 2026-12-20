@@ -92,6 +92,8 @@ export const parts: Part[] = [
   { name: 'hud-bar', budget: 120, features: ['hud-bar'] },
   { name: 'hit-marks', budget: 120, features: ['hit-marks'] },
   { name: 'ring-room', budget: 120, features: ['ring-room'] },
+  { name: 'ring-wings', budget: 120, features: ['ring-wings'] },
+  { name: 'ring-fit', budget: 120, features: ['ring-fit'] },
   { name: 'ring-layout', budget: 120, features: ['ring-layout'] },
   { name: 'sound-badge', budget: 120, features: ['sound-badge'] },
   { name: 'heard-sounds', budget: 100, features: ['heard-sounds'] },

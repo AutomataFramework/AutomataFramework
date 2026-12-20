@@ -137,6 +137,15 @@ for (const late of [false, true])
       const art = page.locator('.automata-loading img')
       await expect(page.locator('.loading .tip')).toBeVisible()
       await expect(art).toHaveCSS('opacity', late ? '0' : '1')
+      const band = page.locator('.loading')
+      await expect(band).toHaveCSS('padding', '12px 16px')
+      expect(
+        await band.evaluate((node) => {
+          const rect = node.getBoundingClientRect(),
+            parent = node.parentElement!.getBoundingClientRect()
+          return Math.abs(parent.bottom - rect.bottom) < 1 && Math.abs(rect.width - parent.width) < 1
+        }),
+      ).toBe(true)
       await expect(page.locator('.loading')).toHaveCSS('background-color', 'rgb(0, 0, 0)')
       await expect(page.locator('.tip')).toHaveCSS('color', 'rgb(255, 255, 255)')
       release()
@@ -147,3 +156,36 @@ for (const late of [false, true])
       await copy.close()
     }
   })
+
+test('B54: a 150 ms load never shows words or waits for a stalled picture', async ({ page, served }) => {
+  const copy = await framed(served.built, { loadingArt: { picture: 'town' } }, { start: 'own' })
+  changeFile(copy.dir, 'automata.json', (file) => ({
+    ...file,
+    assets: [...(file['assets'] as unknown[]), { id: 'town', path: 'town.svg', kind: 'image' }],
+  }))
+  await page.clock.install()
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000)
+  const release = await holdSounds(page)
+  const picture = Promise.withResolvers<void>()
+  await page.route('**/town.svg', async (route) => {
+    await picture.promise
+    await route.abort()
+  })
+  try {
+    await page.goto(copy.url, { waitUntil: 'domcontentloaded' })
+    const art = page.locator('.automata-loading img')
+    await expect(art).toHaveCount(1)
+    await page.clock.runFor(150)
+    await expect(art).toHaveCSS('opacity', '0')
+    await expect(page.locator('.loading')).toHaveCount(0)
+    const start = await page.evaluate(() => performance.now())
+    release()
+    await page.clock.runFor(50)
+    await expect(page.locator('.automata-loading')).toHaveCount(0)
+    expect((await page.evaluate(() => performance.now())) - start).toBeLessThanOrEqual(50)
+  } finally {
+    release()
+    picture.resolve()
+    await copy.close()
+  }
+})

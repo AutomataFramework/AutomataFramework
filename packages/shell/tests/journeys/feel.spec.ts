@@ -1,3 +1,5 @@
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { ratio, toRgb } from '../lib/contrast.ts'
 import type { Page } from '@playwright/test'
 import type { Feedback } from '@automataframework/core'
@@ -5,6 +7,7 @@ import {
   changeFile,
   expect,
   frames,
+  framed,
   open,
   openSection,
   ownCopy,
@@ -334,6 +337,8 @@ for (const motion of [0, 1, 2])
     await page.clock.install()
     await start(page, game, { motion, contrast: motion })
     await freeze(page)
+    await send(page, { ...flash, from2D: { x: 0, y: 0 } })
+    await expect(page.locator('.hit-arc')).toHaveCount(0)
     await send(
       page,
       { ...flash, from2D: { x: -1, y: 0 } },
@@ -354,6 +359,37 @@ for (const motion of [0, 1, 2])
     await expect(arc).toHaveAttribute('opacity', '1')
     const paths = await page.locator('.hit-mark').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('d')))
     expect(new Set(paths).size).toBe(2)
+    if (motion !== 1) {
+      const bounds = await arc.evaluate(
+        (node) => node.closest('svg')!.getBoundingClientRect().toJSON() as { x: number; y: number; height: number },
+      )
+      const shot = await page.screenshot({ scale: 'css' })
+      const colours = await page.evaluate(
+        async ({ source, rect }) => {
+          const image = new Image()
+          image.src = source
+          await image.decode()
+          const canvas = document.createElement('canvas')
+          canvas.width = image.width
+          canvas.height = image.height
+          const pen = canvas.getContext('2d')!
+          pen.drawImage(image, 0, 0)
+          const x = Math.round(rect.x),
+            y = Math.floor(rect.y + rect.height / 2)
+          return Array.from(
+            { length: 24 },
+            (_, i) => Array.from(pen.getImageData(x + i, y, 1, 1).data.slice(0, 3)) as [number, number, number],
+          )
+        },
+        { source: 'data:image/png;base64,' + shot.toString('base64'), rect: bounds! },
+      )
+      const rim = colours.find((rgb) => rgb.every((channel) => channel === 255))
+      const core = colours.find(([r, g, b]) => r === 209 && g === 36 && b === 47)
+      expect(rim, JSON.stringify({ bounds, colours })).toBeDefined()
+      expect(core).toBeDefined()
+      expect(ratio(rim!, core!)).toBeGreaterThanOrEqual(3)
+      expect(ratio(rim!, colours[23]!)).toBeGreaterThanOrEqual(3)
+    }
     await page.clock.runFor(320)
     await expect(page.locator('.hit-mark')).toHaveCount(0)
     await page.clock.runFor(280)
@@ -418,4 +454,40 @@ test('B72 B53: both switches suppress their own marks', async ({ page, game }) =
     bus.emit('heard', [{ mark: 'Bell', gain: 1, seconds: 2, position2D: { x: 900, y: 178 } }])
   })
   await expect(page.locator('.hit-arc,.hit-mark,.hit-flash,.sound-mark')).toHaveCount(0)
+})
+
+test('B74: Select hides marks while the edge remains above the frame', async ({ page, served }) => {
+  const copy = await framed(served.built, {})
+  try {
+    await page.addInitScript(() =>
+      localStorage.setItem('automata:test-game:settings', JSON.stringify({ soundMarks: true })),
+    )
+    changeFile(copy.dir, 'automata.json', (file) => ({
+      ...file,
+      extensions: ['atlas'],
+      content: [...(file.content as unknown[]), { id: 'guide', kind: 'select', path: 'guide.json' }],
+    }))
+    writeFileSync(
+      join(copy.dir, 'guide.json'),
+      JSON.stringify({
+        format: 1,
+        id: 'guide',
+        kind: 'select',
+        tabs: [{ type: 'routes', id: 'river', label: 'stars' }],
+      }),
+    )
+    await open(page, copy.url, '?extension&feedback')
+    await page.getByRole('button', { name: 'Open routes' }).click()
+    await expect(page.locator('.game-screen')).toBeVisible()
+    await send(page, { ...flash, from2D: { x: 1, y: 0 } })
+    await page.evaluate(() =>
+      (window as unknown as { ownEvents: { emit(name: string, items: unknown[]): void } }).ownEvents.emit('heard', [
+        { mark: 'Bell', position2D: { x: 900, y: 178 }, seconds: 3, gain: 1 },
+      ]),
+    )
+    await expect(page.locator('.hit-flash')).toHaveCSS('z-index', '3')
+    await expect(page.locator('.ring,.hit-arc')).toHaveCount(0)
+  } finally {
+    await copy.close()
+  }
 })

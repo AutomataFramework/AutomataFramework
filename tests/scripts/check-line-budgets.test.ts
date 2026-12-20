@@ -147,6 +147,8 @@ test("the shell has all feature rows, in the table's order", () => {
     'shell/hud-bar',
     'shell/hit-marks',
     'shell/ring-room',
+    'shell/ring-wings',
+    'shell/ring-fit',
     'shell/ring-layout',
     'shell/sound-badge',
     'shell/heard-sounds',

@@ -18,43 +18,9 @@ export type Stage = {
   more: (name: string, count: number) => string
 }
 
-export function badge(
-  x: number,
-  y: number,
-  angle: number,
-  radius: number,
-  size: number,
-  length: number,
-  free: (area: Box) => boolean,
-) {
-  const horizontal = Math.cos(angle),
-    vertical = Math.sin(angle)
-  const cx = x + radius * horizontal,
-    cy = y + radius * vertical
-  const half = size / 2 + 6
-  const wings: number[] = []
-  let area = box(cx, cy, 2 * half)
-  if (!free(area)) return
-  for (const side of [-1, 1]) {
-    const end = half + length
-    const tip = box(cx - side * vertical * end, cy + side * horizontal * end, 12)
-    const both = {
-      left: Math.min(area.left, tip.left),
-      right: Math.max(area.right, tip.right),
-      top: Math.min(area.top, tip.top),
-      bottom: Math.max(area.bottom, tip.bottom),
-    }
-    if (free(both)) {
-      area = both
-      wings.push(side)
-    }
-  }
-  if (wings.length) return { cx, cy, length, wings, area, angle }
-}
-
 export function findTag(
   stage: Stage,
-  mark: { cx: number; cy: number; angle: number; name: string },
+  mark: { cx: number; cy: number; angle: number; name: string; wings: { side: number; length: number }[] },
   free: (area: Box) => boolean,
 ) {
   const { width, height } = stage.measure(mark.name)
@@ -70,6 +36,15 @@ export function findTag(
       const tag = box(mark.cx + dx * distance, mark.cy + dy * distance, width, height)
       if (free(tag)) return tag
     }
+  }
+  const wing = mark.wings.toSorted((a, b) => b.length - a.length)[0]!
+  const angle = mark.angle + (wing.side * Math.PI) / 2
+  const dx = Math.cos(angle),
+    dy = Math.sin(angle)
+  for (const gap of [10, 16]) {
+    const distance = stage.size / 2 + wing.length + gap + Math.min(width / 2 / Math.abs(dx), height / 2 / Math.abs(dy))
+    const tag = box(mark.cx + dx * distance, mark.cy + dy * distance, width, height)
+    if (free(tag)) return tag
   }
 }
 

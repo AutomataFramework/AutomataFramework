@@ -15,6 +15,7 @@
   let { stats, view }: ComponentProps<typeof FrameCounter> & { view: View } = $props()
   const host = getContext<Host>('host')
   const { settings, t, events, drawnTick, counting } = host
+  const { open } = host.game
   const { saving, shown } = host.film
   const filming = $derived(!!$saving)
   let fade = $state<Extract<Feedback, { type: 'fade' }>>()
@@ -40,7 +41,6 @@
     events.on('win', clear)
     events.on('lose', clear)
     events.on('feedback', receive)
-    // Discard a finished line or a line left behind by a rewind, even while the menu hides it.
     const stop = drawnTick.listen((tick) => {
       if (fade && (tick < fade.at || tick >= fade.at + fade.out + fade.hold + fade.in)) fade = undefined
       if (sign && (tick < sign.at || tick >= sign.at + sign.ticks)) sign = undefined
@@ -59,6 +59,7 @@
 
 {#key filming}<Feel
     {shown}
+    overMenu={!!$open}
     events={host.events}
     picture={host.picture}
     settings={$settings}
@@ -73,7 +74,7 @@
   words={visible && sign ? $t(sign.words) : ''}
 />
 {#if $settings.frameCounter}<FrameCounter {stats} />{/if}
-{#if view.kind === 'play' || view.kind === 'replay'}<ExtensionOverlays />{#if $settings.hitFlash}<HitMarks
-    />{/if}{#if $settings.soundMarks}<SoundMarks />{/if}{/if}
+{#if view.kind === 'play' || view.kind === 'replay'}<ExtensionOverlays />{#if !$open && $settings.hitFlash}<HitMarks
+    />{/if}{#if !$open && $settings.soundMarks}<SoundMarks />{/if}{/if}
 <Captions captions={host.access.captions} />
 <ResumeCount count={view.kind === 'play' ? $counting : null} />

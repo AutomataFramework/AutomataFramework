@@ -51,11 +51,6 @@
         more: (name: string, count: number) => $t('soundMore', { name, count }),
       }
       const { full, small } = layouts(stage, cues)
-      if (!full) {
-        layout = undefined
-        ring.set(undefined)
-        return
-      }
       function show(mode: 'full' | 'unguided' | 'small') {
         guide = mode === 'full' && !!full?.guide
         layout = mode === 'small' ? small : full

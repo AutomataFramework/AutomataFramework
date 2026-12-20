@@ -65,6 +65,8 @@ const layers = [
   'hud-bar',
   'hit-marks',
   'ring-room',
+  'ring-wings',
+  'ring-fit',
   'ring-layout',
   'sound-badge',
   'heard-sounds',

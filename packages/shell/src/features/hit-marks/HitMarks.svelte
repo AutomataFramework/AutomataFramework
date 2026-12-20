@@ -1,6 +1,6 @@
 <script lang="ts">
   import { getContext, onMount } from 'svelte'
-  import type { Feedback, Vector2D } from '@automataframework/core'
+  import { clamp, type Feedback, type Vector2D } from '@automataframework/core'
   import type { Host } from '../host/host.ts'
   const { events, settings, parts, hints, drawnTick, film } = getContext<Host>('host')
   const { playerPosition } = parts
@@ -9,15 +9,17 @@
   let marks = $state<Mark[]>([])
   let time = $state(0)
   let stage: HTMLElement
-  function point(position?: Vector2D) {
+  function point(hit: Vector2D | undefined, player: Vector2D | undefined) {
     const { canvas, view, scale } = hints.view()
     const box = stage.getBoundingClientRect()
-    return position
+    const position = hit ?? player
+    const at = position
       ? {
           x: canvas.left + (position.x - view.left) * scale - box.left,
           y: canvas.top + (position.y - view.top) * scale - box.top,
         }
       : { x: box.width / 2, y: box.height / 2 }
+    return hit ? at : { x: clamp(at.x, 44, box.width - 44), y: clamp(at.y, 44, box.height - 44) }
   }
   onMount(() => {
     let timer = 0
@@ -29,7 +31,7 @@
     function receive(lines: Feedback[]) {
       for (const line of lines) {
         if (line.type === 'hit') marks.push({ hit: line, until: now() + 300 })
-        if (line.type === 'flash' && line.from2D)
+        if (line.type === 'flash' && line.from2D && (line.from2D.x || line.from2D.y))
           marks.push({
             angle: (Math.atan2(line.from2D.y, line.from2D.x) * 180) / Math.PI,
             until: now() + ($settings.motion ? 650 : 850),
@@ -47,7 +49,7 @@
 
 <div class="absolute inset-0 pointer-events-none" aria-hidden="true" bind:this={stage}>
   {#each marks as mark}
-    {@const at = point(mark.hit?.position2D ?? $playerPosition)}
+    {@const at = point(mark.hit?.position2D, $playerPosition)}
     <svg
       width="88"
       height="88"

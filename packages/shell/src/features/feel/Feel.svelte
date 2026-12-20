@@ -14,6 +14,7 @@
     settings,
     hints,
     playing,
+    overMenu,
   }: {
     shown: ShownFrame | undefined
     events: Events
@@ -21,6 +22,7 @@
     settings: Settings
     hints: { tick(): number; view(): { scale: number } }
     playing: boolean
+    overMenu: boolean
   } = $props()
   const tint = 'radial-gradient(ellipse at 50% 55%, rgba(0,0,0,.38) 38%, color-mix(in srgb, var(--bad) 62%, #000) 118%)'
   function edges({ top, right, bottom, left }: ReturnType<typeof feel.frame>['sides']) {
@@ -70,7 +72,8 @@
   <div
     use:filmed
     class:hit-edge={!!settings.contrast}
-    class="hit-flash absolute inset-0 -z-1"
+    class="hit-flash absolute inset-0 pointer-events-none"
+    style:z-index={overMenu ? 3 : -1}
     style:opacity={frame.flash}
     style:border="{frame.band}px solid"
     style:border-color={edges(frame.sides)}

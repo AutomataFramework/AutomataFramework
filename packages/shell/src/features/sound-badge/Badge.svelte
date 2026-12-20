@@ -25,9 +25,9 @@
   stroke-width="2"
 >
   <g transform="translate({half} {half})">
-    {#each mark.wings as sign}
+    {#each mark.wings as { side: sign, length }}
       <g transform="rotate({(mark.angle * 180) / Math.PI + 90}) scale({sign} 1)">
-        <path class="wing" data-length={mark.length} d="M{half - 3} -3h{mark.length + 3}v6h-{mark.length + 3}Z" />
+        <path class="wing" data-length={length} d="M{half - 3} -3h{length + 3}v6h-{length + 3}Z" />
         {#if danger}<path class="tooth" d="M{half} -3l4 -6 4 6" />{/if}
       </g>
     {/each}

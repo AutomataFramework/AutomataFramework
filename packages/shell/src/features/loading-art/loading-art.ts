@@ -34,3 +34,8 @@ export function loadingPictures(page: Partial<PageFile>, manifest: LoadedManifes
     stage: { ...manifest, assets: manifest.assets.filter((asset) => asset.kind !== 'image' || !ids.has(asset.id)) },
   }
 }
+
+export const band = (art: string | undefined) =>
+  art
+    ? 'position:absolute;bottom:0;width:100%;box-sizing:border-box;background:black;padding:12px 16px;text-align:center'
+    : 'position:relative;background:black;padding-block:8px'

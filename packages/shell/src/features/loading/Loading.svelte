@@ -3,6 +3,7 @@
   import Progress from '../parts/Progress.svelte'
   import * as ui from '../theme/classes.ts'
 
+  import { band } from '../loading-art/loading-art.ts'
   import Picture from '../loading-art/Picture.svelte'
   let {
     art,
@@ -32,7 +33,7 @@
 >
   <Picture {art} {shown} />
   {#if shown}
-    <div style="position:relative;background:black;padding-block:8px" class="loading {ui.loadingBox}">
+    <div style={band($art)} class="loading {$art ? '' : ui.loadingBox}">
       <p class={ui.loadingWords}>{$word}</p>
       <Progress value={$progress} label={$word} />
       {#if $tip}

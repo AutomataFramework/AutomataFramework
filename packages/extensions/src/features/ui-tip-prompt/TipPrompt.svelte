@@ -12,13 +12,11 @@
   type Tip = Extract<Feedback, { type: 'tip' }>
   let queue = $state<Tip[]>([])
   let start: number | undefined
-  let spoken = false
   let words = $state<ReturnType<typeof TipWords>>()
   const current = $derived(queue[0])
   function reset() {
     queue = []
     start = undefined
-    spoken = false
   }
   function receive(items: Feedback[]) {
     const seat = online?.play.lobby?.place
@@ -39,7 +37,6 @@
       ) {
         queue.shift()
         start = undefined
-        spoken = false
       }
     })
     const clear = round.listen(reset)
@@ -69,16 +66,17 @@
       if (start === undefined && current) {
         start = drawnTick.get()
         if (current.action) game.pressed(current.action, current.player)
-      }
-      if (!spoken) {
-        spoken = true
+
         events.emit('say', { kind: 'game', words: t.get()('tipSays', { words: words!.spoken() }) })
       }
     }
-    const observer = new ResizeObserver(fit)
+    const observer = new ResizeObserver((entries) => {
+      if (entries.some((entry) => entry.target === shell)) node.classList.remove('smaller')
+      fit()
+    })
     observer.observe(node)
     observer.observe(shell)
-    for (const pad of shell.querySelectorAll('.pad,.hud .chip,.hud button')) observer.observe(pad)
+    for (const pad of shell.querySelectorAll('.pad,.hud .chip,.hud button,.captions')) observer.observe(pad)
     const stop = parts.playerPosition.listen(fit)
     return () => {
       observer.disconnect()

@@ -4,7 +4,9 @@
   const { device, t, controls, touchFaces } = getHost()
   const row = $derived($controls.find((one) => one.id === tip.action))
   const face = $derived(
-    $device === 'touch' ? { word: $touchFaces[tip.action ?? ''] ?? row?.label ?? '' } : faceOf(row, $device === 'pad'),
+    $device === 'touch'
+      ? { word: $touchFaces[tip.action ?? ''] ?? (row ? $t(row.label) : '') }
+      : faceOf(row, $device === 'pad'),
   )
   const parts = $derived($t(tip.words, { button: '\u0001' }).split('\u0001'))
   export function spoken() {

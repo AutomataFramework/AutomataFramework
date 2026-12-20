@@ -16,7 +16,7 @@
 </script>
 
 <div bind:this={log} data-log={id}>
-  {#if lines.length === talkLogMost}{$t('talkEarlier')}{/if}
+  {#if lines.length === talkLogMost}<p class="entry">{$t('talkEarlier')}</p>{/if}
   {#each lines as [speaker, words, chosen]}
     <p class="entry" class:chosen>
       {#if speaker || chosen}<strong

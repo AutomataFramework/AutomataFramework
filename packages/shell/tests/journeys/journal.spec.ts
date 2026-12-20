@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { reach, tick } from '../lib/game-pieces.ts'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -170,12 +171,31 @@ for (const [language, textSize] of [
       await expect(lines.getByRole('dialog')).toBeVisible()
       await shot('detail')
       await capture('detail')
+      const back = page.locator('.game-screen header button')
+      const close = page.locator('.game-screen .outer > button').last()
+      for (const [direction, button, target] of [
+        ['Down', 13, back],
+        ['Up', 12, close],
+        ['Right', 15, back],
+        ['Left', 14, close],
+      ] as const) {
+        // oxlint-disable-next-line no-await-in-loop -- cross the inert list in each direction
+        await test.step(direction, async () => {
+          const from = target === back ? close : back
+          await from.focus()
+          await page.keyboard.press('Arrow' + direction)
+          await expect(target).toBeFocused()
+          await from.focus()
+          await padPress(page, button)
+          await expect(target).toBeFocused()
+        })
+      }
       await page.keyboard.press('Escape')
       await expect(lines.getByRole('dialog')).toHaveCount(0)
       await tabs.nth(1).focus()
       await padPress(page, 15)
       await padPress(page, 0)
-      await expect(lines.locator('p')).toHaveCount(300)
+      await expect(lines.locator('p')).toHaveCount(301)
       await expect(lines.locator('p').last()).toBeInViewport()
       await expect(lines.locator('p').last()).toHaveCSS('display', 'block')
       await expect(lines).toContainText(
@@ -183,12 +203,21 @@ for (const [language, textSize] of [
       )
       await expect(lines.locator('p').last()).toContainText(language === 'en' ? 'You: Buy bread' : 'Tú: Compra pan')
       await shot('talk')
+      await tabs.nth(2).focus()
+      await page.keyboard.press('ArrowDown')
+      await expect(tabs.last()).toBeFocused()
+      await lines.evaluate((node) => (node.scrollTop = 0))
+      await tabs.nth(2).focus()
+      await padPress(page, 12)
+      await expect(tabs.nth(1)).toBeFocused()
       if (info.project.use.hasTouch) await tabs.last().tap()
       else await tabs.last().click()
       await expect(lines.locator('.entry')).toHaveCount(2)
       await expect(lines.locator('.entry').first()).toHaveText(
         language === 'en' ? 'Help the baker' : 'Ayuda al panadero',
       )
+      if (info.project.use.hasTouch)
+        await expect(lines.locator('.face')).toHaveText(language === 'en' ? 'Jump' : 'Saltar')
       await shot('tips')
       await page.keyboard.press(']')
       await expect(tabs).toHaveCount(0)
@@ -264,19 +293,7 @@ test('C65 C93 A held tip waits for space and speaks only once', async ({ page, s
   const copy = await book(served.built, true)
   try {
     await keep(page, { language: 'es', textSize: 2, narrateGame: true, flashSeen: true })
-    await page.addInitScript(() => {
-      const spoken: string[] = []
-      Object.assign(window, { spoken, pairTalk: true })
-      Object.defineProperty(window, 'speechSynthesis', {
-        value: {
-          cancel() {},
-          speak(line: SpeechSynthesisUtterance) {
-            spoken.push(line.text)
-            queueMicrotask(() => line.dispatchEvent(new Event('end')))
-          },
-        },
-      })
-    })
+    await recordSpeech(page, true)
     await page.setViewportSize({ width: 640, height: 183 })
     await open(page, copy.url, '?journal&empty&feedback&touch')
     await expect(page.locator('.dialogue')).toBeVisible()
@@ -296,6 +313,7 @@ test('C65 C93 A held tip waits for space and speaks only once', async ({ page, s
     await expect(tip).toBeHidden()
     await page.setViewportSize({ width: 640, height: 640 })
     await expect(tip).toBeVisible()
+    await expect(tip).not.toHaveClass(/smaller/)
     await page.keyboard.press('i')
     await expect(tip).toHaveCount(0)
     await page.keyboard.press('Escape')
@@ -372,7 +390,7 @@ test('C62 C64 Read each tab with one input and the remapped jump button', async 
     }
     if (pad) await expect(lines.locator('.picture')).toBeVisible()
     else if (!touch) await expect(lines.locator('.cap')).toHaveText('J')
-    else await expect(lines.locator('.face')).not.toBeEmpty()
+    else await expect(lines.locator('.face')).toHaveText('Jump')
   } finally {
     await copy.close()
   }
@@ -425,3 +443,76 @@ for (const journal of [false, true]) {
     }
   })
 }
+
+test('C61 Changing language translates the current round’s Talk history', async ({ page, served }) => {
+  const copy = await book(served.built)
+  try {
+    await keep(page, { language: 'en', flashSeen: true })
+    await open(page, copy.url, '?journal')
+    await expect(page.locator('.tip-prompt')).toBeVisible()
+    const talk = page.locator('.journal .inner button').nth(2)
+    const last = page.locator('.journal .lines p').last()
+    await page.keyboard.press('i')
+    await talk.click()
+    await expect(last).toContainText('You: Buy bread')
+    await page.keyboard.press('Escape')
+    const send = (event: string) => page.evaluate((name) => window['__automata'].send(name), event)
+    await send('pause')
+    await send('settings')
+    await send('language')
+    await page.getByRole('radio', { name: 'Español', exact: true }).dispatchEvent('click')
+    await page.locator('.modal [role=dialog] button.primary').dispatchEvent('click')
+    await expect(page.locator('.modal')).toBeHidden()
+    await send('back')
+    await send('back')
+    await send('resume')
+    await screenIs(page, 'play')
+    await page.keyboard.press('i')
+    await talk.click()
+    await expect(last).toContainText('Tú: Compra pan')
+  } finally {
+    await copy.close()
+  }
+})
+
+async function recordSpeech(page: Page, withDialogue: boolean) {
+  await page.addInitScript((pairTalk) => {
+    const spoken: string[] = []
+    Object.assign(window, { spoken })
+    if (pairTalk) Object.assign(window, { pairTalk })
+    Object.defineProperty(window, 'speechSynthesis', {
+      value: {
+        cancel() {},
+        speak(line: SpeechSynthesisUtterance) {
+          spoken.push(line.text)
+          queueMicrotask(() => line.dispatchEvent(new Event('end')))
+        },
+      },
+    })
+  }, withDialogue)
+}
+test('C65 A tip speaks the translated action when there is no touch button', async ({ page, served }, info) => {
+  const copy = await book(served.built)
+  try {
+    await keep(page, { language: 'es', flashSeen: true, narrateGame: true })
+    await recordSpeech(page, false)
+    changeFile(copy.dir, 'config/controls.json', (file) => {
+      const actions = file.actions as { id: string; touch?: boolean }[]
+      actions.find((action) => action.id === 'jump')!.touch = false
+      return file
+    })
+    await open(page, copy.url, '?journal')
+    const prompt = page.locator('.tip-prompt')
+    await expect(prompt).toBeVisible()
+    const button = info.project.use.hasTouch ? 'Saltar' : 'Space'
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          (window as unknown as { spoken: string[] }).spoken.filter((line) => line.startsWith('Consejo:')),
+        ),
+      )
+      .toEqual(['Consejo: Pulsa ' + button + ' para saltar'])
+  } finally {
+    await copy.close()
+  }
+})

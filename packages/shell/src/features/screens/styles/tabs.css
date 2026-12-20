@@ -30,6 +30,7 @@
     z-index: 1;
     display: flex;
   }
+  .short:has(button) .mark,
   .short:has(button) h1 {
     display: none;
   }

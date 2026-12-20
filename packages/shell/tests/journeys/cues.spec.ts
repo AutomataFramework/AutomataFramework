@@ -1,5 +1,6 @@
 // Cues in sight and sound, and menus read out loud. The browser's voice and its sounds are stood in for, so the test
 // reads what was said, in which language, and which tones played.
+import { devGame } from '../lib/live-game.ts'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { checkParts } from '../lib/access-parts.ts'
@@ -581,4 +582,55 @@ test('C93: Small waits for space and returns at the same size when the box grows
         parseFloat(getComputedStyle(node).fontSize) / parseFloat(getComputedStyle(node.parentElement!).fontSize),
     ),
   ).toBeCloseTo(0.85, 2)
+})
+
+test('CUT-41: HoldRing matches the hint ring', async ({ page }) => {
+  const live = await devGame()
+  try {
+    writeFileSync(join(live.dir, 'rings.html'), '<script type="module" src="/rings.ts"></script>')
+    writeFileSync(
+      join(live.dir, 'rings.ts'),
+      `
+      import { mount } from 'svelte'
+      import { HoldRing } from '@automataframework/shell/kit'
+      import Ring from '../../../../src/features/hint-look/Ring.svelte'
+      for (const share of [0, 0.5, 1]) {
+        for (const component of [HoldRing, Ring]) {
+          const target = document.createElement('div')
+          target.className = 'ring-sample'
+          document.body.append(target)
+          mount(component, { target, props: { share, size: 34 } })
+        }
+      }
+      `,
+    )
+    await page.goto(live.url + 'rings.html')
+    const rings = await page.locator('.ring-sample svg').evaluateAll((nodes) => nodes.map((node) => node.outerHTML))
+    expect(rings).toHaveLength(6)
+    for (const [index, offset] of [88, 44, 0].entries()) {
+      expect(rings[index * 2]).toBe(rings[index * 2 + 1])
+      expect(rings[index * 2]).toContain(`stroke-dashoffset="${offset}"`)
+    }
+  } finally {
+    await live.close()
+  }
+})
+
+test('CUT-41: a skip clears only speech by the next frame', async ({ page, game }) => {
+  await standIns(page, { captions: true, subtitles: true, languagePicked: true, flashSeen: true, gpuNoted: true })
+  await open(page, game, '?story&feedback')
+  await page.evaluate(() => {
+    for (const event of ['skip', 'new-game']) window['__automata'].send(event)
+  })
+  await expect(page.locator('.caption').filter({ hasText: 'Stars: The bridge' })).toBeVisible()
+  const caption = page.locator('.caption').filter({ hasText: 'Star caught' })
+  await expect(caption).toBeVisible()
+  const remaining = await page.evaluate(async () => {
+    const { ownEvents } = window as unknown as { ownEvents: { emit(name: string, items: unknown[]): void } }
+    ownEvents.emit('feedback', [{ type: 'hud', name: 'sequences.skipped' }])
+    await new Promise(requestAnimationFrame)
+    return Array.from(document.querySelectorAll('.caption'), (node) => node.textContent)
+  })
+  expect(remaining).toEqual([expect.stringContaining('Star caught')])
+  await expect(caption).toBeVisible()
 })

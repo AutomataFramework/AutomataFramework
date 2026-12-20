@@ -10,5 +10,12 @@ export function centerOf(
   const { view, canvas, scale } = hints.view()
   const point = player ?? { x: view.left + (x - canvas.left) / scale, y: view.top + (y - canvas.top) / scale }
   const page = hints.toPage(point)
-  return page.visible ? { point, x: page.x, y: page.y } : { point, x, y }
+  const center = page.visible ? { x: page.x, y: page.y } : { x, y }
+  const origin = Object.defineProperty({ ...point }, 'project', {
+    value: (place: Parameters<typeof hints.toPage>[0]) => {
+      const target = hints.toPage(place)
+      return { x: target.x - center.x, y: target.y - center.y }
+    },
+  })
+  return { point: origin, ...center }
 }

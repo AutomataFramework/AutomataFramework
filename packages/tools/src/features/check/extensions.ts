@@ -1,3 +1,4 @@
+import { modelProblems } from './models.ts'
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, dirname } from 'node:path'
@@ -86,6 +87,7 @@ export async function extensionsFor(cwd: string, readCatalog = catalogFor) {
   const parsed = parseJson(text)
   if (!parsed.ok) return result
   manifest = parsed.value as Manifest
+  problems.push(...(await modelProblems(cwd, manifest, parsed.lineOf)))
   const names = manifest?.extensions ?? []
   if (!Array.isArray(names) || !names.every((name) => typeof name === 'string')) return result
   for (const [index, name] of names.entries()) {

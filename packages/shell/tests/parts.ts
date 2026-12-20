@@ -180,6 +180,7 @@ export const parts: Part[] = [
   { name: 'dialogue-box', budget: 220, features: ['dialogue-box'] },
   { name: 'story-overlays', budget: 60, features: ['story-overlays'] },
   { name: 'play-overlays', budget: 80, features: ['play-overlays'] },
+  { name: 'root-input', budget: 250, features: ['root-input'] },
   { name: 'root', budget: 350, features: ['root'] },
   { name: 'flow', budget: 300, features: ['flow', 'next-episode'] },
   // `play` (650) split in two for step 7 (owner card D3, 2026-12-09 05:04 UTC).

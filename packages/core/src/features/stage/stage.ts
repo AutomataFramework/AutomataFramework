@@ -1,8 +1,12 @@
 import type { Game, State } from '../game/game.ts'
 import type { Manifest } from '../manifest/manifest.ts'
+import type { Vector3D } from '../maths/vector-3d.ts'
 import type { Vector2D } from '../maths/vector-2d.ts'
 import type { Rectangle, Shown, View } from './fit.ts'
 import type { FrameStats } from './stats.ts'
+
+export type Place = Vector2D | Vector3D
+export type Position = { position2D: Vector2D; position3D?: never } | { position3D: Vector3D; position2D?: never }
 
 /** A renderer bound to the context provided when it opened. Page coordinates include the parent offset. */
 export type Stage = {
@@ -20,7 +24,7 @@ export type Stage = {
   stats(): FrameStats
   rendererName(): string
   connect?(touch: (action: string, value: boolean | [number, number]) => void): void
-  toPage: (place: Vector2D) => Vector2D & { visible: boolean }
+  toPage: (place: Place) => Vector2D & { visible: boolean; pixelsPerUnit?: number }
 }
 
 export type OpenStage = (options: {
@@ -30,3 +34,15 @@ export type OpenStage = (options: {
   canvas?: HTMLCanvasElement
   read(path: string): Promise<Blob>
 }) => Promise<Stage>
+
+/** Flat stages have no camera. A world point stays hidden at the game's origin. */
+export function pagePoint2D(place: Place, shown: Shown, parent: Pick<Rectangle, 'left' | 'top'>) {
+  const visible = !('z' in place)
+  const { x, y } = visible ? place : { x: 0, y: 0 }
+  const { canvas, view, scale } = shown
+  return {
+    x: parent.left + canvas.left + (x - view.left) * scale,
+    y: parent.top + canvas.top + (y - view.top) * scale,
+    visible,
+  }
+}

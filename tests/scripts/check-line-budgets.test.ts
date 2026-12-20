@@ -88,6 +88,7 @@ test('a shell part at its budget passes and one line more fails, by its name', (
   expect(over(plant(550, 'shell/src/features/theme'))).toEqual([])
   expect(over(plant(101, 'shell/src/features/debug-rows'))).toEqual(['shell/debug-rows'])
   expect(over(plant(81, 'shell/src/features/edge-pointer'))).toEqual(['shell/edge-pointer'])
+  expect(over(plant(251, 'shell/src/features/root-input'))).toEqual(['shell/root-input'])
   expect(over(plant(81, 'shell/src/features/loading-art'))).toEqual(['shell/loading-art'])
   expect(over(plant(551, 'shell/src/features/theme'))).toEqual(['shell/look'])
 })
@@ -239,6 +240,7 @@ test("the shell has all feature rows, in the table's order", () => {
     'shell/dialogue-box',
     'shell/story-overlays',
     'shell/play-overlays',
+    'shell/root-input',
     'shell/root',
     'shell/flow',
     'shell/plus-offer',
@@ -310,4 +312,9 @@ test('extensions keep separate budgets for features, checks and entries', () => 
 test('world and angles each fail one line above their own budget', () => {
   expect(over(plant(201, 'physics/src/features/world'))).toEqual(['physics/world'])
   expect(over(plant(81, 'core/src/features/angles'))).toEqual(['core/angles'])
+})
+
+test('two-bone fails one line above its own budget', () => {
+  expect(over(plant(120, '3d/src/features/two-bone'))).toEqual([])
+  expect(over(plant(121, '3d/src/features/two-bone'))).toEqual(['3d/two-bone'])
 })

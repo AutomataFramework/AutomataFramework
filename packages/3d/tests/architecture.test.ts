@@ -19,7 +19,7 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(25)
+  expect(parted['3d']).toHaveLength(26)
   expect(layerProblems(source, layers)).toEqual([])
 })
 test('3D-4 no dependency on the 2D renderer', () => {
@@ -46,8 +46,8 @@ test('3D-5 no cost to games using other packages', () => {
 })
 const feature = (file: string) => relative(source, file).split(sep)[1] ?? ''
 
-test('3D-6 the scene entry and every pure feature stay in the first nine parts', () => {
-  const pure = layers.slice(0, 9)
+test('3D-6 the scene entry and every pure feature stay within the pure layers through grid', () => {
+  const pure = layers.slice(0, 10)
   expect(pure.at(-1)).toBe('grid')
   for (const file of files(source)) {
     if (file !== join(source, 'scene.ts') && !pure.includes(feature(file))) continue
@@ -56,5 +56,20 @@ test('3D-6 the scene entry and every pure feature stay in the first nine parts',
       if (name.startsWith('.')) expect(pure).toContain(feature(resolve(dirname(file), name)))
       else expect(['@automataframework/core', 'zod']).toContain(name)
     }
+  }
+})
+
+test('PHY-28 and PHY-83 two-bone uses only core and maths and avoids native transcendental functions', () => {
+  expect(layers.slice(0, 2)).toEqual(['maths', 'two-bone'])
+  for (const file of files(join(source, 'features', 'two-bone'))) {
+    for (const name of imports(file)) {
+      if (name.startsWith('.')) expect(['maths', 'two-bone']).toContain(feature(resolve(dirname(file), name)))
+      else expect(name).toBe('@automataframework/core')
+    }
+    read(file)
+      .split('\n')
+      .forEach((line, index) => {
+        expect(line, `${relative(source, file)}:${index + 1}`).not.toMatch(/\bMath\.(sin|cos|tan|atan2|acos|exp|pow)\b/)
+      })
   }
 })

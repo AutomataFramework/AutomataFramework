@@ -1,4 +1,13 @@
-import { type Game, type OpenStage, type Stage, type State, context, drawFrame, provide } from '@automataframework/core'
+import {
+  type Game,
+  type OpenStage,
+  type Stage,
+  type State,
+  context,
+  drawFrame,
+  pagePoint2D,
+  provide,
+} from '@automataframework/core'
 import { frameCounter } from '../frame-count/frame-count.ts'
 import { type Rectangle, type Shown, insideView, viewOf } from '../renderer/fit.ts'
 import {
@@ -104,15 +113,8 @@ export async function openStage2D(options: Parameters<OpenStage>[0]) {
     canvas,
     stats: () => provide(own, frameCounter.stats),
     rendererName: () => provide(own, rendererName2D),
-    toPage({ x, y }: Parameters<Stage['toPage']>[0]) {
-      const { canvas: at, view, scale } = shown
-      const parent = options.parent.getBoundingClientRect()
-      return {
-        x: parent.left + at.left + (x - view.left) * scale,
-        y: parent.top + at.top + (y - view.top) * scale,
-        visible: true,
-      }
-    },
+    toPage: (point: Parameters<Stage['toPage']>[0]) =>
+      pagePoint2D(point, shown, options.parent.getBoundingClientRect()),
     background: () => provide(own, backgroundColor),
     /**
      * Shows the game in a box of this size: the part always seen whole inside `keep` (the whole box when left out)

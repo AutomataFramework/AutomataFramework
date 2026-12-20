@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "id": "saves",
+  "kind": "screen",
+  "title": "saves",
+  "back": true,
+  "items": [{ "type": "list", "from": "saves" }]
+}

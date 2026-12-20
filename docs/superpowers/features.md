@@ -6,10 +6,15 @@ test that is not in its file. A new journey gets a row in the pull request that 
 
 Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnpm test`.
 
-## 3D looks
+## 3D stage, surfaces, looks and scenes
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| View the blockout on WebGL2 and WebGPU | `packages/3d/tests/features/blockout.spec.ts` | "3D-9 and 3D-10 blockout on" |
+| Draw mesh and splat surfaces from one model | `packages/3d/tests/features/scene/surfaces.test.ts` | "one model draws both scene surfaces with owners in resolved order" |
+| Follow a box with a hint as the camera moves | `packages/3d/tests/journeys/hint.spec.ts` | "3D-35 and 3D-36 the box moves under its marker and keeps its action behind the camera" |
+| Load a scene file and replay the same game as a scene built in code | `packages/3d/tests/features/scene/scene.test.ts` | "3D-43 a recording made in code replays from either source" |
+| Open the blockout and starter from the preview comment | `tests/scripts/preview.test.ts` | "3D-49 both 3D links lead to builds with relative imports" |
 | Switch between the default pixel grid, plain lighting and a package look | `packages/3d/tests/journeys/look.spec.ts` | "3D-27 to 3D-32 looks agree on both backends" |
 
 ## 3D physics
@@ -279,7 +284,8 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A newcomer can follow the files, commands and functions in the guides | `packages/tools/tests/features/check/starter-skills.test.ts` | "everything a skill or the guide names is really there" |
 | Making a game never writes over a folder with things in it | `packages/create-automata/tests/create.test.ts` | "it never writes over a folder that has things in it" |
 | With no name, making a game asks for one, and with no terminal says how at once | `packages/create-automata/tests/cli.test.ts` | "with no name and no terminal it fails at once in plain words, and asks nothing" |
-| Making a game asks "2D or 3D?"; 3D shows as coming soon and cannot be picked | `packages/create-automata/tests/cli.test.ts` | "on a terminal it asks "2D or 3D?" after the name, with 3D shown as coming soon and not pickable" |
+| Pick 3D at the prompt or pass `--3d` and check the game | `packages/create-automata/tests/cli.test.ts` | "3D-47 the flag skips the question and the terminal accepts 3D" |
+| Make a 2D game by default in a script | `packages/create-automata/tests/cli.test.ts` | "with no terminal it makes a 2D game and asks nothing; --2d says the same with no question" |
 | The starter's game keeps its squares in the world and what was reached in the store, and wins after three | `packages/tools/tests/features/commands/starter.test.ts` | "reaching all three wins, and the square never leaves the picture" |
 | automata --help lists every command with what it does | `packages/tools/tests/features/commands/registry.test.ts` | "automata --help lists every command in the registry with its summary" |
 | Every command works the same on the command line and as an MCP tool | `packages/tools/tests/features/commands/registry.test.ts` | "every command has a command-line test and an MCP test" |

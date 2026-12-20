@@ -74,6 +74,8 @@ test("core's content part has its own budget apart from the rest of core", () =>
 })
 
 test('the template has its own budget apart from the make-a-game code', () => {
+  expect(over(plant(700, 'create-automata/template-3d'))).toEqual([])
+  expect(over(plant(701, 'create-automata/template-3d'))).toEqual(['create-automata/template-3d'])
   expect(over(plant(701, 'create-automata/template'))).toEqual(['create-automata/template'])
   expect(over(plant(301, 'create-automata/src'))).toEqual(['create-automata/src'])
 })

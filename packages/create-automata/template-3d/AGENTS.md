@@ -1,0 +1,30 @@
+# __TITLE__
+
+Walk the white capsule onto the yellow box three times to win.
+
+The person making this game may be new to code. Explain what changed in plain words.
+Ask before deleting a file, adding a package or running `npm run link`, which makes the whole folder public.
+
+Run `npm install` once in this folder. Run `npm run check` after each change.
+Finish when it says “All good. The game is ready to play.”
+
+## Where to work
+
+- `public/automata.json` lists the files the game loads. Put controls, page and theme in `public/config/`.
+- `public/screens/` holds menus, the flow between screens and what shows over play.
+- `public/content/` holds levels and the shapes of the game's own kinds of data.
+- `src/` holds the game code, including the rules in `src/rules.ts`.
+- `messages/` holds the game's words, one file per language.
+
+Every feature works in code alone, without an editor.
+The same data can go in hand-written JSON files and the game will play the same way.
+
+## Open the skill that fits the change
+
+- `.agents/skills/where-things-go/SKILL.md` to find a file or add one.
+- `.agents/skills/code-or-json/SKILL.md` to decide where to keep game data.
+- `.agents/skills/use-the-tools/SKILL.md` to check a change, try a move or take a picture.
+- `.agents/skills/find-an-example/SKILL.md` to find a small game that shows one feature.
+
+Both skills folders belong to the framework. Run `npm run check -- --fix` to put the skills back.
+This `AGENTS.md` belongs to the person making the game. They can change it freely.

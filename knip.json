@@ -29,7 +29,8 @@
         "src/{index,scene}.ts",
         "tests/**/*.test.ts",
         "tests/**/*.spec.ts",
-        "tests/fixtures/blockout/browser.ts"
+        "tests/fixtures/blockout/browser.ts",
+        "tests/fixtures/camera-yard/browser.ts"
       ],
       "project": ["src/**/*.ts", "tests/**/*.ts"]
     },

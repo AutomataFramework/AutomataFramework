@@ -215,3 +215,4 @@ export { type Vector3D, add3D, subtract3D, dot3D, cross3D, length3D, normalize3D
 export { sine, cosine, arcCosine, angleOf } from './features/angles/angles.ts'
 export type { WorldHit3D, WorldAsk3D, WorldQuery3D } from './features/world-query/world-query.ts'
 export { springToward, type Spring } from './features/maths/spring.ts'
+export { setMotion, motionLevel } from './features/motion/motion.ts'

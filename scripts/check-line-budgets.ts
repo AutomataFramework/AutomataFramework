@@ -162,6 +162,8 @@ export const parted: Record<string, Part[]> = {
     { name: 'look-input', budget: 120, features: ['look-input'] },
     { name: 'camera-collision', budget: 100, features: ['camera-collision'] },
     { name: 'spring-arm', budget: 120, features: ['spring-arm'] },
+    { name: 'camera-feel', budget: 120, features: ['camera-feel'] },
+    { name: 'shoulder-camera', budget: 300, features: ['shoulder-camera'] },
     { name: 'effect-schema', budget: 250, features: ['effect-schema'] },
     { name: 'effect-settings', budget: 120, features: ['effect-settings'] },
     { name: 'effect-scene', budget: 150, features: ['effect-scene'] },

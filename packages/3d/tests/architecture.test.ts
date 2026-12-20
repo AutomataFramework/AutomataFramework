@@ -19,7 +19,12 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(42)
+  expect(parted['3d']).toHaveLength(44)
+  expect(layers.slice(layers.indexOf('spring-arm'), layers.indexOf('shoulder-camera') + 1)).toEqual([
+    'spring-arm',
+    'camera-feel',
+    'shoulder-camera',
+  ])
   expect(layers.indexOf('effects')).toBe(layers.indexOf('draw') + 1)
   expect(imports(join(source, 'features/effects/landing.ts')).filter((name) => name.startsWith('.'))).toEqual([
     '../draw/draw.ts',
@@ -70,6 +75,8 @@ const sceneParts = new Set([
   'look-input',
   'camera-collision',
   'spring-arm',
+  'camera-feel',
+  'shoulder-camera',
   'effect-schema',
   'effect-settings',
   'effect-scene',
@@ -179,7 +186,7 @@ test('CAM-3 and BFY-16 light areas and camera calculations have no platform trig
       if (
         writes ||
         (feature(file) === 'light-areas' && /\b(?:Date|performance|Math\.random)\b/.test(line)) ||
-        /^(?:export )?(?:let|var)\b|\bMath\.(?:sin|cos|tan|atan2|acos|asin|exp|pow|hypot)\s*\(/.test(line)
+        /^(?:export )?(?:let|var)\b|\bMath\.(?:sin|cos|tan|atan2|acos|asin|exp|pow|hypot)\b/.test(line)
       )
         problems.push(`${relative(source, file)}:${index + 1} ${line}`)
     }

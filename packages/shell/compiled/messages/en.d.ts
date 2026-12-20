@@ -277,11 +277,13 @@
 /** @typedef {{}} SaveInputs */
 /** @typedef {{}} Savebroughtin2Inputs */
 /** @typedef {{}} Savedamaged1Inputs */
+/** @typedef {{}} Savegameonly2Inputs */
 /** @typedef {{}} Savenotread2Inputs */
 /** @typedef {{}} Saveoverit2Inputs */
 /** @typedef {{}} Savepicture1Inputs */
 /** @typedef {{}} Savetoonew2Inputs */
 /** @typedef {{}} Savevideo1Inputs */
+/** @typedef {{}} Savewholescreen2Inputs */
 /** @typedef {{}} Saveyourgame2Inputs */
 /** @typedef {{}} Savedplace1Inputs */
 /** @typedef {{}} SavesInputs */
@@ -630,11 +632,13 @@ export const safestartdefaults2: (inputs: Safestartdefaults2Inputs) => Localized
 export const save: (inputs: SaveInputs) => LocalizedString;
 export const savebroughtin2: (inputs: Savebroughtin2Inputs) => LocalizedString;
 export const savedamaged1: (inputs: Savedamaged1Inputs) => LocalizedString;
+export const savegameonly2: (inputs: Savegameonly2Inputs) => LocalizedString;
 export const savenotread2: (inputs: Savenotread2Inputs) => LocalizedString;
 export const saveoverit2: (inputs: Saveoverit2Inputs) => LocalizedString;
 export const savepicture1: (inputs: Savepicture1Inputs) => LocalizedString;
 export const savetoonew2: (inputs: Savetoonew2Inputs) => LocalizedString;
 export const savevideo1: (inputs: Savevideo1Inputs) => LocalizedString;
+export const savewholescreen2: (inputs: Savewholescreen2Inputs) => LocalizedString;
 export const saveyourgame2: (inputs: Saveyourgame2Inputs) => LocalizedString;
 export const savedplace1: (inputs: Savedplace1Inputs) => LocalizedString;
 export const saves: (inputs: SavesInputs) => LocalizedString;
@@ -1077,11 +1081,13 @@ export type Safestartdefaults2Inputs = {};
 export type SaveInputs = {};
 export type Savebroughtin2Inputs = {};
 export type Savedamaged1Inputs = {};
+export type Savegameonly2Inputs = {};
 export type Savenotread2Inputs = {};
 export type Saveoverit2Inputs = {};
 export type Savepicture1Inputs = {};
 export type Savetoonew2Inputs = {};
 export type Savevideo1Inputs = {};
+export type Savewholescreen2Inputs = {};
 export type Saveyourgame2Inputs = {};
 export type Savedplace1Inputs = {};
 export type SavesInputs = {};

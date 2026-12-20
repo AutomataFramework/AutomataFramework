@@ -21,7 +21,7 @@
   import SavingSign from '../saves-screen/SavingSign.svelte'
   import Screen from '../screens/Screen.svelte'
   import ReplayBar from '../replay/ReplayBar.svelte'
-  import SaveButtons from '../film/SaveButtons.svelte'
+  import SaveButtons from '../save-buttons/SaveButtons.svelte'
   import SavingBar from '../film/SavingBar.svelte'
   import { keyCommand, padCommand } from '../replay/commands.ts'
   import type { Screen as ScreenFile } from '../formats/formats.ts'
@@ -185,7 +185,15 @@
   export function padPress(command: PadCommand): void {
     host.noteKeyboard()
     requestAnimationFrame(noteFocus)
-    if ($view.kind === 'replay' && !modal) return replayCommand(padCommand(command))
+    if ($view.kind === 'replay' && !modal) {
+      if (command === 'start' && !$filming) {
+        const choice = root?.querySelector<HTMLButtonElement>('.save-choice [aria-pressed=false]')
+        choice?.focus()
+        choice?.click()
+        return
+      }
+      return replayCommand(padCommand(command))
+    }
     if (['slower', 'faster', 'video', 'picture'].includes(command)) return
     if (modal) {
       if (command === 'back') return escapeModal()
@@ -253,6 +261,8 @@
 />
 
 <div
+  class:filming={!!$filming}
+  class:replaying={$view.kind === 'replay'}
   class="automata-shell {levels.classes} [&:not(:lang(ja),:lang(zh))]:[word-break:keep-all]"
   style="{vars};{levels.vars}"
   bind:this={root}
@@ -272,7 +282,7 @@
     {:else if $view.kind === 'replay'}
       <!-- A replay: the HUD shows what it showed, with a cross where pause was, and the bar under the picture. -->
       {#if $hud}<Hud hud={$hud} values={hudValues} players={$players} replaying />{/if}
-      {#if !modal && $filming}<SavingBar />{:else if !modal}<SaveButtons /><ReplayBar />{/if}
+      {#if !modal}<SaveButtons />{#if $filming}<SavingBar />{:else}<ReplayBar />{/if}{/if}
     {:else if !modal && ($view.kind === 'screen' || $view.kind === 'ask')}
       <!-- Under a dialog the screen is not drawn: one question at a time, and nothing of it shows around the card. -->
       {@const screen = $view.kind === 'screen' ? $view.screen : asking($view.word)}
@@ -299,6 +309,7 @@
     {#if modal}
       <!-- A full dialog is a page of its own: it fills the box, with no dimmed game and no room kept for pop-ups. -->
       <div
+        data-film="still"
         class="modal absolute inset-0 z-3 [container-type:size] flex justify-center pointer-events-auto {modal.full
           ? 'items-stretch'
           : 'pb-(--popups) items-end @min-[600px]:items-center'}"
@@ -309,6 +320,6 @@
     {/if}
     <SavingSign overScreen={$view.kind !== 'play'} underPause={$view.kind === 'play' && $touchShown} />
     <Popups parts={host.parts} {t} look={host.look} />
-    <PlayOverlays {stats} view={$view} />
+    <div style="display:contents" aria-hidden={$filming ? true : undefined}><PlayOverlays {stats} view={$view} /></div>
   </div>
 </div>

@@ -10,6 +10,7 @@ export function debugFrame(box: HTMLElement, canvas: HTMLCanvasElement): { open(
   const barHeight = matchMedia('(pointer: coarse)').matches ? 44 : 26
   const frame = document.createElement('div')
   frame.className = 'automata-debug'
+  frame.dataset.film = 'still'
   frame.style.cssText = 'position:absolute;z-index:10;font:13px ui-monospace,Menlo,monospace'
   const bar = document.createElement('button')
   bar.type = 'button'

@@ -278,11 +278,13 @@
 /** @typedef {{}} SaveInputs */
 /** @typedef {{}} Savebroughtin2Inputs */
 /** @typedef {{}} Savedamaged1Inputs */
+/** @typedef {{}} Savegameonly2Inputs */
 /** @typedef {{}} Savenotread2Inputs */
 /** @typedef {{}} Saveoverit2Inputs */
 /** @typedef {{}} Savepicture1Inputs */
 /** @typedef {{}} Savetoonew2Inputs */
 /** @typedef {{}} Savevideo1Inputs */
+/** @typedef {{}} Savewholescreen2Inputs */
 /** @typedef {{}} Saveyourgame2Inputs */
 /** @typedef {{}} Savedplace1Inputs */
 /** @typedef {{}} SavesInputs */
@@ -1467,6 +1469,10 @@ export const savedamaged1 = /** @type {(inputs: Savedamaged1Inputs) => Localized
 	return /** @type {LocalizedString} */ (`Esta partida está dañada.`)
 };
 
+export const savegameonly2 = /** @type {(inputs: Savegameonly2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Solo juego`)
+};
+
 export const savenotread2 = /** @type {(inputs: Savenotread2Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Ese archivo no es una partida que este juego pueda usar. Tus partidas siguen igual.`)
 };
@@ -1485,6 +1491,10 @@ export const savetoonew2 = /** @type {(inputs: Savetoonew2Inputs) => LocalizedSt
 
 export const savevideo1 = /** @type {(inputs: Savevideo1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Guardar el video`)
+};
+
+export const savewholescreen2 = /** @type {(inputs: Savewholescreen2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pantalla completa`)
 };
 
 export const saveyourgame2 = /** @type {(inputs: Saveyourgame2Inputs) => LocalizedString} */ () => {

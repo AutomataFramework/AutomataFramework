@@ -29,7 +29,7 @@ export function watchUncovered(box: HTMLElement, publish: (box: SafeBox) => void
   return {
     searches: () => searches,
     placed(element: HTMLElement): void {
-      hud = standing(element)
+      if (!box.querySelector('.filming')) hud = standing(element)
     },
     clearHud(): void {
       hud = undefined

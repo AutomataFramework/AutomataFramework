@@ -3,6 +3,11 @@
 Drawing for 2D games. Draw calls are immediate: call them from `draw` and what you called is on the screen that
 frame. A game starts with `startGame` from `@automataframework/shell`. Formats may change.
 
+The stage returned by `openStage2D` exposes `background()`, the current renderer background
+as a hex colour. Whole screen captures fill the space around a fixed-aspect canvas with this colour.
+Pixel art grows by whole steps up to the displayed scale, limiting the longer side to 1920 pixels
+when the original fits that limit.
+
 ## Filling the screen
 
 A game fills the screen it is on, sideways and upright, with nothing stretched. `size` in `automata.json` is the part

@@ -1,4 +1,4 @@
-import { fade, signpost } from '@automataframework/core'
+import { cue, hitFlash, fade, signpost } from '@automataframework/core'
 import '@fontsource/opendyslexic/400.css'
 import '@fontsource/opendyslexic/700.css'
 import { events, startGame, playerColours } from '@automataframework/shell'
@@ -7,6 +7,18 @@ import { helpersHash } from './helpers-agree.ts'
 import { withThings } from './things.ts'
 
 useColours(() => playerColours.get())
+if (new URLSearchParams(location.search).has('film')) {
+  const update = game.update
+  game.update = (state, inputs) => {
+    if (state.tick === 89) {
+      state.store.setKey('health', 40)
+      signpost('bridge', 90)
+      cue('starCaught', { side: 'right' })
+    }
+    if (state.tick === 90) hitFlash(0.8)
+    return update(state, inputs)
+  }
+}
 
 // The shell journeys opt into a door, a sign and three deaths without changing the ordinary game or its goldens.
 if (new URLSearchParams(location.search).has('pieces')) {

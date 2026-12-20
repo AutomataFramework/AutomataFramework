@@ -12,6 +12,7 @@ export function createFeel() {
   let death: Extract<Feedback, { type: 'death' }> | undefined
   const remaining = (now: number) => Math.max(0, trauma - (now - shaken) / 500)
   return {
+    held: (): Feedback[] => (death ? [death] : []),
     add(items: Feedback[], now: number) {
       for (const item of items) {
         if (item.type === 'death') death = item

@@ -278,6 +278,8 @@
   "savePicture": "この場面の画像を保存",
   "savingVideo": "動画を保存しています",
   "stopSaving": "やめる",
+  "saveWholeScreen": "画面全体",
+  "saveGameOnly": "ゲームのみ",
   "videoSavedHere": "動画をこの端末に保存しました",
   "pictureSavedHere": "画像をこの端末に保存しました",
   "videoSavedToHost": "動画を{host}に保存しました",

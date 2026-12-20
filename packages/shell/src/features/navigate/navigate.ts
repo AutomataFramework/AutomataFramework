@@ -372,6 +372,7 @@ export function createNavigator(options: NavigationOptions) {
     view,
     counting: count.current,
     hudValues,
+    refreshHud,
     notice,
     /** False while the screen showing holds its skip (`skipAfter`). */
     canSkip: timed.canSkip,

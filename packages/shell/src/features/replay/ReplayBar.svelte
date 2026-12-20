@@ -39,7 +39,7 @@
   const playName = $derived($mode === 'ended' ? 'watchAgain' : $mode === 'playing' ? 'pauseReplay' : 'playReplay')
 </script>
 
-<div class={['replay-bar', wrap && 'wrap']}>
+<div data-film="out" class={['replay-bar', wrap && 'wrap']}>
   <button class="play" aria-label={$t(playName)} onclick={() => host.replay.command('play-or-pause')}>
     {#if $mode === 'ended'}<svg class="again" viewBox="0 0 24 24" aria-hidden="true"
         ><path d="M4 12a8 8 0 1 0 2.6-5.9" /><path d="M3.5 3.5v5h5" /></svg
@@ -73,7 +73,7 @@
   <span class="time">
     {clock($at.now - $at.first)}{#if wrap || $stageWidth >= 600}&nbsp;/ {clock($at.last - $at.first)}{/if}
   </span>
-  <div class="speeds" role="radiogroup" aria-label={$t('hintSpeed')}>
+  <div data-film="out" class="speeds" role="radiogroup" aria-label={$t('hintSpeed')}>
     {#each speeds as one (one)}
       <button role="radio" aria-checked={$speed === one} class:on={$speed === one} onclick={() => pick(one)}>
         {$t(speedWords[one])}

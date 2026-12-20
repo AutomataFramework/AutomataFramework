@@ -212,3 +212,15 @@ whose rows show is not shown.
 
 Fold a screen that has more than about eight rows, or that grows with the game (one row for each action, for
 example). Accessibility and Controls fold; Settings, Sound, Language, Colours, the saves and the menus do not.
+
+## Saving a replay
+
+Choose **Whole screen** to include the HUD, signs, captions and effects above the replay bar.
+**Game only** saves the canvas alone. The shell remembers the choice on this device.
+Tap either half, use Tab and Enter, or press Start on a gamepad to switch. The camera saves
+the current moment as a PNG. The film camera saves the round as an MP4 where encoding is
+available. On a gamepad use Y for a picture and X for a video.
+
+Both files leave out replay controls and save confirmations. Only pictures include momentary
+overlays such as pop-ups. Video advances one tick per frame with the recorded sound mix.
+Hiding the page suspends export. Stop, Escape, B or resizing the game cancels it.

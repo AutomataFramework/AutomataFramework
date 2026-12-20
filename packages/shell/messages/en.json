@@ -278,6 +278,8 @@
   "savePicture": "Save a picture of this moment",
   "savingVideo": "Saving the video",
   "stopSaving": "Stop",
+  "saveWholeScreen": "Whole screen",
+  "saveGameOnly": "Game only",
   "videoSavedHere": "Video saved to this device",
   "pictureSavedHere": "Picture saved to this device",
   "videoSavedToHost": "Video saved to {host}",

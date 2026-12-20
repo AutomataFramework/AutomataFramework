@@ -52,8 +52,11 @@ export function createAccess(parts: {
   events: Events
   notice: ReadableAtom<string>
   word(name: string, inputs?: Record<string, string>): string
+  shown?: import('../shown-frame/shown.ts').ShownFrame
   speaker?: Speaker
-}): Access {
+}): Access & { clear(): void; show(words: string, side: CueSide | undefined): void } {
+  const silent = () => parts.shown?.clock.filming()
+  const timers = new Map<number, () => void>()
   const { settings, events } = parts
   const now = (): Settings => settings.store.get()
   const tones = createTones(() => {
@@ -61,11 +64,11 @@ export function createAccess(parts: {
     return all.soundCues && !all.mute ? loudness(all.master) * loudness(all.effects) : 0
   })
   const tone = (which: Tone, side?: CueSide): void => {
-    if (now().soundCues) tones.play(which, side)
+    if (!silent() && now().soundCues) tones.play(which, side)
   }
   const narrator = createNarrator({
     root: parts.root,
-    on: () => now().narrate,
+    on: () => !silent() && now().narrate,
     language: () => now().language,
     word: parts.word,
     speaker: parts.speaker ?? browserSpeaker(),
@@ -99,7 +102,12 @@ export function createAccess(parts: {
   const show = (words: string, side: CueSide | undefined): void => {
     const id = (next += 1)
     captions.set([...captions.get(), { id, words, side }].slice(-mostCaptions))
-    setTimeout(() => captions.set(captions.get().filter((one) => one.id !== id)), captionMs)
+    const expire = () => {
+      timers.delete(id)
+      captions.set(captions.get().filter((one) => one.id !== id))
+    }
+    if (parts.shown) timers.set(id, parts.shown.clock.wait(captionMs, expire))
+    else setTimeout(expire, captionMs)
   }
   // A game's cues, taken once a frame: shown as words, played as a sound, and read aloud, as each is turned on.
   const frame = (): void => {
@@ -114,7 +122,15 @@ export function createAccess(parts: {
   requestAnimationFrame(frame)
 
   return {
-    say: narrator.say,
+    show,
+    clear() {
+      for (const cancel of timers.values()) cancel()
+      timers.clear()
+      captions.set([])
+    },
+    say: (words) => {
+      if (!silent()) narrator.say(words)
+    },
     presets: computed(settings.store, (all) => all.presets),
     setPreset(name, on): void {
       const changes = presetChanges(name, on, {

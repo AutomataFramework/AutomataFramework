@@ -16,15 +16,37 @@
     name: string
     children: Snippet
   } = $props()
-  const { settings, t, access, look, changedBars } = getContext<Host>('host')
+  const { settings, t, access, look, changedBars, film } = getContext<Host>('host')
+  const clock = film.shown?.clock
   const level = $derived(share > 0.5 ? 'good' : share > 0.25 ? 'warn' : 'bad')
-  const duration = $derived($settings.motion ? 0 : 200)
+  const { saving } = film
+  const duration = $derived($saving || $settings.motion ? 0 : 200)
   let visible = $state(false)
   let announcement = $state('')
   let previous: number | undefined
+  const filming = $derived(!!$saving)
+  let wasFilming = false
+  let expires = 0
+  let remaining = 0
   $effect(() => {
     const before = previous
     previous = share
+    const hide = () => {
+      visible = false
+      announcement = ''
+    }
+    if (wasFilming !== filming) {
+      wasFilming = filming
+      if (filming) {
+        remaining = untrack(() => visible) ? Math.max(0, expires - performance.now()) : 0
+        return hide()
+      }
+      visible = remaining > 0
+      if (remaining <= 0 || share <= 0.25) return
+      expires = performance.now() + remaining
+      const timer = setTimeout(hide, remaining)
+      return () => clearTimeout(timer)
+    }
     if (before === undefined) {
       visible = !!item && changedBars.has(item) && share <= 0.25
       return
@@ -35,14 +57,12 @@
       access.say(announcement)
     }
     visible = true
+    expires = Infinity
     if (share <= 0.25) return
-    const timer = setTimeout(
-      () => {
-        visible = false
-        announcement = ''
-      },
-      2000 - untrack(() => duration),
-    )
+    const delay = 2000 - untrack(() => duration)
+    if (!filming) expires = performance.now() + delay
+    if (clock) return clock.wait(delay, hide)
+    const timer = setTimeout(hide, delay)
     return () => clearTimeout(timer)
   })
 </script>

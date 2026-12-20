@@ -6,12 +6,15 @@ test that is not in its file. A new journey gets a row in the pull request that 
 
 Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnpm test`.
 
-## 3D texture preparation
+## 3D texture preparation and inspection
 
 | Journey | Test file | Test |
 | --- | --- | --- |
 | Decode a baseline JPEG and write the same PNG on either runtime | `packages/build-3d/tests/jpeg.test.ts` | "RST-91 Node and Bun produce identical pixels and PNG bytes" |
 | Paint the margin around a UV island | `packages/build-3d/tests/pictures.test.ts` | "a single UV texel paints exactly eight layers in all directions" |
+| Inspect each station through the command line and MCP | `packages/tools/tests/features/commands/packs.spec.ts` | "RST-12 and RST-90 the installed inspection pack saves repeatable native station pictures and reports" |
+| Measure shimmer during a hold and a slide | `packages/build-3d/tests/inspect.test.ts` | "flicker counts a recurring flash once and measures crawl over the overlap" |
+| Compare inspection reports | `packages/build-3d/tests/inspect.test.ts` | "inspect compare names changed numbers, pictures and missing stations" |
 
 ## 3D stage, surfaces, looks and scenes
 

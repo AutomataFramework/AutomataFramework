@@ -54,7 +54,13 @@ test("it makes the agent guide, the skills in both places agents look, and the t
   expect(JSON.parse(read('.mcp.json'))).toEqual({
     mcpServers: { automata: { command: 'npx', args: ['--no-install', 'automata', 'mcp'] } },
   })
-  for (const skill of ['where-things-go', 'code-or-json', 'use-the-tools', 'find-an-example']) {
+  for (const skill of [
+    'where-things-go',
+    'code-or-json',
+    'use-the-tools',
+    'find-an-example',
+    'inspect-before-showing',
+  ]) {
     for (const folderName of ['.agents', '.claude'])
       expect(read(`${folderName}/skills/${skill}/SKILL.md`)).toContain(`name: ${skill}\n`)
   }

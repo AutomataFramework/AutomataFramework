@@ -119,6 +119,9 @@ export const parted: Record<string, Part[]> = {
     { name: 'jpeg', budget: 300, features: ['jpeg'] },
     { name: 'deflate', budget: 150, features: ['deflate'] },
     { name: 'pictures', budget: 250, features: ['pictures'] },
+    { name: 'inspect-metrics', budget: 200, features: ['inspect-metrics'] },
+    { name: 'inspect', budget: 300, features: ['inspect'] },
+    { name: 'commands', budget: 300, features: ['commands'] },
     { name: 'rest', budget: 80, features: [] },
   ],
   'sample-3d': [

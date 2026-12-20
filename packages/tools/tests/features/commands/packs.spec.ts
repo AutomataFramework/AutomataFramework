@@ -1,7 +1,7 @@
-import { mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
-import { cli, templateGame } from '../../lib/tools.ts'
+import { cli, mcp, templateGame, toolNames } from '../../lib/tools.ts'
 
 test('RST-90 a pack can navigate, evaluate, take a picture and close its page', async () => {
   const cwd = templateGame()
@@ -30,6 +30,94 @@ test('RST-90 a pack can navigate, evaluate, take a picture and close its page', 
       }]`,
     )
     expect(await cli(cwd, ['inspect'], process.env)).toEqual({ code: 0, said: 'Yard PNG' })
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})
+
+test('RST-12 and RST-90 the installed inspection pack saves repeatable native station pictures and reports', async () => {
+  const cwd = templateGame()
+  try {
+    const packages = join(cwd, 'node_modules/@automataframework')
+    mkdirSync(packages, { recursive: true })
+    symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(packages, 'build-3d'))
+    const route = join(cwd, 'dist/figure')
+    mkdirSync(route, { recursive: true })
+    writeFileSync(
+      join(route, 'index.html'),
+      `<script>
+      let frame = 0
+      globalThis.__automata3D = { inspect: {
+        stations: id => id === 'hero' ? ['front','back'].map(station => ({station,look:'vintage'})) : [],
+        async render({station,look,offset,layers}) {
+          if (look !== 'vintage' || offset !== Math.max(0,frame % 60 - 29) || layers !== (frame % 60 === 0))
+            throw Error('Wrong camera sequence')
+          frame++
+          const width = 512, height = 288, size = width * height
+          const pixels = new Uint8Array(size * 4), ownerIds = new Uint8Array(size)
+          pixels.fill(255,offset * 4,offset * 4 + 4)
+          ownerIds[offset] = 1
+          return {width,height,pixels,layers: layers && {
+            owners:['sky','hero'],figure:'hero',background:new Uint8Array(size*4),ownerIds,depth:new Uint8Array(size),
+            lights:1,triangles:station === 'front' ? 21 : 30,drawCalls:2,
+          }}
+        }
+      }}
+    </script>`,
+    )
+    expect(await toolNames(cwd)).toEqual(expect.arrayContaining(['inspect_frames', 'inspect_compare']))
+    expect((await cli(cwd, ['--help'])).said).toContain('inspect compare')
+    const first = await cli(cwd, ['inspect', 'hero', '--route', '/figure/', '--output', 'first'], process.env)
+    expect(first, first.said).toEqual({ code: 0, said: 'Saved front/vintage, back/vintage in first.' })
+    const second = await mcp(cwd, 'inspect_frames', { id: 'hero', route: '/figure/', output: 'second' }, process.env)
+    expect(second.error, second.said).toBe(false)
+    const size = 512 * 288
+    for (const station of ['front', 'back']) {
+      const read = (file: string) => {
+        const path = join(station, 'vintage', file)
+        const bytes = readFileSync(join(cwd, 'first', path))
+        expect(bytes.equals(readFileSync(join(cwd, 'second', path)))).toBe(true)
+        return bytes
+      }
+      for (const [file, scale] of [
+        ['native.png', 1],
+        ['upscaled.png', 3],
+      ] as const) {
+        const bytes = read(file)
+        expect(bytes.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a')
+        expect(bytes.readUInt32BE(16)).toBe(512 * scale)
+        expect(bytes.readUInt32BE(20)).toBe(288 * scale)
+      }
+      const histogram = Array<number>(256).fill(0)
+      histogram[0] = size - 1
+      histogram[255] = 1
+      expect(JSON.parse(read('inspect.json').toString())).toEqual({
+        station,
+        look: 'vintage',
+        width: 512,
+        height: 288,
+        scale: 3,
+        picture: expect.any(String),
+        histogram,
+        bands: { dark: (size - 1) / size, mid: 0, light: 1 / size },
+        distinctColours: 2,
+        paletteColours: 1,
+        paletteShare: 1 / size,
+        ownerShares: { sky: (size - 1) / size, hero: 1 / size },
+        silhouetteContrast: 1,
+        blackShare: (size - 1) / size,
+        whiteShare: 1 / size,
+        depth: { near: 1, middle: 0, far: 0 },
+        lights: 1,
+        triangles: station === 'front' ? 21 : 30,
+        drawCalls: 2,
+        flicker: { still: 0, slide: 0 },
+      })
+    }
+    expect(await cli(cwd, ['inspect', 'compare', 'first', 'second'])).toEqual({ code: 0, said: 'No changes.' })
+    expect((await mcp(cwd, 'inspect_compare', { a: 'first/front/vintage', b: 'first/back/vintage' })).said).toContain(
+      'triangles changed from 21 to 30',
+    )
   } finally {
     rmSync(cwd, { recursive: true, force: true })
   }

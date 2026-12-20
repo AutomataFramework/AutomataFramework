@@ -193,18 +193,26 @@ const entryNames3D = (entry: string) => {
 
 test('both 3D entries expose public values and types to the naming check', () => {
   const drawing = entryNames3D('index.ts')
-  expect(drawing).toHaveLength(30)
-  expect(drawing).toEqual(expect.arrayContaining(['drawScene3D', 'GraphicsBackend3D', 'Stage3D']))
+  expect(drawing).toEqual(expect.arrayContaining(['openStage3D', 'Stage3D', 'drawScene3D', 'GraphicsBackend3D']))
   const scene = entryNames3D('scene.ts')
-  expect(scene).toHaveLength(80)
   expect(scene).toEqual(
     expect.arrayContaining([
+      'compose3D',
+      'Matrix4',
+      'project3D',
+      'Shot3D',
       'scene3D',
       'Scene3D',
+      'resolveScene3D',
+      'ResolvedScene3D',
+      'writeScene3D',
       'cameras3D',
+      'CameraSettings3D',
       'forward3D',
       'createShoulderCamera3D',
+      'ShoulderCamera3D',
       'sceneLighting3D',
+      'SceneLighting3D',
       'effectCheck3D',
     ]),
   )

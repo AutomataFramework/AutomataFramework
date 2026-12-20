@@ -1,0 +1,84 @@
+{
+  "format": 1,
+  "kind": "scene3D",
+  "id": "aim-range",
+  "objects": [
+    {
+      "id": "row",
+      "position3D": {
+        "x": 0,
+        "y": 2,
+        "z": -10
+      }
+    },
+    {
+      "id": "right",
+      "parent": "row",
+      "position3D": {
+        "x": 4,
+        "y": 0,
+        "z": 0
+      },
+      "components": {
+        "aimTarget3D": {
+          "radius": 1
+        }
+      }
+    },
+    {
+      "id": "wall",
+      "position3D": {
+        "x": 0,
+        "y": 2,
+        "z": -5
+      },
+      "components": {
+        "body3D": {
+          "type": "fixed",
+          "shapes": [
+            {
+              "shape": "box",
+              "size3D": {
+                "x": 2,
+                "y": 4,
+                "z": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "middle",
+      "parent": "row",
+      "components": {
+        "aimTarget3D": {
+          "radius": 1
+        }
+      }
+    },
+    {
+      "id": "left",
+      "parent": "row",
+      "position3D": {
+        "x": -4,
+        "y": 0,
+        "z": 0
+      },
+      "components": {
+        "aimTarget3D": {
+          "radius": 1
+        },
+        "body3D": {
+          "type": "fixed",
+          "shapes": [
+            {
+              "shape": "sphere",
+              "radius": 1
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

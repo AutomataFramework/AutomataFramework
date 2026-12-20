@@ -6,7 +6,7 @@ import type { Path, Problem } from '@automataframework/core'
 import type { ZodType } from 'zod'
 
 type PhysicsModule = {
-  physicsKinds3D: Record<string, ZodType>
+  physicsKinds3D: Record<string, ZodType> & Record<'physics3D' | 'movement3D', ZodType>
   physicsComponents3D: Record<string, ZodType>
   physicsProblems3D(
     scene: unknown,

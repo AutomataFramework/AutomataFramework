@@ -137,6 +137,14 @@ const mistakes: [string, object[], object, string, string, string][] = [
   ],
   ['outside lamp', [lantern], {}, '"lantern"', 'outside every light area', 'Move it'],
   [
+    'material without model',
+    [{ id: 'coin', components: { material3D: { material: 'brass' } } }],
+    {},
+    '"brass"',
+    'coin has material3D but no model.',
+    'Give it a model.',
+  ],
+  [
     'model material',
     [{ id: 'coin', model: 'coin', components: { material3D: { material: 'bras' } } }],
     {},

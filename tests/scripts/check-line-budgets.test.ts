@@ -74,6 +74,8 @@ test("core's content part has its own budget apart from the rest of core", () =>
 })
 
 test('the template has its own budget apart from the make-a-game code', () => {
+  expect(over(plant(700, 'create-automata/template-3d'))).toEqual([])
+  expect(over(plant(701, 'create-automata/template-3d'))).toEqual(['create-automata/template-3d'])
   expect(over(plant(701, 'create-automata/template'))).toEqual(['create-automata/template'])
   expect(over(plant(301, 'create-automata/src'))).toEqual(['create-automata/src'])
 })
@@ -312,6 +314,7 @@ test('extensions keep separate budgets for features, checks and entries', () => 
 })
 
 test('world and angles each fail one line above their own budget', () => {
+  expect(over(plant(151, 'worlds/src/features/paths-3d'))).toEqual(['worlds/paths-3d'])
   expect(over(plant(201, 'physics/src/features/world'))).toEqual(['physics/world'])
   expect(over(plant(81, 'core/src/features/angles'))).toEqual(['core/angles'])
 })
@@ -324,6 +327,10 @@ test('two-bone fails one line above its own budget', () => {
 test('mouse and look input have independent budgets', () => {
   expect(over(plant(151, 'core/src/features/mouse-input'))).toEqual(['core/mouse-input'])
   expect(over(plant(121, '3d/src/features/look-input'))).toEqual(['3d/look-input'])
+})
+
+test('FIG-8 catches an oversized rig', () => {
+  expect(over(plant(201, '3d/src/features/rig'))).toEqual(['3d/rig'])
 })
 
 test('camera collision and the spring arm have independent budgets', () => {

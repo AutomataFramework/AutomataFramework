@@ -22,15 +22,11 @@ export type Io = {
 
 const here = (path: string): string => fileURLToPath(new URL(path, import.meta.url))
 
-/**
- * The kinds of game the starter can make (Factory: each kind names the template it copies). 3D is shown from the
- * start, as coming soon, and turns on when the 3D package lands with its own template.
- */
 const kinds: Choice[] = [
   { value: '2d', label: '2D', hint: 'flat, like a cartoon' },
-  { value: '3d', label: '3D (coming soon)', disabled: true },
+  { value: '3d', label: '3D', hint: 'with depth, like a diorama' },
 ]
-const templates: Record<string, string> = { '2d': '../template' }
+const templates: Record<string, string> = { '2d': '../template', '3d': '../template-3d' }
 const flags = new Set(kinds.map((kind) => `--${kind.value}`))
 
 /** `npm create automata my-game`: makes the game, asking for its name and its kind when there is a person to ask. */
@@ -53,19 +49,15 @@ export async function main(args: string[], io: Io): Promise<number> {
   }
   // With no person to ask, as in CI or for an agent, the game is 2D.
   if (!kind) kind = io.terminal ? await io.choose('2D or 3D?', kinds) : '2d'
-  if (!kind) {
-    io.say('No game made. Try again and pick 2D.')
-    return 1
-  }
-  const template = templates[kind]
-  if (!template) {
-    io.say(`3D is coming soon. For now, make a 2D game: npm create automata ${name}`)
+  const template = kind && templates[kind]
+  if (!kind || !template) {
+    io.say('No game made. Try again and pick 2D or 3D.')
     return 1
   }
   try {
     const { version } = JSON.parse(readFileSync(here('../package.json'), 'utf8')) as { version: string }
     create(resolve(io.cwd, name), here(template), version)
-    io.say(`Made ${name}, a 2D game. To play it:\n  cd ${name}\n  npm install\n  npm run dev`)
+    io.say(`Made ${name}, a ${kind.toUpperCase()} game. To play it:\n  cd ${name}\n  npm install\n  npm run dev`)
     return 0
   } catch (error) {
     io.say((error as Error).message)

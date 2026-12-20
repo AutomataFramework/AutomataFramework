@@ -28,6 +28,13 @@ test('BFY-8 and BFY-9 lit rooms require the effect components and sort by world 
   expect(lighting.lamps[0]).toMatchObject({ position3D: { x: 8, y: 1, z: 0 }, on: true })
   expect(lighting.lamps[1]!.on).toBe(false)
 })
+test('lamps point along local negative z and use positive zero on perpendicular axes', () => {
+  const room = structuredClone(litRooms)
+  room.objects.find((object) => object.id === 'beam')!.rotation3D = { x: 0, y: 1, z: 0, w: 0 }
+  const { lamps } = sceneLighting3D(resolveScene3D(room), settings)
+  expect(lamps[0]!.direction3D).toStrictEqual({ x: 0, y: 0, z: 1 })
+  expect(lamps[1]!.direction3D).toStrictEqual({ x: 0, y: 0, z: -1 })
+})
 test('BFY-13 a switched lamp survives a save and hashes identically twice', () => {
   const hashes = [litRooms, schema.parse(json)].map((file) => {
     const state = newState<SceneState3D>(

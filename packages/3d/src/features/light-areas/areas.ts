@@ -29,7 +29,13 @@ function measure({ world, region }: LightArea3D, position3D: Vector3D, depth: bo
       ),
     )
   }
-  const localLength = Math.sqrt(normals.reduce((sum, normal) => sum + dot(offset, normal) ** 2, 0)) / volume
+  const localLength =
+    Math.sqrt(
+      normals.reduce((sum, normal) => {
+        const projection = dot(offset, normal)
+        return sum + projection * projection
+      }, 0),
+    ) / volume
   const margin = region.radius - localLength
   if (!depth || margin === 0) return margin
   const firstSquared = dot(first, first),

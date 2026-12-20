@@ -59,7 +59,7 @@ export function sceneLighting3D(resolved: ResolvedScene3D, settings: EffectSetti
         lamp: settings.lamps[source.lamp]!,
         on: source.on ?? true,
         position3D: { x: world[12]!, y: world[13]!, z: world[14]! },
-        direction3D: { x: x / length, y: y / length, z: z / length },
+        direction3D: { x: x / length + 0, y: y / length + 0, z: z / length + 0 },
       })
     }
   }

@@ -22,8 +22,103 @@ export function previewLink(log: string): string | null {
   return find('Version Preview Alias URL') ?? find('Version Preview URL')
 }
 
+// Table order breaks ties between examples. Package defaults apply only when no example matches.
+const routes = Object.entries({
+  'scripts/check-base-figure-3d.': '/3d-figure/',
+  'scripts/prepare-base-figure-3d.': '/3d-figure/',
+  'packages/create-automata/template-3d/': '/starter-3d/',
+  'packages/examples-3d/figure/': '/figure/',
+  'packages/examples-3d/sectors/': '/sectors/',
+  'packages/examples-3d/looks/': '/looks/',
+  'packages/examples-3d/world/': '/world/',
+  'packages/examples-3d/camera/': '/camera/',
+  'packages/examples-3d/orbit/': '/orbit/',
+  'packages/examples-3d/props/': '/props/',
+  'packages/examples-3d/pose/': '/pose/',
+  'packages/examples-3d/capsule/': '/capsule/',
+  'packages/examples-3d/troupe/': '/troupe/',
+  'packages/examples-3d/physics/': '/physics/',
+  'packages/examples-3d/modern/': '/modern/',
+  'packages/examples-3d/sample-3d/': '/sample-3d/',
+  'packages/examples-3d/starter-3d/': '/starter-3d/',
+  'packages/sample-3d/': '/sample-3d/',
+  'packages/base-3d/': '/figure/',
+  'packages/characters-3d/': '/figure/',
+  'packages/build-3d/': '/sectors/',
+  'packages/vintage-3d/': '/looks/',
+  'packages/modern-3d/': '/modern/',
+  'packages/3d/tests/fixtures/aim-range/': '/camera/',
+  'packages/3d/tests/fixtures/beautify/': '/beautify/',
+  'packages/3d/tests/fixtures/blockout/': '/3d/',
+  'packages/3d/tests/fixtures/camera-yard/': '/camera/',
+  'packages/3d/tests/fixtures/cameras/': '/camera/',
+  'packages/3d/tests/fixtures/effects/': '/beautify/',
+  'packages/3d/tests/fixtures/figure-game/': '/3d-figure/',
+  'packages/3d/tests/fixtures/figures/': '/3d-figure/',
+  'packages/3d/tests/fixtures/lit-rooms/': '/beautify/',
+  'packages/3d/tests/fixtures/models/': '/3d/',
+  'packages/3d/tests/fixtures/orbit-room/': '/orbit/',
+  'packages/3d/tests/fixtures/pose/': '/pose/',
+  'packages/3d/tests/fixtures/pose-numbers/': '/pose/',
+  'packages/3d/tests/fixtures/scenes/': '/3d/',
+  'packages/physics/tests/fixtures/capsule-course/': '/capsule/',
+  'packages/physics/tests/fixtures/capsule-ground/': '/capsule/',
+  'packages/physics/tests/fixtures/falling-boxes/': '/physics/',
+  'packages/physics/tests/fixtures/wall-and-trigger/': '/physics/',
+  'packages/worlds/tests/fixtures/harbour/': '/world/',
+  'packages/worlds/tests/fixtures/play-room/': '/world/',
+  'packages/3d/src/features/orbit-camera/': '/orbit/',
+  'packages/3d/src/features/wall-fade/': '/orbit/',
+  'packages/3d/src/features/camera': '/camera/',
+  'packages/3d/src/features/shoulder-camera/': '/camera/',
+  'packages/3d/src/features/pose': '/pose/',
+  'packages/3d/src/features/figures/': '/3d-figure/',
+  'packages/3d/src/features/beautify/': '/beautify/',
+  'packages/physics/src/features/floating-capsule/': '/capsule/',
+  'packages/extensions/src/features/camera-steps-3d/': '/camera/',
+  'packages/core/src/features/audio-3d/': '/sample-3d/',
+  'packages/core/src/features/maths/vector-3d.ts': '/3d/',
+})
+
+const defaults = new Map([
+  ['3d', '/3d/'],
+  ['physics', '/physics/'],
+  ['worlds', '/world/'],
+  ['examples-3d', '/figure/'],
+])
+
+export function primaryRoute(changed: readonly string[], body = ''): string {
+  const override = /^\s*<!-- automata-preview-route: (\/(?:[a-z0-9-]+\/)?) -->\s*$/m.exec(body)?.[1]
+  if (override && override !== '/') return override
+  const paths = changed.map((path) =>
+    path.replace('/tests/features/', '/src/features/').replace(/^tests\/scripts\//, 'scripts/'),
+  )
+  const match = routes.find(([prefix]) => paths.some((path) => path.startsWith(prefix)))
+  if (match && override !== '/') return match[1]
+  let touches3D = false
+  for (const path of paths) {
+    const [, name = ''] = path.split('/')
+    const fallback = defaults.get(name)
+    if (path.startsWith('packages/') && fallback) {
+      touches3D = true
+      // A new example must have its own route, even when its package has a default.
+      if (/^packages\/(examples-3d|[^/]+\/tests\/fixtures)\/[^/]+\//.test(path)) continue
+      if (override !== '/') return fallback
+    }
+    if (/^(packages|scripts)\/(?:.*[-/])?3d[/.-]/i.test(path)) touches3D = true
+  }
+  if (match || touches3D) {
+    throw new Error(
+      'Add <!-- automata-preview-route: /camera/ --> to the pull request body with the correct 3D example route.',
+    )
+  }
+  return '/'
+}
+
 /** The big link, the same words in the comment and at the top of the pull request. */
-export function headline(link: string): string {
+export function headline(link: string, route = '/'): string {
+  if (route !== '/')
+    return `**[Play the ${route.slice(1, -1)} example for this pull request](${link.replace(/\/$/, '')}${route})**`
   return `**[Play the test game for this pull request](${link})**`
 }
 
@@ -34,32 +129,30 @@ export const bodyMarker = '<!-- automata-preview-link -->'
  * The pull request's text with the link on its first line, below the two attribution lines a session puts first.
  * Gives null when nothing needs to change: the line is already there, or a person already put the link in the text.
  */
-export function bodyWithLink(body: string | null | undefined, link: string): string | null {
+export function bodyWithLink(body: string | null | undefined, link: string, route = '/'): string | null {
   const text = body ?? ''
   const eol = text.includes('\r\n') ? '\r\n' : '\n'
   const lines = text === '' ? [] : text.split(/\r?\n/)
-  const ours = `${headline(link)} ${bodyMarker}`
+  const ours = `${headline(link, route)} ${bodyMarker}`
   // Only a line that ends with the marker is ours: text that only mentions the marker is a person's.
   const at = lines.findIndex((line) => line.trimEnd().endsWith(bodyMarker))
-  if (at >= 0) {
-    if (lines[at] === ours) return null
-    lines[at] = ours
-    return lines.join(eol)
-  }
-  if (text.includes(link)) return null
+  if (at >= 0) lines.splice(at, 1)
+  else if (route === '/' && text.includes(link)) return null
   let top = 0
   if (lines[0]?.startsWith('<!-- claude-projects-attribution')) top = lines[1]?.startsWith('_Requested by') ? 2 : 1
   const head = lines.slice(0, top)
   const rest = lines.slice(top)
   while (rest[0]?.trim() === '') rest.shift()
-  return [...head, ...(head.length ? [''] : []), ours, ...(rest.length ? ['', ...rest] : [])].join(eol)
+  const next = [...head, ...(head.length ? [''] : []), ours, ...(rest.length ? ['', ...rest] : [])].join(eol)
+  return next === text ? null : next
 }
 
-export function commentBody(link: string, sha: string): string {
+export function commentBody(link: string, sha: string, route = '/'): string {
   const base = link.replace(/\/$/, '')
   return [
     marker,
-    headline(link),
+    headline(link, route),
+    ...(route === '/' ? [] : ['', headline(base)]),
     '',
     `[Play the 2D game the starter makes](${base}/starter/)`,
     '',
@@ -109,10 +202,37 @@ async function github(path: string, init: RequestInit = {}): Promise<unknown> {
   return response.json()
 }
 
+export async function pullPreview(repo: string, pr: string) {
+  const path = `repos/${repo}/pulls/${pr}`
+  const changed: string[] = []
+  const previous: string[] = []
+  let body: string
+  try {
+    const pull = (await github(path)) as { body: string | null; changed_files: number }
+    body = pull.body ?? ''
+    for (let page = 1; ; page += 1) {
+      // oxlint-disable-next-line no-await-in-loop -- the first short page ends the list
+      const files = await github(`${path}/files?per_page=100&page=${page}`)
+      if (!Array.isArray(files)) throw new Error()
+      for (const file of files) {
+        if (typeof file.filename !== 'string') throw new Error()
+        changed.push(file.filename)
+        if (file.previous_filename) previous.push(file.previous_filename)
+      }
+      if (files.length < 100) break
+    }
+    if (changed.length < pull.changed_files) throw new Error()
+  } catch {
+    throw new Error('Could not read the pull request and its changed files for the preview.')
+  }
+  return { body, route: primaryRoute([...changed, ...previous], body) }
+}
+
 async function comment(): Promise<void> {
   const { GITHUB_REPOSITORY: repo, PR: pr, SHA: sha, LINK: link } = process.env
   if (!repo || !pr || !sha || !link) throw new Error('comment needs GITHUB_REPOSITORY, PR, SHA and LINK')
-  const body = JSON.stringify({ body: commentBody(link, sha) })
+  const { route } = await pullPreview(repo, pr)
+  const body = JSON.stringify({ body: commentBody(link, sha, route) })
   const comments: Comment[] = []
   for (let page = 1; ; page += 1) {
     // oxlint-disable-next-line no-await-in-loop -- pages come one after another
@@ -129,8 +249,8 @@ async function comment(): Promise<void> {
 async function putLinkInBody(): Promise<void> {
   const { GITHUB_REPOSITORY: repo, PR: pr, LINK: link } = process.env
   if (!repo || !pr || !link) throw new Error('body needs GITHUB_REPOSITORY, PR and LINK')
-  const pull = (await github(`repos/${repo}/pulls/${pr}`)) as { body?: string | null }
-  const next = bodyWithLink(pull.body, link)
+  const { body, route } = await pullPreview(repo, pr)
+  const next = bodyWithLink(body, link, route)
   if (next === null) {
     console.log(`The pull request's text already has the link: ${link}`)
     return
@@ -292,7 +412,13 @@ if (import.meta.main) {
     const link = previewLink(readFileSync(arg, 'utf8'))
     if (!link) throw new Error('wrangler printed no preview link')
     console.log(link)
-  } else if (command === 'comment') await comment()
-  else if (command === 'body') await putLinkInBody()
-  else throw new Error('use: build <folder> | link <log> | comment | body')
+  } else if (command === 'comment' || command === 'body') {
+    try {
+      if (command === 'comment') await comment()
+      else await putLinkInBody()
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : error)
+      process.exitCode = 1
+    }
+  } else throw new Error('use: build <folder> | link <log> | comment | body')
 }

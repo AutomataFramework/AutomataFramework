@@ -51,6 +51,42 @@ independently of the implementation summary.
 - Try leaving mid-request and using slow or failed connections. Create, read, edit and delete user content.
   Check saves, reload and deterministic replay through code and JSON. Keep the runtime independent of editors.
 
+### Visual craft
+
+A review that checks only clipping, contrast and overlap has not done a visual audit.
+Use the finding format above with the inspection picture as evidence for each finding.
+
+- **Composition.** Identify the subject and check that it draws the eye first.
+- **Leading lines.** Follow edges, paths and light to see whether they guide the player towards the next action.
+- **Value hierarchy.** Squint to check for distinct dark, middle and light bands and the strongest contrast on the subject.
+- **Colour scripting.** Identify each area's palette and the purpose of each colour change between areas.
+- **Silhouette readability.** Check that figures and usable objects read as shapes against their backgrounds.
+- **Lighting atmosphere.** Read the time of day and mood from the light. Check the direction of the shadows.
+- **Material separation.** Tell brick, wood, metal, cloth and skin apart at gameplay distance.
+- **Camera feel.** Keep the player in frame. Test for snapping and unwanted zooms when passing thin props.
+- **Interactivity.** Find what the player can use and check that each object visibly responds.
+- **Pixel clarity and temporal stability.** Inspect edges at native size with the camera still and moving slowly.
+  Check for shimmer and crawling pixels. Compare what you see with the flicker measurement.
+- **Detail density, signage and storytelling.** Look for signs, marks, wear and small objects that tell who uses
+  the place. Flag walls with only a bare material and corners left empty by accident.
+
+### Milestone pause
+
+At the end of R1, R2, R3, R4 and each phase of R5, the last unit posts direct preview links and inspection pictures.
+No unit of the next milestone may merge until the owner has reviewed them and said to continue.
+Keep independent work moving.
+
+Use the first link in the pull request body or preview comment. The “View deployment” button always opens `/`.
+If a pull request comes from a fork, record in the review that it gets no preview.
+
+### Target mockup frames
+
+The owner must approve three target mockup frames showing day, dusk and night at 512 × 288 with whole-number
+enlargements for `/looks/` before R2-4 starts and for Lantern Yard before R5-7 starts. Obtain approval before
+the first commit of each unit. Create the frames during design and post them on the pull request for approval.
+Do not commit them. In every later visual audit and gate report, show each inspection picture beside its approved
+target and record where the result falls short.
+
 ## Re-check
 
 Have an independent reviewer reproduce each blocker on the original revision and repeat the same steps on the fix.

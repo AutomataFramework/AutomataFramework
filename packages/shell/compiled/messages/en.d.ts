@@ -36,6 +36,7 @@
 /** @typedef {{}} CancelInputs */
 /** @typedef {{}} Cannotkeepsaves2Inputs */
 /** @typedef {{}} CaptionsInputs */
+/** @typedef {{}} Changecolour1Inputs */
 /** @typedef {{}} Checkpointreached1Inputs */
 /** @typedef {{}} Choiceclosed1Inputs */
 /** @typedef {{}} ChosenInputs */
@@ -66,6 +67,8 @@
 /** @typedef {{}} Deviceinuse2Inputs */
 /** @typedef {{}} Devicepad1Inputs */
 /** @typedef {{}} Devicetouch1Inputs */
+/** @typedef {{}} DifficultyInputs */
+/** @typedef {{}} Difficultyonline1Inputs */
 /** @typedef {{}} DoneInputs */
 /** @typedef {{}} Earliersavekept2Inputs */
 /** @typedef {{}} EffectsInputs */
@@ -136,6 +139,7 @@
 /** @typedef {{ thing: NonNullable<unknown>, actions: NonNullable<unknown> }} Hintthing1Inputs */
 /** @typedef {{}} Hitflash1Inputs */
 /** @typedef {{}} Holdtap1Inputs */
+/** @typedef {{ action: NonNullable<unknown> }} Holdtapaction2Inputs */
 /** @typedef {{}} Holdtoleave2Inputs */
 /** @typedef {{}} Hudmode1Inputs */
 /** @typedef {{}} Hudmodealways2Inputs */
@@ -205,6 +209,8 @@
 /** @typedef {{}} Narrategame1Inputs */
 /** @typedef {{ n: NonNullable<unknown> }} Needplayers1Inputs */
 /** @typedef {{}} Newgame1Inputs */
+/** @typedef {{}} Newgameplus2Inputs */
+/** @typedef {{ count: NonNullable<unknown> }} Newgamepluscount3Inputs */
 /** @typedef {{}} Newversion1Inputs */
 /** @typedef {{}} Nextcontrol1Inputs */
 /** @typedef {{}} Nextcontrols1Inputs */
@@ -292,6 +298,8 @@
 /** @typedef {{ number: NonNullable<unknown> }} PlayerInputs */
 /** @typedef {{}} PlayersInputs */
 /** @typedef {{}} PlayingInputs */
+/** @typedef {{}} Plusoffersays2Inputs */
+/** @typedef {{}} Plusoffertitle2Inputs */
 /** @typedef {{}} Presskey1Inputs */
 /** @typedef {{}} Previouscontrols1Inputs */
 /** @typedef {{}} Previouslayout1Inputs */
@@ -492,6 +500,7 @@ export const buzz: (inputs: BuzzInputs) => LocalizedString;
 export const cancel: (inputs: CancelInputs) => LocalizedString;
 export const cannotkeepsaves2: (inputs: Cannotkeepsaves2Inputs) => LocalizedString;
 export const captions: (inputs: CaptionsInputs) => LocalizedString;
+export const changecolour1: (inputs: Changecolour1Inputs) => LocalizedString;
 export const checkpointreached1: (inputs: Checkpointreached1Inputs) => LocalizedString;
 export const choiceclosed1: (inputs: Choiceclosed1Inputs) => LocalizedString;
 export const chosen: (inputs: ChosenInputs) => LocalizedString;
@@ -522,6 +531,8 @@ export const devicedesk1: (inputs: Devicedesk1Inputs) => LocalizedString;
 export const deviceinuse2: (inputs: Deviceinuse2Inputs) => LocalizedString;
 export const devicepad1: (inputs: Devicepad1Inputs) => LocalizedString;
 export const devicetouch1: (inputs: Devicetouch1Inputs) => LocalizedString;
+export const difficulty: (inputs: DifficultyInputs) => LocalizedString;
+export const difficultyonline1: (inputs: Difficultyonline1Inputs) => LocalizedString;
 export const done: (inputs: DoneInputs) => LocalizedString;
 export const earliersavekept2: (inputs: Earliersavekept2Inputs) => LocalizedString;
 export const effects: (inputs: EffectsInputs) => LocalizedString;
@@ -592,6 +603,7 @@ export const hinttapabutton3: (inputs: Hinttapabutton3Inputs) => LocalizedString
 export const hintthing1: (inputs: Hintthing1Inputs) => LocalizedString;
 export const hitflash1: (inputs: Hitflash1Inputs) => LocalizedString;
 export const holdtap1: (inputs: Holdtap1Inputs) => LocalizedString;
+export const holdtapaction2: (inputs: Holdtapaction2Inputs) => LocalizedString;
 export const holdtoleave2: (inputs: Holdtoleave2Inputs) => LocalizedString;
 export const hudmode1: (inputs: Hudmode1Inputs) => LocalizedString;
 export const hudmodealways2: (inputs: Hudmodealways2Inputs) => LocalizedString;
@@ -661,6 +673,8 @@ export const narrate: (inputs: NarrateInputs) => LocalizedString;
 export const narrategame1: (inputs: Narrategame1Inputs) => LocalizedString;
 export const needplayers1: (inputs: Needplayers1Inputs) => LocalizedString;
 export const newgame1: (inputs: Newgame1Inputs) => LocalizedString;
+export const newgameplus2: (inputs: Newgameplus2Inputs) => LocalizedString;
+export const newgamepluscount3: (inputs: Newgamepluscount3Inputs) => LocalizedString;
 export const newversion1: (inputs: Newversion1Inputs) => LocalizedString;
 export const nextcontrol1: (inputs: Nextcontrol1Inputs) => LocalizedString;
 export const nextcontrols1: (inputs: Nextcontrols1Inputs) => LocalizedString;
@@ -748,6 +762,8 @@ export const playedunderminute2: (inputs: Playedunderminute2Inputs) => Localized
 export const player: (inputs: PlayerInputs) => LocalizedString;
 export const players: (inputs: PlayersInputs) => LocalizedString;
 export const playing: (inputs: PlayingInputs) => LocalizedString;
+export const plusoffersays2: (inputs: Plusoffersays2Inputs) => LocalizedString;
+export const plusoffertitle2: (inputs: Plusoffertitle2Inputs) => LocalizedString;
 export const presskey1: (inputs: Presskey1Inputs) => LocalizedString;
 export const previouscontrols1: (inputs: Previouscontrols1Inputs) => LocalizedString;
 export const previouslayout1: (inputs: Previouslayout1Inputs) => LocalizedString;
@@ -966,6 +982,7 @@ export type BuzzInputs = {};
 export type CancelInputs = {};
 export type Cannotkeepsaves2Inputs = {};
 export type CaptionsInputs = {};
+export type Changecolour1Inputs = {};
 export type Checkpointreached1Inputs = {};
 export type Choiceclosed1Inputs = {};
 export type ChosenInputs = {};
@@ -1003,6 +1020,8 @@ export type Devicedesk1Inputs = {};
 export type Deviceinuse2Inputs = {};
 export type Devicepad1Inputs = {};
 export type Devicetouch1Inputs = {};
+export type DifficultyInputs = {};
+export type Difficultyonline1Inputs = {};
 export type DoneInputs = {};
 export type Earliersavekept2Inputs = {};
 export type EffectsInputs = {};
@@ -1087,6 +1106,9 @@ export type Hintthing1Inputs = {
 };
 export type Hitflash1Inputs = {};
 export type Holdtap1Inputs = {};
+export type Holdtapaction2Inputs = {
+    action: NonNullable<unknown>;
+};
 export type Holdtoleave2Inputs = {};
 export type Hudmode1Inputs = {};
 export type Hudmodealways2Inputs = {};
@@ -1177,6 +1199,10 @@ export type Needplayers1Inputs = {
     n: NonNullable<unknown>;
 };
 export type Newgame1Inputs = {};
+export type Newgameplus2Inputs = {};
+export type Newgamepluscount3Inputs = {
+    count: NonNullable<unknown>;
+};
 export type Newversion1Inputs = {};
 export type Nextcontrol1Inputs = {};
 export type Nextcontrols1Inputs = {};
@@ -1306,6 +1332,8 @@ export type PlayerInputs = {
 };
 export type PlayersInputs = {};
 export type PlayingInputs = {};
+export type Plusoffersays2Inputs = {};
+export type Plusoffertitle2Inputs = {};
 export type Presskey1Inputs = {};
 export type Previouscontrols1Inputs = {};
 export type Previouslayout1Inputs = {};

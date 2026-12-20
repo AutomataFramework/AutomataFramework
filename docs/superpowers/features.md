@@ -25,6 +25,11 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Read a tip after a hold and wait for space | `packages/shell/tests/journeys/journal.spec.ts` | "C65 C93 A held tip waits for space and speaks only once" |
 | Keep a notice legible beside the current tip | `packages/shell/tests/journeys/journal.spec.ts` | "C92 C97 Notice beside the prompt at contrast" |
 | Watch a replay without tips | `packages/shell/tests/journeys/journal.spec.ts` | "C65 Replaying the same round shows no tip" |
+| Choose difficulty and toggle a single action | `packages/shell/tests/journeys/difficulty.spec.ts` | "C66 C68 C87 remembered difficulty and individual switches" |
+| Keep a save’s difficulty and replay the remembered pick | `packages/shell/tests/journeys/difficulty.spec.ts` | "C66 C87 a load keeps its level and replay follows recorded commands" |
+| Read locked online difficulty rows | `packages/shell/tests/journeys/difficulty.spec.ts` | "C67 online rows explain the lock and ignore presses" |
+| Swap a couch colour and toggle player two’s action | `packages/shell/tests/journeys/difficulty.spec.ts` | "C89 C87 C68 couch colour and player two tap" |
+| Finish credits, play two cycles and read marked saves | `packages/shell/tests/journeys/difficulty.spec.ts` | "C69 C70 C98 win, credits and marked saves" |
 | Open an empty Journal without Tips | `packages/shell/tests/journeys/journal.spec.ts` | "C58 C103 Empty Journal omits Tips" |
 | Find a shell once and count discoveries | `packages/extensions/tests/features/journal/story.test.ts` | "C30 C37 code-only finds issue one notice and stay in file order" |
 | Keep tips seen after loading a save | `packages/extensions/tests/features/journal/story.test.ts` | "C31 C37 one tip per save across rules and players" |

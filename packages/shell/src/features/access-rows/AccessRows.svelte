@@ -42,7 +42,7 @@
       onclick={() => host.set('palette', palette as typeof $settings.palette)}
     >
       <span class="lbl {lined.label}"
-        >{#each host.lookAt(palette).colours.player.slice(0, 2) as colour, player (player)}<i
+        >{#each host.lookAt(palette, $settings.playerOrder).colours.player.slice(0, 2) as colour, player (player)}<i
             class="swatch {ui.swatch}"
             style:background={colour}
           ></i>{/each}{$t(`palette${name[0]?.toUpperCase()}${name.slice(1)}`)}</span

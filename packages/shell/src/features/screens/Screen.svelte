@@ -16,6 +16,7 @@
   import type { Curved } from '../theme/corner.ts'
   import type { Item, Screen } from '../formats/formats.ts'
   import type { Host } from '../host/host.ts'
+  import PositionDots from '../position-dots/PositionDots.svelte'
   import Footer from '../credits/Footer.svelte'
   import Button from './Button.svelte'
   import Image from './Image.svelte'
@@ -46,8 +47,11 @@
   const host = getContext<Host>('host')
   const { t, settings, hasSave, hasReplay, controls, stageWidth, notice, canSkip, has } = host
 
+  const canPlus = host.game.canPlus
   const now: Now = $derived({
     has: $has,
+    canPlus: !!$canPlus,
+    difficulty: !!host.game.difficulty,
     saved: $hasSave,
     multiplayer: !!host.local,
     online: !!host.online,
@@ -108,6 +112,8 @@
       list.querySelector<HTMLElement>('button')?.focus()
   })
 
+  let position = $state(0)
+  let count = $state(0)
   let more = $state(false)
   let above = $state(false)
   // A menu whose buttons in one column do not fit the box puts them two to a row after its main button. A new size of
@@ -116,12 +122,18 @@
   const resized = (): void => void (pairs = false)
   const multiplayer = $derived(host.local && items.some((one) => one.type === 'button' && one.does === 'resume'))
   const actions = $derived(!rows && !pinned)
+  const plusMenu = $derived(items.some((item) => item.type === 'button' && item.does === 'new-game-plus'))
   const menu = $derived(!rows && items.filter((item) => item.type === 'button').length > 2)
   // The last 2.2em of the list fades while more is hidden below, and the first 2.2em while some is hidden above. A list
   // under 8em tall (a game's 212 px box) keeps a 0.44em band instead, no taller than its 10 px foot room at Bigger text
   // 2: a wider one lay over a save card's words, and none left no sign of the rows below (step 10, review I1 and I4).
   let faded = $state(true)
   function fade(node: HTMLElement): void {
+    if (saves) {
+      const cards = node.querySelectorAll('.save-row')
+      count = getComputedStyle(node).getPropertyValue('--save-paging') ? cards.length : 0
+      position = Math.min(count - 1, Math.round(node.scrollTop / (node.clientHeight || 1)))
+    }
     if (menu && node.scrollHeight - node.clientHeight > 1) pairs = true
     more = node.scrollHeight - node.clientHeight - node.scrollTop > 6
     faded = node.clientHeight >= 8 * parseFloat(getComputedStyle(node).fontSize)
@@ -184,13 +196,17 @@
   <section
     class={[
       'screen',
+      {
+        'plus-offer': screen.id === 'new-game-plus',
+        'plus-menu': plusMenu,
+      },
       ui.card,
       moving && 'h-full [&>.scroll-bar]:hidden',
       multiplayer &&
         '[@container(max-height:256px)]:w-[min(96%,34em)]! [@container(max-height:256px)]:gap-[12px]! [@container(max-height:256px)]:py-[10px]! [@container(max-height:256px)]:text-[length:min(1em,19px)]',
       panel ? ['panel', ui.short] : [ui.tall, short.card],
       actions && '[@container(max-height:220px)]:py-[3px]!',
-      saves && '[@container(max-height:16em)]:py-[5px]! [@container(max-height:16em)]:gap-[10px]!',
+      saves && 'save-list [@container(max-height:16em)]:py-[5px]! [@container(max-height:16em)]:gap-[10px]!',
     ]}
     aria-label={screen.title ? $t(screen.title) : undefined}
     use:shape={{ corner: host.look.corners.card, curved }}
@@ -253,6 +269,7 @@
         {/if}
       {/each}
     </div>
+    {#if saves && count > 1}<div class="save-dots"><PositionDots {count} selected={position} /></div>{/if}
     {#if pinned?.type === 'button'}
       <div class="pinned flex flex-none flex-col {short.pinned}">
         <Button item={pinned} main={pinned.main === true} />

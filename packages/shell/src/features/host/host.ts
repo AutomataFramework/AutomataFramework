@@ -27,6 +27,7 @@ export type SaveRow = {
   earlier?: boolean
   savedAt: number
   values: string[]
+  plus?: number
   played?: number
   picture?: string
 }
@@ -65,7 +66,16 @@ export type OpenTalk = {
   choices?: { words: string; open: boolean }[]
 }
 
+export type Difficulty = {
+  format: 1
+  kind: 'difficulty'
+  id: string
+  default: string
+  levels: { id: string; name: string; says?: string | undefined }[]
+}
 export type GamePort = {
+  canPlus?: ReadableAtom<boolean>
+  difficulty?: { file: Difficulty; level: ReadableAtom<string>; pick(level: string): void }
   talkLog(): readonly [string, string, true?][]
   held: ReadableAtom<boolean>
   talk: ReadableAtom<{ player: number; talk: OpenTalk } | null>
@@ -133,7 +143,7 @@ export type Host = {
   languages: string[]
   look: Look
   /** The look under a palette (the `palette` setting): the colours change, nothing else. */
-  lookAt(palette: number): Look
+  lookAt(palette: number, order?: number[]): Look
   /** The page has the readable font: the letters switch shows, and Help seeing turns it on. */
   readableFont: boolean
   /** The width of the stage, in px: under 600 the card is a sheet. */
@@ -190,6 +200,7 @@ export type Host = {
   resetAction(action?: string): void
   /** True when the actions that may be tapped instead of held are set to tap. */
   tapping: ReadableAtom<boolean>
+  setTap(action: string, on: boolean, player: number): void
   setTapping(on: boolean): void
   /** The on-screen controls, where they are kept (in the editor, drafted); `touchDrawn` is where they are drawn. */
   touchControls: ReadableAtom<TouchControl[]>

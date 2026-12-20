@@ -27,7 +27,7 @@ export function addMarket(dir: string) {
       points: 'star',
       nodes: ['arm', 'reach', 'hands', 'eye', 'step', 'steady'].map((id, index) => ({
         id,
-        name: id,
+        name: id === 'steady' ? 'steadyAim' : id,
         icon: index % 2 ? 'spark' : 'boot',
         says: index < 2 ? id + 'Says' : undefined,
         cost: 1,

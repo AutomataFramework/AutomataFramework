@@ -32,6 +32,7 @@ export function extensionStart({ extensions = [], ui = [] }: ExtensionOptions) {
     return { name, tabs: requirePiece('tabs'), hudItems: requirePiece('hudItems') }
   })
   const pieces: ShellUi = {
+    difficulty: byName.get('difficulty')?.difficulty,
     hudItems: new Map(ui.flatMap((entry) => Object.entries(entry.hudItems ?? {}))),
     tabs: new Map(ui.flatMap((entry) => Object.entries(entry.tabs ?? {}))),
     screens: new Map(ui.flatMap((entry) => Object.entries(entry.screens ?? {}))),

@@ -32,6 +32,8 @@ const start: Settings = {
   gpuNoted: false,
   narrate: false,
   narrateGame: false,
+  difficulty: '',
+  playerOrder: [0, 1, 2, 3],
   subtitles: true,
   subtitleSize: 1,
   subtitleBackground: 1,

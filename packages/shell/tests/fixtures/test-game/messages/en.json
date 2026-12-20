@@ -58,6 +58,12 @@
   "charmStar": "Star",
   "charmBoot": "Boot",
   "power": "Power",
+  "gentle": "Gentle",
+  "steady": "Steady",
+  "hard": "Hard",
+  "gentleSays": "Slower hazards and more time.",
+  "steadySays": "The game as it was made.",
+  "hardSays": "Faster hazards and fewer checkpoints.",
   "coins": "Coins",
   "ore": "Ore",
   "axe": "Axe",
@@ -70,6 +76,6 @@
   "hands": "Quick hands",
   "eye": "Keen eye",
   "step": "Light step",
-  "steady": "Steady aim",
+  "steadyAim": "Steady aim",
   "firstSkill": "Quick study"
 }

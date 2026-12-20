@@ -2,6 +2,8 @@ import { type Component, type Snippet } from 'svelte'
 import FaceView from '../hint-look/Face.svelte'
 import type { Face as ControlFace } from '../hint-look/face.ts'
 import Strip from '../tab-strip/TabStrip.svelte'
+import Note from '../row-notes/RowNote.svelte'
+export const RowNote: Component<{ id: string; words: string }> = Note
 import Dots from '../position-dots/PositionDots.svelte'
 import CardFrame from './Card.svelte'
 import RowFrame from './Row.svelte'

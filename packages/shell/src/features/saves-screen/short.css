@@ -1,0 +1,61 @@
+.save-dots {
+  display: none;
+}
+@container (max-height: 195px) and (min-width: 520px) {
+  .automata-shell .save-list {
+    --save-paging: 1;
+    width: min(96%, 36em) !important;
+    height: 100%;
+    gap: 0 !important;
+    padding-inline: 1em;
+  }
+  .save-list header {
+    min-height: 44px;
+    display: grid;
+    align-items: center;
+    padding-left: 6.5em;
+    padding-right: 0.25em;
+  }
+  .save-list h1 {
+    font-size: 1.1em;
+    overflow-wrap: normal;
+  }
+  .save-list .save {
+    padding-inline: 0.55em;
+  }
+  .save-list .back {
+    padding-inline: 0.4em;
+    position: absolute;
+    left: 1em;
+    top: 5px;
+    min-height: 44px;
+  }
+  .save-list .items {
+    flex: 1;
+    gap: 0 !important;
+    margin: 0;
+    padding: 0 5px !important;
+    scroll-snap-type: y mandatory;
+    scroll-padding: 0 !important;
+    mask-image: none !important;
+  }
+  .save-list .save-row {
+    flex: 0 0 100%;
+    min-height: min-content;
+    scroll-snap-align: start;
+    padding-block: 5px;
+  }
+  .save-list .items > .item {
+    scroll-snap-align: start;
+  }
+  .save-list .words {
+    display: block;
+    line-height: 1.12;
+  }
+  .save-list .words small::before {
+    content: ' · ';
+  }
+  .save-list .save-dots {
+    display: block;
+  }
+}

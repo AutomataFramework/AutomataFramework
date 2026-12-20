@@ -1,0 +1,26 @@
+@container (max-height:220px) and (min-width:520px) {
+  .automata-shell .plus-menu {
+    width: 96%;
+    gap: 0.2em;
+    padding-inline: 0.8em;
+  }
+  .plus-menu .items {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0;
+    padding: 5px;
+    gap: 6px;
+  }
+  .plus-menu .items > .item {
+    grid-column: auto !important;
+    padding-inline: 0.35em;
+    min-height: 44px;
+  }
+  .plus-offer .items > .text {
+    grid-column: 1/-1;
+    line-height: 1.15;
+  }
+  .plus-menu h1 {
+    font-size: 1.15em;
+  }
+}

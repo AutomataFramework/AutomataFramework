@@ -23,6 +23,9 @@
 
   const name = $derived(row.slot === 'auto' ? $t('autosave') : $t('slot', { number: row.slot }))
   const played = $derived(row.played === undefined ? undefined : playedWords(row.played))
+  const cycle = $derived(
+    row.plus ? (row.plus === 1 ? $t('newGamePlus') : $t('newGamePlusCount', { count: row.plus })) : '',
+  )
   const about = $derived(
     [
       ...details.map((detail, i) => `${$t(detail.label)} ${row.values[i] ?? ''}`.trim()),
@@ -67,7 +70,7 @@
           <span class="picture empty-box {box} border-2 border-dashed border-current opacity-45" aria-hidden="true"
           ></span>
         {/if}
-        <span class={['words flex flex-col min-w-0 gap-1 wrap-anywhere', row.damaged && flow]}>
+        <span class={['words flex flex-col min-w-0 gap-1 [overflow-wrap:anywhere]', row.damaged && flow]}>
           <span class="lbl {ui.label}">{name}</span>
           {#if row.empty}
             <small class={ui.small}>{$t('empty')}</small>
@@ -77,7 +80,9 @@
             <small class={ui.small}>{$t('saveDamaged')}</small>
             {#if row.earlier}<small class={ui.small}>{$t('earlierSaveKept')}</small>{/if}
           {:else}
-            {#if about}<small class={ui.small}>{about}</small>{/if}
+            {#if cycle || about}<small class={ui.small}
+                >{#if cycle}<strong>{cycle}</strong>{about ? ' · ' : ''}{/if}{about}</small
+              >{/if}
             <small class={ui.small}>{savedWhen(row.savedAt, Date.now(), $settings.language, $t('today'))}</small>
           {/if}
         </span>

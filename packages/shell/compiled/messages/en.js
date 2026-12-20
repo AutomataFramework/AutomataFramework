@@ -37,6 +37,7 @@
 /** @typedef {{}} CancelInputs */
 /** @typedef {{}} Cannotkeepsaves2Inputs */
 /** @typedef {{}} CaptionsInputs */
+/** @typedef {{}} Changecolour1Inputs */
 /** @typedef {{}} Checkpointreached1Inputs */
 /** @typedef {{}} Choiceclosed1Inputs */
 /** @typedef {{}} ChosenInputs */
@@ -67,6 +68,8 @@
 /** @typedef {{}} Deviceinuse2Inputs */
 /** @typedef {{}} Devicepad1Inputs */
 /** @typedef {{}} Devicetouch1Inputs */
+/** @typedef {{}} DifficultyInputs */
+/** @typedef {{}} Difficultyonline1Inputs */
 /** @typedef {{}} DoneInputs */
 /** @typedef {{}} Earliersavekept2Inputs */
 /** @typedef {{}} EffectsInputs */
@@ -137,6 +140,7 @@
 /** @typedef {{ thing: NonNullable<unknown>, actions: NonNullable<unknown> }} Hintthing1Inputs */
 /** @typedef {{}} Hitflash1Inputs */
 /** @typedef {{}} Holdtap1Inputs */
+/** @typedef {{ action: NonNullable<unknown> }} Holdtapaction2Inputs */
 /** @typedef {{}} Holdtoleave2Inputs */
 /** @typedef {{}} Hudmode1Inputs */
 /** @typedef {{}} Hudmodealways2Inputs */
@@ -206,6 +210,8 @@
 /** @typedef {{}} Narrategame1Inputs */
 /** @typedef {{ n: NonNullable<unknown> }} Needplayers1Inputs */
 /** @typedef {{}} Newgame1Inputs */
+/** @typedef {{}} Newgameplus2Inputs */
+/** @typedef {{ count: NonNullable<unknown> }} Newgamepluscount3Inputs */
 /** @typedef {{}} Newversion1Inputs */
 /** @typedef {{}} Nextcontrol1Inputs */
 /** @typedef {{}} Nextcontrols1Inputs */
@@ -293,6 +299,8 @@
 /** @typedef {{ number: NonNullable<unknown> }} PlayerInputs */
 /** @typedef {{}} PlayersInputs */
 /** @typedef {{}} PlayingInputs */
+/** @typedef {{}} Plusoffersays2Inputs */
+/** @typedef {{}} Plusoffertitle2Inputs */
 /** @typedef {{}} Presskey1Inputs */
 /** @typedef {{}} Previouscontrols1Inputs */
 /** @typedef {{}} Previouslayout1Inputs */
@@ -606,6 +614,10 @@ export const captions = /** @type {(inputs: CaptionsInputs) => LocalizedString} 
 	return /** @type {LocalizedString} */ (`Show sounds as words`)
 };
 
+export const changecolour1 = /** @type {(inputs: Changecolour1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Change colour`)
+};
+
 export const checkpointreached1 = /** @type {(inputs: Checkpointreached1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Checkpoint reached`)
 };
@@ -724,6 +736,14 @@ export const devicepad1 = /** @type {(inputs: Devicepad1Inputs) => LocalizedStri
 
 export const devicetouch1 = /** @type {(inputs: Devicetouch1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Touch`)
+};
+
+export const difficulty = /** @type {(inputs: DifficultyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Difficulty`)
+};
+
+export const difficultyonline1 = /** @type {(inputs: Difficultyonline1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Cannot be changed in an online match`)
 };
 
 export const done = /** @type {(inputs: DoneInputs) => LocalizedString} */ () => {
@@ -1006,6 +1026,10 @@ export const holdtap1 = /** @type {(inputs: Holdtap1Inputs) => LocalizedString} 
 	return /** @type {LocalizedString} */ (`Tap instead of hold`)
 };
 
+export const holdtapaction2 = /** @type {(inputs: Holdtapaction2Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.action}: tap instead of hold`)
+};
+
 export const holdtoleave2 = /** @type {(inputs: Holdtoleave2Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Hold to leave`)
 };
@@ -1280,6 +1304,14 @@ export const needplayers1 = /** @type {(inputs: Needplayers1Inputs) => Localized
 
 export const newgame1 = /** @type {(inputs: Newgame1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`New game`)
+};
+
+export const newgameplus2 = /** @type {(inputs: Newgameplus2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`New Game+`)
+};
+
+export const newgamepluscount3 = /** @type {(inputs: Newgamepluscount3Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`New Game+ ${i?.count}`)
 };
 
 export const newversion1 = /** @type {(inputs: Newversion1Inputs) => LocalizedString} */ () => {
@@ -1628,6 +1660,14 @@ export const players = /** @type {(inputs: PlayersInputs) => LocalizedString} */
 
 export const playing = /** @type {(inputs: PlayingInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Playing`)
+};
+
+export const plusoffersays2 = /** @type {(inputs: Plusoffersays2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Start again and keep what you earned.`)
+};
+
+export const plusoffertitle2 = /** @type {(inputs: Plusoffertitle2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`You finished the game`)
 };
 
 export const presskey1 = /** @type {(inputs: Presskey1Inputs) => LocalizedString} */ () => {

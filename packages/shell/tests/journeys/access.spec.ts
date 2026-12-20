@@ -177,7 +177,7 @@ test('criterion 5: Jump remapped to J still works after a reload, and set to tap
     a.send('settings')
     a.send('controls')
   })
-  await page.getByRole('switch', { name: /Tap instead of hold/ }).click()
+  await page.getByRole('switch', { name: /^Tap instead of hold/ }).click()
   await page.reload()
   await reopened(page)
   await play()

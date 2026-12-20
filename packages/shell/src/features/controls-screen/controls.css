@@ -1,0 +1,136 @@
+.automata-shell .bind .end {
+  min-width: min(100%, 10em);
+}
+.automata-shell .bind .key {
+  padding-inline: 0.4em;
+  min-width: 44px;
+  overflow-wrap: normal;
+}
+.automata-shell .bind .tap {
+  line-height: 1.2;
+  padding-block: 0.25em;
+}
+.automata-shell .bind .tap .track {
+  outline: 1px solid currentColor;
+}
+.automata-shell.contrast-2 .tap[aria-checked='true'] .knob {
+  background: black;
+}
+@container (max-width:420px) {
+  .automata-shell .bind {
+    padding-inline: 0.45em;
+    column-gap: 0.3em;
+  }
+  .automata-shell .bind .end {
+    min-width: min(100%, 8em);
+  }
+  .automata-shell .bind .key {
+    font-size: 0.85em;
+    text-align: center;
+  }
+}
+@container (max-height:220px) and (min-width:520px) {
+  .automata-shell .screen:not(.personal):has(.bind, .difficulty) {
+    height: 100%;
+    width: 96%;
+    gap: 0;
+    padding: 5px 1em;
+  }
+  .screen:not(.personal):has(.bind, .difficulty) header {
+    min-height: 44px;
+    display: grid;
+    align-items: center;
+  }
+  .screen:not(.personal):has(.bind, .difficulty) .back {
+    position: absolute;
+    left: 0.5em;
+    top: 5px;
+    padding-inline: 0.4em;
+  }
+  .screen:not(.personal):has(.bind, .difficulty) .items {
+    flex: 1;
+    padding: 5px;
+    margin: 0;
+    mask-image: none !important;
+    scroll-padding: 5px;
+    scroll-snap-type: y mandatory;
+  }
+  .screen:has(.bind, .difficulty) .items > .item,
+  .difficulty button,
+  .bind .tap {
+    scroll-snap-align: start;
+  }
+  .screen:not(.personal) .items > .bind:has(.tap) {
+    min-height: 100%;
+  }
+  .screen .difficulty button {
+    min-height: calc(100cqh - 64px);
+  }
+  .screen .difficulty button[aria-disabled='true'] {
+    min-height: calc(100cqh - 108px);
+  }
+  .screen .difficulty .row-note {
+    position: sticky;
+    bottom: 0;
+    box-shadow: 0 5px var(--button);
+    background: var(--button);
+    min-height: 44px;
+    margin: 0;
+    align-items: center;
+    font-size: 0.8em;
+    line-height: 1.1;
+  }
+  .screen .difficulty {
+    padding: 0.35em;
+    gap: 0.25em;
+  }
+  .screen .difficulty button {
+    line-height: 1.1;
+  }
+  .screen .bind {
+    padding-inline: 0.5em;
+    column-gap: 0.3em;
+  }
+  .screen:not(.personal) .bind .end {
+    font-size: 0.9em;
+  }
+}
+@container (min-width: 800px) and (min-height: 460px) {
+  .automata-shell .personal {
+    max-height: calc(100% - 0.5em);
+    padding-block: 0.4em;
+    gap: 0.15em;
+  }
+  .automata-shell .personal .items {
+    gap: 0.25em;
+    padding-block: 0;
+  }
+  .automata-shell .personal .items > .item {
+    min-height: 44px;
+    padding-block: 0.1em;
+  }
+  .automata-shell .personal .bind {
+    row-gap: 0.15em;
+  }
+}
+@container (max-height:220px) {
+  .automata-shell.text-2 .personal .items {
+    scroll-snap-type: y mandatory;
+    scroll-padding-top: 46px;
+    padding-block: 0;
+    mask-image: none !important;
+  }
+  .text-2 .personal .items > .item {
+    scroll-snap-align: start;
+  }
+  .text-2 .personal .items > .bind {
+    min-height: calc(100% - 46px);
+  }
+  .text-2 .personal .heading {
+    box-shadow: 0 -6px var(--page);
+  }
+  .automata-shell .bind .key {
+    font-size: 0.75em;
+    padding-inline: 0.25em;
+  }
+}

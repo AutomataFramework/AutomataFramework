@@ -108,6 +108,7 @@ const list = z
       'palettes',
       'layouts',
       'tap',
+      'difficulty',
       'subtitles',
     ]),
     /** For `saves`: what each save's small line says before its time, such as the room and the stars. */
@@ -394,6 +395,7 @@ const pageSchema = z.strictObject({
   /** On unless false. On a device with a mouse, play pauses when the game's window is left (its `blur`). */
   pauseWhenAway: z.boolean().optional(),
   /** Off unless given. The names of the game's own words; the loading screen shows one of them, picked at random. */
+  difficulty: z.string().min(1).optional(),
   talks: z.string().min(1).optional(),
   ruleMemory: z.string().min(1).optional(),
   loadingTips: z.array(z.string()).optional(),

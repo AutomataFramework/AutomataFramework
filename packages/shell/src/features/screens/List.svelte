@@ -67,6 +67,9 @@
   {#each rows as row (row.slot)}
     <SaveCard {row} main={row.slot === main} {saving} {details} />
   {/each}
+{:else if item.from === 'difficulty' && host.ui.difficulty}
+  {@const DifficultyRow = host.ui.difficulty.row}
+  <DifficultyRow />
 {:else if item.from === 'controls'}
   <ControlRows />
 {:else if item.from === 'layouts'}

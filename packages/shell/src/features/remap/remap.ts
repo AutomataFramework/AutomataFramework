@@ -261,6 +261,19 @@ export function createStickWatch(firm = 0.6, resting = 0.25) {
   }
 }
 
+export function allTap(all: Bindings[], actions: Action[]): boolean {
+  const tappable = actions.filter((action) => action.canTap)
+  return (
+    all.length > 0 && tappable.length > 0 && all.every((own) => tappable.every((action) => own.tap.includes(action.id)))
+  )
+}
+
+export function setTapFor(all: Bindings[], action: string, on: boolean, player: number): Bindings[] {
+  return all.map((own, index) =>
+    index !== player ? own : { ...own, tap: [...own.tap.filter((id) => id !== action), ...(on ? [action] : [])] },
+  )
+}
+
 /** Every player's bindings with each action that may be tapped set to tap (or to hold). */
 export function setTap(all: Bindings[], actions: Action[], on: boolean): Bindings[] {
   const tappable = actions.filter((action) => action.canTap === true).map((action) => action.id)

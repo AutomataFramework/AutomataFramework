@@ -1,13 +1,32 @@
-import type { Quaternion3D } from '@automataframework/3d/scene'
+import type { Model3D, Quaternion3D } from '@automataframework/3d/scene'
 import type { Vector3D } from '@automataframework/core'
 import Rapier from '@dimforge/rapier3d-deterministic-compat'
 import { collisionGroups } from '../layers/layers.ts'
 import { bodySchema3D, type BodyDescription3D, type ShapeDescription3D } from '../shapes/shapes.ts'
 import { liveWorld } from '../world/world.ts'
 
-function geometry(shape: ShapeDescription3D) {
+type Models = Record<string, Model3D>
+export function colliderModel(models: Models | undefined, name: string) {
+  const model = models && Object.hasOwn(models, name) ? models[name] : undefined
+  if (!model) throw new Error(`Supply model "${name}" for the mesh collider.`)
+  return model
+}
+function geometry(shape: ShapeDescription3D, models: Models, scale: number) {
   const collider = Rapier.ColliderDesc
   switch (shape.shape) {
+    case 'mesh': {
+      const model = colliderModel(models, shape.model)
+      const positions = new Float32Array(model.meshes.reduce((count, mesh) => count + mesh.positions.length, 0))
+      const indices = new Uint32Array(model.meshes.reduce((count, mesh) => count + mesh.indices.length, 0))
+      let vertex = 0,
+        corner = 0
+      for (const mesh of model.meshes) {
+        const offset = vertex / 3
+        for (const coordinate of mesh.positions) positions[vertex++] = coordinate * scale
+        for (const index of mesh.indices) indices[corner++] = offset + index
+      }
+      return collider.trimesh(positions, indices)
+    }
     case 'box': {
       const { x, y, z } = shape.size3D
       return collider.cuboid(x / 2, y / 2, z / 2)
@@ -30,9 +49,9 @@ function geometry(shape: ShapeDescription3D) {
   }
 }
 
-function describeShape(shape: ShapeDescription3D, layers: string[]) {
+function describeShape(shape: ShapeDescription3D, layers: string[], models: Models, scale: number) {
   const groups = collisionGroups(layers, shape.layer, shape.mask)
-  const description = geometry(shape)
+  const description = geometry(shape, models, scale)
   if (shape.position3D) {
     const { x, y, z } = shape.position3D
     description.setTranslation(x, y, z)
@@ -48,11 +67,18 @@ function describeShape(shape: ShapeDescription3D, layers: string[]) {
 
 const colliderId = (id: string, index: number) => `${id}:${index}`
 
-export function addBody3D(id: string, description: BodyDescription3D, position3D: Vector3D, rotation3D?: Quaternion3D) {
+export function addBody3D(
+  id: string,
+  description: BodyDescription3D,
+  position3D: Vector3D,
+  rotation3D?: Quaternion3D,
+  models: Models = {},
+  meshScale = 1,
+) {
   const live = liveWorld()
   if (live.bodies.has(id)) throw new Error(`Choose another body name because "${id}" is already in use.`)
   const data = bodySchema3D.parse(description)
-  const shapes = data.shapes.map((shape) => describeShape(shape, live.layers))
+  const shapes = data.shapes.map((shape) => describeShape(shape, live.layers, models, meshScale))
   const rigid = Rapier.RigidBodyDesc
   const settings = data.type === 'kinematic' ? rigid.kinematicVelocityBased() : rigid[data.type]()
   settings.setTranslation(position3D.x, position3D.y, position3D.z)

@@ -22,6 +22,9 @@ type SceneModule = {
   readModel3D: Reader
   sceneKinds3D: Record<string, ZodType>
   effectKinds3D?: Record<string, ZodType>
+  cameraComponents3D?: Record<string, ZodType>
+  effectComponents3D?: Record<string, ZodType>
+  effectCheck3D?: LinkCheck
   camerasKind3D?: ZodType
   sceneCheck3D: LinkCheck
 }
@@ -39,6 +42,16 @@ export async function cameraKindsFor(cwd: string): Promise<Record<string, ZodTyp
 }
 export async function modelProblems(cwd: string, value: Manifest, lineOf: (path: (string | number)[]) => number) {
   const problems: Problem[] = []
+  const environment = Array.isArray(value?.content)
+    ? value.content.findIndex((entry) => entry?.kind === 'environment3D')
+    : -1
+  if (environment >= 0 && !(await worldsFor(cwd))?.worldKinds3D.environment3D)
+    problems.push({
+      file: 'automata.json',
+      line: lineOf(['content', environment, 'kind']),
+      message: 'This game lists an environment3D file.',
+      fix: 'Add @automataframework/worlds beside the game.',
+    })
   const scene = Array.isArray(value?.content) ? value.content.findIndex((entry) => entry?.kind === 'scene3D') : -1
   const models = Array.isArray(value?.assets) && value.assets.some((asset) => asset?.kind === 'model3D')
   if (typeof value?.look3D === 'string') {
@@ -108,9 +121,15 @@ export async function scenesFor(cwd: string) {
     ...worlds?.worldKinds3D,
   }
   const checks = [...(reader ? [reader.sceneCheck3D] : []), ...(worlds?.worldLinks3D ?? [])]
-  if (reader && (physics || worlds))
+  if (reader?.effectCheck3D) checks.push(reader.effectCheck3D)
+  if (reader && (physics || worlds || reader.cameraComponents3D || reader.effectComponents3D))
     kinds.scene3D = reader.sceneKind3D({
-      components: { ...physics?.physicsComponents3D, ...worlds?.worldComponents3D },
+      components: {
+        ...physics?.physicsComponents3D,
+        ...worlds?.worldComponents3D,
+        ...reader.effectComponents3D,
+        ...reader.cameraComponents3D,
+      },
     })
   const texts = new Map<string, string>()
   return {
@@ -125,6 +144,7 @@ export async function scenesFor(cwd: string) {
       const problems: Problem[] = []
       for (const entry of content.manifest.content) {
         const matching = checks.filter((check) => check.kind === entry.kind)
+        if (reader?.effectCheck3D && entry.kind === reader.sceneCheck3D.kind) matching.push(reader.effectCheck3D)
         if (!matching.length) continue
         const parsed = parseJson(texts.get(entry.path) ?? '')
         if (!parsed.ok) continue

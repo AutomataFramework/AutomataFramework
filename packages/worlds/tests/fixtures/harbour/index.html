@@ -1,0 +1,65 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Harbour walk</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    background: #192c41;
+    color: ivory;
+    font: bold 16px system-ui;
+    --page: #18324b;
+    --words: ivory;
+    overflow: hidden;
+  }
+  header button,
+  footer button {
+    font: inherit;
+    color: inherit;
+    background: #18324b;
+    border: 2px solid #86c6cd;
+    border-radius: 12px;
+    padding: 12px 18px;
+    touch-action: none;
+  }
+  header,
+  footer,
+  main {
+    position: fixed;
+    z-index: 1;
+    left: 12px;
+    right: 12px;
+  }
+  header {
+    top: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  footer:not([hidden]) {
+    bottom: 16px;
+    display: flex;
+    gap: 12px;
+  }
+  main .drawing button:not(.pin)::after {
+    position: absolute;
+    top: 100%;
+    margin-top: 6px;
+    content: attr(aria-label);
+    color: ivory;
+    font: bold 15px system-ui;
+  }
+  main {
+    top: 72px;
+    bottom: 12px;
+    background: #192c41;
+    border-radius: 10px;
+  }
+</style>
+<header>Harbour walk<button id="map" aria-expanded="false">Map</button></header>
+<footer><button id="back">← Quay</button><button id="walk">Gate →</button></footer>
+<main hidden></main>
+<script type="module" src="./main.js"></script>

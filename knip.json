@@ -12,9 +12,14 @@
       "ignoreDependencies": ["@fontsource/*", "@inlang/plugin-message-format", "tailwindcss"]
     },
     "packages/worlds": {
-      "entry": ["src/{index,play}.ts", "tests/**/*.test.ts"],
-      "project": ["src/**/*.ts", "tests/**/*.ts"],
-      "ignoreDependencies": ["@automataframework/3d"]
+      "entry": [
+        "src/{index,play}.ts",
+        "tests/**/*.test.ts",
+        "tests/journeys/*.spec.ts",
+        "tests/fixtures/harbour/browser.ts",
+        "tests/fixtures/play-room/browser.ts"
+      ],
+      "project": ["src/**/*.ts", "tests/**/*.ts"]
     },
     "packages/physics": {
       "entry": ["src/{index,kinds}.ts", "tests/**/*.test.ts"],
@@ -25,7 +30,8 @@
         "src/{index,scene}.ts",
         "tests/**/*.test.ts",
         "tests/**/*.spec.ts",
-        "tests/fixtures/blockout/browser.ts"
+        "tests/fixtures/blockout/browser.ts",
+        "tests/fixtures/camera-yard/browser.ts"
       ],
       "project": ["src/**/*.ts", "tests/**/*.ts"]
     },

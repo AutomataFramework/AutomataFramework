@@ -1,16 +1,19 @@
-import { secondsFromTicks, type Vector3D, type WorldQuery3D } from '@automataframework/core'
+import { springToward, secondsFromTicks, type Vector3D, type WorldQuery3D } from '@automataframework/core'
 import { cameraSweep3D } from '../camera-collision/sweep.ts'
 import type { CameraSettings3D, CameraTarget3D } from '../camera-settings/settings.ts'
 
 type Shoulder = CameraSettings3D['shoulder']
 export type SpringArm3D = { tier: keyof Shoulder['tiers']; length: number; velocity: number }
 
-// M3-4's springToward at speed 3 and zero bounce until core exports it.
 function extend(arm: SpringArm3D, target: number) {
-  const rate = 6.283185307179586 * 3
-  const seconds = secondsFromTicks(1)
-  arm.velocity += (rate * rate * (target - arm.length) - 2 * rate * arm.velocity) * seconds
-  arm.length += arm.velocity * seconds
+  const spring = springToward(
+    { value: arm.length, velocity: arm.velocity },
+    target,
+    { speed: 3, bounce: 0 },
+    secondsFromTicks(1),
+  )
+  arm.length = spring.value
+  arm.velocity = spring.velocity
 }
 
 /** Advance one tick from the pivot along the camera's backward unit vector. */

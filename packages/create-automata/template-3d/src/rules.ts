@@ -1,3 +1,4 @@
+import { moveDirection3D } from '@automataframework/3d/scene'
 import {
   type State,
   add2D,
@@ -17,12 +18,14 @@ import { type Level, type Progress, goal, player } from './things.ts'
 const right = 320 - 16
 const bottom = 180 - 16
 
-/** The white capsule moves with the arrow keys or a stick. */
+/** The white capsule moves with the WASD keys or a stick. */
 export function move(state: State<Progress>): void {
   state.world.query(position2D, player).updateEach(([at]) => {
-    // 3 pixels a tick along the stick; two arrow keys at once go no faster than one.
+    // 3 pixels a tick along the stick; two keys at once go no faster than one.
     const [x, y] = stick('move')
-    add2D(at, scale2D(clampLength2D({ x, y }, 1), 3), at)
+    const direction = moveDirection3D(clampLength2D({ x, y }, 1), state.game.camera.yaw)
+    if (x || y) state.game.facing3D = direction
+    add2D(at, scale2D({ x: direction.x, y: direction.z }, 3), at)
     at.x = clamp(at.x, 0, right)
     at.y = clamp(at.y, 0, bottom)
   })

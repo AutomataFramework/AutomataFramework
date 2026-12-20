@@ -1,12 +1,12 @@
-import type { ResolvedScene3D } from '@automataframework/3d/scene'
+import type { Model3D, ResolvedScene3D } from '@automataframework/3d/scene'
 import type { Vector3D } from '@automataframework/core'
-import { addBody3D, placeBody3D, removeBody3D } from '../bodies/bodies.ts'
+import { colliderModel, addBody3D, placeBody3D, removeBody3D } from '../bodies/bodies.ts'
 import { physicsComponents3D, type ShapeDescription3D, type BodyDescription3D } from '../shapes/shapes.ts'
 import { worldScale, scaleProblem, scaleFix } from '../shapes/check.ts'
 
 type Object3D = ResolvedScene3D['objects'][number]
-type Options = { grow?(object: Object3D): number }
-type Record3D = { description: string; matrix: string }
+type Options = { models?: Record<string, Model3D>; grow?(object: Object3D): number }
+type Record3D = { description: string; matrix: string; meshes: Model3D[] }
 type SceneWorld = {
   layers: string[]
   bodies: Map<string, number>
@@ -48,6 +48,7 @@ function scaled(id: string, shape: ShapeDescription3D, scale: Vector3D, grow = 1
   if (shape.shape === 'hull') return { ...shape, points3D: shape.points3D.map(multiply) }
   if (scaleProblem(shape.shape, scale))
     throw new Error('"' + id + '" scales a ' + shape.shape + ' unevenly. ' + scaleFix)
+  if (shape.shape === 'mesh') return shape
   const factor = scale.x * grow
   if (shape.shape !== 'sphere') shape.height *= factor
   shape.radius *= factor
@@ -74,19 +75,26 @@ export function sceneBodies(current: () => SceneWorld) {
         const layer = groups.layer ?? (live.layers.includes('areas') ? 'areas' : 'world')
         body.shapes.push(scaled(id, { ...region, ...groups, layer, sensor: true }, scale, options.grow?.(item)))
       }
-      const description = JSON.stringify(body)
+      const meshes: Model3D[] = []
+      for (const shape of body.shapes) {
+        if (shape.shape !== 'mesh') continue
+        meshes.push(colliderModel(options.models, shape.model))
+      }
+      const description = JSON.stringify([body, meshes.length ? scale.x : 1])
       const matrix = world.join(',')
       const exists = live.bodies.has(id)
       const previous = exists ? records.get(id) : undefined
-      if (previous?.description === description && previous.matrix === matrix) continue
+      const unchanged =
+        previous?.description === description && meshes.every((mesh, index) => mesh === previous.meshes[index])
+      if (unchanged && previous.matrix === matrix) continue
       const position = { x: world[12]!, y: world[13]!, z: world[14]! }
       const turn = rotation(item, scale)
-      if (previous?.description === description) placeBody3D(id, position, turn)
+      if (unchanged) placeBody3D(id, position, turn)
       else {
         if (exists) removeBody3D(id)
-        addBody3D(id, body, position, turn)
+        addBody3D(id, body, position, turn, options.models, scale.x)
       }
-      records.set(id, { description, matrix })
+      records.set(id, { description, matrix, meshes })
     }
     for (const id of remaining) {
       if (live.bodies.has(id)) removeBody3D(id)

@@ -1,4 +1,5 @@
-import type { OpenStage } from '@automataframework/core'
+import { type Model3D, vertices3D } from '../gltf-meshes/model.ts'
+import { partOf, type OpenStage } from '@automataframework/core'
 import { splatSurface3D } from '../splat-surface/splat.ts'
 import type { GraphicsBackend3D, Geometry3D } from '../backend/backend.ts'
 import type { meshSurface3D } from '../mesh-surface/mesh.ts'
@@ -6,6 +7,30 @@ import { readModel3D } from '../gltf-splats/read.ts'
 
 type SurfaceName = 'mesh' | 'splat'
 export type PreparedModel3D = { preferred: SurfaceName; mesh?: Geometry3D[]; splat?: Geometry3D[] }
+const key = Symbol()
+function store() {
+  return partOf(key, (): { add?: (id: string, model: Model3D) => void } => ({}))
+}
+export function modelStore3D(backend: GraphicsBackend3D) {
+  const models = new Map<string, PreparedModel3D>()
+  let white: ReturnType<GraphicsBackend3D['createTexture']> | undefined
+  store().add = (id, model) => {
+    if (model.meshes.some((mesh) => mesh.material.texture)) throw new Error('List textured models in automata.json.')
+    const texture = (white ??= backend.createTexture({
+      width: 1,
+      height: 1,
+      bytes: new Uint8Array([255, 255, 255, 255]),
+    }))
+    const mesh = model.meshes.map((part) => backend.createGeometry({ vertices: vertices3D(part), texture }))
+    models.set(id, { preferred: 'mesh', mesh })
+  }
+  return models
+}
+export function addModel3D(id: string, model: Model3D) {
+  const { add } = store()
+  if (!add) throw new Error('Open the 3D stage before adding a model.')
+  add(id, model)
+}
 export async function loadModels3D(
   backend: GraphicsBackend3D,
   surface: ReturnType<typeof meshSurface3D>,

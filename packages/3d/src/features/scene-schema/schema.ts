@@ -31,7 +31,10 @@ function shape(schemas: Record<string, zod.ZodType>) {
     position3D: vector.optional(),
     rotation3D: rotation.optional(),
     scale3D: scale.optional(),
-    model: id.optional(),
+    model: zod
+      .string()
+      .regex(/^[a-z][a-z0-9-]*(\/[a-z][a-z0-9-]*)?$/)
+      .optional(),
     surface: zod.enum(['mesh', 'splat']).optional(),
   }
   const properties = { visible: zod.boolean().optional(), tags: zod.array(zod.string()).optional() }

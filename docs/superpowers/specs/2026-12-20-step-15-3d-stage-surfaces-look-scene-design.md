@@ -9,8 +9,9 @@ Base: `main` at `14cdb25904d995f7aae94a32318ebf05db310856`. Reference: the saved
 
 The owner's standing rule is that design questions are asked before a spec is written. This spec was written under
 the overnight approval, so its questions are answered here and listed for the owner in
-[Decisions taken under overnight auto-approval](#decisions-taken-under-overnight-auto-approval). Three of them (D2, D5
-and D7) need the owner's eye before M1-3 and M1-4 are built.
+[Decisions taken under overnight auto-approval](#decisions-taken-under-overnight-auto-approval). Five of them are for
+the owner to confirm: D2 and D3 before M1-3 is built, D16 before M1-6, and D5 and D7 before the look's golden pictures
+are approved (3D-32). None of them stops a unit from being built on the decision as written.
 
 ## Outcome
 
@@ -92,17 +93,26 @@ M0 lands before M1-1. M1 builds on these and changes none of their meaning. If M
 M1-1 takes M0's name and nothing else in this spec changes.
 
 - **`Stage` and `OpenStage` in core** (Strategy). `Stage` has the eleven members listed above plus `stats()` and
-  `toPage`. `OpenStage` is `(options: { manifest, parent, canvas?, read, files }) => Promise<Stage>`. The shell's
-  `startGame(game, { stage })` takes an opener and defaults to the 2D one handed in by the game's own import, so
-  `packages/shell` imports nothing from `@automataframework/2d`.
+  `toPage`. `OpenStage` is `(options: { manifest, pixelArt, parent, canvas?, read }) => Promise<Stage>`, the options
+  `openStage2D` takes today. The 3D stage reads no content file itself, so it needs no `files`; it ignores
+  `pixelArt`, because its look decides the grid. The shell's `startGame(game, { stage })` takes an opener and
+  defaults to the 2D one handed in by the game's own import, so `packages/shell` imports nothing from
+  `@automataframework/2d`.
+- **The two names stay bare.** `stage` is in the `bothForms` list of `tests/dimension-names.test.ts`, so M0 adds
+  `Stage` and `OpenStage` to that test's `dimensionFree` list with the reason: one interface every stage, 2D or 3D,
+  fulfils.
 - **`FrameStats` and `createStats` in core.** A stage owns its counter and `stats()` returns it with `renderer`.
 - **The parts registry in core**, per context: `step`, `save`, `load` and `stop`, called from `tick`, `serialize`,
   `restoreState`, `reset` and `release`. M1 registers no part. It is named so the audit can see M1 needs none.
-- **One `toPage`**. `Stage.toPage(place)` returns the page point for a place in the game, and `host.hints.toPage` is
-  the only caller in the shell. The five copies of the sum are gone.
+- **One `toPage`**. `Stage.toPage(place)` returns `{ x, y, visible }` in page pixels for a place in the game, and
+  `host.hints.toPage` is the only caller in the shell. The 2D stage always answers `visible: true`.
+- **The sums are out of Svelte.** The hit marks, the sound marks, the goal marks and the notice lane take their
+  page points from that one `toPage` in `.ts` files, and `ActionHints.svelte` already hides a marker and its ring
+  when `visible` is false. So M1 edits no `.svelte` file.
 
 M1 needs one thing M0's list does not name: the fit rule in core. If M0 has not moved `fit.ts`, M1-1 moves it to
-`core/src/features/stage/fit.ts` unchanged and the 2D package imports it from core.
+`core/src/features/stage/fit.ts` unchanged, the 2D package imports it from core, and core's own layer list in
+`packages/core/tests/architecture.test.ts` gains the `stage` folder if M0 did not add it.
 
 ## Design
 
@@ -149,7 +159,7 @@ export type GraphicsBackend3D = {
   drawSurfaces(frame: SurfaceFrame3D): void
   /** One full-screen triangle that reads the three targets and writes the canvas. */
   drawLook(program: Program3D, uniforms: LookUniforms3D): void
-  /** The three targets as numbers, top row first. For tests and tools, never per frame. */
+  /** The three targets as numbers, top row first. For tests and tools, never per frame. Depth comes packed. */
   readTargets(): Promise<Targets3D>
   /** The canvas's own pixels, RGBA, top row first. */
   readFrame(): Promise<Uint8Array>
@@ -161,7 +171,7 @@ export type Targets3D = {
   width: number
   height: number
   colour: Uint8Array // 4 a pixel
-  depth: Float32Array // 0 to 1
+  depth: Float32Array // 0 to 1, in steps of 1 / 16,777,215
   owner: Uint16Array
 }
 ```
@@ -179,6 +189,14 @@ The three targets are the same on both backends:
 - WebGL2 needs no extension: `RGBA8` with `R16UI` as two draw buffers and a sampled depth texture are core. The owner
   is cleared with `clearBufferuiv` and read through `usampler2D`. WebGPU reads it as `texture_2d<u32>` and the depth as
   `texture_depth_2d`, both with `textureLoad`.
+- **A depth target cannot be read back directly on either backend.** WebGPU refuses `depth24plus` as the source of a
+  copy to a buffer, and WebGL2 refuses `readPixels` on a depth attachment; a float target would need
+  `EXT_color_buffer_float`. So `readTargets` draws one full-screen pass, on both backends, that loads each depth
+  and writes `round(depth * 16777215)` as three bytes into a spare `RGBA8` target, red lowest, with alpha 255. That
+  is the packing Ink Studio's WebGL2 renderer uses, and it needs no extension. The colour, the packed depth and the
+  owner are then read the ordinary way: `copyTextureToBuffer` on WebGPU, and on WebGL2 `readPixels` as `RGBA` bytes
+  for the two `RGBA8` targets and as `RGBA_INTEGER` with `UNSIGNED_INT` for the owner. `Targets3D.depth` is the
+  packed number divided by 16,777,215.
 - Nothing is multisampled and nothing blends. An integer owner cannot be resolved or blended, and every surface in M1
   is solid.
 - The stored depth is the same number on both backends. WebGPU uses a 0-to-1 clip depth and WebGL2 a -1-to-1 one, so
@@ -187,7 +205,9 @@ The three targets are the same on both backends:
 - A surface writes colour, lit and owner in one pass. The alpha channel is free because nothing blends, so it carries
   the light. That is how the look, not the surface, owns the number of light steps.
 - The shell copies `stage.canvas` for saved pictures right after it calls `stage.draw`. Both backends allow that
-  copy in the same task, so neither sets `preserveDrawingBuffer`.
+  copy in the same task, so neither sets `preserveDrawingBuffer`. A look with a grid counts as pixel art for saved
+  pictures and videos under the owner's 2026-12-19 rule: they are grown by a whole number, the longer side at most
+  1,920.
 
 The owner number is the draw call's `owner` option when the game gives one, otherwise the call's place in the frame,
 starting at 1. A scene object keeps its place in the scene's resolved order plus 1. Past 65,535 it stays 65,535.
@@ -200,17 +220,17 @@ Tests need the targets as numbers, not as screenshots, and a blank WebGPU screen
    triangles and splat ellipses into the three arrays at the pixel centre, with the sums the shaders use. It runs in
    Node under `bun test`, is never shipped and is not in a line budget. It is the answer the GPU backends are
    compared with.
-2. **`readTargets3D()`** on the 3D stage returns `Targets3D` from the live backend (a framebuffer read on WebGL2, a
-   buffer copy on WebGPU). Playwright specs call it through `window.__automata3D`, which `run3D` sets.
+2. **`readTargets3D()`** on the 3D stage returns `Targets3D` from the live backend's `readTargets`, depth through
+   the packing pass above. Playwright specs call it through `window.__automata3D`, which `run3D` sets.
 3. **Each look has a reference twin** in `tests/lib/reference-looks.ts`: the same integer sums in TypeScript.
 
 What is exact and what has a tolerance is fixed here, so no test is tuned to pass:
 
 - A look given the same targets writes **exactly** the same frame on WebGPU, WebGL2 and the reference. The test fills
-  the targets with `writeTargets`, reads them back with `readTargets` (so a depth the card rounded is the depth all
-  three use) and compares `readFrame` with the look's reference twin. Light and palette are whole-number sums over
-  bytes, so nothing rounds. The outline compares distances as 32-bit floats, so these targets keep every depth step
-  at least twice as far from the outline's threshold as a float's last digit could move it.
+  the targets with `writeTargets`, reads them back with `readTargets` and compares `readFrame` with the look's
+  reference twin run on what was read. Light and palette are whole-number sums over bytes, so nothing rounds. The
+  outline compares distances as 32-bit floats, and the depth read back is packed to 24 bits while the card may keep
+  more, so these targets keep every depth step at least a hundred packed steps clear of the outline's threshold.
 - The surface pass is compared with the reference **with a tolerance on edge pixels only**. Triangle and ellipse edges
   may fall a pixel apart between rasterisers. A pixel counts as an edge when any of its eight neighbours has another
   owner in the reference. Every other pixel must have the same owner, a depth within `1 / 4096`, and a colour and
@@ -384,8 +404,12 @@ comes before the range. The graphics setting's pixel-ratio cap does not change a
 `mean = (red1 + red2) >> 1`:
 `(((512 + mean) * dRed * dRed) >> 8) + 4 * dGreen * dGreen + (((767 - mean) * dBlue * dBlue) >> 8)`.
 The lowest index wins a tie. The 56 colours are a uniform array, not a texture. `automata-56.ts` holds them as 56
-`#rrggbb` strings in the palette's own order, with a test that there are 56 and no two are the same. Their values
-come from the owner's locked board (D7); M1-4 does not start without them.
+`#rrggbb` strings in the palette's own order, with a test that there are 56 and no two are the same. The owner's
+56 values are in no file yet (D7), so M1-4 ships 56 distinct **provisional** Neo-Retro values, marked provisional in
+the file's first comment and in the look's README line. Everything else is built and proven on them: the two
+backends matching, the outline and the five steps. Swapping in the owner's values later changes that one file and
+regenerates the goldens, because nearest-colour matching changes with the values. Only the owner's approval of the
+pictures in 3D-32 waits on the final values.
 
 **The outline.** Depth is first turned into a distance: `near * far / (far - depth * (far - near))`. A pixel is ink
 when either rule holds for one of its four neighbours, taken at the border from the border pixel itself:
@@ -400,8 +424,9 @@ when either rule holds for one of its four neighbours, taken at the border from 
 The ink is one palette entry, `inkIndex`, one of the look's own numbers. Each rule marks one side of a boundary
 only, so the ink is one grid pixel wide.
 
-The five levels, the outline's two numbers and `inkIndex` are the look's tuning. M1-4 sets them against the locked
-board before its goldens are shown to the owner, and changes nothing else in this contract to do it.
+The five levels, the outline's two numbers and `inkIndex` are the look's tuning. They are set against the locked
+board, with the final palette, before the goldens are shown to the owner, and nothing else in this contract changes
+to do it.
 
 #### `plainLook3D`
 
@@ -459,11 +484,13 @@ drawn, so a marker sits on the picture the player sees. The sum is pure and live
 
 Before the first frame it returns the middle of the part always seen with `visible: false`.
 
-**Wiring.** A place is `Vector2D | Vector3D`. M0's one `toPage` is widened once: it returns
-`{ x, y, visible }` in page pixels. The 2D stage maps a `Vector2D` as today with `visible: true`. The 3D stage does
-the same for a `Vector2D` and sends a `Vector3D` through `project3D` first. In core, `Hint.at` takes a place;
-`marker`, `hitMark` and a sound's place take `position3D` where they take `position2D` today. In the shell,
-`host.hints.toPage` passes `visible` on and each reader uses it this way:
+**Wiring.** A place is `Vector2D | Vector3D`. M0's one `toPage` already returns `{ x, y, visible }` in page pixels;
+M1 widens what it takes from a `Vector2D` to a place. The 2D stage maps a `Vector2D` as today. The 3D stage does the
+same for a `Vector2D` and sends a `Vector3D` through `project3D` first. In core, `Hint.at` takes a place; `marker`
+and `hitMark` (`hints.ts`, `haptics/feedback.ts`) and a sound (`audio/audio.ts`, `audio/position.ts`) take
+`position3D` where they take `position2D` today. A sound at a `position3D` carries the place to its mark and plays
+centred at full reach: panning and fading by a 3D listener is not in M1, and core's 2D listener sums do not change.
+In the shell, the readers M0 left use `visible` this way:
 
 - **Action hints (10a):** the marker and ring are drawn only when `visible`. The buttons, Next and the hold ring are
   10a's and do not change; a thing in reach but out of sight keeps its buttons.
@@ -549,8 +576,9 @@ are refused, each with the names.
 schema handed to `sceneKind3D({ components })`, a parameter with no global state. M1 hands in none, so in M1 any
 component name is refused with "nothing in this game reads `<name>`". Step 16 hands in `body3D`, steps 17 to 19
 `camera3D` and `rail3D`, and 14-director `actions`, each with its own schema and each optional on every object. Adding
-an optional field or component keeps `format` at 1. Changing what an existing field means takes `format` to 2 with an
-upgrade through core's `addUpgrade`.
+an optional field or component keeps `format` at 1. The scene schema accepts exactly `format: 1`, so a newer file
+is refused by the schema itself. M1 writes no upgrade. What a later `format` number means, and how an older file is
+read forward, is row `9-data`'s to define, and the scene file follows it (D16).
 
 **In the game.** The file is never copied into the state. The state holds only what changed:
 
@@ -576,21 +604,36 @@ parents; unknown and looping prefabs; override paths that name nothing; a `model
 `surface` the model's file cannot draw; and a `.glb` that cannot be read. Tools read `.glb` files with the same
 Node-safe reader the stage uses.
 
+**Ahead of `9-data`** (D16). The roadmap has `15-scene` wait on `9-data`, which is still waiting. `9-data` adds three
+things: what each `format` number means, ids for records inside a file, and references checked across files by one
+content registry. M1-6 goes first so step 15 and the 3D game are not held up, and it is shaped so the move is small:
+
+- `scene-check` is the only part that walks references. It gives them as data, a list of
+  `{ from, field, to, kind }` rows for parents, prefabs, override paths and models, and turns the broken ones into
+  sentences. It uses core's existing `LinkCheck` shape, the one extensions use today.
+- When `9-data` lands, a follow-up unit (M1-6b, touching only `scene-check` and the tools' 3D check file) hands
+  those rows to its registry and deletes `scene-check`'s own walkers. Object ids take `9-data`'s rule for record
+  ids; M1's pattern is the pattern `id` has today, so no file changes. 3D-41 and 3D-46 are that unit's regression
+  tests: the same mistakes must still be caught, each with its file, line and fix.
+- Until then nothing in M1-6 defines a second `format` number or a registry of its own.
+
 ### Parts, budgets and layers
 
 `packages/3d` is parted in `scripts/check-line-budgets.ts` from its first commit. A part is one feature folder, and
 the list below is also the layer order for `packages/3d/tests/architecture.test.ts`, lowest first: a feature imports
-only features above it in this table. The last column says which entry may reach it.
+only features above it in this table. The last column says which entry may reach it. `scene-check` sits after the
+`.glb` readers because it asks them what a model's file can draw, and `assets` sits under `draw` because
+`drawModel3D` draws what `assets` prepared.
 
 | # | Part and folder | Budget | Holds | Entry |
 |---|---|---|---|---|
 | 1 | `maths` | 250 | `Matrix4`, `Quaternion3D`, compose, multiply, the lens | scene |
 | 2 | `scene-schema` | 200 | the Zod schema, `scene3D`, `sceneKind3D` | scene |
 | 3 | `scene-resolve` | 250 | prefabs, overrides, loops, `SceneState3D`, `writeScene3D` | scene |
-| 4 | `scene-check` | 150 | the cross-file checks for `automata check` | scene |
-| 5 | `glb` | 250 | the container, the document schema, the accessor reader | scene |
-| 6 | `gltf-meshes` | 250 | triangles, UVs, materials, textures as bytes | scene |
-| 7 | `gltf-splats` | 150 | `KHR_gaussian_splatting` points | scene |
+| 4 | `glb` | 250 | the container, the document schema, the accessor reader | scene |
+| 5 | `gltf-meshes` | 250 | triangles, UVs, materials, textures as bytes | scene |
+| 6 | `gltf-splats` | 150 | `KHR_gaussian_splatting` points | scene |
+| 7 | `scene-check` | 150 | the cross-file checks for `automata check`, with the `.glb` readers | scene |
 | 8 | `camera` | 200 | the shot, the two projections, `project3D`'s sum | scene |
 | 9 | `grid` | 60 | the `cell` rule | scene |
 | 10 | `backend` | 150 | `GraphicsBackend3D` and its types | main |
@@ -604,13 +647,13 @@ only features above it in this table. The last column says which entry may reach
 | 18 | `plain-look` | 60 | `plainLook3D` | main |
 | 19 | `automata-look` | 300 | `automataLook3D`, `automata-56.ts` | main |
 | 20 | `shapes` | 120 | box, plane and capsule geometry | main |
-| 21 | `draw` | 200 | the drawing calls and their pool | main |
-| 22 | `assets` | 150 | loading `model3D` assets through their surface | main |
+| 21 | `assets` | 150 | loading `model3D` assets through their surface | main |
+| 22 | `draw` | 200 | the drawing calls and their pool | main |
 | 23 | `stage` | 300 | `openStage3D`, fit, the frame, `project3D`, `readTargets3D` | main |
 | 24 | `run` | 60 | `run3D` | main |
 | 25 | `rest` | 100 | `index.ts` and `scene.ts` | |
 
-That is 4,580 lines over 25 parts, none over 300. A part that outgrows its budget is split, never raised. The entry
+That is 4,640 lines over 25 parts, none over 300. A part that outgrows its budget is split, never raised. The entry
 `scene.ts` joins the entry list in `tests/lib/layers.ts`, and the architecture test adds two rules of its own: every
 file `scene.ts` reaches is in parts 1 to 9, and no file in parts 1 to 9 names `document`, `window`, `navigator`,
 `GPU` or `WebGL`. `create-automata/template-3d` gets its own row of 700, as the 2D template has.
@@ -637,12 +680,13 @@ Each unit is one pull request that can be checked alone. A unit starts when the 
 | M1-1 | `15` | M0 | A 3D stage on both backends: built-in shapes into the three targets, shown plainly |
 | M1-2 | `15` | M1-1 | `.glb` models with textures as meshes |
 | M1-3 | `15-surf` | M1-2 | Splats and the one-word switch; the mixed scene |
-| M1-4 | `15-look` | M1-3, D5, D7 | `Look3D`, `automataLook3D`, `plainLook3D`, the manifest slot |
+| M1-4 | `15-look` | M1-3 | `Look3D`, `automataLook3D`, `plainLook3D`, the manifest slot |
 | M1-5 | `15-hint` | M1-1 | `project3D` through the one `toPage` |
-| M1-6 | `15-scene` | M1-1 (maths), M1-2 for drawing | the scene file, in code and in JSON |
+| M1-6 | `15-scene` | M1-2; ahead of `9-data` (D16) | the scene file, in code and in JSON |
 | M1-7 | `15` | M1-4, M1-5, M1-6 | the starter's 3D choice, the fixture as a preview route, the feature map |
 
-M1-5 and M1-6 can be built beside M1-2 to M1-4: they share only `maths` and `camera`.
+M1-5 starts when M1-1 is merged and M1-6 when M1-2 is merged: M1-6 needs the `model3D` asset kind and the `.glb`
+reader. Both can then run beside M1-3 and M1-4, with which they share only `maths`, `camera` and the readers.
 
 ### M1-1: the stage and the three targets
 
@@ -655,7 +699,9 @@ a pass-through present inside `stage` (the same sum as `plainLook3D`, replaced i
 
 Changes: `core/src/index.ts` (exports), `core/src/features/stage/fit.ts` and `2d/src/features/renderer/fit.ts` (the
 move, only if M0 did not make it), `scripts/check-line-budgets.ts` (the `3d` parts), `tests/lib/layers.ts` (the
-`scene.ts` entry), `tsconfig.json` (the `@automataframework/3d/scene` path), `knip.json` and `playwright.config.ts`
+`scene.ts` entry), `tests/dimension-names.test.ts` (`Matrix4` joins `dimensionFree`, and the test reads `scene.ts`
+as well as `index.ts`), `packages/core/tests/architecture.test.ts` (the `stage` folder, only with the fit move),
+`tsconfig.json` (the `@automataframework/3d/scene` path), `knip.json` and `playwright.config.ts`
 (the new package's entries and specs), `scripts/select-browser-tests.ts` (3d's tests follow core and 3d),
 `pnpm-lock.yaml` (workspace links only).
 
@@ -692,15 +738,16 @@ Adds: `src/features/{look,plain-look,automata-look}/**`; `tests/lib/reference-lo
 Changes: `core/src/features/manifest/manifest.ts` (`look3D`), `stage` (the grid, the look pass in place of the
 pass-through), the tools check file from M1-2 (`look3D`).
 
-Verify: 3D-27 to 3D-32, and the owner's approval of the golden pictures shown in the pull request.
+Verify: 3D-27 to 3D-32. The unit merges on the provisional palette; the owner's approval of the pictures beside the
+locked board follows once D5 and D7 are answered, with the goldens made again from the final values.
 
 ### M1-5: the hint
 
 Adds: `tests/features/camera/project.test.ts`, `tests/journeys/hint.spec.ts`.
 
-Changes: `camera` (the sum), `stage` (`project3D`, `toPage`); `core/src/features/hints/hints.ts` and
-`core/src/features/haptics/feedback.ts` (a place may be 3D); the shell's one `toPage` reader from M0 (`visible`); the
-2D stage's `toPage` (returns `visible: true`).
+Changes: `camera` (the sum), `stage` (`project3D`, `toPage`); `core/src/features/hints/hints.ts`,
+`core/src/features/haptics/feedback.ts` and `core/src/features/audio/{audio,position}.ts` (a place may be 3D);
+`core/src/index.ts` (the place type); the `.ts` file of the shell's one `toPage` reader from M0 (its place type).
 
 Verify: 3D-33 to 3D-37.
 
@@ -740,7 +787,7 @@ specs marked both, software WebGPU with `--enable-unsafe-webgpu`.
 - **3D-3.** Node: every name `packages/3d/src/index.ts` and `src/scene.ts` export ends in `3D` or is in the
   dimension-free list (`tests/dimension-names.test.ts`, extended to read `scene.ts`); the full-words lint passes.
 - **3D-4.** Node: no file under `packages/3d` imports `@automataframework/2d` or `pixi.js`, and `package.json` lists
-  only `@automataframework/core` and `zod`.
+  only `@automataframework/core` and `zod` under `dependencies`. Dev dependencies are not counted (D15).
 - **3D-5.** Node: no file under `packages/{core,2d,shell,extensions,rooms,art}/src` imports `@automataframework/3d`.
 - **3D-6.** Node: every file reachable from `src/scene.ts` is in parts 1 to 9, and none names a DOM or GPU global.
   Importing `@automataframework/3d/scene` in plain Node succeeds.
@@ -750,6 +797,7 @@ specs marked both, software WebGPU with `--enable-unsafe-webgpu`.
   owner where they overlap, in either draw order.
 - **3D-9.** Browser, both backends: `readTargets3D()` on the blockout fixture matches the reference within the
   tolerance of [The headless seam](#the-headless-seam), and `rendererName3D()` names the backend the spec asked for.
+  Depth is read through the packing pass on both; the WebGL2 run turns on no extension.
 - **3D-10.** Browser: with WebGPU switched off, the game starts on WebGL2 and draws the same owners. With neither, it
   shows the plain-words error.
 - **3D-11.** Node: the stored depth for one point is the same number from the WebGPU and the WebGL2 projection.
@@ -765,7 +813,8 @@ specs marked both, software WebGPU with `--enable-unsafe-webgpu`.
 - **3D-15.** Node: each broken fixture (cut short, not a model, no mesh, an old version, a required extension, an
   outside file) gives one sentence naming the file and the fix.
 - **3D-16.** Node: a file with a skin and a clip reads, keeps both in its document, and draws in its bind pose.
-- **3D-17.** Browser, both backends: a textured crate's colour target matches the reference within the tolerance.
+- **3D-17.** Browser, both backends: a textured crate's colour, packed depth and owner, read with `readTargets3D()`,
+  match the reference within the tolerance.
 - **3D-18.** Node: `automata check` on a game whose `model3D` asset is missing or broken prints that sentence with
   `automata.json`'s line.
 - **3D-19.** Node: a 2D game's `automata check` output is unchanged.
@@ -783,7 +832,7 @@ specs marked both, software WebGPU with `--enable-unsafe-webgpu`.
   changes nothing.
 - **3D-24.** Browser, both backends: the mixed scene's depth order and owner target are the same on WebGPU and on
   WebGL2: each matches the reference within the tolerance, and the two agree with each other on every pixel that is
-  not an edge.
+  not an edge, in owner exactly and in packed depth within `1 / 4096`.
 - **3D-25.** Browser: changing only `"surface"` for one asset from `mesh` to `splat` changes which surface owns its
   pixels and no line of the game's code. Leaving it out gives `splat` for a `figure` and `mesh` for a `piece`.
 - **3D-26.** Node: a `splat` surface on a file with no splats, and a `mesh` surface on a file with no triangles,
@@ -791,8 +840,9 @@ specs marked both, software WebGPU with `--enable-unsafe-webgpu`.
 
 **M1-4, the look**
 
-- **3D-27.** Browser, both backends, and Node: given the same uploaded target bytes, `automataLook3D` writes exactly
-  the frame its reference twin writes, pixel for pixel. The same for `plainLook3D`.
+- **3D-27.** Browser, both backends, and Node: with targets filled by `writeTargets` and read back by `readTargets`
+  (depth packed), `automataLook3D` writes exactly the frame its reference twin writes from what was read, pixel for
+  pixel, and the two backends' frames are equal. The same for `plainLook3D`.
 - **3D-28.** Node: on hand-made targets, light steps fall at the five byte ranges; every output pixel is one of the
   56 colours or the ink; ink is on the farther side of a depth step, one pixel wide, between two owners and inside
   one; a flat wall has none.
@@ -802,13 +852,15 @@ specs marked both, software WebGPU with `--enable-unsafe-webgpu`.
   value and neighbours come out the same colour, and the outline runs unbroken round a mesh and round a splat.
 - **3D-31.** Node: the `cell` rule gives rows inside 240 to 288 at the listed sizes, the stated value in each gap,
   and a whole `cell` always. Browser, three profiles: the canvas's pixels are grown by that whole number.
-- **3D-32.** Browser: the fixture's frames equal the committed goldens exactly on both backends. The pull request
-  shows the same frames as pictures at phone, tablet and computer sizes beside the locked board.
+- **3D-32.** Browser: the fixture's frames equal the committed goldens exactly on both backends, on the provisional
+  palette. The pull request shows the same frames as pictures at phone, tablet and computer sizes. The owner's
+  approval beside the locked board is the one thing that waits on D5 and D7: with the final values the goldens are
+  made again and shown again.
 
 **M1-5, the hint**
 
-- **3D-33.** Node: no `.svelte` file changes in M1-5, and the action hint journeys of the 2D test game pass
-  untouched.
+- **3D-33.** Node: no `.svelte` file changes in M1-5 (M0 left the sums in `.ts` files and `ActionHints.svelte`
+  already handles `visible: false`), and the action hint journeys of the 2D test game pass untouched.
 - **3D-34.** Node: `project3D` for a point in view, off each edge, past the far plane, behind the camera to the left
   and to the right, exactly on the camera, and before the first frame, gives the stated `x`, `y` and `visible`.
 - **3D-35.** Browser, three profiles: a hint on a box sits within 1 px of the box's projected centre while the camera
@@ -835,7 +887,7 @@ specs marked both, software WebGPU with `--enable-unsafe-webgpu`.
 - **3D-44.** Node: `sceneKind3D({ components: { body3D: schema } })` accepts that component and checks its data; with
   none handed in the same file is refused. A format 1 file with no components reads the same under both.
 - **3D-45.** Browser, both backends: the same `.glb` drawn from the code scene and from the JSON scene gives the same
-  three targets.
+  colour, packed depth and owner from `readTargets3D()`, value for value.
 - **3D-46.** Node: `automata check` on a game with a broken scene prints each sentence of 3D-41 with `public/` paths,
   and tells a game that lists a `scene3D` file without the 3D package to add it.
 
@@ -859,11 +911,11 @@ For the owner to keep or overrule on waking. Each is reversible before its unit 
 |---|---|---|---|
 | D1 | M1 owns a small WebGPU and WebGL2 renderer. PixiJS is not used in `@automataframework/3d` | Three shared targets with an integer owner, a sampled depth and a look pass are outside what #72's PixiJS meshes gave, and the 3D package must not pull the 2D one in | Say PixiJS stays: the targets then need its render-target internals on both backends, to be proven first |
 | D2 | The splat file is a `.glb` with `KHR_gaussian_splatting`, laid out as Ink Studio's reader at the pinned commit accepts it, four joints a point. No format named "Splat interchange 1.0" exists in the public repository | It is a public layout the framework and Ink Studio both read, it carries skins for `15a`, and one `.glb` reader serves meshes and splats | **Owner:** if Splat interchange 1.0 is a different layout, share its schema. Its reader is one more part beside `gltf-splats`; nothing else moves |
-| D3 | M1 draws splats solid and unsorted with the framework's own shader pair. Ink Studio is pinned (`508850a8…`) as the format's reference and takes no code into the shipped package | Neither Ink Studio renderer writes depth and owner into targets shared with meshes, and the outline needs both. A private, untyped, 44 MB git package cannot be a dependency of a published one | Say Ink Studio's renderers must draw: splats then blend over meshes with no splat outline and no splat owner, on WebGPU only until its WebGL2 renderer can take a shared context. Its soft splats can still join later through `opaqueDepth` |
+| D3 | M1 draws splats solid and unsorted with the framework's own shader pair. Ink Studio is pinned (`508850a8…`) as the format's reference and takes no code into the shipped package | Neither Ink Studio renderer writes depth and owner into targets shared with meshes, and the outline needs both. A private, untyped, 44 MB git package cannot be a dependency of a published one | **Owner, before M1-3:** this departs from the rule that names Ink Studio's WebGPU and WebGL2 renderers as the two backends of `splatSurface3D`. Say they must draw: splats then blend over meshes with no splat outline and no splat owner, on WebGPU only until its WebGL2 renderer can take a shared context. Its soft splats can still join later through `opaqueDepth` |
 | D4 | The colour target's alpha is the light; the look turns it into steps | One contract makes mesh and splat pixels alike and lets a look choose its own steps | Add a fourth target for light |
 | D5 | "80–96 px grid" is read as a figure's height. The part always seen is 240 to 288 rows, a figure framed at a third of it | The 2026-12-16 draft's "64 px grid" was written as "a figure about 64 pixels tall". The other reading, 80 to 96 rows for the whole screen, makes a figure about 30 rows tall | **Owner:** if the whole screen is 80 to 96 rows, change `rowsLeast` and `rowsMost` to 80 and 96 and the target to 88. One line; the rule is the same |
 | D6 | A whole `cell` comes before the row range | A crisp grid is the look. Rows leave the range by a few only in the gaps listed | Allow a fractional cell |
-| D7 | The Automata 56 values, the five light levels and the outline's numbers are taken from the locked board in M1-4 | The 56 colours are in no file in this repository | **Owner:** hand over the 56 values. M1-4 waits on them |
+| D7 | `automata-56.ts` ships 56 distinct provisional Neo-Retro values, marked provisional, behind the same uniform array. The owner's values, the five light levels and the outline's numbers are set from the locked board afterwards | The 56 colours are in no file in this repository, and the look, both backends and M1-7 should not wait on a list of colours | **Owner:** hand over the 56 values. Swapping them in changes one file and regenerates the goldens. Only 3D-32's approval waits |
 | D8 | A content kind's name may end in `2D` or `3D` (`scene3D`) | The naming rule; today's pattern refuses a capital | Name the kind `scene-3d` |
 | D9 | The code-first API is the same typed data through `scene3D(data)`, not a fluent builder | Two builders drift; one shape cannot | Add a builder that only produces this data |
 | D10 | The state keeps a scene's changes, never a copy of the scene | It is what makes "change the original and reload" keep world positions and the one overridden value | Copy the scene into the state |
@@ -872,6 +924,7 @@ For the owner to keep or overrule on waking. Each is reversible before its unit 
 | D13 | No smoothing of edges in `plainLook3D`, no frame cap in the stage, spherical harmonics above degree 0 unused | Each is outside the five rows. Beautify, the graphics setting and a later look own them | Name the one to bring in |
 | D14 | Goldens are text grids of palette indexes; pictures are shown in the pull request, not committed | `tests/no-content.test.ts` refuses pictures under `packages/` | Allow a goldens folder in that test |
 | D15 | If the pinned TypeScript's DOM types lack WebGPU, `@webgpu/types` joins as a dev dependency at an exact version | Types only, nothing shipped | Hand-write the few types |
+| D16 | M1-6 is built ahead of `9-data`, which the roadmap has `15-scene` wait on. It accepts exactly `format: 1`, writes no upgrade, and keeps every reference walk in `scene-check` as data in core's `LinkCheck` shape | `9-data` is still waiting; step 15 and the 3D game should not stall on it. The move to its registry is one small unit (M1-6b) with 3D-41 and 3D-46 as its regression tests | **Owner:** hold M1-6 until `9-data` lands. M1-1 to M1-5 are not affected; M1-7's fixture then draws from code only |
 
 ## Boundaries
 
@@ -881,6 +934,7 @@ For the owner to keep or overrule on waking. Each is reversible before its unit 
 - Only the files each unit lists. `docs/queue.md`, the roadmap and the owner rules are updated outside feature
   branches, as the 2026-12-19 rule says.
 - No `.svelte` file, mockup-approved screen or 10a chrome changes.
+- The roadmap row for `15-scene` still says it waits on `9-data`. That line is the owner's to change with D16.
 
 ## Risks
 

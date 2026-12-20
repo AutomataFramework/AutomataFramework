@@ -1,0 +1,109 @@
+{
+  "format": 1,
+  "id": "lantern-yard",
+  "name": "Lantern Yard",
+  "size": [640, 360],
+  "languages": ["en", "es", "pt", "ja", "zh", "ko"],
+  "start": "menu",
+  "content": [
+    {
+      "id": "controls",
+      "kind": "controls",
+      "path": "config/controls.json"
+    },
+    {
+      "id": "flow",
+      "kind": "flow",
+      "path": "screens/flow.json"
+    },
+    {
+      "id": "hud",
+      "kind": "hud",
+      "path": "screens/hud.json"
+    },
+    {
+      "id": "menu",
+      "kind": "screen",
+      "path": "screens/menu.json"
+    },
+    {
+      "id": "pause",
+      "kind": "screen",
+      "path": "screens/pause.json"
+    },
+    {
+      "id": "save",
+      "kind": "screen",
+      "path": "screens/save.json"
+    },
+    {
+      "id": "saves",
+      "kind": "screen",
+      "path": "screens/saves.json"
+    },
+    {
+      "id": "win",
+      "kind": "screen",
+      "path": "screens/win.json"
+    },
+    {
+      "id": "physics",
+      "kind": "physics3D",
+      "path": "config/physics.json"
+    },
+    {
+      "id": "movement",
+      "kind": "movement3D",
+      "path": "config/movement.json"
+    },
+    {
+      "id": "cameras",
+      "kind": "cameras3D",
+      "path": "config/cameras.json"
+    },
+    {
+      "id": "harbour",
+      "kind": "environment3D",
+      "path": "content/harbour.json"
+    },
+    {
+      "id": "harbour-set",
+      "kind": "scene3D",
+      "path": "content/harbour-set.json"
+    },
+    {
+      "id": "levels",
+      "kind": "places",
+      "path": "content/levels.json"
+    }
+  ],
+  "assets": [
+    {
+      "kind": "model3D",
+      "id": "oak",
+      "path": "models/oak.glb",
+      "role": "piece",
+      "surface": "splat"
+    },
+    {
+      "kind": "model3D",
+      "id": "pine",
+      "path": "models/pine.glb",
+      "role": "piece",
+      "surface": "splat"
+    },
+    {
+      "kind": "model3D",
+      "id": "sky",
+      "path": "models/sky.glb",
+      "role": "piece",
+      "surface": "splat"
+    },
+    {
+      "id": "checkpoint",
+      "kind": "sound",
+      "path": "sounds/checkpoint.wav"
+    }
+  ],
+  "extensions": ["life", "levels", "goals", "paths", "brains", "maps"]
+}

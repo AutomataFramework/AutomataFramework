@@ -23,6 +23,7 @@ test('a package at its budget passes and one line more fails', () => {
 })
 
 test("core's content part has its own budget apart from the rest of core", () => {
+  expect(over(plant(251, 'sample-3d/src/features/view'))).toEqual(['sample-3d/view'])
   expect(over(plant(221, 'core/src/features/stage'))).toEqual(['core/stage'])
   expect(over(plant(61, 'shell/src/features/stage-open'))).toEqual(['shell/stage-open'])
   expect(over(plant(801, 'core/src/features/content'))).toEqual(['core/content'])

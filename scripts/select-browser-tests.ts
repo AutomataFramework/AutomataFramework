@@ -65,6 +65,7 @@ const scope = '@automataframework/'
  * `tests/sized-runs.test.ts` fails when a package names one it does not reach by this table and its `package.json`.
  */
 export const writtenReach: Record<string, string[]> = {
+  'sample-3d': ['shell'], // The journey imports the shell's build and serve helpers.
   '3d': ['core', 'shell', 'physics'],
   physics: ['core', '3d'],
   tools: ['2d', '3d', 'shell', 'create-automata', 'extensions', 'physics', 'worlds'],

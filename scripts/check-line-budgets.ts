@@ -9,6 +9,7 @@ import { type Part, parts } from '../packages/shell/tests/parts.ts'
 /** Folder (under `packages/`) to its line budget, for a package counted whole. The shell is not here. */
 export const budgets: Record<string, number> = {
   '2d': 1200,
+  'base-3d': 60,
   rooms: 800,
   art: 700,
   'create-automata/src': 300,

@@ -57,6 +57,8 @@ importers:
         specifier: 1.65.1
         version: 1.65.1
 
+  packages/base-3d: {}
+
   packages/build-3d:
     dependencies:
       '@automataframework/3d':

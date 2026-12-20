@@ -19,7 +19,7 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(34)
+  expect(parted['3d']).toHaveLength(37)
   expect(layerProblems(source, layers)).toEqual([])
 })
 test('3D-4 no dependency on the 2D renderer', () => {
@@ -45,9 +45,18 @@ test('3D-5 no cost to games using other packages', () => {
 })
 const feature = (file: string) => relative(source, file).split(sep)[1] ?? ''
 
-test('3D-6 the scene entry and every pure feature stay within the pure layers through effect-settings', () => {
-  const pure = layers.slice(0, 18)
-  expect(pure.slice(-5)).toEqual(['look-input', 'camera-collision', 'spring-arm', 'effect-schema', 'effect-settings'])
+test('3D-6 the scene entry and every pure feature stay within the pure layers through light-areas', () => {
+  const pure = layers.slice(0, 21)
+  expect(pure.slice(-8)).toEqual([
+    'look-input',
+    'camera-collision',
+    'spring-arm',
+    'effect-schema',
+    'effect-settings',
+    'effect-scene',
+    'effect-check',
+    'light-areas',
+  ])
   for (const file of files(source)) {
     if (file !== join(source, 'scene.ts') && !pure.includes(feature(file))) continue
     expect(read(file)).not.toMatch(/\b(?:document|window|navigator)\b|GPU|WebGL/)
@@ -99,9 +108,11 @@ const cameraParts = new Set([
   'photo-filters',
   'photo-camera',
 ])
-test('CAM-3 camera calculations have no platform trig or shared mutable state', () => {
+test('CAM-3 and BFY-16 light areas and camera calculations have no platform trig or shared mutable state', () => {
   const problems: string[] = []
-  for (const file of files(source).filter((path) => cameraParts.has(feature(path)))) {
+  for (const file of files(source).filter(
+    (path) => cameraParts.has(feature(path)) || feature(path) === 'light-areas',
+  )) {
     const code = read(file)
     if (feature(file) !== 'camera-angles')
       expect(
@@ -117,7 +128,11 @@ test('CAM-3 camera calculations have no platform trig or shared mutable state', 
           `\\b${name}(?:\\.(?:set|add|delete|clear|push|pop|shift|unshift|splice|sort|reverse|fill)\\(|(?:\\[.+?\\]|\\.\\w+)\\s*=(?!=))`,
         ).test(line),
       )
-      if (writes || /^(?:export )?(?:let|var)\b|\bMath\.(?:sin|cos|tan|atan2|acos|asin|exp|pow|hypot)\s*\(/.test(line))
+      if (
+        writes ||
+        (feature(file) === 'light-areas' && /\b(?:Date|performance|Math\.random)\b/.test(line)) ||
+        /^(?:export )?(?:let|var)\b|\bMath\.(?:sin|cos|tan|atan2|acos|asin|exp|pow|hypot)\s*\(/.test(line)
+      )
         problems.push(`${relative(source, file)}:${index + 1} ${line}`)
     }
   }

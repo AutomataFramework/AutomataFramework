@@ -21,6 +21,8 @@ type SceneModule = {
   readModel3D: Reader
   sceneKinds3D: Record<string, ZodType>
   effectKinds3D?: Record<string, ZodType>
+  effectComponents3D?: Record<string, ZodType>
+  effectCheck3D?: LinkCheck
   camerasKind3D?: ZodType
   sceneCheck3D: LinkCheck
 }
@@ -100,7 +102,10 @@ export async function scenesFor(cwd: string) {
   const reader = await readerFor(cwd)
   const physics = await physicsFor(cwd)
   const kinds = { ...reader?.sceneKinds3D, ...reader?.effectKinds3D, ...physics?.physicsKinds3D }
-  if (reader && physics) kinds.scene3D = reader.sceneKind3D({ components: physics.physicsComponents3D })
+  if (reader && (physics || reader.effectComponents3D))
+    kinds.scene3D = reader.sceneKind3D({
+      components: { ...physics?.physicsComponents3D, ...reader.effectComponents3D },
+    })
   const texts = new Map<string, string>()
   return {
     kinds,
@@ -114,10 +119,12 @@ export async function scenesFor(cwd: string) {
       const layers = settings ? (content.files[settings.id] as { layers: string[] }).layers : ['world']
       const problems: Problem[] = []
       for (const entry of content.manifest.content) {
-        if (entry.kind !== check.kind) continue
+        if (entry.kind !== check.kind && entry.kind !== reader.effectCheck3D?.kind) continue
         const parsed = parseJson(texts.get(entry.path) ?? '')
         if (!parsed.ok) continue
         const scene = content.files[entry.id] as object
+        reader.effectCheck3D?.locate(scene, parsed.lineOf)
+        if (entry.kind !== check.kind) continue
         check.locate(scene, parsed.lineOf)
         if (physics) {
           let resolved: unknown
@@ -130,7 +137,7 @@ export async function scenesFor(cwd: string) {
         }
       }
       const input = { ...content, readModelBytes: (path: string) => readFileSync(join(cwd, 'public', path)) }
-      return [...check.problems(input), ...problems]
+      return [...check.problems(input), ...(reader.effectCheck3D?.problems(input) ?? []), ...problems]
     },
   }
 }

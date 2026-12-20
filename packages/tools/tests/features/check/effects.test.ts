@@ -98,3 +98,128 @@ for (const [block, field, value, mode] of [
     }
   })
 }
+
+const region = { shape: 'sphere', radius: 3 }
+const hall = { id: 'hall', region, components: { lightArea3D: { lighting: 'hall-lamps' } } }
+const lantern = { id: 'lantern-1', components: { lamp3D: { lamp: 'lantern' } } }
+const mistakes: [string, object[], object, string, string, string][] = [
+  [
+    'missing lighting',
+    [{ ...hall, components: { lightArea3D: { lighting: 'hall-lamp' } } }],
+    {},
+    '"hall-lamp"',
+    'lighting',
+    'Did you mean "hall-lamps"?',
+  ],
+  [
+    'missing region',
+    [{ id: 'hall', components: hall.components }],
+    {},
+    '"hall-lamps"',
+    'no region',
+    'Give it a region',
+  ],
+  [
+    'missing lamp',
+    [hall, { ...lantern, components: { lamp3D: { lamp: 'lantrn' } } }],
+    {},
+    '"lantrn"',
+    'lamp "lantrn"',
+    'Did you mean "lantern"?',
+  ],
+  [
+    'retro lamp',
+    [{ ...hall, components: { lightArea3D: { lighting: 'quay-dusk' } } }, lantern],
+    {},
+    '"lantern"',
+    'retro way',
+    '"modern" on quay-dusk',
+  ],
+  ['outside lamp', [lantern], {}, '"lantern"', 'outside every light area', 'Move it'],
+  [
+    'model material',
+    [{ id: 'coin', model: 'coin', components: { material3D: { material: 'bras' } } }],
+    {},
+    '"bras"',
+    'material "bras"',
+    'Did you mean "brass"?',
+  ],
+  [
+    'particle material',
+    [],
+    { particles: { sparks: { material: 'embers' } } },
+    '"embers"',
+    'material "embers"',
+    'Did you mean "ember"?',
+  ],
+  ['grade', [], { levels: { roof: { grade: 'dus' } } }, '"dus"', 'grade "dus"', 'Did you mean "dusk"?'],
+  ['screen', [], { levels: { roof: { screen: 'crts' } } }, '"crts"', 'screen "crts"', 'Did you mean "crt"?'],
+  ['level', [], { levels: { roofs: { grade: 'dusk' } } }, '"roofs"', 'no such level', 'Did you mean "roof"?'],
+  [
+    'duplicate',
+    [],
+    {},
+    '"sparks"',
+    'particle effect "sparks": config/effects.json and config/extra.json',
+    'Rename one.',
+  ],
+]
+for (const [name, objects, changes, needle, message, fix] of mistakes) {
+  test('BFY-11 and BFY-12 check locates ' + name, async () => {
+    const { root, file, path: effectsPath } = game()
+    try {
+      const manifestPath = join(root, 'public/automata.json')
+      const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+      const data = { ...effects, ...changes }
+      writeFileSync(file, JSON.stringify(data, null, 2))
+      let target = effectsPath
+      function add(id: string, kind: string, path: string, fields: object) {
+        manifest.content.push({ id, kind, path })
+        writeFileSync(join(root, 'public', path), JSON.stringify({ format: 1, id, kind, ...fields }, null, 2))
+      }
+      if (objects.length) {
+        target = 'content/room.json'
+        add('room', 'scene3D', target, { objects })
+      }
+      if (name === 'duplicate') {
+        target = 'config/extra.json'
+        add('extra', 'effects3D', target, { particles: { sparks: {} } })
+      }
+      if (name === 'level') {
+        manifest.extensions = ['life', 'levels']
+        add('roof', 'places', 'content/roof.json', { doors: [], checkpoints: [], signs: [] })
+      }
+      writeFileSync(manifestPath, JSON.stringify(manifest))
+      const line =
+        readFileSync(join(root, 'public', target), 'utf8')
+          .split('\n')
+          .findIndex((row) => row.includes(needle)) + 1
+      const result = await cli(root, ['check'])
+      expect(result.code).toBe(1)
+      const found = result.said.split('\n').find((row) => row.includes(message))
+      expect(found, result.said).toContain('public/' + target + ', line ' + line + ':')
+      expect(found).toContain(fix)
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+}
+test('BFY-12 the same lamp passes in a modern room', async () => {
+  const { root, file } = game()
+  try {
+    writeFileSync(file, JSON.stringify(effects))
+    const path = join(root, 'public/automata.json')
+    const manifest = JSON.parse(readFileSync(path, 'utf8'))
+    const entry = { id: 'room', kind: 'scene3D', path: 'content/room.json' }
+    manifest.content.push(entry)
+    writeFileSync(path, JSON.stringify(manifest))
+    writeFileSync(
+      join(root, 'public', entry.path),
+      JSON.stringify({ format: 1, id: entry.id, kind: entry.kind, objects: [hall, lantern] }),
+    )
+    const result = await cli(root, ['check'])
+    expect(result.code, result.said).toBe(0)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})

@@ -337,3 +337,8 @@ HUD mode choice, add this row to a Settings screen.
 ```json
 { "type": "steps", "id": "hud-mode", "label": "hudMode", "setting": "hudMode", "levels": ["hudModeDynamic", "hudModeAlways"] }
 ```
+
+A replay picture captures the HUD as it appears. A video starts with timed items hidden
+until their next event. Conditions already held, such as combat, show from the first frame.
+Saving a video preserves the replay’s HUD timers. Always on keeps standing items visible
+in saved files. Game only leaves the HUD out.

@@ -1,4 +1,4 @@
-import { death, shake, cue, hitFlash, fade, signpost } from '@automataframework/core'
+import { hudEvent, hudWhile, death, shake, cue, hitFlash, fade, signpost } from '@automataframework/core'
 import '@fontsource/opendyslexic/400.css'
 import '@fontsource/opendyslexic/700.css'
 import { events, startGame, playerColours } from '@automataframework/shell'
@@ -14,6 +14,14 @@ if (task) {
   game.update = (state, inputs) => {
     const goal = task === 'changing' ? (state.tick < 30 ? '' : state.tick < 90 ? 'bread' : 'baker') : task
     Object.assign(state.game, { goal, order: 'loaves', loaves: 12500 })
+    return update(state, inputs)
+  }
+}
+if (new URLSearchParams(location.search).has('hud-film')) {
+  const update = game.update
+  game.update = (state, inputs) => {
+    if (state.tick < 5) hudWhile('combat')
+    if (state.tick === 29) hudEvent('hit')
     return update(state, inputs)
   }
 }

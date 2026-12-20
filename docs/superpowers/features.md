@@ -49,7 +49,6 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Free a full map’s pin slot | `packages/extensions/tests/features/maps/maps.test.ts` | "B22: eight rounded pins fill a map and removing one frees its slot" |
 | Reveal places from rules and edit pins with commands | `packages/extensions/tests/features/maps/maps.test.ts` | "only a rule can reveal a place while a player may add and remove pins" |
 | Refuse travel while dead, blocked or changing levels | `packages/extensions/tests/features/maps/maps.test.ts` | "B23: travel requires discovery, open conditions, life and an idle level queue" |
-| Draw an extension during play and open its tab and screen | `packages/shell/tests/journeys/extensions.spec.ts` | "E24 · an extension draws a HUD piece, overlay, Select tab and game screen" |
 | Replay a trip and correct late travel input | `packages/extensions/tests/features/maps/maps.test.ts` | "B23: a recorded trip changes levels and a late command reaches the same confirmed hash" |
 | Check graph ids and destination doors at registration | `packages/extensions/tests/features/maps/maps.test.ts` | "B24: map registration rejects missing graph places and doors" |
 | Locate bad map coordinates and doors | `packages/tools/tests/features/check/paths.test.ts` | "B24: check locates a place beyond the grid and a missing arrival door" |
@@ -113,6 +112,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Journey | Test file | Test |
 | --- | --- | --- |
 | Show a HUD item on an event without moving the play area | `packages/shell/tests/journeys/hud-show.spec.ts` | "H11 H13 H14: peek keeps the HUD box and name" |
+| Save the same HUD twice and return to the replay | `packages/shell/tests/journeys/film-layer.spec.ts` | "H18 H19 H20: two videos paint the same HUD on every tick and restore the replay" |
 | Check HUD event names and totals | `packages/tools/tests/features/check/hud-count.test.ts` | "H4: low needs a total and the closest event comes from the listed catalog" |
 | Show a HUD word in the player’s language | `packages/shell/tests/journeys/hud-words.spec.ts` | "G15 G16 G19 G21: the HUD and title change language without changing the state hash" |
 | Fill a HUD word’s gaps | `packages/shell/tests/journeys/hud-words.spec.ts` | "G15 G16 G19 G21: the HUD and title change language without changing the state hash" |

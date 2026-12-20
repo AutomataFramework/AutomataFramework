@@ -410,3 +410,87 @@ test('G37, G39: a live hit leaves no trace on the next film, and Stop restores t
     await copy.close()
   }
 })
+
+test('H18 H19 H20: two videos paint the same HUD on every tick and restore the replay', async ({ page, served }) => {
+  const copy = await ownCopy(served.built)
+  try {
+    setRoundSeconds(copy.dir, 1)
+    const bar = { type: 'bar', shows: 'game.health', of: 100, label: 'stars' }
+    changeFile(copy.dir, 'screens/hud.json', (file) => ({
+      ...file,
+      items: [
+        { ...bar, where: 'top-left', show: { on: ['hit'] } },
+        { ...bar, where: 'top', show: { when: ['combat'], for: 0.5 } },
+      ],
+    }))
+    await page.setViewportSize({ width: 640, height: 480 })
+    await open(page, copy.url, '?feedback&hud-film')
+    await page.evaluate(() => {
+      window['__automata'].send('skip')
+      window['__automata'].send('new-game')
+    })
+    await screenIs(page, 'lose')
+    await page.evaluate(() => {
+      const game = window as unknown as {
+        ownEvents: { on(name: string, fn: (items: { type: string; name?: string }[]) => void): void }
+      }
+      game.ownEvents.on('feedback', (items) => {
+        if (!document.querySelector('.filming') && items.some((item) => item.type === 'hud' && item.name === 'hit'))
+          queueMicrotask(() => document.querySelector<HTMLButtonElement>('.replay-bar .play')!.click())
+      })
+      window['__automata'].send('watch-replay')
+    })
+    const bars = page.getByRole('meter')
+    const opacity = () => bars.evaluateAll((nodes) => nodes.map((node) => Number(getComputedStyle(node).opacity)))
+    await expect.poll(async () => (await opacity())[0]).toBeGreaterThan(0)
+    const before = await opacity()
+    expect(before[1]).toBe(1)
+    const records = await page.evaluateHandle(() => {
+      const frames: { tick: number; shares: number[]; pixels: string }[] = []
+      const strip = document.createElement('canvas')
+      const crop = strip.getContext('2d')!
+      const prototype = CanvasRenderingContext2D.prototype
+      prototype.drawImage = new Proxy(prototype.drawImage, {
+        apply(target, pen, args) {
+          if (
+            args[0] === document.querySelector('canvas[style*="touch-action"]') &&
+            !pen.canvas.isConnected &&
+            pen !== crop &&
+            document.querySelector('.filming')
+          ) {
+            // The HUD is painted synchronously after the stage, before the encoder takes the frame.
+            queueMicrotask(() => {
+              strip.width = pen.canvas.width
+              strip.height = Math.ceil(pen.canvas.height / 3)
+              crop.drawImage(pen.canvas, 0, 0)
+              const shares = [...document.querySelectorAll('[role=meter]')].map((node) =>
+                Number(getComputedStyle(node).opacity),
+              )
+              frames.push({ tick: window['__automata'].state().tick, shares, pixels: strip.toDataURL() })
+            })
+          }
+          return Reflect.apply(target, pen, args)
+        },
+      })
+      return frames
+    })
+    const save = async () => {
+      const download = page.waitForEvent('download')
+      await page.locator('.film-video').click()
+      await download
+      await expect(page.locator('.film-bar')).toHaveCount(0)
+      expect(await opacity()).toEqual(before)
+    }
+    await save()
+    await save()
+    const frames = await records.jsonValue()
+    expect(frames).toHaveLength(120)
+    expect(frames.slice(0, 60).map((frame) => frame.tick)).toEqual(Array.from({ length: 60 }, (_, index) => index + 1))
+    expect(frames.slice(0, 29).every(({ shares }) => shares[0] === 0 && shares[1]! > 0)).toBe(true)
+    expect(frames[29]!.shares[0]).toBeGreaterThan(0)
+    expect(frames[59]!.shares).toEqual([1, 0])
+    for (const [index, frame] of frames.slice(60).entries()) expect(frame).toEqual(frames[index])
+  } finally {
+    await copy.close()
+  }
+})

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, test } from 'bun:test'
 import { defaults, showNext, shownShare, showClocks, type ShowNow } from '../../../src/features/hud-show/show.ts'
 
@@ -73,4 +74,26 @@ test('a custom rule inherits its extension piece duration', () => {
   expect(advance(items, ['N'], [{ type: 'hud', name: 'turn' }], 2, 0, 1)).toEqual([1])
   expect(advance(items, ['N'], [], 301, 0, 1)).toEqual([1])
   expect(advance(items, ['N'], [], 302, 0, 1)).toEqual([0])
+})
+
+test('H17: HUD clocks use only shown ticks', () => {
+  const folder = new URL('../../../src/features/hud-show/', import.meta.url)
+  for (const path of new Bun.Glob('**/*').scanSync(folder.pathname)) {
+    const source = readFileSync(new URL(path, folder), 'utf8')
+    expect(source).not.toMatch(/setTimeout|requestAnimationFrame|performance\s*\.\s*now|\btransition\b/)
+  }
+})
+
+test('H20: restore keeps the fade and drops only windows that ended during the save', () => {
+  const draw = showClocks()
+  const items = [{ type: 'bar', show: { on: ['hit'], for: 0.5 } }, { type: 'bar' }, { type: 'text' }]
+  const values = ['1', '1', '0']
+  draw(items, values, [{ type: 'hud', name: 'hit' }], 10, 0, 0)
+  const before = draw(items, values, [], 13, 0, 0)
+  const kept = draw.windows(13)
+  expect(before).toEqual([4 / 9, 4 / 9, 1])
+  expect(draw.restore(kept, 13, values, 0)).toEqual(before)
+  expect(draw.restore(kept, 40, values, 0)).toEqual([0, 1, 1])
+  expect(draw(items, values, [], 41, 0, 0)).toEqual([0, 1, 1])
+  expect(draw.restore(kept, 190, values, 0)).toEqual([0, 0, 1])
 })

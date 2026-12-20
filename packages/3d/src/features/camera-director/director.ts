@@ -63,6 +63,7 @@ export function createCameras3D(scene: Scene, settings = cameras3D()) {
     settings,
     fallback: initial.id,
     active: initial.id,
+    forced: null as string | null,
     previous: null as string | null,
     blend: 0,
     ticks: 0,
@@ -103,9 +104,10 @@ export function updateCameras3D(
   settings = cameras.settings,
 ) {
   const ids = query?.areasAt(input.target.position3D) ?? []
-  const { byId } = cameras
+  const { byId, forced } = cameras
+  if (forced !== null && !Object.hasOwn(byId, forced)) throw new Error(`Camera "${forced}" does not exist.`)
   let selected: Camera | undefined
-  for (const id of ids) {
+  for (const id of forced === null ? ids : [forced]) {
     if (!Object.hasOwn(byId, id)) continue
     const camera = byId[id]!
     if (!selected || camera.priority > selected.priority || (camera.priority === selected.priority && id < selected.id))

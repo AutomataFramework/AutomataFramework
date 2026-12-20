@@ -12,7 +12,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | --- | --- | --- |
 | Slow stick and drag turns over visible aim targets | `packages/3d/tests/features/aim-help/aim.test.ts` | "CAM-34 stronger aim help takes longer to cross a target" |
 | Follow the capsule with the shoulder camera | `packages/3d/tests/features/shoulder.spec.ts` | "CAM-26 walk the camera yard" |
-| Walk through camera areas, blends and cuts | `packages/3d/tests/features/cameras.spec.ts` | "CAM-124 walk from yard through hall to room" (/cameras/) |
+| Walk through camera areas, blends and cuts (/cameras/) | `packages/3d/tests/features/cameras.spec.ts` | "CAM-124 walk from yard through hall to room" |
 | Follow a target along a camera rail | `packages/3d/tests/features/rail-camera/camera.test.ts` | "CAM-111 and CAM-112 follow the hall" |
 | Circle the capsule with the orbit camera | `packages/3d/tests/features/orbit.spec.ts` | "CAM-72 circle the capsule" |
 | Turn with stick, drag and mouse look input | `packages/3d/tests/features/look-input/look.test.ts` | "only the stick eases and all three channels flip vertically" |

@@ -65,3 +65,4 @@ export { orbitCamera3D, createOrbitCamera3D, updateOrbitCamera3D } from './featu
 export { orbitShot3D, type OrbitCamera3D, type OrbitSettings3D } from './features/orbit-camera/orbit.ts'
 export * from './features/camera-blend/blend.ts'
 export * from './features/camera-director/director.ts'
+export * from './features/cutscene-camera/camera.ts'

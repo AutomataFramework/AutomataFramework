@@ -1,9 +1,9 @@
-import { add3D, length3D, normalize3D, subtract3D, type Vector3D } from '@automataframework/core'
+import { add3D, length3D, normalize3D, subtract3D, ticksFromSeconds, type Vector3D } from '@automataframework/core'
 import type { Shot3D } from '../camera/camera.ts'
 import type { CameraSettings3D } from '../camera-settings/settings.ts'
 
 export function blendTicks3D(from: Shot3D, to: Shot3D, { seconds, cutDistance }: CameraSettings3D['blend']) {
-  return length3D(subtract3D(from.position3D, to.position3D)) <= cutDistance ? Math.round(seconds * 60) : 0
+  return length3D(subtract3D(from.position3D, to.position3D)) <= cutDistance ? ticksFromSeconds(seconds) : 0
 }
 
 const up = { x: 0, y: 1, z: 0 }

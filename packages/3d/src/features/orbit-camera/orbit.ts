@@ -37,7 +37,7 @@ export function createOrbitCamera3D({ orbit, shoulder } = defaults) {
     compassYaw: orbit.yaw,
     speed: { x: 0, y: 0 },
     aimStrength: 0.5,
-    center: null as { start: number; yaw: number; pitch: number; end: number } | null,
+    center: null as { elapsed: number; yaw: number; pitch: number; end: number } | null,
     pivot3D: { x: 0, y: shoulder.headHeight, z: 0 },
     velocity3D: null as Vector3D | null,
     arm: { value: orbit.distance, velocity: 0 },
@@ -55,13 +55,7 @@ function position(camera: OrbitCamera3D, distance: number) {
   }
 }
 
-function turn(
-  camera: OrbitCamera3D,
-  input: Input,
-  query: WorldQuery3D | null,
-  tick: number,
-  settings: CameraSettings3D,
-) {
+function turn(camera: OrbitCamera3D, input: Input, query: WorldQuery3D | null, settings: CameraSettings3D) {
   const { orbit, look } = settings
   const { lockYaw, lockPitch, turnSpeed, pitchLow, pitchHigh } = orbit
   if (!orbit.playerTurns) {
@@ -94,11 +88,11 @@ function turn(
   if (turning || mouse.x || mouse.y) camera.center = null
   else if (input.recenter) {
     camera.speed.x = camera.speed.y = 0
-    camera.center = { start: tick, yaw: camera.yaw, pitch: camera.pitch, end: yaw3D(input.target.facing3D) }
+    camera.center = { elapsed: 0, yaw: camera.yaw, pitch: camera.pitch, end: yaw3D(input.target.facing3D) }
   }
   const center = camera.center
   if (center) {
-    const share = Math.min(1, (tick - center.start + 1) / 18)
+    const share = Math.min(1, ++center.elapsed / 18)
     const smooth = share * share * (3 - 2 * share)
     if (!lockYaw) camera.yaw = shorterTurn3D(0, center.yaw + shorterTurn3D(center.yaw, center.end) * smooth)
     if (!lockPitch) camera.pitch = center.pitch + (orbit.pitch - center.pitch) * smooth
@@ -130,12 +124,12 @@ export function updateOrbitCamera3D(
   camera: OrbitCamera3D,
   input: Input,
   query: WorldQuery3D | null,
-  tick: number,
+  _tick: number,
   settings = defaults,
 ): void {
   const { headHeight, armRadius, armMask, armLeast } = settings.shoulder
   follow(camera, input.target.position3D, headHeight)
-  turn(camera, input, query, tick, settings)
+  turn(camera, input, query, settings)
   compassTurned3D(camera, camera.yaw)
   const { arm, pivot3D } = camera
   const { fadeable = noFadeableBodies } = input

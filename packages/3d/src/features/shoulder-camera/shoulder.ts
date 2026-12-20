@@ -46,7 +46,7 @@ export function createShoulderCamera3D({ shoulder }: typeof defaults = defaults)
     pitch: shoulder.restPitch,
     compassYaw: 0,
     speed: { x: 0, y: 0 },
-    center: null as { start: number; yaw: number; pitch: number; end: number } | null,
+    center: null as { elapsed: number; yaw: number; pitch: number; end: number } | null,
     follow3D: null as Vector3D | null,
     pivot3D: { x: shoulder.shoulder, y: shoulder.headHeight, z: 0 },
     height: spring(),
@@ -66,13 +66,7 @@ export function moveDirection3D(push: Vector2D, yaw: number, into?: Vector3D): V
   return direction
 }
 
-function turn(
-  camera: ShoulderCamera3D,
-  input: Input,
-  tick: number,
-  settings: typeof defaults,
-  query: WorldQuery3D | null,
-) {
+function turn(camera: ShoulderCamera3D, input: Input, settings: typeof defaults, query: WorldQuery3D | null) {
   const { look, shoulder } = settings
   const { stick, drag, mouse } = lookTurns3D(camera.speed, input.look, look, seconds)
   const { pitchLow, pitchHigh, restPitch, recenterSeconds } = shoulder
@@ -93,7 +87,7 @@ function turn(
   if (active) camera.center = null
   else if (input.recenter) {
     camera.speed.x = camera.speed.y = 0
-    camera.center = { start: tick, yaw: camera.yaw, pitch: camera.pitch, end: yaw3D(input.target.facing3D) }
+    camera.center = { elapsed: 0, yaw: camera.yaw, pitch: camera.pitch, end: yaw3D(input.target.facing3D) }
   }
   const center = camera.center
   if (!center) {
@@ -103,7 +97,7 @@ function turn(
     }
     return
   }
-  const share = (tick - center.start + 1) / Math.max(1, ticksFromSeconds(recenterSeconds))
+  const share = ++center.elapsed / Math.max(1, ticksFromSeconds(recenterSeconds))
   const smooth = share * share * (3 - 2 * share)
   camera.yaw = share >= 1 ? center.end : shorterTurn3D(0, center.yaw + shorterTurn3D(center.yaw, center.end) * smooth)
   camera.pitch = share >= 1 ? restPitch : center.pitch + (restPitch - center.pitch) * smooth
@@ -146,10 +140,10 @@ export function updateShoulderCamera3D(
   camera: ShoulderCamera3D,
   input: Input,
   query: WorldQuery3D | null,
-  tick: number,
+  _tick: number,
   settings = defaults,
 ): void {
-  turn(camera, input, tick, settings, query)
+  turn(camera, input, settings, query)
   follow(camera, input.target, settings)
   const backward = scale3D(forward3D(camera.yaw, camera.pitch), -1)
   springArm3D(camera, camera.pivot3D, backward, input.target, query, settings.shoulder)

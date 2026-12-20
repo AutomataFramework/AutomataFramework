@@ -140,3 +140,8 @@ test('effects name their dimension', () => {
   expect(nameProblems('3d', ['lamp', 'lightArea', 'effects'])).toHaveLength(3)
   expect(nameProblems('3d', ['lamp3D', 'lightArea3D', 'effects3D'])).toEqual([])
 })
+
+test('cutscene camera functions name their dimension', () => {
+  expect(nameProblems('3d', ['cutsceneShot', 'settleCameras'])).toHaveLength(2)
+  expect(nameProblems('3d', ['cutsceneShot3D', 'settleCameras3D'])).toEqual([])
+})

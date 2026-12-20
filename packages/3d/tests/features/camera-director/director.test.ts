@@ -93,3 +93,26 @@ test('CAM-119 and CAM-121 the rail cuts immediately but held up keeps its world 
   updateCameras3D(cameras, { ...input, move: { x: 0.1, y: 0 } }, query('hall'), 11)
   expect(camerasMoveYaw3D(cameras)).toBe(hall.state.yaw)
 })
+
+test('CUT-7 forcing overrides areas until released and refuses unknown cameras', () => {
+  const cameras = createCameras3D(resolveScene3D(threeCameras))
+  expect(cameras.forced).toBeNull()
+  cameras.forced = 'room'
+  updateCameras3D(cameras, input, query('hall'), 1)
+  expect(cameras.active).toBe('room')
+  cameras.forced = null
+  updateCameras3D(cameras, input, query('hall'), 2)
+  expect(cameras.active).toBe('hall')
+  cameras.forced = 'constructor'
+  expect(() => updateCameras3D(cameras, input, null, 3)).toThrow('Camera "constructor" does not exist.')
+})
+
+test('CUT-8 shoulder and orbit recentering count updates independently of the game tick', () => {
+  const resolved = resolveScene3D(threeCameras)
+  function recenter(tick: number) {
+    const cameras = createCameras3D(resolved)
+    updateCameras3D(cameras, { ...input, recenter: true }, query('room'), tick)
+    return cameras
+  }
+  expect(recenter(100)).toEqual(recenter(9000))
+})

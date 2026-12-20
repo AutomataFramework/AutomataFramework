@@ -19,8 +19,8 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(52)
-  expect(layers.slice(layers.indexOf('spring-arm'), layers.indexOf('camera-director') + 1)).toEqual([
+  expect(parted['3d']).toHaveLength(53)
+  expect(layers.slice(layers.indexOf('spring-arm'), layers.indexOf('cutscene-camera') + 1)).toEqual([
     'spring-arm',
     'aim-help',
     'camera-feel',
@@ -32,6 +32,7 @@ test('3D-1 and 3D-2 each part uses only earlier features', () => {
     'camera-blend',
     'camera-scene',
     'camera-director',
+    'cutscene-camera',
   ])
   expect(layers.indexOf('effects')).toBe(layers.indexOf('draw') + 1)
   expect(imports(join(source, 'features/effects/landing.ts')).filter((name) => name.startsWith('.'))).toEqual([
@@ -93,6 +94,7 @@ const sceneParts = new Set([
   'camera-blend',
   'camera-scene',
   'camera-director',
+  'cutscene-camera',
   'effect-schema',
   'effect-settings',
   'effect-scene',
@@ -156,6 +158,7 @@ test('PHY-28 and PHY-83 two-bone uses only core and maths and avoids native tran
 test('CAM-3 rail calculations import only their scene layers and core', () => {
   for (const [part, allowed] of [
     ['rail', ['maths']],
+    ['cutscene-camera', ['maths', 'scene-resolve', 'camera', 'camera-settings', 'camera-blend', 'camera-director']],
     ['camera-blend', ['maths', 'camera', 'camera-settings', 'camera-angles']],
     [
       'camera-director',
@@ -205,6 +208,7 @@ const cameraParts = new Set([
   'camera-blend',
   'camera-scene',
   'camera-director',
+  'cutscene-camera',
   'photo-filters',
   'photo-camera',
 ])

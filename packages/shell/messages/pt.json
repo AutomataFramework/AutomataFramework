@@ -407,5 +407,22 @@
   "subtitleBackgroundSolid": "Sólido",
   "subtitleSample": "É assim que uma legenda aparece.",
   "subtitleSampleSpeaker": "Guia",
-  "narrateGame": "Ler o texto do jogo em voz alta"
+  "narrateGame": "Ler o texto do jogo em voz alta",
+  "journal": "Diário",
+  "journalGoals": "Metas",
+  "journalFound": "Achados",
+  "journalTalk": "Falas",
+  "journalTips": "Dicas",
+  "goalsNow": "Para fazer agora",
+  "goalsDone": "Concluído",
+  "goalOptional": "Opcional",
+  "goalClosed": "Não disponível",
+  "goalsNone": "Ainda não há metas",
+  "foundNone": "Nada encontrado ainda",
+  "foundNotice": "Encontrado: {name}",
+  "talkNone": "Ninguém falou ainda",
+  "talkEarlier": "As falas anteriores não são salvas",
+  "tipsNone": "Ainda não há dicas",
+  "tipSays": "Dica: {words}",
+  "foundProgress": "{at} de {count}"
 }

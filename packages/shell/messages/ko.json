@@ -407,5 +407,22 @@
   "subtitleBackgroundSolid": "불투명",
   "subtitleSample": "자막은 이렇게 표시됩니다.",
   "subtitleSampleSpeaker": "안내자",
-  "narrateGame": "게임 텍스트 읽어 주기"
+  "narrateGame": "게임 텍스트 읽어 주기",
+  "journal": "일지",
+  "journalGoals": "목표",
+  "journalFound": "발견",
+  "journalTalk": "대화",
+  "journalTips": "도움말",
+  "goalsNow": "지금 할 일",
+  "goalsDone": "완료",
+  "goalOptional": "선택 사항",
+  "goalClosed": "종료됨",
+  "goalsNone": "아직 목표가 없습니다",
+  "foundNone": "아직 발견한 것이 없습니다",
+  "foundNotice": "발견: {name}",
+  "talkNone": "아직 대화가 없습니다",
+  "talkEarlier": "이전 대화는 저장되지 않습니다",
+  "tipsNone": "아직 도움말이 없습니다",
+  "tipSays": "도움말: {words}",
+  "foundProgress": "{count}개 중 {at}개"
 }

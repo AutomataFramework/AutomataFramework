@@ -1,3 +1,4 @@
+import { startJournal, teachJump } from './journal.ts'
 import { clear2D, drawCircle2D, drawRect2D, drawSet2D, drawText2D, shape2D, view2D } from '@automataframework/2d'
 import {
   type Game,
@@ -290,6 +291,7 @@ export const game: Game<TestGameState> = {
     const level = content<Level>(start.episode === 'two' ? 'level-2' : 'level')
     return {
       ...('ownEvents' in globalThis ? { health: 100 } : {}),
+      ...(new URLSearchParams(globalThis.location?.search).has('journal') ? startJournal() : {}),
       ...(rules ? { memory: createRuleMemory() } : {}),
       episode: start.episode ?? 'one',
       // It starts knowing how many stars were caught in the episodes before it.
@@ -304,6 +306,8 @@ export const game: Game<TestGameState> = {
       const line = { speaker: 'stars', words: 'bridge', line: 0 }
       state.store.setKey('talks', { open: { 0: line, 1: { ...line, words: 'delivery' } } })
     }
+    if (state.tick === 5 && state.game.memory && new URLSearchParams(globalThis.location?.search).has('journal'))
+      teachJump(state.game.memory, state.tick)
     if (story) {
       if (state.tick === 5) {
         if (new URLSearchParams(globalThis.location?.search).has('quiet')) {

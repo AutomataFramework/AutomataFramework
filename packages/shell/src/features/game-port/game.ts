@@ -1,6 +1,6 @@
 import { wheelControl } from '../story-port/wheel.ts'
 import { ruleMemory } from '../story-port/memory.ts'
-import { storyPort } from '../story-port/story.ts'
+import { storyPort, storyAt } from '../story-port/story.ts'
 import { type Context, type Game, type State, content, provide, runCommandsNow } from '@automataframework/core'
 import type { Events } from '../bus/bus.ts'
 import type { PageFile } from '../formats/formats.ts'
@@ -10,7 +10,6 @@ import type { ReadableAtom } from 'nanostores'
 import type { createGameScreens } from '../select-menu/screens.ts'
 import type { commandFeed } from '../play-input/commands.ts'
 import type { Session } from '../play/session.ts'
-
 export function wireGame<GameState>(parts: {
   story?: ReturnType<typeof storyPort>
   own: Context
@@ -89,6 +88,7 @@ export function wireGame<GameState>(parts: {
   })
   return {
     ...screens,
+    talkLog: () => storyAt(session.state(), parts.page.talks)?.log ?? [],
     held: story.held,
     talk: story.talk,
     pressed: story.pressed,

@@ -11,6 +11,7 @@
 @import './base.css' layer(base);
 @import './levels.css';
 @import './hud.css';
+@import './tabs.css';
 @import '../../hud-bar/temporary.css';
 @import './multiplayer.css';
 @import '../../lobby/lobby.css';

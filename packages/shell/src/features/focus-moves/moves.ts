@@ -26,6 +26,19 @@ export function focusMoves(root: () => HTMLElement | undefined, navigated: (move
 
   /** Moves the focus one part along the screen, round from the end to the start. */
   function moveFocus(step: 1 | -1, vertical = false): void {
+    const active = document.activeElement
+    const journal = active?.closest('.journal')
+    if (vertical && journal) {
+      const lines = journal.querySelector<HTMLElement>('.lines')
+      if (lines && !lines.querySelector('button') && lines.scrollHeight > lines.clientHeight) {
+        lines.scrollBy({ top: step * Math.min(54, lines.clientHeight), behavior: 'instant' })
+        return
+      }
+      if (step === 1 && active?.closest('.inner')) {
+        const first = lines?.querySelector('button')
+        if (first) return focus(first)
+      }
+    }
     const all = focusable()
     if (all.length === 0) return
     const now = all.indexOf(document.activeElement as HTMLElement)
@@ -34,6 +47,12 @@ export function focusMoves(root: () => HTMLElement | undefined, navigated: (move
   /** In a menu of two buttons to a row, Left and Right move only to the button beside, on the same row. */
   function alongRow(step: 1 | -1): boolean {
     const now = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const strip = now?.closest('.tabs.inner')
+    if (now && strip) {
+      const tabs = [...strip.querySelectorAll<HTMLElement>('button')]
+      focus(tabs[(tabs.indexOf(now) + step + tabs.length) % tabs.length])
+      return true
+    }
     const list = now?.closest('.items.pairs')
     if (!now || !list) return false
     const top = now.getBoundingClientRect().top

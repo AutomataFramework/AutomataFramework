@@ -2,6 +2,11 @@ import type { Game, Inputs, State } from '@automataframework/core'
 import { atom } from 'nanostores'
 import type { GamePort, OpenTalk } from '../host/host.ts'
 
+export function storyAt(state: unknown, path = 'game.talks') {
+  let source: unknown = state
+  for (const key of path.split('.')) source = (source as Record<string, unknown> | undefined)?.[key]
+  return source as { open?: Record<number, OpenTalk>; log?: ReturnType<GamePort['talkLog']> } | undefined
+}
 export function storyPort() {
   const held = atom(false)
   const talk = atom<ReturnType<GamePort['talk']['get']>>(null)
@@ -27,9 +32,7 @@ export function storyPort() {
       return
     const players = local === undefined ? state.players.map(({ id }) => id) : [local]
     held.set(players.length > 0 && players.every((player) => game.holds?.(state, player)))
-    let source: unknown = state
-    for (const key of path.split('.')) source = (source as Record<string, unknown> | undefined)?.[key]
-    const open = (source as { open?: Record<number, OpenTalk> })?.open
+    const open = storyAt(state, path)?.open
     const player = players.filter((id) => open?.[id]).toSorted((a, b) => a - b)[0]
     const next = player === undefined ? null : { player, talk: open![player]! }
     if (JSON.stringify(next) !== JSON.stringify(talk.get())) talk.set(structuredClone(next))

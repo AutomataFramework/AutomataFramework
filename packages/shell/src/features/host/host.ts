@@ -66,6 +66,7 @@ export type OpenTalk = {
 }
 
 export type GamePort = {
+  talkLog(): readonly [string, string, true?][]
   held: ReadableAtom<boolean>
   talk: ReadableAtom<{ player: number; talk: OpenTalk } | null>
   pressed(action: string, player?: number): boolean

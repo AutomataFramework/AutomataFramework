@@ -407,5 +407,22 @@
   "subtitleBackgroundSolid": "不透明",
   "subtitleSample": "字幕はこのように表示されます。",
   "subtitleSampleSpeaker": "ガイド",
-  "narrateGame": "ゲームの文章を読み上げる"
+  "narrateGame": "ゲームの文章を読み上げる",
+  "journal": "日誌",
+  "journalGoals": "目標",
+  "journalFound": "発見",
+  "journalTalk": "会話",
+  "journalTips": "ヒント",
+  "goalsNow": "今やること",
+  "goalsDone": "完了",
+  "goalOptional": "任意",
+  "goalClosed": "終了しました",
+  "goalsNone": "まだ目標はありません",
+  "foundNone": "まだ何も見つかっていません",
+  "foundNotice": "発見：{name}",
+  "talkNone": "まだ会話はありません",
+  "talkEarlier": "これより前の会話は保存されません",
+  "tipsNone": "まだヒントはありません",
+  "tipSays": "ヒント：{words}",
+  "foundProgress": "{count}件中{at}件"
 }

@@ -17,6 +17,11 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Resume a choice from a save and replay the conversation | `packages/extensions/tests/features/talk/talk.test.ts` | "A choice and its closing command survive save, load and replay with raw controls" |
 | Correct a late choice online | `packages/extensions/tests/features/talk/talk.test.ts` | "Late talk commands converge to the on-time confirmed hash" |
 | Save a ferry crossing mid-step and replay it | `packages/extensions/tests/features/sequences/sequences.test.ts` | "C21 save every tick and replay the ferry to the same hash" |
+| Read goals, discoveries, dialogue and live controls | `packages/shell/tests/journeys/journal.spec.ts` | "C58–C65 C88 C92 C95 C103 Journal and live tips" |
+| Read a tip after a hold and wait for space | `packages/shell/tests/journeys/journal.spec.ts` | "C65 C93 A held tip waits for space and speaks only once" |
+| Keep a notice legible beside the current tip | `packages/shell/tests/journeys/journal.spec.ts` | "C92 C97 Notice beside the prompt at contrast" |
+| Watch a replay without tips | `packages/shell/tests/journeys/journal.spec.ts` | "C65 Replaying the same round shows no tip" |
+| Open an empty Journal without Tips | `packages/shell/tests/journeys/journal.spec.ts` | "C58 C103 Empty Journal omits Tips" |
 | Find a shell once and count discoveries | `packages/extensions/tests/features/journal/story.test.ts` | "C30 C37 code-only finds issue one notice and stay in file order" |
 | Keep tips seen after loading a save | `packages/extensions/tests/features/journal/story.test.ts` | "C31 C37 one tip per save across rules and players" |
 | Change difficulty in a recorded game | `packages/extensions/tests/features/journal/story.test.ts` | "C33 replay and mid-play load keep the difficulty change on the same tick" |

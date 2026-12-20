@@ -17,7 +17,6 @@
   const { settings, t, events, drawnTick, counting } = host
   const { open } = host.game
   const { saving, shown } = host.film
-  const filming = $derived(!!$saving)
   let fade = $state<Extract<Feedback, { type: 'fade' }>>()
   let sign = $state<Extract<Feedback, { type: 'sign' }>>()
   const visible = $derived(view.kind === 'play' || view.kind === 'replay' || (view.kind === 'screen' && view.paused))
@@ -57,7 +56,7 @@
   })
 </script>
 
-{#key filming}<Feel
+{#key !!$saving}<Feel
     {shown}
     overMenu={!!$open}
     events={host.events}
@@ -74,7 +73,8 @@
   words={visible && sign ? $t(sign.words) : ''}
 />
 {#if $settings.frameCounter}<FrameCounter {stats} />{/if}
-{#if view.kind === 'play' || view.kind === 'replay'}<ExtensionOverlays />{#if !$open && $settings.hitFlash}<HitMarks
+<ExtensionOverlays playing={view.kind === 'play' && !under} replay={view.kind === 'replay'} />
+{#if view.kind === 'play' || view.kind === 'replay'}{#if !$open && $settings.hitFlash}<HitMarks
     />{/if}{#if !$open && $settings.soundMarks}<SoundMarks />{/if}{/if}
 <StoryOverlays {view} {under} />
 <ResumeCount count={view.kind === 'play' ? $counting : null} />

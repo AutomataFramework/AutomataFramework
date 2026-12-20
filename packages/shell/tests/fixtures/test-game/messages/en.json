@@ -1,5 +1,6 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
+  "jumpTip": "Press {button} to jump",
   "goal": "Goal",
   "baker": "Help the baker",
   "loaves": "Bring {count} loaves",

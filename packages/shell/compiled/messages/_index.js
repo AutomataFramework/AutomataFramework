@@ -75,6 +75,9 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Flashingbody1Inputs */
 /** @typedef {{}} Flashingok1Inputs */
 /** @typedef {{}} Flashingtitle1Inputs */
+/** @typedef {{}} Foundnone1Inputs */
+/** @typedef {{ name: NonNullable<unknown> }} Foundnotice1Inputs */
+/** @typedef {{ at: NonNullable<unknown>, count: NonNullable<unknown> }} Foundprogress1Inputs */
 /** @typedef {{}} Framecounter1Inputs */
 /** @typedef {{ fps: NonNullable<unknown>, lowest: NonNullable<unknown> }} Framesnow1Inputs */
 /** @typedef {{}} FullscreenInputs */
@@ -87,7 +90,12 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Gamespeed1Inputs */
 /** @typedef {{}} Getnewversion2Inputs */
 /** @typedef {{}} Goon1Inputs */
+/** @typedef {{}} Goalclosed1Inputs */
 /** @typedef {{}} Goalnew1Inputs */
+/** @typedef {{}} Goaloptional1Inputs */
+/** @typedef {{}} Goalsdone1Inputs */
+/** @typedef {{}} Goalsnone1Inputs */
+/** @typedef {{}} Goalsnow1Inputs */
 /** @typedef {{}} GraphicsInputs */
 /** @typedef {{}} Graphicsauto1Inputs */
 /** @typedef {{}} Graphicshigh1Inputs */
@@ -131,6 +139,11 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} InventoryInputs */
 /** @typedef {{}} Joinotherway2Inputs */
 /** @typedef {{}} Joinroom1Inputs */
+/** @typedef {{}} JournalInputs */
+/** @typedef {{}} Journalfound1Inputs */
+/** @typedef {{}} Journalgoals1Inputs */
+/** @typedef {{}} Journaltalk1Inputs */
+/** @typedef {{}} Journaltips1Inputs */
 /** @typedef {{}} Keepit1Inputs */
 /** @typedef {{ language: NonNullable<unknown> }} Keeplanguage1Inputs */
 /** @typedef {{ before: NonNullable<unknown> }} Keeplanguageback2Inputs */
@@ -379,7 +392,9 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} TakeInputs */
 /** @typedef {{}} Takeover1Inputs */
 /** @typedef {{}} Takereadyback2Inputs */
+/** @typedef {{}} Talkearlier1Inputs */
 /** @typedef {{}} Talknext1Inputs */
+/** @typedef {{}} Talknone1Inputs */
 /** @typedef {{}} Tapanywhere1Inputs */
 /** @typedef {{}} Tapitagain2Inputs */
 /** @typedef {{}} Taptojoin2Inputs */
@@ -388,6 +403,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Textbigger1Inputs */
 /** @typedef {{}} Textnormal1Inputs */
 /** @typedef {{}} Textsize1Inputs */
+/** @typedef {{ words: NonNullable<unknown> }} Tipsays1Inputs */
+/** @typedef {{}} Tipsnone1Inputs */
 /** @typedef {{}} TodayInputs */
 /** @typedef {{}} Toofewplayers2Inputs */
 /** @typedef {{}} Touchopacity1Inputs */
@@ -1488,6 +1505,51 @@ export { flashingtitle1 as "flashingTitle" }
 /**
 * | output |
 * | --- |
+* | "Nothing found yet" |
+*
+* @param {Foundnone1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const foundnone1 = /** @type {((inputs?: Foundnone1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Foundnone1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.foundnone1(inputs)
+	return __en.foundnone1(inputs)
+});
+export { foundnone1 as "foundNone" }
+/**
+* | output |
+* | --- |
+* | "Found: {name}" |
+*
+* @param {Foundnotice1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const foundnotice1 = /** @type {((inputs: Foundnotice1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Foundnotice1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.foundnotice1(inputs)
+	return __en.foundnotice1(inputs)
+});
+export { foundnotice1 as "foundNotice" }
+/**
+* | output |
+* | --- |
+* | "{at} of {count}" |
+*
+* @param {Foundprogress1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const foundprogress1 = /** @type {((inputs: Foundprogress1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Foundprogress1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.foundprogress1(inputs)
+	return __en.foundprogress1(inputs)
+});
+export { foundprogress1 as "foundProgress" }
+/**
+* | output |
+* | --- |
 * | "Show frame count" |
 *
 * @param {Framecounter1Inputs} inputs
@@ -1667,6 +1729,21 @@ export { goon1 as "goOn" }
 /**
 * | output |
 * | --- |
+* | "No longer open" |
+*
+* @param {Goalclosed1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const goalclosed1 = /** @type {((inputs?: Goalclosed1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Goalclosed1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.goalclosed1(inputs)
+	return __en.goalclosed1(inputs)
+});
+export { goalclosed1 as "goalClosed" }
+/**
+* | output |
+* | --- |
 * | "New goal" |
 *
 * @param {Goalnew1Inputs} inputs
@@ -1679,6 +1756,66 @@ const goalnew1 = /** @type {((inputs?: Goalnew1Inputs, options?: { locale?: "en"
 	return __en.goalnew1(inputs)
 });
 export { goalnew1 as "goalNew" }
+/**
+* | output |
+* | --- |
+* | "Optional" |
+*
+* @param {Goaloptional1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const goaloptional1 = /** @type {((inputs?: Goaloptional1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Goaloptional1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.goaloptional1(inputs)
+	return __en.goaloptional1(inputs)
+});
+export { goaloptional1 as "goalOptional" }
+/**
+* | output |
+* | --- |
+* | "Done" |
+*
+* @param {Goalsdone1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const goalsdone1 = /** @type {((inputs?: Goalsdone1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Goalsdone1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.goalsdone1(inputs)
+	return __en.goalsdone1(inputs)
+});
+export { goalsdone1 as "goalsDone" }
+/**
+* | output |
+* | --- |
+* | "No goals yet" |
+*
+* @param {Goalsnone1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const goalsnone1 = /** @type {((inputs?: Goalsnone1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Goalsnone1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.goalsnone1(inputs)
+	return __en.goalsnone1(inputs)
+});
+export { goalsnone1 as "goalsNone" }
+/**
+* | output |
+* | --- |
+* | "To do now" |
+*
+* @param {Goalsnow1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const goalsnow1 = /** @type {((inputs?: Goalsnow1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Goalsnow1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.goalsnow1(inputs)
+	return __en.goalsnow1(inputs)
+});
+export { goalsnow1 as "goalsNow" }
 /**
 * | output |
 * | --- |
@@ -2322,6 +2459,80 @@ const joinroom1 = /** @type {((inputs?: Joinroom1Inputs, options?: { locale?: "e
 	return __en.joinroom1(inputs)
 });
 export { joinroom1 as "joinRoom" }
+/**
+* | output |
+* | --- |
+* | "Journal" |
+*
+* @param {JournalInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const journal = /** @type {((inputs?: JournalInputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<JournalInputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.journal(inputs)
+	return __en.journal(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Found" |
+*
+* @param {Journalfound1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const journalfound1 = /** @type {((inputs?: Journalfound1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Journalfound1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.journalfound1(inputs)
+	return __en.journalfound1(inputs)
+});
+export { journalfound1 as "journalFound" }
+/**
+* | output |
+* | --- |
+* | "Goals" |
+*
+* @param {Journalgoals1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const journalgoals1 = /** @type {((inputs?: Journalgoals1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Journalgoals1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.journalgoals1(inputs)
+	return __en.journalgoals1(inputs)
+});
+export { journalgoals1 as "journalGoals" }
+/**
+* | output |
+* | --- |
+* | "Talk" |
+*
+* @param {Journaltalk1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const journaltalk1 = /** @type {((inputs?: Journaltalk1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Journaltalk1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.journaltalk1(inputs)
+	return __en.journaltalk1(inputs)
+});
+export { journaltalk1 as "journalTalk" }
+/**
+* | output |
+* | --- |
+* | "Tips" |
+*
+* @param {Journaltips1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const journaltips1 = /** @type {((inputs?: Journaltips1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Journaltips1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.journaltips1(inputs)
+	return __en.journaltips1(inputs)
+});
+export { journaltips1 as "journalTips" }
 /**
 * | output |
 * | --- |
@@ -5999,6 +6210,21 @@ export { takereadyback2 as "takeReadyBack" }
 /**
 * | output |
 * | --- |
+* | "Earlier lines are not kept" |
+*
+* @param {Talkearlier1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const talkearlier1 = /** @type {((inputs?: Talkearlier1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Talkearlier1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.talkearlier1(inputs)
+	return __en.talkearlier1(inputs)
+});
+export { talkearlier1 as "talkEarlier" }
+/**
+* | output |
+* | --- |
 * | "Next" |
 *
 * @param {Talknext1Inputs} inputs
@@ -6011,6 +6237,21 @@ const talknext1 = /** @type {((inputs?: Talknext1Inputs, options?: { locale?: "e
 	return __en.talknext1(inputs)
 });
 export { talknext1 as "talkNext" }
+/**
+* | output |
+* | --- |
+* | "Nobody has spoken yet" |
+*
+* @param {Talknone1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const talknone1 = /** @type {((inputs?: Talknone1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Talknone1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.talknone1(inputs)
+	return __en.talknone1(inputs)
+});
+export { talknone1 as "talkNone" }
 /**
 * | output |
 * | --- |
@@ -6131,6 +6372,36 @@ const textsize1 = /** @type {((inputs?: Textsize1Inputs, options?: { locale?: "e
 	return __en.textsize1(inputs)
 });
 export { textsize1 as "textSize" }
+/**
+* | output |
+* | --- |
+* | "Tip: {words}" |
+*
+* @param {Tipsays1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const tipsays1 = /** @type {((inputs: Tipsays1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tipsays1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.tipsays1(inputs)
+	return __en.tipsays1(inputs)
+});
+export { tipsays1 as "tipSays" }
+/**
+* | output |
+* | --- |
+* | "No tips yet" |
+*
+* @param {Tipsnone1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const tipsnone1 = /** @type {((inputs?: Tipsnone1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Tipsnone1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.tipsnone1(inputs)
+	return __en.tipsnone1(inputs)
+});
+export { tipsnone1 as "tipsNone" }
 /**
 * | output |
 * | --- |

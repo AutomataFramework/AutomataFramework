@@ -128,7 +128,8 @@ export function keepRounds<GameState>(options: {
           if (!keep) return sounds
           // The music plays on untouched: only the effects are asked again, and the cues are left to be shown.
           provide(own, () => {
-            for (const item of items) if (item.type !== 'rumble' && item.type !== 'screen') feedback(item)
+            for (const item of items)
+              if (item.type !== 'rumble' && item.type !== 'screen' && item.type !== 'tip') feedback(item)
             for (const ask of sounds) if (!('track' in ask)) playSound(ask.id, ask.options)
             for (const { words, ...where } of cues) cue(words, where as Parameters<typeof cue>[1])
           })

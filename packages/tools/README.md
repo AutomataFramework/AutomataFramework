@@ -8,6 +8,9 @@ and the game's own, written as JSON Schema files in `public/content/kinds/` and 
 `public/automata.json`. A kind of file with no shape written down is named. `automata content` lists each file with
 its shape, read from those files, without running the game's code.
 
+For a flow state that shows the `new-game-plus` screen, `automata check` reports a missing
+`new-game-plus` destination. Add the event to the state's `on` map with the state that plays.
+
 For rules, `automata check` checks rumble strength (0 to 1) and duration (1 to 1000 milliseconds).
 It checks action names and parameters under the reserved prefixes `life.`, `levels.`, `goals.`,
 `signs.`, `paths.`, `brains.`, `items.`, `equipment.`, `skills.`, `shop.`, `recipes.`, `stats.` and `map.`.

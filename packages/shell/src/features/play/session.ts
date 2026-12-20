@@ -134,10 +134,11 @@ export function createSession<GameState>(
       return taken
     })
 
-  function write(slot: string): boolean {
+  function write(slot: string, finished?: true): boolean {
     const shot = picture(() => provide(own, () => stage.draw(game, current)))
     const about = {
       ...run.about(),
+      ...(finished && { finished }),
       played,
       ...(options.seats ? { seats: savedSeats(current, options.seats()) } : {}),
       ...(shot === undefined ? {} : { picture: shot }),
@@ -162,6 +163,7 @@ export function createSession<GameState>(
       takeCheckpoint(own)
       rounds.begin()
     }
+    const playing = current.outcome === null
     const inputs = feed.next(real)
     rounds.note(inputs)
     current = set(provide(own, () => step(game, current, inputs)))
@@ -169,7 +171,8 @@ export function createSession<GameState>(
     playSaved.set(false)
     const marked = takeCheckpoint(own)
     rounds.stepped(marked)
-    if (marked) save()
+    if (playing && game.plus && current.outcome === 'win' && run.last()) write('auto', true)
+    else if (marked) save()
   }
 
   /** Each drawn frame: a file changed live drops the kept round, and the next step of play runs `reload` first. */
@@ -180,6 +183,37 @@ export function createSession<GameState>(
     rounds.begin()
   }
 
+  /** Loads a slot into the game (its world, episode and carry too), its episode's files read first; else the problem. */
+  async function load(which: string): Promise<Result<true>> {
+    const about = saves.aboutOf(which)
+    const files = await run.readOf(run.episodeOf(about))
+    if (!files.ok) return files
+    const read = take(which) ? { ok: true as const, value: current } : provide(own, () => saves.read(which))
+    if (!read.ok) return read
+    retry.start(which)
+    played = about.played ?? 0
+    if (!game.plus) delete about.plus
+    run.load(about)
+    current = set(read.value as State<GameState>)
+    rounds.begin()
+    playSaved.set(true)
+    options.loaded(current)
+    return { ok: true, value: true }
+  }
+  const finishedSlot = () => {
+    const row = saves.list().toSorted((a, b) => b.savedAt - a.savedAt)[0]
+    return row?.finished ? row.slot : undefined
+  }
+  const canPlus = () => !!game.plus && finishedSlot() !== undefined
+  const episodes = run.controls(
+    () => (game.carry ? structuredClone(game.carry(current)) : undefined),
+    retry.start,
+    () => {
+      current = begin(newSeed())
+      rounds.begin()
+      save()
+    },
+  )
   return {
     reader,
     online,
@@ -221,15 +255,29 @@ export function createSession<GameState>(
       rounds.begin()
       if (restored) save()
     },
-    ...run.controls(
-      () => (game.carry ? structuredClone(game.carry(current)) : undefined),
-      retry.start,
-      () => {
-        current = begin(newSeed())
-        rounds.begin()
-        save()
-      },
-    ),
+    ...episodes,
+    canPlus,
+    canStart(event: string, screen?: string): boolean {
+      if (event === 'new-game-plus') return canPlus()
+      return event !== 'next-episode' || screen !== 'next-episode' || episodes.canPlayNext()
+    },
+    async startNext(event: string): Promise<boolean> {
+      if (event === 'next-episode') return episodes.nextEpisode()
+      const slot = finishedSlot()
+      if (event !== 'new-game-plus' || !game.plus || !slot) return false
+      if (ready || current.outcome !== 'win' || !run.last()) {
+        if (!(await load(slot)).ok) return false
+      }
+      if (!(await run.readOf(run.episodeOf())).ok) return false
+      take()
+      run.plus(game.plus(current))
+      retry.start()
+      played = 0
+      current = begin(newSeed())
+      rounds.begin()
+      write('auto')
+      return true
+    },
     /** The slot of the newest save, if there is one. */
     newestSave: newest,
     /** The menu's likely pick made ready, its files read quietly first; only before any play (9-p b, `ready`). */
@@ -258,22 +306,7 @@ export function createSession<GameState>(
     },
     /** True when the slot holds something, even a save this game cannot read. */
     holds: (which: string): boolean => saves.exportSlot(which) !== '',
-    /** Loads a slot into the game (its world, episode and carry too), its episode's files read first; else the problem. */
-    async load(which: string): Promise<Result<true>> {
-      const about = saves.aboutOf(which)
-      const files = await run.readOf(run.episodeOf(about))
-      if (!files.ok) return files
-      const read = take(which) ? { ok: true as const, value: current } : provide(own, () => saves.read(which))
-      if (!read.ok) return read
-      retry.start(which)
-      played = about.played ?? 0
-      run.load(about)
-      current = set(read.value as State<GameState>)
-      rounds.begin()
-      playSaved.set(true)
-      options.loaded(current)
-      return { ok: true, value: true }
-    },
+    load,
     /** Starts the loop: steps only while `playing()` says so; the screens above keep working when the game fails. */
     start(hooks: {
       playing(): boolean

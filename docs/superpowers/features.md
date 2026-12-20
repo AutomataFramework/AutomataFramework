@@ -172,6 +172,9 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Resume a death countdown from a save | `packages/extensions/tests/features/life/life.test.ts` | "A10: a save during death and a replay give the same respawn tick" |
 | Queue a respawn during a door fade | `packages/extensions/tests/features/levels/levels.test.ts` | "A11: swap at +21, finish at +42 and run urgent changes first in request order" |
 | Wait a second before using another door | `packages/extensions/tests/features/levels/levels.test.ts` | "A12: a door stays shut through the fade and until doneAt plus 60" |
+| New Game+ starts from a final win and keeps the cycle across reloads | `packages/shell/tests/features/play/session.test.ts` | "New Game+ saves before the first tick and advances the finished cycle after reload" |
+| A recording includes the New Game+ start | `packages/core/tests/features/plays/plays.test.ts` | "New Game+ replays from a copy of its kept items and cycle" |
+| Check a New Game+ screen for a missing destination | `packages/tools/tests/features/check/plus.test.ts` | "check names the missing New Game+ destination and its fix" |
 | Save a checkpoint and a completed level change | `packages/shell/tests/features/play/session.test.ts` | "A13: Use saves the lamp immediately, a door saves at completion and a dead player cannot autosave" |
 | Replay a death without reading a save | `packages/extensions/tests/features/levels/levels.test.ts` | "A14: a door, checkpoint, death and urgent respawn replay with empty saves" |
 | Retry twice by touch, keys and gamepad | `packages/shell/tests/journeys/saves.spec.ts` | "Try again keeps the star and saves each loss at the checkpoint" |

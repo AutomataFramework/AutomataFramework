@@ -1074,3 +1074,77 @@ test('Retry without a hook restores the checkpoint, and a returned copy retains 
     expect(JSON.parse(saves.exportSlot('auto')).state.game).toEqual(state.game)
   }
 })
+
+test('New Game+ saves before the first tick and advances the finished cycle after reload', async () => {
+  const store = memory()
+  const plusGame: Game<Plain> = {
+    ...game,
+    init: ({ plus }) => ({ score: Number(plus?.kept ?? 0) }),
+    plus: (state) => state.game.score,
+    canAutosave: () => false,
+  }
+  const { session, saves } = sessionFor(plusGame, store)
+  session.newGame()
+  expect(session.canStart('new-game-plus', 'menu')).toBe(false)
+  next = 'win'
+  session.advance()
+  expect(saves.aboutOf('auto').finished).toBe(true)
+  expect(sessionFor(game, store).session.canPlus()).toBe(false)
+  const finished = JSON.parse(saves.exportSlot('auto'))
+  saves.importInto('1', JSON.stringify({ ...finished, savedAt: finished.savedAt + 1, finished: undefined }))
+  expect(session.canPlus()).toBe(false)
+  saves.remove('1')
+  expect(session.canStart('new-game-plus', 'menu')).toBe(true)
+  expect(await session.startNext('new-game-plus')).toBe(true)
+  expect(session.state().game.score).toBe(1)
+  expect(saves.aboutOf('auto')).toEqual({ plus: { cycle: 1, kept: 1 }, played: 0 })
+  expect(session.canPlus()).toBe(false)
+  session.advance()
+  const reload = async (prepare: boolean) => {
+    const copy = memory()
+    for (const [key, value] of store.data) copy.set(key, value)
+    const page = sessionFor(plusGame, copy)
+    if (prepare) await page.session.prepare('continue')
+    expect(await page.session.startNext('new-game-plus')).toBe(true)
+    expect(page.saves.aboutOf('auto')).toEqual({ plus: { cycle: 2, kept: 2 }, played: 0 })
+    expect(page.session.state().tick).toBe(0)
+    page.session.newGame()
+    expect(page.session.state().game.score).toBe(0)
+  }
+  await reload(false)
+  await reload(true)
+})
+
+test('only the last episode finishes a run and New Game+ starts back at the first', async () => {
+  const { session, saves } = sessionFor({ ...game, plus: () => 7, carry: () => 5 }, memory(), {
+    episodes: { file: episodesFile as never, edition: episodesFile.editions[0] as never },
+  })
+  session.newGame()
+  next = 'win'
+  session.advance()
+  expect(saves.list()).toEqual([])
+  expect(await session.startNext('next-episode')).toBe(true)
+  session.advance()
+  expect(saves.aboutOf('auto')).toMatchObject({ episode: 'two', carried: 5, finished: true })
+  expect(await session.startNext('new-game-plus')).toBe(true)
+  expect(saves.aboutOf('auto')).toEqual({ episode: 'one', plus: { cycle: 1, kept: 7 }, played: 0 })
+  session.advance()
+  await session.startNext('next-episode')
+  expect(saves.aboutOf('auto')).toMatchObject({ episode: 'two', carried: 5, plus: { cycle: 1, kept: 7 } })
+})
+
+test('a locked later episode still prevents a finished Autosave', () => {
+  const file = {
+    ...episodesFile,
+    episodes: [episodesFile.episodes[0], { id: 'two', name: 'Two', status: 'coming-soon' }],
+  }
+  const { session, saves } = sessionFor({ ...game, plus: () => 1 }, memory(), {
+    episodes: { file: file as never, edition: file.editions[0] as never },
+  })
+  session.newGame()
+  next = 'win'
+  session.advance()
+  expect(session.canStart('next-episode', 'next-episode')).toBe(false)
+  expect(session.canStart('next-episode', 'menu')).toBe(true)
+  expect(saves.list()).toEqual([])
+})

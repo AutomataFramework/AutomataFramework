@@ -47,6 +47,7 @@ export const deviceWhens = ['has-pad', 'has-touch', 'has-keys'] as const
 const device = deviceWhens
 const onlyWith = z.enum(device).optional()
 
+const saveWhens = ['has-save', 'no-save', 'can-plus'] as const
 const button = z.object({
   type: z.literal('button'),
   id,
@@ -60,13 +61,7 @@ const button = z.object({
   opens: z.boolean().optional(),
   /** Shown on the right of the row: the language now, or On or Off for full screen. */
   shows: z.enum(['language', 'fullscreen']).optional(),
-  /**
-   * Only with (or only without) a save to continue from; only while a finished round is kept to watch again; only
-   * where the browser can go full screen; or a device.
-   */
-  when: z
-    .enum(['has-save', 'no-save', 'has-replay', 'can-fullscreen', 'can-multiplayer', 'has-online', ...device])
-    .optional(),
+  when: z.enum([...saveWhens, 'has-replay', 'can-fullscreen', 'can-multiplayer', 'has-online', ...device]).optional(),
 })
 const text = z.object({
   type: z.literal('text'),

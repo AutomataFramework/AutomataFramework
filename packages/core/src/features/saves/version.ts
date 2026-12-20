@@ -3,10 +3,10 @@ import { problem } from '../content/problems.ts'
 import type { Entities } from '../world/snapshot.ts'
 
 /**
- * What a step moves forward: the game's own part of a save (`state.game`), what an episode carries to the next, or the
+ * What a step moves forward: the game's own part of a save (`state.game`), episode carry, New Game+ items, or the
  * save's `world`: its game part and its entities together, so a step can move a list out of the store into the world.
  */
-export type Part = 'game' | 'carry' | 'world'
+export type Part = 'game' | 'carry' | 'plus' | 'world'
 /** A saved world as a `world` step reads and returns it: the game part, and one plain record per entity. */
 export type SavedWorld = { game: unknown; entities: Entities }
 type Step = (old: unknown) => unknown
@@ -21,7 +21,7 @@ const keyOf = (gameId: string, part: Part, from: number): string => `${gameId}\u
  * nothing a save holds, so a version with no step means "no change" here, where `upgrade` refuses a missing step.
  */
 export function addVersionStep(gameId: string, part: 'world', from: number, step: WorldStep): void
-export function addVersionStep(gameId: string, part: 'game' | 'carry', from: number, step: Step): void
+export function addVersionStep(gameId: string, part: 'game' | 'carry' | 'plus', from: number, step: Step): void
 export function addVersionStep(gameId: string, part: Part, from: number, step: Step | WorldStep): void {
   steps.set(keyOf(gameId, part, from), step as Step)
 }
@@ -37,7 +37,7 @@ export const newerVersion = (where: string): { ok: false; problems: Problem[] } 
  */
 export function moveForward(
   gameId: string,
-  part: 'carry',
+  part: 'carry' | 'plus',
   value: unknown,
   from: number,
   to: number,

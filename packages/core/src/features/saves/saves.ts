@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { type Problem, type Result, fail, ok } from '../../lib/result.ts'
 import { problem } from '../content/problems.ts'
 import type { Seat } from '../input/seats.ts'
-import type { State } from '../game/game.ts'
+import type { Start, State } from '../game/game.ts'
 import { type Serialized, restoreState, serialize } from '../game/serialize.ts'
 import { newest, upgrade } from '../upgrade/upgrade.ts'
 import { type Earlier, type SlotState, createEarlier } from './earlier.ts'
@@ -41,6 +41,8 @@ const fileSchema = z.looseObject({
   /** For a game in episodes: the episode being played, and what the one before handed on (`Game.carry`). */
   episode: z.string().optional(),
   carried: z.unknown().optional(),
+  plus: z.object({ cycle: z.number().int().positive(), kept: z.unknown() }).optional(),
+  finished: z.literal(true).optional(),
   /** Ticks played over the whole playthrough, counted by the shell; a save without it reads as its `tick`. */
   played: z.unknown().optional(),
   seats: z
@@ -60,6 +62,18 @@ const fileSchema = z.looseObject({
   picture: z.unknown().optional(),
 })
 type SaveFile = z.infer<typeof fileSchema>
+type RunAbout = {
+  episode?: string
+  carried?: unknown
+  plus?: NonNullable<Start['plus']>
+  finished?: true
+  played?: number
+}
+type Row = Earlier & { slot: string; picture?: string }
+const progress = (file: SaveFile) => ({
+  ...(file.plus && { plus: file.plus.cycle }),
+  ...(file.finished && { finished: file.finished }),
+})
 /** A parse that failed says whether the save is from a newer version (kept for an update) or damaged. */
 type Parsed = { ok: true; value: SaveFile } | { ok: false; problems: Problem[]; newer: boolean }
 
@@ -163,6 +177,12 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number, 
         ? ok(undefined)
         : moveForward(gameId, 'carry', checked.data.carried, was, version, where)
     if (!carried.ok) return { ...carried, newer: true }
+    const plus = checked.data.plus
+    if (plus) {
+      const kept = moveForward(gameId, 'plus', plus.kept, was, version, where)
+      if (!kept.ok) return { ...kept, newer: true }
+      plus.kept = kept.value
+    }
     // The file is now at the running version, so a save brought in and kept is never moved forward twice.
     const { version: _was, carried: _carried, played: rawPlayed, picture: rawPicture, ...rest } = checked.data
     // What a file holds is checked here, on the way in, so a bad play time or picture is dropped and the save reads.
@@ -212,6 +232,7 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number, 
       const file = parse(slot, text)
       if (!file.ok) return undefined
       return {
+        ...progress(file.value),
         savedAt: file.value.savedAt,
         tick: file.value.tick,
         played: keptPlayed(file.value.played) ?? file.value.tick,
@@ -233,7 +254,7 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number, 
     return put(slot, plain)
   }
 
-  function list(): { slot: string; savedAt: number; tick: number; played: number; picture?: string }[] {
+  function list(): Row[] {
     return slots.flatMap((slot) => {
       const text = stored(slot)
       const file = text === null ? undefined : parse(slot, text)
@@ -241,7 +262,14 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number, 
       const { savedAt, tick, played, picture } = file.value
       const kept = keptPicture(picture)
       return [
-        { slot, savedAt, tick, played: keptPlayed(played) ?? tick, ...(kept === undefined ? {} : { picture: kept }) },
+        {
+          ...progress(file.value),
+          slot,
+          savedAt,
+          tick,
+          played: keptPlayed(played) ?? tick,
+          ...(kept === undefined ? {} : { picture: kept }),
+        },
       ]
     })
   }
@@ -260,9 +288,9 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number, 
      * What can be played: `list()`, and for each slot whose newest is damaged with an earlier save that reads, a row
      * with that save's details and `earlier: true` (no picture), in slot order.
      */
-    playable(): { slot: string; savedAt: number; tick: number; played: number; picture?: string; earlier?: true }[] {
+    playable(): (Row & { earlier?: true })[] {
       const reading = list()
-      return slots.flatMap((slot) => {
+      return slots.flatMap<Row & { earlier?: true }>((slot) => {
         const row = reading.find((each) => each.slot === slot)
         if (row) return [row]
         const before = earlier.earlierOf(slot)
@@ -280,7 +308,7 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number, 
     write(
       slot: string,
       state: State<unknown>,
-      about: { episode?: string; carried?: unknown; played?: number; picture?: string; seats?: readonly Seat[] } = {},
+      about: RunAbout & { picture?: string; seats?: readonly Seat[] } = {},
     ): Result<true> {
       const { episode, carried } = about
       if (!known(slot)) return noSlot(slot)
@@ -293,6 +321,8 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number, 
         savedAt: now(),
         tick: state.tick,
         state: serialize(state),
+        ...(about.plus && { plus: about.plus }),
+        ...(about.finished && { finished: about.finished }),
         ...(about.seats ? { seats: [...about.seats] } : {}),
         ...(version === 1 ? {} : { version }),
         ...(episode === undefined ? {} : { episode }),
@@ -305,13 +335,15 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number, 
      * The episode the slot's save was made in, what that episode started with (at the running version) and the ticks
      * played in all; empty when the slot holds no save that reads.
      */
-    aboutOf(slot: string): { episode?: string; carried?: unknown; played?: number; seats?: Seat[] } {
+    aboutOf(slot: string): RunAbout & { seats?: Seat[] } {
       const text = known(slot) ? stored(slot) : null
       const file = text === null ? undefined : parse(slot, text)
       if (!file?.ok) return {}
       return {
         ...(file.value.episode === undefined ? {} : { episode: file.value.episode }),
         ...(file.value.carried === undefined ? {} : { carried: file.value.carried }),
+        ...(file.value.plus && { plus: file.value.plus }),
+        ...(file.value.finished && { finished: file.value.finished }),
         ...(file.value.seats ? { seats: file.value.seats as Seat[] } : {}),
         played: keptPlayed(file.value.played) ?? file.value.tick,
       }

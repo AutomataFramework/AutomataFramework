@@ -4,7 +4,6 @@ import { flushSync } from 'svelte'
 import { atom } from 'nanostores'
 import { createAskFirst, earlierQuestion, viewButtons as buttonsIn } from '../ask-first/ask-first.ts'
 import { somethingWentWrong } from '../error/error.ts'
-import { nextEpisodeName } from '../flow/flow.ts'
 import { createTimedScreen, takesFocus } from '../flow/timed.ts'
 import type { Hud, Screen } from '../formats/formats.ts'
 import type { View } from '../host/host.ts'
@@ -293,8 +292,8 @@ export function createNavigator(options: NavigationOptions) {
       const newest = session.newestSave()
       return void (newest && play(newest))
     }
-    // Only on the next-episode screen is `next-episode` the shell's; a game may use the name for its own button elsewhere.
-    if (event === 'next-episode' && flow.place().screen === nextEpisodeName && !session.canPlayNext()) return
+    const next = event === 'next-episode' || event === 'new-game-plus'
+    if (next && !session.canStart(event, flow.place().screen)) return
     const before = flow.place()
     const leftAt = viewButtons().indexOf(document.activeElement as HTMLElement)
     if (!flow.send(event)) return
@@ -307,7 +306,7 @@ export function createNavigator(options: NavigationOptions) {
     if (starts && (event === 'new-game' || (local && event === 'start'))) session.newGame()
     if (starts && event === 'retry') session.retry()
     // Play shows once the next episode has begun (its files read), as Continue does.
-    if (starts && event === 'next-episode') return void session.nextEpisode().then(() => show())
+    if (starts && next) return void session.startNext(event).then(() => show())
     // Play left on purpose is gone: loading another save then asks nothing.
     if (!after.play && (event === 'main-menu' || (event === 'ask-yes' && before.asking !== undefined))) session.forget()
     if (event === 'pause' || event === 'resume' || event === 'win' || event === 'lose') events.emit(event)

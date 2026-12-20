@@ -35,20 +35,30 @@ export function startProblems(cwd: string): Problem[] {
   })
 }
 
-type FlowState = { play?: unknown; hud?: unknown }
+type FlowState = { play?: unknown; hud?: unknown; screen?: string; on?: Record<string, unknown> }
 
-/** A flow with no state that plays the game can never start one: said once, in one plain sentence. */
 export function playProblems(files: Loaded[]): Problem[] {
-  return files
-    .filter((file) => file.kind === 'flow')
-    .filter((file) => {
-      const states = Object.values((file.value as { screens?: Record<string, FlowState> }).screens ?? {})
-      return !states.some((state) => state.play === true || state.hud !== undefined)
-    })
-    .map((file) => ({
-      file: file.path,
-      line: 1,
-      message: 'No state in the flow plays the game, so it can never start.',
-      fix: 'Give the state that plays it "play": true.',
-    }))
+  const problems: Problem[] = []
+  for (const file of files) {
+    if (file.kind !== 'flow') continue
+    const states = (file.value as { screens?: Record<string, FlowState> }).screens ?? {}
+    if (!Object.values(states).some((state) => state.play === true || state.hud !== undefined))
+      problems.push({
+        file: file.path,
+        line: 1,
+        message: 'No state in the flow plays the game, so it can never start.',
+        fix: 'Give the state that plays it "play": true.',
+      })
+    for (const [name, state] of Object.entries(states)) {
+      if (state.screen !== 'new-game-plus' || state.on?.['new-game-plus'] !== undefined) continue
+      const line = file.text.split('\n').findIndex((row) => row.includes(`"${name}"`))
+      problems.push({
+        file: file.path,
+        line: Math.max(1, line + 1),
+        message: `"${name}" shows the new-game-plus screen but does not say where "new-game-plus" goes.`,
+        fix: 'Add "new-game-plus" to its "on", with the state that plays.',
+      })
+    }
+  }
+  return problems
 }

@@ -229,3 +229,19 @@ test('multiplayer requires the built-in join screen and both exits', () => {
   ])
   expect(problems(withJoin({ start: 'play', back: 'menu' }))).toEqual([])
 })
+
+test('New Game+ needs a destination and no screen file', () => {
+  const cycleFlow = withNext({})
+  cycleFlow.screens.plus = { screen: 'new-game-plus', on: {} }
+  delete cycleFlow.screens.next
+  const problems = () => flowProblems(cycleFlow, new Set(['menu']), new Set(['hud']))
+  expect(problems()).toEqual([
+    {
+      name: 'plus',
+      message: '"plus" shows the new-game-plus screen but does not say where "new-game-plus" goes.',
+      fix: 'Add "new-game-plus" to its "on", with the state that plays.',
+    },
+  ])
+  cycleFlow.screens.plus.on['new-game-plus'] = 'play'
+  expect(problems()).toEqual([])
+})

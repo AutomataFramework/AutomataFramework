@@ -1,4 +1,4 @@
-import type { Hud } from '../formats/formats.ts'
+import type { Chip } from '../formats/formats.ts'
 import { numberWords, timeWords } from '../words/numbers.ts'
 import { countOf } from '../hud-count/count.ts'
 
@@ -7,11 +7,7 @@ import { countOf } from '../hud-count/count.ts'
  * `icon` chip shows only its value, so it is read as its word and that value, never as the icon's own name; a `count`
  * as its word and "2 of 3" (or "2" with no `of`), as its pictures say.
  */
-export function chipName(
-  item: Hud['items'][number],
-  value: string,
-  word: (name: string, inputs?: Record<string, unknown>) => string,
-) {
+export function chipName(item: Chip, value: string, word: (name: string, inputs?: Record<string, unknown>) => string) {
   const { have, most } = countOf(value)
   const counted = most === undefined ? String(have) : word('countOf', { count: have, most })
   const shown = item.type === 'icon' ? ` ${value}` : item.type === 'count' ? ` ${counted}` : ''
@@ -20,7 +16,7 @@ export function chipName(
 }
 
 /** What a `text` chip shows: its value, or with `as` that value as time (`1:05`) or as a number in the language on. */
-export function chipText(item: Hud['items'][number], value: string, language: string): string {
+export function chipText(item: Chip, value: string, language: string): string {
   if (item.type !== 'text' || item.as === undefined || value === '' || !Number.isFinite(Number(value))) return value
   return item.as === 'time' ? timeWords(Number(value)) : numberWords(Number(value), language)
 }

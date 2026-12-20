@@ -21,6 +21,7 @@ export function followHud(
     advance = showClocks(host.ui.hudItems)
     last = -1
     host.parts.playerPosition.set(undefined)
+    host.parts.markers.set([])
     place = undefined
     lines.length = 0
   }
@@ -30,7 +31,9 @@ export function followHud(
     const tick = drawnTick.get()
     if (tick < last) reset()
     if (tick !== last) {
-      const player = takeMarkers(hints.own).find((marker) => marker.kind === 'player')
+      const markers = takeMarkers(hints.own)
+      if (markers.length || host.parts.markers.get().length) host.parts.markers.set(markers)
+      const player = markers.find((marker) => marker.kind === 'player')
       const next = player && JSON.stringify(player.position2D)
       if (place && next && next !== place) lines.push({ type: 'hud', name: 'move' })
       if (next !== place) host.parts.playerPosition.set(player?.position2D)

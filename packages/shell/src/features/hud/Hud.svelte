@@ -12,6 +12,7 @@
   import HudBar from '../hud-bar/HudBar.svelte'
   import Words from '../hud-words/Words.svelte'
   import Picture from '../hud-count/Picture.svelte'
+  import { isChip } from '../hud-values/read-path.ts'
   import { chipName, chipText } from './chip.ts'
   import { countLook, countOf } from '../hud-count/count.ts'
 
@@ -71,10 +72,19 @@
           {/if}
         {/snippet}
         {@const piece = host.ui.hudItems.get(item.type)}
-        {#if piece}
-          <span class="chip" style:opacity style:pointer-events={opacity ? undefined : 'none'}>
-            <piece.component {item} value={$values[index] ?? ''} show={item.show ?? piece.show} />
-          </span>
+        {#if !isChip(item) || piece}
+          {#if piece}
+            <span
+              class="chip"
+              inert={(!opacity && item.type !== 'goal') || replaying}
+              style:padding={isChip(item) ? undefined : '0'}
+              style:min-height={isChip(item) ? undefined : '0'}
+              style:opacity
+              style:pointer-events={opacity ? undefined : 'none'}
+            >
+              <piece.component {item} value={$values[index] ?? ''} show={item.show ?? piece.show} />
+            </span>
+          {/if}
         {:else if item.type === 'text' && item.as === 'words'}
           <Words {opacity} {item} value={$values[index] ?? ''} label={chipName(item, '', $t)} children={player} />
         {:else if item.type === 'bar' && item.temporary}

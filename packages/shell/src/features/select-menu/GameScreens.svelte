@@ -21,7 +21,7 @@
     at = $state(0)
   let bar = $state<HTMLElement>()
   const trade = $derived(screen.type === 'shop' || screen.type === 'crafting')
-  const custom = $derived(trade || (tab && ['inventory', 'equipment', 'skills', 'stats'].includes(tab.type)))
+  const custom = $derived(trade || (tab && ['inventory', 'equipment', 'skills', 'stats', 'map'].includes(tab.type)))
   const short = $derived(height <= 260)
   let list = $state<HTMLElement>()
   const phone = $derived(width < 600 && height > 260)

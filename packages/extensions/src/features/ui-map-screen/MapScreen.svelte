@@ -1,0 +1,288 @@
+<script module lang="ts">
+  const filters = new WeakMap<object, Map<string, string[]>>()
+</script>
+
+<script lang="ts">
+  import { getHost, type TabProps } from '@automataframework/shell/kit'
+  import { createRuleManager, type Vector2D, clamp, length2D } from '@automataframework/core'
+  import type { MapFile } from '../maps/schema.ts'
+  import { canTravel, placeFound, mapPins } from '../maps/maps.ts'
+  import Drawing from '../ui-minimap/Drawing.svelte'
+  let { tab, screen, short }: TabProps = $props()
+  const { game, t, parts, assetUrl } = getHost()
+  const { playerPosition } = parts
+  const { depth } = game
+  const file = $derived(game.file('map', String(tab.map)) as MapFile)
+  const player = $derived(screen.player)
+  const memory = $derived(game.memory(player))
+  const kinds = $derived(
+    file.legend.filter((kind) => file.places.some((one) => one.legend === kind.id && placeFound(file, memory, one.id))),
+  )
+  const saved = filters.get(game) ?? new Map<string, string[]>()
+  filters.set(game, saved)
+  let hidden = $state<string[]>([])
+  $effect(() => {
+    hidden = saved.get(file.id) ?? []
+  })
+  let zoom = $state(1),
+    center = $state<Vector2D>(),
+    revision = $state(0)
+  let drawing: Drawing
+  let selection = $state.raw<{
+    point: Vector2D
+    place?: MapFile['places'][number] | undefined
+    slot?: number | undefined
+  }>()
+  const place = $derived(selection?.place)
+  const travel = $derived(
+    place && canTravel(file, memory, place.id, createRuleManager(), { tick: game.state().tick, player }),
+  )
+  const asking = $derived($depth > 1 && place)
+  function choose(point: Vector2D, target?: MapFile['places'][number], slot?: number) {
+    selection = { point, place: target, slot }
+    if (target) {
+      center = point
+      zoom = Math.max(zoom, 1.5)
+    }
+  }
+  function command(name: string, params: Record<string, string | number>) {
+    game.command('map.' + name, { map: file.id, ...params }, player)
+    revision++
+    selection = undefined
+  }
+  let drag: { x: number; y: number; origin: Vector2D } | undefined
+  let moved = false
+  function local(event: MouseEvent & { currentTarget: HTMLElement }) {
+    const rect = event.currentTarget.getBoundingClientRect()
+    return drawing.world(event.clientX - rect.left, event.clientY - rect.top)
+  }
+  function pan(event: PointerEvent & { currentTarget: HTMLElement }) {
+    if (!drag) return
+    const point = local(event)
+    if (!moved && length2D({ x: event.clientX - drag.x, y: event.clientY - drag.y }) < 5) return
+    moved = true
+    const current = drawing.world(event.currentTarget.clientWidth / 2, event.currentTarget.clientHeight / 2)
+    center = { x: current.x + drag.origin.x - point.x, y: current.y + drag.origin.y - point.y }
+  }
+</script>
+
+<div data-pack class="atlas" class:short inert={!!asking}>
+  <section>
+    <button
+      class="surface"
+      aria-label={$t('addPin')}
+      onpointerdown={(event) => {
+        moved = false
+        event.currentTarget.setPointerCapture(event.pointerId)
+        drag = { x: event.clientX, y: event.clientY, origin: local(event) }
+      }}
+      onpointermove={pan}
+      onlostpointercapture={() => (drag = undefined)}
+      onclick={(event) => {
+        if (!event.detail || !moved)
+          choose(
+            event.detail
+              ? local(event)
+              : drawing.world(event.currentTarget.clientWidth / 2, event.currentTarget.clientHeight / 2),
+          )
+      }}
+    ></button>
+    <Drawing bind:this={drawing} {file} {player} {hidden} {center} {zoom} {choose} {revision} />
+    <nav>
+      <button
+        aria-label={$t('findMe')}
+        onclick={() => {
+          center = $playerPosition
+          zoom = 2
+        }}>➤</button
+      >
+      {#each [1, -1] as step}<button
+          aria-label={$t(step === 1 ? 'zoomIn' : 'zoomOut')}
+          onclick={() => (zoom = clamp(zoom * 2 ** step, 1, 8))}>{step === 1 ? '+' : '−'}</button
+        >{/each}
+      <button
+        aria-label={$t('fitMap')}
+        onclick={() => {
+          center = undefined
+          zoom = 1
+          selection = undefined
+        }}>⛶</button
+      >
+    </nav>
+  </section>
+  {#if selection}
+    <article>
+      <button aria-label={$t('back')} onclick={() => (selection = undefined)}>←</button>
+      {#if place}
+        <strong>{$t(place.name)}</strong>
+        {#if place.travel}
+          <button class="primary" disabled={!travel} onclick={game.card}
+            >{$t('travelHere')}{#if !travel}<small>{$t('travelLocked')}</small>{/if}</button
+          >
+        {/if}
+      {:else if selection.slot !== undefined}
+        <button onclick={() => command('unpin', { slot: selection!.slot! })}>{$t('removePin')}</button>
+      {:else}
+        <button disabled={mapPins(file, memory).length >= 8} onclick={() => command('pin', { ...selection!.point })}
+          >{$t('addPin')}</button
+        >
+      {/if}
+    </article>
+  {:else}
+    <aside>
+      {#each kinds as kind}
+        {@const on = !hidden.includes(kind.id)}
+        <button
+          aria-pressed={on}
+          onclick={() => {
+            hidden = on ? [...hidden, kind.id] : hidden.filter((id) => id !== kind.id)
+            saved.set(file.id, hidden)
+          }}><img alt="" src={assetUrl(kind.icon)} />{on ? '✓' : '−'} {$t(kind.label)}</button
+        >
+      {/each}
+    </aside>
+  {/if}
+</div>
+{#if asking}
+  <div role="dialog" aria-modal="true" aria-label={$t('askTravel', { place: $t(asking.name) })}>
+    <strong>{$t('askTravel', { place: $t(asking.name) })}</strong>
+    <button
+      class="primary"
+      onclick={() => {
+        command('travel', { place: asking.id })
+        game.close()
+      }}>{$t('yes')}</button
+    >
+    <button onclick={game.back}>{$t('stay')}</button>
+  </div>
+{/if}
+
+<style>
+  .atlas {
+    position: relative;
+    display: flex;
+    height: 100%;
+    padding: 6px;
+    gap: 6px;
+  }
+  section {
+    position: relative;
+    flex: 1;
+    overflow: hidden;
+    border-radius: 8px;
+    border: 1px solid;
+  }
+  button,
+  article,
+  [role='dialog'] {
+    background: var(--page);
+    color: var(--words);
+    border-radius: 7px;
+  }
+  button {
+    min-width: 44px;
+    min-height: 44px;
+    border: 1px solid;
+    padding: 3px 7px;
+    font-weight: 700;
+    line-height: 1.08;
+  }
+  button:focus-visible {
+    outline: 3px solid var(--words);
+    outline-offset: -5px;
+  }
+  .surface {
+    position: absolute;
+    inset: 0 0 0 var(--tools, 0);
+    touch-action: none;
+    cursor: grab;
+  }
+  section:has(.surface:focus-visible) {
+    outline: 3px solid var(--words);
+  }
+  nav,
+  aside,
+  article {
+    position: absolute;
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  nav {
+    right: 6px;
+    bottom: 6px;
+    flex-direction: column;
+  }
+  aside,
+  article {
+    left: 12px;
+    max-width: calc(100% - 78px);
+    max-height: 46%;
+    overflow: auto;
+    align-items: center;
+  }
+  aside {
+    top: 12px;
+  }
+  img {
+    width: 18px;
+    display: inline;
+    vertical-align: middle;
+  }
+  [aria-pressed='false'],
+  button:disabled {
+    border: 2px dashed;
+  }
+  [aria-pressed='false'] {
+    text-decoration: line-through;
+  }
+  article {
+    bottom: 12px;
+    padding: 4px;
+    line-height: 1.1;
+  }
+  small {
+    display: block;
+  }
+  .primary:enabled {
+    background: var(--words);
+    color: var(--page);
+  }
+  [role='dialog'] {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    translate: -50% -50%;
+    width: min(94%, 22em);
+    padding: 8px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr));
+    gap: 6px;
+    box-shadow: 0 0 0 200vmax #000a;
+    text-align: center;
+    border: 2px solid;
+  }
+  [role='dialog'] strong,
+  .short article .primary {
+    grid-column: 1/-1;
+  }
+  .short :is(article, aside) {
+    position: static;
+    width: 42%;
+    max-height: 100%;
+    align-content: flex-start;
+  }
+  .short section {
+    --tools: 102px;
+  }
+  .short nav {
+    left: 5px;
+    right: auto;
+    width: 92px;
+    flex-direction: row;
+  }
+  .short article {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    line-height: 1;
+  }
+</style>

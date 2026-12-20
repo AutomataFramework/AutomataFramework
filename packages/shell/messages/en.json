@@ -463,5 +463,14 @@
   "achievementHidden": "Hidden achievement",
   "skillCost": "Cost: {count} {name}",
   "shop": "Shop",
-  "crafting": "Crafting"
+  "crafting": "Crafting",
+  "zoomIn": "Zoom in",
+  "zoomOut": "Zoom out",
+  "findMe": "Find me",
+  "fitMap": "Fit map",
+  "addPin": "Add a pin",
+  "removePin": "Remove pin",
+  "travelHere": "Travel here",
+  "askTravel": "Travel to {place}?",
+  "travelLocked": "Not open yet"
 }

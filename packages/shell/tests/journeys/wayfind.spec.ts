@@ -1,0 +1,149 @@
+import { test, expect, framed, open, frames, padStandIn, padPress } from '../lib/fixture.ts'
+import { addMap } from '../lib/map.ts'
+import { keep } from '../lib/notice-page.ts'
+
+for (const language of ['en', 'es']) {
+  test(`B46–B50 and B71 · Wayfinding in ${language}`, async ({ page, served }, info) => {
+    const copy = await framed(served.built, {})
+    try {
+      const es = language === 'es'
+      addMap(copy.dir)
+      await keep(page, es ? { language, textSize: 2, contrast: 2, readableFont: true } : { language })
+      await padStandIn(page)
+      await open(page, copy.url, '?wayfind&touch')
+      const screen = page.locator('.game-screen')
+      const mini = page.locator('.hud .slot .chip button')
+      const goal = page.locator('.hud [aria-live] b')
+      const arrow = page.locator('.goal-mark .direction')
+      const button = (name: string) => screen.getByRole('button', { name, exact: true })
+      const original = page.viewportSize()!
+      async function shots(name: string) {
+        async function shoot(width: number, height: number) {
+          await page.setViewportSize({ width, height })
+          await frames(page, 4)
+          await page.screenshot({
+            path: `${process.env['WAYFIND_SHOTS'] ?? info.outputDir}/${name}-${width}x${height}-${language}.png`,
+            scale: 'css',
+          })
+        }
+        await shoot(original.width, original.height)
+        if (info.project.name === 'computer') {
+          await shoot(640, 212)
+          await shoot(640, 183)
+          await page.setViewportSize(original)
+          await frames(page, 4)
+        }
+      }
+      await expect(goal).toHaveText(es ? 'Encuentra la puerta del este' : 'Find the east gate')
+      await expect(arrow).toBeVisible()
+      const error = await arrow.evaluate((path) => {
+        const { canvas, view, scale } = window['__automata'].view()
+        const rect = path.closest('svg')!.getBoundingClientRect()
+        const dx = canvas.left + (1050 - view.left) * scale - rect.left - rect.width / 2
+        const dy = canvas.top + (140 - view.top) * scale - rect.top - rect.height / 2
+        return Math.abs(Number(path.getAttribute('transform')!.slice(7, -1)) - (Math.atan2(dy, dx) * 180) / Math.PI)
+      })
+      expect(error).toBeLessThanOrEqual(2)
+      await shots('goal-line')
+      await page.waitForFunction(() => window['__automata'].state().tick > 255)
+      await expect(mini.locator('..')).toHaveCSS('opacity', '0')
+      await expect(goal.locator('../..')).toHaveCSS('opacity', '0')
+      await shots('goal-edge')
+      await page.keyboard.down('ArrowRight')
+      await expect(mini.locator('..')).toHaveCSS('opacity', '1')
+      await page.keyboard.up('ArrowRight')
+      await shots('mini-goalout')
+      await page.keyboard.press('h')
+      await expect(goal.locator('../..')).toHaveCSS('opacity', '1')
+      await mini.focus()
+      await shots('mini-press')
+      if (info.project.name === 'computer') await mini.press('Enter')
+      else await mini.tap()
+      const east = button(es ? 'Puerta del este' : 'East gate')
+      const north = button(es ? 'Puerta del norte' : 'North gate')
+      const fit = button(es ? 'Ajustar mapa' : 'Fit map')
+      await expect(east).toBeVisible()
+      await expect(screen).not.toContainText(/Not found yet|Show|Forge|Landmarks|Lugares/)
+      await shots('map-fit')
+      const gates = screen.locator('aside button').filter({ hasText: es ? 'Puertas' : 'Gates' })
+      await gates.click()
+      await expect(east).toHaveCount(0)
+      await shots('map-filter')
+      await gates.click()
+      await button(es ? 'Acercar' : 'Zoom in').click()
+      await shots('map-zoom')
+      const drawing = screen.locator('section svg g[transform]')
+      const zoomed = await drawing.getAttribute('transform')
+      await button(es ? 'Buscarme' : 'Find me').click()
+      await expect(drawing).not.toHaveAttribute('transform', zoomed!)
+      await button(es ? 'Alejar' : 'Zoom out').click()
+      await fit.click()
+      await screen.locator('.surface').press('Enter')
+      await screen.locator('article button').last().click()
+      await expect(screen.locator('.pin')).toBeVisible()
+      await screen.locator('.pin').click()
+      await screen.locator('article button').last().click()
+      await expect(screen.locator('.pin')).toHaveCount(0)
+      await north.click()
+      await expect(screen.locator('article .primary')).toBeDisabled()
+      await shots('map-locked')
+      await fit.click()
+      if (info.project.name === 'computer') await east.press('Enter')
+      else if (info.project.name === 'tablet') {
+        await east.focus()
+        await padPress(page, 0)
+      } else await east.tap()
+      await shots('map-place')
+      const travel = screen.locator('article .primary')
+      if (info.project.name === 'computer') await travel.press('Enter')
+      else if (info.project.name === 'tablet') {
+        await travel.focus()
+        await padPress(page, 0)
+      } else await travel.tap()
+      await screen.locator('[role=dialog] button').last().click()
+      await expect(travel).toBeEnabled()
+      await expect(page.locator('.level-fade')).toHaveCount(0)
+      await travel.click()
+      await shots('map-ask')
+      const yes = screen.locator('[role=dialog] .primary')
+      await expect(yes).toBeFocused()
+      if (info.project.name === 'computer') await page.keyboard.press('Enter')
+      else if (info.project.name === 'tablet') await padPress(page, 0)
+      else await yes.tap()
+      await expect(screen).toHaveCount(0)
+      await expect(page.locator('.level-fade')).toBeAttached()
+      await expect(goal).toHaveText(es ? 'Encuentra la puerta del norte' : 'Find the north gate')
+      await expect(arrow).toHaveCount(0)
+    } finally {
+      await copy.close()
+    }
+  })
+}
+test('B48 B49 · always-on map shows a saved pin and an in-view flag', async ({ page, served }) => {
+  const copy = await framed(served.built, {})
+  try {
+    addMap(copy.dir, true)
+    await keep(page, { language: 'en' })
+    await open(page, copy.url, '?wayfind&nearby')
+    await page.waitForFunction(() => window['__automata'].state().tick > 200)
+    await expect(page.locator('.goal-mark')).toBeVisible()
+    await expect(page.locator('.direction')).toHaveCount(0)
+    const mini = page.locator('.hud .slot button')
+    await expect(mini.locator('..')).toHaveCSS('opacity', '1')
+    await mini.click()
+    const screen = page.locator('.game-screen')
+    await screen.locator('.surface').press('Enter')
+    await screen.locator('article button').last().click()
+    await screen.locator('[data-tab-bar] > button').last().click()
+    await expect(mini.locator('.pin')).toBeVisible()
+    const send = (name: string) => page.evaluate((event) => window['__automata'].send(event), name)
+    await send('pause')
+    await send('save')
+    await send('save-slot-2')
+    await expect
+      .poll(() => page.evaluate(() => localStorage.getItem('automata:test-game:save:2')))
+      .toContain('map.town.pin.0')
+  } finally {
+    await copy.close()
+  }
+})

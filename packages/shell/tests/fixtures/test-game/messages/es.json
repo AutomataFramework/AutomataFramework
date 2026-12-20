@@ -77,5 +77,12 @@
   "eye": "Ojo atento",
   "step": "Paso ligero",
   "steadyAim": "Pulso firme",
-  "firstSkill": "Aprendiz veloz"
+  "firstSkill": "Aprendiz veloz",
+  "findEast": "Encuentra la puerta del este",
+  "findNorth": "Encuentra la puerta del norte",
+  "eastGate": "Puerta del este",
+  "northGate": "Puerta del norte",
+  "shops": "Tiendas",
+  "gates": "Puertas",
+  "landmarks": "Lugares"
 }

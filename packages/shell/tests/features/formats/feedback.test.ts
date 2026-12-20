@@ -34,7 +34,7 @@ test('the optional feedback fields survive parsing, with scrolling only for cred
 
 test('bars accept a maximum or path, play can count down and palettes keep status colours', () => {
   const bar = { type: 'bar', shows: 'game.now', label: 'health', where: 'top', temporary: true } as const
-  const hud: Hud = {
+  const hud = {
     format: 1,
     id: 'health',
     kind: 'hud',
@@ -42,7 +42,7 @@ test('bars accept a maximum or path, play can count down and palettes keep statu
       { ...bar, of: 10 },
       { ...bar, of: 'game.most' },
     ],
-  }
+  } satisfies Hud
   expect(hudSchema.parse(hud)).toEqual(hud)
   const flow: Flow = {
     format: 1,

@@ -2,6 +2,7 @@
   import { getContext, onMount, type ComponentProps } from 'svelte'
   import type { Feedback } from '@automataframework/core'
   import ExtensionOverlays from '../extension-overlays/ExtensionOverlays.svelte'
+  import GoalMarks from '../goal-marks/GoalMarks.svelte'
   import HitMarks from '../hit-marks/HitMarks.svelte'
   import SoundMarks from '../sound-marks/SoundMarks.svelte'
   import Feel from '../feel/Feel.svelte'
@@ -37,8 +38,7 @@
       if (!!value !== !!previous) clear()
     })
     const stopRound = host.round.listen(clear)
-    events.on('win', clear)
-    events.on('lose', clear)
+    for (const name of ['win', 'lose'] as const) events.on(name, clear)
     events.on('feedback', receive)
     const stop = drawnTick.listen((tick) => {
       if (fade && (tick < fade.at || tick >= fade.at + fade.out + fade.hold + fade.in)) fade = undefined
@@ -49,8 +49,7 @@
       reset()
       stop()
       stopRound()
-      events.off('win', clear)
-      events.off('lose', clear)
+      for (const name of ['win', 'lose'] as const) events.off(name, clear)
       events.off('feedback', receive)
     }
   })
@@ -74,7 +73,8 @@
 />
 {#if $settings.frameCounter}<FrameCounter {stats} />{/if}
 <ExtensionOverlays playing={view.kind === 'play' && !under} replay={view.kind === 'replay'} />
-{#if view.kind === 'play' || view.kind === 'replay'}{#if !$open && $settings.hitFlash}<HitMarks
+{#if view.kind === 'play' || view.kind === 'replay'}
+  {#if !$open}<GoalMarks />{/if}{#if !$open && $settings.hitFlash}<HitMarks
     />{/if}{#if !$open && $settings.soundMarks}<SoundMarks />{/if}{/if}
 <StoryOverlays {view} {under} />
 <ResumeCount count={view.kind === 'play' ? $counting : null} />

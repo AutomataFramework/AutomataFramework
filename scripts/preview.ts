@@ -162,6 +162,11 @@ async function build(to: string): Promise<void> {
   cpSync(built, market, { recursive: true })
   addMarket(market)
   setRoundSeconds(market)
+  const { addMap } = await import('../packages/shell/tests/lib/map.ts')
+  const town = join(to, 'map')
+  cpSync(built, town, { recursive: true })
+  addMap(town)
+  setRoundSeconds(town)
   await buildStarter(join(to, 'starter'))
   console.log(`Built the test game into ${to}, and the starter's game into ${to}/starter`)
 }

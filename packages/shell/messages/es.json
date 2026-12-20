@@ -463,5 +463,14 @@
   "achievementHidden": "Logro oculto",
   "skillCost": "Coste: {count} {name}",
   "shop": "Tienda",
-  "crafting": "Fabricación"
+  "crafting": "Fabricación",
+  "zoomIn": "Acercar",
+  "zoomOut": "Alejar",
+  "findMe": "Buscarme",
+  "fitMap": "Ajustar mapa",
+  "addPin": "Añadir marcador",
+  "removePin": "Quitar marcador",
+  "travelHere": "Viajar aquí",
+  "askTravel": "¿Viajar a {place}?",
+  "travelLocked": "Aún no está abierto"
 }

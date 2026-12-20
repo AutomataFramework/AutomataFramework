@@ -47,6 +47,9 @@ const layers = [
   'ui-skill-card',
   'ui-skill-tree',
   'ui-shop',
+  'ui-minimap',
+  'ui-map-screen',
+  'ui-goal-line',
   'ui-crafting',
   'ui-stats-screen',
 

@@ -1,3 +1,9 @@
+import { maps } from '@automataframework/extensions/maps'
+import { mapsUi } from '@automataframework/extensions/ui/maps'
+import { goalsUi } from '@automataframework/extensions/ui/goals'
+import { levels } from '@automataframework/extensions/levels'
+import { life } from '@automataframework/extensions/life'
+import { paths } from '@automataframework/extensions/paths'
 import { trade } from '@automataframework/extensions/trade'
 import { tradeUi } from '@automataframework/extensions/ui/trade'
 import { stats } from '@automataframework/extensions/stats'
@@ -8,7 +14,7 @@ import { hudEvent, hudWhile, death, shake, cue, hitFlash, fade, signpost } from 
 import '@fontsource/opendyslexic/400.css'
 import '@fontsource/opendyslexic/700.css'
 import { events, startGame, playerColours } from '@automataframework/shell'
-import { game, useColours, showPack, market } from './game.ts'
+import { game, useColours, showPack, market, wayfind } from './game.ts'
 import { helpersHash } from './helpers-agree.ts'
 import { items } from '@automataframework/extensions/items'
 import { itemsUi } from '@automataframework/extensions/ui/items'
@@ -114,6 +120,7 @@ const { events: ownEvents } = startGame(withThings(game, location.search), {
   ...(new URLSearchParams(location.search).has('levels') || location.pathname.endsWith('/levels/')
     ? { extensions: [difficulty], ui: [difficultyUi] }
     : {}),
+  ...(wayfind ? { extensions: [life, levels, paths, maps, goals, items], ui: [goalsUi, mapsUi, itemsUi] } : {}),
   ...(market
     ? { extensions: [items, trade, skills, stats], ui: [tradeUi, skillsUi, statsUi] }
     : showPack

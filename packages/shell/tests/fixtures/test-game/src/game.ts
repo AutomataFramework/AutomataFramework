@@ -1,3 +1,8 @@
+import { registerMapActions } from '@automataframework/extensions/maps'
+import { createLevels, updateLevels, type Levels } from '@automataframework/extensions/levels'
+import { createLife, type Life } from '@automataframework/extensions/life'
+import { completeGoal } from '@automataframework/extensions/goals'
+import { hudEvent } from '@automataframework/core'
 import { registerSkillActions } from '@automataframework/extensions/skills'
 import { registerStatActions } from '@automataframework/extensions/stats'
 import { registerShopActions, registerRecipeActions } from '@automataframework/extensions/trade'
@@ -64,6 +69,7 @@ export function useColours(read: typeof colours) {
 type Level = { stars: [number, number][]; seconds: number }
 /** `episode` is the one played; `carried` is the stars caught in the episodes before it, handed on by `carry`. */
 type TestGameState = {
+  travel?: { levels: Levels; life: Life }
   rules?: RuleMemory
   talks?: {
     open: Record<number, { speaker: string; words: string; line: number; choices?: { open: boolean; words: string }[] }>
@@ -264,13 +270,15 @@ function drawPlayers(state: State<TestGameState>): void {
   drawText2D(`${state.game.score}`, 12, 340, { size: 14, color: '#ffffff' })
 }
 
+export const wayfind =
+  globalThis.location?.pathname.endsWith('/map/') || new URLSearchParams(globalThis.location?.search).has('wayfind')
 export const market =
   globalThis.location?.pathname.endsWith('/market/') || new URLSearchParams(globalThis.location?.search).has('market')
 export const showPack =
   market ||
   globalThis.location?.pathname.endsWith('/items/') ||
   new URLSearchParams(globalThis.location?.search).has('pack')
-const inventory = showPack ? createRuleManager() : undefined
+const inventory = showPack || wayfind ? createRuleManager() : undefined
 let registered = false
 function pack() {
   const file = content<ItemsFile>('items')
@@ -327,6 +335,12 @@ export const game: Game<TestGameState> = {
   holds: (state, seat) => !!state.game.talks?.open[seat],
   ...(levels ? { plus: () => ({}) } : {}),
   command(state, command, seat) {
+    const travel = state.game.travel
+    if (travel && state.game.rules && command.name.startsWith('map.')) {
+      const manager = createRuleManager()
+      registerMapActions(manager, [content('town')], () => travel)
+      return manager.command(state.game.rules, command, { tick: state.tick, player: seat })
+    }
     if (levels && command.name === 'difficulty.set' && state.game.memory) {
       const file = content<DifficultyFile>('levels')
       setDifficulty(file, state.game.memory, String(command.params?.level))
@@ -359,6 +373,14 @@ export const game: Game<TestGameState> = {
     return {
       ...('ownEvents' in globalThis ? { health: 100 } : {}),
       ...(levels ? { memory: createRuleMemory(), cycle: start.plus?.cycle ?? 0 } : {}),
+      ...(wayfind
+        ? {
+            travel: {
+              levels: createLevels('town'),
+              life: createLife(3, { level: 'town', position2D: { x: 40, y: 170 } }),
+            },
+          }
+        : {}),
       ...(inventory ? { rules: pack() } : {}),
       ...(new URLSearchParams(globalThis.location?.search).has('journal') ? startJournal() : {}),
       ...(rules ? { memory: createRuleMemory() } : {}),
@@ -371,6 +393,19 @@ export const game: Game<TestGameState> = {
     }
   },
   update(state, inputs) {
+    if (state.game.travel && state.game.rules) {
+      const route = state.game.travel.levels
+      if (state.tick === 1) hudEvent('goal.changed')
+      if (wasPressed('jump')) completeGoal(content('quest'), state.game.rules, 'east')
+      if (updateLevels(state, route)) {
+        for (const body of state.world.query(player, position2D)) body.get(position2D)!.x = 460
+        completeGoal(content('quest'), state.game.rules, 'east')
+      }
+      marker({
+        kind: 'goal',
+        position2D: { x: route.now === 'gate' || globalThis.location?.search.includes('nearby') ? 380 : 1050, y: 140 },
+      })
+    }
     if (market && inventory && state.game.rules) {
       hint({ label: 'smith', thing: 'smith', at: { x: 320, y: 150 }, lit: true })
       for (const action of ['use', 'bench'])

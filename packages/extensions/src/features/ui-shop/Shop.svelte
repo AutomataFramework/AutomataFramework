@@ -28,7 +28,7 @@
         const same = item === shop.money
         const reason = sell
           ? held < 1
-            ? $t('empty')
+            ? $t('noneHeld')
             : money + price - Number(same) > coin.stack
               ? $t('noRoom')
               : ''
@@ -104,7 +104,7 @@
                   >{/if}
               </strong>
               <img src={assetUrl(coin.icon)} width="20" alt={$t(coin.name)} />{price}
-              {#if !short || !reason}<b>{action}</b>{/if}
+              <b>{action}</b>
               {#if reason}<small>ⓘ {reason}</small>{/if}
             </span>
           </button>
@@ -127,6 +127,36 @@
     height: 100%;
     align-items: stretch;
     padding: 0 6px;
+  }
+  main {
+    container-type: inline-size;
+  }
+  button > span > small {
+    flex-basis: 100%;
+    font-weight: normal;
+    color: color-mix(in srgb, currentColor 86%, var(--button));
+  }
+  .short button > span > small {
+    flex-basis: auto;
+  }
+  @container (width < 18em) {
+    button > span > b {
+      margin-right: auto;
+    }
+    button > span > strong {
+      flex: 1 0 calc(100% - 8em);
+    }
+
+    button > span::before {
+      content: '';
+      order: 1;
+      flex-basis: 100%;
+      height: 0;
+    }
+    button > span > b,
+    button > span > small {
+      order: 2;
+    }
   }
   main {
     flex: 1;

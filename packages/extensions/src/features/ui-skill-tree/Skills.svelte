@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SkillCard from '../ui-skill-card/SkillCard.svelte'
   import { dock } from '../ui-whole-rows/dock.ts'
   import { getHost, type TabProps } from '@automataframework/shell/kit'
   import { itemCountOf } from '@automataframework/core'
@@ -22,23 +23,48 @@
   const space = $derived(short ? 62 : 156)
   const x = (column: number) => (short ? 34 : 78) + column * space
   const y = (row: number) => 34 + row * space
+  type Cell = SkillsFile['nodes'][number]['at']
+  function link(from: Cell, to: Cell) {
+    const left = x(from.column),
+      right = x(to.column),
+      top = y(from.row),
+      bottom = y(to.row)
+    if (left === right) return `M${left} ${top}H${left - (short ? 30 : 77)}V${bottom}H${right}`
+    const gutter = (Math.sign(right - left) * space) / 2
+    const start = `M${left} ${top}H${left + gutter}`
+    if (Math.abs(to.column - from.column) <= 1) return `${start}V${bottom}H${right}`
+    return `${start}V${top - (short ? 31 : 32)}H${right - gutter}V${bottom}H${right}`
+  }
+  let offsetX = $state(0),
+    offsetY = $state(0),
+    width = $state(0),
+    height = $state(0)
+  const across = $derived(Math.max(0, ...data.nodes.map((node) => x(node.at.column))) + x(0))
+  const down = $derived(Math.max(0, ...data.nodes.map((node) => y(node.at.row))) + (short ? 34 : 96))
 </script>
 
 <div data-pack class:short>
   {#if short && bar}<strong use:dock={bar} aria-live="polite">★ {data.points}</strong>
   {:else}<strong aria-live="polite">★ {$t('skillPoints')} {data.points}</strong>{/if}
   <main>
-    <section>
-      <div
-        style:width={Math.max(0, ...file.nodes.map((node) => x(node.at.column))) + space / 2 + 'px'}
-        style:height={Math.max(0, ...file.nodes.map((node) => y(node.at.row))) + (short ? 34 : 80) + 'px'}
-      >
+    <section
+      bind:clientWidth={width}
+      bind:clientHeight={height}
+      onscroll={({ currentTarget }) => {
+        offsetX = currentTarget.scrollLeft
+        offsetY = currentTarget.scrollTop
+      }}
+      style:background-size={`${width < across ? (width * width) / across : 0}px 3px,3px ${height < down ? (height * height) / down : 0}px`}
+      style:background-position={`${(offsetX * width) / across}px bottom,right ${(offsetY * height) / down}px`}
+    >
+      <div style:width={across + 'px'} style:height={down + 'px'}>
         <svg width="100%" height="100%" aria-hidden="true">
           {#each data.nodes as node (node.id)}
             {#each node.needs ?? [] as id (id)}
               {@const start = data.nodes.find((other) => other.id === id)!.at}
               <path
-                d={`M${x(start.column)} ${y(start.row)} H${(x(start.column) + x(node.at.column)) / 2} V${y(node.at.row)} H${x(node.at.column)}`}
+                d={link(start, node.at)}
+                stroke-dasharray={node.status === 'locked' ? '5 4' : undefined}
                 stroke="currentColor"
                 stroke-width="2"
                 fill="none"
@@ -64,51 +90,42 @@
             }}
           >
             <img src={assetUrl(node.icon)} alt="" width="18" />
-            <b>{node.status === 'locked' ? '⊘' : node.status === 'unlocked' ? '✓' : '★ ' + node.cost}</b>
+            <b
+              >{#if node.status === 'locked'}<svg
+                  width="14"
+                  height="16"
+                  viewBox="0 0 14 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"><path d="M3 7H11V13H3ZM5 7V5A2 2 0 0 1 9 5V7" /></svg
+                >{:else}{node.status === 'unlocked' ? '✓' : '★ ' + node.cost}{/if}</b
+            >
             {#if !short}<small>{$t(node.name)}</small>{/if}
           </button>
         {/each}
       </div>
     </section>
     {#if chosen}
-      {@const available = chosen.status === 'open' && chosen.cost <= data.points}
-      <article>
-        <div>
-          <strong>{$t(chosen.name)} ★ {chosen.cost} {available ? '✓' : chosen.status === 'unlocked' ? '' : '✕'}</strong>
-          {#if chosen.needs?.length && (!short || chosen.status === 'locked')}
-            <p>
-              {$t('skillNeeds', {
-                name: chosen.needs.map((id) => $t(file.nodes.find((node) => node.id === id)!.name)).join(', '),
-              })}
-            </p>
-          {/if}
-          {#if chosen.says}<p>{$t(chosen.says)}</p>{/if}
-        </div>
-        <button
-          bind:this={unlock}
-          aria-disabled={!available}
-          onclick={() => {
-            if (!available || !chosen) return
+      <SkillCard
+        {chosen}
+        {file}
+        {short}
+        points={data.points}
+        bind:unlock
+        act={() => {
+          if (chosen) {
             game.command('skills.unlock', { id: chosen.id }, screen.player)
             revision++
-          }}
-        >
-          {chosen.status === 'unlocked'
-            ? $t('skillUnlocked')
-            : chosen.status === 'locked'
-              ? $t('skillLocked')
-              : $t('skillUnlock')}
-          {#if chosen.status === 'open' && !available}<small>{$t('notEnough', { name: $t('skillPoints') })}</small>{/if}
-        </button>
-      </article>
+          }
+        }}
+      />
     {/if}
   </main>
 </div>
 
 <style>
   [data-pack],
-  main,
-  article {
+  main {
     display: flex;
     gap: 8px;
   }
@@ -125,14 +142,16 @@
   section {
     min-height: 0;
     min-width: 0;
-    flex: 1;
+    flex: 0 0 round(down, calc(64% - 8px), 156px);
     overflow: auto;
-    max-width: round(down, calc(64% - 8px), 156px);
+    scrollbar-width: none;
+    background-image: linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor);
+    background-repeat: no-repeat;
     scroll-padding: 12px 56px;
     scroll-snap-type: both mandatory;
   }
   .short section {
-    max-width: none;
+    flex: 0 0 calc(6px + round(down, calc(100% - min(20em, 76%) - 14px), 62px));
     scroll-padding: 12px;
   }
 
@@ -159,12 +178,10 @@
     outline: 3px solid var(--focus);
     outline-offset: 3px;
   }
-  .locked,
-  [aria-disabled='true'] {
+  .locked {
     border: 2px dashed;
   }
   .unlocked,
-  article button[aria-disabled='false'],
   b {
     background: var(--primary);
     color: var(--primary-words);
@@ -199,51 +216,16 @@
     color: var(--words);
     background: var(--page);
   }
-  article {
-    flex: 1 0 36%;
-    align-self: start;
-    max-height: 100%;
-    flex-direction: column;
-    border: 2px solid var(--line);
-    padding: 8px;
-    border-radius: 10px;
-    line-height: 1.2;
-  }
-  article div {
-    overflow: auto;
-  }
-  article button {
-    padding: 4px 8px;
-  }
   .short {
     padding: 0 8px 4px;
   }
-  .short article {
-    flex: 0 0 max(48%, min(69%, 20em));
-    flex-direction: row;
-    align-items: center;
-    align-self: stretch;
-  }
-  .short article button {
-    max-width: 49%;
-    max-height: 100%;
-    overflow: auto;
-  }
-  .short article div {
-    flex: 1;
-    max-height: 100%;
-  }
   @container (width<580px) {
     section {
+      flex: 1;
       max-width: round(down, 100%, 156px);
     }
     main {
       flex-direction: column;
-    }
-    article {
-      flex: 0 1 auto;
-      width: 100%;
-      max-height: 50%;
     }
   }
 </style>

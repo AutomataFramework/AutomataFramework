@@ -29,6 +29,7 @@ export function addMarket(dir: string) {
         id,
         name: id,
         icon: index % 2 ? 'spark' : 'boot',
+        says: index < 2 ? id + 'Says' : undefined,
         cost: 1,
         at: { column: Math.floor(index / 2), row: index % 2 },
         needs: index ? [index === 1 ? 'arm' : 'reach'] : [],

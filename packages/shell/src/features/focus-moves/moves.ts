@@ -71,3 +71,9 @@ export function focusMoves(root: () => HTMLElement | undefined, navigated: (move
   }
   return { focusable, moveFocus, alongRow, moveInModal, slides }
 }
+
+export function scrollList(root?: HTMLElement) {
+  const rows = '[data-pack] section > div'
+  const find = (selector: string) => root?.querySelector<HTMLElement>(selector)
+  return find(rows + ':focus-within') ?? find(rows) ?? find('.journal .lines, .view .items:not(.journal-body)')
+}

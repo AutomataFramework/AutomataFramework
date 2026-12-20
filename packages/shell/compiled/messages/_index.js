@@ -216,6 +216,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Nextlayout1Inputs */
 /** @typedef {{}} Nomoreepisodes2Inputs */
 /** @typedef {{}} Noroom1Inputs */
+/** @typedef {{}} Noneheld1Inputs */
 /** @typedef {{ name: NonNullable<unknown> }} Notenough1Inputs */
 /** @typedef {{}} Notnow1Inputs */
 /** @typedef {{}} Notready1Inputs */
@@ -3623,6 +3624,21 @@ const noroom1 = /** @type {((inputs?: Noroom1Inputs, options?: { locale?: "en" |
 	return __en.noroom1(inputs)
 });
 export { noroom1 as "noRoom" }
+/**
+* | output |
+* | --- |
+* | "None held" |
+*
+* @param {Noneheld1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const noneheld1 = /** @type {((inputs?: Noneheld1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Noneheld1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.noneheld1(inputs)
+	return __en.noneheld1(inputs)
+});
+export { noneheld1 as "noneHeld" }
 /**
 * | output |
 * | --- |

@@ -214,6 +214,7 @@
 /** @typedef {{}} Nextlayout1Inputs */
 /** @typedef {{}} Nomoreepisodes2Inputs */
 /** @typedef {{}} Noroom1Inputs */
+/** @typedef {{}} Noneheld1Inputs */
 /** @typedef {{ name: NonNullable<unknown> }} Notenough1Inputs */
 /** @typedef {{}} Notnow1Inputs */
 /** @typedef {{}} Notready1Inputs */
@@ -1311,6 +1312,10 @@ export const nomoreepisodes2 = /** @type {(inputs: Nomoreepisodes2Inputs) => Loc
 
 export const noroom1 = /** @type {(inputs: Noroom1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Sin espacio`)
+};
+
+export const noneheld1 = /** @type {(inputs: Noneheld1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`No tienes este artículo`)
 };
 
 export const notenough1 = /** @type {(inputs: Notenough1Inputs) => LocalizedString} */ (i) => {

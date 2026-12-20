@@ -443,6 +443,7 @@
   "skillNeeds": "필요: {name}",
   "buy": "구매",
   "sell": "판매",
+  "noneHeld": "보유 수량 없음",
   "youHave": "보유 {count}",
   "inStock": "재고 {count}",
   "soldOut": "품절",

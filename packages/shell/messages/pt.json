@@ -443,6 +443,7 @@
   "skillNeeds": "Requer: {name}",
   "buy": "Comprar",
   "sell": "Vender",
+  "noneHeld": "Você não tem este item",
   "youHave": "Você tem {count}",
   "inStock": "Restam {count}",
   "soldOut": "Esgotado",

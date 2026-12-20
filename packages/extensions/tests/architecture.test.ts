@@ -44,6 +44,7 @@ const layers = [
   'ui-gear-list',
   'ui-equipment',
   'ui-whole-rows',
+  'ui-skill-card',
   'ui-skill-tree',
   'ui-shop',
   'ui-crafting',

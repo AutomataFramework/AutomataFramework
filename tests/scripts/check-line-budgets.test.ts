@@ -35,6 +35,7 @@ test("core's content part has its own budget apart from the rest of core", () =>
   expect(over(plant(101, 'extensions/src/features/ui-quick-items'))).toEqual(['extensions/ui-quick-items'])
   expect(over(plant(201, 'extensions/src/features/ui-item-wheel'))).toEqual(['extensions/ui-item-wheel'])
   expect(over(plant(131, 'extensions/src/features/ui-whole-rows'))).toEqual(['extensions/ui-whole-rows'])
+  expect(over(plant(121, 'extensions/src/features/ui-skill-card'))).toEqual(['extensions/ui-skill-card'])
   expect(over(plant(251, 'extensions/src/features/ui-skill-tree'))).toEqual(['extensions/ui-skill-tree'])
   expect(over(plant(251, 'extensions/src/features/ui-shop'))).toEqual(['extensions/ui-shop'])
   expect(over(plant(201, 'extensions/src/features/ui-crafting'))).toEqual(['extensions/ui-crafting'])

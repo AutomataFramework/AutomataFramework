@@ -63,6 +63,8 @@
   "axe": "Hacha",
   "smith": "Herrería",
   "forge": "Fragua",
+  "armSays": "Carga más peso.",
+  "reachSays": "Usa las cosas desde un paso más lejos.",
   "arm": "Brazo fuerte",
   "reach": "Largo alcance",
   "hands": "Manos rápidas",

@@ -213,6 +213,7 @@
 /** @typedef {{}} Nextlayout1Inputs */
 /** @typedef {{}} Nomoreepisodes2Inputs */
 /** @typedef {{}} Noroom1Inputs */
+/** @typedef {{}} Noneheld1Inputs */
 /** @typedef {{ name: NonNullable<unknown> }} Notenough1Inputs */
 /** @typedef {{}} Notnow1Inputs */
 /** @typedef {{}} Notready1Inputs */
@@ -668,6 +669,7 @@ export const nextepisodeis2: (inputs: Nextepisodeis2Inputs) => LocalizedString;
 export const nextlayout1: (inputs: Nextlayout1Inputs) => LocalizedString;
 export const nomoreepisodes2: (inputs: Nomoreepisodes2Inputs) => LocalizedString;
 export const noroom1: (inputs: Noroom1Inputs) => LocalizedString;
+export const noneheld1: (inputs: Noneheld1Inputs) => LocalizedString;
 export const notenough1: (inputs: Notenough1Inputs) => LocalizedString;
 export const notnow1: (inputs: Notnow1Inputs) => LocalizedString;
 export const notready1: (inputs: Notready1Inputs) => LocalizedString;
@@ -1185,6 +1187,7 @@ export type Nextepisodeis2Inputs = {
 export type Nextlayout1Inputs = {};
 export type Nomoreepisodes2Inputs = {};
 export type Noroom1Inputs = {};
+export type Noneheld1Inputs = {};
 export type Notenough1Inputs = {
     name: NonNullable<unknown>;
 };

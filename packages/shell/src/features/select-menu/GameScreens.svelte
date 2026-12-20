@@ -20,7 +20,8 @@
     count = $state(0),
     at = $state(0)
   let bar = $state<HTMLElement>()
-  const custom = $derived(!tab || ['inventory', 'equipment', 'skills', 'stats'].includes(tab.type))
+  const trade = $derived(screen.type === 'shop' || screen.type === 'crafting')
+  const custom = $derived(trade || (tab && ['inventory', 'equipment', 'skills', 'stats'].includes(tab.type)))
   const short = $derived(height <= 260)
   let list = $state<HTMLElement>()
   const phone = $derived(width < 600 && height > 260)
@@ -31,12 +32,14 @@
       ? phone
         ? labels[$selected]
         : $t('selectMenu')
-      : $t(
-          String(
-            (game.file(screen.type === 'shop' ? 'shop' : 'recipes', screen.id) as { name?: string } | undefined)
-              ?.name ?? screen.type,
+      : !trade
+        ? $t(screen.type)
+        : $t(
+            String(
+              (game.file(screen.type === 'shop' ? 'shop' : 'recipes', screen.id) as { name?: string } | undefined)
+                ?.name ?? screen.type,
+            ),
           ),
-        ),
   )
   const rows = $derived(Math.max(1, Math.floor((space - 10) / 54)))
   let previous: HTMLElement | null = null
@@ -86,7 +89,7 @@
     class:book={journal}
     class={['min-h-0 w-full max-w-[960px] h-full flex flex-col bg-page', !phone && 'max-h-[640px] rounded-2xl']}
   >
-    {#if !custom || (tab && !short && (phone || !['skills', 'stats'].includes(tab.type)))}<header
+    {#if !custom || (tab && !short)}<header
         class:short={short && journal}
         class="flex items-center gap-1 px-[10px] min-h-[44px]"
       >

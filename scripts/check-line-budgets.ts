@@ -20,6 +20,7 @@ const extensionParts: Part[] = [
   { name: 'ui-stats-screen', budget: 150, features: ['ui-stats-screen'] },
   { name: 'ui-crafting', budget: 200, features: ['ui-crafting'] },
   { name: 'ui-shop', budget: 250, features: ['ui-shop'] },
+  { name: 'ui-skill-card', budget: 120, features: ['ui-skill-card'] },
   { name: 'ui-skill-tree', budget: 250, features: ['ui-skill-tree'] },
   { name: 'ui-whole-rows', budget: 130, features: ['ui-whole-rows'] },
   { name: 'ui-item-tile', budget: 100, features: ['ui-item-tile'] },

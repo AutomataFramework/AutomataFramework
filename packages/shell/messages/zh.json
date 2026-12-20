@@ -443,6 +443,7 @@
   "skillNeeds": "需要：{name}",
   "buy": "购买",
   "sell": "出售",
+  "noneHeld": "未持有",
   "youHave": "拥有 {count}",
   "inStock": "剩余 {count}",
   "soldOut": "已售完",

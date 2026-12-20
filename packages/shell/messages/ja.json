@@ -443,6 +443,7 @@
   "skillNeeds": "必要：{name}",
   "buy": "買う",
   "sell": "売る",
+  "noneHeld": "持っていません",
   "youHave": "所持数 {count}",
   "inStock": "残り {count}",
   "soldOut": "売り切れ",

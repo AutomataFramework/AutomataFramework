@@ -42,7 +42,7 @@
           <span>
             <i class:done={row.done}>
               {#if row.icon}<img width="18" alt="" src={assetUrl(row.icon)} />{/if}
-              {row.done ? '✓' : row.icon ? '' : '?'}</i
+              {row.done ? '✓' : row.icon ? '' : row.name === 'achievementHidden' ? '?' : '☆'}</i
             >
             {$t(row.name)}
           </span>

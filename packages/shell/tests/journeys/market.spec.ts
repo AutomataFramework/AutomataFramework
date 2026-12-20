@@ -37,8 +37,24 @@ for (const language of ['en', 'es']) {
                 .map((button) => button.outerHTML),
             ),
           ).toEqual([])
+          if (name.startsWith('skills')) {
+            const visible = await rows.evaluateAll((buttons) =>
+              buttons.map((button) => {
+                const clip = button.closest('section')!.getBoundingClientRect()
+                const parts = [button, ...button.querySelectorAll('small,b')].map((part) =>
+                  part.getBoundingClientRect(),
+                )
+                if (!parts.some((box) => box.right > clip.left && box.left < clip.right)) return 'outside'
+                return parts.every((box) => box.left >= clip.left && box.right <= clip.right) ? 'whole' : 'cut'
+              }),
+            )
+            expect(visible).not.toContain('cut')
+            expect(visible.filter((state) => state === 'whole')).toHaveLength(
+              width >= 810 || (width === 640 && !large) ? 6 : 4,
+            )
+          }
           if (height <= 212) {
-            if (name === 'skills') {
+            if (name.startsWith('skills')) {
               const room = await rows.first().evaluate((button) => {
                 const clip = button.closest('section')!.getBoundingClientRect(),
                   box = button.getBoundingClientRect()
@@ -50,6 +66,9 @@ for (const language of ['en', 'es']) {
                 )
               })
               expect(room).toBeGreaterThanOrEqual(10)
+              expect(
+                await screen.locator('article button').evaluate((button) => button.scrollWidth - button.clientWidth),
+              ).toBe(0)
             } else {
               const visible = await rows.evaluateAll((buttons) =>
                 buttons
@@ -75,6 +94,16 @@ for (const language of ['en', 'es']) {
         if (info.project.name === 'computer') {
           await shoot(640, 183)
           await shoot(640, 212)
+          if (!name.startsWith('skills')) {
+            const list = screen.locator('[data-pack] section > div').first()
+            await page.evaluate(() => Object.assign(navigator.getGamepads()[0]!.axes, { 3: 1 }))
+            try {
+              await expect.poll(() => list.evaluate((node) => node.scrollTop)).toBeGreaterThan(0)
+            } finally {
+              await page.evaluate(() => Object.assign(navigator.getGamepads()[0]!.axes, { 3: 0 }))
+            }
+            await list.evaluate((node) => (node.scrollTop = 0))
+          }
           await page.setViewportSize(original)
           await frames(page)
         }
@@ -110,6 +139,8 @@ for (const language of ['en', 'es']) {
       }
       await expect(unlock).toHaveText(large ? 'Desbloqueado' : 'Unlocked')
       await expect(screen).toContainText(/★.*0/)
+      await expect(rows.first()).toHaveAccessibleName(/Unlocked|Desbloqueado/)
+      await shots('skills-unlocked')
       await padPress(page, 5)
       await expect(screen).toContainText(large ? 'Aprendiz veloz' : 'Quick study')
       await close()

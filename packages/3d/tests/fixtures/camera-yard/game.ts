@@ -1,0 +1,115 @@
+import { type Game, type Manifest, motionLevel, stick, wasPressed } from '@automataframework/core'
+import {
+  addBody3D,
+  addFloatingCapsule3D,
+  bodyPosition3D,
+  bodyVelocity3D,
+  capsuleFeet3D,
+  moveFloatingCapsule3D,
+  startPhysics3D,
+  updateFloatingCapsule3D,
+  worldQuery3D,
+  type FloatingCapsule3D,
+  type PhysicsEngine3D,
+} from '../../../../physics/src/index.ts'
+import { camera3D, clear3D, drawBox3D, drawCapsule3D } from '../../../src/index.ts'
+import {
+  cameras3D,
+  createShoulderCamera3D,
+  moveDirection3D,
+  readLook3D,
+  shoulderShot3D,
+  updateShoulderCamera3D,
+  type ShoulderCamera3D,
+} from '../../../src/scene.ts'
+
+export const manifest: Manifest = {
+  format: 1,
+  id: 'camera-yard',
+  name: 'Camera yard',
+  size: [480, 360],
+  languages: ['en'],
+  start: 'play',
+  content: [],
+  assets: [],
+}
+const settings = cameras3D({ shoulder: { shoulder: 0.18, headHeight: 1.1 } })
+function box(
+  id: string,
+  x: number,
+  y: number,
+  z: number,
+  width: number,
+  height: number,
+  depth: number,
+  color: string,
+  angle = 0,
+) {
+  return {
+    id,
+    position3D: { x, y, z },
+    size3D: { x: width, y: height, z: depth },
+    color,
+    rotation3D: { x: Math.sin(angle / 2), y: 0, z: 0, w: Math.cos(angle / 2) },
+  }
+}
+const yard = [
+  box('floor', 0, -0.5, -8, 20, 1, 26, '#467c80'),
+  box('wall', 0, 2, 4.5, 20, 4, 1, '#ae6546'),
+  box('left', -9, 2, -8, 1, 4, 24, '#bd8058'),
+  box('right', 9, 2, -8, 1, 4, 24, '#bd8058'),
+  box('end', 0, 2, -20, 20, 4, 1, '#ae6546'),
+  box('ramp', 0, 0.2, -10, 5, 1, 7, '#f7bc57', 0.2),
+  box('deck', 0, 0.9, -16, 5, 1, 5, '#dd8946'),
+]
+export function cameraYard(engine: PhysicsEngine3D): Game<{ camera: ShoulderCamera3D; capsule: FloatingCapsule3D }> {
+  return {
+    init() {
+      startPhysics3D(engine)
+      for (const { id, position3D, size3D, rotation3D } of yard)
+        addBody3D(id, { type: 'fixed', shapes: [{ shape: 'box', size3D, ground: id }] }, position3D, rotation3D)
+      return {
+        camera: createShoulderCamera3D(settings),
+        capsule: addFloatingCapsule3D('player', { x: 0, y: 1.1, z: 2 }),
+      }
+    },
+    update(state) {
+      const { camera, capsule } = state.game
+      const [x, y] = stick('move')
+      updateFloatingCapsule3D(capsule)
+      moveFloatingCapsule3D(
+        capsule,
+        { direction3D: moveDirection3D({ x, y }, camera.yaw), jumpHeld: false, jumpPressed: false, sprint: false },
+        state.tick,
+      )
+      const target = {
+        body: capsule.id,
+        position3D: capsuleFeet3D(capsule),
+        velocity3D: bodyVelocity3D(capsule.id),
+        facing3D: capsule.facing3D,
+        grounded: capsule.grounded,
+        landed: capsule.landed?.speed ?? 0,
+      }
+      updateShoulderCamera3D(
+        camera,
+        { look: readLook3D(), recenter: wasPressed('recenter'), target },
+        worldQuery3D(),
+        state.tick,
+        settings,
+      )
+      return state
+    },
+    draw({ game: { camera } }) {
+      clear3D('#25344c')
+      camera3D(shoulderShot3D(camera, settings, motionLevel()))
+      for (const { position3D, size3D, rotation3D, color } of yard)
+        drawBox3D({ position3D, scale3D: size3D, rotation3D, color })
+      drawCapsule3D({
+        position3D: bodyPosition3D('player'),
+        scale3D: { x: 0.6, y: 0.6, z: 0.6 },
+        color: '#fff5d4',
+        owner: 7,
+      })
+    },
+  }
+}

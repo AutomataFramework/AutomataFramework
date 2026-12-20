@@ -314,6 +314,7 @@ test('extensions keep separate budgets for features, checks and entries', () => 
 })
 
 test('world and angles each fail one line above their own budget', () => {
+  expect(over(plant(151, 'worlds/src/features/walker-3d'))).toEqual(['worlds/walker-3d'])
   expect(over(plant(151, 'worlds/src/features/paths-3d'))).toEqual(['worlds/paths-3d'])
   expect(over(plant(201, 'physics/src/features/world'))).toEqual(['physics/world'])
   expect(over(plant(81, 'core/src/features/angles'))).toEqual(['core/angles'])
@@ -340,8 +341,22 @@ test('camera collision and the spring arm have independent budgets', () => {
   expect(over(plant(101, '3d/src/features/camera-collision'))).toEqual(['3d/camera-collision'])
   expect(over(plant(120, '3d/src/features/spring-arm'))).toEqual([])
   expect(over(plant(121, '3d/src/features/spring-arm'))).toEqual(['3d/spring-arm'])
+  expect(over(plant(300, '3d/src/features/shoulder-camera'))).toEqual([])
+  expect(over(plant(301, '3d/src/features/shoulder-camera'))).toEqual(['3d/shoulder-camera'])
+  expect(over(plant(120, '3d/src/features/camera-feel'))).toEqual([])
+  expect(over(plant(121, '3d/src/features/camera-feel'))).toEqual(['3d/camera-feel'])
 })
 
 test('effects schema has its own budget', () => {
   expect(over(plant(251, '3d/src/features/effect-schema'))).toEqual(['3d/effect-schema'])
+})
+test('each scene effects part has its own budget', () => {
+  for (const [name, budget] of [
+    ['effect-scene', 150],
+    ['effect-check', 150],
+    ['light-areas', 120],
+  ] as const) {
+    expect(over(plant(budget, '3d/src/features/' + name))).toEqual([])
+    expect(over(plant(budget + 1, '3d/src/features/' + name))).toEqual(['3d/' + name])
+  }
 })

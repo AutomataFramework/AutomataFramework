@@ -48,6 +48,7 @@ const pairs: Pair[] = files.flatMap((file) => {
   else if (file === '3d/tests/features/blockout.spec.ts') projects.push('computer')
   else if (
     file === '3d/tests/features/stage.spec.ts' ||
+    file === '3d/tests/features/shoulder.spec.ts' ||
     file.startsWith('worlds/tests/journeys/') ||
     file === 'physics/tests/journeys/physics.spec.ts' ||
     file.startsWith('shell/tests/journeys/') ||
@@ -146,9 +147,9 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     }
   })
 
-  test('physics changes select physics, tools and worlds journeys', () => {
+  test('physics changes select the 3D, physics, tools and worlds journeys', () => {
     expect(select(input(['packages/physics/src/index.ts'])).pairs).toEqual(
-      [...specsOf('physics'), ...specsOf('tools'), ...specsOf('worlds')].toSorted(),
+      [...specsOf('3d'), ...specsOf('physics'), ...specsOf('tools'), ...specsOf('worlds')].toSorted(),
     )
   })
 
@@ -204,7 +205,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     const sorted = (name: string) => [...(reach.get(name) ?? [])].toSorted()
     expect(sorted('core')).toEqual(['2d', '3d', 'core', 'extensions', 'physics', 'shell', 'tools', 'worlds'])
     expect(sorted('3d')).toEqual(['3d', 'physics', 'tools', 'worlds'])
-    expect(sorted('physics')).toEqual(['physics', 'tools', 'worlds'])
+    expect(sorted('physics')).toEqual(['3d', 'physics', 'tools', 'worlds'])
     expect(sorted('2d')).toEqual(['2d', '3d', 'extensions', 'physics', 'shell', 'tools', 'worlds'])
     expect(sorted('shell')).toEqual(['3d', 'extensions', 'physics', 'shell', 'tools', 'worlds'])
     expect(sorted('extensions')).toEqual(['3d', 'extensions', 'physics', 'shell', 'tools', 'worlds'])

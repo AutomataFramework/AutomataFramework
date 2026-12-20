@@ -1,3 +1,4 @@
+import { physicsFor } from './physics.ts'
 import type { ZodType } from 'zod'
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -15,6 +16,8 @@ import {
 type Asset = Manifest['assets'][number]
 type Reader = (asset: Asset, bytes: Uint8Array) => Result<unknown>
 type SceneModule = {
+  sceneKind3D(options: { components: Record<string, ZodType> }): ZodType
+  resolveScene3D(scene: unknown): unknown
   readModel3D: Reader
   sceneKinds3D: Record<string, ZodType>
   camerasKind3D?: ZodType
@@ -77,22 +80,39 @@ export async function modelProblems(cwd: string, value: Manifest, lineOf: (path:
 
 export async function scenesFor(cwd: string) {
   const reader = await readerFor(cwd)
+  const physics = await physicsFor(cwd)
+  const kinds = { ...reader?.sceneKinds3D, ...physics?.physicsKinds3D }
+  if (reader && physics) kinds.scene3D = reader.sceneKind3D({ components: physics.physicsComponents3D })
   const texts = new Map<string, string>()
   return {
-    kinds: reader?.sceneKinds3D ?? {},
+    kinds,
     inspect(path: string, text: string) {
       if (reader) texts.set(path, text)
     },
     problems(content: Content) {
       const check = reader?.sceneCheck3D
       if (!check) return []
+      const settings = content.manifest.content.find((entry) => entry.kind === 'physics3D')
+      const layers = settings ? (content.files[settings.id] as { layers: string[] }).layers : ['world']
+      const problems: Problem[] = []
       for (const entry of content.manifest.content) {
         if (entry.kind !== check.kind) continue
         const parsed = parseJson(texts.get(entry.path) ?? '')
-        if (parsed.ok) check.locate(content.files[entry.id] as object, parsed.lineOf)
+        if (!parsed.ok) continue
+        const scene = content.files[entry.id] as object
+        check.locate(scene, parsed.lineOf)
+        if (physics) {
+          let resolved: unknown
+          try {
+            resolved = reader.resolveScene3D(scene)
+          } catch {
+            continue
+          }
+          problems.push(...physics.physicsProblems3D(scene, resolved, layers, entry.path, parsed.lineOf))
+        }
       }
       const input = { ...content, readModelBytes: (path: string) => readFileSync(join(cwd, 'public', path)) }
-      return check.problems(input)
+      return [...check.problems(input), ...problems]
     },
   }
 }

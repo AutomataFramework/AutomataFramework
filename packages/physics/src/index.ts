@@ -1,3 +1,6 @@
+import { liveWorld } from './features/world/world.ts'
+import { sceneBodies } from './features/scene-bodies/scene-bodies.ts'
+
 export { physics3D, physicsSchema3D, bodySchema3D, shapeSchema3D } from './kinds.ts'
 export type { PhysicsSettings3D, BodyDescription3D, ShapeDescription3D } from './kinds.ts'
 export { loadPhysics3D, physicsStats3D } from './features/engine/engine.ts'
@@ -16,3 +19,6 @@ export {
   setShapeEnabled3D,
 } from './features/bodies/bodies.ts'
 export { worldQuery3D } from './features/queries/queries.ts'
+export { touches3D, type PhysicsTouch3D } from './features/touches/touches.ts'
+export { physicsKinds3D, physicsComponents3D } from './kinds.ts'
+export const addSceneBodies3D = sceneBodies(liveWorld)

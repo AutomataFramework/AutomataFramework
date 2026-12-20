@@ -19,7 +19,7 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(48)
+  expect(parted['3d']).toHaveLength(50)
   expect(layers.slice(layers.indexOf('spring-arm'), layers.indexOf('camera-scene') + 1)).toEqual([
     'spring-arm',
     'aim-help',
@@ -27,6 +27,8 @@ test('3D-1 and 3D-2 each part uses only earlier features', () => {
     'shoulder-camera',
     'wall-fade',
     'orbit-camera',
+    'rail',
+    'rail-camera',
     'camera-scene',
   ])
   expect(layers.indexOf('effects')).toBe(layers.indexOf('draw') + 1)
@@ -84,6 +86,8 @@ const sceneParts = new Set([
   'shoulder-camera',
   'wall-fade',
   'orbit-camera',
+  'rail',
+  'rail-camera',
   'camera-scene',
   'effect-schema',
   'effect-settings',
@@ -142,6 +146,20 @@ test('PHY-28 and PHY-83 two-bone uses only core and maths and avoids native tran
       .forEach((line, index) => {
         expect(line, `${relative(source, file)}:${index + 1}`).not.toMatch(/\bMath\.(sin|cos|tan|atan2|acos|exp|pow)\b/)
       })
+  }
+})
+
+test('CAM-3 rail calculations import only their scene layers and core', () => {
+  for (const [part, allowed] of [
+    ['rail', ['maths']],
+    ['rail-camera', ['maths', 'camera', 'camera-settings', 'camera-angles', 'rail']],
+  ] as const) {
+    for (const file of files(join(source, 'features', part))) {
+      for (const name of imports(file)) {
+        if (name.startsWith('.')) expect<string[]>([part, ...allowed]).toContain(feature(resolve(dirname(file), name)))
+        else expect(name).toBe('@automataframework/core')
+      }
+    }
   }
 })
 

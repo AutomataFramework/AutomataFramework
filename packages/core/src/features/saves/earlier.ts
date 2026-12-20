@@ -4,7 +4,7 @@ import { problem } from '../content/problems.ts'
 /** Why a slot's newest save cannot be read, or that it can: one answer the card, the question and Continue all read. */
 export type SlotState = 'empty' | 'reads' | 'newer' | 'damaged'
 /** What the earlier save tells before it is put back: when it was made and how long was played. */
-export type Earlier = { savedAt: number; tick: number; played: number }
+export type Earlier = { savedAt: number; tick: number; played: number; plus?: number; finished?: true }
 
 /**
  * The save before a slot's newest (Memento): the old text, kept whole under a second key and never opened until it is

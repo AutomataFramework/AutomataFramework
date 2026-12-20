@@ -151,3 +151,29 @@ test('a save at the running version runs no step and keeps its file as it was', 
   expect(saves.importInto('2', JSON.stringify(file)).ok).toBe(true)
   expect(JSON.parse(store.data.get('automata:world-test:save:2') ?? '{}').state).toEqual(file.state)
 })
+
+test('New Game+ moves kept items forward once and lists the cycle without the items', () => {
+  const store = memory()
+  addVersionStep('cycles', 'plus', 1, (old) => Number(old) + 1)
+  createSaves(store, 'cycles', clock).write('auto', state({}), { plus: { cycle: 2, kept: 3 }, finished: true })
+  const saves = createSaves(store, 'cycles', clock, 2)
+  expect(saves.list()[0]).toMatchObject({ plus: 2, finished: true })
+  expect(saves.playable()).toEqual(saves.list())
+  expect(saves.importInto('1', saves.exportSlot('auto')).ok).toBe(true)
+  expect(saves.aboutOf('1')).toEqual({ plus: { cycle: 2, kept: 4 }, finished: true, played: 3 })
+})
+
+test('a New Game+ with nothing kept stays readable and skips kept-item migrations', () => {
+  const store = memory()
+  const plus = { cycle: 1, kept: undefined }
+  const saves = createSaves(store, 'empty-cycle', clock)
+  expect(saves.write('auto', state({}), { plus }).ok).toBe(true)
+  addVersionStep('empty-cycle', 'plus', 1, () => 'unexpected')
+  for (const reader of [saves, createSaves(store, 'empty-cycle', clock, 2)]) {
+    expect(reader.stateOf('auto')).toBe('reads')
+    expect(reader.list()[0]).toMatchObject({ slot: 'auto', plus: 1 })
+    expect(reader.playable()).toEqual(reader.list())
+    expect(reader.aboutOf('auto').plus).toStrictEqual(plus)
+    expect(reader.read('auto').ok).toBe(true)
+  }
+})

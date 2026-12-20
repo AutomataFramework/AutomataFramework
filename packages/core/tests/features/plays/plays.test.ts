@@ -171,3 +171,21 @@ test('the join at tick 120 and departure at tick 300 replay from the original pl
     expect(replay.state.players).toEqual([{ id: 1 }, { id: 2 }])
   }
 })
+
+test('New Game+ replays from a copy of its kept items and cycle', () => {
+  const cycleGame: Game<{ score: number }> = {
+    init: ({ plus }) => ({ score: plus ? plus.cycle + Number(plus.kept) : 0 }),
+    update: (state) => state,
+  }
+  const start = { players: 1, seed: 7 }
+  const plus = { cycle: 2, kept: 5 }
+  const play = recordPlay(cycleGame, { ...start, plus }).finish()
+  plus.kept = 9
+  expect(play.plus).toEqual({ cycle: 2, kept: 5 })
+  expect(replayPlay(cycleGame, JSON.parse(JSON.stringify(play))).same).toBe(true)
+  delete play.plus
+  expect(replayPlay(cycleGame, play).same).toBe(false)
+  const plain = recordPlay(cycleGame, start).finish()
+  expect(plain).not.toHaveProperty('plus')
+  expect(replayPlay(cycleGame, plain).same).toBe(true)
+})

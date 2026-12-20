@@ -40,6 +40,8 @@ export type Start = {
   episode?: string
   /** What the episode before this one handed on (its `carry`), moved forward to this version; undefined if nothing. */
   carried?: unknown
+  /** New Game+ starts at cycle 1 with what the previous run kept. */
+  plus?: { cycle: number; kept: unknown }
 }
 export type Game<GameState> = {
   /** Refuse checkpoints that would resume at a bad moment. */
@@ -63,6 +65,8 @@ export type Game<GameState> = {
   version?: number
   /** What a won episode hands to the next one: the choices that carry over. The next episode's `init` gets it. */
   carry?(state: State<GameState>): unknown
+  /** What a finished run hands to the next run's init. */
+  plus?(state: State<GameState>): unknown
   /** Bring progress from a lost run into its checkpoint. Modify it in place or return the updated state. */
   retry?(checkpoint: State<GameState>, lost: State<GameState>): State<GameState> | void
 }

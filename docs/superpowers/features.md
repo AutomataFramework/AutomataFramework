@@ -10,6 +10,12 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Drag to look and double tap to recenter | `packages/3d/tests/features/touch-look.spec.ts` | "CAM-31 touch look and recenter" |
+| Keep the sprint field of view steady with Less motion | `packages/3d/tests/features/touch-look.spec.ts` | "CAM-32 Less motion during a sprint" |
+| Slow stick and drag turns over visible aim targets | `packages/3d/tests/features/aim-help/aim.test.ts` | "CAM-34 stronger aim help takes longer to cross a target" |
+| Follow the capsule with the shoulder camera | `packages/3d/tests/features/shoulder.spec.ts` | "CAM-26 walk the camera yard" |
+| Turn with stick, drag and mouse look input | `packages/3d/tests/features/look-input/look.test.ts` | "only the stick eases and all three channels flip vertically" |
+| Use the same camera settings in code and JSON | `packages/3d/tests/features/camera-settings/settings.test.ts` | "settings in code and JSON agree and nested fields default independently" |
 | View the blockout on WebGL2 and WebGPU | `packages/3d/tests/features/blockout.spec.ts` | "3D-9 and 3D-10 blockout on" |
 | Draw mesh and splat surfaces from one model | `packages/3d/tests/features/scene/surfaces.test.ts` | "one model draws both scene surfaces with owners in resolved order" |
 | Follow a box with a hint as the camera moves | `packages/3d/tests/journeys/hint.spec.ts` | "3D-35 and 3D-36 the box moves under its marker and keeps its action behind the camera" |
@@ -21,7 +27,19 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Settle a spring with adjustable bounce | `packages/core/tests/features/maths/spring.test.ts` | "PHY-27 spring settles, bounces and repeats bit for bit" |
+| Hover over ramps and steps with a floating capsule | `packages/physics/tests/features/floating-capsule/hover.test.ts` | "PHY-31 slope follows the ramp and the nearest ray chooses the upper step" |
+| Accelerate, sprint and steer a capsule | `packages/physics/tests/features/movement/movement.test.ts` | "PHY-36 accelerate, stop, sprint and steer in the air" |
+| Walk and jump through the capsule course | `packages/physics/tests/journeys/capsule.spec.ts` | "PHY-41 walk and jump by stick and replay the capsule course" |
+| Walk through a 3D world and open its map | `packages/worlds/tests/journeys/world.spec.ts` | "PHY-79 walk the quay to the gate and open the harbour map" |
+| Craft solid 3D pieces | `packages/worlds/tests/features/solid-parts/craft.test.ts` | "PHY-63 solid faces, hulls and decorative parts" |
+| Brains in 3D follow the open harbour route | `packages/worlds/tests/journeys/world.spec.ts` | "PHY-56 a townsperson walks around the closed gate and through the open gate" |
+| Route through a 3D gate | `packages/worlds/tests/features/world-questions/questions.test.ts` | "PHY-73 the quay route uses the paths search through the gate" |
+| Travel from a 3D sector on the map | `packages/worlds/tests/features/round-trips/map.test.ts` | "PHY-77 map places are graph sectors and preserve travel" |
 | Watch the boxes fall and settle in the physics preview | `packages/physics/tests/journeys/physics.spec.ts` | "falling boxes settle on the floor and keep their owners" |
+| Return to a 3D checkpoint after a fall and walk through a door | `packages/worlds/tests/journeys/play.spec.ts` | "PHY-53 return to the checkpoint and walk through the door" |
+| Replay every 3D area from a scene file or code | `packages/worlds/tests/features/world-play/replay.test.ts` | "PHY-52 saves at every area entry replay identically from JSON and code" |
+| Hear footsteps and feel hard landings in 3D | `packages/worlds/tests/features/landing-feel/feel.test.ts` | "PHY-42 and PHY-50 landings scale sound and rumble while dust expires" |
 | Choose which bodies and layers a cast can hit | `packages/physics/tests/features/queries/queries.test.ts` | "rays and balls hit the nearest solid surface by layer and body" |
 | Find the sensors around a point | `packages/physics/tests/features/queries/queries.test.ts` | "areas list each containing sensor once in name order" |
 | Ask the world what surface lies below after loading a save | `packages/physics/tests/features/queries/queries.test.ts` | "restoring keeps surface names and isolates the live snapshot from damaged or edited saves" |
@@ -57,6 +75,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Change difficulty in a recorded game | `packages/extensions/tests/features/journal/story.test.ts` | "C33 replay and mid-play load keep the difficulty change on the same tick" |
 | Apply a late difficulty command online | `packages/extensions/tests/features/journal/story.test.ts` | "C33 late difficulty.set converges to the on-time confirmed hash" |
 | Skip the crossing without losing the ticket or dialogue | `packages/extensions/tests/features/sequences/sequences.test.ts` | "C25 skip at every ferry tick leaves the same facts, items, log and places" |
+| Walk a sequence's `move` in a 3D world | `packages/worlds/tests/features/walker-3d/walker.test.ts` | "CUT-20 a move climbs a ramp in 241 ticks" |
 | Check camera steps in a sequence | `packages/tools/tests/features/check/sequences.test.ts` | "CUT-3 check camera steps in a sequence" |
 | Check the extension needed for a gift | `packages/tools/tests/features/check/sequences.test.ts` | "A give step needs items listed" |
 | Resume online while the second player holds a button | `packages/shell/tests/features/online-port/holds.test.ts` | "A second player’s held button survives a recovery frame through both wire schemas" |

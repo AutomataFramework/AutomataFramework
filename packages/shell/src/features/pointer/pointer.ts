@@ -1,3 +1,5 @@
+import { watchDrag, type TouchLook } from '../look-drag/drag.ts'
+
 /** How long a still mouse keeps its arrow over the game in play, in milliseconds. */
 const stillMouseMs = 3000
 
@@ -29,7 +31,12 @@ export const debugShowing = (): boolean => document.querySelector('.automata-deb
  * shown or hidden each frame (`show`). A finger a touch control took comes here handled; only the picture's own finger
  * lifted or cancelled lets go (4-h2).
  */
-export function watchPointer(canvas: HTMLCanvasElement, pointAt: (x: number, y: number) => [number, number]) {
+export function watchPointer(
+  canvas: HTMLCanvasElement,
+  pointAt: (x: number, y: number) => [number, number],
+  look?: TouchLook,
+) {
+  if (look) watchDrag(canvas, look)
   let pointer: [number, number] | null = null
   let finger = -1
   const held = (e: PointerEvent): unknown =>

@@ -1,0 +1,22 @@
+import { ticksFromSeconds, type Vector3D } from '@automataframework/core'
+import { drawBox3D } from '../draw/draw.ts'
+
+/** Age in simulation ticks since the puff appeared. */
+export function drawPuff3D(position3D: Vector3D, age: number) {
+  const progress = age / ticksFromSeconds(0.4)
+  if (progress < 0 || progress >= 1) return
+  const radius = 0.15 + progress * 0.55
+  const size = 0.12 * (1 - progress)
+  for (let index = 0; index < 6; index++) {
+    const angle = (index * Math.PI) / 3
+    drawBox3D({
+      position3D: {
+        x: position3D.x + radius * Math.cos(angle),
+        y: position3D.y + 0.06 + progress * 0.18,
+        z: position3D.z + radius * Math.sin(angle),
+      },
+      scale3D: { x: size, y: size, z: size },
+      color: '#e4d7be',
+    })
+  }
+}

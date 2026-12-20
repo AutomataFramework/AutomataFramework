@@ -1,0 +1,251 @@
+{
+  "format": 1,
+  "id": "room",
+  "kind": "scene3D",
+  "objects": [
+    {
+      "id": "floor",
+      "position3D": {
+        "x": -2,
+        "y": -0.5,
+        "z": -2
+      },
+      "components": {
+        "body3D": {
+          "type": "fixed",
+          "shapes": [
+            {
+              "shape": "box",
+              "size3D": {
+                "x": 8,
+                "y": 1,
+                "z": 10
+              },
+              "ground": "stone"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "start",
+      "position3D": {
+        "x": -2,
+        "y": 3,
+        "z": 0
+      },
+      "components": {
+        "start3D": {}
+      }
+    },
+    {
+      "id": "void",
+      "position3D": {
+        "x": 8,
+        "y": 3,
+        "z": 0
+      },
+      "components": {
+        "start3D": {}
+      }
+    },
+    {
+      "id": "flag",
+      "position3D": {
+        "x": 0,
+        "y": 1.1,
+        "z": 0
+      },
+      "region": {
+        "shape": "box",
+        "size3D": {
+          "x": 1,
+          "y": 12,
+          "z": 1
+        }
+      },
+      "components": {
+        "area3D": {
+          "kind": "checkpoint",
+          "sound": "checkpoint"
+        }
+      }
+    },
+    {
+      "id": "exit",
+      "position3D": {
+        "x": -3.5,
+        "y": 1.1,
+        "z": 0
+      },
+      "region": {
+        "shape": "box",
+        "size3D": {
+          "x": 1,
+          "y": 12,
+          "z": 1
+        }
+      },
+      "components": {
+        "area3D": {
+          "kind": "door",
+          "to": "cellar",
+          "arrive": "stairs"
+        }
+      }
+    },
+    {
+      "id": "light",
+      "position3D": {
+        "x": -4,
+        "y": 1.1,
+        "z": -2
+      },
+      "region": {
+        "shape": "box",
+        "size3D": {
+          "x": 1,
+          "y": 12,
+          "z": 1
+        }
+      },
+      "components": {
+        "area3D": {
+          "kind": "gravity",
+          "scale": 0.3
+        }
+      }
+    },
+    {
+      "id": "lighter",
+      "position3D": {
+        "x": -3,
+        "y": 1.1,
+        "z": -2
+      },
+      "region": {
+        "shape": "box",
+        "size3D": {
+          "x": 1,
+          "y": 12,
+          "z": 1
+        }
+      },
+      "components": {
+        "area3D": {
+          "kind": "gravity",
+          "scale": 0.2
+        }
+      }
+    },
+    {
+      "id": "spikes",
+      "position3D": {
+        "x": -1,
+        "y": 1.1,
+        "z": -2
+      },
+      "region": {
+        "shape": "box",
+        "size3D": {
+          "x": 1,
+          "y": 12,
+          "z": 1
+        }
+      },
+      "components": {
+        "area3D": {
+          "kind": "danger",
+          "amount": 1
+        }
+      }
+    },
+    {
+      "id": "pit",
+      "position3D": {
+        "x": 1,
+        "y": 1.1,
+        "z": -2
+      },
+      "region": {
+        "shape": "box",
+        "size3D": {
+          "x": 1,
+          "y": 12,
+          "z": 1
+        }
+      },
+      "components": {
+        "area3D": {
+          "kind": "death"
+        }
+      }
+    },
+    {
+      "id": "roof",
+      "position3D": {
+        "x": -4,
+        "y": 1.1,
+        "z": -5
+      },
+      "region": {
+        "shape": "box",
+        "size3D": {
+          "x": 1,
+          "y": 12,
+          "z": 1
+        }
+      },
+      "components": {
+        "area3D": {
+          "kind": "win",
+          "goal": "reach"
+        }
+      }
+    },
+    {
+      "id": "escape",
+      "position3D": {
+        "x": -1,
+        "y": 1.1,
+        "z": -5
+      },
+      "region": {
+        "shape": "box",
+        "size3D": {
+          "x": 1,
+          "y": 12,
+          "z": 1
+        }
+      },
+      "components": {
+        "area3D": {
+          "kind": "final",
+          "goal": "escape"
+        }
+      }
+    },
+    {
+      "id": "second",
+      "position3D": {
+        "x": 1,
+        "y": 1.1,
+        "z": -5
+      },
+      "region": {
+        "shape": "box",
+        "size3D": {
+          "x": 1,
+          "y": 12,
+          "z": 1
+        }
+      },
+      "components": {
+        "area3D": {
+          "kind": "checkpoint",
+          "sound": "second"
+        }
+      }
+    }
+  ]
+}

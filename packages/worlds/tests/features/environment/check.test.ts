@@ -1,0 +1,52 @@
+import { expect, test } from 'bun:test'
+import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { main } from '../../../../tools/src/features/commands/registry.ts'
+import { manifest } from '../../../../3d/tests/fixtures/blockout/game.ts'
+import { glb } from '../../../../3d/tests/lib/glb.ts'
+import { harbour } from '../../fixtures/harbour/harbour.ts'
+async function check(data: unknown, installed = true) {
+  const cwd = mkdtempSync(join(tmpdir(), 'harbour-'))
+  try {
+    const folder = join(cwd, 'public')
+    mkdirSync(join(folder, 'content'), { recursive: true })
+    const modules = join(cwd, 'node_modules/@automataframework')
+    mkdirSync(modules, { recursive: true })
+    for (const name of installed ? ['3d', 'worlds'] : ['3d'])
+      symlinkSync(resolve(import.meta.dirname, '../../../..', name), join(modules, name))
+    const entry = { id: 'harbour', kind: 'environment3D', path: 'content/harbour.json' }
+    const assets = [{ id: 'tree-oak', kind: 'model3D', path: 'tree.glb' }]
+    writeFileSync(join(folder, 'tree.glb'), glb())
+    writeFileSync(join(folder, 'automata.json'), JSON.stringify({ ...manifest, content: [entry], assets }, null, 2))
+    writeFileSync(join(folder, entry.path), JSON.stringify(data, null, 2))
+    const lines: string[] = []
+    const status = await main(['check'], { cwd, env: {}, say: (line) => lines.push(line) })
+    return { status, lines }
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
+}
+const valid = { ...harbour, pieces: { ...harbour.pieces, oak: { model: 'tree-oak' } } }
+test('PHY-68 check accepts the harbour with a matching asset', async () => {
+  expect((await check(valid)).status).toBe(0)
+})
+const quay = harbour.sectors[0]!
+for (const [name, data, fix] of [
+  ['sector', { ...valid, portals: [{ ...harbour.portals[0], to: 'missing' }] }, 'Choose an id from sectors'],
+  [
+    'piece',
+    { ...valid, sectors: [{ ...quay, pieces: [{ ...quay.pieces![0], piece: 'missing' }] }, harbour.sectors[1]] },
+    'Choose an id from pieces',
+  ],
+  ['model', { ...valid, pieces: { ...valid.pieces, oak: { model: 'missing' } } }, 'List a model3D'],
+  ['surface', harbour, 'splats'],
+  ['duplicate', { ...valid, sectors: [...harbour.sectors, { ...quay, pieces: [] }] }, 'unique id'],
+  ['package', valid, '@automataframework/worlds'],
+] as const)
+  test('PHY-68 check locates and fixes ' + name, async () => {
+    const { status, lines } = await check(data, name !== 'package')
+    expect(status).toBe(1)
+    expect(lines[0]).toMatch(/^public\/(content\/harbour|automata)\.json, line [1-9][0-9]*:/)
+    expect(lines[0]).toContain(fix)
+  })

@@ -41,6 +41,7 @@ export function watchTurn(way: Way, full: ReadableAtom<boolean>) {
       (event) => {
         if (!asking.get()) return
         event.stopImmediatePropagation()
+        if (event.key === 'Tab') document.getElementById('turn-dismiss')?.focus({ preventScroll: true })
         if (event.key !== 'Enter' && event.key !== ' ') event.preventDefault()
       },
       true,
@@ -63,7 +64,11 @@ export function watchTurn(way: Way, full: ReadableAtom<boolean>) {
           })
       } else if (locked) {
         locked = false
-        orientation?.unlock()
+        try {
+          orientation?.unlock?.()
+        } catch {
+          // Some browsers already released the lock on exit.
+        }
       }
       check()
     })

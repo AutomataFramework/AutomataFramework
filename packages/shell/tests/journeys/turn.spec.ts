@@ -10,6 +10,12 @@ test.beforeEach(async ({ page }) => {
 
 test('G50 · turning restores menu focus and holds play for sixty frames', async ({ page, game }) => {
   await orientation(page)
+  await page.route('**/screens/flow.json', async (route) => {
+    const response = await route.fetch()
+    const flow = await response.json()
+    flow.screens.play.resumeCount = true
+    await route.fulfill({ response, json: flow })
+  })
   await keep(page, { language: 'en', flashSeen: true })
   await open(page, game)
   await send(page, 'skip')
@@ -32,6 +38,8 @@ test('G50 · turning restores menu focus and holds play for sixty frames', async
   await frames(page, 60)
   expect(await tick()).toBe(before)
   await hold(page, 'landscape')
+  await expect(page.locator('.resume-count')).toBeVisible()
+  expect(await tick()).toBe(before)
   await expect.poll(tick).toBeGreaterThan(before)
 })
 
@@ -50,8 +58,12 @@ for (const way of ['touch', 'keys', 'pad'])
         .evaluate((node) => node.getAnimations().length),
     ).toBe(1)
     if (way === 'touch') await button.tap()
-    else if (way === 'keys') await page.keyboard.press('Enter')
-    else await padPress(page, 0)
+    else if (way === 'keys') {
+      await card.getByRole('heading').click()
+      await page.keyboard.press('Tab')
+      await expect(button).toBeFocused()
+      await page.keyboard.press('Enter')
+    } else await padPress(page, 0)
     await expect(card).toHaveCount(0)
     await answerStartup(page)
     await hold(page, 'portrait')

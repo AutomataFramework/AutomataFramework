@@ -602,10 +602,10 @@ async function begin<GameState>(
   }
   // Before the first screen, one at a time and each only when needed: turn the phone sideways, the language, the
   // flashing-lights warning, then "may run slowly". So none of them can ever show in play.
+  await runSteps([setup.safe.step((dialog) => parts.ask(dialog), { box, device: currentDevice.device })])
   turn.start()
   await runSteps([
     waitSideways(turn.asking),
-    setup.safe.step((dialog) => parts.ask(dialog), { box, device: currentDevice.device }),
     waitSideways(sideways.asking),
     askLanguage({
       languages: manifest.languages,

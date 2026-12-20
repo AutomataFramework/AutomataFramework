@@ -107,6 +107,7 @@
             {title}
           </h1>
           <button
+            id="turn-dismiss"
             class="item {ui.button({ small: true }).button} min-h-[44px]! text-[length:0.9em] max-w-full"
             use:shape={{ corner }}
             onclick={dismiss}>{label}</button

@@ -1,18 +1,17 @@
-import { clamp } from '../maths/numbers.ts'
+import { listenToMouse, type MouseEnv } from '../mouse-input/mouse.ts'
 import { length2D } from '../maths/vector-2d.ts'
 import type { Inputs, PlayerInput } from '../game/game.ts'
 import type { Action, Bindings, Controls } from './controls.ts'
 import { stickDirections } from './directions.ts'
 import { type Seat, seatAt } from './seats.ts'
 
-type Events = Pick<EventTarget, 'addEventListener' | 'removeEventListener'>
 /**
  * Where input comes from. The browser's own by default; a test hands in its own. `surface` is the game's picture: the
  * mouse and the trackpad count only there, so a click on a menu is never a game's click.
  */
-export type InputEnv = { events: Events; pads(): (Gamepad | null)[]; surface?: Events }
-type Vector = [number, number]
+export type InputEnv = MouseEnv & { pads(): (Gamepad | null)[] }
 
+type Vector = [number, number]
 const deadzone = 0.2
 const browserEnv = (): InputEnv => ({
   events: globalThis,
@@ -53,15 +52,6 @@ function padVector(pad: Gamepad, id: string, stickAxis: Action['axis']): Vector 
   if (length < deadzone) return [0, 0]
   return length > 1 ? [vector[0] / length, vector[1] / length] : vector
 }
-
-/** A scroll of this many pixels in one tick is a full push of a `scroll` stick. */
-const fullScroll = 40
-/** A scroll or pinch smaller than this, in pixels, is a resting finger, not a press. */
-const scrollPress = 2
-const clicks: Record<number, string> = { 0: 'click:left', 1: 'click:middle', 2: 'click:right' }
-const share = (n: number): number => clamp(n / fullScroll, -1, 1)
-// A wheel counts in pixels, lines or pages: lines and pages are turned into about as many pixels.
-const pixels = (event: WheelEvent): number => (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1)
 
 const nonzero = (vector: Vector | undefined): vector is Vector =>
   vector !== undefined && (vector[0] !== 0 || vector[1] !== 0)
@@ -132,7 +122,7 @@ export function readInputs(
   env.events.addEventListener('blur', onBlur)
   // What the mouse is bound to is read at each event, so a remap takes the page's scroll and menu, or gives them back.
   const mouse = listenToMouse(
-    () => (!seats || seats.some((place) => place?.mouse) ? Object.values(bindings[0]?.mouse ?? {}).flat() : []),
+    () => (!seats || seats.some((place) => place?.mouse) ? (bindings[0]?.mouse ?? {}) : {}),
     env,
     () => (used = 'mouse'),
   )
@@ -211,7 +201,8 @@ export function readInputs(
                   .map((id) => padVector(one, id, action.axis))
               : []
             const fromMouse = mouseIds.includes('scroll') ? mouse.scroll(action.axis) : undefined
-            const chosen = [fromTouch, ...fromPad, fromMouse, keyVector(action, codes)].find(nonzero)
+            const amount = mouse.amount(key, action.id, !!place.mouse)
+            const chosen = [amount, fromTouch, ...fromPad, fromMouse, keyVector(action, codes)].find(nonzero)
             if (chosen) sticks[action.id] = chosen
             continue
           }
@@ -266,6 +257,11 @@ export function readInputs(
     /** The shell says when play shows (true) and when a screen does (false, as at the start): see `onDown`. */
     inPlay(on: boolean): void {
       playing = on
+      mouse.inPlay(on)
+    },
+    nudge(action: string, amount: Vector, player = 0): void {
+      mouse.nudge(`${player}:${action}`, amount)
+      used = 'touch'
     },
     /** Which kind of control was used last, so the game can show the right buttons. */
     lastUsed: (): 'touch' | 'pad' | 'keys' | 'mouse' => used,
@@ -288,100 +284,6 @@ export function readInputs(
       env.events.removeEventListener('keyup', onUp)
       env.events.removeEventListener('blur', onBlur)
       mouse.stop()
-    },
-  }
-}
-
-/**
- * The mouse and the trackpad on the game's picture. A button held there is held until it is let go anywhere; a click
- * that came and went between two ticks still counts once. Scrolls and pinches add up over a tick and count for that
- * tick only. The picture keeps them from the page (no page scroll or zoom), and its right click from the browser's
- * menu, only while a seat takes them, read at each event so a remap counts at once.
- */
-function listenToMouse(bound: () => string[], env: InputEnv, onUse: () => void) {
-  const takesWheel = (): boolean => bound().some((id) => id.startsWith('scroll') || id.startsWith('pinch'))
-  const held = new Set<string>()
-  const pending = new Set<string>()
-  const fromButton = new Map<number, string>()
-  let x = 0
-  let y = 0
-  let pinch = 0
-
-  const onDown = (event: Event): void => {
-    const e = event as PointerEvent
-    if (e.pointerType !== 'mouse') return
-    // A Mac's Control and a click is its right click.
-    const id = e.button === 0 && e.ctrlKey ? 'click:right' : clicks[e.button]
-    if (id === undefined) return
-    fromButton.set(e.button, id)
-    held.add(id)
-    pending.add(id)
-    onUse()
-  }
-  const onUp = (event: Event): void => {
-    const e = event as PointerEvent
-    if (e.pointerType !== 'mouse') return
-    const id = fromButton.get(e.button)
-    if (id !== undefined) held.delete(id)
-    fromButton.delete(e.button)
-  }
-  const onBlur = (): void => {
-    held.clear()
-    fromButton.clear()
-  }
-  const onWheel = (event: Event): void => {
-    const e = event as WheelEvent
-    if (!takesWheel()) return
-    e.preventDefault()
-    const scale = pixels(e)
-    // A pinch on a trackpad comes as a scroll with Control held.
-    if (e.ctrlKey) pinch += (e.deltaY ?? 0) * scale
-    else {
-      x += (e.deltaX ?? 0) * scale
-      y += (e.deltaY ?? 0) * scale
-    }
-    onUse()
-  }
-  const onMenu = (event: Event): void => {
-    if (bound().includes('click:right')) event.preventDefault()
-  }
-  const surface = env.surface
-  surface?.addEventListener('pointerdown', onDown)
-  env.events.addEventListener('pointerup', onUp)
-  env.events.addEventListener('blur', onBlur)
-  surface?.addEventListener('wheel', onWheel, { passive: false })
-  surface?.addEventListener('contextmenu', onMenu)
-
-  const ways: Record<string, () => boolean> = {
-    'scroll:up': () => y < -scrollPress,
-    'scroll:down': () => y > scrollPress,
-    'scroll:left': () => x < -scrollPress,
-    'scroll:right': () => x > scrollPress,
-    // Fingers closing scroll down, so the page would zoom out; fingers spreading scroll up.
-    'pinch:in': () => pinch > scrollPress,
-    'pinch:out': () => pinch < -scrollPress,
-  }
-  return {
-    down: (id: string): boolean => held.has(id) || pending.has(id) || ways[id]?.() === true,
-    /** This tick's two-finger scroll as a push, or nothing when there was none. */
-    scroll(stickAxis: Action['axis']): Vector | undefined {
-      if (stickAxis === 'horizontal') return Math.abs(x) > scrollPress ? [share(x), 0] : undefined
-      if (stickAxis === 'vertical') return Math.abs(y) > scrollPress ? [0, share(y)] : undefined
-      return x === 0 && y === 0 ? undefined : [share(x), share(y)]
-    },
-    /** Ends the tick: its clicks and scrolls are counted. */
-    next(): void {
-      pending.clear()
-      x = 0
-      y = 0
-      pinch = 0
-    },
-    stop(): void {
-      surface?.removeEventListener('pointerdown', onDown)
-      env.events.removeEventListener('pointerup', onUp)
-      env.events.removeEventListener('blur', onBlur)
-      surface?.removeEventListener('wheel', onWheel)
-      surface?.removeEventListener('contextmenu', onMenu)
     },
   }
 }

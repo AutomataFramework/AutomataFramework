@@ -1,4 +1,4 @@
-import { type Manifest, type Result, normalize3D, cross3D, dot3D, subtract3D } from '@automataframework/core'
+import { type Result, normalize3D, cross3D, dot3D, subtract3D } from '@automataframework/core'
 import { type Matrix4, compose3D, multiply3D, transform3D } from '../maths/matrix.ts'
 import { container3D, required, ModelError } from '../glb/read.ts'
 type Container = ReturnType<typeof container3D>
@@ -132,16 +132,23 @@ export function vertices3D({ positions, normals, coordinates, colours, indices, 
   }
   return vertices
 }
-export function readGlb3D(file: string, bytes: Uint8Array): Result<Model3D> {
+export function readPrimitives3D<Part>(
+  file: string,
+  bytes: Uint8Array,
+  mode: number,
+  decode: (container: Container, primitive: Primitive, matrix: Matrix4) => Part | undefined,
+): Result<Container & { meshes: Part[] }> {
   try {
     const container = container3D(bytes)
     const { source } = container
-    const meshes: Mesh3D[] = []
+    const meshes: Part[] = []
     const identity = compose3D(vector([0, 0, 0]))
     function append(slot: number, matrix: Matrix4) {
       for (const primitive of required(source.meshes[slot]).primitives) {
-        if (primitive.mode === 4) meshes.push(triangle(container, primitive, matrix))
-        else if (primitive.mode !== 0) throw new ModelError('needs triangle primitives')
+        if (primitive.mode === mode) {
+          const part = decode(container, primitive, matrix)
+          if (part) meshes.push(part)
+        } else if (primitive.mode !== 0 && primitive.mode !== 4) throw new ModelError('needs triangle primitives')
       }
     }
     const visited = new Set<number>()
@@ -169,7 +176,7 @@ export function readGlb3D(file: string, bytes: Uint8Array): Result<Model3D> {
       for (const slot of source.nodes.keys()) if (!children.has(slot)) visit(slot, identity)
       if (visited.size !== source.nodes.length) throw new ModelError('has a loop in its nodes')
     } else for (const slot of source.meshes.keys()) append(slot, identity)
-    if (!meshes.length) throw new ModelError('has no triangle mesh')
+    if (!meshes.length) throw new ModelError(mode === 4 ? 'has no triangle mesh' : 'has no splats in it')
     return { ok: true, value: { ...container, meshes } }
   } catch (error) {
     const reason = error instanceof ModelError ? error.message : 'has invalid glTF data'
@@ -180,26 +187,15 @@ export function readGlb3D(file: string, bytes: Uint8Array): Result<Model3D> {
           file,
           line: 1,
           message: file + ' ' + reason + '.',
-          fix: 'Export a glTF 2.0 .glb with triangles, embedded images and no compression or extra extensions.',
+          fix:
+            mode === 0
+              ? 'Export a .glb with KHR_gaussian_splatting ellipses.'
+              : 'Export a glTF 2.0 .glb with triangles, embedded images and no compression or extra extensions.',
         },
       ],
     }
   }
 }
-export function readModel3D(asset: Manifest['assets'][number], bytes: Uint8Array) {
-  const model = readGlb3D(asset.path, bytes)
-  if (model.ok && (asset.surface ?? (asset.role === 'figure' ? 'splat' : 'mesh')) === 'splat') {
-    return {
-      ok: false as const,
-      problems: [
-        {
-          file: asset.path,
-          line: 1,
-          message: asset.path + ' has no splats in it.',
-          fix: 'Bake it into splats, or set "surface": "mesh" for ' + asset.id + ' in automata.json.',
-        },
-      ],
-    }
-  }
-  return model
+export function readGlb3D(file: string, bytes: Uint8Array): Result<Model3D> {
+  return readPrimitives3D(file, bytes, 4, triangle)
 }

@@ -1,3 +1,4 @@
+import type { ZodType } from 'zod'
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
@@ -13,7 +14,12 @@ import {
 
 type Asset = Manifest['assets'][number]
 type Reader = (asset: Asset, bytes: Uint8Array) => Result<unknown>
-type SceneModule = { readModel3D: Reader; sceneKinds3D: Record<string, import('zod').ZodType>; sceneCheck3D: LinkCheck }
+type SceneModule = {
+  readModel3D: Reader
+  sceneKinds3D: Record<string, ZodType>
+  camerasKind3D?: ZodType
+  sceneCheck3D: LinkCheck
+}
 async function readerFor(cwd: string): Promise<SceneModule | undefined> {
   const name = '@automataframework/3d'
   const folders = createRequire(join(cwd, 'package.json')).resolve.paths(name) ?? []
@@ -21,6 +27,10 @@ async function readerFor(cwd: string): Promise<SceneModule | undefined> {
     .flatMap((folder) => ['dist/scene.js', 'src/scene.ts'].map((path) => join(folder, name, path)))
     .find((path) => existsSync(path))
   if (entry) return import(pathToFileURL(entry).href)
+}
+export async function cameraKindsFor(cwd: string): Promise<Record<string, ZodType>> {
+  const schema = (await readerFor(cwd))?.camerasKind3D
+  return schema ? { cameras3D: schema } : {}
 }
 export async function modelProblems(cwd: string, value: Manifest, lineOf: (path: (string | number)[]) => number) {
   const problems: Problem[] = []
@@ -81,7 +91,8 @@ export async function scenesFor(cwd: string) {
         const parsed = parseJson(texts.get(entry.path) ?? '')
         if (parsed.ok) check.locate(content.files[entry.id] as object, parsed.lineOf)
       }
-      return check.problems(content)
+      const input = { ...content, readModelBytes: (path: string) => readFileSync(join(cwd, 'public', path)) }
+      return check.problems(input)
     },
   }
 }

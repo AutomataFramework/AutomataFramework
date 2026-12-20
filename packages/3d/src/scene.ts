@@ -3,8 +3,9 @@ export { compose3D, multiply3D, transform3D } from './features/maths/matrix.ts'
 export type { Shot3D, Projected3D } from './features/camera/camera.ts'
 export { projection3D, project3D } from './features/camera/camera.ts'
 export { cell3D } from './features/grid/grid.ts'
+export { readGlb3D, type Model3D, type Mesh3D } from './features/gltf-meshes/model.ts'
+export { readModel3D, readSplats3D, type Splats3D } from './features/gltf-splats/read.ts'
 export { twoBone3D } from './features/two-bone/two-bone.ts'
-export { readGlb3D, readModel3D, type Model3D, type Mesh3D } from './features/gltf-meshes/model.ts'
 export {
   scene3D,
   sceneKind3D,
@@ -22,3 +23,19 @@ export {
 } from './features/scene-resolve/resolve.ts'
 export { writeScene3D } from './features/scene-resolve/write.ts'
 export { sceneCheck3D } from './features/scene-check/check.ts'
+export {
+  cameras3D,
+  camerasKind3D,
+  type CameraSettings3D,
+  type CameraTarget3D,
+} from './features/camera-settings/settings.ts'
+export { controls3D, missingControls3D } from './features/controls/controls.ts'
+export {
+  forward3D,
+  yaw3D,
+  pitch3D,
+  angleBetween3D,
+  shorterTurn3D,
+  compassTurned3D,
+} from './features/camera-angles/angles.ts'
+export { readLook3D, lookTurns3D, type LookInput3D } from './features/look-input/look.ts'

@@ -1,3 +1,4 @@
+import { cameraKindsFor } from './models.ts'
 import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
@@ -27,19 +28,20 @@ export function findShell(cwd: string): string | undefined {
 
 /**
  * The shell's kinds of content file (screen, hud, flow, theme, credits, page), read from its Node-safe `kinds` entry,
- * so `automata check` checks them as the running game does. None when the game has no shell.
+ * so `automata check` checks them as the running game does. The optional 3D package supplies camera settings separately.
  */
 export async function shellKindsFor(
   cwd: string,
   extensions: readonly Extension[] = [],
 ): Promise<Record<string, ZodType>> {
+  const cameras = await cameraKindsFor(cwd)
   const shell = findShell(cwd)
-  if (!shell) return {}
+  if (!shell) return cameras
   const entry = [join(shell, 'dist/kinds.js'), join(shell, 'src/kinds.ts')].find((file) => existsSync(file))
-  if (!entry) return {}
+  if (!entry) return cameras
   const loaded = (await import(pathToFileURL(entry).href)) as {
     shellKindsWith?(extensions: readonly Extension[]): Record<string, ZodType>
     shellKinds?: Record<string, ZodType>
   }
-  return loaded.shellKindsWith?.(extensions) ?? loaded.shellKinds ?? {}
+  return { ...cameras, ...(loaded.shellKindsWith?.(extensions) ?? loaded.shellKinds) }
 }

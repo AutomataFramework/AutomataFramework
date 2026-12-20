@@ -76,7 +76,7 @@ export function crate(skinned = false) {
   return { source, binary }
 }
 const words = (values: number[]) => Buffer.from(new Uint32Array(values).buffer)
-export function glb({ source, binary } = crate()) {
+export function glb({ source, binary }: { source: unknown; binary: Buffer } = crate()) {
   const json = Buffer.from(JSON.stringify(source))
   const padded = Buffer.concat([json, Buffer.alloc((4 - (json.length % 4)) % 4, 32)])
   return Buffer.concat([
@@ -85,4 +85,57 @@ export function glb({ source, binary } = crate()) {
     words([binary.length, 0x004e4942]),
     binary,
   ])
+}
+
+export function splatFile(centres = [1, 2, 3], normalized = false, mixed = false, skinned = false) {
+  const { source, binary } = crate()
+  const pieces = [binary]
+  const count = centres.length / 3
+  const attributes: Record<string, number> = {}
+  function add(name: string, type: string, values: number[], componentType = 5126, unit = false) {
+    const bytes = componentType === 5126 ? Buffer.from(new Float32Array(values).buffer) : Buffer.from(values)
+    const bufferView =
+      source.bufferViews.push({ buffer: 0, byteOffset: Buffer.concat(pieces).length, byteLength: bytes.length }) - 1
+    pieces.push(bytes, Buffer.alloc((4 - (bytes.length % 4)) % 4))
+    attributes[name] = source.accessors.push({ bufferView, type, count, componentType, normalized: unit }) - 1
+  }
+  const repeat = (values: number[]) => Array.from({ length: count }, () => values).flat()
+  const prefix = 'KHR_gaussian_splatting:'
+  add('POSITION', 'VEC3', centres)
+  add(
+    prefix + 'ROTATION',
+    'VEC4',
+    repeat(normalized ? [0, 0, -128, 0] : [0, 0, 0, 1]),
+    normalized ? 5120 : 5126,
+    normalized,
+  )
+  add(
+    prefix + 'SCALE',
+    'VEC3',
+    repeat(normalized ? [12, 15, 6] : [0.085, 0.1, 0.04]),
+    normalized ? 5121 : 5126,
+    normalized,
+  )
+  add(prefix + 'OPACITY', 'SCALAR', repeat([normalized ? 204 : 0.9]), normalized ? 5121 : 5126, normalized)
+  add(prefix + 'SH_DEGREE_0_COEF_0', 'VEC3', repeat([-1, 1, 0.8]))
+  if (skinned) {
+    add('JOINTS_0', 'VEC4', repeat([0, 1, 2, 3]), 5121)
+    add('WEIGHTS_0', 'VEC4', repeat([0, 0, 0, 1]))
+  }
+  const settings = { kernel: 'ellipse', colorSpace: 'srgb_rec709_display' }
+  const primitive = { mode: 0, attributes, extensions: { KHR_gaussian_splatting: settings } }
+  const triangles = source.meshes[0]!.primitives
+  const data = Buffer.concat(pieces)
+  source.buffers[0]!.byteLength = data.length
+  return {
+    binary: data,
+    settings,
+    attributes,
+    source: {
+      ...source,
+      extensionsUsed: ['KHR_gaussian_splatting'],
+      extensionsRequired: ['KHR_gaussian_splatting'],
+      meshes: [{ primitives: [...(mixed ? triangles : []), primitive] }],
+    },
+  }
 }

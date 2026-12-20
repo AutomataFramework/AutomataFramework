@@ -16,6 +16,7 @@ const layers = [
   'game',
   'stage',
   'upgrade',
+  'mouse-input',
   'input',
   'episodes',
   'saves',

@@ -22,3 +22,11 @@ export { worldQuery3D } from './features/queries/queries.ts'
 export { touches3D, type PhysicsTouch3D } from './features/touches/touches.ts'
 export { physicsKinds3D, physicsComponents3D } from './kinds.ts'
 export const addSceneBodies3D = sceneBodies(liveWorld)
+export {
+  movement3D,
+  movementSchema3D,
+  type FloatingCapsule3D,
+  type FloatingSettings3D,
+  type MovementSettings3D,
+} from './kinds.ts'
+export { addFloatingCapsule3D, updateFloatingCapsule3D, capsuleFeet3D } from './features/floating-capsule/capsule.ts'

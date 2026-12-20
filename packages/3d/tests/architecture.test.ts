@@ -19,14 +19,13 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(36)
+  expect(parted['3d']).toHaveLength(38)
   expect(layerProblems(source, layers)).toEqual([])
 })
 test('3D-4 no dependency on the 2D renderer', () => {
-  expect(Object.keys(JSON.parse(read(join(root, 'package.json'))).dependencies).toSorted()).toEqual([
-    '@automataframework/core',
-    'zod',
-  ])
+  const manifest = JSON.parse(read(join(root, 'package.json')))
+  expect(manifest.devDependencies ?? {}).toEqual({})
+  expect(Object.keys(manifest.dependencies).toSorted()).toEqual(['@automataframework/core', 'zod'])
   for (const file of [...files(source), ...files(import.meta.dirname)]) {
     expect(
       imports(file).filter(
@@ -67,6 +66,8 @@ const sceneParts = new Set([
   'look-input',
   'camera-collision',
   'spring-arm',
+  'effect-schema',
+  'effect-settings',
 ])
 const bakeParts = new Set<string>()
 const drawingParts = new Set([

@@ -1,4 +1,5 @@
 import { type Component, type Snippet } from 'svelte'
+import Ring from '../hint-look/Ring.svelte'
 import FaceView from '../hint-look/Face.svelte'
 import type { Face as ControlFace } from '../hint-look/face.ts'
 import Strip from '../tab-strip/TabStrip.svelte'
@@ -8,6 +9,7 @@ import Dots from '../position-dots/PositionDots.svelte'
 import CardFrame from './Card.svelte'
 import RowFrame from './Row.svelte'
 export * from './pure.ts'
+export const HoldRing: Component<{ share: number; size: number }> = Ring
 export const Face: Component<{ face: ControlFace }> = FaceView
 export const TabStrip: Component<{
   labels: string[]

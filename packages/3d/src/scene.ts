@@ -45,3 +45,6 @@ export { boneNames3D, humanoidBoneNames3D, type BoneNames3D } from './features/b
 export { rig3D, readRig3D, remapJoints3D, type RigJoint3D, type Rig3D } from './features/rig/rig.ts'
 export { cameraSweep3D } from './features/camera-collision/sweep.ts'
 export { springArm3D, type SpringArm3D } from './features/spring-arm/arm.ts'
+
+export { effects3D, effectKinds3D, type EffectFile3D } from './features/effect-schema/schema.ts'
+export { readEffects3D, type EffectSettings3D, effectQuality3D } from './features/effect-settings/settings.ts'

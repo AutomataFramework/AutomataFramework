@@ -60,6 +60,7 @@ test("core's content part has its own budget apart from the rest of core", () =>
   expect(over(plant(81, 'extensions/src/features/ui-journal-tips'))).toEqual(['extensions/ui-journal-tips'])
   expect(over(plant(81, 'extensions/src/features/ui-difficulty-row'))).toEqual(['extensions/ui-difficulty-row'])
   expect(over(plant(121, 'extensions/src/features/ui-journal'))).toEqual(['extensions/ui-journal'])
+  expect(over(plant(121, 'extensions/src/features/ui-skip-hold'))).toEqual(['extensions/ui-skip-hold'])
   expect(over(plant(121, 'extensions/src/features/ui-tip-prompt'))).toEqual(['extensions/ui-tip-prompt'])
   expect(over(plant(301, 'extensions/src/features/items'))).toEqual(['extensions/items'])
   expect(over(plant(151, 'extensions/src/features/skills'))).toEqual(['extensions/skills'])
@@ -334,4 +335,8 @@ test('camera collision and the spring arm have independent budgets', () => {
   expect(over(plant(101, '3d/src/features/camera-collision'))).toEqual(['3d/camera-collision'])
   expect(over(plant(120, '3d/src/features/spring-arm'))).toEqual([])
   expect(over(plant(121, '3d/src/features/spring-arm'))).toEqual(['3d/spring-arm'])
+})
+
+test('effects schema has its own budget', () => {
+  expect(over(plant(251, '3d/src/features/effect-schema'))).toEqual(['3d/effect-schema'])
 })

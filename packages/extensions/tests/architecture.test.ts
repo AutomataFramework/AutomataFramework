@@ -62,6 +62,7 @@ const layers = [
   'ui-journal-talk',
   'ui-journal-tips',
   'ui-difficulty-row',
+  'ui-skip-hold',
   'ui-tip-prompt',
   ...features.map((name) => 'ui-' + name),
   'entries',

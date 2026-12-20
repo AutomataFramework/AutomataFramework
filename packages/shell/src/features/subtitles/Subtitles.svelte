@@ -32,6 +32,7 @@
   function receive(items: Feedback[]) {
     for (const line of items)
       if (line.type === 'sign') events.emit('say', { kind: 'game', words: $t(line.words) })
+      else if (line.type === 'hud' && line.name === 'sequences.skipped') lines = lines.filter((entry) => entry.cue)
       else if (line.type === 'line') {
         const current = game.talk.get()?.talk
         if (current && current.words === line.words && current.speaker === line.speaker) continue

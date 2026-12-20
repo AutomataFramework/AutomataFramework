@@ -33,6 +33,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Walk and jump through the capsule course | `packages/physics/tests/journeys/capsule.spec.ts` | "PHY-41 walk and jump by stick and replay the capsule course" |
 | Walk through a 3D world and open its map | `packages/worlds/tests/journeys/world.spec.ts` | "PHY-79 walk the quay to the gate and open the harbour map" |
 | Craft solid 3D pieces | `packages/worlds/tests/features/solid-parts/craft.test.ts` | "PHY-63 solid faces, hulls and decorative parts" |
+| Brains in 3D follow the open harbour route | `packages/worlds/tests/journeys/world.spec.ts` | "PHY-56 a townsperson walks around the closed gate and through the open gate" |
 | Route through a 3D gate | `packages/worlds/tests/features/world-questions/questions.test.ts` | "PHY-73 the quay route uses the paths search through the gate" |
 | Travel from a 3D sector on the map | `packages/worlds/tests/features/round-trips/map.test.ts` | "PHY-77 map places are graph sectors and preserve travel" |
 | Watch the boxes fall and settle in the physics preview | `packages/physics/tests/journeys/physics.spec.ts` | "falling boxes settle on the floor and keep their owners" |

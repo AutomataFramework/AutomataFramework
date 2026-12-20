@@ -1,3 +1,4 @@
+import { deliveries } from '../../features/brains-3d/resident.ts'
 import {
   createContext,
   provide,
@@ -133,9 +134,11 @@ if (depth) {
   stage.limitPixelRatio(1)
   stage.fit(320, 180)
   window.overlap = overlap
-} else await play()
+} else if (location.search === '?deliveries') window.deliveries = deliveries
+else await play()
 declare global {
   interface Window {
+    deliveries: typeof deliveries
     overlap: typeof overlap
     harbourFrame: (seconds: number) => Promise<number>
   }

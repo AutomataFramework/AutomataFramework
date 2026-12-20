@@ -1,3 +1,4 @@
+import { mapSchema } from '@automataframework/extensions/maps'
 import { z } from 'zod'
 import { crafted, rotation, size, vector } from '../solid-parts/craft.ts'
 
@@ -46,6 +47,7 @@ const box = { id, position3D: vector, size3D: size }
 const sector = z.strictObject({
   ...box,
   floor: text,
+  travel: mapSchema.shape.places.element.shape.travel,
   name: text.optional(),
   legend: text.optional(),
   pieces: z.array(z.strictObject({ id, piece: id, ...placement, surface })).optional(),

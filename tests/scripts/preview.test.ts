@@ -6,6 +6,7 @@ import {
   bodyMarker,
   bodyWithLink,
   build3D,
+  buildWorld,
   buildStarter,
   buildPhysics,
   commentBody,
@@ -75,6 +76,16 @@ test('the capsule preview has a relative entry and a play link', async () => {
   await buildPhysics(to, 'capsule-course')
   expect(readFileSync(join(to, 'index.html'), 'utf8')).toContain('src="./main.js"')
   expect(existsSync(join(to, 'main.js'))).toBe(true)
+})
+test('the harbour preview includes its map, tree and relative entry', async () => {
+  expect(commentBody('https://preview.example/', '1234567')).toContain(
+    '[Walk the harbour](https://preview.example/world/)',
+  )
+  const to = join(mkdtempSync(join(tmpdir(), 'preview-harbour-')), 'world')
+  await buildWorld(to)
+  expect(readFileSync(join(to, 'index.html'), 'utf8')).toContain('src="./main.js"')
+  expect(readFileSync(join(to, 'main.js'), 'utf8')).toContain('harbour')
+  expect(readFileSync(join(to, 'tree.glb'), 'utf8').slice(0, 4)).toBe('glTF')
 })
 describe('buildStarter', () => {
   test('builds the starter’s 2D game, with its name filled in, so the preview plays it under /starter/', async () => {

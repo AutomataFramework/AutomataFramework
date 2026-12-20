@@ -142,7 +142,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
   test('worlds journeys follow the packages that supply routes, scenes and physics', () => {
     const journey = { project: 'small-phone', file: 'worlds/tests/journeys/world.spec.ts' }
     for (const name of ['core', '3d', 'extensions', 'physics', 'worlds']) {
-      const result = select(input([`packages/${name}/src/index.ts`], { pairs: [...pairs, journey] }))
+      const result = select(input([`packages/${name}/src/index.ts`]))
       expect(result.pairs, name).toContain(pairKey(journey))
     }
   })

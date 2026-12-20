@@ -17,3 +17,4 @@ export { compileEnvironment3D } from './features/environment-compile/compile.ts'
 export const worldKinds3D = { environment3D: environmentSchema3D }
 export { worldComponents3D, fairGrow3D, type Area3D } from './features/area-schema/area.ts'
 export const worldLinks3D: readonly LinkCheck[] = [environmentCheck3D, areaLinks3D]
+export { worldQuestions3D } from './features/world-questions/questions.ts'

@@ -16,6 +16,7 @@
         "src/{index,play}.ts",
         "tests/**/*.test.ts",
         "tests/journeys/*.spec.ts",
+        "tests/fixtures/harbour/browser.ts",
         "tests/fixtures/play-room/browser.ts"
       ],
       "project": ["src/**/*.ts", "tests/**/*.ts"]

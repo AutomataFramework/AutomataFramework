@@ -69,7 +69,7 @@ export function* samples(model: Model3D, skin: Skin3D | undefined, options: Bake
   let slot = 0
   for (let index = 0; index < options.count; index++) {
     const place = ((index + random()) / options.count) * total
-    while (result[slot]!.end <= place) slot++
+    while (slot < result.length - 1 && result[slot]!.end <= place) slot++
     const root = Math.sqrt(random()),
       third = random()
     const triangle = result[slot]!

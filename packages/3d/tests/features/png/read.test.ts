@@ -67,3 +67,15 @@ test('BAKE-1 every bendy texel and unsupported format messages', () => {
     image[offset] = old
   }
 })
+
+test('BAKE-1 reconstructs consecutive Sub, Up, Average and Paeth rows', () => {
+  const rows = Buffer.from([1, 10, 10, 10, 2, 5, 5, 5, 3, 13, 8, 8, 4, 5, 5, 5])
+  const image = Buffer.concat([
+    Buffer.from('89504e470d0a1a0a', 'hex'),
+    chunk('IHDR', [0, 0, 0, 3, 0, 0, 0, 4, 8, 0, 0, 0, 0]),
+    chunk('IDAT', [...deflateSync(rows)]),
+    chunk('IEND', []),
+  ])
+  const gray = [10, 20, 30, 15, 25, 35, 20, 30, 40, 25, 35, 45]
+  expect([...readPng(image).rgb]).toEqual(gray.flatMap((value) => [value, value, value]))
+})

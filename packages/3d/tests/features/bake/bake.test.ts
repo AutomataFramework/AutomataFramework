@@ -46,3 +46,21 @@ test('the mark checks the input, sorted rig, settings and actual binary chunk', 
   Object.assign(input.source.materials[0]!, { pbrMetallicRoughness: {} })
   expect(bakeProblems3D(file, glb(input), undefined, options)[0]?.message).toContain('has no texture')
 })
+
+test('BAKE-12 a missing skin does not hide a missing figure texture', () => {
+  const input = bendy()
+  Object.assign(input.source.nodes[0]!, { skin: undefined })
+  input.source.skins = []
+  Object.assign(input.source.materials[0]!, { pbrMetallicRoughness: {} })
+  const file = 'models/hero.glb'
+  const source = glb(input)
+  expect(bakeProblems3D(file, source, undefined, options)).toEqual([
+    {
+      file,
+      line: 1,
+      message: 'hero.glb has no texture, so its splats would have no colour.',
+      fix: 'Export it with its base colour texture.',
+    },
+  ])
+  expect(bakeProblems3D(file, source, bake(options, source), options, false)).toEqual([])
+})

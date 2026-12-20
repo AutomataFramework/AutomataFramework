@@ -42,5 +42,8 @@ test('BAKE-8 keep four joints, break ties by index and renormalize', () => {
     [0.4, 0.5, 0.1],
   )
   expect(result.map((item) => item.joint)).toEqual([1, 2, 3, 4])
+  const weights = [5 / 18, 5 / 18, 4 / 18, 4 / 18]
+  for (const [index, expected] of weights.entries()) expect(result[index]!.weight).toBeCloseTo(expected, 15)
+  expect(result.map(({ weight }) => Math.fround(weight))).toEqual(weights.map(Math.fround))
   expect(result.reduce((sum, item) => sum + item.weight, 0)).toBeCloseTo(1, 12)
 })

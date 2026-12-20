@@ -82,14 +82,12 @@ export function bakeProblems3D(
   bytes: Uint8Array,
   baked: Uint8Array | undefined,
   options: BakeOptions3D,
+  requireTexture = true,
 ): Problem[] {
   const model = readGlb3D(file, bytes)
   if (!model.ok) return model.problems
   const name = basename(file)
-  if (
-    model.value.source.nodes.some((node) => node.skin !== undefined) &&
-    model.value.meshes.some((mesh) => !mesh.material.texture)
-  )
+  if (requireTexture && model.value.meshes.some((mesh) => !mesh.material.texture))
     return [
       {
         file,

@@ -55,13 +55,18 @@ export function bodyWithLink(body: string | null | undefined, link: string): str
 }
 
 export function commentBody(link: string, sha: string): string {
+  const base = link.replace(/\/$/, '')
   return [
     marker,
     headline(link),
     '',
-    `[Play the 2D game the starter makes](${link.replace(/\/$/, '')}/starter/)`,
+    `[Play the 2D game the starter makes](${base}/starter/)`,
     '',
-    `[Watch the falling boxes](${link.replace(/\/$/, '')}/physics/)`,
+    `[Explore the 3D blockout](${base}/3d/)`,
+    '',
+    `[Play the 3D game the starter makes](${base}/starter-3d/)`,
+    '',
+    `[Watch the falling boxes](${base}/physics/)`,
     '',
     `Built from \`${sha.slice(0, 7)}\`. The link stays the same and plays the newest push.`,
   ].join('\n')
@@ -122,20 +127,24 @@ async function putLinkInBody(): Promise<void> {
 }
 
 /**
- * Builds the game `create-automata` makes (its 2D template, named "My game") into `to`, so the preview can play the
+ * Builds the game `create-automata` makes (the selected template, named "My game") into `to`, so the preview can play the
  * starter as a newcomer gets it. The copy sits under `node_modules` so its imports reach the packages' own source.
  */
-export async function buildStarter(to: string): Promise<void> {
+export async function buildStarter(to: string, template: 'template' | 'template-3d' = 'template'): Promise<void> {
   const { buildGame } = await import('../packages/shell/tests/lib/test-game.ts')
   const root = join(import.meta.dirname, '..', 'node_modules', '.cache', 'automata-preview')
   mkdirSync(root, { recursive: true })
-  const game = mkdtempSync(join(root, 'starter-'))
-  cpSync(join(import.meta.dirname, '..', 'packages', 'create-automata', 'template'), game, { recursive: true })
-  const manifest = join(game, 'public', 'automata.json')
-  writeFileSync(manifest, readFileSync(manifest, 'utf8').replace('__ID__', 'my-game').replace('__TITLE__', 'My game'))
-  // The game is built from its copy's folder, so a folder relative to here would land inside the copy and go with it.
-  await buildGame(game, resolve(to))
-  rmSync(game, { recursive: true, force: true })
+  const { create } = await import('../packages/create-automata/src/index.ts')
+  const folder = mkdtempSync(join(root, 'starter-'))
+  const game = join(folder, 'my-game')
+  try {
+    const starter = join(import.meta.dirname, '..', 'packages', 'create-automata')
+    const { version } = JSON.parse(readFileSync(join(starter, 'package.json'), 'utf8'))
+    create(game, join(starter, template), version)
+    await buildGame(game, resolve(to))
+  } finally {
+    rmSync(folder, { recursive: true, force: true })
+  }
 }
 
 export async function buildPhysics(to: string) {
@@ -143,6 +152,26 @@ export async function buildPhysics(to: string) {
   const fixture = join(import.meta.dirname, '../packages/physics/tests/fixtures/falling-boxes')
   await bundle(join(fixture, 'browser.ts'), to)
   cpSync(join(fixture, 'index.html'), join(to, 'index.html'))
+}
+
+export async function build3D(to: string) {
+  const { bundle } = await import('../tests/lib/bundle.ts')
+  const blockout = join(to, '3d')
+  await bundle(join(import.meta.dirname, '../packages/3d/tests/fixtures/blockout/browser.ts'), blockout)
+  writeFileSync(
+    join(blockout, 'index.html'),
+    `<!doctype html>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D blockout</title>
+<style>body { margin: 0; height: 100dvh; overflow: hidden }</style>
+<script type="module">
+  import './main.js'
+  const stage = await window.blockout.start()
+  stage.fit(innerWidth, innerHeight)
+</script>
+`,
+  )
+  await buildStarter(join(to, 'starter-3d'), 'template-3d')
 }
 
 async function build(to: string): Promise<void> {
@@ -178,6 +207,7 @@ async function build(to: string): Promise<void> {
   setRoundSeconds(town)
   await buildStarter(join(to, 'starter'))
   await buildPhysics(join(to, 'physics'))
+  await build3D(to)
   console.log(`Built the test game into ${to}, and the starter's game into ${to}/starter`)
 }
 

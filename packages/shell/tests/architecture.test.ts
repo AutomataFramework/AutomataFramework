@@ -27,6 +27,8 @@ const layers = [
   'page',
   'top-bar',
   'press-to-start',
+  'turn',
+  'turn-card',
   'remap',
   'device',
   'rumble',

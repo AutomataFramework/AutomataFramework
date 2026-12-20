@@ -39,6 +39,7 @@ export function createApi<GameState>(own: Context, feed: ReturnType<typeof creat
   events.on('screen', ({ name }) => (place = name))
   const api = {
     ready: false,
+    device: () => ({ turn: false }),
     /** True once the start-up questions (language, flashing lights) are answered and the first screen shows. */
     started: false,
     /** True while the game waits, dimmed, for "Click to try" (`pressToStart` in its page file). */

@@ -1,3 +1,4 @@
+import { hold, orientation } from '../lib/turn.ts'
 import type { Page } from '@playwright/test'
 import { startRoomServer } from '../../../rooms/src/index.ts'
 import { test, expect, open, players, screenIs, frames, padPress, padStandIn } from '../lib/fixture.ts'
@@ -28,6 +29,8 @@ test('O11 and O15 · two browsers share a room and replay a confirmed match', as
   test.setTimeout(150000)
   let offset = 0
   const server = await startRoomServer({ port: 0, delayMs: 100, now: () => Date.now() + offset })
+  const turning = info.project.name !== 'computer'
+  if (turning) await orientation(a)
   const game = await localGame(a, 2, 'en', 0, 'http://127.0.0.1:' + server.port)
   const b = await browser.newPage()
   const both = (job: (page: Page) => Promise<unknown>) => Promise.all([job(a), job(b)])
@@ -76,7 +79,17 @@ test('O11 and O15 · two browsers share a room and replay a confirmed match', as
     await expect(a.locator('.count')).toContainText('Starting in')
     await steady()
     await both((page) => screenIs(page, 'play'))
-    if (!computer) return
+    if (turning) {
+      await hold(a, 'portrait')
+      await expect(a.getByRole('alertdialog')).toBeVisible()
+      await expect.poll(async () => (await players(b)).length).toBe(1)
+      const tick = () => b.evaluate(() => window['__automata'].state().tick)
+      const heldAt = await tick()
+      await expect.poll(tick).toBeGreaterThan(heldAt + 5)
+      await hold(a, 'landscape')
+      await expect.poll(async () => (await players(b)).length).toBe(2)
+      return
+    }
     const positions = await players(a)
     await both((page) =>
       page.evaluate(() => {

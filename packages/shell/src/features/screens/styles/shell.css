@@ -32,6 +32,7 @@
 @source '../../feel/*.svelte';
 @source '../../hud-bar/*.svelte';
 @source '../../slider/*.svelte';
+@source '../../turn-card/*.svelte';
 @source '../../root/*.svelte';
 @source '../../theme/classes.ts';
 @source '../../parts/*.svelte';

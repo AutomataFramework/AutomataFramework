@@ -1,3 +1,4 @@
+import type { ReadableAtom } from 'nanostores'
 import type { Session } from '../play/session.ts'
 import type { createNavigator } from '../navigate/navigate.ts'
 import type { Viewer } from '../replay/viewer.ts'
@@ -15,11 +16,26 @@ export function wireReplay(parts: {
   settings: { get<Key extends keyof Settings>(name: Key): Settings[Key] }
   fit(): void
   clearHud(): void
+  turning: ReadableAtom<boolean>
   /** The game lists the Game speed slider: else it runs at 100% whatever is kept. */
   offersSpeed: boolean
 }) {
   const { navigator, session, viewer, settings } = parts
   const replaying = (): boolean => navigator.view.get().kind === 'replay'
+  let resume = false
+  function hold() {
+    if (parts.turning.get() && replaying() && viewer.mode.get() === 'playing') {
+      resume = true
+      viewer.command('play-or-pause')
+    }
+  }
+  // A stopped export can restore playback after the card has already opened.
+  viewer.mode.listen(hold)
+  parts.turning.listen((on) => {
+    if (on) return hold()
+    if (resume && replaying() && viewer.mode.get() === 'paused') viewer.command('play-or-pause')
+    resume = false
+  })
   navigator.view.subscribe(({ kind }) => {
     // Bare play and replay need the new rectangle before their first draw. Menus keep the previous one.
     if ((kind === 'play' || kind === 'replay') && !navigator.hud.get()) parts.clearHud()

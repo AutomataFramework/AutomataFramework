@@ -89,6 +89,12 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Ask to turn the device | `packages/shell/tests/journeys/turn.spec.ts` | "G50 · turning restores menu focus and holds play for sixty frames" |
+| Lock the way where the browser allows | `packages/shell/tests/journeys/turn.spec.ts` | "G51 · full screen locks once, unlocks on exit and falls back after refusal" |
+| Fit the still phone and translated words | `packages/shell/tests/journeys/turn.spec.ts` | "G52 · still phone and Bigger text 2 fit" |
+| Play as held for this visit | `packages/shell/tests/journeys/turn.spec.ts` | "G53 · dismiss before startup" |
+| Keep the other player playing during a turn | `packages/shell/tests/journeys/online.spec.ts` | "two browsers share a room and replay a confirmed match" |
+| Pause a replay and discard a video on turning | `packages/shell/tests/journeys/save-replay.spec.ts` | "G59 · turning pauses a replay and cancels a video without a download" |
 | Read the uncovered part of the screen | `packages/2d/tests/features/stage/stage.spec.ts` | "G7: without a shell the view is whole, and a kept box rounds inward and clips again on fit" |
 | Keep clear of bigger controls | `packages/shell/tests/journeys/uncovered-view.spec.ts` | "G5: bigger controls leave less room upright and sideways" |
 | Keep clear of moved controls | `packages/shell/tests/journeys/uncovered-view.spec.ts` | "G4: moving the stick to the bottom middle changes the clear rectangle" |

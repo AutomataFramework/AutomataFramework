@@ -337,8 +337,11 @@
 /** @typedef {{}} Toofewplayers2Inputs */
 /** @typedef {{}} Touchopacity1Inputs */
 /** @typedef {{}} Tryagain1Inputs */
+/** @typedef {{}} Turncannot1Inputs */
 /** @typedef {{}} Turnsideways1Inputs */
 /** @typedef {{}} Turnsidewaysbody2Inputs */
+/** @typedef {{}} Turntolandscape2Inputs */
+/** @typedef {{}} Turntoportrait2Inputs */
 /** @typedef {{}} UnpluggedInputs */
 /** @typedef {{}} Uselayout1Inputs */
 /** @typedef {{}} Videosavedhere2Inputs */
@@ -690,8 +693,11 @@ export const today: (inputs: TodayInputs) => LocalizedString;
 export const toofewplayers2: (inputs: Toofewplayers2Inputs) => LocalizedString;
 export const touchopacity1: (inputs: Touchopacity1Inputs) => LocalizedString;
 export const tryagain1: (inputs: Tryagain1Inputs) => LocalizedString;
+export const turncannot1: (inputs: Turncannot1Inputs) => LocalizedString;
 export const turnsideways1: (inputs: Turnsideways1Inputs) => LocalizedString;
 export const turnsidewaysbody2: (inputs: Turnsidewaysbody2Inputs) => LocalizedString;
+export const turntolandscape2: (inputs: Turntolandscape2Inputs) => LocalizedString;
+export const turntoportrait2: (inputs: Turntoportrait2Inputs) => LocalizedString;
 export const unplugged: (inputs: UnpluggedInputs) => LocalizedString;
 export const uselayout1: (inputs: Uselayout1Inputs) => LocalizedString;
 export const videosavedhere2: (inputs: Videosavedhere2Inputs) => LocalizedString;
@@ -1155,8 +1161,11 @@ export type TodayInputs = {};
 export type Toofewplayers2Inputs = {};
 export type Touchopacity1Inputs = {};
 export type Tryagain1Inputs = {};
+export type Turncannot1Inputs = {};
 export type Turnsideways1Inputs = {};
 export type Turnsidewaysbody2Inputs = {};
+export type Turntolandscape2Inputs = {};
+export type Turntoportrait2Inputs = {};
 export type UnpluggedInputs = {};
 export type Uselayout1Inputs = {};
 export type Videosavedhere2Inputs = {};

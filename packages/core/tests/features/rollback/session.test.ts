@@ -270,3 +270,13 @@ test('restoring an earlier keeper tick preserves the shared recording prefix and
   expect(session.play()).toEqual(expected)
   release(session.context)
 })
+
+test('a turned device sends no actions and returns on the next ordinary input', () => {
+  const session = createRollbackSession(game, start, { place: 0 })
+  session.receive(remote(2, { ...jump, turned: true }, idle))
+  for (let tick = 0; tick < 4; tick++) session.advance(read)
+  expect(session.state.game.changes).toEqual(['left 1 at 2', 'joined 1 at 3'])
+  expect(session.state.game.total).toBe(0)
+  expect(replayPlay(game, session.play()).same).toBe(true)
+  release(session.context)
+})

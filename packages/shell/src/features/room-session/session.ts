@@ -51,6 +51,7 @@ export function roomSession<GameState>(
   local: Local,
   parts: Parts,
   address: Address,
+  turning: { get(): boolean },
 ) {
   const loaders = (globalThis as { __automataRooms?: Transports })['__automataRooms'] ?? {}
   const fresh: RollbackEffects[] = []
@@ -136,10 +137,12 @@ export function roomSession<GameState>(
       return diagnostic
     },
     step(read: () => Inputs, menu: boolean) {
+      const away = turning.get()
       play.step((place) => {
+        if (away) return { down: [], sticks: {}, turned: true }
         const inputs = read()
         return inputs[place] ?? inputs[0] ?? { down: [], sticks: {} }
-      }, menu)
+      }, menu && !away)
       if (fresh.length)
         provide(context, () => {
           for (const effects of fresh.splice(0)) emit(effects)

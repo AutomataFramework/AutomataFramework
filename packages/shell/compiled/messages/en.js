@@ -338,8 +338,11 @@
 /** @typedef {{}} Toofewplayers2Inputs */
 /** @typedef {{}} Touchopacity1Inputs */
 /** @typedef {{}} Tryagain1Inputs */
+/** @typedef {{}} Turncannot1Inputs */
 /** @typedef {{}} Turnsideways1Inputs */
 /** @typedef {{}} Turnsidewaysbody2Inputs */
+/** @typedef {{}} Turntolandscape2Inputs */
+/** @typedef {{}} Turntoportrait2Inputs */
 /** @typedef {{}} UnpluggedInputs */
 /** @typedef {{}} Uselayout1Inputs */
 /** @typedef {{}} Videosavedhere2Inputs */
@@ -1707,12 +1710,24 @@ export const tryagain1 = /** @type {(inputs: Tryagain1Inputs) => LocalizedString
 	return /** @type {LocalizedString} */ (`Try again`)
 };
 
+export const turncannot1 = /** @type {(inputs: Turncannot1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`My device can't turn`)
+};
+
 export const turnsideways1 = /** @type {(inputs: Turnsideways1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Turn your screen sideways`)
 };
 
 export const turnsidewaysbody2 = /** @type {(inputs: Turnsidewaysbody2Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`This game fits a wide screen best.`)
+};
+
+export const turntolandscape2 = /** @type {(inputs: Turntolandscape2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Turn your device sideways`)
+};
+
+export const turntoportrait2 = /** @type {(inputs: Turntoportrait2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Turn your device upright`)
 };
 
 export const unplugged = /** @type {(inputs: UnpluggedInputs) => LocalizedString} */ () => {

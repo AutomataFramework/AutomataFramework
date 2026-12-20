@@ -31,7 +31,8 @@ import { type Credits, type PageFile, type Screen, type Theme, pauseWhenAway } f
 import { createFlow } from '../flow/flow.ts'
 import { createGraphics, levelsDiffer, pixelRatioCap } from '../graphics/graphics.ts'
 import { createLoading, pickTip } from '../loading/loading.ts'
-import Loading from '../loading/Loading.svelte'
+import { showLoading } from '../loading/show.ts'
+import { watchTurn } from '../turn/turn.ts'
 import { inFrame, quietBrowser } from '../page/gestures.ts'
 import { createFullscreen, fullscreenPart } from '../page/fullscreen.ts'
 import { deviceCanBuzz } from '../page/buzz.ts'
@@ -73,8 +74,8 @@ import { addLook } from '../screens/look.ts'
 import Shell from '../root/Shell.svelte'
 import { browserAsks, createSettings, levelStyle } from '../settings/settings.ts'
 import { connectSound } from '../sound/sound.ts'
-import { cssVars, hasFontFace, registerFonts } from '../theme/css.ts'
-import { lookOf, softLook } from '../theme/default.ts'
+import { hasFontFace, registerFonts } from '../theme/css.ts'
+import { lookOf } from '../theme/default.ts'
 import { openLanguages } from '../languages/languages.ts'
 import { createTouchState } from '../touch-controls/state.ts'
 import { type Messages, createWords, pageWords } from '../words/words.ts'
@@ -138,21 +139,6 @@ export function startGame<GameState>(
   })
   return { events, changeContent: api.changeContent }
 }
-
-/** The loading screen, in the shell's own look, over `into`: the first one, and one for an episode's files. */
-const showLoading = (into: HTMLElement, wait: ReturnType<typeof createLoading>) =>
-  mount(Loading, {
-    target: into,
-    props: {
-      progress: wait.progress,
-      tip: wait.tip,
-      word: wait.word,
-      look: wait.look,
-      vars: Object.entries(cssVars(softLook))
-        .map(([name, value]) => `${name}:${value}`)
-        .join(';'),
-    },
-  })
 
 async function begin<GameState>(
   game: Game<GameState>,
@@ -292,6 +278,10 @@ async function begin<GameState>(
   const systemTimes = wantsDebug(location.search)
     ? provide(setup.own, () => timeSystems(() => performance.now()))
     : undefined
+  const fullscreen = createFullscreen(box)
+  setup.events.on('send', (event) => event === 'fullscreen' && fullscreen.toggle())
+  const turn = watchTurn(manifest.orientations, fullscreen.on)
+  setup.api.device = () => ({ turn: turn.asking.get() })
   const bindings: Bindings[] = structuredClone(settings.get('bindings'))
   const local =
     flowFile.players && flowFile.players.most > 1
@@ -299,9 +289,10 @@ async function begin<GameState>(
       : undefined
   const parts = createParts()
   const address = ofKind<Address>('online')[0]
+  const rooms = address && local ? await import('../room-session/session.ts') : undefined
   const online =
-    address && local
-      ? (await import('../room-session/session.ts')).roomSession(game, setup.own, manifest.id, local, parts, address)
+    rooms && local && address
+      ? rooms.roomSession(game, setup.own, manifest.id, local, parts, address, turn.asking)
       : undefined
   if (online) Object.assign(setup.api, { online: online.inspect })
   const players = atom(local?.most ?? Math.max(1, bindings.length))
@@ -376,10 +367,8 @@ async function begin<GameState>(
   })
   setup.events.on('popup', ({ word, player }) => parts.say(word, undefined, undefined, player))
 
-  const fullscreen = createFullscreen(box)
-  setup.events.on('send', (event) => event === 'fullscreen' && fullscreen.toggle())
-  // Under "Click to try" nothing is asked yet, the turn-sideways card included.
-  const sideways = watchSideways(manifest, page.turnSideways !== false, page.pressToStart === true)
+  const named = Object.hasOwn(JSON.parse(firstList), 'orientations')
+  const sideways = watchSideways(manifest, !named && page.turnSideways !== false, page.pressToStart === true)
   // What lands on the controls banner is not a use of a device, nor a waiting action's new key.
   const banner = page.controlsBanner === true ? bannerHolder() : undefined
   const onStrip = (event: Event): boolean => banner?.onStrip(event) === true
@@ -450,7 +439,7 @@ async function begin<GameState>(
       setup.api.ready = true
       currentDevice.poll()
       sound.frame()
-      port.frame()
+      if (!turn.asking.get()) port.frame()
       drawnTick.set(host.hints.tick())
     },
   })
@@ -512,9 +501,14 @@ async function begin<GameState>(
     parts,
     fullscreen,
     sideways,
+    turn,
     sharpScreen: levelsDiffer(window.devicePixelRatio || 1),
     canBuzz: page.buzz !== false && deviceCanBuzz(),
     film: (where) => createFilm({ game, session, stage, viewer, settings, sound, where, name: manifest.id }),
+  })
+  turn.asking.listen((on) => {
+    holders.set('turn', on)
+    if (on) host.film.stop()
   })
   const shell = mount(Shell, {
     target: box,
@@ -540,7 +534,7 @@ async function begin<GameState>(
       device: currentDevice.device,
       view: navigator.view,
       flowBack: () => flow.handles('back'),
-      game: { page, manifest },
+      game: { page: named ? { ...page, turnSideways: false } : page, manifest },
     })
   navigator.setPadPress((command) => shell.padPress(command))
   navigator.setPadScroll((pixels) => shell.padScroll(pixels))
@@ -560,7 +554,10 @@ async function begin<GameState>(
   setup.api.hud = () => ({ values: navigator.hudValues.get(), sets: navigator.hudSets() })
   // Game speed counts only in a game that offers its slider; any other runs at 100%.
   const offersSpeed = lists(screens.values(), (item) => 'setting' in item && item.setting === 'gameSpeed')
-  Object.assign(setup.api, wireReplay({ navigator, session, viewer, settings, fit, clearHud, offersSpeed }))
+  Object.assign(
+    setup.api,
+    wireReplay({ navigator, session, viewer, settings, fit, clearHud, turning: turn.asking, offersSpeed }),
+  )
   await sound.loaded
   loading.finish()
   unmount(loadingScreen)
@@ -602,7 +599,9 @@ async function begin<GameState>(
   }
   // Before the first screen, one at a time and each only when needed: turn the phone sideways, the language, the
   // flashing-lights warning, then "may run slowly". So none of them can ever show in play.
+  turn.start()
   await runSteps([
+    waitSideways(turn.asking),
     setup.safe.step((dialog) => parts.ask(dialog), { box, device: currentDevice.device }),
     waitSideways(sideways.asking),
     askLanguage({

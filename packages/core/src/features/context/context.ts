@@ -13,6 +13,8 @@ export type PlayerInput = {
   early?: Record<string, number>
   /** Nobody holds this place this tick. A missing input means present and idle. */
   away?: true
+  /** Still connected, but away until the device is turned. */
+  turned?: true
   commands?: Command[]
 }
 /** Per action, how many ticks ago its last press went down, and whether `takePress` has taken it. */

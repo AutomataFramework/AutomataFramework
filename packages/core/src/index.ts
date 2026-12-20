@@ -187,7 +187,7 @@ export const coreKinds = {
  */
 export const loadGame = (read: Read, into?: Context, options: LoadOptions = {}): Promise<Result<Content>> =>
   loadWith(read, into, { ...options, kinds: { ...coreKinds, ...options.kinds, places: placesSchema } }, placeProblems)
-export type { Manifest } from './features/content/manifest.ts'
+export type { LoadedManifest, Manifest } from './features/content/manifest.ts'
 export { addUpgrade, upgrade } from './features/upgrade/upgrade.ts'
 export type { Seat } from './features/input/seats.ts'
 export { createFeed } from './features/input/feed.ts'

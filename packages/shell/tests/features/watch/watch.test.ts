@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 import { atom } from 'nanostores'
+import { createViewer } from '../../../src/features/replay/viewer.ts'
 import { wireReplay } from '../../../src/features/watch/watch.ts'
 
 // Leave the next frame pending so these tests see what the first draw will see.
@@ -12,7 +13,8 @@ function wired(offersSpeed: boolean, view: 'screen' | 'replay' = 'screen') {
     navigator: { view: atom({ kind: view }), hud: atom(undefined) },
     clearHud: () => undefined,
     session: { slow: () => 1, same: () => null, debugSpeed: atom(1), state: () => ({ tick: 7 }) },
-    viewer: { speed: atom('fast'), at: atom({ first: 0, now: 7, last: 90 }) },
+    turning: atom(false),
+    viewer: { mode: atom('playing'), speed: atom('fast'), at: atom({ first: 0, now: 7, last: 90 }) },
     settings: { get: (name: string) => kept[name as keyof typeof kept] },
     fit: () => undefined,
     offersSpeed,
@@ -37,6 +39,8 @@ test('G6, G7: bare play and replay clear the previous HUD before the next frame,
   const cleared: string[] = []
   wireReplay({
     navigator: { view, hud },
+    turning: atom(false),
+    viewer: createViewer(() => {}),
     clearHud: () => cleared.push(view.get().kind),
     fit: () => undefined,
   } as unknown as Parameters<typeof wireReplay>[0])
@@ -51,4 +55,22 @@ test('G6, G7: bare play and replay clear the previous HUD before the next frame,
   view.set({ kind: 'screen' })
   view.set({ kind: 'replay' })
   expect(cleared).toEqual(['play', 'replay'])
+})
+
+test('turning resumes only a replay that was playing, including one restored by a cancelled save', () => {
+  const viewer = createViewer(() => {})
+  const turning = atom(false)
+  wireReplay({
+    navigator: { view: atom({ kind: 'replay' }), hud: atom({}) },
+    turning,
+    viewer,
+  } as unknown as Parameters<typeof wireReplay>[0])
+  turning.set(true)
+  turning.set(false)
+  expect(viewer.mode.get()).toBe('paused')
+  turning.set(true)
+  viewer.mode.set('playing')
+  expect(viewer.mode.get()).toBe('paused')
+  turning.set(false)
+  expect(viewer.mode.get()).toBe('playing')
 })

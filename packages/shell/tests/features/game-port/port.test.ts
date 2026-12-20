@@ -43,7 +43,7 @@ const select = {
 } as const
 test('B8 and B61: only a lone debug hold permits one step after the first press', () => {
   const holders = createPauseHolders()
-  const names: readonly PauseHolder[] = ['menu', 'select', 'screen', 'wheel', 'debug']
+  const names: readonly PauseHolder[] = ['menu', 'select', 'screen', 'wheel', 'debug', 'turn']
   expect(names).toEqual(pauseHolderNames)
   let waiting = true
   const gate = debugGate(

@@ -3,6 +3,18 @@
 The game shell: the splash, the menus, pause, the end screens and the HUD around a game, drawn from its content
 files. Formats may change.
 
+## Turning a touch device
+
+Set `"orientations": "landscape"` or `"orientations": "portrait"` in `public/automata.json` to ask
+players to turn a touch device. A framed game waits until full screen. On entering full screen the
+shell tries to lock the orientation. If the browser refuses, the same turn screen works without a lock.
+“My device can't turn” fits the game as held and ends the requests for this visit.
+
+The turn screen pauses local play and replay, cancels a video export and returns focus on dismissal.
+Online, the match continues and the player is away until the card closes. Tests can read
+`window.__automata.device().turn`. Explicit `"both"` skips all turn prompts. Leave the field out to
+keep the optional `turnSideways` suggestion for wide games.
+
 ## Feedback events
 
 Listen with `events.on('feedback', items => …)` for a frame's requests from core. Each item carries

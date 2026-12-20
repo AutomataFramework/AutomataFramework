@@ -90,7 +90,7 @@
             style:pointer-events={opacity ? undefined : 'none'}
             class="chip {item.type}"
             role={item.type === 'bar' ? 'meter' : item.type === 'text' ? 'group' : 'img'}
-            aria-label={item.type === 'text' ? label + ': ' + text : label}
+            aria-label={item.type === 'text' && item.icon ? label + ': ' + text : label}
             aria-valuenow={item.type === 'bar' ? share($values[index] ?? '') : undefined}
             aria-valuemin={item.type === 'bar' ? 0 : undefined}
             aria-valuemax={item.type === 'bar' ? 1 : undefined}

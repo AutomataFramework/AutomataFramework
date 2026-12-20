@@ -1,5 +1,5 @@
 import { watchBarAppearance } from './appearance.ts'
-import { slotPlace } from '../clear-row/row.ts'
+import { slotTranslation } from '../clear-row/row.ts'
 
 /** Measure from the CSS anchors on each resize, so the slots return to their original places when space opens up. */
 export function spaceSlots(hud: HTMLElement, placedHud: (element: HTMLElement) => void) {
@@ -32,9 +32,7 @@ export function spaceSlots(hud: HTMLElement, placedHud: (element: HTMLElement) =
     }
     for (const slot of slots) {
       if (!slot.childElementCount) continue
-      const anchor = slot.getBoundingClientRect()
-      const placed = slotPlace(anchor, picture, others)
-      if (placed) slot.style.translate = `${Math.floor(placed.left - anchor.left)}px ${placed.top - anchor.top}px`
+      slot.style.translate = slotTranslation(slot.getBoundingClientRect(), picture, others)
       for (const chip of slot.querySelectorAll('.chip')) others.push(chip.getBoundingClientRect())
     }
     if (!onlyNewBars(entries)) placedHud(hud)

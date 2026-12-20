@@ -90,6 +90,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Journey | Test file | Test |
 | --- | --- | --- |
 | Read the uncovered part of the screen | `packages/2d/tests/features/stage/stage.spec.ts` | "G7: without a shell the view is whole, and a kept box rounds inward and clips again on fit" |
+| Touch actions stay in fixed slots, cycle in pairs or singly on short screens and keep the uncovered view stable in and out of reach | `packages/shell/tests/journeys/action-hints.spec.ts` | "G9–G14: fixed touch slots and clear view" |
 | Keep clear of bigger controls | `packages/shell/tests/journeys/uncovered-view.spec.ts` | "G5: bigger controls leave less room upright and sideways" |
 | Keep clear of moved controls | `packages/shell/tests/journeys/uncovered-view.spec.ts` | "G4: moving the stick to the bottom middle changes the clear rectangle" |
 | Keep the play area stable under menus | `packages/shell/tests/journeys/uncovered-view.spec.ts` | "G6: pause and resume keep the last measured play area" |

@@ -47,7 +47,6 @@ const ask = (over: Partial<BarAsk> & Pick<BarAsk, 'box'>): BarAsk => ({
   touch: true,
   widths: words(1),
   lit: 0,
-  more: 40,
   next: 0,
   ...over,
 })
@@ -62,19 +61,23 @@ test('with no touch controls, one button sits in the bottom right corner, 48 tal
   const box = boxes.sideways
   const place = barPlace(ask({ box }))
   expect(place.way).toBe('row')
-  expect(place.buttons).toEqual([{ left: 632 - touchWidth, top: 352 - touchHeight, right: 632, bottom: 352 }])
+  expect(place.buttons).toEqual([{ left: 628 - touchWidth, top: 348 - touchHeight, right: 628, bottom: 348 }])
   expect(place.extra).toBeUndefined()
   expect(place.hidden).toEqual([])
 })
 
-test('a word wider than 88 px makes its button wider; three buttons sit in one row, 8 px apart, in order', () => {
+test('two actions from the thumb end, capped at 120, with More at the far end', () => {
   const box = boxes.sideways
   const place = barPlace(ask({ box, widths: [70, 130, 70] }))
-  expect(place.buttons.map(widthOf)).toEqual([touchWidth, 130, touchWidth])
-  const [first, second, third] = place.buttons as [Rect, Rect, Rect]
-  expect([second.left - first.right, third.left - second.right]).toEqual([8, 8])
-  expect(third.right).toBe(632)
-  expect(place.buttons.every((one) => heightOf(one) === touchHeight && one.bottom === 352)).toBe(true)
+  expect(place.buttons.map(widthOf)).toEqual([touchWidth, 120])
+  expect(place.buttons[0]!.right).toBe(628)
+  expect(place.buttons[1]!.right).toBe(496)
+  expect(place.extra!.right).toBe(364)
+  for (const widths of [[70], [70, 130]]) {
+    const fewer = barPlace(ask({ box, widths }))
+    expect(fewer.buttons).toEqual(place.buttons.slice(0, widths.length))
+    expect(fewer.extra).toBeUndefined()
+  }
 })
 
 for (const shape of ['short', 'sideways', 'upright'] as const)
@@ -93,12 +96,12 @@ for (const shape of ['short', 'sideways', 'upright'] as const)
         for (const other of drawn(place).slice(index + 1)) expect(gapBetween(rect, other)).toBeGreaterThanOrEqual(8)
     })
 
-test('sideways, the row slides left from the corner until it is just 8 px clear of the buttons, in the gap by the stick', () => {
+test('sideways, the row slides left from the corner until it is just 12 px clear of the buttons, in the gap by the stick', () => {
   const box = boxes.sideways
   const around = controls(4, 'sideways', box)
   const place = barPlace(ask({ box, controls: around, widths: words(3) }))
   expect(place.way).toBe('row')
-  expect(place.count).toBe(3)
+  expect(place.count).toBe(1)
   const right = Math.max(...drawn(place).map((rect) => rect.right))
   const nearest = Math.min(
     ...around
@@ -106,7 +109,7 @@ test('sideways, the row slides left from the corner until it is just 8 px clear 
       .filter((rect) => rect.bottom > 352 - touchHeight)
       .map((r) => r.left),
   )
-  expect(right).toBe(nearest - 8)
+  expect(right).toBe(nearest - 12)
 })
 
 test('upright, the buttons are one column, right-aligned, ending 12 px above the highest control on the right half', () => {
@@ -114,12 +117,12 @@ test('upright, the buttons are one column, right-aligned, ending 12 px above the
   const around = controls(4, 'upright', box)
   const place = barPlace(ask({ box, controls: around, widths: [70, 120, 70] }))
   expect(place.way).toBe('column')
-  expect(place.count).toBe(3)
+  expect(place.count).toBe(2)
   const highest = Math.min(...around.filter((rect) => rect.left + rect.right > box.width).map((rect) => rect.top))
   expect(Math.max(...place.buttons.map((rect) => rect.bottom))).toBe(highest - 12)
-  expect(place.buttons.every((rect) => rect.right === box.width - 8)).toBe(true)
+  expect(place.buttons.every((rect) => rect.right === box.width - 12)).toBe(true)
   const tops = place.buttons.map((rect) => rect.top)
-  expect(tops).toEqual([...tops].toSorted((a, b) => a - b))
+  expect(tops).toEqual([...tops].toSorted((a, b) => b - a))
 })
 
 test('more actions than fit show the group the lit one is in, and "..." last; the least is one action and "..."', () => {
@@ -135,7 +138,7 @@ test('more actions than fit show the group the lit one is in, and "..." last; th
   // The "..." is a button too: 48 tall, 88 wide, the row's last.
   const extra = seven.extra as Rect
   expect([heightOf(extra), widthOf(extra) >= touchWidth]).toEqual([touchHeight, true])
-  expect(extra.left).toBeGreaterThan(Math.max(...seven.buttons.map((rect) => rect.right)))
+  expect(extra.right).toBeLessThan(Math.min(...seven.buttons.map((rect) => rect.left)))
 })
 
 test('with 20 actions the bar is no bigger than with 7', () => {
@@ -166,11 +169,11 @@ test('controls spread along the whole bottom: the bar keeps its corner with one 
   const place = barPlace(ask({ box, controls: spread, widths: words(3) }))
   expect(place.count).toBe(1)
   expect(place.extra).toBeDefined()
-  expect(Math.max(...drawn(place).map((rect) => rect.right))).toBe(632)
+  expect(Math.max(...drawn(place).map((rect) => rect.right))).toBe(628)
   expect(place.hidden.length).toBeGreaterThan(0)
   // What stays shown is 8 px clear of the bar; what is hidden is under it.
   for (const [index, control] of spread.entries()) {
-    const near = drawn(place).some((rect) => gapBetween(rect, control) < 8)
+    const near = drawn(place).some((rect) => gapBetween(rect, control) < 12)
     expect(place.hidden.includes(index)).toBe(near)
   }
 })

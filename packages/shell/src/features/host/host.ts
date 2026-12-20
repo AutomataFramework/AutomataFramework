@@ -1,3 +1,4 @@
+import type { ActionRow } from '../hint-row/row.ts'
 import type { Events } from '../bus/bus.ts'
 import type { PauseHolders } from '../pause-holders/holders.ts'
 import type { Action, Context, Command, State, RuleMemory } from '@automataframework/core'
@@ -197,6 +198,7 @@ export type Host = {
   sideways: { asking: ReadableAtom<boolean>; playUpright(): void }
   /** The screen has more than one pixel per point, so the Graphics levels draw differently and its row shows. */
   sharpScreen: boolean
+  actionRow: { update(): void; read(): ActionRow | undefined }
   placedHud(element: HTMLElement): void
   picture: HTMLElement
   events: Events

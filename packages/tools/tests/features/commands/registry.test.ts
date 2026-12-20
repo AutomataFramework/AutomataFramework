@@ -3,9 +3,10 @@ import { expect, test } from 'bun:test'
 import { mkdtempSync, readFileSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { commands, main } from '../../../src/features/commands/registry.ts'
+import { loadCommands, main } from '../../../src/features/commands/registry.ts'
 import { toolNames } from '../../lib/tools.ts'
 
+const commands = await loadCommands(process.cwd())
 const tests = join(import.meta.dir, '..', '..')
 const allTests = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>

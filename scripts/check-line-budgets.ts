@@ -9,7 +9,6 @@ import { type Part, parts } from '../packages/shell/tests/parts.ts'
 /** Folder (under `packages/`) to its line budget, for a package counted whole. The shell is not here. */
 export const budgets: Record<string, number> = {
   '2d': 1200,
-  tools: 3000,
   rooms: 800,
   art: 700,
   'create-automata/src': 300,
@@ -107,6 +106,15 @@ const coreParts: Part[] = [
 
 /** Folder (under `packages/`) to its parts, for a package counted part by part. */
 export const parted: Record<string, Part[]> = {
+  tools: [
+    { name: 'keys', budget: 36, features: ['keys'] },
+    { name: 'github', budget: 78, features: ['github'] },
+    { name: 'check', budget: 1732, features: ['check'] },
+    { name: 'browser', budget: 130, features: ['browser'] },
+    { name: 'commands', budget: 904, features: ['commands'] },
+    { name: 'command-packs', budget: 60, features: ['command-packs'] },
+    { name: 'rest', budget: 120, features: [] },
+  ],
   'sample-3d': [
     { name: 'settings', budget: 120, features: ['settings'] },
     { name: 'world', budget: 200, features: ['world'] },

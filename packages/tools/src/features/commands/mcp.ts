@@ -1,12 +1,13 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js'
-import { type Command, type Io, runCommand, sayProblem } from './registry.ts'
+import { loadCommands, type Io, runCommand, sayProblem } from './registry.ts'
 
 type Text = { type: 'text'; text: string }
 
 /** The MCP server: one tool per command, with the same input and the same words the command line prints. */
-export function mcpServer(commands: Command[], io: Omit<Io, 'say'>): McpServer {
+export async function mcpServer(io: Omit<Io, 'say'>): Promise<McpServer> {
+  const commands = await loadCommands(io.cwd)
   const server = new McpServer({ name: 'automata', version: '0.0.1' })
   for (const c of commands) {
     server.registerTool(c.tool, { description: c.summary, inputSchema: c.input }, async (input: unknown) => {
@@ -23,6 +24,7 @@ export function mcpServer(commands: Command[], io: Omit<Io, 'say'>): McpServer {
 }
 
 /** Serves the tools over stdio for an agent, from the folder the agent started it in. */
-export async function serve(commands: Command[], transport: Transport = new StdioServerTransport()): Promise<void> {
-  await mcpServer(commands, { cwd: process.cwd(), env: process.env }).connect(transport)
+export async function serve(io: Omit<Io, 'say'>, transport: Transport = new StdioServerTransport()): Promise<void> {
+  const server = await mcpServer(io)
+  await server.connect(transport)
 }

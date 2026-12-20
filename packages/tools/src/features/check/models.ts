@@ -3,9 +3,8 @@ import { worldsFor } from './worlds.ts'
 import { physicsFor } from './physics.ts'
 import type { ZodType } from 'zod'
 import { existsSync, readFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
+import { beside } from '../../lib/beside.ts'
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import {
   type Content,
   type LinkCheck,
@@ -37,21 +36,8 @@ export type SceneModule = {
   ): Promise<Result<ReadonlyMap<string, unknown>>>
   giveFigures3D?(figures: ReadonlyMap<string, unknown>): void
 }
-async function moduleFor<Entry extends 'scene' | 'bake'>(
-  cwd: string,
-  entryName: Entry,
-): Promise<{ scene: SceneModule; bake: Baker }[Entry] | undefined> {
-  const name = '@automataframework/3d'
-  const folders = createRequire(join(cwd, 'package.json')).resolve.paths(name) ?? []
-  const entries = import.meta.url.endsWith('.ts')
-    ? [`src/${entryName}.ts`, `dist/${entryName}.js`]
-    : [`dist/${entryName}.js`, `src/${entryName}.ts`]
-  const entry = folders
-    .flatMap((folder) => entries.map((path) => join(folder, name, path)))
-    .find((path) => existsSync(path))
-  if (entry) return import(pathToFileURL(entry).href)
-}
-export const readerFor = (cwd: string) => moduleFor(cwd, 'scene')
+const package3D = '@automataframework/3d'
+export const readerFor = (cwd: string) => beside<SceneModule>(cwd, package3D, 'scene')
 export async function cameraKindsFor(cwd: string): Promise<Record<string, ZodType>> {
   const schema = (await readerFor(cwd))?.camerasKind3D
   return schema ? { cameras3D: schema } : {}
@@ -105,7 +91,7 @@ export async function modelProblems(cwd: string, value: Manifest, lineOf: (path:
       fix: 'Add @automataframework/3d beside the game.',
     })
   if (!models) return problems
-  const baker = await moduleFor(cwd, 'bake')
+  const baker = await beside<Baker>(cwd, package3D, 'bake')
   const read = reader?.readModel3D
   for (const [index, asset] of value.assets.entries()) {
     if (asset?.kind !== 'model3D' || typeof asset.path !== 'string' || typeof asset.id !== 'string') continue
@@ -144,7 +130,7 @@ export async function modelProblems(cwd: string, value: Manifest, lineOf: (path:
 }
 
 export async function scenesFor(cwd: string, request?: BakeRequest) {
-  const baker = await moduleFor(cwd, 'bake')
+  const baker = await beside<Baker>(cwd, package3D, 'bake')
   const reader = await readerFor(cwd)
   const physics = await physicsFor(cwd)
   const worlds = await worldsFor(cwd)

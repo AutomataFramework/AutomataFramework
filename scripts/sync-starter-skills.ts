@@ -8,5 +8,6 @@ for (const place of places) {
   const destination = join(packages, 'create-automata/template', place)
   rmSync(destination, { recursive: true, force: true })
   cpSync(join(packages, 'tools/skills'), destination, { recursive: true })
+  cpSync(join(packages, 'tools/skills'), join(packages, 'create-automata/template-3d', place), { recursive: true })
   console.log(`Copied starter skills to ${place}.`)
 }

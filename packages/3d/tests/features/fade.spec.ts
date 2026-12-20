@@ -171,3 +171,68 @@ test('CAM-81 walk behind a fading wall', async ({ context }, info) => {
   await walk('webgl2', 'splat')
   await walk('webgpu', 'splat')
 })
+
+test('RST-13 props fade without pulling in the camera and stop the capsule', async ({ context }, info) => {
+  async function check(backend: string) {
+    const page = await context.newPage()
+    await open(page, backend, 'frames&obstacle=all')
+    await page.waitForFunction(() => !!window.obstacleFrame)
+    const frame = (ticks: number) => page.evaluate((count) => window.obstacleFrame(count), ticks)
+    const shot = async (label: string) => {
+      const body = await page.screenshot()
+      await info.attach(backend + '-' + label, { body, contentType: 'image/png' })
+      return body
+    }
+    const half = await frame(5)
+    expect(half.backend).toBe(backend)
+    expect(half).toMatchObject({ length: 6, orbit: 5 })
+    expect(half.fades).toEqual({ post: 0.5, railing: 0.5, trunk: 0.5 })
+    expect(half.orbitFades).toEqual(half.fades)
+    const partial = await shot('half')
+    const gone = await frame(6)
+    expect(gone).toMatchObject({ length: 6, orbit: 5 })
+    expect(gone.fades).toEqual({ post: 0, railing: 0, trunk: 0 })
+    expect(gone.orbitFades).toEqual(gone.fades)
+    expect(gone.visible).toEqual([])
+    expect((await shot('gone')).equals(partial)).toBe(false)
+    await page.keyboard.down('KeyD')
+    await frame(24)
+    await page.keyboard.up('KeyD')
+    const clear = await frame(25)
+    expect(clear).toMatchObject({ length: 6, orbit: 5 })
+    expect(clear.fades).toEqual({})
+    expect(clear.orbitFades).toEqual({})
+    expect(clear.visible).toEqual([10, 11, 12])
+    await shot('clear')
+
+    async function walkInto(name: string, nearFace: number) {
+      await page.goto('http://localhost/?frames&obstacle=' + name)
+      await page.waitForFunction(() => !!window.obstacleFrame)
+      const before = await frame(12)
+      expect(before.backend).toBe(backend)
+      if (name === 'wall') {
+        expect(before.length).toBeLessThan(2)
+        expect(before.orbit).toBeLessThan(2)
+        expect(before.fades).toEqual({})
+        expect(before.orbitFades).toEqual({})
+      } else {
+        expect(before).toMatchObject({ length: 6, orbit: 5 })
+        expect(before.fades).toEqual({ [name]: 0 })
+        expect(before.orbitFades).toEqual(before.fades)
+      }
+      await page.keyboard.down('KeyS')
+      const contact = await frame(65)
+      const held = await frame(60)
+      await page.keyboard.up('KeyS')
+      expect(contact.z).toBeCloseTo(nearFace - 0.3, 1)
+      expect(held.z).toBeCloseTo(contact.z, 2)
+    }
+    await walkInto('post', 1.05)
+    await walkInto('railing', 1.85)
+    await walkInto('trunk', 2.9)
+    await walkInto('wall', 1.85)
+    await page.close()
+  }
+  await check('webgl2')
+  await check('webgpu')
+})

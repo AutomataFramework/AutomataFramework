@@ -2,7 +2,7 @@ import { bake } from './bake.ts'
 import type { Problem, Result } from '@automataframework/core'
 import { Command as Program, CommanderError } from 'commander'
 import { createColors } from 'picocolors'
-import { z } from 'zod'
+import type { z } from 'zod'
 import { check } from './check.ts'
 import { content } from './content.ts'
 import { link } from './link.ts'
@@ -11,30 +11,11 @@ import { record } from './record.ts'
 import { replay } from './replay.ts'
 import { shot } from './shot.ts'
 import { smooth } from './smooth.ts'
-
-/** What a command reaches outside itself: the game's folder, the environment, and where its words go. */
-export type Io = {
-  cwd: string
-  env: Record<string, string | undefined>
-  say(line: string): void
-  /** True when the words go to a terminal that shows colour: problems are then red. */
-  colour?: boolean
-}
-
-/**
- * One thing the tools do. The command line and the MCP server are both built from `commands`, so a tool that is not
- * also a command cannot exist. `run` says its plain words through `io` and returns what it found.
- */
-export type Command = {
-  name: string
-  tool: string
-  summary: string
-  input: z.ZodObject
-  run(input: never, io: Io): Promise<Result<unknown>>
-}
+import { type Command, type Io, packCommands, packs } from '../command-packs/packs.ts'
+export type { Command, Io } from '../command-packs/packs.ts'
 
 /** Keeps each command's input and `run` in step while the list holds them all as one type. */
-const command = <Input extends z.ZodObject>(c: {
+const builtin = <Input extends z.ZodObject>(c: {
   name: string
   tool: string
   summary: string
@@ -42,17 +23,21 @@ const command = <Input extends z.ZodObject>(c: {
   run(input: z.infer<Input>, io: Io): Promise<Result<unknown>>
 }): Command => c
 
-export const commands: Command[] = [
-  command({ name: 'bake', tool: 'bake_figures', ...bake }),
-  command({ name: 'check', tool: 'check_game', ...check }),
-  command({ name: 'play', tool: 'play_game', ...play }),
-  command({ name: 'shot', tool: 'take_screenshot', ...shot }),
-  command({ name: 'record', tool: 'record_play', ...record }),
-  command({ name: 'replay', tool: 'replay_plays', ...replay }),
-  command({ name: 'content', tool: 'list_content', ...content }),
-  command({ name: 'smooth', tool: 'check_smoothness', ...smooth }),
-  command({ name: 'link', tool: 'make_link', ...link }),
+const builtins: Command[] = [
+  builtin({ name: 'bake', tool: 'bake_figures', ...bake }),
+  builtin({ name: 'check', tool: 'check_game', ...check }),
+  builtin({ name: 'play', tool: 'play_game', ...play }),
+  builtin({ name: 'shot', tool: 'take_screenshot', ...shot }),
+  builtin({ name: 'record', tool: 'record_play', ...record }),
+  builtin({ name: 'replay', tool: 'replay_plays', ...replay }),
+  builtin({ name: 'content', tool: 'list_content', ...content }),
+  builtin({ name: 'smooth', tool: 'check_smoothness', ...smooth }),
+  builtin({ name: 'link', tool: 'make_link', ...link }),
 ]
+
+export async function loadCommands(cwd: string): Promise<Command[]> {
+  return [...builtins, ...(await packCommands(cwd))]
+}
 
 /** A mistake as one line a person can act on. */
 export const sayProblem = (p: Problem): string =>
@@ -62,7 +47,9 @@ export const sayProblem = (p: Problem): string =>
 export async function runCommand(c: Command, raw: unknown, io: Io): Promise<Result<unknown>> {
   const input = c.input.safeParse(raw)
   if (!input.success) {
-    const fix = `Try: npm run ${c.name}${c.name === 'check' ? '' : ' -- --help'}`
+    const fix = !builtins.includes(c)
+      ? `Try: automata ${c.name} --help`
+      : `Try: npm run ${c.name}${c.name === 'check' ? '' : ' -- --help'}`
     return {
       ok: false,
       problems: input.error.issues.map((i) => ({
@@ -85,7 +72,7 @@ function isSwitch(field: z.ZodType): boolean {
 }
 
 /** Help in plain words: the list of what to do, or one command with its flags. */
-const help = (c?: Command): string =>
+const help = (commands: Command[], c?: Command): string =>
   c
     ? [
         `  ${c.name}: ${c.summary}`,
@@ -93,48 +80,53 @@ const help = (c?: Command): string =>
       ].join('\n')
     : ['What would you like to do?', ...commands.map((one) => `  ${one.name}: ${one.summary}`)].join('\n')
 
-/**
- * The `automata` command line, built from `commands` with commander, so each command and flag is the registry's.
- * Exit code 0 when the command found nothing wrong.
- */
 export async function main(args: string[], io: Io): Promise<number> {
-  if (args[0] === 'mcp') {
+  const [group = '', verb] = args
+  if (group === 'mcp') {
     const { serve } = await import('./mcp.ts')
-    await serve(commands)
+    await serve(io)
     return 0
   }
-  if (args.length === 0) return (io.say(help()), 0)
+  const commands = await loadCommands(io.cwd)
+  if (!group || group === '--help' || group === '-h') return (io.say(help(commands)), 0)
+  const pair = commands.find((command) => command.name === `${group} ${verb}`)
+  const command = pair ?? commands.find((one) => one.name === group)
+  if (!command) {
+    const pack = packs.find(({ groups }) => groups.includes(group))
+    const available = commands.filter((one) => one.name.startsWith(group + ' '))
+    if (pack && !commands.some((one) => pack.groups.includes(one.name.split(' ')[0]!)))
+      return (io.say(`Add ${pack.name} to the game to use ${group}.`), 1)
+    if (available.length && verb === '--help') return (io.say(help(available)), 0)
+    return (
+      io.say(
+        `There is no command called "${available.length ? args.slice(0, 2).join(' ') : group}".\n${help(commands)}`,
+      ),
+      1
+    )
+  }
   const write = (text: string): void => io.say(text.trimEnd())
-  let code = 0
-  const program = new Program('automata')
+  const program = new Program('automata ' + command.name)
     .exitOverride()
     .configureOutput({ writeOut: write, writeErr: write })
-    .configureHelp({ formatHelp: () => help() })
-  for (const c of commands) {
-    const one = program
-      .command(c.name)
-      .description(c.summary)
-      .configureHelp({ formatHelp: () => help(c) })
-    for (const [name, field] of Object.entries(c.input.shape))
-      one.option(isSwitch(field) ? `--${name}` : `--${name} <value>`, field.description ?? '')
-    one.action(async (flags: Record<string, unknown>) => {
-      const result = await runCommand(c, flags, io)
-      if (result.ok) return
-      const paint = createColors(io.colour === true)
-      for (const p of result.problems) io.say(paint.red(sayProblem(p)))
-      code = 1
-    })
-  }
-  const known = args[0]?.startsWith('-') || commands.some((c) => c.name === args[0])
-  if (!known) return (io.say(`There is no command called "${args[0]}".\n${help()}`), 1)
+    .configureHelp({ formatHelp: () => help(commands, command) })
+  const fields = Object.entries(command.input.shape)
+  for (const [name, field] of fields)
+    program.option(isSwitch(field) ? `--${name}` : `--${name} <value>`, field.description ?? '')
+  if (group === 'bake' || !builtins.includes(command))
+    for (const [name, field] of fields) if (!isSwitch(field)) program.argument(`[${name}]`)
   try {
-    await program.parseAsync(
-      args[0] === 'bake' && args[1] && !args[1].startsWith('-') ? ['bake', '--id', ...args.slice(1)] : args,
-      { from: 'user' },
-    )
+    program.parse(args.slice(pair ? 2 : 1), { from: 'user' })
   } catch (error) {
     if (!(error instanceof CommanderError)) throw error
     return error.exitCode === 0 ? 0 : 1
   }
-  return code
+  const input = program.opts()
+  program.args.forEach((value, index) => {
+    input[program.registeredArguments[index]!.name()] = value
+  })
+  const result = await runCommand(command, input, io)
+  if (result.ok) return 0
+  const paint = createColors(io.colour === true)
+  for (const problem of result.problems) io.say(paint.red(sayProblem(problem)))
+  return 1
 }

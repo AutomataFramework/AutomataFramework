@@ -353,6 +353,8 @@ test('camera collision and the spring arm have independent budgets', () => {
   expect(over(plant(201, '3d/src/features/aim-help'))).toEqual(['3d/aim-help'])
   expect(over(plant(150, '3d/src/features/camera-scene'))).toEqual([])
   expect(over(plant(151, '3d/src/features/camera-scene'))).toEqual(['3d/camera-scene'])
+  expect(over(plant(80, '3d/src/features/fade-sweep'))).toEqual([])
+  expect(over(plant(81, '3d/src/features/fade-sweep'))).toEqual(['3d/fade-sweep'])
   expect(over(plant(300, '3d/src/features/shoulder-camera'))).toEqual([])
   expect(over(plant(301, '3d/src/features/shoulder-camera'))).toEqual(['3d/shoulder-camera'])
   expect(over(plant(120, '3d/src/features/wall-fade'))).toEqual([])
@@ -410,5 +412,31 @@ test('each 3D bake part has 200 lines', () => {
   for (const part of ['png', 'bake-sample', 'bake-splats', 'glb-write', 'bake']) {
     expect(over(plant(200, '3d/src/features/' + part))).toEqual([])
     expect(over(plant(201, '3d/src/features/' + part))).toEqual(['3d/' + part])
+  }
+})
+
+test('RST-1 tools keep 3,000 lines across six parts and 60 for command packs', () => {
+  const root = plant(60, 'tools/src/features/command-packs')
+  const rows = counts(root).filter((row) => row.name.startsWith('tools/'))
+  const original = rows.filter((row) => row.name !== 'tools/command-packs')
+  expect(budgets['tools']).toBeUndefined()
+  expect(original.map((row) => row.name)).toEqual([
+    'tools/keys',
+    'tools/github',
+    'tools/check',
+    'tools/browser',
+    'tools/commands',
+    'tools/rest',
+  ])
+  expect(original.reduce((sum, row) => sum + row.budget, 0)).toBe(3000)
+  expect(rows.find((row) => row.name === 'tools/command-packs')).toEqual({
+    name: 'tools/command-packs',
+    budget: 60,
+    lines: 60,
+  })
+  expect(over(plant(61, 'tools/src/features/command-packs'))).toEqual(['tools/command-packs'])
+  for (const { name, budget } of original) {
+    const folder = name === 'tools/rest' ? 'tools/src/lib' : name.replace('tools/', 'tools/src/features/')
+    expect(over(plant(budget + 1, folder))).toEqual([name])
   }
 })

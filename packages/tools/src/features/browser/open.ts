@@ -37,30 +37,44 @@ function serve(dir: string): Promise<Server> {
 const gpuArgs = ['--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--enable-unsafe-swiftshader']
 const softwareArgs = ['--use-angle=swiftshader', '--use-gl=angle', '--disable-gpu']
 
-/**
- * A browser: the person's own Chrome when there is one, else the one `AUTOMATA_CHROMIUM` names, else Playwright's
- * Chromium, which is fetched once the first time, saying so.
- */
-async function launch(env: Record<string, string | undefined>, say: (line: string) => void): Promise<Browser> {
+export class MissingBrowser extends Error {}
+
+async function launch(env: Record<string, string | undefined>, say?: (line: string) => void): Promise<Browser> {
   const args = env['AUTOMATA_SOFTWARE_GL'] === '1' ? softwareArgs : gpuArgs
   const named = env['AUTOMATA_CHROMIUM']
-  const tries = [
-    ...(named ? [() => chromium.launch({ executablePath: named, args })] : []),
-    () => chromium.launch({ channel: 'chrome', args }),
-    () => chromium.launch({ args }),
-  ]
-  for (const attempt of tries) {
+  const tries = [...(named ? [{ executablePath: named }] : []), { channel: 'chrome' }, {}]
+  for (const options of tries) {
     try {
       // oxlint-disable-next-line no-await-in-loop -- each browser is tried only when the one before is missing
-      return await attempt()
+      return await chromium.launch({ ...options, args })
     } catch {
       // That browser is not on this computer; try the next.
     }
   }
+  if (!say)
+    throw new MissingBrowser('Run npx playwright-core install chromium in the game folder to install a browser.')
   say('Getting a browser to look at the game with. This happens once and takes a minute or two.')
   const cli = join(dirname(createRequire(import.meta.url).resolve('playwright-core/package.json')), 'cli.js')
   execFileSync(process.execPath, [cli, 'install', 'chromium'], { stdio: 'ignore' })
   return chromium.launch({ args })
+}
+
+type PackPage = Pick<Page, 'goto' | 'evaluate' | 'screenshot' | 'close'>
+
+export async function openPage(env: Record<string, string | undefined>): Promise<PackPage> {
+  const browser = await launch(env)
+  try {
+    const page = await browser.newPage()
+    return {
+      goto: page.goto.bind(page),
+      evaluate: page.evaluate.bind(page),
+      screenshot: () => page.screenshot(),
+      close: () => browser.close(),
+    }
+  } catch (error) {
+    await browser.close()
+    throw error
+  }
 }
 
 export type Opened = { page: Page; renderer: string; close(): Promise<void> }
@@ -95,9 +109,7 @@ export async function openGame(
     await page.waitForFunction(
       () => (window as unknown as Record<string, { ready?: boolean } | undefined>)['__automata']?.ready === true,
       null,
-      {
-        timeout: 30_000,
-      },
+      { timeout: 30_000 },
     )
     const renderer = await page.evaluate(() => {
       const gl =

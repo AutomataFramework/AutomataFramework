@@ -18,9 +18,47 @@ Each tool also works from the same folder as a command.
 | `npm run content` | `list_content` | Before writing a file, look up each file, its kind and its shape. |
 | `npm run shot` | `take_screenshot` | After `npm run build`, save a picture of the game. |
 | `npm run smooth` | `check_smoothness` | After `npm run build`, measure frames. “Not measured” is not a pass. |
-| `npm run link` | `make_link` | Only on request. Sign in to GitHub first. Everything in the folder becomes public. |
+| `npm run link` | `make_link` | Only on request. Sign in first. Everything in the folder becomes public. |
 
 Run `npm run check -- --fix` to restore the framework's missing or changed skills.
+
+## Optional 3D command packs
+
+Run `npx automata --help` in the game folder to see which commands are available. Restart the MCP server
+after adding a pack. Each command appears in both lists when its pack provides it.
+
+With @automataframework/build-3d, use these commands to build and inspect a scene.
+
+| Command | MCP tool | When to use it |
+| --- | --- | --- |
+| `automata environment check` | `environment_check` | Check a plan before building. |
+| `automata environment build` | `environment_build` | Build the scene from its plan. |
+| `automata environment light` | `environment_light` | Bake lighting again. |
+| `automata anatomy list` | `anatomy_list` | Find kits and their limits. |
+| `automata anatomy audit` | `anatomy_audit` | Find gaps and overlaps. |
+| `automata asset brief` | `asset_brief` | Describe a model, picture or sound to make. |
+| `automata asset prepare` | `asset_prepare` | Prepare an exported file for the game. |
+| `automata asset inspect` | `asset_inspect` | Check an asset's size and origin. |
+| `automata asset place` | `asset_place` | Place an asset in a sector. |
+| `automata asset list` | `asset_list` | Find prepared assets and where they appear. |
+| `automata asset budget` | `asset_budget` | Check how much each sector uses. |
+| `automata splats scatter` | `splats_scatter` | Add soft shapes such as bushes and clouds. |
+| `automata inspect` | `inspect_frames` | Save pictures from the inspection stations. |
+| `automata inspect compare` | `inspect_compare` | Compare two inspections. |
+| `automata measure` | `measure_frames` | Measure frame times on a route. |
+
+With @automataframework/characters-3d, use these commands to make a figure.
+
+| Command | MCP tool | When to use it |
+| --- | --- | --- |
+| `automata figure limits` | `figure_limits` | Look up the range of each control. |
+| `automata figure check` | `figure_check` | Check the appearance recipe. |
+| `automata figure author` | `figure_author` | Build the figure from its recipe. |
+| `automata figure record` | `figure_record` | Look up how a figure was made. |
+| `automata figure pose` | `figure_pose` | Check joint positions during a motion. |
+
+For example, run `npx automata environment build yard` to build the plan named `yard`.
+Run `npx automata environment build --help` to see the inputs.
 
 ## Try a move
 

@@ -7,7 +7,7 @@ import * as drawing from '../../../../2d/src/index.ts'
 import * as core from '@automataframework/core'
 import { create } from '../../../../create-automata/src/index.ts'
 import { places, skillProblems } from '../../../src/features/check/skills.ts'
-import { commands } from '../../../src/features/commands/registry.ts'
+import { loadCommands } from '../../../src/features/commands/registry.ts'
 import { cli, mcp } from '../../lib/tools.ts'
 
 const tools = join(import.meta.dir, '../../..')
@@ -22,6 +22,7 @@ function make(name: string) {
   return folder
 }
 const game = make('square-hunt')
+const commands = await loadCommands(game)
 const read = (path: string) => readFileSync(join(game, path), 'utf8')
 const scripts = JSON.parse(read('package.json')).scripts as Record<string, string>
 const skills = ['code-or-json', 'find-an-example', 'use-the-tools', 'where-things-go']
@@ -40,8 +41,11 @@ test("the starter's skills are the tools' own, in both places", () => {
     const folder = join(template, place)
     expect(existsSync(folder), hint).toBe(true)
     expect(files(folder), hint).toEqual(files(source))
-    for (const file of files(source))
-      expect(readFileSync(join(folder, file)).equals(readFileSync(join(source, file))), `${file}: ${hint}`).toBe(true)
+    for (const base of [template, join(starter, 'template-3d')])
+      for (const file of files(source))
+        expect(readFileSync(join(base, place, file)).equals(readFileSync(join(source, file))), `${file}: ${hint}`).toBe(
+          true,
+        )
   }
 })
 
@@ -130,6 +134,38 @@ test("every command and MCP tool is in the tools skill and the game's scripts", 
   }
 })
 
+const packTools = [
+  'environment_check',
+  'environment_build',
+  'environment_light',
+  'anatomy_list',
+  'anatomy_audit',
+  'asset_brief',
+  'asset_prepare',
+  'asset_inspect',
+  'asset_place',
+  'asset_list',
+  'asset_budget',
+  'splats_scatter',
+  'inspect_frames',
+  'inspect_compare',
+  'measure_frames',
+  'figure_limits',
+  'figure_check',
+  'figure_author',
+  'figure_record',
+  'figure_pose',
+]
+
+test('the tools skill pairs every optional command with its pack tool', () => {
+  const text = read(skillPath('use-the-tools'))
+  for (const name of ['build-3d', 'characters-3d']) expect(text).toContain('@automataframework/' + name)
+  for (const tool of packTools) {
+    const command = tool.replace(/_frames$/, '').replace('_', ' ')
+    expect(text).toContain(`| \`automata ${command}\` | \`${tool}\` |`)
+  }
+})
+
 const examples = [
   'a-day-in-town',
   'change-it-live',
@@ -177,7 +213,8 @@ test('everything a skill or the guide names is really there', () => {
           expect(existsSync(join(game, span)), span).toBe(true)
       } else if (/^\w+_\w+$/.test(span))
         expect(
-          commands.some(({ tool }) => tool === span),
+          commands.some(({ tool }) => tool === span) ||
+            (file === skillPath('use-the-tools') && packTools.includes(span)),
           span,
         ).toBe(true)
       else if (span.endsWith('()')) expect({ ...core, ...drawing }, span).toHaveProperty(span.slice(0, -2))

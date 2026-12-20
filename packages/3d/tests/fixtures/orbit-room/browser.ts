@@ -10,13 +10,14 @@ import {
 } from '@automataframework/core'
 import { startLoop } from '@automataframework/core/browser'
 import { openStage3D } from '../../../src/index.ts'
-import { loadPhysics3D } from '../../../../physics/src/index.ts'
+import { bodyPosition3D, loadPhysics3D } from '../../../../physics/src/index.ts'
 import { orbitRoom, manifest } from './game.ts'
 import { controls } from '../camera-yard/controls.ts'
 
 async function start() {
-  const mode = new URLSearchParams(location.search).get('wall') ?? ''
-  const game = orbitRoom(await loadPhysics3D(), mode)
+  const options = new URLSearchParams(location.search)
+  const mode = options.get('wall') ?? ''
+  const game = orbitRoom(await loadPhysics3D(), mode, options.get('obstacle') ?? '')
   if (mode === 'splat')
     manifest.assets = [{ kind: 'model3D', id: 'piece', path: 'piece.glb', role: 'piece', surface: 'splat' }]
   const own = createContext()
@@ -63,7 +64,23 @@ async function start() {
     draw()
     return { weights, backend: stage.rendererName3D() }
   }
-  if (!mode && location.search !== '?frames')
+  window.obstacleFrame = async (ticks) => {
+    for (let tick = 0; tick < ticks; tick++) advance()
+    draw()
+    const { camera, shoulder } = state.game
+    if (!shoulder) throw new Error('Choose an obstacle to test both cameras.')
+    const { owner } = await stage.readTargets3D()
+    return {
+      backend: stage.rendererName3D(),
+      length: shoulder.length,
+      orbit: camera.arm.value,
+      fades: shoulder.fades,
+      orbitFades: camera.fades,
+      visible: [...new Set(owner)].filter((id) => id >= 10).toSorted(),
+      z: provide(own, () => bodyPosition3D('player').z),
+    }
+  }
+  if (!mode && !options.has('frames'))
     startLoop({ step: advance, draw, onError: (error) => globalThis.reportError(error) })
   window.orbitFrame = async (seconds) => {
     while (state.tick < ticksFromSeconds(seconds)) advance()
@@ -74,6 +91,15 @@ async function start() {
 }
 declare global {
   interface Window {
+    obstacleFrame: (ticks: number) => Promise<{
+      backend: string
+      length: number
+      orbit: number
+      fades: Record<string, number>
+      orbitFades: Record<string, number>
+      visible: number[]
+      z: number
+    }>
     walk: (ticks: number) => { weights: number[]; backend: string }
     orbitFrame: (seconds: number) => Promise<{ middle: number; yaw: number }>
   }

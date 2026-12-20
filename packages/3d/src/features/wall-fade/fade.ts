@@ -1,6 +1,13 @@
 import { ticksFromSeconds } from '@automataframework/core'
 export type WallFades3D = Record<string, number>
-export const noFadeableBodies: readonly string[] = Object.freeze([])
+type FadeState3D = { fades: WallFades3D; holds: WallFades3D }
+
+export function updateWallFades3D(camera: FadeState3D, blockers: readonly string[]) {
+  camera.fades ??= {}
+  camera.holds ??= {}
+  if (blockers.length || Object.keys(camera.fades).length)
+    Object.assign(camera, wallFade3D(camera.fades, blockers, camera))
+}
 
 export function wallFade3D(
   fades: WallFades3D,

@@ -145,8 +145,8 @@ the rig. The same function reads the model's skin and the baked file's skin, so 
 `LeftHand` in another is the rig's `handLeft` in both. The rule, in order:
 
 1. An entry in the figure's own `rig.joints` wins.
-2. With `names: "humanoid"`, the name is normalised (lower case, the prefix `mixamorig` removed, every character
-   that is not a letter or a digit removed) and looked up in `humanoidBoneNames3D`, the table below.
+2. With `names: "humanoid"`, the name is normalised (lower case, a leading `mixamorig` and any digits right after it removed, so `mixamorig1:Hips` reads as `hips`,
+   then every character that is not a letter or a digit removed) and looked up in `humanoidBoneNames3D`, the table below.
 3. Otherwise, and always with `names: "own"`, the joint keeps the name the file gives it.
 
 Two joints of one skin that come out with the same rig name are refused with both names.
@@ -326,7 +326,10 @@ export type FigurePlacement3D = { position3D: Vector3D; rotation3D?: Quaternion3
   `assets` part and the tools already use. It reads rigs and clips only, never triangles or splats, and touches no
   DOM and no GPU.
 - `giveFigures3D` keeps them for one game with core's `partOf` under a private symbol, so two games on a page each
-  have their own and nothing is global. `reset` keeps them; `release` drops them.
+  have their own and nothing is global. `reset` keeps them; `release` drops them. A second call replaces the first
+  whole, so nothing from an earlier load is left behind. The stage and the tools call it on every load, with an
+  empty map for a game that lists no figure, so a long-running `automata mcp` never steps a game with another
+  game's figures, or its own from before a file changed.
 - **In a browser** the 3D stage calls `loadFigures3D` with its own `read` while it opens and gives the result into
   the context it was opened under.
 - **In Node** `automata play`, `record` and `replay` do the same from disk: after `loadGame`, when the manifest lists
@@ -334,8 +337,9 @@ export type FigurePlacement3D = { position3D: Vector3D; rotation3D?: Quaternion3
   and call `loadFigures3D` and `giveFigures3D`. That is one call in `tools/src/features/commands/play.ts`.
 - `stepFigures3D(world)` is what a game calls from `update`. For each entity with `rig3D`, `pose3D` and `clips3D`,
   in creation order: every layer's `ticks` goes up by 1 (a clip that does not loop stops at its last tick), then the
-  pose is written from `[clipLayer3D(...), ...more(entity, figure)]`. With no figures given it stops with: "This
-  game steps figures, but none were loaded. List a figure3D file in automata.json."
+  pose is written from `[clipLayer3D(...), ...more(entity, figure)]`. An entity whose figure is not among those
+  given stops it with: "This game steps the figure "hero", but it was not loaded. List its figure3D file in
+  automata.json."
 - `more` is the door for `16b`: its solver is handed in as a layer after the clips. It is a parameter, not a
   registry.
 
@@ -440,24 +444,33 @@ prints them, padded with spaces. It holds:
   nodes above them, and the same inverse bind matrices, so the baked file's joints map to the rig by name;
 - no animation and no texture. Clips are read from the model;
 - **the mark**: `asset.generator` is `"automata bake"`, and `asset.extras.automataBake` is
-  `{ "format": 1, "source": <sha256 of the model's bytes>, "seed", "count", "density", "points": <sha256 of the binary chunk> }`.
+  `{ "format": 1, "source": <sha256 of the model's bytes>, "seed", "count", "density", "rig", "points": <sha256 of the binary chunk> }`.
+  `rig` is the figure file's `rig` field as the bake used it, `names` and `joints` with its keys sorted, because
+  renaming a joint to or from `head` or a hand changes which triangles are dense.
 
-There is no time, no machine name and no path in it. The sums use only add, subtract, multiply, divide, `Math.sqrt`
-and `Math.floor`, so the same model and options give the same bytes on any machine (BAKE-9).
+There is no time, no machine name and no path in it. The sums use add, subtract, multiply, divide, `Math.sqrt` and
+`Math.floor` on doubles, the constant `Math.PI`, `Math.fround` when a number is stored, and, in the generator only,
+`Math.imul` and 32-bit shifts and exclusive-ors as core's `random` has them. Each of those gives the same bits on
+every engine, so the same model and options give the same bytes on any machine (BAKE-9). BAKE-10 scans the five
+bake parts for any other `Math.` name.
 
 **Made, never hand-edited.** `bakeProblems3D` is what `automata check` and `automata bake` share:
 
 | What it finds | The sentence |
 |---|---|
-| A figure's model with no skin | "hero.glb has no skin, so the figure cannot move. Export it with its armature." |
 | A figure's model with no base colour texture | "hero.glb has no texture, so its splats would have no colour. Export it with its base colour texture." |
 | `surface` is `splat` and there is no baked file | "models/hero.splat.glb is not there. Run `automata bake`." |
-| The mark's `source`, `seed`, `count` or `density` differs from the model's bytes or the figure file | "models/hero.splat.glb was baked from an older hero.glb or older settings. Run `automata bake`." |
+| The mark's `source`, `seed`, `count`, `density` or `rig` differs from the model's bytes or the figure file | "models/hero.splat.glb was baked from an older hero.glb or older settings. Run `automata bake`." |
 | The binary chunk's sha256 is not the mark's `points`, or there is no mark | "models/hero.splat.glb was changed by hand. It is a made file: run `automata bake` and change hero.glb instead." |
 
 `automata bake` writes a file only when its bytes would change, and says one line a model: "Baked hero: 20,000
 splats into models/hero.splat.glb." or "hero is already baked." A game may commit its baked files or bake in its
 build; either way `automata check` fails on a missing, old or changed one.
+
+A missing skin is not in that table. It belongs to `figureModelProblems3D` alone, which both commands run first, so
+the sentence "hero.glb has no skin, so the figure cannot move. Export it with its armature." is printed once, never
+twice. For a model with no skin `bakeProblems3D` reports only what it owns, and `automata bake` writes nothing for a
+figure that either function faults.
 
 **`automata check` and `LinkCheck`.** Two kinds of check, kept apart because they read different things:
 
@@ -480,7 +493,7 @@ owner locked its requirements on 2026-12-18. Recorded here exactly, each with ho
 |---|---|
 | Female and male glTF figures, bald and barefoot, in seamless, skin-tight undergarments | the owner's eye on the pull request's pictures (BASE-5) |
 | A UE5-compatible rig: 87 joints, 63 with active weights | the gate: joint names read through `humanoidBoneNames3D`, all 22 landmarks found |
-| Before a public commit, the 24 zero-weight twist, IK and root joints are pruned, leaving 63 weighted joints, inside the WebGL2 renderer's 64-joint limit | the prepare script prunes; the gate counts exactly 63 and fails any joint no point weighs |
+| Before a public commit, the 24 zero-weight twist, IK and root joints are pruned, leaving 63 weighted joints, inside the WebGL2 renderer's 64-joint limit | the prepare script removes every unweighed joint, `root` included, by its four rules; the gate counts exactly 63 and fails any joint no point weighs |
 | The 4K textures are downscaled to 1K–2K with UV-gutter dilation | the prepare script downscales by a whole factor and dilates; the gate checks the size and the gutter |
 | The third-party generator's licence permits commercial use and redistribution | the owner's written confirmation, quoted in `SOURCE.md` (E12). No file is committed without it |
 | The metadata is clean | the gate: no `extras`, no `copyright`, no generator name, no unused nodes, images or buffers |
@@ -501,10 +514,20 @@ says how. It has no `dependencies`. A 2D game and a 3D game that does not want t
 any real file exists.
 
 - `scripts/prepare-base-figure-3d.ts <source.glb> <out.glb>` reads a source figure from outside the repository and
-  writes the public one. It removes every joint that no point weighs and that has no weighed joint under it, and
-  folds a removed joint that sits above kept ones into them. It downscales each texture by a whole factor with a box
-  filter to the largest size of 2,048 or less. It dilates: each texel no triangle's UVs cover takes the mean of its
-  covered neighbours, eight times over. It drops `extras`, `copyright`, the generator name and anything unused.
+  writes the public one. It downscales each texture by a whole factor with a box filter to the largest size of
+  2,048 or less. It dilates: each texel no triangle's UVs cover takes the mean of its covered neighbours, eight
+  times over. It drops `extras`, `copyright`, the generator name and anything unused. And it prunes joints by the
+  four rules below.
+  1. **Every joint that no point weighs is removed**, wherever it sits: a twist or IK joint at the end of a chain,
+     and equally UE5's `root`, which sits above `pelvis`. Having weighed joints under it does not save a joint.
+  2. **A removed joint with kept joints under it is folded into them.** Its rest transform is multiplied into the
+     rest transform of each nearest kept joint below it, so every kept joint's place in the world, and so every
+     inverse bind matrix, is unchanged. The kept joint's parent becomes the removed joint's nearest kept ancestor.
+  3. **A clip channel on a removed joint is dropped** when the joint has no kept joint under it (it moved no point),
+     or when all its keys equal the joint's rest value within `1 / 65536` (it moved nothing).
+  4. **Root motion is refused, not guessed.** A channel that does move a removed joint with kept joints under it
+     stops the script with: "Walk moves root, which no point weighs, and pelvis sits under it. Key that motion on
+     pelvis and export again." Folding moving keys into another joint's keys would mean resampling both tracks.
 - `scripts/check-base-figure-3d.ts <figure.glb>` is the gate. It prints one plain sentence for each requirement the
   file breaks and exits 1: the joint count is not 63; a joint no point weighs; a landmark is missing; a texture's
   longer side is under 1,024 or over 2,048; a texel within 8 of a UV edge was never painted; any metadata; a baked
@@ -520,7 +543,9 @@ original, MIT with the rest of the repository, and no binary file: the test writ
 | Mesh | six boxes (body, head, two arms, two hands): 72 triangles. Each vertex has at most two joints and each triangle at most four | skinning; a bake with no weight dropped |
 | Texture | one 4 by 4 PNG made from bytes, sixteen colours, each box face on one texel | colour sampling to the byte |
 | Clips | `Wave` (one second: `LINEAR` keys on `upperarm_r` and `pelvis`, `STEP` keys on `head`) and `Nod` (half a second) | sampling, looping, layering |
-| Twins | `bendyMixamo` (the same figure with Mixamo names) and `bendyHeavy` (bendy with 24 more joints no point weighs and a 4,096-pixel texture) | the map on a second naming; the prepare script and the gate |
+| `bendyMixamo` | the same figure with Mixamo names, one of them written `mixamorig1:Hips` | the map on a second naming |
+| `bendyHeavy` | bendy with 24 more joints no point weighs and a 4,096-pixel texture: an unweighed `root` above `pelvis`, lifted one unit, and 23 twist and IK joints at the ends of chains. `Wave` also has keys on `ik_hand_r` and keys on `root` that all equal its rest. A variant, `bendyHeavyMoving`, moves `root` in `Wave` | the four pruning rules |
+| `bendyFull` | a 63-joint figure with UE5 names: the 22 landmarks, `spine_04`, `spine_05`, `neck_02`, eight metacarpals and thirty finger joints, each weighing at least one small box, with a 1,024-pixel texture and `Wave`. `bendyFull87` adds the same 24 unweighed joints as `bendyHeavy` | the gate's pass; the 64-joint limit; the pose-step timing |
 
 Key times and values are exact binary fractions, so expected numbers in tests are written out, not recomputed.
 M2-8 then swaps files and changes no source file outside the new package. M2-9 is the example.
@@ -581,7 +606,7 @@ table. M1's parts keep their order among themselves and their budgets to the lin
 | 38 | `figures` | 200 | M2 | loading a figure's drawn files, `drawFigure3D` | main |
 | 39 | `stage` | 300 | M1 | `openStage3D`, the frame | main |
 | 40 | `run` | 60 | M1 | `run3D` | main |
-| 41 | `rest` | 100 | M1 | `index.ts`, `scene.ts` and `bake.ts` | |
+| 41 | `rest` | 100 | M1 | `index.ts`, `scene.ts` and `bake.ts`: M2 adds at most 45 lines | |
 
 **The totals, summed by script from this table before the commit.** M1's 25 parts are 4,640 lines, as M1 says. M2's
 16 new parts are 2,940. `packages/3d` is 7,580 lines over 41 parts, none over 300. No budget that exists on `main`
@@ -609,7 +634,13 @@ Rules that hold the layers:
   them, because the numbers move. Every file `scene.ts` reaches is a part marked "scene". Every file `bake.ts`
   reaches is marked "scene" or "bake". No file `index.ts` reaches is marked "bake". Only "bake" parts import a
   `node:` module, and no "scene" or "bake" part names `document`, `window`, `navigator`, `GPU` or `WebGL`.
-- `bake.ts` joins the entry list in `tests/lib/layers.ts` and the files `tests/dimension-names.test.ts` reads.
+- `bake.ts` joins the entry list in the repository's own `tests/lib/layers.ts` and the files its
+  `tests/dimension-names.test.ts` reads.
+- **`rest` has the room, counted.** M2 adds at most 45 lines to it: `bake.ts` is at most 20 lines of exports, and
+  `index.ts` and `scene.ts` gain at most 25 between them. So M2 fits whenever M1's two entries are 55 lines or
+  fewer. If they are longer, the unit that finds it gives each part an `index.ts` inside its own folder and makes
+  the three entries one `export * from` line a part: at most 41 lines of exports in all, with room to spare in 100.
+  Those part files count in their own parts. No entry file moves and `rest` stays 100.
 
 ### Dependencies
 
@@ -637,31 +668,40 @@ may run beside any unit it does not wait on.
 | M2-4 | `15a` | M2-3, M1-4 | a figure drawn as a mesh and as splats on both backends, from one word |
 | M2-5 | `15-bake` | M2-1 | the baker as a library: the same bytes twice |
 | M2-6 | `15-bake` | M2-3, M2-4, M2-5, M1-7 | `automata bake`, the made-file checks, the baked figure following a clip like the mesh |
-| M2-7 | `15a` | M2-5 | the prepare script and the gate for the base figure, proven on bendy |
+| M2-7 | `15a` | M2-2, M2-5 | the prepare script and the gate for the base figure, proven on bendy |
 | M2-8 | `15a` | M2-6, M2-7, and the owner (E12, E13) | `@automataframework/base-3d` with the final figures. An asset swap |
 | M2-9 | `15a` | M2-8, and the owner's mockup approval (E14) | the example "One figure, two ways", in the Examples repository |
 
-M2-5 waits only on M2-1, so it runs beside M2-2, M2-3 and M2-4. M2-7 waits only on M2-5, so it runs beside M2-6.
-M2-6 waits on M1-7 because it edits the 3D starter's skill copies and the preview routes M1-7 adds. Paths below are under
-`packages/3d/` unless they start with another folder.
+M2-5 waits only on M2-1, so it runs beside M2-2, M2-3 and M2-4. M2-7 waits on M2-2 and M2-5, because BASE-2 poses
+a figure before and after pruning with `bindClip3D`, `clipLayer3D` and `poseFigure3D`; it waits on nothing else, so
+it runs beside M2-3, M2-4 and M2-6. M2-6 waits on M1-7 because it edits the 3D starter's skill copies and the
+preview routes M1-7 adds.
+
+**How paths are written below.** A path that starts with `<root>/` is from the top of the repository. A path that
+starts with `packages/` is too. Every other path is under `packages/3d/`, except in M2-8, where it is under
+`packages/base-3d/`.
 
 ### M2-1: skins, clips and the rig
 
-Adds: `src/features/{gltf-skins,gltf-clips,bone-names,rig}/**`; `tests/lib/figure-fixture.ts` (bendy and its twins);
+Adds: `src/features/{gltf-skins,gltf-clips,bone-names,rig}/**`; `tests/lib/figure-fixture.ts` (bendy, `bendyMixamo`, `bendyHeavy`,
+`bendyHeavyMoving`, `bendyFull` and `bendyFull87`);
 `tests/features/{gltf-skins,gltf-clips,bone-names,rig}/**`.
 
 Changes: `src/scene.ts` (exports), `tests/architecture.test.ts` (the four parts in the layer list; the entry sets by
-name), `scripts/check-line-budgets.ts` (four parts), `tests/scripts/check-line-budgets.test.ts` (a planted file over
+name), `<root>/scripts/check-line-budgets.ts` (four parts), `<root>/tests/scripts/check-line-budgets.test.ts` (a planted file over
 one new part's budget is caught).
 
 Verify: FIG-1 to FIG-8.
 
 ### M2-2: clips into the pose
 
-Adds: `src/features/{clips,pose}/**`; `tests/features/{clips,pose}/**`.
+Adds: `src/features/{clips,pose}/**`; `tests/features/{clips,pose}/**`; `tests/journeys/pose-numbers.spec.ts` and
+its page under `tests/fixtures/pose-numbers/**`.
 
-Changes: `src/scene.ts`, `tests/architecture.test.ts`, `scripts/check-line-budgets.ts`,
-`tests/scripts/check-line-budgets.test.ts`.
+Changes: `src/scene.ts`, `tests/architecture.test.ts`, `<root>/scripts/check-line-budgets.ts`,
+`<root>/tests/scripts/check-line-budgets.test.ts`; `src/features/maths/**` only to move a function that needs `sin`,
+`cos` or `tan` (the lens) into a file of its own, if M1 left one beside the sums play uses, changing no export;
+`<root>/playwright.config.ts` and `<root>/scripts/select-browser-tests.ts` only if M1 listed specs one by one.
 
 Verify: FIG-9 to FIG-14.
 
@@ -672,8 +712,8 @@ Adds: `src/features/{figure-schema,figure-read,figure-check}/**`; `tests/feature
 `update` steps bendy and scores when a hand passes a point; its `.glb` is written by the test);
 `packages/tools/tests/features/commands/figures.test.ts`.
 
-Changes: `src/scene.ts`, `tests/architecture.test.ts`, `scripts/check-line-budgets.ts`,
-`tests/scripts/check-line-budgets.test.ts`, `packages/tools/src/features/commands/play.ts` (the figures call),
+Changes: `src/scene.ts`, `tests/architecture.test.ts`, `<root>/scripts/check-line-budgets.ts`,
+`<root>/tests/scripts/check-line-budgets.test.ts`, `packages/tools/src/features/commands/play.ts` (the figures call),
 M1's 3D check file under `packages/tools/src/features/check/` (`figureKinds3D`, the figure `LinkCheck`,
 `figureModelProblems3D`).
 
@@ -697,8 +737,8 @@ Changes: `src/index.ts`; `src/features/backend/**` (`joints` on a draw); `src/fe
 (binding the rows; the two integer and float attributes); `src/features/{mesh-surface,splat-surface}/**` (the
 skinned program beside the plain one); `src/features/stage/**` (loading and giving figures at open);
 `tests/lib/reference-backend.ts` (skinning on the CPU); `tests/architecture.test.ts`;
-`scripts/check-line-budgets.ts`; `tests/scripts/check-line-budgets.test.ts`; `playwright.config.ts` and
-`scripts/select-browser-tests.ts` only if M1 listed specs one by one.
+`<root>/scripts/check-line-budgets.ts`; `<root>/tests/scripts/check-line-budgets.test.ts`; `<root>/playwright.config.ts` and
+`<root>/scripts/select-browser-tests.ts` only if M1 listed specs one by one.
 
 Verify: FIG-21 to FIG-27.
 
@@ -707,10 +747,11 @@ Verify: FIG-21 to FIG-27.
 Adds: `src/bake.ts`; `src/features/{png,bake-sample,bake-splats,glb-write,bake}/**`;
 `tests/features/{png,bake-sample,bake-splats,glb-write,bake}/**`.
 
-Changes: `package.json` (the `./bake` export; no dependency), `tsconfig.json` at the root (the
-`@automataframework/3d/bake` path, beside M1's `/scene` one), `knip.json` (the entry), `tests/lib/layers.ts`
-(`bake.ts` in the entry list), `tests/dimension-names.test.ts` (it reads `bake.ts` too), `tests/architecture.test.ts`,
-`scripts/check-line-budgets.ts`, `tests/scripts/check-line-budgets.test.ts`.
+Changes: `package.json` (the `./bake` export; no dependency), `tsconfig.build.json` (`bake.ts` is built, with
+Node's types for its `node:zlib` and `node:crypto` imports), `<root>/tsconfig.json` (the
+`@automataframework/3d/bake` path, beside M1's `/scene` one), `<root>/knip.json` (the entry), `<root>/tests/lib/layers.ts`
+(`bake.ts` in the entry list), `<root>/tests/dimension-names.test.ts` (it reads `bake.ts` too), `tests/architecture.test.ts`,
+`<root>/scripts/check-line-budgets.ts`, `<root>/tests/scripts/check-line-budgets.test.ts`.
 
 Verify: BAKE-1 to BAKE-10.
 
@@ -722,31 +763,32 @@ Adds: `packages/tools/src/features/commands/bake.ts`; `packages/tools/tests/feat
 Changes: `packages/tools/src/features/commands/registry.ts` (`{ name: 'bake', tool: 'bake_figures' }`);
 `packages/tools/tests/features/commands/registry.test.ts`; M1's 3D check file (`bakeProblems3D`);
 `packages/tools/skills/use-the-tools/SKILL.md` and its copies under `packages/create-automata/template/` and
-`template-3d/` (`.claude/skills/` and `.agents/skills/` in each); `src/features/assets/**` (a plain model with no
-splats reads its `.splat.glb`, and M1's sentence now says "Run `automata bake`"); `scripts/preview.ts` (the bendy
-route under `<folder>/3d-figure`, baked in the build, and its link); `docs/superpowers/features.md` (rows for
-figures, clips and the bake); `README.md` of `packages/3d`.
+`packages/create-automata/template-3d/` (`.claude/skills/` and `.agents/skills/` in each); `src/features/assets/**` (a plain model with no
+splats reads its `.splat.glb`, and M1's sentence now says "Run `automata bake`"); `<root>/scripts/preview.ts` (the bendy
+route under `<folder>/3d-figure`, baked in the build, and its link); `<root>/docs/superpowers/features.md` (rows for
+figures, clips and the bake); `README.md`.
 
 Verify: BAKE-11 to BAKE-19.
 
 ### M2-7: the prepare script and the gate
 
-Adds: `scripts/prepare-base-figure-3d.ts`, `scripts/check-base-figure-3d.ts`,
-`tests/scripts/{prepare-base-figure-3d,check-base-figure-3d}.test.ts`.
+Adds: `<root>/scripts/prepare-base-figure-3d.ts`, `<root>/scripts/check-base-figure-3d.ts`,
+`<root>/tests/scripts/{prepare-base-figure-3d,check-base-figure-3d}.test.ts`.
 
-Changes: nothing else. The scripts import the 3D package's `/scene` and `/bake` entries. `scripts/` is not in a line
+Changes: nothing else. The scripts import the 3D package's `/scene` entry (the readers, `bindClip3D`, `clipLayer3D`
+and `poseFigure3D` from M2-2) and its `/bake` entry (the PNG reader and the `.glb` writer from M2-5). `scripts/` is not in a line
 budget.
 
 Verify: BASE-1 to BASE-3.
 
 ### M2-8: the final figures (owner-gated)
 
-Adds: `packages/base-3d/{package.json,tsconfig.build.json,README.md,SOURCE.md}`, `src/index.ts`, `figures/*.json`,
-`models/*.glb`, `tests/gate.test.ts`.
+Adds: `package.json`, `tsconfig.build.json`, `README.md`, `SOURCE.md`, `src/index.ts`, `figures/*.json`,
+`models/*.glb` and `tests/gate.test.ts`, all under `packages/base-3d/`.
 
-Changes: `scripts/check-line-budgets.ts` (`'base-3d': 60`), `tests/scripts/check-line-budgets.test.ts`, `knip.json`,
-`pnpm-lock.yaml` (workspace links only), `tests/no-content.test.ts` (a comment and a test that `.glb` files under
-`packages/` sit only in `packages/base-3d/models/` and in test fixture folders), `docs/superpowers/features.md`.
+Changes: `<root>/scripts/check-line-budgets.ts` (`'base-3d': 60`), `<root>/tests/scripts/check-line-budgets.test.ts`, `<root>/knip.json`,
+`<root>/pnpm-lock.yaml` (workspace links only), `<root>/tests/no-content.test.ts` (a comment and a test that `.glb` files under
+`packages/` sit only in `packages/base-3d/models/` and in test fixture folders), `<root>/docs/superpowers/features.md`.
 
 It publishes nothing: the first publish and the trusted publisher are the owner's steps.
 
@@ -755,7 +797,7 @@ Verify: BASE-4 to BASE-6.
 ### M2-9: the example (owner-gated)
 
 In the Examples repository, after the mockups are approved. In this repository it changes only
-`docs/superpowers/features.md` (the example's link).
+`<root>/docs/superpowers/features.md` (the example's link).
 
 Verify: BASE-7.
 
@@ -802,9 +844,14 @@ is M1's, from its headless seam: edge pixels only.
 - **FIG-12.** Node: layering. `Wave` at weight 1 under `Nod` at weight 0.5 with `mask: "head"` changes `head` and
   nothing else from `Wave` alone. A layer at weight 0 changes nothing. A hand-written third `PoseLayer3D` that lifts
   `handRight` runs after the clips and its change is in the matrices: the door `16b` uses.
-- **FIG-13.** Node: the source of `rig`, `clips` and `pose` names no `Math.` function other than `sqrt` and `floor`.
-- **FIG-14.** Node: the same clip, ticks and root give the same 112 numbers twice in one run and equal a list of
-  numbers committed in the test, so another machine or engine that differs fails.
+- **FIG-13.** Node: the source of `rig`, `clips` and `pose`, and every file of M1's `maths` they import from,
+  directly or through another file, names no `Math.` function other than `sqrt` and `floor`. M2-3 adds `figure-read`
+  to the scan, which holds `stepFigures3D` and `placeFigure3D` (FIG-20).
+- **FIG-14.** Node and browser: the same clip, ticks and root give the same 112 numbers twice in one run and equal
+  a list of numbers committed in the test. `bun test` proves it on JavaScriptCore only, so
+  `tests/journeys/pose-numbers.spec.ts` loads the Node-safe entry in a page, computes the same 112 numbers in
+  Chromium (V8) and in each other browser the Playwright projects run, and compares them with the same committed
+  list, number for number with `Object.is`.
 
 **M2-3, the figure file and figures in play**
 
@@ -823,7 +870,8 @@ is M1's, from its headless seam: edge pixels only.
 - **FIG-19.** Node: save in the middle of `Wave`, load, step ten ticks: the state's hash equals the unbroken run's.
   Two games in two contexts each step their own figures. Stepping with none given stops with the sentence.
 - **FIG-20.** Node: a save whose `rig3D` lists other joints than the figure's file now has loads, and after one step
-  `rig3D.joints` and `pose3D.matrices` are the file's.
+  `rig3D.joints` and `pose3D.matrices` are the file's. FIG-13's scan now covers `figure-read` and passes. Giving
+  figures twice leaves only the second set; giving an empty map after a full one leaves none.
 
 **M2-4, a figure on both backends**
 
@@ -861,7 +909,8 @@ is M1's, from its headless seam: edge pixels only.
 - **BAKE-9.** Node: the sha256 of bendy's bake at seed 1 and `count` 2,000 equals a hash committed in the test. CI
   runs it on Linux and the unit's report names a second machine it passed on, or says "one machine".
 - **BAKE-10.** Node: no file `index.ts` or `scene.ts` reaches is in a bake part or imports `node:`; importing
-  `@automataframework/3d/bake` in plain Node succeeds; `packages/3d/package.json` lists the same two `dependencies`
+  `@automataframework/3d/bake` in plain Node succeeds; the five bake parts name no `Math.` member other than `sqrt`,
+  `floor`, `fround`, `imul` and `PI`; `packages/3d/package.json` lists the same two `dependencies`
   as before.
 
 **M2-6, `automata bake` and the made file**
@@ -869,9 +918,12 @@ is M1's, from its headless seam: edge pixels only.
 - **BAKE-11.** Node: `automata bake` in the figure game writes `bendy.splat.glb` beside the model and says the
   line; run again it says "already baked" and the file's bytes and modified time are unchanged.
 - **BAKE-12.** Node: `automata bake` with a model that has no skin, and with one that has no texture, prints the
-  sentence for each and writes nothing. `automata check` prints the same two sentences with `public/` paths.
+  sentence for each and writes nothing. `automata check` prints the same two sentences with `public/` paths. A
+  model with neither gets each sentence exactly once from each command: the skin's from `figureModelProblems3D`,
+  the texture's from `bakeProblems3D`.
 - **BAKE-13.** Node: `automata check` prints the right sentence when the baked file is missing, when the model
-  changed after the bake, when `bake.seed` changed after the bake, and when one byte of the baked file was changed
+  changed after the bake, when `bake.seed` changed after the bake, when `rig.joints` gained an entry that names
+  another joint `head` after the bake, and when one byte of the baked file was changed
   by hand. After `automata bake` it prints none of them.
 - **BAKE-14.** Node: the command list and the MCP tool list both hold `bake` and `bake_figures`; the
   `use-the-tools` skill names it in every copy, and `automata check --fix` puts a changed copy back.
@@ -889,17 +941,21 @@ is M1's, from its headless seam: edge pixels only.
 - **BAKE-19.** `pnpm lint`, `pnpm knip`, `pnpm typecheck`, `pnpm test`, `pnpm build`, the line budgets and the
   reached browser tests pass. `tools` is at or under 3,000. A walk on a real phone and on a machine with a real GPU
   on each backend is run and shown in the report, or written "not tested". The time `stepFigures3D` takes for eight
-  63-joint figures with two layers is measured on that machine and reported; it is a number, not a pass.
+  `bendyFull` figures (63 joints) with two layers is measured on that machine and reported; it is a number, not a pass.
 
 **M2-7, the prepare script and the gate**
 
-- **BASE-1.** Node: the gate passes a 63-joint figure built from bendy's parts and prints one sentence, and exits 1,
-  for each of: 87 joints; a joint no point weighs; a missing landmark; a 4,096-pixel texture; a 512-pixel texture; an
+- **BASE-1.** Node: the gate passes `bendyFull`, baked, and prints one sentence, and exits 1, for each of:
+  `bendyFull87`'s 87 joints; a joint no point weighs; a missing landmark; a 4,096-pixel texture; a 512-pixel texture; an
   unpainted texel within 8 of a UV edge; an `extras` field; a `copyright` string; an old baked file.
-- **BASE-2.** Node: the prepare script turns `bendyHeavy` (31 joints, 24 unweighed, a 4,096-pixel texture, a
-  `copyright`) into a file the gate passes on every count but the joint total: 7 joints, 2,048 pixels, a dilated
-  gutter, no metadata. Every point's skinned place at `Wave` tick 30 is the same before and after, within
-  `1 / 65536`. Run twice, it writes the same bytes.
+- **BASE-2.** Node: the prepare script turns `bendyHeavy` (31 joints, 24 unweighed with `root` above `pelvis`, a
+  4,096-pixel texture, a `copyright`) into a file the gate passes on every count but the joint total: exactly 7
+  joints with `root` gone, `pelvis` with no parent and `root`'s lift in its rest transform, 2,048 pixels, a dilated
+  gutter, no metadata. `Wave` is intact: every channel on a kept joint has the keys it had, and the channels on
+  `ik_hand_r` and on `root` are gone. Every point's skinned place at `Wave` ticks 0, 30 and 45 is the same before
+  and after, within `1 / 65536`. `bendyFull87` comes out with exactly 63 joints and passes the gate whole.
+  `bendyHeavyMoving` is refused with the root-motion sentence and nothing is written. Run twice, the script writes
+  the same bytes.
 - **BASE-3.** Node: neither script reads or writes outside the two paths it is given, and neither is reached from
   any package's entry.
 
@@ -923,7 +979,8 @@ is M1's, from its headless seam: edge pixels only.
 | Criteria | Unit | Kind of test |
 |---|---|---|
 | FIG-1 to FIG-8 | M2-1 | Node |
-| FIG-9 to FIG-14 | M2-2 | Node |
+| FIG-9 to FIG-13 | M2-2 | Node |
+| FIG-14 | M2-2 | Node (JavaScriptCore) and browser (V8) |
 | FIG-15 to FIG-20 | M2-3 | Node |
 | FIG-21, FIG-22 | M2-4 | Node |
 | FIG-23 to FIG-27 | M2-4 | Browser, WebGPU and WebGL2 (FIG-26 WebGL2 only) |
@@ -947,7 +1004,7 @@ confirm; none of them holds M2-1 to M2-7.
 | E2 | The baker is the framework's own code in `@automataframework/3d/bake`. Nothing from Ink Studio is copied or depended on | The row says "built on Ink Studio's mesh import", but no such step was found at the pinned commit (three files opened, the rest searched by name), and M1's D3 already keeps its private, untyped, 44 MB code out of published packages | **Owner:** name the Ink Studio file the bake should follow. It then becomes the reference `bake-sample` is checked against, by hand, once; no code moves |
 | E3 | `pose3D` is bind-to-world with the figure's place inside it (`root`). `drawFigure3D` takes no placement | It is the row's wording, it is what the shader needs, and `16b` solves feet in the world | Make the pose bind-to-figure and pass a placement to the draw |
 | E4 | Rotations blend as a normalised straight blend, not a spherical one. Only add, subtract, multiply, divide, `sqrt` and `floor` are used in play | `sin` and `acos` may differ between engines, and a pose that moves play must be the same bits in every browser and in Node for saves, replays and rollback. Between keys sampled 30 or 60 times a second the two blends are closer than a pixel | Use the spherical blend and accept that poses must not decide play across engines |
-| E5 | The baker reads PNG textures only. A JPEG is refused with the fix | A PNG reader is small over `node:zlib`; a JPEG reader is a dependency or a few hundred lines. `automataBase3D`'s textures are re-saved by the prepare script anyway | **Owner:** allow one JPEG decoder as a `tools` dependency |
+| E5 | The baker reads PNG textures only. A JPEG is refused with the fix | A PNG reader is small over `node:zlib`; a JPEG reader is a dependency or a few hundred lines. `automataBase3D`'s textures are re-saved by the prepare script anyway | **Owner:** allow one JPEG decoder as a dependency of `@automataframework/3d`, reached only from `/bake` |
 | E6 | `CUBICSPLINE` clips and morph-target channels are refused in plain words | UE5 and Blender both export sampled keys. Refusing keeps M1's rule: never ignored | Add the cubic sampler to `clips`, about 40 lines |
 | E7 | The baker has its own eight-line copy of core's seeded sum | Core's `random` takes a whole game state. Changing core for a build tool is the wrong way round | Give core a `randomFrom(seed)` and use it |
 | E8 | Density is by joint: `head` and everything under it is the face, each hand and everything under it the hands, factors 4 and 3. No vertex groups | glTF has no vertex groups; joints are what every skinned file has. A bald head is nearly all face | Add a painted mask texture as a second way |

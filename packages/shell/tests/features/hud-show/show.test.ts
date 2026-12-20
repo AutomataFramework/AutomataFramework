@@ -6,6 +6,8 @@ const closed = { until: 0 }
 test('H1: always shows in dynamic mode', () => expect(showNext(defaults.text, closed, now).shown).toBe(true))
 test('H1 H8 H9: Always on leaves event overlays and reach buttons alone', () => {
   const always = { ...now, mode: 'always' as const }
+  const peek = { ...always, events: new Set(['hud.peek']), standing: false }
+  expect(showNext({ on: ['hit'], for: 0.6 }, closed, peek).shown).toBe(false)
   expect(showNext(defaults.bar, closed, always).shown).toBe(true)
   for (const show of [defaults.action, { on: ['notice'], for: 5 }, { on: ['tip'], for: 8 }, { on: ['hit'], for: 0.6 }])
     expect(showNext(show, closed, { ...always, standing: false }).shown).toBe(false)
@@ -62,4 +64,13 @@ test('H15: nine ticks in both directions, instant at both reduced motion levels'
     expect(shownShare(start.clock, true, 12, motion)).toBe(1)
     expect(shownShare(end.clock, false, 192, motion)).toBe(0)
   }
+})
+
+test('a custom rule inherits its extension piece duration', () => {
+  const advance = showClocks(new Map([['compass', { show: { on: ['move'], for: 5 } }]]))
+  const items = [{ type: 'compass', show: { on: ['turn'] } }]
+  expect(advance(items, ['N'], [{ type: 'hud', name: 'move' }], 1, 0, 1)).toEqual([0])
+  expect(advance(items, ['N'], [{ type: 'hud', name: 'turn' }], 2, 0, 1)).toEqual([1])
+  expect(advance(items, ['N'], [], 301, 0, 1)).toEqual([1])
+  expect(advance(items, ['N'], [], 302, 0, 1)).toEqual([0])
 })

@@ -27,7 +27,7 @@ import { wantsDebug } from '../debug/debug.ts'
 import { wireDebug } from '../debug/wire.ts'
 import { questionScreen } from '../error/error.ts'
 import { createAccess } from '../access/access.ts'
-import { type Credits, type PageFile, type Screen, type Theme, pauseWhenAway } from '../formats/formats.ts'
+import { type Credits, type PageFile, type Theme, pauseWhenAway } from '../formats/formats.ts'
 import { createFlow } from '../flow/flow.ts'
 import { createGraphics, levelsDiffer, pixelRatioCap } from '../graphics/graphics.ts'
 import { createLoading, pickTip } from '../loading/loading.ts'
@@ -44,6 +44,7 @@ import { createShownFrame } from '../shown-frame/shown.ts'
 import { watchSideways } from '../page/sideways.ts'
 import { watchVersion } from '../page/version.ts'
 import { createParts } from '../parts/parts.ts'
+import { lists } from '../startup/startup.ts'
 import { createSafeStart } from '../startup/safe-start.ts'
 import { createPauseHolders, followSound } from '../pause-holders/holders.ts'
 import { wireGame } from '../game-port/game.ts'
@@ -82,20 +83,13 @@ import { type Messages, createWords, pageWords } from '../words/words.ts'
 import { type Api, createApi } from '../api/api.ts'
 import type { ChangeContent } from '../live/live.ts'
 import { followHud } from '../host/hud.ts'
+import { extensionStart, type ExtensionOptions } from '../extension-start/extensions.ts'
 import { makeHost } from '../make-host/make-host.ts'
 import { createFilm } from '../film/film.ts'
 import { type Files, loadFiles, openBox, readBlob, readText, say } from '../load-files/page.ts'
 
 const pads = (): (Gamepad | null)[] => Array.from(globalThis.navigator.getGamepads?.() ?? [])
-type Row = Screen['items'][number]
-/** One of the game's screens (inside a drop-down too) has a row that `wanted` says yes to. */
-const lists = (screens: Iterable<Screen>, wanted: (item: Row) => boolean): boolean => {
-  const inside = (items: Row[]): boolean =>
-    items.some((item) => wanted(item) || ('items' in item && inside(item.items)))
-  return [...screens].some((screen) => inside(screen.items))
-}
-
-export type StartOptions = {
+export type StartOptions = ExtensionOptions & {
   /** Where the game goes. The whole page by default. */
   root?: HTMLElement
   /**
@@ -119,6 +113,7 @@ export function startGame<GameState>(
   game: Game<GameState>,
   options: StartOptions = {},
 ): { events: Events; changeContent: ChangeContent } {
+  const extension = extensionStart(options)
   const root = options.root ?? document.body
   const feed = createFeed()
   const events = createEvents()
@@ -126,7 +121,7 @@ export function startGame<GameState>(
   const own = createContext()
   const { api, setState } = createApi<GameState>(own, feed, events)
   Object.assign(window, { __automata: api })
-  const setup = { own, feed, events, api, setState, safe: createSafeStart() }
+  const setup = { extension, own, feed, events, api, setState, safe: createSafeStart() }
   begin(game, root, options, setup).catch((error: unknown) => {
     setup.safe.failed()
     say(root, [
@@ -146,6 +141,7 @@ async function begin<GameState>(
   root: HTMLElement,
   options: StartOptions,
   setup: {
+    extension: ReturnType<typeof extensionStart>
     safe: ReturnType<typeof createSafeStart>
     own: Context
     feed: ReturnType<typeof createFeed>
@@ -167,7 +163,7 @@ async function begin<GameState>(
   const read = loading.track((path: string) =>
     readText(path).then((text) => (path === 'automata.json' ? (firstList = text) : text)),
   )
-  const loaded = await loadFiles(read, setup.own)
+  const loaded = await loadFiles(read, setup.own, setup.extension.load)
   if (!loaded.ok) return say(root, loaded.problems)
   const { manifest, ofKind, flow: flowFile, screens, huds, episodes: episodesFile }: Files = loaded.value
   const version = game.version ?? 1
@@ -475,6 +471,7 @@ async function begin<GameState>(
     word: (name, inputs) => words.word(name, inputs),
   })
   const host = makeHost({
+    ui: setup.extension.ui,
     game: port,
     drawnTick: shown.drawnTick,
     device: currentDevice.device,

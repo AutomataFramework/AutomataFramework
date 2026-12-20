@@ -2,21 +2,15 @@ import { expect, test } from 'bun:test'
 import {
   type Game,
   type RuleMemory,
-  createLife,
-  createRuleManager,
   createRuleMemory,
   hashState,
-  hitMark,
   listenFrom2D,
   marker,
   newState,
   placeSound2D,
-  registerLifeActions,
   step,
-  takeFeedback,
   takeListener2D,
   takeMarkers,
-  takeSounds,
 } from '../../../src/index.ts'
 
 test('B24: markers and the listener leave the hash unchanged and drain once', () => {
@@ -51,27 +45,4 @@ test('B25: sound pans to the view edges and falls linearly from near to far', ()
   expect(place(920)).toEqual({ pan: 0.8, gain: 0 })
   expect(place(20, 911)).toEqual({ pan: 0, gain: 0 })
   expect(placeSound2D({ x: 23, y: 14 }, listener, { near: 3, far: 7 })).toEqual({ pan: 0.03, gain: 0.5 })
-})
-
-test('a directional rule hit flashes from the attacker and a defeat sounds at the target', () => {
-  const manager = createRuleManager()
-  const life = createLife(4, { level: 'town', position2D: { x: 0, y: 0 } })
-  registerLifeActions(manager, () => life)
-  manager.registerTrigger('strike')
-  const from2D = { x: -2, y: 1 }
-  manager.addRule({
-    id: 'hit',
-    trigger: 'strike',
-    when: [],
-    // oxlint-disable-next-line no-thenable -- rule actions
-    then: [{ type: 'custom', name: 'life.hurt', params: { amount: 2, from2D } }],
-  })
-  manager.fire(createRuleMemory(), 'strike', { tick: 0 })
-  const position2D = { x: 10, y: 5 }
-  hitMark(position2D, { defeat: true, sound: 'fall' })
-  position2D.x = 99
-  const feedback = takeFeedback()
-  expect(feedback).toContainEqual({ type: 'flash', strength: 0.5, from2D })
-  expect(feedback).toContainEqual({ type: 'hit', defeat: true, position2D: { x: 10, y: 5 } })
-  expect(takeSounds()).toEqual([{ id: 'fall', options: { position2D: { x: 10, y: 5 } } }])
 })

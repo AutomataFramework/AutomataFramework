@@ -1,4 +1,5 @@
-import { editDistance, parseJson, type Extension, type Problem } from '@automataframework/core'
+import { distance as editDistance } from './extensions.ts'
+import { parseJson, type Extension, type Problem } from '@automataframework/core'
 import type { Loaded } from './words.ts'
 
 type Item = { type: string; of?: unknown; show?: { when?: string[]; on?: string[] } }
@@ -22,7 +23,12 @@ export function hudProblems(files: Loaded[], extensions: readonly Extension[] = 
       for (const kind of ['when', 'on'] as const) {
         for (const [at, name] of (item.show?.[kind] ?? []).entries()) {
           const line = source.lineOf(['items', index, 'show', kind, at])
-          if (name === 'low' && item.type !== 'bar' && (item.type !== 'count' || item.of === undefined))
+          if (
+            kind === 'when' &&
+            name === 'low' &&
+            item.type !== 'bar' &&
+            (item.type !== 'count' || item.of === undefined)
+          )
             problems.push({
               file: file.path,
               line,

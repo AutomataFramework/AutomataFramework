@@ -1,15 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import {
-  type MapFile,
-  type StatsFile,
-  type Manifest,
-  type PlacesFile,
-  type Problem,
-  type RulesFile,
-  parseJson,
-} from '@automataframework/core'
-import { inventoryWords } from './inventory.ts'
+import { type Manifest, type Problem, type Extension, type Path, parseJson } from '@automataframework/core'
 import { findShell } from './shell.ts'
 
 /** A content file's text and its checked value, by its path under `public/`. */
@@ -18,7 +9,7 @@ export type Loaded = { path: string; kind: string; text: string; value: unknown 
 // The fields of the shell's screen, HUD, flow and credits files that name a word (`padLabel`: a drop-down's heading
 // once a pad is in use).
 const wordFields = new Set(['label', 'padLabel', 'title', 'above', 'words', 'ask', 'role'])
-const wordKinds = new Set(['screen', 'hud', 'flow', 'credits', 'goals', 'places'])
+const wordKinds = new Set(['screen', 'hud', 'flow', 'credits'])
 
 function namedWords(value: unknown, found: Set<string>): Set<string> {
   if (Array.isArray(value)) for (const item of value) namedWords(item, found)
@@ -70,28 +61,18 @@ const fileOf = (area: string, language: string): string =>
  * word missing from another language, a screen that names a word nobody wrote, a language that is not listed, a listed
  * language with no file in an area, or one word name in two areas is a problem naming the file and the word.
  */
-export function wordProblems(cwd: string, manifest: Manifest, files: Loaded[]): Problem[] {
+export function wordProblems(
+  cwd: string,
+  manifest: Manifest,
+  files: Loaded[],
+  extensions: readonly Extension[],
+): Problem[] {
   const named = files.filter((f) => wordKinds.has(f.kind))
   for (const file of files) {
-    const labels = [...inventoryWords(file)].map((words) => ({ words }))
-    if (labels.length) named.push({ ...file, value: labels })
-    if (file.kind === 'stats') {
-      const { counts, achievements } = file.value as StatsFile
-      for (const { label } of counts) named.push({ ...file, value: { label } })
-      for (const { name, says } of achievements) named.push({ ...file, value: { label: name, words: says } })
+    for (const extension of extensions) {
+      const labels = Array.from(extension.check?.words?.(file) ?? [], (words) => ({ words }))
+      if (labels.length) named.push({ ...file, value: labels })
     }
-    if (file.kind === 'map') {
-      const { legend, places } = file.value as MapFile
-      named.push({ ...file, value: legend })
-      for (const { name } of places) named.push({ ...file, value: { label: name } })
-    }
-    if (file.kind !== 'rules') continue
-    for (const rule of (file.value as RulesFile).rules)
-      for (const action of rule.then)
-        if (action.type === 'custom' && action.name === 'signs.show') {
-          const words = action.params?.['words']
-          if (typeof words === 'string' && words.length > 0) named.push({ ...file, value: { words } })
-        }
   }
   const folder = join(cwd, 'messages')
   if (!existsSync(folder) && named.every((f) => namedWords(f.value, new Set()).size === 0))
@@ -166,7 +147,7 @@ export function wordProblems(cwd: string, manifest: Manifest, files: Loaded[]): 
         if (!base.has(word) && !brought.has(word))
           problems.push({
             file: f.path,
-            line: wordLine(f, word),
+            line: wordLine(f.text, word),
             message: `It names the word "${word}", which is not in messages/${first}.json or an area of it.`,
             fix: `Add "${word}" to messages/${first}.json and every other language, or use a word that is there.`,
           })
@@ -194,13 +175,20 @@ export function wordProblems(cwd: string, manifest: Manifest, files: Loaded[]): 
   return problems
 }
 
-function wordLine(file: Loaded, word: string): number {
-  if (file.kind === 'places') {
-    const index = (file.value as PlacesFile).signs.findIndex((sign) => sign.words === word)
-    const parsed = parseJson(file.text)
-    if (index >= 0 && parsed.ok) return parsed.lineOf(['signs', index, 'words'])
+function wordLine(text: string, word: string): number {
+  const parsed = parseJson(text)
+  if (!parsed.ok) return lineOf(text, word)
+  function locate(value: unknown, path: Path): Path | undefined {
+    if (!value || typeof value !== 'object') return
+    for (const [key, child] of Object.entries(value)) {
+      const next = [...path, key]
+      if (key === 'words' && child === word) return next
+      const found = locate(child, next)
+      if (found) return found
+    }
   }
-  return lineOf(file.text, word)
+  const path = locate(parsed.value, [])
+  return path ? parsed.lineOf(path) : lineOf(text, word)
 }
 
 /** A page file's `loadingTips`: never empty, and each a word the game wrote itself (row 9-t). */

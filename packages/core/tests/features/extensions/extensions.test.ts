@@ -94,3 +94,39 @@ test('extension schemas and every link check run on load and live edits', async 
   expect(replaceContent('one', file(2), own).ok).toBe(true)
   expect(calls).toEqual(['a1', 'b1', 'a', 'b', 'a1', 'b1', 'a', 'b'])
 })
+
+test('two contexts keep different schemas and collect all live link failures', async () => {
+  const strict = createContext()
+  const plain = createContext()
+  const content = [{ id: 'one', kind: 'thing', path: 'one.json' }]
+  const links = ['first', 'second'].map((message): LinkCheck => ({
+    kind: 'thing',
+    locate() {},
+    problems({ files }) {
+      return (files['one'] as { value: number }).value === 2
+        ? [{ file: 'one.json', line: 1, message, fix: 'Change it.' }]
+        : []
+    },
+  }))
+  const extension = { name: 'things', kinds: { thing: z.object({ value: z.number() }) }, links }
+  await Promise.all(
+    [strict, plain].map(async (own) => {
+      const extensions = own === strict ? [extension] : []
+      const manifest = { ...game, content, extensions: extensions.map((one) => one.name) }
+      expect(
+        (
+          await loadGame(async (path) => (path === 'automata.json' ? JSON.stringify(manifest) : file(1)), own, {
+            extensions,
+          })
+        ).ok,
+      ).toBe(true)
+    }),
+  )
+  expect(replaceContent('one', file('text'), plain).ok).toBe(true)
+  expect(replaceContent('one', file('text'), strict).ok).toBe(false)
+  expect(replaceContent('one', file(2), strict)).toMatchObject({
+    ok: false,
+    problems: [{ message: 'first' }, { message: 'second' }],
+  })
+  expect(replaceContent('one', file(2), plain).ok).toBe(true)
+})

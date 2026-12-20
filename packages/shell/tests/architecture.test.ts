@@ -103,6 +103,7 @@ const layers = [
   'access-rows',
   'screens',
   'select-menu',
+  'extension-overlays',
   'play-overlays',
   'root',
   'flow',
@@ -134,6 +135,8 @@ const layers = [
   'room-loader',
   'full-gate',
   'first-steps',
+  'kit',
+  'extension-start',
   'start',
 ]
 

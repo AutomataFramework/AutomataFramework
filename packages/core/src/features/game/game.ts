@@ -42,6 +42,8 @@ export type Start = {
   carried?: unknown
 }
 export type Game<GameState> = {
+  /** Refuse checkpoints that would resume at a bad moment. */
+  canAutosave?(state: State<GameState>): boolean
   /**
    * The game's state at the start: what it returns goes in the store (`state.game`). `world` is the game's ECS world,
    * empty, for a game that starts with entities in it.

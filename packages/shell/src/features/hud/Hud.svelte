@@ -39,7 +39,10 @@
   const at = (where: string) =>
     hud.items
       .map((item, index) => ({ item, index }))
-      .filter((one) => one.item.where === where && (one.item.player === undefined || present(one.item.player)))
+      .filter(
+        (one) =>
+          (one.item.where ?? 'top-left') === where && (one.item.player === undefined || present(one.item.player)),
+      )
   const share = (value: string): number => clamp(Number(value) || 0)
 </script>
 
@@ -65,7 +68,12 @@
             />
           {/if}
         {/snippet}
-        {#if item.type === 'text' && item.as === 'words'}
+        {@const piece = host.ui.hudItems.get(item.type)}
+        {#if piece}
+          <span class="chip" style:opacity style:pointer-events={opacity ? undefined : 'none'}>
+            <piece.component {item} value={$values[index] ?? ''} show={item.show ?? piece.show} />
+          </span>
+        {:else if item.type === 'text' && item.as === 'words'}
           <Words {opacity} {item} value={$values[index] ?? ''} label={chipName(item, '', $t)} children={player} />
         {:else if item.type === 'bar' && item.temporary}
           <Temporary

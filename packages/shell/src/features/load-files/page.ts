@@ -1,4 +1,11 @@
-import { type Context, type Episodes, type LoadedManifest, type Problem, loadGame } from '@automataframework/core'
+import {
+  type Context,
+  type Episodes,
+  type LoadedManifest,
+  type LoadOptions,
+  type Problem,
+  loadGame,
+} from '@automataframework/core'
 import { type Flow, type Hud, type Screen } from '../formats/formats.ts'
 import { shellKinds } from '../game-formats/formats.ts'
 import { flowProblems } from '../flow/flow.ts'
@@ -42,9 +49,10 @@ export async function loadFiles(
   read: (path: string) => Promise<string> = readText,
   /** The game's own context, which keeps its loaded files for `content(id)`. */
   into?: Context,
+  options: LoadOptions = {},
 ): Promise<{ ok: true; value: Files } | { ok: false; problems: Problem[] }> {
   // An episode's files are read when it is played (`loadEpisode`), the first one before the game is made.
-  const loaded = await loadGame(read, into, { kinds: shellKinds, later: true })
+  const loaded = await loadGame(read, into, { kinds: shellKinds, ...options, later: true })
   if (!loaded.ok) return loaded
   const { manifest, files } = loaded.value
   const ofKind = <Value>(kind: string): Value[] =>

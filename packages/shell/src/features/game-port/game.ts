@@ -57,33 +57,35 @@ export function wireGame<GameState>(parts: {
   })
   parts.events.on('feedback', (items) => {
     for (const item of items)
-      if (item.type === 'screen' && (!online() || item.player === undefined || item.player === localPlayer()))
+      if (
+        item.type === 'screen' &&
+        (item.open === 'shop' || item.open === 'crafting') &&
+        (!online() || item.player === undefined || item.player === localPlayer())
+      )
         screens.show({ type: item.open, id: item.id, player: item.player ?? localPlayer() })
   })
   feed.watch((inputs) => {
     if (!playing()) return
     const file = parts.select()
-    const peek = inputs.some(
-      (input, player) => !input.away && (!online() || player === localPlayer()) && input.down.includes('peek'),
-    )
-    if (peek && !peeking) signal('hud.peek')
-    peeking = peek
-    if (!file) return
+    let peek = false
     const down = new Set<number>()
     let picked: number | undefined
     inputs.forEach((input, player) => {
       if (input.away || (online() && player !== localPlayer())) return
-      if (input.down.includes('select')) {
+      peek ||= input.down.includes('peek')
+      if (file && input.down.includes('select')) {
         down.add(player)
         if (!pressed.has(player)) {
           if (open.get()?.type === 'select') screens.close()
           else if (!open.get()) screens.show({ type: 'select', id: file.id, player })
         }
       }
-      if (file.wheel && input.down.includes('wheel')) picked ??= player
+      if (file?.wheel && input.down.includes('wheel')) picked ??= player
     })
+    if (peek && !peeking) signal('hud.peek')
+    peeking = peek
     pressed = down
-    if (picked !== undefined && !open.get()) wheel(picked, file.wheel)
+    if (picked !== undefined && !open.get()) wheel(picked, file?.wheel)
     else wheel()
   })
   return {

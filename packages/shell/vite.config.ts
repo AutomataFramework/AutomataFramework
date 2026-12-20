@@ -43,7 +43,14 @@ export default defineConfig({
   plugins: [tailwindcss(), svelte({ compilerOptions: { css: 'injected' } })],
   build: {
     lib: {
-      entry: { index: 'src/index.ts', vite: 'src/vite.ts', kinds: 'src/kinds.ts', live: 'src/live.ts' },
+      entry: {
+        kit: 'src/kit.ts',
+        'kit-node': 'src/features/kit/pure.ts',
+        index: 'src/index.ts',
+        vite: 'src/vite.ts',
+        kinds: 'src/kinds.ts',
+        live: 'src/live.ts',
+      },
       formats: ['es'],
     },
     outDir: 'dist',

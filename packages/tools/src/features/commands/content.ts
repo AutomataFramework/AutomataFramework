@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { type Manifest, coreKinds } from '@automataframework/core'
+import { type Manifest, coreKinds, kindsOf } from '@automataframework/core'
 import { z } from 'zod'
 import { fail, ok } from '../../lib/result.ts'
+import { extensionsFor } from '../check/extensions.ts'
 import { shellKindsFor } from '../check/shell.ts'
 import type { Io } from './registry.ts'
 
@@ -32,7 +33,21 @@ export const content = {
         },
       ])
     }
-    const framework: Record<string, z.ZodType> = { ...coreKinds, ...(await shellKindsFor(io.cwd)) }
+    const { extensions, problems } = await extensionsFor(io.cwd)
+    if (problems.length)
+      return fail(
+        problems.map((problem) => ({
+          message: problem.message,
+          fix: problem.fix,
+          line: problem.line,
+          file: 'public/' + problem.file,
+        })),
+      )
+    const framework: Record<string, z.ZodType> = {
+      ...coreKinds,
+      ...kindsOf(extensions),
+      ...(await shellKindsFor(io.cwd, extensions)),
+    }
     const own = new Map((manifest.kinds ?? []).map((one) => [one.kind, one.path]))
     const shapeOf = (kind: string): unknown => {
       const path = own.get(kind)

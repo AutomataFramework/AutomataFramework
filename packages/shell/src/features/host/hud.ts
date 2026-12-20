@@ -13,12 +13,12 @@ export function followHud(
   },
 ) {
   const { events, drawnTick, settings, hints, hudShares } = host
-  let advance = showClocks()
+  let advance = showClocks(host.ui.hudItems)
   let last = -1
   let place: string | undefined
   const lines: Extract<Feedback, { type: 'hud' }>[] = []
   function reset() {
-    advance = showClocks()
+    advance = showClocks(host.ui.hudItems)
     last = -1
     place = undefined
     lines.length = 0

@@ -21,7 +21,7 @@ function scalar(state: unknown, path: string): string | number {
  */
 export function valuesOf(items: readonly Hud['items'][number][], state: unknown): string[] {
   return items.map((item) => {
-    const value = readPath(state, item.shows)
+    const value = typeof item.shows === 'string' ? readPath(state, item.shows) : ''
     if (item.type === 'text' && item.as === 'words' && value && item.gaps) {
       const gaps = Object.entries(item.gaps).map(([key, path]) => [key, scalar(state, path)])
       return JSON.stringify([value, Object.fromEntries(gaps)])

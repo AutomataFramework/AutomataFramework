@@ -186,7 +186,6 @@ export async function loadGame(
   read: Read,
   into: Context = context(),
   options: LoadOptions = {},
-  builtIn: readonly LinkCheck[] = [],
 ): Promise<Result<Content>> {
   const top = await readManifest(read)
   if (!top.ok) return top
@@ -195,7 +194,7 @@ export async function loadGame(
   const listed = extensionProblems(manifest.extensions, extensions, (index) => lineOf(['extensions', index]))
   listed.push(...listProblems(manifest, lineOf))
   if (listed.length > 0) return fail(listed)
-  const links = [...builtIn, ...extensions.flatMap((one) => one.links ?? [])]
+  const links = extensions.flatMap((one) => one.links ?? [])
   const framework = { ...options.kinds, ...kindsOf(extensions) }
   const own = await readKinds(read, manifest.kinds ?? [], (index, field) => lineOf(['kinds', index, field]), framework)
   if (!own.ok) return own
@@ -281,13 +280,9 @@ export function replaceContent(id: string, text: string, own: Context = context(
     ])
   const checked = checkFile(text, entry, loaded.kinds, loaded.links)
   if (!checked.ok) return checked
-  for (const link of loaded.links) {
-    const problems = link.problems({
-      manifest: loaded.manifest,
-      files: { ...loaded.files, [id]: checked.value },
-    })
-    if (problems.length) return fail(problems)
-  }
+  const files = { ...loaded.files, [id]: checked.value }
+  const problems = loaded.links.flatMap((link) => link.problems({ manifest: loaded.manifest, files }))
+  if (problems.length) return fail(problems)
   loaded.files[id] = checked.value
   loaded.reloaded.add(id)
   return checked

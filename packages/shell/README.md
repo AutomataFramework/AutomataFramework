@@ -3,6 +3,24 @@
 The game shell: the splash, the menus, pause, the end screens and the HUD around a game, drawn from its content
 files. Formats may change.
 
+## Drawing an extension
+
+List the extension name in `automata.json` and pass its descriptor and matching UI together.
+For example, the [test game](tests/fixtures/test-game/src/extension.ts) registers a compass, a
+Routes tab, an atlas screen and two overlay buttons.
+
+```ts
+startGame(game, { extensions: [atlas], ui: [atlasUi] })
+```
+
+A `ShellExtension` maps HUD and Select types to `hudItems` and `tabs`. A HUD piece receives the
+parsed item, its value and its show rule. The default position is top left. A tab receives its
+file entry and the open screen. Register game screens by their opening name in `screens`.
+Each overlay receives its ID and show rule during play and replay.
+
+Use `shellKindsWith([atlas])` from `@automataframework/shell/kinds` to validate the same files
+without a page. Omit both options for a game with no extensions.
+
 ## Turning a touch device
 
 Set `"orientations": "landscape"` or `"orientations": "portrait"` in `public/automata.json` to ask
@@ -123,6 +141,11 @@ times as fast. Back stays available. Less and None keep the list still until the
 Retry loads the Autosave written in this playthrough. Until the first Autosave, it uses the slot
 the player loaded. Starting a new game clears that choice, so an older run's Autosave stays out
 of the new game. If there is no readable retry point, Retry starts over. Online matches have no saves.
+
+The shell checks `Game.canAutosave` both before writing Autosave and when reading a retry point.
+By default it accepts any state without an outcome. To reject zero health and level changes,
+import `canAutosave` from `@automataframework/extensions/levels` and add it to your game.
+The example below uses `keepDeaths` from `@automataframework/extensions/life`.
 
 Use the optional `Game.retry` hook to carry progress from the lost run. The shell starts a new
 round after the hook and writes the updated Autosave. The lost state has its own store and world

@@ -32,7 +32,7 @@ export function showNext(show: Show, clock: ShowClock, now: ShowNow) {
   const { tick, held, events, standing, mode } = now
   const fixed = show.when?.includes('always') || (standing && mode === 'always')
   const holds = show.when?.some((name) => held.has(name))
-  const fired = show.on?.some((name) => events.has(name)) || events.has('hud.peek')
+  const fired = show.on?.some((name) => events.has(name)) || (standing && events.has('hud.peek'))
   const seconds = show.for ?? (standing || show.on ? 3 : 0)
   const until = !fixed && (holds || fired) ? tick + ticksFromSeconds(seconds) : clock.until
   const shown = !!(fixed || holds || tick < until)
@@ -42,9 +42,9 @@ export function showNext(show: Show, clock: ShowClock, now: ShowNow) {
   return { shown, clock: { until, shown, since: tick, from } }
 }
 
-type Item = { type: keyof typeof defaults; player?: number | undefined; show?: Show | undefined }
+type Item = { type: string; player?: number | undefined; show?: Show | undefined }
 type Line = Extract<Feedback, { type: 'hud' }>
-export function showClocks() {
+export function showClocks(pieces?: ReadonlyMap<string, { show: Show }>) {
   let previous: string[] = []
   const clocks: ShowClock[] = []
   return (items: Item[], values: string[], lines: Line[], tick: number, mode: 0 | 1, motion: 0 | 1 | 2) => {
@@ -62,7 +62,9 @@ export function showClocks() {
         Number(amount) <= (total ?? 1) / 4
       )
         held.add('low')
-      const show = item.show ? { for: item.type === 'goal' ? 4 : 3, ...item.show } : defaults[item.type]
+      const piece = pieces?.get(item.type)
+      const base: Show = piece?.show ?? defaults[item.type as keyof typeof defaults]
+      const show = item.show ? { for: base.for ?? 3, ...item.show } : base
       const next = showNext(show, clocks[index] ?? { until: 0 }, {
         tick,
         held,

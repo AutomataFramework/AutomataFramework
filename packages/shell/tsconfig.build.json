@@ -12,6 +12,7 @@
   },
   "include": [
     "src/index.ts",
+    "src/kit.ts",
     "src/vite.ts",
     "src/kinds.ts",
     "src/live.ts",

@@ -72,6 +72,9 @@
 /** @typedef {{}} Flashingbody1Inputs */
 /** @typedef {{}} Flashingok1Inputs */
 /** @typedef {{}} Flashingtitle1Inputs */
+/** @typedef {{}} Foundnone1Inputs */
+/** @typedef {{ name: NonNullable<unknown> }} Foundnotice1Inputs */
+/** @typedef {{ at: NonNullable<unknown>, count: NonNullable<unknown> }} Foundprogress1Inputs */
 /** @typedef {{}} Framecounter1Inputs */
 /** @typedef {{ fps: NonNullable<unknown>, lowest: NonNullable<unknown> }} Framesnow1Inputs */
 /** @typedef {{}} FullscreenInputs */
@@ -84,7 +87,12 @@
 /** @typedef {{}} Gamespeed1Inputs */
 /** @typedef {{}} Getnewversion2Inputs */
 /** @typedef {{}} Goon1Inputs */
+/** @typedef {{}} Goalclosed1Inputs */
 /** @typedef {{}} Goalnew1Inputs */
+/** @typedef {{}} Goaloptional1Inputs */
+/** @typedef {{}} Goalsdone1Inputs */
+/** @typedef {{}} Goalsnone1Inputs */
+/** @typedef {{}} Goalsnow1Inputs */
 /** @typedef {{}} GraphicsInputs */
 /** @typedef {{}} Graphicsauto1Inputs */
 /** @typedef {{}} Graphicshigh1Inputs */
@@ -128,6 +136,11 @@
 /** @typedef {{}} InventoryInputs */
 /** @typedef {{}} Joinotherway2Inputs */
 /** @typedef {{}} Joinroom1Inputs */
+/** @typedef {{}} JournalInputs */
+/** @typedef {{}} Journalfound1Inputs */
+/** @typedef {{}} Journalgoals1Inputs */
+/** @typedef {{}} Journaltalk1Inputs */
+/** @typedef {{}} Journaltips1Inputs */
 /** @typedef {{}} Keepit1Inputs */
 /** @typedef {{ language: NonNullable<unknown> }} Keeplanguage1Inputs */
 /** @typedef {{ before: NonNullable<unknown> }} Keeplanguageback2Inputs */
@@ -376,7 +389,9 @@
 /** @typedef {{}} TakeInputs */
 /** @typedef {{}} Takeover1Inputs */
 /** @typedef {{}} Takereadyback2Inputs */
+/** @typedef {{}} Talkearlier1Inputs */
 /** @typedef {{}} Talknext1Inputs */
+/** @typedef {{}} Talknone1Inputs */
 /** @typedef {{}} Tapanywhere1Inputs */
 /** @typedef {{}} Tapitagain2Inputs */
 /** @typedef {{}} Taptojoin2Inputs */
@@ -385,6 +400,8 @@
 /** @typedef {{}} Textbigger1Inputs */
 /** @typedef {{}} Textnormal1Inputs */
 /** @typedef {{}} Textsize1Inputs */
+/** @typedef {{ words: NonNullable<unknown> }} Tipsays1Inputs */
+/** @typedef {{}} Tipsnone1Inputs */
 /** @typedef {{}} TodayInputs */
 /** @typedef {{}} Toofewplayers2Inputs */
 /** @typedef {{}} Touchopacity1Inputs */
@@ -480,6 +497,9 @@ export const exportsave1: (inputs: Exportsave1Inputs) => LocalizedString;
 export const flashingbody1: (inputs: Flashingbody1Inputs) => LocalizedString;
 export const flashingok1: (inputs: Flashingok1Inputs) => LocalizedString;
 export const flashingtitle1: (inputs: Flashingtitle1Inputs) => LocalizedString;
+export const foundnone1: (inputs: Foundnone1Inputs) => LocalizedString;
+export const foundnotice1: (inputs: Foundnotice1Inputs) => LocalizedString;
+export const foundprogress1: (inputs: Foundprogress1Inputs) => LocalizedString;
 export const framecounter1: (inputs: Framecounter1Inputs) => LocalizedString;
 export const framesnow1: (inputs: Framesnow1Inputs) => LocalizedString;
 export const fullscreen: (inputs: FullscreenInputs) => LocalizedString;
@@ -492,7 +512,12 @@ export const gamemenu1: (inputs: Gamemenu1Inputs) => LocalizedString;
 export const gamespeed1: (inputs: Gamespeed1Inputs) => LocalizedString;
 export const getnewversion2: (inputs: Getnewversion2Inputs) => LocalizedString;
 export const goon1: (inputs: Goon1Inputs) => LocalizedString;
+export const goalclosed1: (inputs: Goalclosed1Inputs) => LocalizedString;
 export const goalnew1: (inputs: Goalnew1Inputs) => LocalizedString;
+export const goaloptional1: (inputs: Goaloptional1Inputs) => LocalizedString;
+export const goalsdone1: (inputs: Goalsdone1Inputs) => LocalizedString;
+export const goalsnone1: (inputs: Goalsnone1Inputs) => LocalizedString;
+export const goalsnow1: (inputs: Goalsnow1Inputs) => LocalizedString;
 export const graphics: (inputs: GraphicsInputs) => LocalizedString;
 export const graphicsauto1: (inputs: Graphicsauto1Inputs) => LocalizedString;
 export const graphicshigh1: (inputs: Graphicshigh1Inputs) => LocalizedString;
@@ -536,6 +561,11 @@ export const inuse1: (inputs: Inuse1Inputs) => LocalizedString;
 export const inventory: (inputs: InventoryInputs) => LocalizedString;
 export const joinotherway2: (inputs: Joinotherway2Inputs) => LocalizedString;
 export const joinroom1: (inputs: Joinroom1Inputs) => LocalizedString;
+export const journal: (inputs: JournalInputs) => LocalizedString;
+export const journalfound1: (inputs: Journalfound1Inputs) => LocalizedString;
+export const journalgoals1: (inputs: Journalgoals1Inputs) => LocalizedString;
+export const journaltalk1: (inputs: Journaltalk1Inputs) => LocalizedString;
+export const journaltips1: (inputs: Journaltips1Inputs) => LocalizedString;
 export const keepit1: (inputs: Keepit1Inputs) => LocalizedString;
 export const keeplanguage1: (inputs: Keeplanguage1Inputs) => LocalizedString;
 export const keeplanguageback2: (inputs: Keeplanguageback2Inputs) => LocalizedString;
@@ -784,7 +814,9 @@ export const tabrefused1: (inputs: Tabrefused1Inputs) => LocalizedString;
 export const take: (inputs: TakeInputs) => LocalizedString;
 export const takeover1: (inputs: Takeover1Inputs) => LocalizedString;
 export const takereadyback2: (inputs: Takereadyback2Inputs) => LocalizedString;
+export const talkearlier1: (inputs: Talkearlier1Inputs) => LocalizedString;
 export const talknext1: (inputs: Talknext1Inputs) => LocalizedString;
+export const talknone1: (inputs: Talknone1Inputs) => LocalizedString;
 export const tapanywhere1: (inputs: Tapanywhere1Inputs) => LocalizedString;
 export const tapitagain2: (inputs: Tapitagain2Inputs) => LocalizedString;
 export const taptojoin2: (inputs: Taptojoin2Inputs) => LocalizedString;
@@ -793,6 +825,8 @@ export const textbig1: (inputs: Textbig1Inputs) => LocalizedString;
 export const textbigger1: (inputs: Textbigger1Inputs) => LocalizedString;
 export const textnormal1: (inputs: Textnormal1Inputs) => LocalizedString;
 export const textsize1: (inputs: Textsize1Inputs) => LocalizedString;
+export const tipsays1: (inputs: Tipsays1Inputs) => LocalizedString;
+export const tipsnone1: (inputs: Tipsnone1Inputs) => LocalizedString;
 export const today: (inputs: TodayInputs) => LocalizedString;
 export const toofewplayers2: (inputs: Toofewplayers2Inputs) => LocalizedString;
 export const touchopacity1: (inputs: Touchopacity1Inputs) => LocalizedString;
@@ -913,6 +947,14 @@ export type Exportsave1Inputs = {};
 export type Flashingbody1Inputs = {};
 export type Flashingok1Inputs = {};
 export type Flashingtitle1Inputs = {};
+export type Foundnone1Inputs = {};
+export type Foundnotice1Inputs = {
+    name: NonNullable<unknown>;
+};
+export type Foundprogress1Inputs = {
+    at: NonNullable<unknown>;
+    count: NonNullable<unknown>;
+};
 export type Framecounter1Inputs = {};
 export type Framesnow1Inputs = {
     fps: NonNullable<unknown>;
@@ -928,7 +970,12 @@ export type Gamemenu1Inputs = {};
 export type Gamespeed1Inputs = {};
 export type Getnewversion2Inputs = {};
 export type Goon1Inputs = {};
+export type Goalclosed1Inputs = {};
 export type Goalnew1Inputs = {};
+export type Goaloptional1Inputs = {};
+export type Goalsdone1Inputs = {};
+export type Goalsnone1Inputs = {};
+export type Goalsnow1Inputs = {};
 export type GraphicsInputs = {};
 export type Graphicsauto1Inputs = {};
 export type Graphicshigh1Inputs = {};
@@ -975,6 +1022,11 @@ export type Inuse1Inputs = {};
 export type InventoryInputs = {};
 export type Joinotherway2Inputs = {};
 export type Joinroom1Inputs = {};
+export type JournalInputs = {};
+export type Journalfound1Inputs = {};
+export type Journalgoals1Inputs = {};
+export type Journaltalk1Inputs = {};
+export type Journaltips1Inputs = {};
 export type Keepit1Inputs = {};
 export type Keeplanguage1Inputs = {
     language: NonNullable<unknown>;
@@ -1330,7 +1382,9 @@ export type Tabrefused1Inputs = {};
 export type TakeInputs = {};
 export type Takeover1Inputs = {};
 export type Takereadyback2Inputs = {};
+export type Talkearlier1Inputs = {};
 export type Talknext1Inputs = {};
+export type Talknone1Inputs = {};
 export type Tapanywhere1Inputs = {};
 export type Tapitagain2Inputs = {};
 export type Taptojoin2Inputs = {};
@@ -1339,6 +1393,10 @@ export type Textbig1Inputs = {};
 export type Textbigger1Inputs = {};
 export type Textnormal1Inputs = {};
 export type Textsize1Inputs = {};
+export type Tipsays1Inputs = {
+    words: NonNullable<unknown>;
+};
+export type Tipsnone1Inputs = {};
 export type TodayInputs = {};
 export type Toofewplayers2Inputs = {};
 export type Touchopacity1Inputs = {};

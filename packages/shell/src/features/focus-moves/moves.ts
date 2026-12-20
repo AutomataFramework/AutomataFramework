@@ -4,6 +4,8 @@ import { gridMove } from '../lobby/grid.ts'
 const slides = (part: Element | null, key: string): boolean =>
   part instanceof HTMLInputElement && part.type === 'range' && (key === 'ArrowLeft' || key === 'ArrowRight')
 
+const available = (part: HTMLElement) => !part.closest('[inert],[hidden]') && part.getClientRects().length > 0
+
 export function focusMoves(root: () => HTMLElement | undefined, navigated: (move: () => void) => void) {
   /** Moves the focus along a dialog's buttons, round from the end to the start; it never leaves the dialog. */
   function moveInModal(step: 1 | -1): void {
@@ -13,11 +15,12 @@ export function focusMoves(root: () => HTMLElement | undefined, navigated: (move
     focus(all[now < 0 ? 0 : (now + step + all.length) % all.length])
   }
   // A pop-up's buttons come last, so the d-pad and the arrows reach "Get it now" and its close button too.
-  const focusable = (): HTMLElement[] => [
-    ...(root()?.querySelectorAll<HTMLElement>(
-      '.view button:not([disabled]), .view input, .view [role=button][tabindex], .touch.editing button, .popups button',
-    ) ?? []),
-  ]
+  const focusable = (): HTMLElement[] =>
+    [
+      ...(root()?.querySelectorAll<HTMLElement>(
+        '.view button:not([disabled]), .view input, .view [role=button][tabindex], .touch.editing button, .popups button',
+      ) ?? []),
+    ].filter(available)
   /** Moves the focus for the player, so the part it lands on ticks. */
   function focus(part: HTMLElement | undefined): void {
     if (!part) return
@@ -26,6 +29,18 @@ export function focusMoves(root: () => HTMLElement | undefined, navigated: (move
 
   /** Moves the focus one part along the screen, round from the end to the start. */
   function moveFocus(step: 1 | -1, vertical = false): void {
+    const active = document.activeElement
+    const journal = active?.closest('.journal')
+    if (vertical && journal) {
+      const lines = journal.querySelector<HTMLElement>('.lines')
+      const first = lines && [...lines.querySelectorAll<HTMLButtonElement>('button:not([disabled])')].find(available)
+      if (lines && !first && lines.scrollHeight > lines.clientHeight) {
+        const before = lines.scrollTop
+        lines.scrollBy({ top: step * Math.min(54, lines.clientHeight), behavior: 'instant' })
+        if (lines.scrollTop !== before) return
+      }
+      if (step === 1 && active?.closest('.inner') && first) return focus(first)
+    }
     const all = focusable()
     if (all.length === 0) return
     const now = all.indexOf(document.activeElement as HTMLElement)
@@ -34,6 +49,12 @@ export function focusMoves(root: () => HTMLElement | undefined, navigated: (move
   /** In a menu of two buttons to a row, Left and Right move only to the button beside, on the same row. */
   function alongRow(step: 1 | -1): boolean {
     const now = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const strip = now?.closest('.tabs.inner')
+    if (now && strip) {
+      const tabs = [...strip.querySelectorAll<HTMLElement>('button')]
+      focus(tabs[(tabs.indexOf(now) + step + tabs.length) % tabs.length])
+      return true
+    }
     const list = now?.closest('.items.pairs')
     if (!now || !list) return false
     const top = now.getBoundingClientRect().top

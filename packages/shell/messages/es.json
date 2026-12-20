@@ -407,5 +407,22 @@
   "subtitleBackgroundSolid": "Sólido",
   "subtitleSample": "Así se ve un subtítulo.",
   "subtitleSampleSpeaker": "Guía",
-  "narrateGame": "Leer el texto del juego en voz alta"
+  "narrateGame": "Leer el texto del juego en voz alta",
+  "journal": "Diario",
+  "journalGoals": "Objetivos",
+  "journalFound": "Hallazgos",
+  "journalTalk": "Charlas",
+  "journalTips": "Consejos",
+  "goalsNow": "Por hacer ahora",
+  "goalsDone": "Hecho",
+  "goalOptional": "Opcional",
+  "goalClosed": "Ya no disponible",
+  "goalsNone": "Aún no hay objetivos",
+  "foundNone": "Aún no has encontrado nada",
+  "foundNotice": "Encontrado: {name}",
+  "talkNone": "Aún no ha hablado nadie",
+  "talkEarlier": "No se guardan las líneas anteriores",
+  "tipsNone": "Aún no hay consejos",
+  "tipSays": "Consejo: {words}",
+  "foundProgress": "{at} de {count}"
 }

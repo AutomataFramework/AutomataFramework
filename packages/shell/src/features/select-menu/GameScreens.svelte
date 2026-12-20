@@ -21,6 +21,7 @@
     at = $state(0)
   let list = $state<HTMLElement>()
   const phone = $derived(width < 600 && height > 260)
+  const journal = $derived(String(tab?.type) === 'journal')
   const title = $derived(file ? (phone ? labels[$selected] : $t('selectMenu')) : $t(screen.type))
   const rows = $derived(Math.max(1, Math.floor((space - 10) / 54)))
   let previous: HTMLElement | null = null
@@ -58,8 +59,11 @@
   }}
   tabindex="-1"
 >
-  <section class={['w-full max-w-[960px] h-full flex flex-col bg-page', !phone && 'max-h-[640px] rounded-2xl']}>
-    <header class="flex items-center gap-1 px-[10px] min-h-[44px]">
+  <section
+    class:book={journal}
+    class={['min-h-0 w-full max-w-[960px] h-full flex flex-col bg-page', !phone && 'max-h-[640px] rounded-2xl']}
+  >
+    <header class:short={height <= 260 && journal} class="flex items-center gap-1 px-[10px] min-h-[44px]">
       {#if $depth > 1}<button class={insetFocus} onclick={game.back} aria-label={$t('back')}>‹</button>{/if}
       {#if host.local}<PlayerChip
           player={screen.player}
@@ -69,6 +73,7 @@
       <h1 class="font-bold m-0">{title}</h1>
     </header>
     <div
+      class:outer={journal || labels.length >= 6}
       class={['flex items-center gap-1 shrink-0', phone ? 'order-1 p-1 justify-evenly' : 'px-[10px] justify-between']}
     >
       {#if file}<TabStrip
@@ -83,23 +88,24 @@
     <div class="relative flex-1 min-h-0" class:card={$depth > 1} bind:clientHeight={space}>
       {#key tab ?? screen}
         <div
+          class:journal-body={journal}
           class="items overflow-auto snap-y snap-mandatory scroll-p-[10px] p-[10px] pr-[16px] mr-[4px] outline-none"
-          data-whole-rows={tab ? true : undefined}
+          data-whole-rows={tab && !journal ? true : undefined}
           tabindex="-1"
           bind:this={list}
           use:scrollBar={measure}
-          style:height={tab ? rows * 54 + 10 + 'px' : '100%'}
+          style:height={tab && !journal ? rows * 54 + 10 + 'px' : '100%'}
         >
           {#if tab}
             {@const Tab = ui.tabs.get(tab.type)}
-            {#if Tab}<Tab {screen} {tab} />{/if}
+            {#if Tab}<Tab {screen} {tab} narrow={height <= 260} />{/if}
           {:else}
             {@const Screen = ui.screens.get(screen.type)}
             {#if Screen}<Screen {screen} />{/if}
           {/if}
         </div>
       {/key}
-      {#if tab && $depth === 1 && count > rows}
+      {#if tab && !journal && $depth === 1 && count > rows}
         <span
           class="absolute right-[9px] top-0 pointer-events-none flex flex-col justify-between leading-[22px]"
           style:height={rows * 54 + 10 + 'px'}
@@ -112,12 +118,6 @@
 </div>
 
 <style>
-  .game-screen {
-    inset: var(--safe-top, 0px) var(--safe-right, 0px) var(--safe-bottom, 0px) var(--safe-left, 0px);
-  }
-  .card :global(.scroll-bar) {
-    display: none;
-  }
   h1 {
     font-size: 1em;
   }

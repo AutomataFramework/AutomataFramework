@@ -17,6 +17,15 @@ export const budgets: Record<string, number> = {
 }
 
 const extensionParts: Part[] = [
+  { name: 'ui-tip-room', budget: 40, features: ['ui-tip-room'] },
+  { name: 'ui-tip-words', budget: 50, features: ['ui-tip-words'] },
+  { name: 'ui-journal-goals', budget: 100, features: ['ui-journal-goals'] },
+  { name: 'ui-journal-found', budget: 150, features: ['ui-journal-found'] },
+  { name: 'ui-journal-talk', budget: 120, features: ['ui-journal-talk'] },
+  { name: 'ui-journal-tips', budget: 80, features: ['ui-journal-tips'] },
+  { name: 'ui-journal', budget: 120, features: ['ui-journal'] },
+  { name: 'ui-tip-prompt', budget: 120, features: ['ui-tip-prompt'] },
+
   { name: 'story-check', budget: 40, features: ['story-check'] },
   { name: 'journal-check', budget: 80, features: ['journal-check'] },
   { name: 'tips-check', budget: 80, features: ['tips-check'] },

@@ -407,5 +407,22 @@
   "subtitleBackgroundSolid": "Solid",
   "subtitleSample": "This is how a subtitle looks.",
   "subtitleSampleSpeaker": "Guide",
-  "narrateGame": "Read game text out loud"
+  "narrateGame": "Read game text out loud",
+  "journal": "Journal",
+  "journalGoals": "Goals",
+  "journalFound": "Found",
+  "journalTalk": "Talk",
+  "journalTips": "Tips",
+  "goalsNow": "To do now",
+  "goalsDone": "Done",
+  "goalOptional": "Optional",
+  "goalClosed": "No longer open",
+  "goalsNone": "No goals yet",
+  "foundNone": "Nothing found yet",
+  "foundNotice": "Found: {name}",
+  "talkNone": "Nobody has spoken yet",
+  "talkEarlier": "Earlier lines are not kept",
+  "tipsNone": "No tips yet",
+  "tipSays": "Tip: {words}",
+  "foundProgress": "{at} of {count}"
 }

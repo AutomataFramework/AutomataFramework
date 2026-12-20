@@ -248,7 +248,7 @@
   /** The right stick on a screen: scrolls its list of parts, if the list is longer than its card. */
   export function padScroll(pixels: number): void {
     if ($turning || modal || ($view.kind !== 'screen' && !$open && !$talk)) return
-    const list = root?.querySelector<HTMLElement>('.view .items')
+    const list = root?.querySelector<HTMLElement>('.journal .lines, .view .items:not(.journal-body)')
     if ($open) {
       pendingScroll += pixels
       pixels = Math.trunc(pendingScroll / 54) * 54

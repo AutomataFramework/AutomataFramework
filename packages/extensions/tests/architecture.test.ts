@@ -33,7 +33,18 @@ const features = [
   'tips',
   'difficulty',
 ]
-const layers = [...features, ...features.map((name) => 'ui-' + name), 'entries']
+const layers = [
+  ...features,
+  'ui-tip-room',
+  'ui-tip-words',
+  'ui-journal-goals',
+  'ui-journal-found',
+  'ui-journal-talk',
+  'ui-journal-tips',
+  'ui-tip-prompt',
+  ...features.map((name) => 'ui-' + name),
+  'entries',
+]
 
 test('extensions import only lower layers and use the shell through its kit', () => {
   expect(layerProblems(source, layers)).toEqual([])

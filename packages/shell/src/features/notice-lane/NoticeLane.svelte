@@ -26,7 +26,7 @@
     function draw() {
       const at = stage.getBoundingClientRect()
       const controls: Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>[] = Array.from(
-        layer.querySelectorAll('button,.hud .chip,.popups .popup,.replay-bar'),
+        layer.querySelectorAll('button,.tip-prompt[data-placed],.hud .chip,.popups .popup,.replay-bar'),
         (one) => one.getBoundingClientRect(),
       )
       const point = $playerPosition

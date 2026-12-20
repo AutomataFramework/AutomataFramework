@@ -3,6 +3,7 @@
   "compilerOptions": {
     "types": ["node", "bun"],
     "paths": {
+      "@automataframework/extensions/*": ["../extensions/src/entries/*.ts"],
       "@automataframework/shell/kit": ["./src/kit.ts"],
       "@automataframework/core/browser": ["../core/src/browser.ts"],
       "@automataframework/rooms/*": ["../rooms/src/*.ts"],

@@ -42,6 +42,8 @@ export const parts: Part[] = [
   { name: 'touch-drop', budget: 100, features: ['touch-drop'] },
   { name: 'page', budget: 550, features: ['graphics', 'page', 'top-bar'] },
   { name: 'press-to-start', budget: 80, features: ['press-to-start'] },
+  { name: 'turn', budget: 150, features: ['turn'] },
+  { name: 'turn-card', budget: 150, features: ['turn-card'] },
   { name: 'input', budget: 600, features: ['remap', 'device'] },
   { name: 'rumble', budget: 100, features: ['rumble'] },
   // Split out of `page` for step 6's sound (owner card D2, 2026-12-09 02:22 UTC).

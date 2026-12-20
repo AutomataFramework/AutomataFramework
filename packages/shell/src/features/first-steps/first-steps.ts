@@ -1,3 +1,4 @@
+import type { watchTurn } from '../turn/turn.ts'
 import type { Events } from '../bus/bus.ts'
 import type { PageFile, Screen } from '../formats/formats.ts'
 import { drawsWithoutGraphicsCard } from '../page/gpu.ts'
@@ -9,6 +10,7 @@ import { askFlashing, askLanguage, runSteps, tellSlowDevice, waitSideways, type 
 export async function firstSteps({
   safe,
   sideways,
+  turn,
   languages,
   settings,
   show,
@@ -18,6 +20,7 @@ export async function firstSteps({
   tip,
 }: {
   safe: Step
+  turn: ReturnType<typeof watchTurn>
   sideways: ReturnType<typeof watchSideways>
   languages: string[]
   settings: ReturnType<typeof createSettings>
@@ -28,8 +31,10 @@ export async function firstSteps({
   tip: Step
 }) {
   await runSteps([safe])
+  turn.start()
   sideways.release()
   await runSteps([
+    waitSideways(turn.asking),
     waitSideways(sideways.asking),
     askLanguage({
       languages,

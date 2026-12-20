@@ -1,4 +1,4 @@
-import { type Context, type Episodes, type Manifest, type Problem, loadGame } from '@automataframework/core'
+import { type Context, type Episodes, type LoadedManifest, type Problem, loadGame } from '@automataframework/core'
 import { type Flow, type Hud, type Screen } from '../formats/formats.ts'
 import { shellKinds } from '../game-formats/formats.ts'
 import { flowProblems } from '../flow/flow.ts'
@@ -28,7 +28,7 @@ export function say(root: HTMLElement, problems: Problem[]): void {
 }
 
 export type Files = {
-  manifest: Manifest
+  manifest: LoadedManifest
   ofKind<Value>(kind: string): Value[]
   flow: Flow
   screens: Map<string, Screen>

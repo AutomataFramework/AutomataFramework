@@ -2,6 +2,7 @@
   import { setContext } from 'svelte'
   import type { ReadableAtom as Readable } from 'nanostores'
   import type { Hud as HudFile } from '../formats/formats.ts'
+  import Turn from '../turn-card/Turn.svelte'
   import Hud from '../hud/Hud.svelte'
   import { signalVars } from '../signal-colours/signals.ts'
   import { cssVars } from '../theme/css.ts'
@@ -52,7 +53,8 @@
   // svelte-ignore state_referenced_locally
   setContext('host', host)
   // svelte-ignore state_referenced_locally
-  const { settings, capturing, t } = host
+  const { settings, capturing, t, turn } = host
+  const turning = turn.asking
   // The look's colours follow the palette at once (a palette is a Decorator over the theme), the game's players too.
   const look = $derived(host.lookAt($settings.palette))
   $effect(() => showPlayers(look))
@@ -93,6 +95,7 @@
 
   /** Moves the focus for one arrow, in a dialog or along the screen; false when the arrow is not the shell's now. */
   function arrow(key: string): boolean {
+    if ($turning) return false
     if (modal) {
       moveInModal(key === 'ArrowUp' || key === 'ArrowLeft' ? -1 : 1)
       return true
@@ -184,6 +187,7 @@
 
   /** A pad press on a screen: the d-pad moves the focus, A presses, B goes back, Start pauses or goes on. */
   export function padPress(command: PadCommand): void {
+    if ($turning) return void (command === 'press' && turn.dismiss())
     host.noteKeyboard()
     requestAnimationFrame(noteFocus)
     if ($view.kind === 'replay' && !modal) {
@@ -234,6 +238,7 @@
   }
   /** One step back, as Escape takes it: a dialog closed, a waiting action left as it was, play paused, a screen back. */
   export function goBack(): void {
+    if ($turning) return
     if (modal) return escapeModal()
     if ($capturing !== null) {
       host.capture(null)
@@ -245,7 +250,7 @@
   }
   /** The right stick on a screen: scrolls its list of parts, if the list is longer than its card. */
   export function padScroll(pixels: number): void {
-    if (modal || $view.kind !== 'screen') return
+    if ($turning || modal || $view.kind !== 'screen') return
     root?.querySelector<HTMLElement>('.view .items')?.scrollBy({ top: pixels, behavior: 'instant' })
   }
   const editing = $derived(
@@ -324,5 +329,15 @@
     <SavingSign overScreen={$view.kind !== 'play'} underPause={$view.kind === 'play' && $touchShown} />
     <Popups parts={host.parts} {t} look={host.look} />
     <div style="display:contents" aria-hidden={$filming ? true : undefined}><PlayOverlays {stats} view={$view} /></div>
+    {#if $turning}
+      <Turn
+        landscape={turn.way === 'landscape'}
+        still={$settings.motion !== 0}
+        title={$t(turn.way === 'landscape' ? 'turnToLandscape' : 'turnToPortrait')}
+        label={$t('turnCannot')}
+        corner={look.corners.button}
+        dismiss={turn.dismiss}
+      />
+    {/if}
   </div>
 </div>

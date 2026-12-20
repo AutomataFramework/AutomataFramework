@@ -353,8 +353,11 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Toofewplayers2Inputs */
 /** @typedef {{}} Touchopacity1Inputs */
 /** @typedef {{}} Tryagain1Inputs */
+/** @typedef {{}} Turncannot1Inputs */
 /** @typedef {{}} Turnsideways1Inputs */
 /** @typedef {{}} Turnsidewaysbody2Inputs */
+/** @typedef {{}} Turntolandscape2Inputs */
+/** @typedef {{}} Turntoportrait2Inputs */
 /** @typedef {{}} UnpluggedInputs */
 /** @typedef {{}} Uselayout1Inputs */
 /** @typedef {{}} Videosavedhere2Inputs */
@@ -5572,6 +5575,21 @@ export { tryagain1 as "tryAgain" }
 /**
 * | output |
 * | --- |
+* | "My device can't turn" |
+*
+* @param {Turncannot1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const turncannot1 = /** @type {((inputs?: Turncannot1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Turncannot1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.turncannot1(inputs)
+	return __en.turncannot1(inputs)
+});
+export { turncannot1 as "turnCannot" }
+/**
+* | output |
+* | --- |
 * | "Turn your screen sideways" |
 *
 * @param {Turnsideways1Inputs} inputs
@@ -5599,6 +5617,36 @@ const turnsidewaysbody2 = /** @type {((inputs?: Turnsidewaysbody2Inputs, options
 	return __en.turnsidewaysbody2(inputs)
 });
 export { turnsidewaysbody2 as "turnSidewaysBody" }
+/**
+* | output |
+* | --- |
+* | "Turn your device sideways" |
+*
+* @param {Turntolandscape2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const turntolandscape2 = /** @type {((inputs?: Turntolandscape2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Turntolandscape2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.turntolandscape2(inputs)
+	return __en.turntolandscape2(inputs)
+});
+export { turntolandscape2 as "turnToLandscape" }
+/**
+* | output |
+* | --- |
+* | "Turn your device upright" |
+*
+* @param {Turntoportrait2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const turntoportrait2 = /** @type {((inputs?: Turntoportrait2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Turntoportrait2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.turntoportrait2(inputs)
+	return __en.turntoportrait2(inputs)
+});
+export { turntoportrait2 as "turnToPortrait" }
 /**
 * | output |
 * | --- |

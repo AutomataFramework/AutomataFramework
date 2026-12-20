@@ -351,8 +351,11 @@
 /** @typedef {{}} Toofewplayers2Inputs */
 /** @typedef {{}} Touchopacity1Inputs */
 /** @typedef {{}} Tryagain1Inputs */
+/** @typedef {{}} Turncannot1Inputs */
 /** @typedef {{}} Turnsideways1Inputs */
 /** @typedef {{}} Turnsidewaysbody2Inputs */
+/** @typedef {{}} Turntolandscape2Inputs */
+/** @typedef {{}} Turntoportrait2Inputs */
 /** @typedef {{}} UnpluggedInputs */
 /** @typedef {{}} Uselayout1Inputs */
 /** @typedef {{}} Videosavedhere2Inputs */
@@ -1772,12 +1775,24 @@ export const tryagain1 = /** @type {(inputs: Tryagain1Inputs) => LocalizedString
 	return /** @type {LocalizedString} */ (`Volver a intentar`)
 };
 
+export const turncannot1 = /** @type {(inputs: Turncannot1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Mi dispositivo no puede girar`)
+};
+
 export const turnsideways1 = /** @type {(inputs: Turnsideways1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Pon la pantalla de lado`)
 };
 
 export const turnsidewaysbody2 = /** @type {(inputs: Turnsidewaysbody2Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Este juego se ve mejor en una pantalla ancha.`)
+};
+
+export const turntolandscape2 = /** @type {(inputs: Turntolandscape2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Gira el dispositivo en horizontal`)
+};
+
+export const turntoportrait2 = /** @type {(inputs: Turntoportrait2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Gira el dispositivo en vertical`)
 };
 
 export const unplugged = /** @type {(inputs: UnpluggedInputs) => LocalizedString} */ () => {

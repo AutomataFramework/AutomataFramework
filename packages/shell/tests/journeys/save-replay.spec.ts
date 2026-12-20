@@ -3,6 +3,7 @@ import { required, leave } from '../lib/fullscreen.ts'
 // camera and a camera beside the cross). The test game's round runs out on its lose card (6 s, a walk), the
 // replay opens, and each button is pressed by touch, keys or a pad. The files are caught as the browser's downloads
 // and read: the picture's size; the video's size, frame count and last frame, decoded with Mediabunny in the page.
+import { hold, orientation } from '../lib/turn.ts'
 import type { Download, Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -462,6 +463,40 @@ test('G59 · leaving full screen pauses a replay and cancels a video without a d
     await page.waitForTimeout(250)
     expect(await tick()).toBe(stopped)
     await card.getByRole('button', { name: 'Back to full screen' }).click()
+    await expect.poll(tick).toBeGreaterThan(stopped)
+    expect(downloads).toHaveLength(0)
+  } finally {
+    await round.close()
+  }
+})
+
+test('G59 · turning pauses a replay and cancels a video without a download', async ({ page, served }) => {
+  test.skip(!(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)), 'Touch screens only')
+  await orientation(page)
+  const round = await openReplay(page, served.built)
+  try {
+    await hold(page, 'portrait')
+    const card = page.getByRole('alertdialog')
+    await expect(card).toBeVisible()
+    const tick = async () => (await replay(page))!.tick
+    const before = await tick()
+    await page.keyboard.press('ArrowRight')
+    await page.waitForTimeout(250)
+    expect(await tick()).toBe(before)
+    await hold(page, 'landscape')
+    await expect.poll(tick).toBeGreaterThan(before)
+    if (!(await canEncode(page))) return
+    const downloads: Download[] = []
+    page.on('download', (download) => downloads.push(download))
+    await pressSave(page, 'touch', 'Save the video')
+    await expect(page.locator('.film-bar')).toBeVisible()
+    await hold(page, 'portrait')
+    await expect(card).toBeVisible()
+    await expect(page.locator('.film-bar')).toHaveCount(0)
+    const stopped = await tick()
+    await page.waitForTimeout(250)
+    expect(await tick()).toBe(stopped)
+    await hold(page, 'landscape')
     await expect.poll(tick).toBeGreaterThan(stopped)
     expect(downloads).toHaveLength(0)
   } finally {

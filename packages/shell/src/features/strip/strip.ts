@@ -29,6 +29,7 @@ export function openControlsBanner(parts: {
   into: HTMLElement | undefined
   box: HTMLElement
   barHeight: number
+  turning: ReadableAtom<boolean>
   host: Host
   device: ReadableAtom<Device>
   view: ReadableAtom<View>
@@ -68,17 +69,18 @@ export function openControlsBanner(parts: {
       host.capturing,
       host.parts.dialog,
       host.sideways.asking,
+      parts.turning,
       host.canSkip,
       host.settings,
       host.focusKind,
       host.film.saving,
       resized,
     ],
-    (view, capturing, dialog, sideways, canSkip, settings, focus, saving) =>
+    (view, capturing, dialog, sideways, turning, canSkip, settings, focus, saving) =>
       placeOf({
         view,
         capturing,
-        dialog: dialog !== null || sideways,
+        dialog: dialog !== null || sideways || turning,
         startsInPlay: manifest.start === 'play',
         questionFirst: asksFirst(settings, host.languages.length, page, turned()),
         flowBack: parts.flowBack(),

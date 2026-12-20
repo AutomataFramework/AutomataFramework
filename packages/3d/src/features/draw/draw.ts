@@ -1,4 +1,4 @@
-import { loadModels3D, type PreparedModel3D } from '../assets/load.ts'
+import { loadModels3D, modelStore3D, type PreparedModel3D } from '../assets/load.ts'
 import { type OpenStage, partOf } from '@automataframework/core'
 import { type Shot3D, defaultShot3D } from '../camera/camera.ts'
 import { type GraphicsBackend3D, type Batch3D } from '../backend/backend.ts'
@@ -83,13 +83,13 @@ function worldUniforms(world: Matrix4, projection: Matrix4, uniforms: Matrix4) {
 export function drawing3D(backend: GraphicsBackend3D) {
   const surface = meshSurface3D(backend)
   const geometry = new Map<Shape, Batch3D['geometry']>()
-  let models = new Map<string, PreparedModel3D>()
+  const models = modelStore3D(backend)
   const pool: Batch3D[] = []
   const draws: Batch3D[] = []
   const drawing = commands()
   return {
     async load(options: Pick<Parameters<OpenStage>[0], 'read' | 'manifest'>) {
-      models = await loadModels3D(backend, surface, options)
+      for (const [id, model] of await loadModels3D(backend, surface, options)) models.set(id, model)
     },
     begin() {
       drawing.count = 0

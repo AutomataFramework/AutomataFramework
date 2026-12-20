@@ -52,7 +52,11 @@ export function wireGame<GameState>(parts: {
   })
   parts.events.on('feedback', (items) => {
     for (const item of items)
-      if (item.type === 'screen' && (!online() || item.player === undefined || item.player === localPlayer()))
+      if (
+        item.type === 'screen' &&
+        (item.open === 'shop' || item.open === 'crafting') &&
+        (!online() || item.player === undefined || item.player === localPlayer())
+      )
         screens.show({ type: item.open, id: item.id, player: item.player ?? localPlayer() })
   })
   feed.watch((inputs) => {

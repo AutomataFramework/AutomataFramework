@@ -22,10 +22,6 @@ import {
   takePopupDetails,
   notice,
   rulesSchema,
-  giveItem,
-  takeItem,
-  itemsSchema,
-  itemCountOf,
 } from '../../../src/index.ts'
 
 const start = { players: 2, seed: 42 }
@@ -161,23 +157,6 @@ test('B7: code and JSON notices combine counts outside the game hash', () => {
   notice('got', { player: 1, ...details })
   expect(takePopupDetails()).toEqual([{ word: 'got', player: 1, ...details, count: 2 }])
   expect(hashState(state)).toBe(before)
-})
-
-test('B10: a stack accepts only the remaining space and taking too many changes nothing', () => {
-  const file = itemsSchema.parse({
-    format: 1,
-    id: 'pack',
-    kind: 'items',
-    kinds: [{ id: 'food', label: 'food' }],
-    items: [{ id: 'apple', name: 'apple', icon: 'apple', kind: 'food', stack: 9 }],
-  })
-  const memory = createRuleMemory()
-  addItem(memory, 'apple', 8)
-  expect(giveItem(file, memory, 'apple', 3)).toBe(1)
-  expect(itemCountOf(memory, 'apple')).toBe(9)
-  expect(takeItem(file, memory, 'apple', 8)).toBe(true)
-  expect(takeItem(file, memory, 'apple', 2)).toBe(false)
-  expect(itemCountOf(memory, 'apple')).toBe(1)
 })
 
 test('an empty held batch leaves the commands field absent', () => {

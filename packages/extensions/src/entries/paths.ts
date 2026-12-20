@@ -1,3 +1,13 @@
 import type { Extension } from '@automataframework/core'
-
-export const paths: Extension = { name: 'paths' }
+import { pathsSchema } from '../features/paths-schema/schema.ts'
+import { actions } from '../features/paths/actions.ts'
+import { check } from '../features/paths-check/check.ts'
+export * from '../features/paths-schema/schema.ts'
+export * from '../features/paths/search.ts'
+export * from '../features/paths/grid.ts'
+export { graphNeighbours } from '../features/paths/graph.ts'
+export type { Graph } from '../features/paths/graph.ts'
+export * from '../features/paths/map.ts'
+export { createWalk, requestRoute, followRoute2D } from '../features/paths/walk.ts'
+export type { Walk } from '../features/paths/walk.ts'
+export const paths: Extension = { check, name: 'paths', prefixes: ['paths.'], kinds: { paths: pathsSchema }, actions }

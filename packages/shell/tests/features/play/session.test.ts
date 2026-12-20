@@ -1,3 +1,11 @@
+import { createLife, keepDeaths, kill } from '../../../../extensions/src/entries/life.ts'
+import {
+  createLevels,
+  reachCheckpoint,
+  updateLevels,
+  useDoor,
+  canAutosave,
+} from '../../../../extensions/src/entries/levels.ts'
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 import {
   type Game,
@@ -7,15 +15,8 @@ import {
   content,
   createContext,
   createFeed,
-  createLevels,
-  createLife,
-  keepDeaths,
-  kill,
   lose,
   position2D,
-  reachCheckpoint,
-  updateLevels,
-  useDoor,
   createSaves,
   cue,
   hashState,
@@ -929,7 +930,8 @@ const startRoom = () => ({
 type Room = ReturnType<typeof startRoom>
 
 test('A13: Use saves the lamp immediately, a door saves at completion and a dead player cannot autosave', () => {
-  const { session, saved, saves } = sessionFor({
+  const { session, saved, saves } = sessionFor<Room>({
+    canAutosave,
     init: startRoom,
     update(state) {
       const { life, levels, here } = state.game
@@ -965,6 +967,7 @@ test('A13: Use saves the lamp immediately, a door saves at completion and a dead
 })
 
 const losingGame: Game<Room> = {
+  canAutosave,
   init: startRoom,
   update(state) {
     if (state.tick === 0) reachCheckpoint(state.game.life, state.game.levels, state.game.here)

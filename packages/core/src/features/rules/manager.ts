@@ -80,7 +80,12 @@ function matches<Subject>(
   }
 }
 
-type RegisteredAction<Subject> = { player: boolean; run: Hook<Subject, void>; params: ZodType | undefined }
+type RegisteredAction<Subject> = {
+  presentation: boolean
+  player: boolean
+  run: Hook<Subject, void>
+  params: ZodType | undefined
+}
 
 function run<Subject>(
   action: RuleAction,
@@ -107,9 +112,9 @@ function run<Subject>(
   }
 }
 
-function presentationOnly(action: RuleAction): boolean {
+function presentationOnly<Subject>(action: RuleAction, actions: Map<string, RegisteredAction<Subject>>): boolean {
   if (action.type === 'notice') return true
-  return action.type === 'custom' && (action.name === 'shop.open' || action.name === 'recipes.open')
+  return action.type === 'custom' && actions.get(action.name)?.presentation === true
 }
 
 function ready(rule: Rule, memory: RuleMemory, tick: number): boolean {
@@ -159,10 +164,15 @@ export function createRuleManager<Subject = undefined>() {
       name: string,
       action: Hook<Subject, void>,
       params?: ZodType | Record<string, ZodType>,
-      options?: { player?: true },
+      options?: { player?: true; presentation?: true },
     ): void {
       const schema = params && !(params instanceof ZodType) ? strictObject(params) : params
-      actions.set(name, { run: action, params: schema, player: options?.player === true })
+      actions.set(name, {
+        presentation: options?.presentation === true,
+        run: action,
+        params: schema,
+        player: options?.player === true,
+      })
     },
     command(
       memory: RuleMemory,
@@ -201,7 +211,8 @@ export function createRuleManager<Subject = undefined>() {
       for (const rule of selected) {
         // A previous action may itself have fired another selected rule.
         if (!ready(rule, memory, tick)) continue
-        if (rule.repeat !== 'always' || !rule.then.every(presentationOnly)) writeFact(memory.fired, rule.id, tick)
+        if (rule.repeat !== 'always' || !rule.then.every((action) => presentationOnly(action, actions)))
+          writeFact(memory.fired, rule.id, tick)
         fired.push(rule.id)
         const log = logOf()
         log.unshift({ tick, ruleId: rule.id, trigger })

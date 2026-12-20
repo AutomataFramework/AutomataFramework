@@ -53,6 +53,15 @@ When either folder is present, `automata check` checks both against the installe
 in a game to restore the framework skills or add them to an older game. To update the starter, edit the tools' copy
 and run `node scripts/sync-starter-skills.ts` from the repository root.
 
+## Checking extensions
+
+Install `@automataframework/extensions` beside the game and list the names in
+`public/automata.json`, for example `"extensions": ["items", "trade"]`.
+`automata check` reads the catalog, checks dependencies and reports the file
+and line for unlisted kinds, actions, HUD items and Select tabs. It also checks
+references and translations. `automata content` includes the selected schemas.
+Games that list no extensions can run without the package.
+
 ## Adding a language
 
 The framework speaks six languages: English (`en`), Spanish (`es`), Portuguese (`pt`), Japanese (`ja`), Chinese in

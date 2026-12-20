@@ -1,3 +1,5 @@
+import { type Extension, kindsOf } from '@automataframework/core'
+import { extensionsFor, fileProblems } from '../check/extensions.ts'
 import { readFile } from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -9,34 +11,49 @@ import { playerWords } from '../check/player-words.ts'
 import { multiplayerProblems } from '../check/players.ts'
 import { homeScreenProblems } from '../check/home-screen.ts'
 import { layoutProblems } from '../check/layout.ts'
-import { walkProblems } from '../check/paths.ts'
-import { inventoryProblems } from '../check/inventory.ts'
 import { ruleProblems } from '../check/rules.ts'
 import { sectionProblems } from '../check/sections.ts'
 import { shapelessProblems } from '../check/shapes.ts'
 import { shellKindsFor } from '../check/shell.ts'
 import { skillProblems } from '../check/skills.ts'
 import { playProblems, startProblems } from '../check/start.ts'
-import { statsAndMapProblems } from '../check/stats-maps.ts'
 import { systemProblems } from '../check/systems.ts'
 import { type Loaded, wordProblems } from '../check/words.ts'
 import { type KeyHit, scanFolder } from '../keys/find-keys.ts'
 import type { Io } from './registry.ts'
 
-export type Gate = { problems: Problem[]; keys: KeyHit[]; manifest: Manifest | undefined; known: Set<string> }
+export type Gate = {
+  extensions: Extension[]
+  problems: Problem[]
+  keys: KeyHit[]
+  manifest: Manifest | undefined
+  known: Set<string>
+}
 
 /** What stops a game going on a link: a mistake in its files, or a file that looks like it holds a key. */
 export async function gate(cwd: string): Promise<Gate> {
   // A game's own files live in its `public/` folder, so they are in the built game too.
   // The shell's kinds, read beside the game, are checked here as the running game checks them.
-  const kinds = await shellKindsFor(cwd)
-  const known = new Set([...Object.keys(coreKinds), ...Object.keys(kinds)])
-  const loaded = await loadGame((path) => readFile(join(cwd, 'public', path), 'utf8'), undefined, { kinds })
+  const { extensions, problems, inspect } = await extensionsFor(cwd)
+  const kinds = await shellKindsFor(cwd, extensions)
+  const known = new Set([...Object.keys(coreKinds), ...Object.keys(kinds), ...Object.keys(kindsOf(extensions))])
+  const loaded = problems.length
+    ? undefined
+    : await loadGame(
+        async (path) => {
+          const text = await readFile(join(cwd, 'public', path), 'utf8')
+          inspect(path, text)
+          return text
+        },
+        undefined,
+        { kinds, extensions },
+      )
   const keys = scanFolder(cwd)
-  return loaded.ok
-    ? { problems: [], keys, manifest: loaded.value.manifest, known }
+  return loaded?.ok && !problems.length
+    ? { extensions, problems: [], keys, manifest: loaded.value.manifest, known }
     : {
-        problems: loaded.problems.map((found) => ({
+        extensions,
+        problems: (problems.length ? problems : loaded && !loaded.ok ? loaded.problems : []).map((found) => ({
           file: `public/${found.file}`,
           line: found.line,
           message: found.message,
@@ -91,11 +108,9 @@ export const check = {
       ...files
         .filter((file) => file.kind === 'theme')
         .flatMap((file) => themeProblems(file.path, file.text, file.value)),
-      ...(gated.manifest ? wordProblems(io.cwd, gated.manifest, files) : []),
-      ...(gated.manifest ? inventoryProblems(files, gated.manifest) : []),
-      ...ruleProblems(files, io.say),
-      ...walkProblems(files),
-      ...statsAndMapProblems(files),
+      ...(gated.manifest ? wordProblems(io.cwd, gated.manifest, files, gated.extensions) : []),
+      ...(gated.manifest ? fileProblems(files, gated.manifest, gated.extensions) : []),
+      ...ruleProblems(files, gated.extensions, io.say),
       ...sectionProblems(files),
       ...playProblems(files),
       ...multiplayerProblems(files, io.say, words),

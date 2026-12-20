@@ -1,3 +1,4 @@
+import { readerFor } from '../check/models.ts'
 import { existsSync, readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -25,6 +26,19 @@ const problem = (file: string, message: string, fix: string): Result<never> => f
 export async function loadCode(cwd: string): Promise<Result<Loaded>> {
   const loaded = await loadGame((path) => readFile(join(cwd, 'public', path), 'utf8'))
   if (!loaded.ok) return fail(loaded.problems.map((found) => ({ ...found, file: `public/${found.file}` })))
+  const reader = await readerFor(cwd)
+  const { manifest } = loaded.value
+  if (manifest.content.some((entry) => entry.kind === 'figure3D')) {
+    if (!reader?.loadFigures3D || !reader.giveFigures3D)
+      return problem(
+        'public/automata.json',
+        'This game lists a figure3D file.',
+        'Add @automataframework/3d beside the game.',
+      )
+    const figures = await reader.loadFigures3D(manifest, (path) => readFile(join(cwd, 'public', path)))
+    if (!figures.ok) return fail(figures.problems.map((found) => ({ ...found, file: 'public/' + found.file })))
+    reader.giveFigures3D(figures.value)
+  } else reader?.giveFigures3D?.(new Map())
   const file = join(cwd, 'src', 'game.ts')
   const fix = 'Put the game in src/game.ts, as `export const game = { init, update, draw }`.'
   if (!existsSync(file)) return problem('src/game.ts', 'The game code is not there.', fix)

@@ -91,7 +91,8 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json"
+    "build": "vite build && tsc -p tsconfig.build.json",
+    "check:svelte": "svelte-check --tsgo --tsconfig ./tsconfig.json"
   },
   "dependencies": {
     "@automataframework/core": "workspace:*",
@@ -101,11 +102,23 @@
     "node": ">=24"
   },
   "peerDependencies": {
-    "@automataframework/shell": "workspace:*"
+    "@automataframework/shell": "workspace:*",
+    "svelte": "5.59.2"
   },
   "peerDependenciesMeta": {
     "@automataframework/shell": {
       "optional": true
+    },
+    "svelte": {
+      "optional": true
     }
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "7.3.2",
+    "@typescript/native": "npm:typescript@7.0.2",
+    "svelte": "5.59.2",
+    "svelte-check": "4.7.8",
+    "typescript": "6.0.3",
+    "vite": "8.4.0"
   }
 }

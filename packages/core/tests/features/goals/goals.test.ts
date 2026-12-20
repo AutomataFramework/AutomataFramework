@@ -4,6 +4,7 @@ import {
   completeGoal,
   coreKinds,
   createRuleManager,
+  takeFeedback,
   createRuleMemory,
   finalDone,
   flagOf,
@@ -108,4 +109,13 @@ test('a long dependency chain reports the closing reference without overflowing 
   }))
   const checked = coreKinds.goals.safeParse({ ...file, goals })
   expect(checked.error?.issues[0]?.path).toEqual(['goals', 5999, 'needs', 0])
+})
+
+test('HUD: goals sends one event for a real change', () => {
+  takeFeedback()
+  const memory = createRuleMemory()
+  completeGoal(file, memory, 'cat')
+  expect(takeFeedback()).toEqual([])
+  completeGoal(file, memory, 'bread')
+  expect(takeFeedback()).toEqual([{ type: 'hud', name: 'goal.changed' }])
 })

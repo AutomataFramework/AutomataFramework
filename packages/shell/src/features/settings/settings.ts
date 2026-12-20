@@ -19,6 +19,7 @@ export type Settings = {
   mute: boolean
   textSize: 0 | 1 | 2
   contrast: 0 | 1 | 2
+  hudMode: 0 | 1
   motion: 0 | 1 | 2
   /** The colours: Normal (0), or for eyes that find red (1), green (2) or blue (3) hard to see. */
   palette: 0 | 1 | 2 | 3
@@ -126,6 +127,7 @@ const fits: { [Key in SettingName]: (value: unknown) => boolean } = {
   mute: (v) => typeof v === 'boolean',
   textSize: (v) => levelOf(v, 2),
   contrast: (v) => levelOf(v, 2),
+  hudMode: (v) => levelOf(v, 1),
   motion: (v) => levelOf(v, 2),
   palette: (v) => levelOf(v, 3),
   readableFont: (v) => typeof v === 'boolean',
@@ -203,6 +205,7 @@ export function createSettings(
     mute: false,
     textSize: asks.fontPx > 20 ? 2 : asks.fontPx > 16 ? 1 : 0,
     contrast: asks.moreContrast ? 1 : 0,
+    hudMode: 0,
     motion: asks.lessMotion ? 2 : 0,
     palette: 0,
     readableFont: false,

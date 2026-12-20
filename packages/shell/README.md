@@ -285,3 +285,32 @@ Any text chip can use `heart`, `star`, `circle` or `flag` in place of its visibl
 Screen readers still hear the label and value. With `"icon": "flag"`, start with a verb, as in *Buy bread*.
 Keep instructions short enough for two lines at Bigger text 2. The top bar follows the same language
 choice and uses the name in `automata.json` when the game has no `gameName` message.
+
+## Dynamic HUD
+
+A score can appear for three seconds after it changes or the player picks something up.
+List `"hudNames": ["pickup"]` in the page file and call `hudEvent('pickup')` from the game.
+
+```json
+{
+  "type": "text",
+  "label": "score",
+  "shows": "game.score",
+  "where": "top-left",
+  "show": { "on": ["change", "pickup"], "for": 3 }
+}
+```
+
+A `when` list keeps the item visible while any condition holds. The last matching tick or
+event restarts the window. Set `for` to 0.5–30 seconds of game time. Standing bars default
+to three seconds after a change, hit or heal, and stay visible during combat or at 25% or
+less. Counters stay visible by default. Use `"show": { "when": ["always"] }` to keep a
+bar visible. Temporary bars keep their own timing and cannot take `show`.
+
+Bind a button named `peek` to reveal timed items. Resuming from Pause or Select reveals
+them too. Invisible items keep their layout and accessible values. To offer the device's
+HUD mode choice, add this row to a Settings screen.
+
+```json
+{ "type": "steps", "id": "hud-mode", "label": "hudMode", "setting": "hudMode", "levels": ["hudModeDynamic", "hudModeAlways"] }
+```

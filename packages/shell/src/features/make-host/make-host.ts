@@ -115,6 +115,7 @@ export function makeHost(parts: {
     readPath: (path) => readPath(parts.session.state(), path),
     round: parts.session.round,
     game: parts.game,
+    hudShares: atom<number[]>([]),
     drawnTick: parts.drawnTick,
     counting: parts.navigator.counting,
     signBox: atom<HTMLElement | null>(null),

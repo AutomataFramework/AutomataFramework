@@ -157,6 +157,7 @@ test('settings written by the shell before Nano Stores (main ea60b9d) read back 
   const old = JSON.parse(fromMain) as Record<string, unknown> & { bindings: object[] }
   // A player who has settings already chose a language (or kept the device's), so it is not asked again.
   const added = {
+    hudMode: 0,
     shakeStrength: 100,
     hitFlash: true,
     rumbleStrength: 100,
@@ -369,4 +370,13 @@ test('G25: each player keeps their own up and down keys when Move becomes vertic
     ['KeyW', 'KeyS'],
     ['KeyI', 'KeyK'],
   ])
+})
+
+test('H10: HUD mode starts dynamic and stays on after reload', () => {
+  const store = memory()
+  const load = () => createSettings(store, 'g', ['en'], asks())
+  expect(load().get('hudMode')).toBe(0)
+  load().set('hudMode', 1)
+  expect(load().get('hudMode')).toBe(1)
+  expect(fitsSetting('hudMode', 2)).toBe(false)
 })

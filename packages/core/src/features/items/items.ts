@@ -1,3 +1,4 @@
+import { hudEvent } from '../hints/hints.ts'
 import { clamp } from '../maths/numbers.ts'
 import { z } from 'zod'
 import { fileIssues, iconIssues, requireValid } from '../../lib/file-issues.ts'
@@ -132,6 +133,7 @@ export function useItem(file: ItemsFile, memory: RuleMemory, id: string): 'equip
   if (item.slot) return equip(file, memory, id) ? 'equipped' : 'nothing'
   if (!item.use) return 'nothing'
   if (item.use.spends) takeItem(file, memory, id)
+  hudEvent('use')
   return 'used'
 }
 

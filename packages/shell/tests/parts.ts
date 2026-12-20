@@ -51,6 +51,7 @@ export const parts: Part[] = [
   // Split out of `screens` for step 8 (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do
   // not ask me"): the drop-downs took `screens` to 631 of 600, so the rules for which rows show are a part of their own.
   { name: 'shows', budget: 100, features: ['shows'] },
+  { name: 'hud-show', budget: 120, features: ['hud-show'] },
   { name: 'shown-frame', budget: 100, features: ['shown-frame'] },
   { name: 'film-layer', budget: 220, features: ['film-layer'] },
   { name: 'frame-copy', budget: 100, features: ['frame-copy'] },

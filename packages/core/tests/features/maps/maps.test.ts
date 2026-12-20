@@ -8,6 +8,7 @@ import {
   createLife,
   createRollbackSession,
   createRuleManager,
+  takeFeedback,
   createRuleMemory,
   findPlace,
   kill,
@@ -231,4 +232,13 @@ test('two travel commands in one tick queue only the first destination', () => {
   rules.command(subject.memory, travel, options)
   rules.command(subject.memory, { name: 'map.travel', params: { map: 'town', place: 'tower' } }, options)
   expect(subject.levels.queue).toEqual([{ to: 'hall', arrive: 'west', reason: 'rule' }])
+})
+
+test('HUD: maps sends one event for a real change', () => {
+  takeFeedback()
+  const memory = createRuleMemory()
+  findPlace(file, memory, 'home')
+  findPlace(file, memory, 'gate')
+  findPlace(file, memory, 'gate')
+  expect(takeFeedback()).toEqual([{ type: 'hud', name: 'discover' }])
 })

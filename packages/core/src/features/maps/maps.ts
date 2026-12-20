@@ -1,3 +1,4 @@
+import { hudEvent } from '../hints/hints.ts'
 import { type Levels, levelBusy, requestLevel } from '../levels/levels.ts'
 import { type Life, isDead } from '../life/life.ts'
 import { type Vector2D, distanceSquared2D } from '../maths/vector-2d.ts'
@@ -17,13 +18,18 @@ export function placeFound(file: MapFile, memory: RuleMemory, place: string): bo
 }
 
 export function findPlace(file: MapFile, memory: RuleMemory, place: string): void {
-  if (file.places.some((one) => one.id === place)) setFlag(memory, foundKey(file, place), true)
+  if (!file.places.some((one) => one.id === place)) return
+  if (!placeFound(file, memory, place)) hudEvent('discover')
+  setFlag(memory, foundKey(file, place), true)
 }
 
 export function updateMap(file: MapFile, memory: RuleMemory, from: Vector2D): void {
   for (const { id, found, reach, position2D } of file.places) {
     if (found || reach === undefined || flagOf(memory, foundKey(file, id))) continue
-    if (distanceSquared2D(from, position2D) <= reach * reach) setFlag(memory, foundKey(file, id), true)
+    if (distanceSquared2D(from, position2D) <= reach * reach) {
+      setFlag(memory, foundKey(file, id), true)
+      hudEvent('discover')
+    }
   }
 }
 

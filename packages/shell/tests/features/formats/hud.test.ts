@@ -43,3 +43,24 @@ test('G18: only words accept paths and choices, and any text accepts a picture',
     expect(hud({ ...item, as: 'words', ...fields }).success).toBe(true)
   }
 })
+
+test('H3: only a complete show rule on a standing item is accepted', () => {
+  const bar = { ...at, type: 'bar' }
+  for (const show of [
+    {},
+    { on: [] },
+    { when: [] },
+    { for: 1 },
+    { when: ['always', 'low'] },
+    { when: ['always'], on: ['hit'] },
+    { when: ['always'], for: 1 },
+    { on: ['always'] },
+    { on: ['bad.name.again'] },
+    { on: ['hit'], for: 31 },
+  ]) {
+    expect(hud({ ...bar, show }).success).toBe(false)
+  }
+  const show = { when: ['combat'], on: ['goal.changed'], for: 0.5 }
+  expect(hud({ ...bar, show }).success).toBe(true)
+  expect(hud({ ...bar, show, temporary: true }).error?.issues[0]?.message).toBe('Use "temporary" or "show", not both.')
+})

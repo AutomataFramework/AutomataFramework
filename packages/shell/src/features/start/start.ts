@@ -81,6 +81,7 @@ import { createTouchState } from '../touch-controls/state.ts'
 import { type Messages, createWords, pageWords } from '../words/words.ts'
 import { type Api, createApi } from '../api/api.ts'
 import type { ChangeContent } from '../live/live.ts'
+import { followHud } from '../host/hud.ts'
 import { makeHost } from '../make-host/make-host.ts'
 import { createFilm } from '../film/film.ts'
 import { type Files, loadFiles, openBox, readBlob, readText, say } from '../load-files/page.ts'
@@ -520,6 +521,7 @@ async function begin<GameState>(
     holders.set('turn', on)
     if (on) host.film.stop()
   })
+  followHud(host, navigator)
   const shell = mount(Shell, {
     target: box,
     props: {

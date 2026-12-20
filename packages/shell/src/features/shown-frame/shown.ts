@@ -30,8 +30,8 @@ export function createShownFrame(parts: {
     },
   }
   const draw = () => {
-    drawnTick.set(parts.tick())
     parts.refreshHud()
+    drawnTick.set(parts.tick())
   }
   return {
     clock,

@@ -35,6 +35,7 @@ const layers = [
   'rumble',
   'sound',
   'shows',
+  'hud-show',
   'shown-frame',
   'film-layer',
   'frame-copy',

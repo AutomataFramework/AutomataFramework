@@ -1,12 +1,5 @@
-import {
-  type Context,
-  type Game,
-  type State,
-  type RuleMemory,
-  content,
-  provide,
-  runCommandsNow,
-} from '@automataframework/core'
+import type { Context, Game, State, RuleMemory } from '@automataframework/core'
+import { content, provide, runCommandsNow } from '@automataframework/core'
 import type { Events } from '../bus/bus.ts'
 import type { PageFile } from '../formats/formats.ts'
 import type { SelectFile } from '../game-formats/formats.ts'
@@ -33,20 +26,32 @@ export function wireGame<GameState>(parts: {
   const online = () => !!session.online?.play.state
   const localPlayer = () => session.online?.play.lobby?.place ?? 0
   const owner = () => open.get()?.player ?? localPlayer()
+  const signal = (...names: string[]) =>
+    parts.events.emit(
+      'feedback',
+      names.map((name) => ({ type: 'hud', name })),
+    )
+  let peeking = false
+  let spinning = false
   let wheelSpeed = 1
   let pressed = new Set<number>()
   function wheel(player?: number, options?: SelectFile['wheel']) {
+    if (!spinning && options) signal('wheel')
+    spinning = !!options
     feed.wheel(player)
     holders.set('wheel', options?.play === 'hold')
     wheelSpeed = options && options.play !== 'hold' ? (options.speed ?? 25) / 100 : 1
   }
-  view.listen(() => {
+  view.listen((current, previous) => {
+    if (current.kind === 'play' && previous?.kind === 'screen' && previous.paused) signal('resume', 'hud.peek')
     if (playing()) return
     screens.close()
     wheel()
+    peeking = false
     pressed.clear()
   })
-  open.listen((screen) => {
+  open.listen((screen, previous) => {
+    if (!screen && playing()) signal(...(previous?.type === 'select' ? ['resume', 'hud.peek'] : ['resume']))
     session.reader?.inPlay(playing() && !screen)
     if (!screen) session.reader?.forget()
   })
@@ -58,6 +63,11 @@ export function wireGame<GameState>(parts: {
   feed.watch((inputs) => {
     if (!playing()) return
     const file = parts.select()
+    const peek = inputs.some(
+      (input, player) => !input.away && (!online() || player === localPlayer()) && input.down.includes('peek'),
+    )
+    if (peek && !peeking) signal('hud.peek')
+    peeking = peek
     if (!file) return
     const down = new Set<number>()
     let picked: number | undefined

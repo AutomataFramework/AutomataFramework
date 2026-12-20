@@ -118,6 +118,9 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Hitflash1Inputs */
 /** @typedef {{}} Holdtap1Inputs */
 /** @typedef {{}} Holdtoleave2Inputs */
+/** @typedef {{}} Hudmode1Inputs */
+/** @typedef {{}} Hudmodealways2Inputs */
+/** @typedef {{}} Hudmodedynamic2Inputs */
 /** @typedef {{}} Importsave1Inputs */
 /** @typedef {{}} Inuse1Inputs */
 /** @typedef {{}} Joinotherway2Inputs */
@@ -2090,6 +2093,51 @@ const holdtoleave2 = /** @type {((inputs?: Holdtoleave2Inputs, options?: { local
 	return __en.holdtoleave2(inputs)
 });
 export { holdtoleave2 as "holdToLeave" }
+/**
+* | output |
+* | --- |
+* | "HUD mode" |
+*
+* @param {Hudmode1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const hudmode1 = /** @type {((inputs?: Hudmode1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Hudmode1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.hudmode1(inputs)
+	return __en.hudmode1(inputs)
+});
+export { hudmode1 as "hudMode" }
+/**
+* | output |
+* | --- |
+* | "Always on" |
+*
+* @param {Hudmodealways2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const hudmodealways2 = /** @type {((inputs?: Hudmodealways2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Hudmodealways2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.hudmodealways2(inputs)
+	return __en.hudmodealways2(inputs)
+});
+export { hudmodealways2 as "hudModeAlways" }
+/**
+* | output |
+* | --- |
+* | "Dynamic" |
+*
+* @param {Hudmodedynamic2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const hudmodedynamic2 = /** @type {((inputs?: Hudmodedynamic2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Hudmodedynamic2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.hudmodedynamic2(inputs)
+	return __en.hudmodedynamic2(inputs)
+});
+export { hudmodedynamic2 as "hudModeDynamic" }
 /**
 * | output |
 * | --- |

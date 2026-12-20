@@ -1,3 +1,4 @@
+import { hudEvent } from '../hints/hints.ts'
 import { death, hitFlash, rumble, shake } from '../haptics/feedback.ts'
 import type { Vector2D } from '../maths/vector-2d.ts'
 import type { RuleEvent, RuleManager } from '../rules/manager.ts'
@@ -61,6 +62,7 @@ export function hurt(
   const { health: points } = life
   positive(amount)
   if (isDead(life) || state.tick < points.safeUntil) return 'safe'
+  hudEvent('hit')
   const strength = amount / points.most
   shake(strength)
   hitFlash(strength, from2D)
@@ -79,6 +81,7 @@ export function heal(life: Life, amount: number): void {
   positive(amount)
   if (isDead(life)) return
   const { health: points } = life
+  if (points.now < points.most) hudEvent('heal')
   points.now = Math.min(points.most, points.now + amount)
   if (points.now === points.most) points.healAt = 0
 }

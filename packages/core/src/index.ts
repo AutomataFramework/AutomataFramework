@@ -142,6 +142,7 @@ export {
   reservedActionPrefixes,
   nearestFrameworkAction,
 } from './features/rule-parameters/parameters.ts'
+export { distance as editDistance } from './features/content/say.ts'
 export { parseJson } from './features/content/locate.ts'
 export type { Rule, RuleAction, RuleCondition, RulesFile } from './features/rules/schema.ts'
 export { clearFiredRules, createRuleManager, firedRules } from './features/rules/manager.ts'
@@ -236,7 +237,17 @@ export {
 export { buzz, takeBuzzes } from './features/haptics/buzz.ts'
 export type { Popup } from './features/popups/popups.ts'
 export { notice, popup, takePopupDetails, takePopups } from './features/popups/popups.ts'
-export { hint, marker, takeMarkers, nextHoldTicks, nextLit, takeHints } from './features/hints/hints.ts'
+export {
+  hint,
+  hudEvent,
+  hudWhile,
+  inReach,
+  marker,
+  takeMarkers,
+  nextHoldTicks,
+  nextLit,
+  takeHints,
+} from './features/hints/hints.ts'
 export type { Hint, Marker } from './features/hints/hints.ts'
 export { clamp, inverseLerp, lerp } from './features/maths/numbers.ts'
 export { ease, eases, tween } from './features/maths/eases.ts'

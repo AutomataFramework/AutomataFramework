@@ -104,6 +104,8 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Show a HUD item on an event without moving the play area | `packages/shell/tests/journeys/hud-show.spec.ts` | "H11 H13 H14: peek keeps the HUD box and name" |
+| Check HUD event names and totals | `packages/tools/tests/features/check/hud-count.test.ts` | "H4: low needs a total and the closest event comes from the listed catalog" |
 | Show a HUD word in the player’s language | `packages/shell/tests/journeys/hud-words.spec.ts` | "G15 G16 G19 G21: the HUD and title change language without changing the state hash" |
 | Fill a HUD word’s gaps | `packages/shell/tests/journeys/hud-words.spec.ts` | "G15 G16 G19 G21: the HUD and title change language without changing the state hash" |
 | Name the game in the player’s language on the top bar | `packages/shell/tests/journeys/hud-words.spec.ts` | "G15 G16 G19 G21: the HUD and title change language without changing the state hash" |

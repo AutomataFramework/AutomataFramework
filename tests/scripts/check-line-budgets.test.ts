@@ -119,6 +119,7 @@ test("the shell has all feature rows, in the table's order", () => {
     'shell/rumble',
     'shell/sound',
     'shell/shows',
+    'shell/hud-show',
     'shell/shown-frame',
     'shell/film-layer',
     'shell/frame-copy',

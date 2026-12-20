@@ -17,6 +17,7 @@ const start: Settings = {
   mute: false,
   textSize: 0,
   contrast: 0,
+  hudMode: 0,
   motion: 0,
   palette: 0,
   readableFont: false,

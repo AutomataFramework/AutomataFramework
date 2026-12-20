@@ -1,3 +1,4 @@
+import { hudEvent } from '../hints/hints.ts'
 import type { RuleManager } from '../rules/manager.ts'
 import { type RuleMemory, flagOf, setFlag } from '../rules/memory.ts'
 import { frameworkActionParams } from '../rule-parameters/parameters.ts'
@@ -28,8 +29,11 @@ export function openGoals(file: GoalsFile, memory: RuleMemory): Goal[] {
 export function completeGoal(file: GoalsFile, memory: RuleMemory, id: string): boolean {
   const goal = file.goals.find((one) => one.id === id)
   if (!goal || status(file, memory, goal) !== 'open') return false
+  const first = () => file.goals.find((one) => !one.optional && status(file, memory, one) === 'open')
+  const before = first()
   setFlag(memory, `goal.${id}.done`, true)
   for (const other of goal.closes ?? []) setFlag(memory, `goal.${other}.closed`, true)
+  if (before !== first()) hudEvent('goal.changed')
   return true
 }
 

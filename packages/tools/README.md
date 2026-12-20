@@ -99,3 +99,9 @@ to state paths. Both fields require `"as": "words"`.
 
 Text icons can be `heart`, `star`, `circle` or `flag`. The icon replaces the visible label.
 With `"icon": "flag"`, write an instruction starting with a verb, such as *Buy bread*.
+
+## Checking HUD visibility
+
+`automata check` checks each `show.when` condition and `show.on` event against built-in
+names, the extensions in `automata.json` and the page's `hudNames`. It points to unknown
+names and suggests a spelling. Use `low` on a bar or give a count its total with `of`.

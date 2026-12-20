@@ -639,3 +639,10 @@ An `Extension` names its dependencies in `needs`, its file schemas in `kinds` an
 cross-file checks in `links`. Each game keeps its own schemas and checks. Use
 `kindsOf(extensions)` and `actionCatalog(extensions)` to inspect the selected kinds
 and action names.
+
+## HUD events and conditions
+
+Call `hudEvent('pickup')` once when a player collects something. Call `hudWhile('combat')` on
+each tick in combat. Pass a player number as the second argument to target only that player's
+HUD items. Both calls write presentation feedback outside saved state. List custom names in
+the page file's `hudNames`.

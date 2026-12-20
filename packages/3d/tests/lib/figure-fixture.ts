@@ -1,3 +1,5 @@
+import { glb, splatFile } from './glb.ts'
+import { readGlb3D, readSkin3D } from '../../src/scene.ts'
 import { crc32, deflateSync } from 'node:zlib'
 
 function word(value: number) {
@@ -207,4 +209,31 @@ export const bendyFull87 = () => figure({ full: true, heavy: true })
 export function checked<Value>(result: import('@automataframework/core').Result<Value>) {
   if (!result.ok) throw new Error(JSON.stringify(result.problems))
   return result.value
+}
+
+export function bendySplats() {
+  const input = bendy()
+  const model = checked(readGlb3D('bendy.glb', glb(input)))
+  const { joints, weights } = checked(readSkin3D(model, 'bendy.glb')).primitives[0]!
+  const file = splatFile(model.meshes[0]!.positions, false, false, true)
+  const bones = input.source.skins[0]!.joints.toReversed()
+  function offset(name: string) {
+    const accessor = file.source.accessors[file.attributes[name]!]!
+    return file.source.bufferViews[accessor.bufferView]!.byteOffset
+  }
+  file.binary.set(
+    joints.map((index) => bones.length - 1 - index),
+    offset('JOINTS_0'),
+  )
+  file.binary.set(new Uint8Array(new Float32Array(weights).buffer), offset('WEIGHTS_0'))
+  return glb({
+    binary: file.binary,
+    source: {
+      ...file.source,
+      nodes: input.source.nodes,
+      scenes: input.source.scenes,
+      skins: [{ joints: bones }],
+      animations: [],
+    },
+  })
 }

@@ -19,7 +19,7 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(51)
+  expect(parted['3d']).toHaveLength(54)
   expect(layers.slice(layers.indexOf('spring-arm'), layers.indexOf('camera-scene') + 1)).toEqual([
     'spring-arm',
     'aim-help',
@@ -95,9 +95,11 @@ const sceneParts = new Set([
 const bakeParts = new Set<string>()
 const drawingParts = new Set([
   'backend',
+  'webgpu-skin',
   'backend-webgpu',
   'backend-webgl2',
   'backend-open',
+  'skin-shaders',
   'surfaces',
   'mesh-surface',
   'splat-surface',
@@ -108,6 +110,7 @@ const drawingParts = new Set([
   'assets',
   'draw',
   'effects',
+  'figures',
   'stage',
   'run',
 ])

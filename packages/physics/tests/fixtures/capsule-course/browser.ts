@@ -59,8 +59,9 @@ async function start() {
   const stage = await provide(own, () =>
     openStage3D()({ manifest, parent: document.body, pixelArt: false, read: async () => new Blob() }),
   )
-  window.addEventListener('resize', () => stage.fit(innerWidth, innerHeight))
-  stage.fit(innerWidth, innerHeight)
+  const fit = () => stage.fit(document.body.clientWidth, document.body.clientHeight)
+  window.addEventListener('resize', fit)
+  fit()
   const seed = { players: 1, seed: 1 }
   if (location.search !== '?frames') {
     let state = provide(own, () => newState(game, seed))

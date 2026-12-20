@@ -14,6 +14,14 @@ test('PHY-41 walk and jump by stick and replay the capsule course', async ({ pag
   )
   await page.goto('http://localhost/?frames')
   await page.waitForFunction(() => !!window.courseFrame)
+  const visible = await page.evaluate(() => {
+    const view = window.visualViewport!
+    return [...document.querySelectorAll('button')].every((button) => {
+      const bounds = button.getBoundingClientRect()
+      return bounds.left >= view.offsetLeft && bounds.right <= view.offsetLeft + view.width
+    })
+  })
+  expect(visible).toBe(true)
   const stick = await page.locator('#move').boundingBox()
   await page.mouse.move(stick!.x + stick!.width * 0.92, stick!.y + stick!.height / 2)
   await page.mouse.down()

@@ -25,7 +25,7 @@ export function drawLandingMark3D({ position3D, normal3D }: WorldHit3D) {
         z: (z * side - x * front) / (2 * half),
         w: half * front,
       },
-      scale3D: { x: 0.084, y: 1, z: 0.045 },
+      scale3D: { x: 0.095, y: 1, z: 0.12 },
       color: '#ffe791',
     })
   }

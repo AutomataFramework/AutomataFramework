@@ -1,3 +1,4 @@
+import { modelProblems, scenesFor } from '../../../src/features/check/models.ts'
 import { afterEach, expect, test } from 'bun:test'
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -107,4 +108,52 @@ test('BAKE-14 check --fix restores the bake command and MCP tool', async () => {
   writeFileSync(path, 'changed')
   expect((await cli(root, ['check', '--fix'])).code).toBe(0)
   expect(readFileSync(path, 'utf8')).toContain('| `npm run bake` | `bake_figures` |')
+})
+
+for (const invalidFirst of [true, false])
+  test('bake validates the whole batch before writing, invalid figure first: ' + invalidFirst, async () => {
+    const { root, baked } = game()
+    const folder = join(root, 'public')
+    const path = join(folder, 'automata.json')
+    const manifest = JSON.parse(readFileSync(path, 'utf8'))
+    manifest.assets.push({ id: 'other', kind: 'model3D', path: 'other.glb' })
+    const entry = { id: 'second', kind: 'figure3D', path: 'content/second.json' }
+    if (invalidFirst) manifest.content.unshift(entry)
+    else manifest.content.push(entry)
+    writeFileSync(path, JSON.stringify(manifest))
+    writeFileSync(
+      join(folder, entry.path),
+      JSON.stringify({ format: 1, id: entry.id, kind: entry.kind, model: 'other' }),
+    )
+    const input = bendy()
+    Reflect.deleteProperty(input.source.meshes[0]!.primitives[0]!, 'material')
+    writeFileSync(join(folder, 'other.glb'), glb(input))
+    const result = await cli(root, ['bake'])
+    expect(result.code).toBe(1)
+    expect(result.said).toContain('other.glb has no texture')
+    expect(result.said).not.toContain('Baked hero')
+    expect(existsSync(baked)).toBe(false)
+    expect(existsSync(join(folder, 'other.splat.glb'))).toBe(false)
+  })
+
+test('direct scene checks tolerate missing plain splat sources', async () => {
+  const { root } = game()
+  const manifest = JSON.parse(readFileSync(join(root, 'public/automata.json'), 'utf8'))
+  manifest.content = []
+  manifest.assets = [{ id: 'statue', kind: 'model3D', path: 'missing.glb', surface: 'splat' }]
+  const scenes = await scenesFor(root)
+  expect(scenes.problems({ manifest, files: {} })).toEqual([])
+})
+
+test('an older 3D reader without a baker still reports missing splats', async () => {
+  const root = templateGame()
+  roots.push(root)
+  const folder = join(root, 'node_modules/@automataframework/3d/src')
+  mkdirSync(folder, { recursive: true })
+  symlinkSync(resolve(import.meta.dirname, '../../../../3d/src/scene.ts'), join(folder, 'scene.ts'))
+  const manifest = JSON.parse(readFileSync(join(root, 'public/automata.json'), 'utf8'))
+  manifest.assets = [{ id: 'statue', kind: 'model3D', path: 'statue.glb', surface: 'splat' }]
+  writeFileSync(join(root, 'public/statue.glb'), glb())
+  const problems = await modelProblems(root, manifest, () => 1)
+  expect(problems.map((problem) => problem.message)).toEqual(['statue.glb has no splats in it.'])
 })

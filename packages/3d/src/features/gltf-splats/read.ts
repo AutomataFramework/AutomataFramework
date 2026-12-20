@@ -62,17 +62,7 @@ function points({ source, accessor }: Omit<Model3D, 'meshes'>, primitive: Primit
           weights: read('WEIGHTS_0', 'VEC4', [5126, 5121, 5123]),
         }
       : {}
-  return {
-    ...(source.asset.generator === 'automata bake' ? { baked: true } : {}),
-    count: indices?.length ?? count,
-    positions,
-    rotations,
-    scales,
-    opacity,
-    colours,
-    matrix,
-    ...skin,
-  }
+  return { count: indices?.length ?? count, positions, rotations, scales, opacity, colours, matrix, ...skin }
 }
 export type Splats3D = NonNullable<ReturnType<typeof points>>
 export function readSplats3D(file: string, bytes: Uint8Array) {

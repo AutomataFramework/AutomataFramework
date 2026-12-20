@@ -36,12 +36,8 @@ export function processModels(cwd: string, content: Content, reader: SceneModule
       request && !manifest.assets.some((asset) => asset.path === path) ? undefined : read(path),
   })
   const jobs = selected.map(({ id }) => ({ id, figure: files[id] as Figure, texture: true }))
-  const defaults = reader.figureKinds3D!.figure3D!.parse({
-    format: 1,
-    id: 'model',
-    kind: 'figure3D',
-    model: 'model',
-  }) as Figure
+  const schema = reader.figureKinds3D!.figure3D!
+  const defaults = schema.parse({ format: 1, id: 'model', kind: 'figure3D', model: 'model' }) as Figure
   for (const asset of manifest.assets) {
     if (
       asset.kind !== 'model3D' ||
@@ -50,7 +46,9 @@ export function processModels(cwd: string, content: Content, reader: SceneModule
     )
       continue
     if ((asset.surface ?? (asset.role === 'figure' ? 'splat' : 'mesh')) !== 'splat') continue
-    const result = reader.readModel3D(asset, read(asset.path)!)
+    const source = read(asset.path)
+    if (!source) continue
+    const result = reader.readModel3D(asset, source)
     if (!result.ok && result.problems[0]?.message === asset.path + ' has no splats in it.')
       jobs.push({ id: asset.id, texture: false, figure: { ...defaults, model: asset.id } })
   }
@@ -61,6 +59,7 @@ export function processModels(cwd: string, content: Content, reader: SceneModule
       message: 'Nothing to bake for ' + request.id + '.',
       fix: 'Choose a figure or a splat model.',
     })
+  const outputs: { id: string; path: string; count: number; bytes?: Uint8Array }[] = []
   for (const { id, figure, texture } of jobs) {
     const file = manifest.assets.find((asset) => asset.id === figure.model && asset.kind === 'model3D')?.path
     if (!file) continue
@@ -91,11 +90,17 @@ export function processModels(cwd: string, content: Content, reader: SceneModule
     }
     const result = baker.bakeModel3D(file, source, options)
     if (!result.ok) problems.push(...result.problems)
-    else if (baked?.equals(result.value)) request.say(id + ' is already baked.')
+    else
+      outputs.push({ id, path, count: options.count, ...(baked?.equals(result.value) ? {} : { bytes: result.value }) })
+  }
+  if (!request || problems.length) return problems
+  for (const { id, path, count, bytes } of outputs) {
+    if (!bytes) request.say(id + ' is already baked.')
     else {
+      const target = join(folder, path)
       const temporary = target + '.' + randomUUID()
       try {
-        writeFileSync(temporary, result.value, { flag: 'wx' })
+        writeFileSync(temporary, bytes, { flag: 'wx' })
         renameSync(temporary, target)
       } catch {
         problems.push({
@@ -108,7 +113,7 @@ export function processModels(cwd: string, content: Content, reader: SceneModule
       } finally {
         rmSync(temporary, { force: true })
       }
-      request.say(`Baked ${id}: ${options.count.toLocaleString('en-US')} splats into ${path}.`)
+      request.say(`Baked ${id}: ${count.toLocaleString('en-US')} splats into ${path}.`)
     }
   }
   return problems

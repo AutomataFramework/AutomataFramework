@@ -6,7 +6,7 @@ import { compose3D, multiply3D } from '../maths/matrix.ts'
 import { type Surface3D, place3D } from '../surfaces/surfaces.ts'
 
 // Store the shortest axis first. The other two define its facing in the projected image.
-function instances({ baked, count, positions, scales, rotations, colours, opacity, matrix }: Splats3D) {
+function instances({ count, positions, scales, rotations, colours, opacity, matrix }: Splats3D) {
   const vertices = new Float32Array(count * 16)
   for (let index = 0; index < count; index++) {
     const start = index * 16
@@ -19,13 +19,7 @@ function instances({ baked, count, positions, scales, rotations, colours, opacit
     const w = rotations[index * 4 + 3]!
     const magnitude = Math.sqrt(x * x + y * y + z * z + w * w)
     const rotation = magnitude ? { x: x / magnitude, y: y / magnitude, z: z / magnitude, w: w / magnitude } : undefined
-    const size = vector(scales)
-    // Random samples can leave gaps between opaque discs. Triple the projected area for generated models.
-    if (baked) {
-      size.x *= Math.sqrt(3)
-      size.y *= Math.sqrt(3)
-    }
-    const axes = multiply3D(matrix, compose3D(vector(positions), rotation, size))
+    const axes = multiply3D(matrix, compose3D(vector(positions), rotation, vector(scales)))
     const squaredLength = (offset: number) => axes[offset]! ** 2 + axes[offset + 1]! ** 2 + axes[offset + 2]! ** 2
     let shortest = 0
     for (const offset of [4, 8]) if (squaredLength(offset) < squaredLength(shortest)) shortest = offset

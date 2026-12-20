@@ -105,6 +105,7 @@ export async function modelProblems(cwd: string, value: Manifest, lineOf: (path:
       fix: 'Add @automataframework/3d beside the game.',
     })
   if (!models) return problems
+  const baker = await moduleFor(cwd, 'bake')
   const read = reader?.readModel3D
   for (const [index, asset] of value.assets.entries()) {
     if (asset?.kind !== 'model3D' || typeof asset.path !== 'string' || typeof asset.id !== 'string') continue
@@ -130,6 +131,7 @@ export async function modelProblems(cwd: string, value: Manifest, lineOf: (path:
     }
     const result = read(asset, bytes)
     if (
+      baker &&
       reader?.figureModelProblems3D &&
       !result.ok &&
       result.problems[0]?.message === asset.path + ' has no splats in it.' &&

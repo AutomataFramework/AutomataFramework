@@ -26,7 +26,7 @@ export default defineConfig({
     {
       name: 'tablet',
       testMatch: [
-        '**/3d/tests/features/{stage,shoulder,touch-look,retro-light}.spec.ts',
+        '**/3d/tests/features/{stage,sound,shoulder,touch-look,retro-light}.spec.ts',
         '**/3d/tests/journeys/pose-numbers.spec.ts',
         '**/3d/tests/journeys/{figure,baked-figure}.spec.ts',
         '**/3d/tests/journeys/pose.spec.ts',
@@ -44,7 +44,7 @@ export default defineConfig({
     {
       name: 'computer',
       testMatch: [
-        '**/3d/tests/features/{stage,shoulder,touch-look,retro-light}.spec.ts',
+        '**/3d/tests/features/{stage,sound,shoulder,touch-look,retro-light}.spec.ts',
         '**/3d/tests/journeys/pose-numbers.spec.ts',
         '**/3d/tests/journeys/{figure,baked-figure}.spec.ts',
         '**/3d/tests/journeys/pose.spec.ts',

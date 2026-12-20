@@ -1,6 +1,7 @@
 // Criterion 11a: the film saves a picture of the moment shown, or the whole round as a video, through the one seam
 // for files (`Files`). Stand-ins here for the canvas, the game, the encoder and the host; the browsers' own encoding
 // is walked in `save-replay.spec.ts`.
+import { type Context, createContext, hasListener3D, listenFrom3D, provide } from '@automataframework/core'
 import { expect, test } from 'bun:test'
 import type { Files } from '../../../src/features/host/host.ts'
 import { createFilm } from '../../../src/features/film/film.ts'
@@ -15,6 +16,8 @@ class Plain {
 /** A stand-in round of `ticks` ticks from tick 100, a canvas, an encoder, and where the files go. */
 function standIn(
   options: {
+    own?: Context
+    draw?: () => void
     sandboxed?: boolean
     ticks?: number
     stopAfter?: number
@@ -90,9 +93,16 @@ function standIn(
     saveFile: async (file, name) => void saved.push({ file, name }),
   }
   film = createFilm({
+    ...(options.own && { own: options.own }),
     game: {} as never,
     session: { state: () => ({ tick }) as never, replay: () => port },
-    stage: { canvas: canvas as never, draw: () => void drawn.push(tick) },
+    stage: {
+      canvas: canvas as never,
+      draw: () => {
+        drawn.push(tick)
+        options.draw?.()
+      },
+    },
     viewer,
     settings: { all: () => ({ master: 100, music: 100, effects: 100, background: 100, mute: false }) as never },
     sound: { buffer: () => undefined },
@@ -233,4 +243,23 @@ test('a turn during finalization discards the completed bytes', async () => {
   await film.saveVideo()
   expect(saved).toEqual([])
   expect(film.saved.get()).toBeNull()
+})
+
+test('CAM-52 a film consumes the game listener after every draw, including the last', async () => {
+  const own = createContext()
+  const pending: boolean[] = []
+  const listen = () =>
+    provide(own, () => listenFrom3D({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -1 }, { x: 0, y: 1, z: 0 }))
+  const { film } = standIn({
+    ticks: 3,
+    own,
+    draw() {
+      pending.push(hasListener3D(own))
+      listen()
+    },
+  })
+  listen()
+  await film.saveVideo()
+  expect(pending).toEqual([false, false, false])
+  expect(hasListener3D(own)).toBe(false)
 })

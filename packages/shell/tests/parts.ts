@@ -50,6 +50,7 @@ export const parts: Part[] = [
   { name: 'rumble', budget: 100, features: ['rumble'] },
   // Split out of `page` for step 6's sound (owner card D2, 2026-12-09 02:22 UTC).
   { name: 'sound', budget: 200, features: ['sound'] },
+  { name: 'mixdown', budget: 120, features: ['mixdown'] },
   // Split out of `screens` for step 8 (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do
   // not ask me"): the drop-downs took `screens` to 631 of 600, so the rules for which rows show are a part of their own.
   { name: 'shows', budget: 100, features: ['shows'] },

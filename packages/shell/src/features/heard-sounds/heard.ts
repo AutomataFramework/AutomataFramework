@@ -11,12 +11,14 @@ export function heardSounds() {
   ) => {
     for (const [key, item] of active) if (item.until <= now) active.delete(key)
     const angle = (sound: Heard) => {
+      if (sound.bearing !== undefined) return sound.bearing
       if (sound.position3D || 'z' in point) {
         const delta = point.project?.(sound.position3D ?? sound.position2D)
         return delta ? Math.atan2(delta.y, delta.x) : 0
       }
       return Math.atan2(sound.position2D.y - point.y, sound.position2D.x - point.x) - (sound.facing ?? 0)
     }
+    const liftOf = (sound: Heard) => (sound.lift ? t(sound.lift === 'above' ? 'soundAbove' : 'soundBelow') : '')
     const spoken = []
     for (const sound of items) {
       const a = angle(sound)
@@ -36,7 +38,7 @@ export function heardSounds() {
       const side = horizontal && vertical ? t('sideTwo', { a: vertical, b: horizontal }) : horizontal || vertical
       const key = JSON.stringify([sound.mark, side])
       if (!active.has(key)) {
-        const lift = sound.lift ? t(sound.lift === 'above' ? 'soundAbove' : 'soundBelow') : ''
+        const lift = liftOf(sound)
         const details = [side, lift, sound.near ? t('soundClose') : ''].filter(Boolean).join(', ')
         spoken.push(t('soundFrom', { name: t(sound.mark), side: details }))
       }
@@ -45,7 +47,7 @@ export function heardSounds() {
     if (spoken.length) say(spoken.join('. '))
     const cues: Cue[] = Array.from(active.values(), ({ sound }) => ({
       ...sound,
-      name: t(sound.mark),
+      name: sound.bearing !== undefined && sound.lift ? [t(sound.mark), liftOf(sound)].join(', ') : t(sound.mark),
       angle: angle(sound),
     }))
     return { cues, delay: Math.min(...Array.from(active.values(), (item) => item.until - now)) + 1 }

@@ -2,12 +2,22 @@ import { flushSync } from 'svelte'
 import { frameCopy } from '../frame-copy/copy.ts'
 import type { ShownFrame } from '../shown-frame/shown.ts'
 import { watchFrame } from '../frame-copy/layout.ts'
-import { type Ask, type Game, type Stage, type State, secondsFromTicks, ticksPerSecond } from '@automataframework/core'
+import {
+  type Ask,
+  type Context,
+  type Listener3D,
+  takeListener3D,
+  type Game,
+  type Stage,
+  type State,
+  secondsFromTicks,
+  ticksPerSecond,
+} from '@automataframework/core'
 import { atom } from 'nanostores'
 import type { Files, Film } from '../host/host.ts'
 import type { ReplayPort, Viewer } from '../replay/viewer.ts'
 import type { Settings } from '../settings/settings.ts'
-import { mixDown, sampleRate, soundPlan } from '../sound/mixdown.ts'
+import { mixDown, sampleRate, soundPlan } from '../mixdown/mixdown.ts'
 import { mix } from '../sound/sound.ts'
 import { audioFrames, bitrateFor, fileName } from './plan.ts'
 
@@ -21,6 +31,7 @@ const savedFor = 2000
 const even = (size: number): number => size - (size % 2)
 
 export function createFilm<GameState>(parts: {
+  own?: Context
   game: Game<GameState>
   session: { state(): NoInfer<State<GameState>>; replay(): ReplayPort | undefined }
   shown?: ShownFrame
@@ -88,6 +99,8 @@ export function createFilm<GameState>(parts: {
     }
 
     const asks: Ask[][] = []
+    const listeners: (Listener3D | undefined)[] = []
+    if (parts.own) takeListener3D(parts.own)
     const all = port.last - port.first
     for (let done = 0; done < all; done += 1) {
       if (stopped) return cancel()
@@ -102,6 +115,7 @@ export function createFilm<GameState>(parts: {
       await layout.ready()
       if (stopped) return cancel()
       draw()
+      if (parts.own) listeners.push(takeListener3D(parts.own))
       frame.copy()
       // oxlint-disable-next-line no-await-in-loop -- one frame at a time, as the encoder takes them
       await video.add(secondsFromTicks(done), secondsFromTicks(1))
@@ -113,7 +127,7 @@ export function createFilm<GameState>(parts: {
     if (stopped) return cancel()
     const levels = mix(parts.settings.all(), { playing: true, hidden: false })
     if (sound) {
-      const audio = await mixDown(soundPlan(asks, levels), parts.sound.buffer, all)
+      const audio = await mixDown(soundPlan(asks, levels, listeners), parts.sound.buffer, all)
       for (const { start, length } of audioFrames(codec === 'aac' ? 'aac' : 'opus', sampleRate, audio.length)) {
         if (stopped) return cancel()
         const part = new AudioBuffer({ length, sampleRate, numberOfChannels: audio.numberOfChannels })

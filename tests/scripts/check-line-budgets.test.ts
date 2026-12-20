@@ -24,7 +24,10 @@ test('a package at its budget passes and one line more fails', () => {
 
 test("core's content part has its own budget apart from the rest of core", () => {
   expect(over(plant(251, 'sample-3d/src/features/view'))).toEqual(['sample-3d/view'])
+  expect(over(plant(101, 'core/src/features/audio-3d'))).toEqual(['core/audio-3d'])
+  expect(over(plant(81, '3d/src/features/frame-hooks'))).toEqual(['3d/frame-hooks'])
   expect(over(plant(221, 'core/src/features/stage'))).toEqual(['core/stage'])
+  expect(over(plant(121, 'shell/src/features/mixdown'))).toEqual(['shell/mixdown'])
   expect(over(plant(61, 'shell/src/features/stage-open'))).toEqual(['shell/stage-open'])
   expect(over(plant(801, 'core/src/features/content'))).toEqual(['core/content'])
   expect(over(plant(601, 'core/src/features/saves'))).toEqual(['core/saves'])
@@ -157,6 +160,7 @@ test("the shell has all feature rows, in the table's order", () => {
     'shell/input',
     'shell/rumble',
     'shell/sound',
+    'shell/mixdown',
     'shell/shows',
     'shell/hud-show',
     'shell/shown-frame',

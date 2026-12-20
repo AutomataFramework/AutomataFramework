@@ -22,6 +22,7 @@ type SceneModule = {
   readModel3D: Reader
   sceneKinds3D: Record<string, ZodType>
   effectKinds3D?: Record<string, ZodType>
+  cameraComponents3D?: Record<string, ZodType>
   effectComponents3D?: Record<string, ZodType>
   effectCheck3D?: LinkCheck
   camerasKind3D?: ZodType
@@ -121,9 +122,14 @@ export async function scenesFor(cwd: string) {
   }
   const checks = [...(reader ? [reader.sceneCheck3D] : []), ...(worlds?.worldLinks3D ?? [])]
   if (reader?.effectCheck3D) checks.push(reader.effectCheck3D)
-  if (reader && (physics || worlds || reader.effectComponents3D))
+  if (reader && (physics || worlds || reader.cameraComponents3D || reader.effectComponents3D))
     kinds.scene3D = reader.sceneKind3D({
-      components: { ...physics?.physicsComponents3D, ...worlds?.worldComponents3D, ...reader.effectComponents3D },
+      components: {
+        ...physics?.physicsComponents3D,
+        ...worlds?.worldComponents3D,
+        ...reader.effectComponents3D,
+        ...reader.cameraComponents3D,
+      },
     })
   const texts = new Map<string, string>()
   return {

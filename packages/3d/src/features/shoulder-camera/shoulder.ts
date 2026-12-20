@@ -12,6 +12,7 @@ import {
   subtract3D,
   ticksFromSeconds,
 } from '@automataframework/core'
+import { type AimTarget3D, helpTurn3D } from '../aim-help/aim.ts'
 import type { Shot3D } from '../camera/camera.ts'
 import { compassTurned3D, forward3D, shorterTurn3D, yaw3D } from '../camera-angles/angles.ts'
 import { updateFeel3D } from '../camera-feel/feel.ts'
@@ -26,7 +27,13 @@ function scale3D({ x, y, z }: Vector3D, factor: number) {
 const defaults = cameras3D()
 const spring = () => ({ value: 0, velocity: 0 })
 const seconds = secondsFromTicks(1)
-type Input = { look: LookInput3D; recenter: boolean; target: CameraTarget3D; widen?: number }
+type Input = {
+  look: LookInput3D
+  recenter: boolean
+  target: CameraTarget3D
+  widen?: number
+  aimTargets?: AimTarget3D[]
+}
 export type ShoulderCamera3D = ReturnType<typeof createShoulderCamera3D>
 
 export function createShoulderCamera3D({ shoulder }: typeof defaults = defaults) {
@@ -34,6 +41,7 @@ export function createShoulderCamera3D({ shoulder }: typeof defaults = defaults)
     tier: 'far' as SpringArm3D['tier'],
     length: shoulder.tiers.far,
     velocity: 0,
+    aimStrength: 0.5,
     yaw: 0,
     pitch: shoulder.restPitch,
     compassYaw: 0,
@@ -58,10 +66,30 @@ export function moveDirection3D(push: Vector2D, yaw: number, into?: Vector3D): V
   return direction
 }
 
-function turn(camera: ShoulderCamera3D, input: Input, tick: number, { look, shoulder }: typeof defaults) {
+function turn(
+  camera: ShoulderCamera3D,
+  input: Input,
+  tick: number,
+  settings: typeof defaults,
+  query: WorldQuery3D | null,
+) {
+  const { look, shoulder } = settings
   const { stick, drag, mouse } = lookTurns3D(camera.speed, input.look, look, seconds)
   const { pitchLow, pitchHigh, restPitch, recenterSeconds } = shoulder
-  const active = length2D(input.look.stick) > look.deadZone || drag.x || drag.y || mouse.x || mouse.y
+  const turning = length2D(input.look.stick) > look.deadZone || drag.x || drag.y
+  const active = turning || mouse.x || mouse.y
+  if (turning && camera.aimStrength && input.aimTargets?.length)
+    helpTurn3D(
+      camera,
+      shoulderShot3D(camera, settings, 1).position3D,
+      input.target.body,
+      input.aimTargets,
+      query,
+      stick,
+      drag,
+      settings.aimHelp,
+      seconds,
+    )
   if (active) camera.center = null
   else if (input.recenter) {
     camera.speed.x = camera.speed.y = 0
@@ -121,7 +149,7 @@ export function updateShoulderCamera3D(
   tick: number,
   settings = defaults,
 ): void {
-  turn(camera, input, tick, settings)
+  turn(camera, input, tick, settings, query)
   follow(camera, input.target, settings)
   const backward = scale3D(forward3D(camera.yaw, camera.pitch), -1)
   springArm3D(camera, camera.pivot3D, backward, input.target, query, settings.shoulder)

@@ -12,7 +12,12 @@
       "ignoreDependencies": ["@fontsource/*", "@inlang/plugin-message-format", "tailwindcss"]
     },
     "packages/worlds": {
-      "entry": ["src/{index,play}.ts", "tests/**/*.test.ts"],
+      "entry": [
+        "src/{index,play}.ts",
+        "tests/**/*.test.ts",
+        "tests/journeys/*.spec.ts",
+        "tests/fixtures/play-room/browser.ts"
+      ],
       "project": ["src/**/*.ts", "tests/**/*.ts"]
     },
     "packages/physics": {

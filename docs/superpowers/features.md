@@ -12,6 +12,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | --- | --- | --- |
 | Drag to look and double tap to recenter | `packages/3d/tests/features/touch-look.spec.ts` | "CAM-31 touch look and recenter" |
 | Keep the sprint field of view steady with Less motion | `packages/3d/tests/features/touch-look.spec.ts` | "CAM-32 Less motion during a sprint" |
+| Slow stick and drag turns over visible aim targets | `packages/3d/tests/features/aim-help/aim.test.ts` | "CAM-34 stronger aim help takes longer to cross a target" |
 | Follow the capsule with the shoulder camera | `packages/3d/tests/features/shoulder.spec.ts` | "CAM-26 walk the camera yard" |
 | Turn with stick, drag and mouse look input | `packages/3d/tests/features/look-input/look.test.ts` | "only the stick eases and all three channels flip vertically" |
 | Use the same camera settings in code and JSON | `packages/3d/tests/features/camera-settings/settings.test.ts` | "settings in code and JSON agree and nested fields default independently" |
@@ -31,6 +32,9 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Accelerate, sprint and steer a capsule | `packages/physics/tests/features/movement/movement.test.ts` | "PHY-36 accelerate, stop, sprint and steer in the air" |
 | Walk and jump through the capsule course | `packages/physics/tests/journeys/capsule.spec.ts` | "PHY-41 walk and jump by stick and replay the capsule course" |
 | Watch the boxes fall and settle in the physics preview | `packages/physics/tests/journeys/physics.spec.ts` | "falling boxes settle on the floor and keep their owners" |
+| Return to a 3D checkpoint after a fall and walk through a door | `packages/worlds/tests/journeys/play.spec.ts` | "PHY-53 return to the checkpoint and walk through the door" |
+| Replay every 3D area from a scene file or code | `packages/worlds/tests/features/world-play/replay.test.ts` | "PHY-52 saves at every area entry replay identically from JSON and code" |
+| Hear footsteps and feel hard landings in 3D | `packages/worlds/tests/features/landing-feel/feel.test.ts` | "PHY-42 and PHY-50 landings scale sound and rumble while dust expires" |
 | Choose which bodies and layers a cast can hit | `packages/physics/tests/features/queries/queries.test.ts` | "rays and balls hit the nearest solid surface by layer and body" |
 | Find the sensors around a point | `packages/physics/tests/features/queries/queries.test.ts` | "areas list each containing sensor once in name order" |
 | Ask the world what surface lies below after loading a save | `packages/physics/tests/features/queries/queries.test.ts` | "restoring keeps surface names and isolates the live snapshot from damaged or edited saves" |

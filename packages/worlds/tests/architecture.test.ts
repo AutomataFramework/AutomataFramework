@@ -63,7 +63,7 @@ test('PHY-28, PHY-59 and PHY-60 worlds use deterministic maths and public extens
       if (name.includes('extensions')) {
         if (file.includes('/walker-3d/'))
           expect(name, file).toMatch(/^@automataframework\/extensions\/(paths|sequences)$/)
-        else expect(name, file).toMatch(/^@automataframework\/extensions\/(paths|maps)$/)
+        else expect(name, file).toMatch(/^@automataframework\/extensions\/(paths|maps|life|levels|goals)$/)
       }
     }
   }

@@ -74,6 +74,8 @@ test("core's content part has its own budget apart from the rest of core", () =>
 })
 
 test('the template has its own budget apart from the make-a-game code', () => {
+  expect(over(plant(700, 'create-automata/template-3d'))).toEqual([])
+  expect(over(plant(701, 'create-automata/template-3d'))).toEqual(['create-automata/template-3d'])
   expect(over(plant(701, 'create-automata/template'))).toEqual(['create-automata/template'])
   expect(over(plant(301, 'create-automata/src'))).toEqual(['create-automata/src'])
 })
@@ -312,6 +314,7 @@ test('extensions keep separate budgets for features, checks and entries', () => 
 })
 
 test('world and angles each fail one line above their own budget', () => {
+  expect(over(plant(151, 'worlds/src/features/paths-3d'))).toEqual(['worlds/paths-3d'])
   expect(over(plant(201, 'physics/src/features/world'))).toEqual(['physics/world'])
   expect(over(plant(81, 'core/src/features/angles'))).toEqual(['core/angles'])
 })

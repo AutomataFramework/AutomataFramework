@@ -32,9 +32,25 @@ export async function extensionsFor(cwd: string, readCatalog = catalogFor) {
     inspect(file: string, text: string) {
       if (!Array.isArray(manifest?.content) || file === 'automata.json') return
       const kind = manifest.content.find((entry) => entry?.path === file)?.kind
-      if (kind !== 'hud' && kind !== 'select' && kind !== 'rules') return
+      if (typeof kind !== 'string') return
       const parsed = parseJson(text)
       if (!parsed.ok) return
+      function inspectAction(name: string, line: number) {
+        const owner = missing.find((one) => one.prefixes?.some((prefix) => name.startsWith(prefix)))
+        if (owner)
+          problems.push({ file, line, message: `"${name}" needs the "${owner.name}" extension.`, fix: add(owner.name) })
+      }
+      if (kind !== 'hud' && kind !== 'select' && kind !== 'rules') {
+        for (const extension of extensions) {
+          const inspect = extension.check?.customActions
+          if (!inspect) continue
+          const checked = extension.kinds?.[kind]?.safeParse(parsed.value)
+          if (!checked?.success) continue
+          for (const { path, action } of inspect({ path: file, kind, value: checked.data }))
+            inspectAction(action.name, parsed.lineOf([...path, 'name']))
+        }
+        return
+      }
       const field = kind === 'hud' ? 'items' : kind === 'select' ? 'tabs' : 'rules'
       const rows = (parsed.value as Record<string, unknown>)?.[field]
       if (!Array.isArray(rows)) return
@@ -43,14 +59,7 @@ export async function extensionsFor(cwd: string, readCatalog = catalogFor) {
           if (!Array.isArray(row?.then)) continue
           for (const [position, action] of row.then.entries()) {
             if (action?.type !== 'custom' || typeof action.name !== 'string') continue
-            const owner = missing.find((one) => one.prefixes?.some((prefix) => action.name.startsWith(prefix)))
-            if (owner)
-              problems.push({
-                file,
-                line: parsed.lineOf([field, index, 'then', position, 'name']),
-                message: `"${action.name}" needs the "${owner.name}" extension.`,
-                fix: add(owner.name),
-              })
+            inspectAction(action.name, parsed.lineOf([field, index, 'then', position, 'name']))
           }
         } else {
           const owner = missing.find((one) =>

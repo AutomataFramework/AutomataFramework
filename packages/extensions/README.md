@@ -268,3 +268,33 @@ Pass the talks as the rule subject. Call `talker.update` for each player each ti
 Rules can start a conversation with `talk.start`, open a specific card with `talk.open`,
 or speak outside the box with `talk.say`. Only `talk.next` and `talk.choose` accept
 player commands. Choice indices start at zero. The shared log keeps the latest 300 entries.
+
+## Sequences
+
+List `"talk"`, `"paths"` and `"sequences"` in `automata.json` and pass those extensions to the
+loader. A file of kind `sequence` plays its steps in order. This example waits one second at
+60 ticks per second, then sets `sequence.depart.done`.
+
+```ts
+import { createRuleManager, createRuleMemory } from '@automataframework/core'
+import { createSequencer, createSequences, sequenceHolds } from '@automataframework/extensions/sequences'
+
+const manager = createRuleManager()
+const runner = createSequencer(manager, [{
+  format: 1, kind: 'sequence', id: 'depart', skippable: true,
+  steps: [{ type: 'wait', ticks: 60 }],
+}])
+const game = { sequences: createSequences(), memory: createRuleMemory() }
+runner.registerActions(() => game.sequences)
+runner.start({ tick: 0 }, game.sequences, 'depart', { player: 0 })
+const held = sequenceHolds(game.sequences, 0)
+runner.update({ tick: 0 }, game.sequences, () => ({ memory: game.memory }))
+```
+
+Keep the runs in saved game state. Call `update` each tick and use `sequenceHolds` in the game's
+`holds` hook. Omit the player to hold everyone. Rules can use `sequences.start`, `sequences.running`
+and `sequences.skip`. Only skip accepts a player command.
+
+Supply a walker for `move` and a talker and talks for `say`. A card requires a player decision
+and prevents skipping. For `give`, list `items` and register its actions. Register each named
+`call` before starting and provide a `finish` function for effects a skip must preserve.

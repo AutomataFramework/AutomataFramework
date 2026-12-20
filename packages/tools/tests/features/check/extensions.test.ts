@@ -69,3 +69,35 @@ test('E19: content returns the extension schema', async () => {
     schema: { properties: { items: { type: 'array' } } },
   })
 })
+
+{
+  const effects = [{ type: 'custom', name: 'items.give', params: { id: 'ticket' } }]
+  const cases: [string, object, number][] = [
+    // oxlint-disable-next-line no-thenable -- rule actions
+    ['dialogue', { cards: [{ id: 'hello', lines: [{ words: 'howToPlay', then: effects }] }] }, 14],
+    [
+      'sequence',
+      {
+        steps: [
+          {
+            type: 'together',
+            steps: [
+              // oxlint-disable-next-line no-thenable -- rule actions
+              { type: 'run', then: effects },
+              { type: 'wait', ticks: 1 },
+            ],
+          },
+        ],
+      },
+      14,
+    ],
+  ]
+  for (const [kind, fields, line] of cases)
+    test(`Nested actions in ${kind} need their extension listed`, async () => {
+      const cwd = game(['talk', 'paths', 'sequences'], kind, fields)
+      expect(await cli(cwd, ['check'])).toEqual({
+        code: 1,
+        said: `public/content/one.json, line ${line}: "items.give" needs the "items" extension. Add "items" to "extensions" in automata.json.`,
+      })
+    })
+}

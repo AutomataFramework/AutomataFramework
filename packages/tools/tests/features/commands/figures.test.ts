@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync, rmSync, symlinkSync, copyFileSy
 import { join, resolve } from 'node:path'
 import { cli, templateGame } from '../../lib/tools.ts'
 import { bendy } from '../../../../3d/tests/lib/figure-fixture.ts'
-import { glb } from '../../../../3d/tests/lib/glb.ts'
+import { glb, splatFile } from '../../../../3d/tests/lib/glb.ts'
 import data from '../../../../3d/tests/fixtures/figures/bendy.json' with { type: 'json' }
 
 const packages = resolve(import.meta.dir, '../../../..')
@@ -78,4 +78,21 @@ test('FIG-20 removing the last listed figure clears it on the next load', async 
   manifest.content.pop()
   writeFileSync(path, JSON.stringify(manifest))
   await expect(cli(root, ['play', '--ticks', '1'])).rejects.toThrow('but it was not loaded')
+})
+
+test('FIG-17 check rejects a splat-only figure model once even when a clip shares it', async () => {
+  const { root, model } = fixture()
+  const path = join(root, 'public/automata.json')
+  const manifest = JSON.parse(readFileSync(path, 'utf8'))
+  manifest.assets.find((asset: { id: string }) => asset.id === 'body').surface = 'splat'
+  writeFileSync(path, JSON.stringify(manifest))
+  writeFileSync(model, glb(splatFile()))
+  writeFileSync(
+    join(root, 'public/content/bendy.json'),
+    JSON.stringify({ ...data, clips: [{ name: 'wave', clip: 'Wave', model: 'body' }] }),
+  )
+  const result = await cli(root, ['check'])
+  expect(result.code, result.said).toBe(1)
+  expect(result.said).toContain('public/body.glb')
+  expect(result.said.split('body.glb has no triangle mesh.')).toHaveLength(2)
 })

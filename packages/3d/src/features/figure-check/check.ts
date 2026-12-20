@@ -51,6 +51,7 @@ export function figureModelProblems3D({
   const paths = Object.fromEntries(
     manifest.assets.filter((asset) => asset.kind === 'model3D').map((asset) => [asset.id, asset.path]),
   )
+  const failed = new Set<string>()
   const models: Record<string, Model3D> = Object.create(null)
   for (const entry of manifest.content) {
     if (entry.kind !== 'figure3D') continue
@@ -58,12 +59,16 @@ export function figureModelProblems3D({
     if (!file) continue
     const rows = references(file, () => 1)
     for (const { to } of rows) {
-      if (models[to] || !Object.hasOwn(paths, to)) continue
+      if (models[to] || failed.has(to) || !Object.hasOwn(paths, to)) continue
       const path = paths[to]!
       const bytes = readModelBytes(path)
       if (!bytes) continue
       const result = readGlb3D(path, bytes)
       if (result.ok) models[to] = result.value
+      else {
+        failed.add(to)
+        problems.push(...result.problems)
+      }
     }
     if (rows.some((row) => !models[row.to])) continue
     const figure = readFigure3D(file, models, paths)

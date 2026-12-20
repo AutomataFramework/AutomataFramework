@@ -64,3 +64,14 @@ test('load reads shared clips once without decoding surfaces or opening baked fi
   expect(reads.toSorted()).toEqual(['body.glb', entry.path, 'shared.glb'])
   expect(figures.get('bendy')?.clips.get('wave')).toMatchObject({ name: 'wave', loop: true, seconds: 1 })
 })
+
+test('FIG-17 reports a splat-only source once across figures and clips', async () => {
+  const { loaded } = await content()
+  loaded.manifest.content.push({ ...entry, id: 'other', path: 'content/other.json' })
+  loaded.files.other = { ...bendyFigure, id: 'other', clips: [{ name: 'wave', clip: 'Wave', model: 'body' }] }
+  const problems = figureModelProblems3D({
+    ...loaded,
+    readModelBytes: (path) => (path === body.path ? glb(splatFile()) : glb(bendy())),
+  })
+  expect(problems).toEqual([expect.objectContaining({ file: body.path, message: 'body.glb has no triangle mesh.' })])
+})

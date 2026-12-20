@@ -6,20 +6,21 @@ code and JSON) and `21` (the public 3D game) ([roadmap, 3D](../roadmap-details.m
 ahead of step 21 on 2026-12-18, so the game is built with it. This spec is ready for an independent audit. Buying
 (`22`, `EP-b`) is out of scope.
 
-Base: `main` at `6dc51de77663ba3c4901f6ed3483e029936cd09c`. It holds the audited
+Base: `main` at `7a13315741029721fe5125a75dc2aaf18a1158a1`. It holds the audited
 [M1 spec](2026-12-20-step-15-3d-stage-surfaces-look-scene-design.md),
 [M2 spec](2026-12-20-step-15a-m2-figures-and-bake-design.md),
-[M3 spec](2026-12-20-step-16-m3-physics-capsule-pose-worlds-design.md) and
-[M4 spec](2026-12-20-step-17-m4-cameras-and-photo-mode-design.md), and three built pieces: M0's stage seams (#352),
-M1-1's 3D stage (#355) and M3-1's physics core (#357). No M5 spec (cutscenes, rows `20`, `20-t` and `20-q`) is on
-`main`, so M6 names what it needs from M5 by roadmap row.
+[M3 spec](2026-12-20-step-16-m3-physics-capsule-pose-worlds-design.md),
+[M4 spec](2026-12-20-step-17-m4-cameras-and-photo-mode-design.md) and
+[M5 spec](2026-12-20-step-20-m5-cutscenes-and-skip-design.md), and seven built pieces: M0's stage seams (#352),
+M1-1's 3D stage (#355), M1-2's glTF meshes (#358), M1-5's 3D hints (#359), M3-1's physics core (#357), M3-11's
+two-bone sum (#361) and M4-14's split of `Shell.svelte` (#360).
 
 The owner's standing rule is that design questions are asked before a spec is written. This spec was asked for as
 one piece, so its questions are answered here and listed for the owner in
 [Decisions for the owner](#decisions-for-the-owner). Six of them are the owner's to confirm: H3, H9, H14, H17, H19
 and H21. None of them stops a unit that has no owner gate. The owner gates are listed once, in
 [Owner gates](#owner-gates): the final `automataBase3D` figures, the final Automata 56 colours, four mockups, the
-remake's own story and names, the npm publishes and the walk on real devices. Each gate holds one small unit, and
+remake's own story and names, the skip prompt's mockup, the npm publishes and the walk on real devices. Each gate holds one small unit, and
 the whole playable slice (M6-13) is built and tested without any of them.
 
 ## Outcome
@@ -37,7 +38,7 @@ a written checklist once the owner has published the packages it needs.
 
 ## What was checked
 
-Checked on 2026-12-20 against the repository at the base commit and the four merged specs. Nothing was installed.
+Checked on 2026-12-20 against the repository at the base commit and the five merged specs. Nothing was installed.
 
 | Fact | Where |
 |---|---|
@@ -47,7 +48,7 @@ Checked on 2026-12-20 against the repository at the base commit and the four mer
 | `readTargets` packs depth into a spare `RGBA8` target, 24 bits, red lowest, and `unpack3D` reads it | `packages/3d/src/features/backend/backend.ts` |
 | Neither backend asks for an extension | a search of `packages/3d/src` for `getExtension` finds nothing |
 | `LinkCheck` is `{ kind, locate(file, lineOf), problems({ manifest, files }) }` and returns `Problem[]` | `packages/core/src/features/extensions/extensions.ts` |
-| Core's seeded generator is `random(state)`, which moves `state.seed`. A second copy, `seededRandom(seed)`, sits in the sound feature and is not exported | `packages/core/src/features/game/random.ts`, `audio/voices.ts` |
+| Core's seeded generator is `random(state)`, which moves `state.seed`. A second copy, `seededRandom(seed)`, sits in the sound feature, is used by `audio.ts` alone and is not exported | `packages/core/src/features/game/random.ts`, `audio/voices.ts`, `audio/audio.ts` |
 | Core's `sine`, `cosine`, `arcCosine` and `angleOf` are built (M3-1) | `packages/core/src/features/angles/` |
 | The graphics setting is Auto, Low, Medium or High. The shell resolves it to a level 1 to 3 and tells the stage only a pixel-ratio cap, `stage.limitPixelRatio(cap)` | `packages/shell/src/features/graphics/graphics.ts`, `stage-open/open.ts` |
 | Less motion is 0, 1 or 2 in the shell's settings. No call hands it to a game today; M4-3 adds `setMotion` and `motionLevel` to core | `packages/shell/src/features/settings/settings.ts`, the M4 spec |
@@ -62,13 +63,16 @@ Line budgets at the base commit, from `bun scripts/check-line-budgets.ts`, for e
 
 | Part | Lines | Part | Lines |
 |---|---|---|---|
-| `core/stage` | 188 of 220 | `3d/backend` | 100 of 150 |
-| `core/audio` | 493 of 550 | `3d/backend-webgpu` | 213 of 300 |
-| `core/rest` | 1,852 of 2,100 | `3d/backend-webgl2` | 196 of 300 |
-| `tools` | 2,558 of 3,000 | `3d/surfaces` | 23 of 80 |
-| `shell/stage-open` | 39 of 60 | `3d/mesh-surface` | 66 of 250 |
-| `3d/draw` | 80 of 200 | `3d/splat-surface` | 0 of 300 |
-| `3d/stage` | 146 of 300 | `3d/rest` | 21 of 100 |
+| `core/stage` | 204 of 220 | `3d/backend` | 106 of 150 |
+| `core/audio` | 502 of 550 | `3d/backend-webgpu` | 238 of 300 |
+| `core/rest` | 1,855 of 2,100 | `3d/backend-webgl2` | 201 of 300 |
+| `tools` | 2,607 of 3,000 | `3d/surfaces` | 23 of 80 |
+| `shell/stage-open` | 39 of 60 | `3d/mesh-surface` | 120 of 250 |
+| `3d/draw` | 96 of 200 | `3d/splat-surface` | 0 of 300 |
+| `3d/stage` | 157 of 300 | `3d/rest` | 23 of 100 |
+
+`shell/root` is 187 of 350 and `shell/root-input` 189 of 250 since M4-14, and M6 changes neither. `tools` has 393
+lines free.
 
 ## What M6 builds on
 
@@ -92,7 +96,8 @@ name and nothing else in this spec changes.
 | M4 | core's `setMotion(level)` and `motionLevel()` | M4-3 | what Less motion changes in Beautify |
 | M4 | the frame order: solid pass, fade pass, photo pass, look; `drawFaded`, `filterColour`, the `filtered` target, `frame-hooks` | M4-11, M4-13 | the Beautify pass joins this order |
 | M4 | the shoulder, orbit and rail cameras, camera areas, blends, `listenFrom3D`, the compass, photo mode, aim help | M4-3 to M4-17 | the sample |
-| M5 | a cutscene as a step list with camera steps; spoken lines through `talk`; hold to skip | rows `20`, `20-t`, `20-q`, not yet specified | the sample's intro and ending (M6-17, M6-18) |
+| M5 | a cutscene is a `sequence` file; the six camera steps (`camera.cut`, `camera.move`, `camera.orbit`, `camera.rail`, `camera.blend`, `camera.reset`); `cutsceneSteps3D`, `createCutsceneCamera3D`, `cutsceneShot3D`, `cutsceneRunning3D`, `settleCameras3D`; `createWalker3D`, `walkerFor3D`, `settleWalker3D`; a `say` shown as a subtitle | M5-1, M5-3, M5-4, proven together in M5-5 | the sample's intro and ending (M6-17) |
+| M5 | `skippable` on a sequence, the `sequences.skip` command, `sequencesUi` and its prompt | M5-1, M5-7 (mockup S) | hold to skip in the sample (M6-18) |
 
 The 3D package still never imports physics, worlds or `extensions`. Every Beautify function takes plain data.
 
@@ -173,9 +178,9 @@ later number means is row `9-data`'s to define, as M1's D16 says for the scene f
 | Block | A named entry holds | Defaults |
 |---|---|---|
 | `materials` | `color`, a `#rrggbb` multiplied into the surface's own colour; `glow`, 0 to 1, the least `lit` the surface ever has; `shine`, 0 to 1, a highlight from lamps, used in modern lighting only | `#ffffff`, 0, 0 |
-| `lightings` | either `{ "mode": "retro", level, sun, direction3D, tint }` or `{ "mode": "modern", ambient, sun, direction3D, sunColor }`. The two shapes are a union on `mode`, each strict, so a retro entry cannot hold a modern field | `level` 0.38, `sun` 1, the direction M1 uses, `#ffffff`; `ambient` 0.1, `sun` 0 |
+| `lightings` | either `{ "mode": "retro", level, sun, direction3D, tint }`, with `level` and `sun` each 0 to 1, or `{ "mode": "modern", ambient, sun, direction3D, sunColor }`, with `ambient` 0 to 1 and `sun` 0 to 8. The two shapes are a union on `mode`, each strict, so a retro entry cannot hold a modern field | `level` 0.38, `sun` 1, the direction M1 uses, `#ffffff`; `ambient` 0.1, `sun` 0 |
 | `lamps` | `kind` (`point` or `spot`), `color`, `strength` (over 0, at most 8), `radius` in metres (over 0, at most 64), `cone` in degrees for a spot (1 to 89), `flicker` 0 to 1 | `point`, `#ffffff`, 1, 6, 30, 0 |
-| `particles` | `count` (1 to 256), `life` in seconds (over 0, at most 10), `size` in metres, `speed` (`least` and `most`), `spread` in degrees (0 to 180), `direction3D`, `gravity`, `colors` (1 to 8), `material`, `fade` (`shrink` or `none`), `repeat` in seconds, `lessMotion` (`still` or `none`), `seed` (a whole number) | 12, 0.5, 0.05, 1 and 2, 30, up, -9.8, white, none, `shrink`, none, `still`, 1 |
+| `particles` | `count` (1 to 256), `life` in seconds (over 0, at most 10), `size` in metres (over 0, at most 4), `speed` in metres a second (`least` and `most`, each 0 to 100, `least` not over `most`), `spread` in degrees (0 to 180), `direction3D`, `gravity` in metres a second squared (-100 to 100), `colors` (1 to 8), `material`, `fade` (`shrink` or `none`), `repeat` in seconds (0.05 to 60), `lessMotion` (`still` or `none`), `seed` (a whole number, 0 to 2,147,483,647) | 12, 0.5, 0.05, 1 and 2, 30, up, -9.8, white, none, `shrink`, none, `still`, 1 |
 | `grades` | `gain` and `lift` (colours), `saturation` (0 to 2), `contrast` (0.5 to 1.5), `litLift` (-0.2 to 0.2) | `#ffffff`, `#000000`, 1, 1, 0 |
 | `screens` | `grain`, `dither` and `scanlines`, each 0 to 1; `scanlineRows`, a whole number 1 to 8 | 0, 0, 0, 1 |
 | `levels` | for a level's id: `grade` and `screen`, each a name from this game's effects files | none |
@@ -220,12 +225,12 @@ the file, the line and the fix:
 | a level under `levels` that is no level of the game, when `levels` is listed | "effects.json sets a grade for the level "roofs", but the game has no such level." |
 | a `grade` or `screen` that names nothing | the same shape as the lamp's |
 | one name in two files | "Two effects files define the particle effect "sparks": effects.json and effects-roof.json. Rename one." |
-| an `effect` action that names no particle effect | "The rule "light-lantern" plays the effect "spark", but no effects file has it." |
+| an `effect-3d` action that names no particle effect, or whose `at` names no scene object | "The rule "light-lantern" plays the effect "spark", but no effects file has it." |
 
 `tools` gains at most 40 lines for this, in M1-2's 3D check file: it takes `effectKinds3D`, `effectComponents3D`
 and the link check from `@automataframework/3d/scene`, found beside the game. Every rule itself lives in the 3D
-package. `tools` is at 2,558 of 3,000. M2 adds at most 170, M3 at most 120 and M4 at most 20, so with M6 that is at
-most 2,908 before M1's own file. If the room left when M6-1 or M6-2 starts is less than it needs, that unit first
+package. `tools` is at 2,607 of 3,000 with M1-2's check file built. M2 adds at most 170, M3 at most 120, M4 at most
+20 and M5 at most 2, so with M6 that is at most 2,959. If the room left when M6-1 or M6-2 starts is less than it needs, that unit first
 moves `tools` from a whole budget to parts that add up to exactly 3,000, the rule M2 set. The number 3,000 is not
 raised.
 
@@ -280,8 +285,14 @@ cone   = 1 for a point; for a spot, clamp((dot(-toLamp, lampForward) - cosine(co
 highlight = square(square(square(max(dot(normal, halfway), 0))))
 most   = max(light.red, light.green, light.blue)
 lit    = max(min(squareRoot(most), 1), glow)
-colour = surface colour * material color * squareRoot(light / most)
+colour = surface colour * material color * squareRoot(light / most)   when most > 0
+colour = surface colour * material color                              when most = 0
 ```
+
+- **No light is a rule, not a division.** With `ambient` 0, no sun and no lamp in reach, `most` is 0. The stage
+  tests `most > 0.0` and never divides by it: the colour is the surface's own times the material's, and `lit` is
+  `glow`, 0 unless the material glows. So a dark room is the same pixels on both backends and in the reference,
+  and no `0 / 0` reaches a target (BFY-38).
 
 - **It is a linear-light sum that fits M1's targets.** Light adds up as linear values, and a display value is its
   square root (M1 left linear-light maths to Beautify). The surface still writes its colour and one `lit` number,
@@ -504,11 +515,23 @@ pass (H7). M3's `drawPuff3D` and `drawLandingMark3D` are unchanged.
 
 **From JSON.** A game with no code of its own for it cues an effect from a rule or a step with the action
 `effect-3d`: `{ "name": "effect-3d", "params": { "effect": "sparks", "at": "lantern-1" } }`, where `at` is a scene
-object's path. `registerEffectAction3D(read)` registers it, as M3's `registerWalkAction3D` registers `walk-to-3d`,
-and `read` gives it the game's `Effects3D` and resolved scene. The link check above reads its `effect`.
+object's path.
 
-`seededRandom` moves from core's sound feature to `game/random.ts`, beside `random`, and is exported. The sound
-feature imports it from there. `core/audio` falls by about 10 lines, and `core/rest` gains about 12.
+- **Where it is registered.** `registerEffectAction3D(rules, read)` takes core's `RuleManager` and calls its
+  `registerAction('effect-3d', run, effectActionParams3D)`, with neither option: it is not a player command, and it
+  is not `presentation`, because it writes a cue into the state. `read(subject)` gives the run the game's
+  `Effects3D`, the settings, the resolved scene and the tick. The 3D package takes the manager as a parameter and
+  imports nothing of `extensions`.
+- **Its values.** `effectActionParams3D` is a strict object: `effect`, a name by the pattern above, and `at`, a
+  scene object's path. An unknown field, or a missing one, is refused with the field's name.
+- **How `automata check` learns the name.** `./scene` exports `effectActions3D`, `{ 'effect-3d': effectActionParams3D }`,
+  the shape an extension's `actions` has. The tools' 3D check file hands it to the rules check beside the listed
+  extensions' `actions`, so `effect-3d` is a known action with checked values in a rules file and in a sequence's
+  `run` step, and an unknown action name is still refused. The link check above then reads its `effect` and its
+  `at`.
+
+`seededRandom` moves from core's sound feature to `game/random.ts`, beside `random`, and is exported. `audio.ts`,
+its one caller, imports it from there. `core/audio` falls by about 10 lines, and `core/rest` gains about 12.
 
 ### The sample game (`21`): Lantern Yard
 
@@ -524,7 +547,10 @@ slice with placeholder names. The owner's remake supplies its own story, names a
    on a real lamp, and the hall goes from near black to warm. This is the one modern room.
 3. **The yard.** The third lantern is past the gate, and a watchman walks round it. If he sees you he calls out,
    and you are put back at the last checkpoint with nothing lost. Stay behind the crates and move when his back is
-   turned, or wait in the shade of the arch, where you are darker and he sees less far.
+   turned, or wait in the shade of the arch, where you are darker and he sees less far. The arch is a scene object
+   with a `region` and the tag `shade`. The watchman's range is `shadeRange` while the keeper's place is in a
+   region with that tag, read from `query.areasAt`, so the rule is the world's and needs no Beautify. M6-12 later
+   puts a `lightArea3D` on the same object, which is what makes the keeper look darker there.
 4. **The gate and the roof.** The third lantern opens the gate. The stairs behind it lead to the roof, a second
    level with a dawn grade, and the win area ends the game.
 
@@ -537,9 +563,9 @@ the hint says what to do, the goal line counts, and a mistake costs a few second
 |---|---|
 | M1 | `openStage3D` with `automataLook3D` by default; `"surface"`: the walls, crates, lanterns, stairs and gate are meshes, the two trees and the sky dome are splats, and the keeper is drawn as splats with a `?surface=mesh` switch; the set is a `scene3D` file with a lantern prefab used three times; hints over lanterns through `project3D` |
 | M2 | one `figure3D` file, `keeper`, on `bendyFull` until the final figures land; clips layered with `playClip3D`: `idle` under `walk`, `wave` on the upper body at the win |
-| M3 | Rapier through `physics3D`; `floatingCapsule3D` and `movement3D`; the harbour is an `environment3D` file with crafted pieces; world play: two checkpoints, a `death` area under the quay's edge, a `door` to the roof, a `win` area, `start3D` places; the watchman is a systemic brain that walks round the gate with `walk-to-3d`, sees with `sees3D` and hears a run with `hears3D`; `poseSolverLayer3D` keeps the keeper's feet on the steps, reaches the hand to a lantern and turns the head to the watchman |
+| M3 | Rapier through `physics3D`; `floatingCapsule3D` and `movement3D`; the harbour is an `environment3D` file with crafted pieces; world play: two checkpoints, a `death` area under the quay's edge, a `door` to the roof, a `win` area, `start3D` places; the watchman is a systemic brain that walks round the gate with `walk-to-3d`, sees with `sees3D` and hears a run with `hears3D`; `poseSolverLayer3D` keeps the keeper's feet on the steps, reaches the hand to a lantern and turns the head to a place the game hands it, the watchman's once M6-10 is in |
 | M4 | the shoulder camera on the quay and in the yard; a rail camera in the hall; an orbit camera on the roof; camera areas blend between them; 3D sound for the watchman's steps and call and each lantern's hum; the compass, photo mode and aim help once their mockups are approved |
-| M5 | a ten-second intro and ending as step lists with camera steps and two spoken lines each, and hold to skip, once M5 lands |
+| M5 | a ten-second intro and ending, each a `skippable` `sequence` file: `camera.rail` down the hall's rail, `camera.move` to the first lantern, two `say` lines, a `move` that walks the watchman to the gate through `walkerFor3D`, and `camera.reset`; the skip prompt through `sequencesUi` once mockup S is approved |
 | M6 | the quay, arch and yard are retro areas and the hall is modern; `dusk` and `dawn` grades by level; the `crt` screen; `sparks` on lighting a lantern, `embers` repeating over a lit one, `dust` on a landing; `brass` and `ember` materials |
 
 **Both lighting modes, in the room and by a switch.** The rooms are authored as above. The sample also has one
@@ -596,7 +622,8 @@ packages/sample-3d/
   the test game's folder is (H14).
 - **`automata.json`** has `"size": [640, 360]`, the six languages, no `look3D` (so it is `automata`), and
   `"extensions": ["life", "levels", "goals", "paths", "brains", "maps"]`, with `"compass"` added by M6-14 and
-  `"talk"` and `"sequences"` by M6-17.
+  `"talk"` and `"sequences"` by M6-17. M6-18 hands in `sequencesUi`, which is listed under the same `sequences`
+  name.
 
 **Parts and budgets of the sample.** It is parted from its first commit, and its table is its layer order:
 
@@ -672,8 +699,7 @@ Each gate holds exactly the unit named and nothing else. Every other unit is bui
 | Mockup A, the aim help slider (`17-q`) | the game has no aim targets listed | M6-16 | three `aimTarget3D` components |
 | Mockup B, the compass bar (`17-compass`) | the goal marks and the goal line | M6-14 | one HUD item and one word in `"extensions"` |
 | Mockup C, photo mode (`18a`) | no Photo row | M6-15 | one row in `pause.json` |
-| The hold-to-skip mockup (`20-q`), in M5 | the intro and ending play through | M6-18 | nothing in the game: a journey test |
-| M5 itself (`20`, `20-t`) | the game starts on the quay and ends on the win screen | M6-17 | two sequence files and the `story` part |
+| Mockup S, the skip prompt (`20-q`), through M5-7 | the intro and ending play through, and the `sequences.skip` command skips them in a test | M6-18 | `sequencesUi` handed in: one line of `src/game.ts` |
 | The remake's story and names (H19) | the placeholder words | M6-20 | words and content files |
 | The npm publishes and Trusted Publishers | the workspace | M6-20 | `package.json` in the Examples copy |
 | The walk on real devices | emulation, labelled as emulation | M6-20 | nothing: it is evidence |
@@ -681,7 +707,7 @@ Each gate holds exactly the unit named and nothing else. Every other unit is bui
 ### Parts, budgets and layers
 
 Every new line sits in a feature with its own budget in `scripts/check-line-budgets.ts`. **No budget that exists on
-`main`, in M1, in M2, in M3 or in M4 is raised, and no new budget is over 300.** Each table is in layer order,
+`main`, in M1, in M2, in M3, in M4 or in M5 is raised, and no new budget is over 300.** Each table is in layer order,
 lowest first, and its "Imports" column lists every feature of the same package a part may reach. Each one is above
 it in the order block that follows.
 
@@ -705,10 +731,10 @@ it in the order block that follows.
 
 That is 2,040 lines: 1,490 over 10 parts in the Node-safe entry and 550 over 3 in the browser entry.
 
-**The order, lowest first.** A name from M1 to M4 keeps the place its own spec gave it.
+**The order, lowest first.** A name from M1 to M5 keeps the place its own spec gave it.
 
 ```text
-3d: maths, two-bone, scene-schema, scene-resolve, glb, gltf-meshes, gltf-splats, gltf-skins, gltf-clips, scene-check, bone-names, rig, clips, pose, pose-intent, pose-feet, pose-reach, pose-look, pose-solver, figure-schema, figure-read, figure-check, camera, grid, camera-settings, controls, camera-angles, look-input, camera-collision, spring-arm, aim-help, camera-feel, shoulder-camera, wall-fade, orbit-camera, rail, rail-camera, camera-blend, camera-scene, camera-director, photo-filters, photo-camera, effect-schema, effect-settings, effect-scene, effect-check, light-areas, retro-light, modern-light, particles, grades, retro-screen, png, bake-sample, bake-splats, glb-write, bake, backend, backend-webgpu, backend-webgl2, backend-open, skin-shaders, light-shaders, surfaces, mesh-surface, splat-surface, look, plain-look, automata-look, photo-pass, beautify-pass, shapes, assets, draw, effects, figures, fade, photo-port, beautify, frame-hooks, stage, run
+3d: maths, two-bone, scene-schema, scene-resolve, glb, gltf-meshes, gltf-splats, gltf-skins, gltf-clips, scene-check, bone-names, rig, clips, pose, pose-intent, pose-feet, pose-reach, pose-look, pose-solver, figure-schema, figure-read, figure-check, camera, grid, camera-settings, controls, camera-angles, look-input, camera-collision, spring-arm, aim-help, camera-feel, shoulder-camera, wall-fade, orbit-camera, rail, rail-camera, camera-blend, camera-scene, camera-director, cutscene-camera, cutscene-steps, cutscene-check, photo-filters, photo-camera, effect-schema, effect-settings, effect-scene, effect-check, light-areas, retro-light, modern-light, particles, grades, retro-screen, png, bake-sample, bake-splats, glb-write, bake, backend, backend-webgpu, backend-webgl2, backend-open, skin-shaders, light-shaders, surfaces, mesh-surface, splat-surface, look, plain-look, automata-look, photo-pass, beautify-pass, shapes, assets, draw, effects, figures, fade, photo-port, beautify, frame-hooks, stage, run
 sample-3d: settings, world, player, lanterns, watchman, cameras, lighting, story, view
 ```
 
@@ -725,20 +751,20 @@ raised, and the unit says so in its report.
 
 | Part | At the base | M6 adds at most | Why |
 |---|---|---|---|
-| `core/stage` | 188 of 220 | 1 | `quality?` on `Stage`. With M4's 2 that is 191 |
-| `core/audio` | 493 of 550 | -10, then +1 | `seededRandom` leaves and is imported |
-| `core/rest` | 1,852 of 2,100 | 12 | `seededRandom` in `game/random.ts` and its export. With M4's 70 that is 1,934 |
+| `core/stage` | 204 of 220 | 1 | `quality?` on `Stage`. With M4's 2 that is 207 |
+| `core/audio` | 502 of 550 | -10, then +2 | `seededRandom` leaves `voices.ts`, and `audio.ts`, its one caller, imports it from `game/random.ts` |
+| `core/rest` | 1,855 of 2,100 | 12 | `seededRandom` in `game/random.ts` and its export. With M4's 70 that is 1,937 |
 | `shell/stage-open` | 39 of 60 | 2 | it calls `stage.quality?.(level)` |
-| `tools` | 2,558 of 3,000 | 40 | the effects kind, components and link check in M1-2's 3D check file; M2's rule above |
-| `3d/backend` | 100 of 150 | 6 | a draw's lamps in `SurfaceFrame3D`; the second `filtered` target in the `filterColour` contract |
-| `3d/backend-webgpu`, `3d/backend-webgl2` | 213 of 300, 196 of 300 | 15, 15 | the second `filtered` target. M4 adds 80 to each first, so M2's rule is expected to apply: the unit puts these lines in a new part of at most 100 lines above the backend and reports it |
+| `tools` | 2,607 of 3,000 | 40 | the effects kind, components and link check in M1-2's 3D check file; M2's rule above |
+| `3d/backend` | 106 of 150 | 6 | a draw's lamps in `SurfaceFrame3D`; the second `filtered` target in the `filterColour` contract |
+| `3d/backend-webgpu`, `3d/backend-webgl2` | 238 of 300, 201 of 300 | 15, 15 | the second `filtered` target. M4 adds 80 to each first, which takes WebGPU's to 318, so M2's rule applies: the unit puts these lines in a new part of at most 100 lines above the backend and reports it |
 | `3d/surfaces` | 23 of 80 | 12 | `DrawLight3D`, `tint`, the slot's type |
-| `3d/mesh-surface`, `3d/splat-surface` | 66 of 250, 0 of 300 | 20, 20 | the world position, the call to a lighting chunk, the uniforms |
-| `3d/draw` | 80 of 200 | 14 | the light slot, the `material` option. With M4's 15 that is 109 |
-| `3d/stage` | 146 of 300 | 6 | `quality`, and the level handed to the frame. With M4's 6 that is 158 |
-| `3d/rest` | 21 of 100 | 13 | one `export * from` a part, under M2's rule for the entries: M2's 41, M3's 7, M4's 22 and M6's 13 are 83 |
+| `3d/mesh-surface`, `3d/splat-surface` | 120 of 250, 0 of 300 | 20, 20 | the world position, the call to a lighting chunk, the uniforms |
+| `3d/draw` | 96 of 200 | 14 | the light slot, the `material` option. With M4's 15 that is 125 |
+| `3d/stage` | 157 of 300 | 6 | `quality`, and the level handed to the frame. With M4's 6 that is 169 |
+| `3d/rest` | 23 of 100 | 13 | one `export * from` a part, under M2's rule for the entries: M2's 41, M3's 7, M4's 22, M5's 3 and M6's 13 are 86 |
 | M2's `figures` | 200, not built | 6 | a figure asks the slot with its root's place |
-| M4's `frame-hooks` | 80, not built | 8 | the grade before the photo pass and the screen after it |
+| M4's `frame-hooks` | 80, not built | 8 | the grade before the photo pass and the screen after it. It gains one import, `beautify`, which sits right below it in the order and holds the call into `beautify-pass` |
 
 `shell/settings`, `shell/formats`, `shell/screens`, `shell/root`, `Hud.svelte` and every `.svelte` file do not
 change by a line. M3's `effects` part and both `worlds` entries do not change.
@@ -771,14 +797,14 @@ time exactly when neither waits on the other, directly or through another unit. 
 | M6-8 | `21` | M1-7, M3-8, M3-9, M4-4 | The sample package: the harbour, the keeper's capsule walking it, the preview route |
 | M6-9 | `21` | M6-8, M2-6, M3-12 | The keeper as a figure: layered clips and the pose solver |
 | M6-10 | `21` | M6-8, M3-10, M4-7 | The play: lanterns, the watchman, the gate, checkpoints, the roof, sound |
-| M6-11 | `21` | M6-8, M4-17 | The rail camera in the hall, the orbit camera on the roof, camera areas |
+| M6-11 | `21` | M6-8, M4-11, M4-17 | The rail camera in the hall, the orbit camera on the roof, camera areas |
 | M6-12 | `21` | M6-7, M6-10 | Beautify in the game: areas, lamps, grades, the screen, cues, the lighting switch |
 | M6-13 | `21` | M6-9, M6-10, M6-11, M6-12 | The whole slice: journeys on every device, six languages, accessibility, code and JSON, frame times |
 | M6-14 | `21` | M6-10, M4-9 | The compass bar in the game (mockup B, through M4-9) |
-| M6-15 | `21` | M6-8, M4-15 | Photo mode in the game (mockup C, through M4-15) |
+| M6-15 | `21` | M6-12, M4-15 | Photo mode in the game (mockup C, through M4-15) |
 | M6-16 | `21` | M6-10, M4-6 | Aim help in the game (mockup A, through M4-6) |
-| M6-17 | `21` | M6-10, M6-11, M5's cutscene unit (`20`, `20-t`) | The intro and the ending, with spoken lines |
-| M6-18 | `21` | M6-17, M5's hold-to-skip unit (`20-q`) | Hold to skip, checked in the game |
+| M6-17 | `21` | M6-10, M6-11, M5-5 | The intro and the ending, with spoken lines |
+| M6-18 | `21` | M6-17, M5-7 | Hold to skip in the game (mockup S, through M5-7) |
 | M6-19 | `21` | M6-9, M2-8 | The final figures swapped in (owner-gated through M2-8) |
 | M6-20 | `21` | M6-13, the four gates of the move | The game in the Examples repository |
 
@@ -786,8 +812,9 @@ Read from that table: M6-1 waits on one unit of another milestone, M1-2. M6-3 wa
 then runs beside M6-4.
 M6-6 waits on M4-13, which is headless, and never on photo mode's mockup. M6-8 to M6-11 wait on nothing of
 Beautify, so the game's world, figure, play and cameras are built beside it. M6-13, the whole playable slice,
-waits on M6-9 to M6-12 and on no owner gate. M6-14 to M6-19 each wait on one gated thing and on nothing of each
-other, and no unit waits on any of them but M6-18 on M6-17. M6-20 is last.
+waits on M6-9 to M6-12 and on no owner gate. M6-14 to M6-19 each wait on one gated or later thing and on nothing of each
+other, and no unit waits on any of them but M6-18 on M6-17. M6-15 waits on M6-12 because its picture must keep
+the level's grade. M6-20 is last.
 
 Where a unit names a unit of another milestone, that is the last one it needs. M6-4 waits on M1-4 for the look and
 splats and on M2-4 for a drawn figure. M6-5 waits on M4-3 for `motionLevel()`. M6-6 waits on M4-13 for
@@ -795,12 +822,14 @@ splats and on M2-4 for a drawn figure. M6-5 waits on M4-3 for `motionLevel()`. M
 screens, on M3-8 for the compiled world and its doors, on M3-9 for world play and on M4-4 for the shoulder camera
 with touch look. M6-9 waits on M2-6 for `automata bake` and on M3-12 for the pose solver. M6-10 waits on M3-10 for
 the brains' senses and `walk-to-3d` and on M4-7 for 3D sound. M6-11 waits on M4-17, which brings the rail and the
-orbit camera.
+orbit camera, and on M4-11 for the whole-wall fade, which M4-17 does not bring. M6-17 waits on M5-5, the gate
+fixture, which brings the shapes (M5-1), the runners (M5-3) and the 3D walker (M5-4) and proves them together.
+M6-18 waits on M5-7 for `sequencesUi`, and not on M5-8, which only adds the prompt to M5's own fixture.
 
 The roadmap's waits hold. `22-t` and `22-effects` wait on step 20 in the roadmap. M6-1 to M6-7 need nothing of
 step 20 and wait on M4 only where they use it (H21), and the owner's 2026-12-18 order is kept: Beautify is built
 before the game, since M6-12 and M6-13 wait on M6-7. `21` waits on step 20 and Beautify: M6-13 waits on M6-12, and
-the two cutscene units wait on M5.
+the two cutscene units wait on M5-5 and M5-7.
 
 **How paths are written below.** A path that starts with `<root>/` is from the top of the repository. A path that
 starts with `packages/` is too. Every other path is under `packages/3d/` in M6-1 to M6-7 and under
@@ -813,15 +842,16 @@ Adds: `src/features/{effect-schema,effect-settings}/**`, `tests/features/{effect
 `packages/tools/tests/features/check/effects.test.ts`.
 
 Changes: `packages/core/src/features/game/random.ts` (`seededRandom`), `packages/core/src/features/audio/voices.ts`
-(it imports it), `packages/core/src/index.ts`, `packages/core/tests/features/game/dice.test.ts` (the eight numbers); `src/scene.ts`,
+(it leaves), `packages/core/src/features/audio/audio.ts` (it imports it from `game/random.ts`), `packages/core/src/index.ts`, `packages/core/tests/features/game/dice.test.ts` (the eight numbers); `src/scene.ts`,
 `tests/architecture.test.ts` (the two parts after `photo-camera`); M1-2's 3D check file under
 `packages/tools/src/features/check/` (the `effects3D` kind); `<root>/scripts/check-line-budgets.ts` (3D's two
 parts), `<root>/tests/scripts/check-line-budgets.test.ts` (a planted file over `3d/effect-schema`),
 `<root>/tests/dimension-names.test.ts` (one more planted case: `lamp`, `lightArea` and `effects` from the package
 `3d` are refused, and `lamp3D`, `lightArea3D` and `effects3D` pass).
 
-`<root>/knip.json`, `<root>/tsconfig.json` and `packages/3d/tsconfig.build.json` do not change in M6-1 to M6-7: no
-entry is new.
+`<root>/tsconfig.json` and `packages/3d/tsconfig.build.json` do not change in M6-1 to M6-7: no entry is new.
+`<root>/knip.json` changes once in them, in M6-4, for the Beautify fixture's browser entry, and again in M6-8 for
+the sample package.
 
 Verify: BFY-1 to BFY-7.
 
@@ -833,7 +863,7 @@ Adds: `src/features/{effect-scene,effect-check,light-areas}/**`,
 twice).
 
 Changes: `src/scene.ts`, `tests/architecture.test.ts`; M1-2's 3D check file under
-`packages/tools/src/features/check/` (`effectComponents3D` and the link check),
+`packages/tools/src/features/check/` (`effectComponents3D`, `effectActions3D` and the link check),
 `packages/tools/tests/features/check/effects.test.ts`; `<root>/scripts/check-line-budgets.ts`,
 `<root>/tests/scripts/check-line-budgets.test.ts`.
 
@@ -942,7 +972,8 @@ Adds: `public/content/{roof,goals,brains,rules}.json`, `src/features/{lanterns,w
 play, start to win).
 
 Changes: `make-assets.ts` (the sounds), `public/automata.json`, `public/content/{harbour,harbour-set,levels}.json`,
-`public/screens/hud.json`, `messages/*.json`, `src/features/{world,view}/**`, `src/game.ts`;
+`public/screens/hud.json`, `messages/*.json`, `src/features/{world,player,view}/**` (the keeper's look is handed
+the watchman's place), `src/game.ts`;
 `<root>/playwright.config.ts`.
 
 Verify: G3D-15 to G3D-24.
@@ -1004,9 +1035,11 @@ Changes: `public/content/harbour-set.json` (three `aimTarget3D` components, one 
 
 Verify: G3D-52 to G3D-53.
 
-### M6-17: the intro and the ending (waits on M5)
+### M6-17: the intro and the ending (waits on M5-5)
 
-Adds: `public/content/{intro,ending}.json`, `src/features/story/**`, `tests/features/story/**`,
+Adds: `public/content/{intro,ending,talk}.json` (two `skippable` `sequence` files and the `dialogue` file
+`sequences` needs beside the game's own `paths` file), `src/features/story/**` (the runners registered with the sequencer, the cutscene camera, the
+watchman's walker), `tests/features/story/**`,
 `tests/journeys/story.spec.ts`.
 
 Changes: `public/automata.json` (`"talk"`, `"sequences"` and the two files), `messages/*.json`,
@@ -1014,11 +1047,11 @@ Changes: `public/automata.json` (`"talk"`, `"sequences"` and the two files), `me
 
 Verify: G3D-54 to G3D-57.
 
-### M6-18: hold to skip in the game (waits on M5's `20-q`)
+### M6-18: hold to skip in the game (waits on M5-7)
 
 Adds: `tests/journeys/skip.spec.ts`.
 
-Changes: `<root>/playwright.config.ts`. No file of the game changes.
+Changes: `src/game.ts` (`sequencesUi` handed in); `<root>/playwright.config.ts`.
 
 Verify: G3D-58 to G3D-59.
 
@@ -1145,7 +1178,9 @@ tablet and computer profiles. "The reference" is M1's reference backend with `te
   by path, never a lamp that is off, out of reach or in another area. Twice gives the same list.
 - **BFY-38.** Browser, both backends: in the fixture's modern room a mesh pixel and a splat pixel lit by the same
   lamp match the reference within 2 of 255 off the edges; a red lamp and a blue lamp give a colour between them
-  where they overlap.
+  where they overlap. With `ambient` 0, no sun and every lamp off, each pixel's colour is the surface's own times
+  the material's and its `lit` is the material's `glow`, equal on WebGL2, WebGPU and the reference, with no pixel
+  that differs from them by a not-a-number.
 - **BFY-39.** Node: a lamp's flicker is the same number at the same tick twice, changes every 6 ticks, and is 1 at
   Less motion 1 and 2. A spot lights nothing outside its cone. `shine` adds nothing at quality 1 and nothing in a
   retro area.
@@ -1164,7 +1199,7 @@ tablet and computer profiles. "The reference" is M1's reference backend with `te
 - **BFY-44.** Node: the hash of three written-out pixels and patterns is the written-out number, the same from
   the TypeScript twin as from the GLSL and WGSL texts' whole-number steps read side by side in the test.
 - **BFY-45.** Node: with `scanlineRows` 2, rows 2 and 3 are dark and rows 0, 1, 4 and 5 are not; `cell` is 1 with
-  a grid and `floor(height / 264)` with none.
+  a grid and `max(1, floor(height / 264))` with none, which is 1 at a height of 200.
 - **BFY-46.** Browser, both backends: targets filled with `writeTargets`, then the pass with a grade and a screen,
   read back with `readTargets`, match the reference twin within 1 of 255 a channel, and depth and owner are equal
   to what was written.
@@ -1230,22 +1265,25 @@ tablet and computer profiles. "The reference" is M1's reference backend with `te
 - **G3D-10.** Node: the keeper's figure file passes `automata check`, its rig has 63 joints and all 22 landmarks.
 - **G3D-11.** Node: with `walk` over `idle`, a joint `walk` has no track for keeps `idle`'s value, and the pose at
   three ticks is the same twice.
-- **G3D-12.** Node: on the stairs each foot is within 0.02 m of the ground under it; beside a lantern the hand is
-  within 0.05 m of the lantern's reach point; the head turns toward the watchman inside its limits.
+- **G3D-12.** Node: on the stairs each foot is within 0.02 m of the ground under it. With the reach intent aimed at
+  the first lantern post's world place, a scene object M6-8's set already holds, the hand is within 0.05 m of it.
+  With the look intent aimed at a fixed place written in the test, the head turns toward it inside its limits.
+  Neither needs a lantern that can be lit or a watchman.
 - **G3D-13.** Browser, both backends: the keeper drawn as splats and, with `?surface=mesh`, as a mesh stands in
   the same pixels within the edge tolerance of M1, and shots of both are shown.
 - **G3D-14.** Node: a recorded play with the figure replays to the same hash in Node as in the browser.
 
 **M6-10, the play**
 
-- **G3D-15.** Node: holding the action within reach of a lantern for its hold time lights it, sets its lamp `on`,
+- **G3D-15.** Node: holding the action within reach of a lantern for its hold time lights it in the game's state,
   plays its sound at its place and moves the goal's count by one; out of reach, or let go early, nothing changes.
 - **G3D-16.** Node: the third lantern opens the gate: before it a route to the stairs is blocked and a body stops
   at the gate, and on the same tick after it both pass.
 - **G3D-17.** Node: the watchman walks round the gate by `walk-to-3d` and returns to his first place; closing the
   gate re-routes him. Twice gives the same places at every tick.
-- **G3D-18.** Node: in his cone, in range and in sight the keeper is seen; behind a crate the keeper is not; in the
-  shaded arch his range is the shorter one. Being seen puts the keeper at the last checkpoint with every lit lantern
+- **G3D-18.** Node: in his cone, in range and in sight the keeper is seen; behind a crate the keeper is not; with the
+  keeper's place in the region of the object tagged `shade`, his range is `shadeRange`, with no light area in the
+  scene. Being seen puts the keeper at the last checkpoint with every lit lantern
   still lit.
 - **G3D-19.** Node: a checkpoint autosaves once; walking off the quay brings the keeper back at the last
   checkpoint after 0.6 s; the door leads to the roof's start place; the roof's win area sets the outcome to `win`.
@@ -1285,7 +1323,8 @@ tablet and computer profiles. "The reference" is M1's reference backend with `te
   the same set on the same tick; "all retro" lists no lamp and "all modern" lists no retro area.
 - **G3D-34.** Browser: the harbour is drawn with the `dusk` grade and the roof with `dawn`, the change takes 30
   ticks, and every pixel of both is one of the look's 56 colours.
-- **G3D-35.** Node: lighting a lantern adds one `sparks` cue and one repeating `embers` cue, a landing adds
+- **G3D-35.** Node: lighting a lantern sets its `lamp3D` to `on` through `changeObject3D`, still on after a save and
+  a load, and adds one `sparks` cue and one repeating `embers` cue, a landing adds
   `dust`, and the play of G3D-20 recorded again with the cues replays to the same hash.
 - **G3D-36.** Browser, three profiles: shots of each room in each of the three lighting sets are shown in the
   pull request.
@@ -1334,18 +1373,23 @@ tablet and computer profiles. "The reference" is M1's reference backend with `te
 
 **M6-17, the intro and the ending**
 
-- **G3D-54.** Node: the intro and the ending pass `automata check` as sequences, and each spoken line names a
-  speaker and has words in all six languages.
-- **G3D-55.** Node: the intro ends with the keeper at the quay's start place and play in the state G3D-7 starts
-  from; a play recorded through the intro replays to the same hash.
+- **G3D-54.** Node: the intro and the ending pass `automata check` as `sequence` files that use only M5's six
+  camera steps, `say`, `move`, `wait` and `run`; each `say` names a speaker and has words in all six languages;
+  both are `skippable`, and neither has a `say` with a `card`.
+- **G3D-55.** Node: the intro ends with the keeper at the quay's start place, the play camera holding the picture
+  and play in the state G3D-7 starts from; a play recorded through the intro replays to the same hash; the
+  `sequences.skip` command at any tick of it leaves the state of the intro watched to its end, with only the tick
+  different.
 - **G3D-56.** Browser, three profiles: the intro's camera steps run, its lines show as subtitles with the
   speaker's name, and the ending plays after the win area and before the win screen.
-- **G3D-57.** Browser: with Less motion 2 each camera step cuts, and the same lines are shown.
+- **G3D-57.** Browser: Escape during the intro opens Pause with the music still playing, and Resume carries on
+  from the same step; the keeper does not move by the stick while the intro runs.
 
 **M6-18, hold to skip in the game**
 
-- **G3D-58.** Browser: one tap during the intro shows "Hold to skip" and skips nothing; a full hold skips, and
-  play starts in the state of G3D-55.
+- **G3D-58.** Browser: one press of `use` during the intro shows "Hold to skip" and skips nothing; a full hold
+  fills the ring and skips, the line on screen leaves, and play starts in the state of G3D-55. With `use` set to
+  tap, one press asks "Skip?".
 - **G3D-59.** Browser: a skipped intro and an unskipped one reach the same hash one second into play.
 
 **M6-19, the final figures**
@@ -1371,7 +1415,8 @@ on each backend, is run and shown in the report, or written "not tested".
 
 ## Decisions for the owner
 
-For the owner to keep or overrule. Each is reversible before its unit is built. "Owner" marks the six to confirm.
+There are 22, H1 to H22, for the owner to keep or overrule. Each is reversible before its unit is built. "Owner"
+marks the six to confirm: H3, H9, H14, H17, H19 and H21.
 
 | # | Decision | Why | To overrule |
 |---|---|---|---|
@@ -1407,7 +1452,7 @@ For the owner to keep or overrule. Each is reversible before its unit is built. 
 - One new package, private and never published. No new third-party package under `dependencies` or
   `devDependencies` anywhere.
 - No budget that exists today, or that M1, M2, M3 or M4 set, is raised, and no new budget is over 300.
-- No `.svelte` file and no mockup-approved screen changes. The four mockups are M4's and M5's.
+- No `.svelte` file and no mockup-approved screen changes. The four mockups are M4's three and M5's one.
 - No file under `packages/extensions`, `packages/physics` or `packages/worlds` changes.
 - No workflow, protection or `publish.yml` changes. The publishes and Trusted Publishers are the owner's.
 - No private name, file or number from the owner's own games, builders or the old template is in this spec or in
@@ -1415,10 +1460,9 @@ For the owner to keep or overrule. Each is reversible before its unit is built. 
 
 ## Risks
 
-- **Most of M1 to M4 is not built yet, and M5 is not specified.** M0, M1-1 and M3-1 are on `main`, and their names
-  here are the built ones. The rest are taken from the four audited specs. Each M6 unit takes the names that
-  land, and [What M6 builds on](#what-m6-builds-on) is the list to compare. M6-17 and M6-18 name M5 by roadmap row
-  and are rewritten against its spec when it merges.
+- **Most of M1 to M5 is not built yet.** M0, M1-1, M1-2, M1-5, M3-1, M3-11 and M4-14 are on `main`, and their
+  names here are the built ones. The rest are taken from the five audited specs. Each M6 unit takes the names
+  that land, and [What M6 builds on](#what-m6-builds-on) is the list to compare.
 - **The line counts will move.** Every count here is from the base commit. M1-2 to M4-17 add to the same parts
   first, so each unit counts again, and splits and never raises. The two GPU backends are the likeliest to need
   the split, and the table of changed parts says so.

@@ -7,6 +7,15 @@ import { helpersHash } from './helpers-agree.ts'
 import { withThings } from './things.ts'
 
 useColours(() => playerColours.get())
+const task = new URLSearchParams(location.search).get('task')
+if (task) {
+  const update = game.update
+  game.update = (state, inputs) => {
+    const goal = task === 'changing' ? (state.tick < 30 ? '' : state.tick < 90 ? 'bread' : 'baker') : task
+    Object.assign(state.game, { goal, order: 'loaves', loaves: 12500 })
+    return update(state, inputs)
+  }
+}
 const repeat = new URLSearchParams(location.search).has('repeat')
 if (repeat || new URLSearchParams(location.search).has('film')) {
   const update = game.update

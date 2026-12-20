@@ -27,10 +27,10 @@ function withCount(item: Record<string, unknown>, key: string): { dir: string; l
   return { dir, line: last + 1 }
 }
 
-test('a count with an icon the shell does not draw is named, with the three it does', async () => {
+test('a count with an icon the shell does not draw is named, with the four it does', async () => {
   const { dir, line } = withCount({ icon: 'skull', of: 3 }, 'icon')
   expect((await cli(dir, ['check'])).said).toBe(
-    `${hudFile}, line ${line}: "icon" should be "heart", "star" or "circle", not "skull".`,
+    `${hudFile}, line ${line}: "icon" should be "heart", "star", "circle" or "flag", not "skull".`,
   )
 })
 
@@ -42,6 +42,37 @@ test('a count whose `of` is under 1 is named, with the least it can be', async (
 })
 
 test('a right count passes', async () => {
-  const { dir } = withCount({ icon: 'star', of: 3 }, 'icon')
+  const { dir } = withCount({ icon: 'flag', of: 3 }, 'icon')
   expect((await cli(dir, ['check'])).said).not.toContain(hudFile)
 })
+
+test('G18: check each HUD choice in every listed language at its own line', async () => {
+  const { dir, line } = withCount(
+    { type: 'text', as: 'words', choices: ['baker', 'missing'], gaps: { title: 'game.score' } },
+    'missing',
+  )
+  writeFileSync(join(dir, 'messages/es.json'), '{}')
+  const { said } = await cli(dir, ['check'])
+  expect(said).toContain(`${hudFile}, line ${line - 1}: The HUD choice "baker" is missing in "es". Add "baker"`)
+  for (const language of ['en', 'es'])
+    expect(said).toContain(
+      `${hudFile}, line ${line}: The HUD choice "missing" is missing in "${language}". Add "missing"`,
+    )
+  expect(said).not.toContain('word "game.score"')
+})
+
+for (const [key, value] of Object.entries({ gaps: { count: 'game.score' }, choices: ['baker'], icon: 'skull' }))
+  test(`G18: check a misplaced or unknown ${key}`, async () => {
+    const { dir, line } = withCount({ type: 'text', [key]: value }, key)
+    const { said } = await cli(dir, ['check'])
+    expect(said).toContain(`${hudFile}, line ${line}:`)
+    expect(said).toContain(key === 'icon' ? '"flag"' : 'Use "as": "words"')
+  })
+
+for (const type of ['bar', 'icon'])
+  test(`G18: check a misplaced picture on a ${type} item`, async () => {
+    const { dir, line } = withCount({ type, icon: 'heart' }, 'icon')
+    const { said } = await cli(dir, ['check'])
+    expect(said).toContain(`${hudFile}, line ${line}:`)
+    expect(said).toContain('Move "icon" to a text or count item or remove it.')
+  })

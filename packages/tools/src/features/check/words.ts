@@ -25,7 +25,7 @@ function namedWords(value: unknown, found: Set<string>): Set<string> {
   else if (value && typeof value === 'object')
     for (const [key, item] of Object.entries(value)) {
       if (wordFields.has(key) && typeof item === 'string') found.add(item)
-      else namedWords(item, found)
+      else if (key !== 'gaps') namedWords(item, found)
     }
   return found
 }
@@ -170,6 +170,26 @@ export function wordProblems(cwd: string, manifest: Manifest, files: Loaded[]): 
             message: `It names the word "${word}", which is not in messages/${first}.json or an area of it.`,
             fix: `Add "${word}" to messages/${first}.json and every other language, or use a word that is there.`,
           })
+  for (const file of files.filter((entry) => entry.kind === 'hud')) {
+    const parsed = parseJson(file.text)
+    if (!parsed.ok) continue
+    const { items } = file.value as { items: { choices?: string[] }[] }
+    for (const [index, item] of items.entries())
+      for (const [choice, name] of (item.choices ?? []).entries())
+        for (const language of listed) {
+          const translated = areas.some((area) => {
+            const text = words.get(fileOf(area, language))?.[name]
+            return typeof text === 'string' && text.length > 0
+          })
+          if (!translated && !brought.has(name))
+            problems.push({
+              file: file.path,
+              line: parsed.lineOf(['items', index, 'choices', choice]),
+              message: `The HUD choice "${name}" is missing in "${language}".`,
+              fix: `Add "${name}" to messages/${language}.json or its area, or remove it from "choices".`,
+            })
+        }
+  }
   problems.push(...tipProblems(files, base, first ?? 'en'))
   return problems
 }

@@ -143,6 +143,7 @@ test("the shell has all feature rows, in the table's order", () => {
     'shell/clear-row',
     'shell/hud-bar',
     'shell/hud-slots',
+    'shell/hud-words',
     'shell/hud',
     'shell/live',
     'shell/card-place',

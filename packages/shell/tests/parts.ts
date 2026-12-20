@@ -88,6 +88,7 @@ export const parts: Part[] = [
   { name: 'clear-row', budget: 100, features: ['clear-row'] },
   { name: 'hud-bar', budget: 120, features: ['hud-bar'] },
   { name: 'hud-slots', budget: 60, features: ['hud-slots'] },
+  { name: 'hud-words', budget: 80, features: ['hud-words'] },
   { name: 'hud', budget: 200, features: ['hud'] },
   // New for step 9 (spec "The shell's parts"): a changed content file taken live (the plugin and the game's port).
   { name: 'live', budget: 200, features: ['live'] },

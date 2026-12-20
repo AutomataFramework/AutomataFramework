@@ -6,7 +6,7 @@ const hud = (...items: unknown[]) => hudSchema.safeParse({ format: 1, id: 'hud',
 const at = { shows: 'game.hearts', label: 'hearts', where: 'top-left' } as const
 
 test('a count names its icon, and may say how many in all by a number or a path into the state', () => {
-  for (const icon of ['heart', 'star', 'circle']) expect(hud({ ...at, type: 'count', icon }).success).toBe(true)
+  for (const icon of ['heart', 'star', 'circle', 'flag']) expect(hud({ ...at, type: 'count', icon }).success).toBe(true)
   expect(hud({ ...at, type: 'count', icon: 'heart', of: 3 }).data?.items[0]).toEqual({
     ...at,
     type: 'count',
@@ -28,4 +28,18 @@ test('a text item may show its value as time or as a number; one without `as` re
   expect(hud({ ...at, type: 'text', as: 'money' }).success).toBe(false)
   expect(hud({ ...at, type: 'text' }).data?.items[0]).toEqual({ ...at, type: 'text' })
   for (const type of ['icon', 'bar']) expect(hud({ ...at, type }).success).toBe(true)
+})
+
+test('G18: only words accept paths and choices, and any text accepts a picture', () => {
+  const fields = { gaps: { count: 'game.count' }, choices: ['bring'] }
+  for (const type of ['text', 'icon', 'count', 'bar']) {
+    const item = type === 'count' ? { ...at, type, icon: 'heart' } : { ...at, type }
+    if (type === 'bar' || type === 'icon') expect(hud({ ...item, icon: 'flag' }).success).toBe(false)
+    for (const key of ['gaps', 'choices'] as const) expect(hud({ ...item, [key]: fields[key] }).success).toBe(false)
+  }
+  for (const icon of ['heart', 'star', 'circle', 'flag']) {
+    const item = { ...at, type: 'text', icon }
+    expect(hud(item).success).toBe(true)
+    expect(hud({ ...item, as: 'words', ...fields }).success).toBe(true)
+  }
 })

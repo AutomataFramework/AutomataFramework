@@ -34,6 +34,7 @@
 @source '../../save-buttons/*.svelte';
 @source '../../save-choice/*.svelte';
 @source '../../hud-bar/*.svelte';
+@source '../../hud-words/*.svelte';
 @source '../../slider/*.svelte';
 @source '../../turn-card/*.svelte';
 @source '../../root/*.svelte';

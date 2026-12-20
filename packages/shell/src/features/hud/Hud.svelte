@@ -9,6 +9,7 @@
   import PlayerChip from '../player-chip/PlayerChip.svelte'
   import Temporary from '../hud-bar/Temporary.svelte'
   import HudBar from '../hud-bar/HudBar.svelte'
+  import Words from '../hud-words/Words.svelte'
   import Picture from '../hud-count/Picture.svelte'
   import { chipName, chipText } from './chip.ts'
   import { countLook, countOf } from '../hud-count/count.ts'
@@ -63,7 +64,9 @@
             />
           {/if}
         {/snippet}
-        {#if item.type === 'bar' && item.temporary}
+        {#if item.type === 'text' && item.as === 'words'}
+          <Words {item} value={$values[index] ?? ''} label={chipName(item, '', $t)} children={player} />
+        {:else if item.type === 'bar' && item.temporary}
           <Temporary
             item={replaying ? undefined : item}
             share={share($values[index] ?? '')}
@@ -71,10 +74,12 @@
             children={player}
           />
         {:else}
+          {@const text = chipText(item, $values[index] ?? '', $settings.language)}
+          {@const label = chipName(item, $values[index] ?? '', $t)}
           <span
             class="chip {item.type}"
-            role={item.type === 'bar' ? 'meter' : item.type === 'icon' || item.type === 'count' ? 'img' : undefined}
-            aria-label={chipName(item, $values[index] ?? '', $t)}
+            role={item.type === 'bar' ? 'meter' : item.type === 'text' ? 'group' : 'img'}
+            aria-label={item.type === 'text' ? label + ': ' + text : label}
             aria-valuenow={item.type === 'bar' ? share($values[index] ?? '') : undefined}
             aria-valuemin={item.type === 'bar' ? 0 : undefined}
             aria-valuemax={item.type === 'bar' ? 1 : undefined}
@@ -84,7 +89,7 @@
             {#if item.type === 'bar'}
               <HudBar share={share($values[index] ?? '')} player={item.player} />
             {:else if item.type === 'text'}
-              <span>{$t(item.label)}</span> <b>{chipText(item, $values[index] ?? '', $settings.language)}</b>
+              {#if item.icon}<Picture icon={item.icon} filled />{:else}<span>{$t(item.label)}</span>{/if} <b>{text}</b>
             {:else if item.type === 'count'}
               {@const look = countLook(countOf($values[index] ?? ''))}
               {#if 'number' in look}<Picture icon={item.icon} filled={look.picture === 'filled'} /><b>{look.number}</b>

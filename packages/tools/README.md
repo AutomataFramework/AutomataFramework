@@ -89,3 +89,13 @@ Run `automata check` to see the file, line and fix for each missing, leftover or
 For a game in a subfolder, keep the relative link shown above. Vite also rewrites `/manifest.webmanifest`
 using the configured `base` when the file is in `public`. Chrome can flag the Apple tag as deprecated.
 Keep it for Safari and add `<meta name="mobile-web-app-capable" content="yes">` for Chrome.
+
+## Checking translated HUD text
+
+On a HUD text item with `"as": "words"`, list possible message names in `choices`.
+For example, `"choices": ["buyBread", "goHome"]` lets `automata check` report missing
+translations in each language listed in `automata.json`. Use `gaps` to map placeholders
+to state paths. Both fields require `"as": "words"`.
+
+Text icons can be `heart`, `star`, `circle` or `flag`. The icon replaces the visible label.
+With `"icon": "flag"`, write an instruction starting with a verb, such as *Buy bread*.

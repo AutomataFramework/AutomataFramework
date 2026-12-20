@@ -10,18 +10,23 @@ export function spaceSlots(hud: HTMLElement, placedHud: (element: HTMLElement) =
     ),
   ].toReversed()
   const onlyNewBars = watchBarAppearance(hud)
-  let observed = false
+  const observed = new WeakSet<Element>()
   const sizes = new ResizeObserver((entries) => {
     for (const slot of slots) slot.style.translate = ''
     const picture = hud.getBoundingClientRect()
     const others = [...hud.querySelectorAll(replay ? '.pausebtn' : '.top-left .chip, .pausebtn')].map((chip) =>
       chip.getBoundingClientRect(),
     )
+    for (const chip of hud.querySelectorAll('.chip:not(.temporary)'))
+      if (!observed.has(chip)) {
+        observed.add(chip)
+        sizes.observe(chip, { box: 'border-box' })
+      }
     const buttons = hud.parentElement?.querySelector('.film-buttons')
     if (buttons) {
-      if (!observed) {
+      if (!observed.has(buttons)) {
         sizes.observe(buttons)
-        observed = true
+        observed.add(buttons)
       }
       for (const button of buttons.querySelectorAll('button')) others.push(button.getBoundingClientRect())
     }
@@ -30,12 +35,11 @@ export function spaceSlots(hud: HTMLElement, placedHud: (element: HTMLElement) =
       const anchor = slot.getBoundingClientRect()
       const placed = slotPlace(anchor, picture, others)
       if (placed) slot.style.translate = `${Math.floor(placed.left - anchor.left)}px ${placed.top - anchor.top}px`
-      for (const chip of slot.children) others.push(chip.getBoundingClientRect())
+      for (const chip of slot.querySelectorAll('.chip')) others.push(chip.getBoundingClientRect())
     }
     if (!onlyNewBars(entries)) placedHud(hud)
   })
   sizes.observe(hud)
-  for (const slot of hud.querySelectorAll('.slot, .chip')) sizes.observe(slot, { box: 'border-box' })
-  // The game keeps drawing under menus. The navigator clears the measurement on entry to bare play.
+  for (const slot of hud.querySelectorAll('.slot')) sizes.observe(slot, { box: 'border-box' })
   return { destroy: () => sizes.disconnect() }
 }

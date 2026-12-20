@@ -12,6 +12,9 @@ export const wordsGlobal = '__automataWords'
 export const pageWords = (): Messages | undefined =>
   (globalThis as Record<string, unknown>)[wordsGlobal] as Messages | undefined
 
+const entry = <Value>(table: Record<string, Value> | undefined, name: string) =>
+  table && Object.hasOwn(table, name) ? table[name] : undefined
+
 const isMessage = (value: unknown): value is Message => typeof value === 'function'
 
 /** A language written in its own words: "English", "Español". */
@@ -38,18 +41,18 @@ export function createWords(
   pack: (language: string) => Record<string, string> | undefined = () => undefined,
 ) {
   const find = (name: string, locale: string): Message | undefined => {
-    const own = sources.game?.[name]
+    const own = entry(sources.game, name)
     if (isMessage(own)) return own
-    const packed = pack(locale)?.[name]
+    const packed = entry(pack(locale), name)
     if (packed) return fill(packed)
-    const shell = sources.shell[name]
+    const shell = entry(sources.shell, name)
     return isMessage(shell) ? shell : undefined
   }
   return {
     word(name: string, inputs: Record<string, unknown> = {}, locale = language()): string {
       const message = find(name, locale)
-      return message ? message(inputs, { locale }) : (sources.plain?.[name] ?? name)
+      return message ? message(inputs, { locale }) : (entry(sources.plain, name) ?? name)
     },
-    has: (name: string): boolean => find(name, language()) !== undefined || sources.plain?.[name] !== undefined,
+    has: (name: string): boolean => find(name, language()) !== undefined || entry(sources.plain, name) !== undefined,
   }
 }

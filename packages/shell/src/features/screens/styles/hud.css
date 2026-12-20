@@ -10,7 +10,7 @@
   position: absolute;
   display: flex;
   flex-direction: column;
-  gap: 0.4em;
+  gap: max(8px, 0.4em);
   pointer-events: none;
 }
 @container (max-height: 260px) {
@@ -64,6 +64,25 @@
   right: 0.7em;
   bottom: 0.7em;
   align-items: flex-end;
+}
+.automata-shell .hud .slot:has(.words-chip) {
+  max-width: calc(100% - 1.4em - 56px);
+  width: max-content;
+}
+.automata-shell .hud .chip.words-chip {
+  max-width: 100%;
+}
+.automata-shell .words-chip > svg {
+  flex: none;
+}
+.automata-shell .words-chip b {
+  white-space: normal;
+  text-wrap: balance;
+  line-height: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .automata-shell .hud .chip {
   white-space: nowrap;

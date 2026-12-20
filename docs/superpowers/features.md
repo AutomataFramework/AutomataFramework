@@ -104,6 +104,12 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Show a HUD word in the player’s language | `packages/shell/tests/journeys/hud-words.spec.ts` | "G15 G16 G19 G21: the HUD and title change language without changing the state hash" |
+| Fill a HUD word’s gaps | `packages/shell/tests/journeys/hud-words.spec.ts` | "G15 G16 G19 G21: the HUD and title change language without changing the state hash" |
+| Name the game in the player’s language on the top bar | `packages/shell/tests/journeys/hud-words.spec.ts` | "G15 G16 G19 G21: the HUD and title change language without changing the state hash" |
+| Make room for a changing goal | `packages/shell/tests/journeys/hud-words.spec.ts` | "G17 G19: a goal appears, changes once and widens beside the score" |
+| Wrap a translated instruction beside Pause | `packages/shell/tests/journeys/hud-words.spec.ts` | "G20: Spanish goal clears Pause at contrast ${contrast} palette ${palette}" |
+| Check a HUD word in every language | `packages/tools/tests/features/check/hud-count.test.ts` | "G18: check each HUD choice in every listed language at its own line" |
 | Ask to turn the device | `packages/shell/tests/journeys/turn.spec.ts` | "G50 · turning restores menu focus and holds play for sixty frames" |
 | Lock the way where the browser allows | `packages/shell/tests/journeys/turn.spec.ts` | "G51 · full screen locks once, unlocks on exit and falls back after refusal" |
 | Fit the still phone and translated words | `packages/shell/tests/journeys/turn.spec.ts` | "G52 · still phone and Bigger text 2 fit" |
@@ -312,7 +318,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Past 5 in all a HUD count shows one picture and the number | `packages/shell/tests/journeys/hud-count.spec.ts` | "12: past 5 in all a count shows one picture and the number" |
 | A HUD text shows ticks as time (1:05) and a number as the language writes it (12,500 or 12.500) | `packages/shell/tests/journeys/hud-count.spec.ts` | "13: ticks show as time and a number as the language writes it (${language})" |
 | A HUD number changes with the language at once when it is picked mid-round | `packages/shell/tests/journeys/hud-count.spec.ts` | "13: a number chip changes with the language at once, picked from the pause menu mid-round" |
-| automata check names a HUD count's wrong icon or "of" with its file and line | `packages/tools/tests/features/check/hud-count.test.ts` | "a count with an icon the shell does not draw is named, with the three it does" |
+| automata check names a HUD count's wrong icon or "of" with its file and line | `packages/tools/tests/features/check/hud-count.test.ts` | "a count with an icon the shell does not draw is named, with the four it does" |
 | ?debug shows the things in the world and the time of each group and set | `packages/shell/tests/journeys/things.spec.ts` | "C6 and C16: ?debug shows the entity count, each group’s time and each set’s time" |
 | An action takes up to three keys, each one plays, and a line says what each change did | `packages/shell/tests/journeys/remap-extras.spec.ts` | "1, 2, 4: Jump takes a second and a third key, each jumps, and the line says what each change did" |
 | One action is put back on its own, and an action it took a key from gets it back | `packages/shell/tests/journeys/remap-extras.spec.ts` | "3: "Put Jump back" puts back only Jump, and Move takes its own key back from Jump" |

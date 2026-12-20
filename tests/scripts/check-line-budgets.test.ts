@@ -314,6 +314,7 @@ test('extensions keep separate budgets for features, checks and entries', () => 
 })
 
 test('world and angles each fail one line above their own budget', () => {
+  expect(over(plant(151, 'worlds/src/features/walker-3d'))).toEqual(['worlds/walker-3d'])
   expect(over(plant(151, 'worlds/src/features/paths-3d'))).toEqual(['worlds/paths-3d'])
   expect(over(plant(201, 'physics/src/features/world'))).toEqual(['physics/world'])
   expect(over(plant(81, 'core/src/features/angles'))).toEqual(['core/angles'])

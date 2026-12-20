@@ -109,6 +109,7 @@ export const parted: Record<string, Part[]> = {
   worlds: [
     { name: 'map-plane', budget: 60, features: ['map-plane'] },
     { name: 'paths-3d', budget: 150, features: ['paths-3d'] },
+    { name: 'walker-3d', budget: 150, features: ['walker-3d'] },
     { name: 'maps-3d', budget: 120, features: ['maps-3d'] },
     { name: 'solid-parts', budget: 250, features: ['solid-parts'] },
     { name: 'environment-schema', budget: 200, features: ['environment-schema'] },

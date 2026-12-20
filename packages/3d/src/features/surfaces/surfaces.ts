@@ -10,6 +10,7 @@ export type Placement3D = {
   scale3D?: Vector3D
   material?: string
   color?: string
+  fade?: number | undefined
   owner?: number
 }
 export type Light3D = { sunDirection3D: Vector3D; ambient: number }

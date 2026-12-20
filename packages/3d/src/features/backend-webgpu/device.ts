@@ -1,4 +1,5 @@
-import { skinLayout3D, skinBuffers3D } from '../webgpu-skin/buffers.ts'
+import { pipeline } from '../webgpu-pipeline/pipeline.ts'
+import { skinBuffers3D } from '../webgpu-skin/buffers.ts'
 import {
   type GraphicsBackend3D,
   type LookUniforms3D,
@@ -6,6 +7,7 @@ import {
   type Geometry3D,
   type Texture3D,
   type SurfaceFrame3D,
+  type FadedFrame3D,
   pack3D,
   write3D,
   unpack3D,
@@ -15,61 +17,6 @@ import {
 const colourFormat = 'rgba8unorm'
 const ownerFormat = 'r16uint'
 const depthFormat = 'depth24plus'
-function pipeline(device: GPUDevice, program: Program3D) {
-  const module = device.createShaderModule({ code: program.wgsl })
-  const writing = program.pass === 'write'
-  const splat = program.pass === 'splat'
-  const surfaces = splat || writing || program.pass === 'mesh'
-  const layout: GPUVertexBufferLayout = {
-    arrayStride: writing ? 24 : 44,
-    attributes: [
-      { shaderLocation: 0, offset: 0, format: 'float32x3' },
-      { shaderLocation: 1, offset: 12, format: 'float32x3' },
-    ],
-  }
-  if (splat) {
-    layout.arrayStride = 64
-    layout.stepMode = 'instance'
-    layout.attributes = [0, 1, 2, 3, 4].map((shaderLocation) => ({
-      shaderLocation,
-      offset: 12 * shaderLocation,
-      format: shaderLocation === 4 ? 'float32x4' : 'float32x3',
-    }))
-  } else if (!writing)
-    layout.attributes = [
-      ...layout.attributes,
-      { shaderLocation: 2, offset: 24, format: 'float32x2' },
-      { shaderLocation: 3, offset: 32, format: 'float32x3' },
-    ]
-  const targets: GPUColorTargetState[] = [{ format: colourFormat }]
-  if (surfaces) targets.push({ format: ownerFormat })
-  return device.createRenderPipeline({
-    layout:
-      program.pass === 'present'
-        ? device.createPipelineLayout({
-            bindGroupLayouts: [
-              device.createBindGroupLayout({
-                entries: [
-                  { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
-                  { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'depth' } },
-                  { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'uint' } },
-                  { binding: 3, visibility: GPUShaderStage.FRAGMENT, buffer: {} },
-                ],
-              }),
-            ],
-          })
-        : 'auto',
-    vertex: { module, buffers: program.skinned ? [layout, skinLayout3D(splat)] : surfaces ? [layout] : [] },
-    fragment: { module, targets },
-    primitive: { topology: splat ? 'triangle-strip' : writing ? 'point-list' : 'triangle-list' },
-    ...(surfaces
-      ? ({
-          depthStencil: { format: depthFormat, depthWriteEnabled: true, depthCompare: writing ? 'always' : 'less' },
-        } as const)
-      : {}),
-  })
-}
-
 function attachment(texture: GPUTexture, clearValue: GPUColor = [0, 0, 0, 0]): GPURenderPassColorAttachment {
   return { view: texture.createView(), loadOp: 'clear', storeOp: 'store', clearValue }
 }
@@ -92,7 +39,7 @@ export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice): G
     return device.createTexture({
       size: [width, height],
       format,
-      usage: RENDER_ATTACHMENT | TEXTURE_BINDING | (format === depthFormat ? 0 : COPY_SRC),
+      usage: RENDER_ATTACHMENT | TEXTURE_BINDING | (format.startsWith('depth') ? 0 : COPY_SRC),
     })
   }
   function createProgram(source: Program3D) {
@@ -111,46 +58,71 @@ export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice): G
     if (geometry.skin) skin.upload(geometry.skin)
     return geometry
   }
-  function drawSurfaces({ program, background, draws }: SurfaceFrame3D) {
+  let scratch: GPUTexture | undefined
+  const blends = new Map<Program3D, GPURenderPipeline>()
+  function drawSurfaces(frame: SurfaceFrame3D | FadedFrame3D[number]) {
+    const { program, draws } = frame
+    const weight = 'weight' in frame ? frame.weight : undefined
+    const background = 'background' in frame ? frame.background : undefined
+    if (weight !== undefined) scratch ??= target('depth24plus-stencil8')
     const encoder = device.createCommandEncoder()
-    const pass = encoder.beginRenderPass({
-      colorAttachments: [attachment(colour, background), attachment(owner)],
-      depthStencilAttachment: {
-        view: depth.createView(),
-        depthClearValue: 1,
-        depthLoadOp: 'clear',
-        depthStoreOp: 'store',
-      },
-    })
-    for (const [index, draw] of draws.entries()) {
-      const active = draw.geometry.program ?? program
-      const selected = programs.get(active)!
-      pass.setPipeline(selected)
-      const buffer = (uniforms[index] ??= device.createBuffer({
-        size: 160,
-        usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-      }))
-      device.queue.writeBuffer(buffer, 0, draw.uniforms)
-      const texture = draw.geometry.texture
-      const entries: GPUBindGroupEntry[] = [{ binding: 0, resource: { buffer } }]
-      if (draw.joints) entries.push(skin.bind(pass, index, draw.geometry.skin!, draw.joints))
-      if (texture)
-        entries.push(
-          { binding: 1, resource: textures.get(texture)!.createView() },
-          { binding: 2, resource: samplers.get(texture)! },
+    function passFor(mode?: 'depth' | 'blend') {
+      const blending = mode === 'blend'
+      const colours = [attachment(colour, background), attachment(owner)]
+      if (blending) for (const item of colours) item.loadOp = 'load'
+      const pass = encoder.beginRenderPass({
+        colorAttachments: mode === 'depth' ? [] : colours,
+        depthStencilAttachment: {
+          view: (mode ? scratch! : depth).createView(),
+          ...(mode && { stencilLoadOp: 'clear' as const, stencilStoreOp: 'discard' as const, stencilClearValue: 1 }),
+          depthClearValue: 1,
+          depthLoadOp: blending ? 'load' : 'clear',
+          depthStoreOp: 'store',
+        },
+      })
+      if (blending) {
+        pass.setBlendConstant([weight!, weight!, weight!, weight!])
+        pass.setStencilReference(1)
+      }
+      for (const [index, draw] of draws.entries()) {
+        const active = draw.geometry.program ?? program
+        const source = mode ? active.faded! : active
+        const cache = blending ? blends : programs
+        if (!cache.has(source)) cache.set(source, pipeline(device, source, mode))
+        const selected = cache.get(source)!
+        pass.setPipeline(selected)
+        const buffer = (uniforms[index] ??= device.createBuffer({
+          size: 160,
+          usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+        }))
+        device.queue.writeBuffer(buffer, 0, draw.uniforms)
+        const texture = draw.geometry.texture
+        const entries: GPUBindGroupEntry[] = [{ binding: 0, resource: { buffer } }]
+        if (mode) entries.push({ binding: 4, resource: depth.createView() })
+        if (draw.joints) entries.push(skin.bind(pass, index, draw.geometry.skin!, draw.joints))
+        if (texture)
+          entries.push(
+            { binding: 1, resource: textures.get(texture)!.createView() },
+            { binding: 2, resource: samplers.get(texture)! },
+          )
+        pass.setBindGroup(
+          0,
+          device.createBindGroup({
+            layout: selected.getBindGroupLayout(0),
+            entries,
+          }),
         )
-      pass.setBindGroup(
-        0,
-        device.createBindGroup({
-          layout: selected.getBindGroupLayout(0),
-          entries,
-        }),
-      )
-      pass.setVertexBuffer(0, buffers.get(draw.geometry)!)
-      if (active.pass === 'splat') pass.draw(4, draw.geometry.vertices.length / 16)
-      else pass.draw(draw.geometry.vertices.length / (program.pass === 'write' ? 6 : 11))
+        pass.setVertexBuffer(0, buffers.get(draw.geometry)!)
+        if (active.pass === 'splat') pass.draw(4, draw.geometry.vertices.length / 16)
+        else pass.draw(draw.geometry.vertices.length / (program.pass === 'write' ? 6 : 11))
+      }
+      pass.end()
     }
-    pass.end()
+    if (weight === undefined) passFor()
+    else {
+      passFor('depth')
+      passFor('blend')
+    }
     device.queue.submit([encoder.finish()])
   }
   const data = new Float32Array(68)
@@ -208,6 +180,8 @@ export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice): G
   }
   function resize(across: number, down: number) {
     if (width === across && height === down) return
+    scratch?.destroy()
+    scratch = undefined
     for (const previous of [colour, depth, owner, packed]) previous?.destroy()
     canvas.width = width = across
     canvas.height = height = down
@@ -245,6 +219,9 @@ export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice): G
     },
     resize,
     drawSurfaces,
+    drawFaded(objects) {
+      for (const object of objects) drawSurfaces(object)
+    },
     drawLook: screen,
     readFrame: () => read(context.getCurrentTexture()),
     async readTargets() {
@@ -277,5 +254,4 @@ export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice): G
 // The DOM library supplies the device types but omits these runtime namespaces.
 declare const GPUTextureUsage: Record<'RENDER_ATTACHMENT' | 'COPY_SRC' | 'TEXTURE_BINDING' | 'COPY_DST', number>
 declare const GPUBufferUsage: Record<'VERTEX' | 'COPY_DST' | 'UNIFORM' | 'MAP_READ', number>
-declare const GPUShaderStage: Record<'FRAGMENT', number>
 declare const GPUMapMode: { READ: number }

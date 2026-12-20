@@ -1,7 +1,7 @@
 import { loadModels3D, modelStore3D, type PreparedModel3D } from '../assets/load.ts'
-import { type OpenStage, partOf } from '@automataframework/core'
+import { type OpenStage, length3D, subtract3D, motionLevel, partOf } from '@automataframework/core'
 import { type Shot3D, defaultShot3D } from '../camera/camera.ts'
-import { type GraphicsBackend3D, type Batch3D } from '../backend/backend.ts'
+import { type GraphicsBackend3D, type FadedFrame3D, type Batch3D } from '../backend/backend.ts'
 import type { ResolvedScene3D } from '../scene-resolve/resolve.ts'
 import { multiply3D, type Matrix4 } from '../maths/matrix.ts'
 import { type Placement3D, type Light3D, type LightSlot3D, channels3D } from '../surfaces/surfaces.ts'
@@ -51,6 +51,7 @@ function queue(shape: Shape, placement: Placement3D) {
   else delete saved.owner
   if (placement.material) saved.material = placement.material
   else delete saved.material
+  saved.fade = (placement.fade ?? 1) < 1 && motionLevel() ? 0 : placement.fade
   saved.color = placement.color ?? '#ffffff'
 }
 export const drawBox3D = (placement: Placement3D) => queue('box', placement)
@@ -67,7 +68,7 @@ export function queueFigure3D(
 }
 export const drawModel3D = (asset: string, placement: Placement3D) => queue({ asset }, placement)
 
-export function drawScene3D(scene: ResolvedScene3D) {
+export function drawScene3D(scene: ResolvedScene3D, { fade }: { fade?: Record<string, number> } = {}) {
   for (const [index, item] of scene.objects.entries()) {
     if (!item.visible || !item.model) continue
     const finish = item.components?.material3D as { material: string } | undefined
@@ -76,6 +77,7 @@ export function drawScene3D(scene: ResolvedScene3D) {
       {
         position3D: { x: item.world[12]!, y: item.world[13]!, z: item.world[14]! },
         ...(finish && { material: finish.material }),
+        fade: fade && Object.hasOwn(fade, item.id) ? fade[item.id] : undefined,
         owner: index + 1,
       },
     )
@@ -118,20 +120,34 @@ export function drawing3D(backend: GraphicsBackend3D) {
     drawing,
     render(projection: Matrix4, count: (name: string) => void) {
       draws.length = 0
+      let batches = 0
+      const faded: (FadedFrame3D[number] & { distance: number; owner: number })[] = []
       for (let index = 0; index < drawing.count; index++) {
         const { shape, placement } = drawing.pool[index]!
+        const weight = placement.fade ?? 1
+        if (weight <= 0) continue
+        const group: Batch3D[] = weight < 1 ? [] : draws
+        if (group !== draws) {
+          faded.push({
+            program: surface.program,
+            draws: group,
+            weight,
+            owner: placement.owner ?? index + 1,
+            distance: length3D(subtract3D(placement.position3D, drawing.shot.position3D)),
+          })
+        }
         const figure = typeof shape !== 'string' && 'root' in shape
         const light =
           drawing.slot?.(figure ? shape.root : placement.position3D, figure, placement.material, drawing.light) ??
           drawing.light
         function submit(prepared: Batch3D['geometry']) {
-          const batch = (pool[draws.length] ??= { geometry: prepared, uniforms: new Float32Array(40) })
+          const batch = (pool[batches++] ??= { geometry: prepared, uniforms: new Float32Array(40) })
           batch.geometry = prepared
           batch.joints = typeof shape !== 'string' && 'joints' in shape ? shape.joints : undefined
           surface.draw(batch, placement, projection, light, index + 1)
           if (typeof shape !== 'string' && 'world' in shape && shape.world)
             worldUniforms(shape.world, projection, batch.uniforms)
-          draws.push(batch)
+          group.push(batch)
         }
         if (typeof shape !== 'string') {
           if ('parts' in shape) {
@@ -164,6 +180,7 @@ export function drawing3D(backend: GraphicsBackend3D) {
         count(shape)
       }
       backend.drawSurfaces({ program: surface.program, background: channels3D(drawing.background), draws })
+      return faded
     },
   }
 }

@@ -35,6 +35,7 @@ import { areaAt3D } from './features/light-areas/areas.ts'
 export { areaAt3D, regionDepth3D, modeAt3D } from './features/light-areas/areas.ts'
 export const effectCheck3D = makeEffectCheck3D(areaAt3D)
 export { type AimTarget3D, cameraCommand3D } from './features/aim-help/aim.ts'
-export { aimTargets3D, cameraComponents3D } from './features/camera-scene/targets.ts'
+export { fadeable3D, aimTargets3D, cameraComponents3D } from './features/camera-scene/targets.ts'
 export * from './features/retro-light/index.ts'
 export * from './features/orbit-camera/orbit.ts'
+export { wallFade3D, type WallFades3D } from './features/wall-fade/fade.ts'

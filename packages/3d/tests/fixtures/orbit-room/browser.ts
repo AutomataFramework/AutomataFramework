@@ -15,10 +15,18 @@ import { orbitRoom, manifest } from './game.ts'
 import { controls } from '../camera-yard/controls.ts'
 
 async function start() {
-  const game = orbitRoom(await loadPhysics3D())
+  const mode = new URLSearchParams(location.search).get('wall') ?? ''
+  const game = orbitRoom(await loadPhysics3D(), mode)
+  if (mode === 'splat')
+    manifest.assets = [{ kind: 'model3D', id: 'piece', path: 'piece.glb', role: 'piece', surface: 'splat' }]
   const own = createContext()
   const stage = await provide(own, () =>
-    openStage3D()({ manifest, parent: document.body, pixelArt: false, read: async () => new Blob() }),
+    openStage3D()({
+      manifest,
+      parent: document.body,
+      pixelArt: false,
+      read: async (path) => (await fetch(path)).blob(),
+    }),
   )
   const bindings: Controls = {
     format: 1,
@@ -46,7 +54,16 @@ async function start() {
   const draw = () => stage.draw(game, state)
   advance()
   draw()
-  if (location.search !== '?frames')
+  window.walk = (ticks) => {
+    const weights: number[] = []
+    for (let tick = 0; tick < ticks; tick++) {
+      advance()
+      weights.push(state.game.camera.fades.screen ?? 1)
+    }
+    draw()
+    return { weights, backend: stage.rendererName3D() }
+  }
+  if (!mode && location.search !== '?frames')
     startLoop({ step: advance, draw, onError: (error) => globalThis.reportError(error) })
   window.orbitFrame = async (seconds) => {
     while (state.tick < ticksFromSeconds(seconds)) advance()
@@ -57,6 +74,7 @@ async function start() {
 }
 declare global {
   interface Window {
+    walk: (ticks: number) => { weights: number[]; backend: string }
     orbitFrame: (seconds: number) => Promise<{ middle: number; yaw: number }>
   }
 }

@@ -43,6 +43,7 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext): GraphicsBacke
   const framebuffer = graphics.FRAMEBUFFER
   const first = graphics.COLOR_ATTACHMENT0
   const second = graphics.COLOR_ATTACHMENT1
+  let scratch: WebGLFramebuffer | null = null
   const surfaces = graphics.createFramebuffer()
   const spare = graphics.createFramebuffer()
   const programs = new Map<Program3D, WebGLProgram>()
@@ -94,10 +95,15 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext): GraphicsBacke
     graphics.clearBufferuiv(graphics.COLOR, 1, [0, 0, 0, 0])
     graphics.clearBufferfv(graphics.DEPTH, 0, [1])
     if (writing) for (const index of [2, 3]) graphics.disableVertexAttribArray(index)
+    batches(program, draws, writing)
+  }
+  function batches(program: Program3D, draws: SurfaceFrame3D['draws'], writing = false, fading = false) {
     for (const { geometry, uniforms, joints } of draws) {
-      const active = geometry.program ?? program
+      const original = geometry.program ?? program
+      const active = fading ? createProgram(original.faded!) : original
       const linked = programs.get(active)!
       graphics.useProgram(linked)
+      if (fading) graphics.uniform1i(graphics.getUniformLocation(linked, 'sceneDepth'), 1)
       if (writing) graphics.uniform2f(graphics.getUniformLocation(linked, 'size'), width, height)
       else graphics.uniform4fv(graphics.getUniformLocation(linked, 'data[0]'), uniforms)
       if (joints) {
@@ -181,6 +187,8 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext): GraphicsBacke
     canvas.width = width = across
     canvas.height = height = down
     graphics.viewport(0, 0, width, height)
+    graphics.deleteFramebuffer(scratch)
+    scratch = null
     for (const target of attachments.splice(0)) graphics.deleteTexture(target)
     graphics.bindFramebuffer(framebuffer, surfaces)
     colour = allocate(graphics.RGBA8, first)
@@ -216,6 +224,41 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext): GraphicsBacke
     },
     resize,
     drawSurfaces,
+    drawFaded(objects) {
+      if (!objects.length) return
+      if (!scratch) {
+        scratch = graphics.createFramebuffer()
+        graphics.bindFramebuffer(framebuffer, scratch)
+        allocate(graphics.DEPTH24_STENCIL8, graphics.DEPTH_STENCIL_ATTACHMENT)
+        graphics.framebufferTexture2D(framebuffer, first, texture, colour, 0)
+      } else graphics.bindFramebuffer(framebuffer, scratch)
+      graphics.activeTexture(graphics.TEXTURE1)
+      graphics.bindTexture(texture, depth)
+      graphics.activeTexture(graphics.TEXTURE0)
+      graphics.enable(graphics.DEPTH_TEST)
+      graphics.blendFunc(graphics.CONSTANT_ALPHA, graphics.ONE_MINUS_CONSTANT_ALPHA)
+      // Consume the stencil bit on the first equal-depth fragment, including coplanar splats.
+      graphics.stencilFunc(graphics.EQUAL, 1, 255)
+      graphics.stencilOp(graphics.KEEP, graphics.KEEP, graphics.ZERO)
+      for (const { program, draws, weight } of objects) {
+        graphics.drawBuffers([graphics.NONE, graphics.NONE])
+        graphics.colorMask(false, false, false, false)
+        graphics.depthFunc(graphics.LESS)
+        graphics.clearBufferfi(graphics.DEPTH_STENCIL, 0, 1, 1)
+        batches(program, draws, false, true)
+        graphics.drawBuffers([first, graphics.NONE])
+        graphics.colorMask(true, true, true, true)
+        graphics.depthFunc(graphics.EQUAL)
+        graphics.depthMask(false)
+        graphics.enable(graphics.STENCIL_TEST)
+        graphics.enable(graphics.BLEND)
+        graphics.blendColor(0, 0, 0, weight)
+        batches(program, draws, false, true)
+        graphics.disable(graphics.BLEND)
+        graphics.disable(graphics.STENCIL_TEST)
+        graphics.depthMask(true)
+      }
+    },
     drawLook: screen,
     async readFrame() {
       graphics.bindFramebuffer(framebuffer, null)
@@ -249,6 +292,7 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext): GraphicsBacke
       for (const program of programs.values()) graphics.deleteProgram(program)
       for (const target of [...textures.values(), ...attachments]) graphics.deleteTexture(target)
       graphics.deleteFramebuffer(surfaces)
+      graphics.deleteFramebuffer(scratch)
       graphics.deleteFramebuffer(spare)
     },
   }

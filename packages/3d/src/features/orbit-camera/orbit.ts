@@ -12,7 +12,7 @@ import { compassTurned3D, forward3D, shorterTurn3D, yaw3D } from '../camera-angl
 import { cameraSweep3D } from '../camera-collision/sweep.ts'
 import { cameras3D, type CameraSettings3D, type CameraTarget3D } from '../camera-settings/settings.ts'
 import { lookTurns3D, type LookInput3D } from '../look-input/look.ts'
-import { noFadeableBodies, type WallFades3D } from '../wall-fade/fade.ts'
+import { wallFade3D, noFadeableBodies, type WallFades3D } from '../wall-fade/fade.ts'
 
 const defaults = cameras3D()
 const seconds = secondsFromTicks(1)
@@ -41,6 +41,7 @@ export function createOrbitCamera3D({ orbit, shoulder } = defaults) {
     pivot3D: { x: 0, y: shoulder.headHeight, z: 0 },
     velocity3D: null as Vector3D | null,
     arm: { value: orbit.distance, velocity: 0 },
+    holds: {} as WallFades3D,
     fades: {} as WallFades3D,
   }
 }
@@ -151,6 +152,8 @@ export function updateOrbitCamera3D(
     }
     skip.push(hit.body)
   }
+  if (skip.length > 1 || Object.keys(camera.fades).length)
+    Object.assign(camera, wallFade3D(camera.fades, skip.slice(1), camera))
   if (arm.value < length) springToward(arm, length, { speed: 3, bounce: 0 }, seconds)
   if (arm.value >= length) {
     arm.value = length

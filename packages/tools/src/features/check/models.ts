@@ -24,12 +24,23 @@ type SceneModule = {
   effectKinds3D?: Record<string, ZodType>
   camerasKind3D?: ZodType
   sceneCheck3D: LinkCheck
+  figureKinds3D?: Record<string, ZodType>
+  figureCheck3D?: LinkCheck
+  figureModelProblems3D?(input: Content & { readModelBytes: (path: string) => Uint8Array | undefined }): Problem[]
+  loadFigures3D?(
+    manifest: Content['manifest'],
+    read: (path: string) => Promise<Uint8Array>,
+  ): Promise<Result<ReadonlyMap<string, unknown>>>
+  giveFigures3D?(figures: ReadonlyMap<string, unknown>): void
 }
-async function readerFor(cwd: string): Promise<SceneModule | undefined> {
+export async function readerFor(cwd: string): Promise<SceneModule | undefined> {
   const name = '@automataframework/3d'
   const folders = createRequire(join(cwd, 'package.json')).resolve.paths(name) ?? []
+  const entries = import.meta.url.endsWith('.ts')
+    ? ['src/scene.ts', 'dist/scene.js']
+    : ['dist/scene.js', 'src/scene.ts']
   const entry = folders
-    .flatMap((folder) => ['dist/scene.js', 'src/scene.ts'].map((path) => join(folder, name, path)))
+    .flatMap((folder) => entries.map((path) => join(folder, name, path)))
     .find((path) => existsSync(path))
   if (entry) return import(pathToFileURL(entry).href)
 }
@@ -58,8 +69,16 @@ export async function modelProblems(cwd: string, value: Manifest, lineOf: (path:
           fix: `Add ${name} to dependencies in package.json.`,
         })
   }
-  if (scene < 0 && !models) return problems
+  const figure = Array.isArray(value?.content) ? value.content.findIndex((entry) => entry?.kind === 'figure3D') : -1
+  if (scene < 0 && figure < 0 && !models) return problems
   const reader = await readerFor(cwd)
+  if (figure >= 0 && !reader?.figureKinds3D)
+    problems.push({
+      file: 'automata.json',
+      line: lineOf(['content', figure, 'kind']),
+      message: 'This game lists a figure3D file.',
+      fix: 'Add @automataframework/3d beside the game.',
+    })
   if (scene >= 0 && !reader?.sceneKinds3D)
     problems.push({
       file: 'automata.json',
@@ -103,11 +122,16 @@ export async function scenesFor(cwd: string) {
   const worlds = await worldsFor(cwd)
   const kinds = {
     ...reader?.sceneKinds3D,
+    ...reader?.figureKinds3D,
     ...reader?.effectKinds3D,
     ...physics?.physicsKinds3D,
     ...worlds?.worldKinds3D,
   }
-  const checks = [...(reader ? [reader.sceneCheck3D] : []), ...(worlds?.worldLinks3D ?? [])]
+  const checks = [
+    ...(reader ? [reader.sceneCheck3D] : []),
+    ...(reader?.figureCheck3D ? [reader.figureCheck3D] : []),
+    ...(worlds?.worldLinks3D ?? []),
+  ]
   if (reader && (physics || worlds))
     kinds.scene3D = reader.sceneKind3D({
       components: { ...physics?.physicsComponents3D, ...worlds?.worldComponents3D },
@@ -141,6 +165,13 @@ export async function scenesFor(cwd: string) {
         }
       }
       const input = { ...content, readModelBytes: (path: string) => readFileSync(join(cwd, 'public', path)) }
+      if (reader?.figureModelProblems3D)
+        problems.push(
+          ...reader.figureModelProblems3D({
+            ...content,
+            readModelBytes: (path) => (existsSync(join(cwd, 'public', path)) ? input.readModelBytes(path) : undefined),
+          }),
+        )
       return [...checks.flatMap((check) => check.problems(input)), ...problems]
     },
   }

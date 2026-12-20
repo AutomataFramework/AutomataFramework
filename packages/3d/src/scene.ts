@@ -51,3 +51,8 @@ export { readEffects3D, type EffectSettings3D, effectQuality3D } from './feature
 export { bindClip3D, type Clip3D, type ClipTrack3D } from './features/clips/clips.ts'
 export { pose3D, clips3D, poseFigure3D, clipLayer3D, jointWorld3D } from './features/pose/pose.ts'
 export type { LocalPose3D, PoseLayer3D, ClipLayer3D } from './features/pose/pose.ts'
+export { figure3D, figureKinds3D, type FigureFile3D } from './features/figure-schema/schema.ts'
+export { readFigure3D, loadFigures3D, type Figure3D, type Figures3D } from './features/figure-read/read.ts'
+export { giveFigures3D, stepFigures3D, spawnFigure3D } from './features/figure-read/play.ts'
+export { playClip3D, placeFigure3D, type FigurePlacement3D } from './features/figure-read/play.ts'
+export { figureCheck3D, figureModelProblems3D } from './features/figure-check/check.ts'

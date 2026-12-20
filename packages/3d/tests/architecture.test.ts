@@ -19,7 +19,7 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(40)
+  expect(parted['3d']).toHaveLength(43)
   expect(layerProblems(source, layers)).toEqual([])
 })
 test('3D-4 no dependency on the 2D renderer', () => {
@@ -60,6 +60,9 @@ const sceneParts = new Set([
   'rig',
   'clips',
   'pose',
+  'figure-schema',
+  'figure-read',
+  'figure-check',
   'camera',
   'grid',
   'camera-settings',
@@ -176,7 +179,7 @@ test('CAM-3 camera calculations have no platform trig or shared mutable state', 
 })
 
 test('FIG-13 pose arithmetic and its transitive maths imports stay exact', () => {
-  const parts = new Set(['rig', 'clips', 'pose'])
+  const parts = new Set(['rig', 'clips', 'pose', 'figure-read'])
   const reachable = new Set(files(source).filter((file) => parts.has(feature(file))))
   for (const file of reachable) {
     if (parts.has(feature(file)) || feature(file) === 'maths')

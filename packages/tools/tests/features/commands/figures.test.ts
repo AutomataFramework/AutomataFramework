@@ -1,0 +1,81 @@
+import { expect, test, afterEach } from 'bun:test'
+import { mkdirSync, readFileSync, writeFileSync, rmSync, symlinkSync, copyFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { cli, templateGame } from '../../lib/tools.ts'
+import { bendy } from '../../../../3d/tests/lib/figure-fixture.ts'
+import { glb } from '../../../../3d/tests/lib/glb.ts'
+import data from '../../../../3d/tests/fixtures/figures/bendy.json' with { type: 'json' }
+
+const packages = resolve(import.meta.dir, '../../../..')
+const roots: string[] = []
+afterEach(() => {
+  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
+})
+function fixture(installed = true) {
+  const root = templateGame()
+  roots.push(root)
+  const modules = join(root, 'node_modules/@automataframework')
+  mkdirSync(modules, { recursive: true })
+  if (installed) symlinkSync(join(packages, '3d'), join(modules, '3d'), 'dir')
+  symlinkSync(join(packages, 'core'), join(modules, 'core'), 'dir')
+  const path = join(root, 'public/automata.json')
+  const manifest = JSON.parse(readFileSync(path, 'utf8'))
+  manifest.content.push({ id: 'bendy', kind: 'figure3D', path: 'content/bendy.json' })
+  manifest.assets.push({ id: 'body', kind: 'model3D', path: 'body.glb' })
+  writeFileSync(path, JSON.stringify(manifest))
+  writeFileSync(join(root, 'public/content/bendy.json'), JSON.stringify(data))
+  copyFileSync(join(packages, '3d/tests/fixtures/figure-game/game.ts'), join(root, 'src/game.ts'))
+  const model = join(root, 'public/body.glb')
+  writeFileSync(model, glb(bendy()))
+  return { root, model }
+}
+test('FIG-17 missing package', async () => {
+  const { root } = fixture(false)
+  expect((await cli(root, ['check'])).said).toContain('Add @automataframework/3d')
+})
+test('FIG-17 checks the skin and clip against the model', async () => {
+  const { root, model } = fixture()
+  const good = await cli(root, ['check'])
+  expect(good.code, good.said).toBe(0)
+  async function reject(reason: string, edit: (source: ReturnType<typeof bendy>['source']) => void) {
+    const file = bendy()
+    edit(file.source)
+    writeFileSync(model, glb(file))
+    const result = await cli(root, ['check'])
+    expect(result.code, result.said).toBe(1)
+    expect(result.said).toContain('public/body.glb')
+    expect(result.said.split(reason)).toHaveLength(2)
+  }
+  await reject('no skin', (source) => {
+    Reflect.deleteProperty(source.nodes[0]!, 'skin')
+  })
+  await reject('65 joints', (source) => {
+    const skin = source.skins[0]!
+    Reflect.deleteProperty(skin, 'inverseBindMatrices')
+    for (let i = 7; i < 65; i++)
+      skin.joints.push(source.nodes.push({ name: 'extra' + i, children: [], scale: [1, 1, 1] }) - 1)
+  })
+  await reject('no clip named', (source) => {
+    source.animations[0]!.name = 'Other'
+  })
+  await reject('rig lacks', (source) => {
+    source.animations[0]!.channels[0]!.target.node = 0
+  })
+})
+test('FIG-18 play, record and replay the hand crossing', async () => {
+  const { root } = fixture()
+  const played = await cli(root, ['play', '--ticks', '20'])
+  expect(played.said).toContain('"score":1')
+  const kept = await cli(root, ['record', '--inputs', '[[20,{}]]'])
+  expect(kept.code, kept.said).toBe(0)
+  expect(await cli(root, ['replay'])).toEqual({ code: 0, said: 'All 1 plays end the same as when they were kept.' })
+})
+test('FIG-20 removing the last listed figure clears it on the next load', async () => {
+  const { root } = fixture()
+  expect((await cli(root, ['play', '--ticks', '1'])).code).toBe(0)
+  const path = join(root, 'public/automata.json')
+  const manifest = JSON.parse(readFileSync(path, 'utf8'))
+  manifest.content.pop()
+  writeFileSync(path, JSON.stringify(manifest))
+  await expect(cli(root, ['play', '--ticks', '1'])).rejects.toThrow('but it was not loaded')
+})

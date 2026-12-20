@@ -1,3 +1,4 @@
+import { referenceLook } from './reference-looks.ts'
 import { cross3D, dot3D, normalize3D } from '@automataframework/core'
 import type { GraphicsBackend3D, Targets3D, Batch3D } from '../../src/features/backend/backend.ts'
 import { transform3D } from '../../src/scene.ts'
@@ -175,11 +176,8 @@ export function referenceBackend3D(): GraphicsBackend3D {
         else rasterize(targets, batch)
       }
     },
-    drawLook() {
-      const { colour } = targets
-      frame = colour.map((channel, index) =>
-        index % 4 === 3 ? 255 : Math.floor((channel * colour[index - (index % 4) + 3]! + 127) / 255),
-      )
+    drawLook(_program, { near, far, values }) {
+      frame = referenceLook(targets, !values, near, far)
     },
     async readTargets() {
       return structuredClone(targets)

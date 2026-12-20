@@ -14,7 +14,14 @@ async function render() {
         drawModel3D('crate', { position3D: origin, owner: 4321 })
       },
     },
-    { manifest: { ...manifest, size: [64, 64], assets: [{ kind: 'model3D', path: 'crate.glb', id: 'crate' }] } },
+    {
+      manifest: {
+        ...manifest,
+        look3D: 'plain',
+        size: [64, 64],
+        assets: [{ kind: 'model3D', path: 'crate.glb', id: 'crate' }],
+      },
+    },
   )
   stage.limitPixelRatio(1)
   stage.fit(64, 64)

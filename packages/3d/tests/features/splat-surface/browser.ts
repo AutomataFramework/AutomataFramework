@@ -6,7 +6,7 @@ function encode(data: Uint8Array | Uint16Array | Float32Array) {
 }
 async function render(front: boolean, choice: Choice) {
   stage?.release()
-  stage = await run3D(scene(front), { manifest: mixed(choice) })
+  stage = await run3D(scene(front), { manifest: { ...mixed(choice), look3D: 'plain' } })
   stage.pause()
   stage.limitPixelRatio(1)
   stage.fit(320, 180)

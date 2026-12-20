@@ -1,4 +1,5 @@
 import {
+  hudEvent,
   setFlag,
   type RuleEvent,
   type RuleManager,
@@ -68,7 +69,7 @@ export function createSequencer<Subject = undefined>(
   const definitions = new Map<string, SequenceFile>()
   for (const file of files) {
     const [issue] = fileIssues(sequenceSchema, file)
-    if (issue) throw new Error(issue.message)
+    if (issue) throw new Error(issue.path.includes('params') ? `${issue.message} ${issue.fix}` : issue.message)
     definitions.set(file.id, file)
   }
   const steps = new Map<string, { run: StepRun<Subject>; schema?: z.ZodType; finish?: Finish<Subject> }>()
@@ -100,7 +101,12 @@ export function createSequencer<Subject = undefined>(
       if (step.type !== 'call') continue
       const named = steps.get(step.name)
       if (!named) throw new Error(`Register the step "${step.name}" first.`)
-      named.schema?.parse(step.params ?? {})
+      const error = named.schema?.safeParse(step.params ?? {}).error
+      if (error) {
+        const first = error.issues[0]
+        if (first?.code === 'custom' && first.params?.sentence) throw new Error(`${first.message} ${first.params.fix}`)
+        throw error
+      }
     }
     sequences.runs.push({ file: id, at: 0, own: [], ...(player === undefined ? {} : { player }) })
     return true
@@ -217,6 +223,7 @@ export function createSequencer<Subject = undefined>(
     const run = sequences.runs.find((row) => holds(row, player))
     if (!run || !definitions.get(run.file)?.skippable) return false
     advance(state, sequences, read, run, true)
+    hudEvent('sequences.skipped', player)
     return true
   }
   function update(state: Ticking, sequences: Sequences, read: Reader<Subject>) {

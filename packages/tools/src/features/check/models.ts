@@ -1,4 +1,5 @@
 import { physicsFor } from './physics.ts'
+import type { ZodType } from 'zod'
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
@@ -15,10 +16,11 @@ import {
 type Asset = Manifest['assets'][number]
 type Reader = (asset: Asset, bytes: Uint8Array) => Result<unknown>
 type SceneModule = {
-  sceneKind3D(options: { components: Record<string, import('zod').ZodType> }): import('zod').ZodType
+  sceneKind3D(options: { components: Record<string, ZodType> }): ZodType
   resolveScene3D(scene: unknown): unknown
   readModel3D: Reader
-  sceneKinds3D: Record<string, import('zod').ZodType>
+  sceneKinds3D: Record<string, ZodType>
+  camerasKind3D?: ZodType
   sceneCheck3D: LinkCheck
 }
 async function readerFor(cwd: string): Promise<SceneModule | undefined> {
@@ -28,6 +30,10 @@ async function readerFor(cwd: string): Promise<SceneModule | undefined> {
     .flatMap((folder) => ['dist/scene.js', 'src/scene.ts'].map((path) => join(folder, name, path)))
     .find((path) => existsSync(path))
   if (entry) return import(pathToFileURL(entry).href)
+}
+export async function cameraKindsFor(cwd: string): Promise<Record<string, ZodType>> {
+  const schema = (await readerFor(cwd))?.camerasKind3D
+  return schema ? { cameras3D: schema } : {}
 }
 export async function modelProblems(cwd: string, value: Manifest, lineOf: (path: (string | number)[]) => number) {
   const problems: Problem[] = []
@@ -105,7 +111,8 @@ export async function scenesFor(cwd: string) {
           problems.push(...physics.physicsProblems3D(scene, resolved, layers, entry.path, parsed.lineOf))
         }
       }
-      return [...check.problems(content), ...problems]
+      const input = { ...content, readModelBytes: (path: string) => readFileSync(join(cwd, 'public', path)) }
+      return [...check.problems(input), ...problems]
     },
   }
 }

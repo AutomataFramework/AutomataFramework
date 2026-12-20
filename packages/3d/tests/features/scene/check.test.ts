@@ -6,7 +6,7 @@ import { loadGame } from '@automataframework/core'
 import { main } from '../../../../tools/src/features/commands/registry.ts'
 import { sceneCheck3D, sceneKinds3D, resolveScene3D } from '../../../src/scene.ts'
 import { manifest } from '../../fixtures/blockout/game.ts'
-import { glb } from '../../lib/glb.ts'
+import { glb, splatFile } from '../../lib/glb.ts'
 
 const entry = { id: 'yard', kind: 'scene3D', path: 'content/yard.json' }
 const top = { ...manifest, content: [entry] }
@@ -63,16 +63,16 @@ const cases: [string, unknown, string, string[]][] = [
     ['lamp', 'crate', 'splats'],
   ],
 ]
-async function check(text: string, installed = true) {
+async function check(text: string, installed = true, bytes = glb(), surface: 'mesh' | 'splat' = 'mesh') {
   const cwd = mkdtempSync(join(tmpdir(), 'scenes-'))
   try {
     const folder = join(cwd, 'public')
     mkdirSync(join(folder, 'content'), { recursive: true })
-    const assets = installed ? [{ id: 'crate', kind: 'model3D', path: 'crate.glb' }] : []
+    const assets = installed ? [{ surface, id: 'crate', kind: 'model3D', path: 'crate.glb' }] : []
     writeFileSync(join(folder, 'automata.json'), JSON.stringify({ ...top, assets }, null, 2))
     writeFileSync(join(folder, entry.path), text)
     if (installed) {
-      writeFileSync(join(folder, 'crate.glb'), glb())
+      writeFileSync(join(folder, 'crate.glb'), bytes)
       const modules = join(cwd, 'node_modules/@automataframework')
       mkdirSync(modules, { recursive: true })
       symlinkSync(resolve(import.meta.dirname, '../../..'), join(modules, '3d'))
@@ -104,7 +104,20 @@ for (const [name, body, field, words] of cases) {
     const loaded = await loadGame(
       async (path) => (path === 'automata.json' ? JSON.stringify({ ...top, assets, extensions: ['stage'] }) : text),
       undefined,
-      { extensions: [{ name: 'stage', kinds: sceneKinds3D, links: [sceneCheck3D] }] },
+      {
+        extensions: [
+          {
+            name: 'stage',
+            kinds: sceneKinds3D,
+            links: [
+              {
+                ...sceneCheck3D,
+                problems: (content) => sceneCheck3D.problems({ ...content, readModelBytes: () => glb() }),
+              },
+            ],
+          },
+        ],
+      },
     )
     if (loaded.ok) throw new Error('Accepted ' + name)
     expect(loaded.problems).toHaveLength(1)
@@ -132,4 +145,10 @@ test('D8 only kind names allow the dimension suffix', async () => {
   expect(await accepts('map3D-extra')).toBe(false)
   expect(await accepts('map4D')).toBe(false)
   expect(await accepts('map3D', 'yard3D')).toBe(false)
+})
+
+test('3D-46 a scene can request actual splats from a splat or dual model', async () => {
+  const text = JSON.stringify({ ...header, objects: [{ ...lamp, model: 'crate', surface: 'splat' }] })
+  expect((await check(text, true, glb(splatFile()), 'splat')).status).toBe(0)
+  expect((await check(text, true, glb(splatFile([0, 0, 0], false, true)))).status).toBe(0)
 })

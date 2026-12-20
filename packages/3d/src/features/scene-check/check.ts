@@ -1,3 +1,4 @@
+import { readModel3D } from '../gltf-splats/read.ts'
 import type { LinkCheck, Path, Problem } from '@automataframework/core'
 import type { Scene3D, SceneObject3D } from '../scene-schema/schema.ts'
 
@@ -7,6 +8,7 @@ type Row = {
   to: string
   kind: 'parent' | 'prefab' | 'override' | 'model' | 'surface'
   line: number
+  surface?: 'mesh' | 'splat'
   reason?: string
 }
 function references(file: Scene3D, lineOf: (path: Path) => number) {
@@ -25,23 +27,33 @@ function references(file: Scene3D, lineOf: (path: Path) => number) {
     for (const [index, item] of list.entries()) {
       const from = group ? group + '/' + item.id : item.id
       const base: Path = group ? ['prefabs', group, 'objects', index] : ['objects', index]
-      function add(kind: Row['kind'], to: string, path: Path, reason?: string) {
+      function add(kind: Row['kind'], to: string, path: Path, reason?: string, surface?: SceneObject3D['surface']) {
         const field = [...base, ...path]
-        rows.push({ from, field, to, kind, line: lineOf(field), ...(reason ? { reason } : {}) })
+        rows.push({
+          ...(surface ? { surface } : {}),
+          from,
+          field,
+          to,
+          kind,
+          line: lineOf(field),
+          ...(reason ? { reason } : {}),
+        })
       }
       if (item.parent)
         add('parent', item.parent, ['parent'], names.has(item.parent) ? undefined : 'has no parent named')
       if (item.prefab)
         add('prefab', item.prefab, ['prefab'], groups.has(item.prefab) ? undefined : 'uses a missing prefab')
       if (item.model) add('model', item.model, ['model'])
-      if (item.surface === 'splat' && item.model) add('surface', item.model, ['surface'])
+      if (item.surface && item.model) add('surface', item.model, ['surface'], undefined, item.surface)
       for (const [path, change] of Object.entries(item.overrides ?? {})) {
         const original = target(item.prefab, path)
         const field = ['overrides', path]
         add('override', path, field, original ? undefined : 'has no override target')
         if (change.model) add('model', change.model, [...field, 'model'])
         const model = change.model ?? original?.model
-        if (model && change.surface === 'splat') add('surface', model, [...field, 'surface'])
+        const surface = change.surface ?? (change.model ? original?.surface : undefined)
+        if (model && surface)
+          add('surface', model, [...field, change.surface ? 'surface' : 'model'], undefined, surface)
       }
     }
   }
@@ -75,28 +87,43 @@ function references(file: Scene3D, lineOf: (path: Path) => number) {
   return rows
 }
 const located = new WeakMap<object, Row[]>()
-export const sceneCheck3D: LinkCheck = {
+export const sceneCheck3D = {
   kind: 'scene3D',
   locate(file, lineOf) {
     located.set(file, references(file as Scene3D, lineOf))
   },
-  problems({ manifest, files }) {
+  problems({
+    manifest,
+    files,
+    readModelBytes,
+  }: Parameters<LinkCheck['problems']>[0] & { readModelBytes?: (path: string) => Uint8Array }) {
     const result: Problem[] = []
-    const models = new Set(manifest.assets.filter((asset) => asset.kind === 'model3D').map((asset) => asset.id))
+    const models = new Map(
+      manifest.assets.filter((asset) => asset.kind === 'model3D').map((asset) => [asset.id, asset]),
+    )
+    const supported = new Map<string, boolean>()
     for (const entry of manifest.content) {
       const scene = files[entry.id]
       if (entry.kind !== 'scene3D' || !scene || typeof scene !== 'object') continue
       for (const row of located.get(scene) ?? references(scene as Scene3D, () => 1)) {
         let reason = row.reason
         if (row.kind === 'model' && !models.has(row.to)) reason = 'needs a model3D asset named'
-        if (row.kind === 'surface' && models.has(row.to)) reason = 'requests splats from the mesh'
+        const asset = models.get(row.to)
+        if (row.surface && asset && readModelBytes) {
+          const key = row.surface + '/' + asset.id
+          if (!supported.has(key))
+            supported.set(key, readModel3D({ ...asset, surface: row.surface }, readModelBytes(asset.path)).ok)
+          if (!supported.get(key))
+            reason =
+              row.surface === 'splat' ? 'requests splats from the mesh' : 'requests triangles from the splat model'
+        }
         if (!reason) continue
         const fix = {
           parent: 'Choose another object in this list as the parent.',
           prefab: 'Choose a prefab that does not contain this instance.',
           override: 'Use an object path inside the prefab.',
           model: 'List the model in automata.json.',
-          surface: 'Set the surface to "mesh".',
+          surface: row.surface === 'mesh' ? 'Set the surface to "splat".' : 'Set the surface to "mesh".',
         }[row.kind]
         result.push({
           file: entry.path,
@@ -108,4 +135,4 @@ export const sceneCheck3D: LinkCheck = {
     }
     return result
   },
-}
+} satisfies LinkCheck

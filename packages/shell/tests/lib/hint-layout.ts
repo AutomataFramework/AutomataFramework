@@ -69,7 +69,7 @@ export async function checkBoard(
       expect(hits[1]!.left).toBeCloseTo(middle, 1)
     }
     await page.locator('.marker-hit').nth(1).tap()
-    await expect(page.locator('.action-hints .act')).toHaveCount(2)
+    await expect(page.locator('.action-hints .bar .act')).toHaveCount(2)
   } else {
     expect(holds).toHaveLength(1)
     expect(buttons).toHaveLength(2)

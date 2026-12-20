@@ -55,8 +55,8 @@ export function fitStage(
   const thumbs = (): number =>
     touch?.shown.get() && box.clientHeight > box.clientWidth ? thumbRoom(touch.drawn.get(), safeBox.get()) : 0
   const update = (): void => {
-    const controls = touch?.shown.get() && !box.querySelector('.replay-bar') ? touch.drawn.get() : []
-    uncovered.update(safeBox.get(), stage.view().canvas, controls)
+    const shown = touch?.shown.get() && !box.querySelector('.replay-bar')
+    uncovered.update(safeBox.get(), stage.view().canvas, shown && touch ? touch.drawn.get() : [], !!shown)
   }
   const fit = (): void => {
     fitAboveBar(box, stage, safeBox.get(), thumbs())
@@ -75,6 +75,7 @@ export function fitStage(
     }
   }
   return {
+    actionRow: { update, read: uncovered.row },
     fit,
     clearHud(): void {
       uncovered.clearHud()

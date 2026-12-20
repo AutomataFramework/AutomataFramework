@@ -79,6 +79,7 @@ export function makeHost(parts: {
   fullscreen: Host['fullscreen']
   sideways: Host['sideways']
   sharpScreen: boolean
+  actionRow: Host['actionRow']
   placedHud: Host['placedHud']
   picture: HTMLElement
   canBuzz: boolean
@@ -231,6 +232,7 @@ export function makeHost(parts: {
     sharpScreen: parts.sharpScreen,
     events: parts.events,
     picture: parts.picture,
+    actionRow: parts.actionRow,
     placedHud: parts.placedHud,
     canBuzz: parts.canBuzz,
     replay: parts.viewer,

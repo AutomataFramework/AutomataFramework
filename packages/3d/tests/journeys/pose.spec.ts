@@ -30,7 +30,8 @@ test('PHY-91 plants both feet and reaches for the box', async ({ page }, info) =
   await page.goto('http://localhost/?manual')
   await page.waitForFunction(() => typeof window.poseDemo === 'function')
   async function capture(ticks: number) {
-    expect(await page.evaluate((value) => window.poseDemo(value), ticks)).toEqual({
+    const frame = await page.evaluate((value) => window.poseDemo(value), ticks)
+    expect(frame).toMatchObject({
       tick: ticks,
       visible: [true, true, true],
     })
@@ -38,8 +39,13 @@ test('PHY-91 plants both feet and reaches for the box', async ({ page }, info) =
     await page.screenshot({
       path: join(process.env.POSE_SHOTS ?? info.outputDir, info.project.name + '-' + ticks + '.png'),
     })
+    return frame
   }
-  await capture(30)
-  await capture(180)
+  const start = await capture(30)
+  const end = await capture(180)
+  expect(Math.abs(end.boxCenter - start.boxCenter)).toBeGreaterThan(0.1)
+  expect(end.handHeight - start.handHeight).toBeGreaterThan(1)
+  expect(end.facingUp - start.facingUp).toBeGreaterThan(0.2)
+  for (const [index, height] of start.feet.entries()) expect(end.feet[index]).toBeCloseTo(height, 2)
   expect(errors).toEqual([])
 })

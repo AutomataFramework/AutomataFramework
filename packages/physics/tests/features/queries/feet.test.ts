@@ -8,7 +8,7 @@ import {
   jointWorld3D,
   poseFigure3D,
   poseSolverLayer3D,
-} from '../../../../3d/src/scene.ts'
+} from '@automataframework/3d/scene'
 import { figure } from '../../../../3d/tests/fixtures/pose-numbers/pose.ts'
 import { ramp, angle } from '../../../../3d/tests/fixtures/pose/ramp.ts'
 import { bendyFull } from '../../../../3d/tests/lib/figure-fixture.ts'

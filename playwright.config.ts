@@ -26,9 +26,10 @@ export default defineConfig({
     {
       name: 'tablet',
       testMatch: [
-        '**/3d/tests/features/{stage,shoulder,touch-look}.spec.ts',
+        '**/3d/tests/features/{stage,shoulder,touch-look,retro-light}.spec.ts',
         '**/3d/tests/journeys/pose-numbers.spec.ts',
         '**/3d/tests/journeys/{figure,baked-figure}.spec.ts',
+        '**/3d/tests/journeys/pose.spec.ts',
         '**/worlds/tests/journeys/*.spec.ts',
         '**/sample-3d/tests/journeys/*.spec.ts',
         '**/physics/tests/journeys/{physics,capsule}.spec.ts',
@@ -43,9 +44,10 @@ export default defineConfig({
     {
       name: 'computer',
       testMatch: [
-        '**/3d/tests/features/{stage,shoulder,touch-look}.spec.ts',
+        '**/3d/tests/features/{stage,shoulder,touch-look,retro-light}.spec.ts',
         '**/3d/tests/journeys/pose-numbers.spec.ts',
         '**/3d/tests/journeys/{figure,baked-figure}.spec.ts',
+        '**/3d/tests/journeys/pose.spec.ts',
         '**/worlds/tests/journeys/*.spec.ts',
         '**/sample-3d/tests/journeys/*.spec.ts',
         '**/physics/tests/journeys/{physics,capsule}.spec.ts',

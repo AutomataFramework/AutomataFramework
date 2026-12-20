@@ -23,6 +23,7 @@ export { readFigure3D, loadFigures3D, type Figure3D, type Figures3D } from './fe
 export { giveFigures3D, stepFigures3D, spawnFigure3D } from './features/figure-read/play.ts'
 export { playClip3D, placeFigure3D, type FigurePlacement3D } from './features/figure-read/play.ts'
 export { figureCheck3D, figureModelProblems3D } from './features/figure-check/check.ts'
+export * from './features/pose-solver/solver.ts'
 export { cameraSweep3D } from './features/camera-collision/sweep.ts'
 export { springArm3D, type SpringArm3D } from './features/spring-arm/arm.ts'
 export { effects3D, effectKinds3D, type EffectFile3D } from './features/effect-schema/schema.ts'
@@ -35,3 +36,4 @@ export { areaAt3D, regionDepth3D, modeAt3D } from './features/light-areas/areas.
 export const effectCheck3D = makeEffectCheck3D(areaAt3D)
 export { type AimTarget3D, cameraCommand3D } from './features/aim-help/aim.ts'
 export { aimTargets3D, cameraComponents3D } from './features/camera-scene/targets.ts'
+export * from './features/retro-light/index.ts'

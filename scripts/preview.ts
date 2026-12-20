@@ -65,12 +65,14 @@ export function commentBody(link: string, sha: string): string {
     '',
     `[Watch the baked figure](${base}/3d-figure/?surface=splat) · [Compare the mesh](${base}/3d-figure/?surface=mesh)`,
     '',
+    `[Explore retro lighting](${base}/beautify/)`,
     `[Explore the 3D blockout](${base}/3d/)`,
     '',
     `[Play the 3D sample game](${base}/sample-3d/)`,
     '',
     `[Play the 3D game the starter makes](${base}/starter-3d/)`,
     '',
+    `[See the pose solver](${base}/pose/)`,
     `[Watch the falling boxes](${base}/physics/)`,
     '',
     `[Play the camera yard](${base}/camera/)`,
@@ -157,6 +159,15 @@ export async function buildStarter(to: string, template: 'template' | 'template-
   }
 }
 
+export async function buildPose(to: string) {
+  const { bundle } = await import('../tests/lib/bundle.ts')
+  const { files } = await import('../packages/3d/tests/fixtures/pose/files.ts')
+  const fixture = join(import.meta.dirname, '../packages/3d/tests/fixtures/pose')
+  await bundle(join(fixture, 'browser.ts'), to)
+  cpSync(join(fixture, 'index.html'), join(to, 'index.html'))
+  for (const [name, data] of files()) writeFileSync(join(to, name), data)
+}
+
 export async function buildPhysics(to: string, course: 'falling-boxes' | 'capsule-course' = 'falling-boxes') {
   const { bundle } = await import('../tests/lib/bundle.ts')
   const fixture = join(import.meta.dirname, '../packages/physics/tests/fixtures', course)
@@ -192,6 +203,12 @@ export async function buildFigure(to: string) {
 export async function build3D(to: string) {
   await buildFigure(join(to, '3d-figure'))
   const { bundle } = await import('../tests/lib/bundle.ts')
+  const { roomFiles } = await import('../packages/3d/tests/fixtures/beautify/files.ts')
+  const rooms = join(import.meta.dirname, '../packages/3d/tests/fixtures/beautify')
+  const destination = join(to, 'beautify')
+  await bundle(join(rooms, 'browser.ts'), destination)
+  cpSync(join(rooms, 'index.html'), join(destination, 'index.html'))
+  for (const [name, data] of roomFiles()) writeFileSync(join(destination, name), data)
   const yard = join(import.meta.dirname, '../packages/3d/tests/fixtures/camera-yard')
   await bundle(join(yard, 'browser.ts'), join(to, 'camera'))
   cpSync(join(yard, 'index.html'), join(to, 'camera/index.html'))
@@ -256,6 +273,7 @@ async function build(to: string): Promise<void> {
   addMap(town)
   setRoundSeconds(town)
   await buildStarter(join(to, 'starter'))
+  await buildPose(join(to, 'pose'))
   await buildPhysics(join(to, 'physics'))
   await buildPhysics(join(to, 'capsule'), 'capsule-course')
   await buildWorld(join(to, 'world'))

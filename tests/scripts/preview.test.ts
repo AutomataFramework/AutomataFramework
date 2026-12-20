@@ -8,6 +8,7 @@ import {
   build3D,
   buildWorld,
   buildStarter,
+  buildPose,
   buildPhysics,
   commentBody,
   marker,
@@ -182,6 +183,9 @@ test('3D-49 both 3D links lead to builds with relative imports', async () => {
   const body = commentBody('https://preview.example/', '1234567')
   const root = mkdtempSync(join(tmpdir(), 'preview-3d-'))
   await build3D(root)
+  expect(body).toContain('(https://preview.example/beautify/)')
+  for (const file of ['index.html', 'main.js', 'hero.json', 'bendy.glb', 'robot.glb'])
+    expect(existsSync(join(root, 'beautify', file))).toBe(true)
   expect(body).toContain('(https://preview.example/camera/)')
   expect(readFileSync(join(root, 'camera/index.html'), 'utf8')).toContain('src="./main.js"')
   expect(existsSync(join(root, 'camera/main.js'))).toBe(true)
@@ -201,3 +205,10 @@ test('3D-49 both 3D links lead to builds with relative imports', async () => {
   expect(readFileSync(join(root, 'starter-3d/index.html'), 'utf8')).toContain('src="./assets/')
   expect(existsSync(join(root, 'starter-3d/automata.json'))).toBe(true)
 }, 60_000)
+
+test('the pose preview ships the full figure and its module', async () => {
+  expect(commentBody('https://preview.example/', '1234567')).toContain('https://preview.example/pose/')
+  const to = join(mkdtempSync(join(tmpdir(), 'preview-pose-')), 'pose')
+  await buildPose(to)
+  for (const file of ['index.html', 'main.js', 'hero.json', 'bendy.glb']) expect(existsSync(join(to, file))).toBe(true)
+})

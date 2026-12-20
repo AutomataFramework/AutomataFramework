@@ -74,6 +74,7 @@ export function createTouchState(
     const at = placesFor(onTouch, (drafted ?? all).touch, boxShape)
     return onTouch.map((action, index) => ({
       action: action.id,
+      axis: action.axis,
       label: action.label,
       kind: action.kind,
       place: at[index] ?? { from: 'right' as const, across: 0, up: 0, size: 1 },

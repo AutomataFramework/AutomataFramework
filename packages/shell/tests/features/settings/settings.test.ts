@@ -354,3 +354,18 @@ test('feedback defaults survive old settings and only slider steps in range are 
   expect(fitsSetting('rumbleStrength', 5)).toBe(false)
   expect(fitsSetting('hitFlash', 1)).toBe(false)
 })
+
+test('G25: each player keeps their own up and down keys when Move becomes vertical', () => {
+  const bindings = [
+    ['KeyA', 'KeyD', 'KeyW', 'KeyS'],
+    ['KeyJ', 'KeyL', 'KeyI', 'KeyK'],
+  ].map((move) => ({ keys: { move }, pad: {}, tap: [] }))
+  const store = memory({ 'automata:g:settings': JSON.stringify({ bindings }) })
+  const settings = createSettings(store, 'g', ['en'], asks(), bindings, undefined, [
+    { id: 'move', label: 'move', kind: 'stick', axis: 'vertical', keys: [], pad: [] },
+  ])
+  expect(settings.get('bindings').map((player) => player.keys.move)).toEqual([
+    ['KeyW', 'KeyS'],
+    ['KeyI', 'KeyK'],
+  ])
+})

@@ -931,3 +931,53 @@ for (const language of ['en', 'es'])
         await copy.close()
       }
     })
+
+for (const axis of ['horizontal', 'vertical', undefined] as const)
+  test(`G26 G27 G29: stick ring, legend and keys for ${axis ?? 'four directions'}`, async ({
+    page,
+    served,
+    browserName,
+  }) => {
+    const vertical = axis === 'vertical'
+    const keys = axis ? move.keys.slice(vertical ? 2 : 0, vertical ? 4 : 2) : move.keys
+    const copy = await framed(served.built, { controlsBanner: true }, { actions: [{ ...move, axis, keys }, jump] })
+    try {
+      if (vertical) changeFile(copy.dir, 'config/controls.json', (file) => ({ ...file, touchStick: 'floating' }))
+      await open(page, copy.url, '?touch')
+      const ring = page.locator('button.pad.stick')
+      await expect(ring.locator('svg')).toHaveCount(axis ? 1 : 0)
+      const face = page.locator('.legend .face').first()
+      if (axis) {
+        await expect(face.locator('svg')).toBeAttached()
+        expect(await face.locator('path').getAttribute('transform')).toBe(vertical ? 'rotate(90 12 12)' : null)
+      } else await expect(face).toHaveText('◎')
+      await expect(page.locator('.automata-controls-banner .slide').last()).toContainText(
+        axis ? (vertical ? 'Up and down arrows' : 'Left and right arrows') : 'Arrows',
+      )
+      const [home] = await circles(page)
+      if (!home) throw new Error('Missing stick')
+      const finger = await fingers(page, browserName)
+      const box = await page.locator('.automata-shell .touch').boundingBox()
+      if (!box) throw new Error('Missing touch surface')
+      const at = vertical ? { x: box.x + box.width / 4, y: box.y + box.height * 0.45 } : home
+      // Synthetic WebKit touches cannot capture a pointer. Start in the forgiving area just outside the disc.
+      const start = browserName === 'webkit' && !vertical ? { x: at.x, y: at.y - home.radius - 8 } : at
+      await finger.press(1, start)
+      await finger.move(1, { x: at.x + home.radius + 2, y: at.y - home.radius - 2 })
+      await frames(page, 3)
+      const knob = await ring.locator('b').boundingBox()
+      if (!knob) throw new Error('Missing knob')
+      const dx = knob.x + knob.width / 2 - at.x
+      const dy = knob.y + knob.height / 2 - at.y
+      await finger.lift(1)
+      if (axis) {
+        expect(Math.abs(vertical ? dx : dy)).toBeLessThan(2)
+        expect(Math.abs((vertical ? -dy : dx) - home.radius * 0.6)).toBeLessThan(2)
+      } else {
+        expect(dx).toBeGreaterThan(0)
+        expect(dy).toBeLessThan(0)
+      }
+    } finally {
+      await copy.close()
+    }
+  })

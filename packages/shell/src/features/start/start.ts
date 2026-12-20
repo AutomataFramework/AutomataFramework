@@ -226,6 +226,7 @@ async function begin<GameState>(
     browserAsks(),
     controls ? defaultBindings(controls) : [],
     (layout) => layoutsBindings(controls, layout),
+    controls?.actions,
   )
   const languages = openLanguages(settings, setup.api)
   const look = languages.look(lookOf(theme))

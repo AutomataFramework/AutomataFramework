@@ -151,6 +151,7 @@ test("the shell has all feature rows, in the table's order", () => {
     'shell/hints',
     'shell/letters',
     'shell/languages',
+    'shell/floating-stick',
     'shell/touch',
     'shell/capture',
     'shell/controls',

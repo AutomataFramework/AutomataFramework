@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { nearbyControl, stickPlace, stickTakes } from '../../../src/features/touch-controls/floating.ts'
+import { nearbyControl, stickPlace, stickTakes } from '../../../src/features/floating-stick/floating.ts'
 
 // A sideways small phone's box: the stick's home low on the left, Jump low on the right.
 const box = { width: 667, height: 375 }

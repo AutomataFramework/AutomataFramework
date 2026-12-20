@@ -24,7 +24,10 @@ test('a package at its budget passes and one line more fails', () => {
 
 test("core's content part has its own budget apart from the rest of core", () => {
   expect(over(plant(251, 'sample-3d/src/features/view'))).toEqual(['sample-3d/view'])
+  expect(over(plant(101, 'core/src/features/audio-3d'))).toEqual(['core/audio-3d'])
+  expect(over(plant(81, '3d/src/features/frame-hooks'))).toEqual(['3d/frame-hooks'])
   expect(over(plant(221, 'core/src/features/stage'))).toEqual(['core/stage'])
+  expect(over(plant(121, 'shell/src/features/mixdown'))).toEqual(['shell/mixdown'])
   expect(over(plant(61, 'shell/src/features/stage-open'))).toEqual(['shell/stage-open'])
   expect(over(plant(801, 'core/src/features/content'))).toEqual(['core/content'])
   expect(over(plant(601, 'core/src/features/saves'))).toEqual(['core/saves'])
@@ -157,6 +160,7 @@ test("the shell has all feature rows, in the table's order", () => {
     'shell/input',
     'shell/rumble',
     'shell/sound',
+    'shell/mixdown',
     'shell/shows',
     'shell/hud-show',
     'shell/shown-frame',
@@ -351,6 +355,10 @@ test('camera collision and the spring arm have independent budgets', () => {
   expect(over(plant(151, '3d/src/features/camera-scene'))).toEqual(['3d/camera-scene'])
   expect(over(plant(300, '3d/src/features/shoulder-camera'))).toEqual([])
   expect(over(plant(301, '3d/src/features/shoulder-camera'))).toEqual(['3d/shoulder-camera'])
+  expect(over(plant(120, '3d/src/features/wall-fade'))).toEqual([])
+  expect(over(plant(121, '3d/src/features/wall-fade'))).toEqual(['3d/wall-fade'])
+  expect(over(plant(250, '3d/src/features/orbit-camera'))).toEqual([])
+  expect(over(plant(251, '3d/src/features/orbit-camera'))).toEqual(['3d/orbit-camera'])
   expect(over(plant(120, '3d/src/features/camera-feel'))).toEqual([])
   expect(over(plant(121, '3d/src/features/camera-feel'))).toEqual(['3d/camera-feel'])
 })
@@ -375,6 +383,11 @@ test('clips, pose and figures have separate line budgets', () => {
   for (const [part, budget] of [
     ['clips', 200],
     ['pose', 250],
+    ['pose-intent', 80],
+    ['pose-feet', 200],
+    ['pose-reach', 150],
+    ['pose-look', 100],
+    ['pose-solver', 150],
     ['figure-schema', 120],
     ['figure-read', 200],
     ['figure-check', 200],

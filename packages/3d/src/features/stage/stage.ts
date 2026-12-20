@@ -16,6 +16,7 @@ import type { Targets3D } from '../backend/backend.ts'
 import { openBackend3D } from '../backend-open/open.ts'
 import { loadFigureDraws3D } from '../figures/figures.ts'
 import { drawing3D } from '../draw/draw.ts'
+import { listenFromShot3D } from '../frame-hooks/listener.ts'
 import { chooseLook3D, cell3D, program3D, type Look3D } from '../look/look.ts'
 import { plainLook3D } from '../plain-look/plain.ts'
 import { automataLook3D } from '../automata-look/automata.ts'
@@ -144,6 +145,7 @@ export function openStage3D({
         provide(own, () => {
           begin()
           drawFrame(game, state)
+          listenFromShot3D(drawing.shot)
         })
         const submitted = now()
         counter.time('drawMs', submitted - start)

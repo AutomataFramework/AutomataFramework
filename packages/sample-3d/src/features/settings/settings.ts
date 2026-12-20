@@ -1,5 +1,5 @@
 import { content } from '@automataframework/core'
-import { camerasKind3D, sceneKind3D, type CameraSettings3D } from '@automataframework/3d/scene'
+import { figureKinds3D, camerasKind3D, sceneKind3D, type CameraSettings3D } from '@automataframework/3d/scene'
 import { physicsKinds3D, movement3D, type PhysicsSettings3D } from '@automataframework/physics'
 import { worldKinds3D, worldComponents3D } from '@automataframework/worlds'
 import { life } from '@automataframework/extensions/life'
@@ -11,6 +11,7 @@ import { maps } from '@automataframework/extensions/maps'
 
 const kinds = {
   ...levels.kinds,
+  ...figureKinds3D,
   ...physicsKinds3D,
   ...worldKinds3D,
   cameras3D: camerasKind3D,

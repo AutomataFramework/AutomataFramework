@@ -91,6 +91,7 @@ const coreParts: Part[] = [
   // Split for step 10 (the same rule): the save before the newest and why a save cannot be read took `rest` to 3010 of
   // 3000, so the saves are a part of their own and `rest` keeps the rest less 400.
   { name: 'saves', budget: 600, features: ['saves'] },
+  { name: 'audio-3d', budget: 100, features: ['audio-3d'] },
   { name: 'audio', budget: 550, features: ['audio'] },
   // Step 10a's game helpers, a part of their own from the start (the same rule): pure, and imported by the rest.
   { name: 'helpers', budget: 450, features: ['maths', 'timers', 'state-machine', 'hints', 'reach'] },
@@ -168,6 +169,11 @@ export const parted: Record<string, Part[]> = {
     { name: 'rig', budget: 200, features: ['rig'] },
     { name: 'clips', budget: 200, features: ['clips'] },
     { name: 'pose', budget: 250, features: ['pose'] },
+    { name: 'pose-intent', budget: 80, features: ['pose-intent'] },
+    { name: 'pose-feet', budget: 200, features: ['pose-feet'] },
+    { name: 'pose-reach', budget: 150, features: ['pose-reach'] },
+    { name: 'pose-look', budget: 100, features: ['pose-look'] },
+    { name: 'pose-solver', budget: 150, features: ['pose-solver'] },
     { name: 'figure-schema', budget: 120, features: ['figure-schema'] },
     { name: 'figure-read', budget: 200, features: ['figure-read'] },
     { name: 'figure-check', budget: 200, features: ['figure-check'] },
@@ -182,6 +188,8 @@ export const parted: Record<string, Part[]> = {
     { name: 'aim-help', budget: 200, features: ['aim-help'] },
     { name: 'camera-feel', budget: 120, features: ['camera-feel'] },
     { name: 'shoulder-camera', budget: 300, features: ['shoulder-camera'] },
+    { name: 'wall-fade', budget: 120, features: ['wall-fade'] },
+    { name: 'orbit-camera', budget: 250, features: ['orbit-camera'] },
     { name: 'camera-scene', budget: 150, features: ['camera-scene'] },
     { name: 'effect-schema', budget: 250, features: ['effect-schema'] },
     { name: 'effect-settings', budget: 120, features: ['effect-settings'] },
@@ -214,6 +222,7 @@ export const parted: Record<string, Part[]> = {
     { name: 'effects', budget: 80, features: ['effects'] },
     { name: 'figures', budget: 200, features: ['figures'] },
     { name: 'beautify', budget: 200, features: ['beautify'] },
+    { name: 'frame-hooks', budget: 80, features: ['frame-hooks'] },
     { name: 'stage', budget: 300, features: ['stage'] },
     { name: 'run', budget: 60, features: ['run'] },
     { name: 'rest', budget: 100, features: [] },

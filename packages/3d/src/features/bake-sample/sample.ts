@@ -73,7 +73,7 @@ export function* samples(model: Model3D, skin: Skin3D | undefined, options: Bake
     const root = Math.sqrt(random()),
       third = random()
     const triangle = result[slot]!
-    const size = 1.274 * Math.sqrt(total / (options.count * triangle.factor * Math.PI))
+    const size = 1.274 * Math.sqrt(3) * Math.sqrt(total / (options.count * triangle.factor * Math.PI))
     yield { ...triangle, size, shares: [1 - root, root * (1 - third), root * third] }
   }
 }

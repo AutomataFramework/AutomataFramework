@@ -1,3 +1,4 @@
+import type { BakeRequest } from '../check/bake.ts'
 import { scenesFor } from '../check/models.ts'
 import { type Extension, kindsOf } from '@automataframework/core'
 import { extensionsFor, fileProblems } from '../check/extensions.ts'
@@ -33,11 +34,11 @@ export type Gate = {
 }
 
 /** What stops a game going on a link: a mistake in its files, or a file that looks like it holds a key. */
-export async function gate(cwd: string): Promise<Gate> {
+export async function gate(cwd: string, request?: BakeRequest): Promise<Gate> {
   // A game's own files live in its `public/` folder, so they are in the built game too.
   // The shell's kinds, read beside the game, are checked here as the running game checks them.
   const { extensions, problems, inspect } = await extensionsFor(cwd)
-  const scenes = await scenesFor(cwd)
+  const scenes = await scenesFor(cwd, request)
   const kinds = { ...(await shellKindsFor(cwd, extensions)), ...scenes.kinds }
   const known = new Set([...Object.keys(coreKinds), ...Object.keys(kinds), ...Object.keys(kindsOf(extensions))])
   const loaded = problems.length

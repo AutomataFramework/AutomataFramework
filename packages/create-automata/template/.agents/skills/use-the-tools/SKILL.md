@@ -10,6 +10,7 @@ Each tool also works from the same folder as a command.
 
 | Command | MCP tool | When to use it |
 | --- | --- | --- |
+| `npm run bake` | `bake_figures` | Make 3D splats. Use `npm run bake -- hero` for one figure. |
 | `npm run check` | `check_game` | After each change, find mistakes and see how to fix them. |
 | `npm run play` | `play_game` | Try inputs without a screen and see where the rules take the player. |
 | `npm run record` | `record_play` | Before changing rules, give it inputs to save a play. |

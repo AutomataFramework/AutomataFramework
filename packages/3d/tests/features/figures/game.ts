@@ -15,7 +15,7 @@ export const settings: Manifest = {
     { id: 'crate', kind: 'model3D', path: 'crate.glb' },
   ],
 }
-export function scene(frame: { ticks: number; crate?: number }): Game<number> {
+export function scene(frame: { ticks: number; crate?: number; distance?: number }): Game<number> {
   return {
     init(_, world) {
       playClip3D(spawnFigure3D(world, 'hero'), 'Wave')
@@ -27,7 +27,12 @@ export function scene(frame: { ticks: number; crate?: number }): Game<number> {
       entity.get(clips3D)!.layers[0]!.ticks = frame.ticks - 1
       stepFigures3D(world)
       clear3D('#233248')
-      camera3D({ position3D: { x: 0, y: 1, z: 3.5 }, target3D: { x: 0, y: 1, z: 0 }, near: 0.5, far: 12 })
+      camera3D({
+        position3D: { x: 0, y: 1, z: frame.distance ?? 3.5 },
+        target3D: { x: 0, y: 1, z: 0 },
+        near: 0.5,
+        far: 12,
+      })
       drawFigure3D('hero', entity.get(pose3D)!, { owner: 82, color: 0xffeedd })
       if (frame.crate) drawModel3D('crate', { position3D: { x: 0, y: 0.5, z: frame.crate }, owner: 41 })
     },

@@ -420,7 +420,7 @@ the same path rule for a plain model. A figure's model must have a skin and a te
 |---|---|
 | `POSITION` | the three corners blended by the shares |
 | `KHR_gaussian_splatting:ROTATION` | the quaternion that turns +z onto the triangle's face normal `n`: `(-n.y, n.x, 0, 1 + n.z)` made length 1, or `(1, 0, 0, 0)` when `n.z` is below -0.999999 |
-| `KHR_gaussian_splatting:SCALE` | `(size, size, size / 10)`, with `size = 1.274 * sqrt(total / (count * factor * pi))`. A splat is a flat disc on its triangle, and M1's solid rule draws it out to 1.177 sizes, so discs overlap by half again the spacing |
+| `KHR_gaussian_splatting:SCALE` | `(size, size, size / 10)`, with `size = 1.274 * sqrt(3) * sqrt(total / (count * factor * pi))`. The sqrt(3) coverage factor triples disc area to close gaps between random samples. The file stores the final radii so every viewer uses the same scale. |
 | `KHR_gaussian_splatting:OPACITY` | 1 |
 | `KHR_gaussian_splatting:SH_DEGREE_0_COEF_0` | from the colour below as bytes: `(byte / 255 - 0.5) / 0.28209479177387814`, so M1's reader gives the same byte back |
 | `JOINTS_0`, `WEIGHTS_0` | the three corners' weights blended by the shares and added up by joint; the four largest are kept (a tie keeps the lower joint), divided by their sum, largest first; an unused slot is joint 0 with weight 0 |

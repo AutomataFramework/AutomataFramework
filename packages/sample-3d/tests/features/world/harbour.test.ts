@@ -25,7 +25,7 @@ test('G3D-4 the models and sound repeat byte for byte and stay out of git', () =
         .map((name) => readFileSync(join(folder, name)))
     }
     const first = build()
-    expect(first).toHaveLength(4)
+    expect(first).toHaveLength(6)
     expect(build()).toEqual(first)
     expect(execFileSync('git', ['ls-files', 'public/models', 'public/sounds'], { cwd: root, encoding: 'utf8' })).toBe(
       '',

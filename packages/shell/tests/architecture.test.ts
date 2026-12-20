@@ -36,6 +36,7 @@ const layers = [
   'device',
   'rumble',
   'sound',
+  'mixdown',
   'shows',
   'hud-show',
   'shown-frame',

@@ -19,12 +19,15 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(63)
+  expect(parted['3d']).toHaveLength(71)
+  expect(layers[layers.indexOf('stage') - 1]).toBe('frame-hooks')
   expect(layers.slice(layers.indexOf('spring-arm'), layers.indexOf('camera-scene') + 1)).toEqual([
     'spring-arm',
     'aim-help',
     'camera-feel',
     'shoulder-camera',
+    'wall-fade',
+    'orbit-camera',
     'camera-scene',
   ])
   expect(layers.indexOf('effects')).toBe(layers.indexOf('draw') + 1)
@@ -81,6 +84,11 @@ const sceneParts = new Set([
   'rig',
   'clips',
   'pose',
+  'pose-intent',
+  'pose-feet',
+  'pose-reach',
+  'pose-look',
+  'pose-solver',
   'figure-schema',
   'figure-read',
   'figure-check',
@@ -95,6 +103,8 @@ const sceneParts = new Set([
   'aim-help',
   'camera-feel',
   'shoulder-camera',
+  'wall-fade',
+  'orbit-camera',
   'camera-scene',
   'effect-schema',
   'effect-settings',
@@ -125,6 +135,7 @@ const drawingParts = new Set([
   'effects',
   'figures',
   'beautify',
+  'frame-hooks',
   'stage',
   'run',
 ])
@@ -221,8 +232,8 @@ test('CAM-3 and BFY-16 light areas and camera calculations have no platform trig
   expect(problems).toEqual([])
 })
 
-test('FIG-13 pose arithmetic and its transitive maths imports stay exact', () => {
-  const parts = new Set(['rig', 'clips', 'pose', 'figure-read'])
+test('PHY-28 and FIG-13 pose arithmetic and its transitive maths imports stay exact', () => {
+  const parts = new Set(['rig', 'clips', 'pose', ...layers.filter((part) => part.startsWith('pose-')), 'figure-read'])
   const reachable = new Set(files(source).filter((file) => parts.has(feature(file))))
   for (const file of reachable) {
     if (parts.has(feature(file)) || feature(file) === 'maths')

@@ -510,7 +510,8 @@ async function begin<GameState>(
     turn,
     sharpScreen: levelsDiffer(window.devicePixelRatio || 1),
     canBuzz: page.buzz !== false && deviceCanBuzz(),
-    film: (where) => createFilm({ shown, game, session, stage, viewer, settings, sound, where, name: manifest.id }),
+    film: (where) =>
+      createFilm({ own: setup.own, shown, game, session, stage, viewer, settings, sound, where, name: manifest.id }),
   })
   turning.subscribe((on) => {
     holders.set('turn', on)
@@ -574,7 +575,6 @@ async function begin<GameState>(
   // Every error on the page, not only the game's own, shows the error screen; Try again or Main menu clears it.
   const guard = guardPage(window, setup.safe.guarded(navigator.fail))
   setup.events.on('send', (event) => (event === 'retry' || event === 'main-menu') && guard.clear())
-
   // The game's loop, held still by the debug window when it asks, and on its first frame until "Click to try".
   const debug = wireDebug({ stage, holders, own: setup.own, session, waiting: () => waitingForPress })
   navigator.run()

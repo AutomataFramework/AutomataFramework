@@ -34,9 +34,12 @@
         "src/{index,scene,bake}.ts",
         "tests/**/*.test.ts",
         "tests/**/*.spec.ts",
+        "tests/features/figures/baked.ts",
+        "tests/features/figures/make-baked.ts",
         "tests/fixtures/blockout/browser.ts",
         "tests/fixtures/beautify/browser.ts",
-        "tests/fixtures/camera-yard/browser.ts"
+        "tests/fixtures/camera-yard/browser.ts",
+        "tests/fixtures/orbit-room/browser.ts"
       ],
       "project": ["src/**/*.ts", "tests/**/*.ts"]
     },

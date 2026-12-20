@@ -6,6 +6,7 @@
   "languages": ["en", "es", "pt", "ja", "zh", "ko"],
   "start": "menu",
   "content": [
+    { "id": "keeper", "kind": "figure3D", "path": "figures/keeper.json" },
     {
       "id": "controls",
       "kind": "controls",
@@ -78,6 +79,7 @@
     }
   ],
   "assets": [
+    { "id": "keeper-body", "kind": "model3D", "role": "figure", "path": "models/keeper.glb" },
     {
       "kind": "model3D",
       "id": "oak",

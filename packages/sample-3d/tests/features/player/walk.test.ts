@@ -1,11 +1,11 @@
+import { makeAssets } from '../../../make-assets.ts'
+import { loadYard } from '../../fixtures/figure.ts'
 import { test, expect } from 'bun:test'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
-  createContext,
   provide,
   release,
-  loadGame,
   recordPlay,
   replayPlay,
   serialize,
@@ -14,20 +14,11 @@ import {
   step,
   type Inputs,
 } from '@automataframework/core'
-import { loadPhysics3D, bodyPosition3D } from '@automataframework/physics'
-import { shellKinds } from '../../../../shell/src/kinds.ts'
-import { extensions } from '../../../src/features/settings/settings.ts'
-import { lanternYard } from '../../../src/game.ts'
-
+import { bodyPosition3D } from '@automataframework/physics'
 test('G3D-7 a walk across the quay replays twice and resumes halfway', async () => {
-  const own = createContext()
+  makeAssets()
+  const { own, game } = await loadYard((path) => readFile(join(import.meta.dirname, '../../../public', path)))
   try {
-    const loaded = await loadGame((path) => readFile(join(import.meta.dirname, '../../../public', path), 'utf8'), own, {
-      extensions,
-      kinds: shellKinds,
-    })
-    if (!loaded.ok) throw new Error(JSON.stringify(loaded.problems))
-    const game = lanternYard(await loadPhysics3D())
     provide(own, () => {
       const input: Inputs = [{ down: [], sticks: { move: [0, -1] } }]
       const recording = recordPlay(game, { players: 1, seed: 17 })

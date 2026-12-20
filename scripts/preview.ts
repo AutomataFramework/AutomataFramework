@@ -7,6 +7,7 @@
 //   node scripts/preview.ts link <log>       prints the link from wrangler's upload output, or fails
 //   node scripts/preview.ts comment          writes or updates the comment (GH_TOKEN, GITHUB_REPOSITORY, PR, SHA, LINK)
 //   node scripts/preview.ts body             puts the link atop the pull request's text (GH_TOKEN, GITHUB_REPOSITORY, PR, LINK)
+import { execFileSync } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
@@ -62,6 +63,8 @@ export function commentBody(link: string, sha: string): string {
     '',
     `[Play the 2D game the starter makes](${base}/starter/)`,
     '',
+    `[Watch the baked figure](${base}/3d-figure/?surface=splat) · [Compare the mesh](${base}/3d-figure/?surface=mesh)`,
+    '',
     `[Explore retro lighting](${base}/beautify/)`,
     `[Explore the 3D blockout](${base}/3d/)`,
     '',
@@ -69,9 +72,11 @@ export function commentBody(link: string, sha: string): string {
     '',
     `[Play the 3D game the starter makes](${base}/starter-3d/)`,
     '',
+    `[See the pose solver](${base}/pose/)`,
     `[Watch the falling boxes](${base}/physics/)`,
     '',
     `[Play the camera yard](${base}/camera/)`,
+    `[Play the orbit room](${base}/orbit/)`,
     `[Play the capsule course](${base}/capsule/)`,
     '',
     `[Walk the harbour](${base}/world/)`,
@@ -155,6 +160,15 @@ export async function buildStarter(to: string, template: 'template' | 'template-
   }
 }
 
+export async function buildPose(to: string) {
+  const { bundle } = await import('../tests/lib/bundle.ts')
+  const { files } = await import('../packages/3d/tests/fixtures/pose/files.ts')
+  const fixture = join(import.meta.dirname, '../packages/3d/tests/fixtures/pose')
+  await bundle(join(fixture, 'browser.ts'), to)
+  cpSync(join(fixture, 'index.html'), join(to, 'index.html'))
+  for (const [name, data] of files()) writeFileSync(join(to, name), data)
+}
+
 export async function buildPhysics(to: string, course: 'falling-boxes' | 'capsule-course' = 'falling-boxes') {
   const { bundle } = await import('../tests/lib/bundle.ts')
   const fixture = join(import.meta.dirname, '../packages/physics/tests/fixtures', course)
@@ -172,7 +186,23 @@ export async function buildWorld(to: string) {
   cpSync(join(fixture, 'index.html'), join(to, 'index.html'))
 }
 
+export async function buildFigure(to: string) {
+  const { bundle } = await import('../tests/lib/bundle.ts')
+  const source = join(import.meta.dirname, '../packages/3d/tests/features/figures')
+  await bundle(join(source, 'baked.ts'), to)
+  execFileSync('node', [join(source, 'make-baked.ts'), to])
+  writeFileSync(
+    join(to, 'index.html'),
+    `<!doctype html>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bendy waving</title>
+<style>body { margin: 0; height: 100dvh; overflow: hidden; background: #233248 }</style>
+<script type="module" src="./main.js"></script>`,
+  )
+}
+
 export async function build3D(to: string) {
+  await buildFigure(join(to, '3d-figure'))
   const { bundle } = await import('../tests/lib/bundle.ts')
   const { roomFiles } = await import('../packages/3d/tests/fixtures/beautify/files.ts')
   const rooms = join(import.meta.dirname, '../packages/3d/tests/fixtures/beautify')
@@ -183,6 +213,9 @@ export async function build3D(to: string) {
   const yard = join(import.meta.dirname, '../packages/3d/tests/fixtures/camera-yard')
   await bundle(join(yard, 'browser.ts'), join(to, 'camera'))
   cpSync(join(yard, 'index.html'), join(to, 'camera/index.html'))
+  const orbit = join(import.meta.dirname, '../packages/3d/tests/fixtures/orbit-room')
+  await bundle(join(orbit, 'browser.ts'), join(to, 'orbit'))
+  cpSync(join(orbit, 'index.html'), join(to, 'orbit/index.html'))
   const blockout = join(to, '3d')
   await bundle(join(import.meta.dirname, '../packages/3d/tests/fixtures/blockout/browser.ts'), blockout)
   writeFileSync(
@@ -244,6 +277,7 @@ async function build(to: string): Promise<void> {
   addMap(town)
   setRoundSeconds(town)
   await buildStarter(join(to, 'starter'))
+  await buildPose(join(to, 'pose'))
   await buildPhysics(join(to, 'physics'))
   await buildPhysics(join(to, 'capsule'), 'capsule-course')
   await buildWorld(join(to, 'world'))

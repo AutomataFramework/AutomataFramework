@@ -17,6 +17,8 @@ export const budgets: Record<string, number> = {
 }
 
 const extensionParts: Part[] = [
+  { name: 'talk', budget: 300, features: ['talk'] },
+  { name: 'talk-check', budget: 80, features: ['talk-check'] },
   { name: 'life', budget: 250, features: ['life'] },
   { name: 'levels', budget: 350, features: ['levels'] },
   { name: 'goals', budget: 200, features: ['goals'] },

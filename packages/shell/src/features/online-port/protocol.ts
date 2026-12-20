@@ -1,9 +1,7 @@
 import { z } from 'zod'
 import { alphabet } from './alphabet.ts'
-
 // Keep the client wire format in sync with the relay without requiring the server package.
 const limits = { places: 4, actions: 16, ticks: 600, bytes: 256 * 1024 }
-
 const tick = z.int().nonnegative()
 const place = tick.max(limits.places - 1)
 const size = z.int().min(1).max(limits.places)
@@ -31,6 +29,8 @@ const memento = z
     tick,
     state: z.looseObject({ tick }),
     now: z.array(playerInput).max(limits.places),
+    seen: z.array(playerInput).max(limits.places).exactOptional(),
+    masked: z.array(actions.shape.down).max(limits.places).exactOptional(),
     presses: z.array(z.record(action, z.strictObject({ age: tick, taken: z.boolean() }))).max(limits.places),
   })
   .refine((saved) => {

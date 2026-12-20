@@ -192,6 +192,13 @@ export function createRuleManager<Subject = undefined>() {
       const event = { ...options, trigger: '', memory }
       return tests.every((condition) => matches(condition, event, conditions))
     },
+    run(memory: RuleMemory, list: readonly RuleAction[], options: RuleOptions<Subject> & { trigger?: string }): void {
+      for (const action of list)
+        if (action.type === 'custom') registered(actions, 'action', action.name).params?.parse(action.params ?? {})
+      const event = { ...options, trigger: options.trigger ?? '', memory }
+      for (const action of list.toSorted((first, second) => (first.order ?? 0) - (second.order ?? 0)))
+        run(action, event, actions)
+    },
     addRule(rule: Rule): void {
       addRules([rule])
     },

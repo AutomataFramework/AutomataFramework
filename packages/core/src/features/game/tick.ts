@@ -42,6 +42,12 @@ export function withRunCommands(inputs: Inputs, own: Context = context()): Input
  */
 export function step<GameState>(game: Game<GameState>, state: State<GameState>, inputs: Inputs): State<GameState> {
   const own = context()
+  let held: boolean[] | undefined
+  if (game.holds) {
+    for (const { id } of state.players) if (game.holds(state, id)) (held ??= [])[id] = true
+  }
+  setInputs(inputs, held)
+  const { seen } = own
   const skip = own.recorded?.inputs === inputs ? own.recorded.counts : []
   delete own.recorded
   if (game.command && !state.outcome) {
@@ -54,16 +60,15 @@ export function step<GameState>(game: Game<GameState>, state: State<GameState>, 
       }
     }
   }
-  setInputs(inputs)
   if (state.outcome !== null) return state
-  updatePlayers(state, inputs)
-  runGroup(game.systems, 'input', state, inputs)
-  runGroup(game.systems, 'update', state, inputs)
-  const returned = game.update(state, inputs)
+  updatePlayers(state, seen)
+  runGroup(game.systems, 'input', state, seen)
+  runGroup(game.systems, 'update', state, seen)
+  const returned = game.update(state, seen)
   // A game that returns a copy (`{ ...state }`) drops the world and the store, which are kept out of the JSON; put
   // them back, and set the store from the copy so it never goes stale.
   const next = Object.hasOwn(returned, 'store') ? returned : attach(returned)
-  runGroup(game.systems, 'late', next, inputs)
+  runGroup(game.systems, 'late', next, seen)
   next.tick += 1
   return next
 }
@@ -74,5 +79,5 @@ export function step<GameState>(game: Game<GameState>, state: State<GameState>, 
  */
 export function drawFrame<GameState>(game: Game<GameState>, state: State<GameState>): void {
   game.draw?.(state)
-  runGroup(game.systems, 'draw', state, context().now)
+  runGroup(game.systems, 'draw', state, context().seen)
 }

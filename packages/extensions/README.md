@@ -244,3 +244,27 @@ Have `read(subject)` return `{ map, blockers, walk, position2D, speed }`. Start 
 Use `{ "type": "action", "name": "walk-to", "params": { "place": "market" } }` in the tree.
 The action advances the walk each tick. It returns `'running'` on the way, `'done'` at the market and
 `'failed'` when the way is blocked. A selector can then choose another action.
+
+## Dialogue
+
+List `"talk"` in the manifest and pass `talk` to the loader for files of kind `dialogue`.
+You can also build cards directly in code.
+
+```ts
+import { createRuleManager, createRuleMemory } from '@automataframework/core'
+import { createTalker, createTalks, talkHolds, type Talks } from '@automataframework/extensions/talk'
+
+const manager = createRuleManager<Talks>()
+const talker = createTalker(manager, [{
+  format: 1, kind: 'dialogue', id: 'dock',
+  cards: [{ id: 'hello', about: 'boat', lines: [{ speaker: 'guide', words: 'welcome' }] }],
+}])
+talker.registerActions(event => event.subject!)
+const init = () => ({ talks: createTalks(), memory: createRuleMemory() })
+```
+
+Use `holds: (state, player) => talkHolds(state.game.talks, player)` in the game.
+Pass the talks as the rule subject. Call `talker.update` for each player each tick.
+Rules can start a conversation with `talk.start`, open a specific card with `talk.open`,
+or speak outside the box with `talk.say`. Only `talk.next` and `talk.choose` accept
+player commands. Choice indices start at zero. The shared log keeps the latest 300 entries.

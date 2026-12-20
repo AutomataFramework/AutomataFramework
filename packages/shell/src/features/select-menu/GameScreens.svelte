@@ -78,7 +78,7 @@
           pick={game.pickTab}
           compact={phone}
         />{/if}
-      <button class={insetFocus} aria-label={$t('close')} onclick={game.close}>×</button>
+      <button class={[insetFocus, !phone && 'ml-auto']} aria-label={$t('close')} onclick={game.close}>×</button>
     </div>
     <div class="relative flex-1 min-h-0" class:card={$depth > 1} bind:clientHeight={space}>
       {#key tab ?? screen}

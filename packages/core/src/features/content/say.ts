@@ -107,7 +107,7 @@ export function distance(a: string, b: string): number {
 }
 
 /** One known name within two letters of `name`, if there is exactly one. */
-function closeName(name: string, known: readonly string[]): string | undefined {
+export function closeName(name: string, known: readonly string[]): string | undefined {
   const close = known.filter((one) => distance(name, one) <= 2)
   return close.length === 1 ? close[0] : undefined
 }

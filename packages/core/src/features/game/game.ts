@@ -51,6 +51,7 @@ export type Game<GameState> = {
   init(start: Start, world: World): GameState
   /** May change the state and return it. Runs in plain Node: no drawing, no clock, no `Math.random`. */
   update(state: State<GameState>, inputs: Inputs): State<GameState>
+  holds?(state: State<GameState>, player: number): boolean
   command?(state: State<GameState>, command: Command, player: number): void
   draw?(state: State<GameState>): void
   /**
@@ -118,25 +119,48 @@ export const lose = (state: State<unknown>): void => {
  * Used by `step`: makes `inputs` the ones the game's functions read, keeps the last for `wasPressed`, and counts the
  * ticks since each press went down for `takePress` (Game Loop: read once a tick, from the recorded inputs alone).
  */
-export function setInputs(inputs: Inputs): void {
+export function setInputs(inputs: Inputs, held?: readonly boolean[]): void {
   const own = context()
   own.before = own.now
   own.now = inputs
-  own.presses = inputs.map((input, player) => {
-    if (!input || input.away || input.turned) return {}
-    const kept = { ...own.presses[player] }
-    for (const [action, press] of Object.entries(kept)) kept[action] = { ...press, age: press.age + 1 }
-    const before = own.before[player]?.down ?? []
+  own.seenBefore = own.seen
+  let seen = inputs
+  if (held || own.masked.length) {
+    const masked: string[][] = []
+    for (const [player, input] of inputs.entries()) {
+      if (!input) continue
+      const hidden = held?.[player]
+        ? input.down
+        : (own.masked[player]?.filter((action) => input.down.includes(action)) ?? [])
+      if (hidden.length) {
+        while (masked.length < player) masked.push([])
+        masked.push(hidden)
+      }
+      if (!held?.[player] && !hidden.length) continue
+      if (seen === inputs) seen = inputs.slice()
+      seen[player] = held?.[player]
+        ? { ...input, down: [], sticks: {} }
+        : { ...input, down: input.down.filter((action) => !hidden.includes(action)) }
+    }
+    own.masked = masked
+  }
+  own.seen = seen
+  own.presses = seen.map((input, player) => {
+    if (held?.[player] || !input || input.away || input.turned) return {}
+    const kept: Context['presses'][number] = {}
+    for (const [action, press] of Object.entries(own.presses[player] ?? {}))
+      kept[action] = { ...press, age: press.age + 1 }
+    const before = own.seenBefore[player]?.down ?? []
     for (const action of input.down) if (!before.includes(action)) kept[action] = { age: 0, taken: false }
     return kept
   })
 }
 
 // Input lives in the context, not the state, so `update` reads it with plain calls like `isDown('left')`.
-export const isDown = (action: string, player = 0): boolean => context().now[player]?.down.includes(action) ?? false
+export const isDown = (action: string, player = 0): boolean => context().seen[player]?.down.includes(action) ?? false
 /** True for the one tick where the action went down. */
 export const wasPressed = (action: string, player = 0): boolean =>
-  isDown(action, player) && !(context().before[player]?.down.includes(action) ?? false)
+  isDown(action, player) && !(context().seenBefore[player]?.down.includes(action) ?? false)
 /**
  * True once per press: on the tick it is asked, when the press went down this tick, or within the action's early time
  * (`early` on the player's input, in ticks) and no earlier call took it. A game asks it where it can act, so a jump
@@ -145,7 +169,7 @@ export const wasPressed = (action: string, player = 0): boolean =>
 export function takePress(action: string, player = 0): boolean {
   const own = context()
   const press = own.presses[player]?.[action]
-  const early = own.now[player]?.early?.[action] ?? 0
+  const early = own.seen[player]?.early?.[action] ?? 0
   if (!press || press.taken || press.age > early) return false
   press.taken = true
   return true
@@ -153,7 +177,7 @@ export function takePress(action: string, player = 0): boolean {
 /** The ticks `action` has been down: 0 while up and on the tick it went down, then 1 more each tick it stays down. */
 export const heldTicks = (action: string, player = 0): number =>
   isDown(action, player) ? (context().presses[player]?.[action]?.age ?? 0) : 0
-export const stick = (action: string, player = 0): [number, number] => context().now[player]?.sticks[action] ?? [0, 0]
+export const stick = (action: string, player = 0): [number, number] => context().seen[player]?.sticks[action] ?? [0, 0]
 
 /**
  * Marks this step as a checkpoint: the player has reached something worth keeping (a star collected, a door passed).

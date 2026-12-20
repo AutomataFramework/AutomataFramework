@@ -13,6 +13,10 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Open Select, switch tabs and move through whole rows with touch, keys and a pad | `packages/shell/tests/journeys/extensions.spec.ts` | "V-1 · Select controls, focus and whole rows in ${language} at size ${textSize}" |
 | Keep counted notices clear of the player | `packages/shell/tests/features/parts/room.test.ts` | "B76 · the top lane gives way to a side, never below the player" |
 | Pause a blocked notice and retain stale items in the log | `packages/shell/tests/features/parts/parts.test.ts` | "B34 and B76 · counts restart, blocked time is free and stale items stay in the log" |
+| Hold controls while commands still run | `packages/core/tests/features/game/holds.test.ts` | "A hold hides controls from gameplay and drawing while commands and recordings keep the originals" |
+| Resume a choice from a save and replay the conversation | `packages/extensions/tests/features/talk/talk.test.ts` | "A choice and its closing command survive save, load and replay with raw controls" |
+| Correct a late choice online | `packages/extensions/tests/features/talk/talk.test.ts` | "Late talk commands converge to the on-time confirmed hash" |
+| Resume online while the second player holds a button | `packages/shell/tests/features/online-port/holds.test.ts` | "A second player’s held button survives a recovery frame through both wire schemas" |
 | Draw an extension during play and open its tab and screen | `packages/shell/tests/journeys/extensions.spec.ts` | "E24 · an extension draws a HUD piece, overlay, Select tab and game screen" |
 | Replay a trip recorded before the move | `packages/extensions/tests/features/maps/baseline.test.ts` | "E11: the trip recorded on 466e9a72 replays unchanged" |
 | Check an extension name and its line | `packages/tools/tests/features/check/extensions.test.ts` | "E15: suggest the extension by name" |

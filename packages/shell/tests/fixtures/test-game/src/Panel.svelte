@@ -31,6 +31,7 @@
   div {
     position: absolute;
     inset: 0;
+    padding: 10px 12px;
     background: var(--page);
   }
 </style>

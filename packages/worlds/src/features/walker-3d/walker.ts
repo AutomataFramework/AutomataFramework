@@ -1,0 +1,101 @@
+import {
+  type Vector2D,
+  type Vector3D,
+  clamp,
+  distance2D,
+  length3D,
+  lerp,
+  normalize3D,
+  secondsFromTicks,
+  subtract3D,
+} from '@automataframework/core'
+import { type Blockers, type Walk, createWalk, requestRoute } from '@automataframework/extensions/paths'
+import type { Walker } from '@automataframework/extensions/sequences'
+import type { PathMap3D } from '../paths-3d/paths.ts'
+
+export type Walker3D = {
+  position3D: Vector3D
+  facing3D: Vector3D
+  walk: Walk
+  flat2D: Vector2D
+  from2D: Vector2D | null
+}
+
+function facing(x: number, z: number, fallback: Vector3D) {
+  return x || z ? normalize3D({ x, y: 0, z }) : fallback
+}
+
+export function createWalker3D(map: PathMap3D, place: string, facing3D?: Vector3D): Walker3D {
+  const index = map.places.get(place)
+  if (index === undefined) throw new Error(`There is no place named "${place}".`)
+  return {
+    position3D: { ...map.positions3D[index]! },
+    facing3D: facing(facing3D?.x ?? 0, facing3D?.z ?? 0, { x: 0, y: 0, z: 1 }),
+    walk: createWalk(),
+    flat2D: { ...map.positions2D[index]! },
+    from2D: null,
+  }
+}
+
+function at(position2D: Vector2D, place: Vector2D) {
+  return position2D.x === place.x && position2D.y === place.y
+}
+
+function edgeOf(map: PathMap3D, walk: Walk) {
+  const from = walk.places[walk.index]
+  const to = walk.places[walk.index + 1]
+  if (from === undefined || to === undefined) return
+  const start2D = map.positions2D[from]!
+  return {
+    start2D,
+    length: distance2D(start2D, map.positions2D[to]!),
+    start3D: map.positions3D[from]!,
+    end3D: map.positions3D[to]!,
+  }
+}
+
+/** Supply the sequencer's walker for a speed in metres per second. */
+export function walkerFor3D(actor: Walker3D, map: PathMap3D, blockers: Blockers, speed: number): Walker {
+  const { flat2D, walk } = actor
+  if (walk.goal < 0) actor.from2D = { ...flat2D }
+  const current = walk.places[walk.index]
+  // A changed route can have a different scale on its first edge.
+  if (current !== undefined && walk.version !== blockers.version && at(flat2D, map.positions2D[current]!))
+    requestRoute(map, blockers, walk, current, walk.goal)
+  const edge = edgeOf(map, walk)
+  let step = 0
+  if (edge) {
+    const metres = length3D(subtract3D(edge.end3D, edge.start3D))
+    step = metres ? (speed * secondsFromTicks(1) * edge.length) / metres : edge.length
+  }
+  return { map, blockers, walk, position2D: flat2D, speed: step }
+}
+
+/** Lift the graph position into the world after each sequencer tick or skip. */
+export function settleWalker3D(actor: Walker3D, map: PathMap3D): void {
+  const { flat2D, from2D, walk } = actor
+  if (!from2D) return
+  if (walk.goal < 0) {
+    const start = map.positions3D[map.positions2D.findIndex((place) => at(from2D, place))]!
+    const end = map.positions3D[map.positions2D.findIndex((place) => at(flat2D, place))]!
+    actor.position3D = { ...end }
+    actor.facing3D = facing(end.x - start.x, end.z - start.z, actor.facing3D)
+    actor.walk = createWalk()
+    actor.from2D = null
+    return
+  }
+  const edge = edgeOf(map, walk)
+  if (!edge) {
+    // A route blocked at a bend stores the reached place in index.
+    actor.position3D = { ...map.positions3D[walk.index]! }
+    return
+  }
+  const { start2D, start3D, end3D, length } = edge
+  const share = length ? clamp(distance2D(start2D, flat2D) / length) : 0
+  actor.position3D = {
+    x: lerp(start3D.x, end3D.x, share),
+    y: lerp(start3D.y, end3D.y, share),
+    z: lerp(start3D.z, end3D.z, share),
+  }
+  actor.facing3D = facing(end3D.x - start3D.x, end3D.z - start3D.z, actor.facing3D)
+}

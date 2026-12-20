@@ -1,0 +1,138 @@
+import { expect, test } from 'bun:test'
+import { createRuleManager, createRuleMemory } from '@automataframework/core'
+import { type PathsFile, createBlockers, createWalk, setBlocker } from '@automataframework/extensions/paths'
+import { type SequenceFile, createSequencer, createSequences } from '@automataframework/extensions/sequences'
+import { createPathMap3D, createWalker3D, settleWalker3D, walkerFor3D } from '../../../src/index.ts'
+
+const paths: PathsFile = {
+  format: 1,
+  kind: 'paths',
+  id: 'hill',
+  blockers: [{ id: 'gate', closed: false }],
+  graph: {
+    places: [
+      { id: 'foot', position2D: { x: 0, y: 0 } },
+      { id: 'bend', position2D: { x: 15, y: 0 } },
+      { id: 'top', position2D: { x: 15, y: 8 } },
+    ],
+    edges: [
+      { from: 'foot', to: 'bend', cost: 1, blocker: 'gate' },
+      { from: 'bend', to: 'top', cost: 1 },
+    ],
+  },
+}
+const map = createPathMap3D(paths, [
+  { x: 0, y: 0, z: 0 },
+  { x: 6, y: 4.5, z: -0 },
+  { x: 6, y: 4.5, z: 8 },
+])
+const move = { type: 'move', who: 'guide', to: 'bend' } as const
+type Steps = SequenceFile['steps']
+
+function scene(steps: Steps, speed = 1.875) {
+  const guide = createWalker3D(map, 'foot')
+  const guest = createWalker3D(map, 'top')
+  const blockers = createBlockers(paths)
+  const file: SequenceFile = { format: 1, kind: 'sequence', id: 'climb', paths: paths.id, skippable: true, steps }
+  const runner = createSequencer(createRuleManager(), [file], {
+    walker: (who) => walkerFor3D(who === 'guide' ? guide : guest, map, blockers, speed),
+  })
+  const sequences = createSequences()
+  const memory = createRuleMemory()
+  const clock = { tick: 0 }
+  runner.start(clock, sequences, file.id)
+  function advance(skip = false) {
+    clock.tick++
+    if (skip) expect(runner.skip(clock, sequences, () => ({ memory }))).toBe(true)
+    else runner.update(clock, sequences, () => ({ memory }))
+    settleWalker3D(guide, map)
+    settleWalker3D(guest, map)
+  }
+  return { guide, guest, blockers, advance, sequences, clock }
+}
+
+test('CUT-20 a move climbs a ramp in 241 ticks', () => {
+  const { guide, advance, sequences } = scene([move])
+  for (let tick = 1; tick <= 240; tick++) {
+    advance()
+    expect(sequences.runs).toHaveLength(1)
+    expect(guide.position3D.y).toBeCloseTo((4.5 * (tick - 1)) / 240, 12)
+    expect(guide.position3D.x).toBeCloseTo((6 * (tick - 1)) / 240, 12)
+    expect(guide.facing3D).toEqual({ x: 1, y: 0, z: -0 })
+  }
+  advance()
+  expect(sequences.runs).toHaveLength(0)
+  for (const axis of ['x', 'y', 'z'] as const)
+    expect(Object.is(guide.position3D[axis], map.positions3D[1]![axis])).toBe(true)
+  expect(guide.position3D).not.toBe(map.positions3D[1])
+  expect(guide.walk).toEqual(createWalk())
+  expect(guide.from2D).toBeNull()
+})
+
+test('CUT-20 a bend changes edge speed and arrival faces from the start', () => {
+  const { guide, advance } = scene([{ ...move, to: 'top' }], 30)
+  for (let tick = 0; tick < 17; tick++) advance()
+  expect(guide.position3D).toEqual({ x: 6, y: 4.5, z: 0.5 })
+  expect(guide.facing3D).toEqual({ x: 0, y: 0, z: 1 })
+  for (let tick = 0; tick < 15; tick++) advance()
+  expect(guide.position3D).toEqual(map.positions3D[2]!)
+  expect(guide.facing3D).toEqual({ x: 0.6, y: 0, z: 0.8 })
+})
+
+test('CUT-21 skipping on every tick leaves both walkers as they finish naturally', () => {
+  const moves: Steps = [
+    move,
+    { ...move, to: 'top' },
+    {
+      type: 'together',
+      steps: [
+        { ...move, to: 'foot' },
+        { ...move, who: 'guest' },
+      ],
+    },
+  ]
+  for (const steps of [moves.slice(0, 2), moves]) {
+    const watched = scene(steps, 30)
+    while (watched.sequences.runs.length && watched.clock.tick < 100) watched.advance()
+    expect(watched.sequences.runs).toHaveLength(0)
+    for (let tick = 1; tick <= watched.clock.tick; tick++) {
+      const skipped = scene(steps, 30)
+      for (let before = 1; before < tick; before++) skipped.advance()
+      skipped.advance(true)
+      expect(skipped.sequences.runs).toHaveLength(0)
+      expect(skipped.guide).toEqual(watched.guide)
+      expect(skipped.guest).toEqual(watched.guest)
+    }
+  }
+})
+
+function gateTrace(closed: boolean) {
+  const { guide, blockers, advance } = scene([move])
+  setBlocker(blockers, 'gate', closed)
+  const trace = []
+  for (let tick = 0; tick < 4; tick++) {
+    advance()
+    trace.push(JSON.stringify(guide))
+    if (closed) expect(guide.position3D).toEqual(map.positions3D[0]!)
+  }
+  setBlocker(blockers, 'gate', false)
+  advance()
+  if (closed) expect(guide.position3D).toEqual(map.positions3D[0]!)
+  advance()
+  expect(guide.position3D.x).toBeCloseTo(closed ? 0.025 : 0.125, 12)
+  return Bun.hash(JSON.stringify([trace, guide]))
+}
+
+test('CUT-23 a closed gate waits and opening plans before walking deterministically', () => {
+  for (const closed of [true, false]) expect(gateTrace(closed)).toBe(gateTrace(closed))
+})
+
+test('CUT-23 closing the next edge mid-walk leaves the guest at the bend', () => {
+  const { guest, blockers, advance } = scene([{ ...move, who: 'guest', to: 'foot' }], 30)
+  advance()
+  advance()
+  setBlocker(blockers, 'gate', true)
+  for (let tick = 0; tick < 15; tick++) advance()
+  expect(guest.position3D).toEqual(map.positions3D[1]!)
+  expect(guest.walk.places).toEqual([])
+})

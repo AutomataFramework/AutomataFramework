@@ -4,13 +4,13 @@ This spec covers the fifth 3D milestone, **M5**: roadmap rows `20`, `20-t` and `
 ([roadmap, 3D](../roadmap-details.md#3d)). It is ready for an independent spec audit. Beautify and the public 3D
 game are out of scope.
 
-Base: `main` at `6dc51de77663ba3c4901f6ed3483e029936cd09c`. It holds the audited
+Base: `main` at `af0b2419e20cfdb20989cdb43f5b7746f449fafa`. It holds the audited
 [M1 spec](2026-12-20-step-15-3d-stage-surfaces-look-scene-design.md),
 [M2 spec](2026-12-20-step-15a-m2-figures-and-bake-design.md),
 [M3 spec](2026-12-20-step-16-m3-physics-capsule-pose-worlds-design.md) and
 [M4 spec](2026-12-20-step-17-m4-cameras-and-photo-mode-design.md), the built
-[story step](2026-12-19-step-14b-story-design.md) with its sequences, and three built 3D pieces: M0's stage seams,
-M1-1's 3D stage and M3-1's physics core. Reference: the saved implementation of #72 at
+[story step](2026-12-19-step-14b-story-design.md) with its sequences, and four built pieces: M0's stage seams,
+M1-1's 3D stage, M3-1's physics core and M4-14's split of `Shell.svelte` into `root-input`. Reference: the saved implementation of #72 at
 `8218c93f3fddd8d3fdbbc646a47f296210af27b7`, read with `git show`, never checked out. M5 ports only what each row
 needs.
 
@@ -57,7 +57,7 @@ saved #72 commit. Nothing was installed.
 | `host.game.held` is true while the game holds every local player. `host.game.down(action, player)` and `pressed(action, player)` read the inputs as sent, hold or no hold | `shell/src/features/story-port/story.ts`, `host/host.ts` |
 | `host.game.command(name, params, player)` queues a command with the inputs while play runs, and it is recorded | `shell/src/features/game-port/game.ts`, 120 of 120 lines |
 | An extension's overlay is `{ id, component, show, persistent? }` in `ShellExtension.overlays`. `ExtensionOverlays.svelte` draws each one, with `visible` true only in play with no game screen open | `shell/src/features/host/extensions.ts`, `extension-overlays/` |
-| `PlayOverlays.svelte` is 80 of 80 lines and `Shell.svelte` is 349 of 350 | `bun scripts/check-line-budgets.ts` |
+| `shell/play-overlays` is 80 of 80 lines. `Shell.svelte` was split by M4-14: `shell/root` is 187 of 350 and `shell/root-input` is 189 of 250 | `bun scripts/check-line-budgets.ts` |
 | The ring that fills as a hold goes on is `hint-look/Ring.svelte`, with `share` from 0 to 1 and a `size`. The kit does not export it | `shell/src/features/hint-look/Ring.svelte`, `kit/` |
 | An extension's UI imports the shell only through `@automataframework/shell/kit`, and a test holds that | `extensions/tests/architecture.test.ts` |
 | `Subtitles.svelte` draws every `line` as "Speaker: words" through the word `speakerSays`, in the chosen size and background, and drops a line by the drawn tick | `shell/src/features/subtitles/Subtitles.svelte`, 128 of 150 lines |
@@ -77,10 +77,11 @@ touches or must leave alone:
 | `extensions/sequences` | 261 of 300 | `shell/kit` | 52 of 60 |
 | `extensions/sequences-check` | 196 of 200 | `shell/subtitles` | 128 of 150 |
 | `extensions/ui-crafting` | 120 of 200 | `shell/play-overlays` | 80 of 80 |
-| `extensions/paths` | 299 of 300 | `shell/root` | 349 of 350 |
+| `extensions/paths` | 299 of 300 | `shell/root` | 187 of 350 |
 | `extensions/rest` | 247 of 250 | `shell/pause-holders` | 44 of 60 |
-| `3d/rest` | 21 of 100 | `shell/game-port` | 120 of 120 |
-| `tools` | 2,558 of 3,000 | `shell/story-port` | 64 of 100 |
+| `3d/rest` | 22 of 100 | `shell/game-port` | 120 of 120 |
+| `tools` | 2,607 of 3,000 | `shell/story-port` | 64 of 100 |
+| `shell/root-input` | 189 of 250 | | |
 
 ### The saved implementation (#72)
 
@@ -191,15 +192,29 @@ itself on tick `E`, and the same run skipped on any tick `k` before `E`:
   or a falling crate stands where it stood on tick `k`. That is what a player who skips expects: the gate is open
   and the guard has not yet walked off.
 
-In the gate fixture nothing but the cutscene changes the state, so the whole state is equal once `tick` is set
-equal, and CUT-25 tests exactly that for every `k`. A game that wants the world still while a cutscene plays reads
-the built condition `sequences.running` in its own rules.
+**The physics snapshot is not in the footprint.** M3 keeps Rapier's world in the state as one opaque snapshot,
+`state.physics`. It holds sleep timers and contact data that count the steps the world has run, so it is rightly
+different on tick `k + 1` and on tick `E + 1` even when no body moved. No criterion compares it across the two
+paths. A save and a replay still carry it whole, and CUT-26 and CUT-27 compare hashes of the same play, where it
+is equal.
 
-**Why the footprint is equal.** Facts, items and the log are the story step's proof. The run is gone on both
-paths. The cutscene camera is put back to `createCutsceneCamera3D()` by `endCutscene3D` on both. The play cameras
-are replaced on both by `settleCameras3D`, a pure function of the scene, the settings and the target, which the
-held player could not move. Each actor is put on its place's own `positions3D` entry, its walk replaced by
-`createWalk()` and its facing set from the place it started from and the place it reached.
+**The precondition: the capsule is at rest.** The play cameras settle on the target, so the target must be the
+same on both paths. A cutscene whose footprint is to be equal starts with the player's capsule grounded and at
+zero velocity. The hold empties its stick from the next tick, so it stays where it is. A capsule still sliding
+or falling when the run starts comes to rest in a place that depends on how many ticks it had, and a skip then
+settles the cameras on a slightly different target. The gate fixture starts its run from a trigger the capsule
+has stopped on, and CUT-25 asserts the precondition before it compares anything.
+
+In the gate fixture nothing but the cutscene changes the state outside physics. So CUT-25 tests, for every `k`,
+that the footprint and every other part of the state but `tick` and `state.physics` are equal. A game that wants
+the world still while a cutscene plays reads the built condition `sequences.running` in its own rules.
+
+**Why the footprint is equal.** Facts, items and the log are the story step's proof. The run is gone on both paths.
+The cutscene camera is put back to `createCutsceneCamera3D()` by `endCutscene3D` on both. The play cameras are
+replaced on both by `settleCameras3D`, a pure function of the scene, the settings and the target, which the held
+player could not move and which was at rest when the run began. Each actor is put on its place's own `positions3D`
+entry, its walk replaced by `createWalk()` and its facing set from the place it started from and the place it
+reached.
 
 **A save in the middle** holds the run with its `at` and `own`, the cutscene camera, the actors and the cameras,
 all in the state, so a load plays on to the same end (CUT-26). **A replay** runs the same steps and the same skip
@@ -314,14 +329,16 @@ export type CutsceneCamera3D = {
   shot: CutsceneShot3D | null
   /** Set while the picture is being handed back to the cameras: how many ticks, and how many have passed. */
   letGo: { ticks: number; elapsed: number } | null
-  /** True from the first camera step of a run until the run ends. */
-  used: boolean
+  /** Whose run has the camera, from its first camera step until that run ends: a player, or `'all'`. */
+  holder: number | 'all' | null
 }
 createCutsceneCamera3D(): CutsceneCamera3D
 /** The picture as it is: the cutscene's, or the cameras', as a shot a step can start from. */
 cutsceneView3D(cutscene: CutsceneCamera3D, cameras: Cameras3D, settings?: CameraSettings3D): CutsceneShot3D
 /** For `draw`: the cutscene's shot, mixed toward `playShot` while it lets go, or `playShot` itself. */
 cutsceneShot3D(cutscene: CutsceneCamera3D, playShot: Shot3D): Shot3D
+/** True while the run that has the camera is among `runs`: the one whose `player` is the holder. */
+cutsceneRunning3D(cutscene: CutsceneCamera3D, runs: readonly { player?: number }[]): boolean
 /** Once a tick, after the sequencer. Counts a hand-back on, and on the tick the run ends, settles everything. */
 endCutscene3D(cutscene: CutsceneCamera3D, cameras: Cameras3D, running: boolean, scene: CutsceneScene3D): void
 /** Puts the play cameras at rest on the target, in place. */
@@ -371,8 +388,15 @@ it on the tick the run ends, on both paths, with a target the held player could 
 camera is behind the player after every cutscene, at M4's rest pitch (G4). It uses only M4's public calls, so no M5
 part writes a field of a camera's own state.
 
-`endCutscene3D` does three things, in this order. While `letGo` is set it counts it on. When `used` is true and
-`running` is false it sets the cutscene camera to `createCutsceneCamera3D()`, sets `forced` to null and settles.
+**Whose run.** A camera step sets `holder` from its event: the event's `player`, or `'all'` when it has none. The
+sequencer lets at most one run hold a player, and a run for everyone holds alone, so a holder names one run.
+`cutsceneRunning3D` is true while a run with that `player` is in the list, a run with no `player` for `'all'`. It
+reads the runs by shape and imports nothing. Another player's run, or one that never touched the camera, does not
+keep the cameras from settling. A second run that starts for the same player on the very tick the first ends is
+read as the same holder, and the cameras settle when it ends.
+
+`endCutscene3D` does three things, in this order. While `letGo` is set it counts it on. When `holder` is not null
+and `running` is false it sets the cutscene camera to `createCutsceneCamera3D()`, sets `forced` to null and settles.
 Otherwise it does nothing. Calling it again changes nothing.
 
 **The runners.**
@@ -397,7 +421,8 @@ A game wires them in four lines, and the sequencer takes each step's shape from 
 const steps = cutsceneSteps3D((event) => ({ cutscene: event.subject.cutscene, cameras: event.subject.cameras, scene: sceneOf(event) }))
 for (const name of cutsceneStepNames3D) sequencer.registerStep(name, steps[name].run, undefined, { finish: steps[name].finish })
 // in update, after sequencer.update(state, sequences, read):
-endCutscene3D(game.cutscene, game.cameras, game.sequences.runs.length > 0, sceneOf({ tick: state.tick }))
+const running = cutsceneRunning3D(game.cutscene, game.sequences.runs)
+endCutscene3D(game.cutscene, game.cameras, running, sceneOf({ tick: state.tick }))
 ```
 
 `cutsceneSteps3D` keeps nothing: every value a runner reads or writes comes through `read`, from the state. No
@@ -508,7 +533,7 @@ export type SkipInput = {
 }
 /** One frame. `send` is true on the one frame the skip should be sent. */
 stepSkipHold(hold: SkipHold, input: SkipInput, settings?: SkipSettings): { hold: SkipHold; send: boolean }
-/** The `skippable` run that holds `player`, read from the state by shape, or undefined. */
+/** The first run that holds `player`, when it is `skippable`, read from the state by shape. Else undefined. */
 skippableRun(sequences: unknown, player: number, skippable: (file: string) => boolean): { file: string } | undefined
 ```
 
@@ -541,11 +566,14 @@ export const sequencesUi: ShellExtension = {
 ```
 
 A game hands it in as it hands in `tipsUi`, and `show` has the form `tipsUi`'s has. The prompt reads only its
-`for`, the seconds the hint stays. `PlayOverlays.svelte` and `Shell.svelte` do not change by a line.
+`for`, the seconds the hint stays. `PlayOverlays.svelte`, `Shell.svelte` and `root-input` do not change by a line.
 
 - **What it reads.** Each drawn frame, for each seat on this page: `skippableRun(host.game.state().game.sequences,
   seat, …)` with `host.game.file('sequence', id)` for `skippable`; `host.game.down('use', seat)`; the tap list
   from `$settings.bindings[seat].tap`; and the page's clock at this one boundary.
+- **The same run the command skips.** `skippableRun` takes the first run in `runs` that holds the seat, a run
+  for that player or for everyone, and gives it only when its file is `skippable`. That is the run and the test
+  `skip` in the sequencer uses, so the prompt never shows for a hold the command would refuse.
 - **What it sends.** On `send`, `host.game.command('sequences.skip', undefined, seat)`, once.
 - **What it draws.** The hint with the kit's `Face` for the live button, the kit's new `HoldRing` round it with
   `share`, and for `asking` the question with two real buttons. On touch, the first tap on the picture shows a
@@ -581,7 +609,7 @@ the order block that follows the tables.
 
 | Part and folder | Budget | Holds | Imports | Entry |
 |---|---|---|---|---|
-| `cutscene-camera` | 200 | `CutsceneCamera3D`, `CutsceneShot3D`, `CutsceneScene3D`, `createCutsceneCamera3D`, `cutsceneView3D`, `cutsceneShot3D`, `endCutscene3D`, `settleCameras3D` | `maths`, `scene-resolve`, `camera`, `camera-settings`, `camera-blend`, `camera-director` | scene |
+| `cutscene-camera` | 200 | `CutsceneCamera3D`, `CutsceneShot3D`, `CutsceneScene3D`, `createCutsceneCamera3D`, `cutsceneView3D`, `cutsceneShot3D`, `cutsceneRunning3D`, `endCutscene3D`, `settleCameras3D` | `maths`, `scene-resolve`, `camera`, `camera-settings`, `camera-blend`, `camera-director` | scene |
 | `cutscene-steps` | 250 | `cutsceneSteps3D`, `cutsceneStepNames3D`, `CutsceneStep3D`, the six runs, their `end` and `finish`, the two eases | `maths`, `scene-resolve`, `camera-settings`, `camera-angles`, `rail`, `camera-scene`, `camera-director`, `cutscene-camera` | scene |
 | `cutscene-check` | 100 | `cutsceneLinks3D`, the one `LinkCheck` | `scene-schema`, `camera-scene` | scene |
 
@@ -641,13 +669,13 @@ raised, and the unit says so in its report.
 | `shell/kit` | 52 of 60 | 2 | `HoldRing` |
 | `shell/subtitles` | 128 of 150 | 2 | spoken lines dropped on `sequences.skipped` |
 | `3d/camera-director` | M4's 200 | 8 | `forced` |
-| `3d/rest` | 21 of 100 | 3 | one `export * from` a part, in `scene.ts` |
+| `3d/rest` | 22 of 100 | 3 | one `export * from` a part, in `scene.ts` |
 | `worlds/rest` | M3's 80 | 1 | the same, in `index.ts` |
-| `tools` | 2,558 of 3,000 | 2 | `cutsceneLinks3D` handed to the 3D check, in M1-2's 3D check file. M2's rule applies if it does not fit |
+| `tools` | 2,607 of 3,000 | 2 | `cutsceneLinks3D` handed to the 3D check, in M1-2's 3D check file. M2's rule applies if it does not fit |
 
-`extensions/paths` (299 of 300), `shell/play-overlays` (80 of 80), `shell/root` (349 of 350),
-`shell/pause-holders`, `shell/game-port` (120 of 120), `shell/story-port`, `shell/host`, `shell/facade` and every
-part of core do not change by a line.
+`extensions/paths` (299 of 300), `shell/play-overlays` (80 of 80), `shell/root` (187 of 350), `shell/root-input`
+(189 of 250), `shell/pause-holders`, `shell/game-port` (120 of 120), `shell/story-port`, `shell/host`,
+`shell/facade` and every part of core do not change by a line.
 
 Rules that hold the layers:
 
@@ -860,9 +888,12 @@ tablet and computer profiles. "The run" is the gate fixture's `gate-opens` seque
 - **CUT-9.** Node: `cutsceneShot3D` with `shot` null returns the play shot's own values. Holding, it returns the
   layer's. Letting go over 48 ticks, the place and field of view are between the two at every tick, the direction
   has length 1 within `1e-9`, and after tick 48 `shot` and `letGo` are null.
-- **CUT-10.** Node: `endCutscene3D` with `used` true and `running` false leaves the cutscene camera deep-equal to
+- **CUT-10.** Node: `endCutscene3D` with a `holder` and `running` false leaves the cutscene camera deep-equal to
   `createCutsceneCamera3D()`, `forced` null, and the cameras deep-equal to `settleCameras3D`'s. With `running`
-  true, or `used` false, it changes nothing but `letGo.elapsed`. A second call changes nothing.
+  true, or `holder` null, it changes nothing but `letGo.elapsed`. A second call changes nothing.
+  `cutsceneRunning3D` with holder 0 is true for runs `[{ player: 0 }]`, and false for `[{ player: 1 }]`, for
+  `[{}]` and for none. With holder `'all'` it is true for `[{}]` only. So with player 0's cutscene over and
+  player 1's run still going, the cameras settle on that tick.
 
 **M5-3, the runners and the link check**
 
@@ -911,9 +942,12 @@ tablet and computer profiles. "The run" is the gate fixture's `gate-opens` seque
 
 - **CUT-24.** Node: the keys of `cutsceneSteps3D` equal the keys of `frameworkStepParams`. Every camera step of
   the fixture passes its shape and runs, and the sequence built in code equals the JSON file.
-- **CUT-25.** Node: the run ends by itself on tick `E`. For every `k` from 0 to `E - 1`, the same play with
-  `sequences.skip` sent on tick `k` leaves a state that, with `tick` set to the other's, is deep-equal to it and
-  has the same hash.
+- **CUT-25.** Node: the test first asserts that the capsule is grounded with zero velocity on the tick the run
+  starts. The run ends by itself on tick `E`. For every `k` from 0 to `E - 1`, the same play with `sequences.skip`
+  sent on tick `k` leaves a state deep-equal to the watched one in everything but `tick` and `state.physics`:
+  `sequences`, the facts, flags and items, the Talk log, each `Walker3D` with its place and facing, the cutscene
+  camera, the play cameras, `game.holds` for every player, and every other key of `state.game`. The Rapier
+  snapshot is not compared. The capsule's place read from the two worlds differs by at most `1e-6` m.
 - **CUT-26.** Node: for every `k` from 0 to `E`, a save on tick `k`, loaded and played on, has the hash of the
   unbroken play on tick `E + 60`. The ticks in the middle of the glide, the walk and the hand-back are among
   them.
@@ -935,8 +969,9 @@ tablet and computer profiles. "The run" is the gate fixture's `gate-opens` seque
   Pause, and the run's `at` and `own` are the same 120 frames later. Resume carries on, and the play ends with the
   hash of one that was never paused. Start on a pad does the same.
 - **CUT-33.** Browser: a skip sent through the page's game port gives the stick back to the capsule on the next
-  tick, the footprint read through the fixture's test hook equals the watched run's, and the play opened from the
-  Replay screen ends on the same hash.
+  tick, the footprint read through the fixture's test hook equals the watched run's by CUT-25's rule, with
+  `state.physics` left out and the capsule at rest when the run starts, and the play opened from the Replay
+  screen ends on the same hash.
 - **CUT-34.** Node: `node scripts/preview.ts build` lists `<folder>/cutscene`, and the feature map names
   cutscenes with that route.
 - **CUT-35.** Node, measured and written in the report, not asserted: the median time of `settleCameras3D` over
@@ -958,6 +993,8 @@ tablet and computer profiles. "The run" is the gate fixture's `gate-opens` seque
   `requestAnimationFrame`, and the same list of inputs twice gives the same list of answers.
 - **CUT-40.** Node: `skippableRun` gives the run for the player it holds and for a run that holds everyone, and
   undefined for another player's run, for a run that is not `skippable` and for a state with no `sequences`.
+  With a run that is not `skippable` first in `runs` and a `skippable` one after it, both holding the player, it
+  gives undefined, and `sequencer.skip` for that player returns false on the same state.
 - **CUT-41.** Browser, three profiles: the kit exports `HoldRing`, and it draws as `Ring.svelte` does at `share`
   0, 0.5 and 1. A spoken line on the screen is gone on the frame after `sequences.skipped`, and a cue's caption
   beside it stays.
@@ -993,8 +1030,9 @@ tablet and computer profiles. "The run" is the gate fixture's `gate-opens` seque
 **M5-8, the prompt in the gate fixture**
 
 - **CUT-53.** Browser, both backends, three profiles: in the gate fixture one tap does not skip, a full hold
-  does, and the footprint read through the test hook equals the watched run's. Shots of the hint and the ring
-  over the 3D picture are shown in the pull request.
+  does, and the footprint read through the test hook equals the watched run's by CUT-25's rule, with
+  `state.physics` left out and the capsule at rest when the run starts. Shots of the hint and the ring over the
+  3D picture are shown in the pull request.
 - **CUT-54.** Browser: with a line on the screen, the prompt and the subtitle do not overlap on any profile, and
   the line is gone on the frame after the skip. Pause in the middle of a hold comes back with an empty ring.
 - **CUT-55.** Node: the feature map and `packages/worlds/README.md` name the cutscene route and how a game hands
@@ -1013,8 +1051,8 @@ to confirm, and G16 holds the mockup.
 |---|---|---|---|
 | G1 | A skip is the recorded command `sequences.skip`, run inside one ordinary tick. #72's jump of `state.tick` and its frozen `update` are not ported | A recording, a rollback and an online match count ticks, and a frozen world is a second way to run the game. The story step built the other way and its tests hold it | Port #72's interlude into core's `step` and give up replays across a skip |
 | G2 | A cutscene holds the controls through `Game.holds`, not a pause holder. `pauseHolderNames` gains no name | A holder stops the ticks a cutscene's waits count, stops the sound, and makes the shell run commands outside a tick. Rows `20-t` and `20-q` say "hold the pause"; the story spec's decision 2 read it this way and step 14a's criteria hold it | **Owner:** say a cutscene must stop the world too. A game can do that today with `sequences.running` in its rules |
-| G3 | "The same state" is the cutscene's footprint, value for value, with `tick` different and the rest of the world younger | A cutscene does not stop the world, so nothing else can be promised. In the fixture the whole state is equal and is tested so | Stop the world during a `skippable` cutscene, which is G2's other answer |
-| G4 | The end of every run settles the play cameras: built afresh and run 60 ticks at rest behind the player | It is the one way the cameras are equal after a watched and a skipped run with no M5 part writing a camera's own state. The camera behind the player after a scene is also what players expect | **Owner:** ask to keep the angle the player had. The settle then starts from the old yaw, and a cutscene may not turn the player |
+| G3 | "The same state" is the cutscene's footprint, value for value, with `tick` different and the rest of the world younger | A cutscene does not stop the world, so nothing else can be promised. It holds when the player's capsule is grounded and at zero velocity as the run starts, and it leaves out the opaque Rapier snapshot, `state.physics`, whose timers count steps. In the fixture everything else is equal and is tested so | Stop the world during a `skippable` cutscene, which is G2's other answer |
+| G4 | The end of every run settles the play cameras: built afresh and run 60 ticks at rest behind the player. It gives equal cameras under G3's precondition, a capsule at rest as the run starts | It is the one way the cameras are equal after a watched and a skipped run with no M5 part writing a camera's own state. The camera behind the player after a scene is also what players expect | **Owner:** ask to keep the angle the player had. The settle then starts from the old yaw, and a cutscene may not turn the player |
 | G5 | Six camera steps: `cut`, `move`, `orbit`, `rail`, `blend`, `reset`. The set is closed, and `camera.pan` is not one | Each is one sum a maker can picture, and together they reach every camera M4 has. A seventh is a new shape and a new runner, with no format change | Add a step in a later unit |
 | G6 | The shapes are in `extensions` and the runners in the 3D package, matched by shape and tested together in worlds | `automata check` reads the shapes with no 3D package installed, and neither package may import the other | Make the 3D package an optional peer of `extensions` |
 | G7 | The 3D walker is an adapter for the built `move`: it walks the graph's flat places and lifts them along each edge. A walk's first tick only plans. An actor that arrives faces from its start place to its goal | `extensions/paths` is full and must not change, and a facing that depends on the route could not be given by a skip that takes no route. On a one-edge walk the two are the same | Face along the last edge, and accept a skipped actor that faces another way after a bent route |
@@ -1037,8 +1075,9 @@ to confirm, and G16 holds the mockup.
   facial animation, a cutscene editor, voice files timed to lines, a vote to skip (G11), Beautify.
 - No new package, no new runtime dependency and no new `devDependencies`.
 - No budget that exists today, or that M1, M2, M3 or M4 set, is raised.
-- Core, `PlayOverlays.svelte`, `Shell.svelte`, `pause-holders`, `game-port`, `story-port`, the talk box and every
-  file under `packages/extensions/src/features/paths` do not change by a line. Photo mode is as M4 built it.
+- Core, `PlayOverlays.svelte`, `Shell.svelte`, `root-input`, `pause-holders`, `game-port`, `story-port`, the talk
+  box and every file under `packages/extensions/src/features/paths` do not change by a line. Photo mode is as M4
+  built it.
 - The `sequence` kind's shape, its `format` and a saved run do not change.
 - A subtitle is not saved: a game loaded in the middle of a line shows the next line, as the story step has it.
 - No workflow, protection or `publish.yml` changes.
@@ -1049,8 +1088,8 @@ to confirm, and G16 holds the mockup.
 
 ## Risks
 
-- **Most of M1 to M4 is not built yet.** M0, M1-1 and M3-1 are on `main`. The rest is taken from the four audited
-  specs. Each M5 unit takes the names that land, and [What M5 builds on](#what-m5-builds-on) is the list to
+- **Most of M1 to M4 is not built yet.** M0, M1-1, M3-1 and M4-14 are on `main`. The rest is taken from the four
+  audited specs. Each M5 unit takes the names that land, and [What M5 builds on](#what-m5-builds-on) is the list to
   compare.
 - **The line counts will move.** Every count here is from the base commit. Each unit counts again first, and
   splits and never raises.

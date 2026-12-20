@@ -70,6 +70,7 @@ export function commentBody(link: string, sha: string): string {
     '',
     `[Play the camera yard](${base}/camera/)`,
     `[Play the orbit room](${base}/orbit/)`,
+    `[Play the three cameras](${base}/cameras/)`,
     `[Play the capsule course](${base}/capsule/)`,
     '',
     `Built from \`${sha.slice(0, 7)}\`. The link stays the same and plays the newest push.`,
@@ -166,6 +167,9 @@ export async function build3D(to: string) {
   const orbit = join(import.meta.dirname, '../packages/3d/tests/fixtures/orbit-room')
   await bundle(join(orbit, 'browser.ts'), join(to, 'orbit'))
   cpSync(join(orbit, 'index.html'), join(to, 'orbit/index.html'))
+  const cameras = join(import.meta.dirname, '../packages/3d/tests/fixtures/three-cameras')
+  await bundle(join(cameras, 'browser.ts'), join(to, 'cameras'))
+  cpSync(join(cameras, 'index.html'), join(to, 'cameras/index.html'))
   const blockout = join(to, '3d')
   await bundle(join(import.meta.dirname, '../packages/3d/tests/fixtures/blockout/browser.ts'), blockout)
   writeFileSync(

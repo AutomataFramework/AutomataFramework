@@ -31,7 +31,8 @@
         "tests/**/*.spec.ts",
         "tests/fixtures/blockout/browser.ts",
         "tests/fixtures/camera-yard/browser.ts",
-        "tests/fixtures/orbit-room/browser.ts"
+        "tests/fixtures/orbit-room/browser.ts",
+        "tests/fixtures/three-cameras/browser.ts"
       ],
       "project": ["src/**/*.ts", "tests/**/*.ts"]
     },

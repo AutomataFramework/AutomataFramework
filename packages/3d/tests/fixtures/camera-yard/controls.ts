@@ -27,13 +27,14 @@ const keys = new Set<string>()
 window.addEventListener('keydown', (event) => keys.add(event.code))
 window.addEventListener('keyup', (event) => keys.delete(event.code))
 window.addEventListener('blur', () => keys.clear())
-export function controls(): PlayerInput {
+export function controls(input: PlayerInput): PlayerInput {
   const pad = navigator.getGamepads?.()[0]
   const axis = (positive: string, negative: string, index: number) =>
     Number(keys.has(positive)) - Number(keys.has(negative)) + (pad?.axes[index] ?? 0)
   return {
-    down: keys.has('KeyC') || pad?.buttons[11]?.pressed ? ['recenter'] : [],
+    down: input.down,
     sticks: {
+      ...input.sticks,
       move: [move()[0] + axis('KeyD', 'KeyA', 0), move()[1] + axis('KeyS', 'KeyW', 1)],
       look: [look()[0] + axis('ArrowRight', 'ArrowLeft', 2), look()[1] + axis('ArrowDown', 'ArrowUp', 3)],
     },

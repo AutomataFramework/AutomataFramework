@@ -1,35 +1,18 @@
-import { createContext, newState, provide, step, ticksFromSeconds } from '@automataframework/core'
+import { playInput } from '../../../../shell/src/features/play-input/input.ts'
+import {
+  type Controls,
+  defaultBindings,
+  createContext,
+  newState,
+  provide,
+  step,
+  ticksFromSeconds,
+} from '@automataframework/core'
 import { startLoop } from '@automataframework/core/browser'
 import { openStage3D } from '../../../src/index.ts'
 import { loadPhysics3D } from '../../../../physics/src/index.ts'
 import { orbitRoom, manifest } from './game.ts'
 import { controls } from '../camera-yard/controls.ts'
-
-let pointer: number | undefined
-let previous: PointerEvent | undefined
-let mouse: [number, number] = [0, 0]
-let drag: [number, number] = [0, 0]
-window.addEventListener('pointerdown', (event) => {
-  if (event.target instanceof HTMLButtonElement || pointer !== undefined) return
-  pointer = event.pointerId
-  previous = event
-})
-window.addEventListener('pointermove', (event) => {
-  if (pointer !== undefined && event.pointerId !== pointer) return
-  if (pointer === undefined && (event.pointerType !== 'mouse' || event.buttons)) return
-  if (previous) {
-    const delta = pointer === undefined ? mouse : drag
-    delta[0] += (event.clientX - previous.clientX) / innerWidth
-    delta[1] += (event.clientY - previous.clientY) / innerHeight
-  }
-  previous = event
-})
-function release(event: PointerEvent) {
-  if (pointer !== undefined && event.pointerId !== pointer) return
-  pointer = previous = undefined
-}
-window.addEventListener('pointerup', release)
-window.addEventListener('pointercancel', release)
 
 async function start() {
   const game = orbitRoom(await loadPhysics3D())
@@ -37,16 +20,28 @@ async function start() {
   const stage = await provide(own, () =>
     openStage3D()({ manifest, parent: document.body, pixelArt: false, read: async () => new Blob() }),
   )
+  const bindings: Controls = {
+    format: 1,
+    id: 'orbit',
+    players: [{}],
+    actions: [
+      { id: 'look-drag', label: 'Look', kind: 'stick', keys: [], pad: [] },
+      { id: 'look-mouse', label: 'Mouse look', kind: 'stick', keys: [], pad: [], mouse: ['move', 'scroll'] },
+      { id: 'recenter', label: 'Center', kind: 'button', keys: ['KeyC'], pad: ['button:11'] },
+    ],
+    touchLook: { drag: 'look-drag', doubleTap: 'recenter' },
+  }
+  const input = playInput(stage, bindings, defaultBindings(bindings))
+  input.reader?.inPlay(true)
+  window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && document.pointerLockElement === stage.canvas) document.exitPointerLock?.()
+  })
   const fit = () => stage.fit(innerWidth, innerHeight)
   window.addEventListener('resize', fit)
   fit()
   let state = provide(own, () => newState(game, { players: 1, seed: 1 }))
   const advance = () => {
-    const input = controls()
-    input.sticks = { ...input.sticks, 'look-drag': drag, 'look-mouse': mouse }
-    drag = [0, 0]
-    mouse = [0, 0]
-    state = provide(own, () => step(game, state, [input]))
+    state = provide(own, () => step(game, state, [controls(input.real()[0]!)]))
   }
   const draw = () => stage.draw(game, state)
   advance()

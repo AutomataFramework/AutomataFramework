@@ -374,6 +374,11 @@ test('clips, pose and figures have separate line budgets', () => {
   for (const [part, budget] of [
     ['clips', 200],
     ['pose', 250],
+    ['pose-intent', 80],
+    ['pose-feet', 200],
+    ['pose-reach', 150],
+    ['pose-look', 100],
+    ['pose-solver', 150],
     ['figure-schema', 120],
     ['figure-read', 200],
     ['figure-check', 200],

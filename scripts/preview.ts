@@ -69,6 +69,7 @@ export function commentBody(link: string, sha: string): string {
     '',
     `[Play the 3D game the starter makes](${base}/starter-3d/)`,
     '',
+    `[See the pose solver](${base}/pose/)`,
     `[Watch the falling boxes](${base}/physics/)`,
     '',
     `[Play the camera yard](${base}/camera/)`,
@@ -153,6 +154,15 @@ export async function buildStarter(to: string, template: 'template' | 'template-
   } finally {
     rmSync(folder, { recursive: true, force: true })
   }
+}
+
+export async function buildPose(to: string) {
+  const { bundle } = await import('../tests/lib/bundle.ts')
+  const { files } = await import('../packages/3d/tests/fixtures/pose/files.ts')
+  const fixture = join(import.meta.dirname, '../packages/3d/tests/fixtures/pose')
+  await bundle(join(fixture, 'browser.ts'), to)
+  cpSync(join(fixture, 'index.html'), join(to, 'index.html'))
+  for (const [name, data] of files()) writeFileSync(join(to, name), data)
 }
 
 export async function buildPhysics(to: string, course: 'falling-boxes' | 'capsule-course' = 'falling-boxes') {
@@ -244,6 +254,7 @@ async function build(to: string): Promise<void> {
   addMap(town)
   setRoundSeconds(town)
   await buildStarter(join(to, 'starter'))
+  await buildPose(join(to, 'pose'))
   await buildPhysics(join(to, 'physics'))
   await buildPhysics(join(to, 'capsule'), 'capsule-course')
   await buildWorld(join(to, 'world'))

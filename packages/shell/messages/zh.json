@@ -417,5 +417,22 @@
   "subtitleBackgroundSolid": "不透明",
   "subtitleSample": "字幕会这样显示。",
   "subtitleSampleSpeaker": "向导",
-  "narrateGame": "朗读游戏文本"
+  "narrateGame": "朗读游戏文本",
+  "journal": "日志",
+  "journalGoals": "目标",
+  "journalFound": "发现",
+  "journalTalk": "对话",
+  "journalTips": "提示",
+  "goalsNow": "现在要做",
+  "goalsDone": "已完成",
+  "goalOptional": "可选",
+  "goalClosed": "已关闭",
+  "goalsNone": "暂无目标",
+  "foundNone": "尚无发现",
+  "foundNotice": "发现：{name}",
+  "talkNone": "还没有人说话",
+  "talkEarlier": "更早的对话不会保留",
+  "tipsNone": "暂无提示",
+  "tipSays": "提示：{words}",
+  "foundProgress": "{at}/{count}"
 }

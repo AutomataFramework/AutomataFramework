@@ -400,3 +400,13 @@ An empty speaker omits the prefix. Spoken subtitles default on. Cue captions fol
 and last 240 drawn ticks. Both use `subtitleSize` and `subtitleBackground` (0, 1 or 2, default 1).
 Use a list row with `"from": "subtitles"` to preview them. The `narrateGame` switch controls
 game speech and initially follows the saved menu narration preference.
+
+### Journal and tips
+
+Register [the Journal and tip UI entries](../extensions/README.md#let-players-look-back) with the game.
+Set the page's `ruleMemory` and `talks` paths if your state keeps them outside `game.rules` and
+`game.talks`. Use Left and Right to focus an inner tab and confirm to read it. The shoulder
+buttons or `[` and `]` change Select tabs. Back closes a found item's card first.
+
+An overlay with `persistent: true` stays mounted across menus. Use its `visible` prop to draw
+only during unobstructed play. This lets the tip prompt keep its queue while the player reads.

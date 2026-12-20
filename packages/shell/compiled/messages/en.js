@@ -76,6 +76,9 @@
 /** @typedef {{}} Flashingbody1Inputs */
 /** @typedef {{}} Flashingok1Inputs */
 /** @typedef {{}} Flashingtitle1Inputs */
+/** @typedef {{}} Foundnone1Inputs */
+/** @typedef {{ name: NonNullable<unknown> }} Foundnotice1Inputs */
+/** @typedef {{ at: NonNullable<unknown>, count: NonNullable<unknown> }} Foundprogress1Inputs */
 /** @typedef {{}} Framecounter1Inputs */
 /** @typedef {{ fps: NonNullable<unknown>, lowest: NonNullable<unknown> }} Framesnow1Inputs */
 /** @typedef {{}} FullscreenInputs */
@@ -88,7 +91,12 @@
 /** @typedef {{}} Gamespeed1Inputs */
 /** @typedef {{}} Getnewversion2Inputs */
 /** @typedef {{}} Goon1Inputs */
+/** @typedef {{}} Goalclosed1Inputs */
 /** @typedef {{}} Goalnew1Inputs */
+/** @typedef {{}} Goaloptional1Inputs */
+/** @typedef {{}} Goalsdone1Inputs */
+/** @typedef {{}} Goalsnone1Inputs */
+/** @typedef {{}} Goalsnow1Inputs */
 /** @typedef {{}} GraphicsInputs */
 /** @typedef {{}} Graphicsauto1Inputs */
 /** @typedef {{}} Graphicshigh1Inputs */
@@ -135,6 +143,11 @@
 /** @typedef {{}} Itemuse1Inputs */
 /** @typedef {{}} Joinotherway2Inputs */
 /** @typedef {{}} Joinroom1Inputs */
+/** @typedef {{}} JournalInputs */
+/** @typedef {{}} Journalfound1Inputs */
+/** @typedef {{}} Journalgoals1Inputs */
+/** @typedef {{}} Journaltalk1Inputs */
+/** @typedef {{}} Journaltips1Inputs */
 /** @typedef {{}} Keepit1Inputs */
 /** @typedef {{ language: NonNullable<unknown> }} Keeplanguage1Inputs */
 /** @typedef {{ before: NonNullable<unknown> }} Keeplanguageback2Inputs */
@@ -385,7 +398,9 @@
 /** @typedef {{}} TakeInputs */
 /** @typedef {{}} Takeover1Inputs */
 /** @typedef {{}} Takereadyback2Inputs */
+/** @typedef {{}} Talkearlier1Inputs */
 /** @typedef {{}} Talknext1Inputs */
+/** @typedef {{}} Talknone1Inputs */
 /** @typedef {{}} Tapanywhere1Inputs */
 /** @typedef {{}} Tapitagain2Inputs */
 /** @typedef {{}} Taptojoin2Inputs */
@@ -394,6 +409,8 @@
 /** @typedef {{}} Textbigger1Inputs */
 /** @typedef {{}} Textnormal1Inputs */
 /** @typedef {{}} Textsize1Inputs */
+/** @typedef {{ words: NonNullable<unknown> }} Tipsays1Inputs */
+/** @typedef {{}} Tipsnone1Inputs */
 /** @typedef {{}} TodayInputs */
 /** @typedef {{}} Toofewplayers2Inputs */
 /** @typedef {{}} Touchopacity1Inputs */
@@ -724,6 +741,18 @@ export const flashingtitle1 = /** @type {(inputs: Flashingtitle1Inputs) => Local
 	return /** @type {LocalizedString} */ (`Flashing lights`)
 };
 
+export const foundnone1 = /** @type {(inputs: Foundnone1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nothing found yet`)
+};
+
+export const foundnotice1 = /** @type {(inputs: Foundnotice1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Found: ${i?.name}`)
+};
+
+export const foundprogress1 = /** @type {(inputs: Foundprogress1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.at} of ${i?.count}`)
+};
+
 export const framecounter1 = /** @type {(inputs: Framecounter1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Show frame count`)
 };
@@ -772,8 +801,28 @@ export const goon1 = /** @type {(inputs: Goon1Inputs) => LocalizedString} */ () 
 	return /** @type {LocalizedString} */ (`Go on`)
 };
 
+export const goalclosed1 = /** @type {(inputs: Goalclosed1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`No longer open`)
+};
+
 export const goalnew1 = /** @type {(inputs: Goalnew1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`New goal`)
+};
+
+export const goaloptional1 = /** @type {(inputs: Goaloptional1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Optional`)
+};
+
+export const goalsdone1 = /** @type {(inputs: Goalsdone1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Done`)
+};
+
+export const goalsnone1 = /** @type {(inputs: Goalsnone1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`No goals yet`)
+};
+
+export const goalsnow1 = /** @type {(inputs: Goalsnow1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`To do now`)
 };
 
 export const graphics = /** @type {(inputs: GraphicsInputs) => LocalizedString} */ () => {
@@ -958,6 +1007,26 @@ export const joinotherway2 = /** @type {(inputs: Joinotherway2Inputs) => Localiz
 
 export const joinroom1 = /** @type {(inputs: Joinroom1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Join a room`)
+};
+
+export const journal = /** @type {(inputs: JournalInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Journal`)
+};
+
+export const journalfound1 = /** @type {(inputs: Journalfound1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Found`)
+};
+
+export const journalgoals1 = /** @type {(inputs: Journalgoals1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Goals`)
+};
+
+export const journaltalk1 = /** @type {(inputs: Journaltalk1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Talk`)
+};
+
+export const journaltips1 = /** @type {(inputs: Journaltips1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tips`)
 };
 
 export const keepit1 = /** @type {(inputs: Keepit1Inputs) => LocalizedString} */ () => {
@@ -1960,8 +2029,16 @@ export const takereadyback2 = /** @type {(inputs: Takereadyback2Inputs) => Local
 	return /** @type {LocalizedString} */ (`Take Ready back`)
 };
 
+export const talkearlier1 = /** @type {(inputs: Talkearlier1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Earlier lines are not kept`)
+};
+
 export const talknext1 = /** @type {(inputs: Talknext1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Next`)
+};
+
+export const talknone1 = /** @type {(inputs: Talknone1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nobody has spoken yet`)
 };
 
 export const tapanywhere1 = /** @type {(inputs: Tapanywhere1Inputs) => LocalizedString} */ () => {
@@ -1994,6 +2071,14 @@ export const textnormal1 = /** @type {(inputs: Textnormal1Inputs) => LocalizedSt
 
 export const textsize1 = /** @type {(inputs: Textsize1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Bigger text`)
+};
+
+export const tipsays1 = /** @type {(inputs: Tipsays1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Tip: ${i?.words}`)
+};
+
+export const tipsnone1 = /** @type {(inputs: Tipsnone1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`No tips yet`)
 };
 
 export const today = /** @type {(inputs: TodayInputs) => LocalizedString} */ () => {

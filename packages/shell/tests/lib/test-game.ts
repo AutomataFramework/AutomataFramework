@@ -75,8 +75,7 @@ export async function buildGame(root: string, outDir: string, configFile?: strin
     resolve: {
       alias: [
         ...debugAliases,
-        { find: '@automataframework/extensions/items', replacement: at('extensions/src/entries/items.ts') },
-        { find: '@automataframework/extensions/ui/items', replacement: at('extensions/src/entries/ui/items.ts') },
+        { find: '@automataframework/extensions', replacement: at('extensions/src/entries') },
         { find: '@automataframework/shell/kit', replacement: at('shell/src/kit.ts') },
         { find: /^@automataframework\/core\/browser$/, replacement: at('core/src/browser.ts') },
         { find: /^@automataframework\/core$/, replacement: at('core/src/index.ts') },

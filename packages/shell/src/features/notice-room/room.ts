@@ -12,6 +12,7 @@ export function noticeRoom(
   size: Size,
   compact = false,
   laneOnly = false,
+  preferTop = false,
 ) {
   const { width, height } = size
   const left = stage.left + 8,
@@ -32,10 +33,10 @@ export function noticeRoom(
     )
   }
   const lane = player ? player.top - height - 8 : bottom
-  if (fits(middle, lane)) return { x: middle, y: lane }
+  if (!preferTop && fits(middle, lane)) return { x: middle, y: lane }
   if (laneOnly) return undefined
   for (const x of xs) if (fits(x, top)) return { x, y: top }
-  for (const y of ys) for (const x of xs) if (fits(x, y)) return { x, y }
+  for (const y of preferTop ? ys.toSorted((a, b) => a - b) : ys) for (const x of xs) if (fits(x, y)) return { x, y }
   return undefined
 }
 

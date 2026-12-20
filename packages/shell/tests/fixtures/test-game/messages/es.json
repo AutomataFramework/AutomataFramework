@@ -1,5 +1,6 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
+  "jumpTip": "Pulsa {button} para saltar",
   "goal": "Meta",
   "baker": "Ayuda al panadero",
   "loaves": "Trae {count} panes",

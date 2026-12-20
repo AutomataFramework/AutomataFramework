@@ -325,6 +325,31 @@ const memory = createRuleMemory()
 showTip(hints, memory, 'rest', { tick: 5 })
 ```
 
+### Let players look back
+
+List the extensions in the manifest and give the shell their UI entries.
+
+```ts
+import { goals } from '@automataframework/extensions/goals'
+import { journal } from '@automataframework/extensions/journal'
+import { tips } from '@automataframework/extensions/tips'
+import { journalUi } from '@automataframework/extensions/ui/journal'
+import { tipsUi } from '@automataframework/extensions/ui/tips'
+
+startGame(game, { extensions: [journal, goals, tips], ui: [journalUi, tipsUi] })
+```
+
+Add this tab to the Select file, using your own content IDs.
+
+```json
+{ "type": "journal", "id": "book", "goals": "tasks", "found": "notes", "talk": true, "tips": "lessons" }
+```
+
+Leave out a key to hide that section. Leave out the tab to hide the Journal.
+Write `{button}` in a tip with an action. The prompt and Journal use the current binding.
+See the [playable test game](../shell/tests/fixtures/test-game/src/journal.ts) and its
+[Select file and journeys](../shell/tests/journeys/journal.spec.ts).
+
 ## Inventory and equipment
 
 ```ts

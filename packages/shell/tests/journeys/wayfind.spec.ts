@@ -46,6 +46,20 @@ for (const language of ['en', 'es']) {
             })
             expect(overlaps).toEqual([])
           }
+          if (name === 'map-locked' && es && width === 640 && height === 183) {
+            const [card, back, title, travel] = await screen
+              .locator('article')
+              .evaluate((article) =>
+                [article, ...article.children].map((element) => element.getBoundingClientRect().toJSON()),
+              )
+            expect(back.right).toBeLessThanOrEqual(title.left)
+            expect(Math.max(back.bottom, title.bottom)).toBeLessThanOrEqual(travel.top)
+            expect(travel.top).toBeGreaterThanOrEqual(card.top)
+            expect(travel.bottom).toBeLessThanOrEqual(card.bottom)
+            expect(travel.left).toBeGreaterThanOrEqual(card.left)
+            expect(travel.right).toBeLessThanOrEqual(card.right)
+            expect(Math.min(back.width, back.height, travel.width, travel.height)).toBeGreaterThanOrEqual(44)
+          }
           if (name === 'map-zoom') {
             const flag = screen.locator('.drawing .goal')
             await expect(flag.locator('[data-pointer]')).toBeVisible()

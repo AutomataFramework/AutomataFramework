@@ -58,12 +58,15 @@
     const rect = event.currentTarget.getBoundingClientRect()
     return drawing.world(event.clientX - rect.left, event.clientY - rect.top)
   }
+  function midpoint(surface: HTMLElement) {
+    return drawing.world(surface.clientWidth / 2, surface.clientHeight / 2)
+  }
   function pan(event: PointerEvent & { currentTarget: HTMLElement }) {
     if (!drag) return
     const point = local(event)
     if (!moved && length2D({ x: event.clientX - drag.x, y: event.clientY - drag.y }) < 5) return
     moved = true
-    const current = drawing.world(event.currentTarget.clientWidth / 2, event.currentTarget.clientHeight / 2)
+    const current = midpoint(event.currentTarget)
     center = { x: current.x + drag.origin.x - point.x, y: current.y + drag.origin.y - point.y }
   }
 </script>
@@ -81,12 +84,7 @@
       onpointermove={pan}
       onlostpointercapture={() => (drag = undefined)}
       onclick={(event) => {
-        if (!event.detail || !moved)
-          choose(
-            event.detail
-              ? local(event)
-              : drawing.world(event.currentTarget.clientWidth / 2, event.currentTarget.clientHeight / 2),
-          )
+        if (!event.detail || !moved) choose(event.detail ? local(event) : midpoint(event.currentTarget))
       }}
     ></button>
     <Drawing bind:this={drawing} selected={place?.id} {file} {player} {hidden} {center} {zoom} {choose} {revision} />
@@ -175,6 +173,9 @@
     overflow: hidden;
     border-radius: 8px;
     border: 1px solid;
+  }
+  :global(.contrast-2) section {
+    background: black;
   }
   button,
   article,
@@ -284,7 +285,8 @@
   }
   .short article {
     display: grid;
-    grid-template-columns: auto 1fr;
+    width: clamp(42%, 16em, 54%);
+    grid: max-content max-content / auto 1fr;
     line-height: 1;
   }
 </style>

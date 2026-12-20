@@ -78,3 +78,15 @@ test('BAKE-6 head and hand points per area, and blended triangle density', () =>
   mixed.primitives[0]!.joints[4] = 4
   expect(triangles(model, mixed, options).result[0]!.factor).toBe(5 / 3)
 })
+
+test('baked scales include the coverage factor and preserve the 10:1 disc ratio', () => {
+  const points = checked(readSplats3D('points', bake())).splats[0]!
+  const { total } = triangles(model, skin, options)
+  let index = 0
+  for (const { factor } of samples(model, skin, options)) {
+    const radius = 1.274 * Math.sqrt(total / (options.count * factor * Math.PI)) * Math.sqrt(3)
+    expect(points.scales.slice(index, index + 3)).toEqual([radius, radius, radius / 10].map(Math.fround))
+    index += 3
+  }
+  expect(index).toBe(points.scales.length)
+})

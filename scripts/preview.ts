@@ -7,6 +7,7 @@
 //   node scripts/preview.ts link <log>       prints the link from wrangler's upload output, or fails
 //   node scripts/preview.ts comment          writes or updates the comment (GH_TOKEN, GITHUB_REPOSITORY, PR, SHA, LINK)
 //   node scripts/preview.ts body             puts the link atop the pull request's text (GH_TOKEN, GITHUB_REPOSITORY, PR, LINK)
+import { execFileSync } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
@@ -61,6 +62,8 @@ export function commentBody(link: string, sha: string): string {
     headline(link),
     '',
     `[Play the 2D game the starter makes](${base}/starter/)`,
+    '',
+    `[Watch the baked figure](${base}/3d-figure/?surface=splat) · [Compare the mesh](${base}/3d-figure/?surface=mesh)`,
     '',
     `[Explore retro lighting](${base}/beautify/)`,
     `[Explore the 3D blockout](${base}/3d/)`,
@@ -182,7 +185,23 @@ export async function buildWorld(to: string) {
   cpSync(join(fixture, 'index.html'), join(to, 'index.html'))
 }
 
+export async function buildFigure(to: string) {
+  const { bundle } = await import('../tests/lib/bundle.ts')
+  const source = join(import.meta.dirname, '../packages/3d/tests/features/figures')
+  await bundle(join(source, 'baked.ts'), to)
+  execFileSync('node', [join(source, 'make-baked.ts'), to])
+  writeFileSync(
+    join(to, 'index.html'),
+    `<!doctype html>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bendy waving</title>
+<style>body { margin: 0; height: 100dvh; overflow: hidden; background: #233248 }</style>
+<script type="module" src="./main.js"></script>`,
+  )
+}
+
 export async function build3D(to: string) {
+  await buildFigure(join(to, '3d-figure'))
   const { bundle } = await import('../tests/lib/bundle.ts')
   const { roomFiles } = await import('../packages/3d/tests/fixtures/beautify/files.ts')
   const rooms = join(import.meta.dirname, '../packages/3d/tests/fixtures/beautify')

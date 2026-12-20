@@ -189,6 +189,12 @@ test('3D-49 both 3D links lead to builds with relative imports', async () => {
   expect(body).toContain('(https://preview.example/camera/)')
   expect(readFileSync(join(root, 'camera/index.html'), 'utf8')).toContain('src="./main.js"')
   expect(existsSync(join(root, 'camera/main.js'))).toBe(true)
+  for (const surface of ['mesh', 'splat']) {
+    expect(body).toContain('(https://preview.example/3d-figure/?surface=' + surface + ')')
+    expect(existsSync(join(root, '3d-figure', surface + '.json'))).toBe(true)
+  }
+  expect(readFileSync(join(root, '3d-figure/index.html'), 'utf8')).toContain('./main.js')
+  expect(readFileSync(join(root, '3d-figure/bendy.splat.glb')).toString('utf8', 0, 500)).toContain('automataBake')
   expect(body).toContain('(https://preview.example/3d/)')
   expect(body).toContain('[Play the 3D sample game](https://preview.example/sample-3d/)')
   expect(readFileSync(join(root, 'sample-3d/index.html'), 'utf8')).toContain('src="./assets/')

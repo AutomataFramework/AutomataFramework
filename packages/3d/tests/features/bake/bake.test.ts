@@ -29,7 +29,7 @@ test('BAKE-3 and BAKE-9 seed, exact JSON chunk and whole file digest', () => {
   const text = readFileSync(new URL('bendy.txt', import.meta.url), 'utf8').trimEnd()
   expect(json(output)).toBe(text.padEnd(Math.ceil(text.length / 4) * 4))
   expect(createHash('sha256').update(output).digest('hex')).toBe(
-    'd34e35d436598b7b0695c13b2b53f85dd6dbbd3e09abd8dda0ef245440425ad7',
+    '68548451721d05317df4541d47e2c3c14dacc296ce3e59083fffe6436450b589',
   )
 })
 const renamed = (joints: Record<string, string>) => bake({ ...options, names: { names: 'own', joints } })

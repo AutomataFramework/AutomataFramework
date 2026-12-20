@@ -1,0 +1,57 @@
+{
+  "format": 1,
+  "kind": "sectors3D",
+  "id": "yard",
+  "seed": 7,
+  "start": "yard",
+  "reach": ["hall"],
+  "sectors": [
+    {
+      "id": "yard",
+      "region": "south",
+      "use": "outside",
+      "walkable": true,
+      "loop2D": [
+        [0, 0],
+        [8, 0],
+        [8, 6],
+        [0, 6]
+      ],
+      "floor": 0,
+      "ceiling": 4,
+      "surfaces": { "floor": { "material": "stone" }, "walls": { "material": "brick" } }
+    },
+    {
+      "id": "hall",
+      "region": "north",
+      "use": "interior",
+      "walkable": true,
+      "loop2D": [
+        [0, 6],
+        [8, 6],
+        [8, 10],
+        [0, 10]
+      ],
+      "floor": 0,
+      "ceiling": 4,
+      "surfaces": {
+        "floor": { "material": "wood" },
+        "ceiling": { "material": "wood" },
+        "walls": { "material": "brick" }
+      }
+    }
+  ],
+  "openings": [
+    { "id": "door", "kind": "door", "from": "yard", "to": "hall", "a2D": [1, 6], "b2D": [3, 6], "height": 2 },
+    {
+      "id": "view",
+      "kind": "window",
+      "from": "yard",
+      "to": "hall",
+      "a2D": [4, 6],
+      "b2D": [6, 6],
+      "sill": 1,
+      "height": 2
+    }
+  ]
+}

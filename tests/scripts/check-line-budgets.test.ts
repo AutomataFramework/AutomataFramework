@@ -449,3 +449,10 @@ test('the figure example counts only source up to 120 lines', () => {
   expect(over(root)).toEqual([])
   expect(over(plant(121, folder + '/src', root))).toEqual([folder])
 })
+
+test('sector compiler parts have separate budgets', () => {
+  expect(over(plant(251, 'build-3d/src/features/plan-schema'))).toEqual(['build-3d/plan-schema'])
+  expect(over(plant(201, 'build-3d/src/features/plan-geometry'))).toEqual(['build-3d/plan-geometry'])
+  expect(over(plant(301, 'build-3d/src/features/plan-compile'))).toEqual(['build-3d/plan-compile'])
+  expect(over(plant(201, 'build-3d/src/features/plan-check'))).toEqual(['build-3d/plan-check'])
+})

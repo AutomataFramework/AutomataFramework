@@ -5,3 +5,21 @@ export { writePng } from './features/pictures/png.ts'
 export { commands3D } from './features/commands/commands.ts'
 export type { Inspection3D } from './features/inspect/capture.ts'
 export { inspectCompare } from './features/inspect/compare.ts'
+export {
+  sectorsKinds3D,
+  sectors3D,
+  sectorsSchema3D,
+  type Sector3D,
+  type Opening3D,
+  type SectorsPlan3D,
+} from './features/plan-schema/schema.ts'
+export { signedArea2D, crosses2D, intersects2D, type Point2D, type Polygon2D } from './features/plan-schema/loops.ts'
+export {
+  heightAt2D,
+  contains2D,
+  overlaps2D,
+  triangulate2D,
+  winding2D,
+  type Triangle2D,
+} from './features/plan-geometry/geometry.ts'
+export { compileSectors3D, checkSectors3D, type CompiledSectors3D } from './features/plan-check/check.ts'

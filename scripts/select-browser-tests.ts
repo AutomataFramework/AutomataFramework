@@ -65,6 +65,7 @@ const scope = '@automataframework/'
  * `tests/sized-runs.test.ts` fails when a package names one it does not reach by this table and its `package.json`.
  */
 export const writtenReach: Record<string, string[]> = {
+  '3d': ['core'],
   tools: ['2d', 'shell', 'create-automata', 'extensions'],
   // The shell points game authors to the UI entry for each missing piece.
   shell: ['extensions'],

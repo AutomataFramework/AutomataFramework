@@ -100,7 +100,38 @@ const coreParts: Part[] = [
 ]
 
 /** Folder (under `packages/`) to its parts, for a package counted part by part. */
-export const parted: Record<string, Part[]> = { core: coreParts, extensions: extensionParts, shell: parts }
+export const parted: Record<string, Part[]> = {
+  '3d': [
+    { name: 'maths', budget: 250, features: ['maths'] },
+    { name: 'scene-schema', budget: 200, features: ['scene-schema'] },
+    { name: 'scene-resolve', budget: 250, features: ['scene-resolve'] },
+    { name: 'glb', budget: 250, features: ['glb'] },
+    { name: 'gltf-meshes', budget: 250, features: ['gltf-meshes'] },
+    { name: 'gltf-splats', budget: 150, features: ['gltf-splats'] },
+    { name: 'scene-check', budget: 150, features: ['scene-check'] },
+    { name: 'camera', budget: 200, features: ['camera'] },
+    { name: 'grid', budget: 60, features: ['grid'] },
+    { name: 'backend', budget: 150, features: ['backend'] },
+    { name: 'backend-webgpu', budget: 300, features: ['backend-webgpu'] },
+    { name: 'backend-webgl2', budget: 300, features: ['backend-webgl2'] },
+    { name: 'backend-open', budget: 60, features: ['backend-open'] },
+    { name: 'surfaces', budget: 80, features: ['surfaces'] },
+    { name: 'mesh-surface', budget: 250, features: ['mesh-surface'] },
+    { name: 'splat-surface', budget: 300, features: ['splat-surface'] },
+    { name: 'look', budget: 150, features: ['look'] },
+    { name: 'plain-look', budget: 60, features: ['plain-look'] },
+    { name: 'automata-look', budget: 300, features: ['automata-look'] },
+    { name: 'shapes', budget: 120, features: ['shapes'] },
+    { name: 'assets', budget: 150, features: ['assets'] },
+    { name: 'draw', budget: 200, features: ['draw'] },
+    { name: 'stage', budget: 300, features: ['stage'] },
+    { name: 'run', budget: 60, features: ['run'] },
+    { name: 'rest', budget: 100, features: [] },
+  ],
+  core: coreParts,
+  extensions: extensionParts,
+  shell: parts,
+}
 
 const counted = /\.(ts|svelte|js|json|html|yml)$/
 

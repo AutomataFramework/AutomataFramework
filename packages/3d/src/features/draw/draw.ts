@@ -55,8 +55,8 @@ export function drawing3D(backend: GraphicsBackend3D) {
   const draws: Batch3D[] = []
   const drawing = commands()
   return {
-    async load(options: Parameters<OpenStage>[0]) {
-      models = await loadModels3D(surface, options)
+    async load(options: Pick<Parameters<OpenStage>[0], 'read' | 'manifest'>) {
+      models = await loadModels3D(backend, surface, options)
     },
     begin() {
       drawing.count = 0

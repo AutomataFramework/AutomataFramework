@@ -16,7 +16,8 @@ const depthFormat = 'depth24plus'
 function pipeline(device: GPUDevice, program: Program3D) {
   const module = device.createShaderModule({ code: program.wgsl })
   const writing = program.pass === 'write'
-  const surfaces = writing || program.pass === 'mesh'
+  const splat = program.pass === 'splat'
+  const surfaces = splat || writing || program.pass === 'mesh'
   const layout: GPUVertexBufferLayout = {
     arrayStride: writing ? 24 : 44,
     attributes: [
@@ -24,7 +25,15 @@ function pipeline(device: GPUDevice, program: Program3D) {
       { shaderLocation: 1, offset: 12, format: 'float32x3' },
     ],
   }
-  if (!writing)
+  if (splat) {
+    layout.arrayStride = 64
+    layout.stepMode = 'instance'
+    layout.attributes = [0, 1, 2, 3, 4].map((shaderLocation) => ({
+      shaderLocation,
+      offset: 12 * shaderLocation,
+      format: shaderLocation === 4 ? 'float32x4' : 'float32x3',
+    }))
+  } else if (!writing)
     layout.attributes = [
       ...layout.attributes,
       { shaderLocation: 2, offset: 24, format: 'float32x2' },
@@ -36,7 +45,7 @@ function pipeline(device: GPUDevice, program: Program3D) {
     layout: 'auto',
     vertex: { module, buffers: surfaces ? [layout] : [] },
     fragment: { module, targets },
-    primitive: { topology: writing ? 'point-list' : 'triangle-list' },
+    primitive: { topology: splat ? 'triangle-strip' : writing ? 'point-list' : 'triangle-list' },
     ...(surfaces
       ? ({
           depthStencil: { format: depthFormat, depthWriteEnabled: true, depthCompare: writing ? 'always' : 'less' },
@@ -95,9 +104,10 @@ export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice): G
         depthStoreOp: 'store',
       },
     })
-    const selected = programs.get(program)!
-    pass.setPipeline(selected)
     for (const [index, draw] of draws.entries()) {
+      const active = draw.geometry.program ?? program
+      const selected = programs.get(active)!
+      pass.setPipeline(selected)
       const buffer = (uniforms[index] ??= device.createBuffer({
         size: 160,
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
@@ -118,7 +128,8 @@ export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice): G
         }),
       )
       pass.setVertexBuffer(0, buffers.get(draw.geometry)!)
-      pass.draw(draw.geometry.vertices.length / (program.pass === 'write' ? 6 : 11))
+      if (active.pass === 'splat') pass.draw(4, draw.geometry.vertices.length / 16)
+      else pass.draw(draw.geometry.vertices.length / (program.pass === 'write' ? 6 : 11))
     }
     pass.end()
     device.queue.submit([encoder.finish()])

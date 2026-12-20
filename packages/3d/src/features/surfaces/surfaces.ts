@@ -1,4 +1,6 @@
-import { z } from 'zod'
+import { compose3D, multiply3D } from '../maths/matrix.ts'
+import { clamp, normalize3D } from '@automataframework/core'
+import { z as schema } from 'zod'
 import type { Vector3D } from '@automataframework/core'
 import type { Quaternion3D, Matrix4 } from '../maths/matrix.ts'
 import type { Geometry3D, Batch3D, Program3D } from '../backend/backend.ts'
@@ -16,8 +18,32 @@ export type Surface3D = {
   prepare(vertices: Float32Array<ArrayBuffer>): Geometry3D
   draw(batch: Batch3D, placement: Placement3D, projection: Matrix4, light: Light3D, order: number): void
 }
-const colour = z.string().regex(/^#[0-9a-f]{6}$/i, 'Use a colour like #ffa040.')
+const colour = schema.string().regex(/^#[0-9a-f]{6}$/i, 'Use a colour like #ffa040.')
 export function channels3D(color: string) {
   const value = Number.parseInt(colour.parse(color).slice(1), 16)
   return [((value >> 16) & 255) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255, 1]
+}
+
+export const place3D: Surface3D['draw'] = function (
+  { uniforms },
+  { position3D, rotation3D, scale3D, color = '#ffffff', owner },
+  projection,
+  light,
+  order,
+) {
+  const model = compose3D(position3D, rotation3D, scale3D, uniforms.subarray(16, 32))
+  multiply3D(projection, model, uniforms)
+  // Inverse transpose for rotation times independent axis scales.
+  if (scale3D) {
+    for (const [column, scale] of [scale3D.x, scale3D.y, scale3D.z].entries()) {
+      for (let row = 0; row < 3; row++) {
+        const index = column * 4 + row
+        model[index] = model[index]! / (scale * scale || 1)
+      }
+    }
+  }
+  uniforms.set(channels3D(color), 32)
+  uniforms[35] = clamp(owner ?? order, 1, 65535)
+  const { x, y, z } = normalize3D(light.sunDirection3D)
+  uniforms.set([x, y, z, light.ambient], 36)
 }

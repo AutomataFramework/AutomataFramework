@@ -235,6 +235,19 @@ export function referenceBackend3D(): GraphicsBackend3D {
         else rasterize(targets, batch)
       }
     },
+    drawFaded(objects) {
+      for (const { draws, weight } of objects) {
+        const scratch = structuredClone(targets)
+        for (const draw of draws) {
+          const batch = draw.joints ? deform(draw) : draw
+          if (batch.geometry.program?.pass === 'splat') ellipses(scratch, batch)
+          else rasterize(scratch, batch)
+        }
+        targets.colour.forEach((value, index) => {
+          targets.colour[index] = Math.round(value * (1 - weight) + scratch.colour[index]! * weight)
+        })
+      }
+    },
     drawLook(_program, { near, far, values }) {
       frame = referenceLook(targets, !values, near, far)
     },

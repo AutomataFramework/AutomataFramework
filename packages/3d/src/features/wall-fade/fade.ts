@@ -1,2 +1,28 @@
+import { ticksFromSeconds } from '@automataframework/core'
 export type WallFades3D = Record<string, number>
 export const noFadeableBodies: readonly string[] = Object.freeze([])
+
+export function wallFade3D(
+  fades: WallFades3D,
+  blockers: readonly string[],
+  {
+    holds = {},
+    fadeSeconds = 0.2,
+    fadeHold = 6,
+  }: { holds?: WallFades3D; fadeSeconds?: number; fadeHold?: number } = {},
+) {
+  const steps = Math.max(1, ticksFromSeconds(fadeSeconds))
+  const weights: [string, number][] = []
+  const remaining: [string, number][] = []
+  for (const path of [...new Set([...Object.keys(fades), ...blockers])].toSorted()) {
+    const blocked = blockers.includes(path)
+    const hold = Object.hasOwn(holds, path) ? holds[path]! : 0
+    const before = Object.hasOwn(fades, path) ? Math.round(fades[path]! * steps) : steps
+    const next = blocked ? Math.max(0, before - 1) : hold ? before : before + 1
+    if (next < steps) {
+      weights.push([path, next / steps])
+      remaining.push([path, blocked ? fadeHold : Math.max(0, hold - 1)])
+    }
+  }
+  return { fades: Object.fromEntries(weights), holds: Object.fromEntries(remaining) }
+}

@@ -13,6 +13,7 @@ export type TextureSource3D = {
   bytes: Uint8Array<ArrayBuffer>
 }
 export type ProgramSource3D = {
+  faded?: Program3D
   skinned?: boolean
   vertex: string
   fragment: string
@@ -29,6 +30,7 @@ export type Batch3D = {
   uniforms: Float32Array<ArrayBuffer>
 }
 export type SurfaceFrame3D = { background: number[]; program: Program3D; draws: Batch3D[] }
+export type FadedFrame3D = { program: Program3D; draws: Batch3D[]; weight: number }[]
 export type GraphicsBackend3D = {
   name: 'webgpu' | 'webgl2'
   resize(width: number, height: number): void
@@ -36,6 +38,7 @@ export type GraphicsBackend3D = {
   createTexture(source: TextureSource3D): Texture3D
   createProgram(source: ProgramSource3D): Program3D
   drawSurfaces(frame: SurfaceFrame3D): void
+  drawFaded(objects: FadedFrame3D): void
   drawLook(program: Program3D, uniforms: LookUniforms3D): void
   readTargets(): Promise<Targets3D>
   readFrame(): Promise<Uint8Array>

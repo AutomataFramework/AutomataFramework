@@ -12,7 +12,7 @@ import {
   type FloatingCapsule3D,
   type PhysicsEngine3D,
 } from '../../../../physics/src/index.ts'
-import { camera3D, clear3D, drawBox3D, drawCapsule3D } from '../../../src/index.ts'
+import { camera3D, clear3D, drawBox3D, drawModel3D, drawCapsule3D } from '../../../src/index.ts'
 import {
   cameras3D,
   createOrbitCamera3D,
@@ -51,15 +51,19 @@ export const room = [
   box('east', 8, 2, 0, 1, 4, 16, '#825677'),
   box('pillar', -3, 2, 0, 1, 4, 1, '#f7bc57'),
 ]
-export function orbitRoom(engine: PhysicsEngine3D): Game<{ camera: OrbitCamera3D; capsule: FloatingCapsule3D }> {
+export function orbitRoom(
+  engine: PhysicsEngine3D,
+  mode = '',
+): Game<{ camera: OrbitCamera3D; capsule: FloatingCapsule3D }> {
+  const wall = box('screen', 0, 1.8, 2, 2.8, 3.6, 0.3, '#d0734c')
   return {
     init() {
       startPhysics3D(engine)
-      for (const { id, position3D, size3D } of room)
+      for (const { id, position3D, size3D } of mode ? [...room, wall] : room)
         addBody3D(id, { type: 'fixed', shapes: [{ shape: 'box', size3D, ground: id }] }, position3D)
       return {
         camera: createOrbitCamera3D(settings),
-        capsule: addFloatingCapsule3D('player', { x: 0, y: 1.1, z: 0 }),
+        capsule: addFloatingCapsule3D('player', { x: mode ? -2.5 : 0, y: 1.1, z: 0 }),
       }
     },
     update(state) {
@@ -81,7 +85,7 @@ export function orbitRoom(engine: PhysicsEngine3D): Game<{ camera: OrbitCamera3D
       }
       updateOrbitCamera3D(
         camera,
-        { look: readLook3D(), recenter: wasPressed('recenter'), target },
+        { fadeable: mode ? [wall.id] : [], look: readLook3D(), recenter: wasPressed('recenter'), target },
         worldQuery3D(),
         state.tick,
         settings,
@@ -92,6 +96,11 @@ export function orbitRoom(engine: PhysicsEngine3D): Game<{ camera: OrbitCamera3D
       clear3D('#25344c')
       camera3D(orbitShot3D(camera, settings, motionLevel()))
       for (const { position3D, size3D, color } of room) drawBox3D({ position3D, scale3D: size3D, color })
+      if (mode) {
+        const placement = { position3D: wall.position3D, owner: 8, fade: camera.fades[wall.id] }
+        if (mode === 'splat') drawModel3D('piece', { ...placement, scale3D: { x: 1.18, y: 1.52, z: 1 } })
+        else drawBox3D({ ...placement, scale3D: wall.size3D, color: wall.color })
+      }
       drawCapsule3D({
         position3D: bodyPosition3D('player'),
         scale3D: { x: 0.6, y: 0.6, z: 0.6 },

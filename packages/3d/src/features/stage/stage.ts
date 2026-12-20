@@ -16,7 +16,7 @@ import type { Targets3D } from '../backend/backend.ts'
 import { openBackend3D } from '../backend-open/open.ts'
 import { loadFigureDraws3D } from '../figures/figures.ts'
 import { drawing3D } from '../draw/draw.ts'
-import { listenFromShot3D } from '../frame-hooks/listener.ts'
+import { fadePass3D, listenFromShot3D } from '../frame-hooks/listener.ts'
 import { chooseLook3D, cell3D, program3D, type Look3D } from '../look/look.ts'
 import { plainLook3D } from '../plain-look/plain.ts'
 import { automataLook3D } from '../automata-look/automata.ts'
@@ -152,7 +152,10 @@ export function openStage3D({
         view = shown.view
         focalLength = focalLength3D(height, drawing.shot.fieldOfView)
         matrix = projection3D(drawing.shot, size, view)
-        render(backend.name === 'webgl2' ? projection3D(drawing.shot, size, view, true) : matrix, counter.count)
+        fadePass3D(
+          backend,
+          render(backend.name === 'webgl2' ? projection3D(drawing.shot, size, view, true) : matrix, counter.count),
+        )
         const frame = {
           width: canvas.width,
           height: canvas.height,

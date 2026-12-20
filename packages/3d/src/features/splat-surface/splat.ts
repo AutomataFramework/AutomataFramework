@@ -37,11 +37,13 @@ function instances({ count, positions, scales, rotations, colours, opacity, matr
 
 // Differentiate the perspective divide along each axis. A Cholesky factor of
 // the projected covariance maps the unit circle to the screen ellipse.
-function source(skinned: boolean): ProgramSource3D {
+function source(skinned: boolean, fading = false): ProgramSource3D {
   return {
+    ...(fading ? {} : { faded: source(skinned, true) }),
     skinned,
     pass: 'splat',
-    vertex: `${skinned ? skinGLSL : ''}
+    vertex: `invariant gl_Position;
+${skinned ? skinGLSL : ''}
  layout(location=0) in vec3 centre;
  layout(location=1) in vec3 rawa;
  layout(location=2) in vec3 rawb;
@@ -75,11 +77,13 @@ function source(skinned: boolean): ProgramSource3D {
  lit=retroLit(n,data[9],data[7].xy);
  pigment=tint;
  }`,
-    fragment: `
+    fragment: `${fading ? 'uniform highp sampler2D sceneDepth;' : ''}
+
  uniform vec4 data[10];
  in vec2 local;in vec4 pigment;in float lit;
  layout(location=0) out vec4 colour;layout(location=1) out uint owner;
  void main(){
+ ${fading ? 'if(gl_FragCoord.z>=texelFetch(sceneDepth,ivec2(gl_FragCoord.xy),0).r) discard;' : ''}
  if(pigment.a*exp(-0.5*dot(local,local))<0.5)discard;
  colour=vec4(pigment.rgb*data[8].rgb,lit);owner=uint(data[8].w);
  }`,
@@ -87,7 +91,7 @@ function source(skinned: boolean): ProgramSource3D {
  ${retroWGSL}
  struct Draw{transform:mat4x4f,normals:mat4x4f,colour:vec4f,light:vec4f}
  @group(0) @binding(0) var<uniform> data:Draw;
- struct Vertex{@builtin(position) position:vec4f,@location(0) local:vec2f,@location(1) pigment:vec4f,@location(2) lit:f32}
+ struct Vertex{@invariant @builtin(position) position:vec4f,@location(0) local:vec2f,@location(1) pigment:vec4f,@location(2) lit:f32}
  fn slope(d:vec4f,p:vec4f)->vec2f{return d.xy-p.xy*(d.w/p.w);}
  @vertex fn vertex(${skinned ? skinInputs : ''}@builtin(vertex_index) index:u32,@location(0) centre:vec3f,@location(1) rawa:vec3f,
  @location(2) rawb:vec3f,@location(3) rawc:vec3f,@location(4) tint:vec4f)->Vertex{
@@ -117,7 +121,9 @@ function source(skinned: boolean): ProgramSource3D {
  return Vertex(p+vec4f(delta,0.,0.),local,tint,lit);
  }
  struct Result{@location(0) colour:vec4f,@location(1) owner:u32}
+ ${fading ? '@group(0) @binding(4) var sceneDepth:texture_depth_2d;' : ''}
  @fragment fn fragment(point:Vertex)->Result{
+ ${fading ? 'if(point.position.z>=textureLoad(sceneDepth,vec2i(point.position.xy),0)){discard;}' : ''}
  if(point.pigment.a*exp(-0.5*dot(point.local,point.local))<0.5){discard;}
  return Result(vec4f(point.pigment.rgb*data.colour.rgb,point.lit),u32(data.colour.w));
  }`,

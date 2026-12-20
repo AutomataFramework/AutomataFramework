@@ -1,5 +1,14 @@
+import type { Context } from '@automataframework/core'
+import { createSettings } from '../settings/settings.ts'
+import { followMotion } from '../motion-port/motion.ts'
 import type { Screen } from '../formats/formats.ts'
 import type { Dialog, ModalLevel } from '../modals/modals.ts'
+
+export function startSettings(own: Context, ...args: Parameters<typeof createSettings>) {
+  const settings = createSettings(...args)
+  followMotion(settings, own)
+  return settings
+}
 
 /** One start-up step (Chain of Responsibility): it runs when it is needed, else the next one goes. */
 export type Step = { needed(): boolean; run(): Promise<void> }

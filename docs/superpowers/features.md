@@ -10,6 +10,8 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Drag to look and double tap to recenter | `packages/3d/tests/features/touch-look.spec.ts` | "CAM-31 touch look and recenter" |
+| Keep the sprint field of view steady with Less motion | `packages/3d/tests/features/touch-look.spec.ts` | "CAM-32 Less motion during a sprint" |
 | Follow the capsule with the shoulder camera | `packages/3d/tests/features/shoulder.spec.ts` | "CAM-26 walk the camera yard" |
 | Turn with stick, drag and mouse look input | `packages/3d/tests/features/look-input/look.test.ts` | "only the stick eases and all three channels flip vertically" |
 | Use the same camera settings in code and JSON | `packages/3d/tests/features/camera-settings/settings.test.ts` | "settings in code and JSON agree and nested fields default independently" |

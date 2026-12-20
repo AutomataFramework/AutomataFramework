@@ -48,3 +48,13 @@ export { springArm3D, type SpringArm3D } from './features/spring-arm/arm.ts'
 
 export { effects3D, effectKinds3D, type EffectFile3D } from './features/effect-schema/schema.ts'
 export { readEffects3D, type EffectSettings3D, effectQuality3D } from './features/effect-settings/settings.ts'
+export {
+  effectComponents3D,
+  sceneLighting3D,
+  type SceneLighting3D,
+  type LightArea3D,
+} from './features/effect-scene/lighting.ts'
+import { makeEffectCheck3D } from './features/effect-check/check.ts'
+import { areaAt3D } from './features/light-areas/areas.ts'
+export { areaAt3D, regionDepth3D, modeAt3D } from './features/light-areas/areas.ts'
+export const effectCheck3D = makeEffectCheck3D(areaAt3D)

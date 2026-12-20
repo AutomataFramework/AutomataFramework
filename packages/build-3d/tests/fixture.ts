@@ -71,3 +71,13 @@ export function jpeg(mode: Mode, restart = 0, unsupported?: Unsupported) {
   flush()
   return Uint8Array.from([...bytes, 255, 217])
 }
+
+/** A greyscale scan using the same tables, with caller-supplied entropy bytes. */
+export function greyScan(width: number, height: number, entropy: Uint8Array) {
+  const bytes = Buffer.from(jpeg('grey'))
+  const frame = bytes.indexOf(Buffer.from([255, 192]))
+  bytes.writeUInt16BE(height, frame + 5)
+  bytes.writeUInt16BE(width, frame + 7)
+  const scan = bytes.indexOf(Buffer.from([255, 218]))
+  return Buffer.concat([bytes.subarray(0, scan + 2 + bytes.readUInt16BE(scan + 2)), entropy, Buffer.from([255, 217])])
+}

@@ -7,9 +7,16 @@ import { crc32, deflateSync } from 'node:zlib'
 import { bakeModel3D } from '@automataframework/3d/bake'
 import { bendyFull, bendyFull87, bendyHeavy, checked } from '../../packages/3d/tests/lib/figure-fixture.ts'
 import { glb } from '../../packages/3d/tests/lib/glb.ts'
+import { jpeg } from '../../packages/build-3d/tests/fixture.ts'
 
 const directory = mkdtempSync(join(tmpdir(), 'gate-'))
 afterAll(() => rmSync(directory, { recursive: true, force: true }))
+function standingFigure(input = bendyFull(), metres = 1.76) {
+  // The original mesh spans 2.925 units with a half-scale armature.
+  Object.assign(input.source.nodes[1]!, { scale: Array(3).fill((0.5 * metres) / 2.925) })
+  return input
+}
+
 function gate(bytes: Buffer, bake: Buffer = bytes) {
   writeFileSync(join(directory, 'figure.glb'), bytes)
   const path = join(directory, 'figure.splat.glb')
@@ -36,7 +43,7 @@ function gate(bytes: Buffer, bake: Buffer = bytes) {
 }
 
 test('BASE-1 and BASE-3 accept baked bendyFull without writing and reject missing and stale bakes', () => {
-  const input = bendyFull()
+  const input = standingFigure()
   const bytes = glb(input)
   expect(gate(bytes)).toEqual([])
   expect(readdirSync(directory).toSorted()).toEqual(['figure.glb', 'figure.splat.glb'])
@@ -46,11 +53,11 @@ test('BASE-1 and BASE-3 accept baked bendyFull without writing and reject missin
 }, 20000)
 
 test('BASE-1 reports count and unused joints separately and resolves all landmarks', () => {
-  expect(gate(glb(bendyFull87()))).toEqual([
+  expect(gate(glb(standingFigure(bendyFull87())))).toEqual([
     expect.stringContaining('87 joints'),
     expect.stringContaining('No point weighs root'),
   ])
-  const input = bendyFull()
+  const input = standingFigure()
   Object.assign(
     input.source.nodes.find((node) => node.name === 'hand_r')!,
     { name: 'unknown' },
@@ -59,7 +66,7 @@ test('BASE-1 reports count and unused joints separately and resolves all landmar
 }, 15000)
 
 test('BASE-1 checks metadata before the scene reader discards it', () => {
-  const input = bendyFull()
+  const input = standingFigure()
   Object.assign(input.source.asset, { generator: 'Studio', copyright: 'Fixture' })
   Object.assign(input.source.nodes[1]!, { extras: {} })
   input.source.nodes.push({ name: 'unused', translation: [0, 0, 0] })
@@ -81,7 +88,7 @@ function chunk(name: string, data: Buffer) {
   return Buffer.concat([word(data.length), body, word(crc32(body))])
 }
 function texture(size: number, distance: number) {
-  const input = bendyFull()
+  const input = standingFigure()
   const view = input.source.bufferViews[input.source.images[0]!.bufferView]!
 
   const rows = Buffer.alloc((size + 1) * size, 128)
@@ -119,3 +126,33 @@ test('BASE-2 fills an unpainted eighth texel before the gate runs', () => {
   expect(result.status).toBe(0)
   expect(gate(readFileSync(join(directory, 'filled.glb')))).toEqual([])
 }, 15000)
+
+test('RST-6 rejects JPEG before checking a bake that cannot be made from it', () => {
+  const input = standingFigure()
+  const image = input.source.images[0]!
+  const view = input.source.bufferViews[image.bufferView]!
+  const bytes = jpeg('4:2:0')
+  input.binary.set(bytes, view.byteOffset)
+  view.byteLength = bytes.length
+  image.mimeType = 'image/jpeg'
+  expect(gate(glb(input), Buffer.alloc(0))).toEqual(['Save every figure texture as a PNG before checking it.'])
+})
+
+test('RST-6 measures skinned height on both sides of the allowed range', () => {
+  for (const height of [1.2, 2.2]) expect(gate(glb(standingFigure(bendyFull(), height)))).toEqual([])
+  for (const height of [0.9995, 2.21])
+    expect(gate(glb(standingFigure(bendyFull(), height)))).toEqual([
+      'The figure must stand between 1.2 and 2.2 metres in its rest pose.',
+    ])
+}, 20000)
+
+test('RST-6 reports each mark or metadata field in one sentence', () => {
+  for (const field of ['extras', 'generator', 'copyright']) {
+    const input = standingFigure()
+    Object.assign(input.source.asset, { [field]: field === 'extras' ? {} : 'Fixture' })
+    expect(gate(glb(input))).toEqual(['The figure contains ' + field + ' metadata.'])
+  }
+  const input = standingFigure()
+  Object.assign(input.source.materials[0]!, { name: 'Body_GENERATOR_01' })
+  expect(gate(glb(input))).toEqual(['Replace the generator mark in a name with its role.'])
+}, 30000)

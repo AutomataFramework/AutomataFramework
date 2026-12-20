@@ -23,6 +23,7 @@ test('3D-24 and 3D-25 mixed depth, owners and one-word switch', async ({ context
   const bytes = statue()
   const previous: Targets3D[] = []
   async function check(backend: string) {
+    let firstOwner: Uint16Array | undefined
     const page = await context.newPage()
     await page.route('http://localhost/**', (route) =>
       route.request().url().endsWith('.glb')
@@ -51,8 +52,9 @@ test('3D-24 and 3D-25 mixed depth, owners and one-word switch', async ({ context
       expect(compare(actual, expected)).toEqual({ owner: 0, depth: 0, colour: 0 })
       if (previous[index]) expect(compare(actual, previous[index])).toEqual({ owner: 0, depth: 0, colour: 0 })
       else previous.push(actual)
+      if (index === 0) firstOwner = actual.owner
       if (index === 1) {
-        expect(actual.owner).toEqual(previous[0]!.owner)
+        expect(actual.owner).toEqual(firstOwner)
         expect(actual.owner[30 * 320 + 175]).toBe(82)
       }
       if (index === 2) expect(actual.owner[30 * 320 + 175]).toBe(0)

@@ -1,4 +1,4 @@
-import type { Manifest } from '@automataframework/core'
+import { clamp, type Manifest } from '@automataframework/core'
 import { z } from 'zod'
 import { type Model3D, readPrimitives3D, readGlb3D } from '../gltf-meshes/model.ts'
 import { ModelError, required } from '../glb/read.ts'
@@ -51,7 +51,7 @@ function points({ source, accessor }: Omit<Model3D, 'meshes'>, primitive: Primit
   if (opacity.some((value) => value < 0 || value > 1) || scales.some((value) => value < 0))
     throw new ModelError('has invalid splat opacity or size')
   const colours = read(extension + ':SH_DEGREE_0_COEF_0', 'VEC3').map((value) => {
-    const channel = Math.min(1, Math.max(0, 0.5 + 0.28209479177387814 * value))
+    const channel = clamp(0.5 + 0.28209479177387814 * value, 0, 1)
     if (parsed.data.colorSpace === 'srgb_rec709_display') return channel
     return channel <= 0.0031308 ? 12.92 * channel : 1.055 * channel ** (1 / 2.4) - 0.055
   })

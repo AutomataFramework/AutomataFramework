@@ -13,11 +13,14 @@ function instances({ count, positions, scales, rotations, colours, opacity, matr
       y: values[offset + 1]!,
       z: values[offset + 2]!,
     })
-    const rotation = { ...vector(rotations, index * 4), w: rotations[index * 4 + 3]! }
+    const { x, y, z } = vector(rotations, index * 4)
+    const w = rotations[index * 4 + 3]!
+    const magnitude = Math.sqrt(x * x + y * y + z * z + w * w)
+    const rotation = magnitude ? { x: x / magnitude, y: y / magnitude, z: z / magnitude, w: w / magnitude } : undefined
     const axes = multiply3D(matrix, compose3D(vector(positions), rotation, vector(scales)))
-    const length = (offset: number) => Math.hypot(axes[offset]!, axes[offset + 1]!, axes[offset + 2]!)
+    const squaredLength = (offset: number) => axes[offset]! ** 2 + axes[offset + 1]! ** 2 + axes[offset + 2]! ** 2
     let shortest = 0
-    for (const offset of [4, 8]) if (length(offset) < length(shortest)) shortest = offset
+    for (const offset of [4, 8]) if (squaredLength(offset) < squaredLength(shortest)) shortest = offset
     vertices.set(axes.subarray(12, 15), start)
     for (let axis = 0; axis < 3; axis++) {
       const offset = (shortest + 4 * axis) % 12
@@ -52,7 +55,9 @@ const shaders: ProgramSource3D = {
  local=corner*1.18;
  vec2 delta=vec2(l*local.x,k*local.x+sqrt(max(0.,dot(y,y)-k*k))*local.y);
  gl_Position=p+vec4(delta,0.,0.);
- vec3 n=normalize(mat3(data[4].xyz,data[5].xyz,data[6].xyz)*a);
+ vec3 axis=dot(a,a)>0.?a:cross(b,c);
+ vec3 n=mat3(data[4].xyz,data[5].xyz,data[6].xyz)*axis;
+ if(dot(n,n)>0.)n=normalize(n);
  if(v.x*w.y<v.y*w.x)n=-n;
  lit=data[9].w+(1.-data[9].w)*max(0.,dot(n,data[9].xyz));
  pigment=tint;
@@ -83,7 +88,9 @@ const shaders: ProgramSource3D = {
  let k=dot(x,y)/max(l,1e-20);
  let local=vec2f(f32(index&1u),f32(index>>1u))*2.36-vec2f(1.18);
  let delta=vec2f(l*local.x,k*local.x+sqrt(max(0.,dot(y,y)-k*k))*local.y);
- var n=normalize((data.normals*vec4f(a,0.)).xyz);
+ let axis=select(cross(b,c),a,dot(a,a)>0.);
+ var n=(data.normals*vec4f(axis,0.)).xyz;
+ if(dot(n,n)>0.){n=normalize(n);}
  if(v.x*w.y<v.y*w.x){n=-n;}
  let lit=data.light.w+(1.-data.light.w)*max(0.,dot(n,data.light.xyz));
  return Vertex(p+vec4f(delta,0.,0.),local,tint,lit);

@@ -1,4 +1,4 @@
-import { dot3D, normalize3D } from '@automataframework/core'
+import { cross3D, dot3D, normalize3D } from '@automataframework/core'
 import type { GraphicsBackend3D, Targets3D, Batch3D } from '../../src/features/backend/backend.ts'
 import { transform3D } from '../../src/scene.ts'
 
@@ -53,7 +53,9 @@ function ellipses({ width, height, colour, owner, depth }: Targets3D, { geometry
     const xy = axes.reduce((sum, axis) => sum + axis.x * axis.y, 0)
     const determinant = xx * yy - xy * xy
     if (determinant <= 0) continue
-    const direction = normalize3D(transform3D(uniforms.subarray(16), vector(3), 0))
+    const shortest = vector(3)
+    const axis = dot3D(shortest, shortest) ? shortest : cross3D(vector(6), vector(9))
+    const direction = normalize3D(transform3D(uniforms.subarray(16), axis, 0))
     const sign = axes[1]!.x * axes[2]!.y > axes[1]!.y * axes[2]!.x ? -1 : 1
     const light = { x: uniforms[36]!, y: uniforms[37]!, z: uniforms[38]! }
     const lit = uniforms[39]! + (1 - uniforms[39]!) * Math.max(0, sign * dot3D(direction, light))

@@ -13,6 +13,10 @@ export function statue() {
       if (base || legs || body || neck || head) points.push(column * 0.13, row * 0.13, 0)
     }
   const file = splatFile(points, false, true)
+  // Exercise disc lighting on the plinth in both shaders.
+  const scales = file.source.accessors[file.attributes['KHR_gaussian_splatting:SCALE']!]!
+  const start = file.source.bufferViews[scales.bufferView]!.byteOffset
+  for (let point = 0; point < 51; point++) file.binary.writeFloatLE(0, start + point * 12 + 8)
   file.source.materials = []
   for (const primitive of file.source.meshes[0]!.primitives) Reflect.deleteProperty(primitive, 'material')
   return glb(file)

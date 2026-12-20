@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { clamp } from '@automataframework/core'
   import { waapi } from 'animejs/waapi'
   import { shape, type ShapeSize } from '../theme/shape.ts'
   import * as ui from '../theme/classes.ts'
@@ -25,7 +26,7 @@
       transform: landscape ? frames : frames.toReversed(),
       duration: 2400,
       loop: true,
-      ease: (time: number) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, (time - 0.18) / 0.44)))) / 2,
+      ease: (time: number) => (1 - Math.cos(Math.PI * clamp((time - 0.18) / 0.44, 0, 1))) / 2,
     })
     return { destroy: () => void move.revert() }
   }

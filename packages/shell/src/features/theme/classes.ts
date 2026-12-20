@@ -112,9 +112,4 @@ export const loadingWords = 'mt-0 mx-0 mb-6'
 export const bar = 'h-[0.75em] rounded-full bg-[color-mix(in_srgb,currentColor_22%,transparent)] overflow-hidden'
 export const filled = 'h-full rounded-[inherit] bg-current'
 /** A game's cues as words: plain, high-contrast lines low in the middle, over the game and under the screens. */
-export const captions =
-  'absolute left-1/2 bottom-[18%] [transform:translateX(-50%)] flex flex-col items-center gap-4 max-w-[min(90%,36em)] pointer-events-none'
-export const caption =
-  'm-0 inline-flex gap-5 py-3.5 px-8 rounded-[0.5em] bg-[rgb(0_0_0/0.82)] text-white text-[length:calc(18px*var(--ts))] font-semibold leading-[1.3] text-center'
-
 export const insetFocus = 'focus-visible:outline-3 focus-visible:outline-focus focus-visible:-outline-offset-3'

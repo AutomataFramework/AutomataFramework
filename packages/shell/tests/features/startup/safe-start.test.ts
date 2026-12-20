@@ -126,7 +126,7 @@ test('4: recovery keeps only the reading settings and changes them only in memor
   expect(game.needed()).toBe(true)
   expect(game.data.get(mark)).toBe('recovering')
   const settings = preferences(memory)
-  expect(settings.all()).toEqual({ ...settings.starting(), ...reading })
+  expect(settings.all()).toEqual({ ...settings.starting(), ...reading, narrateGame: true })
   settings.set('music', 20)
   expect(preferences(memory).get('music')).toBe(20)
   expect(game.data.get(key)).toBe(stored)

@@ -1,5 +1,7 @@
-import type { Context, Game, State, RuleMemory } from '@automataframework/core'
-import { content, provide, runCommandsNow } from '@automataframework/core'
+import { wheelControl } from '../story-port/wheel.ts'
+import { ruleMemory } from '../story-port/memory.ts'
+import { storyPort } from '../story-port/story.ts'
+import { type Context, type Game, type State, content, provide, runCommandsNow } from '@automataframework/core'
 import type { Events } from '../bus/bus.ts'
 import type { PageFile } from '../formats/formats.ts'
 import type { SelectFile } from '../game-formats/formats.ts'
@@ -10,6 +12,7 @@ import type { commandFeed } from '../play-input/commands.ts'
 import type { Session } from '../play/session.ts'
 
 export function wireGame<GameState>(parts: {
+  story?: ReturnType<typeof storyPort>
   own: Context
   game: Game<GameState>
   page: Partial<PageFile>
@@ -21,6 +24,9 @@ export function wireGame<GameState>(parts: {
   select(): SelectFile | undefined
 }): GamePort & { frame(): void; speed(): number } {
   const { own, session, screens, feed, view } = parts
+  const story = parts.story ?? storyPort()
+  const show: GamePort['show'] = (screen) => !story.held.get() && screens.show(screen)
+  story.talk.listen((value) => session.reader?.inPlay(playing() && !screens.open.get() && !value))
   const playing = () => view.get().kind === 'play'
   const online = () => !!session.online?.play.state
   const localPlayer = () => session.online?.play.lobby?.place ?? 0
@@ -31,19 +37,12 @@ export function wireGame<GameState>(parts: {
       names.map((name) => ({ type: 'hud', name })),
     )
   let peeking = false
-  let spinning = false
-  let wheelSpeed = 1
   let pressed = new Set<number>()
-  function wheel(player?: number, options?: SelectFile['wheel']) {
-    if (!spinning && options) signal('wheel')
-    spinning = !!options
-    feed.wheel(player)
-    screens.holders.set('wheel', options?.play === 'hold')
-    wheelSpeed = options && options.play !== 'hold' ? (options.speed ?? 25) / 100 : 1
-  }
+  const { wheel, speed } = wheelControl(feed, screens, signal)
   view.listen((current, previous) => {
     if (current.kind === 'play' && previous?.kind === 'screen' && previous.paused) signal('resume', 'hud.peek')
     if (playing()) return
+    story.clear()
     screens.close()
     wheel()
     peeking = false
@@ -51,7 +50,7 @@ export function wireGame<GameState>(parts: {
   })
   screens.open.listen((screen, previous) => {
     if (!screen && playing()) signal(...(previous?.type === 'select' ? ['resume', 'hud.peek'] : ['resume']))
-    session.reader?.inPlay(playing() && !screen)
+    session.reader?.inPlay(playing() && !screen && !story.talk.get())
     if (!screen) session.reader?.forget('game-screen')
   })
   parts.events.on('feedback', (items) => {
@@ -61,20 +60,21 @@ export function wireGame<GameState>(parts: {
         (item.open === 'shop' || item.open === 'crafting') &&
         (!online() || item.player === undefined || item.player === localPlayer())
       )
-        screens.show({ type: item.open, id: item.id, player: item.player ?? localPlayer() })
+        show({ type: item.open, id: item.id, player: item.player ?? localPlayer() })
   })
   feed.watch((inputs) => {
     if (!playing()) return
-    const file = parts.select()
+    story.watch(inputs, online() ? localPlayer() : undefined)
+    const file = story.held.get() ? undefined : parts.select()
     let peek = false
     const down = new Set<number>()
     let picked: number | undefined
     inputs.forEach((input, player) => {
       if (input.away || (online() && player !== localPlayer())) return
       peek ||= input.down.includes('peek')
-      if (file && input.down.includes('select')) {
+      if (input.down.includes('select')) {
         down.add(player)
-        if (!pressed.has(player)) {
+        if (file && !pressed.has(player)) {
           if (screens.open.get()?.type === 'select') screens.close()
           else if (!screens.open.get()) screens.show({ type: 'select', id: file.id, player })
         }
@@ -89,21 +89,21 @@ export function wireGame<GameState>(parts: {
   })
   return {
     ...screens,
+    held: story.held,
+    talk: story.talk,
+    pressed: story.pressed,
+    down: story.down,
+    show,
     select: parts.select,
     state: session.state,
     frame: () => {
+      if (playing() || view.get().kind === 'replay')
+        story.draw(parts.game, session.state(), parts.page.talks, online() ? localPlayer() : undefined)
       if (!online() && playing() && session.reader && parts.select()) feed.frame(session.reader.read)
     },
-    speed: () => wheelSpeed,
+    speed,
     memory(player = owner()) {
-      let value: unknown = session.state()
-      const path = parts.page.ruleMemory ?? 'game.rules'
-      for (const key of path.replaceAll('{player}', String(player)).split('.')) {
-        if (!value || typeof value !== 'object' || !Object.hasOwn(value, key))
-          throw new Error(`No rule memory at "${path}".`)
-        value = (value as Record<string, unknown>)[key]
-      }
-      return value as RuleMemory
+      return ruleMemory(session.state(), parts.page.ruleMemory, player)
     },
     file(kind, id) {
       const file = provide(own, () => content<{ kind: string }>(id))

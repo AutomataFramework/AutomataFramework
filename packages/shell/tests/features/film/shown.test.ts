@@ -47,7 +47,7 @@ test('G36, G37, G39: tick waits, silent cues and the original sign, fade and dea
     emit: (items) => {
       if (items.length) lines = items
     },
-    captions: (items) => heard.push(...items.map((item) => item.words)),
+    captions: () => heard.push(...takeCues(own).map((item) => item.words)),
     mute: (on) => muted.push(on),
   })
   const stop = shown.holds(() => lines)

@@ -26,6 +26,7 @@
   const host = getContext<Host>('host')
   let width = $state(0)
   let height = $state(0)
+  const { held, talk } = host.game
   const playing = host.local?.playing
   const room = host.online?.room
   const present = (player: number) =>
@@ -54,7 +55,7 @@
   class="hud"
   use:spaceSlots={host.placedHud}
 >
-  {#each places as where (where)}
+  {#each $talk?.talk.choices && height <= 260 ? [] : places as where (where)}
     <div class="slot {where}">
       {#each at(where) as { item, index } (index)}
         {@const opacity = $hudShares[index] ?? 1}
@@ -120,7 +121,7 @@
       {/each}
     </div>
   {/each}
-  {#if !replaying && host.game.select()}<SelectButton />{:else}
+  {#if !replaying && !$held && host.game.select()}<SelectButton />{:else}
     <!-- Hide the cross but keep its box so the HUD stays in place while filming. -->
     <button
       data-film="out"

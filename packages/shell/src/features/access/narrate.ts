@@ -1,5 +1,3 @@
-import type { Speaker } from '../speech/speech.ts'
-
 /** A message in the language chosen, with its inputs filled in. */
 type Word = (name: string, inputs?: Record<string, string>) => string
 
@@ -47,14 +45,8 @@ function opening(part: Element): string {
  * takes the focus, in the language chosen. The title goes with the first part to take the focus; with no focus (a
  * finger), it is said alone.
  */
-export function createNarrator(parts: {
-  root: HTMLElement
-  on(): boolean
-  language(): string
-  word: Word
-  speaker: Speaker | undefined
-}) {
-  const { root, speaker } = parts
+export function createNarrator(parts: { root: HTMLElement; on(): boolean; say(words: string): void; word: Word }) {
+  const { root } = parts
   let title = ''
   let titleDue: ReturnType<typeof setTimeout> | undefined
   // A screen opened and not yet drawn: a part focused before its first frame reads the title from the page itself.
@@ -62,13 +54,15 @@ export function createNarrator(parts: {
   const titleNow = (): string =>
     root.querySelector('.view h1, .view .splash')?.textContent?.replace(/\s+/g, ' ').trim() ?? ''
   const say = (words: string): void => {
-    if (parts.on() && words) speaker?.say(words, parts.language())
+    if (parts.on() && words) parts.say(words)
   }
   root.addEventListener('focusin', (event) => {
     if (drawing) title = titleNow()
     drawing = false
     const part = event.target as Element
-    const note = part.closest('.item')?.querySelector('.row-note')?.textContent?.trim()
+    const note =
+      part.closest('.item')?.querySelector('.row-note')?.textContent?.trim() ||
+      (part.getAttribute('aria-disabled') === 'true' ? parts.word('choiceClosed') : '')
     const said = opening(part) + describe(part, parts.word) + (note ? '. ' + note : '')
     clearTimeout(titleDue)
     say(title ? `${title}. ${said}` : said)

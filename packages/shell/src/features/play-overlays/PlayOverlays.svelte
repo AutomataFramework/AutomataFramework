@@ -5,14 +5,14 @@
   import HitMarks from '../hit-marks/HitMarks.svelte'
   import SoundMarks from '../sound-marks/SoundMarks.svelte'
   import Feel from '../feel/Feel.svelte'
-  import Captions from '../access/Captions.svelte'
+  import StoryOverlays from '../story-overlays/StoryOverlays.svelte'
   import FrameCounter from '../frame-counter/FrameCounter.svelte'
   import type { Host, View } from '../host/host.ts'
   import LevelFade from '../level-fade/LevelFade.svelte'
   import Signpost from '../signpost/Signpost.svelte'
   import ResumeCount from '../resume-count/ResumeCount.svelte'
 
-  let { stats, view }: ComponentProps<typeof FrameCounter> & { view: View } = $props()
+  let { stats, view, under }: ComponentProps<typeof FrameCounter> & { view: View; under: boolean } = $props()
   const host = getContext<Host>('host')
   const { settings, t, events, drawnTick, counting } = host
   const { open } = host.game
@@ -76,5 +76,5 @@
 {#if $settings.frameCounter}<FrameCounter {stats} />{/if}
 {#if view.kind === 'play' || view.kind === 'replay'}<ExtensionOverlays />{#if !$open && $settings.hitFlash}<HitMarks
     />{/if}{#if !$open && $settings.soundMarks}<SoundMarks />{/if}{/if}
-<Captions captions={host.access.captions} />
+<StoryOverlays {view} {under} />
 <ResumeCount count={view.kind === 'play' ? $counting : null} />

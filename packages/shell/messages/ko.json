@@ -395,5 +395,17 @@
   "soundBelow": "아래쪽",
   "soundClose": "매우 가까움",
   "soundMore": "{name} +{count}",
-  "soundFrom": "{name}, {side}"
+  "soundFrom": "{name}, {side}",
+  "talkNext": "다음",
+  "choiceClosed": "선택할 수 없음",
+  "speakerSays": "{speaker}: {words}",
+  "subtitles": "자막",
+  "subtitleSize": "자막 크기",
+  "subtitleBackground": "자막 배경",
+  "subtitleBackgroundNone": "없음",
+  "subtitleBackgroundDim": "반투명",
+  "subtitleBackgroundSolid": "불투명",
+  "subtitleSample": "자막은 이렇게 표시됩니다.",
+  "subtitleSampleSpeaker": "안내자",
+  "narrateGame": "게임 텍스트 읽어 주기"
 }

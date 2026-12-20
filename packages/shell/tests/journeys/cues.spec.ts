@@ -1,7 +1,18 @@
 // Cues in sight and sound, and menus read out loud. The browser's voice and its sounds are stood in for, so the test
 // reads what was said, in which language, and which tones played.
 import type { Page } from '@playwright/test'
-import { expect, open, openSection, screenIs, test, walkTo } from '../lib/fixture.ts'
+import {
+  expect,
+  open,
+  openSection,
+  screenIs,
+  test,
+  walkTo,
+  framed,
+  padStandIn,
+  padPress,
+  frames,
+} from '../lib/fixture.ts'
 
 /** Starts the page with these settings kept, and with a stand-in voice and stand-in tones that write down what they do. */
 async function standIns(page: Page, settings: Record<string, unknown>): Promise<void> {
@@ -11,7 +22,13 @@ async function standIns(page: Page, settings: Record<string, unknown>): Promise<
     const tones: number[] = []
     Object.assign(window, { said, tones })
     Object.defineProperty(window, 'speechSynthesis', {
-      value: { speak: (line: SpeechSynthesisUtterance) => said.push([line.text, line.lang]), cancel: () => {} },
+      value: {
+        speak: (line: SpeechSynthesisUtterance) => {
+          said.push([line.text, line.lang])
+          queueMicrotask(() => line.dispatchEvent(new Event('end')))
+        },
+        cancel: () => {},
+      },
     })
     const start = OscillatorNode.prototype.start
     OscillatorNode.prototype.start = function (this: OscillatorNode, when?: number) {
@@ -206,4 +223,138 @@ test('with Helper sounds, moving along a screen by keys ticks, a press plays its
   await expect.poll(() => tones(page)).toContain(880)
   await page.keyboard.press('Escape')
   await expect.poll(() => tones(page)).toContain(440)
+})
+
+for (const way of ['Space', 'Enter', 'pad', 'touch'] as const) {
+  test(`C44 C82 story commands by ${way}`, async ({ page, served }, info) => {
+    const copy = await framed(
+      served.built,
+      { controlsBanner: true },
+      {
+        actions: [
+          { id: 'use', label: 'jump', kind: 'button', keys: [way === 'Enter' ? 'Enter' : 'Space'], pad: ['button:0'] },
+        ],
+      },
+    )
+    try {
+      await standIns(page, { languagePicked: true, flashSeen: true, gpuNoted: true, narrateGame: true })
+      if (way === 'pad') await padStandIn(page)
+      await open(page, copy.url, '?story')
+      const box = page.locator('.dialogue')
+      await expect(page.locator('.caption')).toContainText('Stars: The bridge')
+      await expect
+        .poll(() => said(page).then((lines) => lines.filter(([text]) => text.startsWith('Stars: The bridge')).length))
+        .toBe(1)
+      const press = async () => {
+        if (way === 'pad') return padPress(page, 0)
+        const key = way === 'touch' ? 'Space' : way
+        await page.keyboard.down(key)
+        await frames(page, 5)
+        await page.keyboard.up(key)
+        await frames(page, 3)
+      }
+      await press()
+      await expect(box.locator('.next')).toBeFocused()
+      await expect(page.locator('.touch .pad')).toHaveCount(0)
+      if (way === 'touch' && info.project.use.hasTouch) await box.locator('strong').tap()
+      else await press()
+      const closed = box.locator('[aria-disabled=true]')
+      await expect(closed).toBeFocused()
+      await expect(closed).toContainText('Not available')
+      expect(
+        await page.evaluate(
+          () =>
+            (window['__automata'].state().game as unknown as { talks: { open: Record<number, { line: number }> } })
+              .talks.open[0]?.line,
+        ),
+      ).toBe(1)
+      await page.locator('.pausebtn').click()
+      await expect(box).toHaveCount(0)
+      await page.evaluate(() => window['__automata'].send('resume'))
+      await expect(closed).toBeFocused()
+      await press()
+      await expect(closed).toBeFocused()
+      if (way === 'pad') await padPress(page, 13)
+      else await page.keyboard.press('ArrowDown')
+      await expect(box.locator('button').last()).toBeFocused()
+      if (way === 'touch' && info.project.use.hasTouch) await box.locator('button').last().tap()
+      else await press()
+      await expect(box).toHaveCount(0)
+    } finally {
+      await copy.close()
+    }
+  })
+}
+
+test('C51 C86 C99: game speech reads the speaker once and subtitles survive a ten second pause', async ({
+  page,
+  game,
+}) => {
+  await standIns(page, { captions: true, languagePicked: true, flashSeen: true, gpuNoted: true })
+  await open(page, game, '?story')
+  await page.evaluate(() => {
+    for (const event of ['skip', 'settings', 'accessibility']) window['__automata'].send(event)
+  })
+  await openSection(page, 'Hearing and speech')
+  const narration = page.getByRole('switch', { name: /^Read game text out loud/ })
+  await narration.click()
+  await expect(narration).toHaveAttribute('aria-checked', 'true')
+  await expect(page.locator('.caption')).toContainText('Guide: This is how')
+  await page.evaluate(() => {
+    for (const event of ['back', 'back', 'new-game']) window['__automata'].send(event)
+  })
+  const speech = page.locator('.caption').filter({ hasText: 'Stars: The bridge' })
+  const caption = page.locator('.caption').filter({ hasText: 'Star caught' })
+  await expect(speech).toBeVisible()
+  await expect(caption).toContainText('←')
+  await page.locator('.pausebtn').click()
+  await expect(speech).toHaveCount(0)
+  const tick = () => page.evaluate(() => window['__automata'].state().tick)
+  const paused = await tick()
+  await page.waitForTimeout(10000)
+  expect(await tick()).toBe(paused)
+  await expect(caption).toBeVisible()
+  await page.evaluate(() => window['__automata'].send('resume'))
+  await expect(speech).toBeVisible()
+  expect((await said(page)).filter(([text]) => text.startsWith('Stars: The bridge'))).toHaveLength(1)
+  await expect(speech).toHaveCount(0, { timeout: 9000 })
+  await expect(caption).toHaveCount(0)
+})
+
+test('C84 C94: right stick scrolls the short dialogue without moving choices or Pause', async ({ page, game }) => {
+  await page.setViewportSize({ width: 640, height: 183 })
+  await standIns(page, { languagePicked: true, flashSeen: true, gpuNoted: true, textSize: 2, language: 'es' })
+  await padStandIn(page)
+  await open(page, game, '?story&long')
+  await page.evaluate(() => {
+    const api = window['__automata']
+    api.send('skip')
+    api.send('new-game')
+  })
+  await screenIs(page, 'play')
+  await page.evaluate(() =>
+    window['__automata'].feedRuns([
+      [1, [{ down: ['use'], sticks: {} }]],
+      [1, [{ down: [], sticks: {}, commands: [{ name: 'talk.next' }] }]],
+    ]),
+  )
+  const box = page.locator('.dialogue')
+  await expect(box.locator('button')).toHaveCount(2)
+  await expect(page.locator('.hud .slot .chip')).toHaveCount(0)
+  const button = box.locator('button').first()
+  const before = await button.boundingBox()
+  expect(before!.height).toBeGreaterThanOrEqual(44)
+  await page.evaluate(() => Object.assign(navigator.getGamepads()[0]!.axes, { 3: 1 }))
+  await expect
+    .poll(() =>
+      box
+        .locator('.items')
+        .first()
+        .evaluate((node) => node.scrollTop),
+    )
+    .toBeGreaterThan(0)
+  await page.evaluate(() => Object.assign(navigator.getGamepads()[0]!.axes, { 3: 0 }))
+  expect(await button.boundingBox()).toEqual(before)
+  await page.locator('.pausebtn').click()
+  await expect(box).toHaveCount(0)
 })

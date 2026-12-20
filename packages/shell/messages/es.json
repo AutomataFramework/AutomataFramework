@@ -395,5 +395,17 @@
   "soundBelow": "por debajo",
   "soundClose": "muy cerca",
   "soundMore": "{name} +{count}",
-  "soundFrom": "{name}, {side}"
+  "soundFrom": "{name}, {side}",
+  "talkNext": "Siguiente",
+  "choiceClosed": "No disponible",
+  "speakerSays": "{speaker}: {words}",
+  "subtitles": "Subtítulos",
+  "subtitleSize": "Tamaño de subtítulos",
+  "subtitleBackground": "Fondo de subtítulos",
+  "subtitleBackgroundNone": "Ninguno",
+  "subtitleBackgroundDim": "Tenue",
+  "subtitleBackgroundSolid": "Sólido",
+  "subtitleSample": "Así se ve un subtítulo.",
+  "subtitleSampleSpeaker": "Guía",
+  "narrateGame": "Leer el texto del juego en voz alta"
 }

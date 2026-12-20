@@ -56,8 +56,20 @@ type TouchControl = { axis: Action['axis']; action: string; label: string; kind:
 
 export type GameScreen = { type: string; id: string; player: number }
 
-/** What the game's own screens and HUD pieces read and ask (a port; the play session is its adapter). */
+export type OpenTalk = {
+  file: string
+  card: string
+  line: number
+  speaker: string
+  words: string
+  choices?: { words: string; open: boolean }[]
+}
+
 export type GamePort = {
+  held: ReadableAtom<boolean>
+  talk: ReadableAtom<{ player: number; talk: OpenTalk } | null>
+  pressed(action: string, player?: number): boolean
+  down(action: string, player?: number): boolean
   state(): State<unknown>
   /** The game's rule memory for a player, read at the page file's `ruleMemory` path. */
   memory(player?: number): RuleMemory

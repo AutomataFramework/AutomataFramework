@@ -379,3 +379,39 @@ test('O12 · every notice fits at Bigger text in its longest language', async ({
   // oxlint-enable no-await-in-loop
   expect(dialogs).toBe(9)
 })
+
+test('C48: each room member sees only their own talk', async ({ page, browser }) => {
+  const guest = await browser.newPage()
+  const both = (job: (member: Page) => Promise<unknown>) => Promise.all([job(page), job(guest)])
+  await both((member) =>
+    member.addInitScript(() => {
+      Object.assign(window, { pairTalk: true })
+    }),
+  )
+  const server = await startRoomServer({ port: 0 })
+  const game = await localGame(page, 2, 'en', 0, 'http://127.0.0.1:' + server.port)
+  try {
+    await keep(guest, { language: 'en', flashSeen: true })
+    await open(guest, game.url)
+    await send(guest, 'skip')
+    await both((member) => press(member, 'Multiplayer'))
+    await page.locator('.choices button').filter({ hasText: 'Make a room' }).click()
+    const code = await page.locator('.room h1').innerText()
+    await guest.locator('.choices button').filter({ hasText: 'Join a room' }).click()
+    await guest.keyboard.type(code.trim())
+    await expect(page.locator('.room p')).toHaveText('0 of 2 ready')
+    await both((member) => press(member, 'Ready'))
+    await both((member) => screenIs(member, 'play'))
+    await expect(page.locator('.dialogue')).toContainText('The bridge')
+    await expect(guest.locator('.dialogue')).toContainText('Bring bread')
+    await guest.locator('.dialogue .next').click()
+    await guest.locator('.dialogue .answers button').last().click()
+    await expect(guest.locator('.dialogue')).toHaveCount(0)
+    await expect(page.locator('.dialogue')).toContainText('The bridge')
+    await agree(page, guest, 20)
+  } finally {
+    await guest.close()
+    await game.close()
+    await server.close()
+  }
+})

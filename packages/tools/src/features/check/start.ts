@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Problem } from '@automataframework/core'
+import { type Problem, parseJson } from '@automataframework/core'
 import type { Loaded } from './words.ts'
 
 // An import of `run` from the 2d package, on one line or across a few.
@@ -51,10 +51,10 @@ export function playProblems(files: Loaded[]): Problem[] {
       })
     for (const [name, state] of Object.entries(states)) {
       if (state.screen !== 'new-game-plus' || state.on?.['new-game-plus'] !== undefined) continue
-      const line = file.text.split('\n').findIndex((row) => row.includes(`"${name}"`))
+      const parsed = parseJson(file.text)
       problems.push({
         file: file.path,
-        line: Math.max(1, line + 1),
+        line: parsed.ok ? parsed.lineOf(['screens', name]) : 1,
         message: `"${name}" shows the new-game-plus screen but does not say where "new-game-plus" goes.`,
         fix: 'Add "new-game-plus" to its "on", with the state that plays.',
       })

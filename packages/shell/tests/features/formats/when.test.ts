@@ -32,3 +32,8 @@ test('a part that follows a device shows only while the page has it; any other p
   expect(deviceShows('has-save', has)).toBeUndefined()
   expect(deviceShows(undefined, has)).toBeUndefined()
 })
+
+test('a New Game+ button accepts can-plus', () => {
+  const button = { type: 'button', id: 'plus', label: 'again', does: 'new-game-plus', when: 'can-plus' } as const
+  expect(screenSchema.parse({ format: 1, id: 'menu', kind: 'screen', items: [button] }).items).toEqual([button])
+})

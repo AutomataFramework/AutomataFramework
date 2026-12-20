@@ -162,3 +162,18 @@ test('New Game+ moves kept items forward once and lists the cycle without the it
   expect(saves.importInto('1', saves.exportSlot('auto')).ok).toBe(true)
   expect(saves.aboutOf('1')).toEqual({ plus: { cycle: 2, kept: 4 }, finished: true, played: 3 })
 })
+
+test('a New Game+ with nothing kept stays readable and skips kept-item migrations', () => {
+  const store = memory()
+  const plus = { cycle: 1, kept: undefined }
+  const saves = createSaves(store, 'empty-cycle', clock)
+  expect(saves.write('auto', state({}), { plus }).ok).toBe(true)
+  addVersionStep('empty-cycle', 'plus', 1, () => 'unexpected')
+  for (const reader of [saves, createSaves(store, 'empty-cycle', clock, 2)]) {
+    expect(reader.stateOf('auto')).toBe('reads')
+    expect(reader.list()[0]).toMatchObject({ slot: 'auto', plus: 1 })
+    expect(reader.playable()).toEqual(reader.list())
+    expect(reader.aboutOf('auto').plus).toStrictEqual(plus)
+    expect(reader.read('auto').ok).toBe(true)
+  }
+})

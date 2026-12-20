@@ -187,6 +187,8 @@ test('a step that calls checkpoint() and wins saves nothing', () => {
   next = 'win'
   session.advance()
   expect(session.state().outcome).toBe('win')
+  expect(saves.stateOf('auto')).toBe('empty')
+  expect(session.canPlus()).toBe(false)
   expect(saves.list()).toEqual([])
   expect(saved).toEqual([])
 })
@@ -1147,4 +1149,16 @@ test('a locked later episode still prevents a finished Autosave', () => {
   expect(session.canStart('next-episode', 'next-episode')).toBe(false)
   expect(session.canStart('next-episode', 'menu')).toBe(true)
   expect(saves.list()).toEqual([])
+})
+
+test('the earlier playable row keeps the finished New Game+ cycle after a damaged Autosave', async () => {
+  const { session, store, saves } = sessionFor({ ...game, plus: () => 5 })
+  session.newGame()
+  next = 'win'
+  session.advance()
+  await session.startNext('new-game-plus')
+  session.advance()
+  await session.startNext('new-game-plus')
+  halve(store, 'auto')
+  expect(saves.playable()[0]).toMatchObject({ slot: 'auto', earlier: true, plus: 1, finished: true })
 })

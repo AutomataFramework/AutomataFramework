@@ -41,7 +41,7 @@ const fileSchema = z.looseObject({
   /** For a game in episodes: the episode being played, and what the one before handed on (`Game.carry`). */
   episode: z.string().optional(),
   carried: z.unknown().optional(),
-  plus: z.object({ cycle: z.number().int().positive(), kept: z.unknown() }).optional(),
+  plus: z.object({ cycle: z.number().int().positive(), kept: z.unknown().optional() }).optional(),
   finished: z.literal(true).optional(),
   /** Ticks played over the whole playthrough, counted by the shell; a save without it reads as its `tick`. */
   played: z.unknown().optional(),
@@ -178,7 +178,7 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number, 
         : moveForward(gameId, 'carry', checked.data.carried, was, version, where)
     if (!carried.ok) return { ...carried, newer: true }
     const plus = checked.data.plus
-    if (plus) {
+    if (plus?.kept !== undefined) {
       const kept = moveForward(gameId, 'plus', plus.kept, was, version, where)
       if (!kept.ok) return { ...kept, newer: true }
       plus.kept = kept.value
@@ -342,7 +342,7 @@ export function createSaves(store: KeyValue, gameId: string, now: () => number, 
       return {
         ...(file.value.episode === undefined ? {} : { episode: file.value.episode }),
         ...(file.value.carried === undefined ? {} : { carried: file.value.carried }),
-        ...(file.value.plus && { plus: file.value.plus }),
+        ...(file.value.plus && { plus: { cycle: file.value.plus.cycle, kept: file.value.plus.kept } }),
         ...(file.value.finished && { finished: file.value.finished }),
         ...(file.value.seats ? { seats: file.value.seats as Seat[] } : {}),
         played: keptPlayed(file.value.played) ?? file.value.tick,

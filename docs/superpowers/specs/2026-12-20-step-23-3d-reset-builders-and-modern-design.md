@@ -29,8 +29,9 @@ and it moves by a procedural runtime at 60 ticks a second. An agent renders nati
 their visual craft before a human sees anything.
 
 Every scene draws in two looks that a player can switch between while playing. Vintage is the rich Automata look
-on a native 512 × 288 grid. Modern is a physically based renderer with global illumination that holds 60 frames a
-second on the newest iPhone Pro Max at High and on the newest iPhone SE at Low. Neither look ever touches the
+on a native 512 × 288 grid. Modern is a physically based renderer with global illumination, designed to hold 60 frames a
+second on the newest iPhone Pro Max at High and on the newest iPhone SE at Low. That is a target this spec
+budgets for, and it becomes a fact only when the real-device gates measure it (K17). Neither look ever touches the
 game's state, so a replay is the same under both.
 
 Every 3D example and the Lantern Yard sample game are rebuilt through that workflow. No example shows a box figure.
@@ -202,14 +203,45 @@ One loop, the same for a scene and for a character:
 of every source it came from. `automata check` fails on a missing, stale or hand-changed built file with the
 sentence M2's bake uses: "… was baked from an older … Run `automata environment build`."
 
+**Made files are generated, never committed.** `public/built/` and `intake/` are in both starters' `gitignore` and
+in this repository's. A game makes its built files with `automata environment build`. This repository makes them in
+`scripts/preview.ts build`, before the examples are bundled, and in the browser test job before its tests. That
+build has a time budget: every example's made files together take 6 minutes or less on the CI runner, the path trace
+included, and R2-7 and each unit that adds an example report the real time (RST-86).
+
+**If the path trace cannot fit that budget,** the way out is fixed here so nobody invents one. Only `light.bin` is
+then committed, beside its manifest, in the allowed folders below. `tests/no-content.test.ts` passes a tracked
+`light.bin` only when its first 32 bytes equal the hash CI computes from the plan, the shell and the anatomy it has
+just rebuilt. Every other made file stays generated. Taking that way out is said in the unit's report and needs the
+owner's go.
+
 **Command packs.** `tools` has four lines of room, so it cannot hold the authoring commands, and its budget is not
 raised. R1-1 does two things:
 
+- **It removes a duplicate first.** `check/models.ts`, `check/physics.ts` and `check/worlds.ts` each carry their
+  own copy of the code that finds a package beside the game. They become one function, `beside(cwd, name,
+  entry)`, in `lib/`, which the checks and the packs share.
 - It moves `tools` from one whole budget to parts that add up to exactly 3,000:
-  `keys` 36, `github` 78, `check` 1,767, `browser` 117, `commands` 900 and `rest` 102.
-- It adds one new part, `command-packs` (120), which finds `commands3D` exported by `build-3d` and
-  `characters-3d` beside the game, as M1's check file finds the 3D package's kinds, and appends them to the one
-  command list.
+  `keys` 36, `github` 78, `check` 1,745, `browser` 117, `commands` 904 and `rest` 120.
+- It adds one new part, `command-packs` (60), which uses `beside` to find `commands3D` exported by `build-3d`
+  and `characters-3d`, and appends them to the one command list.
+- **Loading is now asynchronous.** The list was a constant. It becomes `loadCommands(cwd)`, awaited once in
+  `main` before the command line is built and once in the MCP server before its tools are registered.
+
+**A pack reaches a browser through `Io`, not through `tools`.** `Io` gains one optional member:
+
+```ts
+export type Io = {
+  // ...as today
+  /** A headless page from the tools' own browser. Absent when no browser is installed. */
+  browser?(): Promise<Page>
+}
+```
+
+`tools` fills it from its `browser` feature when it runs a pack's command. `build-3d` declares the few page
+methods it calls (`goto`, `evaluate`, `screenshot`, `close`) as its own small structural type, so it imports
+nothing from `tools` or from the browser library at run time and there is no cycle with `command-packs`. Only
+`inspect`, `measure` and the platform decode use it, and each says how to get a browser when it is absent.
 
 So the registry's rule holds: the command line and the MCP server are still built from one list, and a pack's
 command is both or neither (RST-2). A pack's command is named `<group> <verb>` and its tool `<group>_<verb>`.
@@ -248,7 +280,11 @@ puts the camera at each `station` the recipe lists, and for each look writes:
 - `inspect.json` with numbers a craft audit can use: the value histogram and its three-band split, the count of
   distinct colours and how many are in the palette, the share of the frame each owner covers, the figure's
   silhouette contrast against what is behind it, the share of pure black and pure white, the depth split into
-  near, middle and far, the lights in view, and the triangles and draw calls.
+  near, middle and far, the lights in view, and the triangles and draw calls;
+- a **flicker number** in the same file. With the camera and the game held still for 30 frames, it is the share
+  of pixels whose colour changes at all. Over a fixed slide of the camera, 30 frames of one whole native pixel
+  each, it is the mean share of pixels that differ from the frame before moved by that one pixel. Shimmering
+  textures and crawling dither are measured, not guessed.
 
 The numbers are evidence, never a verdict. The `inspect-before-showing` skill tells an agent to look at the
 pictures, read the numbers and fix what is weak before it gives anyone a link.
@@ -288,30 +324,45 @@ packages/base-3d/
 pruning rules and its box filter. It now also:
 
 1. **Decodes an embedded `image/jpeg`.** It uses the `jpeg` part of `build-3d`: baseline, 8 bits a channel, with a
-   fixed integer inverse transform, so the same file gives the same pixels on every machine. The script takes
+   fixed integer inverse transform, so the same file gives the same pixels on every machine. It reads grey
+   pictures and colour pictures sampled 4:4:4, 4:2:2 and 4:2:0, and refuses CMYK and YCCK files in one sentence.
+   The script takes
    only that exact path: a progressive or 12-bit JPEG stops it with "automata_boy.glb's texture is a progressive
    JPEG. Save it as a baseline JPEG or a PNG."
 2. **Downscales** by a whole factor with the box filter to the largest size of 2,048 or less. For these files that
    is a factor of 2, to 2,048 × 2,048.
 3. **Dilates the UV gutter eight layers deep.** Each texel no triangle's UVs cover takes the mean of its covered
    neighbours, eight times over, as today.
-4. **Encodes a PNG**, colour type 2 with no alpha, through the deflate that is already there, and points the
-   image at `image/png`.
+4. **Encodes a PNG**, colour type 2 with no alpha, and points the image at `image/png`. The PNG is compressed
+   by the framework's own fixed `deflate` part, not by `node:zlib`, whose output differs between Node and Bun.
+   So the script, the tests under Bun and CI all write the same bytes (RST-5).
 5. **Strips generator metadata cleanly.** `asset.generator`, everything under `asset.extras`, every other
    `extras`, and `copyright` are dropped. A material, mesh, node or image named after a generator is renamed by
    its role (`body`, `skin`). Nothing unused is left.
 
-And it **scales the figure to metres**: `--height 1.76` for the boy and `--height 1.64` for the girl (K2). The
-scale is multiplied into the positions, the joints' rest places and the inverse bind matrices, so no node carries a
-scale.
+And it **scales the figure to metres**: `--height 1.76` for the boy and `--height 1.64` for the girl (K2).
+
+- **Height is measured, not read from a field.** It is the `y` extent of the skinned mesh in its rest pose, feet
+  to crown. The scale `s` is the asked height over that extent.
+- **The outer armature node is folded first.** Its translation, rotation and scale are multiplied into the
+  joints below it, as M2's rig reader folds plain nodes, so the file's top joint has no parent transform.
+- **Then every length is multiplied by `s`, and nothing else.** Each position is scaled. Each joint's rest
+  translation is scaled; its rotation and scale are untouched. Each inverse bind matrix keeps its upper three by
+  three and has only its translation column multiplied by `s`. That is the matrix conjugated by the scale, not
+  multiplied by it, so every skinned point lands exactly `s` times where it was (RST-4) and no node carries a
+  scale.
+- **The neutral recipe agrees.** `defaultAppearance3D` gives each base its own height, 176 and 164 centimetres,
+  so a neutral recipe changes no vertex.
 
 **One set of parts.** The script's decode, downscale, dilation, PNG and metadata steps are the same `build-3d`
 parts `automata asset prepare` uses for every model, so a game's own rigged figure goes through the same door
 with `--class figure`. The script adds only what is special to the two base figures: the pruning rules and the
 gate.
 
-**The joints.** Rule 1 removes all 24 unweighed joints, `root` included. Rule 2 folds `root` into `pelvis`. With
-no clips, rules 3 and 4 have nothing to do. The result is exactly 63 joints, inside the 64 a rig may have.
+**The joints.** Rule 1 marks all 24 unweighed joints for removal, `root` among them. Rule 2 then decides how each
+goes: the 23 twist and IK joints have no kept joint under them and are simply dropped, and `root`, which has
+`pelvis` under it, has its rest transform folded into `pelvis` before it goes. With no clips, rules 3 and 4 have
+nothing to do. The result is exactly 63 joints, inside the 64 a rig may have.
 
 **The gate.** `scripts/check-base-figure-3d.ts` keeps every check and adds three: the image is `image/png`; the
 figure stands between 1.2 and 2.2 metres tall; no name in the file holds a word from a short list of generator
@@ -363,6 +414,9 @@ the layers before it.
   "splats": [
     { "id": "elm-canopy", "kind": "canopy", "on": "asset:elm-1", "radius": 2.4, "count": 9000 }
   ],
+  "decals": [
+    { "id": "hall-sign", "picture": "chandlery-sign", "on": "wall:hall-s-1", "at2D": [1.4, 2.6], "size2D": [1.8, 0.5] }
+  ],
   "stations": [
     { "id": "hero", "position3D": [2, 1.6, -3], "lookAt3D": [7, 1.2, 6], "lens": 38 }
   ]
@@ -410,6 +464,20 @@ plan's revision, the shell, the anatomy and the samples, so a stale file is refu
 The bake is camera-free, seeded and written with the deterministic sums the M2 baker uses, so the same plan gives
 the same bytes anywhere (RST-18). Doors and other moving pieces never block it.
 
+**Who makes the second UV set.** `build-3d` does, in its `lightmap-unwrap` part. No artist and no look does. Every
+floor, ceiling and wall span of the shell is flat, so each is one chart, laid out in metres at the region's texel
+density: 16 texels a metre, and 8 where a region is marked `far`. Charts have a two-texel gutter and are placed by a
+shelf packer that sorts by height and then by id, into atlases of 2,048 at most, so the layout is the same on every
+machine. The gather dilates into the gutters. A region that would overflow one atlas halves its density, and the
+build says so.
+
+**Anatomy and assets have no second UV set.** They are lit beside lightmapped walls like this: anatomy by its own
+sky byte and bent normal a vertex and by the irradiance probes, and a placed asset by the probes, sampled at each
+vertex of anything longer than 2 metres and once at the pivot of anything shorter. So a long railing does not take
+one flat colour along a wall whose light changes. A lightmap holds only bounced light and static lamps. The sun, its
+shadow and moving lamps are live on every surface, so a wall and the crate against it meet at the same brightness
+(RST-87).
+
 #### Layer 2: parametric anatomy (`anatomy`)
 
 Anatomy is architectural trim that knows the size of what it attaches to. An entry names a **kit**, what it snaps
@@ -440,6 +508,14 @@ to, and parameters.
   and more, each with a `condition` of `pristine`, `weathered` or `worn`. One table feeds both looks: Vintage
   samples it procedurally, and Modern reads the same names as PBR parameters, with optional texture sets.
 
+**Decals and signs (`decals`).** A scene with bare walls tells no story, so the plan has one more list. A decal
+names a prepared `decal` or `sign` picture, the wall, floor or opening it is on (`wall:<id>`, `floor:<sector>` or
+`opening:<id>`), where on that surface it sits in metres (`at2D`), its size (`size2D`) and an optional `turn`. The
+compiler makes each one a quad on its surface, clipped to the span and lifted 2 mm off it, and batches a region's
+decals into `anatomy.glb` under their own material group. It refuses, in one sentence, a decal that hangs off its
+wall, covers an opening it is not on, or names a picture of another class. Both looks draw them from that one list,
+and a decal carries its wall's owner.
+
 #### Layer 3: prepared `.glb` assets (`assets`)
 
 A prop is any `.glb` exported to the intake folder. `automata asset prepare` is the only door, it treats every
@@ -452,7 +528,7 @@ kinds. For a model it runs these steps.
 | Clean | Drops the generator name, every `extras`, `copyright`, cameras, lights, unused nodes, images and buffers. Renames generator-named materials by role |
 | Normalise | Puts the asset in metres with `y` up and its pivot at the centre of its footprint on the ground. `--height`, `--longest` or `--scale` sets the size; with none, a size outside 0.05 to 50 metres is refused |
 | Simplify | Makes `lod0` and `lod1` by quadric edge collapse to triangle targets, keeping UV seams and silhouettes |
-| Impostor | Renders an eight-view octahedral impostor for far distances |
+| Impostor | Renders a hemi-octahedral impostor: a 4 × 4 grid of 16 views over the upper hemisphere, each 128 × 128 (64 × 64 for `prop-small`), in one 512 × 512 atlas of base colour with alpha and one of normal with depth. It is drawn by the software rasteriser in `asset-impostor`, so it needs no GPU and is the same bytes everywhere. From R3-4, `built-scene` draws the nearest single view as a camera-facing card beyond the class's far distance, under both looks. Blending three views with depth is Modern Phase 4 |
 | Collide | Fits the tightest of a box, a capsule or up to eight convex hulls, and sets the camera layer, `world` or `props`, explicitly in the manifest |
 | Textures | Downscales to the tier sizes with a box filter, dilates UV gutters eight layers, writes PNG. Base colour, normal, and one packed occlusion, roughness and metallic texture |
 | Budget | Checks triangles and texture memory against the asset's class, and fails over it |
@@ -476,8 +552,17 @@ kinds. For a model it runs these steps.
 - `props`: everything else that is solid. The capsule collides with it. **The camera never does.**
 
 The spring arm and both cameras sweep with `mask: ['world']`. So a lamp post, a railing, a crate or a tree trunk
-between the camera and the player never pulls the camera in. A thin prop in the way is faded by M4's wall fade
-instead, when it is within the fade's reach. An asset may override its layer with `"camera": "world"` or
+between the camera and the player never pulls the camera in.
+
+**What hides the player is faded, by a second sweep.** A prop the camera ignores can still stand in front of the
+player, and the collision sweep can no longer see it. So a new part, `fade-sweep`, runs a separate sweep every
+frame: from the player's focus point to the camera's final place, with `mask: ['props']` plus the `world` bodies
+marked fadeable. A wall span is fadeable when the plan says `"fade": true`; partitions are by default. Its hits feed
+only the fade list, by owner. It never moves the camera, and the collision sweep never reads it. **Both the shoulder
+camera and the orbit camera call it**, and the fade pass #409 built draws the listed owners dithered. A prop between
+the camera and the player therefore fades and the camera stays where it was (RST-34).
+
+An asset may override its layer with `"camera": "world"` or
 `"camera": "props"`. A check has no warning level, so a doubtful case must be said out loud: an asset larger than
 3 metres in every direction, and any `structure`, fails `automata check` until its placement or its manifest
 states `camera` (RST-27).
@@ -658,6 +743,11 @@ ending, and gains `.glb`. Its allowed list gains exactly these folders, and only
 | `packages/sample-3d/public/{models,textures,sounds}/` | Lantern Yard's prepared assets |
 | `packages/examples-3d/*/public/{models,textures,sounds}/` | an example's prepared assets |
 
+The test lists the files git tracks, with `git ls-files`, and no longer walks the disk. So an ignored `intake/`
+or `public/built/` on a developer's machine neither fails it nor hides anything, and a tracked file under
+either fails it. One more folder is allowed under a rule of its own: `packages/modern-3d/tables/` holds two
+lookup tables as `.bin` files, which pass only when the script that makes them writes the same bytes (RST-95).
+
 A file in one of those folders passes only when all of these hold, and the test says which one failed:
 
 1. **Listed.** A manifest beside it lists it, and its sha256 matches.
@@ -784,8 +874,20 @@ proceduralLayer3D(entity: Entity, figure: Figure3D, ground: GroundQuery3D): Pose
   the owner's rule is zero visual state in `state.game`. After a load, a seek or a look change, the cloth is
   reset and settled for 30 silent steps. The game's hash is the same with cloth on, off or reset (RST-39).
 
-**Both surfaces.** A skinned mesh takes the offsets by vertex. A baked splat figure takes them through the
-weights of the triangle each splat was sampled from, so the two follow the same cloth.
+**Both surfaces, and the bake's format 2.** `authorFigure3D` binds every garment and hair vertex to four cloth
+particles with four weights, in its `cloth-bind` part, as two more vertex attributes beside the joints. A skinned
+mesh reads them as they are. A baked splat needs the same binding, and format 1 of the bake does not carry it. So
+the bake goes to **format 2**:
+
+- `bake-splats` records, for each splat, the triangle it was sampled from and its three barycentric weights. It
+  blends that triangle's cloth bindings exactly as it already blends joints: the four heaviest particles, made to
+  sum to one with the deterministic sums. - `gltf-splats` writes and reads the two new attributes and the triangle
+  index. `splat-surface` uploads them. The bake's mark says `format: 2`. - A format 1 bake still draws, with no
+  cloth. `automata check` says so for a figure that has a garment: "keeper.splats.glb is a format 1 bake and has no
+  cloth. Run `automata bake` again." - The two base figures have no garment and so no binding. Their bakes stay
+  valid and `base-3d` is not re-prepared for this.
+
+A mesh figure and a splat figure of the same recipe then follow the same cloth (RST-88).
 
 ### Two looks, kept apart
 
@@ -798,16 +900,50 @@ export type FramePipeline3D = {
   grid?: Look3D['grid']
   open(backend: GraphicsBackend3D, scene: BuiltScene3D | null, quality: QualityTier3D): void
   draw(frame: DrawList3D, shot: Shot3D, hooks: FrameHooks3D): void
+  /** The colour, depth and owner targets of the frame just drawn. */
+  targets(): FrameTargets3D
   resize(width: number, height: number): void
   close(): void
 }
 ```
 
+**What the backend gives a pipeline.** `GraphicsBackend3D` gains two members, so a look can build its own
+buffers, textures and passes without the backend learning each look:
+
+```ts
+native():
+  | { kind: 'webgpu'; device: GPUDevice; context: GPUCanvasContext }
+  | { kind: 'webgl2'; gl: WebGL2RenderingContext }
+/** Adds to, or with a negative number takes from, the GPU bytes the backend reports. */
+account(bytes: number): void
+```
+
+- **Every pipeline writes the three targets.** A `FramePipeline3D` owns its passes, but it must fill the same
+  colour, depth and `r16uint` owner targets M1 defines and hand them back through `targets()`, which
+  `readTargets`, the owner tests (RST-68) and M4's frame hooks read. Modern's forward pass therefore has the
+  owner target as one of its attachments at every tier: two targets at Low (colour, owner) and four at Medium
+  and above (colour, motion, normal with roughness, owner), 20 bytes a sample, inside WebGPU's promised 32.
+  `R16UI` is a core colour format in WebGL2, so no extension is needed. Depth is stored whenever a hook or a
+  reader is registered for the frame.
+- **Vertex data reaches a look as plain arrays.** `built-scene` joins `shell.glb`, `anatomy.glb` and `light.bin`
+  into `BuiltMesh3D`: positions, normals, tangents, the two UV sets, one sky byte and a two-byte bent normal a
+  vertex, and the owner. Tangents are computed at build time from the first UV set, a triangle at a time, with
+  the deterministic sums. Each look packs those arrays into its own vertex buffers through `native()` and
+  declares its own attribute layout. M1's surfaces and their layouts do not change.
+- **Cloth offsets** are one `rgba32float` texture a figure, made and bound by the look through `native()` and
+  read with `texelFetch` or `textureLoad`. A skinned vertex and a splat each carry four cloth particles and four
+  weights, described under [The 60 Hz procedural runtime](#the-60-hz-procedural-runtime).
+- **Everything a look allocates is accounted.** Each buffer and texture calls `account`, so the backend's count
+  is true under both looks and RST-47 can hold it.
+- **No WebGL2 extension, in either look.** The test that fails on `getExtension` covers `vintage-3d` and
+  `modern-3d` as it covers the 3D package (RST-85).
+
 - `vintageLook3D` and `modernLook3D` are the two adapters. `openStage3D({ looks: [...] })` takes them as it takes
   looks today. `plainLook3D` and M1's `automataLook3D` keep working through a small wrapper, so nothing built
   breaks.
 - **Both call M4's frame hooks at the same two points**: after the solid pass, for the fade pass, and before the
-  present, for photo filters. So #398 and #409 work under both looks with no change.
+  present, for photo filters. #409 lands first, and R1-9 re-hosts its fade pass on the pipeline's post-solid
+  hook, so the fade and #398's filters work under both looks.
 - **The live toggle.** `Stage` gains one optional member in core, `look?(name: string): void`, two lines in
   `core/stage`. The 3D stage closes one pipeline and opens the other on the next frame, keeping the scene, the
   camera and the game untouched. Until the settings row has an approved mockup (K14), an example switches with
@@ -827,9 +963,14 @@ The rich Automata look, on a native grid, replacing the flat M1 and M6-4 look in
 | Materials | every material of the shared table is sampled in the shader from its UVs in metres: colour, a bump and a roughness, with the three conditions. A material may name a prepared picture's Vintage copy in place of its procedural colour |
 | Baked sky light | each vertex's sky-visibility byte, coloured by the current sky and weather; figures and props take the irradiance probes |
 | Point lights | up to 32 at once, per pixel, each with a radius, a colour, a strength and an optional downward cone. That is 96 uniform vectors, inside the 224 a WebGL2 fragment stage promises |
+| Emissive | a material's `glow` is added after lighting and before the palette, so lit windows, lamp glass and glowing signs stay bright at night and bleed a little in the hybrid screen |
+| Decals and signs | the plan's `decals` are drawn on their wall or floor after the surfaces and before glass: posters, painted signs, stains, numbers. Each is a prepared `decal` or `sign` picture's Vintage copy |
+| Glass and transparency | opaque first, then decals, then glass and other clear things far to near, with depth tested and not written. A window shows the room behind it, tinted |
 | The sun | one cast shadow map from the sun, so shadows fall as real diagonals across floors and walls, with contact pools under props and figures |
 | Atmosphere | `day`, `dusk`, `night`, `rain` and `fog`: sky colour, haze by distance, rain streaks, wet floors that darken and shine |
-| Palette | Resurrect 64 applied after lighting, on the native grid, with an ordered dither |
+| Silhouette edge | where the owner target changes from a figure to anything else, the figure's edge pixel is darkened one palette step, so a character about 50 pixels tall reads as a shape. It is read from the owner target and costs no pass |
+| Texture filtering | a prepared picture is pre-filtered to the grid's texel density before it is quantised, and sampled from the mip that matches one texel a pixel, so textures do not shimmer |
+| Palette | Resurrect 64 applied after lighting, on the native grid, with an ordered dither. The dither table is anchored to the native grid and to the surface's own texels, never to the screen position of a moving thing, so a still camera gives a still picture and a walking figure does not crawl |
 | Hybrid screen | a CRT and LCD reconstruction from the native frame to the display: scanline and mask structure, a little bloom between cells, crisp at whole multiples. Off gives clean whole-number pixels |
 
 Vintage costs three passes: the sun's shadow, the native scene, and the reconstruction. It runs the same at every
@@ -851,13 +992,13 @@ framework's own temporal upscale.
 | Colour target | `rgba8unorm`, tone mapped in the surface shader | `rgba16float` | `rgba16float` | `rgba16float` |
 | Pixel-ratio cap | 1.5 | 2 | 2 | 2.5 |
 | Dynamic resolution, share of the cap | 0.67 to 1 | 0.67 to 1 | 0.67 to 1, upscaled | 0.75 to 1 |
-| Render passes at half size or more | 3 at most | 6 at most | 10 at most | 16 at most |
+| Render passes at half size or more, every colour copy counted, shadows apart | 3 at most | 6 at most | 10 at most | 16 at most |
 | Smaller passes (bloom, pyramids) | 0 | 8 at most | 12 at most | 24 at most |
 | Compute dispatch groups | 0 | 2 at most | 6 at most | no cap |
 | Triangles in view | 150,000 | 400,000 | 1,000,000 | 3,000,000 |
 | Draw calls | 150 | 300 | 600 | 2,000 |
 | Lights on screen | the sun and 4 points | the sun and 16 clustered | the sun and 64 clustered, 4 with shadows | 256 clustered, 8 with shadows |
-| Shadow maps | 1 cascade, 1,024 | 2 cascades, 1,024 each | 3 cascades, 2,048 each | 4 cascades, 2,048 each |
+| Shadow passes, counted apart | 1 cascade of 1,024, no local light | 2 cascades of 1,024, no local light | 3 cascades of 2,048 and 1 atlas pass for local lights | 4 cascades of 2,048 and 2 atlas passes |
 | Skinned figures | 4 | 8 | 16 | 32 |
 | Texture memory | 96 MB | 192 MB | 384 MB | 1,024 MB |
 | All GPU memory | 160 MB | 320 MB | 640 MB | 1,536 MB |
@@ -874,12 +1015,40 @@ the frame to spare for 120 frames (K15).
   work, and a second geometry pass would double the tiling cost.
 - Every pass clears what it does not need to load and discards what nobody reads. Depth is stored only at tiers
   that read it.
-- At Medium and above, the forward pass writes colour, motion and a packed normal with roughness in one pass with
-  three targets. No pass is restarted to add a target.
+- No pass is restarted to add a target.
+- At Medium and above, that forward pass writes its four targets at once, the owner target among them.
 - A stored target is read back at most once in a frame. Water and glass read one copy of the colour, made once.
-- No full-size blit. The bloom chain, the pyramids and the ambient occlusion run at half size or smaller.
+  That copy is a full-size pass and is counted as one. Low makes none.
+- No other full-size blit. The bloom chain and the ambient occlusion run at half size or smaller, and the depth
+  pyramid is one compute pass.
+- Ambient occlusion and contact shadows are read from the frame before, moved by the motion vectors, because a
+  forward renderer with no prepass has no depth to read before it shades.
 - The fallback order when the frame is late: lower the resolution to 0.67, then drop to the tier below, then
   fall back to Vintage. Each step is said once in the debug window and never changes play.
+
+**The worst case always fits.** The caps are held by construction, not by hope. Features that would not fit
+together are put in groups of which a scene or a shot turns on one, and the tier table lists the whole active
+set. RST-48 asserts these exact sets.
+
+| Tier | Passes at half size or more | Smaller passes | Compute groups |
+|---|---|---|---|
+| Low | forward with fog, water and tone mapping; present with FXAA and upscale; one hook pass (fade or photo). **3** | none. Exposure comes from the scene's light areas | none |
+| Medium | forward; the colour copy; clear things and water; temporal anti-aliasing; composite; one hook pass. **6** | bloom at 3 levels, 6 passes; screen-space god rays, 1; exposure reduction, 1. **8** | light clusters; one spare. **2** |
+| High | forward; ambient occlusion with contact shadows at half size; reflections; the colour copy; clear things and water; temporal upscale; composite; fade hook; photo hook or one shot effect; one spare. **10** | bloom at 4 levels, 8 passes, with flare and the exposure histogram folded into the chain; occlusion blur, 2; reflection resolve, 1; cloud apply, 1. **12** | light clusters; the single-pass depth pyramid; froxel fog with quarter-size clouds; probe global illumination; culling; particles. **6** |
+
+The groups that make those sets true on a phone:
+
+- **Global illumination.** High runs probe global illumination. Screen-space global illumination is Ultra only.
+  They are never stacked on a phone.
+- **Reflections.** A scene picks hierarchical-depth reflections or one planar reflection. High never runs both.
+- **Volumes.** Froxel fog and quarter-size clouds share one compute group.
+- **Shot effects.** Depth of field and motion blur run in photo mode and in cutscene shots, one at a time. Neither
+  runs during play at High.
+- **Subsurface.** At High it is wrapped light in the surface shader. The screen-space pass is Ultra only.
+- **Bloom and exposure.** Medium has 3 levels. High has 4, with flare and the histogram inside the chain. Low has
+  neither and reads exposure from its light areas.
+
+Ultra has no phone to protect and may stack them inside its own caps.
 
 **WebGPU and WebGL2.** WebGL2 keeps M1's rule: no extension is turned on. So on WebGL2, Modern runs the Low set in
 `rgba8unorm`, with lights in a fixed list of four instead of clusters. Everything that needs a float target, a
@@ -895,7 +1064,7 @@ count or a size; "baked" means computed by `environment light`; "-" means off at
 | **Global illumination** | | | | | | |
 | Baked lightmaps | yes | yes | yes | yes | yes | 1 |
 | Spherical-harmonic irradiance volumes for moving things | 4 coefficients | 9 | 9 | 9 | 4 | 1 |
-| Screen-space global illumination | - | - | half size | full size | - | 3 |
+| Screen-space global illumination | - | - | - | half size | - | 3 |
 | Probe-based global illumination, updated by compute (a radiance cache) | - | - | 1 volume, 8 probes a frame | 4 volumes | - | 3 |
 | **Lighting** | | | | | | |
 | Image-based light, split-sum, from cube maps | 64 cube | 128 | 256 | 256 | 64 | 1 |
@@ -915,14 +1084,14 @@ count or a size; "baked" means computed by `environment light`; "-" means off at
 | Capsule shadows for figures | yes | yes | yes | yes | yes | 6 |
 | Cloud shadows | - | yes | yes | yes | - | 2 |
 | Baked ambient occlusion | yes | yes | yes | yes | yes | 1 |
-| Ground-truth ambient occlusion, half size | - | - | yes | full size | - | 1 |
+| Ground-truth ambient occlusion, half size | - | - | yes, with contact shadows | full size | - | 1 |
 | Specular occlusion from bent normals | - | yes | yes | yes | - | 3 |
 | **Reflections and tracing** | | | | | | |
 | Fresnel | yes | yes | yes | yes | yes | 1 |
 | Parallax-corrected reflection probes | 1 | 4 | 8 | 16 | 1 | 3 |
-| Hierarchical-depth screen-space reflections | - | - | half size | full size | - | 3 |
+| Hierarchical-depth screen-space reflections | - | - | half size, or planar | full size | - | 3 |
 | Stochastic glossy reflections | - | - | - | yes | - | 3 |
-| Planar reflections | - | - | 1 plane | 2 planes | - | 3 |
+| Planar reflections | - | - | 1 plane, or screen-space | 2 planes | - | 3 |
 | Specular anti-aliasing | yes | yes | yes | yes | yes | 3 |
 | Compute tracing of a BVH or a distance field | - | - | - | yes | - | 8 |
 | Temporal, variance-guided denoising | - | - | - | yes | - | 8 |
@@ -934,7 +1103,7 @@ count or a size; "baked" means computed by `environment light`; "-" means off at
 | Triplanar and anti-tiling | - | yes | yes | yes | - | 5 |
 | Layered and height-blended materials | 2 layers | 3 | 4 | 4 | 2 | 5 |
 | Clear coat, anisotropy, sheen, iridescence | - | coat and sheen | all | all | - | 5 |
-| Subsurface scattering for skin | wrapped light | wrapped light | screen space | screen space | wrapped light | 5 |
+| Subsurface scattering for skin | wrapped light | wrapped light | wrapped light | screen space | wrapped light | 5 |
 | Foliage translucency | yes | yes | yes | yes | yes | 4 |
 | Transmission and refraction | - | yes | yes | yes | - | 5 |
 | Deferred and mesh decals | mesh, 16 | 64 | 256 | 1,024 | mesh, 16 | 5 |
@@ -942,7 +1111,7 @@ count or a size; "baked" means computed by `environment light`; "-" means off at
 | **Geometry** | | | | | | |
 | Levels of detail and impostors | yes | yes | yes | yes | yes | 4 |
 | Hierarchical levels of detail by region | yes | yes | yes | yes | yes | 4 |
-| Compute frustum and hierarchical-depth culling | CPU frustum | CPU frustum | compute | compute | CPU frustum | 4 |
+| Compute frustum and culling against a single-pass depth pyramid | CPU frustum | CPU frustum | compute | compute | CPU frustum | 4 |
 | Indirect draws | - | - | yes | yes | - | 4 |
 | Meshlets | - | - | - | yes | - | 4 |
 | GPU grass, wind and foliage instancing | 2,000 blades | 10,000 | 40,000 | 200,000 | 2,000 | 4 |
@@ -950,24 +1119,24 @@ count or a size; "baked" means computed by `environment light`; "-" means off at
 | Exponential height fog | yes | yes | yes | yes | yes | 1 |
 | Froxel volumetric fog | - | - | 160 × 90 × 48 | 240 × 135 × 64 | - | 2 |
 | God rays | - | screen space | from froxels | from froxels | - | 2 |
-| Clouds | a painted layer | 2 layers | volumetric, quarter size | volumetric, half size | a painted layer | 2 |
+| Clouds | a painted layer | 2 layers | volumetric, quarter size, with the fog | volumetric, half size | a painted layer | 2 |
 | Weather: rain and wind | yes | yes | yes | yes | yes | 2 |
 | Water: Gerstner waves, flow, depth colour, foam | 2 waves | 4 | 6 | 8 | 2 waves | 1 |
 | Water: refraction and caustics | - | refraction | both | both | - | 1 |
 | **Post, anti-aliasing and camera** | | | | | | |
 | High dynamic range targets | - | yes | yes | yes | - | 1 |
 | ACES and AgX tone mapping | in the surface shader | yes | yes | yes | in the surface shader | 1 |
-| Auto exposure in EV100 | from one mean | from one mean | histogram | histogram | from one mean | 1 |
-| Dual-Kawase bloom | - | 4 levels | 6 levels | 6 levels | - | 1 |
+| Auto exposure in EV100 | from light areas | one reduction | histogram in the bloom chain | histogram | from light areas | 1 |
+| Dual-Kawase bloom | - | 3 levels | 4 levels | 6 levels | - | 1 |
 | Motion vectors and temporal anti-aliasing | - | yes | yes | yes | - | 1 |
 | FXAA | yes | - | - | - | yes | 1 |
 | Dynamic resolution scaling | yes | yes | yes | yes | yes | 1 |
 | Temporal upscale | - | - | yes | yes | - | 7 |
 | SMAA | - | - | - | optional | - | 7 |
 | 3D colour lookup tables | 16 cube | 32 | 32 | 32 | 16 cube | 7 |
-| Anamorphic flare | - | - | yes | yes | - | 7 |
-| Depth of field with bokeh | - | - | half size | full size | - | 7 |
-| Motion blur | - | - | yes | yes | - | 7 |
+| Anamorphic flare | - | - | in the bloom chain | yes | - | 7 |
+| Depth of field with bokeh | - | - | half size, shots only | full size | - | 7 |
+| Motion blur | - | - | shots only | yes | - | 7 |
 | Physical camera: aperture, shutter, ISO | yes | yes | yes | yes | yes | 7 |
 | **Characters, effects and engine** | | | | | | |
 | Skinning, cloth and secondary motion | yes | yes | yes | yes | yes | 1 |
@@ -1041,7 +1210,7 @@ Escape to release it, through the one `look-input` reader #394 built. No example
 | `/world/` | replaced | `/world/` | the harbour as sectors: portals, the nav graph, a walker, anatomy on every edge | R3-9 |
 | `/camera/` | replaced | `/camera/` | the shoulder camera in a yard of posts, railings and trees that never pull it in | R3-9 |
 | `/orbit/` | rebuilt | `/orbit/` | the orbit camera in a sector room, with #409's whole-wall fade | R3-9 |
-| none | new | `/props/` | prepared assets: levels of detail, an impostor, collision shapes, budgets | R3-9 |
+| none | new | `/props/` | prepared assets: levels of detail, the impostor as a far card (blended from Modern Phase 4), collision shapes, budgets | R3-9 |
 | `/pose/` | replaced | `/pose/` | the procedural runtime on a real figure: gait on a slope and stairs, reach, look | R4-8 |
 | `/capsule/` | rebuilt | `/capsule/` | the floating capsule course as sectors, walked by a real figure | R4-8 |
 | none | new | `/troupe/` | a two-actor handoff and a four-actor ensemble with speech | R4-8 |
@@ -1079,7 +1248,10 @@ Two structural rules, encoded so they do not depend on anyone remembering.
 
 **1. A pull request's first link opens what it changes.** `scripts/preview.ts` gains `primaryRoute(changed)`:
 
-- It reads the pull request's changed paths and a table from path prefix to route: `packages/vintage-3d/` to
+- It fetches the pull request's changed paths itself, with `GET repos/{repo}/pulls/{pr}/files`, 100 a page
+  until a short page, using the `GH_TOKEN`, `GITHUB_REPOSITORY` and `PR` the workflow already hands it.
+  **`.github/workflows/preview.yml` is not edited** (K19). A failed fetch fails the job in one sentence.
+- A table then maps a path prefix to a route: `packages/vintage-3d/` to
   `/looks/`, `packages/characters-3d/` to `/figure/`, `packages/sample-3d/` to `/sample-3d/`,
   `packages/examples-3d/<name>/` to `/<name>/`, and so on for every 3D package.
 - `headline(link, route)` then reads "Play the looks example for this pull request" and links `<link>/looks/`.
@@ -1090,6 +1262,10 @@ Two structural rules, encoded so they do not depend on anyone remembering.
   request that changes 3D files and resolves to `/` fails the preview job with a sentence that says which line to
   add (RST-63).
 - A pull request that changes no 3D file keeps today's link. This one does.
+- **Two limits are stated, not hidden.** The preview job does not run for a pull request from a fork, so such a
+  pull request gets no link and its review says so. And GitHub's own "View deployment" button always opens the
+  deployment's root, `/`, whatever the route; nothing in this repository can change that, so the line atop the
+  pull request's text and the comment are the links to use.
 
 **2. A visual audit judges craft.** `REVIEW.md` gains a section, "Visual craft", under Experience:
 
@@ -1103,6 +1279,10 @@ Two structural rules, encoded so they do not depend on anyone remembering.
 - **Material separation.** Brick, wood, metal, cloth and skin look different from each other.
 - **Camera feel.** The camera frames the player, never snaps, and never zooms in on a thin prop.
 - **Interactivity.** The scene answers the player: things to use are plain, and they react.
+- **Pixel clarity and temporal stability.** Edges are clean at the native size, nothing shimmers or crawls when
+  the camera is still or moves slowly, and the flicker number agrees.
+- **Detail density, signage and storytelling.** Surfaces carry signs, marks, wear and small things that say who
+  uses the place. No wall is a bare material, and no corner is empty by accident.
 
 A review that reports only clipping, contrast and overlap has not done a visual audit, and the section says so.
 Each finding uses the file's existing finding format, with the inspection picture as its evidence.
@@ -1111,6 +1291,13 @@ Each finding uses the file's existing finding format, with the inspection pictur
 posts the direct preview links and the inspection pictures, and no unit of the next milestone merges until the
 owner has looked and said to go on. Work that the pause does not touch continues.
 
+**4. A target picture comes before a look is built.** A look built with no target has nothing to be judged against.
+Before R2-4 starts, the owner approves three target mockup frames for `/looks/`, at the native 512 × 288 with their
+whole-number enlargements: day, dusk and night. Before R5-7 starts, the owner approves the same three for Lantern
+Yard. They are made in the design pass, posted on the pull request that asks for the approval, and are not
+committed. Each later visual audit puts its inspection picture beside its target, and a finding may be "this does
+not yet reach the target" (K24).
+
 ### Parts, budgets and layers
 
 Every new line sits in a feature with its own budget in `scripts/check-line-budgets.ts`. **No budget that exists
@@ -1118,11 +1305,12 @@ on `main` is raised, and no new part is over 300.** A part that outgrows its bud
 the unit says so in its report. Each table is in layer order, lowest first: a feature imports only features above
 it.
 
-**`packages/build-3d`** (Node only), 46 parts:
+**`packages/build-3d`** (Node only), 51 parts:
 
 | Part | Budget | Holds |
 |---|---|---|
 | `jpeg` | 300 | the baseline JPEG decoder with a fixed integer transform |
+| `deflate` | 150 | a fixed deflate writer of our own, so a PNG is the same bytes under Node and Bun; `node:zlib` is not used to write |
 | `pictures` | 250 | the box downscale, the eight-layer gutter dilation, the allowlist PNG writer |
 | `wav` | 200 | the exact PCM reader and the allowlist WAV writer |
 | `platform-decode` | 200 | WebP, progressive JPEG, MP3 and Ogg through the pinned headless browser |
@@ -1132,6 +1320,7 @@ it.
 | `plan-compile` | 300 | walls, openings, portals, regions, routes, the revision |
 | `plan-check` | 200 | the plain-word mistakes: geometry, clearance, reachability |
 | `surfaces` | 300 | floors, ceilings and wall spans with UVs and materials |
+| `plan-decals` | 150 | decals and signs: the quad on its surface, the clip, the checks |
 | `colliders` | 200 | hulls and their layers |
 | `nav` | 200 | the nav graph in the form `paths-3d` reads |
 | `materials` | 250 | the one material table and its procedural samples |
@@ -1143,8 +1332,9 @@ it.
 | `anatomy-pack` | 250 | batching, the instance table, `anatomy.glb` |
 | `anatomy-audit` | 250 | coplanar faces, overlaps, open edges, density |
 | `asset-read` | 200 | reading, cleaning and normalising a `.glb` |
-| `asset-simplify` | 300 | quadric edge collapse to the two levels of detail |
-| `asset-impostor` | 250 | the octahedral impostor, drawn in software |
+| `asset-quadrics` | 200 | the error quadrics, the edge costs and their heap |
+| `asset-simplify` | 300 | the collapse loop to the two levels of detail, keeping UV seams and silhouettes |
+| `asset-impostor` | 250 | the 16-view hemi-octahedral impostor, drawn in software |
 | `asset-collision` | 250 | fitting a box, a capsule or hulls |
 | `asset-budget` | 150 | the classes and their budgets |
 | `asset-place` | 150 | placements and their checks |
@@ -1162,14 +1352,16 @@ it.
 | `light-sky` | 200 | sky visibility and bent normals |
 | `light-trace` | 300 | the seeded path trace |
 | `light-probes` | 200 | the probe grid and its harmonics |
-| `lightmaps` | 250 | the atlas and its gather |
+| `lightmap-unwrap` | 250 | the second UV set: one chart a flat span, the gutters, the shelf packer |
+| `lightmaps` | 250 | the gather into the atlas and its dilation |
 | `build` | 250 | the order, the manifest, the made-file marks |
-| `inspect` | 300 | stations, native frames, the numbers |
+| `inspect-metrics` | 200 | the histogram, the bands, the owner shares, the silhouette contrast, the flicker number |
+| `inspect` | 300 | stations, native frames, the files it writes |
 | `measure` | 200 | the camera path and the results from a phone |
 | `commands` | 300 | the command pack |
 | `rest` | 80 | the entries |
 
-**`packages/characters-3d`**, 25 parts. Entry `.` is Node-safe, `draw` is the browser's, `author` is Node only.
+**`packages/characters-3d`**, 26 parts. Entry `.` is Node-safe, `draw` is the browser's, `author` is Node only.
 
 | Part | Budget | Holds | Entry |
 |---|---|---|---|
@@ -1192,6 +1384,7 @@ it.
 | `body-shape` | 250 | rest places and displacements from `body` | `author` |
 | `face-shape` | 200 | displacements from `face` | `author` |
 | `garment-fit` | 300 | the closed shell from sections and ease | `author` |
+| `cloth-bind` | 150 | four cloth particles and weights for each garment and hair vertex | `author` |
 | `garment-pattern` | 150 | solid, stripe and sash in the atlas | `author` |
 | `hair-build` | 250 | strips along guides and pieces | `author` |
 | `atlas` | 200 | the one texture atlas | `author` |
@@ -1199,43 +1392,60 @@ it.
 | `commands` | 250 | the command pack | `author` |
 | `rest` | 80 | the three entries | |
 
-**`packages/vintage-3d`**, 13 parts:
+**`packages/vintage-3d`**, 16 parts:
 
 | Part | Budget | Holds |
 |---|---|---|
 | `settings` | 150 | the atmosphere presets and the screen's settings |
-| `material-shaders` | 250 | the procedural material chunk, in WGSL and GLSL |
+| `material-shaders` | 250 | the procedural material chunk with `glow`, in WGSL and GLSL |
 | `geometry` | 250 | packing built surfaces and anatomy with their light |
 | `point-lights` | 250 | choosing 32, their uniforms, flicker |
 | `sun-shadow` | 250 | the sun's map and contact pools |
 | `atmosphere` | 250 | sky, haze, rain, wet floors |
 | `scene-shaders` | 300 | the scene's shader pair |
 | `figure-shaders` | 200 | figures and props lit by probes |
-| `palette` | 150 | the 64 colours and the dither |
+| `decals` | 200 | decals and signs on their surfaces |
+| `transparency` | 150 | glass and clear things, sorted far to near, depth tested and not written |
+| `edges` | 120 | the silhouette edge, read from the owner target |
+| `palette` | 150 | the 64 colours and the dither anchored to the native grid |
 | `hybrid-screen` | 250 | the reconstruction |
 | `pipeline` | 250 | the frame's order and targets |
 | `look` | 150 | `vintageLook3D` |
 | `rest` | 60 | the entry |
 
-**`packages/modern-3d`**, 76 parts, by phase. The budgets of later phases are set now, so none is raised later.
+**`packages/modern-3d`**, 83 parts, by phase. Phase 1's budgets are locked by this spec. The budgets of Phases 2 to
+8 are planned estimates: each is confirmed or re-planned against Phase 1's real-device measurements before the
+phase's first unit opens, in a short note the owner approves (K20). A re-plan may split a part or add one. It never
+raises a budget that exists.
 
 | Phase | Parts and budgets | Lines |
 |---|---|---|
-| 1 | `render-graph` 300, `frame-targets` 200, `tier-table` 150, `dynamic-resolution` 150, `gpu-timing` 120, `material-settings` 200, `pbr-shaders` 300, `pbr-surface` 250, `skinned-pbr` 150, `lightmaps` 200, `irradiance-volumes` 200, `image-light` 250, `sun-sky` 200, `shadow-cascades` 300, `shadow-filter` 150, `light-clusters` 300, `forward-lights` 150, `height-fog` 120, `water` 300, `exposure` 150, `tone-map` 150, `bloom` 200, `motion-vectors` 150, `temporal-aa` 250, `fxaa` 100, `ambient-occlusion` 250, `look` 200, `rest` 60 | 5,500 |
+| 1 | `render-graph` 300, `frame-targets` 200, `tier-table` 150, `dynamic-resolution` 150, `gpu-timing` 120, `material-settings` 200, `pbr-shaders` 300, `pbr-shaders-low` 250, `pbr-surface` 250, `skinned-pbr` 150, `lightmaps` 200, `irradiance-volumes` 200, `image-light` 250, `sun-sky` 200, `shadow-cascades` 300, `shadow-filter` 150, `light-clusters` 300, `forward-lights` 150, `height-fog` 120, `water` 300, `water-low` 150, `exposure` 150, `tone-map` 150, `bloom` 200, `motion-vectors` 150, `temporal-aa` 250, `fxaa` 100, `ambient-occlusion` 250, `look` 200, `rest` 60 | 5,900 |
 | 2 | `sky-atmosphere` 300, `time-of-day` 150, `froxel-fog` 300, `god-rays` 150, `clouds` 300, `weather` 250 | 1,450 |
 | 3 | `depth-pyramid` 150, `screen-reflections` 300, `reflection-probes` 250, `planar-reflections` 200, `specular-aa` 80, `screen-gi` 300, `probe-gi` 300, `bent-normals` 150 | 1,730 |
 | 4 | `detail-levels` 200, `impostors` 200, `gpu-culling` 300, `indirect-draws` 200, `meshlets` 300, `grass` 300, `wind` 150, `foliage` 200 | 1,850 |
-| 5 | `parallax` 150, `detail-maps` 150, `layered-materials` 250, `coat-sheen` 250, `subsurface` 250, `transmission` 200, `decals` 300 | 1,550 |
-| 6 | `spot-lights` 200, `area-lights` 300, `light-portals` 100, `soft-shadows` 200, `contact-shadows` 150, `capsule-shadows` 150 | 1,100 |
-| 7 | `depth-of-field` 250, `motion-blur` 200, `physical-camera` 120, `colour-tables` 150, `lens-flare` 150, `temporal-upscale` 300, `smaa` 300 | 1,470 |
+| 5 | `parallax` 150, `detail-maps` 150, `triplanar` 120, `anti-tiling` 120, `layered-materials` 250, `coat-sheen` 250, `subsurface` 250, `transmission` 200, `decals` 300, `weathering` 200 | 1,990 |
+| 6 | `spot-lights` 200, `area-lights` 300, `light-portals` 100, `soft-shadows` 200, `contact-shadows` 150, `capsule-shadows` 150, `ltc-tables` 100 | 1,200 |
+| 7 | `depth-of-field` 250, `motion-blur` 200, `physical-camera` 120, `colour-tables` 150, `lens-flare` 150, `temporal-upscale` 300, `smaa` 300, `smaa-tables` 100 | 1,570 |
 | 8 | `gpu-particles` 300, `skin-eyes` 250, `morph-targets` 200, `trace-structures` 300, `compute-trace` 300, `denoise` 250 | 1,600 |
+
+**Why those seven parts exist.** `pbr-shaders` and `water` hold the WebGPU shaders only. The WebGL2 Low set has its
+own smaller shaders in `pbr-shaders-low` and `water-low`, so neither pair shares a 300-line part. `triplanar`,
+`anti-tiling` and `weathering` are parts of their own, not lines squeezed into `detail-maps` and `decals`. The
+lookup tables that area lights and SMAA need are data, not code: a script under `scripts/` makes them, seeded and
+the same bytes on every machine, into `packages/modern-3d/tables/` as `.bin` files of about 130 KB and 180 KB,
+outside `src/` and so outside the line budget. `ltc-tables` and `smaa-tables` only read them, and a test remakes
+them and compares the bytes (RST-95).
 
 **New parts in existing packages.** Each is a new row. No row that exists changes its number.
 
 | Package | New part | Budget | Holds |
 |---|---|---|---|
-| `tools` | `command-packs` | 120 | finding and appending a pack's commands |
+| `tools` | `command-packs` | 60 | appending a pack's commands, found with `beside` |
+| `3d` | `backend-native` | 80 | `native()` and `account`, attached by the opener from the device or context it already holds |
+| `3d` | `draw-list` | 120 | `DrawList3D`, `Shot3D`, `BuiltMesh3D` and `FrameTargets3D` |
 | `3d` | `frame-pipeline` | 150 | `FramePipeline3D`, the wrapper for a plain look, the switch |
+| `3d` | `fade-sweep` | 80 | the fade-only sweep both cameras call |
 | `3d` | `built-scene` | 250 | reading `shell.glb`, `anatomy.glb` and prepared assets into draw lists |
 | `3d` | `light-field` | 200 | reading `light.bin`; `irradianceAt3D`, Node-safe |
 | `3d` | `sound-space` | 200 | HRTF panning and Doppler |
@@ -1250,34 +1460,53 @@ it.
 
 | Package | New parts | New budget lines | Largest |
 |---|---|---|---|
-| `build-3d` | 46 | 10,750 | 300 |
-| `characters-3d` | 25 | 4,980 | 300 |
-| `vintage-3d` | 13 | 2,760 | 300 |
-| `modern-3d` | 76 | 16,250 | 300 |
+| `build-3d` | 51 | 11,700 | 300 |
+| `characters-3d` | 26 | 5,130 | 300 |
+| `vintage-3d` | 16 | 3,230 | 300 |
+| `modern-3d` | 83 | 17,290 | 300 |
 | `examples-3d` | 12 | 1,440 | 120 |
 | `base-3d` | 1 | 60 | 60 |
-| new parts in `tools`, `3d` and `worlds` | 9 | 1,640 | 250 |
-| In all | 182 | 37,880 | 300 |
+| new parts in `tools`, `3d` and `worlds` | 12 | 1,860 | 250 |
+| In all | 201 | 40,710 | 300 |
 
-**Existing parts the reset changes, each inside its budget, counted at the base commit.**
+**Existing parts the reset changes, each inside its budget.** Each count is at the base commit. A second count in
+brackets is the same part after #409, measured from that pull request's head, because R1-8 and R1-9 build on it.
+Every row's sum stays inside the budget on `main`, and no budget in this table changes.
 
-| Part | At the base | The reset adds at most | Why |
+| Part | At the base (after #409) | The reset adds at most | Why |
 |---|---|---|---|
-| `tools`, whole | 2,996 of 3,000 | 0 | it becomes six parts that add up to 3,000; the registry gains its pack call inside `commands`' 900 |
+| `tools`, whole | 2,996 of 3,000 | 0 | it becomes six parts that add up to 3,000 (`keys` 36, `github` 78, `check` 1,745, `browser` 117, `commands` 904, `rest` 120). The three copies of the resolver become one, which frees the lines the pack call and `Io.browser` need |
+| `3d/backend` | 124 (127) of 150 | 10 | the two members' types on `GraphicsBackend3D` |
+| `3d/backend-webgpu` | 281 (257) of 300 | 0 | nothing: `backend-native` builds its members from the device and context the opener holds |
+| `3d/backend-webgl2` | 255 (299) of 300 | 0 | nothing, for the same reason. It has one line free after #409, so no reset line may land in it |
+| `3d/webgpu-pipeline` (new in #409) | (74) of 100 | 0 | the reset's passes live in the look packages |
+| `3d/backend-open` | 23 of 60 | 6 | it attaches `native()` and `account` to the backend it opens |
+| `3d/draw` | 170 (187) of 200 | 6 | it hands a pipeline its draw list; the types move to `draw-list` |
+| `3d/bake-splats` | 81 of 200 | 30 | each splat's triangle, barycentric weights and blended cloth binding |
+| `3d/gltf-splats` | 87 of 150 | 25 | writing and reading the two attributes and the triangle index |
+| `3d/splat-surface` | 144 (150) of 300 | 30 | uploading the binding and reading the cloth texture |
+| `3d/mesh-surface` | 121 (127) of 250 | 20 | the two cloth attributes |
+| `3d/bake` | 110 of 200 | 10 | the mark's `format: 2` and the format 1 sentence |
+| `3d/wall-fade` | 2 (28) of 120 | 40 | the fade list fed by `fade-sweep`, by owner |
+| `3d/fade` (new in #409) | (9) of 120 | 20 | the fade pass re-hosted on the pipeline's post-solid hook |
+| `3d/shoulder-camera` | 167 of 300 | 15 | it calls `fade-sweep` after it settles |
+| `3d/orbit-camera` | 167 (170) of 250 | 6 | the same call |
+| `3d/frame-hooks` | 6 (7) of 80 | 10 | hooks receive the pipeline's `targets()` |
 | `core/stage` | 205 of 220 | 2 | `look?` on `Stage` |
 | `shell/stage-open` | 42 of 60 | 2 | it calls `stage.look?.(name)` |
 | `physics/layers` | 13 of 60 | 4 | `props` beside `world` when a built scene is loaded |
 | `3d/camera-collision` | 16 of 100 | 6 | the `world` mask as the default ask |
 | `3d/spring-arm` | 57 of 120 | 4 | it passes that ask |
 | `3d/figure-schema` | under 120 | 0 | the default surface changes one word |
-| `3d/stage` | 176 of 300 | 20 | opening and switching a pipeline |
-| `3d/rest` | 60 of 100 | 10 | one export line a new part |
+| `3d/stage` | 176 (179) of 300 | 20 | opening and switching a pipeline |
+| `3d/rest` | 60 of 100 | 12 | one export line a new part |
 | `worlds/environment-schema` | 114 of 200 | 0 | the default surface changes one word |
 | `worlds/rest` | 26 of 80 | 2 | one export line |
 | `create-automata/template-3d` | 435 of 700 | 200 | the starter's plan, one appearance and the two looks |
 | `sample-3d`, every part | 285 of 1,580 | within each part | the rebuild; no part's number changes |
 
-`scripts/` is not in a line budget, so the two base-figure scripts and `preview.ts` grow freely.
+`scripts/` is not in a line budget, so the two base-figure scripts, the table script and `preview.ts` grow
+freely. `tests/` is not either.
 
 Rules that hold the layers:
 
@@ -1298,15 +1527,15 @@ row marked **Gate** is where a milestone pauses for the owner's preview inspecti
 
 | Unit | Waits on | Result |
 |---|---|---|
-| R1-1 | nothing | `tools` in six parts; `command-packs`; `use-the-tools` names the packs |
-| R1-2 | nothing | `primaryRoute` in `scripts/preview.ts`, the fail-closed test, and "Visual craft" and the milestone pause in `REVIEW.md` |
-| R1-3 | nothing | `build-3d` exists with `jpeg` and `pictures`, proven on code-made JPEGs |
+| R1-1 | nothing | the one resolver, `beside`; `tools` in six parts; `command-packs`; the awaited command list in `main` and the MCP server; `Io.browser`; `use-the-tools` names the packs |
+| R1-2 | nothing | `primaryRoute` in `scripts/preview.ts`, the fail-closed test, and "Visual craft" with its eleven points, the milestone pause and the target pictures in `REVIEW.md` |
+| R1-3 | nothing | `build-3d` exists with `jpeg`, `deflate` and `pictures`, proven on code-made JPEGs under Node and Bun |
 | R1-4 | R1-3 | the prepare script and the gate handle a JPEG, metres, PNG and generator names, proven on a code-made heavy figure with a JPEG |
 | R1-5 | R1-4, and the owner (K2, K3) | `@automataframework/base-3d` with the two figures, `SOURCE.md` and the gate test |
 | R1-6 | R1-5, R1-2 | figures default to `mesh`; the `/figure/` example with both figures replaces `/3d-figure/` |
-| R1-7 | R1-1, R1-3 | `automata inspect` and `inspect compare`; the `inspect-before-showing` skill |
-| R1-8 | nothing | the `props` layer beside `world`; cameras sweep `world` only |
-| R1-9 | nothing | `frame-pipeline`, `Stage.look?`, `?look=`, with the looks that exist |
+| R1-7 | R1-1, R1-3 | `automata inspect` and `inspect compare` with the flicker number; the `inspect-before-showing` skill |
+| R1-8 | #409 | the `props` layer beside `world`; cameras sweep `world` only; `fade-sweep` in the shoulder and orbit cameras |
+| R1-9 | #409 | `backend-native`, `draw-list`, `frame-pipeline` with its three targets, `Stage.look?`, `?look=`, with the looks that exist; #409's fade pass re-hosted on the post-solid hook |
 | **Gate R1** | R1-5 to R1-9 | the owner looks at both figures on `/figure/`, as a mesh and as splats |
 
 ### R2: the sector shell and the Vintage look
@@ -1314,12 +1543,12 @@ row marked **Gate** is where a milestone pauses for the owner's preview inspecti
 | Unit | Waits on | Result |
 |---|---|---|
 | R2-1 | R1-1, R1-3 | the `sectors3D` plan: schema, geometry, compile, check; `environment check` |
-| R2-2 | R2-1, R1-8 | surfaces, colliders, the nav graph; `built-world` and `built-scene` read them |
+| R2-2 | R2-1, R1-8 | surfaces with their lightmap UV set, colliders, the nav graph; `built-world` and `built-scene` read them |
 | R2-3 | R2-2 | sky visibility, bent normals, the path trace, probes; `light-field`; `environment light` |
-| R2-4 | R1-9 | Vintage's materials, geometry, scene and figure shaders, on the native grid |
+| R2-4 | R1-9, and the owner (K24) | Vintage's materials with `glow`, geometry, scene and figure shaders, glass and filtered textures, on the native grid |
 | R2-5 | R2-3, R2-4 | Vintage's point lights, the sun's shadow and contact pools |
-| R2-6 | R2-5 | Vintage's atmosphere, the palette and the hybrid screen; `vintageLook3D` |
-| R2-7 | R2-2, R2-3 | `environment build`, the manifest and the made-file checks |
+| R2-6 | R2-5 | Vintage's atmosphere, the silhouette edge, the palette with its anchored dither and the hybrid screen; `vintageLook3D` |
+| R2-7 | R2-2, R2-3 | `environment build`, the manifest with relative paths and the made-file checks; `public/built/` ignored and built in the preview build inside its time budget |
 | R2-8 | R2-6, R2-7, R1-7 | inspection works on a built plan in Vintage |
 | R2-9 | R2-8, R1-6 | the `/sectors/` and `/looks/` examples replace `/3d/` and `/beautify/` |
 | **Gate R2** | R2-9 | the owner looks at `/sectors/` and `/looks/` in all five atmospheres |
@@ -1329,17 +1558,17 @@ row marked **Gate** is where a milestone pauses for the owner's preview inspecti
 | Unit | Waits on | Result |
 |---|---|---|
 | R3-1 | R2-1 | expressions, primitives, the builder and blueprints |
-| R3-2 | R3-1, R2-2 | snapping, the first kits, `anatomy.glb`, the audit; `anatomy list` and `anatomy audit` |
+| R3-2 | R3-1, R2-2 | snapping, the first kits, `anatomy.glb`, the audit; `anatomy list` and `anatomy audit`; the plan's `decals` |
 | R3-3 | R1-3, R1-8 | `asset prepare` for models: read, clean, normalise, textures, collision and the stated camera layer; manifests and `SOURCE.md` rows |
-| R3-4 | R3-3 | levels of detail, the impostor, the budgets; `asset inspect` and `asset budget` |
+| R3-4 | R3-3 | levels of detail, the 16-view impostor and its far card, the budgets; `asset inspect` and `asset budget` |
 | R3-5 | R3-4, R2-2 | placements; `asset place` and `asset list` |
 | R3-6 | R2-2 | `splats scatter` and the rule that only soft things are splats |
-| R3-7 | R3-2, R3-5, R3-6, R2-7 | `environment build` compiles all four layers, and light sees anatomy and assets |
+| R3-7 | R3-2, R3-5, R3-6, R2-7, R3-10 | `environment build` compiles all four layers and the decals, light sees anatomy and assets, and Vintage draws decals and signs |
 | R3-8 | R3-7 | the three environment skills (`build-an-environment`, `dress-with-anatomy`, `prepare-a-prop`), in both starters |
-| R3-9 | R3-7, R2-9, and #409 for `/orbit/` | `/world/`, `/camera/`, `/orbit/`, `/props/` and `/physics/` rebuilt |
+| R3-9 | R3-7, R2-9 | `/world/`, `/camera/`, `/orbit/`, `/props/` and `/physics/` rebuilt |
 | R3-10 | R3-3 | `asset prepare` for pictures: the eight classes, the four rules, the Vintage copy; the platform decode |
 | R3-11 | R3-3 | `asset prepare` for sounds: the five classes, loudness, trim, mono and stereo, loops, budgets |
-| R3-12 | R3-10, R3-11 | `asset brief`; the storage rules in `automata check` and in `tests/no-content.test.ts`; the three asset skills |
+| R3-12 | R3-10, R3-11 | `asset brief`; the storage rules in `automata check` and in `tests/no-content.test.ts`, which now lists files with `git ls-files`; the three asset skills |
 | **Gate R3** | R3-9, R3-12 | the owner walks `/world/` and `/camera/` and checks that no prop pulls the camera in |
 
 ### R4: characters
@@ -1348,11 +1577,11 @@ row marked **Gate** is where a milestone pauses for the owner's preview inspecti
 |---|---|---|
 | R4-1 | R1-5 | the `appearance3D` schema, limits, defaults and validation; `figure limits` and `figure check` |
 | R4-2 | R4-1 | body and face shape on the base mesh |
-| R4-3 | R4-2 | the garment's fit and pattern, hair, and the atlas |
+| R4-3 | R4-2 | the garment's fit, cloth binding and pattern, hair, and the atlas |
 | R4-4 | R4-3 | `authorFigure3D`, the record and the mark; `figure author` and `figure record`; opt-in splats by `automata bake` |
 | R4-5 | R1-5 | the motion intent, gait, body motion, hands, faces and actions as one `PoseLayer3D`; `figure pose` |
 | R4-6 | R4-5 | `LivePair3D`, `Troupe3D` and speech |
-| R4-7 | R4-4, R4-5 | XPBD cloth and secondary motion, drawn on a mesh and on splats |
+| R4-7 | R4-4, R4-5 | XPBD cloth and secondary motion, drawn on a mesh and on splats; the bake's format 2 |
 | R4-8 | R4-6, R4-7, R3-9 | `/figure/` gains authored characters; `/pose/`, `/capsule/` and `/troupe/` rebuilt |
 | R4-9 | R4-8 | the two character skills, in both starters |
 | **Gate R4** | R4-8 | the owner looks at two authored characters walking, reaching and handing off |
@@ -1367,11 +1596,11 @@ row marked **Gate** is where a milestone pauses for the owner's preview inspecti
 | R5-4 | R5-3, R2-7 | lightmaps in `environment light`; `automata measure` |
 | R5-5 | R5-4 | `modernLook3D`, the live toggle in every example, the `choose-a-look` skill |
 | R5-6 | R5-5, R4-8 | `/looks/` and `/modern/` with both looks; the starter rebuilt |
-| R5-7 | R5-6, and the owner (K12) | Lantern Yard rebuilt |
+| R5-7 | R5-6, and the owner (K12, K24) | Lantern Yard rebuilt |
 | R5-8 | R5-7 | every old fixture route, M1's flat look as an example look and its callers removed; the feature map updated |
 | R5-9 | R5-7, and the owner (K17) | the Phase 1 measurement on a real iPhone Pro Max and a real iPhone SE; the `measure-on-a-phone` skill |
 | **Gate R5, Phase 1** | R5-8, R5-9 | the owner plays Lantern Yard in both looks and sees the measurements |
-| R5-10 | Gate R5, Phase 1 | Phase 2: atmosphere and weather |
+| R5-10 | Gate R5, Phase 1, and the owner (K20) | Phase 2: atmosphere and weather |
 | R5-11 | R5-10 | Phase 3: reflections and real-time global illumination |
 | R5-12 | R5-11 | Phase 4: geometry at scale and foliage |
 | R5-13 | R5-12 | Phase 5: materials and decals |
@@ -1380,14 +1609,16 @@ row marked **Gate** is where a milestone pauses for the owner's preview inspecti
 | R5-16 | R5-15 | Phase 8: effects, characters, tracing and sound |
 
 Each of R5-10 to R5-16 ends at its own owner gate with the phase's measurement, adds a station to `/modern/`, and
-may be split into one pull request a part.
+may be split into one pull request a part. Each opens only after its budget note is confirmed against the
+measurements so far (K20).
 
-**What runs beside what.** R1-1, R1-2, R1-3, R1-8 and R1-9 start together. R2-4 waits only on R1-9, so the
-Vintage shaders are built beside the sector compiler. R3-1 to R3-2, R3-3 to R3-5 and R3-6 are three lines of work
+**What runs beside what.** R1-1, R1-2 and R1-3 start together. R1-8 and R1-9 start as soon as #409 is merged.
+R2-4 waits only on R1-9 and its target pictures, so the Vintage shaders are built beside the sector compiler. R3-1 to R3-2, R3-3 to R3-5 and R3-6 are three lines of work
 side by side, and R3-10 and R3-11 run beside each other once R3-3 is in. R4-1 to R4-4 (the
 compiler) and R4-5 to R4-6 (the runtime) wait only on R1-5, so characters may start as soon as the figures
-land. The seven paused pull requests resume at once and wait on nothing here; #409
-is the one a unit names, for the rebuilt `/orbit/`.
+land. The seven paused pull requests resume at once and wait on nothing here. **#409 lands before R1-8 and
+R1-9**, which build on its `webgpu-pipeline` and `fade` parts and on its edits to the backends, `stage` and
+`draw`. Nothing in the reset edits those files until it is in.
 
 ## Verification criteria
 
@@ -1443,7 +1674,9 @@ marked both, software WebGPU. Browser tests read targets as numbers; none takes 
   inside an opening; floor and ceiling triangles cover each loop less its holes exactly, by area within
   `1 / 65536`; a sloped floor's heights match the slope at every vertex.
 - **RST-18.** Node: `environment build` twice, in one process and in two, writes the same bytes for every file.
-  The manifest holds no time, path or machine name. CI runs it on Linux, and the report names a second machine.
+  The manifest holds no time, no machine name and no absolute path: every path in it is relative to the game's
+  root, with forward slashes. A test builds one plan in two folders of different names and depths and compares
+  every byte. CI runs it on Linux, and the report names a second machine.
 - **RST-19.** Node: `built-world` turns `world.json` and `colliders.json` into bodies on the `world` layer and
   into paths. An M3 walker walks from `start` to every `reach` sector through the portals. M3's world-play tests
   pass on a built world.
@@ -1483,8 +1716,12 @@ marked both, software WebGPU. Browser tests read targets as numbers; none takes 
   An asset over its class budget is refused with both numbers.
 - **RST-33.** Node: `splats scatter` twice gives the same bytes; a canopy's points lie within its radius of the
   tree's boughs; no splat lies inside a wall or below a floor.
-- **RST-34.** Device and browser: on `/camera/`, a recorded walk past every post, railing and tree never changes
-  the camera's distance by more than the spring arm's own smoothing. The same walk into a wall does.
+- **RST-34.** Device and browser: on `/camera/` and on `/orbit/`, a recorded walk past every post, railing and
+  tree never changes the camera's distance by more than the spring arm's own smoothing: props never pull the
+  camera in. The same walk into a wall does. **And** at each frame where a prop lies between the camera and the
+  player, that prop's owner is in the fade list and its owner pixels are dithered, and it leaves the list
+  within the fade's time once it is clear. A Node test of `fade-sweep` proves its hits never reach the
+  collision sweep's result.
 
 **R4, characters**
 
@@ -1528,9 +1765,25 @@ marked both, software WebGPU. Browser tests read targets as numbers; none takes 
 - **RST-47.** Browser: switching the look keeps the camera, the scene and every entity, takes effect by the next
   frame, and frees the old pipeline's GPU memory (the backend's own count returns to within 1 MB of a fresh
   open).
-- **RST-48.** Browser, WebGPU: at each tier the render graph's pass counts are inside the tier table: passes at
-  half size or more, smaller passes, and compute groups. A Node test reads the graph for each tier and fails over
-  any of the three.
+- **RST-48.** Node, and browser on WebGPU: a test builds the render graph for each tier with every feature the
+  matrix allows at that tier turned on in its worst allowed combination, and asserts the exact active set, by
+  name and count, with a colour copy counted as a pass and shadow passes counted apart:
+  - **Low:** forward; present; one hook pass. 3 passes at half size or more, 0 smaller, 0 compute groups, and 1
+    shadow cascade.
+  - **Medium:** forward; the colour copy; clear things and water; temporal anti-aliasing; composite; one hook
+    pass. 6. Smaller: bloom at 3 levels, 6 passes; god rays, 1; exposure, 1. 8. Compute: light clusters and one
+    spare. 2. Shadows: 2 cascades and no local atlas.
+  - **High:** forward; ambient occlusion with contact shadows; reflections; the colour copy; clear things and
+    water; temporal upscale; composite; the fade hook; the photo hook or one shot effect; one spare. 10.
+    Smaller: bloom at 4 levels, 8 passes, with flare and the exposure histogram inside it; occlusion blur, 2;
+    reflection resolve, 1; cloud apply, 1. 12. Compute: light clusters; the single-pass depth pyramid; froxel
+    fog with quarter-size clouds; probe global illumination; culling; particles. 6. Shadows: 3 cascades and 1
+    local atlas.
+
+  The test also asserts each exclusion: no screen-space global illumination and no screen-space subsurface pass
+  below Ultra; never both depth reflections and a planar reflection; no depth of field or motion blur outside a
+  photo or cutscene shot at High, and never both at once. It fails when a pass is added that the list does not
+  name.
 - **RST-49.** Browser, WebGPU: the forward pass at Medium and above begins once and writes its three targets;
   no pass loads a target it then clears; depth is stored only at tiers that read it (the test reads each pass's
   load and store operations).
@@ -1551,8 +1804,10 @@ marked both, software WebGPU. Browser tests read targets as numbers; none takes 
 - **RST-57.** Device: Vintage passes the same table on the iPhone SE.
 - **RST-58.** Device: at each tier the peak texture memory and all GPU memory the backend counts are inside the
   tier table, and the tab is never reloaded in the 10 minute run.
-- **RST-59.** Device, for each of Phases 2 to 8: with the phase's features on at the tiers the matrix gives, the
-  measurement table passes again on both phones, and the phase's own picture test passes in a browser.
+- **RST-59.** Device, for each of Phases 2 to 8: before the phase opens, its budget note is confirmed against
+  the measurements so far (K20). With the phase's features on at the tiers the matrix gives, the measurement
+  table passes again on both phones, the phase's own picture test passes in a browser, and RST-48's exact sets
+  still hold with the phase's passes named in them.
 - **RST-60.** Browser: with Less motion on, motion blur, flare and screen shake are off under Modern and the
   hybrid screen's flicker is off under Vintage.
 - **RST-61.** Browser: a sound behind a wall is quieter and duller than the same sound in the open; a sector's
@@ -1568,8 +1823,8 @@ marked both, software WebGPU. Browser tests read targets as numbers; none takes 
   change that resolves to `/`, the preview job fails with the sentence.
 - **RST-64.** Node: `headline` and `bodyWithLink` put the primary route's link first, in the comment and atop
   the pull request's text, and keep the `<!-- automata-preview-link -->` line.
-- **RST-65.** Node: `REVIEW.md` has the "Visual craft" section with its nine points and the milestone pause, and
-  a test that reads it fails if a point is removed.
+- **RST-65.** Node: `REVIEW.md` has the "Visual craft" section with its eleven points, the milestone pause and
+  the rule that a target picture comes first, and a test that reads it fails if a point is removed.
 - **RST-66.** Node: `node scripts/preview.ts build <folder>` writes every route of the examples table, each made
   by running the commands on its recipes in that build. No old route is written after R5-8.
 - **RST-67.** Browser: every example and Lantern Yard locks the pointer on a canvas click, releases it on
@@ -1620,14 +1875,61 @@ marked both, software WebGPU. Browser tests read targets as numbers; none takes 
   source and built output for a list of vendor and tool names the test keeps, and for the words `apiKey` and
   `sdk`, and finds none. Running a brief's `then` commands on a code-made export passes `automata check`.
 - **RST-83.** Node: in a game, `automata check` fails, each in one sentence, on: a file under `public/models/`,
-  `public/textures/` or `public/sounds/` no manifest lists; a prepared file changed by one byte; an intake file
-  changed after its asset was prepared; an asset with no clearance; an asset over its budget. `intake/` is in
-  both starters' `gitignore`.
+  `public/textures/` or `public/sounds/` no manifest lists; a prepared file changed by one byte; an asset with
+  no clearance; an asset over its budget. An intake file changed after its asset was prepared fails too, but
+  only when that intake file is on this machine. Where it is absent, as on a fresh clone and in CI, the check
+  holds the prepared files to their manifest and passes. `intake/` and `public/built/` are in both starters'
+  `gitignore`.
 - **RST-84.** Node: `tests/no-content.test.ts` passes a prepared, listed, stripped, cleared file in each allowed
   folder, and fails on each of: the same file with an `extras` field, a text chunk or an ID3 chunk added; a file
   with no `SOURCE.md` row; a row with no clearance; a `.jpg`, `.webp`, `.mp3` or `.ogg` anywhere under
   `packages/`; a folder named `intake`; a prepared file outside the allowed folders. Each failure says which
-  rule failed.
+  rule failed. The test lists files with `git ls-files`, not by walking the disk, so an ignored `intake/` or
+  `public/built/` on a developer's machine neither fails it nor hides anything, and a tracked file under either
+  fails it.
+
+**Added by the design review**
+
+- **RST-85.** Node and browser: the test that fails on `getExtension` covers `vintage-3d` and `modern-3d` as it
+  covers the 3D package. `native()` returns the WebGPU device and context on one backend and the WebGL2 context
+  on the other. Under each look and each backend, `targets()` gives colour, depth and an `r16uint` owner
+  target, and a figure pixel and a wall pixel read back their owners. A buffer made through `native()` and
+  accounted raises the backend's byte count by its size, and freeing it lowers it.
+- **RST-86.** Node: no file under `public/built/` or `intake/` is tracked by git anywhere in the repository.
+  `scripts/preview.ts build` makes every example's built files, and the job fails when that takes more than 6
+  minutes on the CI runner. The unit's report gives the time.
+- **RST-87.** Node and browser: no two lightmap charts overlap, every chart has its two-texel gutter, and the
+  atlas is the same bytes on two machines. On `/sectors/`, a crate against a lit wall and the wall beside it
+  differ in brightness by less than 10 in 100 at four stations.
+- **RST-88.** Node and browser: for one recipe, the cloth offset of each splat equals the offset blended from
+  its source triangle's vertices within `1 / 65536` through ten committed poses. A format 1 bake of a figure
+  with a garment fails `automata check` with the sentence above, and still draws. The base figures' bakes are
+  unchanged bytes.
+- **RST-89.** Browser, both backends, Vintage: a `glow` material at night is brighter than its lit neighbour; a
+  decal's pixels lie on its wall and carry the wall's owner; a figure behind glass is tinted and a figure in
+  front is not; a figure's edge pixels against a wall are one palette step darker; and the flicker number is 0
+  with the camera still and under 2 in 100 on the slide, on `/looks/` in all five atmospheres.
+- **RST-90.** Node: one function finds a package beside a game, and the three checks and `command-packs` call
+  it. The command line and the MCP server list the same commands, packs included, and both await the list once.
+  With no browser installed, `inspect`, `measure` and the platform decode each fail in one sentence that says
+  how to install one. `build-3d` imports nothing from `tools` or the browser library.
+- **RST-91.** Node: the JPEG decoder gives the same bytes under Node and Bun for code-made greyscale, 4:4:4,
+  4:2:2 and 4:2:0 files, and refuses CMYK, YCCK and progressive files with the fix. A PNG written under Node
+  and under Bun is the same bytes. A prepared base figure in its rest pose is 1.76 or 1.64 metres from its
+  lowest to its highest skinned vertex, has no outer armature node, and skins to the same shape as the source
+  scaled, within `1 / 65536`.
+- **RST-92.** Node: with a stubbed fetch, `primaryRoute` pages through `pulls/{pr}/files` and picks the route; a
+  failed fetch fails in one sentence. The unit's diff holds no file under `.github/`.
+- **RST-93.** Owner: the three target pictures for `/looks/` are approved before R2-4's first commit, and the
+  three for Lantern Yard before R5-7's. Each gate's report shows the inspection pictures beside them.
+- **RST-94.** Node and browser: a prepared asset's impostor is two 512 × 512 atlases of 16 views, the same bytes
+  on two machines. On `/props/`, beyond its class's far distance an asset is drawn as one card whose owner
+  pixels are the asset's.
+- **RST-95.** Node: the table script, run twice and on two machines, writes the same bytes as the committed
+  `.bin` tables. `tests/no-content.test.ts` allows `.bin` only at `packages/modern-3d/tables/` and, if the way
+  out in RST-86 is taken, a hashed `light.bin`.
+- **RST-96.** Node: the tracked prepared sounds of `sample-3d` are 12 MB or less together, and of each example
+  2 MB or less. The test names the largest file when it fails.
 
 **Criteria to units**
 
@@ -1668,19 +1970,31 @@ marked both, software WebGPU. Browser tests read targets as numbers; none takes 
 | RST-72 | every gate | Owner |
 | RST-73 | R5-7 | Browser and device |
 | RST-74 | every unit | the whole suite |
+| RST-85 | R1-9, R2-6, R5-5 | Node and browser |
+| RST-86 | R2-7 | Node |
+| RST-87 | R2-3, R5-4 | Node and browser |
+| RST-88 | R4-7 | Node and browser |
+| RST-89 | R2-4 to R2-6, R3-7 | Browser |
+| RST-90 | R1-1 | Node |
+| RST-91 | R1-3, R1-4 | Node |
+| RST-92 | R1-2 | Node |
+| RST-93 | R2-4, R5-7 | Owner |
+| RST-94 | R3-4 | Node and browser |
+| RST-95 | R5-14, R5-15 | Node |
+| RST-96 | R3-12 | Node |
 
 ## Decisions for the owner
 
-Each is reversible before its unit is built. "Owner" marks the ten to confirm.
+Each is reversible before its unit is built. "Owner" marks the ten to confirm: K2, K3, K4, K6, K9, K12, K14, K17, K21 and K24.
 
 | # | Decision | Why | To overrule |
 |---|---|---|---|
 | K1 | Every surface defaults to `mesh`. A figure, a foliage asset or a soft asset says `"surface": "splat"` to opt in. `figure3D` stays format 1 | L3 and L4 make splats opt-in. The packages are previews whose formats may change, and no public example depends on the old default | Bump `figure3D` to format 2 and keep format 1's old default |
 | K2 | The prepare script scales the boy to 1.76 metres and the girl to 1.64 | The files are one unit tall. Physics, the capsule and every budget are in metres | **Owner:** give the two heights |
-| K3 | `SOURCE.md` says the figures were made with a third-party AI 3D generator and quotes the clearance, but names no generator | The repository's rule keeps tool credits out of public files, and the embedded provenance block is removed, so the fact is stated openly instead | **Owner:** name the generator, or confirm that its terms and any labelling rule that applies allow the embedded block to be removed |
+| K3 | `SOURCE.md` says the figures were made with a third-party AI 3D generator and quotes the clearance, but names no generator. The shipped manifest keeps `"origin": "generated"` as a field a program can read, so the fact travels with the file | The repository's rule keeps tool credits out of public files, and the embedded provenance block is removed, so the fact is stated openly instead | **Owner:** name the generator, or confirm that its terms and any labelling rule that applies allow the embedded block to be removed |
 | K4 | The framework has its own baseline JPEG decoder, about 300 lines, in `build-3d`, beside its PNG and WAV readers. Those three are exact on every machine | Both base figures embed baseline JPEGs, and the base-figure gate needs the same bytes everywhere. No dependency joins | **Owner:** allow one JPEG decoding dependency in `build-3d` instead |
 | K5 | KTX2 textures and Draco or meshopt compression inside a source `.glb` are refused with the fix in the first version | Each is a decoder as large as the JPEG one, and every exporter can turn them off | Add them as later parts of `build-3d` |
-| K6 | `tools` becomes six parts that add up to its 3,000, plus one new 120-line part, `command-packs`. Every authoring command lives in a pack in a new package | `tools` has four lines free. This follows the shell's split of 2026-12-02: existing rows keep their sum and a new feature gets a new row | **Owner:** move the 3D checks out of `tools` into the 3D packages first, so `tools` shrinks and needs no new row |
+| K6 | The three copies of the package resolver in `tools`' checks become one. `tools` becomes six parts that add up to its 3,000, plus one new 60-line part, `command-packs`. Every authoring command lives in a pack in a new package, the command list is awaited once in `main` and once in the MCP server, and a pack reaches a browser through `Io.browser` | `tools` has four lines free. This follows the shell's split of 2026-12-02: existing rows keep their sum and a new feature gets a new row | **Owner:** move the 3D checks out of `tools` into the 3D packages first, so `tools` shrinks and needs no new row |
 | K7 | Built scenes are `.glb` files and one `light.bin`, not custom mesh formats | The readers and the deterministic writer exist, and any viewer or modelling tool can open the result | Write one packed binary a scene for faster loads |
 | K8 | A new kind, `sectors3D`, sits beside M3's `environment3D`, which stays for the games that use it | M3's file accepts exactly format 1, and box sectors with crafted pieces still work for a blockout | Retire `environment3D` once every example is rebuilt |
 | K9 | The look decides the whole frame. M6's mixing of retro and modern lighting by area in one picture is dropped; an area carries one lighting for each look | L5 asks for a live toggle with the looks kept apart. It is also the 2026-12-02 rule, held at the package level | **Owner:** keep mixed areas inside Modern as a later phase |
@@ -1693,11 +2007,12 @@ Each is reversible before its unit is built. "Owner" marks the ten to confirm.
 | K16 | On WebGL2, Modern runs the Low set only, with no extension | M1's rule that no extension is turned on, and the tests that hold it | Allow the half-float colour buffer extension where a device offers it |
 | K17 | "The newest iPhone Pro Max" and "the newest iPhone SE" mean the newest of each on sale when a gate is measured. A gate with no such device is written "not measured" | The owner's record says the owner has an iPad and no iPhone. Emulation cannot stand in | **Owner:** say which two phones will be used and who holds them, or accept iPad Safari with the gap written down |
 | K18 | Each milestone ends at an owner gate, and the next one's first merge waits for the owner's go | L6 | Gate only R2, R4 and R5 |
-| K19 | R1-2 changes what `.github/workflows/preview.yml` passes to `scripts/preview.ts`: the changed paths | The script cannot choose a route without them. Workflow changes need the owner's leave | **Owner:** approve that one workflow change |
-| K20 | The phases of Modern Mode are fixed at eight, with every part's budget set now | So no budget is raised later, and each phase is a known size | Re-plan a phase in a short spec of its own before it starts |
-| K21 | WebP, progressive JPEG, MP3 and Ogg are decoded by the pinned headless browser the tools already ship. The manifest records its version, and such an asset is held by its output hashes | Writing four more decoders is thousands of lines, and a dependency needs the owner's leave. The browser is already there and pinned. The cost is that these four are exact for one pinned browser, not for every machine | **Owner:** allow decoding dependencies in `build-3d`, or ask for intake in PNG, baseline JPEG and WAV only |
-| K22 | A prepared sound is 16-bit PCM WAV. A compressed copy for delivery is a later part | WAV plays in every browser, is exact, and needs no encoder. The class budgets keep it small enough for the sample | Add an encoder dependency and prepare a compressed copy |
+| K19 | R1-2 edits no workflow. `scripts/preview.ts` fetches the changed paths from `GET repos/{repo}/pulls/{pr}/files` with the `GH_TOKEN` and `PR` it is already given | Workflow changes need the owner's leave, and this needs none. Fork pull requests get no preview today and still get none, and GitHub's "View deployment" button always opens `/` | Pass the paths from the workflow instead, with the owner's leave |
+| K20 | The phases of Modern Mode are fixed at eight. Phase 1's part budgets and tier caps are locked now. Those of Phases 2 to 8 are planned estimates, confirmed or re-planned against Phase 1's real-device measurements in a short note the owner approves before each phase opens | Nobody has measured this renderer on a phone yet, so later numbers are honest only as estimates. A re-plan splits or adds parts and never raises a budget that exists | Lock every phase now |
+| K21 | WebP, progressive JPEG, MP3 and Ogg are decoded by the pinned headless browser the tools already ship. The manifest records its version, and such an asset is held by its output hashes | Writing four more decoders is thousands of lines, and a dependency needs the owner's leave. The browser is already there and pinned. The cost is that these four are exact for one pinned browser, not for every machine | **Owner:** choose. The design review recommends the smaller first version: intake in PNG, baseline JPEG and WAV only, with the platform decode left out until it is wanted. This spec keeps the platform decode, behind `Io.browser`, because makers export WebP, MP3 and Ogg often. Either way no decoding dependency joins without leave |
+| K22 | A prepared sound is 16-bit PCM WAV. A compressed copy for delivery is a later part. This repository tracks at most 12 MB of prepared sound for Lantern Yard and 2 MB an example | WAV plays in every browser, is exact, and needs no encoder. The class budgets and the repository's cap keep it small, and git history keeps every version of a binary for good | Add an encoder dependency and prepare a compressed copy |
 | K23 | An asset with no clearance sentence fails `automata check` in every game, not only in this repository | The owner's direction rejects unlicensed files, and a check has no warning level | Hold clearance only in this repository's `no-content` test |
+| K24 | The owner approves three target mockup frames, day, dusk and night, at 512 × 288, for `/looks/` before R2-4 and for Lantern Yard before R5-7 | The design review found the craft rubric had nothing to be measured against. A target picture is the cheapest way to agree on a look before a shader is written | **Owner:** approve each set when shown, or say that the gates alone are enough |
 
 ## Boundaries
 
@@ -1718,7 +2033,7 @@ Each is reversible before its unit is built. "Owner" marks the ten to confirm.
 
 ## Risks
 
-- **This is a large reset.** 182 new parts and about 38,000 lines of budget. The units are ordered so each
+- **This is a large reset.** 201 new parts and about 41,000 lines of budget. The units are ordered so each
   milestone ships something a player can see, and the gates stop a wrong direction after one milestone, not five.
 - **The iPhone gates may not be runnable.** If no Pro Max or SE is at hand, the gates stay "not measured" and
   Modern's 60 frames a second is a design target, not a fact (K17).
@@ -1737,13 +2052,20 @@ Each is reversible before its unit is built. "Owner" marks the ten to confirm.
 - **Our own JPEG decoder must match nothing but itself.** It will differ by a level or two from other decoders.
   That is allowed by the format, and the gutter and the bake only need it to be the same everywhere.
 - **The baked path trace may be slow on a large plan.** It is seeded with a fixed sample count, so its time is
-  known. R2-3 reports it for Lantern Yard, and a plan may lower its probe density.
+  known. Built files are made in the preview build inside 6 minutes (RST-86). R2-3 reports the time for Lantern
+  Yard, a plan may lower its probe density, and the one fixed way out is a committed, hashed `light.bin`.
+- **Later Modern phases are estimates.** Their pass caps and part budgets are re-confirmed against real phones
+  before each opens (K20). A phase that cannot fit is re-planned, cut or moved to Ultra, and never ships late
+  frames to keep a feature.
 - **Cloth looks slightly different after a load.** It resettles in half a second. Play and the hash do not
   change, and RST-39 holds that.
 - **PNG textures of 2,048 make `base-3d` large.** RST-10 caps it and the report shows the sizes. Compressed GPU
-  textures are a later part, not a format change.
-- **A prop on the `props` layer can still hide the player.** The camera no longer zooms in for it, so M4's fade
-  must cover it. R3-9 checks the pair on `/camera/`, and an asset may be moved to `world`.
+  textures are a later part, not a format change. Each re-prepare would add about 20 MB to git history for
+  good. So the script is proven on code-made figures first (R1-4), the real figures are prepared once, after K2
+  and K3 are answered, and a later re-prepare needs the owner's go.
+- **A prop on the `props` layer can still hide the player.** The camera no longer zooms in for it, so the
+  fade-only sweep must cover it. RST-34 checks both halves on `/camera/` and `/orbit/`, and an asset may be
+  moved to `world`.
 - **Two looks are two sets of shaders to keep true to one scene.** One material table, one lamp list and one set
   of built files feed both, and `/looks/` shows them side by side at every gate.
 - **The paused pull requests may conflict in `scripts/preview.ts`.** R1-2 lands first and small, and each of

@@ -287,7 +287,7 @@ PR #409 merged at `c55362e5`, satisfying the prerequisite for R1-8 and R1-9. The
 
 | Milestone | Units and scope | Owner gate |
 |---|---|---|
-| Spec ([#412](https://github.com/AutomataFramework/AutomataFramework/pull/412)) | Open and ready to merge. The owner approved the spec and all ten defaults on 2026-12-20, including K21 keeping `platform-decode` behind `Io.browser`. | Unit approvals, prop clearance and spend (K12), settings mockup (K14), device measurements (K17) and target frames (K24) still apply. |
+| [Spec](specs/2026-12-20-step-23-3d-reset-builders-and-modern-design.md) ([#412](https://github.com/AutomataFramework/AutomataFramework/pull/412)) | Merged at `42764cb0`. The owner approved the spec and all ten defaults on 2026-12-20, including K21 keeping `platform-decode` behind `Io.browser`. | Unit approvals, prop clearance and spend (K12), settings mockup (K14), device measurements (K17) and target frames (K24) still apply. |
 | R1 | R1-1–R1-9 prepare both base figures, add inspection tools, separate props from walls and share the frame pipeline. | **Gate R1** — Compare both figures as meshes and splats on `/figure/`. |
 | R2 | R2-1–R2-9 compile sectors, bake lighting and build Vintage. Approve 512 × 288 day, dusk and night frames for `/looks/` before R2-4 (K24). | **Gate R2** — Review `/sectors/` and `/looks/` in all five atmospheres. |
 | R3 | R3-1–R3-12 build environments and accept external models, pictures and sounds. Rebuild `/world/`, `/camera/`, `/orbit/`, `/props/` and `/physics/`. | **Gate R3** — Walk `/world/` and `/camera/` and verify that props never pull the camera closer. |

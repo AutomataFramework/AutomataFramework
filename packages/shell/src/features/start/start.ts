@@ -16,7 +16,7 @@ import {
   timeSystems,
 } from '@automataframework/core'
 import { browserStore } from '@automataframework/core/browser'
-import { frameStats, openStage2D } from '@automataframework/2d'
+import type { OpenStage, Stage } from '@automataframework/core'
 import { mount, unmount } from 'svelte'
 import { atom, computed } from 'nanostores'
 import * as shellMessages from '../../../compiled/messages.js'
@@ -27,7 +27,7 @@ import { questionScreen } from '../error/error.ts'
 import { createAccess } from '../access/access.ts'
 import { type Credits, type PageFile, type Theme, pauseWhenAway } from '../formats/formats.ts'
 import { createFlow } from '../flow/flow.ts'
-import { createGraphics, levelsDiffer, pixelRatioCap } from '../graphics/graphics.ts'
+import { levelsDiffer } from '../graphics/graphics.ts'
 import { loadingPictures } from '../loading-art/loading-art.ts'
 import { createLoading, pickTip } from '../loading/loading.ts'
 import { showLoading } from '../loading/show.ts'
@@ -55,7 +55,7 @@ import type { SelectFile } from '../game-formats/formats.ts'
 import { createNavigator } from '../navigate/navigate.ts'
 import { createViewer } from '../replay/viewer.ts'
 import { wireReplay } from '../watch/watch.ts'
-import { fitStage } from '../fit/fit.ts'
+import { prepareStage, stageGraphics, stageHints } from '../stage-open/open.ts'
 import { nextEpisodeName } from '../flow/flow.ts'
 import { nextEpisodeScreen } from '../next-episode/next-episode.ts'
 import { createSession } from '../play/session.ts'
@@ -85,6 +85,7 @@ import { type Api, createApi } from '../api/api.ts'
 import type { ChangeContent } from '../live/live.ts'
 import { followHud } from '../host/hud.ts'
 import { extensionStart, type ExtensionOptions } from '../extension-start/extensions.ts'
+import type { Host } from '../host/host.ts'
 import { makeHost } from '../make-host/make-host.ts'
 import { createFilm } from '../film/film.ts'
 import { episodeReader } from '../load-files/episode.ts'
@@ -92,6 +93,8 @@ import { type Files, loadFiles, openBox, readBlob, readText, say } from '../load
 
 const pads = (): (Gamepad | null)[] => Array.from(globalThis.navigator.getGamepads?.() ?? [])
 export type StartOptions = ExtensionOptions & {
+  /** Open a custom renderer. Omitting this loads the 2D stage on demand. */
+  stage?: OpenStage
   /** Where the game goes. The whole page by default. */
   root?: HTMLElement
   /**
@@ -121,9 +124,9 @@ export function startGame<GameState>(
   const events = createEvents()
   // This game's own context: its inputs, its world and its renderer.
   const own = createContext()
-  const { api, setState } = createApi<GameState>(own, feed, events)
+  const { api, setStage, setState } = createApi<GameState>(own, feed, events)
   Object.assign(window, { __automata: api })
-  const setup = { extension, own, feed, events, api, setState, safe: createSafeStart() }
+  const setup = { extension, own, feed, events, api, setStage, setState, safe: createSafeStart() }
   begin(game, root, options, setup).catch((error: unknown) => {
     setup.safe.failed()
     say(root, [
@@ -148,6 +151,7 @@ async function begin<GameState>(
     own: Context
     feed: ReturnType<typeof createFeed>
     events: Events
+    setStage(stage: Stage): void
     api: Api
     setState(state: State<GameState>): void
   },
@@ -246,22 +250,18 @@ async function begin<GameState>(
   box.append(holder)
   const browser = quietBrowser(box, document, { waitForPress: waitingForPress })
   const readAsset = (path: string): Promise<Blob> => readBlob(path).finally(() => loading.done(path))
-  const stage = await provide(setup.own, () =>
-    openStage2D({ manifest: pictures.stage, pixelArt: look.pixelArt, parent: box, read: readAsset }),
+  const { stage, fit, thumbs, safeBox, actionRow, placedHud, clearHud } = await prepareStage(
+    setup,
+    options.stage,
+    { manifest: pictures.stage, pixelArt: look.pixelArt, parent: box, read: readAsset },
+    root === document.body,
   )
-  const layout = fitStage(box, stage, root === document.body, setup.api)
-  const { fit, thumbs, safeBox, actionRow, placedHud, clearHud } = layout
-  const graphics = createGraphics({
-    setting: () => settings.get('graphics'),
-    coarse: globalThis.matchMedia?.('(pointer: coarse)').matches === true,
-  })
-  graphics.level.subscribe((level) => stage.limitPixelRatio(pixelRatioCap(level)))
-  // Only seconds of play count: loading and menus are no measure of the game’s speed.
-  setInterval(() => {
-    if (navigator.view.get().kind === 'play' && !document.hidden) graphics.second(provide(setup.own, frameStats).fps)
-  }, 1000)
-  setup.api.graphics = () => ({ level: graphics.level.get(), resolution: stage.resolution() })
-
+  const graphics = stageGraphics(
+    stage,
+    setup.api,
+    () => settings.get('graphics'),
+    () => navigator.view.get().kind === 'play',
+  )
   const systemTimes = wantsDebug(location.search)
     ? provide(setup.own, () => timeSystems(() => performance.now()))
     : undefined
@@ -362,6 +362,8 @@ async function begin<GameState>(
   const capture = createCapture(settings, actions, onStrip, () => padReader.axes(), local)
   const touch = createTouchState(actions, settings, currentDevice.device, safeBox)
   thumbs(touch)
+  const touchInput: Host['touchInput'] = (action, value) => session.reader?.touch(action, value, local?.touch() ?? 0)
+  stage.connect?.(touchInput)
   const flow = createFlow(flowFile, { startPlaying: manifest.start === 'play' })
   const files = createSaveFiles({
     box,
@@ -497,8 +499,8 @@ async function begin<GameState>(
     touchStick: controls?.touchStick ?? 'fixed',
     layouts: controls?.layouts ?? [],
     layoutBindings: (id) => layoutsBindings(controls, id) ?? settings.defaultBindings(),
-    touchInput: (action, value) => session.reader?.touch(action, value, local?.touch() ?? 0),
-    hints: { own: setup.own, tick: () => session.state().tick, view: () => setup.api.view() },
+    touchInput,
+    hints: stageHints(stage, setup, () => session.state().tick),
     credits: () => ofKind<Credits>('credits')[0],
     access,
     assetUrl: (id) => manifest.assets.find((asset) => asset.id === id)?.path,
@@ -525,7 +527,7 @@ async function begin<GameState>(
       asking: (word: string) => questionScreen(word, words.has),
       players,
       touchShown: touch.shown,
-      stats: () => provide(setup.own, frameStats),
+      stats: () => stage.stats(),
     },
   })
   if (banner)
@@ -574,7 +576,7 @@ async function begin<GameState>(
   setup.events.on('send', (event) => (event === 'retry' || event === 'main-menu') && guard.clear())
 
   // The game's loop, held still by the debug window when it asks, and on its first frame until "Click to try".
-  const debug = wireDebug({ holders, own: setup.own, session, waiting: () => waitingForPress })
+  const debug = wireDebug({ stage, holders, own: setup.own, session, waiting: () => waitingForPress })
   navigator.run()
 
   const newVersion = watchVersion({

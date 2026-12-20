@@ -54,14 +54,15 @@ export function markerSpots(
   picture: Rect,
   chips: Rect[],
 ) {
-  return reach.things.map(({ at, hints }) => {
-    const [x, y] = toPage(at)
-    const spot = markerPlace({ x: x - safe.left, y: y - safe.top }, size, picture, chips)
+  return reach.things.flatMap(({ at, hints }, index) => {
+    const { x, y, visible } = toPage(at)
+    if (!visible) return []
+    const spot = { index, ...markerPlace({ x: x - safe.left, y: y - safe.top }, size, picture, chips) }
     const box = hints.find((hint) => hint.box)?.box
     if (!box) return spot
     const start = { x: box.x ?? at.x - box.width / 2, y: box.y ?? at.y - box.height / 2 }
-    const [left, top] = toPage(start)
-    const [right, bottom] = toPage({ x: start.x + box.width, y: start.y + box.height })
+    const { x: left, y: top } = toPage(start)
+    const { x: right, y: bottom } = toPage({ x: start.x + box.width, y: start.y + box.height })
     return {
       ...spot,
       bounds: { left: left - safe.left, top: top - safe.top, right: right - safe.left, bottom: bottom - safe.top },

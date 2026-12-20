@@ -6,6 +6,7 @@
   import { heardSounds } from '../heard-sounds/heard.ts'
   import { layouts, type arrange } from '../ring-layout/layout.ts'
   import { ringControls, watchHits } from '../ring-room/room.ts'
+  import { centerOf } from './center.ts'
   import Badge from '../sound-badge/Badge.svelte'
   const { events, parts, t, hints, settings } = getContext<Host>('host')
   const { playerPosition, ring } = parts
@@ -19,13 +20,8 @@
     let timer = 0
     function draw(items: Heard[] = []) {
       const bounds = node.getBoundingClientRect()
-      const { canvas, view, scale } = hints.view()
-      const point = $playerPosition ?? {
-        x: view.left + (bounds.x + bounds.width / 2 - canvas.left) / scale,
-        y: view.top + (bounds.y + bounds.height / 2 - canvas.top) / scale,
-      }
-      const x = canvas.left + (point.x - view.left) * scale,
-        y = canvas.top + (point.y - view.top) * scale
+      const point = $playerPosition ?? centerOf(bounds, hints.view())
+      const { x, y } = hints.toPage(point)
       const { cues, delay } = hear(items, point, performance.now(), $t, (words) =>
         events.emit('say', { words, kind: 'game' }),
       )

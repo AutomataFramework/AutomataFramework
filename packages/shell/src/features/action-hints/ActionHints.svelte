@@ -80,8 +80,21 @@
     })
     const blocked = [...chips, ...place.buttons]
     if (place.extra) blocked.push(place.extra)
-    const holds = touch ? [] : holdsPlace(spots, reach.litThing, ringSize, hold, picture, blocked)
-    markers = spots.map(({ x, y }, index) => ({ x, y, hit: hits[index]!, hold: holds[index] }))
+    const holds = touch
+      ? []
+      : holdsPlace(
+          spots,
+          spots.findIndex((spot) => spot.index === reach.litThing),
+          ringSize,
+          hold,
+          picture,
+          blocked,
+        )
+    const nextMarkers: MarkerPlace[] = []
+    spots.forEach(({ x, y, index }, order) => {
+      nextMarkers[index] = { x, y, hit: hits[order]!, hold: holds[order] }
+    })
+    markers = nextMarkers
     // The touch buttons under a bar that has no room anywhere else hide, and take no touch, while it shows.
     for (const [index, pad] of pads.entries()) pad.style.visibility = place.hidden.includes(index) ? 'hidden' : ''
   }

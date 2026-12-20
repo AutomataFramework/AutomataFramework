@@ -1,14 +1,13 @@
 import {
   type Change,
   type Context,
+  type Stage,
   type State,
   type SystemTimes,
   entityCounts,
   firedRules,
   hashState,
-  provide,
 } from '@automataframework/core'
-import { frameStats } from '@automataframework/2d'
 import type { Session } from '../play/session.ts'
 import type { PauseHolders } from '../pause-holders/holders.ts'
 import { openDebug } from './debug.ts'
@@ -38,7 +37,13 @@ export function debugGate(holders: PauseHolders, waiting: () => boolean, online:
  * (before "Click to try" is pressed, the game stays on its first frame). `open` shows the window with its reads; its
  * Speed line sets `session.debugSpeed`.
  */
-export function wireDebug(parts: { own: Context; session: Session; holders: PauseHolders; waiting(): boolean }) {
+export function wireDebug(parts: {
+  stage: Pick<Stage, 'stats'>
+  own: Context
+  session: Session
+  holders: PauseHolders
+  waiting(): boolean
+}) {
   const { own, session, holders } = parts
   const gate = debugGate(holders, parts.waiting, () => !!session.online?.play.state)
   const start = session.start
@@ -61,7 +66,7 @@ export function wireDebug(parts: { own: Context; session: Session; holders: Paus
       openDebug({
         box: reads.box,
         read: () => {
-          const stats = provide(own, frameStats)
+          const stats = parts.stage.stats()
           return {
             split: session.online?.diagnostic,
             fps: stats.fps,

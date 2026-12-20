@@ -12,6 +12,7 @@ const layers = [
   'content',
   'world',
   'game',
+  'stage',
   'upgrade',
   'input',
   'episodes',

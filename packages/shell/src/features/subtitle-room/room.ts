@@ -17,10 +17,9 @@ export function subtitleRoom(
       bottom = Math.max(bottom, area.bottom - pad.top + 8)
   }
   if (player && area.height <= 260) {
-    const { canvas, view, scale } = hints.view()
-    const x = canvas.left + (player.x - view.left) * scale
-    const y = canvas.top + (player.y - view.top) * scale
+    const { x, y, visible } = hints.toPage(player)
     if (
+      visible &&
       x + 22 > rect.left &&
       x - 22 < rect.right &&
       y + 22 > area.bottom - bottom - rect.height &&

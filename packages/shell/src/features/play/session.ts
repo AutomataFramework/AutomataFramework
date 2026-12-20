@@ -4,6 +4,7 @@ import {
   type Result,
   type Game,
   type Context,
+  type Stage,
   type State,
   type Seat,
   createFeed,
@@ -16,7 +17,6 @@ import {
   takeReloaded,
 } from '@automataframework/core'
 import { startLoop } from '@automataframework/core/browser'
-import { rendererName2D } from '@automataframework/2d'
 import { atom } from 'nanostores'
 import type { Events } from '../bus/bus.ts'
 import { savedSeats } from '../flow/saved-seats.ts'
@@ -31,15 +31,6 @@ export { debugShowing } from '../pointer/pointer.ts'
 /** A seed for a new game: different each time, never 0. */
 const newSeed = (): number => Date.now() & 0x7fffffff || 1
 
-type Stage = {
-  canvas: HTMLCanvasElement
-  pointAt(x: number, y: number): [number, number]
-  timeUpdate(ms: number): void
-  draw<GameState>(game: Game<GameState>, state: State<GameState>): void
-  /** The part always seen, in the canvas's own pixels: all a save's picture shows (step 10c). */
-  seen(): { left: number; top: number; width: number; height: number }
-}
-
 /** The screens decide when to play. The session owns the game state, inputs, saves and loop. */
 export function createSession<GameState>(
   options: EpisodeOptions & {
@@ -47,7 +38,7 @@ export function createSession<GameState>(
     game: Game<GameState>
     /** The game's own context: its inputs, its world and its renderer. */
     own: Context
-    stage: Stage
+    stage: Pick<Stage, 'canvas' | 'pointAt' | 'timeUpdate' | 'draw' | 'seen' | 'rendererName'>
     controls: Controls | undefined
     /** The reader keeps this one list; a remap changes what is in it, so the next tick already reads the new keys. */
     bindings: Bindings[]
@@ -124,7 +115,7 @@ export function createSession<GameState>(
         warned = true
         const renderer = provide(own, () => {
           try {
-            return rendererName2D()
+            return stage.rendererName()
           } catch {
             return 'none'
           }

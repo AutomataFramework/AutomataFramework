@@ -30,10 +30,8 @@
         (one) => one.getBoundingClientRect(),
       )
       const point = $playerPosition
-      const { scale, canvas, view } = hints.view()
-      const x = point ? canvas.left + (point.x - view.left) * scale : 0
-      const y = point ? canvas.top + (point.y - view.top) * scale : 0
-      const player = point ? { left: x - 22, right: x + 22, top: y - 22, bottom: y + 22 } : undefined
+      const { x, y, visible: onPage } = point ? hints.toPage(point) : { x: 0, y: 0, visible: false }
+      const player = onPage ? { left: x - 22, right: x + 22, top: y - 22, bottom: y + 22 } : undefined
       const short = at.height <= shortBoxHeight
       let blocked = false
       const heard: string[] = []

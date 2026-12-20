@@ -80,6 +80,7 @@ const extensionParts: Part[] = [
  * part of their own. The last part, `rest`, holds every other feature and keeps core's old budget less 500.
  */
 const coreParts: Part[] = [
+  { name: 'stage', budget: 220, features: ['stage'] },
   { name: 'manifest', budget: 80, features: ['manifest'] },
   { name: 'extensions', budget: 100, features: ['extensions'] },
   { name: 'content', budget: 800, features: ['content'] },

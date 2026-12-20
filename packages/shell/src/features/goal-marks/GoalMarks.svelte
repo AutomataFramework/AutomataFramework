@@ -3,7 +3,7 @@
   import type { Host } from '../host/host.ts'
   import { edgePoint2D } from '../edge-pointer/edge-pointer.ts'
   import { box, clear, ringControls } from '../ring-room/room.ts'
-  import { clamp, type Vector2D } from '@automataframework/core'
+  import { clamp } from '@automataframework/core'
   const {
     parts: { markers, playerPosition },
     hints,
@@ -15,11 +15,8 @@
     const goals = $markers.filter((one) => one.kind === 'goal')
     if (!stage || !goals.length || !width || !height) return []
     const bounds = stage.getBoundingClientRect()
-    const { canvas, view, scale, uncovered } = hints.view()
-    const project = ({ x, y }: Vector2D) => ({
-      x: canvas.left + (x - view.left) * scale,
-      y: canvas.top + (y - view.top) * scale,
-    })
+    const { uncovered } = hints.view()
+    const project = hints.toPage
     const margin = Math.min(28, width / 2, height / 2)
     const visible = {
       left: bounds.left + margin,

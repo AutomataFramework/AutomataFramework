@@ -4,10 +4,10 @@ import {
   type State,
   type createFeed,
   hashState,
-  provide,
   serialize,
+  createStats,
+  type Stage,
 } from '@automataframework/core'
-import { frameStats, rendererName2D } from '@automataframework/2d'
 import type { Events } from '../bus/bus.ts'
 import { contentPort } from '../live/live.ts'
 
@@ -35,6 +35,9 @@ const none: Place = { left: 0, top: 0, width: 0, height: 0 }
  */
 export function createApi<GameState>(own: Context, feed: ReturnType<typeof createFeed>, events: Events) {
   let state: State<GameState> | undefined
+  type Diagnostics = Pick<Stage, 'stats' | 'rendererName'>
+  let stage: Diagnostics | undefined
+  const empty = createStats(() => 0).stats()
   let place = 'loading'
   events.on('screen', ({ name }) => (place = name))
   const api = {
@@ -47,8 +50,8 @@ export function createApi<GameState>(own: Context, feed: ReturnType<typeof creat
     state: () => (state ? serialize(state) : state) as State<GameState>,
     stats: () => ({
       ticks: state?.tick ?? 0,
-      ...provide(own, frameStats),
-      renderer: api.ready ? provide(own, rendererName2D) : null,
+      ...(stage?.stats() ?? empty),
+      renderer: api.ready && stage ? stage.rendererName() : null,
     }),
     feed: (inputs: Inputs | null) => feed.hold(inputs),
     feedRuns: (runs: [number, Inputs][]) => feed.runs(runs),
@@ -103,7 +106,11 @@ export function createApi<GameState>(own: Context, feed: ReturnType<typeof creat
       changes(): { rows: string[]; picked: string[] }
     },
   }
-  return { api, setState: (next: State<GameState>) => void (state = next) }
+  return {
+    api,
+    setStage: (next: Diagnostics) => void (stage = next),
+    setState: (next: State<GameState>) => void (state = next),
+  }
 }
 
 export type Api = ReturnType<typeof createApi>['api']

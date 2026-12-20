@@ -10,6 +10,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Unlock skills, reveal achievements, buy and craft while paused, then replay | `packages/shell/tests/journeys/market.spec.ts` | "B41–B45, B68, B77 and B80 · Skills, Stats and trading in ${language}" |
 | Filter and use items, swap equipment and pick from the wheel | `packages/shell/tests/journeys/items.spec.ts` | "B36–B40 and B78 · Inventory, Equipment and Quick items ${play}" |
 | Keep filters and item actions separate with large Spanish text | `packages/shell/tests/journeys/items.spec.ts` | "B40 · Spanish large type keeps the grid, card and gear controls apart" |
 | Hide Quick items during replay | `packages/shell/tests/journeys/items.spec.ts` | "B37 · eight quick items have separate targets and disappear during replay" |

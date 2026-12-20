@@ -1,8 +1,11 @@
-import { run3D, drawScene3D, camera3D } from '../../../src/index.ts'
+import { run3D, drawBox3D, drawScene3D, camera3D } from '../../../src/index.ts'
 import { sceneKinds3D, resolveScene3D } from '../../../src/scene.ts'
 import { manifest } from '../../fixtures/blockout/game.ts'
 import { courtyard } from '../../fixtures/scenes/courtyard.ts'
 import data from '../../fixtures/scenes/courtyard.json' with { type: 'json' }
+function owners(values: Uint16Array) {
+  return [...new Set(values)].filter((value) => value !== 0).toSorted((left, right) => left - right)
+}
 async function render() {
   let scene = resolveScene3D(courtyard)
   const stage = await run3D(
@@ -11,6 +14,8 @@ async function render() {
       update: (state) => state,
       draw() {
         camera3D({ position3D: { x: 0, y: 2, z: 10 }, target3D: { x: 0, y: 1, z: 0 } })
+        drawBox3D({ position3D: { x: 100, y: 0, z: 0 } })
+        drawBox3D({ position3D: { x: -100, y: 0, z: 0 } })
         drawScene3D(scene)
       },
     },
@@ -26,7 +31,11 @@ async function render() {
     const identical = (['owner', 'depth', 'colour'] as const).every(
       (key) => code[key].length === json[key].length && code[key].every((value, index) => value === json[key][index]),
     )
-    return { backend: stage.rendererName3D(), identical, visible: new Set(code.owner).size > 2 }
+    const visible = owners(code.owner)
+    scene.objects.find((item) => item.id === 'box')!.visible = false
+    stage.drawNow()
+    const hidden = owners((await stage.readTargets3D()).owner)
+    return { backend: stage.rendererName3D(), identical, visible, hidden }
   } finally {
     stage.release()
   }

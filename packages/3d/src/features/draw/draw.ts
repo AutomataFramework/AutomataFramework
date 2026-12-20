@@ -50,10 +50,10 @@ export const drawCapsule3D = (placement: Placement3D) => queue('capsule', placem
 export const drawModel3D = (asset: string, placement: Placement3D) => queue({ asset }, placement)
 const origin = { x: 0, y: 0, z: 0 }
 export function drawScene3D(scene: ResolvedScene3D) {
-  for (const item of scene.objects) {
+  for (const [index, item] of scene.objects.entries()) {
     if (!item.visible || !item.model) continue
     if (item.surface === 'splat') throw new Error(item.model + ' has no splats in it.')
-    queue({ asset: item.model, world: item.world.slice() }, { position3D: origin })
+    queue({ asset: item.model, world: item.world.slice() }, { position3D: origin, owner: index + 1 })
   }
 }
 // Parent scales and child rotations can shear a mesh. Transform its normals by the inverse transpose.

@@ -29,6 +29,11 @@ for (const backend of ['webgl2', 'webgpu']) {
       content: await (built ??= bundle(join(import.meta.dirname, 'browser.ts'))),
     })
     await page.waitForFunction(() => !!window.renderScene)
-    expect(await page.evaluate(() => window.renderScene())).toEqual({ backend, identical: true, visible: true })
+    expect(await page.evaluate(() => window.renderScene())).toEqual({
+      backend,
+      identical: true,
+      visible: [2, 4, 5, 7, 8],
+      hidden: [4, 5, 7, 8],
+    })
   })
 }

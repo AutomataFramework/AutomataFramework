@@ -4,7 +4,10 @@ const id = zod.string().regex(/^[a-z][a-z0-9-]*$/)
 const vector = zod.strictObject({ x: zod.number(), y: zod.number(), z: zod.number() })
 const rotation = vector
   .extend({ w: zod.number() })
-  .refine(({ x, y, z, w }) => Math.abs(Math.hypot(x, y, z, w) - 1) <= 0.001, 'Use a rotation3D of length 1')
+  .refine(
+    ({ x, y, z, w }) => Math.abs(Math.sqrt(x * x + y * y + z * z + w * w) - 1) <= 0.001,
+    'Use a rotation3D of length 1',
+  )
 const scale = vector.refine(({ x, y, z }) => x !== 0 && y !== 0 && z !== 0, 'Use a nonzero scale3D on each axis')
 const region = zod.discriminatedUnion('shape', [
   zod.strictObject({ shape: zod.literal('box'), size3D: vector.refine(({ x, y, z }) => x > 0 && y > 0 && z > 0) }),

@@ -16,6 +16,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Follow the capsule with the shoulder camera | `packages/3d/tests/features/shoulder.spec.ts` | "CAM-26 walk the camera yard" |
 | Turn with stick, drag and mouse look input | `packages/3d/tests/features/look-input/look.test.ts` | "only the stick eases and all three channels flip vertically" |
 | Use the same camera settings in code and JSON | `packages/3d/tests/features/camera-settings/settings.test.ts` | "settings in code and JSON agree and nested fields default independently" |
+| Walk a figure between retro light areas while walls keep their light | `packages/3d/tests/features/retro-light.spec.ts` | "BFY-26 BFY-29 BFY-32 retro rooms" |
 | View the blockout on WebGL2 and WebGPU | `packages/3d/tests/features/blockout.spec.ts` | "3D-9 and 3D-10 blockout on" |
 | Draw mesh and splat surfaces from one model | `packages/3d/tests/features/scene/surfaces.test.ts` | "one model draws both scene surfaces with owners in resolved order" |
 | Follow a box with a hint as the camera moves | `packages/3d/tests/journeys/hint.spec.ts` | "3D-35 and 3D-36 the box moves under its marker and keeps its action behind the camera" |

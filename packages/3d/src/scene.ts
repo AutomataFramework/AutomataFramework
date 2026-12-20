@@ -35,3 +35,4 @@ export { areaAt3D, regionDepth3D, modeAt3D } from './features/light-areas/areas.
 export const effectCheck3D = makeEffectCheck3D(areaAt3D)
 export { type AimTarget3D, cameraCommand3D } from './features/aim-help/aim.ts'
 export { aimTargets3D, cameraComponents3D } from './features/camera-scene/targets.ts'
+export * from './features/retro-light/index.ts'

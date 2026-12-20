@@ -16,6 +16,7 @@ export type Stage = {
   uncovered(box?: Rectangle): void
   seen(): Rectangle
   resolution(): number
+  quality?(level: 1 | 2 | 3): void
   limitPixelRatio(cap: number): void
   background(): string
   draw<GameState>(game: Game<GameState>, state: State<GameState>): void

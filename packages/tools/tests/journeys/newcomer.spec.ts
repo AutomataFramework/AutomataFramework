@@ -74,7 +74,12 @@ function talkToMcp(cwd: string, requests: object[]): Promise<{ out: string; erro
   return new Promise((done, fail) => {
     const settings = JSON.parse(readFileSync(join(cwd, '.mcp.json'), 'utf8'))
     const { command, args } = settings.mcpServers.automata
-    const server = spawn(command, args, { cwd, stdio: ['pipe', 'pipe', 'pipe'] })
+    // The installed game must load its own packages without pnpm's workspace search path.
+    const server = spawn(command, args, {
+      cwd,
+      env: { ...process.env, NODE_PATH: undefined },
+      stdio: ['pipe', 'pipe', 'pipe'],
+    })
     let out = ''
     let errors = ''
     const timer = setTimeout(() => {
@@ -124,6 +129,34 @@ const thing = (page: Page, kind: 'player' | 'goal'): Promise<{ x: number; y: num
     (which) => ((window as any)['__automata'].state().entities as Thing[]).find((one) => one[which])?.position2D,
     kind,
   )
+
+/** Steer each frame so a slow frame or a late key release cannot leave the next goal off the line of travel. */
+async function walkToGoal(page: Page, count: number): Promise<void> {
+  await page.evaluate(async (target) => {
+    let held = ''
+    const key = (type: string) =>
+      window.dispatchEvent(new KeyboardEvent(type, { key: held, code: held, bubbles: true }))
+    for (;;) {
+      const state = (window as any)['__automata'].state()
+      if (state.game.reached === target) break
+      const things = state.entities as Thing[]
+      const player = things.find((one) => one.player)?.position2D
+      const goal = things.find((one) => one.goal)?.position2D
+      if (!player || !goal) throw new Error('The starter needs both squares.')
+      const x = goal.x - player.x
+      const y = goal.y - player.y
+      const next = Math.abs(x) > Math.abs(y) ? (x > 0 ? 'ArrowRight' : 'ArrowLeft') : y > 0 ? 'ArrowDown' : 'ArrowUp'
+      if (held !== next) {
+        if (held) key('keyup')
+        held = next
+        key('keydown')
+      }
+      // oxlint-disable-next-line no-await-in-loop -- read the new positions after each frame
+      await new Promise(requestAnimationFrame)
+    }
+    if (held) key('keyup')
+  }, count)
+}
 
 /** The middle of a thing's 16 by 16 square, on the page. */
 const onScreen = (page: Page, kind: 'player' | 'goal'): Promise<[number, number]> =>
@@ -321,11 +354,15 @@ test('a newcomer makes a game with one line, plays it, and puts it on a link', a
     await screenIs(page, 'play')
     expect(await reached(page)).toBe(0)
 
-    // Hold a finger (or the mouse) on the yellow square: the white one walks onto it, and it jumps to its next spot.
+    // Holding the goal still leaves the square at its start. The arrow keys move it.
+    const start = await thing(page, 'player')
     await page.mouse.move(...(await onScreen(page, 'goal')))
     await page.mouse.down()
-    await page.waitForFunction(() => (window as any)['__automata'].state().game.reached === 1)
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+    expect(await thing(page, 'player')).toEqual(start)
     await page.mouse.up()
+    await walkToGoal(page, 1)
+    expect(await reached(page)).toBe(1)
 
     // Reaching it was a checkpoint, so the game saved itself. The pause button on the screen pauses; Save, then Save 1,
     // keeps the game as it paused. A reload, then Continue, brings back that newest save.
@@ -347,13 +384,13 @@ test('a newcomer makes a game with one line, plays it, and puts it on a link', a
     expect(await thing(page, 'goal')).toEqual(goalThen)
 
     // On to the second and third yellow squares, looked at twice a few seconds apart as it plays.
-    await page.mouse.move(...(await onScreen(page, 'goal')))
-    await page.mouse.down()
-    await looksApart(page, `newcomer-${test.info().project.name}`, { first: 200, apart: 2000 })
-    await page.waitForFunction(() => (window as any)['__automata'].state().game.reached === 2)
-    await page.mouse.move(...(await onScreen(page, 'goal')))
+    await Promise.all([
+      walkToGoal(page, 2),
+      looksApart(page, `newcomer-${test.info().project.name}`, { first: 200, apart: 2000 }),
+    ])
+    expect(await reached(page)).toBe(2)
+    await walkToGoal(page, 3)
     await page.waitForFunction(() => (window as any)['__automata'].state().outcome === 'win')
-    await page.mouse.up()
     // The win screen says the newcomer's own word, in Spanish, and the shell's own words are Spanish too.
     await expect(page.locator('.automata-shell h1')).toHaveText('¡Llegaste al cuadrado amarillo!')
     await expect(page.locator('.automata-shell button.primary')).toContainText('Jugar otra vez')

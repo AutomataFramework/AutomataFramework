@@ -94,8 +94,9 @@ function glow(pen: Pen, rect: DOMRect, style: CSSStyleDeclaration, density: numb
   path.rect(rect.left - offset - pad, rect.top - pad, rect.width + pad * 2, rect.height + pad * 2)
   path.rect(rect.left - offset + spread, rect.top + spread, rect.width - 2 * spread, rect.height - 2 * spread)
   pen.shadowColor = color
-  // WebKit caps the CSS inset blur before rasterizing.
-  const limit = /AppleWebKit/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent) ? 128 : Infinity
+  // Only Apple ports of WebKit cap the CSS inset blur. Linux WebKit paints the full radius.
+  const webkit = /AppleWebKit/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent)
+  const limit = webkit && /^(Mac|iPhone|iPad|iPod)/.test(navigator.platform) ? 128 : Infinity
   pen.shadowBlur = Math.min(limit, blur) * density
   pen.shadowOffsetX = offset * density
   pen.fillStyle = 'black'
@@ -107,12 +108,9 @@ function box(pen: Pen, node: Element, style: CSSStyleDeclaration, density: numbe
   if (!bounds.width || !bounds.height) return
   if (effects.has(node)) return effect(pen, node, bounds, style, density)
   const { round } = Math
-  const rect = new DOMRect(
-    round(bounds.left),
-    round(bounds.top),
-    round(bounds.right) - round(bounds.left),
-    round(bounds.bottom) - round(bounds.top),
-  )
+  const left = round(bounds.left)
+  const top = round(bounds.top)
+  const rect = new DOMRect(left, top, round(bounds.right) - left, round(bounds.bottom) - top)
   const { x, y, width, height } = rect
   const radius = pixels(style.borderTopLeftRadius) || 0
   const path = new Path2D()
@@ -181,13 +179,14 @@ export function paintLayer(root: Element, output: Pen, frame: DOMRect, density: 
     const style = getComputedStyle(node)
     if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return
     // CSS applies opacity once to the finished chip, including overlapping text, fill and border.
-    const group = style.opacity !== '1' && node.matches('.hud .chip')
+    const group = target !== layer && style.opacity !== '1' && node.matches('.hud .chip')
     const pen = group ? (layer ??= document.createElement('canvas').getContext('2d')!) : target
     target.save()
     target.globalAlpha *= Number(style.opacity)
     if (group) {
       pen.canvas.width = target.canvas.width
       pen.canvas.height = target.canvas.height
+      pen.imageSmoothingEnabled = target.imageSmoothingEnabled
       pen.setTransform(target.getTransform())
     }
     if (node instanceof SVGGeometryElement) vector(pen, node, style)

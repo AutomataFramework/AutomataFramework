@@ -3,7 +3,7 @@ import { type Game, type State, content, position2D, set } from '@automataframew
 import { move, reach } from './rules.ts'
 import { type Level, type Progress, goal, player, square } from './things.ts'
 
-// Walk the white square onto the yellow one, three times. Touch and hold, or use the arrow keys.
+// Walk the white square onto the yellow one, three times. Use the arrow keys or a stick.
 // The squares are things in the game's world. How many yellow squares you reached is in the store, `state.game`.
 
 /** At the start: the yellow square at its first spot, and the white square in the top left corner. */

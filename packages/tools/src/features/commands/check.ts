@@ -53,6 +53,7 @@ export async function gate(cwd: string): Promise<Gate> {
         { kinds, extensions },
       )
   if (loaded?.ok) problems.push(...scenes.problems(loaded.value))
+  if (scenes.actions) extensions.push({ name: 'effects3D', actions: scenes.actions, prefixes: ['effect-'] })
   const keys = scanFolder(cwd)
   return loaded?.ok && !problems.length
     ? { extensions, problems: [], keys, manifest: loaded.value.manifest, known }

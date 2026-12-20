@@ -231,3 +231,51 @@ test('BFY-12 the same lamp passes in a modern room', async () => {
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+for (const kind of ['rules', 'sequence']) {
+  const good = { effect: 'sparks', at: 'lamp' }
+  for (const [params, needle, issue, fix, name = 'effect-3d'] of [
+    [good],
+    [{ ...good, effect: 'spark' }, '"spark"', 'plays the effect "spark"', 'Did you mean "sparks"?'],
+    [{ ...good, at: 'gone' }, '"gone"', 'no scene has that object', 'Use a scene object path.'],
+    [{ ...good, extra: 1 }, '"extra"', 'no parameter "extra"', 'Remove "extra".'],
+    [{ effect: 'sparks' }, '"params"', 'needs "at"', 'Set "at"'],
+    [{ ...good, effect: 1 }, '"effect"', 'invalid "effect"', 'Set "effect"'],
+    [good, '"effect-4d"', 'Unknown framework action', 'Did you mean "effect-3d"?', 'effect-4d'],
+  ] as const) {
+    test('BFY-22 ' + kind + ' ' + (issue ?? 'valid effect action'), async () => {
+      const { root, file } = game()
+      try {
+        writeFileSync(file, JSON.stringify(effects))
+        const top = join(root, 'public/automata.json')
+        const manifest = JSON.parse(readFileSync(top, 'utf8'))
+        manifest.extensions = ['talk', 'paths', 'sequences']
+        const room = { kind: 'scene3D', id: 'room', path: 'content/room.json' }
+        const entry = { kind, id: 'lights', path: 'content/lights.json' }
+        manifest.content.push(room, entry)
+        writeFileSync(top, JSON.stringify(manifest))
+        writeFileSync(
+          join(root, 'public', room.path),
+          JSON.stringify({ format: 1, id: room.id, kind: room.kind, objects: [{ id: 'lamp' }] }),
+        )
+        // oxlint-disable-next-line no-thenable -- rule actions
+        const actions = { then: [{ type: 'custom', name, params }] }
+        const fields =
+          kind === 'rules'
+            ? { rules: [{ id: 'light-lantern', trigger: 'use', when: [], ...actions }] }
+            : { steps: [{ type: 'run', ...actions }] }
+        const text = JSON.stringify({ format: 1, kind, id: entry.id, ...fields }, null, 2)
+        writeFileSync(join(root, 'public', entry.path), text)
+        const result = await cli(root, ['check'])
+        expect(result.code, result.said).toBe(needle ? 1 : 0)
+        if (!needle) return
+        const line = text.split('\n').findIndex((row) => row.includes(needle)) + 1
+        expect(result.said).toContain('public/' + entry.path + ', line ' + line + ':')
+        expect(result.said).toContain(issue)
+        expect(result.said).toContain(fix)
+      } finally {
+        rmSync(root, { recursive: true, force: true })
+      }
+    })
+  }
+}

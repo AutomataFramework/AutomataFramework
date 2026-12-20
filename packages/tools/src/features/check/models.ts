@@ -23,6 +23,7 @@ type SceneModule = {
   sceneKinds3D: Record<string, ZodType>
   effectKinds3D?: Record<string, ZodType>
   effectComponents3D?: Record<string, ZodType>
+  effectActions3D?: Record<string, ZodType>
   effectCheck3D?: LinkCheck
   camerasKind3D?: ZodType
   sceneCheck3D: LinkCheck
@@ -118,6 +119,7 @@ export async function scenesFor(cwd: string) {
   const texts = new Map<string, string>()
   return {
     kinds,
+    actions: reader?.effectActions3D,
     inspect(path: string, text: string) {
       if (checks.length) texts.set(path, text)
     },
@@ -128,7 +130,8 @@ export async function scenesFor(cwd: string) {
       const problems: Problem[] = []
       for (const entry of content.manifest.content) {
         const matching = checks.filter((check) => check.kind === entry.kind)
-        if (reader?.effectCheck3D && entry.kind === reader.sceneCheck3D.kind) matching.push(reader.effectCheck3D)
+        if (reader?.effectCheck3D && [reader.sceneCheck3D.kind, 'rules', 'sequence'].includes(entry.kind))
+          matching.push(reader.effectCheck3D)
         if (!matching.length) continue
         const parsed = parseJson(texts.get(entry.path) ?? '')
         if (!parsed.ok) continue

@@ -166,6 +166,7 @@ export const parted: Record<string, Part[]> = {
     { name: 'effect-scene', budget: 150, features: ['effect-scene'] },
     { name: 'effect-check', budget: 150, features: ['effect-check'] },
     { name: 'light-areas', budget: 120, features: ['light-areas'] },
+    { name: 'particles', budget: 250, features: ['particles'] },
     { name: 'backend', budget: 150, features: ['backend'] },
     { name: 'backend-webgpu', budget: 300, features: ['backend-webgpu'] },
     { name: 'backend-webgl2', budget: 300, features: ['backend-webgl2'] },

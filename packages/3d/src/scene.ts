@@ -58,3 +58,7 @@ import { makeEffectCheck3D } from './features/effect-check/check.ts'
 import { areaAt3D } from './features/light-areas/areas.ts'
 export { areaAt3D, regionDepth3D, modeAt3D } from './features/light-areas/areas.ts'
 export const effectCheck3D = makeEffectCheck3D(areaAt3D)
+export { type Effects3D, type EffectCue3D, createEffects3D } from './features/particles/cues.ts'
+export { playEffect3D, stopEffect3D, stepEffects3D } from './features/particles/cues.ts'
+export { type Particle3D, type ParticleSetting3D, particlesAt3D } from './features/particles/particles.ts'
+export { effectActions3D, effectActionParams3D, registerEffectAction3D } from './features/particles/action.ts'

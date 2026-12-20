@@ -11,6 +11,9 @@ const cases: [string, unknown[], string, string][] = [
   ['mask', [{ ...sphere, mask: ['ghost'] }], '"ghost"', 'ghost'],
   ['mesh', [{ shape: 'mesh', model: 'floor' }], '"mesh"', 'hull'],
   ['missing', [sphere], '"body3D"', 'Remove this component'],
+  ['region', [], '"ghost"', 'Add "ghost"'],
+  ['misplaced', [sphere], 'content/physics.json', 'Move it to public/config/physics.json'],
+  ['short', [{ shape: 'capsule', height: 1, radius: 1 }], '"shapes"', 'as tall as its diameter.'],
   ['valid', [{ ...sphere, mask: ['things'] }], '', ''],
 ]
 for (const [name, shapes, field, fix] of cases)
@@ -26,7 +29,9 @@ for (const [name, shapes, field, fix] of cases)
       mkdirSync(join(folder, 'config'), { recursive: true })
       mkdirSync(join(folder, 'content'))
       const content = [{ id: 'room', kind: 'scene3D', path: 'content/room.json' }]
-      if (installed) content.push({ id: 'physics', kind: 'physics3D', path: 'config/physics.json' })
+      const misplaced = name === 'misplaced'
+      const path = misplaced ? 'content/physics.json' : 'config/physics.json'
+      if (installed) content.push({ id: 'physics', kind: 'physics3D', path })
       const manifest = {
         format: 1,
         id: 'test',
@@ -39,24 +44,32 @@ for (const [name, shapes, field, fix] of cases)
       }
       writeFileSync(join(folder, 'automata.json'), JSON.stringify(manifest))
       writeFileSync(
-        join(folder, 'config/physics.json'),
+        join(folder, path),
         JSON.stringify({ format: 1, id: 'physics', kind: 'physics3D', layers: ['things'] }),
       )
-      const object = {
-        id: 'ball',
-        scale3D: { x: name === 'capsule' ? 2 : 1, y: 1, z: 1 },
-        components: { body3D: { type: 'dynamic', shapes } },
-      }
+      const object =
+        name === 'region'
+          ? { id: 'ball', region: sphere, components: { region3D: { layer: 'ghost' } } }
+          : {
+              id: 'ball',
+              scale3D: { x: name === 'capsule' ? 2 : 1, y: 1, z: 1 },
+              components: { body3D: { type: 'dynamic', shapes } },
+            }
       const text = JSON.stringify({ format: 1, id: 'room', kind: 'scene3D', objects: [object] }, null, 2)
       writeFileSync(join(folder, 'content/room.json'), text)
       const lines: string[] = []
       const status = await main(['check'], { cwd, env: {}, say: (line) => lines.push(line) })
       expect(status, lines.join('\n')).toBe(field ? 1 : 0)
-      if (field) {
-        const line = text.split('\n').findIndex((row) => row.includes(field)) + 1
+      if (misplaced) {
+        expect(lines).toHaveLength(1)
+        expect(lines[0]).toContain('public/automata.json, line 1:')
+        expect(lines[0]).toContain(fix)
+      } else if (field) {
+        const line = text.split('\n').findIndex((row) => row.includes(field)) + (name === 'short' ? 2 : 1)
         expect(lines).toHaveLength(1)
         expect(lines[0]).toContain('public/content/room.json, line ' + line + ':')
         expect(lines[0]).toContain('ball')
+        expect(lines[0]).not.toContain('..')
         expect(lines[0]).toContain(fix)
       }
     } finally {

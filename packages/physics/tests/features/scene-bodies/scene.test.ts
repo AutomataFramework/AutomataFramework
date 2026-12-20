@@ -141,3 +141,37 @@ test('prefab paths inherit world rotation and scale, and grow affects only regio
     release(game.own)
   }
 })
+
+for (const fresh of [false, true]) {
+  test(
+    fresh
+      ? 'scene bodies sync after restoring into a fresh context'
+      : 'rollback discards scene transforms from the future',
+    () => {
+      const original = fallingBox(engine)
+      const target = fresh ? fallingBox(engine) : original
+      try {
+        const state = openScene3D(scene)
+        const sync = () => addSceneBodies3D(resolveScene3D(scene, state))
+        const saved = original.run(() => {
+          startPhysics3D(engine, settings)
+          sync()
+          return serialize(original.state)
+        })
+        changeObject3D(state, 'frame', { position3D: { x: 10, y: 0, z: 0 } })
+        target.run(() => {
+          if (fresh) startPhysics3D(engine, settings)
+          else sync()
+          expect(restoreState(saved).ok).toBe(true)
+          expect(bodyPosition3D('wall').x).toBe(0)
+          sync()
+          expect(bodyPosition3D('wall').x).toBe(10)
+          expect(bodyPosition3D('tripwire').x).toBe(15)
+        })
+      } finally {
+        release(original.own)
+        if (fresh) release(target.own)
+      }
+    },
+  )
+}

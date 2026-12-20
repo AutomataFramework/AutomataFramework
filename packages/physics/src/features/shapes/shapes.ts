@@ -31,7 +31,7 @@ export const shapeSchema3D = z
   )
   .refine(
     (shape) => shape.shape !== 'capsule' || shape.height >= 2 * shape.radius,
-    'Make the capsule at least as tall as its diameter.',
+    'Make the capsule at least as tall as its diameter',
   )
 
 export const bodySchema3D = z.strictObject({

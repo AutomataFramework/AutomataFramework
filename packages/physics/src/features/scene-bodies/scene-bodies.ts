@@ -7,7 +7,12 @@ import { worldScale, scaleProblem, scaleFix } from '../shapes/check.ts'
 type Object3D = ResolvedScene3D['objects'][number]
 type Options = { grow?(object: Object3D): number }
 type Record3D = { description: string; matrix: string }
-type SceneWorld = { layers: string[]; bodies: Map<string, number>; scene?: Map<string, Record3D> }
+type SceneWorld = {
+  layers: string[]
+  bodies: Map<string, number>
+  world: unknown
+  scene?: { world: unknown; records: Map<string, Record3D> }
+}
 
 function rotation({ world: m }: Object3D, scale: Vector3D) {
   const a = m[0]! / scale.x,
@@ -52,7 +57,8 @@ function scaled(id: string, shape: ShapeDescription3D, scale: Vector3D, grow = 1
 export function sceneBodies(current: () => SceneWorld) {
   return function addSceneBodies3D(resolved: ResolvedScene3D, options: Options = {}) {
     const live = current()
-    const records = (live.scene ??= new Map<string, Record3D>())
+    if (!live.scene || live.scene.world !== live.world) live.scene = { world: live.world, records: new Map() }
+    const { records } = live.scene
     const remaining = new Set(records.keys())
     for (const item of resolved.objects) {
       const { id, world, region, components } = item
@@ -70,13 +76,14 @@ export function sceneBodies(current: () => SceneWorld) {
       }
       const description = JSON.stringify(body)
       const matrix = world.join(',')
-      const previous = live.bodies.has(id) ? records.get(id) : undefined
+      const exists = live.bodies.has(id)
+      const previous = exists ? records.get(id) : undefined
       if (previous?.description === description && previous.matrix === matrix) continue
       const position = { x: world[12]!, y: world[13]!, z: world[14]! }
       const turn = rotation(item, scale)
       if (previous?.description === description) placeBody3D(id, position, turn)
       else {
-        if (previous) removeBody3D(id)
+        if (exists) removeBody3D(id)
         addBody3D(id, body, position, turn)
       }
       records.set(id, { description, matrix })

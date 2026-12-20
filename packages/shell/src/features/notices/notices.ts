@@ -1,4 +1,4 @@
-import type { Popup as Message } from '@automataframework/core'
+import type { Place, Popup as Message } from '@automataframework/core'
 import type { RingRoom } from '../notice-room/room.ts'
 import { atom } from 'nanostores'
 import { type Clock, pageClock } from './clock.ts'
@@ -22,7 +22,7 @@ export function createNotices(clock: Clock = pageClock) {
   // Each pop-up with no button: the way to call off its leaving, or null while held.
   const timers = new Map<number, (() => void) | null>()
   const log = atom<Message[]>([])
-  const playerPosition = atom<{ x: number; y: number } | undefined>()
+  const playerPosition = atom<Place | undefined>()
   const times = new Map<number, { left: number; since: number; mode: string; cancel: () => void }>()
   const now = () => clock.now?.() ?? 0
   function timing(id: number, mode: 'show' | 'blocked' | 'behind', reset = false) {

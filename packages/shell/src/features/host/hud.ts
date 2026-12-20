@@ -34,9 +34,10 @@ export function followHud(
       const markers = takeMarkers(hints.own)
       if (markers.length || host.parts.markers.get().length) host.parts.markers.set(markers)
       const player = markers.find((marker) => marker.kind === 'player')
-      const next = player && JSON.stringify(player.position2D)
+      const position = player?.position3D ?? player?.position2D
+      const next = JSON.stringify(position)
       if (place && next && next !== place) lines.push({ type: 'hud', name: 'move' })
-      if (next !== place) host.parts.playerPosition.set(player?.position2D)
+      if (next !== place) host.parts.playerPosition.set(position)
       place = next
       if (inReach(hints.own)) lines.push({ type: 'hud', name: 'reach', held: true })
     }

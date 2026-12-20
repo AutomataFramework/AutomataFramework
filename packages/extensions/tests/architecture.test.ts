@@ -25,6 +25,7 @@ const features = [
   'story-check',
   'talk',
   'talk-check',
+  'camera-steps-3d',
   'sequences-check',
   'sequences',
   'journal-check',

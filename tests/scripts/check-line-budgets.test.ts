@@ -28,6 +28,7 @@ test("core's content part has its own budget apart from the rest of core", () =>
   expect(over(plant(801, 'core/src/features/content'))).toEqual(['core/content'])
   expect(over(plant(601, 'core/src/features/saves'))).toEqual(['core/saves'])
   expect(over(plant(451, 'core/src/features/rules'))).toEqual(['core/rules'])
+  expect(over(plant(121, 'extensions/src/features/camera-steps-3d'))).toEqual(['extensions/camera-steps-3d'])
   expect(over(plant(251, 'extensions/src/features/life'))).toEqual(['extensions/life'])
   expect(over(plant(351, 'extensions/src/features/levels'))).toEqual(['extensions/levels'])
   expect(over(plant(81, 'shell/src/features/retry-point'))).toEqual(['shell/retry-point'])

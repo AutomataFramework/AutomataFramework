@@ -1,9 +1,10 @@
 import { ruleAction, ruleCondition, type Path } from '@automataframework/core'
 import { z } from 'zod'
 import { id } from '../../lib/tab.ts'
+import { cameraStepParams3D } from '../camera-steps-3d/steps.ts'
 const name = z.string().min(1)
 export const reservedStepPrefixes = ['camera.'] as const
-export const frameworkStepParams: Record<string, z.ZodType> = {}
+export const frameworkStepParams: Readonly<Record<string, z.ZodType>> = cameraStepParams3D
 export const actions = { 'sequences.start': z.strictObject({ id }), 'sequences.skip': z.strictObject({}) }
 const leafSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('move'), who: id, to: id }),
@@ -76,8 +77,8 @@ export const sequenceSchema = z
       if (step.type === 'call') {
         const prefix = reservedStepPrefixes.find((value) => step.name.startsWith(value))
         if (Object.hasOwn(frameworkStepParams, step.name)) {
-          if (!frameworkStepParams[step.name]!.safeParse(step.params ?? {}).success)
-            issue('params', `The values for "${step.name}" are invalid.`, 'Use the values required by this step.')
+          const first = frameworkStepParams[step.name]!.safeParse(step.params ?? {}).error?.issues[0]
+          if (first?.code === 'custom') check.addIssue({ ...first, path: [...path, 'params', ...first.path] })
         } else if (prefix)
           issue(
             'name',

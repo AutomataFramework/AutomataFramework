@@ -8,6 +8,7 @@ export {
   frameworkStepParams,
   type SequenceFile,
 } from '../sequences-check/schema.ts'
+export { cameraStepParams3D } from '../camera-steps-3d/steps.ts'
 export * from './sequencer.ts'
 export const sequences: Extension = {
   name: 'sequences',

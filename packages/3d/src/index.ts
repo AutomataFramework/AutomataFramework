@@ -23,3 +23,4 @@ export type {
 export { openBackend3D } from './features/backend-open/open.ts'
 export { meshSurface3D } from './features/mesh-surface/mesh.ts'
 export type { Shot3D, Projected3D } from './features/camera/camera.ts'
+export { splatSurface3D } from './features/splat-surface/splat.ts'

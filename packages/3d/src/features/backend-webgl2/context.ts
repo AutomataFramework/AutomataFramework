@@ -76,6 +76,7 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext): GraphicsBacke
     buffers.set(geometry, buffer)
     return geometry
   }
+  const quad = createGeometry({ vertices: new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]) })
   function drawSurfaces({ program, background, draws }: SurfaceFrame3D) {
     graphics.bindFramebuffer(framebuffer, surfaces)
     graphics.enable(graphics.DEPTH_TEST)
@@ -84,19 +85,35 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext): GraphicsBacke
     graphics.clearBufferfv(graphics.COLOR, 0, background)
     graphics.clearBufferuiv(graphics.COLOR, 1, [0, 0, 0, 0])
     graphics.clearBufferfv(graphics.DEPTH, 0, [1])
-    const linked = programs.get(program)!
-    graphics.useProgram(linked)
-    graphics.uniform2f(graphics.getUniformLocation(linked, 'size'), width, height)
-    const location = graphics.getUniformLocation(linked, 'data[0]')
+    if (writing) for (const index of [2, 3]) graphics.disableVertexAttribArray(index)
     for (const { geometry, uniforms } of draws) {
+      const active = geometry.program ?? program
+      const linked = programs.get(active)!
+      graphics.useProgram(linked)
+      if (writing) graphics.uniform2f(graphics.getUniformLocation(linked, 'size'), width, height)
+      else graphics.uniform4fv(graphics.getUniformLocation(linked, 'data[0]'), uniforms)
       graphics.bindBuffer(graphics.ARRAY_BUFFER, buffers.get(geometry)!)
+      if (active.pass === 'splat') {
+        for (let index = 0; index < 5; index++) {
+          graphics.enableVertexAttribArray(index)
+          graphics.vertexAttribPointer(index, index === 4 ? 4 : 3, graphics.FLOAT, false, 64, index * 12)
+          graphics.vertexAttribDivisor(index, 1)
+        }
+        graphics.bindBuffer(graphics.ARRAY_BUFFER, buffers.get(quad)!)
+        graphics.enableVertexAttribArray(5)
+        graphics.vertexAttribPointer(5, 2, graphics.FLOAT, false, 8, 0)
+        graphics.drawArraysInstanced(graphics.TRIANGLE_STRIP, 0, 4, geometry.vertices.length / 16)
+        for (let index = 0; index < 5; index++) graphics.vertexAttribDivisor(index, 0)
+        graphics.disableVertexAttribArray(4)
+        graphics.disableVertexAttribArray(5)
+        continue
+      }
       if (geometry.texture) graphics.bindTexture(texture, textures.get(geometry.texture)!)
       const stride = writing ? 6 : 11
       for (const [index, offset] of (writing ? [0, 3] : [0, 3, 6, 8]).entries()) {
         graphics.enableVertexAttribArray(index)
         graphics.vertexAttribPointer(index, index === 2 ? 2 : 3, graphics.FLOAT, false, stride * 4, offset * 4)
       }
-      if (location) graphics.uniform4fv(location, uniforms)
       graphics.drawArrays(writing ? graphics.POINTS : graphics.TRIANGLES, 0, geometry.vertices.length / stride)
     }
   }
@@ -104,8 +121,7 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext): GraphicsBacke
     const packing = program.pass === 'pack'
     graphics.bindFramebuffer(framebuffer, packing ? spare : null)
     graphics.disable(graphics.DEPTH_TEST)
-    graphics.disableVertexAttribArray(0)
-    graphics.disableVertexAttribArray(1)
+    for (const index of [0, 1, 2, 3]) graphics.disableVertexAttribArray(index)
     const linked = programs.get(program)!
     graphics.useProgram(linked)
     graphics.bindTexture(texture, packing ? depth : colour)

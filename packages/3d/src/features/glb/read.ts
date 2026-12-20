@@ -115,8 +115,8 @@ function chunks(bytes: Uint8Array) {
 export function container3D(bytes: Uint8Array) {
   const { parsed: source, binary } = chunks(bytes)
   if (source.asset.version !== '2.0') throw new ModelError('needs glTF version 2')
-  if (source.extensionsRequired.length)
-    throw new ModelError('requires the unsupported extension ' + source.extensionsRequired[0])
+  const unsupported = source.extensionsRequired.find((name) => name !== 'KHR_gaussian_splatting')
+  if (unsupported) throw new ModelError('requires the unsupported extension ' + unsupported)
   if ([...source.buffers, ...source.images].some((entry) => entry.uri !== undefined))
     throw new ModelError('uses outside files')
   const length = source.buffers[0]?.byteLength ?? 0
@@ -137,8 +137,8 @@ export function container3D(bytes: Uint8Array) {
     const view = required(views[bufferView])
     const data = new DataView(view.buffer, view.byteOffset, view.length)
     const components = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 }[type]
-    const size = componentType === 5121 ? 1 : componentType === 5123 ? 2 : 4
-    if (![5121, 5123, 5125, 5126].includes(componentType) || (normalized && size === 4))
+    const size = componentType <= 5121 ? 1 : componentType <= 5123 ? 2 : 4
+    if (![5120, 5122, 5121, 5123, 5125, 5126].includes(componentType) || (normalized && size === 4))
       throw new ModelError('uses an unsupported number format')
     const width = components * size
     const stride = source.bufferViews[bufferView]!.byteStride ?? width
@@ -148,6 +148,11 @@ export function container3D(bytes: Uint8Array) {
     for (let row = 0; row < count; row++) {
       const start = byteOffset + row * stride
       for (let offset = start; offset < start + width; offset += size) {
+        if (componentType === 5120 || componentType === 5122) {
+          const signed = size === 1 ? data.getInt8(offset) : data.getInt16(offset, true)
+          values.push(normalized ? Math.max(-1, signed / (size === 1 ? 127 : 32767)) : signed)
+          continue
+        }
         const value =
           size === 1
             ? data.getUint8(offset)

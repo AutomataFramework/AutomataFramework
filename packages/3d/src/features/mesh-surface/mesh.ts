@@ -1,8 +1,6 @@
 import { type Model3D, vertices3D } from '../gltf-meshes/model.ts'
-import { clamp, normalize3D } from '@automataframework/core'
-import { type Surface3D, channels3D } from '../surfaces/surfaces.ts'
+import { type Surface3D, place3D } from '../surfaces/surfaces.ts'
 import { type GraphicsBackend3D, type ProgramSource3D } from '../backend/backend.ts'
-import { compose3D, multiply3D } from '../maths/matrix.ts'
 
 const program: ProgramSource3D = {
   pass: 'mesh',
@@ -62,23 +60,7 @@ export function meshSurface3D(backend: GraphicsBackend3D) {
       }
       return backend.createGeometry({ vertices, texture: white })
     },
-    draw({ uniforms }, { position3D, rotation3D, scale3D, color = '#ffffff', owner }, projection, light, order) {
-      const model = compose3D(position3D, rotation3D, scale3D, uniforms.subarray(16, 32))
-      multiply3D(projection, model, uniforms)
-      // Inverse transpose for rotation times independent axis scales.
-      if (scale3D) {
-        for (const [column, scale] of [scale3D.x, scale3D.y, scale3D.z].entries()) {
-          for (let row = 0; row < 3; row++) {
-            const index = column * 4 + row
-            model[index] = model[index]! / (scale * scale || 1)
-          }
-        }
-      }
-      uniforms.set(channels3D(color), 32)
-      uniforms[35] = clamp(owner ?? order, 1, 65535)
-      const { x, y, z } = normalize3D(light.sunDirection3D)
-      uniforms.set([x, y, z, light.ambient], 36)
-    },
+    draw: place3D,
   }
   async function prepareModel(model: Model3D, file: string) {
     const prepared = []

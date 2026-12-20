@@ -1,5 +1,5 @@
 export type Targets3D = { width: number; height: number; colour: Uint8Array; depth: Float32Array; owner: Uint16Array }
-export type GeometryDescription3D = { vertices: Float32Array<ArrayBuffer>; texture?: Texture3D }
+export type GeometryDescription3D = { vertices: Float32Array<ArrayBuffer>; texture?: Texture3D; program?: Program3D }
 export type TextureSource3D = {
   width: number
   height: number
@@ -11,7 +11,7 @@ export type ProgramSource3D = {
   vertex: string
   fragment: string
   wgsl: string
-  pass: 'mesh' | 'write' | 'pack' | 'present'
+  pass: 'splat' | 'mesh' | 'write' | 'pack' | 'present'
 }
 export type Geometry3D = GeometryDescription3D
 export type Program3D = ProgramSource3D

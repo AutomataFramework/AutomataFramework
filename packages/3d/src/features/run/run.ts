@@ -10,7 +10,16 @@ export async function run3D<GameState>(
   const parent = options.parent ?? document.body
   const open = openStage3D()
   const stage = await provide(own, () =>
-    open({ ...options, parent, pixelArt: false, read: (path) => fetch(path).then((response) => response.blob()) }),
+    open({
+      ...options,
+      parent,
+      pixelArt: false,
+      read: (path) =>
+        fetch(path).then((response) => {
+          if (!response.ok) throw new Error(path)
+          return response.blob()
+        }),
+    }),
   ).catch((error: unknown) => {
     parent.append(String(error instanceof Error ? error.message : error))
     throw error

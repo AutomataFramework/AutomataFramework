@@ -3,8 +3,9 @@ export { compose3D, multiply3D, transform3D } from './features/maths/matrix.ts'
 export type { Shot3D, Projected3D } from './features/camera/camera.ts'
 export { projection3D, project3D } from './features/camera/camera.ts'
 export { cell3D } from './features/grid/grid.ts'
+export { readGlb3D, type Model3D, type Mesh3D } from './features/gltf-meshes/model.ts'
+export { readModel3D, readSplats3D, type Splats3D } from './features/gltf-splats/read.ts'
 export { twoBone3D } from './features/two-bone/two-bone.ts'
-export { readGlb3D, readModel3D, type Model3D, type Mesh3D } from './features/gltf-meshes/model.ts'
 export {
   scene3D,
   sceneKind3D,

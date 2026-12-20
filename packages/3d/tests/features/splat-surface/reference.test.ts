@@ -1,0 +1,71 @@
+import { expect, test } from 'bun:test'
+import { compose3D } from '../../../src/scene.ts'
+import { meshSurface3D, splatSurface3D } from '../../../src/index.ts'
+import { referenceBackend3D } from '../../lib/reference-backend.ts'
+const origin = { x: 0, y: 0, z: 0 }
+const light = { sunDirection3D: { ...origin, z: 1 }, ambient: 0 }
+test('reference mesh interpolates tint and filters the texture at interpolated UVs', async () => {
+  const backend = referenceBackend3D()
+  backend.resize(1, 1)
+  const surface = meshSurface3D(backend)
+  const texture = backend.createTexture({
+    width: 2,
+    height: 1,
+    bytes: new Uint8Array([255, 0, 0, 255, 0, 255, 0, 255]),
+  })
+  const vertices = new Float32Array([
+    -1, -1, 0, 0, 0, 1, 0, 0, 1, 1, 1, 1, -1, 0, 0, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 1, 0.5, 1, 0, 1, 1,
+  ])
+  const batch = { geometry: backend.createGeometry({ vertices, texture }), uniforms: new Float32Array(40) }
+  surface.draw(batch, { position3D: origin }, compose3D(origin), light, 1)
+  backend.drawSurfaces({ background: [0, 0, 0, 1], program: surface.program, draws: [batch] })
+  expect(Array.from((await backend.readTargets()).colour)).toEqual([64, 96, 0, 255])
+})
+test('a rotated ellipse uses centre depth, faces the camera and discards faint pixels', async () => {
+  const backend = referenceBackend3D()
+  backend.resize(21, 21)
+  const surface = splatSurface3D(backend)
+  const geometry = surface.prepareModel({
+    count: 2,
+    matrix: compose3D(origin),
+    positions: [0, 0, 0.5, 0, 0, 0.25],
+    scales: [0.5, 0.1, 0.05, 1, 1, 0.1],
+    rotations: [Math.SQRT1_2, Math.SQRT1_2, 0, 0, 0, 0, 0, 1],
+    opacity: [1, 0.49],
+    colours: [1, 0, 0, 0, 1, 0],
+  })
+  const batch = { geometry, uniforms: new Float32Array(40) }
+  surface.draw(batch, { position3D: origin }, compose3D(origin), light, 3)
+  backend.drawSurfaces({ background: [0, 0, 0, 1], program: surface.program, draws: [batch] })
+  const { depth, owner, colour } = await backend.readTargets()
+  const middle = 220
+  expect(depth[middle + 5 * 21]).toBe(0.5)
+  expect(owner[middle + 5 * 21]).toBe(3)
+  expect(owner[middle + 5]).toBe(0)
+  expect(Array.from(colour.slice(middle * 4, middle * 4 + 4))).toEqual([255, 0, 0, 255])
+})
+
+test('quantized rotation preserves disc radii and a zero thickness disc stays lit', async () => {
+  const backend = referenceBackend3D()
+  backend.resize(21, 21)
+  const surface = splatSurface3D(backend)
+  const geometry = surface.prepareModel({
+    count: 1,
+    matrix: compose3D(origin),
+    positions: [0, 0, 0.5],
+    scales: [0.5, 0.1, 0],
+    rotations: [0, 0, 90 / 127, 90 / 127],
+    opacity: [1],
+    colours: [1, 1, 1],
+  })
+  const { vertices } = geometry
+  expect(vertices[6]).toBeCloseTo(0, 6)
+  expect(vertices[7]).toBeCloseTo(0.5, 6)
+  expect(vertices[9]).toBeCloseTo(-0.1, 6)
+  const batch = { geometry, uniforms: new Float32Array(40) }
+  surface.draw(batch, { position3D: origin }, compose3D(origin), light, 4)
+  backend.drawSurfaces({ background: [0, 0, 0, 1], program: surface.program, draws: [batch] })
+  const { owner, colour } = await backend.readTargets()
+  expect(owner[220]).toBe(4)
+  expect(colour[220 * 4 + 3]).toBe(255)
+})

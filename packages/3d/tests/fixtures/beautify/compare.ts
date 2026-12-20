@@ -1,5 +1,5 @@
 import './browser.ts'
-import type { SurfaceFrame3D } from '../../../src/features/backend/backend.ts'
+import { drawMode3D, type SurfaceFrame3D } from '../../../src/features/backend/backend.ts'
 import { referenceBackend3D } from '../../lib/reference-backend.ts'
 
 export type RoomSample = { target: number[]; actual: number[]; maximumError: number }
@@ -11,9 +11,7 @@ declare global {
   }
 }
 window.figureModes = () =>
-  window.roomFrame.draws
-    .filter(({ uniforms }) => uniforms[35] === 31)
-    .map(({ uniforms }) => new Uint32Array(uniforms.buffer)[59]!)
+  window.roomFrame.draws.filter(({ uniforms }) => uniforms[35] === 31).map(({ uniforms }) => drawMode3D(uniforms)[0]!)
 async function compare() {
   const stage = window['__automata3D']
   const { width, height, owner, colour } = await stage.readTargets3D()

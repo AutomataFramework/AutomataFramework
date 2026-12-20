@@ -1,6 +1,6 @@
 <!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Beautify · Retro rooms</title>
+<title>Beautify · Lighting and look</title>
 <style>
   body {
     margin: 0;
@@ -8,11 +8,63 @@
     overflow: hidden;
     background: #131a30;
   }
+  aside {
+    position: fixed;
+    z-index: 1;
+    top: max(12px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    right: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    pointer-events: none;
+  }
+  aside div {
+    pointer-events: auto;
+    display: flex;
+    padding: 4px;
+    background: #0c1223;
+    border: 1px solid #7484a6;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px #0004;
+  }
+  button {
+    min-height: 44px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #edf3ff;
+    font:
+      600 14px/1.3 system-ui,
+      sans-serif;
+    cursor: pointer;
+  }
+  button:hover {
+    background: #263650;
+  }
+  button[aria-pressed='true'] {
+    background: #ffdc82;
+    color: #131a30;
+  }
+  button:focus-visible {
+    outline: 3px solid #80eaff;
+    outline-offset: 1px;
+  }
 </style>
+<aside aria-label="Room settings">
+  <div role="group" aria-label="Lighting">
+    <button name="room" value="retro">Vintage (Retro)</button>
+    <button name="room" value="modern">Modern</button>
+  </div>
+  <div role="group" aria-label="Look">
+    <button name="look" value="automata">Automata</button>
+    <button name="look" value="plain">Plain</button>
+  </div>
+</aside>
 <script type="module">
   import './main.js'
-  const params = new URLSearchParams(location.search)
-  const { move } = await window.beautify(params.get('look') === 'plain' || params.has('plain') ? 'plain' : 'automata')
+  const { move } = await window.beautify()
   let manual = false
   window.walkTo = (x) => {
     manual = true

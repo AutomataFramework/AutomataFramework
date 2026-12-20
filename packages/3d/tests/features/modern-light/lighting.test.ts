@@ -1,3 +1,4 @@
+import { drawFloats3D, drawMode3D } from '../../../src/features/backend/backend.ts'
 import { expect, test } from 'bun:test'
 import { createContext, provide } from '@automataframework/core'
 import {
@@ -26,9 +27,9 @@ function floor(spot = false) {
   source.position3D = { x: 0, y: 3, z: 0 }
   source.direction3D = { x: 0, y: -1, z: 0 }
   source.lamp = { ...source.lamp, kind: spot ? 'spot' : 'point', strength: 1, color: { red: 1, green: 1, blue: 1 } }
-  const uniforms = new Float32Array(112)
+  const uniforms = new Float32Array(drawFloats3D + 1).subarray(1)
   uniforms.set(compose3D(origin), 40)
-  uniforms[59] = 1
+  drawMode3D(uniforms)[0] = 1
   uniforms[39] = 0.04
   uniforms.set(lampValues3D([source], 0, 0), 64)
   return (x: number) => shade(uniforms, up, { ...origin, x }).lit

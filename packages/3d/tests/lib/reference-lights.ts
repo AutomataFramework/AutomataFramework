@@ -1,3 +1,4 @@
+import { drawMode3D } from '../../src/features/backend/backend.ts'
 import { dot3D, normalize3D, subtract3D, type Vector3D } from '@automataframework/core'
 import { transform3D } from '../../src/scene.ts'
 
@@ -9,7 +10,8 @@ export function shade(uniforms: Float32Array<ArrayBuffer>, normal: Vector3D, loc
   const vector = (offset: number) => ({ x: uniforms[offset]!, y: uniforms[offset + 1]!, z: uniforms[offset + 2]! })
   const cosine = dot3D(normal, vector(36))
   const glow = uniforms[29]!
-  if (!uniforms[59]) return { lit: retroLit(uniforms[39]!, uniforms[28]!, cosine, glow), color: [1, 1, 1] }
+  if (uniforms.length < 60 || drawMode3D(uniforms)[0] !== 1)
+    return { lit: retroLit(uniforms[39]!, uniforms[28]!, cosine, glow), color: [1, 1, 1] }
   const point = transform3D(uniforms.subarray(40), local)
   const view = normalize3D(subtract3D(vector(60), point))
   const light = [0, 1, 2].map(

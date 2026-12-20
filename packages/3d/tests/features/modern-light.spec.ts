@@ -14,6 +14,11 @@ test.use({
 const fixture = join(import.meta.dirname, '../fixtures/beautify')
 for (const backend of ['webgl2', 'webgpu']) {
   test('BFY-38 BFY-40 modern room ' + backend, async ({ page }, info) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(message.text())
+    })
     const files = roomFiles()
     const code = await bundle(join(fixture, 'compare.ts'), undefined, [
       {
@@ -71,5 +76,29 @@ for (const backend of ['webgl2', 'webgpu']) {
           await page.screenshot({ path: join(process.env.SHOTS, info.project.name + '-' + backend + '-modern.png') })
       }
     }
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    for (const name of ['Vintage (Retro)', 'Modern', 'Automata', 'Plain']) {
+      // oxlint-disable-next-line no-await-in-loop
+      await expect(button(name)).toBeInViewport({ ratio: 1 })
+      // oxlint-disable-next-line no-await-in-loop
+      await expect(button(name)).toBeVisible()
+    }
+    async function switchTo(name: string, room: string, look: string) {
+      await button(name).click()
+      await page.waitForURL((url) => url.searchParams.get('room') === room && url.searchParams.get('look') === look)
+      await page.waitForFunction(() => !!window.walkTo && !!window.roomFrame)
+      await expect(button(name)).toHaveAttribute('aria-pressed', 'true')
+      expect(
+        await page.evaluate(() => {
+          window.walkTo(1)
+          return Array.from(new Set(window.figureModes()))
+        }),
+      ).toEqual([room === 'modern' ? 1 : 0])
+    }
+    await switchTo('Vintage (Retro)', 'retro', 'plain')
+    await switchTo('Automata', 'retro', 'automata')
+    await switchTo('Modern', 'modern', 'automata')
+    await switchTo('Plain', 'modern', 'plain')
+    expect(errors).toEqual([])
   })
 }

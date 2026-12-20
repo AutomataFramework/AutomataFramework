@@ -16,7 +16,7 @@
   import ActionHints from '../action-hints/ActionHints.svelte'
   import PlayOverlays from '../play-overlays/PlayOverlays.svelte'
   import Dialog from '../parts/Dialog.svelte'
-  import { focusMoves } from '../focus-moves/moves.ts'
+  import { focusMoves, scrollList } from '../focus-moves/moves.ts'
   import NoticeLane from '../notice-lane/NoticeLane.svelte'
   import Popups from '../parts/Popups.svelte'
   import type { Dialog as DialogFile } from '../parts/parts.ts'
@@ -248,7 +248,7 @@
   /** The right stick on a screen: scrolls its list of parts, if the list is longer than its card. */
   export function padScroll(pixels: number): void {
     if ($turning || modal || ($view.kind !== 'screen' && !$open && !$talk)) return
-    const list = root?.querySelector<HTMLElement>('.journal .lines, .view .items:not(.journal-body)')
+    const list = scrollList(root)
     if ($open) {
       pendingScroll += pixels
       pixels = Math.trunc(pendingScroll / 54) * 54

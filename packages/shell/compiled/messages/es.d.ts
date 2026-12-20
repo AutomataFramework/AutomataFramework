@@ -1,6 +1,8 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{}} AccessibilityInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Achievementearned1Inputs */
+/** @typedef {{}} Achievementhidden1Inputs */
+/** @typedef {{}} AchievementsInputs */
 /** @typedef {{ action: NonNullable<unknown> }} Actionback1Inputs */
 /** @typedef {{}} Addkey1Inputs */
 /** @typedef {{}} Addtohome2Inputs */
@@ -29,6 +31,7 @@
 /** @typedef {{}} BackgroundInputs */
 /** @typedef {{ name: NonNullable<unknown>, percent: NonNullable<unknown> }} Barat1Inputs */
 /** @typedef {{}} BiggerInputs */
+/** @typedef {{}} BuyInputs */
 /** @typedef {{}} BuzzInputs */
 /** @typedef {{}} CancelInputs */
 /** @typedef {{}} Cannotkeepsaves2Inputs */
@@ -53,6 +56,8 @@
 /** @typedef {{}} CopyInputs */
 /** @typedef {{}} Copysaved1Inputs */
 /** @typedef {{ count: NonNullable<unknown>, most: NonNullable<unknown> }} Countof1Inputs */
+/** @typedef {{}} CraftInputs */
+/** @typedef {{}} CraftingInputs */
 /** @typedef {{}} CreditsInputs */
 /** @typedef {{}} Creditsfaster1Inputs */
 /** @typedef {{ count: NonNullable<unknown> }} DeathsInputs */
@@ -105,6 +110,7 @@
 /** @typedef {{}} Graphicslow1Inputs */
 /** @typedef {{}} Graphicsmedium1Inputs */
 /** @typedef {{}} Halvedbylessmotion3Inputs */
+/** @typedef {{ have: NonNullable<unknown>, need: NonNullable<unknown> }} Haveof1Inputs */
 /** @typedef {{}} Hearingandspeech2Inputs */
 /** @typedef {{}} Helpbuttons1Inputs */
 /** @typedef {{}} Helpbuttonssays2Inputs */
@@ -139,6 +145,7 @@
 /** @typedef {{}} Hudmodealways2Inputs */
 /** @typedef {{}} Hudmodedynamic2Inputs */
 /** @typedef {{}} Importsave1Inputs */
+/** @typedef {{ count: NonNullable<unknown> }} Instock1Inputs */
 /** @typedef {{}} Inuse1Inputs */
 /** @typedef {{}} InventoryInputs */
 /** @typedef {{ name: NonNullable<unknown>, count: NonNullable<unknown> }} Itemcount1Inputs */
@@ -211,6 +218,9 @@
 /** @typedef {{ name: NonNullable<unknown> }} Nextepisodeis2Inputs */
 /** @typedef {{}} Nextlayout1Inputs */
 /** @typedef {{}} Nomoreepisodes2Inputs */
+/** @typedef {{}} Noroom1Inputs */
+/** @typedef {{}} Noneheld1Inputs */
+/** @typedef {{ name: NonNullable<unknown> }} Notenough1Inputs */
 /** @typedef {{}} Notnow1Inputs */
 /** @typedef {{}} Notready1Inputs */
 /** @typedef {{}} Notsavedbody2Inputs */
@@ -349,10 +359,12 @@
 /** @typedef {{}} Seethecode2Inputs */
 /** @typedef {{}} SeeingInputs */
 /** @typedef {{}} Selectmenu1Inputs */
+/** @typedef {{}} SellInputs */
 /** @typedef {{}} SettingsInputs */
 /** @typedef {{}} Shakestrength1Inputs */
 /** @typedef {{}} ShareInputs */
 /** @typedef {{}} Shareaction1Inputs */
+/** @typedef {{}} ShopInputs */
 /** @typedef {{}} Sideahead1Inputs */
 /** @typedef {{}} Sidebehind1Inputs */
 /** @typedef {{}} Sidedown1Inputs */
@@ -367,10 +379,18 @@
 /** @typedef {{}} Sizebiggest1Inputs */
 /** @typedef {{}} Sizenormal1Inputs */
 /** @typedef {{}} Sizesmall1Inputs */
+/** @typedef {{ count: NonNullable<unknown>, name: NonNullable<unknown> }} Skillcost1Inputs */
+/** @typedef {{}} Skilllocked1Inputs */
+/** @typedef {{ name: NonNullable<unknown> }} Skillneeds1Inputs */
+/** @typedef {{}} Skillpoints1Inputs */
+/** @typedef {{}} Skillready1Inputs */
+/** @typedef {{}} Skillunlock1Inputs */
+/** @typedef {{}} Skillunlocked1Inputs */
 /** @typedef {{}} SkillsInputs */
 /** @typedef {{}} SkipInputs */
 /** @typedef {{ number: NonNullable<unknown> }} SlotInputs */
 /** @typedef {{}} SmallerInputs */
+/** @typedef {{}} Soldout1Inputs */
 /** @typedef {{}} SoundInputs */
 /** @typedef {{}} Soundabove1Inputs */
 /** @typedef {{}} Soundbelow1Inputs */
@@ -440,10 +460,13 @@
 /** @typedef {{}} WornInputs */
 /** @typedef {{}} YesInputs */
 /** @typedef {{}} YouInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Youhave1Inputs */
 /** @typedef {{}} Yourbuttons1Inputs */
 /** @typedef {{}} Yourkeys1Inputs */
 export const accessibility: (inputs: AccessibilityInputs) => LocalizedString;
 export const achievementearned1: (inputs: Achievementearned1Inputs) => LocalizedString;
+export const achievementhidden1: (inputs: Achievementhidden1Inputs) => LocalizedString;
+export const achievements: (inputs: AchievementsInputs) => LocalizedString;
 export const actionback1: (inputs: Actionback1Inputs) => LocalizedString;
 export const addkey1: (inputs: Addkey1Inputs) => LocalizedString;
 export const addtohome2: (inputs: Addtohome2Inputs) => LocalizedString;
@@ -472,6 +495,7 @@ export const backtogame2: (inputs: Backtogame2Inputs) => LocalizedString;
 export const background: (inputs: BackgroundInputs) => LocalizedString;
 export const barat1: (inputs: Barat1Inputs) => LocalizedString;
 export const bigger: (inputs: BiggerInputs) => LocalizedString;
+export const buy: (inputs: BuyInputs) => LocalizedString;
 export const buzz: (inputs: BuzzInputs) => LocalizedString;
 export const cancel: (inputs: CancelInputs) => LocalizedString;
 export const cannotkeepsaves2: (inputs: Cannotkeepsaves2Inputs) => LocalizedString;
@@ -496,6 +520,8 @@ export const copied: (inputs: CopiedInputs) => LocalizedString;
 export const copy: (inputs: CopyInputs) => LocalizedString;
 export const copysaved1: (inputs: Copysaved1Inputs) => LocalizedString;
 export const countof1: (inputs: Countof1Inputs) => LocalizedString;
+export const craft: (inputs: CraftInputs) => LocalizedString;
+export const crafting: (inputs: CraftingInputs) => LocalizedString;
 export const credits: (inputs: CreditsInputs) => LocalizedString;
 export const creditsfaster1: (inputs: Creditsfaster1Inputs) => LocalizedString;
 export const deaths: (inputs: DeathsInputs) => LocalizedString;
@@ -548,6 +574,7 @@ export const graphicshigh1: (inputs: Graphicshigh1Inputs) => LocalizedString;
 export const graphicslow1: (inputs: Graphicslow1Inputs) => LocalizedString;
 export const graphicsmedium1: (inputs: Graphicsmedium1Inputs) => LocalizedString;
 export const halvedbylessmotion3: (inputs: Halvedbylessmotion3Inputs) => LocalizedString;
+export const haveof1: (inputs: Haveof1Inputs) => LocalizedString;
 export const hearingandspeech2: (inputs: Hearingandspeech2Inputs) => LocalizedString;
 export const helpbuttons1: (inputs: Helpbuttons1Inputs) => LocalizedString;
 export const helpbuttonssays2: (inputs: Helpbuttonssays2Inputs) => LocalizedString;
@@ -582,6 +609,7 @@ export const hudmode1: (inputs: Hudmode1Inputs) => LocalizedString;
 export const hudmodealways2: (inputs: Hudmodealways2Inputs) => LocalizedString;
 export const hudmodedynamic2: (inputs: Hudmodedynamic2Inputs) => LocalizedString;
 export const importsave1: (inputs: Importsave1Inputs) => LocalizedString;
+export const instock1: (inputs: Instock1Inputs) => LocalizedString;
 export const inuse1: (inputs: Inuse1Inputs) => LocalizedString;
 export const inventory: (inputs: InventoryInputs) => LocalizedString;
 export const itemcount1: (inputs: Itemcount1Inputs) => LocalizedString;
@@ -654,6 +682,9 @@ export const nextepisode1: (inputs: Nextepisode1Inputs) => LocalizedString;
 export const nextepisodeis2: (inputs: Nextepisodeis2Inputs) => LocalizedString;
 export const nextlayout1: (inputs: Nextlayout1Inputs) => LocalizedString;
 export const nomoreepisodes2: (inputs: Nomoreepisodes2Inputs) => LocalizedString;
+export const noroom1: (inputs: Noroom1Inputs) => LocalizedString;
+export const noneheld1: (inputs: Noneheld1Inputs) => LocalizedString;
+export const notenough1: (inputs: Notenough1Inputs) => LocalizedString;
 export const notnow1: (inputs: Notnow1Inputs) => LocalizedString;
 export const notready1: (inputs: Notready1Inputs) => LocalizedString;
 export const notsavedbody2: (inputs: Notsavedbody2Inputs) => LocalizedString;
@@ -792,10 +823,12 @@ export const sectionopen1: (inputs: Sectionopen1Inputs) => LocalizedString;
 export const seethecode2: (inputs: Seethecode2Inputs) => LocalizedString;
 export const seeing: (inputs: SeeingInputs) => LocalizedString;
 export const selectmenu1: (inputs: Selectmenu1Inputs) => LocalizedString;
+export const sell: (inputs: SellInputs) => LocalizedString;
 export const settings: (inputs: SettingsInputs) => LocalizedString;
 export const shakestrength1: (inputs: Shakestrength1Inputs) => LocalizedString;
 export const share: (inputs: ShareInputs) => LocalizedString;
 export const shareaction1: (inputs: Shareaction1Inputs) => LocalizedString;
+export const shop: (inputs: ShopInputs) => LocalizedString;
 export const sideahead1: (inputs: Sideahead1Inputs) => LocalizedString;
 export const sidebehind1: (inputs: Sidebehind1Inputs) => LocalizedString;
 export const sidedown1: (inputs: Sidedown1Inputs) => LocalizedString;
@@ -810,10 +843,18 @@ export const sizebig1: (inputs: Sizebig1Inputs) => LocalizedString;
 export const sizebiggest1: (inputs: Sizebiggest1Inputs) => LocalizedString;
 export const sizenormal1: (inputs: Sizenormal1Inputs) => LocalizedString;
 export const sizesmall1: (inputs: Sizesmall1Inputs) => LocalizedString;
+export const skillcost1: (inputs: Skillcost1Inputs) => LocalizedString;
+export const skilllocked1: (inputs: Skilllocked1Inputs) => LocalizedString;
+export const skillneeds1: (inputs: Skillneeds1Inputs) => LocalizedString;
+export const skillpoints1: (inputs: Skillpoints1Inputs) => LocalizedString;
+export const skillready1: (inputs: Skillready1Inputs) => LocalizedString;
+export const skillunlock1: (inputs: Skillunlock1Inputs) => LocalizedString;
+export const skillunlocked1: (inputs: Skillunlocked1Inputs) => LocalizedString;
 export const skills: (inputs: SkillsInputs) => LocalizedString;
 export const skip: (inputs: SkipInputs) => LocalizedString;
 export const slot: (inputs: SlotInputs) => LocalizedString;
 export const smaller: (inputs: SmallerInputs) => LocalizedString;
+export const soldout1: (inputs: Soldout1Inputs) => LocalizedString;
 export const sound: (inputs: SoundInputs) => LocalizedString;
 export const soundabove1: (inputs: Soundabove1Inputs) => LocalizedString;
 export const soundbelow1: (inputs: Soundbelow1Inputs) => LocalizedString;
@@ -883,6 +924,7 @@ export const win: (inputs: WinInputs) => LocalizedString;
 export const worn: (inputs: WornInputs) => LocalizedString;
 export const yes: (inputs: YesInputs) => LocalizedString;
 export const you: (inputs: YouInputs) => LocalizedString;
+export const youhave1: (inputs: Youhave1Inputs) => LocalizedString;
 export const yourbuttons1: (inputs: Yourbuttons1Inputs) => LocalizedString;
 export const yourkeys1: (inputs: Yourkeys1Inputs) => LocalizedString;
 export type LocalizedString = import("../runtime.js").LocalizedString;
@@ -890,6 +932,8 @@ export type AccessibilityInputs = {};
 export type Achievementearned1Inputs = {
     name: NonNullable<unknown>;
 };
+export type Achievementhidden1Inputs = {};
+export type AchievementsInputs = {};
 export type Actionback1Inputs = {
     action: NonNullable<unknown>;
 };
@@ -933,6 +977,7 @@ export type Barat1Inputs = {
     percent: NonNullable<unknown>;
 };
 export type BiggerInputs = {};
+export type BuyInputs = {};
 export type BuzzInputs = {};
 export type CancelInputs = {};
 export type Cannotkeepsaves2Inputs = {};
@@ -960,6 +1005,8 @@ export type Countof1Inputs = {
     count: NonNullable<unknown>;
     most: NonNullable<unknown>;
 };
+export type CraftInputs = {};
+export type CraftingInputs = {};
 export type CreditsInputs = {};
 export type Creditsfaster1Inputs = {};
 export type DeathsInputs = {
@@ -1024,6 +1071,10 @@ export type Graphicshigh1Inputs = {};
 export type Graphicslow1Inputs = {};
 export type Graphicsmedium1Inputs = {};
 export type Halvedbylessmotion3Inputs = {};
+export type Haveof1Inputs = {
+    have: NonNullable<unknown>;
+    need: NonNullable<unknown>;
+};
 export type Hearingandspeech2Inputs = {};
 export type Helpbuttons1Inputs = {};
 export type Helpbuttonssays2Inputs = {};
@@ -1063,6 +1114,9 @@ export type Hudmode1Inputs = {};
 export type Hudmodealways2Inputs = {};
 export type Hudmodedynamic2Inputs = {};
 export type Importsave1Inputs = {};
+export type Instock1Inputs = {
+    count: NonNullable<unknown>;
+};
 export type Inuse1Inputs = {};
 export type InventoryInputs = {};
 export type Itemcount1Inputs = {
@@ -1158,6 +1212,11 @@ export type Nextepisodeis2Inputs = {
 };
 export type Nextlayout1Inputs = {};
 export type Nomoreepisodes2Inputs = {};
+export type Noroom1Inputs = {};
+export type Noneheld1Inputs = {};
+export type Notenough1Inputs = {
+    name: NonNullable<unknown>;
+};
 export type Notnow1Inputs = {};
 export type Notready1Inputs = {};
 export type Notsavedbody2Inputs = {};
@@ -1355,10 +1414,12 @@ export type Sectionopen1Inputs = {
 export type Seethecode2Inputs = {};
 export type SeeingInputs = {};
 export type Selectmenu1Inputs = {};
+export type SellInputs = {};
 export type SettingsInputs = {};
 export type Shakestrength1Inputs = {};
 export type ShareInputs = {};
 export type Shareaction1Inputs = {};
+export type ShopInputs = {};
 export type Sideahead1Inputs = {};
 export type Sidebehind1Inputs = {};
 export type Sidedown1Inputs = {};
@@ -1376,12 +1437,25 @@ export type Sizebig1Inputs = {};
 export type Sizebiggest1Inputs = {};
 export type Sizenormal1Inputs = {};
 export type Sizesmall1Inputs = {};
+export type Skillcost1Inputs = {
+    count: NonNullable<unknown>;
+    name: NonNullable<unknown>;
+};
+export type Skilllocked1Inputs = {};
+export type Skillneeds1Inputs = {
+    name: NonNullable<unknown>;
+};
+export type Skillpoints1Inputs = {};
+export type Skillready1Inputs = {};
+export type Skillunlock1Inputs = {};
+export type Skillunlocked1Inputs = {};
 export type SkillsInputs = {};
 export type SkipInputs = {};
 export type SlotInputs = {
     number: NonNullable<unknown>;
 };
 export type SmallerInputs = {};
+export type Soldout1Inputs = {};
 export type SoundInputs = {};
 export type Soundabove1Inputs = {};
 export type Soundbelow1Inputs = {};
@@ -1484,5 +1558,8 @@ export type WinInputs = {};
 export type WornInputs = {};
 export type YesInputs = {};
 export type YouInputs = {};
+export type Youhave1Inputs = {
+    count: NonNullable<unknown>;
+};
 export type Yourbuttons1Inputs = {};
 export type Yourkeys1Inputs = {};

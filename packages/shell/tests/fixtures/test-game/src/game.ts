@@ -1,3 +1,6 @@
+import { registerSkillActions } from '@automataframework/extensions/skills'
+import { registerStatActions } from '@automataframework/extensions/stats'
+import { registerShopActions, registerRecipeActions } from '@automataframework/extensions/trade'
 import { giveItem, registerItemActions, type ItemsFile } from '@automataframework/extensions/items'
 import { setDifficulty, difficultyOf, type DifficultyFile } from '@automataframework/extensions/difficulty'
 import { startJournal, teachJump } from './journal.ts'
@@ -13,6 +16,7 @@ import {
   buzz,
   checkpoint,
   feedback,
+  hint,
   wasPressed,
   playersJoined,
   playersLeft,
@@ -260,18 +264,45 @@ function drawPlayers(state: State<TestGameState>): void {
   drawText2D(`${state.game.score}`, 12, 340, { size: 14, color: '#ffffff' })
 }
 
+export const market =
+  globalThis.location?.pathname.endsWith('/market/') || new URLSearchParams(globalThis.location?.search).has('market')
 export const showPack =
-  globalThis.location?.pathname.endsWith('/items/') || new URLSearchParams(globalThis.location?.search).has('pack')
+  market ||
+  globalThis.location?.pathname.endsWith('/items/') ||
+  new URLSearchParams(globalThis.location?.search).has('pack')
 const inventory = showPack ? createRuleManager() : undefined
 let registered = false
 function pack() {
   const file = content<ItemsFile>('items')
   if (inventory && !registered) {
     registerItemActions(inventory, file)
+    if (market) {
+      registerSkillActions(inventory, content('tree'))
+      registerStatActions(inventory, content('progress'))
+      registerShopActions(inventory, [content('smith')], file)
+      registerRecipeActions(inventory, [content('forge')], file)
+      for (const [trigger, name, id] of [
+        ['use', 'shop.open', 'smith'],
+        ['bench', 'recipes.open', 'forge'],
+        ['skill.arm', 'stats.earn', 'first'],
+      ] as const) {
+        inventory.registerTrigger(trigger)
+        inventory.addRule({
+          id,
+          trigger,
+          repeat: 'always',
+          when: [],
+          // oxlint-disable-next-line no-thenable
+          then: [{ type: 'custom', name, params: { id } }],
+        })
+      }
+    }
     registered = true
   }
   const rules = createRuleMemory()
-  for (const item of file.items) giveItem(file, rules, item.id, item.stack)
+  for (const item of file.items)
+    if (!market || !['ore', 'coins', 'axe'].includes(item.id)) giveItem(file, rules, item.id, item.stack)
+  if (market) giveItem(file, rules, 'coins', 14)
   return rules
 }
 // Only ?rules adds facts to the saved state. The usual test game's recordings keep their hashes.
@@ -303,7 +334,11 @@ export const game: Game<TestGameState> = {
       state.game.level = difficultyOf(file, state.game.memory)
       return
     }
-    if (inventory && state.game.rules && (command.name.startsWith('items.') || command.name.startsWith('equipment.')))
+    if (
+      inventory &&
+      state.game.rules &&
+      (market || command.name.startsWith('items.') || command.name.startsWith('equipment.'))
+    )
       return inventory.command(state.game.rules, command, { tick: state.tick, player: seat })
     const open = state.game.talks?.open
     const talk = open?.[seat]
@@ -336,6 +371,11 @@ export const game: Game<TestGameState> = {
     }
   },
   update(state, inputs) {
+    if (market && inventory && state.game.rules) {
+      hint({ label: 'smith', thing: 'smith', at: { x: 320, y: 150 }, lit: true })
+      for (const action of ['use', 'bench'])
+        if (wasPressed(action)) inventory.fire(state.game.rules, action, { tick: state.tick, player: 0 })
+    }
     if (state.tick === 10 && 'pairTalk' in globalThis) {
       const line = { speaker: 'stars', words: 'bridge', line: 0 }
       state.store.setKey('talks', { open: { 0: line, 1: { ...line, words: 'delivery' } } })

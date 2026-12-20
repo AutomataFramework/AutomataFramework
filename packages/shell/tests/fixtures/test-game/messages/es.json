@@ -63,5 +63,19 @@
   "hard": "Difícil",
   "gentleSays": "Peligros más lentos y más tiempo.",
   "steadySays": "El juego tal como se creó.",
-  "hardSays": "Peligros más rápidos y menos puntos de control."
+  "hardSays": "Peligros más rápidos y menos puntos de control.",
+  "coins": "Monedas",
+  "ore": "Mineral",
+  "axe": "Hacha",
+  "smith": "Herrería",
+  "forge": "Fragua",
+  "armSays": "Carga más peso.",
+  "reachSays": "Usa las cosas desde un paso más lejos.",
+  "arm": "Brazo fuerte",
+  "reach": "Largo alcance",
+  "hands": "Manos rápidas",
+  "eye": "Ojo atento",
+  "step": "Paso ligero",
+  "steadyAim": "Pulso firme",
+  "firstSkill": "Aprendiz veloz"
 }

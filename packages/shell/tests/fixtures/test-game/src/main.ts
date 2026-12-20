@@ -1,8 +1,14 @@
+import { trade } from '@automataframework/extensions/trade'
+import { tradeUi } from '@automataframework/extensions/ui/trade'
+import { stats } from '@automataframework/extensions/stats'
+import { statsUi } from '@automataframework/extensions/ui/stats'
+import { skills } from '@automataframework/extensions/skills'
+import { skillsUi } from '@automataframework/extensions/ui/skills'
 import { hudEvent, hudWhile, death, shake, cue, hitFlash, fade, signpost } from '@automataframework/core'
 import '@fontsource/opendyslexic/400.css'
 import '@fontsource/opendyslexic/700.css'
 import { events, startGame, playerColours } from '@automataframework/shell'
-import { game, useColours, showPack } from './game.ts'
+import { game, useColours, showPack, market } from './game.ts'
 import { helpersHash } from './helpers-agree.ts'
 import { items } from '@automataframework/extensions/items'
 import { itemsUi } from '@automataframework/extensions/ui/items'
@@ -108,7 +114,11 @@ const { events: ownEvents } = startGame(withThings(game, location.search), {
   ...(new URLSearchParams(location.search).has('levels') || location.pathname.endsWith('/levels/')
     ? { extensions: [difficulty], ui: [difficultyUi] }
     : {}),
-  ...(showPack ? { extensions: [items], ui: [itemsUi] } : {}),
+  ...(market
+    ? { extensions: [items, trade, skills, stats], ui: [tradeUi, skillsUi, statsUi] }
+    : showPack
+      ? { extensions: [items], ui: [itemsUi] }
+      : {}),
   ...(new URLSearchParams(location.search).has('journal') ? journalOptions : {}),
   ...(edition ? { edition } : {}),
   ...(inside ? { root: inside } : {}),

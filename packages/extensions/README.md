@@ -382,3 +382,19 @@ Add `{ "type": "list", "from": "difficulty" }` to the settings screen.
 Use `registerDifficultyActions` with your rule manager, or call `setDifficulty` for
 `difficulty.set` as in the [example game](../shell/tests/fixtures/test-game/src/game.ts).
 Read the level with `difficultyOf(file, memory)` when applying the game's rules.
+
+## Skills, Stats, shops and crafting
+
+```ts
+import { skillsUi } from '@automataframework/extensions/ui/skills'
+import { statsUi } from '@automataframework/extensions/ui/stats'
+import { tradeUi } from '@automataframework/extensions/ui/trade'
+
+startGame(game, { extensions: [items, skills, stats, trade], ui: [skillsUi, statsUi, tradeUi] })
+```
+
+Point the Select tabs at the skills and stats files. Register the skill, stat, shop and recipe
+actions on the game’s rule manager. Use a repeatable rule for each visit to a shop or workbench.
+Its `shop.open` or `recipes.open` action takes the file id. The local game pauses while the screen
+is open. Send player commands to the same manager so the next tick records purchases and unlocks.
+See the [example files](../shell/tests/lib/market.ts) and [game](../shell/tests/fixtures/test-game/src/game.ts).

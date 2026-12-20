@@ -63,5 +63,19 @@
   "hard": "Hard",
   "gentleSays": "Slower hazards and more time.",
   "steadySays": "The game as it was made.",
-  "hardSays": "Faster hazards and fewer checkpoints."
+  "hardSays": "Faster hazards and fewer checkpoints.",
+  "coins": "Coins",
+  "ore": "Ore",
+  "axe": "Axe",
+  "smith": "Smith",
+  "forge": "Forge",
+  "armSays": "Carry more weight.",
+  "reachSays": "Use things from one step farther away.",
+  "arm": "Strong arm",
+  "reach": "Long reach",
+  "hands": "Quick hands",
+  "eye": "Keen eye",
+  "step": "Light step",
+  "steadyAim": "Steady aim",
+  "firstSkill": "Quick study"
 }

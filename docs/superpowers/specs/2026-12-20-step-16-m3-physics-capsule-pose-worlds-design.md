@@ -12,7 +12,7 @@ The owner's standing rule is that design questions are asked before a spec is wr
 the overnight approval, so its questions are answered here and listed for the owner in
 [Decisions taken under overnight auto-approval](#decisions-taken-under-overnight-auto-approval). Five are for the
 owner to confirm: D1 before M3-1 merges, D8 before M3-4's numbers are called final, D12 and D13 before M3-7, and D16
-with M3-5. None of them stops a unit from being built on the decision as written.
+with M3-9. None of them stops a unit from being built on the decision as written.
 
 ## Outcome
 
@@ -119,9 +119,19 @@ name, the first M3 unit that uses it takes that name and nothing else in this sp
 
 M3 hands M1 the components its D11 left a door for: `body3D`, `region3D`, `area3D` and `start3D`.
 
-**M2 (`15a`), with no spec at the base commit.** `rig3D` (named joints), `pose3D` (one bind-to-world matrix a joint)
-and the one bone-name map. Only M3-12 uses them, and it waits on M2's spec and on M2's unit that lands `pose3D`. It
-writes `pose3D` exactly as that spec defines it and adds no field to it.
+**M2 (`15a` and `15-bake`), specified in pull request #353 and not merged at the base commit.** M3 uses these,
+by the names that spec gives them:
+
+| From M2 | Unit | Used by |
+|---|---|---|
+| `PoseLayer3D = (local: LocalPose3D, rig: Rig3D, root: Matrix4) => void`, `LocalPose3D`, `Rig3D`, `poseFigure3D`, `jointWorld3D` | M2-2 | the pose solver, which is one more layer |
+| `stepFigures3D(world, more)`, whose `more` hands in layers after the clips | M2-3 | how a game runs the solver |
+| the trait `pose3D` (`root` and `matrices`), `placeFigure3D` | M2-2, M2-3 | the capsule's place becomes a figure's `root` |
+| the 22 landmark joint names of `humanoidBoneNames3D` | M2-1 | the chains the solver looks for |
+| bendy and `bendyFull`, the figures written in code by `tests/lib/figure-fixture.ts`; a figure drawn on both backends | M2-1, M2-4 | the solver's tests and its fixture |
+
+Only M3-12 uses them. It waits on M2-2 (which waits on M2-1) and on M2-4 (which waits on M2-3), and never on M2-8,
+the owner-gated final figures. It adds no field to `pose3D` and writes none of its matrices itself.
 
 ## Design
 
@@ -138,13 +148,24 @@ step to name its patterns of all three kinds:
 
 Two packages are new, both MIT.
 
-| Package | Entries | Runtime `dependencies` | `devDependencies` |
-|---|---|---|---|
-| `@automataframework/physics` | `.` (Rapier), `./kinds` (Node-safe, no Rapier) | `@automataframework/core`, `@automataframework/3d`, `zod`, `@dimforge/rapier3d-deterministic-compat` at exactly `0.21.0` | the workspace's `typescript` pins only |
-| `@automataframework/worlds` | `.` (Node-safe, no Rapier), `./play` (uses physics) | `@automataframework/core`, `@automataframework/3d`, `@automataframework/extensions`, `@automataframework/physics`, `zod` | the same |
+| Package | Entries | Runtime `dependencies` | `peerDependencies` | `devDependencies` |
+|---|---|---|---|---|
+| `@automataframework/physics` | `.` (Rapier), `./kinds` (Node-safe, no Rapier) | `@automataframework/core`, `@automataframework/3d`, `zod`, `@dimforge/rapier3d-deterministic-compat` at exactly `0.21.0` | none | the workspace's `typescript` pins only |
+| `@automataframework/worlds` | `.` (Node-safe, no Rapier), `./play` (uses physics) | `@automataframework/core`, `@automataframework/3d`, `@automataframework/extensions`, `zod` | `@automataframework/physics`, optional | `@automataframework/physics` from the workspace, for its own tests, and the same `typescript` pins |
 
-`zod` is at the pin the other packages use. No other package gains a dependency of either kind. Rapier is the one
-new third-party package in M3 (D1).
+`zod` is at the pin the other packages use. No other package gains a dependency of any kind. Rapier is the one new
+third-party package in M3 (D1).
+
+Physics is an optional peer of worlds, as the shell is of `extensions`. A game that only routes, maps or compiles a
+world installs no Rapier, which is 15 MB unpacked. A game that imports `@automataframework/worlds/play` installs
+physics itself, and `automata check` says so when it does not. The main entry of worlds takes only types from
+`@automataframework/physics/kinds`, with `import type`, so it runs with physics absent.
+
+**Why two packages and not folders in the ones that exist** (D2, D10). The dependency arrows decide it.
+`extensions` depends on core alone, and must not come to depend on the 3D package or on physics, or every 2D game
+that uses a step 14 piece would install both. The 3D package must not depend on physics (PHY-4), or every 3D game
+would load Rapier. World play needs step 14's pieces, the scene file and physics at once, so it can sit in none of
+the three. It sits above them. Budgets point the same way: `extensions/rest` has three lines left.
 
 What each import costs, held by tests (PHY-3 to PHY-7):
 
@@ -152,8 +173,8 @@ What each import costs, held by tests (PHY-3 to PHY-7):
   schemas and plain types and no file that imports Rapier.
 - From `@automataframework/3d`, physics and worlds import only `@automataframework/3d/scene`, M1's Node-safe entry.
 - `@automataframework/3d`, core, the shell, `2d`, `extensions`, `rooms` and `art` never import physics or worlds.
-- `@automataframework/worlds` reaches physics only through `./kinds`. `@automataframework/worlds/play` may import
-  physics itself, because world play and doors move bodies.
+- `@automataframework/worlds` reaches physics only as types from `./kinds`. `@automataframework/worlds/play` may
+  import physics itself, because world play and doors move bodies.
 - The tools import `@automataframework/physics/kinds` and `@automataframework/worlds`, found beside the game as M1's
   3D check file finds `@automataframework/3d/scene`.
 
@@ -162,7 +183,8 @@ So a 3D game with no physics, a 3D game that only routes and maps, and every 2D 
 Core gains three Node-safe things:
 
 - **`features/angles/`**: `sine`, `cosine`, `arcCosine` and `angleOf(y, x)` from `+`, `-`, `*`, `/` and
-  `Math.sqrt` only, #72's series with whole-word names. Those operations give the same bits in every engine, and
+  `Math.sqrt` only, with `Math.round` to fold an angle into one turn and the constant `Math.PI`: #72's series with
+  whole-word names. Those operations give the same bits in every engine, and
   `Math.sin` may not, so every angle that moves play comes from here (D3).
 - **`features/maths/spring.ts`**: the one smooth-follow spring (part 39), below.
 - **`features/world-query/`**: the type every asker of the world uses (Ports and Adapters). Core holds the port,
@@ -216,7 +238,7 @@ its own world.
 
 | M0 calls | The part does |
 |---|---|
-| `step`, after `update` in `tick` | steps the world once, then works out the touches |
+| `step`, after `update` in `tick` | steps the world once, then calls the touches feature, which works out the touches |
 | `save`, in `serialize` | writes `state.physics` |
 | `load`, in `restoreState` | frees the live world, then restores the snapshot and the tables from `state.physics` |
 | `stop`, in `reset` and `release` | frees the world and forgets it. Calling it twice is safe |
@@ -234,6 +256,11 @@ type SavedPhysics3D = {
   touches: PhysicsTouch3D[]
 }
 ```
+
+The M0 part and `startPhysics3D` are a feature of their own, `part`, above `world`, `bodies` and `touches`, so the
+layers hold: `world` owns the live Rapier world and the id tables and knows nothing of touches, `touches` reads the
+world, and `part` calls both in order. The lists `inside` and `touches` are the touches feature's, kept on the live
+world's record, and `part` writes them into `SavedPhysics3D` beside the snapshot.
 
 The codec is #72's, in `snapshot`: bytes to text in chunks of 32,768 through `btoa`, and back through `atob`, the
 same in browsers, Node and Bun. `save` writes nothing new when the world has not stepped or changed since the last
@@ -372,50 +399,57 @@ under it, so steps, kerbs and slopes need no special case. It is the old templat
 ```ts
 addFloatingCapsule3D(id: string, position3D: Vector3D, settings?: FloatingSettings3D): FloatingCapsule3D
 updateFloatingCapsule3D(capsule: FloatingCapsule3D, settings?: FloatingSettings3D): void
+capsuleFeet3D(capsule: FloatingCapsule3D, into?: Vector3D): Vector3D
 ```
 
 `FloatingCapsule3D` is plain JSON in the game's own state (the body's id, `grounded`, `steadyFrames`,
 `slopeNormal3D`, and the movement fields below), so core saves, hashes and replays it. The game calls
 `updateFloatingCapsule3D` from `update`, before the part steps the world.
 
-**The rule, each tick:**
+**The rule, each tick.** It is the template's, with its names turned into whole words:
 
 1. **Rays.** Five rays go straight down from the capsule's centre: one in the middle and four on a ring of
    `rayRing` round it, along world x and z. Each is `rideHeight + reach` long, with
    `rideHeight = height / 2 + hoverHeight`, and asks the layers in `groundMask`.
 2. **No hit.** The capsule is in the air. Nothing is added, `steadyFrames` becomes 0 and `grounded` false.
-3. **The nearest hit sets the height.** With `error = rideHeight - nearest distance` and `rise` the body's speed
-   along y, the speed along y changes by `(error * stiffness - rise * damping + pull) * step`, where `pull` is
-   gravity times the body's gravity scale. That term cancels the world's pull while the capsule is held, so it
-   rests at `hoverHeight` exactly and not below it.
-4. **Settling.** When `|error| < tolerance` and `|rise| < restSpeed`, the speed along y is set to 0. A capsule left
-   alone on flat ground reaches that in under a second and then does not move at all.
-5. **The hits' average sets the slope.** With two or more hits, `slopeNormal3D` is the hits' normals added and
-   brought to length 1. With one hit it is straight up.
-6. **A ledge.** With fewer hits than `ledgeRays` the capsule holds on: it still hovers from the nearest hit, the
-   slope is flat, and `grounded` keeps the value it had. It does not flicker or slide while one ray is still on.
-7. **On the ground.** A tick is steady when there is a hit, `|error| < groundTolerance` and `rise <= restSpeed`.
-   `steadyFrames` counts steady ticks in a row, and `grounded` becomes true at `groundedFrames`, 4, and not before.
-8. **Leaning.** The lean (below) follows the slope only when two or more rays hit.
+3. **The nearest hit sets the height, the hits' average the slope.** `error = rideHeight - nearest distance`.
+   `slopeNormal3D` is the hits' normals added and brought to length 1, and `along` is the body's speed along it.
+4. **A ledge.** With `share = 1 - hits / 5`, the two tolerances grow when few rays hit:
+   `heightRoom = heightTolerance + edgeSlop * share` and `speedRoom = settleSpeed + edgeSpeedBonus * share`. The
+   capsule is held when `error >= -heightRoom` and `along <= speedRoom`. With a hit and `error >= -heightRoom` it is
+   also held up to `edgeExtraSpeed` faster. So one ray still on a ledge keeps the capsule up.
+5. **The spring.** While `along > settleSpeed` the capsule is rising, as in a jump, and nothing is added. Otherwise,
+   when `|error| <= heightRoom` and `|along| <= speedRoom`, the speed along the normal is removed: the capsule is
+   settled and does not move at all. Otherwise the speed along the normal changes by
+   `(rate * rate * error - 2 * dampingRatio * rate * along) * step`, with
+   `rate = 6.283185307179586 * hoverFrequency`. That is `springToward`'s own sum, with `bounce = 1 - dampingRatio`.
+6. **Limits.** The speed along the normal is kept between `-maxDownSpeed` and `maxUpSpeed`.
+7. **Gravity.** While the capsule is held, the world's pull on it is cancelled in the same tick, so it rests at
+   `hoverHeight` and not below it. This line is M3's: the template's body was moved by hand and ours is dynamic.
+8. **On the ground.** A tick is steady when the capsule is held. `steadyFrames` counts steady ticks in a row, and
+   `grounded` becomes true at `groundedFrames`, 4, and not before.
+9. **Leaning.** The lean (below) follows the slope only when `leanRays`, 2, or more rays hit.
 
-The spring is held off for `jumpHoldTicks` after a jump starts, so it does not pull a jump back down.
+| Setting | Default | From | Meaning |
+|---|---|---|---|
+| `hoverFrequency`, `dampingRatio` | 3, 1 | the template | the spring: cycles a second, and 1 for no bounce |
+| `heightTolerance`, `settleSpeed` | 0.12, 0.6 | the template | settling |
+| `edgeSlop`, `edgeSpeedBonus`, `edgeExtraSpeed` | 0.25, 0.4, 0.25 | the template | the ledge hold |
+| `maxUpSpeed`, `maxDownSpeed` | 20, 30 | the template | limits along the normal |
+| `leanRays` | 2 | the template | hits before a lean |
+| `groundedFrames` | 4 | the template | steady ticks before `grounded` |
+| `radius`, `height` | 0.3, 1.2 | M3 | the capsule |
+| `hoverHeight` | 0.5 | M3 | the gap under it |
+| `rayRing`, `reach` | 0.2, 0.35 | M3 | the ring's radius, and how far past the ride height a ray looks |
+| `groundMask` | `["world"]` | M3 | what counts as ground |
 
-| Setting | Default | Meaning |
-|---|---|---|
-| `radius`, `height` | 0.3, 1.2 | the capsule |
-| `hoverHeight` | 0.5 | the gap under it |
-| `rayRing` | 0.2 | the ring's radius |
-| `reach` | 0.35 | how far past the ride height a ray looks |
-| `stiffness`, `damping` | 220, 26 | the spring, a second squared and a second |
-| `tolerance`, `restSpeed` | 0.01, 0.05 | settling |
-| `groundTolerance` | 0.08 | a steady tick |
-| `groundedFrames` | 4 | steady ticks before `grounded` |
-| `ledgeRays` | 2 | fewer hits than this is a ledge |
-| `jumpHoldTicks` | 6 | ticks the spring is off after a jump |
-| `groundMask` | `["world"]` | what counts as ground |
+The template's numbers were read from its settings file on 2026-12-20 (D8). Its `hover_height` is not taken: it
+measures from its own ray nodes, which M3 does not have. Its `fall_gravity` is not taken either: gravity is the
+world's, in `physics3D`.
 
-The four numbers the roadmap fixes are the 4 steady frames, the 2 rays for a lean, the nearest hit for height and
-the average for slope. The rest are this spec's starting values (D8).
+**The capsule places a figure.** M2 says step 16's controller sets `pose3D.root`. `capsuleFeet3D` is the point on
+the ground line under the capsule, and a game hands it and `capsuleRotation3D` (below) to M2's
+`placeFigure3D(entity, { position3D, rotation3D })` each tick. Physics imports nothing from M2 to do it.
 
 ### Movement, jumps and landings (`16a-t`, with `13a-t` and `13a-q`)
 
@@ -512,9 +546,23 @@ updateWorldPlay3D(play, state, pieces: { capsule, life, levels, goals, memory, s
 appearAt3D(play, capsule, scene, name: string, query: WorldQuery3D, tick: number, cameraPosition3D?: Vector3D): boolean
 ```
 
-`WorldPlay3D` is plain JSON in the game's state: the 3D respawn place, the tick a fall began, the tick of the last
-appearance, the footstep distance and the dust puffs. `updateWorldPlay3D` reads `touches3D()` and
-`capsule.landed`.
+`WorldPlay3D` is plain JSON in the game's state: the 3D respawn place, the tick a fall began and `appearedAt`, the
+tick of the last appearance. `updateWorldPlay3D` reads `touches3D()`.
+
+Footsteps, dust and rumble are a feature of their own with their own state, so neither feature imports the other:
+
+```ts
+createLandingFeel3D(): LandingFeel3D
+updateLandingFeel3D(feel: LandingFeel3D, capsule: FloatingCapsule3D, tick: number, appearedAt: number, settings?): void
+```
+
+`LandingFeel3D` is plain JSON too: the footstep distance and the dust puffs. The game calls it after
+`updateWorldPlay3D` and hands it `play.appearedAt`. It reads `capsule.landed`.
+
+**What a game lists.** World play calls step 14's pieces, so under the 2026-12-19 rule its game lists `life`,
+`levels` and `goals` under `"extensions"` in `automata.json` and hands them to `loadGame`. A game with `brains-3d`
+lists `paths` and `brains` too, and one with a compiled map lists `maps`. `automata check` names the missing one
+for each `area3D` kind and each world piece that needs it.
 
 - **Falling off the world (42).** Below `fallBelow` the fall is timed. After 0.6 s, 36 ticks, the capsule is put back
   at the respawn place with no speed. It is not a death. For 1 s, 60 ticks, after any appearance nothing hurts it
@@ -527,7 +575,7 @@ appearance, the footstep distance and the dust puffs. `updateWorldPlay3D` reads 
 - **Footsteps (34).** While grounded and faster than 0.5, the flat distance walked is added up. Every `stride`, 0.8,
   it plays `step-<ground>` at the capsule's place with volume `clamp(speed / (speed setting * sprint), 0.3, 1)`. A
   landing plays `land-<ground>` with volume `clamp(drop / 4, 0.3, 1)`, louder by fall.
-- **Dust puffs (58).** A landing and an appearance each add `{ position3D, tick }` to `play.puffs`, at most 8, each
+- **Dust puffs (58).** A landing and an appearance each add `{ position3D, tick }` to `feel.puffs`, at most 8, each
   for `ticksFromSeconds(0.4)`. `drawPuff3D(position3D, age)` in the 3D package draws one as a few small solid
   shapes that spread and shrink.
 - **Hard-landing rumble (56).** A landing at `hardLanding`, 9, or faster calls core's `rumble` with strength
@@ -539,7 +587,12 @@ appearance, the footstep distance and the dust puffs. `updateWorldPlay3D` reads 
   target is within `range`, inside the cone and `query.sight` is clear. `hears3D(query, ear3D, sound3D, loudness)`
   is true within `loudness`, and within half of it when `query.sight` is blocked. `senseFacts3D` writes
   `brain.<id>.sees` and `brain.<id>.hears` into the rule memory, where step 14's brains already read
-  `brain.<id>.near`. `registerWalkAction3D` gives a brain `walk-to` over a world's routes.
+  `brain.<id>.near`. `registerWalkAction3D` gives a brain the action `walk-to-3d` over a world's routes. It
+  is not named `walk-to`: step 14's `paths-check` checks every `walk-to` against the places of the listed `paths`
+  files, and a compiled world's places are in no listed file. Worlds' own link check does the same for
+  `walk-to-3d` against the sectors and portals of the listed `environment3D` files. The action moves a plain
+  `position3D` toward `nextPlace3D`'s place by `speed * step`. A townsperson needs no floating capsule: the game
+  copies that place onto a kinematic body with `placeBody3D`.
 
 Each pick keeps the test its step 14 row had, rewritten for 3D, and each has a save and a replay check
 (PHY-42 to PHY-56). Sounds, rumble and puff drawing are presentation: they are asked for from `update` through core's
@@ -547,9 +600,12 @@ queues and never read back, so they change no hash.
 
 ### The pose solver (`16b`)
 
-The solver turns what a figure means to do into joint matrices. It is pure and Node-safe, lives in
-`@automataframework/3d/scene` beside M2's pose, and asks the world only through a `WorldQuery3D` it is handed. It
-never imports physics.
+The solver turns what a figure means to do into joint turns. It is pure and Node-safe, lives in
+`@automataframework/3d/scene` right above M2's `pose` part, and asks the world only through a `WorldQuery3D` it is
+handed. It never imports physics.
+
+**It is one of M2's layers.** M2 built the layering for it: `poseFigure3D` starts `local` as the rig at rest, runs
+each `PoseLayer3D` in order, and only then writes `pose3D.matrices`. The solver is the layer after the clips.
 
 ```ts
 export type PoseIntent3D = {
@@ -559,33 +615,58 @@ export type PoseIntent3D = {
   reach?: { hand: 'left' | 'right'; target3D: Vector3D; grip3D?: Quaternion3D }
 }
 createPoseSolver3D(): PoseSolverState3D
-solvePose3D(rig, pose, intent: PoseIntent3D, query: WorldQuery3D, solver: PoseSolverState3D, settings?): void
+poseSolverLayer3D(intent: PoseIntent3D, query: WorldQuery3D, solver: PoseSolverState3D, settings?): PoseLayer3D
 ```
 
-It runs as a layer over a playing clip or alone (owner, 2026-12-16: "Both, layered"). Over a clip, M2 has already
-written `pose3D` this tick and the solver corrects it. Alone, the solver starts from the rig's rest pose, and `walk`
-swings the legs by a stride cycle whose phase moves with the distance walked. Either way it writes the same
-`pose3D`, in M2's layout, and adds nothing to it.
+A game hands it to M2's own step, and nothing else about its figures changes:
 
-The layers run in a fixed order, each with a weight from 0 to 1 that eases in and out through `springToward`:
+```ts
+stepFigures3D(world, (entity, figure) => [poseSolverLayer3D(intentOf(entity), query, solverOf(entity))])
+```
 
-1. **Feet on the ground.** For each foot, `query.ground` is asked from hip height above where the pose put the
-   foot. The foot goes to the hit plus the ankle's height, tilted to the ground's normal by at most 30 degrees. The
-   hips drop by the larger shortfall, at most `hipDropMost`. Thigh and shin are then solved as two bones.
-2. **Two-bone reach.** Upper arm and forearm are solved so the hand meets `target3D`, or points at it at full
-   stretch when it is too far. The elbow bends toward the rig's own elbow direction.
+- **Over a clip:** the clip layer has already changed `local` this tick, and the solver corrects what it left.
+- **Alone:** with no clip playing, `local` is still the rig at rest when the solver gets it. `walk` then swings the
+  legs by a stride cycle whose phase moves with the distance `root` moved since the last tick.
+- **What it reads and writes.** The layer changes `local.rotations`, and `local.positions` for `hips` only. It never
+  reads or writes `pose3D.matrices`: they are last tick's until `poseFigure3D` finishes. Where a joint is in the
+  world this tick is `root` times the joint's chain of local matrices, the sum of `poseFigure3D`'s step 3, done
+  for the chains below only. A game or a test that wants a finished joint reads it with M2's `jointWorld3D`.
+
+**The chains** are found once a rig, by M2's landmark names:
+
+| Chain | Joints |
+|---|---|
+| a leg | `upperLegLeft`, `lowerLegLeft`, `footLeft`, and the same three ending `Right` |
+| an arm | `upperArmLeft`, `lowerArmLeft`, `handLeft`, and the same three ending `Right` |
+| the look | `head`, and `neck` when the rig has it |
+| the hips | `hips` |
+
+**A rig that lacks them.** A rig read with `names: "own"`, or a simple figure, may have some of these joints or
+none. A chain with any joint missing is skipped whole: the layer changes none of its joints, keeps no state for it
+and reports nothing. Without `neck` the head takes the whole turn. Without `hips` the legs are still solved and the
+hips do not drop. With no chain at all the layer leaves `local` exactly as it got it. M2's bendy has `head`,
+`hips`, two upper arms and two hands, so on bendy only the look runs.
+
+The steps run in a fixed order, each with a weight from 0 to 1 that eases in and out through `springToward`:
+
+1. **Feet on the ground.** For each leg, `query.ground` is asked from hip height above where `local` puts the foot.
+   The foot goes to the hit plus the ankle's height, tilted to the ground's normal by at most 30 degrees. The hips
+   drop by the larger shortfall, at most `hipDropMost`. Upper and lower leg are then solved as two bones.
+2. **Two-bone reach.** Upper and lower arm are solved so the hand meets `target3D`, or points at it at full
+   stretch when it is too far. The elbow bends toward the rig's own elbow direction at rest.
 3. **Look-at.** The head takes 0.6 and the neck 0.4 of the turn toward `lookAt3D`, at most 70 degrees to a side and
    40 up or down.
 4. **Grip.** With `grip3D`, the hand takes that turn at the reach's weight.
 
 `twoBone3D(root3D, joint3D, tip3D, target3D, pole3D)` is the one two-bone sum, by the law of cosines with core's
 `arcCosine`, and returns two rotations. It is used for legs and arms and is tested alone (M3-11). The solver's own
-state (planted feet, the stride phase, each layer's weight as a `Spring`) is plain JSON the game keeps, so saves and
-replays are exact.
+state (planted feet, the stride phase, each step's weight as a `Spring`) is plain JSON the game keeps, so saves and
+replays are exact. M2 keeps `Math.sin` and its kin out of its `pose` part for the same reason; the solver's parts
+use core's `angles` and are held to PHY-28.
 
-M3-11 builds `twoBone3D` and waits on nothing from M2. M3-12 builds everything that touches `pose3D` and `rig3D`,
-and **waits on M2's spec and on M2's unit that lands them**. Joint names (hips, thighs, shins, feet, upper arms,
-forearms, hands, neck, head) are looked up through M2's one bone-name map. M3-12 names no joint itself.
+M3-11 builds `twoBone3D` and waits on nothing from M2. M3-12 builds the layer and **waits on M2-2 and M2-4**: the
+layering and `jointWorld3D`, and a figure drawn for its fixture. It is tested on `bendyFull`, which has all 22
+landmarks, and on bendy for the missing chains. It never waits on M2-8's final figures.
 
 ### Worlds (`16c`)
 
@@ -715,16 +796,17 @@ column lists every feature a part may reach, and each one is above it.
 | 5 | `movement-settings` | 120 | `movement3D`, both settings objects, `FloatingCapsule3D` as a type | | kinds |
 | 6 | `snapshot` | 60 | the base64 codec | | main |
 | 7 | `engine` | 60 | `loadPhysics3D`, the live-world count | | main |
-| 8 | `world` | 250 | the world a context, the part, `SavedPhysics3D` | `units`, `layers`, `settings`, `snapshot`, `engine` | main |
+| 8 | `world` | 200 | the live world a context, the id tables, making and restoring it | `units`, `layers`, `snapshot`, `engine` | main |
 | 9 | `bodies` | 250 | adding, removing, reading and moving bodies and shapes | `units`, `layers`, `shapes`, `world` | main |
 | 10 | `touches` | 120 | sensor overlaps and their phases | `world`, `bodies` | main |
-| 11 | `queries` | 200 | `worldQuery3D` | `units`, `layers`, `world`, `bodies` | main |
-| 12 | `scene-bodies` | 150 | `addSceneBodies3D` | `shapes`, `bodies` | main |
-| 13 | `floating-capsule` | 250 | the hover, the ground, the slope | `units`, `movement-settings`, `bodies`, `queries` | main |
-| 14 | `movement` | 300 | moving, turning, jumps, landings, the lean, the landing mark | `movement-settings`, `bodies`, `queries`, `floating-capsule` | main |
-| 15 | `rest` | 60 | `index.ts`, `kinds.ts` | | |
+| 11 | `part` | 100 | `startPhysics3D`, the M0 part, `SavedPhysics3D` | `settings`, `snapshot`, `engine`, `world`, `touches` | main |
+| 12 | `queries` | 200 | `worldQuery3D` | `units`, `layers`, `world`, `bodies` | main |
+| 13 | `scene-bodies` | 150 | `addSceneBodies3D` | `shapes`, `bodies` | main |
+| 14 | `floating-capsule` | 250 | the hover, the ground, the slope | `units`, `movement-settings`, `bodies`, `queries` | main |
+| 15 | `movement` | 300 | moving, turning, jumps, landings, the lean, the landing mark | `movement-settings`, `bodies`, `queries`, `floating-capsule` | main |
+| 16 | `rest` | 60 | `index.ts`, `kinds.ts` | | |
 
-That is 2,170 lines over 15 parts. Rapier is imported in parts 7 to 11 only.
+That is 2,220 lines over 16 parts. Rapier is imported in parts 7 to 10 and 12 only.
 
 **`packages/worlds`**, new and parted from its first commit:
 
@@ -738,28 +820,30 @@ That is 2,170 lines over 15 parts. Rapier is imported in parts 7 to 11 only.
 | 6 | `environment-compile` | 300 | `compileEnvironment3D` | `map-plane`, `solid-parts`, `environment-schema` | main |
 | 7 | `environment-check` | 120 | the cross-file checks, one `LinkCheck` | `environment-schema`, `environment-compile` | main |
 | 8 | `world-questions` | 100 | `worldQuestions3D`, `sectorAt`, `route` | `paths-3d` | main |
-| 9 | `brains-3d` | 150 | `sees3D`, `hears3D`, `senseFacts3D`, `registerWalkAction3D` | `paths-3d` | main |
+| 9 | `brains-3d` | 150 | `sees3D`, `hears3D`, `senseFacts3D`, `registerWalkAction3D` (`walk-to-3d`) | `paths-3d` | main |
 | 10 | `area-schema` | 120 | `area3D`, `start3D`, `fairGrow3D` | | main |
 | 11 | `portals` | 60 | `setPortal3D` | | play |
 | 12 | `world-play` | 300 | areas, falling off, start places, the respawn place | `map-plane`, `area-schema` | play |
-| 13 | `landing-feel` | 150 | footsteps, dust puffs, rumble | `world-play` | play |
+| 13 | `landing-feel` | 150 | footsteps, dust puffs, rumble, and their own state | | play |
 | 14 | `rest` | 80 | `index.ts`, `play.ts` | | |
 
-That is 2,160 lines over 14 parts. Parts 1 to 10 import physics only through `@automataframework/physics/kinds`.
+That is 2,160 lines over 14 parts. Parts 1 to 10 import physics only as types from `@automataframework/physics/kinds`.
 
 **`packages/3d`**, seven new parts beside M1's 25. None of M1's budgets changes:
 
 | Part and folder | Budget | Holds | Imports | Sits | Entry |
 |---|---|---|---|---|---|
 | `two-bone` | 120 | `twoBone3D` | `maths` | right after `maths` | scene |
-| `pose-intent` | 80 | `PoseIntent3D`, the solver's settings and state | `maths` | right after M2's pose part | scene |
-| `pose-feet` | 200 | feet on the ground, the hips | `maths`, `two-bone`, `pose-intent`, M2's rig and pose parts | after `pose-intent` | scene |
-| `pose-reach` | 150 | the arm's reach and the grip | `maths`, `two-bone`, `pose-intent`, M2's rig and pose parts | after `pose-feet` | scene |
-| `pose-look` | 100 | look-at | `maths`, `pose-intent`, M2's rig and pose parts | after `pose-reach` | scene |
-| `pose-solver` | 150 | the layers, their weights, stand and walk | `pose-intent`, `pose-feet`, `pose-reach`, `pose-look` | after `pose-look` | scene |
+| `pose-intent` | 80 | `PoseIntent3D`, the solver's settings and state | `maths` | right after M2's `pose` part | scene |
+| `pose-feet` | 200 | feet on the ground, the hips | `maths`, `two-bone`, `rig`, `pose`, `pose-intent` | after `pose-intent` | scene |
+| `pose-reach` | 150 | the arm's reach and the grip | `maths`, `two-bone`, `rig`, `pose`, `pose-intent` | after `pose-feet` | scene |
+| `pose-look` | 100 | look-at | `maths`, `rig`, `pose`, `pose-intent` | after `pose-reach` | scene |
+| `pose-solver` | 150 | `poseSolverLayer3D`: the chains, the steps, their weights, stand and walk | `rig`, `pose`, `pose-intent`, `pose-feet`, `pose-reach`, `pose-look` | after `pose-look` | scene |
 | `effects` | 80 | `drawPuff3D`, `drawLandingMark3D` | `draw` | right after `draw` | main |
 
-That is 880 lines. `addModel3D` goes in M1's `assets` part inside its 150; if it does not fit, `assets` is split.
+That is 880 lines. `rig` and `pose` are M2's parts 11 and 13, and M2's `figure-schema` and the parts after it sit
+above the five pose parts and import none of them. `addModel3D` goes in M1's `assets` part inside its 150; if it does
+not fit, `assets` is split.
 
 **`packages/core`**, one new part:
 
@@ -771,9 +855,16 @@ That is 880 lines. `addModel3D` goes in M1's `assets` part inside its 150; if it
 `rest` part (1,751 of 2,100 today), right after `maths` and `angles` in the layer list. `angles` gets its own part
 because `helpers` cannot hold it and the spring together.
 
-**In all:** 2,170 + 2,160 + 880 + 80 = 5,290 new budget lines over 37 new parts, the largest 300. The tools gain one
-check file inside their 3,000. A part that outgrows its budget is split, never raised. The sums and the import
-columns of this section were checked by a script before this spec was committed (see the commit's `Checked:` line).
+**In all:** 2,220 + 2,160 + 880 + 80 = 5,340 new budget lines over 38 new parts, the largest 300. A part that
+outgrows its budget is split, never raised. The sums and the import columns of this section were checked by a script
+before this spec was committed (see the commit's `Checked:` line).
+
+**`tools` gains two check files**, and stays inside its one budget of 3,000. It is at 2,558 today, so 442 lines are
+left. M1 adds its 3D check file and M2 says it adds at most 170 lines. M3 adds at most 120:
+`check/physics.ts` in M3-2 (about 60: find the package, hand its two kinds and two components to the 3D check) and
+`check/worlds.ts` in M3-6 (about 60: find the package, hand over its kinds, components and link checks). Every rule
+itself lives in physics or worlds. If the room left when either unit starts is less than its file needs, that unit
+first moves `tools` from a whole budget to parts that add up to exactly 3,000, the rule M2 set for itself.
 
 ## Units
 
@@ -788,21 +879,25 @@ another unit. There is no other rule.
 | M3-3 | `16` | M3-1 | `worldQuery3D`; the physics fixture as a preview route; the feature map |
 | M3-4 | `16a`, `16a-t` (part 39) | M3-2, M3-3 | `springToward`; `movement3D`; the floating capsule's hover |
 | M3-5 | `16a-t` | M3-4 | Moving, turning, jumps, landings, the lean, the landing mark; the capsule fixture |
-| M3-6 | `16c` | M3-1 | The worlds package: `map-plane`, `paths-3d`, `maps-3d` |
+| M3-6 | `16c` | M3-2 | The worlds package: `map-plane`, `paths-3d`, `maps-3d`, and its check file in the tools |
 | M3-7 | `16c` | M3-2, M3-6, M1-7 | Crafted pieces, `environment3D`, the compiler, its checks, `addModel3D`, mesh colliders |
-| M3-8 | `16c` | M3-3, M3-7, M1-4 | The world's questions, doors, the three round trips, the world fixture |
+| M3-8 | `16c` | M3-3, M3-5, M3-7, M1-4 | The world's questions, doors, the three round trips, the world fixture |
 | M3-9 | `16-t1` | M3-2, M3-5, M3-6 | Areas, falling off, start places, footsteps, dust, rumble, fair shapes |
-| M3-10 | `16-t1` | M3-8 | The brains' sight and hearing, and `walk-to` in a world |
+| M3-10 | `16-t1` | M3-8 | The brains' sight and hearing, and `walk-to-3d` in a world |
 | M3-11 | `16b` | M3-1 | `twoBone3D` |
-| M3-12 | `16b` | M3-3, M3-11, **M2** | The pose solver on `pose3D` |
+| M3-12 | `16b` | M3-3, M3-11, **M2-2**, **M2-4** | The pose solver as one of M2's pose layers |
 
-Read from that table: once M3-1 is merged, M3-2, M3-3, M3-6 and M3-11 wait on nothing else in M3 and are free of
-each other. M3-12 is the only unit that waits on M2, and no unit waits on M3-12. Where a unit names an M1 unit, that
-is the last M1 unit it needs: M1-7 brings the 3D starter's folder, and M1-4 brings splats (M1-3) and the look.
+Read from that table: once M3-1 is merged, M3-2, M3-3 and M3-11 wait on nothing else in M3 and are free of each
+other, and M3-6 starts when M3-2 is merged. M3-12 is the only unit that waits on M2, on M2-2 and M2-4 and never on
+the owner-gated M2-8, and no unit waits on M3-12. Where a unit names an M1 unit, that is the last M1 unit it needs:
+M1-7 brings the 3D starter's folder, and M1-4 brings splats (M1-3) and the look. M3-6 waits on M3-2 because its
+check file hands components to the 3D check the way M3-2 set up, and M3-2 brings M1-6's scene components. M3-8
+waits on M3-5 because its fixture walks the capsule from the quay to the gate (PHY-79).
 
 The roadmap's own waits hold: `16a` on `16` (M3-4 on M3-2 and M3-3), `16-t1` on `16a` (M3-9 on M3-5) and on `16c` for
 the brains (M3-10 on M3-8), and `16c` on `16` and `15-scene` (M3-7 on M3-2, which waits on M1-6). One differs: the
-roadmap has `16b` wait on `16a`, and M3-12 waits on the world port of M3-3 instead of the capsule (D15).
+roadmap has `16b` wait on `16a` and `15a`, and M3-12 waits on the world port of M3-3 instead of the capsule (D15)
+and on the two M2 units that bring the layering and a drawn figure.
 
 In the lists below, "physics:", "worlds:", "3d:", "core:", "tools:" and "create-automata:" name the package a group
 of paths is under (`packages/<name>/`), and "repository:" names paths from the repository's root.
@@ -810,8 +905,8 @@ of paths is under (`packages/<name>/`), and "repository:" names paths from the r
 ### M3-1: the engine, the world and bodies in code
 
 Adds. physics: `package.json`, `tsconfig.build.json`, `README.md`, `src/index.ts`, `src/kinds.ts`,
-`src/features/{units,layers,shapes,settings,snapshot,engine,world,bodies}/**`, `tests/architecture.test.ts`,
-`tests/features/{world,bodies,layers,snapshot}/**`, `tests/lib/physics.ts` (starts a game with a world in a context
+`src/features/{units,layers,shapes,settings,snapshot,engine,world,bodies,part}/**`, `tests/architecture.test.ts`,
+`tests/features/{world,bodies,layers,snapshot,part}/**`, `tests/lib/physics.ts` (starts a game with a world in a context
 of its own). core: `src/features/angles/angles.ts`, `src/features/world-query/world-query.ts`,
 `tests/features/angles/angles.test.ts`.
 
@@ -832,7 +927,8 @@ Adds. physics: `src/features/{touches,scene-bodies}/**`, `tests/features/{touche
 `src/features/check/physics.ts` (finds `@automataframework/physics/kinds` beside the game and hands its kinds and
 components to the 3D check), `tests/features/check/physics.test.ts`.
 
-Changes. physics: `src/features/{shapes,settings}/**` (the schemas as kinds and components), `src/kinds.ts`,
+Changes. physics: `src/features/{shapes,settings}/**` (the schemas as kinds and components),
+`src/features/part/**` (it calls the touches feature after each step and saves its two lists), `src/kinds.ts`,
 `src/index.ts`. tools: M1-2's 3D check file under `src/features/check/` (it takes the components the found packages
 hand it).
 
@@ -864,7 +960,9 @@ Verify: PHY-27 to PHY-34.
 
 ### M3-5: movement and the capsule fixture
 
-Adds. physics: `src/features/movement/**`, `tests/features/movement/**`, `tests/journeys/capsule.spec.ts`. 3d:
+Adds. physics: `src/features/movement/**`, `tests/features/movement/**`, `tests/fixtures/capsule-course/**` (the
+ground fixture as a game: a floor, a ramp, a ledge, steps and a gap, walked by the stick),
+`tests/journeys/capsule.spec.ts`. 3d:
 `src/features/effects/**` (`drawLandingMark3D`), `tests/features/effects/**`.
 
 Changes. physics: `src/index.ts`. 3d: `src/index.ts`, `tests/architecture.test.ts` (`effects` after `draw`).
@@ -884,9 +982,10 @@ it; all three are empty in this unit), `tests/features/check/worlds.test.ts`.
 
 Changes. repository: `tests/lib/layers.ts` (`play.ts` joins the entry files), `scripts/check-line-budgets.ts` (the
 `worlds` parts), `tests/scripts/check-line-budgets.test.ts`, `tsconfig.json` (the paths `@automataframework/worlds`
-and `@automataframework/worlds/play`), `knip.json` (the two entries), `playwright.config.ts`,
-`scripts/select-browser-tests.ts` and `tests/scripts/select-browser-tests.test.ts` (worlds' tests follow core, 3d,
-extensions, physics and worlds), `pnpm-lock.yaml` (workspace links only).
+and `@automataframework/worlds/play`), `knip.json` (the two entries, and the optional peer in `ignoreIssues`, as
+`extensions` has), `playwright.config.ts`, `scripts/select-browser-tests.ts` and
+`tests/scripts/select-browser-tests.test.ts` (worlds' tests follow core, 3d, extensions, physics and worlds),
+`pnpm-lock.yaml` (workspace links only).
 
 Verify: PHY-57 to PHY-62.
 
@@ -946,13 +1045,14 @@ Changes. 3d: `src/scene.ts`, `tests/architecture.test.ts` (`two-bone` after `mat
 
 Verify: PHY-81 to PHY-83.
 
-### M3-12: the pose solver (waits on M2)
+### M3-12: the pose solver (waits on M2-2 and M2-4)
 
 Adds. 3d: `src/features/{pose-intent,pose-feet,pose-reach,pose-look,pose-solver}/**`,
-`tests/features/pose-solver/**`, `tests/journeys/pose.spec.ts`. physics: `tests/features/queries/feet.test.ts` (the
-solver's feet on a Rapier ramp).
+`tests/features/pose-solver/**`, `tests/fixtures/pose/**` (`bendyFull` on a slope with a box to reach, as a game),
+`tests/journeys/pose.spec.ts`. physics: `tests/features/queries/feet.test.ts` (the
+solver's feet on the ramp of M3-3's `falling-boxes` fixture).
 
-Changes. 3d: `src/scene.ts`, `tests/architecture.test.ts` (the five parts after M2's pose part). repository:
+Changes. 3d: `src/scene.ts`, `tests/architecture.test.ts` (the five parts after M2's `pose` part). repository:
 `scripts/check-line-budgets.ts` (the five parts), `tests/scripts/check-line-budgets.test.ts`, `scripts/preview.ts`
 and `tests/scripts/preview.test.ts` (`<folder>/pose`), `docs/superpowers/features.md` (the pose solver).
 
@@ -970,8 +1070,9 @@ core's state hash. "Twice" means two runs from the same seed and inputs.
 **M3-1, the engine, the world and bodies**
 
 - **PHY-1.** Node: `packages/physics` builds, and `bun scripts/check-line-budgets.ts` prints one row for each of its
-  15 parts and for `core/angles`, none over its budget, with every budget that existed before unchanged.
-- **PHY-2.** Node: `packages/physics/tests/architecture.test.ts` passes with the layer order of the parts table.
+  16 parts and for `core/angles`, none over its budget, with every budget that existed before unchanged.
+- **PHY-2.** Node: `packages/physics/tests/architecture.test.ts` passes with the layer order of the parts table. In
+  M3-1 `part` is below where `touches` will sit and imports nothing above itself; M3-2 keeps that true.
 - **PHY-3.** Node: Rapier is in `dependencies` of `packages/physics/package.json` at exactly `0.21.0`, and in no
   other `package.json` in the repository under any heading.
 - **PHY-4.** Node: no file under `packages/{core,2d,3d,shell,extensions,rooms,art}/src` imports
@@ -1040,14 +1141,15 @@ core's state hash. "Twice" means two runs from the same seed and inputs.
 - **PHY-28.** Node: no file under `packages/{physics,worlds}/src` or under 3D's `two-bone` and `pose-*` parts calls
   `Math.sin`, `Math.cos`, `Math.tan`, `Math.atan2`, `Math.acos`, `Math.exp` or `Math.pow`. The test reads the source
   and names the line, and it runs in every later unit.
-- **PHY-29.** Node: a capsule dropped from 2 m on flat ground settles with its bottom within `tolerance` of
+- **PHY-29.** Node: a capsule dropped from 2 m on flat ground settles with its bottom within `heightTolerance` of
   `hoverHeight` over the ground in under 60 ticks, and for the next 300 ticks its place does not change by one bit.
 - **PHY-30.** Node: `grounded` is false on the first three steady ticks and true on the fourth; one tick in the air
   sets it false and the count to 0.
 - **PHY-31.** Node: on a 20 degree ramp with two or more rays hitting, `slopeNormal3D` is the ramp's normal within
   0.001. The height follows the nearest hit: on a step edge the capsule rides at the upper step's height.
-- **PHY-32.** Node: walked off a ledge until one ray is left on it, the capsule holds: it keeps its height, its slope
-  is straight up, and `grounded` keeps its value for 120 ticks. With no ray on, it falls.
+- **PHY-32.** Node: walked off a ledge until one ray is left on it, the capsule holds: it keeps its height within
+  `heightTolerance + edgeSlop`, does not lean, and stays `grounded` for 120 ticks. With no ray on, it falls. With
+  `edgeSlop`, `edgeSpeedBonus` and `edgeExtraSpeed` at 0 the same walk lets go sooner.
 - **PHY-33.** Node: `movement3D(data)` in code and the same JSON give the same settings; a field left out takes its
   default; `automata check` refuses an unknown field with its line.
 - **PHY-34.** Node: a recorded 600-tick run over the ground fixture replays to the same hash, and a save at tick 300
@@ -1101,7 +1203,9 @@ core's state hash. "Twice" means two runs from the same seed and inputs.
 - **PHY-51.** Node (14-q c): a danger area's sensor is 0.9 of its region and a checkpoint's 1.1; `fair` on an area
   wins; a capsule that brushes the drawn edge of a danger region is not hurt.
 - **PHY-52.** Node: the play room in code and in JSON, with every pick used once in a recorded play, replays to the
-  same hash from both, and a save at each area's entry tick loads to the same end.
+  same hash from both, and a save at each area's entry tick loads to the same end. `automata check` refuses the play
+  room when `automata.json` does not list `life`, `levels` and `goals`, naming the one that is missing. No file of
+  `world-play` imports `landing-feel`, and none of `landing-feel` imports `world-play`.
 - **PHY-53.** Browser, three profiles: in the play-room fixture the capsule reaches the checkpoint, falls off, comes
   back there, and walks through the door; shots at 0.5 s and 3 s differ. `life.respawn.position2D` is the respawn
   place on the map plane.
@@ -1111,16 +1215,21 @@ core's state hash. "Twice" means two runs from the same seed and inputs.
 - **PHY-54.** Node (68): `sees3D` is true in range, in the cone and in the open; false behind a wall, outside the
   cone and past `range`. `hears3D` is true at `loudness` in the open and false at the same distance behind a wall.
 - **PHY-55.** Node: `senseFacts3D` sets `brain.<id>.sees` and `brain.<id>.hears`, and a step 14 brain whose want
-  reads them changes what it does. A recorded play replays to the same hash.
-- **PHY-56.** Browser and Node: a townsperson with `walk-to` in the harbour walks round the closed gate, and takes
-  the shorter way once `setPortal3D` opens it. Both routes are the same places twice.
+  reads them changes what it does. A recorded play replays to the same hash. `automata check` passes a brain whose
+  `walk-to-3d` names a sector, refuses one that names no sector or portal with its line and the fix, and step 14's
+  `paths-check` reports nothing for either.
+- **PHY-56.** Browser and Node: a townsperson with `walk-to-3d` in the harbour, a kinematic body with no floating
+  capsule, walks round the closed gate, and takes the shorter way once `setPortal3D` opens it. Both routes are the
+  same places twice.
 
 **M3-6, routes and maps in 3D**
 
 - **PHY-57.** Node: `packages/worlds` builds, its 14 parts each print a row inside their budgets, and its
   architecture test passes with the parts table's order.
-- **PHY-58.** Node: every file reachable from `packages/worlds/src/index.ts` imports physics only as
-  `@automataframework/physics/kinds`, and importing `@automataframework/worlds` in plain Node loads no WebAssembly.
+- **PHY-58.** Node: every file reachable from `packages/worlds/src/index.ts` imports physics only with `import type`
+  from `@automataframework/physics/kinds`. Importing `@automataframework/worlds` in plain Node loads no WebAssembly,
+  and still works with the physics package's folder hidden from the resolver. `package.json` lists physics under
+  `peerDependencies`, marked optional, and not under `dependencies`.
 - **PHY-59.** Node: every import of extensions under `packages/worlds` is of a public entry,
   `@automataframework/extensions/<name>`, never a path into the package. Reported by each M3 unit:
   `git diff --stat <the unit's base> -- packages/extensions` is empty, and the budget rows `extensions/paths`,
@@ -1142,8 +1251,9 @@ core's state hash. "Twice" means two runs from the same seed and inputs.
   refused with the piece's name and the fix.
 - **PHY-65.** Node: the harbour in code and read from JSON compile to the same scene (`writeScene3D` byte for byte),
   the same `PathsFile`, the same `MapFile` and the same `positions3D`.
-- **PHY-66.** Node: the compiled scene is accepted by `sceneKind3D` with physics' and worlds' components, and
-  resolves with every piece under its sector.
+- **PHY-66.** Node: the compiled scene is accepted by `sceneKind3D` with physics' components handed in, which are
+  the only ones a compiled scene uses (worlds' own `area3D` and `start3D` come in M3-9), and resolves with every
+  piece under its sector.
 - **PHY-67.** Node: the compiled `PathsFile` passes `pathsSchema`: every cost a whole number of 1 or more, each door
   a blocker, at most 4,096 places. A world over that is refused with the count and the fix.
 - **PHY-68.** Node: `automata check` refuses, each with file, line and fix: a portal that names a missing sector, a
@@ -1191,23 +1301,29 @@ core's state hash. "Twice" means two runs from the same seed and inputs.
 
 **M3-12, the pose solver**
 
-- **PHY-84.** Node: M2's spec is merged and its `pose3D` unit is on `main` at the commit M3-12 branches from; the
-  unit's report names both commits. The solver writes only fields that spec defines (a type test).
-- **PHY-85.** Node: on a 15 degree ramp, with a fake `WorldQuery3D`, both feet sit on the ground within 0.01, the
-  lower foot's leg is longer, and the hips dropped by the shortfall and no more than `hipDropMost`.
-- **PHY-86.** Node: a reach in range puts the hand on the target within 0.01; out of range the arm is straight
-  toward it; with `grip3D` the hand has that turn.
+- **PHY-84.** Node: `poseSolverLayer3D(...)` is assignable to M2's `PoseLayer3D` (a type test), and runs through
+  `stepFigures3D(world, more)` with no other change to a game. The layer writes only `local`: a test hands
+  `poseFigure3D` a frozen `pose3D.matrices` from the tick before and the solver neither reads nor changes it. The
+  unit's report names the commits of M2-2 and M2-4 it was built on.
+- **PHY-85.** Node, on `bendyFull`: on a 15 degree ramp, with a fake `WorldQuery3D`, both feet sit on the ground
+  within 0.01 read with `jointWorld3D`, the lower foot's leg is longer, and the hips dropped by the shortfall and no
+  more than `hipDropMost`.
+- **PHY-86.** Node, on `bendyFull`: a reach in range puts the hand on the target within 0.01; out of range the arm is
+  straight toward it; with `grip3D` the hand has that turn.
 - **PHY-87.** Node: the head and neck turn toward `lookAt3D` in the 0.6 and 0.4 shares and stop at 70 and 40
   degrees.
-- **PHY-88.** Node: over a playing clip, joints the layers do not own are exactly the clip's; alone, `stand` is the
-  rest pose with feet planted and `walk` moves the stride phase by the distance walked.
+- **PHY-88.** Node: over a playing clip, joints outside the solver's chains are exactly the clip's; alone, `stand`
+  is the rest pose with feet planted and `walk` moves the stride phase by the distance `root` moved. On bendy, which
+  has no legs and no lower arms, only the look runs and every other joint is bit for bit what it was. On a rig with
+  none of the landmark names the layer leaves `local` bit for bit as it got it and throws nothing.
 - **PHY-89.** Node: a layer's weight eases in and out through `springToward` with no jump between ticks larger than
   the spring allows; a 300-tick run with every layer on replays to the same `pose3D` bits and the same hash, and a
   save in the middle loads to the same end.
-- **PHY-90.** Node, in `packages/physics`: with Rapier's `worldQuery3D()` on the ramp fixture the feet land where
-  PHY-85's fake put them, within 0.01.
-- **PHY-91.** Browser: the pose fixture shows M2's base figure standing on a slope with both feet down, reaching for a
-  box and looking at it; shots at 0.5 s and 3 s are shown in the pull request.
+- **PHY-90.** Node, in `packages/physics`: with Rapier's `worldQuery3D()` on the ramp of M3-3's `falling-boxes`
+  fixture, `bendyFull`'s feet land where PHY-85's fake put them, within 0.01.
+- **PHY-91.** Browser: the pose fixture shows M2's procedural test figure `bendyFull`, drawn as M2-4 draws it,
+  standing on a slope with both feet down, reaching for a box and looking at it; shots at 0.5 s and 3 s are shown
+  in the pull request. No final base figure is used.
 
 **Every unit**
 
@@ -1221,24 +1337,25 @@ For the owner to keep or overrule on waking. Each is reversible before its unit 
 | # | Decision | Why | To overrule |
 |---|---|---|---|
 | D1 | `@dimforge/rapier3d-deterministic-compat` at exactly `0.21.0`, Apache-2.0, is a runtime dependency of `@automataframework/physics` only | The owner chose Rapier (2026-12-02 04:29 UTC: it joins "with the step that needs" it; 2026-12-16: "Yes, Rapier underneath"). `0.21.0` is what #72 ran and the registry's latest. The deterministic build is what makes replays and rollback exact | **Owner, before M3-1 merges:** a new package dependency is the owner's to approve. Say another version or build. One line in one `package.json` |
-| D2 | Two new packages, `physics` and `worlds`, not one | Physics must be loadable alone, and routes, maps and the compiler must be usable with no Rapier | Fold `worlds` into `physics`: every world then loads Rapier |
+| D2 | Two new packages, `physics` and `worlds`, not one, and not folders in `extensions` or `3d` | `extensions` must not depend on the 3D package or physics, or 2D games would install them. The 3D package must not depend on physics, or every 3D game would load Rapier (PHY-4). World play needs step 14's pieces, the scene file and physics together, so it sits above all three. Physics is an optional peer of worlds, so routes, maps and the compiler install no Rapier | Fold `worlds` into `physics`: every world then installs and loads Rapier, and physics comes to depend on `extensions` |
 | D3 | Core gets its own `sine`, `cosine`, `arcCosine` and `angleOf`, ported from #72's `trig.ts` with whole-word names | `Math.sin` may differ in the last bit between engines, which breaks a replay and online rollback. Core has none today | Use `Math` and accept that a replay is exact only in the engine that recorded it |
 | D4 | The world port (`WorldQuery3D`) is a type in core, and its one adapter is in physics | Cameras (17 to 19) and the pose solver sit in the 3D package, which must never import physics | Put the port in the 3D package: core then cannot name it for step 14's pieces |
 | D5 | A body has a string id and the game never sees a Rapier number; the id tables are saved with the snapshot | #72's map of numbers to ids was lost on load | Hand out Rapier's numbers |
 | D6 | Touches are worked out by listing overlaps after each step and kept in the state, not read from Rapier's event queue | An event read in one tick and used in the next is lost by a save between them | Use the event queue and accept one lost event after a load |
 | D7 | `physics3D` and `movement3D` are config kinds, and the same data in code through `physics3D(data)` and `movement3D(data)` | One shape, two ways to write it, as M1's D9 | Code only |
-| D8 | The capsule's numbers not fixed by the roadmap (sizes, the spring, the tolerances, the ray ring) are this spec's starting values | The old template's settings file is not in this repository, so its numbers could not be read | **Owner, before M3-4's numbers are called final:** share the template's settings, or say these stand. M3-4's report lists each value beside the template's. Only defaults change |
+| D8 | The hover's spring, tolerances, ledge numbers, speed limits, lean rays and steady frames are the old template's, read from its settings file on 2026-12-20. The capsule's sizes, hover height and rays, and every movement and jump number, are this spec's starting values | The owner asked for the capsule to be ported (2026-12-02 14:03 UTC). The template is a private repository, so only those numbers and the three file names the roadmap already cites are here, and none of its code | **Owner, before M3-4's numbers are called final:** say the numbers may be public and the M3 values stand. M3-5's report lists each movement and jump value beside the template's. Only defaults change |
 | D9 | 13a-q (d), the newest direction wins, is not in M3 | It is a rule of core's input reader, the same in 2D and 3D, and `core/input` is at 745 of 750 lines and must be split first | Add a unit that splits `input` and builds it |
-| D10 | `paths-3d` and `maps-3d` live in `@automataframework/worlds` and import step 14's public entries. No file under `packages/extensions` changes | `extensions/paths` is at 299 of 300, `extensions/maps` at 242 of 250 and `extensions/rest` at 247 of 250: two more entry files would pass it. The rule is to split, never raise | Put them in `extensions` after splitting its `rest` part |
+| D10 | `paths-3d` and `maps-3d` live in `@automataframework/worlds` and import step 14's public entries. No file under `packages/extensions` changes | They take 3D places and a world port, and `extensions` must not depend on the 3D package or physics (D2). The budgets agree: `extensions/paths` is at 299 of 300, `extensions/maps` at 242 of 250 and `extensions/rest` at 247 of 250, and the rule is to split, never raise | Put them in `extensions` after splitting its `rest` part, with the 3D package as an optional peer |
 | D11 | The compiler emits a real `PathsFile` and `MapFile`, so step 14's search, blockers, minimap, Map tab and fast travel run unchanged | It is what "reuse" and "round-trips" mean with no second implementation | A 3D-only graph type and a second map |
 | D12 | A hard piece is a list of at most 256 small solid parts (box, 12-sided cylinder, wedge) merged into one model. Nothing is copied from Anatomy, and it is not a dependency | Anatomy is an agent skill for drawings, not a mesh library. Its way of working is what fits | **Owner, before M3-7:** say if Anatomy's own code or more part shapes are wanted |
 | D13 | Soft things draw as M1's solid splats. M3 adds no blended splat mode | M1's D3 keeps Ink Studio's blended renderers for later; one depth and owner picture is what the outline needs | **Owner, before M3-7:** say soft splats must blend. That is a draw mode in `splatSurface3D`, after M1's D3 is answered |
 | D14 | The 3D respawn place lives in `WorldPlay3D`, and `life.respawn.position2D` is set to its map point | Step 14's `Life` is 2D and at its place in `extensions`; widening it would change that package | Widen `Respawn` to a place in step 14 |
 | D15 | The pose solver waits on the world port (M3-3), not on the capsule, though the roadmap says `16b` waits on `16a` | It needs the ground under a foot, which is a query. Nothing in it reads a capsule | Hold M3-12 until M3-5 as well. Nothing else moves |
-| D16 | Falling off the world is not a death: no death moment and `deaths` is not counted | The roadmap says "come back at the last checkpoint", and counts deaths under part 46, a different pick | **Owner, with M3-5:** say a fall counts as a death. One call to `kill` |
+| D16 | Falling off the world is not a death: no death moment and `deaths` is not counted | The roadmap says "come back at the last checkpoint", and counts deaths under part 46, a different pick | **Owner, with M3-9:** say a fall counts as a death. One call to `kill` |
 | D17 | Dust puffs and the landing mark are drawn with M1's solid shapes in a new `effects` part | M1 has no blending, and both are small | Wait for Beautify |
 | D18 | `area`, `capsule`, `physics`, `pose` and `region` join `bothForms` in `tests/dimension-names.test.ts` | 2D physics (13a) will have each of them. No export uses those words today, so nothing fails | Leave the list as it is |
-| D19 | The fixtures are preview routes; the public examples follow each package's first publish | As M1. A package is not on npm until the owner's first publish and trusted publisher | Build the examples from the workspace |
+| D19 | The fixtures are preview routes; the public examples follow each package's first publish. That is two first publishes for the owner, `@automataframework/physics` and `@automataframework/worlds`, each with its own npm Trusted Publisher, beside M1's `@automataframework/3d` | As M1. A package is not on npm until the owner's first publish, and `publish.yml` is not changed here | Build the examples from the workspace, or fold the packages (D2) to have one publish |
+| D20 | The brains' 3D walk is the action `walk-to-3d`, not `walk-to` | Step 14's `paths-check` checks every `walk-to` against listed `paths` files and would refuse a world's places. `extensions` does not change (D10) | Teach `paths-check` about compiled worlds, in `extensions` |
 
 ## Boundaries
 
@@ -1251,18 +1368,22 @@ For the owner to keep or overrule on waking. Each is reversible before its unit 
   packages' first publish and trusted publishers are the owner's.
 - Only the files each unit lists. `docs/queue.md`, the roadmap and the owner rules are updated outside feature
   branches, as the 2026-12-19 rule says.
-- No private name, file or number from the owner's own builders or the old template is in this spec or in M3's code.
+- Nothing from the owner's own figure and world builders is in this spec or in M3's code. From the old template
+  there are the three file names the roadmap already cites and the hover's numbers (D8), and no code.
 
 ## Risks
 
 - **M0 and M1 are not built yet.** Their seams are assumed from M1's audited spec. Each M3 unit takes the names that
   land, and the lists in [What M3 builds on](#what-m3-builds-on) are what to compare.
-- **M2 has no spec.** M3-12 cannot start until it has one. Nothing else in M3 waits on it.
+- **M2's spec is in review, not merged.** M3-12 is written against pull request #353 at
+  `c2c0eb5b0e5c0b5e8bcc36a5f1b381e537a3c007`. If its pose seam changes before it merges, the
+  [pose solver](#the-pose-solver-16b) section and PHY-84 to PHY-91 follow it. Nothing else in M3 waits on M2.
 - **A snapshot every serialise costs time and bytes.** The dirty flag takes one a tick at most. PHY-26 measures it.
   If rollback at 200 bodies is too slow, the fix is a smaller world a room, not a second save format.
 - **Rapier names beyond #72's were not checked.** M3-1 reads them from the package's type file first. A missing
   feature stops the unit with the evidence.
-- **The capsule's feel depends on numbers this spec chose** (D8). They are defaults in one file.
+- **The capsule's feel depends on numbers** (D8): the hover's are the template's and the rest this spec's. They are
+  defaults in one file.
 - **Rapier's WebAssembly is large.** It loads only in a game that imports physics. M3-3's report gives the built
   size of the fixture with and without it.
 - **A whole-number route cost rounds distance to a tenth of a metre.** Two routes within that of each other tie,

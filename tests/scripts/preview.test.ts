@@ -66,6 +66,15 @@ test('the preview links to falling boxes with a relative module under physics', 
   expect(existsSync(join(to, 'main.js'))).toBe(true)
 })
 
+test('the capsule preview has a relative entry and a play link', async () => {
+  expect(commentBody('https://preview.example/', '1234567')).toContain(
+    '[Play the capsule course](https://preview.example/capsule/)',
+  )
+  const to = join(mkdtempSync(join(tmpdir(), 'preview-course-')), 'capsule')
+  await buildPhysics(to, 'capsule-course')
+  expect(readFileSync(join(to, 'index.html'), 'utf8')).toContain('src="./main.js"')
+  expect(existsSync(join(to, 'main.js'))).toBe(true)
+})
 describe('buildStarter', () => {
   test('builds the starter’s 2D game, with its name filled in, so the preview plays it under /starter/', async () => {
     const to = join(mkdtempSync(join(tmpdir(), 'preview-starter-')), 'starter')

@@ -19,7 +19,11 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(34)
+  expect(parted['3d']).toHaveLength(35)
+  expect(layers.indexOf('effects')).toBe(layers.indexOf('draw') + 1)
+  expect(imports(join(source, 'features/effects/landing.ts')).filter((name) => name.startsWith('.'))).toEqual([
+    '../draw/draw.ts',
+  ])
   expect(layerProblems(source, layers)).toEqual([])
 })
 test('3D-4 no dependency on the 2D renderer', () => {

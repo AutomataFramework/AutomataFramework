@@ -155,6 +155,7 @@ export const parted: Record<string, Part[]> = {
     { name: 'shapes', budget: 120, features: ['shapes'] },
     { name: 'assets', budget: 150, features: ['assets'] },
     { name: 'draw', budget: 200, features: ['draw'] },
+    { name: 'effects', budget: 80, features: ['effects'] },
     { name: 'stage', budget: 300, features: ['stage'] },
     { name: 'run', budget: 60, features: ['run'] },
     { name: 'rest', budget: 100, features: [] },

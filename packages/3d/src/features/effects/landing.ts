@@ -1,0 +1,32 @@
+import type { WorldHit3D } from '@automataframework/core'
+import { drawPlane3D } from '../draw/draw.ts'
+
+export function drawLandingMark3D({ position3D, normal3D }: WorldHit3D) {
+  const { x, y, z } = normal3D
+  const divisor = 1 + y
+  const segments = 32
+  for (let index = 0; index < segments; index++) {
+    const angle = (index * 2 * Math.PI) / segments
+    const across = Math.sin(angle),
+      forward = Math.cos(angle)
+    const along = x * across + z * forward
+    const half = Math.sqrt(divisor / 2)
+    const side = Math.sin(angle / 2),
+      front = Math.cos(angle / 2)
+    drawPlane3D({
+      position3D: {
+        x: position3D.x + 0.4 * (across - (x * along) / divisor) + 0.01 * x,
+        y: position3D.y - 0.4 * along + 0.01 * y,
+        z: position3D.z + 0.4 * (forward - (z * along) / divisor) + 0.01 * z,
+      },
+      rotation3D: {
+        x: (z * front + x * side) / (2 * half),
+        y: half * side,
+        z: (z * side - x * front) / (2 * half),
+        w: half * front,
+      },
+      scale3D: { x: 0.084, y: 1, z: 0.045 },
+      color: '#ffe791',
+    })
+  }
+}

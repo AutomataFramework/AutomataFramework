@@ -317,6 +317,8 @@ test('world and angles each fail one line above their own budget', () => {
 })
 
 test('two-bone fails one line above its own budget', () => {
+  expect(over(plant(80, '3d/src/features/effects'))).toEqual([])
+  expect(over(plant(81, '3d/src/features/effects'))).toEqual(['3d/effects'])
   expect(over(plant(120, '3d/src/features/two-bone'))).toEqual([])
   expect(over(plant(121, '3d/src/features/two-bone'))).toEqual(['3d/two-bone'])
 })

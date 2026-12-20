@@ -1,0 +1,112 @@
+import { createHash } from 'node:crypto'
+import type { Problem, Result } from '@automataframework/core'
+import { readGlb3D } from '../gltf-meshes/model.ts'
+import { readSkin3D } from '../gltf-skins/read.ts'
+import { ModelError } from '../glb/read.ts'
+import type { BakeOptions3D } from '../bake-sample/sample.ts'
+import { splats } from '../bake-splats/splats.ts'
+import { writeGlb } from '../glb-write/write.ts'
+
+const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
+function settings(bytes: Uint8Array, { seed, count, density, names }: BakeOptions3D) {
+  const joints = names.joints
+  const rig = {
+    names: names.names,
+    joints:
+      joints &&
+      Object.fromEntries(
+        Object.keys(joints)
+          .toSorted()
+          .map((key) => [key, joints[key]]),
+      ),
+  }
+  return { format: 1, source: sha256(bytes), seed, count, density: { face: density.face, hands: density.hands }, rig }
+}
+const basename = (file: string) => file.split(/[\\/]/).at(-1)!
+export function bakeModel3D(file: string, bytes: Uint8Array, options: BakeOptions3D): Result<Uint8Array> {
+  const result = readGlb3D(file, bytes)
+  if (!result.ok) return result
+  const model = result.value
+  const fail = (message: string, fix: string): Result<Uint8Array> => ({
+    ok: false,
+    problems: [{ file, line: 1, message: basename(file) + message, fix }],
+  })
+  const { count, seed, density } = options
+  if (
+    !Number.isSafeInteger(seed) ||
+    !Number.isInteger(count) ||
+    count < 100 ||
+    count > 262144 ||
+    ![density.face, density.hands].every((value) => value >= 1 && value <= 16)
+  )
+    return fail(' has invalid bake settings.', 'Use a whole seed, 100 to 262144 points and densities from 1 to 16.')
+  const parsed = model.source.nodes.some((node) => node.skin !== undefined) ? readSkin3D(model, file) : undefined
+  if (parsed && !parsed.ok) return parsed
+  const skin = parsed?.value
+  if (skin && skin.joints.length > 256)
+    return fail(' has too many joints for byte indices.', 'Export at most 256 joints.')
+  try {
+    const data = splats(model, skin, options)
+    return {
+      ok: true,
+      value: writeGlb(model, skin, data, (binary) => ({ ...settings(bytes, options), points: sha256(binary) })),
+    }
+  } catch (error) {
+    if (!(error instanceof ModelError)) throw error
+    if (error.message.startsWith('has no triangles'))
+      return fail(' ' + error.message + '.', 'Export triangles with area.')
+    return fail("'s texture " + error.message + '.', 'Save it as a PNG and export again.')
+  }
+}
+function readMark(bytes: Uint8Array) {
+  const data = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length)
+  try {
+    const end = 20 + data.readUInt32LE(12)
+    if (
+      data.toString('ascii', 0, 4) !== 'glTF' ||
+      data.readUInt32LE(4) !== 2 ||
+      data.readUInt32LE(8) !== data.length ||
+      data.toString('ascii', 16, 20) !== 'JSON' ||
+      data.toString('ascii', end + 4, end + 8) !== 'BIN\0' ||
+      data.readUInt32LE(end) !== data.length - end - 8
+    )
+      return
+    const mark = JSON.parse(data.toString('utf8', 20, end)).asset.extras.automataBake
+    if (mark.points === sha256(data.subarray(end + 8))) return mark
+  } catch {
+    return
+  }
+}
+export function bakeProblems3D(
+  file: string,
+  bytes: Uint8Array,
+  baked: Uint8Array | undefined,
+  options: BakeOptions3D,
+): Problem[] {
+  const model = readGlb3D(file, bytes)
+  if (!model.ok) return model.problems
+  const name = basename(file)
+  if (
+    model.value.source.nodes.some((node) => node.skin !== undefined) &&
+    model.value.meshes.some((mesh) => !mesh.material.texture)
+  )
+    return [
+      {
+        file,
+        line: 1,
+        message: name + ' has no texture, so its splats would have no colour.',
+        fix: 'Export it with its base colour texture.',
+      },
+    ]
+  const path = file.replace(/\.glb$/i, '.splat.glb')
+  const problem = (reason: string, fix = 'Run `automata bake`.') => [
+    { file: path, line: 1, message: path + ' ' + reason + '.', fix },
+  ]
+  if (!baked) return problem('is not there')
+  const mark = readMark(baked)
+  if (!mark)
+    return problem('was changed by hand', 'It is a made file: run `automata bake` and change ' + name + ' instead.')
+  if (JSON.stringify(mark) !== JSON.stringify({ ...settings(bytes, options), points: mark.points }))
+    return problem('was baked from an older ' + name + ' or older settings')
+  return []
+}

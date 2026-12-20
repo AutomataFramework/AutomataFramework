@@ -6,7 +6,7 @@
     "rewriteRelativeImportExtensions": true,
     "outDir": "dist",
     "rootDir": "src",
-    "types": [],
+    "types": ["node"],
     "paths": {}
   },
   "include": ["src"]

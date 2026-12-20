@@ -19,7 +19,7 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(38)
+  expect(parted['3d']).toHaveLength(43)
   expect(layerProblems(source, layers)).toEqual([])
 })
 test('3D-4 no dependency on the 2D renderer', () => {
@@ -69,7 +69,7 @@ const sceneParts = new Set([
   'effect-schema',
   'effect-settings',
 ])
-const bakeParts = new Set<string>()
+const bakeParts = new Set(['png', 'bake-sample', 'bake-splats', 'glb-write', 'bake'])
 const drawingParts = new Set([
   'backend',
   'backend-webgpu',
@@ -102,7 +102,7 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
           file + ' imports ' + name,
         ).toBe(true)
       } else if (name.startsWith('node:')) expect(bakeParts.has(part)).toBe(true)
-      else if (scene) expect(['@automataframework/core', 'zod']).toContain(name)
+      else if (scene || bake) expect(['@automataframework/core', 'zod']).toContain(name)
     }
   }
 })
@@ -171,4 +171,12 @@ test('CAM-3 camera calculations have no platform trig or shared mutable state', 
     }
   }
   expect(problems).toEqual([])
+})
+
+test('BAKE-10 bake sums use only portable Math operations', () => {
+  for (const part of bakeParts)
+    for (const file of files(join(source, 'features', part))) {
+      for (const [, member] of read(file).matchAll(/\bMath\s*\.\s*(\w+)/g))
+        expect(['sqrt', 'floor', 'fround', 'imul', 'PI'], file).toContain(member!)
+    }
 })

@@ -343,3 +343,10 @@ test('camera collision and the spring arm have independent budgets', () => {
 test('effects schema has its own budget', () => {
   expect(over(plant(251, '3d/src/features/effect-schema'))).toEqual(['3d/effect-schema'])
 })
+
+test('each 3D bake part has 200 lines', () => {
+  for (const part of ['png', 'bake-sample', 'bake-splats', 'glb-write', 'bake']) {
+    expect(over(plant(200, '3d/src/features/' + part))).toEqual([])
+    expect(over(plant(201, '3d/src/features/' + part))).toEqual(['3d/' + part])
+  }
+})

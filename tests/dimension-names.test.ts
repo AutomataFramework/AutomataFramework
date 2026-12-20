@@ -94,7 +94,7 @@ export function nameProblems(folder: string, names: string[]): string[] {
 
 test('every name a package gives a game says 2D or 3D when it could be either', () => {
   const problems = readdirSync(packages).flatMap((folder) => {
-    return ['index.ts', 'scene.ts', 'kinds.ts', 'play.ts'].flatMap((entry) => {
+    return ['index.ts', 'scene.ts', 'bake.ts', 'kinds.ts', 'play.ts'].flatMap((entry) => {
       const index = join(packages, folder, 'src', entry)
       return existsSync(index) ? nameProblems(folder, exportsOf(readFileSync(index, 'utf8'))) : []
     })

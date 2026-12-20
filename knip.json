@@ -22,7 +22,7 @@
     },
     "packages/3d": {
       "entry": [
-        "src/{index,scene}.ts",
+        "src/{index,scene,bake}.ts",
         "tests/**/*.test.ts",
         "tests/**/*.spec.ts",
         "tests/fixtures/blockout/browser.ts"

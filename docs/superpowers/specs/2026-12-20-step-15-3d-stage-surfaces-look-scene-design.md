@@ -32,7 +32,7 @@ Checked on 2026-12-20 against the repository at the base commit, the saved #72 c
 |---|---|
 | The shell imports `openStage2D`, `frameStats` and `rendererName2D` from `@automataframework/2d` in four files | `shell/src/features/{start/start,api/api,play/session,debug/wire}.ts` |
 | The stage the shell uses has `canvas`, `background`, `fit`, `view`, `uncovered`, `seen`, `resolution`, `limitPixelRatio`, `draw`, `pointAt` and `timeUpdate` | `2d/src/features/stage/stage.ts` |
-| Five shell features read `hints.view()` and place things on the page with their own sums | `hint-list/reader.ts`, `hit-marks`, `sound-marks`, `notice-lane`, `subtitle-room` |
+| Six shell features read `hints.view()` and place things on the page with their own sums. The sixth, `goal-marks/GoalMarks.svelte`, is on `main` at `d553e562`, after this branch's base | `hint-list/reader.ts`, `hit-marks`, `sound-marks`, `goal-marks`, `notice-lane`, `subtitle-room` |
 | The fit rule (`viewOf`, `insideView`, `fitScale`) is pure and lives in the 2D package | `2d/src/features/renderer/fit.ts`, 98 lines |
 | Core has `Vector2D` and no `Vector3D` | `core/src/features/maths/` |
 | A content file's `kind` and every `id` must match `^[a-z][a-z0-9-]*$`, so `scene3D` is refused today | `core/src/features/manifest/manifest.ts` |
@@ -485,7 +485,9 @@ drawn, so a marker sits on the picture the player sees. The sum is pure and live
 Before the first frame it returns the middle of the part always seen with `visible: false`.
 
 **Wiring.** A place is `Vector2D | Vector3D`. M0's one `toPage` already returns `{ x, y, visible }` in page pixels;
-M1 widens what it takes from a `Vector2D` to a place. The 2D stage maps a `Vector2D` as today. The 3D stage does the
+M1 widens what it takes from a `Vector2D` to a place, on the `Stage` type and so on both stages. The 2D stage maps a
+`Vector2D` as today. Given a `Vector3D` it has no camera to place it with, so it answers the page point of the
+game's `(0, 0)` with `visible: false`: nothing is drawn, and nothing is guessed from `x` and `y`. The 3D stage does the
 same for a `Vector2D` and sends a `Vector3D` through `project3D` first. In core, `Hint.at` takes a place; `marker`
 and `hitMark` (`hints.ts`, `haptics/feedback.ts`) and a sound (`audio/audio.ts`, `audio/position.ts`) take
 `position3D` where they take `position2D` today. A sound at a `position3D` carries the place to its mark and plays
@@ -608,9 +610,10 @@ Node-safe reader the stage uses.
 things: what each `format` number means, ids for records inside a file, and references checked across files by one
 content registry. M1-6 goes first so step 15 and the 3D game are not held up, and it is shaped so the move is small:
 
-- `scene-check` is the only part that walks references. It gives them as data, a list of
-  `{ from, field, to, kind }` rows for parents, prefabs, override paths and models, and turns the broken ones into
-  sentences. It uses core's existing `LinkCheck` shape, the one extensions use today.
+- `scene-check` is the only part that walks references. It lists them as its own rows,
+  `{ from, field, to, kind }`, for parents, prefabs, override paths and models. It hands core one `LinkCheck`, the
+  check object extensions hand in today (`kind`, `locate` and `problems`): `locate` records each row's line, and
+  `problems` is built from the rows, one `Problem` for each broken one.
 - When `9-data` lands, a follow-up unit (M1-6b, touching only `scene-check` and the tools' 3D check file) hands
   those rows to its registry and deletes `scene-check`'s own walkers. Object ids take `9-data`'s rule for record
   ids; M1's pattern is the pattern `id` has today, so no file changes. 3D-41 and 3D-46 are that unit's regression
@@ -683,6 +686,7 @@ Each unit is one pull request that can be checked alone. A unit starts when the 
 | M1-4 | `15-look` | M1-3 | `Look3D`, `automataLook3D`, `plainLook3D`, the manifest slot |
 | M1-5 | `15-hint` | M1-1 | `project3D` through the one `toPage` |
 | M1-6 | `15-scene` | M1-2; ahead of `9-data` (D16) | the scene file, in code and in JSON |
+| M1-6b | `15-scene` | M1-6 and `9-data` | `scene-check`'s rows handed to `9-data`'s registry; its own walkers deleted. Tracked here, built when `9-data` lands, and nothing in M1 waits on it |
 | M1-7 | `15` | M1-4, M1-5, M1-6 | the starter's 3D choice, the fixture as a preview route, the feature map |
 
 M1-5 starts when M1-1 is merged and M1-6 when M1-2 is merged: M1-6 needs the `model3D` asset kind and the `.glb`
@@ -747,7 +751,8 @@ Adds: `tests/features/camera/project.test.ts`, `tests/journeys/hint.spec.ts`.
 
 Changes: `camera` (the sum), `stage` (`project3D`, `toPage`); `core/src/features/hints/hints.ts`,
 `core/src/features/haptics/feedback.ts` and `core/src/features/audio/{audio,position}.ts` (a place may be 3D);
-`core/src/index.ts` (the place type); the `.ts` file of the shell's one `toPage` reader from M0 (its place type).
+`core/src/index.ts` (the place type); `2d/src/features/stage/stage.ts` (its `toPage` takes a place and answers
+`visible: false` for a `Vector3D`); the `.ts` file of the shell's one `toPage` reader from M0 (its place type).
 
 Verify: 3D-33 to 3D-37.
 
@@ -868,7 +873,7 @@ specs marked both, software WebGPU with `--enable-unsafe-webgpu`.
 - **3D-36.** Browser: with the box behind the camera the marker is hidden and the buttons stay; a goal marker for it
   sits on the screen's edge on the side the box is on.
 - **3D-37.** Node: a hint, a marker, a hit mark and a sound given a `position3D` change neither the state's hash nor a
-  replay.
+  replay. The 2D stage's `toPage` given a `Vector3D` answers the page point of `(0, 0)` with `visible: false`.
 
 **M1-6, the scene file**
 
@@ -924,7 +929,7 @@ For the owner to keep or overrule on waking. Each is reversible before its unit 
 | D13 | No smoothing of edges in `plainLook3D`, no frame cap in the stage, spherical harmonics above degree 0 unused | Each is outside the five rows. Beautify, the graphics setting and a later look own them | Name the one to bring in |
 | D14 | Goldens are text grids of palette indexes; pictures are shown in the pull request, not committed | `tests/no-content.test.ts` refuses pictures under `packages/` | Allow a goldens folder in that test |
 | D15 | If the pinned TypeScript's DOM types lack WebGPU, `@webgpu/types` joins as a dev dependency at an exact version | Types only, nothing shipped | Hand-write the few types |
-| D16 | M1-6 is built ahead of `9-data`, which the roadmap has `15-scene` wait on. It accepts exactly `format: 1`, writes no upgrade, and keeps every reference walk in `scene-check` as data in core's `LinkCheck` shape | `9-data` is still waiting; step 15 and the 3D game should not stall on it. The move to its registry is one small unit (M1-6b) with 3D-41 and 3D-46 as its regression tests | **Owner:** hold M1-6 until `9-data` lands. M1-1 to M1-5 are not affected; M1-7's fixture then draws from code only |
+| D16 | M1-6 is built ahead of `9-data`, which the roadmap has `15-scene` wait on. It accepts exactly `format: 1`, writes no upgrade, and keeps every reference walk in `scene-check`, which hands core one `LinkCheck` (`locate` and `problems`) whose `problems` is built from its own `{ from, field, to, kind }` rows | `9-data` is still waiting; step 15 and the 3D game should not stall on it. The move to its registry is one small unit (M1-6b) with 3D-41 and 3D-46 as its regression tests | **Owner:** hold M1-6 until `9-data` lands. M1-1 to M1-5 are not affected; M1-7's fixture then draws from code only |
 
 ## Boundaries
 

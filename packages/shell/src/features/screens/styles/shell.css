@@ -23,6 +23,8 @@
 @source '../*.svelte';
 @source '../../extension-overlays/*.svelte';
 @source '../../select-menu/*.svelte';
+@source '../../position-dots/*.svelte';
+@source '../../notice-lane/*.svelte';
 @source '../../hint-button/*.svelte';
 @source '../../credits/*.svelte';
 @source '../../resume-count/*.svelte';

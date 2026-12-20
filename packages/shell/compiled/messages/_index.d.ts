@@ -295,6 +295,20 @@ export const empty: ((inputs?: EmptyInputs, options?: {
 /**
 * | output |
 * | --- |
+* | "Equipment" |
+*
+* @param {EquipmentInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const equipment: ((inputs?: EquipmentInputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<EquipmentInputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
 * | "Full screen" |
 *
 * @param {FullscreenInputs} inputs
@@ -318,6 +332,20 @@ export const fullscreen: ((inputs?: FullscreenInputs, options?: {
 export const graphics: ((inputs?: GraphicsInputs, options?: {
     locale?: "en" | "es";
 }) => LocalizedString) & import("../runtime.js").MessageMetadata<GraphicsInputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Inventory" |
+*
+* @param {InventoryInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const inventory: ((inputs?: InventoryInputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<InventoryInputs, {
     locale?: "en" | "es";
 }, {}>;
 /**
@@ -416,6 +444,20 @@ export const loading: ((inputs?: LoadingInputs, options?: {
 export const lose: ((inputs?: LoseInputs, options?: {
     locale?: "en" | "es";
 }) => LocalizedString) & import("../runtime.js").MessageMetadata<LoseInputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Map" |
+*
+* @param {MapInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const map: ((inputs?: MapInputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<MapInputs, {
     locale?: "en" | "es";
 }, {}>;
 /**
@@ -813,6 +855,20 @@ export const sign: ((inputs?: SignInputs, options?: {
 /**
 * | output |
 * | --- |
+* | "Skills" |
+*
+* @param {SkillsInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const skills: ((inputs?: SkillsInputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<SkillsInputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
 * | "Tap or press any key to skip" |
 *
 * @param {SkipInputs} inputs
@@ -864,6 +920,20 @@ export const smaller: ((inputs?: SmallerInputs, options?: {
 export const sound: ((inputs?: SoundInputs, options?: {
     locale?: "en" | "es";
 }) => LocalizedString) & import("../runtime.js").MessageMetadata<SoundInputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Stats" |
+*
+* @param {StatsInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const stats: ((inputs?: StatsInputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<StatsInputs, {
     locale?: "en" | "es";
 }, {}>;
 /**
@@ -980,6 +1050,9 @@ export const you: ((inputs?: YouInputs, options?: {
 }, {}>;
 export type LocalizedString = import("../runtime.js").LocalizedString;
 export type AccessibilityInputs = {};
+export type Achievementearned1Inputs = {
+    name: NonNullable<unknown>;
+};
 export type Actionback1Inputs = {
     action: NonNullable<unknown>;
 };
@@ -1067,6 +1140,7 @@ export type EmptyInputs = {};
 export type Episodecomingsoon2Inputs = {};
 export type Episodedone1Inputs = {};
 export type Episodenotinedition3Inputs = {};
+export type EquipmentInputs = {};
 export type Exportsave1Inputs = {};
 export type Flashingbody1Inputs = {};
 export type Flashingok1Inputs = {};
@@ -1086,6 +1160,7 @@ export type Gamemenu1Inputs = {};
 export type Gamespeed1Inputs = {};
 export type Getnewversion2Inputs = {};
 export type Goon1Inputs = {};
+export type Goalnew1Inputs = {};
 export type GraphicsInputs = {};
 export type Graphicsauto1Inputs = {};
 export type Graphicshigh1Inputs = {};
@@ -1113,6 +1188,7 @@ export type Hintor1Inputs = {};
 export type Hintpause1Inputs = {};
 export type Hintplaypause2Inputs = {};
 export type Hintscreenbuttons2Inputs = {};
+export type Hintselect1Inputs = {};
 export type Hintskip1Inputs = {};
 export type Hintspeed1Inputs = {};
 export type Hinttapabutton3Inputs = {};
@@ -1128,6 +1204,7 @@ export type Hudmodealways2Inputs = {};
 export type Hudmodedynamic2Inputs = {};
 export type Importsave1Inputs = {};
 export type Inuse1Inputs = {};
+export type InventoryInputs = {};
 export type Joinotherway2Inputs = {};
 export type Joinroom1Inputs = {};
 export type Keepit1Inputs = {};
@@ -1169,6 +1246,7 @@ export type LoseInputs = {};
 export type Lostlineshort2Inputs = {};
 export type Mainmenu1Inputs = {};
 export type Makeroom1Inputs = {};
+export type MapInputs = {};
 export type MasterInputs = {};
 export type Matchgoeson2Inputs = {};
 export type Mayrunslowly2Inputs = {};
@@ -1208,6 +1286,10 @@ export type Notnow1Inputs = {};
 export type Notready1Inputs = {};
 export type Notsavedbody2Inputs = {};
 export type Nothingsaved1Inputs = {};
+export type Noticecount1Inputs = {
+    words: NonNullable<unknown>;
+    count: NonNullable<unknown>;
+};
 export type Nowon1Inputs = {
     action: NonNullable<unknown>;
     input: NonNullable<unknown>;
@@ -1351,6 +1433,10 @@ export type Roomsays1Inputs = {};
 export type Rowback1Inputs = {
     action: NonNullable<unknown>;
 };
+export type Rowposition1Inputs = {
+    at: NonNullable<unknown>;
+    count: NonNullable<unknown>;
+};
 export type RumbleInputs = {};
 export type Rumblestrength1Inputs = {};
 export type Safestart1Inputs = {};
@@ -1389,6 +1475,7 @@ export type Sectionopen1Inputs = {
 };
 export type Seethecode2Inputs = {};
 export type SeeingInputs = {};
+export type Selectmenu1Inputs = {};
 export type SettingsInputs = {};
 export type Shakestrength1Inputs = {};
 export type ShareInputs = {};
@@ -1400,6 +1487,7 @@ export type Sizebig1Inputs = {};
 export type Sizebiggest1Inputs = {};
 export type Sizenormal1Inputs = {};
 export type Sizesmall1Inputs = {};
+export type SkillsInputs = {};
 export type SkipInputs = {};
 export type SlotInputs = {
     number: NonNullable<unknown>;
@@ -1414,6 +1502,7 @@ export type Startrefused1Inputs = {};
 export type Startingin1Inputs = {
     n: NonNullable<unknown>;
 };
+export type StatsInputs = {};
 export type StayInputs = {};
 export type Stickkeys1Inputs = {
     left: NonNullable<unknown>;
@@ -1470,6 +1559,20 @@ export type YesInputs = {};
 export type YouInputs = {};
 export type Yourbuttons1Inputs = {};
 export type Yourkeys1Inputs = {};
+/**
+* | output |
+* | --- |
+* | "Achievement: {name}" |
+*
+* @param {Achievementearned1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const achievementearned1: ((inputs: Achievementearned1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Achievementearned1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
 /**
 * | output |
 * | --- |
@@ -2313,6 +2416,20 @@ declare const goon1: ((inputs?: Goon1Inputs, options?: {
 /**
 * | output |
 * | --- |
+* | "New goal" |
+*
+* @param {Goalnew1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const goalnew1: ((inputs?: Goalnew1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Goalnew1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
 * | "Auto" |
 *
 * @param {Graphicsauto1Inputs} inputs
@@ -2672,6 +2789,20 @@ declare const hintplaypause2: ((inputs?: Hintplaypause2Inputs, options?: {
 declare const hintscreenbuttons2: ((inputs?: Hintscreenbuttons2Inputs, options?: {
     locale?: "en" | "es";
 }) => LocalizedString) & import("../runtime.js").MessageMetadata<Hintscreenbuttons2Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Select" |
+*
+* @param {Hintselect1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const hintselect1: ((inputs?: Hintselect1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Hintselect1Inputs, {
     locale?: "en" | "es";
 }, {}>;
 /**
@@ -3512,6 +3643,20 @@ declare const notsavedbody2: ((inputs?: Notsavedbody2Inputs, options?: {
 declare const nothingsaved1: ((inputs?: Nothingsaved1Inputs, options?: {
     locale?: "en" | "es";
 }) => LocalizedString) & import("../runtime.js").MessageMetadata<Nothingsaved1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "{words} ×{count}" |
+*
+* @param {Noticecount1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const noticecount1: ((inputs: Noticecount1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Noticecount1Inputs, {
     locale?: "en" | "es";
 }, {}>;
 /**
@@ -4679,6 +4824,20 @@ declare const rowback1: ((inputs: Rowback1Inputs, options?: {
 /**
 * | output |
 * | --- |
+* | "Row {at} of {count}" |
+*
+* @param {Rowposition1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const rowposition1: ((inputs: Rowposition1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Rowposition1Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
 * | "Rumble strength" |
 *
 * @param {Rumblestrength1Inputs} inputs
@@ -5052,6 +5211,20 @@ declare const sectionopen1: ((inputs: Sectionopen1Inputs, options?: {
 declare const seethecode2: ((inputs?: Seethecode2Inputs, options?: {
     locale?: "en" | "es";
 }) => LocalizedString) & import("../runtime.js").MessageMetadata<Seethecode2Inputs, {
+    locale?: "en" | "es";
+}, {}>;
+/**
+* | output |
+* | --- |
+* | "Select" |
+*
+* @param {Selectmenu1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+declare const selectmenu1: ((inputs?: Selectmenu1Inputs, options?: {
+    locale?: "en" | "es";
+}) => LocalizedString) & import("../runtime.js").MessageMetadata<Selectmenu1Inputs, {
     locale?: "en" | "es";
 }, {}>;
 /**
@@ -5698,4 +5871,4 @@ declare const yourkeys1: ((inputs?: Yourkeys1Inputs, options?: {
 }) => LocalizedString) & import("../runtime.js").MessageMetadata<Yourkeys1Inputs, {
     locale?: "en" | "es";
 }, {}>;
-export { actionback1 as "actionBack", addkey1 as "addKey", addtohome2 as "addToHome", allback1 as "allBack", anybutton1 as "anyButton", anykey1 as "anyKey", arrowshorizontal1 as "arrowsHorizontal", arrowsvertical1 as "arrowsVertical", askdelete1 as "askDelete", askdeletebody2 as "askDeleteBody", askearlier1 as "askEarlier", askearlierbody2 as "askEarlierBody", askearlierwhen2 as "askEarlierWhen", askleave1 as "askLeave", askload1 as "askLoad", askmainmenu2 as "askMainMenu", askmainmenubody3 as "askMainMenuBody", askmainmenuyes3 as "askMainMenuYes", asksaveover2 as "askSaveOver", asksaveoverbody3 as "askSaveOverBody", backtogame2 as "backToGame", barat1 as "barAt", cannotkeepsaves2 as "cannotKeepSaves", checkpointreached1 as "checkpointReached", clickleft1 as "clickLeft", clickmiddle1 as "clickMiddle", clickright1 as "clickRight", clicktotry2 as "clickToTry", _continue as "continue", contrastmore1 as "contrastMore", contrastmost1 as "contrastMost", contrastnormal1 as "contrastNormal", copysaved1 as "copySaved", countof1 as "countOf", creditsfaster1 as "creditsFaster", _delete as "delete", deletesave1 as "deleteSave", devicedesk1 as "deviceDesk", deviceinuse2 as "deviceInUse", devicepad1 as "devicePad", devicetouch1 as "deviceTouch", earliersavekept2 as "earlierSaveKept", episodecomingsoon2 as "episodeComingSoon", episodedone1 as "episodeDone", episodenotinedition3 as "episodeNotInEdition", exportsave1 as "exportSave", flashingbody1 as "flashingBody", flashingok1 as "flashingOk", flashingtitle1 as "flashingTitle", framecounter1 as "frameCounter", framesnow1 as "framesNow", fullscreenback1 as "fullscreenBack", fullscreenclick1 as "fullscreenClick", fullscreenleft1 as "fullscreenLeft", fullscreentap1 as "fullscreenTap", gamefull1 as "gameFull", gamemenu1 as "gameMenu", gamespeed1 as "gameSpeed", getnewversion2 as "getNewVersion", goon1 as "goOn", graphicsauto1 as "graphicsAuto", graphicshigh1 as "graphicsHigh", graphicslow1 as "graphicsLow", graphicsmedium1 as "graphicsMedium", halvedbylessmotion3 as "halvedByLessMotion", hearingandspeech2 as "hearingAndSpeech", helpbuttons1 as "helpButtons", helpbuttonssays2 as "helpButtonsSays", helphearing1 as "helpHearing", helphearingsays2 as "helpHearingSays", helpseeing1 as "helpSeeing", helpseeingsays2 as "helpSeeingSays", helpseeingsaysletters3 as "helpSeeingSaysLetters", hintback1 as "hintBack", hintchange1 as "hintChange", hintchoose1 as "hintChoose", hinthold1 as "hintHold", hintjump1 as "hintJump", hintkeepkey2 as "hintKeepKey", hintmove1 as "hintMove", hintnext1 as "hintNext", hintopen1 as "hintOpen", hintor1 as "hintOr", hintpause1 as "hintPause", hintplaypause2 as "hintPlayPause", hintscreenbuttons2 as "hintScreenButtons", hintskip1 as "hintSkip", hintspeed1 as "hintSpeed", hinttapabutton3 as "hintTapAButton", hintthing1 as "hintThing", hitflash1 as "hitFlash", holdtap1 as "holdTap", holdtoleave2 as "holdToLeave", hudmode1 as "hudMode", hudmodealways2 as "hudModeAlways", hudmodedynamic2 as "hudModeDynamic", importsave1 as "importSave", inuse1 as "inUse", joinotherway2 as "joinOtherWay", joinroom1 as "joinRoom", keepit1 as "keepIt", keeplanguage1 as "keepLanguage", keeplanguageback2 as "keepLanguageBack", keeplanguagebody2 as "keepLanguageBody", keeplanguageyes2 as "keepLanguageYes", keepplaying1 as "keepPlaying", keyisplayers2 as "keyIsPlayers", keysn1 as "keysN", layoutnormal1 as "layoutNormal", leavefullscreen1 as "leaveFullscreen", leaveroom1 as "leaveRoom", leftasitwas3 as "leftAsItWas", leftstickdown2 as "leftStickDown", leftstickleft2 as "leftStickLeft", leftstickright2 as "leftStickRight", leftstickup2 as "leftStickUp", loadearlier1 as "loadEarlier", lostlineshort2 as "lostLineShort", mainmenu1 as "mainMenu", makeroom1 as "makeRoom", matchgoeson2 as "matchGoesOn", mayrunslowly2 as "mayRunSlowly", motionless1 as "motionLess", motionnone1 as "motionNone", motionnormal1 as "motionNormal", movebuttons1 as "moveButtons", movedown1 as "moveDown", moveit1 as "moveIt", moveleft1 as "moveLeft", moveright1 as "moveRight", moveup1 as "moveUp", mutebutton1 as "muteButton", nplaying1 as "nPlaying", needplayers1 as "needPlayers", newgame1 as "newGame", newversion1 as "newVersion", nextcontrol1 as "nextControl", nextcontrols1 as "nextControls", nextepisode1 as "nextEpisode", nextepisodeis2 as "nextEpisodeIs", nextlayout1 as "nextLayout", nomoreepisodes2 as "noMoreEpisodes", notnow1 as "notNow", notready1 as "notReady", notsavedbody2 as "notSavedBody", nothingsaved1 as "nothingSaved", nowon1 as "nowOn", nowusing1 as "nowUsing", offbylessmotion3 as "offByLessMotion", offbyrumble2 as "offByRumble", onlineback1 as "onlineBack", onlinecannotkeep2 as "onlineCannotKeep", onlinecouldnotreturn3 as "onlineCouldNotReturn", onlineleft1 as "onlineLeft", onlinelostline2 as "onlineLostLine", onlinenoroom2 as "onlineNoRoom", onlinenoserver2 as "onlineNoServer", onlineroomfull2 as "onlineRoomFull", onlineroomplaying2 as "onlineRoomPlaying", onlinesplit1 as "onlineSplit", onlinetogether1 as "onlineTogether", onlinetoofew2 as "onlineTooFew", onlinetoomanytries3 as "onlineTooManyTries", onlinewaitingfor2 as "onlineWaitingFor", onlinewaking1 as "onlineWaking", onlineyoulostline3 as "onlineYouLostLine", onlykey1 as "onlyKey", oopsbody1 as "oopsBody", pada1 as "padA", padb1 as "padB", paddpad1 as "padDpad", paddpaddown2 as "padDpadDown", paddpadleft2 as "padDpadLeft", paddpadright2 as "padDpadRight", paddpadup2 as "padDpadUp", padgone1 as "padGone", padleftbumper2 as "padLeftBumper", padleftstick2 as "padLeftStick", padleftstickpress3 as "padLeftStickPress", padlefttrigger2 as "padLeftTrigger", padn1 as "padN", padrightbumper2 as "padRightBumper", padrightstick2 as "padRightStick", padrightstickpress3 as "padRightStickPress", padrighttrigger2 as "padRightTrigger", padstart1 as "padStart", padunplugged1 as "padUnplugged", padx1 as "padX", pady1 as "padY", paletteblue1 as "paletteBlue", palettegreen1 as "paletteGreen", palettenormal1 as "paletteNormal", palettered1 as "paletteRed", pausereplay1 as "pauseReplay", picklanguage1 as "pickLanguage", picturesavedhere2 as "pictureSavedHere", picturesavedtohost3 as "pictureSavedToHost", pinchin1 as "pinchIn", pinchout1 as "pinchOut", playagain1 as "playAgain", playnextepisode2 as "playNextEpisode", playreplay1 as "playReplay", playtogether1 as "playTogether", playtogethersays2 as "playTogetherSays", playupright1 as "playUpright", playedhours1 as "playedHours", playedminutes1 as "playedMinutes", playedunderminute2 as "playedUnderMinute", presskey1 as "pressKey", previouscontrols1 as "previousControls", previouslayout1 as "previousLayout", putback1 as "putBack", putcontrolsback2 as "putControlsBack", quickhelp1 as "quickHelp", readablefont1 as "readableFont", readyask1 as "readyAsk", readycount1 as "readyCount", readymadelayouts2 as "readyMadeLayouts", replayat1 as "replayAt", resumein1 as "resumeIn", resumewithout1 as "resumeWithout", rightstickdown2 as "rightStickDown", rightstickleft2 as "rightStickLeft", rightstickright2 as "rightStickRight", rightstickup2 as "rightStickUp", roomcode1 as "roomCode", roomopen1 as "roomOpen", roomsays1 as "roomSays", rowback1 as "rowBack", rumblestrength1 as "rumbleStrength", safestart1 as "safeStart", safestartagain2 as "safeStartAgain", safestartbody2 as "safeStartBody", safestartdefaults2 as "safeStartDefaults", savebroughtin2 as "saveBroughtIn", savedamaged1 as "saveDamaged", savegameonly2 as "saveGameOnly", savenotread2 as "saveNotRead", saveoverit2 as "saveOverIt", savepicture1 as "savePicture", savetoonew2 as "saveTooNew", savevideo1 as "saveVideo", savewhat1 as "saveWhat", savewholescreen2 as "saveWholeScreen", saveyourgame2 as "saveYourGame", savedplace1 as "savedPlace", savingvideo1 as "savingVideo", scrolldown1 as "scrollDown", scrollleft1 as "scrollLeft", scrollright1 as "scrollRight", scrolltwofingers2 as "scrollTwoFingers", scrollup1 as "scrollUp", secondsleft1 as "secondsLeft", sectionclosed1 as "sectionClosed", sectionopen1 as "sectionOpen", seethecode2 as "seeTheCode", shakestrength1 as "shakeStrength", shareaction1 as "shareAction", singleplayer1 as "singlePlayer", sitsout1 as "sitsOut", sizebig1 as "sizeBig", sizebiggest1 as "sizeBiggest", sizenormal1 as "sizeNormal", sizesmall1 as "sizeSmall", soundcues1 as "soundCues", speedfast1 as "speedFast", speednormal1 as "speedNormal", speedslow1 as "speedSlow", startrefused1 as "startRefused", startingin1 as "startingIn", stickkeys1 as "stickKeys", stickkeyshorizontal2 as "stickKeysHorizontal", stickkeysvertical2 as "stickKeysVertical", stopsaving1 as "stopSaving", tabrefused1 as "tabRefused", takeover1 as "takeOver", takereadyback2 as "takeReadyBack", tapanywhere1 as "tapAnywhere", tapitagain2 as "tapItAgain", taptojoin2 as "tapToJoin", taptotry2 as "tapToTry", textbig1 as "textBig", textbigger1 as "textBigger", textnormal1 as "textNormal", textsize1 as "textSize", toofewplayers2 as "tooFewPlayers", touchopacity1 as "touchOpacity", tryagain1 as "tryAgain", turncannot1 as "turnCannot", turnsideways1 as "turnSideways", turnsidewaysbody2 as "turnSidewaysBody", turntolandscape2 as "turnToLandscape", turntoportrait2 as "turnToPortrait", uselayout1 as "useLayout", videosavedhere2 as "videoSavedHere", videosavedtohost3 as "videoSavedToHost", waitingplayers1 as "waitingPlayers", watchagain1 as "watchAgain", watchreplay1 as "watchReplay", whoisplaying2 as "whoIsPlaying", yourbuttons1 as "yourButtons", yourkeys1 as "yourKeys" };
+export { achievementearned1 as "achievementEarned", actionback1 as "actionBack", addkey1 as "addKey", addtohome2 as "addToHome", allback1 as "allBack", anybutton1 as "anyButton", anykey1 as "anyKey", arrowshorizontal1 as "arrowsHorizontal", arrowsvertical1 as "arrowsVertical", askdelete1 as "askDelete", askdeletebody2 as "askDeleteBody", askearlier1 as "askEarlier", askearlierbody2 as "askEarlierBody", askearlierwhen2 as "askEarlierWhen", askleave1 as "askLeave", askload1 as "askLoad", askmainmenu2 as "askMainMenu", askmainmenubody3 as "askMainMenuBody", askmainmenuyes3 as "askMainMenuYes", asksaveover2 as "askSaveOver", asksaveoverbody3 as "askSaveOverBody", backtogame2 as "backToGame", barat1 as "barAt", cannotkeepsaves2 as "cannotKeepSaves", checkpointreached1 as "checkpointReached", clickleft1 as "clickLeft", clickmiddle1 as "clickMiddle", clickright1 as "clickRight", clicktotry2 as "clickToTry", _continue as "continue", contrastmore1 as "contrastMore", contrastmost1 as "contrastMost", contrastnormal1 as "contrastNormal", copysaved1 as "copySaved", countof1 as "countOf", creditsfaster1 as "creditsFaster", _delete as "delete", deletesave1 as "deleteSave", devicedesk1 as "deviceDesk", deviceinuse2 as "deviceInUse", devicepad1 as "devicePad", devicetouch1 as "deviceTouch", earliersavekept2 as "earlierSaveKept", episodecomingsoon2 as "episodeComingSoon", episodedone1 as "episodeDone", episodenotinedition3 as "episodeNotInEdition", exportsave1 as "exportSave", flashingbody1 as "flashingBody", flashingok1 as "flashingOk", flashingtitle1 as "flashingTitle", framecounter1 as "frameCounter", framesnow1 as "framesNow", fullscreenback1 as "fullscreenBack", fullscreenclick1 as "fullscreenClick", fullscreenleft1 as "fullscreenLeft", fullscreentap1 as "fullscreenTap", gamefull1 as "gameFull", gamemenu1 as "gameMenu", gamespeed1 as "gameSpeed", getnewversion2 as "getNewVersion", goon1 as "goOn", goalnew1 as "goalNew", graphicsauto1 as "graphicsAuto", graphicshigh1 as "graphicsHigh", graphicslow1 as "graphicsLow", graphicsmedium1 as "graphicsMedium", halvedbylessmotion3 as "halvedByLessMotion", hearingandspeech2 as "hearingAndSpeech", helpbuttons1 as "helpButtons", helpbuttonssays2 as "helpButtonsSays", helphearing1 as "helpHearing", helphearingsays2 as "helpHearingSays", helpseeing1 as "helpSeeing", helpseeingsays2 as "helpSeeingSays", helpseeingsaysletters3 as "helpSeeingSaysLetters", hintback1 as "hintBack", hintchange1 as "hintChange", hintchoose1 as "hintChoose", hinthold1 as "hintHold", hintjump1 as "hintJump", hintkeepkey2 as "hintKeepKey", hintmove1 as "hintMove", hintnext1 as "hintNext", hintopen1 as "hintOpen", hintor1 as "hintOr", hintpause1 as "hintPause", hintplaypause2 as "hintPlayPause", hintscreenbuttons2 as "hintScreenButtons", hintselect1 as "hintSelect", hintskip1 as "hintSkip", hintspeed1 as "hintSpeed", hinttapabutton3 as "hintTapAButton", hintthing1 as "hintThing", hitflash1 as "hitFlash", holdtap1 as "holdTap", holdtoleave2 as "holdToLeave", hudmode1 as "hudMode", hudmodealways2 as "hudModeAlways", hudmodedynamic2 as "hudModeDynamic", importsave1 as "importSave", inuse1 as "inUse", joinotherway2 as "joinOtherWay", joinroom1 as "joinRoom", keepit1 as "keepIt", keeplanguage1 as "keepLanguage", keeplanguageback2 as "keepLanguageBack", keeplanguagebody2 as "keepLanguageBody", keeplanguageyes2 as "keepLanguageYes", keepplaying1 as "keepPlaying", keyisplayers2 as "keyIsPlayers", keysn1 as "keysN", layoutnormal1 as "layoutNormal", leavefullscreen1 as "leaveFullscreen", leaveroom1 as "leaveRoom", leftasitwas3 as "leftAsItWas", leftstickdown2 as "leftStickDown", leftstickleft2 as "leftStickLeft", leftstickright2 as "leftStickRight", leftstickup2 as "leftStickUp", loadearlier1 as "loadEarlier", lostlineshort2 as "lostLineShort", mainmenu1 as "mainMenu", makeroom1 as "makeRoom", matchgoeson2 as "matchGoesOn", mayrunslowly2 as "mayRunSlowly", motionless1 as "motionLess", motionnone1 as "motionNone", motionnormal1 as "motionNormal", movebuttons1 as "moveButtons", movedown1 as "moveDown", moveit1 as "moveIt", moveleft1 as "moveLeft", moveright1 as "moveRight", moveup1 as "moveUp", mutebutton1 as "muteButton", nplaying1 as "nPlaying", needplayers1 as "needPlayers", newgame1 as "newGame", newversion1 as "newVersion", nextcontrol1 as "nextControl", nextcontrols1 as "nextControls", nextepisode1 as "nextEpisode", nextepisodeis2 as "nextEpisodeIs", nextlayout1 as "nextLayout", nomoreepisodes2 as "noMoreEpisodes", notnow1 as "notNow", notready1 as "notReady", notsavedbody2 as "notSavedBody", nothingsaved1 as "nothingSaved", noticecount1 as "noticeCount", nowon1 as "nowOn", nowusing1 as "nowUsing", offbylessmotion3 as "offByLessMotion", offbyrumble2 as "offByRumble", onlineback1 as "onlineBack", onlinecannotkeep2 as "onlineCannotKeep", onlinecouldnotreturn3 as "onlineCouldNotReturn", onlineleft1 as "onlineLeft", onlinelostline2 as "onlineLostLine", onlinenoroom2 as "onlineNoRoom", onlinenoserver2 as "onlineNoServer", onlineroomfull2 as "onlineRoomFull", onlineroomplaying2 as "onlineRoomPlaying", onlinesplit1 as "onlineSplit", onlinetogether1 as "onlineTogether", onlinetoofew2 as "onlineTooFew", onlinetoomanytries3 as "onlineTooManyTries", onlinewaitingfor2 as "onlineWaitingFor", onlinewaking1 as "onlineWaking", onlineyoulostline3 as "onlineYouLostLine", onlykey1 as "onlyKey", oopsbody1 as "oopsBody", pada1 as "padA", padb1 as "padB", paddpad1 as "padDpad", paddpaddown2 as "padDpadDown", paddpadleft2 as "padDpadLeft", paddpadright2 as "padDpadRight", paddpadup2 as "padDpadUp", padgone1 as "padGone", padleftbumper2 as "padLeftBumper", padleftstick2 as "padLeftStick", padleftstickpress3 as "padLeftStickPress", padlefttrigger2 as "padLeftTrigger", padn1 as "padN", padrightbumper2 as "padRightBumper", padrightstick2 as "padRightStick", padrightstickpress3 as "padRightStickPress", padrighttrigger2 as "padRightTrigger", padstart1 as "padStart", padunplugged1 as "padUnplugged", padx1 as "padX", pady1 as "padY", paletteblue1 as "paletteBlue", palettegreen1 as "paletteGreen", palettenormal1 as "paletteNormal", palettered1 as "paletteRed", pausereplay1 as "pauseReplay", picklanguage1 as "pickLanguage", picturesavedhere2 as "pictureSavedHere", picturesavedtohost3 as "pictureSavedToHost", pinchin1 as "pinchIn", pinchout1 as "pinchOut", playagain1 as "playAgain", playnextepisode2 as "playNextEpisode", playreplay1 as "playReplay", playtogether1 as "playTogether", playtogethersays2 as "playTogetherSays", playupright1 as "playUpright", playedhours1 as "playedHours", playedminutes1 as "playedMinutes", playedunderminute2 as "playedUnderMinute", presskey1 as "pressKey", previouscontrols1 as "previousControls", previouslayout1 as "previousLayout", putback1 as "putBack", putcontrolsback2 as "putControlsBack", quickhelp1 as "quickHelp", readablefont1 as "readableFont", readyask1 as "readyAsk", readycount1 as "readyCount", readymadelayouts2 as "readyMadeLayouts", replayat1 as "replayAt", resumein1 as "resumeIn", resumewithout1 as "resumeWithout", rightstickdown2 as "rightStickDown", rightstickleft2 as "rightStickLeft", rightstickright2 as "rightStickRight", rightstickup2 as "rightStickUp", roomcode1 as "roomCode", roomopen1 as "roomOpen", roomsays1 as "roomSays", rowback1 as "rowBack", rowposition1 as "rowPosition", rumblestrength1 as "rumbleStrength", safestart1 as "safeStart", safestartagain2 as "safeStartAgain", safestartbody2 as "safeStartBody", safestartdefaults2 as "safeStartDefaults", savebroughtin2 as "saveBroughtIn", savedamaged1 as "saveDamaged", savegameonly2 as "saveGameOnly", savenotread2 as "saveNotRead", saveoverit2 as "saveOverIt", savepicture1 as "savePicture", savetoonew2 as "saveTooNew", savevideo1 as "saveVideo", savewhat1 as "saveWhat", savewholescreen2 as "saveWholeScreen", saveyourgame2 as "saveYourGame", savedplace1 as "savedPlace", savingvideo1 as "savingVideo", scrolldown1 as "scrollDown", scrollleft1 as "scrollLeft", scrollright1 as "scrollRight", scrolltwofingers2 as "scrollTwoFingers", scrollup1 as "scrollUp", secondsleft1 as "secondsLeft", sectionclosed1 as "sectionClosed", sectionopen1 as "sectionOpen", seethecode2 as "seeTheCode", selectmenu1 as "selectMenu", shakestrength1 as "shakeStrength", shareaction1 as "shareAction", singleplayer1 as "singlePlayer", sitsout1 as "sitsOut", sizebig1 as "sizeBig", sizebiggest1 as "sizeBiggest", sizenormal1 as "sizeNormal", sizesmall1 as "sizeSmall", soundcues1 as "soundCues", speedfast1 as "speedFast", speednormal1 as "speedNormal", speedslow1 as "speedSlow", startrefused1 as "startRefused", startingin1 as "startingIn", stickkeys1 as "stickKeys", stickkeyshorizontal2 as "stickKeysHorizontal", stickkeysvertical2 as "stickKeysVertical", stopsaving1 as "stopSaving", tabrefused1 as "tabRefused", takeover1 as "takeOver", takereadyback2 as "takeReadyBack", tapanywhere1 as "tapAnywhere", tapitagain2 as "tapItAgain", taptojoin2 as "tapToJoin", taptotry2 as "tapToTry", textbig1 as "textBig", textbigger1 as "textBigger", textnormal1 as "textNormal", textsize1 as "textSize", toofewplayers2 as "tooFewPlayers", touchopacity1 as "touchOpacity", tryagain1 as "tryAgain", turncannot1 as "turnCannot", turnsideways1 as "turnSideways", turnsidewaysbody2 as "turnSidewaysBody", turntolandscape2 as "turnToLandscape", turntoportrait2 as "turnToPortrait", uselayout1 as "useLayout", videosavedhere2 as "videoSavedHere", videosavedtohost3 as "videoSavedToHost", waitingplayers1 as "waitingPlayers", watchagain1 as "watchAgain", watchreplay1 as "watchReplay", whoisplaying2 as "whoIsPlaying", yourbuttons1 as "yourButtons", yourkeys1 as "yourKeys" };

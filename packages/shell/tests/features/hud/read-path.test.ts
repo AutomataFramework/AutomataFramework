@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { readPath, readsGame, valuesOf } from '../../../src/features/hud/read-path.ts'
+import { readPath, readsGame, valuesOf } from '../../../src/features/hud-values/read-path.ts'
 
 test('a path reads a value from the game state as text', () => {
   const state = { game: { score: 12, name: 'x', nested: { a: true } } }

@@ -87,12 +87,13 @@ export function readInputs(
   const latched = new Set<string>()
   const wasDown = new Set<string>()
   const seenPads = new Set<number>()
-  // Pad buttons that were held when play started or came back, as `<pad index>:button:<n>`: the screens act on a pad
-  // button as it goes down, so it is still held then. Each one is the menu's until it is let go.
+  // Pad inputs held across a menu, keyed by pad index and binding. Each stays with the menu until release.
   const padHeldOver = new Set<string>()
   // Keys pressed on a menu and still held when play started or came back: a button skips each one until it is let go,
   // as a pad button. A stick still takes it, as it takes a pad stick held over.
   const keysHeldOver = new Set<string>()
+  // A game screen polls the reader while open. Its held directions must return to rest before play uses them.
+  const screenKeys = new Set<string>()
   let used: 'touch' | 'pad' | 'keys' | 'mouse' = 'keys'
   let padBusy = false
   let playing = false
@@ -119,10 +120,12 @@ export function readInputs(
     const code = (event as KeyboardEvent).code
     held.delete(code)
     keysHeldOver.delete(code)
+    screenKeys.delete(code)
   }
   const onBlur = (): void => {
     held.clear()
     keysHeldOver.clear()
+    screenKeys.clear()
   }
   env.events.addEventListener('keydown', onDown)
   env.events.addEventListener('keyup', onUp)
@@ -158,7 +161,7 @@ export function readInputs(
   }
 
   const keyOn = (code: string | undefined): number =>
-    code !== undefined && (held.has(code) || keysPending.has(code)) ? 1 : 0
+    code !== undefined && !screenKeys.has(code) && (held.has(code) || keysPending.has(code)) ? 1 : 0
   const keyVector = (action: Action, codes: string[]): Vector => {
     const directions = stickDirections(action)
     const left = keyOn(codes[directions.indexOf('left')])
@@ -173,9 +176,10 @@ export function readInputs(
     read(): Inputs {
       const { pad } = scan(env.pads())
       for (const name of padHeldOver) {
-        const [index, , button] = name.split(':')
+        const [index, ...parts] = name.split(':')
         const one = pad(Number(index))
-        if (!one || !press(one, Number(button))) padHeldOver.delete(name)
+        const id = parts.join(':')
+        if (!one || !(padDown(one, id) || nonzero(padVector(one, id, undefined)))) padHeldOver.delete(name)
       }
       const inputs = places.map((_, player): PlayerInput => {
         const place = seat(player)
@@ -201,7 +205,11 @@ export function readInputs(
           const touch = touchHeld.get(key)
           if (action.kind === 'stick') {
             const fromTouch = Array.isArray(touch) ? stickPush(touch, action.axis) : undefined
-            const fromPad = one ? padIds.map((id) => padVector(one, id, action.axis)) : []
+            const fromPad = one
+              ? padIds
+                  .filter((id) => !padHeldOver.has(one.index + ':' + id))
+                  .map((id) => padVector(one, id, action.axis))
+              : []
             const fromMouse = mouseIds.includes('scroll') ? mouse.scroll(action.axis) : undefined
             const chosen = [fromTouch, ...fromPad, fromMouse, keyVector(action, codes)].find(nonzero)
             if (chosen) sticks[action.id] = chosen
@@ -212,7 +220,7 @@ export function readInputs(
             touchPending.has(key) ||
             (one !== undefined && padIds.some((id) => !padHeldOver.has(`${one.index}:${id}`) && padDown(one, id))) ||
             mouseIds.some((id) => mouse.down(id)) ||
-            codes.some((code) => !keysHeldOver.has(code) && (held.has(code) || keysPending.has(code)))
+            codes.some((code) => !keysHeldOver.has(code) && keyOn(code))
           if (own?.tap.includes(action.id) && action.canTap === true) {
             if (raw && !wasDown.has(key)) {
               if (latched.has(key)) latched.delete(key)
@@ -237,14 +245,19 @@ export function readInputs(
      * Drops the presses that came and went since the last read, so a key tapped on a menu is not a game's press when
      * play starts. A pad button still held, or a key pressed on the menu and still held, waits until it is let go
      * before it is a button's press, as the menu acted on it. A stick takes it at once; a key already held in play
-     * stays held. Call it when play starts or comes back from a menu.
+     * stays held. After a game screen, held keys and stick directions also wait for release.
      */
-    forget(): void {
+    forget(from?: 'game-screen'): void {
       const { pad } = scan(env.pads())
       for (let player = 0; player < places.length; player += 1) {
         const one = pad(seat(player)?.pad)
+        if (one && from === 'game-screen')
+          for (const id of ['dpad', 'stick:left', 'stick:right']) {
+            if (nonzero(padVector(one, id, undefined))) padHeldOver.add(one.index + ':' + id)
+          }
         one?.buttons.forEach((button, index) => button.pressed && padHeldOver.add(`${one.index}:button:${index}`))
       }
+      if (from === 'game-screen') for (const code of held) screenKeys.add(code)
       for (const code of keysPending) if (held.has(code)) keysHeldOver.add(code)
       keysPending.clear()
       touchPending.clear()

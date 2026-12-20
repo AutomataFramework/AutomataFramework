@@ -96,19 +96,21 @@ test('the test list really holds specs from every package, so the cases below me
 })
 
 describe('sized: a change runs the specs that reach it (AC1)', () => {
-  test('a shell src file gives every shell and tools spec and no core, 2d or art spec', () => {
+  test('a shell src file gives every 3d, shell and tools spec and no core, 2d or art spec', () => {
     const manifest = select(input(['packages/shell/src/features/start/start.ts']))
     expect(manifest.mode).toBe('some')
-    expect(chosenPackages(manifest)).toEqual(['shell', 'tools'])
-    expect(manifest.pairs).toEqual([...specsOf('shell'), ...specsOf('tools')].toSorted())
+    expect(chosenPackages(manifest)).toEqual(['3d', 'shell', 'tools'])
+    expect(manifest.pairs).toEqual([...specsOf('3d'), ...specsOf('shell'), ...specsOf('tools')].toSorted())
     expect(manifest.why.join('\n')).toContain('packages/shell/src/features/start/start.ts')
   })
 
-  test('a 2d src file gives every 2d, shell and tools spec and no core or art spec', () => {
+  test('a 2d src file gives every 2d, 3d, shell and tools spec and no core or art spec', () => {
     const manifest = select(input(['packages/2d/src/index.ts']))
     expect(manifest.mode).toBe('some')
-    expect(chosenPackages(manifest)).toEqual(['2d', 'shell', 'tools'])
-    expect(manifest.pairs).toEqual([...specsOf('2d'), ...specsOf('shell'), ...specsOf('tools')].toSorted())
+    expect(chosenPackages(manifest)).toEqual(['2d', '3d', 'shell', 'tools'])
+    expect(manifest.pairs).toEqual(
+      [...specsOf('2d'), ...specsOf('3d'), ...specsOf('shell'), ...specsOf('tools')].toSorted(),
+    )
   })
 
   test('a 3d source change selects the 3d and tools browser specs', () => {
@@ -170,9 +172,9 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     expect(sorted('core')).toEqual(['2d', '3d', 'core', 'extensions', 'physics', 'shell', 'tools'])
     expect(sorted('3d')).toEqual(['3d', 'physics', 'tools'])
     expect(sorted('physics')).toEqual(['physics'])
-    expect(sorted('2d')).toEqual(['2d', 'extensions', 'shell', 'tools'])
-    expect(sorted('shell')).toEqual(['extensions', 'shell', 'tools'])
-    expect(sorted('extensions')).toEqual(['extensions', 'shell', 'tools'])
+    expect(sorted('2d')).toEqual(['2d', '3d', 'extensions', 'physics', 'shell', 'tools'])
+    expect(sorted('shell')).toEqual(['3d', 'extensions', 'physics', 'shell', 'tools'])
+    expect(sorted('extensions')).toEqual(['3d', 'extensions', 'physics', 'shell', 'tools'])
     expect(sorted('create-automata')).toEqual(['create-automata', 'tools'])
     expect(sorted('tools')).toEqual(['tools'])
     expect(sorted('art')).toEqual(['art'])

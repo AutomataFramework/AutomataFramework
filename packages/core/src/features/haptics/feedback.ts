@@ -1,4 +1,5 @@
-import { playSound } from '../audio/queue.ts'
+import { playSound } from '../audio/position.ts'
+import type { Place, Position } from '../stage/stage.ts'
 import type { Vector2D } from '../maths/vector-2d.ts'
 import { boundedQueue } from '../../lib/queue.ts'
 import { type Context, context, partOf } from '../context/context.ts'
@@ -11,7 +12,7 @@ export type Feedback =
   | { type: 'screen'; open: string; id: string; player?: number }
   | { type: 'shake'; strength: number }
   | { type: 'flash'; strength: number; from2D?: Vector2D }
-  | { type: 'hit'; position2D: Vector2D; defeat?: boolean }
+  | (Position & { type: 'hit'; defeat?: boolean })
   | { type: 'rumble'; strength: number; milliseconds: number }
   | { type: 'fade'; at: number; out: number; hold: number; in: number }
   | { type: 'sign'; words: string; at: number; ticks: number }
@@ -35,9 +36,10 @@ export function feedback(one: Feedback): void {
 export const shake = (strength: number): void => feedback({ type: 'shake', strength })
 export const hitFlash = (strength: number, from2D?: Vector2D): void =>
   feedback({ type: 'flash', strength, ...(from2D && { from2D: { ...from2D } }) })
-export function hitMark(position2D: Vector2D, options: { defeat?: boolean; sound?: string } = {}): void {
-  feedback({ type: 'hit', position2D: { ...position2D }, ...(options.defeat && { defeat: true }) })
-  if (options.sound) playSound(options.sound, { position2D })
+export function hitMark(place: Place, options: { defeat?: boolean; sound?: string } = {}): void {
+  const position = 'z' in place ? { position3D: { ...place } } : { position2D: { ...place } }
+  feedback({ type: 'hit', ...position, ...(options.defeat && { defeat: true }) })
+  if (options.sound) playSound(options.sound, position)
 }
 export const rumble = (strength: number, milliseconds = 200): void =>
   feedback({ type: 'rumble', strength, milliseconds })

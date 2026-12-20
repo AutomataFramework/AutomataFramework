@@ -55,11 +55,24 @@ export function markerSpots(
   chips: Rect[],
 ) {
   return reach.things.flatMap(({ at, hints }, index) => {
-    const { x, y, visible } = toPage(at)
+    const { x, y, visible, pixelsPerUnit } = toPage(at)
     if (!visible) return []
     const spot = { index, ...markerPlace({ x: x - safe.left, y: y - safe.top }, size, picture, chips) }
     const box = hints.find((hint) => hint.box)?.box
     if (!box) return spot
+    if (pixelsPerUnit !== undefined) {
+      const halfWidth = (box.width * pixelsPerUnit) / 2
+      const halfHeight = (box.height * pixelsPerUnit) / 2
+      return {
+        ...spot,
+        bounds: {
+          left: x - safe.left - halfWidth,
+          right: x - safe.left + halfWidth,
+          top: y - safe.top - halfHeight,
+          bottom: y - safe.top + halfHeight,
+        },
+      }
+    }
     const start = { x: box.x ?? at.x - box.width / 2, y: box.y ?? at.y - box.height / 2 }
     const { x: left, y: top } = toPage(start)
     const { x: right, y: bottom } = toPage({ x: start.x + box.width, y: start.y + box.height })

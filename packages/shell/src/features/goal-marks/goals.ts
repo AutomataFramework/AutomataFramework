@@ -40,7 +40,7 @@ export function goalMarks(
   }
   const taken = [...controls, box(player.x, player.y, 32)]
   return goals.flatMap((goal) => {
-    const to = project(goal.position2D)
+    const to = project(goal.position3D ?? goal.position2D)
     const direct = edgePoint2D(visible, from, to)
     const edge =
       direct.inside && taken.every((other) => clear(box(to.x, to.y, 40), other)) ? direct : edgePoint2D(safe, from, to)

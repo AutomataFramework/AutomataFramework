@@ -52,7 +52,7 @@ export function wireGame<GameState>(parts: {
   screens.open.listen((screen, previous) => {
     if (!screen && playing()) signal(...(previous?.type === 'select' ? ['resume', 'hud.peek'] : ['resume']))
     session.reader?.inPlay(playing() && !screen)
-    if (!screen) session.reader?.forget()
+    if (!screen) session.reader?.forget('game-screen')
   })
   parts.events.on('feedback', (items) => {
     for (const item of items)

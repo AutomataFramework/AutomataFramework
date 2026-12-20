@@ -69,6 +69,7 @@
   .compact button {
     padding: 0;
   }
+  :global(.contrast-2) button[aria-pressed='true'],
   .compact button[aria-pressed='true'] {
     box-shadow: inset 0 -4px var(--focus);
   }

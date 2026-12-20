@@ -25,7 +25,8 @@ export function noticeRoom(
   if (player) ys.unshift((player.top + player.bottom - height) / 2)
   function fits(x: number, y: number) {
     if (x < left || x > right || y < top || y > bottom) return false
-    if (compact && (!player || y >= player.bottom || y + height <= player.top)) return false
+    if (player && y >= player.bottom) return false
+    if (compact && (!player || y + height <= player.top)) return false
     return blockers.every(
       (box) => x + width + 8 <= box.left || x >= box.right + 8 || y + height + 8 <= box.top || y >= box.bottom + 8,
     )

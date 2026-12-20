@@ -2,7 +2,18 @@ import { checkSelectContrast } from '../lib/select-contrast.ts'
 import { keep } from '../lib/notice-page.ts'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { changeFile, expect, framed, open, test, padPress, padStandIn, frames, padHold } from '../lib/fixture.ts'
+import {
+  changeFile,
+  expect,
+  framed,
+  open,
+  test,
+  padPress,
+  padStandIn,
+  frames,
+  padHold,
+  players,
+} from '../lib/fixture.ts'
 
 test('E21 · startGame rejects unmatched UI before requesting the manifest', async ({ page, served }) => {
   const manifests: string[] = []
@@ -191,6 +202,28 @@ for (const [language, textSize] of [
             await checkSelectContrast(rows.first())
           }
           await page.screenshot({ path: info.outputPath('menu-' + width + '-' + height + '.png') })
+          if (width === 320) {
+            const targets = await menu
+              .locator('.tabs button')
+              .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect()))
+            for (const target of targets) {
+              expect(target.width).toBeGreaterThanOrEqual(44)
+              expect(target.height).toBeGreaterThanOrEqual(44)
+            }
+          }
+          if (height === 183) {
+            await rows.first().click()
+            const card = menu.locator('.items [role=dialog]')
+            await expect(card).toBeVisible()
+            expect(
+              await card.evaluate((node) => node.clientHeight === node.parentElement!.parentElement!.clientHeight),
+            ).toBe(true)
+            await expect(menu.locator('.scroll-bar')).toBeHidden()
+            await expect(menu.locator('[role=img],.items ~ span[aria-hidden]')).toHaveCount(0)
+            await page.screenshot({ path: info.outputPath('card.png') })
+            await page.keyboard.press('Escape')
+            await expect(rows.first()).toBeFocused()
+          }
           if (width === 360) await menu.locator('button[aria-label]:not([aria-pressed])').last().click()
           else await page.keyboard.press('Escape')
           await expect(menu).toHaveCount(0)
@@ -207,6 +240,8 @@ for (const [language, textSize] of [
       await padPress(page, 8)
       await expect(rows.first()).toBeFocused()
       const held = await tick()
+      const before = await players(page)
+      expect(before.length).toBeGreaterThan(0)
       await page.keyboard.press('Tab')
       await expect(rows.nth(1)).toBeFocused()
       await page.keyboard.press('Shift+Tab')
@@ -225,14 +260,24 @@ for (const [language, textSize] of [
       await padHold(page, 13, false)
       await padPress(page, 5)
       await expect(rows.first()).toHaveText('Routes hill')
+      await padPress(page, 4)
+      await expect(rows.first()).toHaveText('Routes river')
+      await page.keyboard.press(']')
+      await expect(rows.first()).toHaveText('Routes hill')
       await page.keyboard.press('[')
       await expect(rows.first()).toHaveText('Routes river')
       await page.evaluate(() => Object.assign(navigator.getGamepads()[0]!.axes, { 3: 1 }))
       await expect.poll(() => menu.locator('.items').evaluate((node) => node.scrollTop)).toBeGreaterThan(0)
       await page.evaluate(() => Object.assign(navigator.getGamepads()[0]!.axes, { 3: 0 }))
+      await page.keyboard.down('ArrowRight')
+      await page.keyboard.down('Space')
       expect(await tick()).toBe(held)
       await padPress(page, 1)
       await expect(menu).toHaveCount(0)
+      await expect.poll(tick).toBeGreaterThan(held)
+      expect(await players(page)).toEqual(before)
+      await page.keyboard.up('Space')
+      await page.keyboard.up('ArrowRight')
       await padPress(page, 8)
       await expect(menu).toBeVisible()
       await rows.first().click()

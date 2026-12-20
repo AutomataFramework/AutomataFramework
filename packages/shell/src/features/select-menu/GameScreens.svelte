@@ -25,7 +25,7 @@
   const rows = $derived(Math.max(1, Math.floor((space - 10) / 54)))
   let previous: HTMLElement | null = null
   function measure(node: HTMLElement) {
-    count = node.children.length
+    count = node.querySelectorAll(':scope > :not([role=dialog])').length
     at = Math.round(node.scrollTop / 54)
   }
   function keys(event: KeyboardEvent) {
@@ -34,7 +34,6 @@
   $effect(() => {
     const card = $depth > 1
     const name = labels[$selected] ?? title
-    if (card) previous = document.activeElement as HTMLElement
     void tick().then(() => {
       if (!list?.isConnected) return
       const panel = card ? list.querySelector<HTMLElement>('[role=dialog]') : null
@@ -54,6 +53,9 @@
   role="dialog"
   aria-label={title}
   onkeydown={keys}
+  onclickcapture={(event) => {
+    if ($depth === 1 && list?.contains(event.target as Node)) previous = (event.target as Element).closest('button')
+  }}
   tabindex="-1"
 >
   <section class={['w-full max-w-[960px] h-full flex flex-col bg-page', !phone && 'max-h-[640px] rounded-2xl']}>
@@ -64,7 +66,7 @@
           shape={host.look.playerMarks[screen.player] ?? 'circle'}
           label={$t('player', { number: screen.player + 1 })}
         />{/if}
-      <h1 class="font-bold">{title}</h1>
+      <h1 class="font-bold m-0">{title}</h1>
     </header>
     <div
       class={['flex items-center gap-1 shrink-0', phone ? 'order-1 p-1 justify-evenly' : 'px-[10px] justify-between']}
@@ -78,15 +80,15 @@
         />{/if}
       <button class={insetFocus} aria-label={$t('close')} onclick={game.close}>×</button>
     </div>
-    <div class="relative flex-1 min-h-0" bind:clientHeight={space}>
+    <div class="relative flex-1 min-h-0" class:card={$depth > 1} bind:clientHeight={space}>
       {#key tab ?? screen}
         <div
-          class="items overflow-auto snap-y snap-mandatory scroll-p-[10px] p-[10px] pr-5 mr-1 outline-none"
-          data-whole-rows
+          class="items overflow-auto snap-y snap-mandatory scroll-p-[10px] p-[10px] pr-[16px] mr-[4px] outline-none"
+          data-whole-rows={tab ? true : undefined}
           tabindex="-1"
           bind:this={list}
           use:scrollBar={measure}
-          style:height={rows * 54 + 10 + 'px'}
+          style:height={tab ? rows * 54 + 10 + 'px' : '100%'}
         >
           {#if tab}
             {@const Tab = ui.tabs.get(tab.type)}
@@ -97,7 +99,7 @@
           {/if}
         </div>
       {/key}
-      {#if count > rows}
+      {#if tab && $depth === 1 && count > rows}
         <span
           class="absolute right-[9px] top-0 pointer-events-none flex flex-col justify-between leading-[22px]"
           style:height={rows * 54 + 10 + 'px'}
@@ -113,8 +115,10 @@
   .game-screen {
     inset: var(--safe-top, 0px) var(--safe-right, 0px) var(--safe-bottom, 0px) var(--safe-left, 0px);
   }
+  .card :global(.scroll-bar) {
+    display: none;
+  }
   h1 {
-    margin: 0;
     font-size: 1em;
   }
   button {
@@ -122,12 +126,12 @@
     height: 44px;
     flex: none;
   }
-  .items > :global(*) {
+  [data-whole-rows] > :global(:not([role='dialog'])) {
     scroll-snap-align: start;
     height: 44px;
     margin: 0;
   }
-  .items > :global(* + *) {
+  [data-whole-rows] > :global(:not([role='dialog']) + :not([role='dialog'])) {
     margin-top: 10px;
   }
 </style>

@@ -21,6 +21,7 @@ const layers = [
   'hints',
   'cues',
   'reach',
+  'rule-parameters',
   'rules',
   'commands',
   'life',

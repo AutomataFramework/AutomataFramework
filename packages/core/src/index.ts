@@ -136,7 +136,11 @@ export type { BrainState, Brains, BrainAction, BrainStatus } from './features/br
 export { registerWalkAction } from './features/brains/walk.ts'
 export type { BrainRunner } from './features/brains/brains.ts'
 export { mind, createBrainRunner, hourOf, withinSteps } from './features/brains/brains.ts'
-export { frameworkActionParams, reservedActionPrefixes, nearestFrameworkAction } from './features/rules/parameters.ts'
+export {
+  frameworkActionParams,
+  reservedActionPrefixes,
+  nearestFrameworkAction,
+} from './features/rule-parameters/parameters.ts'
 export { parseJson } from './features/content/locate.ts'
 export type { Rule, RuleAction, RuleCondition, RulesFile } from './features/rules/schema.ts'
 export { clearFiredRules, createRuleManager, firedRules } from './features/rules/manager.ts'

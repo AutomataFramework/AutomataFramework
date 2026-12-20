@@ -50,6 +50,7 @@ export const parts: Part[] = [
   { name: 'shown-frame', budget: 100, features: ['shown-frame'] },
   { name: 'film-layer', budget: 220, features: ['film-layer'] },
   { name: 'frame-copy', budget: 100, features: ['frame-copy'] },
+  { name: 'speech', budget: 100, features: ['speech'] },
   { name: 'access', budget: 450, features: ['access'] },
   { name: 'feel', budget: 150, features: ['feel'] },
   { name: 'level-fade', budget: 80, features: ['level-fade'] },
@@ -144,6 +145,7 @@ export const parts: Part[] = [
   { name: 'focus-moves', budget: 80, features: ['focus-moves'] },
   { name: 'credits', budget: 150, features: ['credits'] },
   { name: 'resume-count', budget: 100, features: ['resume-count'] },
+  { name: 'access-rows', budget: 80, features: ['access-rows'] },
   { name: 'screens', budget: 600, features: ['screens'] },
   { name: 'select-menu', budget: 200, features: ['select-menu'] },
   { name: 'play-overlays', budget: 80, features: ['play-overlays'] },
@@ -163,6 +165,7 @@ export const parts: Part[] = [
   { name: 'pointer', budget: 100, features: ['pointer'] },
   { name: 'play-input', budget: 80, features: ['play-input'] },
   { name: 'retry-point', budget: 80, features: ['retry-point'] },
+  { name: 'episode-run', budget: 100, features: ['episode-run'] },
   { name: 'play', budget: 350, features: ['play'] },
   // Split out of `navigate` for step 10 (as above): the shell's own question, asked before a load, a save over, a
   // delete, a leave and a damaged save's earlier one.

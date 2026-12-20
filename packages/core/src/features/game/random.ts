@@ -2,6 +2,16 @@ import type { State } from './game.ts'
 
 /** A seeded number from 0 up to (not including) 1. The seed lives in the state, so a saved game keeps its dice. */
 export function random(state: State<unknown>): number {
+  return draw(state)
+}
+
+/** A separate stream for a sound or particle effect, independent of the game's dice. */
+export function seededRandom(seed: number): () => number {
+  const state = { seed: seed | 0 }
+  return () => draw(state)
+}
+
+function draw(state: { seed: number }) {
   state.seed = (state.seed + 0x6d2b79f5) | 0
   let t = state.seed
   t = Math.imul(t ^ (t >>> 15), t | 1)

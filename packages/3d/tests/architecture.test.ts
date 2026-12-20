@@ -19,14 +19,13 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(32)
+  expect(parted['3d']).toHaveLength(34)
   expect(layerProblems(source, layers)).toEqual([])
 })
 test('3D-4 no dependency on the 2D renderer', () => {
-  expect(Object.keys(JSON.parse(read(join(root, 'package.json'))).dependencies).toSorted()).toEqual([
-    '@automataframework/core',
-    'zod',
-  ])
+  const manifest = JSON.parse(read(join(root, 'package.json')))
+  expect(manifest.devDependencies ?? {}).toEqual({})
+  expect(Object.keys(manifest.dependencies).toSorted()).toEqual(['@automataframework/core', 'zod'])
   for (const file of [...files(source), ...files(import.meta.dirname)]) {
     expect(
       imports(file).filter(
@@ -46,9 +45,9 @@ test('3D-5 no cost to games using other packages', () => {
 })
 const feature = (file: string) => relative(source, file).split(sep)[1] ?? ''
 
-test('3D-6 the scene entry and every pure feature stay within the pure layers through spring-arm', () => {
-  const pure = layers.slice(0, 16)
-  expect(pure.slice(-3)).toEqual(['look-input', 'camera-collision', 'spring-arm'])
+test('3D-6 the scene entry and every pure feature stay within the pure layers through effect-settings', () => {
+  const pure = layers.slice(0, 18)
+  expect(pure.slice(-5)).toEqual(['look-input', 'camera-collision', 'spring-arm', 'effect-schema', 'effect-settings'])
   for (const file of files(source)) {
     if (file !== join(source, 'scene.ts') && !pure.includes(feature(file))) continue
     expect(read(file)).not.toMatch(/\b(?:document|window|navigator)\b|GPU|WebGL/)

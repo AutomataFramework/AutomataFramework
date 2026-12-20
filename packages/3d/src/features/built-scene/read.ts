@@ -1,0 +1,96 @@
+import { normalize3D } from '@automataframework/core'
+import { z as zod } from 'zod'
+import { container3D, required, ModelError } from '../glb/read.ts'
+import type { BuiltMesh3D, BuiltScene3D } from './types.ts'
+
+const metadata = zod.object({
+  ranges: zod.array(zod.object({ owner: zod.int().positive().max(65535), count: zod.int().positive().multipleOf(3) })),
+})
+function tangents(positions: Float32Array, uv: Float32Array) {
+  const values = new Float32Array(positions.length)
+  for (let index = 0; index < positions.length; index += 9) {
+    const start = (index / 3) * 2
+    const du = uv[start + 2]! - uv[start]!,
+      dv = uv[start + 3]! - uv[start + 1]!
+    const su = uv[start + 4]! - uv[start]!,
+      sv = uv[start + 5]! - uv[start + 1]!
+    const determinant = du * sv - dv * su
+    function component(axis: number) {
+      const offset = index + axis
+      const a = positions[offset + 3]! - positions[offset]!,
+        b = positions[offset + 6]! - positions[offset]!
+      return determinant ? (a * sv - b * dv) / determinant : a
+    }
+    const { x, y, z } = normalize3D({ x: component(0), y: component(1), z: component(2) })
+    values.set([x, y, z, x, y, z, x, y, z], index)
+  }
+  return values
+}
+type LightSamples3D = { sky: Uint8Array; bentNormals: Int8Array }
+export function readBuiltScene3D(
+  shell: Uint8Array,
+  options: { anatomy?: Uint8Array; light?: LightSamples3D } = {},
+): BuiltScene3D {
+  const meshes: BuiltMesh3D[] = []
+  let offset = 0
+  function append(bytes: Uint8Array, isShell: boolean) {
+    const { source, accessor } = container3D(bytes)
+    for (const { primitives } of source.meshes) {
+      for (const primitive of primitives) {
+        const { attributes, indices, mode } = primitive
+        const order = accessor(required(indices))
+        if (mode !== 4 || source.accessors[indices!]!.type !== 'SCALAR')
+          throw new ModelError('Expected indexed triangles.')
+        const vertices = required(source.accessors[required(attributes.POSITION)]).count
+        if (order.some((index) => !Number.isInteger(index) || index < 0 || index >= vertices))
+          throw new ModelError('Invalid vertex index.')
+        const { ranges } = metadata.parse(primitive.extras)
+        if (ranges.reduce((sum, range) => sum + range.count, 0) !== order.length)
+          throw new ModelError('Invalid owner ranges.')
+        let first = 0
+        for (const { owner, count } of ranges) {
+          function expand(name: string, width: number) {
+            const slot = required(attributes[name])
+            const description = required(source.accessors[slot])
+            if (description.type !== 'VEC' + width || description.count !== vertices)
+              throw new ModelError('Invalid ' + name)
+            const data = accessor(slot)
+            const values = new Float32Array(count * width)
+            for (let index = 0; index < count; index++) {
+              const start = order[first + index]! * width
+              for (let axis = 0; axis < width; axis++) values[index * width + axis] = data[start + axis]!
+            }
+            return values
+          }
+          const positions = expand('POSITION', 3),
+            normals = expand('NORMAL', 3),
+            uv = expand('TEXCOORD_0', 2)
+          const lightmapUV =
+            isShell || attributes.TEXCOORD_1 !== undefined ? expand('TEXCOORD_1', 2) : new Float32Array(count * 2)
+          const sky = options.light?.sky.slice(offset, offset + count) ?? new Uint8Array(count).fill(255)
+          const bentNormals =
+            options.light?.bentNormals.slice(offset * 2, (offset + count) * 2) ?? new Int8Array(count * 2)
+          if (!options.light) for (let index = 1; index < bentNormals.length; index += 2) bentNormals[index] = 127
+          meshes.push({
+            positions,
+            normals,
+            uv,
+            lightmapUV,
+            sky,
+            bentNormals,
+            owner,
+            tangents: tangents(positions, uv),
+          })
+          first += count
+          offset += count
+        }
+      }
+    }
+  }
+  append(shell, true)
+  if (options.anatomy) append(options.anatomy, false)
+  if (!meshes.length) throw new ModelError('Missing built meshes.')
+  if (options.light && (options.light.sky.length !== offset || options.light.bentNormals.length !== offset * 2))
+    throw new ModelError('Lighting does not match the built vertices.')
+  return { meshes }
+}

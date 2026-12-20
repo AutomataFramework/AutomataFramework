@@ -21,6 +21,7 @@ const layers = [
   'portals',
   'world-play',
   'landing-feel',
+  'built-world',
 ]
 
 test('PHY-57 worlds features import downwards', () => {

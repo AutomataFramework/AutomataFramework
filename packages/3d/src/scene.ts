@@ -40,3 +40,5 @@ export { fadeable3D, aimTargets3D, cameraComponents3D } from './features/camera-
 export * from './features/retro-light/index.ts'
 export * from './features/orbit-camera/orbit.ts'
 export { wallFade3D, type WallFades3D } from './features/wall-fade/fade.ts'
+export { readBuiltScene3D } from './features/built-scene/read.ts'
+export type { BuiltMesh3D, BuiltScene3D } from './features/built-scene/types.ts'

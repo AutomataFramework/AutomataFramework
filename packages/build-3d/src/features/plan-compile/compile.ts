@@ -157,7 +157,18 @@ export function buildShell(plan: SectorsPlan3D) {
   const revision = createHash('sha256')
     .update(JSON.stringify(canonical(plan)))
     .digest('hex')
-  return { failures, walls, regions, portals, routes: Object.fromEntries(routes), revision }
+  return {
+    id: plan.id,
+    start: plan.start,
+    reach: plan.reach,
+    stations: plan.stations ?? [],
+    failures,
+    walls,
+    regions,
+    portals,
+    routes: Object.fromEntries(routes),
+    revision,
+  }
 }
 export function meshSector(sector: Sector3D, pieces: Triangle2D[]) {
   const triangles = pieces.map((triangle) =>

@@ -5,6 +5,7 @@
   "seed": 7,
   "start": "yard",
   "reach": ["hall"],
+  "stations": [{ "id": "entry", "position3D": [2, 1, 2], "lookAt3D": [2, 1, 6], "lens": 35 }],
   "sectors": [
     {
       "id": "yard",

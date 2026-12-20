@@ -1,0 +1,51 @@
+{
+  "name": "@automataframework/worlds",
+  "version": "0.0.1",
+  "description": "3D routes and maps for Automata games.",
+  "license": "MIT",
+  "author": "McThayDT",
+  "homepage": "https://automataframework.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AutomataFramework/AutomataFramework.git",
+    "directory": "packages/worlds"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./play": {
+      "types": "./dist/play.d.ts",
+      "import": "./dist/play.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@automataframework/3d": "workspace:*",
+    "@automataframework/core": "workspace:*",
+    "zod": "4.6.6",
+    "@automataframework/extensions": "workspace:*"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "peerDependencies": {
+    "@automataframework/physics": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@automataframework/physics": {
+      "optional": true
+    }
+  }
+}

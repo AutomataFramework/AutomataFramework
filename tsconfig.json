@@ -13,6 +13,8 @@
     "skipLibCheck": true,
     "types": ["node", "bun"],
     "paths": {
+      "@automataframework/worlds": ["./packages/worlds/src/index.ts"],
+      "@automataframework/worlds/play": ["./packages/worlds/src/play.ts"],
       "@automataframework/physics": ["./packages/physics/src/index.ts"],
       "@automataframework/physics/kinds": ["./packages/physics/src/kinds.ts"],
       "@automataframework/3d/scene": ["./packages/3d/src/scene.ts"],

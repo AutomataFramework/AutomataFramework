@@ -11,6 +11,11 @@
       "ignore": ["tests/fixtures/**"],
       "ignoreDependencies": ["@fontsource/*", "@inlang/plugin-message-format", "tailwindcss"]
     },
+    "packages/worlds": {
+      "entry": ["src/{index,play}.ts", "tests/**/*.test.ts"],
+      "project": ["src/**/*.ts", "tests/**/*.ts"],
+      "ignoreDependencies": ["@automataframework/3d"]
+    },
     "packages/physics": {
       "entry": ["src/{index,kinds}.ts", "tests/**/*.test.ts"],
       "project": ["src/**/*.ts", "tests/**/*.ts"]
@@ -34,6 +39,7 @@
     }
   },
   "ignoreIssues": {
+    "packages/worlds/package.json": ["optionalPeerDependencies"],
     "packages/extensions/package.json": ["optionalPeerDependencies"],
     "packages/shell/src/features/theme/classes.ts": ["exports"]
   }

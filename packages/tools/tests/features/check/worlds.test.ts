@@ -1,0 +1,71 @@
+import { expect, test } from 'bun:test'
+import { mkdtempSync, mkdirSync, symlinkSync, writeFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { scenesFor } from '../../../src/features/check/models.ts'
+import { worldsFor } from '../../../src/features/check/worlds.ts'
+
+test('worlds is optional and loaded beside the game without physics', async () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'worlds-'))
+  try {
+    expect(await worldsFor(cwd)).toBeUndefined()
+    const modules = join(cwd, 'node_modules/@automataframework')
+    mkdirSync(modules, { recursive: true })
+    symlinkSync(resolve(import.meta.dirname, '../../../../worlds'), join(modules, 'worlds'))
+    expect(await worldsFor(cwd)).toMatchObject({ worldKinds3D: {}, worldComponents3D: {}, worldLinks3D: [] })
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})
+
+test('the 3D check combines game-local components and locates world links', async () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'worlds-'))
+  try {
+    const install = (name: string, file: string, code: string) => {
+      const folder = join(cwd, 'node_modules/@automataframework', name, 'dist')
+      mkdirSync(folder, { recursive: true })
+      writeFileSync(join(folder, file), code)
+    }
+    install(
+      '3d',
+      'scene.js',
+      `
+      export const sceneKind3D = ({components}) => components
+      export const sceneCheck3D = {kind:'scene3D', problems:()=>[]}
+    `,
+    )
+    install('physics', 'kinds.js', 'export const physicsComponents3D = {body:true}')
+    install(
+      'worlds',
+      'index.js',
+      `
+      export const worldKinds3D = {town:true}
+      export const worldComponents3D = {door:true}
+      export const worldLinks3D = [{
+        kind:'town',
+        locate(file,lineOf){ this.line = lineOf(['gate']) },
+        problems(){ return [{line:this.line}] }
+      }]
+    `,
+    )
+    const scenes = await scenesFor(cwd)
+    expect(scenes.kinds).toMatchObject({ town: true, scene3D: { door: true, body: true } })
+    scenes.inspect('town.json', '{\n"gate":1}')
+    const manifest = {
+      format: 1 as const,
+      id: 'town',
+      name: 'Town',
+      size: [320, 180] as [number, number],
+      languages: ['en'],
+      start: 'play' as const,
+      extensions: [],
+      orientations: 'both' as const,
+      fullscreen: 'optional' as const,
+      assets: [],
+      content: [{ id: 'town', kind: 'town', path: 'town.json' }],
+    }
+    expect(scenes.problems({ manifest, files: { town: { gate: 1 } } }).map((problem) => problem.line)).toEqual([2])
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})

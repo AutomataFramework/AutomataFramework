@@ -314,6 +314,7 @@ test('extensions keep separate budgets for features, checks and entries', () => 
 })
 
 test('world and angles each fail one line above their own budget', () => {
+  expect(over(plant(151, 'worlds/src/features/paths-3d'))).toEqual(['worlds/paths-3d'])
   expect(over(plant(201, 'physics/src/features/world'))).toEqual(['physics/world'])
   expect(over(plant(81, 'core/src/features/angles'))).toEqual(['core/angles'])
 })
@@ -328,6 +329,10 @@ test('two-bone fails one line above its own budget', () => {
 test('mouse and look input have independent budgets', () => {
   expect(over(plant(151, 'core/src/features/mouse-input'))).toEqual(['core/mouse-input'])
   expect(over(plant(121, '3d/src/features/look-input'))).toEqual(['3d/look-input'])
+})
+
+test('FIG-8 catches an oversized rig', () => {
+  expect(over(plant(201, '3d/src/features/rig'))).toEqual(['3d/rig'])
 })
 
 test('camera collision and the spring arm have independent budgets', () => {

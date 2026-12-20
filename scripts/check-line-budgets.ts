@@ -107,6 +107,12 @@ const coreParts: Part[] = [
 
 /** Folder (under `packages/`) to its parts, for a package counted part by part. */
 export const parted: Record<string, Part[]> = {
+  'build-3d': [
+    { name: 'jpeg', budget: 300, features: ['jpeg'] },
+    { name: 'deflate', budget: 150, features: ['deflate'] },
+    { name: 'pictures', budget: 250, features: ['pictures'] },
+    { name: 'rest', budget: 80, features: [] },
+  ],
   'sample-3d': [
     { name: 'settings', budget: 120, features: ['settings'] },
     { name: 'world', budget: 200, features: ['world'] },

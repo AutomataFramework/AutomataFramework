@@ -202,10 +202,15 @@ leaves 0, so no pixel is lost or counted twice whatever the screen's refresh rat
 - **Asked safely.** The call is `canvas.requestPointerLock?.()`, so a browser without it does nothing. Where the
   call returns a promise, a refusal is caught and dropped: browsers refuse a new lock for about a second after
   Escape, and the next press asks again.
-- **Let go with play.** The reader lets the lock go when play stops (`inPlay(false)`).
-- **Escape still pauses.** Chrome and Firefox take Escape to end a lock and send the page no `keydown`. So the shell
-  pauses on the lock ending, not on the key: the shell's `pointer` part listens for `pointerlockchange`, and when
-  no element is locked while the view is `play` it makes the pause the Pause key makes (M4-4).
+- **Let go with play.** The reader lets the lock go when play stops (`inPlay(false)`). The shell calls that when Pause
+  opens, and also when a game screen such as a shop or the Select menu opens or talk starts, while the view is still
+  `play`. The reader notes that the release is its own before it makes it.
+- **Escape still pauses.** Chrome and Firefox take Escape to end a lock and send the page no `keydown`. So the pause
+  comes from the lock ending, not from the key. `mouse-input` listens for `pointerlockchange`, and when the lock has
+  ended and the release was not its own, it calls `lockLost`, a call the reader is given. Only the browser ends a lock
+  that way: Escape, or the window losing focus. The shell's `play-input` hands the reader a `lockLost` that makes the
+  pause the Pause key makes, while the view is `play` (M4-4). So a shop, the Select menu or talk lets the lock go and
+  opens no Pause.
 
 A trackpad's two-finger scroll is the existing `scroll` input bound to the same action, so a trackpad is first class
 with no lock. `core/input` has 5 lines left, so the mouse listener moves out first: `listenToMouse`, the pending
@@ -811,7 +816,7 @@ That is 3,350 lines: 2,800 over 18 parts in the Node-safe entry and 550 over 4 i
 | Part and folder | Budget | Holds | Imports | Entry |
 |---|---|---|---|---|
 | `photo-port` | 60 | the types `PhotoPort`, `PhotoSettings` and `PhotoPush` | `maths` | index |
-| `mouse-input` | 150 | `listenToMouse`, moved out of `input`, with `move`, the pending amounts behind `move` and `reader.nudge`, and the pointer lock | | index |
+| `mouse-input` | 150 | `listenToMouse`, moved out of `input`, with `move`, the pending amounts behind `move` and `reader.nudge`, the pointer lock and `lockLost` | | index |
 | `audio-3d` | 100 | `listenFrom3D`, `takeListener3D`, `hasListener3D`, `placeSound3D` | `maths`, `angles`, `context` | index |
 
 That is 310 lines. Two small folders join core's `rest` part, which is 1,829 of 2,100 today and gains M3's
@@ -881,8 +886,8 @@ raised, and the unit says so in its report.
 | `tools` | 2,558 of 3,000 | 20 | the camera kind and components in M1-2's 3D check file. With M2's 170 and M3's 120 that is at most 2,868 before M1's own file; M2's rule applies if it does not fit |
 | `shell/heard-sounds` | 47 of 100 | 2 | `bearing` |
 | `shell/pause-holders` | 44 of 60 | 1 | `photo` |
-| `shell/pointer` | 65 of 100 | 12 | it calls `look-drag`, and pauses when the pointer lock ends |
-| `shell/play-input` | 75 of 80 | 3 | it hands `watchPointer` the look names, the reader's `nudge` and the pause |
+| `shell/pointer` | 65 of 100 | 4 | it calls `look-drag` |
+| `shell/play-input` | 75 of 80 | 3 | it hands `watchPointer` the look names and the reader's `nudge`, and the reader its `lockLost` |
 | `shell/settings`, `shell/setting-names` | 354 of 400, 30 of 50 | 6, 1 | the `aimHelp` setting |
 | `shell/formats` | 438 of 450 | 6 | `has-aim`, `can-photo`, `does: "photo"` |
 | `shell/shows` | 97 of 100 | 2 | the two `when`s |
@@ -1014,8 +1019,9 @@ Verify: CAM-14 to CAM-27.
 Adds: `packages/shell/src/features/look-drag/drag.ts`, `packages/shell/src/features/motion-port/motion.ts`,
 `packages/shell/tests/features/{look-drag,motion-port}/**`, `tests/features/touch-look.spec.ts`.
 
-Changes: `packages/shell/src/features/pointer/pointer.ts` (it calls `look-drag`, and pauses when the pointer lock
-ends), `packages/shell/tests/features/pointer/**`, `packages/shell/src/features/play-input/input.ts`,
+Changes: `packages/shell/src/features/pointer/pointer.ts` (it calls `look-drag`),
+`packages/shell/tests/features/pointer/**`, `packages/shell/src/features/play-input/input.ts` (the reader's
+`lockLost`) and its test under `packages/shell/tests/features/play-input/`,
 `packages/shell/src/features/startup/startup.ts` (it starts `motion-port`), `packages/shell/tests/parts.ts`,
 `packages/shell/tests/architecture.test.ts`; `<root>/tests/scripts/check-line-budgets.test.ts` (a planted file over
 `shell/look-drag`), `<root>/docs/superpowers/features.md` (touch look);
@@ -1235,7 +1241,8 @@ tablet and computer profiles.
   adds to the same amount: two nudges before a read are read once as their sum. A `pointerdown` on the picture in play
   asks for the lock when its `pointerType` is `mouse` and a seat binds `move`. A `touch` or `pen` one, a bare
   `mousedown` and a canvas with no `requestPointerLock` ask for nothing and throw nothing. A lock promise that rejects
-  leaves no unhandled rejection, and `inPlay(false)` lets the lock go.
+  leaves no unhandled rejection, and `inPlay(false)` lets the lock go. A lock that ends with no release by the reader
+  calls `lockLost` once, and the reader's own release on `inPlay(false)` calls it never.
 - **CAM-6.** Node: `touchLook` naming a missing action, a button as `drag` or a stick as `doubleTap` is refused
   with the line. A controls file without `touchLook` reads as before.
 - **CAM-7.** Node: `cameras3D(data)` and the same `cameras.json` give the same settings, and a field left out takes
@@ -1303,8 +1310,10 @@ tablet and computer profiles.
 - **CAM-29.** Node, with an injected clock: two taps 0.25 s apart press `doubleTap` for one read; 0.35 s apart, or
   40 pixels apart, or with a drag between, they do not.
 - **CAM-30.** Node: `motion-port` calls `setMotion` once at start with the setting's level and once on each change.
-  With a fake document, a `pointerlockchange` with no locked element makes the pause once while the view is `play` and
-  nothing on any other view. `shell/pointer` and `shell/play-input` print counts inside 100 and 80.
+  The `lockLost` that `play-input` hands the reader makes the pause once while the view is `play` and nothing on any
+  other view. With a fake reader that holds a lock, opening a game screen and starting talk each call `inPlay(false)`,
+  the lock is let go, `lockLost` is not called and Pause does not open. `shell/pointer` and `shell/play-input` print
+  counts inside 100 and 80.
 - **CAM-31.** Browser, phone and tablet profiles: a drag on the free part of the picture turns the camera, the
   same drag begun on the stick does not, and a double tap puts the camera behind the capsule within 0.4 s.
 - **CAM-32.** Browser: with Less motion at 2 in the shell's settings, a sprint does not change the shot's field
@@ -1580,7 +1589,7 @@ confirm, and F16 holds the three mockups.
 |---|---|---|---|
 | F1 | No camera library. `@pmndrs/klipp` is not used, and the arm, orbit, rail and blend are the framework's own sums. `dependencies` and `devDependencies` of every package are unchanged | #72's Klipp was a young package that pulled canary builds, ran in `draw` and kept its state outside the game's. A camera that movement follows must be in the state and bit-exact | Add Klipp back as a `dependency` of `@automataframework/3d` for the shot only; the yaw still has to stay in the state |
 | F2 | Three look channels (`stick`, `drag`, `mouse`) as three recorded stick actions | Aim help must never reach a mouse, and a replay has to know which device turned the camera without asking the page | One `look` action and a device flag kept beside the inputs |
-| F3 | The mouse turns the camera through a pointer lock, asked for only by a mouse press on the picture in play, and the shell pauses when the lock ends | It is how a mouse turns a 3D camera in a browser. Escape ends a lock without telling the page, so pausing on the lock's end is what keeps Escape pausing | **Owner:** say hold-and-drag instead, as #72 did. `move` then counts while a button is held, and nothing else changes |
+| F3 | The mouse turns the camera through a pointer lock, asked for only by a mouse press on the picture in play, and the shell pauses when the browser ends the lock | It is how a mouse turns a 3D camera in a browser. Escape ends a lock without telling the page, so pausing when the browser ends it is what keeps Escape pausing. The reader's own release, for a shop or talk, does not pause | **Owner:** say hold-and-drag instead, as #72 did. `move` then counts while a button is held, and nothing else changes |
 | F4 | Look speed, flip and the dead zone are fields of the camera settings a game writes, not rows on a screen | Part 10 lists them as settings. Rows a player changes are new UI, need a mockup and must be recorded like the aim help strength | Queue the rows as a follow-up with their own mockup, sent as recorded commands |
 | F5 | `listenToMouse` leaves `core/input` for a part of its own | `core/input` is at 745 of 750. Split, never raise | None inside the rule |
 | F6 | The widening view and the landing dip are always in the state; Less motion only stops them reaching the shot | The other way a replay's hash would depend on a player's setting | Leave them out of the state and accept shots that depend on the frame rate |
@@ -1625,8 +1634,8 @@ confirm, and F16 holds the three mockups.
 - **Several shell parts are within a few lines of full.** The table of changed parts counts each one. A unit that
   finds a part has moved splits it and reports the split; it never raises a number.
 - **The pointer lock can be refused** by a browser or a frame. The mouse then turns nothing, the trackpad's scroll
-  and the keys still do, and M4-3's report says which browsers took the lock. Pausing when the lock ends also pauses
-  when the player leaves the window, which is wanted.
+  and the keys still do, and M4-3's report says which browsers took the lock. Pausing when the browser ends the lock
+  also pauses when the player leaves the window, which is wanted.
 - **Software WebGPU in CI may lose its device.** A both-backend criterion then reports "not measured" for WebGPU,
   never a pass, as M1 says.
 - **A blended pixel may round differently between backends.** The tolerance is fixed here at 2 of 255 and applies

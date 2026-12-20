@@ -1,17 +1,7 @@
 import type { Model3D, Rig3D, Skin3D } from '@automataframework/3d/scene'
 
-// Bun reads the workspace aliases directly. Plain Node needs them before the first package build.
-const hook = process.versions.bun
-  ? undefined
-  : (await import('node:module')).registerHooks({
-      resolve(name, context, next) {
-        if (name === '@automataframework/3d/scene' || name === '@automataframework/3d/bake')
-          return next(new URL('../../packages/3d/src/' + name.split('/').at(-1) + '.ts', import.meta.url).href, context)
-        if (name === '@automataframework/core' || name === '@automataframework/build-3d')
-          return next(new URL('../../packages/' + name.split('/')[1] + '/src/index.ts', import.meta.url).href, context)
-        return next(name, context)
-      },
-    })
+import { sourceHook } from '../source-3d.ts'
+const hook = await sourceHook()
 export const scene = await import('@automataframework/3d/scene')
 export const pictures = await import('@automataframework/build-3d')
 export const { bakeProblems3D } = await import('@automataframework/3d/bake')

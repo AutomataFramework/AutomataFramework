@@ -3,6 +3,7 @@ import { defineConfig, devices } from '@playwright/test'
 // The one Playwright config. A file named `*.spec.ts` runs here; `*.test.ts` runs in `bun test`.
 export default defineConfig({
   testDir: 'packages',
+  globalSetup: './scripts/playwright-setup-3d.ts',
   testMatch: '**/tests/**/*.spec.ts',
   // A test that waits on something that never comes fails in a minute with the line it waited on. The newcomer journey
   // packs and installs real packages, which takes a few minutes, so it asks for more time itself.

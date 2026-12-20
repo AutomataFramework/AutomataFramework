@@ -361,6 +361,9 @@ export async function buildSample(to: string) {
 }
 
 async function build(to: string): Promise<void> {
+  const { buildExamples } = await import('./environment-examples.ts')
+  const { built: environments, elapsed } = buildExamples()
+  console.log('Preview built ' + environments + ' environments in ' + elapsed.toFixed(2) + ' ms.')
   const { buildTestGame, setRoundSeconds } = await import('../packages/shell/tests/lib/test-game.ts')
   const built = await buildTestGame()
   rmSync(to, { recursive: true, force: true })

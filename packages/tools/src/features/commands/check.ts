@@ -1,11 +1,11 @@
 import type { BakeRequest } from '../check/bake.ts'
 import { scenesFor } from '../check/models.ts'
-import { type Extension, kindsOf } from '@automataframework/core'
+import { beside } from '../../lib/beside.ts'
 import { extensionsFor, fileProblems } from '../check/extensions.ts'
 import { readFile } from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { type Manifest, type Problem, coreKinds, loadGame } from '@automataframework/core'
+import { type Extension, kindsOf, type Manifest, type Problem, coreKinds, loadGame } from '@automataframework/core'
 import { fail, ok } from '../../lib/result.ts'
 import { z } from 'zod'
 import { hudProblems } from '../check/hud.ts'
@@ -37,9 +37,26 @@ export type Gate = {
 export async function gate(cwd: string, request?: BakeRequest): Promise<Gate> {
   // A game's own files live in its `public/` folder, so they are in the built game too.
   // The shell's kinds, read beside the game, are checked here as the running game checks them.
-  const { extensions, problems, inspect } = await extensionsFor(cwd)
+  const { extensions, problems, inspect, content } = await extensionsFor(cwd)
   const scenes = await scenesFor(cwd, request)
   const kinds = { ...(await shellKindsFor(cwd, extensions)), ...scenes.kinds }
+  if (Array.isArray(content) && content.some((entry) => entry?.kind === 'sectors3D')) {
+    type Builder = {
+      sectorsKinds3D: Record<string, z.ZodType>
+      checkBuiltEnvironment3D(cwd: string, content: Manifest['content']): Problem[]
+    }
+    const builder = await beside<Builder>(cwd, '@automataframework/build-3d', 'index')
+    if (builder?.checkBuiltEnvironment3D) {
+      Object.assign(kinds, builder.sectorsKinds3D)
+      problems.push(...builder.checkBuiltEnvironment3D(cwd, content))
+    } else
+      problems.push({
+        file: 'automata.json',
+        line: 1,
+        message: 'This game lists a sectors3D file.',
+        fix: 'Add @automataframework/build-3d beside the game.',
+      })
+  }
   const known = new Set([...Object.keys(coreKinds), ...Object.keys(kinds), ...Object.keys(kindsOf(extensions))])
   const loaded = problems.length
     ? undefined
@@ -54,21 +71,15 @@ export async function gate(cwd: string, request?: BakeRequest): Promise<Gate> {
         { kinds, extensions },
       )
   if (loaded?.ok) problems.push(...scenes.problems(loaded.value))
-  const keys = scanFolder(cwd)
-  return loaded?.ok && !problems.length
-    ? { extensions, problems: [], keys, manifest: loaded.value.manifest, known }
-    : {
-        extensions,
-        problems: (problems.length ? problems : loaded && !loaded.ok ? loaded.problems : []).map((found) => ({
-          file: `public/${found.file}`,
-          line: found.line,
-          message: found.message,
-          fix: found.fix,
-        })),
-        keys,
-        manifest: undefined,
-        known,
-      }
+  if (loaded && !loaded.ok && !problems.length) problems.push(...loaded.problems)
+  const manifest = loaded?.ok && !problems.length ? loaded.value.manifest : undefined
+  return {
+    extensions,
+    known,
+    manifest,
+    keys: scanFolder(cwd),
+    problems: problems.map((found) => Object.assign({}, found, { file: 'public/' + found.file })),
+  }
 }
 
 const keyProblem = (hit: KeyHit): Problem => ({

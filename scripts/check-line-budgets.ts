@@ -104,6 +104,22 @@ const coreParts: Part[] = [
 
 /** Folder (under `packages/`) to its parts, for a package counted part by part. */
 export const parted: Record<string, Part[]> = {
+  worlds: [
+    { name: 'map-plane', budget: 60, features: ['map-plane'] },
+    { name: 'paths-3d', budget: 150, features: ['paths-3d'] },
+    { name: 'maps-3d', budget: 120, features: ['maps-3d'] },
+    { name: 'solid-parts', budget: 250, features: ['solid-parts'] },
+    { name: 'environment-schema', budget: 200, features: ['environment-schema'] },
+    { name: 'environment-compile', budget: 300, features: ['environment-compile'] },
+    { name: 'environment-check', budget: 120, features: ['environment-check'] },
+    { name: 'world-questions', budget: 100, features: ['world-questions'] },
+    { name: 'brains-3d', budget: 150, features: ['brains-3d'] },
+    { name: 'area-schema', budget: 120, features: ['area-schema'] },
+    { name: 'portals', budget: 60, features: ['portals'] },
+    { name: 'world-play', budget: 300, features: ['world-play'] },
+    { name: 'landing-feel', budget: 150, features: ['landing-feel'] },
+    { name: 'rest', budget: 80, features: [] },
+  ],
   physics: [
     { name: 'units', budget: 60, features: ['units'] },
     { name: 'layers', budget: 60, features: ['layers'] },

@@ -1,3 +1,4 @@
+import { worldsFor } from './worlds.ts'
 import { physicsFor } from './physics.ts'
 import type { ZodType } from 'zod'
 import { existsSync, readFileSync } from 'node:fs'
@@ -81,27 +82,32 @@ export async function modelProblems(cwd: string, value: Manifest, lineOf: (path:
 export async function scenesFor(cwd: string) {
   const reader = await readerFor(cwd)
   const physics = await physicsFor(cwd)
-  const kinds = { ...reader?.sceneKinds3D, ...physics?.physicsKinds3D }
-  if (reader && physics) kinds.scene3D = reader.sceneKind3D({ components: physics.physicsComponents3D })
+  const worlds = await worldsFor(cwd)
+  const kinds = { ...reader?.sceneKinds3D, ...physics?.physicsKinds3D, ...worlds?.worldKinds3D }
+  const checks = [...(reader ? [reader.sceneCheck3D] : []), ...(worlds?.worldLinks3D ?? [])]
+  if (reader && (physics || worlds))
+    kinds.scene3D = reader.sceneKind3D({
+      components: { ...physics?.physicsComponents3D, ...worlds?.worldComponents3D },
+    })
   const texts = new Map<string, string>()
   return {
     kinds,
     inspect(path: string, text: string) {
-      if (reader) texts.set(path, text)
+      if (checks.length) texts.set(path, text)
     },
     problems(content: Content) {
-      const check = reader?.sceneCheck3D
-      if (!check) return []
+      if (!checks.length) return []
       const settings = content.manifest.content.find((entry) => entry.kind === 'physics3D')
       const layers = settings ? (content.files[settings.id] as { layers: string[] }).layers : ['world']
       const problems: Problem[] = []
       for (const entry of content.manifest.content) {
-        if (entry.kind !== check.kind) continue
+        const matching = checks.filter((check) => check.kind === entry.kind)
+        if (!matching.length) continue
         const parsed = parseJson(texts.get(entry.path) ?? '')
         if (!parsed.ok) continue
         const scene = content.files[entry.id] as object
-        check.locate(scene, parsed.lineOf)
-        if (physics) {
+        for (const check of matching) check.locate(scene, parsed.lineOf)
+        if (physics && reader && entry.kind === reader.sceneCheck3D.kind) {
           let resolved: unknown
           try {
             resolved = reader.resolveScene3D(scene)
@@ -112,7 +118,7 @@ export async function scenesFor(cwd: string) {
         }
       }
       const input = { ...content, readModelBytes: (path: string) => readFileSync(join(cwd, 'public', path)) }
-      return [...check.problems(input), ...problems]
+      return [...checks.flatMap((check) => check.problems(input)), ...problems]
     },
   }
 }

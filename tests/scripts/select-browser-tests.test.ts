@@ -48,6 +48,7 @@ const pairs: Pair[] = files.flatMap((file) => {
   else if (file === '3d/tests/features/blockout.spec.ts') projects.push('computer')
   else if (
     file === '3d/tests/features/stage.spec.ts' ||
+    file.startsWith('worlds/tests/journeys/') ||
     file === 'physics/tests/journeys/physics.spec.ts' ||
     file.startsWith('shell/tests/journeys/') ||
     file === 'tools/tests/journeys/newcomer.spec.ts'
@@ -123,6 +124,14 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     )
   })
 
+  test('worlds journeys follow the packages that supply routes, scenes and physics', () => {
+    const journey = { project: 'small-phone', file: 'worlds/tests/journeys/world.spec.ts' }
+    for (const name of ['core', '3d', 'extensions', 'physics', 'worlds']) {
+      const result = select(input([`packages/${name}/src/index.ts`], { pairs: [...pairs, journey] }))
+      expect(result.pairs, name).toContain(pairKey(journey))
+    }
+  })
+
   test('physics changes select physics and tools journeys', () => {
     expect(select(input(['packages/physics/src/index.ts'])).pairs).toEqual(
       [...specsOf('physics'), ...specsOf('tools')].toSorted(),
@@ -179,13 +188,14 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
   test('the reach table: who reaches each package', () => {
     const reach = reachedBy(packages)
     const sorted = (name: string) => [...(reach.get(name) ?? [])].toSorted()
-    expect(sorted('core')).toEqual(['2d', '3d', 'core', 'extensions', 'physics', 'shell', 'tools'])
-    expect(sorted('3d')).toEqual(['3d', 'physics', 'tools'])
-    expect(sorted('physics')).toEqual(['physics', 'tools'])
-    expect(sorted('2d')).toEqual(['2d', '3d', 'extensions', 'physics', 'shell', 'tools'])
-    expect(sorted('shell')).toEqual(['3d', 'extensions', 'physics', 'shell', 'tools'])
-    expect(sorted('extensions')).toEqual(['3d', 'extensions', 'physics', 'shell', 'tools'])
+    expect(sorted('core')).toEqual(['2d', '3d', 'core', 'extensions', 'physics', 'shell', 'tools', 'worlds'])
+    expect(sorted('3d')).toEqual(['3d', 'physics', 'tools', 'worlds'])
+    expect(sorted('physics')).toEqual(['physics', 'tools', 'worlds'])
+    expect(sorted('2d')).toEqual(['2d', '3d', 'extensions', 'physics', 'shell', 'tools', 'worlds'])
+    expect(sorted('shell')).toEqual(['3d', 'extensions', 'physics', 'shell', 'tools', 'worlds'])
+    expect(sorted('extensions')).toEqual(['3d', 'extensions', 'physics', 'shell', 'tools', 'worlds'])
     expect(sorted('create-automata')).toEqual(['create-automata', 'tools'])
+    expect(sorted('worlds')).toEqual(['tools', 'worlds'])
     expect(sorted('tools')).toEqual(['tools'])
     expect(sorted('art')).toEqual(['art'])
   })

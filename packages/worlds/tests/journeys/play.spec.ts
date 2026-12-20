@@ -13,6 +13,7 @@ test('PHY-53 return to the checkpoint and walk through the door', async ({ page 
         }),
   )
   await page.goto('http://localhost/')
+  await page.waitForFunction(() => !!window.playFrame)
   const capture = async (tick: number) => {
     const result = await page.evaluate((time) => window.playFrame(time), tick)
     const body = await page.screenshot()

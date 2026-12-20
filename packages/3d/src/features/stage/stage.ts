@@ -11,7 +11,7 @@ import {
   insideView,
   viewOf,
 } from '@automataframework/core'
-import { type Projected3D, defaultShot3D, projection3D, project3D } from '../camera/camera.ts'
+import { type Projected3D, focalLength3D, projection3D, project3D, projectWithDepth3D } from '../camera/camera.ts'
 import type { Targets3D } from '../backend/backend.ts'
 import { openBackend3D } from '../backend-open/open.ts'
 import { drawing3D } from '../draw/draw.ts'
@@ -60,7 +60,9 @@ export function openStage3D({ now = () => performance.now() }: { now?: () => num
     }
     fit(width, height)
     let view = shown!.view
-    let matrix = projection3D(defaultShot3D, size, view)
+    let matrix: ReturnType<typeof projection3D> | undefined
+    let focalLength = 0
+    const middle = { x: width / 2, y: height / 2, visible: false }
     const rendererName = () => backend.name
     return {
       canvas,
@@ -68,7 +70,7 @@ export function openStage3D({ now = () => performance.now() }: { now?: () => num
       rendererName,
       rendererName3D: rendererName,
       readTargets3D: backend.readTargets,
-      project3D: (point) => project3D(matrix, view, point),
+      project3D: (point) => (matrix ? project3D(matrix, view, point) : { ...middle }),
       background: () => drawing.background,
       stats: counter.stats,
       timeUpdate: (ms) => counter.time('updateMs', ms),
@@ -92,12 +94,16 @@ export function openStage3D({ now = () => performance.now() }: { now?: () => num
           height: height * scale * down,
         }
       },
-      toPage: ({ x, y }) => {
+      toPage: (place) => {
+        const projected = 'z' in place && matrix ? projectWithDepth3D(matrix, view, place) : undefined
+        const point = projected ?? ('z' in place ? middle : { x: place.x, y: place.y, visible: true })
+        const { x, y, visible } = point
         const at = parent.getBoundingClientRect()
         return {
           x: at.left + shown.origin[0] + x * shown.scale,
           y: at.top + shown.origin[1] + y * shown.scale,
-          visible: true,
+          visible,
+          ...(projected?.visible && { pixelsPerUnit: (focalLength * shown.scale) / projected.distance }),
         }
       },
       pointAt(x, y) {
@@ -116,6 +122,7 @@ export function openStage3D({ now = () => performance.now() }: { now?: () => num
         const submitted = now()
         counter.time('drawMs', submitted - start)
         view = shown.view
+        focalLength = focalLength3D(height, drawing.shot.fieldOfView)
         matrix = projection3D(drawing.shot, size, view)
         render(backend.name === 'webgl2' ? projection3D(drawing.shot, size, view, true) : matrix, counter.count)
         backend.drawLook(present, { near: drawing.shot.near ?? 0.1, far: drawing.shot.far ?? 400 })

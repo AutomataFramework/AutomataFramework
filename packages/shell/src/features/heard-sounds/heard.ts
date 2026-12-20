@@ -1,16 +1,22 @@
-import type { Heard, Vector2D } from '@automataframework/core'
+import type { Heard, Vector2D, Place } from '@automataframework/core'
 import type { Cue } from '../ring-layout/layout.ts'
 export function heardSounds() {
   const active = new Map<string, { sound: Heard; until: number }>()
   return (
     items: Heard[],
-    point: Vector2D,
+    point: Vector2D & { project?: (place: Place) => Vector2D },
     now: number,
     t: (name: string, inputs?: Record<string, unknown>) => string,
     say: (words: string) => void,
   ) => {
     for (const [key, item] of active) if (item.until <= now) active.delete(key)
-    const angle = (s: Heard) => Math.atan2(s.position2D.y - point.y, s.position2D.x - point.x) - (s.facing ?? 0)
+    const angle = (sound: Heard) => {
+      if (sound.position3D || 'z' in point) {
+        const delta = point.project?.(sound.position3D ?? sound.position2D)
+        return delta ? Math.atan2(delta.y, delta.x) : 0
+      }
+      return Math.atan2(sound.position2D.y - point.y, sound.position2D.x - point.x) - (sound.facing ?? 0)
+    }
     const spoken = []
     for (const sound of items) {
       const a = angle(sound)

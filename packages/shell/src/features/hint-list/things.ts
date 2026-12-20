@@ -8,7 +8,7 @@ type Thing = { at: Hint['at']; name: string | undefined; first: number; hints: H
 /** The things in reach and which hint is lit: its place in the whole list, its thing, and its place in that thing. */
 export type Reach = { things: Thing[]; lit: number; litThing: number; litHere: number }
 
-export const placeKey = (at: Hint['at']): string => `${at.x},${at.y}`
+export const placeKey = (at: Hint['at']): string => ('z' in at ? `${at.x},${at.y},${at.z}` : `${at.x},${at.y}`)
 
 /** The things in the list, in the game's order (hints with the same place are one thing), and which is lit. */
 export function thingsOf(list: Hint[]): Reach {

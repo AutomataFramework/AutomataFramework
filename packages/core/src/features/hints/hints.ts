@@ -1,6 +1,9 @@
 import { feedback } from '../haptics/feedback.ts'
 import { type Context, context, partOf } from '../context/context.ts'
+import type { Vector3D } from '../maths/vector-3d.ts'
 import type { Vector2D } from '../maths/vector-2d.ts'
+
+import type { Place, Position } from '../stage/stage.ts'
 
 /**
  * One thing the player can do nearby, as the shell draws it: `label` is a message name (the button's word), `at` the
@@ -11,7 +14,7 @@ import type { Vector2D } from '../maths/vector-2d.ts'
  */
 export type Hint = {
   label: string
-  at: Vector2D
+  at: Place
   box?: { width: number; height: number; x?: number; y?: number }
   thing?: string
   hold?: number
@@ -76,15 +79,21 @@ export function nextLit(lit: number, counts: readonly number[], pressed: boolean
   return lit
 }
 
-export type Marker = { kind: 'goal' | 'player'; position2D: Vector2D; label?: string }
+type Mark = { kind: 'goal' | 'player'; label?: string }
+export type Marker = Mark & { position2D: Vector2D; position3D?: Vector3D }
 const markers = Symbol('markers')
 const markersOf = (own: Context) => partOf(markers, () => ({ tick: own.presses, items: [] as Marker[] }), own)
 
-export function marker(one: Marker): void {
+export function marker(one: Marker | (Mark & Position)): void {
   const own = context()
   const list = markersOf(own)
   if (list.tick !== own.presses) [list.tick, list.items] = [own.presses, []]
-  if (list.items.length < 16) list.items.push({ ...one, position2D: { ...one.position2D } })
+  if (list.items.length >= 16) return
+  if (one.position3D) {
+    const position3D = { ...one.position3D }
+    // The minimap still reads a planar position. Stage readers use the full place.
+    list.items.push({ ...one, position3D, position2D: { x: position3D.x, y: position3D.z } })
+  } else list.items.push({ ...one, position2D: { ...one.position2D } })
 }
 
 export function takeMarkers(own: Context = context()): Marker[] {

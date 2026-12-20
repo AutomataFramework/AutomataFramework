@@ -56,6 +56,19 @@ When either folder is present, `automata check` checks both against the installe
 in a game to restore the framework skills or add them to an older game. To update the starter, edit the tools' copy
 and run `node scripts/sync-starter-skills.ts` from the repository root.
 
+## Optional 3D commands
+
+Run `npx automata --help` in the game folder. For example, when the game has
+`@automataframework/build-3d` with the environment builder, `npx automata environment build yard`
+and the MCP tool `environment_build` with `{ "id": "yard" }` build the same plan.
+
+`await loadCommands(cwd)` returns the built-in commands followed by the game's packs.
+The build package exports `commands3D` from its main entry and `@automataframework/characters-3d`
+exports it from `./author`. Each entry is a list of commands with a name, tool name, summary,
+input schema and run function. The command line accepts non-boolean inputs in schema order or
+by flag. A pack can request a page with `await io.browser()` when available and must close it
+in a `finally` block. Listing commands starts no browser.
+
 ## Checking extensions
 
 Install `@automataframework/extensions` beside the game and list the names in

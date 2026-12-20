@@ -326,6 +326,8 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Make a 2D game by default in a script | `packages/create-automata/tests/cli.test.ts` | "with no terminal it makes a 2D game and asks nothing; --2d says the same with no question" |
 | The starter's game keeps its squares in the world and what was reached in the store, and wins after three | `packages/tools/tests/features/commands/starter.test.ts` | "reaching all three wins, and the square never leaves the picture" |
 | automata --help lists every command with what it does | `packages/tools/tests/features/commands/registry.test.ts` | "automata --help lists every command in the registry with its summary" |
+| Discover optional 3D command packs | `packages/tools/tests/features/commands/packs.test.ts` | "RST-2 each game lists and runs its own pack commands on the command line and MCP" |
+| Explain how to install a missing browser | `packages/tools/tests/features/commands/packs.test.ts` | "RST-90 a missing browser gives one installation sentence for inspection, measurement and decoding" |
 | Every command works the same on the command line and as an MCP tool | `packages/tools/tests/features/commands/registry.test.ts` | "every command has a command-line test and an MCP test" |
 | check: a game's mistakes (contrast, keys, words, skills) are named in plain words | `packages/tools/tests/features/check/check.test.ts` | "check: command line: a theme at 4.4 to 1 fails naming both colours, and 4.5 passes" |
 | check: a file outside its folder (config/, screens/, content/) is named with where it goes | `packages/tools/tests/features/check/layout.test.ts` | "check names a controls file kept with the screens" |

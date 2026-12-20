@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
-import { commands, main } from '../../src/features/commands/registry.ts'
+import { main } from '../../src/features/commands/registry.ts'
 import { mcpServer } from '../../src/features/commands/mcp.ts'
 
 // Bun and Playwright both run these helpers, so the repo is found from the file's own address.
@@ -39,14 +39,15 @@ export async function cli(cwd: string, args: string[], env: Env = {}): Promise<{
 
 async function client(cwd: string, env: Env = {}): Promise<Client> {
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair()
-  await mcpServer(commands, { cwd, env }).connect(serverSide)
+  const server = await mcpServer({ cwd, env })
+  await server.connect(serverSide)
   const connected = new Client({ name: 'test', version: '1' })
   await connected.connect(clientSide)
   return connected
 }
 
-export async function toolNames(): Promise<string[]> {
-  const connected = await client(process.cwd())
+export async function toolNames(cwd = process.cwd()): Promise<string[]> {
+  const connected = await client(cwd)
   const { tools } = await connected.listTools()
   await connected.close()
   return tools.map((tool) => tool.name)

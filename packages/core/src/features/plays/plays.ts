@@ -17,6 +17,7 @@ export type Play = {
   /** For a game in episodes: the episode played, and what the one before handed on. Left out when there is none. */
   episode?: string
   carried?: unknown
+  plus?: Start['plus']
   runs: [ticks: number, inputs: Inputs][]
   end: { tick: number; hash: string }
 }
@@ -68,6 +69,7 @@ export function playOf(start: Start, about: { game: string; build: string }, run
     players: start.players,
     ...(start.here ? { here: [...start.here] } : {}),
     ...(start.episode === undefined ? {} : { episode: start.episode }),
+    ...(start.plus && { plus: structuredClone(start.plus) }),
     ...(start.carried === undefined ? {} : { carried: structuredClone(start.carried) }),
     runs: structuredClone(runs),
     end,
@@ -102,6 +104,7 @@ export function replayPlay<GameState>(
   const begun: Start = { players: file.players, seed: file.seed }
   if (file.here !== undefined) begun.here = file.here
   if (file.episode !== undefined) begun.episode = file.episode
+  if (file.plus) begun.plus = structuredClone(file.plus)
   if (file.carried !== undefined) begun.carried = structuredClone(file.carried)
   const own = context()
   const wasReplaying = own.replaying

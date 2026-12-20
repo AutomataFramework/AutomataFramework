@@ -148,6 +148,13 @@ export function flowProblems(
       for (const event of ['start', 'back'])
         if (state.on[event] === undefined)
           unknown(name, `"${name}" needs a "${event}" destination.`, `Add "${event}" to its "on".`)
+    } else if (state.screen === 'new-game-plus') {
+      if (state.on['new-game-plus'] === undefined)
+        unknown(
+          name,
+          `"${name}" shows the new-game-plus screen but does not say where "new-game-plus" goes.`,
+          'Add "new-game-plus" to its "on", with the state that plays.',
+        )
     } else if (state.screen === nextEpisodeName) {
       if (!episodes)
         unknown(

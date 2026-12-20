@@ -1,3 +1,1 @@
-import type { Extension } from '@automataframework/core'
-
-export const journal: Extension = { name: 'journal' }
+export * from '../features/journal/entry.ts'

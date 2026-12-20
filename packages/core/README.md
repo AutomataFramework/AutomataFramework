@@ -256,6 +256,9 @@ For timed effects, use `fade(at, out, hold, durationIn)`, `signpost(words, at, t
 where `at` is the current tick. You can also pass a `Feedback` object to `feedback`.
 `takeFeedback(own)` drains the newest 64 requests in order. They never enter the state hash.
 
+A `tip` request carries its ID, message key in `words`, tick in `at` and optional control action and player.
+Keep the game's rule memory in the save so the tips extension can remember which tips it showed.
+
 Start with `target = { id: null, until: 0 }` and save the result of
 `pickTarget(state, target, from, facing, things)` each tick. The default reach is 48 game units.
 A thing within 45 degrees of the facing direction wins, then the nearest, then the lowest id.
@@ -451,3 +454,20 @@ Recordings keep the original controls.
 Use `manager.run(memory, actions, { tick, player, trigger })` to run a list in order without firing
 a rule. Validate authored lists with `ruleAction`. Spoken lines arrive through `takeFeedback()` as
 `line` requests with speaker and word message keys, a start tick and a duration in ticks.
+
+## New Game+
+
+Use `plus` to choose what survives a finished run. For example, a game can keep coins and reset the score.
+
+```ts
+const game: Game<{ coins: number; score: number }> = {
+  init: ({ plus }) => ({ coins: Number(plus?.kept ?? 0), score: 0 }),
+  plus: (state) => state.game.coins,
+  update: (state) => state,
+}
+```
+
+The first New Game+ has `start.plus.cycle` equal to 1. Each later cycle adds one.
+Keep the returned value JSON-safe so saves and recorded plays can reproduce the start.
+Use `addVersionStep(gameId, 'plus', from, step)` to update older kept values.
+Episode changes still use `carry` within each run.

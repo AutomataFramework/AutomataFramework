@@ -16,6 +16,13 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Hold controls while commands still run | `packages/core/tests/features/game/holds.test.ts` | "A hold hides controls from gameplay and drawing while commands and recordings keep the originals" |
 | Resume a choice from a save and replay the conversation | `packages/extensions/tests/features/talk/talk.test.ts` | "A choice and its closing command survive save, load and replay with raw controls" |
 | Correct a late choice online | `packages/extensions/tests/features/talk/talk.test.ts` | "Late talk commands converge to the on-time confirmed hash" |
+| Save a ferry crossing mid-step and replay it | `packages/extensions/tests/features/sequences/sequences.test.ts` | "C21 save every tick and replay the ferry to the same hash" |
+| Find a shell once and count discoveries | `packages/extensions/tests/features/journal/story.test.ts` | "C30 C37 code-only finds issue one notice and stay in file order" |
+| Keep tips seen after loading a save | `packages/extensions/tests/features/journal/story.test.ts` | "C31 C37 one tip per save across rules and players" |
+| Change difficulty in a recorded game | `packages/extensions/tests/features/journal/story.test.ts` | "C33 replay and mid-play load keep the difficulty change on the same tick" |
+| Apply a late difficulty command online | `packages/extensions/tests/features/journal/story.test.ts` | "C33 late difficulty.set converges to the on-time confirmed hash" |
+| Skip the crossing without losing the ticket or dialogue | `packages/extensions/tests/features/sequences/sequences.test.ts` | "C25 skip at every ferry tick leaves the same facts, items, log and places" |
+| Check the extension needed for a gift | `packages/tools/tests/features/check/sequences.test.ts` | "A give step needs items listed" |
 | Resume online while the second player holds a button | `packages/shell/tests/features/online-port/holds.test.ts` | "A second player’s held button survives a recovery frame through both wire schemas" |
 | Draw an extension during play and open its tab and screen | `packages/shell/tests/journeys/extensions.spec.ts` | "E24 · an extension draws a HUD piece, overlay, Select tab and game screen" |
 | Replay a trip recorded before the move | `packages/extensions/tests/features/maps/baseline.test.ts` | "E11: the trip recorded on 466e9a72 replays unchanged" |
@@ -176,6 +183,9 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Resume a death countdown from a save | `packages/extensions/tests/features/life/life.test.ts` | "A10: a save during death and a replay give the same respawn tick" |
 | Queue a respawn during a door fade | `packages/extensions/tests/features/levels/levels.test.ts` | "A11: swap at +21, finish at +42 and run urgent changes first in request order" |
 | Wait a second before using another door | `packages/extensions/tests/features/levels/levels.test.ts` | "A12: a door stays shut through the fade and until doneAt plus 60" |
+| New Game+ starts from a final win and keeps the cycle across reloads | `packages/shell/tests/features/play/session.test.ts` | "New Game+ saves before the first tick and advances the finished cycle after reload" |
+| A recording includes the New Game+ start | `packages/core/tests/features/plays/plays.test.ts` | "New Game+ replays from a copy of its kept items and cycle" |
+| Check a New Game+ screen for a missing destination | `packages/tools/tests/features/check/plus.test.ts` | "check names the missing New Game+ destination and its fix" |
 | Save a checkpoint and a completed level change | `packages/shell/tests/features/play/session.test.ts` | "A13: Use saves the lamp immediately, a door saves at completion and a dead player cannot autosave" |
 | Replay a death without reading a save | `packages/extensions/tests/features/levels/levels.test.ts` | "A14: a door, checkpoint, death and urgent respawn replay with empty saves" |
 | Retry twice by touch, keys and gamepad | `packages/shell/tests/journeys/saves.spec.ts` | "Try again keeps the star and saves each loss at the checkpoint" |

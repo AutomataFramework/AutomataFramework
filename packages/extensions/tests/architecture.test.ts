@@ -22,10 +22,14 @@ const features = [
   'skills-check',
   'trade-check',
   'maps-check',
+  'story-check',
   'talk',
   'talk-check',
+  'sequences-check',
   'sequences',
+  'journal-check',
   'journal',
+  'tips-check',
   'tips',
   'difficulty',
 ]
@@ -63,4 +67,27 @@ test('each catalog name has its own typed export and the shell is optional', () 
       types: `./dist/entries/${name}.d.ts`,
       import: `./dist/entries/${name}.js`,
     })
+})
+
+test('C105 story entries stay outside the core API', () => {
+  const index = readFileSync(join(source, '../../core/src/index.ts'), 'utf8')
+  for (const name of [
+    'journal',
+    'tips',
+    'difficulty',
+    'findThing',
+    'showTip',
+    'difficultyOf',
+    'setDifficulty',
+    'registerJournalActions',
+    'registerTipActions',
+    'registerDifficultyActions',
+  ]) {
+    expect(index).not.toMatch(new RegExp('\\b' + name + '\\b'))
+  }
+  for (const name of ['journal', 'tips', 'difficulty']) {
+    expect(readFileSync(join(source, 'entries', name + '.ts'), 'utf8').trim()).toBe(
+      `export * from '../features/${name}/entry.ts'`,
+    )
+  }
 })

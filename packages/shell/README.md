@@ -365,3 +365,12 @@ A replay picture captures the HUD as it appears. A video starts with timed items
 until their next event. Conditions already held, such as combat, show from the first frame.
 Saving a video preserves the replay’s HUD timers. Always on keeps standing items visible
 in saved files. Game only leaves the HUD out.
+
+## New Game+
+
+For games with `Game.plus`, a win in the final episode or a game without episodes writes a finished
+Autosave. Continue returns to that win. The session allows `new-game-plus` when the newest readable
+save is finished. It starts at the first open episode and saves the new cycle before the first tick.
+
+A flow state with `"screen": "new-game-plus"` needs a `"new-game-plus"` event in its `on` map
+pointing to play. The screen format also accepts `"when": "can-plus"` on a button.

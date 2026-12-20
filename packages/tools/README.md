@@ -8,6 +8,9 @@ and the game's own, written as JSON Schema files in `public/content/kinds/` and 
 `public/automata.json`. A kind of file with no shape written down is named. `automata content` lists each file with
 its shape, read from those files, without running the game's code.
 
+For a flow state that shows the `new-game-plus` screen, `automata check` reports a missing
+`new-game-plus` destination. Add the event to the state's `on` map with the state that plays.
+
 For rules, `automata check` checks rumble strength (0 to 1) and duration (1 to 1000 milliseconds).
 It checks action names and parameters under the reserved prefixes `life.`, `levels.`, `goals.`,
 `signs.`, `paths.`, `brains.`, `items.`, `equipment.`, `skills.`, `shop.`, `recipes.`, `stats.` and `map.`.
@@ -118,3 +121,11 @@ names and suggests a spelling. Use `low` on a bar or give a count its total with
 With `talk` listed in `automata.json`, `automata check` checks dialogue cards, routes,
 choice counts and references to messages and speakers. It also checks the target of
 `talk.start` and the file and card named by `talk.open` in rules.
+
+List `sequences`, `talk` and `paths` in `automata.json` to check sequence files. The checker
+validates destinations, dialogue cards, message keys, skip restrictions and item grants.
+It also reports missing extensions at custom actions inside dialogue lines, choices and sequence steps.
+
+List `journal`, `tips` and `difficulty` as needed to check found things, tips and difficulty levels.
+`automata check` checks Journal tab references, message keys and rule parameters. A tip naming a
+control action needs that action in the controls file and `{button}` in its message.

@@ -1,0 +1,99 @@
+import { journalTabSchema, selectProblems } from '../journal-check/select.ts'
+export { journalTabSchema, selectProblems } from '../journal-check/select.ts'
+import {
+  closeName,
+  flagOf,
+  notice,
+  setFlag,
+  type Extension,
+  type RuleManager,
+  type RuleMemory,
+} from '@automataframework/core'
+import { z } from 'zod'
+import { id } from '../../lib/tab.ts'
+import { parameter, values } from '../../lib/check.ts'
+import { messageCheck, uniqueIds } from '../story-check/check.ts'
+
+const word = z.string().min(1)
+export const foundSchema = z
+  .strictObject({
+    format: z.literal(1),
+    kind: z.literal('found'),
+    id,
+    groups: z.array(z.strictObject({ id, label: word })).superRefine(uniqueIds),
+    counts: z.boolean().optional(),
+    things: z
+      .array(z.strictObject({ id, group: id, name: word, says: word.optional(), icon: word }))
+      .superRefine(uniqueIds),
+  })
+  .superRefine(({ groups, things }, check) => {
+    const ids = groups.map((group) => group.id)
+    for (const [index, thing] of things.entries()) {
+      if (ids.includes(thing.group)) continue
+      const near = closeName(thing.group, ids)
+      check.addIssue({
+        code: 'custom',
+        path: ['things', index, 'group'],
+        message: `The thing "${thing.id}" is in the group "${thing.group}", which this file does not list.`,
+        params: { sentence: true, fix: 'Use one of its groups.' + (near ? ` Did you mean "${near}"?` : '') },
+      })
+    }
+  })
+export type FoundFile = z.infer<typeof foundSchema>
+export type FoundThing = FoundFile['things'][number]
+const key = (file: FoundFile, thingId: string) => `found.${file.id}.${thingId}`
+export function findThing(file: FoundFile, memory: RuleMemory, thingId: string, player?: number): boolean {
+  const thing = file.things.find((one) => one.id === thingId)
+  if (!thing || flagOf(memory, key(file, thingId))) return false
+  setFlag(memory, key(file, thingId), true)
+  notice('foundNotice', { icon: thing.icon, fills: { name: thing.name }, player })
+  return true
+}
+export function foundThings(file: FoundFile, memory: RuleMemory): FoundThing[] {
+  return file.things.filter((thing) => flagOf(memory, key(file, thing.id)))
+}
+export function foundCount(file: FoundFile, memory: RuleMemory) {
+  return { found: foundThings(file, memory).length, total: file.things.length }
+}
+const find = z.strictObject({ found: id, id })
+export function registerJournalActions<Subject>(manager: RuleManager<Subject>, files: readonly FoundFile[]): void {
+  manager.registerAction(
+    'journal.find',
+    (event, params) => {
+      const file = files.find((one) => one.id === params.found)
+      if (file) findThing(file, event.memory, String(params.id), event.player)
+    },
+    find,
+  )
+}
+export const journal: Extension = {
+  name: 'journal',
+  prefixes: ['journal.'],
+  facts: ['found.'],
+  kinds: { found: foundSchema },
+  actions: { 'journal.find': find },
+  tabs: { journal: journalTabSchema },
+  check: {
+    files: selectProblems,
+    action(name, params, files) {
+      if (name !== 'journal.find') return []
+      const file = values<FoundFile>(files, 'found').find((one) => one.id === params.found)
+      if (!file) return parameter('found', `No found file is named "${params.found}".`, 'Use a listed found file.')
+      return file.things.some((one) => one.id === params.id)
+        ? []
+        : parameter('id', `"${file.id}" has no thing named "${params.id}".`, 'Use a thing from this file.')
+    },
+    messages(file, written, language) {
+      const { problems, checkWord } = messageCheck(file.path, written, language)
+      if (file.kind === 'found') {
+        const { groups, things } = file.value as FoundFile
+        groups.forEach((group, index) => checkWord(['groups', index, 'label'], group.label))
+        things.forEach((thing, index) => {
+          checkWord(['things', index, 'name'], thing.name)
+          if (thing.says) checkWord(['things', index, 'says'], thing.says)
+        })
+      }
+      return problems
+    },
+  },
+}

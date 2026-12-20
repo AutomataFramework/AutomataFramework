@@ -268,3 +268,59 @@ Pass the talks as the rule subject. Call `talker.update` for each player each ti
 Rules can start a conversation with `talk.start`, open a specific card with `talk.open`,
 or speak outside the box with `talk.say`. Only `talk.next` and `talk.choose` accept
 player commands. Choice indices start at zero. The shared log keeps the latest 300 entries.
+
+## Sequences
+
+List `"talk"`, `"paths"` and `"sequences"` in `automata.json` and pass those extensions to the
+loader. A file of kind `sequence` plays its steps in order. This example waits one second at
+60 ticks per second, then sets `sequence.depart.done`.
+
+```ts
+import { createRuleManager, createRuleMemory } from '@automataframework/core'
+import { createSequencer, createSequences, sequenceHolds } from '@automataframework/extensions/sequences'
+
+const manager = createRuleManager()
+const runner = createSequencer(manager, [{
+  format: 1, kind: 'sequence', id: 'depart', skippable: true,
+  steps: [{ type: 'wait', ticks: 60 }],
+}])
+const game = { sequences: createSequences(), memory: createRuleMemory() }
+runner.registerActions(() => game.sequences)
+runner.start({ tick: 0 }, game.sequences, 'depart', { player: 0 })
+const held = sequenceHolds(game.sequences, 0)
+runner.update({ tick: 0 }, game.sequences, () => ({ memory: game.memory }))
+```
+
+Keep the runs in saved game state. Call `update` each tick and use `sequenceHolds` in the game's
+`holds` hook. Omit the player to hold everyone. Rules can use `sequences.start`, `sequences.running`
+and `sequences.skip`. Only skip accepts a player command.
+
+Supply a walker for `move` and a talker and talks for `say`. A card requires a player decision
+and prevents skipping. For `give`, list `items` and register its actions. Register each named
+`call` before starting and provide a `finish` function for effects a skip must preserve.
+
+## Journal, tips and difficulty
+
+List each extension you use in `automata.json` and pass the matching exports from
+`@automataframework/extensions/journal`, `/tips` or `/difficulty` to `loadGame`.
+
+- Register `registerJournalActions(manager, [found])` for `journal.find` with `{ found: found.id, id: 'shell' }`.
+  The first find queues a notice. Read `foundThings(found, memory)` in file order and `foundCount(found, memory)`.
+  A Select tab can use `{ "type": "journal", "id": "book", "found": "beach", "talk": true }`.
+- Register `registerTipActions(manager, [hints], { actions: ['use'] })` for `tips.show` with
+  `{ tips: hints.id, id: 'talk' }`. Include `{button}` in the message for a tip with an action.
+  Code-only games can pass a `messages` map alongside `actions` to check the text at registration.
+- Register `registerDifficultyActions(manager, levels)` and send
+  `{ name: 'difficulty.set', params: { level: 'hard' } }` through player commands.
+  List levels from easiest to hardest. The default has quality zero, including in old saves.
+
+For a code-only game, these helpers take the same objects as the content files.
+
+```ts
+import { createRuleMemory } from '@automataframework/core'
+import { showTip, type TipsFile } from '@automataframework/extensions/tips'
+
+const hints: TipsFile = { format: 1, kind: 'tips', id: 'help', tips: [{ id: 'rest', words: 'takeASeat' }] }
+const memory = createRuleMemory()
+showTip(hints, memory, 'rest', { tick: 5 })
+```

@@ -16,7 +16,7 @@ export type EpisodeOptions = {
   readEpisode?(episode: string, quietly?: boolean, save?: () => string): Promise<Result<void>>
 }
 
-type EpisodeSave = { episode?: string; carried?: unknown }
+type EpisodeSave = { episode?: string; carried?: unknown; plus?: NonNullable<Start['plus']> }
 
 export function createEpisodeRun(options: EpisodeOptions) {
   // A game in episodes knows which one is played and what the one before handed on. Both travel with the save, so a
@@ -25,6 +25,7 @@ export function createEpisodeRun(options: EpisodeOptions) {
   const firstEpisode = firstOpen(run)
   let episode = firstEpisode
   let carried: unknown
+  let plus: Start['plus']
   // True while the episode about to be played is read: the loop steps nothing until its state is made.
   let reading = false
   const readOf = async (which: string | undefined, quietly = false, save?: () => string): Promise<Result<void>> => {
@@ -32,8 +33,9 @@ export function createEpisodeRun(options: EpisodeOptions) {
     reading = !quietly
     return options.readEpisode(which, quietly, save).finally(() => void (reading = false))
   }
+  const following = () => (run && episode !== undefined ? nextAfter(run.file, episode) : undefined)
   const nextOpen = () => {
-    const next = run && episode !== undefined ? nextAfter(run.file, episode) : undefined
+    const next = following()
     return next && run && isOpen(run.edition, next) ? next : undefined
   }
   const episodeOf = (about?: EpisodeSave): string | undefined => (run ? (about?.episode ?? firstEpisode) : undefined)
@@ -65,20 +67,32 @@ export function createEpisodeRun(options: EpisodeOptions) {
     start(players: number, seed: number, seats: readonly Seat[] | undefined): Start {
       const start: Start = { players, seed }
       if (seats) start.here = seats.flatMap((seat, index) => (seat ? [index] : []))
-      if (episode !== undefined) start.episode = episode
-      if (carried !== undefined) start.carried = structuredClone(carried)
-      return start
+      return into(start)
+    },
+    into,
+    last: () => !following(),
+    plus(kept: unknown) {
+      episode = firstEpisode
+      carried = undefined
+      plus = { cycle: (plus?.cycle ?? 0) + 1, kept: structuredClone(kept) }
     },
     about(): EpisodeSave {
-      return run ? { ...(episode === undefined ? {} : { episode }), carried } : {}
+      return { ...(episode === undefined ? {} : { episode, carried }), ...(plus && { plus }) }
     },
     restart(): void {
       episode = firstEpisode
-      carried = undefined
+      carried = plus = undefined
     },
     load(about: EpisodeSave): void {
       episode = episodeOf(about)
       carried = about.carried
+      plus = about.plus
     },
+  }
+  function into(start: Start): Start {
+    if (plus) start.plus = structuredClone(plus)
+    if (episode !== undefined) start.episode = episode
+    if (carried !== undefined) start.carried = structuredClone(carried)
+    return start
   }
 }

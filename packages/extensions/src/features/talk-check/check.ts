@@ -1,4 +1,5 @@
-import type { Extension, PlacedProblem, Path } from '@automataframework/core'
+import { messageCheck } from '../story-check/check.ts'
+import type { Extension } from '@automataframework/core'
 import type { DialogueFile } from '../talk/schema.ts'
 import { parameter, values } from '../../lib/check.ts'
 export const check: NonNullable<Extension['check']> = {
@@ -29,18 +30,7 @@ export const check: NonNullable<Extension['check']> = {
   },
   messages(file, written, language) {
     if (file.kind !== 'dialogue') return []
-    const problems: PlacedProblem[] = []
-    function checkWord(path: Path, word: string, speaker = false) {
-      if (written.has(word)) return
-      problems.push({
-        file: file.path,
-        path,
-        message: `The ${speaker ? 'speaker' : 'message'} "${word}" is not in the game's messages.`,
-        fix: speaker
-          ? `Add the speaker's name to messages/${language}.json.`
-          : `Add it to messages/${language}.json, or use a message that is there.`,
-      })
-    }
+    const { problems, checkWord } = messageCheck(file.path, written, language)
     for (const [index, card] of (file.value as DialogueFile).cards.entries()) {
       for (const [position, line] of card.lines.entries()) {
         const path = ['cards', index, 'lines', position]

@@ -130,3 +130,13 @@ test('two contexts keep different schemas and collect all live link failures', a
   })
   expect(replaceContent('one', file(2), plain).ok).toBe(true)
 })
+
+for (const kind of ['dialogue', 'sequence', 'found', 'tips', 'difficulty']) {
+  test('C35 loadGame reserves ' + kind + ' even before opt-in', async () => {
+    const text = JSON.stringify({ ...game, kinds: [{ kind, path: 'content/kinds/one.json' }] })
+    expect(await loadGame(async () => text)).toMatchObject({
+      ok: false,
+      problems: [{ file: 'automata.json', message: `"${kind}" is a kind the framework already has.` }],
+    })
+  })
+}

@@ -1,0 +1,39 @@
+{
+  "name": "@automataframework/base-3d",
+  "version": "0.0.1",
+  "description": "Two rigged base figures with mesh and splat surfaces for 3D games.",
+  "license": "MIT",
+  "author": "McThayDT",
+  "homepage": "https://automataframework.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AutomataFramework/AutomataFramework.git",
+    "directory": "packages/base-3d"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./figures/*": "./figures/*",
+    "./models/*": "./models/*"
+  },
+  "files": [
+    "dist",
+    "figures",
+    "models",
+    "SOURCE.md",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

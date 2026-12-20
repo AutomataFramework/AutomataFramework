@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { fileIssues, iconIssues, requireValid } from '../../lib/file-issues.ts'
 import type { RuleManager } from '../rules/manager.ts'
 import { type RuleMemory, flagOf, itemCountOf, removeItem, setFlag } from '../rules/memory.ts'
-import { frameworkActionParams } from '../rules/parameters.ts'
+import { frameworkActionParams } from '../rule-parameters/parameters.ts'
 
 const name = z.string().min(1)
 const node = z.strictObject({

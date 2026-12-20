@@ -177,6 +177,13 @@ export {
 } from './features/timers/timers.ts'
 export { stateMachine } from './features/state-machine/state-machine.ts'
 export type { StateDefinition, StateMachine } from './features/state-machine/state-machine.ts'
+export {
+  type Listener3D,
+  listenFrom3D,
+  takeListener3D,
+  hasListener3D,
+  placeSound3D,
+} from './features/audio-3d/position-3d.ts'
 export { listenFrom2D, takeListener2D, placeSound2D } from './features/audio/position.ts'
 export type { Listener2D, Heard } from './features/audio/position.ts'
 export { playSound, takeSounds, type Ask, type SoundOptions } from './features/audio/position.ts'

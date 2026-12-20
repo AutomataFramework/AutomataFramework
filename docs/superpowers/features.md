@@ -415,6 +415,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A change of music mid-fade never jumps | `packages/core/tests/features/audio/director.test.ts` | "criterion 1: a change mid-fade starts from the levels as they are, with no jump" |
 | A track can resume where it was | `packages/core/tests/features/audio/director.test.ts` | "criterion 3: a track can resume where it was, wrapped to its length; without resume it starts again" |
 | The same sound twice within 0.1 s plays once | `packages/core/tests/features/audio/voices.test.ts` | "criterion 6: the same sound again within 0.1 s is dropped; at 0.1 s it plays" |
+| The camera turns 3D sounds in stereo and places elevated marks on the ring | `packages/3d/tests/features/sound.spec.ts` | "CAM-50 to CAM-52 the last camera drives stereo, listener overrides and elevated marks" |
 | Sound never changes the game state, its hash or its replay | `packages/core/tests/features/audio/queue.test.ts` | "criterion 7: a game playing 50 sounds a step has the same state hash and replay as one playing none" |
 | Two games never share their music or background sound | `packages/core/tests/features/context/apart.test.ts` | "two games never share their music or background sound" |
 | Back to a screen puts the focus where you were, two levels deep | `packages/shell/tests/journeys/menus-help.spec.ts` | "Back to a screen puts the focus where you were, by" |

@@ -15,6 +15,7 @@ export type Listener2D = { position2D: Vector2D; width: number; facing?: number 
 export type Heard = Position &
   Pick<SoundOptions, 'markKind' | 'danger' | 'lift'> & {
     near: boolean
+    bearing?: number
     facing?: number
     id: string
     mark: string

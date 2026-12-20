@@ -19,7 +19,8 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(26)
+  expect(parted['3d']).toHaveLength(27)
+  expect(layers[layers.indexOf('stage') - 1]).toBe('frame-hooks')
   expect(layerProblems(source, layers)).toEqual([])
 })
 test('3D-4 no dependency on the 2D renderer', () => {

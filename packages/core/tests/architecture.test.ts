@@ -20,6 +20,7 @@ const layers = [
   'episodes',
   'saves',
   'plays',
+  'audio-3d',
   'audio',
   'haptics',
   'popups',

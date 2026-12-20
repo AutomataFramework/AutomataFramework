@@ -15,6 +15,7 @@ import { type Projected3D, focalLength3D, projection3D, project3D, projectWithDe
 import type { Targets3D } from '../backend/backend.ts'
 import { openBackend3D } from '../backend-open/open.ts'
 import { drawing3D } from '../draw/draw.ts'
+import { listenFromShot3D } from '../frame-hooks/listener.ts'
 import { present3D } from './present.ts'
 
 export type Stage3D = Stage & {
@@ -118,6 +119,7 @@ export function openStage3D({ now = () => performance.now() }: { now?: () => num
         provide(own, () => {
           begin()
           drawFrame(game, state)
+          listenFromShot3D(drawing.shot)
         })
         const submitted = now()
         counter.time('drawMs', submitted - start)

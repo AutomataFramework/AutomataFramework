@@ -88,6 +88,7 @@ const coreParts: Part[] = [
   // Split for step 10 (the same rule): the save before the newest and why a save cannot be read took `rest` to 3010 of
   // 3000, so the saves are a part of their own and `rest` keeps the rest less 400.
   { name: 'saves', budget: 600, features: ['saves'] },
+  { name: 'audio-3d', budget: 100, features: ['audio-3d'] },
   { name: 'audio', budget: 550, features: ['audio'] },
   // Step 10a's game helpers, a part of their own from the start (the same rule): pure, and imported by the rest.
   { name: 'helpers', budget: 450, features: ['maths', 'timers', 'state-machine', 'hints', 'reach'] },
@@ -144,6 +145,7 @@ export const parted: Record<string, Part[]> = {
     { name: 'shapes', budget: 120, features: ['shapes'] },
     { name: 'assets', budget: 150, features: ['assets'] },
     { name: 'draw', budget: 200, features: ['draw'] },
+    { name: 'frame-hooks', budget: 80, features: ['frame-hooks'] },
     { name: 'stage', budget: 300, features: ['stage'] },
     { name: 'run', budget: 60, features: ['run'] },
     { name: 'rest', budget: 100, features: [] },

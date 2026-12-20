@@ -1086,7 +1086,8 @@ these rows of its defaults.
 | goal line | never at rest | `goal.changed`, `resume`, `hud.peek` | 4 s |
 | goal marker and edge pointer | the game asks for a `goal` marker this tick | none | while asked |
 | minimap | never at rest, even with a goal out of view | `move`, `discover`, `goal.changed`, `hud.peek` | 3 s |
-| a counter and the Quick items button's count | never at rest | `change`, `use`, `wheel`, `hud.peek` | 3 s |
+| a counter (`count`, `icon`, `text`) | always, by default | none | while play shows |
+| the Quick items button's count badge | never at rest | `change`, `use`, `wheel`, `hud.peek` | 3 s |
 | the action buttons | `reach` | none | while in reach |
 | hit arc and hit mark | never | a `hit` line | the arc 0.6 s, the mark 0.3 s |
 | sound ring | never | a heard sound | while it plays |
@@ -1095,7 +1096,8 @@ these rows of its defaults.
 A game that wants a piece kept writes `"show": { "when": ["always"] }` on it, which replaces the old
 `"always": true` on a minimap. Time is the game's tick, so a piece holds still on Pause and runs slower at a lower
 Game speed. The Select button, the Quick items button and the pause button are controls, not readouts, so they
-stay. With the player's HUD mode at Always on, bars, the goal line, the minimap and counters stay too, and the
+stay. Coming back from Pause or Select also fires `hud.peek`. With the player's HUD mode at Always on, bars,
+the goal line, the minimap and the count badge stay too, and the
 last three rows still show only on their events.
 
 ### The parts that draw

@@ -4,13 +4,14 @@
 are recorded in `docs/owner-rules.md` and are not open questions. Calls this spec had to make to fit them to the
 code are listed under [Calls made in writing](#calls-made-in-writing), each with what overruling it would change.
 
-Sources: `docs/owner-rules.md` lines of 2026-12-19 (Option B, the data and event driven HUD, Step 14a rev 8,
-Step 14b rev 5), 2026-12-01 16:34 UTC and 2026-12-02 02:58 UTC (patterns of three kinds), 2026-12-09 14:23 UTC
-(over budget: split, never raise) and 2026-12-19 19:14 UTC (the uncovered rectangle, saved pictures and videos);
-`AGENTS.md`; `REVIEW.md`; the [step 14a spec](2026-12-19-step-14a-select-and-screens-design.md), the
-[step 14b spec](2026-12-19-step-14b-story-design.md) and the
-[game API follow-ups spec](2026-12-19-step-14-game-api-follow-ups-design.md). Code read at `main` 4887a744:
-`pnpm-workspace.yaml`, `packages/core/package.json`, `packages/core/src/index.ts`,
+Sources: `docs/owner-rules.md` lines of 2026-12-19 (Option B, the data and event driven HUD, Step 14a rev 8, Step
+14b rev 5), 2026-12-01 16:34 UTC and 2026-12-02 02:58 UTC (patterns of three kinds), 2026-12-09 14:23 UTC (over
+budget: split, never raise) and 2026-12-19 19:14 UTC (the uncovered rectangle, saved pictures and videos);
+`AGENTS.md`; `REVIEW.md`; the [step 14a spec](2026-12-19-step-14a-select-and-screens-design.md), the [step 14b
+spec](2026-12-19-step-14b-story-design.md) and the [game API follow-ups
+spec](2026-12-19-step-14-game-api-follow-ups-design.md). Code read at `main` 4887a744, and counted again at
+31fcffca after pull requests #325, #326 and #328 merged: `pnpm-workspace.yaml`, `packages/core/package.json`,
+`packages/core/src/index.ts`,
 `packages/core/src/features/{rules,rule-parameters,commands,content,haptics,hints,levels,life}/`,
 `packages/tools/src/features/commands/{check,content}.ts`, `packages/tools/src/features/check/`,
 `packages/shell/src/kinds.ts`, `packages/shell/src/features/{formats,game-formats,hud,hud-bar,uncovered-view,
@@ -498,9 +499,9 @@ A `when` name holds or does not at each tick. An `on` name happens at one tick.
 | `combat` | when | the game | the game calls `hudWhile('combat')` this tick |
 | `change` | on | built in | the item's own shown value differs from the tick before |
 | `move` | on | built in | the `player` marker's place differs from the tick before |
-| `resume` | on | the shell | play comes back from Pause, Select or a game screen |
+| `resume` | on | the shell | play comes back from Pause, Select or a game screen. From Pause and from Select it fires `hud.peek` too |
 | `wheel` | on | the shell | the quick wheel opens |
-| `hud.peek` | on | the shell | the player asks to see the HUD |
+| `hud.peek` | on | the shell | the player presses `peek`, or comes back from Pause or Select |
 | `hit`, `heal` | on | `life` | `hurt` takes health, `heal` gives it |
 | `goal.changed` | on | `goals` | the first open goal that is not optional becomes another |
 | `discover` | on | `maps` | `findPlace` finds a place for the first time |
@@ -569,7 +570,8 @@ An item with no `"show"` takes its type's row. The rows are data in `hud-show`, 
 | a `bar` (health, a resource) | `combat`, `low` | `change`, `hit`, `heal` | 3 |
 | the goal line (`goal`) | none | `goal.changed`, `resume`, `hud.peek` | 4 |
 | the minimap (`minimap`) | none | `move`, `discover`, `goal.changed`, `hud.peek` | 3 |
-| a counter (`count`, `icon`, `text`) and the quick items button | none | `change`, `use`, `wheel`, `hud.peek` | 3 |
+| a counter (`count`, `icon`, `text`) | `always` | none | none |
+| the count badge on the Quick items button | none | `change`, `use`, `wheel`, `hud.peek` | 3 |
 | the action buttons | `reach` | none | none |
 | a hit arc | none | `hit` | its own 0.6 s |
 | a sound mark | none | a heard sound | the sound's own seconds |
@@ -577,9 +579,20 @@ An item with no `"show"` takes its type's row. The rows are data in `hud-show`, 
 | a tip | none | a `tip` | its own 8 s |
 
 The minimap is hidden at rest, even with a goal out of view. A game that wants it kept writes
-`"show": { "when": ["always"] }`. Pause and Select are controls, not readouts, and always stay. So does the
-stick. The action buttons are drawn by the touch controls, not by `hud.json`. They follow the same function with
-the one fixed row above, and take no `"show"` of their own in this spec.
+`"show": { "when": ["always"] }`.
+
+A counter stays by default (owner, 2026-12-19), so an arcade score is always in sight and a HUD of chips looks
+as it does today. A game moves any counter to Dynamic by writing its rule, such as
+`"show": { "on": ["change", "use"] }`.
+
+Pause, Select, the stick and the Quick items button are controls, not readouts, and always stay, so a touch
+player can open the wheel at any time. Only the Quick items button's count badge follows the show rule, as step
+14a draws it. The action buttons are drawn by the touch controls, not by `hud.json`. They follow the same
+function with the one fixed row above, and take no `"show"` of their own in this spec.
+
+**A `"show"` with no `for`.** An item that writes `on`, or a `when` other than `always`, and leaves `for` out
+takes its type's own length: 3 s for a bar, a counter and the minimap, 4 s for the goal line, and for an
+extension's piece the `for` of its `HudPiece.show`, or 3 s when that has none.
 
 The last four rows fire on events alone and are never on the screen at rest, in either mode. Their lengths stay
 their own parts' rules, in steps 14a and 14b.
@@ -592,8 +605,9 @@ without them.
 - **Keys and pad.** A game binds an action named `peek` in `controls.json`. The shell reads it where it reads
   `select` and `wheel` today, in `game-port`'s watch of the local player's input, and emits `hud.peek` on the
   press. A game's `update` has no reason to read `peek`, and the shell's test game does not.
-- **Touch.** A `peek` action placed among the on-screen controls works as any action does. This spec adds no new
-  button. A button of its own needs a mockup first.
+- **Touch, and every device.** Coming back to play from Pause or from Select fires `hud.peek` (owner,
+  2026-12-19). So a touch player peeks by opening and closing either menu, and no new button is drawn. A game
+  may still place a `peek` action among its on-screen controls, which works as any action does.
 In a replay and while a file is made, `hud.peek`, `resume` and `wheel` are not fired, whatever the recorded
 input holds. Those three come from a device and a menu, which a replay does not have.
 
@@ -604,7 +618,8 @@ A new setting, `hudMode`, with the levels `0` (Dynamic, the default) and `1` (Al
 the game's state, a save or a recording. A game lists its row on its Settings screen as it lists any `steps`
 row. The words are `hudMode`, `hudModeDynamic` and `hudModeAlways`, in the six languages.
 
-In Always on, the standing pieces stay: bars, the goal line, the minimap, counters and the quick items button.
+In Always on, the standing pieces stay: bars, the goal line, the minimap, every counter and the count badge on
+the Quick items button. The button itself stays in both modes, as a control.
 The pieces that fire on events alone do not: a hit arc, a sound mark, a notice and a tip still show only when
 their event comes. The action buttons still follow `reach`. A game's own `"when": ["always"]` shows in both
 modes.
@@ -617,13 +632,16 @@ not whether it shows.**
 - Every item in `hud.json` keeps its place in the layout at all times. A hidden item is drawn at no opacity and
   takes no press and no focus. It has its full box, and its name and value stay where a screen reader finds them
   today, so hiding a chip from the eye takes nothing from a player who cannot see it. `spaceSlots` and
-  `uncovered-view`'s `standing()` measure it as they measure a chip today.
-- So the rectangle is what it is at 4887a744 with every chip on the screen. The first row is still one band
+  `uncovered-view`'s `standingChips()` measure it as they measure a chip today.
+- So the rectangle is what it is at 31fcffca with every chip on the screen. The first row is still one band
   across the width, and a second row still moves it once (owner, 2026-12-19 19:14 UTC, point 9).
 - A hidden item whose value changes may change its width, as a shown chip's does. That is a change of layout and
   is measured once, by the `ResizeObserver` already there.
 - An overlay never counts: a hit arc, the sound ring, goal marks, a notice, a tip, and a `temporary` bar, which
-  `standing()` already leaves out with `:not(.temporary)`.
+  `standingChips()` already leaves out with `:not(.temporary)`.
+- The touch action row's room is kept the same way. `uncovered-view` asks `barRoom` (in `hint-row`) for the
+  room the row needs and counts it whether or not an action shows. So hiding the action buttons by `reach`
+  never moves `uncoveredView2D()`.
 - HUD mode changes nothing here. Both modes give the same rectangle, so the setting cannot move what a game
   draws.
 
@@ -632,8 +650,8 @@ proves it.
 
 ### While a file is made
 
-`shown-frame` is the game API follow-ups spec's part, built by its unit G-4. `hud-show` joins it by the three
-ways that spec gives a part.
+`shown-frame` is the game API follow-ups spec's part. Its unit G-4 merged in pull request #326, so HUD-2 waits
+on HUD-1 alone. `hud-show` joins it by the three ways `createShownFrame` gives a part.
 
 - **The clock.** `hud-show` keeps no timer. Its clocks step inside `refreshHud`, which the loop calls for each
   drawn tick and `film()` calls for each filmed tick. Each step takes that tick's `hud` lines from the lines
@@ -680,7 +698,7 @@ Always on shows the standing pieces throughout. A "Game only" file has no HUD at
 
 ## Line budgets
 
-Counted at `main` 4887a744 with `bun scripts/check-line-budgets.ts`. A part that would pass its budget is split,
+Counted at `main` 31fcffca with `bun scripts/check-line-budgets.ts`. A part that would pass its budget is split,
 never raised, and this spec raises none. Every budget that moves keeps its number. Each unit counts again before
 it starts. Every "about" number is an estimate.
 
@@ -715,27 +733,30 @@ Core and the other packages.
 
 | Part | Now | This spec | Plan |
 |---|---|---|---|
-| `core/rest` | 1812 of 2100 | loses about 110 lines of exports and ten lines of `coreKinds`; gains `canAutosave` on `Game` (2), three exports (3), `hudEvent` and `hudWhile`'s exports (2) | stays, about 1710 |
+| `core/rest` | 1815 of 2100 | loses about 110 lines of exports and ten lines of `coreKinds`; gains `canAutosave` on `Game` (2), three exports (3), `hudEvent` and `hudWhile`'s exports (2) | stays, about 1710 |
 | `core/extensions` (new) | none | the `Extension` and `LinkCheck` types, `kindsOf`, `extensionProblems` | budget 100, about 70 |
 | `core/manifest` (new part, the existing file) | 31, inside `content` | the `extensions` line (2) | budget 80, about 33 |
 | `core/rule-parameters` | 65 of 150 | loses its table (about 50); gains `actionCatalog` (about 25) | stays, about 40 |
 | `core/rules` | 363 of 450 | `presentation` on `registerAction` (about 3) | stays, about 366 |
 | `core/helpers` | 378 of 450 | `hudEvent` and `hudWhile` in `hints` (about 14) | stays, about 392 |
 | `core/content` | 787 of 800 | `LoadOptions.extensions` and the four steps in `load.ts` (about 14); loses `LinkCheck` (5) | split first: `manifest.ts` (31 lines) leaves `content` for the `manifest` part. `content` is then 756 and ends at about 765 |
-| `tools` | 2470 of 3000 | loses `inventory.ts`, `stats-maps.ts`, `paths.ts` and about 60 lines of `rules.ts` (about 230); gains `check/extensions.ts` (about 70) and the `"show"` name check (about 25) | stays, about 2335 |
+| `tools` | 2478 of 3000 | loses `inventory.ts`, `stats-maps.ts`, `paths.ts` and about 60 lines of `rules.ts` (about 230); gains `check/extensions.ts` (about 70) and the `"show"` name check (about 25) | stays, about 2345 |
 | `shell/formats` | 371 of 450 | `showSchema` and its three rules (about 22), `hudSchemaWith` (about 4), `hudMode` in `settingNames` (1), the page file's `hudNames` (2) | stays, about 400 |
 | `shell/game-formats` | 27 of 200 | `selectSchemaWith` in place of the fixed tabs (about 0) | stays |
-| `shell/settings` | 326 of 400 | `hudMode` (about 4) | stays, about 330 |
-| `shell/hud` | 191 of 200 | each item's `shown` and opacity (about 6), the piece of an extension's type (about 6) | split first: `chip.ts` and `read-path.ts` (57 lines) leave `hud` for a part of their own, `hud-values` (budget 100), just under `hud`. `hud` is then 134 and ends at about 146 |
+| `shell/settings` | 329 of 400 | `hudMode` (about 4) | stays, about 333 |
+| `shell/hud` | 173 of 200 | each item's `shown` and opacity (about 6), the piece of an extension's type (about 6) | stays, about 185. Pull request #325 moved the slots to `hud-slots`, which gave the room. Counted first. If it would pass 200, `chip.ts` and `read-path.ts` (57 lines) leave `hud` for a part of their own, `hud-values` (budget 100), just under `hud` |
+| `shell/hud-slots` | 56 of 60 | nothing: a hidden item keeps its box, so the slots are placed as today | not touched |
+| `shell/shown-frame` | 75 of 100 | nothing: `hud-show` uses `refreshHud`, `holds`, `keep` and `restore` as they are | not touched |
 | `shell/hud-show` (new) | none | see [The parts](#the-parts) | budget 120, about 95 |
-| `shell/uncovered-view` | 130 of 150 | nothing: the selector is unchanged | not touched |
+| `shell/uncovered-view` | 138 of 150 | nothing: the selector and `barRoom` are unchanged | not touched |
 | `shell/game-port` | 108 of 120 | `peek` in the watch (about 4), `resume` and `wheel` on the bus (about 3) | stays, about 115. Counted first. If it would pass 120, the three events are emitted from `hud-show`'s own wiring in `start` |
 | `shell/retry-point` | 54 of 80 | `game.canAutosave` in place of the import (0) | stays |
-| `shell/play-overlays` | 65 of 80 | mounts the handed-in overlays in one loop (about 6) | stays, about 71. Steps 14a and 14b then add no mount of their own |
-| `shell/start` | 698 of 700 | `StartOptions`' two members and one call (about 4), the `kit.ts` entry file (1) | split first. `start` is the last part, so it also counts the entry files beside `features/`. The game API follow-ups spec names two splits of `start`, and EX-2 takes the first if G-4 has not: the block that opens the top bar (about 18 lines) moves into `top-bar`. `start` is then about 680 and ends at about 685. The rest of the wiring is in `extension-start` |
+| `shell/play-overlays` | 74 of 80 | mounts the handed-in overlays (1) | 75 of 80. The loop over the overlays, with each one's show rule, is a component in a new part, `extension-overlays` (budget 60, about 30), just under `play-overlays`, which mounts it in one line. Steps 14a and 14b then add no mount of their own |
+| `shell/start` | 690 of 700 | `StartOptions`' two members and one call (about 4), the `kit.ts` entry file (1) | stays, about 695. `start` is the last part, so it also counts the entry files beside `features/`. The two splits the game API follow-ups spec named are merged (`top-bar/open.ts` and `first-steps`), so no block is left to move for room. Counted first. If it would pass 700, `StartOptions`' two members are read inside `extension-start`, which takes the whole options object, and `start` gains the one call alone. The rest of the wiring is in `extension-start` |
+| `shell/first-steps`, `shell/full-gate` | 52 of 80, 82 of 150 | nothing | not touched |
 | `shell/extension-start` (new) | none | checks `ui` against `extensions`, and hands the pieces, tabs, screens and overlays to the host | budget 80, about 50, just under `start` |
 | `shell/kit` (new) | none | the closed list `kit.ts` re-exports, as a feature folder | budget 60, about 25, just under `extension-start` |
-| `create-automata`, `2d`, `rooms`, `art` | 132 and 348, 1118, 602, 493 | nothing | not touched |
+| `create-automata`, `2d`, `rooms`, `art` | 132 and 348, 1120, 603, 493 | nothing | not touched |
 
 For the shell, `tests/lib/layers.ts`' list of entry files gains `kit.ts`.
 `tests/scripts/check-line-budgets.test.ts` gains the `extensions` rows. `scripts/select-browser-tests.ts` reads
@@ -750,9 +771,9 @@ each package's `package.json`, so the new package reaches `core` and, through it
 |---|---|---|---|---|
 | EX-0 | Framework: core, extensions, scripts | this spec | the package with no feature in it: `package.json`, its build, its two tests, `extensionParts`; core's `extensions` feature and `LoadOptions.extensions`; the manifest's `"extensions"`; `"sideEffects": false` in core; the `manifest` split | E1 to E8 |
 | EX-1 | Framework: core, extensions, tools, shell | EX-0 | the eleven features and their tests moved; core's exports cut; `presentation`, the `screen` line's `open`, `Game.canAutosave`; the tools' checks behind `Extension.check`, `check/extensions.ts`, and the table of mistakes | E9 to E20 |
-| EX-2 | Framework: shell, extensions | EX-0 | `ShellExtension`, `StartOptions.extensions` and `ui`, `hudSchemaWith`, `selectSchemaWith`, `shellKindsWith`, the `kit` entry, `extension-start`, the overlays' loop, the two tests on extension UI | E21 to E28 |
-| HUD-1 | Framework: core, shell, tools | EX-0 | `hudEvent` and `hudWhile`; `showSchema`; `hud-show`; the defaults; `hud.peek`; `hudMode`; the hidden item's kept place; the `hud-values` split; the `"show"` checks | H1 to H16 |
-| HUD-2 | Framework: shell | HUD-1, and the game API follow-ups spec's G-4 | `hud-show` on `shown-frame`: the clock, `holds`, `keep` and `restore` | H17 to H20 |
+| EX-2 | Framework: shell, extensions | EX-0 | `ShellExtension`, `StartOptions.extensions` and `ui`, `hudSchemaWith`, `selectSchemaWith`, `shellKindsWith`, the `kit` entry, `extension-start`, `extension-overlays`, the two tests on extension UI | E21 to E28 |
+| HUD-1 | Framework: core, shell, tools | EX-0 | `hudEvent` and `hudWhile`; `showSchema`; `hud-show`; the defaults; `hud.peek`; `hudMode`; the hidden item's kept place; the `"show"` checks | H1 to H16 |
+| HUD-2 | Framework: shell | HUD-1 | `hud-show` on `shown-frame`: the clock, `holds`, `keep` and `restore` | H17 to H20 |
 
 EX-1, EX-2 and HUD-1 can run beside one another once EX-0 is merged. They touch different folders but for two
 files. `packages/shell/src/features/formats/formats.ts` is EX-2's for `hudSchemaWith` and HUD-1's for
@@ -816,8 +837,8 @@ Each is a named test, a measured number or a picture a reviewer reads.
   `stats`, `map`, `paths` or `places` file, and for a wrong action parameter, is given word for word after
   EX-1, by the tools' existing tests with the extension listed.
 - E19. `automata content` lists an extension's file with its kind's shape.
-- E20. `tools` is 3000 lines or under and lower than 2470. `core/rest`, `core/content` and `core/rules` are each
-  under their budgets.
+- E20. `tools` is 3000 lines or under and lower than its count on the commit EX-1 starts from (2478 at 31fcffca).
+  `core/rest`, `core/content` and `core/rules` are each under their budgets.
 
 **The shell's seams (EX-2)**
 
@@ -851,7 +872,10 @@ Each is a named test, a measured number or a picture a reviewer reads.
   while `combat` is held, and shows while its value is 25% or less. At 26% and at rest it is hidden.
 - H6. With no `"show"`, the goal line shows 4 s after `goal.changed`, `resume` and `hud.peek`. The minimap shows
   3 s after `move`, `discover`, `goal.changed` and `hud.peek`, and is hidden at rest with a goal out of view. A
-  counter shows 3 s after `change`, `use`, `wheel` and `hud.peek`.
+  `count`, an `icon` and a `text` chip with no `"show"` are shown at rest. A counter with
+  `"show": { "on": ["change"] }` and no `for` shows 3 s after its value changes and is hidden at rest. The count
+  badge on the Quick items button shows 3 s after `change`, `use`, `wheel` and `hud.peek`, and the button itself
+  is drawn at every tick of play on touch.
 - H7. `"show": { "when": ["always"] }` on a minimap keeps it shown in both modes.
 - H8. A hit arc, a sound mark, a notice and a tip are never drawn at rest, in Dynamic and in Always on. Each is
   drawn on its event in both.
@@ -863,15 +887,15 @@ Each is a named test, a measured number or a picture a reviewer reads.
   item that has a window for that item's own `for`.
 - H12. A game that calls `hudEvent` and `hudWhile` each tick hashes the same as the same game without the
   calls. A line with `player: 1` opens no window on player 0's HUD.
-- H13. Over 600 frames in which a bar, the goal line and a counter each show and hide twenty times,
-  `view().uncovered` never changes and `view().searches` does not rise. In the same journey, switching HUD mode
+- H13. Over 600 frames in which a bar, the goal line, a counter written as Dynamic and the action buttons each
+  show and hide twenty times, `view().uncovered` never changes and `view().searches` does not rise. In the same journey, switching HUD mode
   changes neither.
 - H14. A hidden item cannot be pressed or focused. Its box is the size it has when shown, within 1 px, and its
   accessible name and value are what they are when shown.
 - H15. With Less motion at Less and at None an item appears and goes in one tick. At Normal its opacity at each
   tick equals `shownShare`.
-- H16. Every changed golden picture of the HUD is listed in HUD-1's pull request beside its reason, and each of
-  the Framework's own test games that must keep a chip in sight says `"when": ["always"]`. `shell/hud`,
+- H16. Every golden picture whose HUD holds only counters and `temporary` bars passes unchanged. A changed one,
+  which holds a standing bar, the goal line or a minimap, is listed in HUD-1's pull request beside its reason. `shell/hud`,
   `shell/formats`, `shell/settings` and `shell/game-port` are each at or under their budgets.
 
 **The film (HUD-2)**
@@ -924,34 +948,36 @@ overruled at the cost named.
    tick, a film already hands it on, and it is outside the state.
 7. **`combat` is the game's to hold.** No extension can know when a fight is on. `life` fires `hit` and `heal`,
    and the default `on` list covers a game that never calls `hudWhile('combat')`.
-8. **`hud.peek` has no button of its own on touch.** A new button is new UI and needs a mockup first.
+8. **`hud.peek` on touch.** Settled by the owner on 2026-12-19: coming back from Pause or Select fires
+   `hud.peek`, so no touch button and no new UI is needed.
 9. **A game's own show names are listed under `"hudNames"`** in the page file, so a misspelt name fails the
    check and is not taken for a new one.
 10. **No Tailwind utility in the package.** It keeps the shell's `@source` list inside the shell.
 11. **A film starts from closed windows.** Carrying a half-open window into a file would make the file depend on
     what happened before its first tick.
-12. **Existing HUD chips follow the new defaults.** The owner's default for a counter has no `when`, so a score
-    that does not change is hidden after 3 s in Dynamic. A game that wants it kept says `"when": ["always"]`.
+12. **Existing counters stay.** Settled by the owner on 2026-12-19: a counter defaults to
+    `"when": ["always"]`, so an arcade score stays in sight and the approved golden pictures of chips are kept.
+    The instruction named `count` items. This spec reads it as the three counter types, `count`, `icon` and
+    `text`, because a score is a `text` chip and the golden pictures hold all three. Keeping `icon` and `text`
+    Dynamic instead would change those pictures. A bar that is not `temporary` still takes the Dynamic default,
+    so a golden picture with such a bar at rest does change.
 
 ## Risks
 
-- **Every game with a HUD looks different at rest.** The defaults hide a chip that does not change. Golden
-  pictures of the Framework's test games and of the 15 examples change. HUD-1 lists each one, and the Examples
-  pin moves only with the owner's approval of the new pictures.
+- **A standing bar looks different at rest.** Counters keep their place and their golden pictures. A bar that is
+  not `temporary` is hidden at rest in Dynamic, so a golden picture that holds one changes. HUD-1 lists each
+  one, and the Examples pin moves only with the owner's approval of the new pictures.
 - **A cut with no alias breaks any code outside these repositories** that imports one of the eleven features
   from core. The packages are previews and the 15 examples use none, which is why the owner chose it.
 - **The package cannot be installed from npm until the owner's first publish.** Until then the Examples and the
   starter cannot use an extension. Framework's own tests use the workspace.
 - **Two places to opt in.** A game can list an extension and forget the import, or the other way round. Both
   fail at load with the fix, and the first also passes `automata check`, which cannot see code.
-- **Tight parts.** `core/content` (787 of 800), `shell/start` (698 of 700), `shell/hud` (191 of 200),
+- **Tight parts.** `core/content` (787 of 800), `shell/start` (690 of 700), `shell/play-overlays` (74 of 80),
   `shell/game-port` (108 of 120) and `paths` (295 of 300) have little room. Each has its split or its way out
   named above, taken before it gains a line.
 - **The kit is a public surface.** Whatever extension UI imports from `@automataframework/shell/kit` is hard to
   change later. It starts as the closed list above and grows only with a unit that needs it.
-- **HUD-2 waits on a part that is not built.** `shown-frame` is the game API follow-ups spec's G-4. Until it
-  merges, HUD-1's clocks step from the loop alone, and a video made in between shows each HUD item as the
-  temporary bar is shown today.
 - **A hidden item still takes room.** A minimap that is hidden keeps its corner out of the uncovered rectangle.
   That is the price of a rectangle that never moves.
 - **`peek` rides the input.** A recording holds the press, and a game's `update` could read it. H11 proves the

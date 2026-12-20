@@ -93,7 +93,8 @@ overruling it would change.
     makes, after the credits.
 14. **A tip.** It never stops play. One shows at a time. It leaves when the player does what it names, or after
     8 s.
-15. **The Journal's four tabs.** A strip of four icons at every width, with the word on the open one. The owner
+15. **The Journal's four tabs.** Four icons at every width, with the word on the open one. They are one strip,
+    but for a short box, where they sit two to a row. The owner
     approved it with rev 5 of the mockups, and the second drop-down is gone.
 
 Three combined public examples replace one example per row, for step 14b only, as steps 14 and 14a did.
@@ -1214,8 +1215,9 @@ The `journal` tab of step 14a's Select menu. Its frame, new part `journal`, draw
   holds 300 lines starts with one line that says earlier lines are not kept.
 - **`journal-tips`.** The tips seen, in the file's order, each with its live button drawn where `{button}` is.
 - **Nothing yet.** Each tab has its own line for when it is empty.
-- **Small phones.** This is decision 15. The inner tabs are a strip of four icons at every width, and the open
-  tab shows its word. In a short box they sit two to a row beside one compact row. A Journal with a tab turned
+- **Small phones.** This is decision 15. The inner tabs are four icons at every width, and the open tab shows
+  its word. On a phone and on a computer they are one strip. In a short box (640 by 212 and 640 by 183) they sit
+  two to a row, beside one compact 44 px row with position dots. No width draws a drop-down. A Journal with a tab turned
   off shows three icons.
 - **Keys and pad.** The inner strip is a row of buttons. Left and right move along it and a press opens a tab.
   The shoulder buttons and the `[` and `]` keys keep stepping Select's own tabs.
@@ -1730,7 +1732,8 @@ set of on-screen game buttons.
       same look.
 - [x] 3. The subtitle settings: the three rows and the sample line, at each size and each background, and with
       More contrast.
-- [x] 4. The Journal tab in Select: the inner strip of four icons at every width, with the word on the open one,
+- [x] 4. The Journal tab in Select: four icons at every width, with the word on the open one, as one strip and,
+      in a short box, two to a row;
       and a Journal with one inner tab turned off.
 - [x] 5. Goals: to do now, done, an optional goal, a goal no longer open, and no goals yet.
 - [x] 6. Found: two groups with their counts, a thing's card, and nothing found yet.
@@ -1968,8 +1971,9 @@ Each is a named test, a measured number or a picture a reviewer reads.
   "Earlier lines are not kept".
 - C62. Tips lists the tips seen in the file's order, each with the button the action has now, and it changes
   when the action is remapped.
-- C63. At every width the inner strip is four icons with the word on the open one, with every target 44 px or
-  more. No drop-down is drawn.
+- C63. At every width the inner tabs are four icons with the word on the open one, with every target 44 px or
+  more. At 360 by 640 and 1280 by 720 they are one strip. In the 640 by 212 and 640 by 183 boxes they sit two to
+  a row beside one compact row with dots. No drop-down is drawn.
   Left and right move along it. The shoulder buttons and the `[` and `]` keys step Select's own tabs.
 - C64. One journey for each inner tab opens it and reads it by keys, by a gamepad and by touch.
 - C65. A tip shows once with its live button, is said once as "Tip: …" when `narrateGame` is on, and leaves on

@@ -1,3 +1,4 @@
+import { retroGLSL, retroWGSL } from '../light-shaders/retro.ts'
 import { skinGLSL, skinWGSL, skinInputs, attributes3D } from '../skin-shaders/skin.ts'
 import type { Skin3D } from '../gltf-skins/read.ts'
 import type { GraphicsBackend3D, ProgramSource3D } from '../backend/backend.ts'
@@ -48,6 +49,7 @@ function source(skinned: boolean): ProgramSource3D {
  layout(location=4) in vec4 tint;
  layout(location=5) in vec2 corner;
  uniform vec4 data[10];
+ ${retroGLSL}
  out vec2 local;out vec4 pigment;out float lit;
  vec2 slope(vec4 d,vec4 p){return d.xy-p.xy*(d.w/p.w);}
  void main(){
@@ -70,7 +72,7 @@ function source(skinned: boolean): ProgramSource3D {
  vec3 n=mat3(data[4].xyz,data[5].xyz,data[6].xyz)*axis;
  if(dot(n,n)>0.)n=normalize(n);
  if(v.x*w.y<v.y*w.x)n=-n;
- lit=data[9].w+(1.-data[9].w)*max(0.,dot(n,data[9].xyz));
+ lit=retroLit(n,data[9],data[7].xy);
  pigment=tint;
  }`,
     fragment: `
@@ -82,6 +84,7 @@ function source(skinned: boolean): ProgramSource3D {
  colour=vec4(pigment.rgb*data[8].rgb,lit);owner=uint(data[8].w);
  }`,
     wgsl: `${skinned ? skinWGSL : ''}
+ ${retroWGSL}
  struct Draw{transform:mat4x4f,normals:mat4x4f,colour:vec4f,light:vec4f}
  @group(0) @binding(0) var<uniform> data:Draw;
  struct Vertex{@builtin(position) position:vec4f,@location(0) local:vec2f,@location(1) pigment:vec4f,@location(2) lit:f32}
@@ -110,7 +113,7 @@ function source(skinned: boolean): ProgramSource3D {
  var n=(data.normals*vec4f(axis,0.)).xyz;
  if(dot(n,n)>0.){n=normalize(n);}
  if(v.x*w.y<v.y*w.x){n=-n;}
- let lit=data.light.w+(1.-data.light.w)*max(0.,dot(n,data.light.xyz));
+ let lit=retroLit(n,data.light,data.normals[3].xy);
  return Vertex(p+vec4f(delta,0.,0.),local,tint,lit);
  }
  struct Result{@location(0) colour:vec4f,@location(1) owner:u32}

@@ -9,6 +9,7 @@ const root = resolve(import.meta.dir, '..')
 const layers = [
   'map-plane',
   'paths-3d',
+  'walker-3d',
   'maps-3d',
   'solid-parts',
   'environment-schema',
@@ -59,7 +60,12 @@ test('PHY-28, PHY-59 and PHY-60 worlds use deterministic maths and public extens
     }
     for (const match of text.matchAll(imports)) {
       const name = match[1]!
-      if (name.includes('extensions')) expect(name, file).toMatch(/^@automataframework\/extensions\/(paths|maps)$/)
+      if (name.includes('extensions')) {
+        if (file.includes('/brains-3d/')) expect(name, file).toMatch(/^@automataframework\/extensions\/(paths|brains)$/)
+        else if (file.includes('/walker-3d/'))
+          expect(name, file).toMatch(/^@automataframework\/extensions\/(paths|sequences)$/)
+        else expect(name, file).toMatch(/^@automataframework\/extensions\/(paths|maps|life|levels|goals)$/)
+      }
     }
   }
 })

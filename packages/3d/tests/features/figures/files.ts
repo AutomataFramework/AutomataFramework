@@ -1,20 +1,6 @@
-import { bendy, checked } from '../../lib/figure-fixture.ts'
-import { readGlb3D, readSkin3D } from '../../../src/scene.ts'
+import { bendy, checked, heroFiles } from '../../lib/figure-fixture.ts'
 import { glb, splatFile } from '../../lib/glb.ts'
-export function files(surface?: string, textured = true) {
-  const input = bendy()
-  if (!textured) Reflect.deleteProperty(input.source.meshes[0]!.primitives[0]!, 'material')
-  return new Map([
-    ['hero.json', Buffer.from(JSON.stringify({ format: 1, id: 'hero', kind: 'figure3D', model: 'body', surface }))],
-    ['bendy.glb', glb(input)],
-    ['bendy.splat.glb', bendySplats()],
-    ['crate.glb', glb()],
-  ])
-}
-export function reader(surface: string) {
-  const data = files(surface, false)
-  return async (path: string) => new Blob([new Uint8Array(data.get(path)!)])
-}
+import { readGlb3D, readSkin3D } from '../../../src/scene.ts'
 
 function bendySplats() {
   const input = bendy()
@@ -41,4 +27,12 @@ function bendySplats() {
       animations: [],
     },
   })
+}
+
+export function files(surface?: string, textured = true) {
+  return heroFiles(surface, textured).set('bendy.splat.glb', bendySplats()).set('crate.glb', glb())
+}
+export function reader(surface: string) {
+  const data = files(surface, false)
+  return async (path: string) => new Blob([new Uint8Array(data.get(path)!)])
 }

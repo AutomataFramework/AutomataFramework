@@ -43,7 +43,7 @@ import { createShownFrame } from '../shown-frame/shown.ts'
 import { watchSideways } from '../page/sideways.ts'
 import { watchVersion } from '../page/version.ts'
 import { createParts } from '../parts/parts.ts'
-import { lists } from '../startup/startup.ts'
+import { lists, startSettings } from '../startup/startup.ts'
 import { createSafeStart } from '../startup/safe-start.ts'
 import { createPauseHolders, followSound } from '../pause-holders/holders.ts'
 import { wireStory } from '../story-start/story.ts'
@@ -74,7 +74,7 @@ import { createSaveFiles } from '../saves-screen/files.ts'
 import { createSavingSign } from '../saves-screen/sign.ts'
 import { addLook } from '../screens/look.ts'
 import Shell from '../root/Shell.svelte'
-import { browserAsks, createSettings, levelStyle } from '../settings/settings.ts'
+import { browserAsks, levelStyle } from '../settings/settings.ts'
 import { connectSound } from '../sound/sound.ts'
 import { hasFontFace, registerFonts } from '../theme/css.ts'
 import { lookOf } from '../theme/default.ts'
@@ -208,7 +208,8 @@ async function begin<GameState>(
         }
       : fileControls
   const actions = controls?.actions ?? []
-  const settings = createSettings(
+  const settings = startSettings(
+    setup.own,
     setup.safe.open(store, manifest.id),
     manifest.id,
     manifest.languages,
@@ -240,7 +241,6 @@ async function begin<GameState>(
   for (const font of manifest.assets) if (font.kind === 'font') loading.done(font.path)
   // The letters switch shows only where the game brought the font its theme names (the shell ships only Noto Sans).
   const readableFont = hasFontFace(document.fonts, look.fonts.readable)
-
   const box = openBox(root)
   const parts = createParts()
   const pageFullscreen = createFullscreen(fullscreenPart(root, options.strip))
@@ -282,12 +282,12 @@ async function begin<GameState>(
       : undefined
   if (online) Object.assign(setup.api, { online: online.inspect })
   const players = atom(local?.most ?? Math.max(1, bindings.length))
-  // A round is kept only for a game with a button that watches it.
   const keepsRounds = lists(screens.values(), (item) => item.type === 'button' && item.does === 'watch-replay')
   const holders = createPauseHolders()
   const place = () => (online?.play.state ? online.play.lobby?.place : undefined)
   const feed = commandFeed(setup.feed, { own: setup.own, holders, place })
   const session = createSession({
+    playing: (): boolean => navigator.view.get().kind === 'play',
     online,
     game,
     own: setup.own,

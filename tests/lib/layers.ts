@@ -22,6 +22,7 @@ export function layerProblems(src: string, layers: string[]): string[] {
   const entries = [
     'play.ts',
     'scene.ts',
+    'bake.ts',
     'index.ts',
     'bin.ts',
     'browser.ts',

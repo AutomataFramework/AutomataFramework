@@ -11,14 +11,19 @@ const ownSource: Plugin = {
   resolveId(id) {
     const extension = /^@automataframework\/extensions\/(.+)$/.exec(id)
     if (extension) return `${packages}extensions/src/entries/${extension[1]}.ts`
-    const own = /^@automataframework\/([^/]+)(?:\/(browser))?$/.exec(id)
+    const own = /^@automataframework\/([^/]+)(?:\/(browser|scene|kit))?$/.exec(id)
     return own ? `${packages}${own[1]}/src/${own[2] ?? 'index'}.ts` : null
   },
 }
 
 /** `entry` and everything it imports, as one ES module. With `outDir`, also written there as `main.js`. */
-export async function bundle(entry: string, outDir?: string): Promise<string> {
-  const build = await rolldown({ input: entry, platform: 'browser', plugins: [ownSource], logLevel: 'silent' })
+export async function bundle(entry: string, outDir?: string, plugins: Plugin[] = []): Promise<string> {
+  const build = await rolldown({
+    input: entry,
+    platform: 'browser',
+    plugins: [ownSource, ...plugins],
+    logLevel: 'silent',
+  })
   const options = { format: 'esm', codeSplitting: false, entryFileNames: 'main.js' } as const
   const { output } =
     outDir === undefined ? await build.generate(options) : await build.write({ ...options, dir: outDir })

@@ -28,7 +28,10 @@ export function stageGraphics(stage: Stage, api: Api, setting: () => number, pla
     setting,
     coarse: globalThis.matchMedia?.('(pointer: coarse)').matches === true,
   })
-  graphics.level.subscribe((level) => stage.limitPixelRatio(pixelRatioCap(level)))
+  graphics.level.subscribe((level) => {
+    stage.quality?.(level)
+    stage.limitPixelRatio(pixelRatioCap(level))
+  })
   // Only seconds of play count: loading and menus are no measure of the game’s speed.
   setInterval(() => {
     if (playing() && !document.hidden) graphics.second(stage.stats().fps)

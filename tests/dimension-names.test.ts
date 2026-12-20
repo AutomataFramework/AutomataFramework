@@ -4,13 +4,15 @@
 // with no dimension (`screenSize`, `frameStats`) stays bare. This reads what each package gives a game and fails,
 // naming the export, when a name could be either.
 import { expect, test } from 'bun:test'
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
 
 const packages = join(import.meta.dir, '..', 'packages')
 
 /** Names that are the same in 2D and 3D, with why. Everything else carries the suffix. */
 const dimensionFree: Record<string, string> = {
+  LedgerLine: 'A spending record in the art ledger.',
   Matrix4: 'The number specifies the matrix size.',
   // Both 2D and 3D implement the same renderer strategy.
   Stage: 'Renderer-independent stage',
@@ -50,21 +52,37 @@ const bothForms = new Set([
 ])
 
 /** Every name a package's `src/index.ts` exports, values and types. */
-export function exportsOf(source: string): string[] {
-  const values = new Bun.Transpiler({ loader: 'ts' }).scan(source).exports
-  const types = [...source.matchAll(/export\s+type\s*\{([^}]*)\}/g)].flatMap((match) =>
-    (match[1] ?? '')
-      .split(',')
-      .map(
-        (part) =>
-          part
-            .trim()
-            .split(/\s+as\s+/)
-            .pop() ?? '',
-      )
-      .filter(Boolean),
-  )
-  return [...new Set([...values, ...types])].toSorted()
+export function exportsOf(source: string, filePath?: string): string[] {
+  const names = new Set<string>()
+  const entry = filePath && resolve(filePath)
+  const seen = new Set<string>()
+  const scanner = new Bun.Transpiler({ loader: 'ts' })
+
+  function collect(text: string, path?: string) {
+    if (path) seen.add(path)
+    for (const name of scanner.scan(text).exports) {
+      if (name !== 'default' || path === entry) names.add(name)
+    }
+    for (const [, name] of text.matchAll(/\bexport\s+(?:type|interface)\s+(\w+)/g)) {
+      if (name) names.add(name)
+    }
+    for (const [, block, list] of text.matchAll(/\bexport\s+(type\s*)?\{([^}]*)\}/g)) {
+      for (const part of list?.split(',') ?? []) {
+        if (!block && !/^\s*type\s+/.test(part)) continue
+        const name = part.trim().split(/\s+/).pop()
+        if (name) names.add(name)
+      }
+    }
+    if (!path) return
+    for (const [, relative] of text.matchAll(/\bexport\s+(?:type\s+)?\*\s*from\s*['"](\.\.?\/[^'"]+)['"]/g)) {
+      if (!relative) continue
+      const target = Bun.resolveSync(relative, dirname(path))
+      if (!seen.has(target)) collect(readFileSync(target, 'utf8'), target)
+    }
+  }
+
+  collect(source, entry)
+  return [...names].toSorted()
 }
 
 const words = (name: string): string[] =>
@@ -94,9 +112,9 @@ export function nameProblems(folder: string, names: string[]): string[] {
 
 test('every name a package gives a game says 2D or 3D when it could be either', () => {
   const problems = readdirSync(packages).flatMap((folder) => {
-    return ['index.ts', 'scene.ts', 'kinds.ts', 'play.ts'].flatMap((entry) => {
+    return ['index.ts', 'scene.ts', 'bake.ts', 'kinds.ts', 'play.ts'].flatMap((entry) => {
       const index = join(packages, folder, 'src', entry)
-      return existsSync(index) ? nameProblems(folder, exportsOf(readFileSync(index, 'utf8'))) : []
+      return existsSync(index) ? nameProblems(folder, exportsOf(readFileSync(index, 'utf8'), index)) : []
     })
   })
   expect(problems).toEqual([])
@@ -139,4 +157,63 @@ test('camera shots and controls name their dimension', () => {
 test('effects name their dimension', () => {
   expect(nameProblems('3d', ['lamp', 'lightArea', 'effects'])).toHaveLength(3)
   expect(nameProblems('3d', ['lamp3D', 'lightArea3D', 'effects3D'])).toEqual([])
+})
+test('relative star exports expose bare values and types through cycles', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'dimension-names-'))
+  try {
+    const index = join(directory, 'index.ts')
+    const source = "export * from './part.ts'"
+    writeFileSync(index, source)
+    writeFileSync(
+      join(directory, 'part.ts'),
+      `
+      export * from './index.ts'
+      export const shape = 1
+      export interface Mesh {}
+      export type * from './types.ts'
+      export { type Area as Pose } from './types.ts'
+    `,
+    )
+    writeFileSync(
+      join(directory, 'types.ts'),
+      'export type Position = number\ntype Local = number\nexport type { Local as Area }',
+    )
+    const names = exportsOf(source, index)
+    expect(names).toEqual(['Area', 'Mesh', 'Pose', 'Position', 'shape'])
+    expect(nameProblems('3d', names)).toHaveLength(5)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+const entryNames3D = (entry: string) => {
+  const path = join(packages, '3d', 'src', entry)
+  return exportsOf(readFileSync(path, 'utf8'), path)
+}
+
+test('both 3D entries expose public values and types to the naming check', () => {
+  const drawing = entryNames3D('index.ts')
+  expect(drawing).toEqual(expect.arrayContaining(['openStage3D', 'Stage3D', 'drawScene3D', 'GraphicsBackend3D']))
+  const scene = entryNames3D('scene.ts')
+  expect(scene).toEqual(
+    expect.arrayContaining([
+      'compose3D',
+      'Matrix4',
+      'project3D',
+      'Shot3D',
+      'scene3D',
+      'Scene3D',
+      'resolveScene3D',
+      'ResolvedScene3D',
+      'writeScene3D',
+      'cameras3D',
+      'CameraSettings3D',
+      'forward3D',
+      'createShoulderCamera3D',
+      'ShoulderCamera3D',
+      'sceneLighting3D',
+      'SceneLighting3D',
+      'effectCheck3D',
+    ]),
+  )
 })

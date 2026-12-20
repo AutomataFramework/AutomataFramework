@@ -1,3 +1,4 @@
+import { retroLit } from './reference-lights.ts'
 import { referenceLook } from './reference-looks.ts'
 import { cross3D, dot3D, normalize3D } from '@automataframework/core'
 import type { GraphicsBackend3D, Targets3D, Batch3D } from '../../src/features/backend/backend.ts'
@@ -95,7 +96,7 @@ function ellipses({ width, height, colour, owner, depth }: Targets3D, { geometry
     const direction = normalize3D(transform3D(uniforms.subarray(16), axis, 0))
     const sign = axes[1]!.x * axes[2]!.y > axes[1]!.y * axes[2]!.x ? -1 : 1
     const light = { x: uniforms[36]!, y: uniforms[37]!, z: uniforms[38]! }
-    const lit = uniforms[39]! + (1 - uniforms[39]!) * Math.max(0, sign * dot3D(direction, light))
+    const lit = retroLit(uniforms[39]!, uniforms[28]!, sign * dot3D(direction, light), uniforms[29]!)
     // Interpolate local coordinates over the two triangles after subpixel snapping.
     const horizontalRadius = 1.18 * Math.sqrt(xx)
     const shear = (1.18 * xy) / Math.sqrt(xx)
@@ -184,7 +185,7 @@ function rasterize({ width, height, owner, colour, depth }: Targets3D, { geometr
           middle * second.weight * second.normal[axis] +
           last * third.weight * third.normal[axis]
         const normal = normalize3D({ x: component('x'), y: component('y'), z: component('z') })
-        const lit = ambient + (1 - ambient) * Math.max(0, dot3D(normal, light))
+        const lit = retroLit(ambient, uniforms[28]!, dot3D(normal, light), uniforms[29]!)
         depth[index] = distance
         owner[index] = uniforms[35]!
         const weight = head * first.weight + middle * second.weight + last * third.weight

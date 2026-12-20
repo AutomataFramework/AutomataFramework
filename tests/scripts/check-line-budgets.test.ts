@@ -23,6 +23,7 @@ test('a package at its budget passes and one line more fails', () => {
 })
 
 test("core's content part has its own budget apart from the rest of core", () => {
+  expect(over(plant(251, 'sample-3d/src/features/view'))).toEqual(['sample-3d/view'])
   expect(over(plant(221, 'core/src/features/stage'))).toEqual(['core/stage'])
   expect(over(plant(61, 'shell/src/features/stage-open'))).toEqual(['shell/stage-open'])
   expect(over(plant(801, 'core/src/features/content'))).toEqual(['core/content'])
@@ -91,6 +92,7 @@ test('the real repo is under every budget', () => {
 test('a shell part at its budget passes and one line more fails, by its name', () => {
   expect(over(plant(550, 'shell/src/features/theme'))).toEqual([])
   expect(over(plant(101, 'shell/src/features/debug-rows'))).toEqual(['shell/debug-rows'])
+  expect(over(plant(101, 'shell/src/features/look-drag'))).toEqual(['shell/look-drag'])
   expect(over(plant(81, 'shell/src/features/edge-pointer'))).toEqual(['shell/edge-pointer'])
   expect(over(plant(251, 'shell/src/features/root-input'))).toEqual(['shell/root-input'])
   expect(over(plant(81, 'shell/src/features/loading-art'))).toEqual(['shell/loading-art'])
@@ -137,6 +139,7 @@ test("the shell has all feature rows, in the table's order", () => {
     'shell/online-port',
     'shell/online-play',
     'shell/settings',
+    'shell/motion-port',
     'shell/seats',
     'shell/player-chip',
     'shell/look',
@@ -251,6 +254,7 @@ test("the shell has all feature rows, in the table's order", () => {
     'shell/speed',
     'shell/round',
     'shell/preload',
+    'shell/look-drag',
     'shell/pointer',
     'shell/play-input',
     'shell/retry-point',
@@ -314,12 +318,15 @@ test('extensions keep separate budgets for features, checks and entries', () => 
 })
 
 test('world and angles each fail one line above their own budget', () => {
+  expect(over(plant(151, 'worlds/src/features/walker-3d'))).toEqual(['worlds/walker-3d'])
   expect(over(plant(151, 'worlds/src/features/paths-3d'))).toEqual(['worlds/paths-3d'])
   expect(over(plant(201, 'physics/src/features/world'))).toEqual(['physics/world'])
   expect(over(plant(81, 'core/src/features/angles'))).toEqual(['core/angles'])
 })
 
 test('two-bone fails one line above its own budget', () => {
+  expect(over(plant(80, '3d/src/features/effects'))).toEqual([])
+  expect(over(plant(81, '3d/src/features/effects'))).toEqual(['3d/effects'])
   expect(over(plant(120, '3d/src/features/two-bone'))).toEqual([])
   expect(over(plant(121, '3d/src/features/two-bone'))).toEqual(['3d/two-bone'])
 })
@@ -338,10 +345,29 @@ test('camera collision and the spring arm have independent budgets', () => {
   expect(over(plant(101, '3d/src/features/camera-collision'))).toEqual(['3d/camera-collision'])
   expect(over(plant(120, '3d/src/features/spring-arm'))).toEqual([])
   expect(over(plant(121, '3d/src/features/spring-arm'))).toEqual(['3d/spring-arm'])
+  expect(over(plant(200, '3d/src/features/aim-help'))).toEqual([])
+  expect(over(plant(201, '3d/src/features/aim-help'))).toEqual(['3d/aim-help'])
+  expect(over(plant(150, '3d/src/features/camera-scene'))).toEqual([])
+  expect(over(plant(151, '3d/src/features/camera-scene'))).toEqual(['3d/camera-scene'])
+  expect(over(plant(300, '3d/src/features/shoulder-camera'))).toEqual([])
+  expect(over(plant(301, '3d/src/features/shoulder-camera'))).toEqual(['3d/shoulder-camera'])
+  expect(over(plant(120, '3d/src/features/camera-feel'))).toEqual([])
+  expect(over(plant(121, '3d/src/features/camera-feel'))).toEqual(['3d/camera-feel'])
 })
 
 test('effects schema has its own budget', () => {
   expect(over(plant(251, '3d/src/features/effect-schema'))).toEqual(['3d/effect-schema'])
+})
+test('each scene effects part has its own budget', () => {
+  for (const [name, budget] of [
+    ['effect-scene', 150],
+    ['effect-check', 150],
+    ['light-areas', 120],
+    ['retro-light', 100],
+  ] as const) {
+    expect(over(plant(budget, '3d/src/features/' + name))).toEqual([])
+    expect(over(plant(budget + 1, '3d/src/features/' + name))).toEqual(['3d/' + name])
+  }
 })
 
 test('clips, pose and figures have separate line budgets', () => {
@@ -357,10 +383,19 @@ test('clips, pose and figures have separate line budgets', () => {
     ['figure-read', 200],
     ['figure-check', 200],
     ['figures', 200],
+    ['beautify', 200],
     ['skin-shaders', 100],
+    ['light-shaders', 150],
     ['webgpu-skin', 100],
   ] as const) {
     expect(over(plant(budget, '3d/src/features/' + part))).toEqual([])
     expect(over(plant(budget + 1, '3d/src/features/' + part))).toEqual(['3d/' + part])
+  }
+})
+
+test('each 3D bake part has 200 lines', () => {
+  for (const part of ['png', 'bake-sample', 'bake-splats', 'glb-write', 'bake']) {
+    expect(over(plant(200, '3d/src/features/' + part))).toEqual([])
+    expect(over(plant(201, '3d/src/features/' + part))).toEqual(['3d/' + part])
   }
 })

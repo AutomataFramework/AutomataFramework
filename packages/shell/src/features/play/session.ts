@@ -35,6 +35,7 @@ const newSeed = (): number => Date.now() & 0x7fffffff || 1
 export function createSession<GameState>(
   options: EpisodeOptions & {
     online?: import('../room-session/session.ts').RoomSession<GameState> | undefined
+    playing?(): boolean
     game: Game<GameState>
     /** The game's own context: its inputs, its world and its renderer. */
     own: Context
@@ -58,7 +59,8 @@ export function createSession<GameState>(
   const { game, own, stage, bindings, saves, feed, events, online } = options
   const retry = retryPoint(game, own, saves)
   const seats = options.seats?.()
-  const { reader, pointer, real } = playInput(stage, options.controls, bindings, seats)
+  const pause = { playing: () => options.playing?.() ?? false, send: () => events.emit('send', 'pause') }
+  const { reader, pointer, real } = playInput(stage, options.controls, bindings, seats, pause)
   const players = (): number => seats?.length ?? Math.max(1, bindings.length)
   const set = (next: State<GameState>): State<GameState> => {
     options.setState(next)

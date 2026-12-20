@@ -103,6 +103,19 @@ test('3D-47 the flag skips the question and the terminal accepts 3D', async () =
     const folder = join(cwd, 'my-game')
     expect(readFileSync(join(folder, 'src/main.ts'), 'utf8')).toContain('stage: openStage3D()')
     const { dependencies } = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'))
+    const controls = JSON.parse(readFileSync(join(folder, 'public/config/controls.json'), 'utf8'))
+    expect(controls.actions.map(({ id }: { id: string }) => id)).toEqual([
+      'move',
+      'look',
+      'look-drag',
+      'look-mouse',
+      'recenter',
+    ])
+    for (const folderName of ['.agents', '.claude']) {
+      expect(readFileSync(join(folder, folderName, 'skills/build-a-piece/SKILL.md'), 'utf8')).toContain(
+        'name: build-a-piece',
+      )
+    }
     expect(dependencies['@automataframework/3d']).toBe(dependencies['@automataframework/core'])
     // oxlint-disable-next-line no-await-in-loop -- check each generated game
     expect((await cli(folder, ['check'])).code).toBe(0)

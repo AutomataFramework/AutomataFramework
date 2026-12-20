@@ -113,9 +113,9 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     expect(manifest.pairs).toEqual([...specsOf('2d'), ...specsOf('shell'), ...specsOf('tools')].toSorted())
   })
 
-  test('a 3d source change selects the 3d and physics browser specs', () => {
+  test('a 3d source change selects the 3d, physics and tools browser specs', () => {
     expect(select(input(['packages/3d/src/index.ts'])).pairs).toEqual(
-      [...specsOf('3d'), ...specsOf('physics')].toSorted(),
+      [...specsOf('3d'), ...specsOf('physics'), ...specsOf('tools')].toSorted(),
     )
   })
 
@@ -174,7 +174,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     const reach = reachedBy(packages)
     const sorted = (name: string) => [...(reach.get(name) ?? [])].toSorted()
     expect(sorted('core')).toEqual(['2d', '3d', 'core', 'extensions', 'physics', 'shell', 'tools'])
-    expect(sorted('3d')).toEqual(['3d', 'physics'])
+    expect(sorted('3d')).toEqual(['3d', 'physics', 'tools'])
     expect(sorted('physics')).toEqual(['physics'])
     expect(sorted('2d')).toEqual(['2d', 'extensions', 'shell', 'tools'])
     expect(sorted('shell')).toEqual(['extensions', 'shell', 'tools'])

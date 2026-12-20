@@ -109,6 +109,21 @@ importers:
         specifier: 8.4.0
         version: 8.4.0(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1)
 
+  packages/physics:
+    dependencies:
+      '@automataframework/3d':
+        specifier: workspace:*
+        version: link:../3d
+      '@automataframework/core':
+        specifier: workspace:*
+        version: link:../core
+      '@dimforge/rapier3d-deterministic-compat':
+        specifier: 0.21.0
+        version: 0.21.0
+      zod:
+        specifier: 4.6.6
+        version: 4.6.6
+
   packages/rooms:
     dependencies:
       '@colyseus/core':
@@ -369,6 +384,9 @@ packages:
     peerDependencies:
       '@colyseus/core': ^0.18.5
       express: ^4.16.0 || ^5.0.0
+
+  '@dimforge/rapier3d-deterministic-compat@0.21.0':
+    resolution: {integrity: sha512-n7JuU62Obljlgq+OeH2DHhTmRSjRzwuJPl54tS9pFIzVQyvXsO5CH+a5KkIRBtnFWDbg1Zicv9BulG0jfBAopA==}
 
   '@emnapi/core@1.11.1':
     resolution: {integrity: sha512-RSvbQmHzdKzNsLYa/wHrbc3KN4sYLKAdPZxqiM2HATqv/SBk2/ENSHpvXGaLOMcsAyz0poEGqkmmKYG3OWiJEQ==}
@@ -2435,6 +2453,8 @@ snapshots:
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
+
+  '@dimforge/rapier3d-deterministic-compat@0.21.0': {}
 
   '@emnapi/core@1.11.1':
     dependencies:

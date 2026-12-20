@@ -167,8 +167,9 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
   test('the reach table: who reaches each package', () => {
     const reach = reachedBy(packages)
     const sorted = (name: string) => [...(reach.get(name) ?? [])].toSorted()
-    expect(sorted('core')).toEqual(['2d', '3d', 'core', 'extensions', 'shell', 'tools'])
-    expect(sorted('3d')).toEqual(['3d', 'tools'])
+    expect(sorted('core')).toEqual(['2d', '3d', 'core', 'extensions', 'physics', 'shell', 'tools'])
+    expect(sorted('3d')).toEqual(['3d', 'physics', 'tools'])
+    expect(sorted('physics')).toEqual(['physics'])
     expect(sorted('2d')).toEqual(['2d', 'extensions', 'shell', 'tools'])
     expect(sorted('shell')).toEqual(['extensions', 'shell', 'tools'])
     expect(sorted('extensions')).toEqual(['extensions', 'shell', 'tools'])

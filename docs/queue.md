@@ -2,9 +2,9 @@
 
 This file on Framework’s main branch sets the order and status across repositories. Update it when a step changes. Keep individual tasks, dependencies, tests and review results in the [roadmap details](superpowers/roadmap-details.md).
 
-**Now** — [Step 15](superpowers/roadmap-details.md#3d) starts with the [M1 spec #351](https://github.com/AutomataFramework/AutomataFramework/pull/351). Steps 14a and 14b and the Pre-15 cleanup are complete. Site Revival is complete (SR-1 through SR-4, AutomataFrameworkSite #201–#205).
+**Now** — **[Step 23 — 3D Reset](superpowers/roadmap-details.md#step-23--3d-reset-r1r5) ([#412](https://github.com/AutomataFramework/AutomataFramework/pull/412), Milestones `R1`–`R5`)**. The owner approved the spec and all ten defaults on 2026-12-20. The spec PR is open and ready to merge. `main` at `c55362e5` includes Pre-15, rendering and scenes, figure and bake tools, physics and worlds, camera and cutscene work and the first effects and Lantern Yard units. Site Revival (SR-1 through SR-4, AutomataFrameworkSite #201–#205) is complete and [live](https://automataframework.com) at `62cfe79`. Site work is paused until 3D and Extensions are complete.
 
-**Owner gates** — The owner still needs to publish `@automataframework/extensions` once and configure its npm Trusted Publisher, run the live `site.yml` production deployment, decide what to do with stored waitlist sign-ups and playtest on physical devices.
+**Owner gates** — Publish `@automataframework/extensions` to npm for the first time, configure its Trusted Publisher and decide how to handle stored waitlist sign-ups. Playtest on physical devices and measure on a real iPhone Pro Max and iPhone SE (K17). Approve Lantern Yard prop sources in writing and authorize any spend (K12). Approve a real-device-size settings mockup before adding the look toggle there (K14). Approve 512 × 288 day, dusk and night frames for `/looks/` before R2-4 and Lantern Yard before R5-7 (K24). Review Gate R1 through Gate R5 as listed below.
 
 **Approved** — Core steps 1 through 10 and screen fill (10c). The [approval record](superpowers/history.md) and [core rows](superpowers/roadmap-details.md#core) retain earlier reviews and open follow-ups.
 
@@ -17,7 +17,10 @@ This file on Framework’s main branch sets the order and status across reposito
 3. **[CG — Publish the core examples](superpowers/roadmap-details.md#core-launch)** — **LIVE** at https://automataframework.com. The `site.yml` run `50449115035` deployed `3df600a`. All 15 core examples were verified live. Framework merged `10-skills` Units 1–3 in #268, expanded `find-an-example` to all 13 core examples in #275 and merged S10s-2 in #277. The paid `fresh-agent.yml` verification passed with `runs=5`. Framework merged `10-safe` in #273 and its Portuguese button fix in #278. Examples merged the `10-skills` index test (S10s-3) in #114. The owner must approve each further paid run.
 4. **[14 → 14a → 14b — Game systems](superpowers/roadmap-details.md#game-systems)** are complete. [Step 14a](superpowers/specs/2026-12-19-step-14a-select-and-screens-design.md) covers K-0 through K-4, EX-UI-0 (#345), V-1 (#338), V-2 (#346), V-3 (#348), V-4 (#350) and V-5 (#342). [Step 14b](superpowers/specs/2026-12-19-step-14b-story-design.md) covers Y-0 (#323) and Y-1 through Y-4 (#339–#341 and #343), W-1 (#344), W-2 (#347) and W-3 (#349). The [game API follow-ups](superpowers/specs/2026-12-19-step-14-game-api-follow-ups-design.md) remain tracked separately.
 5. **[Pre-15](superpowers/roadmap-details.md#3d)** is complete in [M0 #352](https://github.com/AutomataFramework/AutomataFramework/pull/352). Core owns the stage contract, frame statistics, fitting and per-game parts. The shell asks the stage to place overlays on the page.
-6. **[15 onward — 3D](superpowers/roadmap-details.md#3d)** starts with smooth drawing (8-i), rendering and scenes. The scene format (15-scene) requires both Pre-15 and [9-data](superpowers/roadmap-details.md#core). Add figures, physics, worlds, cameras and cutscenes in order. After step 20 (Cutscenes), build Beautify (`1g`, rows `22-t` and `22-effects`) before step 21, the public 3D game (the owner's remake). Buying (`1f`, rows `22` and `EP-b`) stays under [Later work](superpowers/roadmap-details.md#after-3d) after step 21.
+6. **[15 onward — 3D](superpowers/roadmap-details.md#3d)** — Specs M1–M6 merged in #351, #353, #354, #356, #364 and #363. The roadmap lists the merged units for M1, M2 through M2-7, M3, M4 cameras and sound through whole-wall fade (#409), M5 camera steps, walker and skip controls, and M6 effects, lighting, sample package and keeper. The scene format builds on Pre-15 and [9-data](superpowers/roadmap-details.md#core).
+7. **[23 — 3D Reset: builders, real figures, Vintage and Modern](superpowers/roadmap-details.md#step-23--3d-reset-r1r5)** — At Gate R1 compare both figures as meshes and splats. At Gate R2 review sectors and Vintage in five atmospheres. At Gate R3 walk the rebuilt environments and check camera clearance around props. At Gate R4 review two authored characters moving and handing off an object. At Gate R5 Phase 1 play Lantern Yard in both looks and review measurements. Each later Modern phase needs its own measured review. Move the rebuilt examples and game to Examples and update the Site before [Buying and EP-b](superpowers/roadmap-details.md#after-3d).
+
+   Resume six paused drafts alongside Step 23. They cover rail cameras (#396), photo camera and filters (#398), camera direction (#400), camera settling after cutscenes (#403), the headless compass (#405) and cutscene runners (#407). Step 23 supersedes four closed M6 PRs covering particles (#388), modern lighting (#406), Lantern Yard gameplay (#410) and quay camera clearance (#411).
 
 <a name="2d-batch-pre-11-to-13a-and-14c-parked"></a>
 
@@ -29,7 +32,9 @@ For each active feature, merge the implementation, a small playable public examp
 
 ## Game features in code and in editors
 
-From step 15, alternate between a real private game and its editor tools. Keep the public examples for every feature.
+Step 23 builds authoring through CLI commands, MCP tools and agent skills first. Leave Editors untouched and port no viewer or editor UI.
+
+After Step 23, alternate between a real private game and its editor tools. Keep the public examples for every feature.
 
 1. Build a playable part of the game in code.
 2. Play the scene and identify what the creator needs to control by hand.

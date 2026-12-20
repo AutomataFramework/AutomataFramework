@@ -76,6 +76,12 @@ for (const [skin, texture] of [
   })
 test('BAKE-13 check detects missing, stale and edited output until rebaked', async () => {
   const { root, baked, model, figure } = game()
+  expect(existsSync(baked)).toBe(false)
+  expect((await cli(root, ['check'])).code).toBe(0)
+  expect((await cli(root, ['bake'])).code).toBe(0)
+  expect(existsSync(baked)).toBe(true)
+  rmSync(baked)
+  figure({ surface: 'splat' })
   async function repair(reason: string) {
     const result = await cli(root, ['check'])
     expect(result.code, result.said).toBe(1)
@@ -92,9 +98,9 @@ test('BAKE-13 check detects missing, stale and edited output until rebaked', asy
   Object.assign(input.source.asset, { generator: 'export' })
   writeFileSync(model, glb(input))
   await repair(old)
-  figure({ bake: { seed: 2 } })
+  figure({ surface: 'splat', bake: { seed: 2 } })
   await repair(old)
-  figure({ bake: { seed: 2 }, rig: { joints: { head: 'crown', hand_l: 'head' } } })
+  figure({ surface: 'splat', bake: { seed: 2 }, rig: { joints: { head: 'crown', hand_l: 'head' } } })
   await repair(old)
   const bytes = readFileSync(baked)
   bytes[bytes.length - 1] = bytes.at(-1)! ^ 1

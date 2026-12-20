@@ -38,7 +38,7 @@ describe('primaryRoute', () => {
       'core/tests/features/audio-3d': 'sample-3d',
       'extensions/src/features/camera-steps-3d': 'camera',
       'physics/src/features/floating-capsule': 'capsule',
-      '3d/tests/features/figures': '3d-figure',
+      '3d/tests/features/figures': 'figure',
       '3d/tests/fixtures/beautify': 'beautify',
       '3d/tests/fixtures/blockout': '3d',
       '3d/tests/fixtures/camera-yard': 'camera',
@@ -97,7 +97,7 @@ describe('primaryRoute', () => {
     expect(
       primaryRoute(['README.md', 'packages/2d/src/game.ts', 'packages/create-automata/template/src/main.ts']),
     ).toBe('/')
-    expect(primaryRoute(['scripts/check-base-figure-3d.ts'])).toBe('/3d-figure/')
+    expect(primaryRoute(['scripts/check-base-figure-3d.ts'])).toBe('/figure/')
     expect(primaryRoute(['packages/3d/package.json', 'packages/3d/tests/fixtures/pose/browser.ts'])).toBe('/pose/')
     const changed = ['packages/sample-3d/src/game.ts', 'packages/vintage-3d/src/index.ts']
     expect(primaryRoute(changed, `Text\r\n${override}\r\nMore`)).toBe('/camera/')

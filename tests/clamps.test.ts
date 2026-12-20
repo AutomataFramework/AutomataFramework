@@ -11,7 +11,12 @@ const root = join(import.meta.dir, '..')
 
 /** The folders a game or the framework runs from. */
 const folders = [
-  ...readdirSync(join(root, 'packages')).map((name) => join('packages', name, 'src')),
+  ...readdirSync(join(root, 'packages')).flatMap((name) => {
+    if (name !== 'examples-3d') return [join('packages', name, 'src')]
+    return readdirSync(join(root, 'packages', name), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && !['node_modules', 'dist'].includes(entry.name))
+      .map((entry) => join('packages', name, entry.name, 'src'))
+  }),
   'packages/create-automata/template/src',
   'packages/shell/tests/fixtures/test-game/src',
 ]

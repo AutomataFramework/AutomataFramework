@@ -54,9 +54,10 @@ test('3D-24 and 3D-25 mixed depth, owners and one-word switch', async ({ context
       else previous.push(actual)
       if (index === 0) firstOwner = actual.owner
       if (index === 1) {
-        expect(actual.owner).toEqual(firstOwner)
+        expect(actual.owner).not.toEqual(firstOwner)
         expect(actual.owner[30 * 320 + 175]).toBe(82)
       }
+      if (index === 2) expect(actual.owner).toEqual(firstOwner)
       if (index === 2) expect(actual.owner[30 * 320 + 175]).toBe(0)
       if (process.env.MIXED_SHOTS && choice === 'splat')
         await page

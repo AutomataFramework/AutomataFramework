@@ -45,12 +45,12 @@ export function processModels(cwd: string, content: Content, reader: SceneModule
       figures.some(({ id }) => (files[id] as Figure).model === asset.id)
     )
       continue
-    if ((asset.surface ?? (asset.role === 'figure' ? 'splat' : 'mesh')) !== 'splat') continue
+    if ((asset.surface ?? 'mesh') !== 'splat') continue
     const source = read(asset.path)
     if (!source) continue
     const result = reader.readModel3D(asset, source)
     if (!result.ok && result.problems[0]?.message === asset.path + ' has no splats in it.')
-      jobs.push({ id: asset.id, texture: false, figure: { ...defaults, model: asset.id } })
+      jobs.push({ id: asset.id, texture: false, figure: { ...defaults, model: asset.id, surface: 'splat' } })
   }
   if (request?.id && !jobs.length)
     problems.push({

@@ -1,8 +1,10 @@
 import { test, expect } from '@playwright/test'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { buildFigure } from '../../../../scripts/preview.ts'
+import { bundle } from '../../../../tests/lib/bundle.ts'
+import { bake, bytes as source, options } from '../features/bake/fixture.ts'
+import { glb } from '../lib/glb.ts'
 declare global {
   interface Window {
     extensionsUsed: string[]
@@ -25,7 +27,16 @@ function near(mask: Uint16Array, index: number, radius: number, value: number) {
 test('BAKE-17 baked Wave covers the mesh on WebGL2 and WebGPU', async ({ page }, info) => {
   const folder = mkdtempSync(join(tmpdir(), 'baked-'))
   try {
-    await buildFigure(folder)
+    await bundle(join(import.meta.dirname, '../features/figures/wave.ts'), folder)
+    writeFileSync(join(folder, 'index.html'), '<!doctype html><body><script type="module" src="./main.js"></script>')
+    writeFileSync(join(folder, 'bendy.glb'), source)
+    writeFileSync(join(folder, 'bendy.splat.glb'), bake({ ...options, count: 20000 }))
+    writeFileSync(join(folder, 'crate.glb'), glb())
+    for (const surface of ['mesh', 'splat'])
+      writeFileSync(
+        join(folder, surface + '.json'),
+        JSON.stringify({ format: 1, id: 'hero', kind: 'figure3D', model: 'body', surface }),
+      )
     await page.route('http://localhost/**', (route) =>
       route.fulfill({ path: join(folder, new URL(route.request().url()).pathname.slice(1) || 'index.html') }),
     )

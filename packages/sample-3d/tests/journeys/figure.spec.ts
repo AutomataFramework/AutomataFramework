@@ -1,3 +1,4 @@
+import { bakeModel3D } from '../../../3d/src/bake.ts'
 import type { replay as replayRecording } from '../fixtures/figure.ts'
 import { test, expect } from '@playwright/test'
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -20,7 +21,7 @@ test('G3D-13 and G3D-14 keeper surfaces agree and the recording replays in Node'
   const server = await serve(root)
   try {
     cpSync(join(import.meta.dirname, '../../public'), root, { recursive: true })
-    makeAssets(root)
+    makeAssets(root, bakeModel3D)
     const code = await bundle(join(import.meta.dirname, '../fixtures/figure.ts'), undefined, [
       {
         name: 'world-play',

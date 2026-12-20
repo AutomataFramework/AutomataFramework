@@ -72,7 +72,7 @@ export function readSplats3D(file: string, bytes: Uint8Array) {
   return { ok: true as const, value: { ...container, splats } }
 }
 export function readModel3D(asset: Manifest['assets'][number], bytes: Uint8Array) {
-  const splat = (asset.surface ?? (asset.role === 'figure' ? 'splat' : 'mesh')) === 'splat'
+  const splat = (asset.surface ?? 'mesh') === 'splat'
   const result = splat ? readSplats3D(asset.path, bytes) : readGlb3D(asset.path, bytes)
   if (result.ok) return result
   const problem = result.problems[0]!

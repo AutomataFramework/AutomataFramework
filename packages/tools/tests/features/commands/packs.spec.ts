@@ -1,3 +1,4 @@
+import { buildFigure } from '../../../../../scripts/preview.ts'
 import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
@@ -118,6 +119,70 @@ test('RST-12 and RST-90 the installed inspection pack saves repeatable native st
     expect((await mcp(cwd, 'inspect_compare', { a: 'first/front/vintage', b: 'first/back/vintage' })).said).toContain(
       'triangles changed from 21 to 30',
     )
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})
+
+test('RST-12 the built figure example produces identical pictures and measurements twice', async () => {
+  test.setTimeout(600000)
+  const cwd = templateGame()
+  try {
+    const packages = join(cwd, 'node_modules/@automataframework')
+    mkdirSync(packages, { recursive: true })
+    symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(packages, 'build-3d'))
+    await buildFigure(join(cwd, 'dist/figure'))
+    async function capture(output: string) {
+      const result = await cli(cwd, ['inspect', '--route', '/figure/', '--output', output], process.env)
+      expect(result.code, result.said).toBe(0)
+    }
+    await capture('first')
+    await capture('second')
+    for (const station of ['duo-front', 'duo-angle', 'face-hands', 'compare']) {
+      for (const look of ['mesh', 'splat']) {
+        const read = (file: string) => {
+          const path = join(station, look, file)
+          const first = readFileSync(join(cwd, 'first', path))
+          expect(first.equals(readFileSync(join(cwd, 'second', path))), path).toBe(true)
+          return first
+        }
+        for (const [file, scale] of [
+          ['native.png', 1],
+          ['upscaled.png', 3],
+        ] as const) {
+          const png = read(file)
+          expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a')
+          expect(png.readUInt32BE(16)).toBe(512 * scale)
+          expect(png.readUInt32BE(20)).toBe(288 * scale)
+        }
+        const report = JSON.parse(read('inspect.json').toString())
+        expect(report).toMatchObject({
+          station,
+          look,
+          width: 512,
+          height: 288,
+          scale: 3,
+          flicker: { still: 0, slide: expect.any(Number) },
+        })
+        expect(report.histogram).toHaveLength(256)
+        expect(report.ownerShares.left).toBeGreaterThan(0)
+        for (const field of [
+          'bands',
+          'distinctColours',
+          'paletteColours',
+          'paletteShare',
+          'silhouetteContrast',
+          'blackShare',
+          'whiteShare',
+          'depth',
+          'lights',
+          'triangles',
+          'drawCalls',
+          'picture',
+        ])
+          expect(report).toHaveProperty(field)
+      }
+    }
   } finally {
     rmSync(cwd, { recursive: true, force: true })
   }

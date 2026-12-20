@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "figure",
+  "name": "Figures",
+  "size": [288, 288],
+  "languages": ["en"],
+  "start": "play",
+  "look3D": "plain",
+  "assets": [],
+  "content": []
+}

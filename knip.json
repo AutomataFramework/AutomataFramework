@@ -11,6 +11,11 @@
       "ignore": ["tests/fixtures/**"],
       "ignoreDependencies": ["@fontsource/*", "@inlang/plugin-message-format", "tailwindcss"]
     },
+    "packages/examples-3d": {
+      "entry": ["*/src/main.ts", "*/tests/**/*.spec.ts"],
+      "project": ["*/src/**/*.ts", "*/tests/**/*.ts"],
+      "ignoreDependencies": ["@automataframework/shell"]
+    },
     "packages/sample-3d": {
       "entry": ["src/main.ts", "make-assets.ts", "vite.config.ts", "tests/**/*.test.ts", "tests/**/*.spec.ts"],
       "project": ["src/**/*.ts", "tests/**/*.ts", "make-assets.ts", "vite.config.ts"]
@@ -34,8 +39,7 @@
         "src/{index,scene,bake}.ts",
         "tests/**/*.test.ts",
         "tests/**/*.spec.ts",
-        "tests/features/figures/baked.ts",
-        "tests/features/figures/make-baked.ts",
+        "tests/features/figures/wave.ts",
         "tests/fixtures/blockout/browser.ts",
         "tests/fixtures/beautify/browser.ts",
         "tests/fixtures/camera-yard/browser.ts",

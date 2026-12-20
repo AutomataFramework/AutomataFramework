@@ -52,7 +52,7 @@ export async function loadModels3D(
         throw new Error(asset.path + ' is missing. Add the file or correct its path in automata.json.')
       })
     const data = new Uint8Array(bytes)
-    const preferred = asset.surface ?? (asset.role === 'figure' ? 'splat' : 'mesh')
+    const preferred = asset.surface ?? 'mesh'
     const prepared: PreparedModel3D = { preferred }
     let originalMesh: Model3D | undefined
     let model = readModel3D(asset, data)

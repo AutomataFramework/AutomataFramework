@@ -7,7 +7,7 @@
 //   node scripts/preview.ts link <log>       prints the link from wrangler's upload output, or fails
 //   node scripts/preview.ts comment          writes or updates the comment (GH_TOKEN, GITHUB_REPOSITORY, PR, SHA, LINK)
 //   node scripts/preview.ts body             puts the link atop the pull request's text (GH_TOKEN, GITHUB_REPOSITORY, PR, LINK)
-import { execFileSync } from 'node:child_process'
+import { automataBase3D } from '../packages/base-3d/src/index.ts'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
@@ -24,8 +24,8 @@ export function previewLink(log: string): string | null {
 
 // Table order breaks ties between examples. Package defaults apply only when no example matches.
 const routes = Object.entries({
-  'scripts/check-base-figure-3d.': '/3d-figure/',
-  'scripts/prepare-base-figure-3d.': '/3d-figure/',
+  'scripts/check-base-figure-3d.': '/figure/',
+  'scripts/prepare-base-figure-3d.': '/figure/',
   'packages/create-automata/template-3d/': '/starter-3d/',
   'packages/examples-3d/figure/': '/figure/',
   'packages/examples-3d/sectors/': '/sectors/',
@@ -53,8 +53,8 @@ const routes = Object.entries({
   'packages/3d/tests/fixtures/camera-yard/': '/camera/',
   'packages/3d/tests/fixtures/cameras/': '/camera/',
   'packages/3d/tests/fixtures/effects/': '/beautify/',
-  'packages/3d/tests/fixtures/figure-game/': '/3d-figure/',
-  'packages/3d/tests/fixtures/figures/': '/3d-figure/',
+  'packages/3d/tests/fixtures/figure-game/': '/figure/',
+  'packages/3d/tests/fixtures/figures/': '/figure/',
   'packages/3d/tests/fixtures/lit-rooms/': '/beautify/',
   'packages/3d/tests/fixtures/models/': '/3d/',
   'packages/3d/tests/fixtures/orbit-room/': '/orbit/',
@@ -72,7 +72,7 @@ const routes = Object.entries({
   'packages/3d/src/features/camera': '/camera/',
   'packages/3d/src/features/shoulder-camera/': '/camera/',
   'packages/3d/src/features/pose': '/pose/',
-  'packages/3d/src/features/figures/': '/3d-figure/',
+  'packages/3d/src/features/figures/': '/figure/',
   'packages/3d/src/features/beautify/': '/beautify/',
   'packages/physics/src/features/floating-capsule/': '/capsule/',
   'packages/extensions/src/features/camera-steps-3d/': '/camera/',
@@ -156,7 +156,7 @@ export function commentBody(link: string, sha: string, route = '/'): string {
     '',
     `[Play the 2D game the starter makes](${base}/starter/)`,
     '',
-    `[Watch the baked figure](${base}/3d-figure/?surface=splat) · [Compare the mesh](${base}/3d-figure/?surface=mesh)`,
+    `[View the figures](${base}/figure/) · [View splats](${base}/figure/?surface=splat)`,
     '',
     `[Explore retro lighting](${base}/beautify/)`,
     `[Explore the 3D blockout](${base}/3d/)`,
@@ -308,21 +308,16 @@ export async function buildWorld(to: string) {
 
 export async function buildFigure(to: string) {
   const { bundle } = await import('../tests/lib/bundle.ts')
-  const source = join(import.meta.dirname, '../packages/3d/tests/features/figures')
-  await bundle(join(source, 'baked.ts'), to)
-  execFileSync('node', [join(source, 'make-baked.ts'), to])
-  writeFileSync(
-    join(to, 'index.html'),
-    `<!doctype html>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bendy waving</title>
-<style>body { margin: 0; height: 100dvh; overflow: hidden; background: #233248 }</style>
-<script type="module" src="./main.js"></script>`,
-  )
+  const source = join(import.meta.dirname, '../packages/examples-3d/figure')
+  await bundle(join(source, 'src/main.ts'), to)
+  cpSync(join(source, 'index.html'), join(to, 'index.html'))
+  cpSync(join(source, 'public'), to, { recursive: true })
+  for (const { asset, splat } of automataBase3D)
+    for (const path of [asset.path, splat]) cpSync(join(source, '../../base-3d', path), join(to, path))
 }
 
 export async function build3D(to: string) {
-  await buildFigure(join(to, '3d-figure'))
+  await buildFigure(join(to, 'figure'))
   const { bundle } = await import('../tests/lib/bundle.ts')
   const { roomFiles } = await import('../packages/3d/tests/fixtures/beautify/files.ts')
   const rooms = join(import.meta.dirname, '../packages/3d/tests/fixtures/beautify')

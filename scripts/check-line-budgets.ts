@@ -292,6 +292,7 @@ export function counts(root: string): { name: string; lines: number; budget: num
   })
   return [
     ...whole,
+    { name: 'examples-3d/figure', lines: lines(join(root, 'packages/examples-3d/figure/src')), budget: 120 },
     ...Object.entries(parted).flatMap(([packageName, packageParts]) => partRows(root, packageName, packageParts)),
   ]
 }

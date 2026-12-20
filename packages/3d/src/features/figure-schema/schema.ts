@@ -8,7 +8,7 @@ const schema = z.strictObject({
   id,
   kind: z.literal('figure3D'),
   model: id,
-  surface: z.enum(['mesh', 'splat']).default('splat'),
+  surface: z.enum(['mesh', 'splat']).default('mesh'),
   rig: z
     .strictObject({ names: z.enum(['humanoid', 'own']).default('humanoid'), joints: z.record(name, name).optional() })
     .prefault({}),

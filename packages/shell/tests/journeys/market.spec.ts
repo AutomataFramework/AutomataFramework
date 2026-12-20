@@ -38,6 +38,20 @@ for (const language of ['en', 'es']) {
             ),
           ).toEqual([])
           if (name.startsWith('skills')) {
+            const tracks = await rows.first().evaluate((button) => {
+              const canvas = button.closest('section')!
+              const box = canvas.getBoundingClientRect()
+              const gutters = [...canvas.parentElement!.querySelectorAll('i')].map((track) =>
+                track.getBoundingClientRect(),
+              )
+              return [
+                canvas.scrollWidth <= canvas.clientWidth ||
+                  gutters.some((bar) => bar.top > box.bottom && bar.width === box.width),
+                canvas.scrollHeight <= canvas.clientHeight ||
+                  gutters.some((bar) => bar.left > box.right && bar.height === box.height),
+              ]
+            })
+            expect(tracks).toEqual([true, true])
             const visible = await rows.evaluateAll((buttons) =>
               buttons.map((button) => {
                 const clip = button.closest('section')!.getBoundingClientRect()

@@ -29,7 +29,7 @@
       right = x(to.column),
       top = y(from.row),
       bottom = y(to.row)
-    if (left === right) return `M${left} ${top}H${left - (short ? 30 : 77)}V${bottom}H${right}`
+    if (left === right) return `M${left} ${top}H${left - (short ? 30 : 74)}V${bottom}H${right}`
     const gutter = (Math.sign(right - left) * space) / 2
     const start = `M${left} ${top}H${left + gutter}`
     if (Math.abs(to.column - from.column) <= 1) return `${start}V${bottom}H${right}`
@@ -41,84 +41,87 @@
     height = $state(0)
   const across = $derived(Math.max(0, ...data.nodes.map((node) => x(node.at.column))) + x(0))
   const down = $derived(Math.max(0, ...data.nodes.map((node) => y(node.at.row))) + (short ? 34 : 96))
+  function unlockChosen() {
+    if (!chosen) return
+    game.command('skills.unlock', { id: chosen.id }, screen.player)
+    revision++
+  }
 </script>
 
 <div data-pack class:short>
   {#if short && bar}<strong use:dock={bar} aria-live="polite">★ {data.points}</strong>
   {:else}<strong aria-live="polite">★ {$t('skillPoints')} {data.points}</strong>{/if}
   <main>
-    <section
-      bind:clientWidth={width}
-      bind:clientHeight={height}
-      onscroll={({ currentTarget }) => {
-        offsetX = currentTarget.scrollLeft
-        offsetY = currentTarget.scrollTop
-      }}
-      style:background-size={`${width < across ? (width * width) / across : 0}px 3px,3px ${height < down ? (height * height) / down : 0}px`}
-      style:background-position={`${(offsetX * width) / across}px bottom,right ${(offsetY * height) / down}px`}
-    >
-      <div style:width={across + 'px'} style:height={down + 'px'}>
-        <svg width="100%" height="100%" aria-hidden="true">
-          {#each data.nodes as node (node.id)}
-            {#each node.needs ?? [] as id (id)}
-              {@const start = data.nodes.find((other) => other.id === id)!.at}
-              <path
-                d={link(start, node.at)}
-                stroke-dasharray={node.status === 'locked' ? '5 4' : undefined}
-                stroke="currentColor"
-                stroke-width="2"
-                fill="none"
-              />
-            {/each}
-          {/each}
-        </svg>
-        {#each data.nodes as node (node.id)}
-          {@const state = $t(
-            node.status === 'locked' ? 'skillLocked' : node.status === 'open' ? 'skillReady' : 'skillUnlocked',
-          )}
-          <button
-            style:left={x(node.at.column) - 22 + 'px'}
-            style:top={y(node.at.row) - 22 + 'px'}
-            aria-pressed={chosen === node}
-            aria-label={$t(node.name) + ' ' + state + ' ★ ' + node.cost}
-            class:locked={node.status === 'locked'}
-            class:unlocked={node.status === 'unlocked'}
-            onfocus={() => (selected = node.id)}
-            onclick={(event) => {
-              selected = node.id
-              if (!event.detail) unlock?.focus()
-            }}
-          >
-            <img src={assetUrl(node.icon)} alt="" width="18" />
-            <b
-              >{#if node.status === 'locked'}<svg
-                  width="14"
-                  height="16"
-                  viewBox="0 0 14 16"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"><path d="M3 7H11V13H3ZM5 7V5A2 2 0 0 1 9 5V7" /></svg
-                >{:else}{node.status === 'unlocked' ? '✓' : '★ ' + node.cost}{/if}</b
-            >
-            {#if !short}<small>{$t(node.name)}</small>{/if}
-          </button>
-        {/each}
-      </div>
-    </section>
-    {#if chosen}
-      <SkillCard
-        {chosen}
-        {file}
-        {short}
-        points={data.points}
-        bind:unlock
-        act={() => {
-          if (chosen) {
-            game.command('skills.unlock', { id: chosen.id }, screen.player)
-            revision++
-          }
+    <div class="tree">
+      <section
+        bind:clientWidth={width}
+        bind:clientHeight={height}
+        onscroll={({ currentTarget }) => {
+          offsetX = currentTarget.scrollLeft
+          offsetY = currentTarget.scrollTop
         }}
-      />
+      >
+        <div style:width={across + 'px'} style:height={down + 'px'}>
+          <svg width="100%" height="100%" aria-hidden="true">
+            {#each data.nodes as node (node.id)}
+              {#each node.needs ?? [] as id (id)}
+                {@const start = data.nodes.find((other) => other.id === id)!.at}
+                <path
+                  d={link(start, node.at)}
+                  stroke-dasharray={node.status === 'locked' ? '5 4' : undefined}
+                  stroke="currentColor"
+                  stroke-width="2"
+                  fill="none"
+                />
+              {/each}
+            {/each}
+          </svg>
+          {#each data.nodes as node (node.id)}
+            {@const state = $t(
+              node.status === 'locked' ? 'skillLocked' : node.status === 'open' ? 'skillReady' : 'skillUnlocked',
+            )}
+            <button
+              style:left={x(node.at.column) - 22 + 'px'}
+              style:top={y(node.at.row) - 22 + 'px'}
+              aria-pressed={chosen === node}
+              aria-label={$t(node.name) + ' ' + state + ' ★ ' + node.cost}
+              class:locked={node.status === 'locked'}
+              class:unlocked={node.status === 'unlocked'}
+              onfocus={() => (selected = node.id)}
+              onclick={(event) => {
+                selected = node.id
+                if (!event.detail) unlock?.focus()
+              }}
+            >
+              <img src={assetUrl(node.icon)} alt="" width="18" />
+              <b
+                >{#if node.status === 'locked'}<svg
+                    aria-hidden="true"
+                    width="14"
+                    height="16"
+                    viewBox="0 0 14 16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"><path d="M3 7H11V13H3ZM5 7V5A2 2 0 0 1 9 5V7" /></svg
+                  >{:else}{node.status === 'unlocked' ? '✓' : '★ ' + node.cost}{/if}</b
+              >
+              {#if !short}<small>{$t(node.name)}</small>{/if}
+            </button>
+          {/each}
+        </div>
+      </section>
+      {#if width < across}<i
+          style:background-size={Math.min(90, (width * 100) / across) + '% 100%'}
+          style:background-position={(offsetX * 100) / (across - width) + '% 0'}
+        ></i>{/if}
+      {#if height < down}<i
+          class="vertical"
+          style:background-size={'100% ' + Math.min(90, (height * 100) / down) + '%'}
+          style:background-position={'0 ' + (offsetY * 100) / (down - height) + '%'}
+        ></i>{/if}
+    </div>
+    {#if chosen}
+      <SkillCard {chosen} {file} {short} points={data.points} bind:unlock act={unlockChosen} />
     {/if}
   </main>
 </div>
@@ -139,34 +142,49 @@
     flex: 1;
     min-height: 0;
   }
-  section {
+  .tree {
+    position: relative;
     min-height: 0;
     min-width: 0;
     flex: 0 0 round(down, calc(64% - 8px), 156px);
+  }
+  i {
+    position: absolute;
+    inset: calc(100% + 2px) 0 auto;
+    height: 4px;
+    background: linear-gradient(currentColor, currentColor) no-repeat color-mix(in srgb, currentColor 25%, var(--page));
+    border-radius: 4px;
+  }
+  .vertical {
+    inset: 0 auto 0 calc(100% + 2px);
+    width: 4px;
+    height: auto;
+  }
+  section {
+    height: 100%;
     overflow: auto;
     scrollbar-width: none;
-    background-image: linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor);
-    background-repeat: no-repeat;
     scroll-padding: 12px 56px;
     scroll-snap-type: both mandatory;
   }
-  .short section {
+  .short .tree {
     flex: 0 0 calc(6px + round(down, calc(100% - min(20em, 76%) - 14px), 62px));
+  }
+  .short section {
     scroll-padding: 12px;
   }
 
+  section div > svg {
+    display: block;
+  }
   section div {
     position: relative;
   }
-  button {
-    min-height: 44px;
-    min-width: 44px;
+  section button {
     border-radius: 8px;
     background: var(--page);
     color: var(--words);
     font-weight: bold;
-  }
-  section button {
     position: absolute;
     width: 44px;
     height: 44px;
@@ -201,11 +219,8 @@
     padding: 0 3px;
     white-space: nowrap;
   }
-  small {
-    display: block;
-    font-size: 0.82em;
-  }
   section small {
+    font-size: 0.82em;
     position: absolute;
     text-align: center;
     top: 48px;
@@ -214,13 +229,12 @@
     width: 152px;
     overflow-wrap: normal;
     color: var(--words);
-    background: var(--page);
   }
   .short {
-    padding: 0 8px 4px;
+    padding: 0 8px 8px;
   }
   @container (width<580px) {
-    section {
+    .tree {
       flex: 1;
       max-width: round(down, 100%, 156px);
     }

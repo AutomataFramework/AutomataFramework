@@ -4,7 +4,11 @@ Pass `openStage3D()` to the game shell as its stage opener. The stage tries WebG
 
 The default `automataLook3D` uses a whole-pixel grid, one-pixel ink, five light levels and a **provisional** 56-colour palette. Set `"look3D": "plain"` in `automata.json` for continuous lighting at screen resolution under the graphics cap.
 
+Open `/3d/?look=automata` or `/3d/?look=plain` to choose the initial look. Call `stage.look('plain')` or `stage.look('automata')` to switch on the next draw. The camera, scene and replay state stay in place.
+
 For a package look, list the package in dependencies, set `look3D` to its name and pass its export to `openStage3D({ looks: [myLook] })`. Supply a WGSL fragment named `fragment` and a GLSL fragment with `main`. The stage declares `colourTarget`, `depthTarget`, `ownerTarget` and `frame`. Read whole texels at the fragment position. The frame supplies integer `size`, `near`, `far` and up to 64 extra floats in `values` (16 four-component vectors).
+
+A look that owns the whole frame can provide a `FramePipeline3D` in the same list. Call `hooks.postSolid(targets, frame)` after the solid pass and `hooks.beforePresent(targets)` before presenting. The first hook draws faded objects through the active targets. Use `backend.native()` for device access and `backend.account(bytes)` on allocation, then subtract the same bytes on release. `backend.gpuBytes()` reports the net bytes registered this way.
 
 Call these functions from the game's draw method.
 

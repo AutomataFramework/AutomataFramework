@@ -16,12 +16,15 @@ import type { Targets3D } from '../backend/backend.ts'
 import { openBackend3D } from '../backend-open/open.ts'
 import { loadFigureDraws3D } from '../figures/figures.ts'
 import { drawing3D } from '../draw/draw.ts'
-import { fadePass3D, listenFromShot3D } from '../frame-hooks/listener.ts'
-import { chooseLook3D, cell3D, program3D, type Look3D } from '../look/look.ts'
+import type { BuiltScene3D } from '../draw-list/list.ts'
+import { frameHooks3D, listenFromShot3D, type FrameHooks3D } from '../frame-hooks/listener.ts'
+import { cell3D, type Look3D } from '../look/look.ts'
+import { pipelineSwitch3D, type FramePipeline3D } from '../frame-pipeline/pipeline.ts'
 import { plainLook3D } from '../plain-look/plain.ts'
 import { automataLook3D } from '../automata-look/automata.ts'
 
 export type Stage3D = Stage & {
+  look(name: string): void
   quality(level: 1 | 2 | 3): void
   quality3D(): 1 | 2 | 3
   project3D(point: Vector3D): Projected3D
@@ -31,21 +34,29 @@ export type Stage3D = Stage & {
 }
 export function openStage3D({
   looks = [],
+  scene = null,
+  hooks,
   now = () => performance.now(),
-}: { looks?: readonly Look3D[]; now?: () => number } = {}) {
+}: {
+  looks?: readonly (Look3D | FramePipeline3D)[]
+  scene?: BuiltScene3D | null
+  hooks?: Partial<FrameHooks3D>
+  now?: () => number
+} = {}) {
   return async function open(options: Parameters<OpenStage>[0]): Promise<Stage3D> {
     const own = context()
     const { parent, manifest } = options
     const { size, grows = 'both' } = manifest
     const [width, height] = size
     const canvas = options.canvas ?? document.createElement('canvas')
-    const look = chooseLook3D(manifest.look3D, [automataLook3D, plainLook3D, ...looks])
-    canvas.style.imageRendering = look.grid ? 'pixelated' : 'auto'
+    const requested = new URLSearchParams(globalThis.location?.search).get('look')
+    const pipelines = pipelineSwitch3D([automataLook3D, plainLook3D, ...looks], requested || manifest.look3D)
     const backend = await openBackend3D(canvas)
-    const present = backend.createProgram(program3D(look))
-    const { begin, drawing, render, load } = provide(own, () => drawing3D(backend))
-    await loadFigureDraws3D(backend, options, own)
+    const { begin, drawing, list, load } = provide(own, () => drawing3D(backend))
+    const passes = frameHooks3D(hooks)
+    let look = await loadFigureDraws3D(backend, options, own)
       .then(load)
+      .then(() => pipelines.activate(backend, scene, drawing.quality))
       .catch((error: unknown) => {
         backend.release()
         throw error
@@ -71,7 +82,8 @@ export function openStage3D({
       const pixels = look.grid ? Math.ceil : Math.round
       const columns = Math.max(1, pixels(at.width * ratio))
       const rows = Math.max(1, pixels(at.height * ratio))
-      backend.resize(columns, rows)
+      canvas.style.imageRendering = look.grid ? 'pixelated' : 'auto'
+      look.resize(columns, rows)
       if (look.grid) {
         at.width = columns / ratio
         at.height = rows / ratio
@@ -92,7 +104,8 @@ export function openStage3D({
       fit,
       rendererName,
       rendererName3D: rendererName,
-      readTargets3D: backend.readTargets,
+      look: pipelines.look,
+      readTargets3D: () => look.targets().read(),
       project3D: (point) => (matrix ? project3D(matrix, view, point) : { ...middle }),
       background: () => drawing.background,
       stats: counter.stats,
@@ -142,6 +155,10 @@ export function openStage3D({
       },
       draw(game, state) {
         const start = now()
+        if (pipelines.pending(drawing.quality)) {
+          look = pipelines.activate(backend, scene, drawing.quality)
+          fit(...box)
+        }
         provide(own, () => {
           begin()
           drawFrame(game, state)
@@ -152,23 +169,13 @@ export function openStage3D({
         view = shown.view
         focalLength = focalLength3D(height, drawing.shot.fieldOfView)
         matrix = projection3D(drawing.shot, size, view)
-        fadePass3D(
-          backend,
-          render(backend.name === 'webgl2' ? projection3D(drawing.shot, size, view, true) : matrix, counter.count),
-        )
-        const frame = {
-          width: canvas.width,
-          height: canvas.height,
-          near: drawing.shot.near ?? 0.1,
-          far: drawing.shot.far ?? 400,
-        }
-        const values = look.uniforms?.(frame)
-        if (values && values.length > 64) throw new RangeError('A 3D look can supply at most 64 floats.')
-        backend.drawLook(present, { ...frame, values })
+        const projection = backend.name === 'webgl2' ? projection3D(drawing.shot, size, view, true) : matrix
+        look.draw(list(projection, counter.count), drawing.shot, passes)
         counter.time('renderMs', now() - submitted)
         counter.frameDone()
       },
       release() {
+        pipelines.close()
         backend.release()
         if (!options.canvas) canvas.remove()
       },

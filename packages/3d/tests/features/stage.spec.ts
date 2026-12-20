@@ -51,10 +51,13 @@ test('3D-12 and 3D-13 the lens keeps its edges and each game has its own camera'
 test('a refused device leaves the canvas available for WebGL2', async ({ page }) => {
   await open(page, 'webgpu')
   const result = await page.evaluate(async () => {
+    let requested: string[] | undefined
     Object.defineProperty(navigator, 'gpu', {
       value: {
         requestAdapter: async () => ({
-          requestDevice: async () => {
+          features: new Set(['timestamp-query', 'shader-f16']),
+          requestDevice: async ({ requiredFeatures }: GPUDeviceDescriptor) => {
+            requested = Array.from(requiredFeatures ?? [])
             throw new Error('No device')
           },
         }),
@@ -66,6 +69,7 @@ test('a refused device leaves the canvas available for WebGL2', async ({ page })
     stage.drawNow()
     const point = stage.toPage({ x: 160, y: 90 })
     return {
+      requested,
       name: stage.rendererName(),
       seen: stage.seen(),
       point,
@@ -75,6 +79,7 @@ test('a refused device leaves the canvas available for WebGL2', async ({ page })
     }
   })
   expect(result).toEqual({
+    requested: ['timestamp-query'],
     name: 'webgl2',
     seen: { left: 20, top: 40, width: 480, height: 270 },
     point: { x: 260, y: 175, visible: true },

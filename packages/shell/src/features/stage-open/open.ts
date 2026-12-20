@@ -18,6 +18,8 @@ export async function prepareStage(
 ) {
   const open: OpenStage = factory ?? (await import('@automataframework/2d')).openStage2D
   const stage = await provide(own, () => open(options))
+  const name = new URLSearchParams(globalThis.location?.search).get('look')
+  if (name) stage.look?.(name)
   setStage(stage)
   const layout = fitStage(options.parent, stage, page, api)
   return { stage, ...layout }

@@ -31,6 +31,8 @@
 @source '../../lobby/*.svelte';
 @source '../../row-notes/*.svelte';
 @source '../../feel/*.svelte';
+@source '../../save-buttons/*.svelte';
+@source '../../save-choice/*.svelte';
 @source '../../hud-bar/*.svelte';
 @source '../../slider/*.svelte';
 @source '../../root/*.svelte';

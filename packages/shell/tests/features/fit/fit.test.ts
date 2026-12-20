@@ -62,3 +62,14 @@ test("10c, criterion 8: with a replay's bar the picture ends above it, the bar a
   expect(stage.last().box).toEqual([780, 339 - 44 - 16])
   expect(vars['--replay-top']).toBe(`${339 - 44 - 16 + 8}px`)
 })
+
+test('G46: switching between touch and keys leaves a portrait replay in the same room', () => {
+  const stage = fakeStage()
+  const { box, vars } = fakeBox(360, 640, 104)
+  const safe = { left: 0, top: 0, width: 360, height: 640 }
+  fitAboveBar(box, stage, safe, 276)
+  const touch = stage.last()
+  fitAboveBar(box, stage, safe)
+  expect(stage.last()).toEqual(touch)
+  expect(vars['--replay-height']).toBe('520px')
+})

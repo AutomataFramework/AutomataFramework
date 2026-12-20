@@ -38,7 +38,8 @@ import { deviceCanBuzz } from '../page/buzz.ts'
 import { fullGate } from '../full-gate/full-gate.ts'
 import { guardPage } from '../page/guard.ts'
 import { firstSteps } from '../first-steps/first-steps.ts'
-import { openTopBar } from '../top-bar/top-bar.ts'
+import { placeTopBar } from '../top-bar/open.ts'
+import { createShownFrame } from '../shown-frame/shown.ts'
 import { watchSideways } from '../page/sideways.ts'
 import { watchVersion } from '../page/version.ts'
 import { createParts } from '../parts/parts.ts'
@@ -240,24 +241,7 @@ async function begin<GameState>(
   const pageFullscreen = createFullscreen(fullscreenPart(root, options.strip))
   const gate = fullGate(manifest.fullscreen === 'required', pageFullscreen, parts)
   let waitingForPress = gate.gate || page.pressToStart === true
-  let barHeight = 0
-  if (page.topBar) {
-    // The bar's Full screen takes the bar with the game (and a strip placed outside it), so Mute and the way back stay.
-    const bar = openTopBar({
-      root,
-      source: page.topBar.source,
-      fullscreen: pageFullscreen,
-      muted: {
-        get: () => settings.get('mute'),
-        subscribe: (listener) => settings.subscribe((all) => listener(all.mute)),
-      },
-      setMuted: (on) => settings.set('mute', on),
-      word: (name) => words.word(name),
-      languageChanged: (listener) => settings.subscribe(() => listener()),
-    })
-    barHeight = bar.height
-    box.style.top = `${bar.height}px`
-  }
+  const barHeight = placeTopBar(root, box, pageFullscreen, page.topBar, settings, words)
   box.append(holder)
   const browser = quietBrowser(box, document, { waitForPress: waitingForPress })
   const readAsset = (path: string): Promise<Blob> => readBlob(path).finally(() => loading.done(path))
@@ -389,7 +373,9 @@ async function begin<GameState>(
     ignore: onStrip,
   })
   if (page.buzz !== false)
-    setup.events.on('feedback', (items) => rumblePad(currentDevice.activePad(), items, settings.all()))
+    setup.events.on('feedback', (items) => {
+      if (!shown.clock.filming()) rumblePad(currentDevice.activePad(), items, settings.all())
+    })
   function menuPads(): (Gamepad | null)[] {
     const pad = local?.seats[local.selected.get()]?.pad
     return pad === undefined || !capture.capturing.get() ? pads() : pads().filter((one) => one?.index === pad)
@@ -407,7 +393,7 @@ async function begin<GameState>(
     changed: () => session.refreshSaves(),
     notice: (word) => navigator.notice.set(words.word(word)),
   })
-  const drawnTick = atom(0)
+
   const selects = new Map(ofKind<SelectFile>('select').map((file) => [file.id, file]))
   const gameScreens = createGameScreens({
     holders,
@@ -448,7 +434,7 @@ async function begin<GameState>(
       currentDevice.poll()
       sound.frame()
       if (!gate.back.get()) port.frame()
-      drawnTick.set(host.hints.tick())
+      shown.drawnTick.set(host.hints.tick())
     },
   })
   const port = wireGame({
@@ -461,7 +447,22 @@ async function begin<GameState>(
     view: navigator.view,
     select: () => selects.get(flowFile.screens[flow.place().at]?.select ?? ''),
   })
-  const access = createAccess({
+  const shown = createShownFrame({
+    own: setup.own,
+    tick: () => session.state().tick,
+    refreshHud: navigator.refreshHud,
+    emit: (lines) => setup.events.emit('feedback', lines),
+    captions(cues) {
+      if (settings.get('captions')) for (const cue of cues) access.show(words.word(cue.words), cue.side)
+    },
+    mute(on) {
+      access.clear()
+      sound.hidden(on || document.hidden)
+      if (!on) fit()
+    },
+  })
+  const access: ReturnType<typeof createAccess> = createAccess({
+    shown,
     own: setup.own,
     settings,
     actions,
@@ -474,7 +475,7 @@ async function begin<GameState>(
   })
   const host = makeHost({
     game: port,
-    drawnTick,
+    drawnTick: shown.drawnTick,
     device: currentDevice.device,
     local,
     online,
@@ -512,7 +513,7 @@ async function begin<GameState>(
     sideways,
     sharpScreen: levelsDiffer(window.devicePixelRatio || 1),
     canBuzz: page.buzz !== false && deviceCanBuzz(),
-    film: (where) => createFilm({ game, session, stage, viewer, settings, sound, where, name: manifest.id }),
+    film: (where) => createFilm({ shown, game, session, stage, viewer, settings, sound, where, name: manifest.id }),
   })
   gate.back.listen((on) => {
     holders.set('turn', on)
@@ -592,7 +593,7 @@ async function begin<GameState>(
   followSound(navigator.view, holders, sound)
   document.addEventListener('visibilitychange', () => {
     navigator.hidden(document.hidden)
-    sound.hidden(document.hidden)
+    sound.hidden(document.hidden || shown.clock.filming())
     if (!document.hidden) void newVersion.check()
   })
   // A game that asks waits, its first frame dimmed, until a person presses "Click to try"; only then come the questions.

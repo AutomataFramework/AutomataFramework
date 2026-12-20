@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { filmed } from '../film-layer/paint.ts'
+  import type { ShownFrame } from '../shown-frame/shown.ts'
   import { untrack } from 'svelte'
   import type { Feedback } from '@automataframework/core'
   import type { Events } from '../bus/bus.ts'
@@ -6,12 +8,14 @@
   import { createFeel } from './feel.ts'
 
   let {
+    shown,
     events,
     picture,
     settings,
     hints,
     playing,
   }: {
+    shown: ShownFrame | undefined
     events: Events
     picture: HTMLElement
     settings: Settings
@@ -19,28 +23,37 @@
     playing: boolean
   } = $props()
   const tint = 'radial-gradient(ellipse at 50% 55%, rgba(0,0,0,.38) 38%, color-mix(in srgb, var(--bad) 62%, #000) 118%)'
-  const feel = createFeel()
+  let feel = createFeel()
   let frame = $state<ReturnType<typeof feel.frame>>()
 
   $effect(() => {
     if (!playing) return
+    const clock = shown?.clock
+    const now = clock?.now ?? (() => performance.now())
+    const release = shown?.holds(() => feel.held())
     let pending = 0
     function draw() {
-      const next = feel.frame(performance.now(), hints.tick(), settings)
+      const next = feel.frame(now(), hints.tick(), settings)
       frame = next
       const { x, y } = next
       const scale = x || y ? hints.view().scale : 0
       picture.style.translate = scale ? `${x * scale}px ${y * scale}px` : ''
-      pending = next.running ? requestAnimationFrame(draw) : 0
+      pending = next.running && !clock?.filming() ? requestAnimationFrame(draw) : 0
     }
     function receive(items: Feedback[]) {
-      feel.add(items, performance.now())
+      feel.add(items, now())
       cancelAnimationFrame(pending)
       draw()
     }
+    const stop = shown?.drawnTick.listen(() => {
+      if (clock?.filming()) draw()
+    })
     untrack(draw)
     events.on('feedback', receive)
     return () => {
+      release?.()
+      stop?.()
+      feel = createFeel()
       events.off('feedback', receive)
       cancelAnimationFrame(pending)
       picture.style.translate = ''
@@ -50,12 +63,14 @@
 
 {#if playing && frame?.flash}
   <div
+    use:filmed
     class="hit-flash absolute inset-0 -z-1"
     style:opacity={frame.flash}
     style:box-shadow="inset 0 0 16cqmin 5.6cqmin var(--bad)"
   ></div>
   {#if settings.contrast}
     <div
+      use:filmed
       class="hit-edge absolute inset-0 -z-1"
       style:opacity={frame.edge}
       style:border="{frame.band}px solid var(--bad)"
@@ -64,5 +79,5 @@
   {/if}
 {/if}
 {#if playing && frame?.dark}
-  <div class="hit-dark absolute inset-0 -z-1" style:opacity={frame.dark} style:background={tint}></div>
+  <div use:filmed class="hit-dark absolute inset-0 -z-1" style:opacity={frame.dark} style:background={tint}></div>
 {/if}

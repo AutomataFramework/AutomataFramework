@@ -32,6 +32,7 @@ export type Settings = {
   /** The phone or active controller may vibrate when the game asks. */
   buzz: boolean
   shakeStrength: number
+  saveGameOnly: boolean
   hitFlash: boolean
   rumbleStrength: number
   /** The player has answered "Pick your language" (or played before it was asked). */
@@ -133,6 +134,7 @@ const fits: { [Key in SettingName]: (value: unknown) => boolean } = {
   frameCounter: (v) => typeof v === 'boolean',
   graphics: (v) => levelOf(v, 3),
   shakeStrength: (value) => levelOf(value, 200) && value % 10 === 0,
+  saveGameOnly: (value) => typeof value === 'boolean',
   hitFlash: (value) => typeof value === 'boolean',
   rumbleStrength: (value) => levelOf(value, 100) && value % 10 === 0,
   buzz: (v) => typeof v === 'boolean',
@@ -210,6 +212,7 @@ export function createSettings(
     graphics: 0,
     buzz: true,
     shakeStrength: 100,
+    saveGameOnly: false,
     hitFlash: true,
     rumbleStrength: 100,
     languagePicked: false,

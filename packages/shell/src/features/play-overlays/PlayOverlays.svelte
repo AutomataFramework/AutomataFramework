@@ -12,6 +12,8 @@
   let { stats, view }: ComponentProps<typeof FrameCounter> & { view: View } = $props()
   const host = getContext<Host>('host')
   const { settings, t, events, drawnTick, counting } = host
+  const { saving, shown } = host.film
+  const filming = $derived(!!$saving)
   let fade = $state<Extract<Feedback, { type: 'fade' }>>()
   let sign = $state<Extract<Feedback, { type: 'sign' }>>()
   const visible = $derived(view.kind === 'play' || view.kind === 'replay' || (view.kind === 'screen' && view.paused))
@@ -27,6 +29,10 @@
     }
   }
   onMount(() => {
+    const release = shown?.holds(() => [...(fade ? [fade] : []), ...(sign ? [sign] : [])])
+    const reset = saving.listen((value, previous) => {
+      if (!!value !== !!previous) clear()
+    })
     const stopRound = host.round.listen(clear)
     events.on('win', clear)
     events.on('lose', clear)
@@ -37,6 +43,8 @@
       if (sign && (tick < sign.at || tick >= sign.at + sign.ticks)) sign = undefined
     })
     return () => {
+      release?.()
+      reset()
       stop()
       stopRound()
       events.off('win', clear)
@@ -46,13 +54,14 @@
   })
 </script>
 
-<Feel
-  events={host.events}
-  picture={host.picture}
-  settings={$settings}
-  hints={host.hints}
-  playing={view.kind === 'play' || view.kind === 'replay'}
-/>
+{#key filming}<Feel
+    {shown}
+    events={host.events}
+    picture={host.picture}
+    settings={$settings}
+    hints={host.hints}
+    playing={view.kind === 'play' || view.kind === 'replay'}
+  />{/key}
 {#if visible && fade}<LevelFade {fade} tick={$drawnTick} motion={$settings.motion} />{/if}
 <Signpost
   box={host.signBox}

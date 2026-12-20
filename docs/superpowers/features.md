@@ -96,6 +96,11 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Save the whole screen or the game alone | `packages/shell/tests/journeys/film-layer.spec.ts` | "G32, G33, G40–G42: a portrait picture includes the edges and counter, Game only persists and grows sharp pixels" |
+| Save a picture without moving the replay | `packages/shell/tests/journeys/film-layer.spec.ts` | "G31, G38, G45: the saved Spanish frame matches the replay above the bar" |
+| Grow a pixel-art game's saved file | `packages/shell/tests/features/film/shown.test.ts` | "G41: pixel art grows in whole steps, capped at 1920, and only video crops odd sizes" |
+| Show each tick’s HUD, signs, captions and effects in a saved video | `packages/shell/tests/journeys/film-layer.spec.ts` | "G34–G36, G39, G41, G43, G46: each filmed tick has its own HUD and effects, even across a hidden tab" |
+| Stay silent while a file is made | `packages/shell/tests/features/film/shown.test.ts` | "G36, G37, G39: tick waits, silent cues and the original sign, fade and death survive two exports" |
 | Read the uncovered part of the screen | `packages/2d/tests/features/stage/stage.spec.ts` | "G7: without a shell the view is whole, and a kept box rounds inward and clips again on fit" |
 | Touch actions stay in fixed slots, cycle in pairs or singly on short screens and keep the uncovered view stable in and out of reach | `packages/shell/tests/journeys/action-hints.spec.ts` | "G9–G14: fixed touch slots and clear view" |
 | Keep clear of bigger controls | `packages/shell/tests/journeys/uncovered-view.spec.ts` | "G5: bigger controls leave less room upright and sideways" |

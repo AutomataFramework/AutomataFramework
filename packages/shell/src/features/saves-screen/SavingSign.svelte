@@ -26,6 +26,7 @@
 <div class="saving-words sr-only" role="status" aria-live="polite">{$saving ? $t('saving') : ''}</div>
 {#if $saving}
   <div
+    data-film="still"
     class={[
       'saving absolute z-2 size-[36px] rounded-full bg-[rgba(20,27,35,0.72)] flex items-center justify-center pointer-events-none',
       underPause ? 'by-pause right-[calc(0.7em+6px)] top-[calc(0.7em+56px)]' : 'right-[16px]',

@@ -42,7 +42,7 @@ async function measured(page: Page) {
     const all = (selector: string) =>
       Array.from(root.querySelectorAll(selector), (part) => part.getBoundingClientRect())
     const pads = all('.pad')
-    const chips = all('.hud .chip:not(.temporary), .film-buttons .chip')
+    const chips = all('.hud .chip:not(.temporary), .film-buttons button')
     const gaps = [...pads, ...chips].map((part) =>
       Math.max(part.left - right, left - part.right, part.top - bottom, top - part.bottom),
     )

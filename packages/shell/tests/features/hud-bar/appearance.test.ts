@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { watchBarAppearance } from '../../../src/features/hud-bar/appearance.ts'
+import { watchBarAppearance } from '../../../src/features/hud-slots/appearance.ts'
 
 test('G6: skip only the slots of newly appeared bars, even with several temporary bars', () => {
   const left = {} as Element

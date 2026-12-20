@@ -287,11 +287,14 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} SaveInputs */
 /** @typedef {{}} Savebroughtin2Inputs */
 /** @typedef {{}} Savedamaged1Inputs */
+/** @typedef {{}} Savegameonly2Inputs */
 /** @typedef {{}} Savenotread2Inputs */
 /** @typedef {{}} Saveoverit2Inputs */
 /** @typedef {{}} Savepicture1Inputs */
 /** @typedef {{}} Savetoonew2Inputs */
 /** @typedef {{}} Savevideo1Inputs */
+/** @typedef {{}} Savewhat1Inputs */
+/** @typedef {{}} Savewholescreen2Inputs */
 /** @typedef {{}} Saveyourgame2Inputs */
 /** @typedef {{}} Savedplace1Inputs */
 /** @typedef {{}} SavesInputs */
@@ -4593,6 +4596,21 @@ export { savedamaged1 as "saveDamaged" }
 /**
 * | output |
 * | --- |
+* | "Game only" |
+*
+* @param {Savegameonly2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const savegameonly2 = /** @type {((inputs?: Savegameonly2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Savegameonly2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.savegameonly2(inputs)
+	return __en.savegameonly2(inputs)
+});
+export { savegameonly2 as "saveGameOnly" }
+/**
+* | output |
+* | --- |
 * | "That file isn't a save this game can use. Your saves are as they were." |
 *
 * @param {Savenotread2Inputs} inputs
@@ -4665,6 +4683,36 @@ const savevideo1 = /** @type {((inputs?: Savevideo1Inputs, options?: { locale?: 
 	return __en.savevideo1(inputs)
 });
 export { savevideo1 as "saveVideo" }
+/**
+* | output |
+* | --- |
+* | "What to save" |
+*
+* @param {Savewhat1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const savewhat1 = /** @type {((inputs?: Savewhat1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Savewhat1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.savewhat1(inputs)
+	return __en.savewhat1(inputs)
+});
+export { savewhat1 as "saveWhat" }
+/**
+* | output |
+* | --- |
+* | "Whole screen" |
+*
+* @param {Savewholescreen2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const savewholescreen2 = /** @type {((inputs?: Savewholescreen2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Savewholescreen2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.savewholescreen2(inputs)
+	return __en.savewholescreen2(inputs)
+});
+export { savewholescreen2 as "saveWholeScreen" }
 /**
 * | output |
 * | --- |

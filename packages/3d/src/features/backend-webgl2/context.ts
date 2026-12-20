@@ -1,0 +1,196 @@
+import {
+  type GraphicsBackend3D,
+  type Program3D,
+  type Geometry3D,
+  type SurfaceFrame3D,
+  pack3D,
+  write3D,
+  unpack3D,
+  points3D,
+} from '../backend/backend.ts'
+
+function compile(graphics: WebGL2RenderingContext, source: Program3D) {
+  const program = graphics.createProgram()!
+  function attach(kind: number, code: string) {
+    const shader = graphics.createShader(kind)!
+    try {
+      graphics.shaderSource(shader, '#version 300 es\nprecision highp float;\nprecision highp int;\n' + code)
+      graphics.compileShader(shader)
+      if (!graphics.getShaderParameter(shader, graphics.COMPILE_STATUS))
+        throw new Error(graphics.getShaderInfoLog(shader) ?? 'Shader failed')
+      graphics.attachShader(program, shader)
+    } finally {
+      graphics.deleteShader(shader)
+    }
+  }
+  try {
+    attach(graphics.VERTEX_SHADER, source.vertex)
+    attach(graphics.FRAGMENT_SHADER, source.fragment)
+    graphics.linkProgram(program)
+    if (!graphics.getProgramParameter(program, graphics.LINK_STATUS))
+      throw new Error(graphics.getProgramInfoLog(program) ?? 'Link failed')
+    return program
+  } catch (error) {
+    graphics.deleteProgram(program)
+    throw error
+  }
+}
+export function webgl2Backend3D(graphics: WebGL2RenderingContext): GraphicsBackend3D {
+  const { canvas } = graphics
+  const texture = graphics.TEXTURE_2D
+  const framebuffer = graphics.FRAMEBUFFER
+  const first = graphics.COLOR_ATTACHMENT0
+  const second = graphics.COLOR_ATTACHMENT1
+  const surfaces = graphics.createFramebuffer()
+  const spare = graphics.createFramebuffer()
+  const programs = new Map<Program3D, WebGLProgram>()
+  const buffers = new Map<Geometry3D, WebGLBuffer>()
+  const textures = new Set<WebGLTexture>()
+  const attachments: WebGLTexture[] = []
+  let width = 0,
+    height = 0
+  let colour: WebGLTexture, depth: WebGLTexture
+  graphics.disable(graphics.DITHER)
+  graphics.disable(graphics.BLEND)
+  function allocate(format: number, slot: number) {
+    const target = graphics.createTexture()!
+    attachments.push(target)
+    graphics.bindTexture(texture, target)
+    graphics.texStorage2D(texture, 1, format, width, height)
+    graphics.texParameteri(texture, graphics.TEXTURE_MIN_FILTER, graphics.NEAREST)
+    graphics.texParameteri(texture, graphics.TEXTURE_MAG_FILTER, graphics.NEAREST)
+    graphics.framebufferTexture2D(framebuffer, slot, texture, target, 0)
+    return target
+  }
+  function createProgram(source: Program3D) {
+    if (!programs.has(source)) programs.set(source, compile(graphics, source))
+    return source
+  }
+  createProgram(pack3D)
+  createProgram(write3D)
+  function createGeometry(geometry: Geometry3D) {
+    const buffer = graphics.createBuffer()!
+    graphics.bindBuffer(graphics.ARRAY_BUFFER, buffer)
+    graphics.bufferData(graphics.ARRAY_BUFFER, geometry.vertices, graphics.STATIC_DRAW)
+    buffers.set(geometry, buffer)
+    return geometry
+  }
+  function drawSurfaces({ program, background, draws }: SurfaceFrame3D) {
+    graphics.bindFramebuffer(framebuffer, surfaces)
+    graphics.enable(graphics.DEPTH_TEST)
+    const writing = program.pass === 'write'
+    graphics.depthFunc(writing ? graphics.ALWAYS : graphics.LESS)
+    graphics.clearBufferfv(graphics.COLOR, 0, background)
+    graphics.clearBufferuiv(graphics.COLOR, 1, [0, 0, 0, 0])
+    graphics.clearBufferfv(graphics.DEPTH, 0, [1])
+    const linked = programs.get(program)!
+    graphics.useProgram(linked)
+    graphics.uniform2f(graphics.getUniformLocation(linked, 'size'), width, height)
+    const location = graphics.getUniformLocation(linked, 'data[0]')
+    for (const { geometry, uniforms } of draws) {
+      graphics.bindBuffer(graphics.ARRAY_BUFFER, buffers.get(geometry)!)
+      for (const index of [0, 1]) {
+        graphics.enableVertexAttribArray(index)
+        graphics.vertexAttribPointer(index, 3, graphics.FLOAT, false, 24, index * 12)
+      }
+      if (location) graphics.uniform4fv(location, uniforms)
+      graphics.drawArrays(writing ? graphics.POINTS : graphics.TRIANGLES, 0, geometry.vertices.length / 6)
+    }
+  }
+  function screen(program: Program3D) {
+    const packing = program.pass === 'pack'
+    graphics.bindFramebuffer(framebuffer, packing ? spare : null)
+    graphics.disable(graphics.DEPTH_TEST)
+    graphics.disableVertexAttribArray(0)
+    graphics.disableVertexAttribArray(1)
+    const linked = programs.get(program)!
+    graphics.useProgram(linked)
+    graphics.bindTexture(texture, packing ? depth : colour)
+    graphics.drawArrays(graphics.TRIANGLES, 0, 3)
+  }
+  function bytes() {
+    const result = new Uint8Array(width * height * 4)
+    graphics.readPixels(0, 0, width, height, graphics.RGBA, graphics.UNSIGNED_BYTE, result)
+    for (let row = 0; row < Math.floor(height / 2); row++) {
+      const start = row * width * 4,
+        end = (height - row - 1) * width * 4
+      const saved = result.slice(start, start + width * 4)
+      result.copyWithin(start, end, end + width * 4)
+      result.set(saved, end)
+    }
+    return result
+  }
+  function resize(across: number, down: number) {
+    if (width === across && height === down) return
+    canvas.width = width = across
+    canvas.height = height = down
+    graphics.viewport(0, 0, width, height)
+    for (const target of attachments.splice(0)) graphics.deleteTexture(target)
+    graphics.bindFramebuffer(framebuffer, surfaces)
+    colour = allocate(graphics.RGBA8, first)
+    allocate(graphics.R16UI, second)
+    depth = allocate(graphics.DEPTH_COMPONENT24, graphics.DEPTH_ATTACHMENT)
+    graphics.drawBuffers([first, second])
+    graphics.bindFramebuffer(framebuffer, spare)
+    allocate(graphics.RGBA8, first)
+  }
+  return {
+    name: 'webgl2',
+    createGeometry,
+    createProgram,
+    createTexture(source) {
+      const made = graphics.createTexture()!
+      textures.add(made)
+      graphics.bindTexture(texture, made)
+      graphics.texImage2D(
+        texture,
+        0,
+        graphics.RGBA8,
+        source.width,
+        source.height,
+        0,
+        graphics.RGBA,
+        graphics.UNSIGNED_BYTE,
+        source.bytes,
+      )
+      graphics.texParameteri(texture, graphics.TEXTURE_MIN_FILTER, graphics.LINEAR)
+      return source
+    },
+    resize,
+    drawSurfaces,
+    drawLook: screen,
+    async readFrame() {
+      graphics.bindFramebuffer(framebuffer, null)
+      return bytes()
+    },
+    async readTargets() {
+      screen(pack3D)
+      const distances = unpack3D(bytes())
+      graphics.bindFramebuffer(framebuffer, surfaces)
+      graphics.readBuffer(first)
+      const colours = bytes()
+      graphics.readBuffer(second)
+      const labels = new Uint32Array(width * height * 4)
+      graphics.readPixels(0, 0, width, height, graphics.RGBA_INTEGER, graphics.UNSIGNED_INT, labels)
+      const owner = new Uint16Array(width * height)
+      for (let row = 0; row < height; row++)
+        for (let column = 0; column < width; column++)
+          owner[row * width + column] = labels[((height - row - 1) * width + column) * 4]!
+      return { width, height, colour: colours, depth: distances, owner }
+    },
+    writeTargets(targets) {
+      resize(targets.width, targets.height)
+      const geometry = createGeometry(points3D(targets))
+      drawSurfaces({ program: write3D, background: [0, 0, 0, 1], draws: [{ geometry, uniforms: new Float32Array() }] })
+      graphics.deleteBuffer(buffers.get(geometry)!)
+      buffers.delete(geometry)
+    },
+    release() {
+      for (const buffer of buffers.values()) graphics.deleteBuffer(buffer)
+      for (const program of programs.values()) graphics.deleteProgram(program)
+      for (const target of [...textures, ...attachments]) graphics.deleteTexture(target)
+      graphics.deleteFramebuffer(surfaces)
+      graphics.deleteFramebuffer(spare)
+    },
+  }
+}

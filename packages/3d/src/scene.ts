@@ -1,0 +1,5 @@
+export type { Matrix4, Quaternion3D } from './features/maths/matrix.ts'
+export { compose3D, multiply3D, transform3D } from './features/maths/matrix.ts'
+export type { Shot3D, Projected3D } from './features/camera/camera.ts'
+export { projection3D, project3D } from './features/camera/camera.ts'
+export { cell3D } from './features/grid/grid.ts'

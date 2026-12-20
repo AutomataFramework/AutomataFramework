@@ -112,6 +112,7 @@ function sessionFor<GameState>(
     ...(more.readEpisode ? { readEpisode: more.readEpisode } : {}),
     own,
     stage: {
+      rendererName: () => 'test',
       canvas: { addEventListener() {}, style: {} } as unknown as HTMLCanvasElement,
       pointAt: () => [0, 0],
       timeUpdate() {},

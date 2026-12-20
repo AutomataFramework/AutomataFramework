@@ -1,25 +1,22 @@
 // Fitting the picture to the game's box (step 10c): the part always seen whole inside the safe box, above a replay's
 // bar and, on an upright touch screen, above the thumbs; the page's one door to the stage's `fit`.
+import type { Stage } from '@automataframework/core'
 import type { ReadableAtom } from 'nanostores'
 import { type SafeBox, openSafeBox } from '../safe-box/safe-box.ts'
 import { type Placed, thumbRoom } from '../touch-places/places.ts'
 import { watchUncovered } from '../uncovered-view/watch.ts'
-
-type Place = { left: number; top: number; width: number; height: number }
-type View = { left: number; top: number; right: number; bottom: number }
-/** The stage as the page fits it (`openStage2D`): `keep` is where the part always seen must be whole. */
-type Stage = {
-  canvas: HTMLElement
-  fit(width: number, height: number, keep?: Place): void
-  view(): { scale: number; canvas: Place; view: View }
-}
 
 /**
  * Shows the picture filling the box, the part always seen whole inside the safe box. In a replay the picture fills
  * the room above the bar, which sits under it. With `thumbs` (an upright touch screen's controls) the part always
  * seen sits above them whenever it still fits at the same scale.
  */
-export function fitAboveBar(box: HTMLElement, stage: Stage, safe: SafeBox, thumbs = 0): void {
+export function fitAboveBar(
+  box: HTMLElement,
+  stage: Pick<Stage, 'fit'> & { view(): Pick<ReturnType<Stage['view']>, 'scale'> },
+  safe: SafeBox,
+  thumbs = 0,
+): void {
   const bar = box.querySelector<HTMLElement>('.replay-bar')
   const gap = box.clientHeight < 300 ? 4 : 8
   // With the bar, the picture ends above it, and the bar above the safe box's bottom.
@@ -47,7 +44,7 @@ type Thumbs = { drawn: ReadableAtom<Placed[]>; shown: ReadableAtom<boolean> }
  */
 export function fitStage(
   box: HTMLElement,
-  stage: Stage & { uncovered(box?: Place): void },
+  stage: Pick<Stage, 'fit' | 'view' | 'uncovered'>,
   page: boolean,
   api: { view(): unknown },
 ) {

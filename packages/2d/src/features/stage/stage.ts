@@ -1,10 +1,11 @@
-import { type Game, type Manifest, type State, context, drawFrame, provide } from '@automataframework/core'
+import { type Game, type OpenStage, type Stage, type State, context, drawFrame, provide } from '@automataframework/core'
 import { frameCounter } from '../frame-count/frame-count.ts'
 import { type Rectangle, type Shown, insideView, viewOf } from '../renderer/fit.ts'
 import {
   backgroundColor,
   beginFrame,
   present,
+  rendererName2D,
   resolution,
   setUncovered,
   showArea,
@@ -27,16 +28,7 @@ const place = (element: HTMLElement, at: Rectangle): void => {
  * `automata.json`), the rest of the box filled with more of its world; along a way that does not, a soft copy of its
  * picture. `run` and the shell both draw through this, so a game looks the same with or without a shell.
  */
-export async function openStage2D(options: {
-  manifest: Manifest
-  /** Pixel art grows by whole numbers and stays sharp. */
-  pixelArt: boolean
-  /** Where the canvas goes: a box that the canvas is placed in, which clips it. The caller sizes the box with `fit`. */
-  parent: HTMLElement
-  /** A canvas the page placed itself: it is sized by `fit`, but not moved. */
-  canvas?: HTMLCanvasElement
-  read(path: string): Promise<Blob>
-}) {
+export async function openStage2D(options: Parameters<OpenStage>[0]) {
   // The game this stage is for: the context provided now, held on to across the waits below.
   const own = context()
   const size = options.manifest.size
@@ -110,6 +102,17 @@ export async function openStage2D(options: {
   }
   return {
     canvas,
+    stats: () => provide(own, frameCounter.stats),
+    rendererName: () => provide(own, rendererName2D),
+    toPage({ x, y }: Parameters<Stage['toPage']>[0]) {
+      const { canvas: at, view, scale } = shown
+      const parent = options.parent.getBoundingClientRect()
+      return {
+        x: parent.left + at.left + (x - view.left) * scale,
+        y: parent.top + at.top + (y - view.top) * scale,
+        visible: true,
+      }
+    },
     background: () => provide(own, backgroundColor),
     /**
      * Shows the game in a box of this size: the part always seen whole inside `keep` (the whole box when left out)

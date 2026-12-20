@@ -1,9 +1,9 @@
-import type { Bindings, Controls, Seat, Inputs } from '@automataframework/core'
+import type { Stage, Bindings, Controls, Seat, Inputs } from '@automataframework/core'
 import { readInputs } from '@automataframework/core/browser'
 import { watchPointer } from '../pointer/pointer.ts'
 
 export function playInput(
-  stage: { canvas: HTMLCanvasElement; pointAt(x: number, y: number): [number, number] },
+  stage: Pick<Stage, 'canvas' | 'pointAt'>,
   controls: Controls | undefined,
   bindings: Bindings[],
   seats?: readonly Seat[],

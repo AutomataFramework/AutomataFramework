@@ -1,3 +1,4 @@
+import { clamp } from '@automataframework/core'
 export type Box = Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>
 export const box = (x: number, y: number, w: number, h = w) => ({
   left: x - w / 2,
@@ -67,4 +68,28 @@ export function watchHits(node: HTMLElement, draw: () => void) {
   })
   observer.observe(node.parentElement!, { subtree: true, childList: true })
   return () => observer.disconnect()
+}
+
+export function ringStage(
+  node: HTMLElement,
+  bounds: DOMRect,
+  x: number,
+  y: number,
+  size: number,
+  ruler: HTMLElement,
+  more: Stage['more'],
+): Stage {
+  return {
+    bounds,
+    controls: ringControls(node),
+    x,
+    y,
+    size,
+    more,
+    radius: clamp(Math.min(bounds.width, bounds.height) / 3, 72, 124),
+    measure(text) {
+      ruler.textContent = text
+      return ruler.getBoundingClientRect()
+    },
+  }
 }

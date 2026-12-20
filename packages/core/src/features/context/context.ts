@@ -54,6 +54,7 @@ export type Context = {
   /** Made on first use: Koota allows only 16 worlds at once, so a context that never needs one never takes one. */
   readonly world: World
   /** What a package keeps per game, under a key it owns. */
+  clearParts?(): void
   readonly parts: Map<symbol, unknown>
 }
 
@@ -110,25 +111,33 @@ export function provide<Value>(next: Context, work: () => Value): Value {
 
 /** Starts the context over: no inputs, and an empty world. Every new game does this. */
 export function reset(target: Context = current): void {
-  target.now = []
-  target.before = []
-  target.pending.clear()
-  delete target.recorded
-  delete target.joined
-  delete target.left
-  target.seen = []
-  target.seenBefore = []
-  target.masked = []
-  target.presses = []
-  target.checkpoint = false
-  target.slowMotion = 1
-  worlds.get(target)?.made()?.reset()
+  try {
+    target.clearParts?.()
+  } finally {
+    target.now = []
+    target.before = []
+    target.pending.clear()
+    delete target.recorded
+    delete target.joined
+    delete target.left
+    target.seen = []
+    target.seenBefore = []
+    target.masked = []
+    target.presses = []
+    target.checkpoint = false
+    target.slowMotion = 1
+    worlds.get(target)?.made()?.reset()
+  }
 }
 
 /** Gives the context's world back to Koota. Call it when a game that made its own context is done. */
 export function release(target: Context): void {
-  const own = worlds.get(target)
-  own?.made()?.destroy()
-  own?.drop()
-  target.parts.clear()
+  try {
+    target.clearParts?.()
+  } finally {
+    const own = worlds.get(target)
+    own?.made()?.destroy()
+    own?.drop()
+    target.parts.clear()
+  }
 }

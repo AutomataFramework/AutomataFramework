@@ -1,3 +1,4 @@
+import { runParts } from './parts.ts'
 import { type Command, type Context, context } from '../context/context.ts'
 import { type Game, type Inputs, type State, attach, setInputs } from './game.ts'
 import { updatePlayers } from './players.ts'
@@ -38,7 +39,7 @@ export function withRunCommands(inputs: Inputs, own: Context = context()): Input
 
 /**
  * One fixed tick with `inputs` as the ones `isDown` reads: the `input` group, the `update` group, the game's `update`,
- * then the `late` group. The browser calls this 60 times a second. Nothing runs once the game has an outcome.
+ * then the game's parts and the `late` group. The browser calls this 60 times a second. Nothing runs once the game has an outcome.
  */
 export function step<GameState>(game: Game<GameState>, state: State<GameState>, inputs: Inputs): State<GameState> {
   const own = context()
@@ -68,6 +69,7 @@ export function step<GameState>(game: Game<GameState>, state: State<GameState>, 
   // A game that returns a copy (`{ ...state }`) drops the world and the store, which are kept out of the JSON; put
   // them back, and set the store from the copy so it never goes stale.
   const next = Object.hasOwn(returned, 'store') ? returned : attach(returned)
+  runParts(next, 'step')
   runGroup(game.systems, 'late', next, seen)
   next.tick += 1
   return next

@@ -5,7 +5,7 @@ import { type Hint, heldTicks, provide, takeHints } from '@automataframework/cor
 import type { Host } from '../host/host.ts'
 
 /** What one frame reads: the tick the list is from, the list, `next`'s held ticks, and a game place to the page. */
-export type HintsNow = { tick: number; list: Hint[]; nextHeld: number; toPage(at: Hint['at']): [number, number] }
+export type HintsNow = { tick: number; list: Hint[]; nextHeld: number; toPage: Host['hints']['toPage'] }
 
 /** A reader over the host's hints: call it once a frame. */
 export function hintsReader(from: Host['hints']): () => HintsNow {
@@ -13,11 +13,6 @@ export function hintsReader(from: Host['hints']): () => HintsNow {
   return () => {
     const tick = from.tick()
     if (tick !== kept.tick) kept = { tick, list: takeHints(from.own) }
-    const { scale, canvas, view } = from.view()
-    const toPage = (at: Hint['at']): [number, number] => [
-      canvas.left + (at.x - view.left) * scale,
-      canvas.top + (at.y - view.top) * scale,
-    ]
-    return { ...kept, nextHeld: provide(from.own, () => heldTicks('next')), toPage }
+    return { ...kept, nextHeld: provide(from.own, () => heldTicks('next')), toPage: from.toPage }
   }
 }

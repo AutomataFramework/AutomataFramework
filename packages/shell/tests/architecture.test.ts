@@ -163,6 +163,7 @@ const layers = [
   'kit',
   'extension-start',
   'story-start',
+  'stage-open',
   'start',
 ]
 

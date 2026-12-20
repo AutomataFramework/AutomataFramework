@@ -9,8 +9,16 @@ import { join } from 'node:path'
 
 const packages = join(import.meta.dir, '..', 'packages')
 
-/** Names in a dimension's own package that are the same in 2D and 3D, with why. Everything else carries the suffix. */
+/** Names that are the same in 2D and 3D, with why. Everything else carries the suffix. */
 const dimensionFree: Record<string, string> = {
+  Matrix4: 'The number specifies the matrix size.',
+  // Both 2D and 3D implement the same renderer strategy.
+  Stage: 'Renderer-independent stage',
+  createStats: 'shared frame counter',
+  fitScale: 'scale of the canvas in a page box',
+  insideView: 'page box clipped to the shared view',
+  viewOf: 'shared canvas fit rule',
+  OpenStage: 'Renderer-independent stage factory',
   screenSize: "the game's size in screen pixels, which are flat in a 3D game too",
   frameStats: 'how fast frames go, whatever is drawn in them',
   FrameStats: 'the type frameStats gives back',
@@ -64,8 +72,9 @@ const words = (name: string): string[] =>
 export function nameProblems(folder: string, names: string[]): string[] {
   const dimension = folder === '2d' ? '2D' : folder === '3d' ? '3D' : null
   return names.flatMap((name) => {
+    if (Object.hasOwn(dimensionFree, name)) return []
     if (dimension !== null) {
-      if (name.endsWith(dimension) || name in dimensionFree) return []
+      if (name.endsWith(dimension)) return []
       return [
         `@automataframework/${folder} gives "${name}", which does not say it is ${dimension}: call it ${name}${dimension}.`,
       ]
@@ -80,8 +89,10 @@ export function nameProblems(folder: string, names: string[]): string[] {
 
 test('every name a package gives a game says 2D or 3D when it could be either', () => {
   const problems = readdirSync(packages).flatMap((folder) => {
-    const index = join(packages, folder, 'src', 'index.ts')
-    return existsSync(index) ? nameProblems(folder, exportsOf(readFileSync(index, 'utf8'))) : []
+    return ['index.ts', 'scene.ts'].flatMap((entry) => {
+      const index = join(packages, folder, 'src', entry)
+      return existsSync(index) ? nameProblems(folder, exportsOf(readFileSync(index, 'utf8'))) : []
+    })
   })
   expect(problems).toEqual([])
 })
@@ -94,9 +105,12 @@ test('the check refuses bare names and lets explicit and dimension-free ones thr
   expect(nameProblems('3d', ['shape', 'mesh3D'])).toEqual([
     '@automataframework/3d gives "shape", which does not say it is 3D: call it shape3D.',
   ])
-  expect(nameProblems('core', ['position', 'position2D', 'drawFrame', 'cameraShake'])).toEqual([
+  expect(
+    nameProblems('core', ['Stage', 'OpenStage', 'position', 'position2D', 'drawFrame', 'cameraShake', 'otherStage']),
+  ).toEqual([
     '@automataframework/core gives "position", and a position can be 2D or 3D: end its name in 2D or 3D.',
     '@automataframework/core gives "cameraShake", and a camera can be 2D or 3D: end its name in 2D or 3D.',
+    '@automataframework/core gives "otherStage", and a stage can be 2D or 3D: end its name in 2D or 3D.',
   ])
   expect(exportsOf("export { a, b as c } from './x.ts'\nexport type { D, E as F } from './y.ts'\n")).toEqual([
     'D',

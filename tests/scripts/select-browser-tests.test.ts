@@ -45,7 +45,12 @@ const files = specFiles(join(root, 'packages')).map((path) => path.slice(join(ro
 const pairs: Pair[] = files.flatMap((file) => {
   const projects = ['small-phone']
   if (/^shell\/tests\/journeys\/(look|moves)\.spec\.ts$/.test(file)) projects.push('phone-webkit')
-  else if (file.startsWith('shell/tests/journeys/') || file === 'tools/tests/journeys/newcomer.spec.ts')
+  else if (file === '3d/tests/features/blockout.spec.ts') projects.push('computer')
+  else if (
+    file === '3d/tests/features/stage.spec.ts' ||
+    file.startsWith('shell/tests/journeys/') ||
+    file === 'tools/tests/journeys/newcomer.spec.ts'
+  )
     projects.push('tablet', 'computer')
   return projects.map((project) => ({ project, file }))
 })
@@ -82,6 +87,7 @@ const pieceWeight = (piece: string[], weights: Record<string, number>) =>
 test('the test list really holds specs from every package, so the cases below mean something', () => {
   expect([...new Set(pairs.map((pair) => pair.file.split('/')[0]))].toSorted()).toEqual([
     '2d',
+    '3d',
     'art',
     'core',
     'shell',
@@ -103,6 +109,10 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     expect(manifest.mode).toBe('some')
     expect(chosenPackages(manifest)).toEqual(['2d', 'shell', 'tools'])
     expect(manifest.pairs).toEqual([...specsOf('2d'), ...specsOf('shell'), ...specsOf('tools')].toSorted())
+  })
+
+  test('a 3d source change selects only the 3d browser specs', () => {
+    expect(select(input(['packages/3d/src/index.ts'])).pairs).toEqual(specsOf('3d'))
   })
 
   test('a core src file gives everything but art', () => {
@@ -155,7 +165,8 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
   test('the reach table: who reaches each package', () => {
     const reach = reachedBy(packages)
     const sorted = (name: string) => [...(reach.get(name) ?? [])].toSorted()
-    expect(sorted('core')).toEqual(['2d', 'core', 'extensions', 'shell', 'tools'])
+    expect(sorted('core')).toEqual(['2d', '3d', 'core', 'extensions', 'shell', 'tools'])
+    expect(sorted('3d')).toEqual(['3d'])
     expect(sorted('2d')).toEqual(['2d', 'extensions', 'shell', 'tools'])
     expect(sorted('shell')).toEqual(['extensions', 'shell', 'tools'])
     expect(sorted('extensions')).toEqual(['extensions', 'shell', 'tools'])

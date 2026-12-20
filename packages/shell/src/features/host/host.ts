@@ -1,7 +1,7 @@
 import type { ActionRow } from '../hint-row/row.ts'
 import type { Events } from '../bus/bus.ts'
 import type { PauseHolders } from '../pause-holders/holders.ts'
-import type { Action, Context, Command, State, RuleMemory } from '@automataframework/core'
+import type { Stage, Action, Context, Command, State, RuleMemory } from '@automataframework/core'
 import type { MapStore, ReadableAtom, WritableAtom } from 'nanostores'
 import type { Credits, Hud, Screen } from '../formats/formats.ts'
 import type { Look } from '../theme/default.ts'
@@ -224,6 +224,7 @@ export type Host = {
   touchInput(action: string, value: boolean | [number, number]): void
   /** Step 10a: the game's own context (its hints, how long `next` is held), its newest tick, and how it is shown now. */
   hints: {
+    toPage: Stage['toPage']
     own: Context
     tick(): number
     view(): { scale: number; canvas: Corner; view: Corner; uncovered?: Corner & { right: number; bottom: number } }

@@ -26,13 +26,15 @@ export function fitAboveBar(box: HTMLElement, stage: Stage, safe: SafeBox, thumb
   const room = bar ? safe.top + safe.height - bar.offsetHeight - gap * 2 : box.clientHeight
   const keep = { ...safe, height: Math.max(1, Math.min(safe.top + safe.height, room) - safe.top) }
   stage.fit(box.clientWidth, room, keep)
-  if (thumbs > 0 && thumbs < keep.height) {
+  if (!bar && thumbs > 0 && thumbs < keep.height) {
     const full = stage.view().scale
     stage.fit(box.clientWidth, room, { ...keep, height: keep.height - thumbs })
     if (stage.view().scale < full) stage.fit(box.clientWidth, room, keep)
   }
-  const { canvas } = stage.view()
-  box.style.setProperty('--replay-top', `${Math.min(room, canvas.top + canvas.height) + gap}px`)
+  // The two rows need 48px + 44px and 1.2em of spacing at the largest text size.
+  box.style.setProperty('--save-layout', room - safe.top < 120 ? 'flex' : 'grid')
+  box.style.setProperty('--replay-height', `${room}px`)
+  box.style.setProperty('--replay-top', `${room + gap}px`)
 }
 
 /** The touch controls as drawn, and whether they show: what they take at the bottom of an upright touch screen. */
@@ -59,6 +61,7 @@ export function fitStage(
     uncovered.update(safeBox.get(), stage.view().canvas, shown && touch ? touch.drawn.get() : [], !!shown)
   }
   const fit = (): void => {
+    if (box.querySelector('.film-bar')) return
     fitAboveBar(box, stage, safeBox.get(), thumbs())
     update()
   }

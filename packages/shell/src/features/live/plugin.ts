@@ -81,7 +81,10 @@ export function liveContent(options: { root?: string } = {}): Plugin {
     },
     transformIndexHtml: {
       order: 'pre',
-      handler: () => [{ tag: 'script', attrs: { type: 'module' }, children: pageScript, injectTo: 'head' }],
+      handler: () => [
+        { tag: 'script', attrs: { type: 'module' }, children: pageScript, injectTo: 'head' },
+        { tag: 'meta', attrs: { name: 'automata-dev', content: 'true' }, injectTo: 'head' },
+      ],
     },
   }
 }

@@ -13,7 +13,7 @@ export type PlayerInput = {
   early?: Record<string, number>
   /** Nobody holds this place this tick. A missing input means present and idle. */
   away?: true
-  /** Still connected, but away until the device is turned. */
+  /** Still connected, but away while a device card is showing. */
   turned?: true
   commands?: Command[]
 }

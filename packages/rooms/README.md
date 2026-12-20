@@ -44,3 +44,6 @@ Call `const stop = hostSameBrowser()` once in a host tab. Keep it open. Each pla
 calls `sameBrowser({ receive, closed })` for a port with `send` and `close`. Call `stop()` to end the demo.
 BroadcastChannel is shared with other tabs on that origin. Both transports use the same rules from
 `@automataframework/rooms/logic`, which takes a clock and a source of unsigned 32-bit random integers.
+
+A device card can mark a connected player's input with `turned: true`. The room keeps the connection open
+while the round runs with that player away.

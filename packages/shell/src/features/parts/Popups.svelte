@@ -93,7 +93,7 @@
 {#snippet chip(player: number)}
   <PlayerChip {player} shape={look.playerMarks[player] ?? 'circle'} label={$t('player', { number: player + 1 })} />
 {/snippet}
-<div class="popups {ui.popups} {beside}" role="status" aria-live="polite" {@attach placed}>
+<div data-film="still" class="popups {ui.popups} {beside}" role="status" aria-live="polite" {@attach placed}>
   {#each $network ? [...$popups, $network] : $popups as popup (popup.id)}
     <div
       data-notice={popup.word}

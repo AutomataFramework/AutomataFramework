@@ -10,7 +10,7 @@
 </script>
 
 {#if $saving}
-  <div class={['replay-bar film-bar', $stageWidth < 480 && 'wrap']}>
+  <div data-film="out" class={['replay-bar film-bar', $stageWidth < 480 && 'wrap']}>
     <span class="rec"><i></i>{$t('savingVideo')}</span>
     <span
       class="made"

@@ -29,6 +29,7 @@ export function openControlsBanner(parts: {
   into: HTMLElement | undefined
   box: HTMLElement
   barHeight: number
+  turning: ReadableAtom<boolean>
   host: Host
   device: ReadableAtom<Device>
   view: ReadableAtom<View>
@@ -68,7 +69,7 @@ export function openControlsBanner(parts: {
       host.capturing,
       host.parts.dialog,
       host.sideways.asking,
-      host.turn.asking,
+      parts.turning,
       host.canSkip,
       host.settings,
       host.focusKind,

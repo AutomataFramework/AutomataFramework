@@ -222,9 +222,11 @@ export type Host = {
  * far a video has got, in ticks, or null; `saved` what was just saved, for two seconds.
  */
 export type Film = {
+  shown?: import('../shown-frame/shown.ts').ShownFrame | undefined
   /** The browser can make an H.264 video of the canvas: else the film camera is not shown. Known after `check`. */
   canVideo: ReadableAtom<boolean>
   saving: ReadableAtom<{ done: number; all: number } | null>
+  savedGameOnly: ReadableAtom<boolean>
   saved: ReadableAtom<'video' | 'picture' | null>
   check(): Promise<void>
   saveVideo(): Promise<void>

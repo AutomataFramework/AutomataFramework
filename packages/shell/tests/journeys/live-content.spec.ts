@@ -326,3 +326,16 @@ test('on a computer with no touch controls, the card is at most 31em wide and ce
   expect(shown.width).toBeLessThanOrEqual(31 * em + 1)
   expect(Math.abs(shown.x + shown.width / 2 - (box.x + box.width / 2))).toBeLessThanOrEqual(2)
 })
+
+test('G60 · development skips required full screen with one note', async ({ page, live }) => {
+  const notes: string[] = []
+  page.on('console', (message) => {
+    if (message.text().includes('requires full screen')) notes.push(message.text())
+  })
+  await page.route('**/automata.json', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, json: { ...(await response.json()), fullscreen: 'required' } })
+  })
+  await open(page, live.url)
+  expect(notes).toHaveLength(1)
+})

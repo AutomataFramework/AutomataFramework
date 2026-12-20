@@ -2,6 +2,7 @@
 /** @typedef {{}} AccessibilityInputs */
 /** @typedef {{ action: NonNullable<unknown> }} Actionback1Inputs */
 /** @typedef {{}} Addkey1Inputs */
+/** @typedef {{}} Addtohome2Inputs */
 /** @typedef {{}} Allback1Inputs */
 /** @typedef {{}} Anybutton1Inputs */
 /** @typedef {{}} Anykey1Inputs */
@@ -71,6 +72,10 @@
 /** @typedef {{}} Framecounter1Inputs */
 /** @typedef {{ fps: NonNullable<unknown>, lowest: NonNullable<unknown> }} Framesnow1Inputs */
 /** @typedef {{}} FullscreenInputs */
+/** @typedef {{}} Fullscreenback1Inputs */
+/** @typedef {{}} Fullscreenclick1Inputs */
+/** @typedef {{}} Fullscreenleft1Inputs */
+/** @typedef {{}} Fullscreentap1Inputs */
 /** @typedef {{}} Gamefull1Inputs */
 /** @typedef {{}} Gamemenu1Inputs */
 /** @typedef {{}} Gamespeed1Inputs */
@@ -279,11 +284,14 @@
 /** @typedef {{}} SaveInputs */
 /** @typedef {{}} Savebroughtin2Inputs */
 /** @typedef {{}} Savedamaged1Inputs */
+/** @typedef {{}} Savegameonly2Inputs */
 /** @typedef {{}} Savenotread2Inputs */
 /** @typedef {{}} Saveoverit2Inputs */
 /** @typedef {{}} Savepicture1Inputs */
 /** @typedef {{}} Savetoonew2Inputs */
 /** @typedef {{}} Savevideo1Inputs */
+/** @typedef {{}} Savewhat1Inputs */
+/** @typedef {{}} Savewholescreen2Inputs */
 /** @typedef {{}} Saveyourgame2Inputs */
 /** @typedef {{}} Savedplace1Inputs */
 /** @typedef {{}} SavesInputs */
@@ -302,6 +310,7 @@
 /** @typedef {{}} SettingsInputs */
 /** @typedef {{}} Shakestrength1Inputs */
 /** @typedef {{}} ShareInputs */
+/** @typedef {{}} Shareaction1Inputs */
 /** @typedef {{}} SignInputs */
 /** @typedef {{}} Singleplayer1Inputs */
 /** @typedef {{}} Sitsout1Inputs */
@@ -362,6 +371,7 @@
 export const accessibility: (inputs: AccessibilityInputs) => LocalizedString;
 export const actionback1: (inputs: Actionback1Inputs) => LocalizedString;
 export const addkey1: (inputs: Addkey1Inputs) => LocalizedString;
+export const addtohome2: (inputs: Addtohome2Inputs) => LocalizedString;
 export const allback1: (inputs: Allback1Inputs) => LocalizedString;
 export const anybutton1: (inputs: Anybutton1Inputs) => LocalizedString;
 export const anykey1: (inputs: Anykey1Inputs) => LocalizedString;
@@ -431,6 +441,10 @@ export const flashingtitle1: (inputs: Flashingtitle1Inputs) => LocalizedString;
 export const framecounter1: (inputs: Framecounter1Inputs) => LocalizedString;
 export const framesnow1: (inputs: Framesnow1Inputs) => LocalizedString;
 export const fullscreen: (inputs: FullscreenInputs) => LocalizedString;
+export const fullscreenback1: (inputs: Fullscreenback1Inputs) => LocalizedString;
+export const fullscreenclick1: (inputs: Fullscreenclick1Inputs) => LocalizedString;
+export const fullscreenleft1: (inputs: Fullscreenleft1Inputs) => LocalizedString;
+export const fullscreentap1: (inputs: Fullscreentap1Inputs) => LocalizedString;
 export const gamefull1: (inputs: Gamefull1Inputs) => LocalizedString;
 export const gamemenu1: (inputs: Gamemenu1Inputs) => LocalizedString;
 export const gamespeed1: (inputs: Gamespeed1Inputs) => LocalizedString;
@@ -639,11 +653,14 @@ export const safestartdefaults2: (inputs: Safestartdefaults2Inputs) => Localized
 export const save: (inputs: SaveInputs) => LocalizedString;
 export const savebroughtin2: (inputs: Savebroughtin2Inputs) => LocalizedString;
 export const savedamaged1: (inputs: Savedamaged1Inputs) => LocalizedString;
+export const savegameonly2: (inputs: Savegameonly2Inputs) => LocalizedString;
 export const savenotread2: (inputs: Savenotread2Inputs) => LocalizedString;
 export const saveoverit2: (inputs: Saveoverit2Inputs) => LocalizedString;
 export const savepicture1: (inputs: Savepicture1Inputs) => LocalizedString;
 export const savetoonew2: (inputs: Savetoonew2Inputs) => LocalizedString;
 export const savevideo1: (inputs: Savevideo1Inputs) => LocalizedString;
+export const savewhat1: (inputs: Savewhat1Inputs) => LocalizedString;
+export const savewholescreen2: (inputs: Savewholescreen2Inputs) => LocalizedString;
 export const saveyourgame2: (inputs: Saveyourgame2Inputs) => LocalizedString;
 export const savedplace1: (inputs: Savedplace1Inputs) => LocalizedString;
 export const saves: (inputs: SavesInputs) => LocalizedString;
@@ -662,6 +679,7 @@ export const seeing: (inputs: SeeingInputs) => LocalizedString;
 export const settings: (inputs: SettingsInputs) => LocalizedString;
 export const shakestrength1: (inputs: Shakestrength1Inputs) => LocalizedString;
 export const share: (inputs: ShareInputs) => LocalizedString;
+export const shareaction1: (inputs: Shareaction1Inputs) => LocalizedString;
 export const sign: (inputs: SignInputs) => LocalizedString;
 export const singleplayer1: (inputs: Singleplayer1Inputs) => LocalizedString;
 export const sitsout1: (inputs: Sitsout1Inputs) => LocalizedString;
@@ -725,6 +743,7 @@ export type Actionback1Inputs = {
     action: NonNullable<unknown>;
 };
 export type Addkey1Inputs = {};
+export type Addtohome2Inputs = {};
 export type Allback1Inputs = {};
 export type Anybutton1Inputs = {};
 export type Anykey1Inputs = {};
@@ -817,6 +836,10 @@ export type Framesnow1Inputs = {
     lowest: NonNullable<unknown>;
 };
 export type FullscreenInputs = {};
+export type Fullscreenback1Inputs = {};
+export type Fullscreenclick1Inputs = {};
+export type Fullscreenleft1Inputs = {};
+export type Fullscreentap1Inputs = {};
 export type Gamefull1Inputs = {};
 export type Gamemenu1Inputs = {};
 export type Gamespeed1Inputs = {};
@@ -1093,11 +1116,14 @@ export type Safestartdefaults2Inputs = {};
 export type SaveInputs = {};
 export type Savebroughtin2Inputs = {};
 export type Savedamaged1Inputs = {};
+export type Savegameonly2Inputs = {};
 export type Savenotread2Inputs = {};
 export type Saveoverit2Inputs = {};
 export type Savepicture1Inputs = {};
 export type Savetoonew2Inputs = {};
 export type Savevideo1Inputs = {};
+export type Savewhat1Inputs = {};
+export type Savewholescreen2Inputs = {};
 export type Saveyourgame2Inputs = {};
 export type Savedplace1Inputs = {};
 export type SavesInputs = {};
@@ -1122,6 +1148,7 @@ export type SeeingInputs = {};
 export type SettingsInputs = {};
 export type Shakestrength1Inputs = {};
 export type ShareInputs = {};
+export type Shareaction1Inputs = {};
 export type SignInputs = {};
 export type Singleplayer1Inputs = {};
 export type Sitsout1Inputs = {};

@@ -38,6 +38,7 @@ const start: Settings = {
   touchOpacity: 100,
   gameSpeed: 100,
   shakeStrength: 100,
+  saveGameOnly: false,
   hitFlash: true,
   rumbleStrength: 100,
 }

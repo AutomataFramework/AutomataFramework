@@ -80,7 +80,7 @@
   class={['screen dialog', ui.card, ui.tall, stacked ? stack.card : short.card, isFull && `full ${full.card}`]}
   role="dialog"
   aria-modal="true"
-  aria-labelledby="automata-dialog-title"
+  aria-labelledby={dialog.body === 'addToHome' ? 'automata-home-tip' : 'automata-dialog-title'}
   use:shape={{ corner: look.corners.card }}
   use:enter={'card'}
   use:first
@@ -89,13 +89,29 @@
     class={['words', isFull ? full.words : stacked ? stack.words : 'contents', isFull && wordsMore && ui.fades]}
     use:scrollBar={(list) => (wordsMore = list.scrollHeight - list.clientHeight - list.scrollTop > 6)}
   >
-    <header class="{ui.header} flex flex-col items-center gap-8 {short.header}">
-      <h1 id="automata-dialog-title" class="{ui.title} {ui.bigTitle} {short.title} in-[.readable]:leading-[1.3]">
-        {say(dialog.title)}
-      </h1>
-      {#if $count != null}<p class={countLook} aria-hidden="true">{$count}</p>{/if}
-    </header>
-    {#if dialog.body}<p class="text {ui.question}">{say(dialog.body)}</p>{/if}
+    {#if dialog.body !== 'addToHome'}
+      <header class="{ui.header} flex flex-col items-center gap-8 {short.header}">
+        <h1 id="automata-dialog-title" class="{ui.title} {ui.bigTitle} {short.title} in-[.readable]:leading-[1.3]">
+          {say(dialog.title)}
+        </h1>
+        {#if $count != null}<p class={countLook} aria-hidden="true">{$count}</p>{/if}
+      </header>
+    {/if}
+    {#if dialog.body}<p id={dialog.body === 'addToHome' ? 'automata-home-tip' : undefined} class="text {ui.question}">
+        {#if dialog.body === 'addToHome'}
+          {@const [before, after] = say(dialog.body).split($t('shareAction'))}
+          {before}<span class="whitespace-nowrap"
+            ><svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              class="inline size-[1.1em] align-text-bottom"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"><path d="M8 9H4v13h16V9h-4M12 15V2m-5 5 5-5 5 5" /></svg
+            >{$t('shareAction')}</span
+          >{after}
+        {:else}{say(dialog.body)}{/if}
+      </p>{/if}
     {#if dialog.detail}<p class="detail {ui.question} font-bold! text-words">{say(dialog.detail)}</p>{/if}
   </div>
   <div

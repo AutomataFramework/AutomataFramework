@@ -6,6 +6,7 @@ import { buildTestGame, copyOf, serve, setRoundSeconds } from './test-game.ts'
 
 type Automata = {
   online: import('../../src/features/room-session/session.ts').RoomSession['inspect']
+  device(): { turn: boolean; gate: boolean; back: boolean }
   ready: boolean
   started: boolean
   played(): number

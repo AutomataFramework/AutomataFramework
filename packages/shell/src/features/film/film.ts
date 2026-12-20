@@ -1,3 +1,7 @@
+import { flushSync } from 'svelte'
+import { frameCopy } from '../frame-copy/copy.ts'
+import type { ShownFrame } from '../shown-frame/shown.ts'
+import { watchFrame } from '../frame-copy/layout.ts'
 import { type Ask, type Game, type State, secondsFromTicks, ticksPerSecond } from '@automataframework/core'
 import { atom } from 'nanostores'
 import type { Files, Film } from '../host/host.ts'
@@ -16,28 +20,15 @@ const savedFor = 2000
 /** H.264 wants an even width and height: an odd canvas loses its last row or column of pixels. */
 const even = (size: number): number => size - (size % 2)
 
-/**
- * A plain 2D canvas that the stage's canvas is copied into, in the same task as it is drawn. Read straight from a
- * canvas the GPU draws, WebKit gives a video frame upside down; a copy drawn with `drawImage` is the right way up.
- */
-function plainCanvas(like: HTMLCanvasElement, width: number, height: number) {
-  const canvas = like.ownerDocument.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  const pen = canvas.getContext('2d')
-  return { canvas, copy: (): void => pen?.drawImage(like, 0, 0) }
-}
-
-/**
- * The film: saves the replay the viewer shows as a picture of its moment, or its whole round as a video, through the
- * one seam for files. A video steps the round from its first tick, one frame a tick at 60 a second, drawn by the
- * stage onto its own canvas (so no HUD, cross or bar), with the round's sounds mixed in; then the replay is put back
- * where it was, playing or paused.
- */
 export function createFilm<GameState>(parts: {
   game: Game<GameState>
   session: { state(): NoInfer<State<GameState>>; replay(): ReplayPort | undefined }
-  stage: { canvas: HTMLCanvasElement; draw(game: NoInfer<Game<GameState>>, state: NoInfer<State<GameState>>): void }
+  shown?: ShownFrame
+  stage: {
+    background?(): string
+    canvas: HTMLCanvasElement
+    draw(game: NoInfer<Game<GameState>>, state: NoInfer<State<GameState>>): void
+  }
   viewer: Viewer
   settings: { all(): Settings }
   sound: { buffer(id: string): AudioBuffer | undefined }
@@ -48,7 +39,7 @@ export function createFilm<GameState>(parts: {
   media?: () => Promise<Media>
   now?: () => Date
 }): Film {
-  const { stage, viewer } = parts
+  const { stage, viewer, shown } = parts
   const media = parts.media ?? loadMedia
   const now = parts.now ?? (() => new Date())
   // Asked for when a replay first shows its buttons, and kept; asked for again only if that load failed.
@@ -66,18 +57,26 @@ export function createFilm<GameState>(parts: {
   let stopped = false
   let clear: ReturnType<typeof setTimeout> | undefined
   const draw = (): void => stage.draw(parts.game, parts.session.state())
-  const say = (what: 'video' | 'picture'): void => {
+  const savedGameOnly = atom(false)
+  const say = (gameOnly: boolean, what: 'video' | 'picture'): void => {
+    savedGameOnly.set(gameOnly)
     saved.set(what)
     clearTimeout(clear)
     clear = setTimeout(() => saved.set(null), savedFor)
   }
 
   /** Makes the video; null when Stop ended it. */
-  async function film(port: ReplayPort): Promise<Blob | null> {
+  async function film(
+    port: ReplayPort,
+    layout: ReturnType<typeof watchFrame>,
+    frame: ReturnType<typeof frameCopy>,
+  ): Promise<Blob | null> {
     const kit = await loaded()
-    const [width, height] = [stage.canvas.width, stage.canvas.height]
+    await stage.canvas.ownerDocument.fonts?.ready
+    await frame.fit((width, height) => kit.canEncodeVideo('avc', { width, height, frameRate: ticksPerSecond }))
+    const { width, height } = frame.canvas
     const output = new kit.Output({ format: new kit.Mp4OutputFormat(), target: new kit.BufferTarget() })
-    const frame = plainCanvas(stage.canvas, even(width), even(height))
+
     const video = new kit.CanvasSource(frame.canvas, {
       codec: 'avc',
       quality: new kit.Quality({ bitrate: bitrateFor(width, height) }),
@@ -91,14 +90,21 @@ export function createFilm<GameState>(parts: {
       await output.cancel()
       return null
     }
-    port.seek(port.first)
-    port.drain(false)
+
     const asks: Ask[][] = []
     const all = port.last - port.first
     for (let done = 0; done < all; done += 1) {
       if (stopped) return cancel()
+      // oxlint-disable-next-line no-await-in-loop -- wait for visibility before stepping
+      await layout.visible()
+      if (stopped) return cancel()
       port.step()
-      asks.push(port.drain(false))
+      asks.push(port.drain(true))
+      shown?.film()
+      flushSync()
+      // oxlint-disable-next-line no-await-in-loop -- layout must reflect this tick before drawing
+      await layout.ready()
+      if (stopped) return cancel()
       draw()
       frame.copy()
       // oxlint-disable-next-line no-await-in-loop -- one frame at a time, as the encoder takes them
@@ -126,6 +132,8 @@ export function createFilm<GameState>(parts: {
   }
 
   return {
+    shown,
+    savedGameOnly,
     canVideo,
     saving,
     saved,
@@ -149,31 +157,50 @@ export function createFilm<GameState>(parts: {
       if (was.playing) viewer.command('play-or-pause')
       stopped = false
       saved.set(null)
+      const layout = watchFrame(stage.canvas, () => {
+        stopped = true
+      })
+      const gameOnly = parts.settings.all().saveGameOnly
+      const frame = frameCopy(stage, gameOnly, true)
+      shown?.keep(port.first)
       saving.set({ done: 0, all: port.last - port.first })
       try {
-        const made = await film(port)
+        port.seek(port.first)
+        port.drain(false)
+        shown?.reset()
+        flushSync()
+        const made = await film(port, layout, frame)
         if (stopped) return
         if (made) await parts.where.saveFile(made, fileName(parts.name, now(), 'mp4'))
-        if (made) say('video')
+        if (made) say(gameOnly, 'video')
       } catch (error) {
         console.warn('The video could not be made, so nothing was saved.', error)
       } finally {
-        saving.set(null)
+        layout.destroy()
         viewer.command('go-to', was.now)
+        shown?.reset()
+        saving.set(null)
+        flushSync()
+        shown?.restore()
+        flushSync()
+        stage.canvas.parentElement?.querySelector<HTMLElement>('.film-video')?.focus({ preventScroll: true })
         if (was.playing) viewer.command('play-or-pause')
       }
     },
     async savePicture(): Promise<void> {
       if (saving.get()) return
+      if (stage.canvas.ownerDocument.fonts?.status === 'loading') await stage.canvas.ownerDocument.fonts.ready
+      flushSync()
       const { first, now: at } = viewer.at.get()
       // Drawn afresh and copied at once: a canvas the GPU draws keeps its picture only until the frame is shown.
-      const still = plainCanvas(stage.canvas, stage.canvas.width, stage.canvas.height)
+      const gameOnly = parts.settings.all().saveGameOnly
+      const still = frameCopy(stage, gameOnly, false)
       draw()
       still.copy()
       const picture = await new Promise<Blob | null>((done) => still.canvas.toBlob(done, 'image/png'))
       if (!picture) return
       await parts.where.saveFile(picture, fileName(parts.name, now(), 'png', at - first))
-      say('picture')
+      say(gameOnly, 'picture')
     },
     stop: (): void => void (stopped = true),
   }

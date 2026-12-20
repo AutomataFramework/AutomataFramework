@@ -16,4 +16,4 @@
   onDestroy(() => clearInterval(timer))
 </script>
 
-<div class="fps">{$t('framesNow', { fps: now.fps, lowest: now.lowest })}</div>
+<div data-film="still" class="fps">{$t('framesNow', { fps: now.fps, lowest: now.lowest })}</div>

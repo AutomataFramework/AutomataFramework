@@ -160,6 +160,7 @@ test('settings written by the shell before Nano Stores (main ea60b9d) read back 
     shakeStrength: 100,
     hitFlash: true,
     rumbleStrength: 100,
+    saveGameOnly: false,
     graphics: 0,
     buzz: true,
     languagePicked: true,

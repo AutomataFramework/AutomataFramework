@@ -2,7 +2,7 @@ import { flushSync } from 'svelte'
 import { frameCopy } from '../frame-copy/copy.ts'
 import type { ShownFrame } from '../shown-frame/shown.ts'
 import { watchFrame } from '../frame-copy/layout.ts'
-import { type Ask, type Game, type State, secondsFromTicks, ticksPerSecond } from '@automataframework/core'
+import { type Ask, type Game, type Stage, type State, secondsFromTicks, ticksPerSecond } from '@automataframework/core'
 import { atom } from 'nanostores'
 import type { Files, Film } from '../host/host.ts'
 import type { ReplayPort, Viewer } from '../replay/viewer.ts'
@@ -24,11 +24,7 @@ export function createFilm<GameState>(parts: {
   game: Game<GameState>
   session: { state(): NoInfer<State<GameState>>; replay(): ReplayPort | undefined }
   shown?: ShownFrame
-  stage: {
-    background?(): string
-    canvas: HTMLCanvasElement
-    draw(game: NoInfer<Game<GameState>>, state: NoInfer<State<GameState>>): void
-  }
+  stage: Pick<Stage, 'canvas' | 'draw'> & Partial<Pick<Stage, 'background'>>
   viewer: Viewer
   settings: { all(): Settings }
   sound: { buffer(id: string): AudioBuffer | undefined }

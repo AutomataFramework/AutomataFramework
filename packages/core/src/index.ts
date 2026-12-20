@@ -39,6 +39,7 @@ export type {
   Systems,
 } from './features/game/systems.ts'
 export type { GameStore } from './features/game/store.ts'
+export { type GamePart, registerPart } from './features/game/parts.ts'
 export { restoreState, serialize } from './features/game/serialize.ts'
 export type { Serialized } from './features/game/serialize.ts'
 export { context, createContext, partOf, provide, release, reset } from './features/context/context.ts'
@@ -198,3 +199,14 @@ export {
   skipEveryTicks,
 } from './features/rollback/numbers.ts'
 export { closeName } from './features/content/say.ts'
+export { type FrameStats, createStats } from './features/stage/stats.ts'
+export {
+  type Grows,
+  type Rectangle,
+  type Shown,
+  type View,
+  fitScale,
+  insideView,
+  viewOf,
+} from './features/stage/fit.ts'
+export type { Stage, OpenStage } from './features/stage/stage.ts'

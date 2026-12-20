@@ -8,7 +8,7 @@
   import { type BarPlace, barPlace, keyHeight, touchHeight } from '../hint-place/place.ts'
   import { measure } from '../hint-place/measure.ts'
   import { hintsReader } from '../hint-list/reader.ts'
-  import { type Named, named, spoken, thingsOf } from '../hint-list/things.ts'
+  import { type Named, named, placeKey, spoken, thingsOf } from '../hint-list/things.ts'
   import { type Tap, send, tapOn, tapStep } from '../hint-list/tap.ts'
   import { faceOf } from '../hint-look/face.ts'
   import Face from '../hint-look/Face.svelte'
@@ -80,8 +80,21 @@
     })
     const blocked = [...chips, ...place.buttons]
     if (place.extra) blocked.push(place.extra)
-    const holds = touch ? [] : holdsPlace(spots, reach.litThing, ringSize, hold, picture, blocked)
-    markers = spots.map(({ x, y }, index) => ({ x, y, hit: hits[index]!, hold: holds[index] }))
+    const holds = touch
+      ? []
+      : holdsPlace(
+          spots,
+          spots.findIndex((spot) => spot.index === reach.litThing),
+          ringSize,
+          hold,
+          picture,
+          blocked,
+        )
+    const nextMarkers: MarkerPlace[] = []
+    spots.forEach(({ x, y, index }, order) => {
+      nextMarkers[index] = { x, y, hit: hits[order]!, hold: holds[order] }
+    })
+    markers = nextMarkers
     // The touch buttons under a bar that has no room anywhere else hide, and take no touch, while it shows.
     for (const [index, pad] of pads.entries()) pad.style.visibility = place.hidden.includes(index) ? 'hidden' : ''
   }
@@ -122,7 +135,7 @@
      not drawn. Only the hidden touch measure remains beside them when nothing is in reach. -->
 <p class="hint-words sr-only" aria-live="polite">{spoken(reach, $t, heard)}</p>
 {#if list.length > 0}<div class={['action-hints', touch && 'hint-touch']} bind:this={box}>
-    {#each reach.things as one, index (`${one.at.x},${one.at.y}`)}
+    {#each reach.things as one, index (placeKey(one.at))}
       {#if markers[index]}
         <Marker
           at={markers[index]}

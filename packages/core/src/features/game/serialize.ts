@@ -1,3 +1,4 @@
+import { runParts } from './parts.ts'
 import { context } from '../context/context.ts'
 import { type Entities, entitiesOf, restore, snapshot } from '../world/snapshot.ts'
 import { type State, attach } from './game.ts'
@@ -10,6 +11,7 @@ export type Serialized<GameState> = Omit<State<GameState>, 'world' | 'store'> & 
  * empty world gives the very same text (and hash) as before worlds existed.
  */
 export function serialize<GameState>(state: State<GameState>): Serialized<GameState> {
+  runParts(state, 'save')
   const world = (state as Partial<State<GameState>>).world
   if (world === undefined || entitiesOf(world).length === 0) return { ...state }
   return { ...state, entities: snapshot(world) }
@@ -37,5 +39,7 @@ export function restoreState<GameState>(
   own.slowMotion = 1
   const back = restore(own.world, entities ?? [])
   if (!back.ok) return back
-  return { ok: true, state: attach<GameState>(rest) }
+  const state = attach<GameState>(rest)
+  runParts(state, 'load')
+  return { ok: true, state }
 }

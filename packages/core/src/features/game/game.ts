@@ -1,3 +1,4 @@
+import { bindParts } from './parts.ts'
 import { clamp } from '../maths/numbers.ts'
 import type { World } from 'koota'
 import { type Command, type Context, type Inputs, context, reset } from '../context/context.ts'
@@ -82,6 +83,7 @@ function withWorld<StateObject extends object>(
 
 /** Puts the running game's world and store back on a state made from plain JSON (a load, a copy) and gives it back. */
 export function attach<GameState>(state: Omit<State<GameState>, 'world' | 'store'>): State<GameState> {
+  bindParts(state)
   return withStore(withWorld(state), storeOf()) as unknown as State<GameState>
 }
 

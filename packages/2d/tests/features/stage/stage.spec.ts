@@ -8,6 +8,7 @@ declare global {
     stage: {
       fit(width: number, height: number, keep?: { left: number; top: number; width: number; height: number }): void
       uncovered(box?: { left: number; top: number; width: number; height: number }): void
+      toPage: import('@automataframework/core').Stage['toPage']
       pointAt(x: number, y: number): [number, number]
       view(): { scale: number; canvas: { left: number; top: number; width: number; height: number } }
       canvas: HTMLCanvasElement
@@ -110,6 +111,17 @@ test('upright, a game that grows covers the box, sees more above and below, and 
   // The part always seen starts 218.75 px down: the red square is there, and above it is the game's own background.
   expect(await page.evaluate(() => window.frame(4, 223))).toEqual([255, 0, 0])
   expect(await page.evaluate(() => window.frame(4, 214))).toEqual([0, 0, 0])
+})
+
+test('page projection keeps the rounded view corner and the embedded game offset', async ({ page }) => {
+  await openStage(page)
+  const projected = await page.evaluate(() => {
+    const stage = window.stage
+    Object.assign(stage.canvas.parentElement!.style, { left: '21px', top: '36px' })
+    stage.fit(360, 640)
+    return stage.toPage({ x: 4, y: -2 })
+  })
+  expect(projected).toEqual({ x: 21 + 4 * 1.125, y: 36 + 193 * 1.125, visible: true })
 })
 
 test('a point outside the part always seen is a game pixel too, under 0 or past the size', async ({ page }) => {

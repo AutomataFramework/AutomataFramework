@@ -1,11 +1,12 @@
 <script lang="ts">
   import { getContext, onMount } from 'svelte'
-  import { clamp, type Heard } from '@automataframework/core'
+  import type { Heard } from '@automataframework/core'
   import type { Host } from '../host/host.ts'
   import { shortBoxHeight } from '../touch-arcs/arcs.ts'
   import { heardSounds } from '../heard-sounds/heard.ts'
   import { layouts, type arrange } from '../ring-layout/layout.ts'
-  import { ringControls, watchHits } from '../ring-room/room.ts'
+  import { ringStage, watchHits } from '../ring-room/room.ts'
+  import { centerOf } from './center.ts'
   import Badge from '../sound-badge/Badge.svelte'
   const { events, parts, t, hints, settings } = getContext<Host>('host')
   const { playerPosition, ring } = parts
@@ -19,13 +20,7 @@
     let timer = 0
     function draw(items: Heard[] = []) {
       const bounds = node.getBoundingClientRect()
-      const { canvas, view, scale } = hints.view()
-      const point = $playerPosition ?? {
-        x: view.left + (bounds.x + bounds.width / 2 - canvas.left) / scale,
-        y: view.top + (bounds.y + bounds.height / 2 - canvas.top) / scale,
-      }
-      const x = canvas.left + (point.x - view.left) * scale,
-        y = canvas.top + (point.y - view.top) * scale
+      const { point, x, y } = centerOf(bounds, $playerPosition, hints)
       const { cues, delay } = hear(items, point, performance.now(), $t, (words) =>
         events.emit('say', { words, kind: 'game' }),
       )
@@ -37,21 +32,7 @@
       }
       timer = window.setTimeout(() => draw(), delay)
       size = Math.min(bounds.height <= shortBoxHeight ? 32 : 39, [30, 35, 39][$settings.textSize]!)
-      const controls = ringControls(node)
-      const radius = clamp(Math.min(bounds.width, bounds.height) / 3, 72, 124)
-      const stage = {
-        bounds,
-        controls,
-        x,
-        y,
-        size,
-        radius,
-        measure(text: string) {
-          ruler.textContent = text
-          return ruler.getBoundingClientRect()
-        },
-        more: (name: string, count: number) => $t('soundMore', { name, count }),
-      }
+      const stage = ringStage(node, bounds, x, y, size, ruler, (name, count) => $t('soundMore', { name, count }))
       const { full, small } = layouts(stage, cues)
       function show(mode: 'full' | 'unguided' | 'small') {
         guide = mode === 'full' && !!full?.guide

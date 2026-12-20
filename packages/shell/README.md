@@ -3,6 +3,8 @@
 The game shell: the splash, the menus, pause, the end screens and the HUD around a game, drawn from its content
 files. Formats may change.
 
+Online recovery keeps held controls quiet until the player releases them. Older recovery frames without a mask resume with the original inputs.
+
 ## Drawing an extension
 
 List the extension name in `automata.json` and pass its descriptor and matching UI together.

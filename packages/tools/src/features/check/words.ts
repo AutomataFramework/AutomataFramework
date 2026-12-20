@@ -75,7 +75,11 @@ export function wordProblems(
     }
   }
   const folder = join(cwd, 'messages')
-  if (!existsSync(folder) && named.every((f) => namedWords(f.value, new Set()).size === 0))
+  if (
+    !extensions.some((one) => one.check?.messages) &&
+    !existsSync(folder) &&
+    named.every((f) => namedWords(f.value, new Set()).size === 0)
+  )
     return tipProblems(files, new Map(), manifest.languages[0] ?? 'en')
   const problems: Problem[] = []
   const listed = new Set(manifest.languages)
@@ -138,6 +142,15 @@ export function wordProblems(
           })
     }
   }
+  const written = new Set(base.keys())
+  for (const file of files)
+    for (const extension of extensions) {
+      const issues = extension.check?.messages?.(file, written, first ?? 'en')
+      if (!issues?.length) continue
+      const parsed = parseJson(file.text)
+      for (const { path, message, fix } of issues)
+        problems.push({ file: file.path, line: parsed.ok ? parsed.lineOf(path) : 1, message, fix })
+    }
   // The shell also gives every game `gameName`, the name in automata.json, so a screen may name it unwritten.
   const brought = new Set([...shellWords(cwd), 'gameName'])
   // A screen's words are looked for in every area together, once each area's words in the first language are read.

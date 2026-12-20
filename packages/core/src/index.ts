@@ -50,7 +50,7 @@ export type { Entities } from './features/world/snapshot.ts'
 export type { Entity, Trait, World } from 'koota'
 export { rulesSchema }
 export type { Ticking } from './features/timers/timers.ts'
-export { condition as ruleCondition } from './features/rules/schema.ts'
+export { ruleAction, condition as ruleCondition } from './features/rules/schema.ts'
 export { actionCatalog } from './features/rule-parameters/parameters.ts'
 export { parseJson } from './features/content/locate.ts'
 export type { Rule, RuleAction, RuleCondition, RulesFile } from './features/rules/schema.ts'
@@ -197,3 +197,4 @@ export {
   mostRollbackTicks,
   skipEveryTicks,
 } from './features/rollback/numbers.ts'
+export { closeName } from './features/content/say.ts'

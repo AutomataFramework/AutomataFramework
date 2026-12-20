@@ -43,6 +43,8 @@ const memento = z
     tick,
     state: z.looseObject({ tick }),
     now: z.array(playerInput).max(limits.places),
+    seen: z.array(playerInput).max(limits.places).exactOptional(),
+    masked: z.array(actions.shape.down).max(limits.places).exactOptional(),
     presses: z.array(z.record(action, z.strictObject({ age: tick, taken: z.boolean() }))).max(limits.places),
   })
   .refine((saved) => {

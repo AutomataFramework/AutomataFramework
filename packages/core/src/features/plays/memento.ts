@@ -3,18 +3,27 @@ import type { Inputs, State } from '../game/game.ts'
 import { type Serialized, restoreState, serialize } from '../game/serialize.ts'
 
 /**
- * The state at one tick (Memento), with what the inputs of the tick before left behind (`now` for `wasPressed`, the
+ * The state at one tick (Memento), with what the inputs of the tick before left behind (`seen` for `wasPressed`, the
  * presses for `takePress`), so play goes on from it exactly as it went.
  */
 export type Memento<GameState = unknown> = {
   tick: number
   state: Serialized<GameState>
   now: Inputs
+  seen: Inputs
+  masked: string[][]
   presses: Context['presses']
 }
 
 export function mementoOf<GameState>(state: State<GameState>, own: Context): Memento<GameState> {
-  const saved = { tick: state.tick, state: serialize(state), now: own.now, presses: own.presses }
+  const saved = {
+    tick: state.tick,
+    state: serialize(state),
+    now: own.now,
+    seen: own.seen,
+    masked: own.masked,
+    presses: own.presses,
+  }
   // snapshot already copied every trait. Only reuse entities added by serialize, never a field from the live state.
   const entities = saved.state.entities
   if (!entities || Object.hasOwn(state, 'entities')) return structuredClone(saved)
@@ -30,6 +39,8 @@ export function restoreMemento<GameState>(saved: Memento<GameState>): State<Game
   if (!back.ok) throw new Error(`A replay has a "${back.missing}" this game does not have.`)
   const own = context()
   own.now = copy.now
+  own.seen = copy.seen ?? copy.now
+  own.masked = copy.masked ?? []
   own.presses = copy.presses
   return back.state
 }

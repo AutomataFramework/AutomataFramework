@@ -9,6 +9,8 @@ When a touch player needs to turn their device, the shell sends an empty input w
 The game sees that player as away for those ticks. Their connection stays open, so their next ordinary
 input brings them back. Only the relay can mark a connection lost.
 
+A recovery frame can carry the controls the game saw (`seen`) and the buttons waiting for release (`masked`). The relay applies the same player and button limits as for recorded inputs.
+
 ## Play locally
 
 From the repository root with Node 24, run `node packages/rooms/src/serve.ts`. The server listens on

@@ -23,6 +23,7 @@ const features = [
   'trade-check',
   'maps-check',
   'talk',
+  'talk-check',
   'sequences',
   'journal',
   'tips',

@@ -114,3 +114,7 @@ With `"icon": "flag"`, write an instruction starting with a verb, such as *Buy b
 `automata check` checks each `show.when` condition and `show.on` event against built-in
 names, the extensions in `automata.json` and the page's `hudNames`. It points to unknown
 names and suggests a spelling. Use `low` on a bar or give a count its total with `of`.
+
+With `talk` listed in `automata.json`, `automata check` checks dialogue cards, routes,
+choice counts and references to messages and speakers. It also checks the target of
+`talk.start` and the file and card named by `talk.open` in rules.

@@ -2,9 +2,8 @@
 // (`scripts/select-browser-tests.ts`). This keeps that table honest: a file in one package that names another package
 // it does not reach would let a change there skip tests that can break.
 //
-// Two kinds of file are left out, because the table does not decide what runs for them. Unit tests (`*.test.ts`) all
-// run in `bun test` on every change. create-automata's `template/` is the game it copies out, not code the package
-// runs: a change to it runs every browser test, and the tools tests that build games from it reach core, 2d and shell.
+// Unit tests run on every change. The tools build the generated games, so check both templates
+// against the packages reached by tools. The starter itself only copies these files.
 import { expect, test } from 'bun:test'
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -26,7 +25,7 @@ function sourceFiles(folder: string): string[] {
     return /\.(ts|svelte)$/.test(entry.name) && !entry.name.endsWith('.test.ts') ? [path] : []
   })
 }
-const leftOut = (path: string) => relative(packagesDir, path).startsWith('create-automata/template/')
+const template = /^create-automata\/template(?:-3d)?\//
 
 /** Each workspace package a file's text names: by its npm name, or by a relative path into its folder. */
 function namedPackages(path: string, text: string): string[] {
@@ -44,11 +43,12 @@ test("no package names a package it does not reach by the selector's table", () 
   const reach = reaches(packages)
   const wrong: string[] = []
   for (const name of names)
-    for (const path of sourceFiles(join(packagesDir, name)).filter((file) => !leftOut(file))) {
+    for (const path of sourceFiles(join(packagesDir, name))) {
+      const reader = template.test(relative(packagesDir, path)) ? 'tools' : name
       const text = readFileSync(path, 'utf8')
       for (const other of namedPackages(path, text))
-        if (names.includes(other) && !reach.get(name)?.has(other))
-          wrong.push(`${relative(root, path)} names ${other}, which ${name} does not reach`)
+        if (names.includes(other) && !reach.get(reader)?.has(other))
+          wrong.push(`${relative(root, path)} names ${other}, which ${reader} does not reach`)
     }
   expect(wrong).toEqual([])
 })

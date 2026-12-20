@@ -5,7 +5,10 @@ import { join, relative } from 'node:path'
 import {
   bodyMarker,
   bodyWithLink,
+  build3D,
+  buildWorld,
   buildStarter,
+  buildPose,
   buildPhysics,
   commentBody,
   marker,
@@ -66,6 +69,25 @@ test('the preview links to falling boxes with a relative module under physics', 
   expect(existsSync(join(to, 'main.js'))).toBe(true)
 })
 
+test('the capsule preview has a relative entry and a play link', async () => {
+  expect(commentBody('https://preview.example/', '1234567')).toContain(
+    '[Play the capsule course](https://preview.example/capsule/)',
+  )
+  const to = join(mkdtempSync(join(tmpdir(), 'preview-course-')), 'capsule')
+  await buildPhysics(to, 'capsule-course')
+  expect(readFileSync(join(to, 'index.html'), 'utf8')).toContain('src="./main.js"')
+  expect(existsSync(join(to, 'main.js'))).toBe(true)
+})
+test('the harbour preview includes its map, tree and relative entry', async () => {
+  expect(commentBody('https://preview.example/', '1234567')).toContain(
+    '[Walk the harbour](https://preview.example/world/)',
+  )
+  const to = join(mkdtempSync(join(tmpdir(), 'preview-harbour-')), 'world')
+  await buildWorld(to)
+  expect(readFileSync(join(to, 'index.html'), 'utf8')).toContain('src="./main.js"')
+  expect(readFileSync(join(to, 'main.js'), 'utf8')).toContain('harbour')
+  expect(readFileSync(join(to, 'tree.glb'), 'utf8').slice(0, 4)).toBe('glTF')
+})
 describe('buildStarter', () => {
   test('builds the starter’s 2D game, with its name filled in, so the preview plays it under /starter/', async () => {
     const to = join(mkdtempSync(join(tmpdir(), 'preview-starter-')), 'starter')
@@ -155,4 +177,38 @@ describe('the preview workflow', () => {
     expect(workflow).toContain('>> "$GITHUB_STEP_SUMMARY"')
     expect(workflow).toContain('run: node scripts/preview.ts body')
   })
+})
+
+test('3D-49 both 3D links lead to builds with relative imports', async () => {
+  const body = commentBody('https://preview.example/', '1234567')
+  const root = mkdtempSync(join(tmpdir(), 'preview-3d-'))
+  await build3D(root)
+  expect(body).toContain('(https://preview.example/beautify/)')
+  for (const file of ['index.html', 'main.js', 'hero.json', 'bendy.glb', 'robot.glb'])
+    expect(existsSync(join(root, 'beautify', file))).toBe(true)
+  expect(body).toContain('(https://preview.example/camera/)')
+  expect(readFileSync(join(root, 'camera/index.html'), 'utf8')).toContain('src="./main.js"')
+  expect(existsSync(join(root, 'camera/main.js'))).toBe(true)
+  for (const surface of ['mesh', 'splat']) {
+    expect(body).toContain('(https://preview.example/3d-figure/?surface=' + surface + ')')
+    expect(existsSync(join(root, '3d-figure', surface + '.json'))).toBe(true)
+  }
+  expect(readFileSync(join(root, '3d-figure/index.html'), 'utf8')).toContain('./main.js')
+  expect(readFileSync(join(root, '3d-figure/bendy.splat.glb')).toString('utf8', 0, 500)).toContain('automataBake')
+  expect(body).toContain('(https://preview.example/3d/)')
+  expect(body).toContain('[Play the 3D sample game](https://preview.example/sample-3d/)')
+  expect(readFileSync(join(root, 'sample-3d/index.html'), 'utf8')).toContain('src="./assets/')
+  expect(existsSync(join(root, 'sample-3d/models/oak.glb'))).toBe(true)
+  expect(body).toContain('(https://preview.example/starter-3d/)')
+  expect(readFileSync(join(root, '3d/index.html'), 'utf8')).toContain("import './main.js'")
+  expect(existsSync(join(root, '3d/main.js'))).toBe(true)
+  expect(readFileSync(join(root, 'starter-3d/index.html'), 'utf8')).toContain('src="./assets/')
+  expect(existsSync(join(root, 'starter-3d/automata.json'))).toBe(true)
+}, 60_000)
+
+test('the pose preview ships the full figure and its module', async () => {
+  expect(commentBody('https://preview.example/', '1234567')).toContain('https://preview.example/pose/')
+  const to = join(mkdtempSync(join(tmpdir(), 'preview-pose-')), 'pose')
+  await buildPose(to)
+  for (const file of ['index.html', 'main.js', 'hero.json', 'bendy.glb']) expect(existsSync(join(to, file))).toBe(true)
 })

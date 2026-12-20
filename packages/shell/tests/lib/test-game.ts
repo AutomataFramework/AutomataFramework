@@ -80,6 +80,8 @@ export async function buildGame(root: string, outDir: string, configFile?: strin
         { find: /^@automataframework\/core\/browser$/, replacement: at('core/src/browser.ts') },
         { find: /^@automataframework\/core$/, replacement: at('core/src/index.ts') },
         { find: /^@automataframework\/2d$/, replacement: at('2d/src/index.ts') },
+        { find: /^@automataframework\/3d\/scene$/, replacement: at('3d/src/scene.ts') },
+        { find: /^@automataframework\/3d$/, replacement: at('3d/src/index.ts') },
         { find: /^@automataframework\/shell$/, replacement: at('shell/src/index.ts') },
       ],
     },

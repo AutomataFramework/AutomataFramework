@@ -1,0 +1,81 @@
+import type { Model3D } from '../gltf-meshes/model.ts'
+import type { Skin3D } from '../gltf-skins/read.ts'
+import { readPng } from '../png/read.ts'
+import { samples, type BakeOptions3D } from '../bake-sample/sample.ts'
+import { ModelError } from '../glb/read.ts'
+
+function pixel(value: number, size: number, mode: number) {
+  const tile = Math.floor(value)
+  const fraction = value - tile
+  const wrapped = mode === 33071 ? value : mode === 33648 && tile % 2 !== 0 ? 1 - fraction : fraction
+  return wrapped < 0 ? 0 : wrapped >= 1 ? size - 1 : Math.floor(wrapped * size)
+}
+function rotation(x: number, y: number, z: number) {
+  if (z < -0.999999) return [1, 0, 0, 0]
+  const w = 1 + z
+  const length = Math.sqrt(y * y + x * x + w * w)
+  return [-y / length, x / length, 0, w / length]
+}
+export function influence(primitive: Skin3D['primitives'][number], corners: number[], shares: number[]) {
+  const sums = new Map<number, number>()
+  for (const [index, corner] of corners.entries()) {
+    for (let slot = 4 * corner; slot < 4 * corner + 4; slot++) {
+      const joint = primitive.joints[slot]!
+      const weight = shares[index]! * primitive.weights[slot]!
+      if (weight) sums.set(joint, (sums.get(joint) ?? 0) + weight)
+    }
+  }
+  const top = [...sums].toSorted(([a, left], [b, right]) => right - left || a - b).slice(0, 4)
+  const sum = top.reduce((total, [, weight]) => total + weight, 0)
+  return top.map(([joint, weight]) => ({ joint, weight: weight / sum }))
+}
+export function splats(model: Model3D, skin: Skin3D | undefined, options: BakeOptions3D) {
+  const { count } = options
+  const positions = new Float32Array(count * 3),
+    rotations = new Float32Array(count * 4)
+  const scales = new Float32Array(count * 3),
+    colours = new Float32Array(count * 3)
+  const joints = new Uint8Array(skin ? count * 4 : 0),
+    weights = new Float32Array(joints.length)
+  const images = new Map<number, ReturnType<typeof readPng>>()
+  for (const {
+    material: { texture },
+  } of model.meshes) {
+    if (!texture || images.has(texture.index)) continue
+    if (texture.mimeType === 'image/jpeg') throw new ModelError('is a JPEG')
+    images.set(texture.index, readPng(texture.bytes))
+  }
+  let index = 0
+  for (const { part, corners, shares, size, normal } of samples(model, skin, options)) {
+    const mesh = model.meshes[part]!
+    const blend = (values: number[], stride: number, axis: number) =>
+      corners.reduce((sum, corner, i) => sum + values[corner * stride + axis]! * shares[i]!, 0)
+    rotations.set(rotation(normal[0]!, normal[1]!, normal[2]!), index * 4)
+    scales.set([size, size, size / 10], index * 3)
+    const { texture, factor } = mesh.material
+    const image = texture && images.get(texture.index)
+    let offset = 0
+    if (texture && image) {
+      const x = pixel(blend(mesh.coordinates, 2, 0), image.width, texture.wrapS)
+      const y = pixel(blend(mesh.coordinates, 2, 1), image.height, texture.wrapT)
+      offset = 3 * (y * image.width + x)
+    }
+    for (let axis = 0; axis < 3; axis++) {
+      positions[index * 3 + axis] = blend(mesh.positions, 3, axis)
+      const vertex = mesh.colours.length
+        ? blend(mesh.colours, (mesh.colours.length * 3) / mesh.positions.length, axis)
+        : 1
+      const value = ((image?.rgb[offset + axis] ?? 255) / 255) * factor[axis]! * vertex
+      const byte = Math.floor(value * 255 + 0.5)
+      colours[index * 3 + axis] = (byte / 255 - 0.5) / 0.28209479177387814
+    }
+    if (skin) {
+      for (const [slot, entry] of influence(skin.primitives[part]!, corners, shares).entries()) {
+        joints[index * 4 + slot] = entry.joint
+        weights[index * 4 + slot] = entry.weight
+      }
+    }
+    index++
+  }
+  return { positions, rotations, scales, opacity: new Float32Array(count).fill(1), colours, joints, weights }
+}

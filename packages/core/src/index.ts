@@ -24,7 +24,7 @@ export {
   win,
 } from './features/game/game.ts'
 export { playersJoined, playersLeft } from './features/game/players.ts'
-export { chance, random, randomInteger, randomPick } from './features/game/random.ts'
+export { chance, random, randomInteger, randomPick, seededRandom } from './features/game/random.ts'
 export { drawFrame, step } from './features/game/tick.ts'
 export { orderProblemDetails, orderProblems, over, playing, set, timed, timeSystems } from './features/game/systems.ts'
 export { recordChanges } from './features/game/changes.ts'
@@ -221,3 +221,5 @@ export { pagePoint2D, type Place, type Stage, type OpenStage } from './features/
 export { type Vector3D, add3D, subtract3D, dot3D, cross3D, length3D, normalize3D } from './features/maths/vector-3d.ts'
 export { sine, cosine, arcCosine, angleOf } from './features/angles/angles.ts'
 export type { WorldHit3D, WorldAsk3D, WorldQuery3D } from './features/world-query/world-query.ts'
+export { springToward, type Spring } from './features/maths/spring.ts'
+export { setMotion, motionLevel } from './features/motion/motion.ts'

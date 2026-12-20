@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { cli } from '../../tools/tests/lib/tools.ts'
 import { type Choice, main } from '../src/bin.ts'
 
 const fresh = (): string => mkdtempSync(join(tmpdir(), 'create-cli-'))
@@ -59,9 +60,7 @@ test('with no name and no terminal it fails at once in plain words, and asks not
   )
 })
 
-// FI-2 (full integration spec, "Then, in order", 1): one plain question, "2D or 3D?". 2D makes the game; 3D is shown
-// as coming soon until the 3D package lands, and cannot be picked.
-test('on a terminal it asks "2D or 3D?" after the name, with 3D shown as coming soon and not pickable', async () => {
+test('on a terminal it offers both 2D and 3D after the name', async () => {
   const cwd = fresh()
   const run = io(cwd, true, 'space-game')
   expect(await main([], run.io)).toBe(0)
@@ -70,7 +69,7 @@ test('on a terminal it asks "2D or 3D?" after the name, with 3D shown as coming 
       question: '2D or 3D?',
       options: [
         { value: '2d', label: '2D', hint: 'flat, like a cartoon' },
-        { value: '3d', label: '3D (coming soon)', disabled: true },
+        { value: '3d', label: '3D', hint: 'with depth, like a diorama' },
       ],
     },
   ])
@@ -93,17 +92,33 @@ test('saying nothing to 2D or 3D makes nothing', async () => {
   expect(run.lines.join('\n')).toContain('No game made.')
 })
 
-test('3D, asked for by --3d or picked somehow, makes nothing and says it is coming soon', async () => {
-  for (const [args, picked] of [
-    [['my-game', '--3d'], '2d'],
-    [['my-game'], '3d'],
-  ] as const) {
+test('3D-47 the flag skips the question and the terminal accepts 3D', async () => {
+  for (const args of [['my-game', '--3d'], ['my-game']]) {
     const cwd = fresh()
-    const run = io(cwd, true, undefined, picked)
-    // oxlint-disable-next-line no-await-in-loop -- one run after another, each in its own folder
-    expect(await main([...args], run.io)).toBe(1)
-    expect(existsSync(join(cwd, 'my-game'))).toBe(false)
-    expect(run.lines.join('\n')).toBe('3D is coming soon. For now, make a 2D game: npm create automata my-game')
+    const run = io(cwd, true, undefined, args.length === 1 ? '3d' : '2d')
+    // oxlint-disable-next-line no-await-in-loop -- check each generated game
+    expect(await main(args, run.io)).toBe(0)
+    expect(run.shown).toHaveLength(args.length === 1 ? 1 : 0)
+    expect(run.lines[0]).toContain('Made my-game, a 3D game.')
+    const folder = join(cwd, 'my-game')
+    expect(readFileSync(join(folder, 'src/main.ts'), 'utf8')).toContain('stage: openStage3D()')
+    const { dependencies } = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'))
+    const controls = JSON.parse(readFileSync(join(folder, 'public/config/controls.json'), 'utf8'))
+    expect(controls.actions.map(({ id }: { id: string }) => id)).toEqual([
+      'move',
+      'look',
+      'look-drag',
+      'look-mouse',
+      'recenter',
+    ])
+    for (const folderName of ['.agents', '.claude']) {
+      expect(readFileSync(join(folder, folderName, 'skills/build-a-piece/SKILL.md'), 'utf8')).toContain(
+        'name: build-a-piece',
+      )
+    }
+    expect(dependencies['@automataframework/3d']).toBe(dependencies['@automataframework/core'])
+    // oxlint-disable-next-line no-await-in-loop -- check each generated game
+    expect((await cli(folder, ['check'])).code).toBe(0)
   }
 })
 

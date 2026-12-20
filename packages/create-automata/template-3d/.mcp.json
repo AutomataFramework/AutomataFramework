@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "automata": { "command": "npx", "args": ["--no-install", "automata", "mcp"] }
+  }
+}

@@ -70,11 +70,18 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext): GraphicsBacke
   }
   createProgram(pack3D)
   createProgram(write3D)
+  const skins = new Map<Geometry3D, WebGLBuffer>()
   function createGeometry(geometry: Geometry3D) {
     const buffer = graphics.createBuffer()!
     graphics.bindBuffer(graphics.ARRAY_BUFFER, buffer)
     graphics.bufferData(graphics.ARRAY_BUFFER, geometry.vertices, graphics.STATIC_DRAW)
     buffers.set(geometry, buffer)
+    if (geometry.skin) {
+      const attributes = graphics.createBuffer()!
+      graphics.bindBuffer(graphics.ARRAY_BUFFER, attributes)
+      graphics.bufferData(graphics.ARRAY_BUFFER, geometry.skin, graphics.STATIC_DRAW)
+      skins.set(geometry, attributes)
+    }
     return geometry
   }
   const quad = createGeometry({ vertices: new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]) })
@@ -87,12 +94,25 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext): GraphicsBacke
     graphics.clearBufferuiv(graphics.COLOR, 1, [0, 0, 0, 0])
     graphics.clearBufferfv(graphics.DEPTH, 0, [1])
     if (writing) for (const index of [2, 3]) graphics.disableVertexAttribArray(index)
-    for (const { geometry, uniforms } of draws) {
+    for (const { geometry, uniforms, joints } of draws) {
       const active = geometry.program ?? program
       const linked = programs.get(active)!
       graphics.useProgram(linked)
       if (writing) graphics.uniform2f(graphics.getUniformLocation(linked, 'size'), width, height)
       else graphics.uniform4fv(graphics.getUniformLocation(linked, 'data[0]'), uniforms)
+      if (joints) {
+        graphics.uniform4fv(graphics.getUniformLocation(linked, 'jointRows[0]'), joints)
+        graphics.bindBuffer(graphics.ARRAY_BUFFER, skins.get(geometry)!)
+        for (const slot of [6, 7]) {
+          graphics.enableVertexAttribArray(slot)
+          graphics.vertexAttribDivisor(slot, active.pass === 'splat' ? 1 : 0)
+        }
+        graphics.vertexAttribIPointer(6, 4, graphics.UNSIGNED_INT, 32, 0)
+        graphics.vertexAttribPointer(7, 4, graphics.FLOAT, false, 32, 16)
+      } else {
+        graphics.disableVertexAttribArray(6)
+        graphics.disableVertexAttribArray(7)
+      }
       graphics.bindBuffer(graphics.ARRAY_BUFFER, buffers.get(geometry)!)
       if (active.pass === 'splat') {
         for (let index = 0; index < 5; index++) {
@@ -224,6 +244,7 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext): GraphicsBacke
       buffers.delete(geometry)
     },
     release() {
+      for (const buffer of skins.values()) graphics.deleteBuffer(buffer)
       for (const buffer of buffers.values()) graphics.deleteBuffer(buffer)
       for (const program of programs.values()) graphics.deleteProgram(program)
       for (const target of [...textures.values(), ...attachments]) graphics.deleteTexture(target)

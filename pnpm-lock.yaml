@@ -140,6 +140,34 @@ importers:
         specifier: 0.18.10
         version: 0.18.10(@colyseus/core@0.18.30)(typescript@7.0.2)(zod@4.6.6)
 
+  packages/sample-3d:
+    dependencies:
+      '@automataframework/3d':
+        specifier: workspace:*
+        version: link:../3d
+      '@automataframework/core':
+        specifier: workspace:*
+        version: link:../core
+      '@automataframework/extensions':
+        specifier: workspace:*
+        version: link:../extensions
+      '@automataframework/physics':
+        specifier: workspace:*
+        version: link:../physics
+      '@automataframework/shell':
+        specifier: workspace:*
+        version: link:../shell
+      '@automataframework/worlds':
+        specifier: workspace:*
+        version: link:../worlds
+    devDependencies:
+      '@automataframework/tools':
+        specifier: workspace:*
+        version: link:../tools
+      vite:
+        specifier: 8.4.0
+        version: 8.4.0(@types/node@24.19.4)(jiti@2.7.0)(yaml@2.9.1)
+
   packages/shell:
     dependencies:
       '@automataframework/2d':
@@ -227,6 +255,24 @@ importers:
       playwright-core:
         specifier: 1.65.1
         version: 1.65.1
+      zod:
+        specifier: 4.6.6
+        version: 4.6.6
+
+  packages/worlds:
+    dependencies:
+      '@automataframework/3d':
+        specifier: workspace:*
+        version: link:../3d
+      '@automataframework/core':
+        specifier: workspace:*
+        version: link:../core
+      '@automataframework/extensions':
+        specifier: workspace:*
+        version: link:../extensions
+      '@automataframework/physics':
+        specifier: workspace:*
+        version: link:../physics
       zod:
         specifier: 4.6.6
         version: 4.6.6

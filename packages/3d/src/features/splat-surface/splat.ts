@@ -1,3 +1,6 @@
+import { retroGLSL, retroWGSL } from '../light-shaders/retro.ts'
+import { skinGLSL, skinWGSL, skinInputs, attributes3D } from '../skin-shaders/skin.ts'
+import type { Skin3D } from '../gltf-skins/read.ts'
 import type { GraphicsBackend3D, ProgramSource3D } from '../backend/backend.ts'
 import type { Splats3D } from '../gltf-splats/read.ts'
 import { compose3D, multiply3D } from '../maths/matrix.ts'
@@ -34,21 +37,31 @@ function instances({ count, positions, scales, rotations, colours, opacity, matr
 
 // Differentiate the perspective divide along each axis. A Cholesky factor of
 // the projected covariance maps the unit circle to the screen ellipse.
-const shaders: ProgramSource3D = {
-  pass: 'splat',
-  vertex: `
+function source(skinned: boolean): ProgramSource3D {
+  return {
+    skinned,
+    pass: 'splat',
+    vertex: `${skinned ? skinGLSL : ''}
  layout(location=0) in vec3 centre;
- layout(location=1) in vec3 a;
- layout(location=2) in vec3 b;
- layout(location=3) in vec3 c;
+ layout(location=1) in vec3 rawa;
+ layout(location=2) in vec3 rawb;
+ layout(location=3) in vec3 rawc;
  layout(location=4) in vec4 tint;
  layout(location=5) in vec2 corner;
  uniform vec4 data[10];
+ ${retroGLSL}
  out vec2 local;out vec4 pigment;out float lit;
  vec2 slope(vec4 d,vec4 p){return d.xy-p.xy*(d.w/p.w);}
  void main(){
+ ${
+   skinned
+     ? `mat4 skin=skinMatrix(joints,weights); vec3 a=mat3(skin)*rawa,b=mat3(skin)*rawb,c=mat3(skin)*rawc; vec3 temp;
+ if(dot(b,b)<dot(a,a)&&dot(b,b)<=dot(c,c)){temp=a;a=b;b=c;c=temp;}
+ else if(dot(c,c)<dot(a,a)){temp=c;c=b;b=a;a=temp;}`
+     : 'vec3 a=rawa,b=rawb,c=rawc;'
+ }
  mat4 m=mat4(data[0],data[1],data[2],data[3]);
- vec4 p=m*vec4(centre,1.);
+ vec4 p=m*${skinned ? 'skin*' : ''}vec4(centre,1.);
  vec2 u=slope(m*vec4(a,0.),p),v=slope(m*vec4(b,0.),p),w=slope(m*vec4(c,0.),p);
  vec3 x=vec3(u.x,v.x,w.x),y=vec3(u.y,v.y,w.y);
  float l=length(x),k=dot(x,y)/max(l,1e-20);
@@ -59,10 +72,10 @@ const shaders: ProgramSource3D = {
  vec3 n=mat3(data[4].xyz,data[5].xyz,data[6].xyz)*axis;
  if(dot(n,n)>0.)n=normalize(n);
  if(v.x*w.y<v.y*w.x)n=-n;
- lit=data[9].w+(1.-data[9].w)*max(0.,dot(n,data[9].xyz));
+ lit=retroLit(n,data[9],data[7].xy);
  pigment=tint;
  }`,
-  fragment: `
+    fragment: `
  uniform vec4 data[10];
  in vec2 local;in vec4 pigment;in float lit;
  layout(location=0) out vec4 colour;layout(location=1) out uint owner;
@@ -70,15 +83,23 @@ const shaders: ProgramSource3D = {
  if(pigment.a*exp(-0.5*dot(local,local))<0.5)discard;
  colour=vec4(pigment.rgb*data[8].rgb,lit);owner=uint(data[8].w);
  }`,
-  wgsl: `
+    wgsl: `${skinned ? skinWGSL : ''}
+ ${retroWGSL}
  struct Draw{transform:mat4x4f,normals:mat4x4f,colour:vec4f,light:vec4f}
  @group(0) @binding(0) var<uniform> data:Draw;
  struct Vertex{@builtin(position) position:vec4f,@location(0) local:vec2f,@location(1) pigment:vec4f,@location(2) lit:f32}
  fn slope(d:vec4f,p:vec4f)->vec2f{return d.xy-p.xy*(d.w/p.w);}
- @vertex fn vertex(@builtin(vertex_index) index:u32,@location(0) centre:vec3f,@location(1) a:vec3f,
- @location(2) b:vec3f,@location(3) c:vec3f,@location(4) tint:vec4f)->Vertex{
+ @vertex fn vertex(${skinned ? skinInputs : ''}@builtin(vertex_index) index:u32,@location(0) centre:vec3f,@location(1) rawa:vec3f,
+ @location(2) rawb:vec3f,@location(3) rawc:vec3f,@location(4) tint:vec4f)->Vertex{
+ ${
+   skinned
+     ? `let skin=skinMatrix(joints,weights); var a=(skin*vec4f(rawa,0.)).xyz; var b=(skin*vec4f(rawb,0.)).xyz; var c=(skin*vec4f(rawc,0.)).xyz; var temp:vec3f;
+ if(dot(b,b)<dot(a,a)&&dot(b,b)<=dot(c,c)){temp=a;a=b;b=c;c=temp;}
+ else if(dot(c,c)<dot(a,a)){temp=c;c=b;b=a;a=temp;}`
+     : 'let a=rawa;let b=rawb;let c=rawc;'
+ }
  let m=data.transform;
- let p=m*vec4f(centre,1.);
+ let p=m*${skinned ? 'skin*' : ''}vec4f(centre,1.);
  let u=slope(m*vec4f(a,0.),p);
  let v=slope(m*vec4f(b,0.),p);
  let w=slope(m*vec4f(c,0.),p);
@@ -92,7 +113,7 @@ const shaders: ProgramSource3D = {
  var n=(data.normals*vec4f(axis,0.)).xyz;
  if(dot(n,n)>0.){n=normalize(n);}
  if(v.x*w.y<v.y*w.x){n=-n;}
- let lit=data.light.w+(1.-data.light.w)*max(0.,dot(n,data.light.xyz));
+ let lit=retroLit(n,data.light,data.normals[3].xy);
  return Vertex(p+vec4f(delta,0.,0.),local,tint,lit);
  }
  struct Result{@location(0) colour:vec4f,@location(1) owner:u32}
@@ -100,7 +121,10 @@ const shaders: ProgramSource3D = {
  if(point.pigment.a*exp(-0.5*dot(point.local,point.local))<0.5){discard;}
  return Result(vec4f(point.pigment.rgb*data.colour.rgb,point.lit),u32(data.colour.w));
  }`,
+  }
 }
+const shaders = source(false),
+  animated = source(true)
 export function splatSurface3D(backend: GraphicsBackend3D) {
   const program = backend.createProgram(shaders)
   const surface: Surface3D = {
@@ -109,5 +133,12 @@ export function splatSurface3D(backend: GraphicsBackend3D) {
     prepare: (vertices) => backend.createGeometry({ vertices, program }),
     draw: place3D,
   }
-  return { ...surface, prepareModel: (points: Splats3D) => surface.prepare(instances(points)) }
+  function prepareSkin(points: Splats3D, skin: Skin3D['primitives'][number]) {
+    return backend.createGeometry({
+      vertices: instances(points),
+      program: backend.createProgram(animated),
+      skin: attributes3D(skin),
+    })
+  }
+  return { ...surface, prepareSkin, prepareModel: (points: Splats3D) => surface.prepare(instances(points)) }
 }

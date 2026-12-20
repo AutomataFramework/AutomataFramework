@@ -1,3 +1,4 @@
+import { skinLayout3D, skinBuffers3D } from '../webgpu-skin/buffers.ts'
 import {
   type GraphicsBackend3D,
   type LookUniforms3D,
@@ -58,7 +59,7 @@ function pipeline(device: GPUDevice, program: Program3D) {
             ],
           })
         : 'auto',
-    vertex: { module, buffers: surfaces ? [layout] : [] },
+    vertex: { module, buffers: program.skinned ? [layout, skinLayout3D(splat)] : surfaces ? [layout] : [] },
     fragment: { module, targets },
     primitive: { topology: splat ? 'triangle-strip' : writing ? 'point-list' : 'triangle-list' },
     ...(surfaces
@@ -82,6 +83,7 @@ export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice): G
   const buffers = new Map<Geometry3D, GPUBuffer>()
   const textures = new Map<Texture3D, GPUTexture>()
   const samplers = new Map<Texture3D, GPUSampler>()
+  const skin = skinBuffers3D(device, GPUBufferUsage)
   const uniforms: GPUBuffer[] = []
   let width = 0,
     height = 0
@@ -106,6 +108,7 @@ export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice): G
     })
     device.queue.writeBuffer(buffer, 0, geometry.vertices)
     buffers.set(geometry, buffer)
+    if (geometry.skin) skin.upload(geometry.skin)
     return geometry
   }
   function drawSurfaces({ program, background, draws }: SurfaceFrame3D) {
@@ -130,6 +133,7 @@ export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice): G
       device.queue.writeBuffer(buffer, 0, draw.uniforms)
       const texture = draw.geometry.texture
       const entries: GPUBindGroupEntry[] = [{ binding: 0, resource: { buffer } }]
+      if (draw.joints) entries.push(skin.bind(pass, index, draw.geometry.skin!, draw.joints))
       if (texture)
         entries.push(
           { binding: 1, resource: textures.get(texture)!.createView() },

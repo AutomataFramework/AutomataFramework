@@ -78,7 +78,7 @@ export function readModel3D(asset: Manifest['assets'][number], bytes: Uint8Array
   const problem = result.problems[0]!
   if (problem.message === asset.path + (splat ? ' has no splats in it.' : ' has no triangle mesh.')) {
     problem.fix =
-      (splat ? 'Bake it into splats, or set "surface": "mesh"' : 'Export triangles, or set "surface": "splat"') +
+      (splat ? 'Run `automata bake`, or set "surface": "mesh"' : 'Export triangles, or set "surface": "splat"') +
       ' for ' +
       asset.id +
       ' in automata.json.'

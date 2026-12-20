@@ -13,8 +13,11 @@
     "skipLibCheck": true,
     "types": ["node", "bun"],
     "paths": {
+      "@automataframework/worlds": ["./packages/worlds/src/index.ts"],
+      "@automataframework/worlds/play": ["./packages/worlds/src/play.ts"],
       "@automataframework/physics": ["./packages/physics/src/index.ts"],
       "@automataframework/physics/kinds": ["./packages/physics/src/kinds.ts"],
+      "@automataframework/3d/bake": ["./packages/3d/src/bake.ts"],
       "@automataframework/3d/scene": ["./packages/3d/src/scene.ts"],
       "@automataframework/shell/kit": ["./packages/shell/src/kit.ts"],
       "@automataframework/core/browser": ["./packages/core/src/browser.ts"],
@@ -24,5 +27,10 @@
     }
   },
   "include": ["scripts", "tests", "packages"],
-  "exclude": ["packages/create-automata/template", "packages/shell/tests/fixtures/test-game", "**/dist"]
+  "exclude": [
+    "packages/create-automata/template",
+    "packages/create-automata/template-3d/vite.config.ts",
+    "packages/shell/tests/fixtures/test-game",
+    "**/dist"
+  ]
 }

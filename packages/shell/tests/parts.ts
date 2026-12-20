@@ -25,6 +25,7 @@ export const parts: Part[] = [
   { name: 'online-port', budget: 200, features: ['online-port'] },
   { name: 'online-play', budget: 300, features: ['online-play'] },
   { name: 'settings', budget: 400, features: ['settings'] },
+  { name: 'motion-port', budget: 40, features: ['motion-port'] },
   { name: 'seats', budget: 200, features: ['seats'] },
   { name: 'player-chip', budget: 80, features: ['player-chip'] },
   { name: 'look', budget: 550, features: ['theme'] },
@@ -196,6 +197,7 @@ export const parts: Part[] = [
   { name: 'preload', budget: 100, features: ['preload'] },
   // Split out of `play` for step 9 (the owner's word of 2026-12-09 14:23 UTC, split, never raise): `play` was 350 of
   // 350 before the reload run and the ready pick, so the pointer's reading is a part of its own.
+  { name: 'look-drag', budget: 100, features: ['look-drag'] },
   { name: 'pointer', budget: 100, features: ['pointer'] },
   { name: 'play-input', budget: 80, features: ['play-input'] },
   { name: 'retry-point', budget: 80, features: ['retry-point'] },

@@ -41,3 +41,6 @@ export {
 export { readLook3D, lookTurns3D, type LookInput3D } from './features/look-input/look.ts'
 export { cameraSweep3D } from './features/camera-collision/sweep.ts'
 export { springArm3D, type SpringArm3D } from './features/spring-arm/arm.ts'
+
+export { effects3D, effectKinds3D, type EffectFile3D } from './features/effect-schema/schema.ts'
+export { readEffects3D, type EffectSettings3D, effectQuality3D } from './features/effect-settings/settings.ts'

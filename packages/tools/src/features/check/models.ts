@@ -20,6 +20,7 @@ type SceneModule = {
   resolveScene3D(scene: unknown): unknown
   readModel3D: Reader
   sceneKinds3D: Record<string, ZodType>
+  effectKinds3D?: Record<string, ZodType>
   camerasKind3D?: ZodType
   sceneCheck3D: LinkCheck
 }
@@ -81,7 +82,7 @@ export async function modelProblems(cwd: string, value: Manifest, lineOf: (path:
 export async function scenesFor(cwd: string) {
   const reader = await readerFor(cwd)
   const physics = await physicsFor(cwd)
-  const kinds = { ...reader?.sceneKinds3D, ...physics?.physicsKinds3D }
+  const kinds = { ...reader?.sceneKinds3D, ...reader?.effectKinds3D, ...physics?.physicsKinds3D }
   if (reader && physics) kinds.scene3D = reader.sceneKind3D({ components: physics.physicsComponents3D })
   const texts = new Map<string, string>()
   return {

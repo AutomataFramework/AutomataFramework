@@ -13,9 +13,9 @@ test('worlds is optional and loaded beside the game without physics', async () =
     mkdirSync(modules, { recursive: true })
     symlinkSync(resolve(import.meta.dirname, '../../../../worlds'), join(modules, 'worlds'))
     expect(await worldsFor(cwd)).toMatchObject({
-      worldKinds3D: {},
+      worldKinds3D: { environment3D: expect.anything() },
       worldComponents3D: { area3D: expect.anything(), start3D: expect.anything() },
-      worldLinks3D: expect.arrayContaining([expect.objectContaining({ kind: 'scene3D' })]),
+      worldLinks3D: [{ kind: 'environment3D' }, { kind: 'scene3D' }],
     })
   } finally {
     rmSync(cwd, { recursive: true, force: true })

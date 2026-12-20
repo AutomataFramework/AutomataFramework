@@ -19,7 +19,7 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(39)
+  expect(parted['3d']).toHaveLength(42)
   expect(layers.indexOf('effects')).toBe(layers.indexOf('draw') + 1)
   expect(imports(join(source, 'features/effects/landing.ts')).filter((name) => name.startsWith('.'))).toEqual([
     '../draw/draw.ts',
@@ -72,6 +72,9 @@ const sceneParts = new Set([
   'spring-arm',
   'effect-schema',
   'effect-settings',
+  'effect-scene',
+  'effect-check',
+  'light-areas',
 ])
 const bakeParts = new Set<string>()
 const drawingParts = new Set([
@@ -153,9 +156,11 @@ const cameraParts = new Set([
   'photo-filters',
   'photo-camera',
 ])
-test('CAM-3 camera calculations have no platform trig or shared mutable state', () => {
+test('CAM-3 and BFY-16 light areas and camera calculations have no platform trig or shared mutable state', () => {
   const problems: string[] = []
-  for (const file of files(source).filter((path) => cameraParts.has(feature(path)))) {
+  for (const file of files(source).filter(
+    (path) => cameraParts.has(feature(path)) || feature(path) === 'light-areas',
+  )) {
     const code = read(file)
     if (feature(file) !== 'camera-angles')
       expect(
@@ -171,7 +176,11 @@ test('CAM-3 camera calculations have no platform trig or shared mutable state', 
           `\\b${name}(?:\\.(?:set|add|delete|clear|push|pop|shift|unshift|splice|sort|reverse|fill)\\(|(?:\\[.+?\\]|\\.\\w+)\\s*=(?!=))`,
         ).test(line),
       )
-      if (writes || /^(?:export )?(?:let|var)\b|\bMath\.(?:sin|cos|tan|atan2|acos|asin|exp|pow|hypot)\s*\(/.test(line))
+      if (
+        writes ||
+        (feature(file) === 'light-areas' && /\b(?:Date|performance|Math\.random)\b/.test(line)) ||
+        /^(?:export )?(?:let|var)\b|\bMath\.(?:sin|cos|tan|atan2|acos|asin|exp|pow|hypot)\s*\(/.test(line)
+      )
         problems.push(`${relative(source, file)}:${index + 1} ${line}`)
     }
   }

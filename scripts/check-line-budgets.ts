@@ -109,6 +109,7 @@ export const parted: Record<string, Part[]> = {
   worlds: [
     { name: 'map-plane', budget: 60, features: ['map-plane'] },
     { name: 'paths-3d', budget: 150, features: ['paths-3d'] },
+    { name: 'walker-3d', budget: 150, features: ['walker-3d'] },
     { name: 'maps-3d', budget: 120, features: ['maps-3d'] },
     { name: 'solid-parts', budget: 250, features: ['solid-parts'] },
     { name: 'environment-schema', budget: 200, features: ['environment-schema'] },
@@ -163,6 +164,9 @@ export const parted: Record<string, Part[]> = {
     { name: 'spring-arm', budget: 120, features: ['spring-arm'] },
     { name: 'effect-schema', budget: 250, features: ['effect-schema'] },
     { name: 'effect-settings', budget: 120, features: ['effect-settings'] },
+    { name: 'effect-scene', budget: 150, features: ['effect-scene'] },
+    { name: 'effect-check', budget: 150, features: ['effect-check'] },
+    { name: 'light-areas', budget: 120, features: ['light-areas'] },
     { name: 'backend', budget: 150, features: ['backend'] },
     { name: 'backend-webgpu', budget: 300, features: ['backend-webgpu'] },
     { name: 'backend-webgl2', budget: 300, features: ['backend-webgl2'] },

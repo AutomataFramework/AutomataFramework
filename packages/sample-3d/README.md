@@ -2,7 +2,7 @@
 
 Walk the keeper from the quay through the hall to the yard. Use the left stick or WASD to move. Drag the picture, move the right stick, use the arrow keys or click and move the mouse to look. Double tap, press C or click the right stick to face forward. Jump with Space or the bottom pad button. The lantern posts and closed gate are ready for the next slice. Act has no effect yet.
 
-From the workspace root, run `pnpm install --frozen-lockfile`, then `pnpm build`. Run `pnpm --filter @automataframework/sample-3d dev` to play. The build regenerates the models from points. Keep generated assets out of this repository.
+From the workspace root, run `pnpm install --frozen-lockfile`, then `pnpm build`. Run `pnpm --filter @automataframework/sample-3d dev` to play. The keeper uses baked splats by default. Add `?surface=mesh` to see the same pose on the source mesh. The build generates both from the placeholder rig. Keep generated assets out of this repository.
 
 The Medium target on a mid-range phone is 16.7 ms per frame, with a maximum of 33.3 ms. Measure on hardware.
 

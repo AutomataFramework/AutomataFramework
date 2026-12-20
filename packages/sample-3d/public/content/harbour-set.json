@@ -1,0 +1,106 @@
+{
+  "format": 1,
+  "id": "harbour-set",
+  "kind": "scene3D",
+  "objects": [
+    {
+      "id": "start",
+      "position3D": {
+        "x": 0,
+        "y": 1.1,
+        "z": 3
+      },
+      "components": {
+        "start3D": {}
+      },
+      "rotation3D": {
+        "x": 0,
+        "y": 1,
+        "z": 0,
+        "w": 0
+      }
+    },
+    {
+      "id": "arch",
+      "position3D": {
+        "x": 0,
+        "y": 1,
+        "z": -14
+      },
+      "region": {
+        "shape": "box",
+        "size3D": {
+          "x": 4,
+          "y": 4,
+          "z": 3
+        }
+      },
+      "tags": ["shade"]
+    },
+    {
+      "id": "sea",
+      "position3D": {
+        "x": 0,
+        "y": -3,
+        "z": -15
+      },
+      "region": {
+        "shape": "box",
+        "size3D": {
+          "x": 60,
+          "y": 3,
+          "z": 80
+        }
+      },
+      "components": {
+        "area3D": {
+          "kind": "death"
+        }
+      }
+    },
+    {
+      "id": "landing",
+      "position3D": {
+        "x": 0,
+        "y": 1,
+        "z": 1
+      },
+      "region": {
+        "shape": "box",
+        "size3D": {
+          "x": 9,
+          "y": 3,
+          "z": 1
+        }
+      },
+      "components": {
+        "area3D": {
+          "kind": "checkpoint",
+          "sound": "checkpoint"
+        }
+      }
+    },
+    {
+      "id": "refuge",
+      "position3D": {
+        "x": 0,
+        "y": 1,
+        "z": -14
+      },
+      "region": {
+        "shape": "box",
+        "size3D": {
+          "x": 9,
+          "y": 3,
+          "z": 1
+        }
+      },
+      "components": {
+        "area3D": {
+          "kind": "checkpoint",
+          "sound": "checkpoint"
+        }
+      }
+    }
+  ]
+}

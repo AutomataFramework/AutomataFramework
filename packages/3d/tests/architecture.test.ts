@@ -19,7 +19,14 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(47)
+  expect(parted['3d']).toHaveLength(59)
+  expect(layers.slice(layers.indexOf('spring-arm'), layers.indexOf('camera-scene') + 1)).toEqual([
+    'spring-arm',
+    'aim-help',
+    'camera-feel',
+    'shoulder-camera',
+    'camera-scene',
+  ])
   expect(layers.indexOf('effects')).toBe(layers.indexOf('draw') + 1)
   expect(imports(join(source, 'features/effects/landing.ts')).filter((name) => name.startsWith('.'))).toEqual([
     '../draw/draw.ts',
@@ -62,6 +69,11 @@ const sceneParts = new Set([
   'scene-check',
   'bone-names',
   'rig',
+  'clips',
+  'pose',
+  'figure-schema',
+  'figure-read',
+  'figure-check',
   'camera',
   'grid',
   'camera-settings',
@@ -70,6 +82,10 @@ const sceneParts = new Set([
   'look-input',
   'camera-collision',
   'spring-arm',
+  'aim-help',
+  'camera-feel',
+  'shoulder-camera',
+  'camera-scene',
   'effect-schema',
   'effect-settings',
   'effect-scene',
@@ -79,9 +95,11 @@ const sceneParts = new Set([
 const bakeParts = new Set(['png', 'bake-sample', 'bake-splats', 'glb-write', 'bake'])
 const drawingParts = new Set([
   'backend',
+  'webgpu-skin',
   'backend-webgpu',
   'backend-webgl2',
   'backend-open',
+  'skin-shaders',
   'surfaces',
   'mesh-surface',
   'splat-surface',
@@ -92,6 +110,7 @@ const drawingParts = new Set([
   'assets',
   'draw',
   'effects',
+  'figures',
   'stage',
   'run',
 ])
@@ -179,12 +198,22 @@ test('CAM-3 and BFY-16 light areas and camera calculations have no platform trig
       if (
         writes ||
         (feature(file) === 'light-areas' && /\b(?:Date|performance|Math\.random)\b/.test(line)) ||
-        /^(?:export )?(?:let|var)\b|\bMath\.(?:sin|cos|tan|atan2|acos|asin|exp|pow|hypot)\s*\(/.test(line)
+        /^(?:export )?(?:let|var)\b|\bMath\.(?:sin|cos|tan|atan2|acos|asin|exp|pow|hypot)\b/.test(line)
       )
         problems.push(`${relative(source, file)}:${index + 1} ${line}`)
     }
   }
   expect(problems).toEqual([])
+})
+
+test('FIG-13 pose arithmetic and its transitive maths imports stay exact', () => {
+  const parts = new Set(['rig', 'clips', 'pose', 'figure-read'])
+  const reachable = new Set(files(source).filter((file) => parts.has(feature(file))))
+  for (const file of reachable) {
+    if (parts.has(feature(file)) || feature(file) === 'maths')
+      expect(read(file), relative(source, file)).not.toMatch(/\bMath\s*\.\s*(?!(?:sqrt|floor)\b)\w+/)
+    for (const name of imports(file)) if (name.startsWith('.')) reachable.add(resolve(dirname(file), name))
+  }
 })
 
 test('BAKE-10 bake sums use only portable Math operations', () => {

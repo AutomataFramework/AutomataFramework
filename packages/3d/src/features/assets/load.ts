@@ -34,7 +34,11 @@ export function addModel3D(id: string, model: Model3D) {
 export async function loadModels3D(
   backend: GraphicsBackend3D,
   surface: ReturnType<typeof meshSurface3D>,
-  { manifest, read }: Pick<Parameters<OpenStage>[0], 'read' | 'manifest'>,
+  {
+    manifest,
+    read,
+    figureModels,
+  }: Pick<Parameters<OpenStage>[0], 'read' | 'manifest'> & { figureModels?: Set<string> },
 ) {
   const models = new Map<string, PreparedModel3D>()
   let splats: ReturnType<typeof splatSurface3D> | undefined
@@ -50,7 +54,9 @@ export async function loadModels3D(
     const data = new Uint8Array(bytes)
     const preferred = asset.surface ?? (asset.role === 'figure' ? 'splat' : 'mesh')
     const prepared: PreparedModel3D = { preferred }
-    const model = readModel3D(asset, data)
+    let model = readModel3D(asset, data)
+    if (!model.ok && figureModels?.has(asset.id) && model.problems[0]?.message === asset.path + ' has no splats in it.')
+      model = readModel3D({ ...asset, surface: 'mesh' }, data)
     if (!model.ok) {
       const { message, fix } = model.problems[0]!
       throw new Error(message + ' ' + fix)

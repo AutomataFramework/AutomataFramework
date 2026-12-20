@@ -14,6 +14,7 @@ import {
 import { type Projected3D, focalLength3D, projection3D, project3D, projectWithDepth3D } from '../camera/camera.ts'
 import type { Targets3D } from '../backend/backend.ts'
 import { openBackend3D } from '../backend-open/open.ts'
+import { loadFigureDraws3D } from '../figures/figures.ts'
 import { drawing3D } from '../draw/draw.ts'
 import { chooseLook3D, cell3D, program3D, type Look3D } from '../look/look.ts'
 import { plainLook3D } from '../plain-look/plain.ts'
@@ -40,10 +41,12 @@ export function openStage3D({
     const backend = await openBackend3D(canvas)
     const present = backend.createProgram(program3D(look))
     const { begin, drawing, render, load } = provide(own, () => drawing3D(backend))
-    await load(options).catch((error: unknown) => {
-      backend.release()
-      throw error
-    })
+    await loadFigureDraws3D(backend, options, own)
+      .then(load)
+      .catch((error: unknown) => {
+        backend.release()
+        throw error
+      })
     const counter = createStats(now)
     if (!options.canvas) {
       canvas.style.position = 'absolute'

@@ -1,5 +1,8 @@
+import { brainLinks3D } from './features/brains-3d/links.ts'
+export { sees3D, hears3D, senseFacts3D } from './features/brains-3d/senses.ts'
+export { registerWalkAction3D } from './features/brains-3d/walk.ts'
 import type { LinkCheck } from '@automataframework/core'
-import type { ZodType } from 'zod'
+import { areaLinks3D } from './features/area-schema/links.ts'
 
 export { toMap2D, fromMap2D } from './features/map-plane/plane.ts'
 export type { MapPlane } from './features/map-plane/plane.ts'
@@ -15,5 +18,6 @@ export { craftPiece3D, type CraftedPiece3D } from './features/solid-parts/craft.
 export { environment3D, environmentSchema3D, type Environment3D } from './features/environment-schema/schema.ts'
 export { compileEnvironment3D } from './features/environment-compile/compile.ts'
 export const worldKinds3D = { environment3D: environmentSchema3D }
-export const worldComponents3D: Record<string, ZodType> = {}
-export const worldLinks3D: readonly LinkCheck[] = [environmentCheck3D]
+export { worldComponents3D, fairGrow3D, type Area3D } from './features/area-schema/area.ts'
+export const worldLinks3D: readonly LinkCheck[] = [environmentCheck3D, brainLinks3D, areaLinks3D]
+export { worldQuestions3D } from './features/world-questions/questions.ts'

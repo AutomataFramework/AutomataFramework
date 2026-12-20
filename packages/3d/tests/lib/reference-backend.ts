@@ -27,6 +27,42 @@ function sample(texture: Batch3D['geometry']['texture'], u: number, v: number, c
   return row(top) * (1 - y + top) + row(top + 1) * (y - top)
 }
 
+function deform({ geometry, joints, uniforms }: Batch3D): Batch3D {
+  const skin = geometry.skin!
+  const indices = new Uint32Array(skin.buffer)
+  const vertices = geometry.vertices.slice()
+  const splat = geometry.program?.pass === 'splat'
+  const stride = splat ? 16 : 11
+  for (let start = 0; start < vertices.length; start += stride) {
+    const base = (start / stride) * 8
+    const matrix = new Float32Array(16)
+    for (let channel = 0; channel < 4; channel++) {
+      const offset = indices[base + channel]! * 12
+      for (let row = 0; row < 3; row++)
+        for (let column = 0; column < 4; column++) {
+          const index = column * 4 + row
+          matrix[index] = matrix[index]! + skin[base + 4 + channel]! * joints![offset + row * 4 + column]!
+        }
+    }
+    const transform = (offset: number) =>
+      transform3D(
+        matrix,
+        { x: vertices[start + offset]!, y: vertices[start + offset + 1]!, z: vertices[start + offset + 2]! },
+        offset === 0 ? 1 : 0,
+      )
+    const centre = transform(0)
+    vertices.set([centre.x, centre.y, centre.z], start)
+    const axes = splat ? [3, 6, 9].map(transform) : [normalize3D(transform(3))]
+    let shortest = 0
+    for (const [index, axis] of axes.entries())
+      if (dot3D(axis, axis) < dot3D(axes[shortest]!, axes[shortest]!)) shortest = index
+    for (let index = 0; index < axes.length; index++) {
+      const { x, y, z } = axes[(index + shortest) % axes.length]!
+      vertices.set([x, y, z], start + 3 + index * 3)
+    }
+  }
+  return { geometry: { ...geometry, vertices }, uniforms }
+}
 function ellipses({ width, height, colour, owner, depth }: Targets3D, { geometry: { vertices }, uniforms }: Batch3D) {
   for (let start = 0; start < vertices.length; start += 16) {
     const vector = (offset: number) => ({
@@ -60,15 +96,28 @@ function ellipses({ width, height, colour, owner, depth }: Targets3D, { geometry
     const sign = axes[1]!.x * axes[2]!.y > axes[1]!.y * axes[2]!.x ? -1 : 1
     const light = { x: uniforms[36]!, y: uniforms[37]!, z: uniforms[38]! }
     const lit = uniforms[39]! + (1 - uniforms[39]!) * Math.max(0, sign * dot3D(direction, light))
-    const across = 1.18 * Math.sqrt(xx),
-      down = 1.18 * Math.sqrt(yy)
+    // Interpolate local coordinates over the two triangles after subpixel snapping.
+    const horizontalRadius = 1.18 * Math.sqrt(xx)
+    const shear = (1.18 * xy) / Math.sqrt(xx)
+    const verticalRadius = 1.18 * Math.sqrt(determinant / xx)
+    const left = snap(x - horizontalRadius),
+      right = snap(x + horizontalRadius)
+    const lowLeft = snap(y - shear + verticalRadius),
+      lowRight = snap(y + shear + verticalRadius)
+    const highLeft = snap(y - shear - verticalRadius),
+      highRight = snap(y + shear - verticalRadius)
+    const down = 1.18 * Math.sqrt(yy)
     for (let row = Math.max(0, Math.floor(y - down)); row < Math.min(height, y + down); row++)
-      for (let column = Math.max(0, Math.floor(x - across)); column < Math.min(width, x + across); column++) {
+      for (let column = Math.max(0, Math.floor(left)); column < Math.min(width, right); column++) {
         const index = row * width + column
         if (distance >= depth[index]!) continue
-        const dx = column + 0.5 - x,
-          dy = row + 0.5 - y
-        const radius = (yy * dx * dx + xx * dy * dy - 2 * xy * dx * dy) / determinant
+        const u = (column + 0.5 - left) / (right - left)
+        const diagonal = highLeft + u * (lowRight - highLeft)
+        const delta = row + 0.5 - diagonal
+        const span = delta > 0 ? lowLeft - highLeft : lowRight - highRight
+        if (!span || left === right) continue
+        const v = 1 - u - delta / span
+        const radius = 1.18 ** 2 * ((2 * u - 1) ** 2 + (2 * v - 1) ** 2)
         if (opacity * Math.exp(-0.5 * radius) < 0.5) continue
         owner[index] = uniforms[35]!
         depth[index] = distance
@@ -117,8 +166,16 @@ function rasterize({ width, height, owner, colour, depth }: Targets3D, { geometr
           y = row + 0.5 - first.y
         const middle = (x * bottom - y * right) / area
         const last = (across * y - down * x) / area
-        const head = 1 - middle - last
+        const head = ((across - x) * (bottom - y) - (down - y) * (right - x)) / area
         if (Math.min(head, middle, last) < -1e-9) continue
+        // The top-left rule assigns a shared edge to exactly one triangle.
+        const excluded = (dx: number, dy: number) => (dy === 0 ? dx * area < 0 : dy * area > 0)
+        if (
+          (head === 0 && excluded(right - across, bottom - down)) ||
+          (middle === 0 && excluded(-right, -bottom)) ||
+          (last === 0 && excluded(across, down))
+        )
+          continue
         const index = row * width + column
         const distance = head * first.depth + middle * second.depth + last * third.depth
         if (distance < 0 || distance >= depth[index]!) continue
@@ -171,7 +228,8 @@ export function referenceBackend3D(): GraphicsBackend3D {
       targets.owner.fill(0)
       const clear = background.map((channel) => Math.round(channel * 255))
       for (let start = 0; start < targets.colour.length; start += 4) targets.colour.set(clear, start)
-      for (const batch of draws) {
+      for (const draw of draws) {
+        const batch = draw.joints ? deform(draw) : draw
         if (batch.geometry.program?.pass === 'splat') ellipses(targets, batch)
         else rasterize(targets, batch)
       }

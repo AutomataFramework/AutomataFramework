@@ -24,6 +24,7 @@ export function springArm3D(
   target: Pick<CameraTarget3D, 'body'>,
   query: WorldQuery3D | null,
   { tiers, armRadius, armMask, armLeast, give }: Shoulder,
+  fadeable: readonly string[] = [],
 ) {
   const wanted3D = {
     x: pivot3D.x + backward3D.x * tiers.far,
@@ -37,7 +38,7 @@ export function springArm3D(
     armRadius,
     {
       mask: armMask,
-      skip: [target.body],
+      skip: [target.body, ...fadeable],
     },
     armLeast,
   )

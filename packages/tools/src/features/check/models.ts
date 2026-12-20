@@ -1,3 +1,4 @@
+import type { ZodType } from 'zod'
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
@@ -6,18 +7,22 @@ import { type Manifest, type Problem, type Result } from '@automataframework/cor
 
 type Asset = Manifest['assets'][number]
 type Reader = (asset: Asset, bytes: Uint8Array) => Result<unknown>
-async function readerFor(cwd: string): Promise<Reader | undefined> {
+async function sceneFor(cwd: string): Promise<{ readModel3D: Reader; camerasKind3D?: ZodType } | undefined> {
   const name = '@automataframework/3d'
   const folders = createRequire(join(cwd, 'package.json')).resolve.paths(name) ?? []
   const entry = folders
     .flatMap((folder) => ['dist/scene.js', 'src/scene.ts'].map((path) => join(folder, name, path)))
     .find((path) => existsSync(path))
-  if (entry) return (await import(pathToFileURL(entry).href)).readModel3D
+  if (entry) return import(pathToFileURL(entry).href)
+}
+export async function cameraKindsFor(cwd: string): Promise<Record<string, ZodType>> {
+  const schema = (await sceneFor(cwd))?.camerasKind3D
+  return schema ? { cameras3D: schema } : {}
 }
 export async function modelProblems(cwd: string, value: Manifest, lineOf: (path: (string | number)[]) => number) {
   const problems: Problem[] = []
   if (!Array.isArray(value?.assets) || !value.assets.some((asset) => asset?.kind === 'model3D')) return problems
-  const read = await readerFor(cwd)
+  const read = (await sceneFor(cwd))?.readModel3D
   for (const [index, asset] of value.assets.entries()) {
     if (asset?.kind !== 'model3D' || typeof asset.path !== 'string' || typeof asset.id !== 'string') continue
     const location = { file: 'automata.json', line: lineOf(['assets', index, 'path']) }

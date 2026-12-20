@@ -19,7 +19,7 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(25)
+  expect(parted['3d']).toHaveLength(29)
   expect(layerProblems(source, layers)).toEqual([])
 })
 test('3D-4 no dependency on the 2D renderer', () => {
@@ -46,9 +46,9 @@ test('3D-5 no cost to games using other packages', () => {
 })
 const feature = (file: string) => relative(source, file).split(sep)[1] ?? ''
 
-test('3D-6 the scene entry and every pure feature stay in the first nine parts', () => {
-  const pure = layers.slice(0, 9)
-  expect(pure.at(-1)).toBe('grid')
+test('3D-6 the scene entry and every pure feature stay in the first thirteen parts', () => {
+  const pure = layers.slice(0, 13)
+  expect(pure.at(-1)).toBe('look-input')
   for (const file of files(source)) {
     if (file !== join(source, 'scene.ts') && !pure.includes(feature(file))) continue
     expect(read(file)).not.toMatch(/\b(?:document|window|navigator)\b|GPU|WebGL/)
@@ -57,4 +57,55 @@ test('3D-6 the scene entry and every pure feature stay in the first nine parts',
       else expect(['@automataframework/core', 'zod']).toContain(name)
     }
   }
+})
+
+test('CAM-2 no workspace package depends on klipp', () => {
+  for (const path of new Bun.Glob('**/package.json').scanSync({ cwd: resolve(root, '../..'), onlyFiles: true })) {
+    if (path.split('/').some((folder) => ['node_modules', 'dist', '.git'].includes(folder))) continue
+    expect(read(resolve(root, '../..', path))).not.toContain('@pmndrs/klipp')
+  }
+})
+const cameraParts = new Set([
+  'camera-settings',
+  'controls',
+  'camera-angles',
+  'look-input',
+  'camera-collision',
+  'spring-arm',
+  'aim-help',
+  'camera-feel',
+  'shoulder-camera',
+  'wall-fade',
+  'orbit-camera',
+  'rail',
+  'rail-camera',
+  'camera-blend',
+  'camera-scene',
+  'camera-director',
+  'photo-filters',
+  'photo-camera',
+])
+test('CAM-3 camera calculations have no platform trig or shared mutable state', () => {
+  const problems: string[] = []
+  for (const file of files(source).filter((path) => cameraParts.has(feature(path)))) {
+    const code = read(file)
+    if (feature(file) !== 'camera-angles')
+      expect(
+        imports(file).includes('@automataframework/core') && /\b(?:sine|cosine|angleOf|arcCosine)\b/.test(code),
+      ).toBe(false)
+    const collections = Array.from(
+      code.matchAll(/^(?:export )?const (\w+)[^=\n]*= (?:new (?:Map|Set|Array)\b|\[|\{)/gm),
+      (match) => match[1]!,
+    )
+    for (const [index, line] of code.split('\n').entries()) {
+      const writes = collections.some((name) =>
+        new RegExp(
+          `\\b${name}(?:\\.(?:set|add|delete|clear|push|pop|shift|unshift|splice|sort|reverse|fill)\\(|(?:\\[.+?\\]|\\.\\w+)\\s*=(?!=))`,
+        ).test(line),
+      )
+      if (writes || /^(?:export )?(?:let|var)\b|\bMath\.(?:sin|cos|tan|atan2|acos|asin|exp|pow|hypot)\s*\(/.test(line))
+        problems.push(`${relative(source, file)}:${index + 1} ${line}`)
+    }
+  }
+  expect(problems).toEqual([])
 })

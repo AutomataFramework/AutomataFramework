@@ -70,3 +70,36 @@ test("default bindings: one per player, each player's own keys where given, noth
   expect(two?.keys.jump).toEqual(['KeyI'])
   expect(defaultBindings({ ...controls, players: [] })).toHaveLength(1)
 })
+test('move belongs to sticks and touch look names a stick and a button on their own lines', () => {
+  const valid = {
+    ...controls,
+    actions: [{ ...controls.actions[0], mouse: ['move'] }, controls.actions[1]],
+    aimHelp: true,
+    touchLook: { drag: 'move', doubleTap: 'jump' },
+  }
+  expect(schema().safeParse(valid).success).toBe(true)
+  expect(schema().safeParse({ ...valid, aimHelp: 1 }).success).toBe(false)
+  expect(
+    schema().safeParse({ ...valid, actions: [{ ...controls.actions[1], mouse: ['move'] }], touchLook: undefined })
+      .success,
+  ).toBe(false)
+  for (const [field, name] of [
+    ['drag', 'jump'],
+    ['doubleTap', 'move'],
+    ['drag', 'missing'],
+    ['doubleTap', 'missing'],
+  ] as const) {
+    const text = JSON.stringify({ ...valid, touchLook: { ...valid.touchLook, [field]: name } }, null, 2)
+    const parsed = parseJson(text)
+    if (!parsed.ok) throw Error(parsed.message)
+    const result = schema().safeParse(parsed.value)
+    if (result.success) throw Error('accepted invalid touch look')
+    const [problem] = sayAll(result.error.issues, {
+      file: 'controls.json',
+      kind: 'controls',
+      value: parsed.value,
+      lineOf: parsed.lineOf,
+    })
+    expect(problem?.line).toBe(text.split('\n').findIndex((line) => line.includes('"' + field + '"')) + 1)
+  }
+})

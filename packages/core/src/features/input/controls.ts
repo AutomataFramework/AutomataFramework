@@ -13,7 +13,7 @@ export type Action = {
   /**
    * Mouse and trackpad inputs on the game's picture. A button: `click:left`, `click:right` (Control and a click on a
    * Mac), `click:middle`, `scroll:up`, `scroll:down`, `scroll:left`, `scroll:right`, `pinch:in` or `pinch:out`. A stick:
-   * `scroll`, a two-finger scroll as a push.
+   * `scroll`, a two-finger scroll as a push, or `move`, locked mouse travel in hundreds of CSS pixels.
    */
   mouse?: string[]
   canTap?: boolean
@@ -36,6 +36,8 @@ export type Layout = {
   tap?: string[]
   early?: Record<string, number>
 }
+export type TouchLook = { drag: string; doubleTap: string }
+
 /** The `controls` content kind: every action, and each player's own keys where they differ. Formats may change. */
 export type Controls = {
   format: 1
@@ -43,6 +45,8 @@ export type Controls = {
   actions: Action[]
   players: { keys?: Record<string, string[]> }[]
   layouts?: Layout[]
+  touchLook?: TouchLook
+  aimHelp?: boolean
   /** Where the on-screen stick sits: at its home (`fixed`, when the file says nothing) or under the thumb (`floating`). */
   touchStick?: 'fixed' | 'floating'
 }
@@ -76,7 +80,7 @@ export const mouseButtons = [
   'pinch:out',
 ] as const
 /** The mouse inputs an action that is a stick may take. */
-export const mouseSticks = ['scroll'] as const
+export const mouseSticks = ['scroll', 'move'] as const
 
 const id = z.string().regex(/^[a-z][a-z0-9-]*$/, 'use small letters, numbers and dashes, starting with a letter')
 const perAction = z.record(z.string(), z.array(z.string().min(1)))
@@ -114,6 +118,8 @@ export const controlsSchema = z
       .min(1),
     players: z.array(z.object({ keys: z.record(z.string(), z.array(z.string())).optional() })),
     layouts: z.array(layout).optional(),
+    touchLook: z.strictObject({ drag: id, doubleTap: id }).optional(),
+    aimHelp: z.boolean().optional(),
     touchStick: z.enum(['fixed', 'floating']).optional(),
   })
   .superRefine((controls, context) => {
@@ -154,10 +160,24 @@ export const controlsSchema = z
             path: ['actions', index, 'mouse', at],
             message:
               action.kind === 'stick'
-                ? 'a stick takes only "scroll"'
+                ? 'a stick takes "scroll" or "move"'
                 : `a button takes one of: ${mouseButtons.join(', ')}`,
           })
     }
+    if (controls.touchLook)
+      for (const [field, kind] of [
+        ['drag', 'stick'],
+        ['doubleTap', 'button'],
+      ] as const) {
+        const name = controls.touchLook[field]
+        if (!controls.actions.some((action) => action.id === name && action.kind === kind))
+          context.addIssue({
+            code: 'custom',
+            path: ['touchLook', field],
+            message: `must name a ${kind} action`,
+            params: { fix: `Choose a ${kind} from actions.` },
+          })
+      }
     layoutProblems(controls, (path, message) => context.addIssue({ code: 'custom', path, message }))
   })
 

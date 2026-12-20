@@ -131,3 +131,7 @@ test('physics names say which dimension', () => {
     '@automataframework/physics gives "startPhysics", and a physics can be 2D or 3D: end its name in 2D or 3D.',
   ])
 })
+test('camera shots and controls name their dimension', () => {
+  expect(nameProblems('3d', ['shoulderShot', 'controls'])).toHaveLength(2)
+  expect(nameProblems('3d', ['shoulderShot3D', 'controls3D'])).toEqual([])
+})

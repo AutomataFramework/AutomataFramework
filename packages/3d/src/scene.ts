@@ -23,3 +23,19 @@ export {
 } from './features/scene-resolve/resolve.ts'
 export { writeScene3D } from './features/scene-resolve/write.ts'
 export { sceneCheck3D } from './features/scene-check/check.ts'
+export {
+  cameras3D,
+  camerasKind3D,
+  type CameraSettings3D,
+  type CameraTarget3D,
+} from './features/camera-settings/settings.ts'
+export { controls3D, missingControls3D } from './features/controls/controls.ts'
+export {
+  forward3D,
+  yaw3D,
+  pitch3D,
+  angleBetween3D,
+  shorterTurn3D,
+  compassTurned3D,
+} from './features/camera-angles/angles.ts'
+export { readLook3D, lookTurns3D, type LookInput3D } from './features/look-input/look.ts'

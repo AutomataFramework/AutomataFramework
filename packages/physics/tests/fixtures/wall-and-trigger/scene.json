@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "id": "room",
+  "kind": "scene3D",
+  "objects": [
+    { "id": "frame" },
+    {
+      "id": "wall",
+      "parent": "frame",
+      "components": {
+        "body3D": { "type": "fixed", "shapes": [{ "shape": "box", "size3D": { "x": 4, "y": 3, "z": 0.4 } }] }
+      }
+    },
+    {
+      "id": "tripwire",
+      "parent": "frame",
+      "position3D": { "x": 5, "y": 0, "z": 0 },
+      "region": { "shape": "box", "size3D": { "x": 4, "y": 3, "z": 0.4 } },
+      "components": { "region3D": { "layer": "areas", "mask": ["characters"] } }
+    }
+  ]
+}

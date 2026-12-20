@@ -14,17 +14,21 @@ const properties = Object.freeze({
   ground: z.string().min(1).optional(),
 })
 export const shapeSchema3D = z
-  .discriminatedUnion('shape', [
-    z.strictObject({
-      ...properties,
-      shape: z.literal('box'),
-      size3D: z.strictObject({ x: positive, y: positive, z: positive }),
-    }),
-    z.strictObject({ ...properties, shape: z.literal('sphere'), radius: positive }),
-    z.strictObject({ ...properties, shape: z.literal('capsule'), radius: positive, height: positive }),
-    z.strictObject({ ...properties, shape: z.literal('cylinder'), radius: positive, height: positive }),
-    z.strictObject({ ...properties, shape: z.literal('hull'), points3D: z.array(vector).min(4).max(64) }),
-  ])
+  .discriminatedUnion(
+    'shape',
+    [
+      z.strictObject({
+        ...properties,
+        shape: z.literal('box'),
+        size3D: z.strictObject({ x: positive, y: positive, z: positive }),
+      }),
+      z.strictObject({ ...properties, shape: z.literal('sphere'), radius: positive }),
+      z.strictObject({ ...properties, shape: z.literal('capsule'), radius: positive, height: positive }),
+      z.strictObject({ ...properties, shape: z.literal('cylinder'), radius: positive, height: positive }),
+      z.strictObject({ ...properties, shape: z.literal('hull'), points3D: z.array(vector).min(4).max(64) }),
+    ],
+    { error: 'Use a box, sphere, capsule, cylinder or hull' },
+  )
   .refine(
     (shape) => shape.shape !== 'capsule' || shape.height >= 2 * shape.radius,
     'Make the capsule at least as tall as its diameter.',
@@ -32,10 +36,15 @@ export const shapeSchema3D = z
 
 export const bodySchema3D = z.strictObject({
   type: z.enum(['fixed', 'dynamic', 'kinematic']),
-  shapes: z.array(shapeSchema3D).min(1),
+  shapes: z.array(shapeSchema3D).min(1, 'Add at least one shape to the body'),
   velocity3D: vector.optional(),
   lockRotation: z.boolean().optional(),
   gravityScale: z.number().optional(),
 })
 export type BodyDescription3D = z.infer<typeof bodySchema3D>
 export type ShapeDescription3D = z.infer<typeof shapeSchema3D>
+
+export const physicsComponents3D = Object.freeze({
+  body3D: bodySchema3D,
+  region3D: z.strictObject({ layer: properties.layer, mask: properties.mask }),
+})

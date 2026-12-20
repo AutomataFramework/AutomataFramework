@@ -11,6 +11,8 @@
   const { game, t, drawnTick } = host
   const { wheel } = game
   const { player } = wheel
+  const { held } = game.holders
+  const story = game.held
   const options = game.select()?.wheel
   function resize(node: HTMLElement) {
     const observer = new ResizeObserver(() => {
@@ -31,11 +33,12 @@
       .slice(0, 8)
   })
   const turn = $derived((2 * Math.PI) / Math.max(1, rows.length))
-  const background = $derived(
-    index < 0
-      ? 'var(--page)'
-      : `conic-gradient(from ${(index - 0.5) * turn}rad, var(--button) ${turn}rad, var(--page) 0)`,
-  )
+  const arc = $derived.by(() => {
+    const angle = Math.min(turn / 2, Math.PI - 0.001)
+    const x = 100 * Math.sin(angle),
+      y = -100 * Math.cos(angle)
+    return `M0 0L${-x} ${y}A100 100 0 ${angle > Math.PI / 2 ? 1 : 0} 1 ${x} ${y}Z`
+  })
   function aim(x: number, y: number) {
     index =
       length2D({ x, y }) < 0.25 || !rows.length
@@ -55,7 +58,7 @@
     })
     const reset = player.listen((owner) => {
       index = -1
-      if (owner !== undefined) ring = place(stage, host)
+      if (owner !== undefined && stage) ring = place(stage, host)
     })
     return () => {
       reset()
@@ -75,20 +78,23 @@
   }}
   onpointercancel={() => wheel.finish(false)}
 />
-{#if options}
+{#if options && !$held.includes('menu') && !$story}
   <div bind:this={stage} use:resize class="layer" data-film="out">
-    <QuickItems {rows} {show} />
+    <QuickItems {rows} {index} {show} />
     {#if $player !== undefined}
       <div role="dialog" aria-label={$t('quickItems')} class="shade">
-        <section
-          style:background
-          style:left={ring.x + 'px'}
-          style:top={ring.y + 'px'}
-          style:width={ring.radius * 2 + 'px'}
-        >
+        <section style:left={ring.x + 'px'} style:top={ring.y + 'px'} style:width={ring.radius * 2 + 'px'}>
+          <svg aria-hidden="true" viewBox="-100 -100 200 200">
+            {#each rows as row, i (row.item.id)}<path d={arc} transform={`rotate(${(i * 360) / rows.length})`} />{/each}
+            {#if index >= 0}
+              <g transform={`rotate(${(index * 360) / rows.length})`}>
+                <path d={arc} fill="white" stroke="#2955fb" stroke-width="5" transform="scale(1.04)" />
+              </g>
+            {/if}
+          </svg>
           {#each rows as row, i (row.item.id)}
-            {@const distance = ring.radius - 25}
-            <i style:transform={`rotate(${(i - 0.5) * turn}rad)`}></i>
+            {@const distance = ring.radius - 23}
+
             <div
               class="slice"
               style:left={ring.radius - 22 + distance * Math.sin(i * turn) + 'px'}
@@ -105,6 +111,14 @@
               />
             </div>
           {/each}
+          {#if index >= 0}<svg aria-hidden="true" viewBox="-100 -100 200 200" class="pointer">
+              <path
+                transform={`rotate(${(index * 360) / rows.length})`}
+                d="M-9 -40L0 -51L9 -40Z"
+                fill="#2955fb"
+                stroke="white"
+              />
+            </svg>{/if}
           <span>{rows[index] ? $t(rows[index]!.item.name) : '×'}</span>
         </section>
       </div>
@@ -133,28 +147,38 @@
     outline: 2px solid currentColor;
     display: grid;
     place-items: center;
-  }
-  section {
     transform: translate(-50%, -50%);
     aspect-ratio: 1;
   }
-  i {
+  svg {
     position: absolute;
-    top: 0;
-    height: 50%;
-    width: 2px;
-    background: var(--line);
-    transform-origin: bottom;
+    inset: 0;
+    fill: #e2e7ec;
+    stroke: #131a22;
+    stroke-width: 1.6;
+    overflow: visible;
+  }
+  .pointer {
+    pointer-events: none;
+    z-index: 1;
   }
   .slice {
     position: absolute;
   }
   span {
     position: relative;
-    background: var(--page);
-    padding: 5px;
-    border-radius: 12px;
-    max-width: 45%;
+    display: grid;
+    place-items: center;
+    width: 42%;
+    aspect-ratio: 1;
+    background: #f4f6f8;
+    color: #131a22;
+    border: 5px solid #141b22;
+    border-radius: 50%;
     text-align: center;
+    line-height: 1.1;
+    font-weight: bold;
+    overflow-wrap: anywhere;
+    font-size: min(1em, 16px);
   }
 </style>

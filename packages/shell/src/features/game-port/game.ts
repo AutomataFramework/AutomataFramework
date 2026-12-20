@@ -8,7 +8,7 @@ import type { PageFile } from '../formats/formats.ts'
 import type { SelectFile } from '../game-formats/formats.ts'
 import type { GamePort, View } from '../host/host.ts'
 import type { ReadableAtom } from 'nanostores'
-import type { createGameScreens } from '../select-menu/screens.ts'
+import type { createGameScreens } from '../select-stack/screens.ts'
 import type { commandFeed } from '../play-input/commands.ts'
 import type { Session } from '../play/session.ts'
 

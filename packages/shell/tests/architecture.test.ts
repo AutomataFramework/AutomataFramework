@@ -120,6 +120,7 @@ const layers = [
   'subtitles',
   'screens',
   'tab-strip',
+  'select-stack',
   'select-menu',
   'extension-overlays',
   'dialogue-box',

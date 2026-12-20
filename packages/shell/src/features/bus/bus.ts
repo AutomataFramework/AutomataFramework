@@ -41,9 +41,9 @@ export function createEvents(): Events {
 }
 
 export const hudSignals =
-  (events: Events) =>
+  (bus: Events) =>
   (...names: string[]) =>
-    events.emit(
+    bus.emit(
       'feedback',
       names.map((name) => ({ type: 'hud', name })),
     )

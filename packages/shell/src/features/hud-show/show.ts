@@ -109,10 +109,10 @@ export function badgeClock(events: import('../bus/bus.ts').Events) {
   })
   let clock = showClocks(),
     last = -1
-  return (value: string, tick: number, motion: 0 | 1 | 2, show: Show) => {
+  return (value: string, tick: number, motion: 0 | 1 | 2, mode: 0 | 1, show: Show) => {
     if (tick < last) clock = showClocks()
     last = tick
-    const share = clock([{ type: 'badge', show }], [value], [...pending.values()], tick, 0, motion)
+    const share = clock([{ type: 'badge', show }], [value], [...pending.values()], tick, mode, motion)
     pending.clear()
     return share[0] ?? 0
   }

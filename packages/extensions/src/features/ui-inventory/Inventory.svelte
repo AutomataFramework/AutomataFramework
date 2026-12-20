@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { getHost, TabStrip, type TabProps } from '@automataframework/shell/kit'
+  import { getHost, ScrollBar, type TabProps } from '@automataframework/shell/kit'
   import { heldItems, type ItemsFile } from '../items/items.ts'
   import ItemTile from '../ui-item-tile/ItemTile.svelte'
-  let { tab, screen }: TabProps = $props()
-  const { game, t, drawnTick } = getHost()
+  let { tab, screen, short, bar }: TabProps = $props()
+  const { game, t, drawnTick, assetUrl } = getHost()
   const { depth } = game
   const file = $derived(game.file('items', String(tab['items'])) as ItemsFile)
   let filter = $state(0),
@@ -16,110 +16,188 @@
     return heldItems(file, game.memory(screen.player), file.kinds[filter - 1]?.id)
   })
   const detail = $derived(held.find((row) => row.item.id === selected))
-  function fit(node: HTMLElement) {
-    const bar = node.closest('[role=dialog]')?.querySelector('[data-tab-bar]')
-    const list = node.parentElement
-    if (!bar || !list) return
-    const size = new ResizeObserver(() => {
-      const short = bar.closest('[role=dialog]')!.clientHeight <= 260
-      if (short && node.parentElement !== bar) bar.lastElementChild?.before(node)
-      if (!short && node.parentElement !== list) list.prepend(node)
-    })
-    size.observe(bar.closest('[role=dialog]')!)
-    return {
-      destroy() {
-        size.disconnect()
-        node.remove()
-      },
+  $effect(() => {
+    if ($depth > 1 && !detail) {
+      selected = undefined
+      game.back()
     }
-  }
+  })
   function act(name: string, id: string) {
     game.command(name, { id }, screen.player)
     revision++
-    if (!detail) game.back()
+  }
+  function dock(node: HTMLElement) {
+    bar?.lastElementChild?.before(node)
+    return { destroy: () => node.remove() }
   }
 </script>
 
-<div inert={$depth > 1} class="filters" use:fit>
-  <TabStrip {labels} selected={filter} pick={(index) => (filter = index)} />
-  <select aria-label={$t('inventory')} bind:value={filter}
-    >{#each labels as label, index (index)}<option value={index}>{label}</option>{/each}</select
-  >
-</div>
-{#each held as row (row.item.id)}
-  <div inert={$depth > 1}>
-    <ItemTile
-      {...row}
-      pick={() => {
-        selected = row.item.id
-        game.card()
-      }}
-    />
-  </div>
-{/each}
-{#if $depth > 1 && detail}
-  {@const { item, count } = detail}
-  <div role="dialog" aria-label={$t(item.name)} tabindex="-1">
-    <section>
+<div data-pack class:short>
+  {#if short && bar}
+    <button use:dock disabled={$depth > 1} onclick={() => (filter = (filter + 1) % labels.length)}
+      >{labels[filter]} ▾</button
+    >
+  {:else}
+    <nav inert={$depth > 1}>
+      {#each labels as label, index (index)}
+        <button aria-label={label} aria-pressed={filter === index} onclick={() => (filter = index)}
+          >{filter === index ? '✓ ' : ''}{label}</button
+        >
+      {/each}
+    </nav>
+  {/if}
+  <main inert={$depth > 1}>
+    <section use:ScrollBar={() => {}}>
+      {#each held as row (row.item.id)}
+        <ItemTile
+          {...row}
+          chosen={$depth > 1 && row.item.id === selected}
+          pick={() => {
+            selected = row.item.id
+            game.card()
+          }}
+        />
+      {:else}
+        {#each [1, 2, 3] as id (id)}<i></i>{/each}
+        <strong>{$t('empty')}</strong>
+      {/each}
+    </section>
+  </main>
+  {#if $depth > 1 && detail}
+    {@const { item, count } = detail}
+    <div role="dialog" aria-label={$t(item.name)} tabindex="-1">
       <div>
-        <strong>{$t('itemCount', { name: $t(item.name), count })}</strong>
+        <header><img src={assetUrl(item.icon)} width="24" height="24" alt="" />{$t(item.name)}<b>×{count}</b></header>
         {#if item.says}<p>{$t(item.says)}</p>{/if}
       </div>
-      {#if item.slot || item.use}<button onclick={() => act('items.use', item.id)}>{$t('itemUse')}</button>{/if}
-      <button onclick={() => act('items.drop', item.id)}>{$t('itemDrop')}</button>
-    </section>
-  </div>
-{/if}
+      <footer>
+        {#if item.slot || item.use}<button class="use" onclick={() => act('items.use', item.id)}>{$t('itemUse')}</button
+          >{/if}
+        <button onclick={() => act('items.drop', item.id)}>{$t('itemDrop')}</button>
+      </footer>
+    </div>
+  {/if}
+</div>
 
 <style>
-  select {
-    font: inherit;
-    max-width: 10em;
-    display: none;
-    min-height: 44px;
-    background: var(--page);
-    color: inherit;
+  [data-pack] {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 10px 6px;
+    gap: 6px;
   }
-  @container (height <= 260px) {
-    .filters :global(.tabs) {
-      display: none;
-    }
-    select {
-      display: block;
-    }
-  }
+  nav,
+  footer,
+  header,
   [role='dialog'] {
-    position: absolute;
-    inset: 0;
-    background: var(--page);
-    display: grid;
-    place-items: center;
-    padding: 10px;
-  }
-  section {
     display: flex;
     align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-    max-width: 36em;
+    gap: 8px;
   }
-  section div {
-    flex: 1 1 12em;
+  nav {
+    margin: 0 10px;
+    flex-wrap: wrap;
+  }
+  button {
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 8px;
+    padding: 0 8px;
+    background: var(--button);
+    color: var(--button-words);
+    font-weight: bold;
+  }
+  button[aria-pressed='true'] {
+    background: var(--page);
+    color: var(--words);
+    box-shadow: inset 0 0 0 2px;
   }
   button:focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 2px;
   }
-  button:first-of-type {
+  main {
+    position: relative;
+    min-height: 0;
+    flex: 0 1 auto;
+  }
+  section {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    overflow: auto;
+    max-height: 100%;
+    padding: 10px 18px 10px 10px;
+    scroll-padding: 10px;
+  }
+  [role='dialog'] {
+    margin: 0 10px;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: space-between;
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    padding: 10px;
+    line-height: 1.2;
+  }
+  header {
+    font-weight: bold;
+  }
+  b {
+    margin-left: auto;
+  }
+  p {
+    margin: 6px 0;
+    color: var(--muted);
+  }
+  footer button {
+    flex: 1;
+  }
+  .use {
     background: var(--primary);
     color: var(--primary-words);
   }
-  button {
-    min-height: 44px;
-    min-width: 44px;
-    padding: 0 12px;
+  i {
+    border: 2px dashed var(--line);
+    height: 64px;
     border-radius: 10px;
-    background: var(--words);
-    color: var(--page);
+  }
+  strong {
+    grid-column: 1/-1;
+    text-align: center;
+  }
+  .short {
+    flex-direction: row;
+    padding: 4px 6px 8px;
+  }
+  .short main {
+    flex: 1;
+    min-width: 0;
+  }
+  .short section {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .short [role='dialog'] {
+    flex: 1.2;
+    flex-direction: row;
+    align-items: center;
+    margin: 0 4px;
+    padding: 6px;
+  }
+  .short footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .short header img {
+    display: none;
+  }
+  .short [role='dialog'] > div {
+    flex: 1;
+    min-width: 0;
+    max-height: 100%;
+    overflow: auto;
+    overflow-wrap: anywhere;
   }
 </style>

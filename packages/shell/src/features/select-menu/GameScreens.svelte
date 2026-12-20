@@ -19,6 +19,9 @@
     space = $state(0),
     count = $state(0),
     at = $state(0)
+  let bar = $state<HTMLElement>()
+  const custom = $derived(tab?.type === 'inventory' || tab?.type === 'equipment')
+  const short = $derived(height <= 260)
   let list = $state<HTMLElement>()
   const phone = $derived(width < 600 && height > 260)
   const title = $derived(file ? (phone ? labels[$selected] : $t('selectMenu')) : $t(screen.type))
@@ -29,6 +32,14 @@
     at = Math.round(node.scrollTop / 54)
   }
   function keys(event: KeyboardEvent) {
+    if (event.key === 'Tab' && $depth > 1) {
+      const choices = list?.querySelectorAll<HTMLElement>('[role=dialog] button:not(:disabled)')
+      if (choices?.length) {
+        event.preventDefault()
+        const focused = [...choices].indexOf(document.activeElement as HTMLElement)
+        choices[(focused + (event.shiftKey ? -1 : 1) + choices.length) % choices.length]?.focus()
+      }
+    }
     if (event.key === '[' || event.key === ']') game.tab(event.key === '[' ? -1 : 1)
   }
   $effect(() => {
@@ -47,7 +58,7 @@
 </script>
 
 <div
-  class="view game-screen absolute z-2 bg-(--scrim) pointer-events-auto grid place-items-center"
+  class="view game-screen absolute z-2 bg-(--scrim) pointer-events-auto grid grid-rows-[minmax(0,1fr)] place-items-center"
   bind:clientWidth={width}
   bind:clientHeight={height}
   role="dialog"
@@ -59,17 +70,18 @@
   tabindex="-1"
 >
   <section class={['w-full max-w-[960px] h-full flex flex-col bg-page', !phone && 'max-h-[640px] rounded-2xl']}>
-    <header class="flex items-center gap-1 px-[10px] min-h-[44px]">
-      {#if $depth > 1}<button class={insetFocus} onclick={game.back} aria-label={$t('back')}>‹</button>{/if}
-      {#if host.local}<PlayerChip
-          player={screen.player}
-          shape={host.look.playerMarks[screen.player] ?? 'circle'}
-          label={$t('player', { number: screen.player + 1 })}
-        />{/if}
-      <h1 class="font-bold m-0">{title}</h1>
-    </header>
+    {#if !custom || !short}<header class="flex items-center gap-1 px-[10px] min-h-[44px]">
+        {#if $depth > 1}<button class={insetFocus} onclick={game.back} aria-label={$t('back')}>‹</button>{/if}
+        {#if host.local}<PlayerChip
+            player={screen.player}
+            shape={host.look.playerMarks[screen.player] ?? 'circle'}
+            label={$t('player', { number: screen.player + 1 })}
+          />{/if}
+        <h1 class="font-bold m-0">{title}</h1>
+      </header>{/if}
     <div
       data-tab-bar
+      bind:this={bar}
       class={['flex items-center gap-1 shrink-0', phone ? 'order-1 p-1 justify-evenly' : 'px-[10px] justify-between']}
     >
       {#if file}<TabStrip
@@ -85,22 +97,22 @@
       {#key tab ?? screen}
         <div
           class="items overflow-auto snap-y snap-mandatory scroll-p-[10px] p-[10px] pr-[16px] mr-[4px] outline-none"
-          data-whole-rows={tab ? true : undefined}
+          data-whole-rows={tab && !custom ? true : undefined}
           tabindex="-1"
           bind:this={list}
           use:scrollBar={measure}
-          style:height={tab ? rows * 54 + 10 + 'px' : '100%'}
+          style:height={tab && !custom ? rows * 54 + 10 + 'px' : '100%'}
         >
           {#if tab}
             {@const Tab = ui.tabs.get(tab.type)}
-            {#if Tab}<Tab {screen} {tab} />{/if}
+            {#if Tab}<Tab {screen} {tab} {bar} {short} />{/if}
           {:else}
             {@const Screen = ui.screens.get(screen.type)}
             {#if Screen}<Screen {screen} />{/if}
           {/if}
         </div>
       {/key}
-      {#if tab && $depth === 1 && count > rows}
+      {#if tab && !custom && $depth === 1 && count > rows}
         <span
           class="absolute right-[9px] top-0 pointer-events-none flex flex-col justify-between leading-[22px]"
           style:height={rows * 54 + 10 + 'px'}
@@ -113,10 +125,15 @@
 </div>
 
 <style>
+  .items:has(> :global([data-pack])) {
+    padding: 0;
+    margin: 0;
+    overflow: hidden;
+  }
   .game-screen {
     inset: var(--safe-top, 0px) var(--safe-right, 0px) var(--safe-bottom, 0px) var(--safe-left, 0px);
   }
-  .card :global(.scroll-bar) {
+  .card .items + :global(.scroll-bar) {
     display: none;
   }
   h1 {

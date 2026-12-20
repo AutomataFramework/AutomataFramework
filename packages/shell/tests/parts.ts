@@ -173,6 +173,7 @@ export const parts: Part[] = [
   { name: 'subtitles', budget: 150, features: ['subtitles'] },
   { name: 'screens', budget: 600, features: ['screens'] },
   { name: 'tab-strip', budget: 100, features: ['tab-strip'] },
+  { name: 'select-stack', budget: 80, features: ['select-stack'] },
   { name: 'select-menu', budget: 200, features: ['select-menu'] },
   { name: 'extension-overlays', budget: 60, features: ['extension-overlays'] },
   { name: 'dialogue-box', budget: 220, features: ['dialogue-box'] },

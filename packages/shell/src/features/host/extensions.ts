@@ -5,7 +5,7 @@ export type { Show }
 export type HudPieceProps = { item: Record<string, unknown>; value: string; show: Show }
 export type OverlayProps = { id: string; show: Show }
 export type ScreenProps = { screen: GameScreen }
-export type TabProps = ScreenProps & { tab: Record<string, unknown> }
+export type TabProps = ScreenProps & { short?: boolean; bar?: HTMLElement | undefined; tab: Record<string, unknown> }
 export type HudPiece = { component: Component<HudPieceProps>; show: Show }
 export type Overlay = { id: string; component: Component<OverlayProps>; show: Show }
 export type ShellUi = {

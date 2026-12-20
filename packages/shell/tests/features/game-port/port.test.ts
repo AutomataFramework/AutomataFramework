@@ -23,7 +23,7 @@ import {
   type PauseHolder,
 } from '../../../src/features/pause-holders/holders.ts'
 import { debugGate } from '../../../src/features/debug/wire.ts'
-import { createGameScreens } from '../../../src/features/select-menu/screens.ts'
+import { createGameScreens } from '../../../src/features/select-stack/screens.ts'
 import { commandFeed } from '../../../src/features/play-input/commands.ts'
 import { wireGame } from '../../../src/features/game-port/game.ts'
 import { createEvents } from '../../../src/features/bus/bus.ts'

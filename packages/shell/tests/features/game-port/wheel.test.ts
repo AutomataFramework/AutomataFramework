@@ -4,6 +4,8 @@ import { createPauseHolders } from '../../../src/features/pause-holders/holders.
 import { commandFeed } from '../../../src/features/play-input/commands.ts'
 import { speedOf } from '../../../src/features/speed/speed.ts'
 import { wheelInput } from '../../../src/features/wheel-input/wheel.ts'
+import { badgeClock, defaults } from '../../../src/features/hud-show/show.ts'
+import { createEvents } from '../../../src/features/bus/bus.ts'
 
 for (const online of [true, false]) {
   for (const play of ['slow', 'hold'] as const) {
@@ -48,3 +50,10 @@ for (const online of [true, false]) {
     })
   }
 }
+
+test('B35 · Always on holds the badge across quiet ticks', () => {
+  const share = badgeClock(createEvents())
+  expect(share('5', 0, 0, 1, defaults.badge)).toBe(1)
+  expect(share('5', 300, 0, 1, defaults.badge)).toBe(1)
+  expect(share('5', 301, 1, 0, defaults.badge)).toBe(0)
+})

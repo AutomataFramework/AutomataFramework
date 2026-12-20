@@ -13,11 +13,16 @@ export function focusMoves(root: () => HTMLElement | undefined, navigated: (move
     focus(all[now < 0 ? 0 : (now + step + all.length) % all.length])
   }
   // A pop-up's buttons come last, so the d-pad and the arrows reach "Get it now" and its close button too.
-  const focusable = (): HTMLElement[] => [
-    ...(root()?.querySelectorAll<HTMLElement>(
-      '.view button:not([disabled]), .view input, .view [role=button][tabindex], .touch.editing button, .popups button',
-    ) ?? []),
-  ]
+  const focusable = (): HTMLElement[] => {
+    const dialog = root()?.querySelector('.game-screen [role=dialog]')
+    return [
+      ...(root()?.querySelectorAll<HTMLElement>(
+        '.view button:not([disabled]), .view input, .view [role=button][tabindex], .touch.editing button, .popups button',
+      ) ?? []),
+    ].filter(
+      (node) => !node.closest('[inert]') && node.getClientRects().length > 0 && (!dialog || dialog.contains(node)),
+    )
+  }
   /** Moves the focus for the player, so the part it lands on ticks. */
   function focus(part: HTMLElement | undefined): void {
     if (!part) return

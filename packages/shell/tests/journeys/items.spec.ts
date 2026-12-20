@@ -1,5 +1,19 @@
-import { test, expect, framed, open, padStandIn, padHold, frames } from '../lib/fixture.ts'
+import { firstPlaces } from '../../src/features/touch-places/places.ts'
+import {
+  test,
+  expect,
+  framed,
+  open,
+  padStandIn,
+  padHold,
+  frames,
+  padPress,
+  screenIs,
+  changeFile,
+} from '../lib/fixture.ts'
 import { addPack } from '../lib/pack.ts'
+import { keep } from '../lib/notice-page.ts'
+import { checkSelectContrast } from '../lib/select-contrast.ts'
 import { tick } from '../lib/game-pieces.ts'
 for (const play of ['slow', 'hold']) {
   test(`B36–B40 and B78 · Inventory, Equipment and Quick items ${play}`, async ({ page, served }, info) => {
@@ -43,8 +57,14 @@ for (const play of ['slow', 'hold']) {
       await expect(quick.locator('b')).toBeVisible()
       await expect(quick.locator('b')).toHaveCount(0, { timeout: 6500 })
       await expect(quick).toBeVisible()
-      await button('Select').click()
+      await button('Select').hover()
+      await page.mouse.down()
+      await frames(page, 32)
+      await expect(wheel).toHaveCount(0)
+      await expect(page.locator('.game-screen')).toHaveCount(0)
+      await page.mouse.up()
       await shoot('inventory')
+      await checkSelectContrast(page.locator('.items nav button').first())
       const tabs = page.locator('.game-screen .items')
       await tabs.getByRole('button', { name: 'Equipment', exact: true }).click()
       await expect(tabs.getByRole('button', { name: /×4/ })).toHaveCount(0)
@@ -110,8 +130,9 @@ test('B37 and B78 · stick picks, centre cancels and short pads stay apart', asy
         await expect(wheel.getByRole('button', { name: /×4/ })).toBeVisible()
         await wheel.locator('section').click()
         await page.getByRole('button', { name: 'Select', exact: true }).click()
-        await expect(page.locator('[data-tab-bar] select')).toBeVisible()
-        await page.locator('[data-tab-bar] select').selectOption({ label: 'Equipment' })
+        await page.getByRole('button', { name: 'All ▾' }).click()
+        await page.getByRole('button', { name: 'Food ▾' }).click()
+        await expect(page.getByRole('button', { name: 'Equipment ▾' })).toBeVisible()
         await expect(page.locator('.items')).not.toContainText('Bread')
         await page.getByRole('button', { name: 'Close', exact: true }).click()
         await expect(wheel).toHaveCount(0)
@@ -121,3 +142,144 @@ test('B37 and B78 · stick picks, centre cancels and short pads stay apart', asy
     await copy.close()
   }
 })
+
+for (const pad of [true, false]) {
+  test(`B35–37 · short Inventory by ${pad ? 'pad' : 'keys'} with a persistent badge`, async ({ page, served }) => {
+    const copy = await framed(served.built, {})
+    try {
+      await page.setViewportSize({ width: 640, height: 183 })
+      await keep(page, { hudMode: 1, language: 'en' })
+      if (pad) await padStandIn(page)
+      addPack(copy.dir)
+      await open(page, copy.url, '?pack&touch')
+      await expect(page.locator('[data-quick] b')).toHaveText('×5')
+      const press = (key: string, button: number) => (pad ? padPress(page, button) : page.keyboard.press(key))
+      const left = () => press('ArrowLeft', 14)
+      const right = () => press('ArrowRight', 15)
+      const accept = () => press('Enter', 0)
+      await press('i', 8)
+      const bread = page.getByRole('button', { name: /Bread ×5/ })
+      await expect(bread).toBeFocused()
+      await left()
+      await left()
+      await expect(page.getByRole('button', { name: 'All ▾' })).toBeFocused()
+      await accept()
+      await expect(page.getByRole('button', { name: 'Food ▾' })).toBeFocused()
+      await right()
+      await right()
+      await expect(bread).toBeFocused()
+      await accept()
+      await expect(page.getByRole('button', { name: 'Use', exact: true })).toBeFocused()
+      await right()
+      await expect(page.getByRole('button', { name: 'Drop' })).toBeFocused()
+      await right()
+      await expect(page.getByRole('button', { name: 'Use', exact: true })).toBeFocused()
+      await press('Escape', 1)
+      await expect(bread).toBeFocused()
+    } finally {
+      await copy.close()
+    }
+  })
+}
+
+test('B40 · Spanish large type keeps the grid, card and gear controls apart', async ({ page, served }) => {
+  const copy = await framed(served.built, {})
+  try {
+    await page.setViewportSize({ width: 360, height: 640 })
+    await keep(page, { language: 'es', textSize: 2, contrast: 2, readableFont: true })
+    addPack(copy.dir)
+    await open(page, copy.url, '?pack&touch')
+    await page.locator('.select-pair button').first().click()
+    const grid = page.locator('[data-pack]')
+    const filters = await grid.locator('nav').boundingBox()
+    const bread = grid.getByRole('button', { name: /Pan ×5/ })
+    expect((await bread.boundingBox())!.y).toBeGreaterThan(filters!.y + filters!.height)
+    await bread.click()
+    await expect(grid.getByRole('button', { name: 'Soltar' })).toBeInViewport({ ratio: 1 })
+    await page.setViewportSize({ width: 640, height: 183 })
+    await frames(page)
+    await expect(grid.getByRole('button', { name: 'Soltar' })).toBeInViewport({ ratio: 1 })
+    await expect(grid.getByRole('button', { name: 'Usar' })).toBeInViewport({ ratio: 1 })
+    await page.keyboard.press('Escape')
+    await page.setViewportSize({ width: 360, height: 640 })
+    await frames(page)
+    await page.locator('[data-tab-bar] .tabs button').nth(1).click()
+    await grid.locator('nav button').first().click()
+    const equip = grid.getByRole('button', { name: 'Equipar', exact: true }).first()
+    await expect(equip).toBeInViewport({ ratio: 1 })
+    expect(await equip.evaluate((node) => node.getBoundingClientRect().right)).toBeLessThanOrEqual(348)
+    await equip.click()
+    await expect(grid.getByText(/2 → 5/)).toBeVisible()
+    await page.setViewportSize({ width: 640, height: 183 })
+    await frames(page)
+    await equip.scrollIntoViewIfNeeded()
+    await expect(equip).toBeInViewport({ ratio: 1 })
+    const track = await grid.locator('.scroll-bar').boundingBox()
+    const box = await equip.boundingBox()
+    expect(track!.x - box!.x - box!.width).toBeGreaterThanOrEqual(8)
+  } finally {
+    await copy.close()
+  }
+})
+
+test('B37 · eight quick items have separate targets and disappear during replay', async ({ page, served }) => {
+  const copy = await framed(served.built, {})
+  try {
+    await page.setViewportSize({ width: 640, height: 183 })
+    addPack(copy.dir)
+    changeFile(copy.dir, 'items.json', (file) => {
+      const items = file.items as Record<string, unknown>[]
+      for (let i = 0; i < 6; i++) items.push({ ...items[0], id: 'slice' + i })
+      return file
+    })
+    await open(page, copy.url, '?pack&touch')
+    await page.locator('[data-quick]').click()
+    const ring = page.getByRole('dialog', { name: 'Quick items' })
+    const points = await ring
+      .locator('button')
+      .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON() as DOMRect))
+    expect(points).toHaveLength(8)
+    for (const [i, point] of points.entries())
+      for (const next of points.slice(i + 1))
+        expect((point.x - next.x) ** 2 + (point.y - next.y) ** 2).toBeGreaterThanOrEqual(44 ** 2)
+    await ring.locator('section').click()
+    await page.evaluate(() =>
+      window['__automata'].feedRuns([
+        [95, [{ down: ['pointer'], sticks: { pointer: [300, 160] } }]],
+        [60, [{ down: ['pointer'], sticks: { pointer: [420, 250] } }]],
+        [400, [{ down: ['pointer'], sticks: { pointer: [520, 90] } }]],
+      ]),
+    )
+    await screenIs(page, 'win')
+    await page.getByRole('button', { name: 'Watch the replay' }).click()
+    await expect(page.locator('.replay-bar')).toBeVisible()
+    await expect(page.locator('[data-quick]')).toHaveCount(0)
+  } finally {
+    await copy.close()
+  }
+})
+
+for (const level of [0, 1, 2]) {
+  test(`B37 · Quick items clears the sideways stick at size ${level}`, async ({ page, served }) => {
+    const copy = await framed(served.built, {})
+    try {
+      const actions = ['move', 'jump', 'b', 'x', 'y'].map((id) => ({
+        id,
+        label: id,
+        kind: id === 'move' ? ('stick' as const) : ('button' as const),
+        keys: [],
+        pad: [],
+      }))
+      await keep(page, { touch: firstPlaces(actions, 'sideways', level) })
+      await page.setViewportSize({ width: 640, height: 360 })
+      addPack(copy.dir)
+      await open(page, copy.url, '?pack&touch')
+      const stick = await page.locator('.touch .pad.stick').boundingBox()
+      const quick = await page.locator('[data-quick]').boundingBox()
+      expect(stick!.width).toBe(104 + 26 * level)
+      expect(stick!.y - quick!.y - quick!.height).toBeGreaterThanOrEqual(8)
+    } finally {
+      await copy.close()
+    }
+  })
+}

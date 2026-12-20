@@ -35,6 +35,7 @@ test("core's content part has its own budget apart from the rest of core", () =>
   expect(over(plant(101, 'extensions/src/features/ui-quick-items'))).toEqual(['extensions/ui-quick-items'])
   expect(over(plant(201, 'extensions/src/features/ui-item-wheel'))).toEqual(['extensions/ui-item-wheel'])
   expect(over(plant(251, 'extensions/src/features/ui-inventory'))).toEqual(['extensions/ui-inventory'])
+  expect(over(plant(121, 'extensions/src/features/ui-gear-card'))).toEqual(['extensions/ui-gear-card'])
   expect(over(plant(201, 'extensions/src/features/ui-equipment'))).toEqual(['extensions/ui-equipment'])
   expect(over(plant(41, 'extensions/src/features/ui-items'))).toEqual(['extensions/ui-items'])
   expect(over(plant(301, 'extensions/src/features/items'))).toEqual(['extensions/items'])
@@ -209,6 +210,7 @@ test("the shell has all feature rows, in the table's order", () => {
     'shell/subtitles',
     'shell/screens',
     'shell/tab-strip',
+    'shell/select-stack',
     'shell/select-menu',
     'shell/extension-overlays',
     'shell/dialogue-box',

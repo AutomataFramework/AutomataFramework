@@ -339,3 +339,5 @@ List `items` in the manifest and use `commandRunner` with the same manager and r
 Point the play screen’s `select` at a Select file. Its `inventory` and `equipment` tabs each name
 the pack in `items`. Set `wheel.items` to that pack and optionally limit `wheel.kinds`.
 The wheel offers the first eight matching held items in file order.
+Inventory closes the detail card when the last copy leaves the pack, including after an online update.
+Select an equipment slot to compare each candidate with the current stats before swapping.

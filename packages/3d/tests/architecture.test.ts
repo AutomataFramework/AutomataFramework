@@ -33,6 +33,16 @@ test('3D-1 and 3D-2 each part uses only earlier features', () => {
   ])
   expect(layerProblems(source, layers)).toEqual([])
 })
+test('BFY-24 draw imports no Beautify features', () => {
+  for (const file of files(join(source, 'features/draw'))) {
+    for (const name of imports(file)) {
+      if (name.startsWith('.'))
+        expect(feature(resolve(dirname(file), name)), name).not.toMatch(
+          /^(?:effect-|light-|retro-|modern-|particles$|grades$|beautify)/,
+        )
+    }
+  }
+})
 test('3D-4 no dependency on the 2D renderer', () => {
   const manifest = JSON.parse(read(join(root, 'package.json')))
   expect(manifest.devDependencies ?? {}).toEqual({})

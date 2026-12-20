@@ -11,7 +11,8 @@
 </style>
 <script type="module">
   import './main.js'
-  const { move } = await window.beautify(location.search === '?plain' ? 'plain' : 'automata')
+  const params = new URLSearchParams(location.search)
+  const { move } = await window.beautify(params.get('look') === 'plain' || params.has('plain') ? 'plain' : 'automata')
   let manual = false
   window.walkTo = (x) => {
     manual = true

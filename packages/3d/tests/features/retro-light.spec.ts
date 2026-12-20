@@ -71,11 +71,14 @@ for (const backend of ['webgl2', 'webgpu'] as const) {
       })
       if (backend === 'webgl2')
         await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
-      await page.goto('http://localhost/beautify/?' + look)
+      await page.goto('http://localhost/beautify/?look=' + look)
       await page.waitForFunction(() => !!window['__automata3D'] && !!window.walkTo)
       const result = await page.evaluate(async () => {
         const stage = window['__automata3D']
-        stage.quality(2)
+        const quality = ([1, 2, 3] as const).map((level) => {
+          stage.quality(level)
+          return stage.quality3D()
+        })
         const sample = async () => {
           const { owner, colour, width } = await stage.readTargets3D()
           function mean(id: number) {
@@ -102,11 +105,13 @@ for (const backend of ['webgl2', 'webgpu'] as const) {
           // oxlint-disable-next-line no-await-in-loop
           frames.push(await sample())
         }
-        return { frames, backend: stage.rendererName3D(), quality: stage.quality3D() }
+        return { frames, backend: stage.rendererName3D(), quality }
       })
       expect(result.backend).toBe(backend)
-      expect(result.quality).toBe(2)
+      expect(result.quality).toEqual([1, 2, 3])
       for (const [left, right, robot, other] of result.frames) {
+        expect(left).toBe(result.frames[0]![0])
+        expect(right).toBe(result.frames[0]![1])
         expect(Math.abs(left! - 255 * retroLit(0.8, 0.5, 1))).toBeLessThanOrEqual(1)
         expect(Math.abs(right! - 255 * retroLit(0.32, 0, 1))).toBeLessThanOrEqual(1)
         expect(Math.abs(robot! - left!)).toBeLessThanOrEqual(1)

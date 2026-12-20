@@ -25,8 +25,8 @@ function orbitSettings(settings: CameraSettings3D, overrides: Entry['settings'])
 }
 
 function createCamera(entry: Entry, rails: ReturnType<typeof sceneRails3D>, settings: CameraSettings3D) {
-  const { id, priority, widen, mode, settings: overrides } = entry
-  const base = { id, priority, widen }
+  const { id, priority, mode, settings: overrides } = entry
+  const base = { id, priority }
   if (mode === 'rail') {
     const rail = rails.find((item) => item.id === entry.rail)
     if (!rail) throw new Error('Missing rail for ' + id)
@@ -56,7 +56,7 @@ export function createCameras3D(scene: Scene, settings = cameras3D()) {
   const byId: Record<string, Camera> = Object.fromEntries(
     entries.filter((entry) => entry.mode).map((entry) => [entry.id, createCamera(entry, rails, settings)]),
   )
-  const areas = entries.filter((entry) => !entry.mode).map(({ id, widen }) => ({ id, widen }))
+  const areas = entries.map(({ id, widen }) => ({ id, widen }))
   return {
     byId,
     areas,
@@ -79,7 +79,7 @@ function shot(camera: Camera, settings: CameraSettings3D, motion: Motion, widen:
     camera.mode === 'orbit'
       ? orbitShot3D(camera.state, orbitSettings(settings, camera.orbit), motion)
       : railShot3D(camera.state)
-  if (!motion) view.fieldOfView = (view.fieldOfView ?? 50) + widen + camera.widen
+  if (!motion) view.fieldOfView = (view.fieldOfView ?? 50) + Math.min(widen, settings.shoulder.widenMost)
   return view
 }
 
@@ -114,7 +114,10 @@ export function updateCameras3D(
   const next = selected ?? byId[cameras.fallback]!
   const old = byId[cameras.active]!
   const changed = old !== next
-  cameras.widen = cameras.areas.reduce((sum, area) => (ids.includes(area.id) ? sum + area.widen : sum), 0)
+  cameras.widen = cameras.areas.reduce(
+    (largest, area) => (ids.includes(area.id) ? Math.max(largest, area.widen) : largest),
+    0,
+  )
   if (changed) {
     cameras.active = next.id
     cameras.previous = old.id
@@ -145,7 +148,7 @@ export function updateCameras3D(
     else
       updateShoulderCamera3D(
         camera.state,
-        { ...input, widen: cameras.widen + camera.widen },
+        { ...input, widen: cameras.widen },
         query,
         tick,
         shoulderSettings(settings, camera.shoulder),

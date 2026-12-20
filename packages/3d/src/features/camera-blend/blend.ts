@@ -14,15 +14,15 @@ function forward(shot: Shot3D) {
 export function blendShot3D(from: Shot3D, to: Shot3D, tick: number, ticks: number): Shot3D {
   if (tick >= ticks) return to
   if (tick <= 0) return from
-  const t = tick / ticks
-  const share = t * t * (3 - 2 * t)
-  const mix = (a: number, b: number) => a + (b - a) * share
-  function vector(a: Vector3D, b: Vector3D) {
-    return { x: mix(a.x, b.x), y: mix(a.y, b.y), z: mix(a.z, b.z) }
+  const progress = tick / ticks
+  const share = progress * progress * (3 - 2 * progress)
+  const mix = (start: number, end: number) => start + (end - start) * share
+  function vector(start: Vector3D, end: Vector3D) {
+    return { x: mix(start.x, end.x), y: mix(start.y, end.y), z: mix(start.z, end.z) }
   }
-  function direction(a: Vector3D, b: Vector3D) {
-    const mixed = vector(a, b)
-    return normalize3D(length3D(mixed) < 1e-12 ? b : mixed)
+  function direction(start: Vector3D, end: Vector3D) {
+    const mixed = vector(start, end)
+    return normalize3D(length3D(mixed) < 1e-12 ? end : mixed)
   }
   const position3D = vector(from.position3D, to.position3D)
   return {

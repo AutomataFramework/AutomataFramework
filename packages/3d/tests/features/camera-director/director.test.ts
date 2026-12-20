@@ -1,5 +1,7 @@
 import { expect, test } from 'bun:test'
 import {
+  blendShot3D,
+  shoulderShot3D,
   createCameras3D,
   updateCameras3D,
   camerasShot3D,
@@ -29,6 +31,7 @@ test('CAM-117 areas rank by priority then id and marked areas only widen the vie
   const scene = structuredClone(threeCameras)
   scene.objects.push(
     { id: 'arch', components: { camera3D: { mode: 'orbit', priority: 1, widen: 3 } } },
+    { id: 'lower', components: { camera3D: { mode: 'shoulder', widen: 25 } } },
     { id: 'wide', components: { camera3D: { widen: 5, priority: 99 } } },
   )
   const cameras = createCameras3D(resolveScene3D(scene))
@@ -36,12 +39,37 @@ test('CAM-117 areas rank by priority then id and marked areas only widen the vie
   expect(cameras.active).toBe('hall')
   for (let tick = 2; tick <= 37; tick++) updateCameras3D(cameras, input, query('hall', 'arch', 'wide'), tick)
   expect(cameras.active).toBe('arch')
-  expect(camerasShot3D(cameras).fieldOfView).toBe(83)
-  updateCameras3D(cameras, input, query(), 38)
+  expect(cameras.widen).toBe(5)
+  expect(camerasShot3D(cameras).fieldOfView).toBe(80)
+  updateCameras3D(cameras, input, query('arch', 'lower', 'wide'), 38)
+  expect(cameras.active).toBe('arch')
+  expect(cameras.widen).toBe(25)
+  expect(camerasShot3D(cameras).fieldOfView).toBe(75 + cameras.settings.shoulder.widenMost)
+  for (const motion of [1, 2] as const) expect(camerasShot3D(cameras, undefined, motion).fieldOfView).toBe(75)
+  updateCameras3D(cameras, input, query(), 39)
+  expect(cameras.widen).toBe(0)
   expect(cameras.active).toBe('yard')
-  updateCameras3D(cameras, input, query('hall'), 39)
-  updateCameras3D(cameras, input, null, 40)
+  updateCameras3D(cameras, input, query('hall', 'wide'), 40)
+  updateCameras3D(cameras, input, null, 41)
+  expect(cameras.widen).toBe(0)
   expect(cameras.active).toBe('yard')
+})
+test('CAM-118 the director blends both moving cameras until the exact rail shot on tick 36', () => {
+  const cameras = createCameras3D(resolveScene3D(threeCameras))
+  const { yard, hall } = cameras.byId
+  if (yard?.mode !== 'shoulder' || hall?.mode !== 'rail') throw new Error('Expected shoulder and rail')
+  updateCameras3D(cameras, input, null, 0)
+  for (let tick = 1; tick <= 36; tick++) {
+    const before = yard.state.pivot3D.x
+    const position3D = { ...target.position3D, x: 3 + tick / 10 }
+    updateCameras3D(cameras, { ...input, target: { ...target, position3D } }, query('hall'), tick)
+    const rail = railShot3D(hall.state)
+    if (tick === 36) expect(camerasShot3D(cameras)).toEqual(rail)
+    else {
+      expect(yard.state.pivot3D.x).toBeGreaterThan(before)
+      expect(camerasShot3D(cameras)).toEqual(blendShot3D(shoulderShot3D(yard.state), rail, tick, 36))
+    }
+  }
 })
 test('CAM-120 orbit inherits shoulder yaw and clamps pitch', () => {
   const cameras = createCameras3D(resolveScene3D(threeCameras))

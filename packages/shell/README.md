@@ -142,6 +142,11 @@ Retry loads the Autosave written in this playthrough. Until the first Autosave, 
 the player loaded. Starting a new game clears that choice, so an older run's Autosave stays out
 of the new game. If there is no readable retry point, Retry starts over. Online matches have no saves.
 
+The shell checks `Game.canAutosave` both before writing Autosave and when reading a retry point.
+By default it accepts any state without an outcome. To reject zero health and level changes,
+import `canAutosave` from `@automataframework/extensions/levels` and add it to your game.
+The example below uses `keepDeaths` from `@automataframework/extensions/life`.
+
 Use the optional `Game.retry` hook to carry progress from the lost run. The shell starts a new
 round after the hook and writes the updated Autosave. The lost state has its own store and world
 during the hook. Copy the values you need before the hook returns.

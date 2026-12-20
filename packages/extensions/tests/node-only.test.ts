@@ -9,7 +9,7 @@ for (const file of readdirSync(entries).filter((name) => name.endsWith('.ts'))) 
     const build = await Bun.build({
       entrypoints: [join(entries, file)],
       target: 'node',
-      packages: 'external',
+      external: ['zod'],
       plugins: [
         {
           name: 'headless',
@@ -26,7 +26,9 @@ for (const file of readdirSync(entries).filter((name) => name.endsWith('.ts'))) 
     })
     expect(build.success).toBe(true)
     const code = await build.outputs[0]!.text()
-    expect(code).not.toMatch(/\b(window|document|localStorage|requestAnimationFrame)\b/)
+    expect(code).not.toMatch(
+      /\b(window|document|navigator|sessionStorage|AudioContext|Gamepad|localStorage|requestAnimationFrame)\b/,
+    )
     execFileSync('node', ['--input-type=module'], { input: code, cwd: entries })
   })
 }

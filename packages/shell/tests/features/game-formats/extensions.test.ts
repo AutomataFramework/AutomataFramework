@@ -1,3 +1,4 @@
+import { checkFile } from '@automataframework/core'
 import { expect, test } from 'bun:test'
 import { z } from 'zod'
 import { shellKinds, shellKindsWith } from '../../../src/kinds.ts'
@@ -17,3 +18,24 @@ test('E23 · extensions add only the handed-in types and preserve chip rules', (
   const bad = { type: 'bar', label: 'health', shows: 'game.hp', where: 'top', icon: 'star' }
   expect(hudSchemaWith({ route }).safeParse({ ...hud, items: [bad] }).success).toBe(false)
 })
+
+for (const [item, missing] of [
+  [{ type: 'bar', label: 'health', where: 'top' }, 'shows'],
+  [{ type: 'route' }, 'length'],
+] as const) {
+  test(`E23 · a missing ${missing} on a ${item.type} names the item and fix with extensions loaded`, () => {
+    const route = z.strictObject({ type: z.literal('route'), length: z.number() })
+    const check = hudSchemaWith({ route })
+    const entry = { id: 'hud', kind: 'hud', path: 'hud.json' }
+    const text = JSON.stringify({ format: 1, id: entry.id, kind: entry.kind, items: [item] }, null, 2)
+    const result = checkFile(text, entry, { hud: { check, own: false, shape: undefined } })
+    expect(result.ok).toBe(false)
+    if (!result.ok)
+      expect(result.problems).toEqual([
+        expect.objectContaining({
+          message: `"${missing}" is missing from Thing 1.`,
+          fix: `Add "${missing}" to Thing 1.`,
+        }),
+      ])
+  })
+}

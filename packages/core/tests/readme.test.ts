@@ -29,7 +29,7 @@ const freshState = () =>
   )
 
 test('the Game helpers section shows one use per helper group, and each runs as written', () => {
-  expect(uses.length).toBe(10)
+  expect(uses.length).toBe(8)
   const rules = core.createRuleManager()
   rules.registerTrigger('pickup')
   rules.addRule({
@@ -54,12 +54,6 @@ test('the Game helpers section shows one use per helper group, and each runs as 
 
 test('the uses do what their comments say', () => {
   const state = freshState()
-  const grid = { columns: 3, rows: 2, cellSize: 32, diagonals: true, open: [true, false, true, true, true, true] }
-  const neighbours = core.gridNeighbours(grid, () => false)
-  expect(core.findRoute(0, 2, neighbours, { estimate: core.gridEstimate(grid, 2) })).toEqual({
-    places: [0, 3, 4, 5, 2],
-    cost: 40,
-  })
   expect(core.lerp(0, 200, 0.5)).toBe(100)
   expect(core.inverseLerp(0, 200, 50)).toBe(0.25)
   expect(

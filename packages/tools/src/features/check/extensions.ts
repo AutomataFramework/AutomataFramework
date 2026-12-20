@@ -1,0 +1,145 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { join, dirname } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { type Extension, type Manifest, type Problem, parseJson } from '@automataframework/core'
+import type { Loaded } from './words.ts'
+
+async function catalogFor(cwd: string): Promise<Extension[]> {
+  let root: string
+  try {
+    root = dirname(createRequire(join(cwd, 'package.json')).resolve('@automataframework/extensions/package.json'))
+  } catch {
+    root = fileURLToPath(new URL('../../../../extensions/', import.meta.url))
+  }
+  const entry = ['dist/entries/catalog.js', 'src/entries/catalog.ts']
+    .map((path) => join(root, path))
+    .find((path) => existsSync(path))
+  if (!entry) return []
+  return (await import(pathToFileURL(entry).href)).catalog
+}
+
+const add = (name: string) => `Add "${name}" to "extensions" in automata.json.`
+export async function extensionsFor(cwd: string, readCatalog = catalogFor) {
+  const catalog = await readCatalog(cwd)
+  const extensions: Extension[] = []
+  const problems: Problem[] = []
+  let manifest: Manifest | undefined
+  let missing = catalog
+  const result = {
+    extensions,
+    problems,
+    inspect(file: string, text: string) {
+      if (!Array.isArray(manifest?.content) || file === 'automata.json') return
+      const kind = manifest.content.find((entry) => entry?.path === file)?.kind
+      if (kind !== 'hud' && kind !== 'select' && kind !== 'rules') return
+      const parsed = parseJson(text)
+      if (!parsed.ok) return
+      const field = kind === 'hud' ? 'items' : kind === 'select' ? 'tabs' : 'rules'
+      const rows = (parsed.value as Record<string, unknown>)?.[field]
+      if (!Array.isArray(rows)) return
+      for (const [index, row] of rows.entries()) {
+        if (kind === 'rules') {
+          if (!Array.isArray(row?.then)) continue
+          for (const [position, action] of row.then.entries()) {
+            if (action?.type !== 'custom' || typeof action.name !== 'string') continue
+            const owner = missing.find((one) => one.prefixes?.some((prefix) => action.name.startsWith(prefix)))
+            if (owner)
+              problems.push({
+                file,
+                line: parsed.lineOf([field, index, 'then', position, 'name']),
+                message: `"${action.name}" needs the "${owner.name}" extension.`,
+                fix: add(owner.name),
+              })
+          }
+        } else {
+          const owner = missing.find((one) =>
+            Object.hasOwn((kind === 'hud' ? one.hudItems : one.tabs) ?? {}, row?.type),
+          )
+          if (owner)
+            problems.push({
+              file,
+              line: parsed.lineOf([field, index, 'type']),
+              message: `A "${row.type}" ${kind === 'hud' ? 'item' : 'tab'} needs the "${owner.name}" extension.`,
+              fix: add(owner.name),
+            })
+        }
+      }
+    },
+  }
+  const file = 'automata.json'
+  let text: string
+  try {
+    text = readFileSync(join(cwd, 'public', file), 'utf8')
+  } catch {
+    return result
+  }
+  const parsed = parseJson(text)
+  if (!parsed.ok) return result
+  manifest = parsed.value as Manifest
+  const names = manifest?.extensions ?? []
+  if (!Array.isArray(names) || !names.every((name) => typeof name === 'string')) return result
+  for (const [index, name] of names.entries()) {
+    const line = parsed.lineOf(['extensions', index])
+    if (!catalog.length) {
+      problems.push({
+        file,
+        line,
+        message: 'The game lists extensions, but @automataframework/extensions is not installed.',
+        fix: "Add @automataframework/extensions to the game's package.json.",
+      })
+      return result
+    }
+    const extension = catalog.find((one) => one.name === name)
+    if (extension) {
+      if (extensions.includes(extension)) continue
+      extensions.push(extension)
+    } else {
+      const options = catalog.map((one) => one.name)
+      const close = options.filter((option) => distance(name, option) <= 2)
+      problems.push({
+        file,
+        line,
+        message: `"${name}" is not an extension.`,
+        fix: close.length === 1 ? `Did you mean "${close[0]}"?` : 'Use one of: ' + options.join(', '),
+      })
+    }
+  }
+  if (problems.length || !Array.isArray(manifest?.content)) return result
+
+  missing = catalog.filter((one) => !extensions.includes(one))
+  for (const [index, entry] of manifest.content.entries()) {
+    if (typeof entry?.kind !== 'string' || typeof entry.path !== 'string') continue
+    const owner = missing.find((one) => Object.hasOwn(one.kinds ?? {}, entry.kind))
+    if (owner)
+      problems.push({
+        file,
+        line: parsed.lineOf(['content', index, 'kind']),
+        message: `"${entry.kind}" files need the "${owner.name}" extension.`,
+        fix: add(owner.name),
+      })
+  }
+  return result
+}
+
+export function fileProblems(files: Loaded[], manifest: Manifest, extensions: Extension[]): Problem[] {
+  return extensions
+    .flatMap((one) => one.check?.files?.(files, manifest) ?? [])
+    .map(({ file, path, message, fix }) => {
+      const parsed = parseJson(files.find((found) => found.path === file)!.text)
+      return { file, line: parsed.ok ? parsed.lineOf(path) : 1, message, fix }
+    })
+}
+function distance(a: string, b: string): number {
+  const row = Array.from({ length: b.length + 1 }, (_, n) => n)
+  for (let i = 1; i <= a.length; i++) {
+    let diagonal = row[0] ?? 0
+    row[0] = i
+    for (let j = 1; j <= b.length; j++) {
+      const above = row[j] ?? 0
+      row[j] = Math.min(above + 1, (row[j - 1] ?? 0) + 1, diagonal + (a[i - 1] === b[j - 1] ? 0 : 1))
+      diagonal = above
+    }
+  }
+  return row[b.length] ?? 0
+}

@@ -4,7 +4,6 @@ import {
   type State,
   createContext,
   type createSaves,
-  canAutosave,
   provide,
   release,
   restoreState,
@@ -13,6 +12,7 @@ import {
 
 /** Only a slot loaded or autosaved in this playthrough belongs to it. */
 export function retryPoint<GameState>(game: Game<GameState>, own: Context, saves: ReturnType<typeof createSaves>) {
+  const canAutosave = (checkpoint: State<GameState>) => !checkpoint.outcome && (game.canAutosave?.(checkpoint) ?? true)
   let slot: string | undefined
 
   function read(current: State<GameState>): State<GameState> | undefined {

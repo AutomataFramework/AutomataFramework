@@ -7,6 +7,11 @@ test('E21 · unmatched UI fails synchronously before loading', () => {
   expect(() => extensionStart({ ui: [{ name: 'atlas' }] })).toThrow('Hand in the "atlas" extension with its UI.')
 })
 
+test('E21 · duplicate UI fails before loading', () => {
+  const atlas = { name: 'atlas' }
+  expect(() => extensionStart({ extensions: [atlas], ui: [atlas, atlas] })).toThrow('Hand in each extension UI once.')
+})
+
 for (const [kind, key] of [
   ['hud', 'items'],
   ['select', 'tabs'],
@@ -39,6 +44,7 @@ for (const [kind, key] of [
         expect.objectContaining({
           file: path,
           line: 7,
+          message: 'No UI draws "route".',
           fix: 'Hand in "atlasUi" from "@automataframework/extensions/ui/atlas".',
         }),
       ])

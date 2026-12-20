@@ -13,7 +13,10 @@ function check(...files: { id: string; kind: string; [key: string]: unknown }[])
     manifest.content.push({ id, kind, path })
     writeFileSync(join(dir, 'public', path), JSON.stringify({ format: 1, ...file }, null, 2))
   }
-  writeFileSync(manifestPath, JSON.stringify(manifest))
+  writeFileSync(
+    manifestPath,
+    JSON.stringify({ ...manifest, extensions: ['paths', 'brains', 'life', 'levels', 'maps', 'stats'] }),
+  )
   return cli(dir, ['check'])
 }
 const grid = { cellSize: 8, diagonals: false, rows: ['.#', '..'] }

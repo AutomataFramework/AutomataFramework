@@ -20,7 +20,11 @@ export function extensionStart({ extensions = [], ui = [] }: ExtensionOptions) {
           const fix = `Hand in "${name}Ui" from "@automataframework/extensions/ui/${name}".`
           return [
             type,
-            schema.refine(() => false, { path: ['type'], message: `No UI draws "${type}".`, params: { fix } }),
+            schema.refine(() => false, {
+              path: ['type'],
+              message: `No UI draws "${type}".`,
+              params: { fix, sentence: true },
+            }),
           ]
         }),
       )

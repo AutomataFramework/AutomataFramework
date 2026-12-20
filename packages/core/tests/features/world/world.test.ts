@@ -207,6 +207,18 @@ test("a game's own trait that still has an old name keeps it, and a name nobody 
   const world = createWorld()
   expect(restore(world, [{ label: { words: 'hi' } }])).toEqual({ ok: true })
   expect(world.entities.some((entity) => entity.get(label)?.words === 'hi')).toBe(true)
-  expect(restore(world, [{ shape: { kind: 'rect' } }])).toEqual({ ok: false, missing: 'shape' })
   world.destroy()
+  // Other suites may have registered shape2D. Exercise the missing alias in a core-only process.
+  const output = execFileSync(
+    'bun',
+    [
+      '-e',
+      `
+    const core=await import(${JSON.stringify(import.meta.dir + '/../../../src/index.ts')})
+    console.log(JSON.stringify(core.restore(core.createContext().world,[{shape:{kind:'rect'}}])))
+  `,
+    ],
+    { encoding: 'utf8' },
+  )
+  expect(JSON.parse(output)).toEqual({ ok: false, missing: 'shape' })
 })

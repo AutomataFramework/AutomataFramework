@@ -224,13 +224,7 @@ export function withTypes<Base extends ZodType, Added extends Readonly<Record<st
     const schema = typeof type === 'string' && Object.hasOwn(added, type) ? added[type] : base
     const result = (schema ?? base).safeParse(value)
     if (result.success) return result.data as z.output<Base | Added[keyof Added]>
-    for (const issue of result.error.issues)
-      context.addIssue({
-        code: 'custom',
-        path: issue.path,
-        message: issue.message,
-        ...('params' in issue ? { params: issue.params } : {}),
-      })
+    for (const issue of result.error.issues) context.addIssue({ ...issue })
     return z.NEVER
   })
 }

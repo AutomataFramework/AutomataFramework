@@ -177,6 +177,7 @@ for (const [language, textSize] of [
       await padPress(page, 0)
       await expect(lines.locator('p')).toHaveCount(300)
       await expect(lines.locator('p').last()).toBeInViewport()
+      await expect(lines.locator('p').last()).toHaveCSS('display', 'block')
       await expect(lines).toContainText(
         language === 'en' ? 'Earlier lines are not kept' : 'No se guardan las líneas anteriores',
       )

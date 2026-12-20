@@ -27,12 +27,9 @@
 </div>
 
 <style>
-  div p.entry {
-    display: block;
-    background: none;
-    padding: 0;
+  p.entry {
     margin: 0 0 10px;
-    min-height: 0;
+    scroll-snap-align: start;
   }
   .chosen {
     font-weight: bold;

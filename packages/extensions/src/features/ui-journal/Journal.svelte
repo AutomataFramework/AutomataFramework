@@ -84,7 +84,7 @@
     padding-block: 0;
     scroll-padding-top: 1.6em;
   }
-  .lines :global(.entry) {
+  .lines :global(.entry:not(p)) {
     display: flex;
     align-items: center;
     gap: 12px;

@@ -8,7 +8,7 @@ import type { Problem } from '@automataframework/core'
 
 export type Folder = 'config' | 'screens' | 'content'
 
-const configKinds = new Set(['controls', 'page', 'theme', 'online', 'cameras3D'])
+const configKinds = new Set(['controls', 'page', 'theme', 'online', 'cameras3D', 'physics3D'])
 const screenKinds = new Set(['screen', 'flow', 'hud', 'select'])
 
 const holds: Record<Folder, string> = {

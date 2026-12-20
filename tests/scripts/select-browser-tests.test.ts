@@ -123,8 +123,10 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     )
   })
 
-  test('physics changes select only physics journeys', () => {
-    expect(select(input(['packages/physics/src/index.ts'])).pairs).toEqual(specsOf('physics'))
+  test('physics changes select physics and tools journeys', () => {
+    expect(select(input(['packages/physics/src/index.ts'])).pairs).toEqual(
+      [...specsOf('physics'), ...specsOf('tools')].toSorted(),
+    )
   })
 
   test('a core src file gives everything but art', () => {
@@ -179,7 +181,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     const sorted = (name: string) => [...(reach.get(name) ?? [])].toSorted()
     expect(sorted('core')).toEqual(['2d', '3d', 'core', 'extensions', 'physics', 'shell', 'tools'])
     expect(sorted('3d')).toEqual(['3d', 'physics', 'tools'])
-    expect(sorted('physics')).toEqual(['physics'])
+    expect(sorted('physics')).toEqual(['physics', 'tools'])
     expect(sorted('2d')).toEqual(['2d', '3d', 'extensions', 'physics', 'shell', 'tools'])
     expect(sorted('shell')).toEqual(['3d', 'extensions', 'physics', 'shell', 'tools'])
     expect(sorted('extensions')).toEqual(['3d', 'extensions', 'physics', 'shell', 'tools'])

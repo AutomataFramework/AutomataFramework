@@ -6,6 +6,12 @@ test that is not in its file. A new journey gets a row in the pull request that 
 
 Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnpm test`.
 
+## 3D looks
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| Switch between the default pixel grid, plain lighting and a package look | `packages/3d/tests/journeys/look.spec.ts` | "3D-27 to 3D-32 looks agree on both backends" |
+
 ## 3D physics
 
 | Journey | Test file | Test |

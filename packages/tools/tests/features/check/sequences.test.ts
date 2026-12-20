@@ -19,11 +19,12 @@ const pack = {
   kinds: [{ id: 'paper', label: 'gameName' }],
   items: [{ id: 'ticket', kind: 'paper', name: 'gameName', icon: 'bag', stack: 1 }],
 }
-function check(fields: object, items = true) {
+function check(fields: object, items = true, sequences = true) {
   const cwd = templateGame()
   const top = join(cwd, 'public/automata.json')
   const manifest = JSON.parse(readFileSync(top, 'utf8'))
-  manifest.extensions = ['talk', 'paths', 'sequences']
+  manifest.extensions = ['talk', 'paths']
+  if (sequences) manifest.extensions.push('sequences')
   if (items) manifest.extensions.push('items')
   manifest.assets.push({ id: 'bag', kind: 'image', path: 'bag.png' })
   for (const file of [paths, dialogue, ...(items ? [pack] : []), { kind: 'sequence', id: 'board', ...fields }]) {
@@ -93,5 +94,27 @@ test('A give step needs items listed', async () => {
   expect(await check({ steps: [give] }, false)).toEqual({
     code: 1,
     said: 'public/content/board.json, line 7: "items.give" needs the "items" extension. Add "items" to "extensions" in automata.json.',
+  })
+})
+
+test('C106 sequence files require explicit opt-in', async () => {
+  expect(await check({ steps: [wait] }, false, false)).toEqual({
+    code: 1,
+    said: 'public/automata.json, line 1: "sequence" files need the "sequences" extension. Add "sequences" to "extensions" in automata.json.',
+  })
+})
+test('Check the sequence id inside a run action', async () => {
+  const start = { type: 'custom', name: 'sequences.start', params: { id: 'lost' } }
+  // oxlint-disable-next-line no-thenable -- rule actions
+  const run = { type: 'run', then: [start] }
+  expect(await check({ steps: [run] })).toEqual({
+    code: 1,
+    said: 'public/content/board.json, line 13: No sequence is named "lost". Use a listed sequence id.',
+  })
+})
+test('Check speaker messages in spoken steps', async () => {
+  expect(await check({ steps: [{ type: 'say', words: 'howToPlay', speaker: 'unknownGuide' }] })).toEqual({
+    code: 1,
+    said: `public/content/board.json, line 9: The speaker "unknownGuide" is not in the game's messages. Add the speaker's name to messages/en.json.`,
   })
 })

@@ -2,6 +2,10 @@ import { expect, test } from 'bun:test'
 import { z } from 'zod'
 import {
   type Game,
+  commandRunner,
+  createRollbackSession,
+  isDown,
+  release,
   type State,
   createRuleManager,
   createRuleMemory,
@@ -21,12 +25,13 @@ import {
   createSequences,
   createSequencer,
   sequenceHolds,
+  sequenceProblems,
   sequenceSchema,
   frameworkStepParams,
   type SequenceFile,
 } from '../../../src/entries/sequences.ts'
 import { createTalker, createTalks, dialogueSchema, spokenTicks } from '../../../src/entries/talk.ts'
-import { createWalk, createPathMap, createBlockers, type PathsFile } from '../../../src/entries/paths.ts'
+import { requestRoute, createWalk, createPathMap, createBlockers, type PathsFile } from '../../../src/entries/paths.ts'
 import { registerItemActions } from '../../../src/entries/items.ts'
 
 const paths: PathsFile = {
@@ -130,14 +135,14 @@ const start = { players: 1, seed: 7 }
 test('C20 move, wait, words, waitFor timeout, together, give and run advance on their due ticks', () => {
   const recording = recordPlay(ferry().game, start)
   const progress = []
-  for (let tick = 0; tick <= 10; tick++) {
+  for (let tick = 0; tick <= 11; tick++) {
     const { game } = recording.push(input)
     progress.push(game.sequences.runs[0]?.at)
-    expect(game.position2D.x).toBe(Math.min(tick + 1, 3, 10 - tick))
-    expect(itemCountOf(game.memory, 'ticket')).toBe(tick === 10 ? 2 : 0)
-    for (const name of ['paid', 'rang', 'sequence.board.done']) expect(flagOf(game.memory, name)).toBe(tick === 10)
+    expect(game.position2D.x).toBe(Math.min(tick + 1, 3, 11 - tick))
+    expect(itemCountOf(game.memory, 'ticket')).toBe(tick === 11 ? 2 : 0)
+    for (const name of ['paid', 'rang', 'sequence.board.done']) expect(flagOf(game.memory, name)).toBe(tick === 11)
   }
-  expect(progress).toEqual([0, 0, 1, 1, 2, 2, 3, 3, 4, 4, undefined])
+  expect(progress).toEqual([0, 0, 1, 1, 1, 2, 2, 3, 3, 4, 4, undefined])
 })
 test('C21 save every tick and replay the ferry to the same hash', () => {
   const { game } = ferry()
@@ -153,7 +158,7 @@ test('C21 save every tick and replay the ferry to the same hash', () => {
     () => 1,
   )
   const restored: State<Data>[] = []
-  for (let tick = 0; tick < 11; tick++) {
+  for (let tick = 0; tick < 12; tick++) {
     const state = recording.push(input)
     expect(saves.write('1', state).ok).toBe(true)
     const result = saves.read('1')
@@ -165,7 +170,7 @@ test('C21 save every tick and replay the ferry to the same hash', () => {
   const play = recording.finish()
   expect(replayPlay(game, play).same).toBe(true)
   for (const state of restored) {
-    while (state.tick < 11) step(game, state, input)
+    while (state.tick < 12) step(game, state, input)
     expect(hashState(state)).toBe(play.end.hash)
   }
 })
@@ -226,7 +231,7 @@ test('C25 skip at every ferry tick leaves the same facts, items, log and places'
   const recording = recordPlay(game, start)
   const snapshots = [init()]
   runner.start(clock, snapshots[0]!.sequences, 'board')
-  for (let tick = 0; tick < 10; tick++) snapshots.push(structuredClone(recording.push(input).game))
+  for (let tick = 0; tick < 11; tick++) snapshots.push(structuredClone(recording.push(input).game))
   const end = recording.push(input).game
   for (const subject of snapshots) {
     expect(runner.skip(clock, subject.sequences, () => ({ subject, memory: subject.memory }))).toBe(true)
@@ -369,5 +374,113 @@ test('A finished parallel branch stays finished after save, condition release an
   for (const subject of [data, saved]) {
     expect(itemCountOf(subject.memory, 'ticket')).toBe(1)
     expect(subject.sequences.runs).toEqual([])
+  }
+})
+
+test('Default skip selects player zero and logs skipped words without feedback', () => {
+  const { runner, data, read, manager } = setup({
+    ...scene,
+    steps: [{ type: 'say', speaker: 'guide', words: 'hello' }],
+  })
+  for (const player of [1, 0]) runner.start(clock, data.sequences, 'board', { player })
+  takeFeedback()
+  expect(runner.skip(clock, data.sequences, () => read(data))).toBe(true)
+  expect(sequenceHolds(data.sequences, 0)).toBe(false)
+  expect(sequenceHolds(data.sequences, 1)).toBe(true)
+  expect(data.talks.log).toEqual([['guide', 'hello']])
+  expect(takeFeedback()).toEqual([])
+  runner.start(clock, data.sequences, 'board', { player: 0 })
+  manager.run(data.memory, [{ type: 'custom', name: 'sequences.skip' }], { ...clock, subject: data })
+  expect(data.sequences.runs.map((run) => run.player)).toEqual([1])
+  expect(
+    manager.command(
+      data.memory,
+      { name: 'sequences.start', params: { id: 'board' } },
+      { ...clock, player: 0, subject: data },
+    ),
+  ).toBe(false)
+})
+
+test('Consecutive moves spend one speed allowance per tick', () => {
+  const { runner, data, update } = setup({ ...scene, steps: [move, { ...move, to: 'pier' }] })
+  runner.start(clock, data.sequences, 'board')
+  for (const [tick, x] of [1, 2, 3, 2, 1, 0].entries()) {
+    update(tick)
+    expect(data.position2D.x).toBe(x)
+  }
+})
+test('Consecutive calls run on separate ticks even across instant branches', () => {
+  const { runner, data, update } = setup({ ...scene, steps: [call, { type: 'together', steps: [give, give] }, call] })
+  const ticks: number[] = []
+  runner.registerStep('bell', (event) => {
+    ticks.push(event.tick)
+    return 'done'
+  })
+  runner.start(clock, data.sequences, 'board')
+  update(0)
+  expect(itemCountOf(data.memory, 'ticket')).toBe(2)
+  expect(ticks).toEqual([0])
+  update(1)
+  expect(ticks).toEqual([0, 1])
+})
+test('An active walker finishes the segment before reversing direction', () => {
+  const { runner, data, update } = setup({ ...scene, steps: [{ ...move, to: 'pier' }] })
+  requestRoute(map, data.blockers, data.walk, 0, 1)
+  data.position2D.x = 1
+  runner.start(clock, data.sequences, 'board')
+  for (const [tick, x] of [2, 3, 2, 1, 0].entries()) {
+    update(tick)
+    expect(data.position2D.x).toBe(x)
+  }
+})
+test('Code files and resumed calls report plain errors', () => {
+  const invalid = { ...scene, steps: [{ type: 'say' as const, talk: 'dock', card: 'hello' }] }
+  const problems = sequenceProblems([invalid], {})
+  expect(problems).toEqual(['This sequence is "skippable" and opens a talk, which cannot be skipped for the player.'])
+  expect(() => setup(invalid)).toThrow(new Error(problems[0]))
+  expect(sequenceProblems([scene], { paths: [paths], items: ['ticket'] })).toEqual([])
+  const { data, update } = setup({ ...scene, steps: [call] })
+  data.sequences.runs.push({ file: 'board', at: 0, own: [{ times: 1 }] })
+  expect(() => update(1)).toThrow('Register the step "bell" first.')
+})
+test('Late sequences.skip converges and held input stays suppressed until release', () => {
+  const { manager, runner, update, read } = setup({ ...scene, steps: [{ type: 'wait', ticks: 100 }] })
+  const game: Game<Data> = {
+    init() {
+      const data = init()
+      runner.start(clock, data.sequences, 'board', { player: 1 })
+      return data
+    },
+    holds: (state, player) => sequenceHolds(state.game.sequences, player),
+    command: commandRunner(manager, (state) => read(state.game)),
+    update(state) {
+      if (isDown('use', 1)) state.game.position2D.x++
+      update(state.tick, state.game)
+      return state
+    },
+  }
+  const options = { ...start, players: 2 }
+  const late = createRollbackSession(game, options, { place: 0 })
+  const onTime = createRollbackSession(game, options, { place: 1 })
+  const idle = { down: [], sticks: {} }
+  const use = { down: ['use'], sticks: {} }
+  const list = [use, { ...use, commands: [{ name: 'sequences.skip' }] }, use, idle, use, idle]
+  try {
+    for (let tick = 0; tick < 8; tick++) {
+      onTime.receive({ type: 'inputs', place: 0, from: tick + 2, list: [idle], at: tick })
+      onTime.advance(() => list[tick] ?? idle)
+      late.advance(() => idle)
+    }
+    expect(late.state.game.sequences.runs).toHaveLength(1)
+    late.receive({ type: 'inputs', place: 1, from: 2, list, at: 3 })
+    late.advance()
+    expect(late.rollbacks).toBe(1)
+    expect(late.confirmed).toBe(8)
+    expect(late.play().end).toEqual(onTime.play().end)
+    expect(late.state.game.sequences.runs).toEqual([])
+    expect(late.state.game.position2D.x).toBe(1)
+  } finally {
+    release(late.context)
+    release(onTime.context)
   }
 })

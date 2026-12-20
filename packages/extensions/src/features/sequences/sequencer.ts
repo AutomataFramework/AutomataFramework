@@ -7,9 +7,10 @@ import {
   type Vector2D,
 } from '@automataframework/core'
 import { z } from 'zod'
+import { fileIssues } from '../../lib/file-issues.ts'
 import { type Blockers, type PathMap } from '../paths/map.ts'
-import { type Walk, atPlace2D, createWalk, requestRoute, followRoute2D } from '../paths/walk.ts'
-import { spokenTicks, talkHolds, type Talks, type Talker, type Who } from '../talk/talk.ts'
+import { type Walk, atPlace2D, currentPlace, createWalk, requestRoute, followRoute2D } from '../paths/walk.ts'
+import { spokenTicks, talkLogMost, talkHolds, type Talks, type Talker, type Who } from '../talk/talk.ts'
 import {
   actions,
   frameworkStepParams,
@@ -44,9 +45,13 @@ function move(actor: Walker, to: string, skip: boolean) {
     return true
   }
   if (walk.goal !== goal) {
-    const from = map.positions2D.findIndex((place) => atPlace2D(position2D, place))
-    if (from < 0) throw new Error('Start the walk at a place on the map.')
-    requestRoute(map, blockers, walk, from, goal)
+    const from =
+      walk.goal >= 0 ? currentPlace(walk) : map.positions2D.findIndex((place) => atPlace2D(position2D, place))
+    if (from >= 0 && atPlace2D(position2D, map.positions2D[from]!)) requestRoute(map, blockers, walk, from, goal)
+    else if (walk.goal >= 0 && walk.places.length) {
+      walk.goal = goal
+      walk.version = -1
+    } else throw new Error('Start the walk at a place on the map.')
   }
   return followRoute2D(map, blockers, walk, position2D, speed) === 'arrived'
 }
@@ -60,7 +65,12 @@ export function createSequencer<Subject = undefined>(
     walker?(who: string, event: StepEvent<Subject>): Walker | undefined
   } = {},
 ) {
-  const definitions = new Map(files.map((file) => [file.id, sequenceSchema.parse(file)]))
+  const definitions = new Map<string, SequenceFile>()
+  for (const file of files) {
+    const [issue] = fileIssues(sequenceSchema, file)
+    if (issue) throw new Error(issue.message)
+    definitions.set(file.id, file)
+  }
   const steps = new Map<string, { run: StepRun<Subject>; schema?: z.ZodType; finish?: Finish<Subject> }>()
   function registerStep(
     name: string,
@@ -114,12 +124,17 @@ export function createSequencer<Subject = undefined>(
         const talks = parts.talks?.(event)
         if (!talks || !parts.talker) throw new Error('Provide a talker and talks for "say".')
         if (step.words) {
-          if (own.until === undefined)
-            parts.talker.say(event, talks, {
-              speaker: step.speaker ?? '',
-              words: step.words,
-              ticks: step.ticks ?? spokenTicks,
-            })
+          if (own.until !== undefined) return elapsed(step.ticks ?? spokenTicks)
+          if (skipping) {
+            talks.log.push([step.speaker ?? '', step.words])
+            if (talks.log.length > talkLogMost) talks.log.shift()
+            return true
+          }
+          parts.talker.say(event, talks, {
+            speaker: step.speaker ?? '',
+            words: step.words,
+            ticks: step.ticks ?? spokenTicks,
+          })
           return elapsed(step.ticks ?? spokenTicks)
         }
         if (own.opened) return !talkHolds(talks, event.player ?? 0)
@@ -141,7 +156,8 @@ export function createSequencer<Subject = undefined>(
         manager.run(memory, step.then, options)
         return true
       case 'call': {
-        const named = steps.get(step.name)!
+        const named = steps.get(step.name)
+        if (!named) throw new Error(`Register the step "${step.name}" first.`)
         if (!skipping) return named.run(event, step.params ?? {}, own) === 'done'
         named.finish?.(event, step.params ?? {}, own)
         return true
@@ -175,13 +191,17 @@ export function createSequencer<Subject = undefined>(
     const event: StepEvent<Subject> = { memory, tick: state.tick }
     if (subject !== undefined) event.subject = subject
     if (run.player !== undefined) event.player = run.player
+    let consumed = false
     while (run.at < file.steps.length) {
       const step = file.steps[run.at]!
       const branches = step.type === 'together' ? step.steps : [step]
+      if (consumed && !mode.skipping && branches.some((branch) => branch.type !== 'give' && branch.type !== 'run'))
+        return
       let done = true
       for (const [index, branch] of branches.entries()) {
         const own = (run.own[index] ??= {})
         if (own['$finished']) continue
+        if (branch.type === 'move' || branch.type === 'call') consumed = true
         if (perform(branch, event, own, mode.skipping)) run.own[index] = { $finished: true }
         else done = false
       }
@@ -193,7 +213,7 @@ export function createSequencer<Subject = undefined>(
     sequences.runs.splice(sequences.runs.indexOf(run), 1)
     setFlag(event.memory, `sequence.${run.file}.done`, true)
   }
-  function skip(state: Ticking, sequences: Sequences, read: Reader<Subject>, player?: number) {
+  function skip(state: Ticking, sequences: Sequences, read: Reader<Subject>, player = 0) {
     const run = sequences.runs.find((row) => holds(row, player))
     if (!run || !definitions.get(run.file)?.skippable) return false
     advance(state, sequences, read, run, true)

@@ -1,7 +1,8 @@
 import { loadModels3D, modelStore3D, type PreparedModel3D } from '../assets/load.ts'
 import { type OpenStage, length3D, subtract3D, motionLevel, partOf } from '@automataframework/core'
 import { type Shot3D, defaultShot3D } from '../camera/camera.ts'
-import { type GraphicsBackend3D, type FadedFrame3D, type Batch3D } from '../backend/backend.ts'
+import { type GraphicsBackend3D, type Batch3D } from '../backend/backend.ts'
+import type { DrawList3D } from '../draw-list/list.ts'
 import type { ResolvedScene3D } from '../scene-resolve/resolve.ts'
 import { multiply3D, type Matrix4 } from '../maths/matrix.ts'
 import { type Placement3D, type Light3D, type LightSlot3D, channels3D } from '../surfaces/surfaces.ts'
@@ -119,9 +120,14 @@ export function drawing3D(backend: GraphicsBackend3D) {
     },
     drawing,
     render(projection: Matrix4, count: (name: string) => void) {
+      const { solid, faded } = this.list(projection, count)
+      backend.drawSurfaces(solid)
+      return faded
+    },
+    list(projection: Matrix4, count: (name: string) => void): DrawList3D {
       draws.length = 0
       let batches = 0
-      const faded: (FadedFrame3D[number] & { distance: number; owner: number })[] = []
+      const faded: DrawList3D['faded'] = []
       for (let index = 0; index < drawing.count; index++) {
         const { shape, placement } = drawing.pool[index]!
         const weight = placement.fade ?? 1
@@ -179,8 +185,8 @@ export function drawing3D(backend: GraphicsBackend3D) {
         submit(prepared)
         count(shape)
       }
-      backend.drawSurfaces({ program: surface.program, background: channels3D(drawing.background), draws })
-      return faded
+      const solid = { program: surface.program, background: channels3D(drawing.background), draws }
+      return { projection, solid, faded }
     },
   }
 }

@@ -6,7 +6,17 @@ export type { Placement3D, Light3D, DrawLight3D, Surface3D } from './features/su
 export * from './features/backend/index.ts'
 export { openBackend3D } from './features/backend-open/open.ts'
 export { meshSurface3D } from './features/mesh-surface/mesh.ts'
-export type { Shot3D, Projected3D } from './features/camera/camera.ts'
+export type {
+  Shot3D,
+  DrawList3D,
+  BuiltMesh3D,
+  BuiltScene3D,
+  FrameTargets3D,
+  QualityTier3D,
+} from './features/draw-list/list.ts'
+export { framePipeline3D, type FramePipeline3D } from './features/frame-pipeline/pipeline.ts'
+export type { FrameHooks3D } from './features/frame-hooks/listener.ts'
+export type { Projected3D } from './features/camera/camera.ts'
 export { listenFromShot3D } from './features/frame-hooks/listener.ts'
 export { splatSurface3D } from './features/splat-surface/splat.ts'
 export type { Look3D } from './features/look/look.ts'

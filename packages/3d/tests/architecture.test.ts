@@ -19,8 +19,13 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(73)
-  expect(layers[layers.indexOf('stage') - 1]).toBe('frame-hooks')
+  expect(parted['3d']).toHaveLength(76)
+  expect(layers.slice(layers.indexOf('frame-hooks'), layers.indexOf('stage'))).toEqual([
+    'frame-hooks',
+    'frame-pipeline',
+  ])
+  expect(layers[layers.indexOf('backend-open') - 1]).toBe('backend-native')
+  expect(layers[layers.indexOf('draw') - 1]).toBe('draw-list')
   expect(layers.slice(layers.indexOf('spring-arm'), layers.indexOf('camera-scene') + 1)).toEqual([
     'spring-arm',
     'aim-help',
@@ -122,6 +127,7 @@ const drawingParts = new Set([
   'webgpu-pipeline',
   'backend-webgpu',
   'backend-webgl2',
+  'backend-native',
   'backend-open',
   'skin-shaders',
   'light-shaders',
@@ -133,12 +139,14 @@ const drawingParts = new Set([
   'automata-look',
   'shapes',
   'assets',
+  'draw-list',
   'draw',
   'effects',
   'figures',
   'fade',
   'beautify',
   'frame-hooks',
+  'frame-pipeline',
   'stage',
   'run',
 ])
@@ -252,4 +260,8 @@ test('BAKE-10 bake sums use only portable Math operations', () => {
       for (const [, member] of read(file).matchAll(/\bMath\s*\.\s*(\w+)/g))
         expect(['sqrt', 'floor', 'fround', 'imul', 'PI'], file).toContain(member!)
     }
+})
+
+test('RST-85 the renderer needs no WebGL2 extensions', () => {
+  for (const file of files(source)) expect(read(file), relative(source, file)).not.toMatch(/\bgetExtension\b/)
 })

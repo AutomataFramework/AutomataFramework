@@ -398,6 +398,9 @@ test('clips, pose and figures have separate line budgets', () => {
     ['light-shaders', 150],
     ['webgpu-skin', 100],
     ['webgpu-pipeline', 100],
+    ['backend-native', 60],
+    ['draw-list', 120],
+    ['frame-pipeline', 150],
     ['fade', 120],
   ] as const) {
     expect(over(plant(budget, '3d/src/features/' + part))).toEqual([])

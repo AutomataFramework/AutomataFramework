@@ -69,7 +69,8 @@ export function worldQuery3D(): WorldQuery3D {
     },
     sweep(from, to, radius, ask) {
       const delta = subtract3D(to, from)
-      return cast(from, normalize3D(delta), length3D(delta), ask, radius)
+      const sweepRadius = Math.max(0, radius)
+      return cast(from, normalize3D(delta), length3D(delta), ask, sweepRadius)
     },
     areasAt(point) {
       const areas = new Set<string>()

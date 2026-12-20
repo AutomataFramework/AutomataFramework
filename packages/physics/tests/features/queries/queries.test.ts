@@ -132,3 +132,51 @@ test('core and 3d stay independent of physics', () => {
         )
   }
 })
+
+test('a negative sweep radius gives the same contact as a ray', () =>
+  room((query) => {
+    const ray = query.sweep(point(5), point(-1), 0)
+    expect(ray?.body).toBe('deck:1')
+    expect(query.sweep(point(5), point(-1), -1)).toEqual(ray)
+  }))
+
+test('editing a save cannot change another save on the same tick', () => {
+  const box = fallingBox(engine)
+  try {
+    box.run(() => {
+      const first = serialize(box.state).physics as SavedPhysics3D
+      delete first.bodies.floor
+      delete first.colliders['floor:0']
+      delete first.grounds?.['floor:0']
+      const second = serialize(box.state).physics as SavedPhysics3D
+      expect(second.bodies.floor).toBeDefined()
+      expect(second.colliders['floor:0']).toBeDefined()
+      expect(second.grounds?.['floor:0']).toBe('default')
+    })
+  } finally {
+    release(box.own)
+  }
+})
+
+test('duplicate handles and malformed collider keys cannot replace the live world', () => {
+  const box = fallingBox(engine)
+  try {
+    box.run(() => {
+      const saved = serialize(box.state)
+      const physics = saved.physics as SavedPhysics3D
+      const { bodies, colliders } = physics
+      for (const change of [
+        { bodies: { ...bodies, box: bodies.floor } },
+        { colliders: { ...colliders, 'box:0': colliders['floor:0'] } },
+        { colliders: { floor: colliders['floor:0'], 'box:0': colliders['box:0'] } },
+      ]) {
+        expect(() => restoreState({ ...saved, physics: { ...physics, ...change } })).toThrow(
+          'This save is damaged and cannot be read.',
+        )
+      }
+      expect(worldQuery3D().ground(point(2), 3)?.body).toBe('floor')
+    })
+  } finally {
+    release(box.own)
+  }
+})

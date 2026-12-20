@@ -59,14 +59,24 @@ export function stepWorld() {
   delete live.saved
 }
 
+function copySnapshot(saved: WorldSnapshot): WorldSnapshot {
+  return {
+    snapshot: saved.snapshot,
+    bodies: { ...saved.bodies },
+    colliders: { ...saved.colliders },
+    grounds: { ...saved.grounds },
+  }
+}
+
 export function saveWorld(): WorldSnapshot {
   const live = liveWorld()
-  return (live.saved ??= {
+  live.saved ??= {
     snapshot: encodeSnapshot(live.world.takeSnapshot()),
     bodies: Object.fromEntries(live.bodies),
     colliders: Object.fromEntries(live.colliders),
     grounds: Object.fromEntries(live.grounds),
-  })
+  }
+  return copySnapshot(live.saved)
 }
 
 export function restoreWorld(saved: WorldSnapshot) {
@@ -82,6 +92,9 @@ export function restoreWorld(saved: WorldSnapshot) {
     if (
       bodies.size !== world.bodies.len() ||
       colliders.size !== world.colliders.len() ||
+      new Set(bodies.values()).size !== world.bodies.len() ||
+      new Set(colliders.values()).size !== world.colliders.len() ||
+      [...colliders.keys()].some((name) => !name.includes(':')) ||
       [...bodies.values()].some((handle) => !world.getRigidBody(handle)) ||
       [...colliders.values()].some((handle) => !world.getCollider(handle))
     ) {
@@ -89,7 +102,7 @@ export function restoreWorld(saved: WorldSnapshot) {
       throw new Error('Invalid physics handles.')
     }
     live.world.free()
-    Object.assign(live, { world, bodies, colliders, grounds, saved })
+    Object.assign(live, { world, bodies, colliders, grounds, saved: copySnapshot(saved) })
   } finally {
     raw.free()
   }

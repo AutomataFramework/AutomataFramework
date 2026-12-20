@@ -405,3 +405,30 @@ actions on the game’s rule manager. Use a repeatable rule for each visit to a 
 Its `shop.open` or `recipes.open` action takes the file id. The local game pauses while the screen
 is open. Send player commands to the same manager so the next tick records purchases and unlocks.
 See the [example files](../shell/tests/lib/market.ts) and [game](../shell/tests/fixtures/test-game/src/game.ts).
+
+## Headless compass
+
+List `"goals"` and `"compass"` in the manifest's `extensions`. Import both descriptors from
+`@automataframework/extensions/goals`. The 3D stage supplies the view. A turning 2D view can call
+`faceFrom({ position2D, degrees })` with clockwise degrees from north.
+
+```ts
+import { compassPlaces, flatPlace, pinPlace } from '@automataframework/extensions/goals'
+
+const plane = { origin3D: { x: -20, y: 0, z: -20 }, scale: 8 }
+const facing = host.facing()
+const places = facing ? compassPlaces(facing, [
+  { id: 'gate', kind: 'goal', position2D: flatPlace({ x: 10, y: 2, z: -5 }) },
+  { id: 'camp', kind: 'pin', position2D: pinPlace({ x: 40, y: 16 }, plane) },
+]) : []
+```
+
+For map pins, also list `"maps"` and use the map's origin and scale in the HUD item.
+
+```json
+{ "type": "compass", "where": "top", "map": "town", "plane": { "origin3D": { "x": -20, "y": 0, "z": -20 }, "scale": 8 } }
+```
+
+The default span is 180 degrees. Shares run from -1 on the left to 1 on the right.
+Nearby marks share the nearest mark's place, with `more` counting the others. The descriptor
+declares `compass.turned`. This API supplies data only.

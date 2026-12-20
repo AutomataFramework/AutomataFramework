@@ -1,7 +1,7 @@
 import type { ActionRow } from '../hint-row/row.ts'
 import type { Events } from '../bus/bus.ts'
 import type { PauseHolders } from '../pause-holders/holders.ts'
-import type { Stage, Action, Context, Command, State, RuleMemory } from '@automataframework/core'
+import type { Facing, Stage, Action, Context, Command, State, RuleMemory } from '@automataframework/core'
 import type { MapStore, ReadableAtom, WritableAtom } from 'nanostores'
 import type { Credits, Hud, Screen } from '../formats/formats.ts'
 import type { Look } from '../theme/default.ts'
@@ -120,6 +120,7 @@ export type GamePort = {
  */
 export type Host = {
   ui: import('./extensions.ts').ShellUi
+  facing(): Facing | undefined
   game: GamePort
   device: ReadableAtom<import('../device/device.ts').Device>
   readPath(path: string): string

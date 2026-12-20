@@ -9,6 +9,7 @@ const layers = [
   'timers',
   'state-machine',
   'context',
+  'facing',
   'manifest',
   'extensions',
   'content',

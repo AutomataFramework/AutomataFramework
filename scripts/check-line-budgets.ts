@@ -65,6 +65,7 @@ const extensionParts: Part[] = [
   { name: 'trade', budget: 300, features: ['trade'] },
   { name: 'stats', budget: 150, features: ['stats'] },
   { name: 'paths-schema', budget: 150, features: ['paths-schema'] },
+  { name: 'compass', budget: 150, features: ['compass'] },
   { name: 'maps', budget: 250, features: ['maps'] },
   { name: 'paths', budget: 300, features: ['paths'] },
   { name: 'brains', budget: 400, features: ['brains'] },

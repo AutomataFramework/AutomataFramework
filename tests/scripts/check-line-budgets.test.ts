@@ -69,6 +69,7 @@ test("core's content part has its own budget apart from the rest of core", () =>
   expect(over(plant(301, 'extensions/src/features/trade'))).toEqual(['extensions/trade'])
   expect(over(plant(151, 'extensions/src/features/stats'))).toEqual(['extensions/stats'])
   expect(over(plant(151, 'extensions/src/features/paths-schema'))).toEqual(['extensions/paths-schema'])
+  expect(over(plant(151, 'extensions/src/features/compass'))).toEqual(['extensions/compass'])
   expect(over(plant(251, 'extensions/src/features/maps'))).toEqual(['extensions/maps'])
   expect(over(plant(301, 'extensions/src/features/paths'))).toEqual(['extensions/paths'])
   expect(over(plant(401, 'extensions/src/features/brains'))).toEqual(['extensions/brains'])
@@ -299,6 +300,7 @@ test('extensions keep separate budgets for features, checks and entries', () => 
     stats: 150,
     'paths-schema': 150,
     maps: 250,
+    compass: 150,
     paths: 300,
     brains: 400,
     'paths-check': 80,

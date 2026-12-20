@@ -4,6 +4,7 @@ import { actions } from '../features/goals/actions.ts'
 import { z } from 'zod'
 import { check } from '../features/goals/check.ts'
 export * from '../features/goals/schema.ts'
+export * from '../features/compass/entry.ts'
 export * from '../features/goals/goals.ts'
 export const goals: Extension = {
   check,

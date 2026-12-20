@@ -1,4 +1,4 @@
-import type { Action, Bindings, Layout, createSaves } from '@automataframework/core'
+import { takeFacing, type Action, type Bindings, type Layout, type createSaves } from '@automataframework/core'
 import { type ReadableAtom, atom, computed, map } from 'nanostores'
 import type { Events } from '../bus/bus.ts'
 import type { Credits } from '../formats/formats.ts'
@@ -110,6 +110,7 @@ export function makeHost(parts: {
     readPath: (path) => readPath(parts.session.state(), path),
     round: parts.session.round,
     ui: parts.ui,
+    facing: () => takeFacing(parts.hints.own),
     game: parts.game,
     hudShares: atom<number[]>([]),
     drawnTick: parts.drawnTick,

@@ -1,6 +1,6 @@
 import { life } from './life.ts'
 import { levels } from './levels.ts'
-import { goals } from './goals.ts'
+import { compass, goals } from './goals.ts'
 import { paths } from './paths.ts'
 import { brains } from './brains.ts'
 import { items } from './items.ts'
@@ -18,6 +18,7 @@ export const catalog = [
   life,
   levels,
   goals,
+  compass,
   paths,
   brains,
   items,

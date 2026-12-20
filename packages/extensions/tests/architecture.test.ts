@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { compass } from '../src/entries/goals.ts'
 import { catalog } from '../src/entries/catalog.ts'
 import { expect, test } from 'bun:test'
 import { globSync, readFileSync } from 'node:fs'
@@ -16,6 +17,7 @@ const features = [
   'stats',
   'paths-schema',
   'maps',
+  'compass',
   'paths',
   'brains',
   'paths-check',
@@ -83,7 +85,7 @@ test('extensions import only lower layers and use the shell through its kit', ()
   }
 })
 
-test('each catalog name has its own typed export and the shell is optional', () => {
+test('each catalog name has a typed entry and the shell is optional', () => {
   const metadata = JSON.parse(readFileSync(join(source, '../package.json'), 'utf8'))
   expect(metadata.sideEffects).toBe(false)
   expect(metadata.exports['.']).toBeUndefined()
@@ -94,11 +96,15 @@ test('each catalog name has its own typed export and the shell is optional', () 
     .parse(catalog)
     .map((one) => one.name)
   expect(new Set(names).size).toBe(names.length)
-  for (const name of [...names, 'catalog'])
-    expect(metadata.exports['./' + name]).toEqual({
-      types: `./dist/entries/${name}.d.ts`,
-      import: `./dist/entries/${name}.js`,
+  expect(metadata.exports['./compass']).toBeUndefined()
+  expect(catalog.find((entry) => entry.name === 'compass')).toBe(compass)
+  for (const name of [...names, 'catalog']) {
+    const entry = name === 'compass' ? 'goals' : name
+    expect(metadata.exports['./' + entry]).toEqual({
+      types: `./dist/entries/${entry}.d.ts`,
+      import: `./dist/entries/${entry}.js`,
     })
+  }
 })
 
 test('C105 story entries stay outside the core API', () => {

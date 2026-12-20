@@ -68,7 +68,7 @@ export const writtenReach: Record<string, string[]> = {
   'sample-3d': ['shell'], // The journey imports the shell's build and serve helpers.
   '3d': ['core', 'shell', 'physics'],
   physics: ['core', '3d'],
-  tools: ['2d', '3d', 'shell', 'create-automata', 'extensions', 'physics', 'worlds'],
+  tools: ['2d', '3d', 'build-3d', 'shell', 'create-automata', 'extensions', 'physics', 'worlds'],
   // The shell points game authors to the UI entry for each missing piece.
   shell: ['extensions'],
 }

@@ -6,6 +6,13 @@ test that is not in its file. A new journey gets a row in the pull request that 
 
 Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnpm test`.
 
+## 3D texture preparation
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| Decode a baseline JPEG and write the same PNG on either runtime | `packages/build-3d/tests/jpeg.test.ts` | "RST-91 Node and Bun produce identical pixels and PNG bytes" |
+| Paint the margin around a UV island | `packages/build-3d/tests/pictures.test.ts` | "a single UV texel paints exactly eight layers in all directions" |
+
 ## 3D stage, surfaces, looks and scenes
 
 | Journey | Test file | Test |

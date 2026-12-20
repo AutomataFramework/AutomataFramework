@@ -115,6 +115,12 @@ export const parted: Record<string, Part[]> = {
     { name: 'command-packs', budget: 60, features: ['command-packs'] },
     { name: 'rest', budget: 120, features: [] },
   ],
+  'build-3d': [
+    { name: 'jpeg', budget: 300, features: ['jpeg'] },
+    { name: 'deflate', budget: 150, features: ['deflate'] },
+    { name: 'pictures', budget: 250, features: ['pictures'] },
+    { name: 'rest', budget: 80, features: [] },
+  ],
   'sample-3d': [
     { name: 'settings', budget: 120, features: ['settings'] },
     { name: 'world', budget: 200, features: ['world'] },

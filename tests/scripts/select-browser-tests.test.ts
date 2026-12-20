@@ -222,6 +222,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     expect(sorted('core')).toEqual([
       '2d',
       '3d',
+      'build-3d',
       'core',
       'extensions',
       'physics',
@@ -230,11 +231,40 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
       'tools',
       'worlds',
     ])
-    expect(sorted('3d')).toEqual(['3d', 'physics', 'sample-3d', 'tools', 'worlds'])
-    expect(sorted('physics')).toEqual(['3d', 'physics', 'sample-3d', 'tools', 'worlds'])
-    expect(sorted('2d')).toEqual(['2d', '3d', 'extensions', 'physics', 'sample-3d', 'shell', 'tools', 'worlds'])
-    expect(sorted('shell')).toEqual(['3d', 'extensions', 'physics', 'sample-3d', 'shell', 'tools', 'worlds'])
-    expect(sorted('extensions')).toEqual(['3d', 'extensions', 'physics', 'sample-3d', 'shell', 'tools', 'worlds'])
+    expect(sorted('3d')).toEqual(['3d', 'build-3d', 'physics', 'sample-3d', 'tools', 'worlds'])
+    expect(sorted('physics')).toEqual(['3d', 'build-3d', 'physics', 'sample-3d', 'tools', 'worlds'])
+    expect(sorted('2d')).toEqual([
+      '2d',
+      '3d',
+      'build-3d',
+      'extensions',
+      'physics',
+      'sample-3d',
+      'shell',
+      'tools',
+      'worlds',
+    ])
+    expect(sorted('shell')).toEqual([
+      '3d',
+      'build-3d',
+      'extensions',
+      'physics',
+      'sample-3d',
+      'shell',
+      'tools',
+      'worlds',
+    ])
+    expect(sorted('extensions')).toEqual([
+      '3d',
+      'build-3d',
+      'extensions',
+      'physics',
+      'sample-3d',
+      'shell',
+      'tools',
+      'worlds',
+    ])
+    expect(sorted('build-3d')).toEqual(['build-3d', 'sample-3d', 'tools'])
     expect(sorted('create-automata')).toEqual(['create-automata', 'sample-3d', 'tools'])
     expect(sorted('worlds')).toEqual(['sample-3d', 'tools', 'worlds'])
     expect(sorted('tools')).toEqual(['sample-3d', 'tools'])

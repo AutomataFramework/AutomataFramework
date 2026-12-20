@@ -10,6 +10,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Draw an extension during play and open its tab and screen | `packages/shell/tests/journeys/extensions.spec.ts` | "E24 · an extension draws a HUD piece, overlay, Select tab and game screen" |
 | Replay a trip recorded before the move | `packages/extensions/tests/features/maps/baseline.test.ts` | "E11: the trip recorded on 466e9a72 replays unchanged" |
 | Check an extension name and its line | `packages/tools/tests/features/check/extensions.test.ts` | "E15: suggest the extension by name" |
 | Refuse unsafe checkpoints when the game opts in | `packages/shell/tests/features/retry-point/retry.test.ts` | "E14: Retry respects the game autosave hook and always rejects outcomes" |
@@ -30,7 +31,6 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Add the Home Screen tags and web manifest | `packages/tools/tests/features/check/home-screen.test.ts` | "G48: check gives the missing Home Screen lines for either setting" |
 | Remove the Home Screen setup after dropping both settings | `packages/tools/tests/features/check/home-screen.test.ts` | "G48: check points to each leftover tag and file when both settings go" |
 | Match the web manifest to the game | `packages/tools/tests/features/check/home-screen.test.ts` | "G48: check locates mismatched orientation and display with replacements" |
-| Draw an extension during play and open its tab and screen | `packages/shell/tests/journeys/extensions.spec.ts` | "E24 · an extension draws a HUD piece, overlay, Select tab and game screen" |
 | Require full screen with an external controls strip | `packages/shell/tests/journeys/full-gate.spec.ts` | "G54 · the outside strip shares the full-screen target" |
 | Return to the menu after leaving full screen | `packages/shell/tests/journeys/full-gate.spec.ts` | "G55 · leaving over a menu restores the menu" |
 | Offer the Home Screen tip after the startup warnings | `packages/shell/tests/journeys/full-gate.spec.ts` | "G56 G60 · iPhone Safari asks last and only once" |
@@ -49,6 +49,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Free a full map’s pin slot | `packages/extensions/tests/features/maps/maps.test.ts` | "B22: eight rounded pins fill a map and removing one frees its slot" |
 | Reveal places from rules and edit pins with commands | `packages/extensions/tests/features/maps/maps.test.ts` | "only a rule can reveal a place while a player may add and remove pins" |
 | Refuse travel while dead, blocked or changing levels | `packages/extensions/tests/features/maps/maps.test.ts` | "B23: travel requires discovery, open conditions, life and an idle level queue" |
+| Draw an extension during play and open its tab and screen | `packages/shell/tests/journeys/extensions.spec.ts` | "E24 · an extension draws a HUD piece, overlay, Select tab and game screen" |
 | Replay a trip and correct late travel input | `packages/extensions/tests/features/maps/maps.test.ts` | "B23: a recorded trip changes levels and a late command reaches the same confirmed hash" |
 | Check graph ids and destination doors at registration | `packages/extensions/tests/features/maps/maps.test.ts` | "B24: map registration rejects missing graph places and doors" |
 | Locate bad map coordinates and doors | `packages/tools/tests/features/check/paths.test.ts` | "B24: check locates a place beyond the grid and a missing arrival door" |
@@ -111,6 +112,8 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Show a HUD item on an event without moving the play area | `packages/shell/tests/journeys/hud-show.spec.ts` | "H11 H13 H14: peek keeps the HUD box and name" |
+| Check HUD event names and totals | `packages/tools/tests/features/check/hud-count.test.ts` | "H4: low needs a total and the closest event comes from the listed catalog" |
 | Show a HUD word in the player’s language | `packages/shell/tests/journeys/hud-words.spec.ts` | "G15 G16 G19 G21: the HUD and title change language without changing the state hash" |
 | Fill a HUD word’s gaps | `packages/shell/tests/journeys/hud-words.spec.ts` | "G15 G16 G19 G21: the HUD and title change language without changing the state hash" |
 | Name the game in the player’s language on the top bar | `packages/shell/tests/journeys/hud-words.spec.ts` | "G15 G16 G19 G21: the HUD and title change language without changing the state hash" |

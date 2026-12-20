@@ -117,6 +117,7 @@ export function makeHost(parts: {
     round: parts.session.round,
     ui: parts.ui,
     game: parts.game,
+    hudShares: atom<number[]>([]),
     drawnTick: parts.drawnTick,
     counting: parts.navigator.counting,
     signBox: atom<HTMLElement | null>(null),

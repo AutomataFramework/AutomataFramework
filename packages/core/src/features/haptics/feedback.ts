@@ -5,6 +5,7 @@ import { type Context, context, partOf } from '../context/context.ts'
 import { clamp } from '../maths/numbers.ts'
 
 export type Feedback =
+  | { type: 'hud'; name: string; held?: true; player?: number }
   | { type: 'screen'; open: string; id: string; player?: number }
   | { type: 'shake'; strength: number }
   | { type: 'flash'; strength: number; from2D?: Vector2D }

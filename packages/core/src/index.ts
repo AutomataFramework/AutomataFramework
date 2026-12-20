@@ -136,7 +136,17 @@ export {
 export { buzz, takeBuzzes } from './features/haptics/buzz.ts'
 export type { Popup } from './features/popups/popups.ts'
 export { notice, popup, takePopupDetails, takePopups } from './features/popups/popups.ts'
-export { hint, marker, takeMarkers, nextHoldTicks, nextLit, takeHints } from './features/hints/hints.ts'
+export {
+  hint,
+  hudEvent,
+  hudWhile,
+  inReach,
+  marker,
+  takeMarkers,
+  nextHoldTicks,
+  nextLit,
+  takeHints,
+} from './features/hints/hints.ts'
 export type { Hint, Marker } from './features/hints/hints.ts'
 export { clamp, inverseLerp, lerp } from './features/maths/numbers.ts'
 export { ease, eases, tween } from './features/maths/eases.ts'

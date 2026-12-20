@@ -96,3 +96,11 @@ export function tellSlowDevice(parts: {
     },
   }
 }
+
+type Row = Screen['items'][number]
+/** One of the game's screens (inside a drop-down too) has a row that `wanted` says yes to. */
+export const lists = (screens: Iterable<Screen>, wanted: (item: Row) => boolean): boolean => {
+  const inside = (items: Row[]): boolean =>
+    items.some((item) => wanted(item) || ('items' in item && inside(item.items)))
+  return [...screens].some((screen) => inside(screen.items))
+}

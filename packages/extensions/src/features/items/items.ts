@@ -1,4 +1,5 @@
 import {
+  hudEvent,
   clamp,
   type RuleManager,
   type RuleMemory,
@@ -141,6 +142,7 @@ export function useItem(file: ItemsFile, memory: RuleMemory, id: string): 'equip
   if (item.slot) return equip(file, memory, id) ? 'equipped' : 'nothing'
   if (!item.use) return 'nothing'
   if (item.use.spends) takeItem(file, memory, id)
+  hudEvent('use')
   return 'used'
 }
 

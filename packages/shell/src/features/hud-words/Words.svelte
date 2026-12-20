@@ -7,11 +7,13 @@
   import { numberWords } from '../words/numbers.ts'
 
   let {
+    opacity,
     item,
     value,
     label,
     children,
   }: {
+    opacity: number
     item: Extract<Hud['items'][number], { type: 'text' }>
     value: string
     label: string
@@ -40,7 +42,14 @@
 </script>
 
 {#if value}
-  <span class="chip text words-chip" role="group" aria-label={name} use:shape={{ corner: look.corners.small }}>
+  <span
+    style:opacity
+    style:pointer-events={opacity ? undefined : 'none'}
+    class="chip text words-chip"
+    role="group"
+    aria-label={name}
+    use:shape={{ corner: look.corners.small }}
+  >
     {@render children()}
     {#if item.icon}<Picture icon={item.icon} filled />{:else}<span>{$t(item.label)}{colon}</span>{/if}
     <b>{message}</b>

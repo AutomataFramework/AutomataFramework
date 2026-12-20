@@ -1,5 +1,12 @@
 import { expect, test, spyOn } from 'bun:test'
-import { createRuleManager, createRuleMemory, itemCountOf, qualityOf, setQuality } from '@automataframework/core'
+import {
+  takeFeedback,
+  createRuleManager,
+  createRuleMemory,
+  itemCountOf,
+  qualityOf,
+  setQuality,
+} from '@automataframework/core'
 import {
   equip,
   equipChange,
@@ -110,4 +117,13 @@ test('item registration rejects unknown kinds and stats, duplicate labels and fr
 test('a malformed item list reports its path even when checking icons', () => {
   const file = { ...pack, items: [null] } as unknown as typeof pack
   expect(itemsProblems(file, new Set()).map((issue) => issue.path)).toEqual([['items', 0]])
+})
+
+test('HUD: items sends one event for a real change', () => {
+  takeFeedback()
+  const memory = createRuleMemory()
+  giveItem(pack, memory, 'apple')
+  useItem(pack, memory, 'apple')
+  useItem(pack, memory, 'apple')
+  expect(takeFeedback()).toEqual([{ type: 'hud', name: 'use' }])
 })

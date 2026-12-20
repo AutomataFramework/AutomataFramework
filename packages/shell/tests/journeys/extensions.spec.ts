@@ -68,3 +68,33 @@ for (const [width, height] of [
     })
   })
 }
+
+test('H13 · a compass can override the extension visibility rule without leaving its slot', async ({
+  page,
+  served,
+}) => {
+  const copy = await framed(served.built, {})
+  try {
+    changeFile(copy.dir, 'automata.json', (file) => ({ ...file, extensions: ['atlas'] }))
+    changeFile(copy.dir, 'screens/hud.json', (file) => ({
+      ...file,
+      items: [
+        { type: 'compass', direction: 'North' },
+        { type: 'compass', direction: 'West', show: { on: ['change'] } },
+      ],
+    }))
+    await open(page, copy.url, '?extension')
+    const north = page.locator('.hud .chip').filter({ hasText: 'Compass North' })
+    const west = page.locator('.hud .chip').filter({ hasText: 'Compass West' })
+    await expect(north).toHaveCSS('opacity', '1')
+    await expect(west).toHaveCSS('opacity', '0')
+    await expect(west).toHaveCSS('pointer-events', 'none')
+    await page.evaluate(() => document.fonts.ready.then(() => true))
+    const box = await west.boundingBox()
+    await page.evaluate(() => window['__automata'].feedRuns([[1, [{ down: ['peek'], sticks: {} }]]]))
+    await expect(west).toHaveCSS('opacity', '1')
+    expect(await west.boundingBox()).toEqual(box)
+  } finally {
+    await copy.close()
+  }
+})

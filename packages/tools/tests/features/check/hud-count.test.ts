@@ -76,3 +76,46 @@ for (const type of ['bar', 'icon'])
     expect(said).toContain(`${hudFile}, line ${line}:`)
     expect(said).toContain('Move "icon" to a text or count item or remove it.')
   })
+
+test('H4: low needs a total and the closest event comes from the listed catalog', async () => {
+  const { dir, line } = withCount({ icon: 'heart', show: { when: ['low'], on: ['heel', 'heal', 'use'] } }, 'heel')
+  const path = join(dir, 'public/automata.json')
+  const manifest = JSON.parse(readFileSync(path, 'utf8'))
+  writeFileSync(path, JSON.stringify({ ...manifest, extensions: ['life'] }))
+  const { said } = await cli(dir, ['check'])
+  expect(said).toContain('"low" needs a total.')
+  expect(said).toContain(`${hudFile}, line ${line}: "show" has no event named "heel". Did you mean "heal"?`)
+  expect(said).toContain('no event named "use"')
+  expect(said).not.toContain('no event named "heal"')
+})
+
+test('H4: the page declares custom HUD names for conditions and events', async () => {
+  const { dir } = withCount({ icon: 'star', of: 4, show: { when: ['low', 'fishing'], on: ['fish.caught'] } }, 'show')
+  const path = join(dir, 'public/automata.json')
+  const manifest = JSON.parse(readFileSync(path, 'utf8'))
+  manifest.content.push({ kind: 'page', id: 'page', path: 'config/page.json' })
+  writeFileSync(path, JSON.stringify(manifest))
+  writeFileSync(
+    join(dir, 'public/config/page.json'),
+    JSON.stringify({ format: 1, kind: 'page', id: 'page', hudNames: ['fishing', 'fish.caught'] }),
+  )
+  expect((await cli(dir, ['check'])).said).toContain('All good.')
+})
+
+test('H3: check prints each show correction once with a single period', async () => {
+  const empty = withCount({ type: 'text', show: {} }, 'show')
+  expect((await cli(empty.dir, ['check'])).said.trim()).toBe(
+    `${hudFile}, line ${empty.line}: Give "show" a "when" or an "on", or take it out.`,
+  )
+  const both = withCount({ type: 'bar', temporary: true, show: { on: ['change'] } }, 'show')
+  expect((await cli(both.dir, ['check'])).said.trim()).toBe(
+    `${hudFile}, line ${both.line}: Use "temporary" or "show", not both.`,
+  )
+})
+
+test('H4: low in on is an unknown event even without a total', async () => {
+  const { dir } = withCount({ type: 'text', show: { on: ['low'] } }, 'low')
+  const { said } = await cli(dir, ['check'])
+  expect(said).toContain('"show" has no event named "low".')
+  expect(said).not.toContain('needs a total')
+})

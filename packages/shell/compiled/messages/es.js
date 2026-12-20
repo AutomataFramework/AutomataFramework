@@ -116,6 +116,9 @@
 /** @typedef {{}} Hitflash1Inputs */
 /** @typedef {{}} Holdtap1Inputs */
 /** @typedef {{}} Holdtoleave2Inputs */
+/** @typedef {{}} Hudmode1Inputs */
+/** @typedef {{}} Hudmodealways2Inputs */
+/** @typedef {{}} Hudmodedynamic2Inputs */
 /** @typedef {{}} Importsave1Inputs */
 /** @typedef {{}} Inuse1Inputs */
 /** @typedef {{}} Joinotherway2Inputs */
@@ -833,6 +836,18 @@ export const holdtap1 = /** @type {(inputs: Holdtap1Inputs) => LocalizedString} 
 
 export const holdtoleave2 = /** @type {(inputs: Holdtoleave2Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Mantén para salir`)
+};
+
+export const hudmode1 = /** @type {(inputs: Hudmode1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Modo del HUD`)
+};
+
+export const hudmodealways2 = /** @type {(inputs: Hudmodealways2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Siempre visible`)
+};
+
+export const hudmodedynamic2 = /** @type {(inputs: Hudmodedynamic2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Dinámico`)
 };
 
 export const importsave1 = /** @type {(inputs: Importsave1Inputs) => LocalizedString} */ () => {

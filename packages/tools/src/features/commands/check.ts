@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { type Manifest, type Problem, coreKinds, loadGame } from '@automataframework/core'
 import { fail, ok } from '../../lib/result.ts'
 import { z } from 'zod'
+import { hudProblems } from '../check/hud.ts'
 import { themeProblems } from '../check/contrast.ts'
 import { playerWords } from '../check/player-words.ts'
 import { multiplayerProblems } from '../check/players.ts'
@@ -110,6 +111,7 @@ export const check = {
         .flatMap((file) => themeProblems(file.path, file.text, file.value)),
       ...(gated.manifest ? wordProblems(io.cwd, gated.manifest, files, gated.extensions) : []),
       ...(gated.manifest ? fileProblems(files, gated.manifest, gated.extensions) : []),
+      ...hudProblems(files, gated.extensions),
       ...ruleProblems(files, gated.extensions, io.say),
       ...sectionProblems(files),
       ...playProblems(files),

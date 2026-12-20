@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { type Rule, createRuleManager, createRuleMemory, flagOf } from '@automataframework/core'
+import { type Rule, takeFeedback, createRuleManager, createRuleMemory, flagOf } from '@automataframework/core'
 import { completeGoal, finalDone, goalStatus, openGoals, registerGoalActions } from '../../../src/entries/goals.ts'
 import { kinds as coreKinds } from '../../lib/kinds.ts'
 import { checkReplay } from '../../../../core/tests/lib/replay.ts'
@@ -99,4 +99,13 @@ test('a long dependency chain reports the closing reference without overflowing 
   }))
   const checked = coreKinds.goals.safeParse({ ...file, goals })
   expect(checked.error?.issues[0]?.path).toEqual(['goals', 5999, 'needs', 0])
+})
+
+test('HUD: goals sends one event for a real change', () => {
+  takeFeedback()
+  const memory = createRuleMemory()
+  completeGoal(file, memory, 'cat')
+  expect(takeFeedback()).toEqual([])
+  completeGoal(file, memory, 'bread')
+  expect(takeFeedback()).toEqual([{ type: 'hud', name: 'goal.changed' }])
 })

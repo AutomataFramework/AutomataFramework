@@ -27,7 +27,7 @@ import { wantsDebug } from '../debug/debug.ts'
 import { wireDebug } from '../debug/wire.ts'
 import { questionScreen } from '../error/error.ts'
 import { createAccess } from '../access/access.ts'
-import { type Credits, type PageFile, type Screen, type Theme, pauseWhenAway } from '../formats/formats.ts'
+import { type Credits, type PageFile, type Theme, pauseWhenAway } from '../formats/formats.ts'
 import { createFlow } from '../flow/flow.ts'
 import { createGraphics, levelsDiffer, pixelRatioCap } from '../graphics/graphics.ts'
 import { createLoading, pickTip } from '../loading/loading.ts'
@@ -44,6 +44,7 @@ import { createShownFrame } from '../shown-frame/shown.ts'
 import { watchSideways } from '../page/sideways.ts'
 import { watchVersion } from '../page/version.ts'
 import { createParts } from '../parts/parts.ts'
+import { lists } from '../startup/startup.ts'
 import { createSafeStart } from '../startup/safe-start.ts'
 import { createPauseHolders, followSound } from '../pause-holders/holders.ts'
 import { wireGame } from '../game-port/game.ts'
@@ -81,20 +82,13 @@ import { createTouchState } from '../touch-controls/state.ts'
 import { type Messages, createWords, pageWords } from '../words/words.ts'
 import { type Api, createApi } from '../api/api.ts'
 import type { ChangeContent } from '../live/live.ts'
+import { followHud } from '../host/hud.ts'
 import { extensionStart, type ExtensionOptions } from '../extension-start/extensions.ts'
 import { makeHost } from '../make-host/make-host.ts'
 import { createFilm } from '../film/film.ts'
 import { type Files, loadFiles, openBox, readBlob, readText, say } from '../load-files/page.ts'
 
 const pads = (): (Gamepad | null)[] => Array.from(globalThis.navigator.getGamepads?.() ?? [])
-type Row = Screen['items'][number]
-/** One of the game's screens (inside a drop-down too) has a row that `wanted` says yes to. */
-const lists = (screens: Iterable<Screen>, wanted: (item: Row) => boolean): boolean => {
-  const inside = (items: Row[]): boolean =>
-    items.some((item) => wanted(item) || ('items' in item && inside(item.items)))
-  return [...screens].some((screen) => inside(screen.items))
-}
-
 export type StartOptions = ExtensionOptions & {
   /** Where the game goes. The whole page by default. */
   root?: HTMLElement
@@ -524,6 +518,7 @@ async function begin<GameState>(
     holders.set('turn', on)
     if (on) host.film.stop()
   })
+  followHud(host, navigator)
   const shell = mount(Shell, {
     target: box,
     props: {

@@ -33,7 +33,7 @@
       : $playing
         ? !!$playing[player]
         : player < players
-  const { t, settings } = host
+  const { t, settings, hudShares } = host
   const { saving: filming } = host.film
   const places = ['top-left', 'top', 'top-right', 'bottom-left', 'bottom', 'bottom-right'] as const
   const at = (where: string) =>
@@ -56,6 +56,7 @@
   {#each places as where (where)}
     <div class="slot {where}">
       {#each at(where) as { item, index } (index)}
+        {@const opacity = $hudShares[index] ?? 1}
         {#snippet player()}
           {#if item.player !== undefined}
             <PlayerChip
@@ -69,9 +70,11 @@
         {/snippet}
         {@const piece = host.ui.hudItems.get(item.type)}
         {#if piece}
-          <piece.component {item} value={$values[index] ?? ''} show={piece.show} />
+          <span class="chip" style:opacity style:pointer-events={opacity ? undefined : 'none'}>
+            <piece.component {item} value={$values[index] ?? ''} show={item.show ?? piece.show} />
+          </span>
         {:else if item.type === 'text' && item.as === 'words'}
-          <Words {item} value={$values[index] ?? ''} label={chipName(item, '', $t)} children={player} />
+          <Words {opacity} {item} value={$values[index] ?? ''} label={chipName(item, '', $t)} children={player} />
         {:else if item.type === 'bar' && item.temporary}
           <Temporary
             item={replaying ? undefined : item}
@@ -83,6 +86,8 @@
           {@const text = chipText(item, $values[index] ?? '', $settings.language)}
           {@const label = chipName(item, $values[index] ?? '', $t)}
           <span
+            style:opacity
+            style:pointer-events={opacity ? undefined : 'none'}
             class="chip {item.type}"
             role={item.type === 'bar' ? 'meter' : item.type === 'text' ? 'group' : 'img'}
             aria-label={item.type === 'text' ? label + ': ' + text : label}

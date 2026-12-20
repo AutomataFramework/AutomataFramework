@@ -115,6 +115,9 @@
 /** @typedef {{}} Hitflash1Inputs */
 /** @typedef {{}} Holdtap1Inputs */
 /** @typedef {{}} Holdtoleave2Inputs */
+/** @typedef {{}} Hudmode1Inputs */
+/** @typedef {{}} Hudmodealways2Inputs */
+/** @typedef {{}} Hudmodedynamic2Inputs */
 /** @typedef {{}} Importsave1Inputs */
 /** @typedef {{}} Inuse1Inputs */
 /** @typedef {{}} Joinotherway2Inputs */
@@ -484,6 +487,9 @@ export const hintthing1: (inputs: Hintthing1Inputs) => LocalizedString;
 export const hitflash1: (inputs: Hitflash1Inputs) => LocalizedString;
 export const holdtap1: (inputs: Holdtap1Inputs) => LocalizedString;
 export const holdtoleave2: (inputs: Holdtoleave2Inputs) => LocalizedString;
+export const hudmode1: (inputs: Hudmode1Inputs) => LocalizedString;
+export const hudmodealways2: (inputs: Hudmodealways2Inputs) => LocalizedString;
+export const hudmodedynamic2: (inputs: Hudmodedynamic2Inputs) => LocalizedString;
 export const importsave1: (inputs: Importsave1Inputs) => LocalizedString;
 export const inuse1: (inputs: Inuse1Inputs) => LocalizedString;
 export const joinotherway2: (inputs: Joinotherway2Inputs) => LocalizedString;
@@ -882,6 +888,9 @@ export type Hintthing1Inputs = {
 export type Hitflash1Inputs = {};
 export type Holdtap1Inputs = {};
 export type Holdtoleave2Inputs = {};
+export type Hudmode1Inputs = {};
+export type Hudmodealways2Inputs = {};
+export type Hudmodedynamic2Inputs = {};
 export type Importsave1Inputs = {};
 export type Inuse1Inputs = {};
 export type Joinotherway2Inputs = {};

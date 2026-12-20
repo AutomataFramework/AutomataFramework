@@ -398,10 +398,10 @@ export function createNavigator(options: NavigationOptions) {
         drawn(): void {
           if (!failed) rooms.sync()
           count.draw()
-          options.drawn()
-          padFrame()
           // Once per drawn frame as well: a value written in place (no listener hears it) and paths outside `game.`.
           refreshHud()
+          options.drawn()
+          padFrame()
         },
         failed(error): void {
           console.error(error)

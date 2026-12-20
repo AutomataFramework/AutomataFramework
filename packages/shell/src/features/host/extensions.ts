@@ -1,7 +1,7 @@
 import type { Component } from 'svelte'
 import type { GameScreen } from './host.ts'
-
-export type Show = { when?: string[]; on?: string[]; for?: number }
+import type { Show } from '../formats/formats.ts'
+export type { Show }
 export type HudPieceProps = { item: Record<string, unknown>; value: string; show: Show }
 export type OverlayProps = { id: string; show: Show }
 export type ScreenProps = { screen: GameScreen }

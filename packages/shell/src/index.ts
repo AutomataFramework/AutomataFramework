@@ -4,9 +4,16 @@ export type { ShellExtension, HudPiece, Overlay } from './features/host/extensio
 export type { StartOptions } from './features/start/start.ts'
 export { selectSchema, selectSchemaWith } from './features/game-formats/formats.ts'
 export type { SelectFile } from './features/game-formats/formats.ts'
-export { creditsSchema, flowSchema, hudSchema, screenSchema, themeSchema } from './features/formats/formats.ts'
+export {
+  creditsSchema,
+  flowSchema,
+  hudSchema,
+  showSchema,
+  screenSchema,
+  themeSchema,
+} from './features/formats/formats.ts'
+export type { Credits, Flow, Hud, Show, Screen, Theme } from './features/formats/formats.ts'
 export { hudSchemaWith } from './features/formats/formats.ts'
-export type { Credits, Flow, Hud, Screen, Theme } from './features/formats/formats.ts'
 export { playerColours, softLook } from './features/theme/default.ts'
 export type { Settings } from './features/settings/settings.ts'
 export { events } from './features/bus/bus.ts'

@@ -5,6 +5,9 @@ import {
   type State,
   createFeed,
   hashState,
+  hudEvent,
+  hudWhile,
+  takeFeedback,
   hint,
   newState,
   nextHoldTicks,
@@ -130,4 +133,26 @@ test('nextLit: a hold jumps to the first action of the thing after the one lit w
 test('nextLit with nothing in reach gives the lit one back', () => {
   expect(nextLit(0, [], true, 0)).toBe(0)
   expect(nextLit(0, [], false, nextHoldTicks)).toBe(0)
+})
+
+test('H11 H12: peeks and HUD feedback leave the same game hash', () => {
+  const game = chest(false)
+  function run(show: boolean) {
+    let state = newState(game, { players: 1, seed: 5 })
+    for (let tick = 0; tick < 60; tick++) {
+      const inputs = none()
+      if (show && tick % 6 === 0) inputs[0]!.down.push('peek')
+      state = step(game, state, inputs)
+      if (show) {
+        hudEvent('hit', 1)
+        hudWhile('combat')
+        expect(takeFeedback()).toEqual([
+          { type: 'hud', name: 'hit', player: 1 },
+          { type: 'hud', name: 'combat', held: true },
+        ])
+      }
+    }
+    return hashState(state)
+  }
+  expect(run(true)).toEqual(run(false))
 })

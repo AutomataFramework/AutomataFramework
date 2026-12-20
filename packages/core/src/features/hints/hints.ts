@@ -1,3 +1,4 @@
+import { feedback } from '../haptics/feedback.ts'
 import { type Context, context, partOf } from '../context/context.ts'
 import type { Vector2D } from '../maths/vector-2d.ts'
 
@@ -91,4 +92,17 @@ export function takeMarkers(own: Context = context()): Marker[] {
   const items = list.tick === own.presses ? list.items : []
   list.items = []
   return items
+}
+
+export function hudEvent(name: string, player?: number): void {
+  feedback({ type: 'hud', name, ...(player !== undefined && { player }) })
+}
+
+export function hudWhile(name: string, player?: number): void {
+  feedback({ type: 'hud', name, held: true, ...(player !== undefined && { player }) })
+}
+
+export function inReach(own: Context = context()): boolean {
+  const list = asked(own)
+  return list.tick === own.presses && list.items.length > 0
 }

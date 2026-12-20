@@ -29,6 +29,7 @@ test('A8: hits change neither health nor feedback during safety and land at tick
   takeFeedback()
   expect(hurt({ tick: 0 }, life, 1)).toBe('hurt')
   expect(takeFeedback()).toEqual([
+    { type: 'hud', name: 'hit' },
     { type: 'shake', strength: 0.25 },
     { type: 'flash', strength: 0.25 },
     { type: 'rumble', strength: 0.25, milliseconds: 200 },
@@ -66,6 +67,7 @@ test('A10: a fatal hit counts once and respawns once after 150 ticks with safety
   expect(life.health.now).toBe(0)
   expect(life.deaths).toBe(1)
   expect(takeFeedback()).toEqual([
+    { type: 'hud', name: 'hit' },
     { type: 'shake', strength: 1 },
     { type: 'flash', strength: 1 },
     { type: 'rumble', strength: 1, milliseconds: 200 },
@@ -155,4 +157,14 @@ test.each([0, -1, 0.5])('invalid amount %s fails even during safety and death', 
   kill({ tick: 1 }, life)
   expect(() => hurt({ tick: 2 }, life, amount)).toThrow(RangeError)
   expect(() => heal(life, amount)).toThrow(RangeError)
+})
+
+test('HUD: life sends one event for a real change', () => {
+  takeFeedback()
+  const life = start()
+  hurt({ tick: 0 }, life, 1)
+  takeFeedback()
+  heal(life, 1)
+  heal(life, 1)
+  expect(takeFeedback()).toEqual([{ type: 'hud', name: 'heal' }])
 })

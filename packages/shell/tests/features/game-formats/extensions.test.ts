@@ -13,6 +13,9 @@ test('E23 · extensions add only the handed-in types and preserve chip rules', (
   expect(hudSchemaWith({}).safeParse(hud).success).toBe(false)
   const kinds = shellKindsWith([{ name: 'atlas', hudItems: { route }, tabs: { route } }])
   expect(kinds.hud?.parse(hud)).toEqual(hud)
+  const dynamic = { ...hud, items: [{ ...hud.items[0], show: { on: ['change'] } }] }
+  expect(kinds.hud?.parse(dynamic)).toEqual(dynamic)
+  expect(kinds.hud?.safeParse({ ...hud, items: [{ ...hud.items[0], show: {} }] }).success).toBe(false)
   expect(kinds.select?.parse(select)).toEqual(select)
   expect(selectSchemaWith({ route }).safeParse({ ...select, tabs: [] }).success).toBe(false)
   const bad = { type: 'bar', label: 'health', shows: 'game.hp', where: 'top', icon: 'star' }

@@ -15,6 +15,7 @@ export const settingNames = [
   'mute',
   'textSize',
   'contrast',
+  'hudMode',
   'motion',
   'frameCounter',
   'graphics',
@@ -81,6 +82,7 @@ const slider = z.object({ type: z.literal('slider'), id, label: word, setting, w
 const stepCounts: Partial<Record<(typeof settingNames)[number], number>> = {
   textSize: 3,
   contrast: 3,
+  hudMode: 2,
   motion: 3,
 }
 const steps = z
@@ -172,8 +174,27 @@ export const screenSchema = z.looseObject({
 
 const where = z.enum(['top-left', 'top', 'top-right', 'bottom-left', 'bottom', 'bottom-right'])
 const total = z.union([z.number().int().min(1), z.string().min(1)]).optional()
+const showName = z.string().regex(/^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)?$/)
+export const showSchema = z
+  .strictObject({
+    when: z.array(showName).min(1).optional(),
+    on: z.array(showName).min(1).optional(),
+    for: z.number().min(0.5).max(30).optional(),
+  })
+  .superRefine((show, context) => {
+    const issue = (message: string) =>
+      context.addIssue({ code: 'custom', message, params: { sentence: true, fix: '' } })
+    if (!show.when && !show.on) issue('Give "show" a "when" or an "on", or take it out.')
+    if (show.on?.includes('always') || (show.when?.includes('always') && (show.when.length > 1 || show.on || show.for)))
+      issue('Use "always" alone in "when" without "on" or "for".')
+    if (show.for && !show.on && !show.when?.some((name) => name !== 'always'))
+      issue('Give "for" an event or a condition other than "always".')
+  })
+export type Show = z.infer<typeof showSchema>
+
 const hudIcon = z.enum(['heart', 'star', 'circle', 'flag'])
 const hudItem = z.object({
+  show: showSchema.optional(),
   gaps: z.record(z.string(), z.string().min(1)).optional(),
   choices: z.array(word).optional(),
   icon: hudIcon.optional(),
@@ -190,13 +211,16 @@ const chipSchema = z
     /** A time in ticks, a localized number or a message name. */
     hudItem.extend({ type: z.literal('text'), as: z.enum(['time', 'number', 'words']).optional() }),
     /** That many pictures filled and, with `of` (a number, or a path into the state), the rest as outlines. */
-    hudItem.extend({
-      type: z.literal('count'),
-      icon: hudIcon,
-      of: total,
-    }),
+    hudItem.extend({ type: z.literal('count'), icon: hudIcon, of: total }),
   ])
   .superRefine((chip, context) => {
+    if (chip.type === 'bar' && chip.temporary && chip.show)
+      context.addIssue({
+        code: 'custom',
+        path: ['show'],
+        message: 'Use "temporary" or "show", not both.',
+        params: { sentence: true, fix: '' },
+      })
     if (chip.icon !== undefined && chip.type !== 'text' && chip.type !== 'count')
       context.addIssue({
         code: 'custom',
@@ -217,12 +241,25 @@ const chipSchema = z
 export function withTypes<Base extends ZodType, Added extends Readonly<Record<string, ZodType>>>(
   base: Base,
   added: Added,
+  hud = false,
 ) {
   if (!Object.keys(added).length) return base
   return z.transform((value: unknown, context): z.output<Base | Added[keyof Added]> => {
     const type = value && typeof value === 'object' && 'type' in value ? value.type : undefined
     const schema = typeof type === 'string' && Object.hasOwn(added, type) ? added[type] : base
+    let show: Show | undefined
+    if (hud && schema !== base && value && typeof value === 'object' && 'show' in value) {
+      const { show: rule, ...fields } = value
+      const parsed = showSchema.safeParse(rule)
+      if (!parsed.success) {
+        for (const issue of parsed.error.issues) context.addIssue({ ...issue, path: ['show', ...issue.path] })
+        return z.NEVER
+      }
+      show = parsed.data
+      value = fields
+    }
     const result = (schema ?? base).safeParse(value)
+    if (result.success && show) return { ...(result.data as object), show } as z.output<Base | Added[keyof Added]>
     if (result.success) return result.data as z.output<Base | Added[keyof Added]>
     for (const issue of result.error.issues) context.addIssue({ ...issue })
     return z.NEVER
@@ -233,7 +270,7 @@ export function hudSchemaWith<Items extends Readonly<Record<string, ZodType>>>(i
     format: z.literal(1),
     id,
     kind: z.literal('hud'),
-    items: z.array(withTypes(chipSchema, items)),
+    items: z.array(withTypes(chipSchema, items, true)),
   })
 }
 export const hudSchema = hudSchemaWith({})
@@ -343,6 +380,7 @@ const pageSchema = z.strictObject({
   format: z.literal(1),
   id,
   kind: z.literal('page'),
+  hudNames: z.array(showName).optional(),
   loadingArt: z
     .strictObject({ picture: id.optional(), levels: z.record(id, id).optional(), level: z.string().min(1).optional() })
     .optional(),

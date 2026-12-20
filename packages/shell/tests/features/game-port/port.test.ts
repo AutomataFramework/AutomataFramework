@@ -114,6 +114,14 @@ test('B63: a held local purchase changes the selected memory and marks play unsa
     session: { state: () => state, reader: undefined, online: undefined, playSaved },
     select: () => ({ ...select, tabs: [...select.tabs] }),
   })
+  const signals: string[] = []
+  events.on('feedback', (lines) => {
+    for (const line of lines) if (line.type === 'hud') signals.push(line.name)
+  })
+  const peek = () => [{ ...idle, down: ['peek'] }]
+  feed.next(peek)
+  feed.next(peek)
+  expect(signals).toEqual(['hud.peek'])
   const toggle = () => [idle, { down: ['select'], sticks: {} }]
   expect(feed.next(toggle)).toEqual([idle, idle])
   expect(port.open.get()?.player).toBe(1)
@@ -130,6 +138,7 @@ test('B63: a held local purchase changes the selected memory and marks play unsa
   expect(state.tick).toBe(0)
   feed.frame(() => [idle, idle])
   feed.frame(toggle)
+  expect(signals).toEqual(['hud.peek', 'resume', 'hud.peek'])
   expect(port.open.get()).toBeNull()
   const inputs = feed.next(() => [idle, idle])
   expect(inputs[1]?.commands).toEqual([{ name: 'apple' }])
@@ -138,6 +147,8 @@ test('B63: a held local purchase changes the selected memory and marks play unsa
   events.emit('feedback', [{ type: 'screen', open: 'shop', id: 'smith' }])
   expect(holders.held.get()).toEqual(['screen'])
   view.set({ kind: 'replay' })
+  feed.next(peek)
+  expect(signals).toHaveLength(3)
   expect(port.open.get()).toBeNull()
   expect(port.show({ type: 'select', id: 'pack', player: 1 })).toBe(false)
   release(own)

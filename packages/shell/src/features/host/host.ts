@@ -92,6 +92,7 @@ export type Host = {
   device: ReadableAtom<import('../device/device.ts').Device>
   readPath(path: string): string
   round: ReadableAtom<number>
+  hudShares: WritableAtom<number[]>
   drawnTick: ReadableAtom<number>
   signBox: WritableAtom<HTMLElement | null>
   counting: ReadableAtom<{ number: number; progress: number } | null>

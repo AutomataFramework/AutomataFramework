@@ -427,3 +427,10 @@ brains, items, skills, trade, stats and maps from their individual
 `@automataframework/extensions` subpaths. A registered action with
 `{ presentation: true }` can show feedback without recording a firing for an
 always-repeating rule whose actions are all presentation only.
+
+## HUD events and conditions
+
+Call `hudEvent('pickup')` once when a player collects something. Call `hudWhile('combat')` on
+each tick in combat. Pass a player number as the second argument to target only that player's
+HUD items. Both calls write presentation feedback outside saved state. List custom names in
+the page file's `hudNames`.

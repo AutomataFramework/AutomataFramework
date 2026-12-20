@@ -1,0 +1,81 @@
+import { clamp, ticksFromSeconds, type Feedback } from '@automataframework/core'
+
+type Show = { when?: string[] | undefined; on?: string[] | undefined; for?: number | undefined }
+export type ShowClock = { until: number; shown?: boolean; since?: number; from?: number }
+export type ShowNow = {
+  tick: number
+  held: ReadonlySet<string>
+  events: ReadonlySet<string>
+  mode: 'dynamic' | 'always'
+  standing: boolean
+}
+
+const counter = { when: ['always'] }
+export const defaults = {
+  bar: { when: ['combat', 'low'], on: ['change', 'hit', 'heal'], for: 3 },
+  goal: { on: ['goal.changed', 'resume', 'hud.peek'], for: 4 },
+  minimap: { on: ['move', 'discover', 'goal.changed', 'hud.peek'], for: 3 },
+  count: counter,
+  icon: counter,
+  text: counter,
+  badge: { on: ['change', 'use', 'wheel', 'hud.peek'], for: 3 },
+  action: { when: ['reach'] },
+} satisfies Record<string, Show>
+
+export function shownShare(clock: ShowClock, shown: boolean, tick: number, motion: 0 | 1 | 2): number {
+  if (motion || clock.since === undefined) return Number(shown)
+  const change = (tick - clock.since + 1) / 9
+  return clamp((clock.from ?? 0) + (shown ? change : -change))
+}
+
+export function showNext(show: Show, clock: ShowClock, now: ShowNow) {
+  const { tick, held, events, standing, mode } = now
+  const fixed = show.when?.includes('always') || (standing && mode === 'always')
+  const holds = show.when?.some((name) => held.has(name))
+  const fired = show.on?.some((name) => events.has(name)) || (standing && events.has('hud.peek'))
+  const seconds = show.for ?? (standing || show.on ? 3 : 0)
+  const until = !fixed && (holds || fired) ? tick + ticksFromSeconds(seconds) : clock.until
+  const shown = !!(fixed || holds || tick < until)
+  const previous = clock.shown ?? false
+  if (previous === shown) return { shown, clock: { ...clock, until, shown } }
+  const from = fixed && clock.shown === undefined ? 1 : shownShare(clock, previous, tick - 1, 0)
+  return { shown, clock: { until, shown, since: tick, from } }
+}
+
+type Item = { type: string; player?: number | undefined; show?: Show | undefined }
+type Line = Extract<Feedback, { type: 'hud' }>
+export function showClocks(pieces?: ReadonlyMap<string, { show: Show }>) {
+  let previous: string[] = []
+  const clocks: ShowClock[] = []
+  return (items: Item[], values: string[], lines: Line[], tick: number, mode: 0 | 1, motion: 0 | 1 | 2) => {
+    const shares = items.map((item, index) => {
+      const held = new Set<string>()
+      const events = new Set<string>()
+      for (const line of lines)
+        if (line.player === undefined || line.player === item.player) (line.held ? held : events).add(line.name)
+      const value = values[index] ?? ''
+      if (previous[index] !== undefined && previous[index] !== value) events.add('change')
+      const [amount, total] = value.split('/').map(Number)
+      if (
+        value &&
+        (item.type === 'bar' || (item.type === 'count' && total && total > 0)) &&
+        Number(amount) <= (total ?? 1) / 4
+      )
+        held.add('low')
+      const piece = pieces?.get(item.type)
+      const base: Show = piece?.show ?? defaults[item.type as keyof typeof defaults]
+      const show = item.show ? { for: base.for ?? 3, ...item.show } : base
+      const next = showNext(show, clocks[index] ?? { until: 0 }, {
+        tick,
+        held,
+        events,
+        mode: mode ? 'always' : 'dynamic',
+        standing: item.type !== 'action',
+      })
+      clocks[index] = next.clock
+      return shownShare(next.clock, next.shown, tick, motion)
+    })
+    previous = values
+    return shares
+  }
+}

@@ -169,6 +169,7 @@ export const parts: Part[] = [
   { name: 'credits', budget: 150, features: ['credits'] },
   { name: 'resume-count', budget: 100, features: ['resume-count'] },
   { name: 'access-rows', budget: 80, features: ['access-rows'] },
+  { name: 'subtitle-room', budget: 80, features: ['subtitle-room'] },
   { name: 'subtitles', budget: 150, features: ['subtitles'] },
   { name: 'screens', budget: 600, features: ['screens'] },
   { name: 'tab-strip', budget: 100, features: ['tab-strip'] },

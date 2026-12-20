@@ -74,7 +74,9 @@
 {:else if item.from === 'tap'}
   <TapSwitch />
 {:else if item.from === 'subtitles'}
-  <Subtitle words={$t('speakerSays', { speaker: $t('subtitleSampleSpeaker'), words: $t('subtitleSample') })} />
+  <div class="rounded-[8px] bg-[#1c2b3a] p-[8px]">
+    <Subtitle words={$t('speakerSays', { speaker: $t('subtitleSampleSpeaker'), words: $t('subtitleSample') })} />
+  </div>
 {:else if item.from === 'presets' || item.from === 'palettes'}
   <AccessRows from={item.from} {turned} />
 {:else if item.from === 'touch'}

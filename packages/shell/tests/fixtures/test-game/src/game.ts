@@ -306,6 +306,10 @@ export const game: Game<TestGameState> = {
     }
     if (story) {
       if (state.tick === 5) {
+        if (new URLSearchParams(globalThis.location?.search).has('quiet')) {
+          notice('goal')
+          feedback({ type: 'sign', words: 'baker', at: state.tick, ticks: 100 })
+        }
         cue('starCaught', { side: 'left' })
         feedback({ type: 'line', speaker: 'stars', words: 'bridge', at: state.tick, ticks: 240 })
       }

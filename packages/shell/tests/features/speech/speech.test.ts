@@ -31,3 +31,22 @@ test('C54: speech keeps the newest talk, bounds game lines and ignores cancelled
   done[4]!()
   expect(heard.slice(5)).toEqual(['stop', 'focus!'])
 })
+
+test('C54: talk takes priority without discarding any of three waiting game lines', () => {
+  const heard: string[] = []
+  let finish: (() => void) | undefined
+  const queue = createSpeech(
+    {
+      stop() {},
+      say(words, _, done) {
+        heard.push(words)
+        finish = done
+      },
+    },
+    () => 'en',
+  )
+  for (const word of ['current', 'one', 'two', 'three']) queue.say(word, 'game')
+  queue.say('talk', 'talk')
+  for (let index = 0; index < 4; index++) finish?.()
+  expect(heard).toEqual(['current', 'talk', 'one', 'two', 'three'])
+})

@@ -52,7 +52,7 @@ export function createSpeech(speaker: Speaker | undefined, language: () => strin
         if (current?.kind === 'talk') interrupt()
         waiting.unshift({ words, kind })
       } else waiting.push({ words, kind })
-      if (waiting.length > 3)
+      if (waiting.filter((line) => line.kind === 'game').length > 3)
         waiting.splice(
           waiting.findIndex((line) => line.kind === 'game'),
           1,

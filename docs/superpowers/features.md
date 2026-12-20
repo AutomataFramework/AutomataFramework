@@ -319,6 +319,8 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Keep room dialogue local | `packages/shell/tests/journeys/online.spec.ts` | "C48: each room member sees only their own talk" |
 | Keep speech and captions on the game clock | `packages/shell/tests/journeys/cues.spec.ts` | "C51 C86 C99: game speech reads the speaker once and subtitles survive a ten second pause" |
 | Advance a dialogue once per press and focus a closed choice | `packages/shell/tests/journeys/cues.spec.ts` | "C44 C82 story commands by ${way}" |
+| Keep dialogue and subtitle previews readable at each contrast | `packages/shell/tests/journeys/cues.spec.ts` | "C52 C57: subtitle sample, live words and choices at contrast ${contrast}, level ${level}" |
+| Wait for room above the pads and below the HUD | `packages/shell/tests/journeys/cues.spec.ts` | "C93: Small waits for space and returns at the same size when the box grows" |
 | Give priority to menu speech and keep the newest talk | `packages/shell/tests/features/speech/speech.test.ts` | "C54: speech keeps the newest talk, bounds game lines and ignores cancelled callbacks" |
 | Draw only the first local talk | `packages/shell/tests/features/game-port/port.test.ts` | "C48: show the lowest local talk and exclude remote holds and presses" |
 | Menus are read out loud, in the language chosen | `packages/shell/tests/journeys/cues.spec.ts` | "with Read menus out loud, each screen title and each part with the focus is said, in the language chosen" |

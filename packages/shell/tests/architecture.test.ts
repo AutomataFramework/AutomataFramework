@@ -116,6 +116,7 @@ const layers = [
   'credits',
   'resume-count',
   'access-rows',
+  'subtitle-room',
   'subtitles',
   'screens',
   'tab-strip',

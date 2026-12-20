@@ -2,6 +2,7 @@
   import { getContext, onMount } from 'svelte'
   import type { CueSide, Feedback } from '@automataframework/core'
   import type { Host } from '../host/host.ts'
+  import { subtitleRoom } from '../subtitle-room/room.ts'
   import Subtitle from './Subtitle.svelte'
   const { events, drawnTick, t, settings, round, film, game, hints, parts } = getContext<Host>('host')
   const { playerPosition } = parts
@@ -9,10 +10,14 @@
   type Line = { at: number; ticks: number; words: string; side?: CueSide | undefined; cue: boolean }
   let lines = $state<Line[]>([])
   let box: HTMLElement
+  let waiting = $state(false)
+  const { talk } = game
   let smaller = $state(false)
   let bottom = $state(8)
   let skip = $state(0)
-  const showing = $derived(lines.filter((line) => (line.cue ? $settings.captions : visible && $settings.subtitles)))
+  const showing = $derived(
+    $talk ? [] : lines.filter((line) => (line.cue ? $settings.captions : visible && $settings.subtitles)),
+  )
   function clear() {
     lines = []
   }
@@ -62,39 +67,13 @@
   $effect(() => {
     if (!showing.length) return
     const shell = box.closest('.automata-shell')!
-    const player = $playerPosition
     function fit() {
-      const area = shell.getBoundingClientRect()
-      const rect = box.getBoundingClientRect()
-      let lift = 8
-      const pads = Array.from(shell.querySelectorAll('.touch .pad'), (pad) => pad.getBoundingClientRect()).toSorted(
-        (a, b) => b.bottom - a.bottom,
-      )
-      for (const bounds of pads) {
-        if (
-          bounds.right + 6 > rect.left &&
-          bounds.left - 6 < rect.right &&
-          bounds.bottom > area.bottom - rect.height - lift - 6
-        )
-          lift = Math.max(lift, area.bottom - bounds.top + 8)
-      }
-      if (player && area.height <= 260) {
-        const { canvas, view, scale } = hints.view()
-        const x = canvas.left + (player.x - view.left) * scale
-        const y = canvas.top + (player.y - view.top) * scale
-        if (
-          x + 22 > rect.left &&
-          x - 22 < rect.right &&
-          y + 22 > area.bottom - lift - rect.height &&
-          y - 12 < area.bottom - lift
-        )
-          lift = Math.max(lift, area.bottom - y + 12)
-      }
-      bottom = lift
-      if (lift + rect.height > area.height - 8) {
+      const room = subtitleRoom(shell, box, playerPosition.get(), hints)
+      bottom = room.bottom
+      waiting = !room.fits
+      if (waiting) {
         if (skip < showing.length - 1) skip++
-        else if (!smaller) smaller = true
-        else skip = showing.length
+        else if (!smaller && settings.get().subtitleSize > 0) smaller = true
       }
     }
     skip = 0
@@ -108,8 +87,12 @@
     })
     observer.observe(shell)
     observer.observe(box)
-    for (const pad of shell.querySelectorAll('.pad')) observer.observe(pad)
-    return () => observer.disconnect()
+    for (const pad of shell.querySelectorAll('.pad,.hud .chip,.hud .pausebtn')) observer.observe(pad)
+    const stop = playerPosition.listen(fit)
+    return () => {
+      stop()
+      observer.disconnect()
+    }
   })
 </script>
 
@@ -118,6 +101,7 @@
   role="status"
   aria-live="polite"
   bind:this={box}
+  style:visibility={waiting ? 'hidden' : undefined}
   style:bottom="{bottom}px"
 >
   {#each showing.slice(skip) as line}

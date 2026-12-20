@@ -1,11 +1,13 @@
 <script lang="ts">
   import { getContext, onMount } from 'svelte'
   import type { Host, OpenTalk } from '../host/host.ts'
+  import PlayerChip from '../player-chip/PlayerChip.svelte'
   import Face from '../hint-look/Face.svelte'
   import { faceOf } from '../hint-look/face.ts'
   import { scrollBar } from '../scroll-bar/scroll-bar.ts'
   let { current, replay }: { current: { talk: OpenTalk; player: number }; replay: boolean } = $props()
-  const { game, t, events, controls, usingPad, local } = getContext<Host>('host')
+  const { game, t, events, controls, usingPad, local, online, look } = getContext<Host>('host')
+  const playing = local?.playing
   const { talk, player } = $derived(current)
   const face = $derived(
     faceOf(
@@ -46,6 +48,7 @@
           (button) => button === document.activeElement,
         )
         if (index >= 0) press(index)
+        else if (!talk.choices) press(0)
       }
       if (!down) ignorePress = ignoreClick = false
       frame = requestAnimationFrame(poll)
@@ -68,9 +71,13 @@
 <section class="view dialogue" class:choices={!!talk.choices} bind:this={box}>
   {#key current}
     <div class="items" use:scrollBar={() => {}}>
-      {#if local}<b class="player">P{player + 1}</b>
+      {#if !online?.play.state && $playing && $playing.filter(Boolean).length > 1}<PlayerChip
+          shape={look.playerMarks[player] ?? 'circle'}
+          label={$t('player', { number: player + 1 })}
+          {player}
+        />
       {/if}
-      {#if talk.speaker}<strong>{$t(talk.speaker)}:</strong>{' '}
+      {#if talk.speaker}<strong>{$t('speakerSays', { speaker: $t(talk.speaker), words: '' })}</strong>
       {/if}{$t(talk.words)}
     </div>
     {#if !replay}
@@ -93,6 +100,10 @@
 <style>
   :global(.layer:has(.dialogue) .hud .pausebtn) {
     z-index: 1;
+  }
+  :global(.layer:has(.dialogue) .hud .pausebtn .shape .body) {
+    stroke: var(--words);
+    stroke-width: 2px;
   }
   .dialogue {
     position: absolute;
@@ -137,7 +148,7 @@
   }
   button[aria-disabled='true'] {
     border-style: dashed;
-    opacity: 0.8;
+    color: color-mix(in srgb, var(--words) 80%, var(--page));
   }
   .next {
     align-self: end;
@@ -145,12 +156,7 @@
     align-items: center;
     gap: 8px;
   }
-  .player {
-    border: 1px solid;
-    border-radius: 6px;
-    padding: 0 4px;
-  }
-  @container (height <= 300px) {
+  @container (height <= 260px) {
     .dialogue {
       bottom: 0;
       max-height: 100%;
@@ -160,11 +166,14 @@
     }
     .choices {
       height: 100%;
+    }
+    .choices .items:not(.answers) {
       padding-right: 68px;
     }
     .dialogue:not(.choices) .items {
       min-width: 0;
-      max-height: calc(100cqh - 20px);
+      flex: 1;
+      max-height: calc(100cqh - 84px);
     }
     .dialogue:not(.choices) {
       flex-direction: row;
@@ -177,9 +186,6 @@
     .answers {
       grid-template-columns: 1fr 1fr;
       gap: 4px;
-    }
-    button {
-      padding: 2px;
     }
   }
 </style>

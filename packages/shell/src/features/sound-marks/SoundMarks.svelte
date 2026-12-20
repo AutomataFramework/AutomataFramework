@@ -7,7 +7,7 @@
   import { layouts, type arrange } from '../ring-layout/layout.ts'
   import { ringControls, watchHits } from '../ring-room/room.ts'
   import Badge from '../sound-badge/Badge.svelte'
-  const { events, parts, access, t, hints, settings } = getContext<Host>('host')
+  const { events, parts, t, hints, settings } = getContext<Host>('host')
   const { playerPosition, ring } = parts
   let node: HTMLElement = $state()!,
     ruler: HTMLElement
@@ -26,7 +26,9 @@
       }
       const x = canvas.left + (point.x - view.left) * scale,
         y = canvas.top + (point.y - view.top) * scale
-      const { cues, delay } = hear(items, point, performance.now(), $t, access.say)
+      const { cues, delay } = hear(items, point, performance.now(), $t, (words) =>
+        events.emit('say', { words, kind: 'game' }),
+      )
       clearTimeout(timer)
       if (!cues.length) {
         layout = undefined

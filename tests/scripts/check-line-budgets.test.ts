@@ -198,6 +198,7 @@ test("the shell has all feature rows, in the table's order", () => {
     'shell/credits',
     'shell/resume-count',
     'shell/access-rows',
+    'shell/subtitle-room',
     'shell/subtitles',
     'shell/screens',
     'shell/tab-strip',

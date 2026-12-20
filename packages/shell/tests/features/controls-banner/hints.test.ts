@@ -270,3 +270,11 @@ test('layoutOf: 64 high from 720 wide, else 96; hidden when the game would be un
   expect(layoutOf(800, 64 + 119).shown).toBe(false)
   expect(layoutOf(800, 64 + 120).shown).toBe(true)
 })
+
+test('C85: talk replaces every device legend with Next or Choose', () => {
+  for (const slide of ['touch', 'pad', 'desk'] as const)
+    for (const choices of [false, true])
+      expect(hintsFor(slide, { kind: 'talk', choices }, rows).map((hint) => hint.label)).toEqual([
+        choices ? 'hintChoose' : 'talkNext',
+      ])
+})

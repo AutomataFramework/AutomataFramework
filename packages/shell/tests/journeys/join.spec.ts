@@ -228,10 +228,10 @@ test('C48 C102: one couch box moves from P1 to P2', async ({ page }) => {
     await pad(page, 0)
     await screenIs(page, 'play')
     const box = page.locator('.dialogue')
-    await expect(box.locator('.player')).toHaveText('P1')
+    await expect(box.locator('.mark')).toHaveText('Player 1')
     await box.locator('.next').click()
     await box.locator('.answers button').last().click()
-    await expect(box.locator('.player')).toHaveText('P2')
+    await expect(box.locator('.mark')).toHaveText('Player 2')
     await expect(box).toContainText('Bring bread')
   } finally {
     await game.close()

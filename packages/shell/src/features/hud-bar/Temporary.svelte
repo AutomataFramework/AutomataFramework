@@ -16,7 +16,7 @@
     name: string
     children: Snippet
   } = $props()
-  const { settings, t, access, look, changedBars, film } = getContext<Host>('host')
+  const { settings, t, events, look, changedBars, film } = getContext<Host>('host')
   const clock = film.shown?.clock
   const level = $derived(share > 0.5 ? 'good' : share > 0.25 ? 'warn' : 'bad')
   const { saving } = film
@@ -54,7 +54,7 @@
     if (item) changedBars.add(item)
     if (!untrack(() => visible) || (before > 0.25 && share <= 0.25)) {
       announcement = untrack(() => $t('barAt', { name, percent: Math.round(share * 100) }))
-      access.say(announcement)
+      events.emit('say', { words: announcement, kind: 'game' })
     }
     visible = true
     expires = Infinity

@@ -307,3 +307,36 @@ function newStateForTalk() {
   const game = { story: { open } }
   return { game, players: [{ id: 1 }, { id: 0 }] } as State<typeof game>
 }
+
+test('C49: a story hold refuses Select by command and by key until a fresh press', () => {
+  const own = createContext()
+  let held = true
+  const game: Game<Record<string, never>> = { init: () => ({}), update: (state) => state, holds: () => held }
+  const state = provide(own, () => newState(game, { players: 1, seed: 1 }))
+  const holders = createPauseHolders()
+  const feed = commandFeed(createFeed(), { own, holders })
+  const port = wireGame({
+    own,
+    game,
+    feed,
+    events: createEvents(),
+    view: atom<View>({ kind: 'play' }),
+    page: {},
+    screens: createGameScreens({ holders, allowed: () => true, tabs: () => 1 }),
+    session: { state: () => state, reader: undefined, online: undefined, playSaved: atom(true) },
+    select: () => ({ ...select, tabs: [...select.tabs] }),
+  })
+  const key = [{ ...idle, down: ['select'] }]
+  port.frame()
+  expect(port.show({ type: 'select', id: 'pack', player: 0 })).toBe(false)
+  feed.next(() => key)
+  expect(port.open.get()).toBeNull()
+  held = false
+  port.frame()
+  feed.next(() => key)
+  expect(port.open.get()).toBeNull()
+  feed.next(() => [idle])
+  feed.next(() => key)
+  expect(port.open.get()?.type).toBe('select')
+  release(own)
+})

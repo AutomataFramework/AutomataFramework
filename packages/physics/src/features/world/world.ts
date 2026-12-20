@@ -8,6 +8,7 @@ export type WorldSnapshot = {
   snapshot: string
   bodies: Record<string, number>
   colliders: Record<string, number>
+  grounds?: Record<string, string>
 }
 
 export type LiveWorld = {
@@ -16,6 +17,7 @@ export type LiveWorld = {
   layers: string[]
   bodies: Map<string, number>
   colliders: Map<string, number>
+  grounds: Map<string, string>
   saved?: WorldSnapshot
 }
 
@@ -35,7 +37,7 @@ export function startWorld(engine: PhysicsEngine3D, layers: string[], gravity: V
   world.timestep = secondsPerStep
   const first = !own.live
   if (own.live) freeWorld(own.live)
-  own.live = { engine, world, layers, bodies: new Map(), colliders: new Map() }
+  own.live = { engine, world, layers, bodies: new Map(), colliders: new Map(), grounds: new Map() }
   countWorld(engine, 1)
   return first
 }
@@ -57,26 +59,50 @@ export function stepWorld() {
   delete live.saved
 }
 
+function copySnapshot(saved: WorldSnapshot): WorldSnapshot {
+  return {
+    snapshot: saved.snapshot,
+    bodies: { ...saved.bodies },
+    colliders: { ...saved.colliders },
+    grounds: { ...saved.grounds },
+  }
+}
+
 export function saveWorld(): WorldSnapshot {
   const live = liveWorld()
-  return (live.saved ??= {
+  live.saved ??= {
     snapshot: encodeSnapshot(live.world.takeSnapshot()),
     bodies: Object.fromEntries(live.bodies),
     colliders: Object.fromEntries(live.colliders),
-  })
+    grounds: Object.fromEntries(live.grounds),
+  }
+  return copySnapshot(live.saved)
 }
 
 export function restoreWorld(saved: WorldSnapshot) {
   const live = liveWorld()
   const bodies = new Map(Object.entries(saved.bodies))
   const colliders = new Map(Object.entries(saved.colliders))
+  const grounds = new Map(Object.entries(saved.grounds ?? {}))
   // Rapier 0.21's restoreSnapshot leaves the temporary pipeline and raw container to GC.
   const raw = live.world.serializationPipeline.raw.deserializeAll(decodeSnapshot(saved.snapshot))
   if (!raw) throw new Error('This save is damaged and cannot be read.')
   try {
     const world = Rapier.World.fromRaw(raw)
+    if (
+      bodies.size !== world.bodies.len() ||
+      colliders.size !== world.colliders.len() ||
+      new Set(bodies.values()).size !== world.bodies.len() ||
+      new Set(colliders.values()).size !== world.colliders.len() ||
+      [...colliders.keys()].some((name) => !name.includes(':')) ||
+      [...bodies.values()].some((handle) => !world.getRigidBody(handle)) ||
+      [...colliders.values()].some((handle) => !world.getCollider(handle))
+    ) {
+      world.free()
+      throw new Error('Invalid physics handles.')
+    }
     live.world.free()
-    Object.assign(live, { world, bodies, colliders, saved })
+    Object.assign(live, { world, bodies, colliders, grounds, saved: copySnapshot(saved) })
   } finally {
     raw.free()
   }

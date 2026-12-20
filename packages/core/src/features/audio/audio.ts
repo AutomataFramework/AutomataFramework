@@ -1,8 +1,8 @@
-import { type Heard, type Listener2D, takeListener2D, placeSound2D } from './position.ts'
+import { type SoundOptions, type Heard, type Listener2D, takeListener2D, placeSound2D } from './position.ts'
 import { clamp } from '../maths/numbers.ts'
 import type { Context as GameContext } from '../context/context.ts'
 import { type Order, createDirector, fadeLevel } from './director.ts'
-import { type QueuedSound, type QueuedTrack, takeSounds } from './queue.ts'
+import { type QueuedTrack, takeSounds } from './queue.ts'
 import { createVoices, pitchSpread, seededRandom } from './voices.ts'
 
 type Bus = 'master' | 'music' | 'effects' | 'background'
@@ -81,27 +81,28 @@ export function createAudio() {
   const voices = createVoices({ random: seededRandom(0x50f7) })
   const sources = new Map<number, AudioBufferSourceNode>()
 
-  function play(id: string, options: QueuedSound['options'] = {}, listener?: Listener2D): Heard | undefined {
+  function play(id: string, options: SoundOptions = {}, listener?: Listener2D): Heard | undefined {
     const buffer = ready(id)
     if (!buffer) return
     const loop = options.loop === true
-    const { position2D, mark } = options
+    const { position2D, position3D, mark } = options
     const { pan, gain } =
       position2D && listener ? placeSound2D(position2D, listener, options.reach) : { pan: 0, gain: 1 }
     const volume = (options.volume ?? 1) * gain
+    const position = position3D ? { position3D } : position2D && { position2D }
     const heard =
-      position2D && mark && volume > 0
+      position && mark && volume > 0
         ? {
             id,
             mark,
-            position2D,
+            ...position,
             pan,
             gain: volume,
-            near: !!listener && gain === 1,
+            near: !!position2D && !!listener && gain === 1,
             ...(options.markKind && { markKind: options.markKind }),
             ...(options.danger !== undefined && { danger: options.danger }),
             ...(options.lift && { lift: options.lift }),
-            ...(listener?.facing !== undefined && { facing: listener.facing }),
+            ...(position2D && listener?.facing !== undefined && { facing: listener.facing }),
             seconds: clamp(buffer.duration, 0.4, 3),
           }
         : undefined

@@ -6,12 +6,11 @@ import { gate } from '../../../src/features/commands/check.ts'
 import { cameras3D } from '../../../../3d/src/scene.ts'
 import { cameras } from '../../../../3d/tests/fixtures/cameras/cameras.ts'
 
-function game() {
+function game(path = 'config/cameras.json') {
   const root = templateGame()
   const modules = join(root, 'node_modules/@automataframework')
   mkdirSync(modules, { recursive: true })
   symlinkSync(resolve(import.meta.dir, '../../../../3d'), join(modules, '3d'), 'dir')
-  const path = 'config/cameras.json'
   const manifest = join(root, 'public/automata.json')
   const value = JSON.parse(readFileSync(manifest, 'utf8'))
   const { id, kind } = cameras
@@ -25,6 +24,18 @@ test('automata check accepts a camera file in public/config', async () => {
     writeFileSync(file, JSON.stringify(cameras))
     const result = await cli(root, ['check'])
     expect(result.code, result.said).toBe(0)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('check sends misplaced camera settings back to public/config', async () => {
+  const { root, file } = game('content/cameras.json')
+  try {
+    writeFileSync(file, JSON.stringify(cameras))
+    const result = await cli(root, ['check'])
+    expect(result.code).toBe(1)
+    expect(result.said).toContain('Move it to public/config/cameras.json')
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

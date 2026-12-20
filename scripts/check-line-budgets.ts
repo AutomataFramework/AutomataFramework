@@ -123,6 +123,7 @@ export const parted: Record<string, Part[]> = {
   ],
   '3d': [
     { name: 'maths', budget: 250, features: ['maths'] },
+    { name: 'two-bone', budget: 120, features: ['two-bone'] },
     { name: 'scene-schema', budget: 200, features: ['scene-schema'] },
     { name: 'scene-resolve', budget: 250, features: ['scene-resolve'] },
     { name: 'glb', budget: 250, features: ['glb'] },

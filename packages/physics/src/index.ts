@@ -15,3 +15,4 @@ export {
   setBodyGravityScale3D,
   setShapeEnabled3D,
 } from './features/bodies/bodies.ts'
+export { worldQuery3D } from './features/queries/queries.ts'

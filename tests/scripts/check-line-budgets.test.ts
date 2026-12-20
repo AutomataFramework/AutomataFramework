@@ -313,6 +313,12 @@ test('world and angles each fail one line above their own budget', () => {
   expect(over(plant(201, 'physics/src/features/world'))).toEqual(['physics/world'])
   expect(over(plant(81, 'core/src/features/angles'))).toEqual(['core/angles'])
 })
+
+test('two-bone fails one line above its own budget', () => {
+  expect(over(plant(120, '3d/src/features/two-bone'))).toEqual([])
+  expect(over(plant(121, '3d/src/features/two-bone'))).toEqual(['3d/two-bone'])
+})
+
 test('mouse and look input have independent budgets', () => {
   expect(over(plant(151, 'core/src/features/mouse-input'))).toEqual(['core/mouse-input'])
   expect(over(plant(121, '3d/src/features/look-input'))).toEqual(['3d/look-input'])

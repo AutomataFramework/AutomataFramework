@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 const id = z.string().regex(/^[a-z][a-z0-9-]*$/, 'use small letters, numbers and dashes, starting with a letter')
 
-const contentKind = z.union([id, z.literal('cameras3D')])
+const kind = z.string().regex(/^[a-z][a-z0-9-]*(?:[23]D)?$/, 'use a lowercase name with an optional 2D or 3D ending')
 
 /** `automata.json`: what a game is and which files it loads. Formats may change. */
 export const manifestSchema = z.object({
@@ -33,9 +33,9 @@ export const manifestSchema = z.object({
   languages: z.array(z.string().min(2)).min(1),
   start: z.enum(['menu', 'play']),
   /** The game's own kinds of file, each with its shape as a JSON Schema file under `content/kinds/`. */
-  kinds: z.array(z.object({ kind: id, path: z.string().min(1) })).optional(),
+  kinds: z.array(z.object({ kind, path: z.string().min(1) })).optional(),
   /** `episode`: the file is read when that episode is played, for a game loaded with `later`. */
-  content: z.array(z.object({ id, kind: contentKind, path: z.string().min(1), episode: id.optional() })),
+  content: z.array(z.object({ id, kind, path: z.string().min(1), episode: id.optional() })),
   assets: z.array(
     z.object({
       id,
@@ -51,4 +51,4 @@ export type Manifest = z.input<typeof manifestSchema>
 export type LoadedManifest = z.output<typeof manifestSchema>
 
 /** What every content file starts with. */
-export const envelopeSchema = z.looseObject({ format: z.number().int().positive(), id, kind: contentKind })
+export const envelopeSchema = z.looseObject({ format: z.number().int().positive(), id, kind })

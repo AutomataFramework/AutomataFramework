@@ -1,0 +1,135 @@
+import { test, expect } from 'bun:test'
+import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { loadGame } from '@automataframework/core'
+import { main } from '../../../../tools/src/features/commands/registry.ts'
+import { sceneCheck3D, sceneKinds3D, resolveScene3D } from '../../../src/scene.ts'
+import { manifest } from '../../fixtures/blockout/game.ts'
+import { glb } from '../../lib/glb.ts'
+
+const entry = { id: 'yard', kind: 'scene3D', path: 'content/yard.json' }
+const top = { ...manifest, content: [entry] }
+const lamp = { id: 'lamp' }
+const cases: [string, unknown, string, string[]][] = [
+  ['missing parent', { objects: [{ ...lamp, parent: 'roof' }] }, '"parent"', ['lamp', 'roof']],
+  [
+    'parent loop',
+    {
+      objects: [
+        { ...lamp, parent: 'roof' },
+        { id: 'roof', parent: 'lamp' },
+      ],
+    },
+    '"parent": "lamp"',
+    ['lamp', 'roof', 'loop'],
+  ],
+  ['unknown prefab', { objects: [{ ...lamp, prefab: 'light' }] }, '"prefab"', ['lamp', 'light']],
+  [
+    'prefab loop',
+    { prefabs: { light: { objects: [{ ...lamp, prefab: 'light' }] } }, objects: [{ id: 'east', prefab: 'light' }] },
+    '"prefab"',
+    ['light', 'lamp', 'loop'],
+  ],
+  [
+    'unknown override',
+    {
+      prefabs: { light: { objects: [lamp] } },
+      objects: [{ id: 'east', prefab: 'light', overrides: { bulb: { visible: false } } }],
+    },
+    '"bulb"',
+    ['east', 'bulb'],
+  ],
+  ['duplicate', { objects: [lamp, lamp] }, '"id": "lamp"', ['lamp', 'unique']],
+  [
+    'rotation',
+    { objects: [{ ...lamp, rotation3D: { x: 0, y: 0, z: 0, w: 2 } }] },
+    '"rotation3D"',
+    ['lamp', 'length 1'],
+  ],
+  ['scale', { objects: [{ ...lamp, scale3D: { x: 1, y: 0, z: 1 } }] }, '"scale3D"', ['lamp', 'nonzero']],
+  ['unknown field', { objects: [{ ...lamp, colour: 'blue' }] }, '"colour"', ['lamp', 'colour']],
+  [
+    'unknown component',
+    { objects: [{ ...lamp, components: { body3D: {} } }] },
+    '"body3D"',
+    ['lamp', 'nothing in this game reads "body3D"'],
+  ],
+  ['missing model', { objects: [{ ...lamp, model: 'bulb' }] }, '"model"', ['lamp', 'bulb', 'model3D']],
+  [
+    'unsupported surface',
+    { objects: [{ ...lamp, model: 'crate', surface: 'splat' }] },
+    '"surface"',
+    ['lamp', 'crate', 'splats'],
+  ],
+]
+async function check(text: string, installed = true) {
+  const cwd = mkdtempSync(join(tmpdir(), 'scenes-'))
+  try {
+    const folder = join(cwd, 'public')
+    mkdirSync(join(folder, 'content'), { recursive: true })
+    const assets = installed ? [{ id: 'crate', kind: 'model3D', path: 'crate.glb' }] : []
+    writeFileSync(join(folder, 'automata.json'), JSON.stringify({ ...top, assets }, null, 2))
+    writeFileSync(join(folder, entry.path), text)
+    if (installed) {
+      writeFileSync(join(folder, 'crate.glb'), glb())
+      const modules = join(cwd, 'node_modules/@automataframework')
+      mkdirSync(modules, { recursive: true })
+      symlinkSync(resolve(import.meta.dirname, '../../..'), join(modules, '3d'))
+    }
+    const lines: string[] = []
+    const status = await main(['check'], { cwd, env: {}, say: (line) => lines.push(line) })
+    return { lines, status }
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
+}
+const header = { format: 1, id: entry.id, kind: entry.kind }
+for (const [name, body, field, words] of cases) {
+  test('3D-41 and 3D-46 ' + name, async () => {
+    const data = { ...header, ...(body as object) }
+    const text = JSON.stringify(data, null, 2)
+    const lines = text.split('\n')
+    const line =
+      1 +
+      (name === 'duplicate'
+        ? lines.findLastIndex((row) => row.includes(field))
+        : lines.findIndex((row) => row.includes(field)))
+    const { status, lines: output } = await check(text)
+    expect(status).toBe(1)
+    expect(output).toHaveLength(1)
+    expect(output[0]).toStartWith('public/content/yard.json, line ' + line + ':')
+    for (const word of words) expect(output[0]).toContain(word)
+    const assets = [{ kind: 'model3D', id: 'crate', path: 'crate.glb' }]
+    const loaded = await loadGame(
+      async (path) => (path === 'automata.json' ? JSON.stringify({ ...top, assets, extensions: ['stage'] }) : text),
+      undefined,
+      { extensions: [{ name: 'stage', kinds: sceneKinds3D, links: [sceneCheck3D] }] },
+    )
+    if (loaded.ok) throw new Error('Accepted ' + name)
+    expect(loaded.problems).toHaveLength(1)
+    expect(loaded.problems[0]?.line).toBe(line)
+    if (name.includes('loop')) expect(() => resolveScene3D(sceneKinds3D.scene3D.parse(data))).toThrow()
+  })
+}
+test('3D-46 the package supplies the shape for a valid scene', async () => {
+  const text = JSON.stringify({ ...header, objects: [lamp] })
+  expect((await check(text)).status).toBe(0)
+  const missing = await check(text, false)
+  expect(missing.status).toBe(1)
+  expect(missing.lines[0]).toContain('Add @automataframework/3d')
+})
+async function accepts(kind: string, id = 'yard') {
+  const file = { ...entry, id, kind }
+  const loaded = await loadGame(async (path) =>
+    JSON.stringify(path === 'automata.json' ? { ...manifest, content: [file] } : { format: 1, id, kind }),
+  )
+  return loaded.ok
+}
+test('D8 only kind names allow the dimension suffix', async () => {
+  expect(await accepts('map2D')).toBe(true)
+  expect(await accepts('map3D')).toBe(true)
+  expect(await accepts('map3D-extra')).toBe(false)
+  expect(await accepts('map4D')).toBe(false)
+  expect(await accepts('map3D', 'yard3D')).toBe(false)
+})

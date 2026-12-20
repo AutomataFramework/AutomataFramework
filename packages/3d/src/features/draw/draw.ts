@@ -2,11 +2,12 @@ import { loadModels3D } from '../assets/load.ts'
 import { type OpenStage, partOf } from '@automataframework/core'
 import { type Shot3D, defaultShot3D } from '../camera/camera.ts'
 import { type GraphicsBackend3D, type Batch3D } from '../backend/backend.ts'
-import type { Matrix4 } from '../maths/matrix.ts'
+import type { ResolvedScene3D } from '../scene-resolve/resolve.ts'
+import { multiply3D, type Matrix4 } from '../maths/matrix.ts'
 import { type Placement3D, type Light3D, channels3D } from '../surfaces/surfaces.ts'
 import { meshSurface3D } from '../mesh-surface/mesh.ts'
 import { shapes3D } from '../shapes/shapes.ts'
-type Shape = keyof typeof shapes3D | { asset: string }
+type Shape = keyof typeof shapes3D | { asset: string; world?: Matrix4 }
 const key = Symbol()
 const sunlight = { sunDirection3D: { x: 0.42, y: 0.82, z: 0.38 }, ambient: 0.38 }
 function commands() {
@@ -47,6 +48,30 @@ export const drawPlane3D = (placement: Placement3D) => queue('plane', placement)
 export const drawCapsule3D = (placement: Placement3D) => queue('capsule', placement)
 
 export const drawModel3D = (asset: string, placement: Placement3D) => queue({ asset }, placement)
+const origin = { x: 0, y: 0, z: 0 }
+export function drawScene3D(scene: ResolvedScene3D) {
+  for (const [index, item] of scene.objects.entries()) {
+    if (!item.visible || !item.model) continue
+    if (item.surface === 'splat') throw new Error(item.model + ' has no splats in it.')
+    queue({ asset: item.model, world: item.world.slice() }, { position3D: origin, owner: index + 1 })
+  }
+}
+// Parent scales and child rotations can shear a mesh. Transform its normals by the inverse transpose.
+function worldUniforms(world: Matrix4, projection: Matrix4, uniforms: Matrix4) {
+  multiply3D(projection, world, uniforms)
+  const normal = uniforms.subarray(16, 32)
+  for (let column = 0; column < 3; column++) {
+    const a = ((column + 1) % 3) * 4,
+      b = ((column + 2) % 3) * 4
+    for (let row = 0; row < 3; row++) {
+      const first = (row + 1) % 3,
+        second = (row + 2) % 3
+      normal[column * 4 + row] = world[a + first]! * world[b + second]! - world[a + second]! * world[b + first]!
+    }
+  }
+  const determinant = world[0]! * normal[0]! + world[1]! * normal[1]! + world[2]! * normal[2]!
+  for (let index = 0; index < 12; index++) normal[index] = normal[index]! / determinant
+}
 export function drawing3D(backend: GraphicsBackend3D) {
   const surface = meshSurface3D(backend)
   const geometry = new Map<Shape, Batch3D['geometry']>()
@@ -73,6 +98,7 @@ export function drawing3D(backend: GraphicsBackend3D) {
           const batch = (pool[draws.length] ??= { geometry: prepared, uniforms: new Float32Array(40) })
           batch.geometry = prepared
           surface.draw(batch, placement, projection, drawing.light, index + 1)
+          if (typeof shape !== 'string' && shape.world) worldUniforms(shape.world, projection, batch.uniforms)
           draws.push(batch)
         }
         if (typeof shape !== 'string') {

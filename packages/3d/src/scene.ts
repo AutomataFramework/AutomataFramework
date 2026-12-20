@@ -39,3 +39,5 @@ export {
   compassTurned3D,
 } from './features/camera-angles/angles.ts'
 export { readLook3D, lookTurns3D, type LookInput3D } from './features/look-input/look.ts'
+export { cameraSweep3D } from './features/camera-collision/sweep.ts'
+export { springArm3D, type SpringArm3D } from './features/spring-arm/arm.ts'

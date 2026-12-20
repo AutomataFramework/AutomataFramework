@@ -324,3 +324,10 @@ test('mouse and look input have independent budgets', () => {
   expect(over(plant(151, 'core/src/features/mouse-input'))).toEqual(['core/mouse-input'])
   expect(over(plant(121, '3d/src/features/look-input'))).toEqual(['3d/look-input'])
 })
+
+test('camera collision and the spring arm have independent budgets', () => {
+  expect(over(plant(100, '3d/src/features/camera-collision'))).toEqual([])
+  expect(over(plant(101, '3d/src/features/camera-collision'))).toEqual(['3d/camera-collision'])
+  expect(over(plant(120, '3d/src/features/spring-arm'))).toEqual([])
+  expect(over(plant(121, '3d/src/features/spring-arm'))).toEqual(['3d/spring-arm'])
+})

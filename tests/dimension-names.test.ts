@@ -11,6 +11,7 @@ const packages = join(import.meta.dir, '..', 'packages')
 
 /** Names that are the same in 2D and 3D, with why. Everything else carries the suffix. */
 const dimensionFree: Record<string, string> = {
+  Matrix4: 'The number specifies the matrix size.',
   // Both 2D and 3D implement the same renderer strategy.
   Stage: 'Renderer-independent stage',
   createStats: 'shared frame counter',
@@ -88,8 +89,10 @@ export function nameProblems(folder: string, names: string[]): string[] {
 
 test('every name a package gives a game says 2D or 3D when it could be either', () => {
   const problems = readdirSync(packages).flatMap((folder) => {
-    const index = join(packages, folder, 'src', 'index.ts')
-    return existsSync(index) ? nameProblems(folder, exportsOf(readFileSync(index, 'utf8'))) : []
+    return ['index.ts', 'scene.ts'].flatMap((entry) => {
+      const index = join(packages, folder, 'src', entry)
+      return existsSync(index) ? nameProblems(folder, exportsOf(readFileSync(index, 'utf8'))) : []
+    })
   })
   expect(problems).toEqual([])
 })

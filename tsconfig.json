@@ -13,6 +13,7 @@
     "skipLibCheck": true,
     "types": ["node", "bun"],
     "paths": {
+      "@automataframework/3d/scene": ["./packages/3d/src/scene.ts"],
       "@automataframework/shell/kit": ["./packages/shell/src/kit.ts"],
       "@automataframework/core/browser": ["./packages/core/src/browser.ts"],
       "@automataframework/extensions/*": ["./packages/extensions/src/entries/*.ts"],

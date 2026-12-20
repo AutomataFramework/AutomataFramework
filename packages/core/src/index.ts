@@ -210,3 +210,4 @@ export {
   viewOf,
 } from './features/stage/fit.ts'
 export type { Stage, OpenStage } from './features/stage/stage.ts'
+export { type Vector3D, add3D, subtract3D, dot3D, cross3D, length3D, normalize3D } from './features/maths/vector-3d.ts'

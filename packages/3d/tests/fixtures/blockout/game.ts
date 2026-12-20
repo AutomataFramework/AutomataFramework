@@ -1,0 +1,41 @@
+import type { Game, Manifest } from '@automataframework/core'
+import { clear3D, camera3D, drawBox3D, drawCapsule3D, drawPlane3D } from '../../../src/index.ts'
+export const manifest: Manifest = {
+  format: 1,
+  id: 'blockout',
+  name: 'Blockout',
+  size: [320, 180],
+  languages: ['en'],
+  start: 'play',
+  content: [],
+  assets: [],
+}
+export function blockout(reverse = false, offset = 0): Game<number> {
+  return {
+    init: () => 0,
+    update: (state) => state,
+    draw() {
+      clear3D('#25344c')
+      camera3D({ position3D: { x: offset, y: 4, z: 10 }, target3D: { x: offset, y: 1, z: 0 } })
+      drawPlane3D({ position3D: { x: 0, y: 0, z: 0 }, scale3D: { x: 14, y: 1, z: 10 }, color: '#8cabc0', owner: 1 })
+      const boxes = [
+        { position3D: { x: -1, y: 1.6, z: -1 }, scale3D: { x: 4, y: 3.2, z: 2 }, color: '#4986bc', owner: 2 },
+        {
+          position3D: { x: -0.3, y: 1, z: 1.2 },
+          scale3D: { x: 2, y: 2, z: 2 },
+          rotation3D: { x: 0, y: Math.sin(0.24), z: 0, w: Math.cos(0.24) },
+          color: '#ff854c',
+          owner: 3,
+        },
+        { position3D: { x: -4, y: 0.65, z: 1 }, scale3D: { x: 1.3, y: 1.3, z: 1.3 }, color: '#5edac4', owner: 4 },
+      ]
+      for (const box of reverse ? boxes.toReversed() : boxes) drawBox3D(box)
+      drawCapsule3D({
+        position3D: { x: 2.6, y: 1.6, z: 0 },
+        scale3D: { x: 1.6, y: 1.6, z: 1.6 },
+        color: '#ffd262',
+        owner: 5,
+      })
+    },
+  }
+}

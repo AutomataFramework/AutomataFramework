@@ -231,6 +231,24 @@ importers:
         specifier: 4.6.6
         version: 4.6.6
 
+  packages/worlds:
+    dependencies:
+      '@automataframework/3d':
+        specifier: workspace:*
+        version: link:../3d
+      '@automataframework/core':
+        specifier: workspace:*
+        version: link:../core
+      '@automataframework/extensions':
+        specifier: workspace:*
+        version: link:../extensions
+      '@automataframework/physics':
+        specifier: workspace:*
+        version: link:../physics
+      zod:
+        specifier: 4.6.6
+        version: 4.6.6
+
 packages:
 
   '@better-auth/utils@0.5.3':

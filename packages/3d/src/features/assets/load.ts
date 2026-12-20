@@ -1,4 +1,4 @@
-import { type Model3D, vertices3D } from '../gltf-meshes/model.ts'
+import { type Model3D, readGlb3D, vertices3D } from '../gltf-meshes/model.ts'
 import { partOf, type OpenStage } from '@automataframework/core'
 import { splatSurface3D } from '../splat-surface/splat.ts'
 import type { GraphicsBackend3D, Geometry3D } from '../backend/backend.ts'
@@ -34,7 +34,11 @@ export function addModel3D(id: string, model: Model3D) {
 export async function loadModels3D(
   backend: GraphicsBackend3D,
   surface: ReturnType<typeof meshSurface3D>,
-  { manifest, read }: Pick<Parameters<OpenStage>[0], 'read' | 'manifest'>,
+  {
+    manifest,
+    read,
+    figureModels,
+  }: Pick<Parameters<OpenStage>[0], 'read' | 'manifest'> & { figureModels?: Set<string> },
 ) {
   const models = new Map<string, PreparedModel3D>()
   let splats: ReturnType<typeof splatSurface3D> | undefined
@@ -50,7 +54,23 @@ export async function loadModels3D(
     const data = new Uint8Array(bytes)
     const preferred = asset.surface ?? (asset.role === 'figure' ? 'splat' : 'mesh')
     const prepared: PreparedModel3D = { preferred }
-    const model = readModel3D(asset, data)
+    let originalMesh: Model3D | undefined
+    let model = readModel3D(asset, data)
+    if (!model.ok && model.problems[0]?.message === asset.path + ' has no splats in it.') {
+      const mesh = readGlb3D(asset.path, data)
+      if (figureModels?.has(asset.id)) model = mesh
+      else if (mesh.ok) {
+        const path = asset.path.replace(/\.glb$/i, '.splat.glb')
+        // oxlint-disable-next-line no-await-in-loop
+        const baked = await read(path)
+          .then((blob) => blob.arrayBuffer())
+          .catch(() => undefined)
+        if (baked) {
+          originalMesh = mesh.value
+          model = readModel3D({ ...asset, path }, new Uint8Array(baked))
+        }
+      }
+    }
     if (!model.ok) {
       const { message, fix } = model.problems[0]!
       throw new Error(message + ' ' + fix)
@@ -66,15 +86,22 @@ export async function loadModels3D(
     await upload(primary)
     // Scene overrides can select the other primitive family at draw time.
     const other = preferred === 'mesh' ? 'splat' : 'mesh'
-    const available = primary.source.meshes.some((mesh) =>
-      mesh.primitives.some((primitive) =>
-        other === 'mesh' ? primitive.mode === 4 : primitive.mode === 0 && primitive.extensions?.KHR_gaussian_splatting,
-      ),
-    )
-    if (available) {
-      const alternate = readModel3D({ ...asset, surface: other }, data)
+    if (originalMesh) {
       // oxlint-disable-next-line no-await-in-loop
-      if (alternate.ok) await upload(alternate.value)
+      await upload(originalMesh)
+    } else {
+      const available = primary.source.meshes.some((mesh) =>
+        mesh.primitives.some((primitive) =>
+          other === 'mesh'
+            ? primitive.mode === 4
+            : primitive.mode === 0 && primitive.extensions?.KHR_gaussian_splatting,
+        ),
+      )
+      if (available) {
+        const alternate = readModel3D({ ...asset, surface: other }, data)
+        // oxlint-disable-next-line no-await-in-loop
+        if (alternate.ok) await upload(alternate.value)
+      }
     }
     models.set(asset.id, prepared)
   }

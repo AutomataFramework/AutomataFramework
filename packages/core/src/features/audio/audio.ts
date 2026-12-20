@@ -1,4 +1,5 @@
 import { type SoundOptions, type Heard, type Listener2D, takeListener2D, placeSound2D } from './position.ts'
+import { type Listener3D, takeListener3D, placeSound3D } from '../audio-3d/position-3d.ts'
 import { clamp } from '../maths/numbers.ts'
 import type { Context as GameContext } from '../context/context.ts'
 import { type Order, createDirector, fadeLevel } from './director.ts'
@@ -82,13 +83,19 @@ export function createAudio() {
   const voices = createVoices({ random: seededRandom(0x50f7) })
   const sources = new Map<number, AudioBufferSourceNode>()
 
-  function play(id: string, options: SoundOptions = {}, listener?: Listener2D): Heard | undefined {
+  function play(
+    id: string,
+    options: SoundOptions = {},
+    listener2D?: Listener2D,
+    listener3D?: Listener3D,
+  ): Heard | undefined {
     const buffer = ready(id)
     if (!buffer) return
     const loop = options.loop === true
     const { position2D, position3D, mark } = options
+    const spatial = position3D && listener3D && placeSound3D(position3D, listener3D, options.reach)
     const { pan, gain } =
-      position2D && listener ? placeSound2D(position2D, listener, options.reach) : { pan: 0, gain: 1 }
+      spatial ?? (position2D && listener2D ? placeSound2D(position2D, listener2D, options.reach) : { pan: 0, gain: 1 })
     const volume = (options.volume ?? 1) * gain
     const position = position3D ? { position3D } : position2D && { position2D }
     const heard =
@@ -99,11 +106,13 @@ export function createAudio() {
             ...position,
             pan,
             gain: volume,
-            near: !!position2D && !!listener && gain === 1,
+            near: (!!spatial || (!!position2D && !!listener2D)) && gain === 1,
+            ...(spatial && { bearing: spatial.bearing, facing: 0 }),
+            ...(spatial?.lift && { lift: spatial.lift }),
             ...(options.markKind && { markKind: options.markKind }),
             ...(options.danger !== undefined && { danger: options.danger }),
             ...(options.lift && { lift: options.lift }),
-            ...(position2D && listener?.facing !== undefined && { facing: listener.facing }),
+            ...(position2D && listener2D?.facing !== undefined && { facing: listener2D.facing }),
             seconds: clamp(buffer.duration, 0.4, 3),
           }
         : undefined
@@ -117,7 +126,8 @@ export function createAudio() {
     if (!loop && context.state !== 'running') return
     const voice = loop ? undefined : voices.start(id, context.currentTime, options.pitch ?? pitchSpread)
     if (!loop && !voice) return
-    const startedSound = source(buffer, volume, options.bus ?? 'effects', position2D || loop ? pan : undefined)
+    const stereo = position2D || spatial || loop
+    const startedSound = source(buffer, volume, options.bus ?? 'effects', stereo ? pan : undefined)
     const { node } = startedSound
     node.loop = loop
     const copies = playing.get(id) ?? new Set<AudioBufferSourceNode>()
@@ -190,13 +200,14 @@ export function createAudio() {
     },
     /** Plays what the game whose context is `own` asked for since the last call: sounds, music, background. Once a frame. */
     playQueued(own?: GameContext): Heard[] {
-      const listener = takeListener2D(own)
+      const listener2D = takeListener2D(own)
+      const listener3D = takeListener3D(own)
       const heard: Heard[] = []
       settle()
       for (const asked of takeSounds(own)) {
         if ('track' in asked) ask(asked)
         else {
-          const item = play(asked.id, asked.options, listener)
+          const item = play(asked.id, asked.options, listener2D, listener3D)
           if (item) heard.push(item)
         }
       }

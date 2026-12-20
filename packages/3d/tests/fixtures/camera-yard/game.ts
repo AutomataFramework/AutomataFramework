@@ -1,4 +1,4 @@
-import { type Game, type Manifest, motionLevel, stick, wasPressed } from '@automataframework/core'
+import { type Game, type Manifest, motionLevel, isDown, stick, wasPressed } from '@automataframework/core'
 import {
   addBody3D,
   addFloatingCapsule3D,
@@ -62,7 +62,10 @@ const yard = [
   box('ramp', 0, 0.2, -10, 5, 1, 7, '#f7bc57', 0.2),
   box('deck', 0, 0.9, -16, 5, 1, 5, '#dd8946'),
 ]
-export function cameraYard(engine: PhysicsEngine3D): Game<{ camera: ShoulderCamera3D; capsule: FloatingCapsule3D }> {
+export function cameraYard(
+  engine: PhysicsEngine3D,
+  observe?: (fieldOfView: number) => void,
+): Game<{ camera: ShoulderCamera3D; capsule: FloatingCapsule3D }> {
   return {
     init() {
       startPhysics3D(engine)
@@ -79,7 +82,12 @@ export function cameraYard(engine: PhysicsEngine3D): Game<{ camera: ShoulderCame
       updateFloatingCapsule3D(capsule)
       moveFloatingCapsule3D(
         capsule,
-        { direction3D: moveDirection3D({ x, y }, camera.yaw), jumpHeld: false, jumpPressed: false, sprint: false },
+        {
+          direction3D: moveDirection3D({ x, y }, camera.yaw),
+          jumpHeld: false,
+          jumpPressed: false,
+          sprint: isDown('sprint'),
+        },
         state.tick,
       )
       const target = {
@@ -101,7 +109,9 @@ export function cameraYard(engine: PhysicsEngine3D): Game<{ camera: ShoulderCame
     },
     draw({ game: { camera } }) {
       clear3D('#25344c')
-      camera3D(shoulderShot3D(camera, settings, motionLevel()))
+      const shot = shoulderShot3D(camera, settings, motionLevel())
+      observe?.(shot.fieldOfView!)
+      camera3D(shot)
       for (const { position3D, size3D, rotation3D, color } of yard)
         drawBox3D({ position3D, scale3D: size3D, rotation3D, color })
       drawCapsule3D({

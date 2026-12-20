@@ -34,3 +34,24 @@ The starter opens the stage with `startGame(game, { stage: openStage3D() })`. It
 A format 1 file with `kind: "scene3D"` lists objects by ID. An object can name a parent, a model and a surface. Choose `mesh` for triangles or `splat` for splats. Both share the stage's depth and owner targets.
 
 Import `scene3D` and `resolveScene3D` from `@automataframework/3d/scene`. Call `resolveScene3D(scene3D(data))` to expand prefabs and compute world transforms. Pass the resolved scene to `drawScene3D` during drawing. Use `writeScene3D` to save the source scene with its overrides.
+
+## Draw a figure
+
+List the figure JSON in `content` as `figure3D` and its model in `assets` as `model3D`. Set `"surface": "mesh"` in the figure file to use triangles. The default, `"splat"`, reads the matching `.splat.glb` beside the model.
+
+Export a figure with its skin and embedded PNG base colour texture. Run `npx automata bake hero` for a figure with ID `hero`, or `npx automata bake` for all figures and plain splat models. A static triangle model with `"surface": "splat"` needs neither a skin nor a texture.
+
+For `models/hero.glb`, the command writes `models/hero.splat.glb` beside it. Leave that generated file out of `automata.json`. Commit it or bake it during your build. Run `npx automata check` to catch missing files, changed settings and hand edits. Change the source or the figure's `bake` settings and bake again. Unchanged files keep their timestamps.
+
+The [figure preview](../../scripts/preview.ts) shows the same Wave clip at `/3d-figure/?surface=mesh` and `/3d-figure/?surface=splat`.
+
+After `stepFigures3D(world)` updates the poses, draw them from the game's draw method. Each pose already includes its world placement.
+
+```ts
+import { drawFigure3D } from '@automataframework/3d'
+import { rig3D, pose3D } from '@automataframework/3d/scene'
+
+for (const entity of world.query(rig3D, pose3D)) {
+  drawFigure3D(entity.get(rig3D)!.figure, entity.get(pose3D)!)
+}
+```

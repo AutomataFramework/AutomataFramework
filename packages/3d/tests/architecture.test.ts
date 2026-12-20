@@ -19,7 +19,8 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(48)
+  expect(parted['3d']).toHaveLength(70)
+  expect(layers[layers.indexOf('stage') - 1]).toBe('frame-hooks')
   expect(layers.slice(layers.indexOf('spring-arm'), layers.indexOf('camera-scene') + 1)).toEqual([
     'spring-arm',
     'aim-help',
@@ -34,6 +35,16 @@ test('3D-1 and 3D-2 each part uses only earlier features', () => {
     '../draw/draw.ts',
   ])
   expect(layerProblems(source, layers)).toEqual([])
+})
+test('BFY-24 draw imports no Beautify features', () => {
+  for (const file of files(join(source, 'features/draw'))) {
+    for (const name of imports(file)) {
+      if (name.startsWith('.'))
+        expect(feature(resolve(dirname(file), name)), name).not.toMatch(
+          /^(?:effect-|light-|retro-|modern-|particles$|grades$|beautify)/,
+        )
+    }
+  }
 })
 test('3D-4 no dependency on the 2D renderer', () => {
   const manifest = JSON.parse(read(join(root, 'package.json')))
@@ -71,6 +82,16 @@ const sceneParts = new Set([
   'scene-check',
   'bone-names',
   'rig',
+  'clips',
+  'pose',
+  'pose-intent',
+  'pose-feet',
+  'pose-reach',
+  'pose-look',
+  'pose-solver',
+  'figure-schema',
+  'figure-read',
+  'figure-check',
   'camera',
   'grid',
   'camera-settings',
@@ -90,13 +111,17 @@ const sceneParts = new Set([
   'effect-scene',
   'effect-check',
   'light-areas',
+  'retro-light',
 ])
-const bakeParts = new Set<string>()
+const bakeParts = new Set(['png', 'bake-sample', 'bake-splats', 'glb-write', 'bake'])
 const drawingParts = new Set([
   'backend',
+  'webgpu-skin',
   'backend-webgpu',
   'backend-webgl2',
   'backend-open',
+  'skin-shaders',
+  'light-shaders',
   'surfaces',
   'mesh-surface',
   'splat-surface',
@@ -107,6 +132,9 @@ const drawingParts = new Set([
   'assets',
   'draw',
   'effects',
+  'figures',
+  'beautify',
+  'frame-hooks',
   'stage',
   'run',
 ])
@@ -125,7 +153,7 @@ test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
           file + ' imports ' + name,
         ).toBe(true)
       } else if (name.startsWith('node:')) expect(bakeParts.has(part)).toBe(true)
-      else if (scene) expect(['@automataframework/core', 'zod']).toContain(name)
+      else if (scene || bake) expect(['@automataframework/core', 'zod']).toContain(name)
     }
   }
 })
@@ -174,7 +202,7 @@ const cameraParts = new Set([
 test('CAM-3 and BFY-16 light areas and camera calculations have no platform trig or shared mutable state', () => {
   const problems: string[] = []
   for (const file of files(source).filter(
-    (path) => cameraParts.has(feature(path)) || feature(path) === 'light-areas',
+    (path) => cameraParts.has(feature(path)) || ['light-areas', 'retro-light'].includes(feature(path)),
   )) {
     const code = read(file)
     if (feature(file) !== 'camera-angles')
@@ -193,11 +221,30 @@ test('CAM-3 and BFY-16 light areas and camera calculations have no platform trig
       )
       if (
         writes ||
-        (feature(file) === 'light-areas' && /\b(?:Date|performance|Math\.random)\b/.test(line)) ||
+        (['light-areas', 'retro-light'].includes(feature(file)) &&
+          /\b(?:Date|performance|Math\.random)\b/.test(line)) ||
         /^(?:export )?(?:let|var)\b|\bMath\.(?:sin|cos|tan|atan2|acos|asin|exp|pow|hypot)\b/.test(line)
       )
         problems.push(`${relative(source, file)}:${index + 1} ${line}`)
     }
   }
   expect(problems).toEqual([])
+})
+
+test('PHY-28 and FIG-13 pose arithmetic and its transitive maths imports stay exact', () => {
+  const parts = new Set(['rig', 'clips', 'pose', ...layers.filter((part) => part.startsWith('pose-')), 'figure-read'])
+  const reachable = new Set(files(source).filter((file) => parts.has(feature(file))))
+  for (const file of reachable) {
+    if (parts.has(feature(file)) || feature(file) === 'maths')
+      expect(read(file), relative(source, file)).not.toMatch(/\bMath\s*\.\s*(?!(?:sqrt|floor)\b)\w+/)
+    for (const name of imports(file)) if (name.startsWith('.')) reachable.add(resolve(dirname(file), name))
+  }
+})
+
+test('BAKE-10 bake sums use only portable Math operations', () => {
+  for (const part of bakeParts)
+    for (const file of files(join(source, 'features', part))) {
+      for (const [, member] of read(file).matchAll(/\bMath\s*\.\s*(\w+)/g))
+        expect(['sqrt', 'floor', 'fround', 'imul', 'PI'], file).toContain(member!)
+    }
 })

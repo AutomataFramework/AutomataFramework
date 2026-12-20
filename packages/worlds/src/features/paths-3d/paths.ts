@@ -8,12 +8,22 @@ import {
   requestRoute,
 } from '@automataframework/extensions/paths'
 
-export type PathMap3D = PathMap & { positions3D: readonly Vector3D[] }
+export type PathMap3D = PathMap & { sectors?: ReadonlySet<string>; positions3D: readonly Vector3D[] }
 
 export function createPathMap3D(paths: PathsFile, positions3D: readonly Vector3D[]): PathMap3D {
   const map = createPathMap(paths)
   if (map.positions2D.length !== positions3D.length) throw new Error('Give every path place a 3D position.')
-  return { ...map, positions3D }
+  const sectors = new Set(map.places.keys())
+  // Compiled worlds append portal places after sectors, with two edges per portal.
+  const graph = paths.graph
+  if (graph && graph.edges.length % 2 === 0) {
+    const firstPortal = graph.places.length - graph.edges.length / 2
+    for (let index = 0; index < graph.edges.length; index += 2) {
+      const id = graph.places[firstPortal + index / 2]?.id
+      if (id && graph.edges[index]!.to === id && graph.edges[index + 1]!.from === id) sectors.delete(id)
+    }
+  }
+  return { ...map, positions3D, sectors }
 }
 
 export type NextPlace3D =

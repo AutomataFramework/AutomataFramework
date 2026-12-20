@@ -38,7 +38,7 @@ function inverse(matrix: Matrix4) {
   result[15] = 1
   return result
 }
-function local(node: SkinModel3D['source']['nodes'][number]) {
+export function nodeMatrix3D(node: SkinModel3D['source']['nodes'][number]) {
   if (node.matrix) return new Float32Array(node.matrix)
   const turn = node.rotation
   return compose3D(
@@ -47,7 +47,7 @@ function local(node: SkinModel3D['source']['nodes'][number]) {
     node.scale && vector(node.scale),
   )
 }
-function rest(matrix: Matrix4) {
+export function decompose3D(matrix: Matrix4) {
   const first = vector(matrix),
     second = vector(matrix, 4),
     third = vector(matrix, 8)
@@ -116,14 +116,14 @@ export function readRig3D(model: SkinModel3D, file: string, names = boneNames3D(
     const index = skin.value.findIndex(({ parent }, slot) => !order.has(slot) && order.has(parent))
     if (index < 0) return failure(file, 'has a loop in its joints', 'Export a tree of joints.')
     const { name, node, parent, inverseBind, ancestors } = skin.value[index]!
-    let matrix = local(nodes[node]!)
+    let matrix = nodeMatrix3D(nodes[node]!)
     for (const ancestor of ancestors) {
       const plain = nodes[ancestor]!
       if (animated.has(ancestor))
         return failure(file, 'animates ' + (plain.name || ancestor) + ' above ' + name, 'Move its keys to a joint.')
-      matrix = multiply3D(local(plain), matrix)
+      matrix = multiply3D(nodeMatrix3D(plain), matrix)
     }
-    const transform = rest(matrix),
+    const transform = decompose3D(matrix),
       bind = inverse(inverseBind)
     if (!transform || !bind) return failure(file, 'has a singular transform on ' + name, 'Export nonzero joint scales.')
     order.set(index, joints.length)

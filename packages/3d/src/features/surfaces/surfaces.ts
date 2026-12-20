@@ -8,15 +8,23 @@ export type Placement3D = {
   position3D: Vector3D
   rotation3D?: Quaternion3D
   scale3D?: Vector3D
+  material?: string
   color?: string
   owner?: number
 }
 export type Light3D = { sunDirection3D: Vector3D; ambient: number }
+export type DrawLight3D = Light3D & { sun?: number; glow?: number; tint?: readonly [number, number, number] }
+export type LightSlot3D = (
+  position3D: Vector3D,
+  figure: boolean,
+  material: string | undefined,
+  frame: Light3D,
+) => DrawLight3D
 export type Surface3D = {
   name: 'mesh' | 'splat'
   program: Program3D
   prepare(vertices: Float32Array<ArrayBuffer>): Geometry3D
-  draw(batch: Batch3D, placement: Placement3D, projection: Matrix4, light: Light3D, order: number): void
+  draw(batch: Batch3D, placement: Placement3D, projection: Matrix4, light: DrawLight3D, order: number): void
 }
 const colour = schema.string().regex(/^#[0-9a-f]{6}$/i, 'Use a colour like #ffa040.')
 export function channels3D(color: string) {
@@ -42,7 +50,12 @@ export const place3D: Surface3D['draw'] = function (
       }
     }
   }
-  uniforms.set(channels3D(color), 32)
+  // The normal matrix transforms vectors (w=0), leaving its translation column free.
+  uniforms[28] = light.sun ?? 1
+  uniforms[29] = light.glow ?? 0
+  const channels = channels3D(color)
+  if (light.tint) for (const [index, value] of light.tint.entries()) channels[index] = channels[index]! * value
+  uniforms.set(channels, 32)
   uniforms[35] = clamp(owner ?? order, 1, 65535)
   const { x, y, z } = normalize3D(light.sunDirection3D)
   uniforms.set([x, y, z, light.ambient], 36)

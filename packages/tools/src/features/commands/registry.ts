@@ -1,3 +1,4 @@
+import { bake } from './bake.ts'
 import type { Problem, Result } from '@automataframework/core'
 import { Command as Program, CommanderError } from 'commander'
 import { createColors } from 'picocolors'
@@ -42,6 +43,7 @@ const command = <Input extends z.ZodObject>(c: {
 }): Command => c
 
 export const commands: Command[] = [
+  command({ name: 'bake', tool: 'bake_figures', ...bake }),
   command({ name: 'check', tool: 'check_game', ...check }),
   command({ name: 'play', tool: 'play_game', ...play }),
   command({ name: 'shot', tool: 'take_screenshot', ...shot }),
@@ -126,7 +128,10 @@ export async function main(args: string[], io: Io): Promise<number> {
   const known = args[0]?.startsWith('-') || commands.some((c) => c.name === args[0])
   if (!known) return (io.say(`There is no command called "${args[0]}".\n${help()}`), 1)
   try {
-    await program.parseAsync(args, { from: 'user' })
+    await program.parseAsync(
+      args[0] === 'bake' && args[1] && !args[1].startsWith('-') ? ['bake', '--id', ...args.slice(1)] : args,
+      { from: 'user' },
+    )
   } catch (error) {
     if (!(error instanceof CommanderError)) throw error
     return error.exitCode === 0 ? 0 : 1

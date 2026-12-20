@@ -4,21 +4,28 @@ import { type Shot3D, defaultShot3D } from '../camera/camera.ts'
 import { type GraphicsBackend3D, type Batch3D } from '../backend/backend.ts'
 import type { ResolvedScene3D } from '../scene-resolve/resolve.ts'
 import { multiply3D, type Matrix4 } from '../maths/matrix.ts'
-import { type Placement3D, type Light3D, channels3D } from '../surfaces/surfaces.ts'
+import { type Placement3D, type Light3D, type LightSlot3D, channels3D } from '../surfaces/surfaces.ts'
 import { meshSurface3D } from '../mesh-surface/mesh.ts'
 import { shapes3D } from '../shapes/shapes.ts'
 type Shape =
-  keyof typeof shapes3D | { asset: string; world?: Matrix4; surface?: PreparedModel3D['preferred'] | undefined }
+  | keyof typeof shapes3D
+  | { root: Placement3D['position3D']; parts: Batch3D['geometry'][]; joints: Float32Array<ArrayBuffer> }
+  | { asset: string; world?: Matrix4; surface?: PreparedModel3D['preferred'] | undefined }
 const key = Symbol()
 const sunlight = { sunDirection3D: { x: 0.42, y: 0.82, z: 0.38 }, ambient: 0.38 }
 function commands() {
   return partOf(key, () => ({
+    quality: 3 as 1 | 2 | 3,
+    slot: undefined as LightSlot3D | undefined,
     shot: defaultShot3D,
     light: sunlight,
     background: '#000000',
     count: 0,
     pool: [] as { shape: Shape; placement: Placement3D }[],
   }))
+}
+export function setLighting3D(slot: LightSlot3D) {
+  commands().slot = slot
 }
 export function clear3D(color: string) {
   commands().background = color
@@ -42,20 +49,35 @@ function queue(shape: Shape, placement: Placement3D) {
   else delete saved.rotation3D
   if (placement.owner !== undefined) saved.owner = placement.owner
   else delete saved.owner
+  if (placement.material) saved.material = placement.material
+  else delete saved.material
   saved.color = placement.color ?? '#ffffff'
 }
 export const drawBox3D = (placement: Placement3D) => queue('box', placement)
 export const drawPlane3D = (placement: Placement3D) => queue('plane', placement)
 export const drawCapsule3D = (placement: Placement3D) => queue('capsule', placement)
 
+export function queueFigure3D(
+  parts: Batch3D['geometry'][],
+  joints: Float32Array<ArrayBuffer>,
+  root: Placement3D['position3D'],
+  placement: Placement3D,
+) {
+  queue({ parts, joints, root }, placement)
+}
 export const drawModel3D = (asset: string, placement: Placement3D) => queue({ asset }, placement)
-const origin = { x: 0, y: 0, z: 0 }
+
 export function drawScene3D(scene: ResolvedScene3D) {
   for (const [index, item] of scene.objects.entries()) {
     if (!item.visible || !item.model) continue
+    const finish = item.components?.material3D as { material: string } | undefined
     queue(
       { asset: item.model, surface: item.surface, world: item.world.slice() },
-      { position3D: origin, owner: index + 1 },
+      {
+        position3D: { x: item.world[12]!, y: item.world[13]!, z: item.world[14]! },
+        ...(finish && { material: finish.material }),
+        owner: index + 1,
+      },
     )
   }
 }
@@ -87,6 +109,7 @@ export function drawing3D(backend: GraphicsBackend3D) {
       for (const [id, model] of await loadModels3D(backend, surface, options)) models.set(id, model)
     },
     begin() {
+      drawing.slot = undefined
       drawing.count = 0
       drawing.shot = defaultShot3D
       drawing.light = sunlight
@@ -97,14 +120,25 @@ export function drawing3D(backend: GraphicsBackend3D) {
       draws.length = 0
       for (let index = 0; index < drawing.count; index++) {
         const { shape, placement } = drawing.pool[index]!
+        const figure = typeof shape !== 'string' && 'root' in shape
+        const light =
+          drawing.slot?.(figure ? shape.root : placement.position3D, figure, placement.material, drawing.light) ??
+          drawing.light
         function submit(prepared: Batch3D['geometry']) {
           const batch = (pool[draws.length] ??= { geometry: prepared, uniforms: new Float32Array(40) })
           batch.geometry = prepared
-          surface.draw(batch, placement, projection, drawing.light, index + 1)
-          if (typeof shape !== 'string' && shape.world) worldUniforms(shape.world, projection, batch.uniforms)
+          batch.joints = typeof shape !== 'string' && 'joints' in shape ? shape.joints : undefined
+          surface.draw(batch, placement, projection, light, index + 1)
+          if (typeof shape !== 'string' && 'world' in shape && shape.world)
+            worldUniforms(shape.world, projection, batch.uniforms)
           draws.push(batch)
         }
         if (typeof shape !== 'string') {
+          if ('parts' in shape) {
+            for (const part of shape.parts) submit(part)
+            count('figure3D')
+            continue
+          }
           const model = models.get(shape.asset)
           if (!model) throw new Error('List ' + shape.asset + ' as a model3D asset in automata.json.')
           const requested = shape.surface ?? model.preferred

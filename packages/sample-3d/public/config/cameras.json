@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "id": "cameras",
+  "kind": "cameras3D",
+  "shoulder": {
+    "headHeight": 1.2,
+    "restPitch": -13,
+    "shoulder": 0.65
+  }
+}

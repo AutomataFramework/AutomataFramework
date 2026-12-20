@@ -7,6 +7,7 @@
 //   node scripts/preview.ts link <log>       prints the link from wrangler's upload output, or fails
 //   node scripts/preview.ts comment          writes or updates the comment (GH_TOKEN, GITHUB_REPOSITORY, PR, SHA, LINK)
 //   node scripts/preview.ts body             puts the link atop the pull request's text (GH_TOKEN, GITHUB_REPOSITORY, PR, LINK)
+import { execFileSync } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
@@ -62,15 +63,23 @@ export function commentBody(link: string, sha: string): string {
     '',
     `[Play the 2D game the starter makes](${base}/starter/)`,
     '',
+    `[Watch the baked figure](${base}/3d-figure/?surface=splat) · [Compare the mesh](${base}/3d-figure/?surface=mesh)`,
+    '',
+    `[Explore retro lighting](${base}/beautify/)`,
     `[Explore the 3D blockout](${base}/3d/)`,
+    '',
+    `[Play the 3D sample game](${base}/sample-3d/)`,
     '',
     `[Play the 3D game the starter makes](${base}/starter-3d/)`,
     '',
+    `[See the pose solver](${base}/pose/)`,
     `[Watch the falling boxes](${base}/physics/)`,
     '',
     `[Play the camera yard](${base}/camera/)`,
     `[Play the orbit room](${base}/orbit/)`,
     `[Play the capsule course](${base}/capsule/)`,
+    '',
+    `[Walk the harbour](${base}/world/)`,
     '',
     `Built from \`${sha.slice(0, 7)}\`. The link stays the same and plays the newest push.`,
   ].join('\n')
@@ -151,6 +160,15 @@ export async function buildStarter(to: string, template: 'template' | 'template-
   }
 }
 
+export async function buildPose(to: string) {
+  const { bundle } = await import('../tests/lib/bundle.ts')
+  const { files } = await import('../packages/3d/tests/fixtures/pose/files.ts')
+  const fixture = join(import.meta.dirname, '../packages/3d/tests/fixtures/pose')
+  await bundle(join(fixture, 'browser.ts'), to)
+  cpSync(join(fixture, 'index.html'), join(to, 'index.html'))
+  for (const [name, data] of files()) writeFileSync(join(to, name), data)
+}
+
 export async function buildPhysics(to: string, course: 'falling-boxes' | 'capsule-course' = 'falling-boxes') {
   const { bundle } = await import('../tests/lib/bundle.ts')
   const fixture = join(import.meta.dirname, '../packages/physics/tests/fixtures', course)
@@ -158,8 +176,40 @@ export async function buildPhysics(to: string, course: 'falling-boxes' | 'capsul
   cpSync(join(fixture, 'index.html'), join(to, 'index.html'))
 }
 
-export async function build3D(to: string) {
+export async function buildWorld(to: string) {
   const { bundle } = await import('../tests/lib/bundle.ts')
+  const { compileSvelte } = await import('../packages/shell/tests/lib/compile-svelte.ts')
+  const { tree } = await import('../packages/worlds/tests/fixtures/harbour/tree.ts')
+  const fixture = join(import.meta.dirname, '../packages/worlds/tests/fixtures/harbour')
+  await bundle(join(fixture, 'browser.ts'), to, [compileSvelte])
+  writeFileSync(join(to, 'tree.glb'), tree())
+  cpSync(join(fixture, 'index.html'), join(to, 'index.html'))
+}
+
+export async function buildFigure(to: string) {
+  const { bundle } = await import('../tests/lib/bundle.ts')
+  const source = join(import.meta.dirname, '../packages/3d/tests/features/figures')
+  await bundle(join(source, 'baked.ts'), to)
+  execFileSync('node', [join(source, 'make-baked.ts'), to])
+  writeFileSync(
+    join(to, 'index.html'),
+    `<!doctype html>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bendy waving</title>
+<style>body { margin: 0; height: 100dvh; overflow: hidden; background: #233248 }</style>
+<script type="module" src="./main.js"></script>`,
+  )
+}
+
+export async function build3D(to: string) {
+  await buildFigure(join(to, '3d-figure'))
+  const { bundle } = await import('../tests/lib/bundle.ts')
+  const { roomFiles } = await import('../packages/3d/tests/fixtures/beautify/files.ts')
+  const rooms = join(import.meta.dirname, '../packages/3d/tests/fixtures/beautify')
+  const destination = join(to, 'beautify')
+  await bundle(join(rooms, 'browser.ts'), destination)
+  cpSync(join(rooms, 'index.html'), join(destination, 'index.html'))
+  for (const [name, data] of roomFiles()) writeFileSync(join(destination, name), data)
   const yard = join(import.meta.dirname, '../packages/3d/tests/fixtures/camera-yard')
   await bundle(join(yard, 'browser.ts'), join(to, 'camera'))
   cpSync(join(yard, 'index.html'), join(to, 'camera/index.html'))
@@ -181,7 +231,18 @@ export async function build3D(to: string) {
 </script>
 `,
   )
+  await buildSample(to)
   await buildStarter(join(to, 'starter-3d'), 'template-3d')
+}
+
+export async function buildSample(to: string) {
+  const { buildGame, oneAtATime } = await import('../packages/shell/tests/lib/test-game.ts')
+  const { makeAssets } = await import('../packages/sample-3d/make-assets.ts')
+  const root = join(import.meta.dirname, '../packages/sample-3d')
+  await oneAtATime(join(root, 'node_modules/.automata-build-lock'), async () => {
+    makeAssets()
+    await buildGame(root, resolve(to, 'sample-3d'), join(root, 'vite.config.ts'))
+  })
 }
 
 async function build(to: string): Promise<void> {
@@ -216,8 +277,10 @@ async function build(to: string): Promise<void> {
   addMap(town)
   setRoundSeconds(town)
   await buildStarter(join(to, 'starter'))
+  await buildPose(join(to, 'pose'))
   await buildPhysics(join(to, 'physics'))
   await buildPhysics(join(to, 'capsule'), 'capsule-course')
+  await buildWorld(join(to, 'world'))
   await build3D(to)
   console.log(`Built the test game into ${to}, and the starter's game into ${to}/starter`)
 }

@@ -1,0 +1,118 @@
+// Criterion 11a: where each sound of a round goes in its video.
+import type { Ask } from '@automataframework/core'
+import { expect, test } from 'bun:test'
+import { mixDown, soundPlan } from '../../../src/features/mixdown/mixdown.ts'
+
+const tune = (id: string): Ask => ({ track: 'music', id, options: {} })
+const levels = { master: 0.5, music: 0.4, effects: 0.8, background: 0.2 }
+/** `count` ticks that ask for nothing, with `asks` put in at the ticks named. */
+const ticks = (count: number, asks: Record<number, Ask[]> = {}): Ask[][] =>
+  Array.from({ length: count }, (_, tick) => asks[tick] ?? [])
+
+test('an effect plays at its tick, at its volume under its bus and the master', () => {
+  const plan = soundPlan(ticks(4, { 2: [{ id: 'jump', options: { volume: 0.5 } }] }), levels)
+  expect(plan).toEqual([{ id: 'jump', at: 2 / 60, volume: 0.5 * 0.8 * 0.5, loop: false, fadeIn: false }])
+})
+
+test('an effect asked to loop plays once, however often it is asked', () => {
+  const loop = { id: 'hum', options: { loop: true, bus: 'background' as const } }
+  const plan = soundPlan(ticks(3, { 0: [loop], 1: [loop], 2: [loop] }), levels)
+  expect(plan).toEqual([{ id: 'hum', at: 0, volume: 0.2 * 0.5, loop: true, fadeIn: false }])
+})
+
+test('music asked every tick plays once; a new track fades in as the old one fades out; a stop fades it out', () => {
+  const asks = ticks(180, {})
+  for (let tick = 0; tick < 60; tick += 1) asks[tick] = [tune('calm')]
+  for (let tick = 60; tick < 120; tick += 1) asks[tick] = [tune('boss')]
+  asks[120] = [{ track: 'music', id: undefined, options: {} }]
+  expect(soundPlan(asks, levels)).toEqual([
+    // Already playing when the round began: at full from its start.
+    { id: 'calm', at: 0, volume: 0.4 * 0.5, loop: true, fadeIn: false, stop: 1 },
+    { id: 'boss', at: 1, volume: 0.4 * 0.5, loop: true, fadeIn: true, stop: 2 },
+  ])
+})
+
+test('background sound keeps to its own bus beside the music', () => {
+  const plan = soundPlan(
+    ticks(2, {
+      0: [
+        { track: 'music', id: 'calm', options: {} },
+        { track: 'background', id: 'wind', options: {} },
+      ],
+    }),
+    levels,
+  )
+  expect(plan).toEqual([
+    { id: 'calm', at: 0, volume: 0.4 * 0.5, loop: true, fadeIn: false },
+    { id: 'wind', at: 0, volume: 0.2 * 0.5, loop: true, fadeIn: false },
+  ])
+})
+
+const listener = {
+  position3D: { x: 0, y: 0, z: 0 },
+  forward3D: { x: 0, y: 0, z: -1 },
+  up3D: { x: 0, y: 1, z: 0 },
+}
+const bell = { id: 'bell', options: { position3D: { x: 16, y: 0, z: 0 }, volume: 0.5 } }
+test('CAM-52 each tick uses its own listener for pan and distance under the bus and master', () => {
+  const turned = { ...listener, forward3D: { x: 0, y: 0, z: 1 } }
+  const plan = soundPlan([[bell], [bell], [bell]], levels, [listener, undefined, turned])
+  expect(plan[0]).toMatchObject({ pan: 0.8, volume: 0.1 })
+  expect(plan[1]).toEqual({ id: 'bell', at: 1 / 60, volume: 0.2, loop: false, fadeIn: false })
+  expect(plan[2]).toMatchObject({ pan: -0.8, volume: 0.1 })
+  expect(
+    soundPlan([[{ ...bell, options: { ...bell.options, reach: { near: 1, far: 10 } } }]], levels, [listener])[0]
+      ?.volume,
+  ).toBe(0)
+})
+
+test('CAM-52 mixDown routes only off-centre sources through a stereo panner', async () => {
+  const routes: string[] = []
+  class Node {
+    connect(next: Node) {
+      routes.push(next.constructor.name)
+      return next
+    }
+  }
+  class Output extends Node {}
+  class Context {
+    destination = new Output()
+    async startRendering() {
+      return {}
+    }
+  }
+  class Source extends Node {
+    start() {}
+  }
+  class Gain extends Node {}
+  class Panner extends Node {
+    constructor(_context: Context, { pan }: { pan: number }) {
+      super()
+      expect(pan).toBe(0.8)
+    }
+  }
+  const replacements = {
+    OfflineAudioContext: Context,
+    AudioBufferSourceNode: Source,
+    GainNode: Gain,
+    StereoPannerNode: Panner,
+  }
+  const originals = Object.fromEntries(
+    Object.keys(replacements).map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]),
+  )
+  Object.assign(globalThis, replacements)
+  try {
+    const ahead = { id: 'ahead', options: { position3D: { x: 0, y: 0, z: -5 } } }
+    await mixDown(
+      soundPlan([[bell, ahead, { id: 'plain', options: {} }]], levels, [listener]),
+      () => ({}) as AudioBuffer,
+      1,
+    )
+    expect(routes).toEqual(['Gain', 'Panner', 'Output', 'Gain', 'Output', 'Gain', 'Output'])
+  } finally {
+    for (const [key, descriptor] of Object.entries(originals)) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor)
+      else Reflect.deleteProperty(globalThis, key)
+    }
+  }
+})

@@ -11,11 +11,16 @@
       "ignore": ["tests/fixtures/**"],
       "ignoreDependencies": ["@fontsource/*", "@inlang/plugin-message-format", "tailwindcss"]
     },
+    "packages/sample-3d": {
+      "entry": ["src/main.ts", "make-assets.ts", "vite.config.ts", "tests/**/*.test.ts", "tests/**/*.spec.ts"],
+      "project": ["src/**/*.ts", "tests/**/*.ts", "make-assets.ts", "vite.config.ts"]
+    },
     "packages/worlds": {
       "entry": [
         "src/{index,play}.ts",
         "tests/**/*.test.ts",
         "tests/journeys/*.spec.ts",
+        "tests/fixtures/harbour/browser.ts",
         "tests/fixtures/play-room/browser.ts"
       ],
       "project": ["src/**/*.ts", "tests/**/*.ts"]
@@ -26,10 +31,13 @@
     },
     "packages/3d": {
       "entry": [
-        "src/{index,scene}.ts",
+        "src/{index,scene,bake}.ts",
         "tests/**/*.test.ts",
         "tests/**/*.spec.ts",
+        "tests/features/figures/baked.ts",
+        "tests/features/figures/make-baked.ts",
         "tests/fixtures/blockout/browser.ts",
+        "tests/fixtures/beautify/browser.ts",
         "tests/fixtures/camera-yard/browser.ts",
         "tests/fixtures/orbit-room/browser.ts"
       ],

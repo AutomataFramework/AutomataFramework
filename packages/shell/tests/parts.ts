@@ -25,6 +25,7 @@ export const parts: Part[] = [
   { name: 'online-port', budget: 200, features: ['online-port'] },
   { name: 'online-play', budget: 300, features: ['online-play'] },
   { name: 'settings', budget: 400, features: ['settings'] },
+  { name: 'motion-port', budget: 40, features: ['motion-port'] },
   { name: 'seats', budget: 200, features: ['seats'] },
   { name: 'player-chip', budget: 80, features: ['player-chip'] },
   { name: 'look', budget: 550, features: ['theme'] },
@@ -49,6 +50,7 @@ export const parts: Part[] = [
   { name: 'rumble', budget: 100, features: ['rumble'] },
   // Split out of `page` for step 6's sound (owner card D2, 2026-12-09 02:22 UTC).
   { name: 'sound', budget: 200, features: ['sound'] },
+  { name: 'mixdown', budget: 120, features: ['mixdown'] },
   // Split out of `screens` for step 8 (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do
   // not ask me"): the drop-downs took `screens` to 631 of 600, so the rules for which rows show are a part of their own.
   { name: 'shows', budget: 100, features: ['shows'] },
@@ -195,6 +197,7 @@ export const parts: Part[] = [
   { name: 'preload', budget: 100, features: ['preload'] },
   // Split out of `play` for step 9 (the owner's word of 2026-12-09 14:23 UTC, split, never raise): `play` was 350 of
   // 350 before the reload run and the ready pick, so the pointer's reading is a part of its own.
+  { name: 'look-drag', budget: 100, features: ['look-drag'] },
   { name: 'pointer', budget: 100, features: ['pointer'] },
   { name: 'play-input', budget: 80, features: ['play-input'] },
   { name: 'retry-point', budget: 80, features: ['retry-point'] },

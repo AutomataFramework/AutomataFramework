@@ -1,3 +1,4 @@
+import { glb } from './glb.ts'
 import { crc32, deflateSync } from 'node:zlib'
 
 function word(value: number) {
@@ -207,4 +208,13 @@ export const bendyFull87 = () => figure({ full: true, heavy: true })
 export function checked<Value>(result: import('@automataframework/core').Result<Value>) {
   if (!result.ok) throw new Error(JSON.stringify(result.problems))
   return result.value
+}
+
+export function heroFiles(surface?: string, textured = true) {
+  const input = bendy()
+  if (!textured) Reflect.deleteProperty(input.source.meshes[0]!.primitives[0]!, 'material')
+  return new Map([
+    ['hero.json', Buffer.from(JSON.stringify({ format: 1, id: 'hero', kind: 'figure3D', model: 'body', surface }))],
+    ['bendy.glb', glb(input)],
+  ])
 }

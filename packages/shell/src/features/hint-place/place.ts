@@ -4,20 +4,17 @@
 import { clamp } from '@automataframework/core'
 import { type Box, type Rect, gapBetween, gridPx } from '../touch-places/places.ts'
 
-/** A touch button's least size, and a key or pad row's height; the small Next is at least this tall. */
-export const touchHeight = 48
-export const touchWidth = 88
+import { type ActionRow, barRoom, touchHeight, touchWidth } from '../hint-row/row.ts'
+export { touchHeight, touchWidth }
 export const keyHeight = 40
 const nextHeight = 32
-/** How far in from the corner a key or pad row sits; touch sits one grid step in. */
+/** How far in from the corner a key or pad row sits. */
 const keyInset = 12
-/** How far above the highest touch control on the right half an upright column ends. */
-const aboveControls = 12
 
 /**
  * What the bar is asked to place: the safe box; the touch controls as drawn (`controls`, which the bar may hide when it
  * has no room) and the rest it keeps clear of (`others`: the pause button, HUD chips); each action's own width in px;
- * the lit action's index; and the "..." (touch) and Next (keys or pad, 0 for none) widths.
+ * the lit action's index; and the reserved touch row or Next width.
  */
 export type BarAsk = {
   box: Box
@@ -26,7 +23,7 @@ export type BarAsk = {
   touch: boolean
   widths: number[]
   lit: number
-  more: number
+  row?: ActionRow | undefined
   next: number
 }
 /** The group shown (`from`, `count`), each shown action's box, the "..." or Next box, and the controls hidden under it. */
@@ -54,16 +51,6 @@ function rowAt(items: Item[], right: number, bottom: number): Rect[] {
   })
 }
 
-/** Items in a column, top to bottom, ending at `bottom`, each right-aligned on `right`. */
-function columnAt(items: Item[], right: number, bottom: number): Rect[] {
-  let top = bottom - items.reduce((sum, item) => sum + item.height, 0) - gridPx * (items.length - 1)
-  return items.map((item) => {
-    const rect = { left: right - item.width, top, right, bottom: top + item.height }
-    top = rect.bottom + gridPx
-    return rect
-  })
-}
-
 /** The ones of `things` nearer than a grid step to any of `rects`. */
 const near = (rects: Rect[], things: Rect[]): Rect[] =>
   things.filter((thing) => rects.some((rect) => gapBetween(rect, thing) < gridPx))
@@ -80,50 +67,53 @@ function slidRow(items: Item[], box: Box, inset: number, things: Rect[]): Rect[]
   }
 }
 
-/** An upright column ending above the highest control on the right half; none if it meets anything or the top. */
-function aboveRow(items: Item[], box: Box, controls: Rect[], things: Rect[]): Rect[] | undefined {
-  const right = controls.filter((rect) => rect.left + rect.right > box.width).map((rect) => rect.top - aboveControls)
-  const rects = columnAt(items, box.width - gridPx, Math.min(box.height - gridPx, ...right))
-  return (rects[0]?.top ?? 0) < gridPx || near(rects, things).length > 0 ? undefined : rects
+/** The touch row stays put even on the last, incomplete page. */
+function touchPlace(ask: BarAsk): BarPlace {
+  const { box, controls, widths, lit } = ask
+  const { slots, kept } = ask.row ?? barRoom(box, controls, ask.others, touchHeight)
+  const each = slots.length - 1
+  const from = Math.floor(Math.max(0, lit) / each) * each
+  const buttons = widths.slice(from, from + each).map((width, index) => {
+    const slot = slots[index]!
+    return {
+      top: slot.top,
+      bottom: slot.bottom,
+      right: slot.right,
+      left: slot.right - clamp(width, touchWidth, slot.right - slot.left),
+    }
+  })
+  const extra = widths.length > each ? slots.at(-1) : undefined
+  const shown = extra ? [...buttons, extra] : buttons
+  const hidden = kept
+    ? []
+    : controls.flatMap((control, index) => (shown.some((rect) => gapBetween(rect, control) < 12) ? [index] : []))
+  return {
+    way: box.height > box.width ? 'column' : 'row',
+    from,
+    count: buttons.length,
+    buttons,
+    ...(extra ? { extra } : {}),
+    hidden,
+  }
 }
 
-/**
- * Where the bar sits. On touch: a row along the bottom from the bottom right corner, slid left clear of the touch
- * controls (a column above them when the box is upright); with keys or a pad, a row 12 px in from the corner. It shows
- * as many actions as fit, in groups: the group the lit one is in, with "..." last on touch for the next group. The
- * least is one action and "..."; when even that has no room, it keeps its corner and hides the controls under it.
- */
+/** Keys and gamepads keep as many actions as fit, with Next at the right. */
 export function barPlace(ask: BarAsk): BarPlace {
-  const { box, touch, lit } = ask
-  const height = touch ? touchHeight : keyHeight
-  const widths = ask.widths.map((width) => (touch ? Math.max(touchWidth, width) : width))
-  const upright = touch && box.height > box.width
-  const inset = touch ? gridPx : keyInset
-  const things = [...ask.controls, ...ask.others]
-  const extraOf = (each: number): Item | undefined =>
-    touch && each < widths.length
-      ? { width: Math.max(touchWidth, ask.more), height }
-      : !touch && ask.next > 0
-        ? { width: ask.next, height: nextHeight }
-        : undefined
-  const items = (shown: number[], each: number): Item[] => {
-    const extra = extraOf(each)
-    return [...shown.map((width) => ({ width, height })), ...(extra ? [extra] : [])]
-  }
-  const lay = (all: Item[], avoid: Rect[]): Rect[] | undefined =>
-    upright ? aboveRow(all, box, ask.controls, avoid) : slidRow(all, box, inset, avoid)
+  if (ask.touch) return touchPlace(ask)
+  const { box, widths, lit, next } = ask
+  const items = (shown: number[]): Item[] => [
+    ...shown.map((width) => ({ width, height: keyHeight })),
+    ...(next > 0 ? [{ width: next, height: nextHeight }] : []),
+  ]
+  const lay = (all: Item[]) => slidRow(all, box, keyInset, [...ask.controls, ...ask.others])
   const widest = widths.toSorted((a, b) => b - a)
   let each = widths.length
-  while (each > 1 && !lay(items(widest.slice(0, each), each), things)) each -= 1
+  while (each > 1 && !lay(items(widest.slice(0, each)))) each--
   const from = Math.floor(Math.max(0, lit) / Math.max(1, each)) * each
-  const count = Math.min(each, widths.length - from)
-  const all = items(widths.slice(from, from + count), each)
-  // No room anywhere: the corner, over the controls there, which hide while the bar shows.
-  const rects = lay(all, things) ?? (upright ? columnAt : rowAt)(all, box.width - inset, box.height - inset)
-  const extra = extraOf(each) ? rects.at(-1) : undefined
-  const buttons = extra ? rects.slice(0, -1) : rects
-  const hidden = ask.controls.flatMap((control, index) => (near(rects, [control]).length > 0 ? [index] : []))
-  return { way: upright ? 'column' : 'row', from, count, buttons, ...(extra ? { extra } : {}), hidden }
+  const all = items(widths.slice(from, from + each))
+  const buttons = lay(all) ?? rowAt(all, box.width - keyInset, box.height - keyInset)
+  const extra = next > 0 ? buttons.pop() : undefined
+  return { way: 'row', from, count: buttons.length, buttons, ...(extra ? { extra } : {}), hidden: [] }
 }
 
 /**

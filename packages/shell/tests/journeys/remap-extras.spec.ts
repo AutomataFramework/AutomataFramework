@@ -1,8 +1,11 @@
+import { ratio, toRgb } from '../lib/contrast.ts'
 // Step 4, criteria 1 to 6: an action with up to three keys, nothing left without a key, one row put back, a line that
 // says what each change did, the reserved keys, and a firm stick push that binds where drift never does.
 import type { Page } from '@playwright/test'
 import {
   expect,
+  framed,
+  pressBy,
   frames,
   keptSettings,
   open,
@@ -243,3 +246,80 @@ test('5, 6: on a pad, Start is refused, B leaves it, and a firm stick push from 
   await expect(status(page)).toHaveText('Left as it was.')
   await stickPush(page, 0, 0)
 })
+
+for (const way of ['keys', 'pad'] as const)
+  test(`G25 G26 G28: swap and reset a horizontal stick in Most contrast by ${way}`, async ({ page, served }) => {
+    const copy = await framed(
+      served.built,
+      { controlsBanner: true },
+      {
+        start: 'own',
+        actions: [
+          { id: 'move', label: 'move', kind: 'stick', axis: 'horizontal', keys: ['KeyA', 'KeyD'], pad: ['stick:left'] },
+          { id: 'jump', label: 'jump', kind: 'button', keys: ['Space'], pad: ['button:0'] },
+        ],
+      },
+    )
+    try {
+      const pad = way === 'pad'
+      if (pad) await padStandIn(page)
+      // A pad can reset a saved keyboard swap, but cannot itself send a keyboard code.
+      await page.addInitScript(
+        (swapped) =>
+          localStorage.setItem(
+            'automata:test-game:settings',
+            JSON.stringify({
+              contrast: 2,
+              languagePicked: true,
+              bindings: [
+                {
+                  keys: {
+                    move: [swapped ? 'Space' : 'KeyA', 'KeyD', 'KeyW', 'KeyS'],
+                    jump: [swapped ? 'KeyA' : 'Space'],
+                  },
+                  pad: { move: ['stick:left'], jump: ['button:0'] },
+                  tap: [],
+                },
+              ],
+            }),
+          ),
+        pad,
+      )
+      await open(page, copy.url)
+      await send(page, 'skip')
+      await pressBy(page, way, 'Settings')
+      await pressBy(page, way, 'Controls')
+      await openSection(page, pad ? 'Your buttons' : 'Your keys', way)
+      const held = page.locator('span.key.held')
+      await expect(held).toHaveText(pad ? 'Left Space, right D' : 'Left A, right D')
+      expect(await held.evaluate((element) => element.tabIndex)).toBe(-1)
+      expectPlaced(await rowsDrawn(page))
+      for (const [ink, fill] of await page
+        .locator('.bind .key')
+        .evaluateAll((caps) =>
+          caps.map((cap) => [getComputedStyle(cap).color, getComputedStyle(cap.querySelector('.body')!).fill] as const),
+        ))
+        expect(ratio(toRgb(ink), toRgb(fill))).toBeGreaterThanOrEqual(4.5)
+      await pressBy(page, way, /^Jump:/)
+      if (pad) await padPress(page, 2)
+      else await page.keyboard.press('KeyA')
+      await expect(held).toHaveText('Left Space, right D')
+      await expect(page.locator('.bind button.key').first()).toHaveText(pad ? 'Pad 3' : 'A')
+      await send(page, 'back')
+      await send(page, 'back')
+      await send(page, 'new-game')
+      const cap = page.locator('.automata-controls-banner .slide').last().locator('kbd').first()
+      await expect(cap).toHaveText('Left Space, right D')
+      await send(page, 'pause')
+      await pressBy(page, way, 'Settings')
+      await pressBy(page, way, 'Controls')
+      await openSection(page, pad ? 'Your buttons' : 'Your keys', way)
+      await pressBy(page, way, 'Put Jump back')
+      await expect(held).toHaveText('Left A, right D')
+      expect((await keptSettings(page)).bindings).toMatchObject([
+        { keys: { move: ['KeyA', 'KeyD'], jump: ['Space'] }, pad: { jump: ['button:0'] } },
+      ])
+    } finally {
+      await copy.close()
+    }
+  })

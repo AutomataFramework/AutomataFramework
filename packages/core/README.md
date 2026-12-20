@@ -40,6 +40,7 @@ In `config/controls.json`, set `axis` on a stick to restrict movement. For examp
 | omitted | left, right, up, down | `[x, y]` |
 
 `stickDirections(action)` gives this order for the action, each player's keys and each layout's keys.
+When a four-way stick gains an axis, the shell keeps the player's two keys for that axis.
 Use `[]` to leave a stick without keys. A button cannot have an `axis`.
 
 The reader ignores movement outside the axis on each input before choosing which push to record.
@@ -278,8 +279,12 @@ draws the thing's marker and the buttons by the thumb. A game names two controls
 const chest = { x: 160, y: 90 }
 hint({ label: 'open', at: chest, thing: 'chest', hold: heldTicks('use') / ticksPerSecond, lit: state.game.lit === 0 })
 hint({ label: 'kick', at: chest, thing: 'chest', lit: state.game.lit === 1 })
-state.store.setKey('lit', nextLit(state.game.lit, [2], wasPressed('next'), heldTicks('next')))
+hint({ label: 'look', at: chest, thing: 'chest', lit: state.game.lit === 2 })
+state.store.setKey('lit', nextLit(state.game.lit, [3], wasPressed('next'), heldTicks('next')))
 ```
+
+On touch, Open sits closest to the thumb. Tap **…** to switch from Open and Kick to Look, then
+tap it again to return. Where only one action fits, **…** advances one action at a time.
 
 ### Game rules (Registry, Specification and Command)
 

@@ -9,7 +9,6 @@ export type Measured = {
   controls: Rect[]
   chips: Rect[]
   widths: number[]
-  more: number
   next: number
   /** A Hold chip's size (keys or a pad; 0 by 0 before one is drawn). */
   hold: { width: number; height: number }
@@ -24,17 +23,7 @@ export function measure(box: HTMLElement): Measured {
     return { left: r.left - safe.left, top: r.top - safe.top, right: r.right - safe.left, bottom: r.bottom - safe.top }
   }
   const pads = [...shell.querySelectorAll<HTMLElement>('.touch .pad')]
-  // The pill outline and ring edge are painted outside their layout boxes.
-  const pill = box.querySelector('.bar .act')
-  const outline = pill ? parseFloat(getComputedStyle(pill).outlineWidth) : 0
-  const controls = pads.map((pad) => {
-    const style = getComputedStyle(pad)
-    const edge = parseFloat(style.getPropertyValue('--ring-edge'))
-    const focus = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset)
-    const inset = outline + Math.max(edge, focus)
-    const { left, top, right, bottom } = boxOf(pad)
-    return { left: left - inset, top: top - inset, right: right + inset, bottom: bottom + inset }
-  })
+  const controls = pads.map(boxOf)
   const hop = box.querySelector<HTMLElement>('.hold-size')
   const width = (name: string): number =>
     box.querySelector<HTMLElement>(`.bar .${name}`)?.getBoundingClientRect().width ?? 0
@@ -44,7 +33,6 @@ export function measure(box: HTMLElement): Measured {
     controls,
     chips: [...shell.querySelectorAll('.hud .chip')].map(boxOf),
     widths: [...box.querySelectorAll<HTMLElement>('.bar .act')].map((one) => one.getBoundingClientRect().width),
-    more: width('more'),
     next: width('next'),
     hold: { width: hop?.getBoundingClientRect().width ?? 0, height: hop?.getBoundingClientRect().height ?? 0 },
   }

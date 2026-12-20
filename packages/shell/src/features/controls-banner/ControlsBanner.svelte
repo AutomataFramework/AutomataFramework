@@ -22,10 +22,11 @@
   // svelte-ignore state_referenced_locally
   const pending = host.local?.pending,
     board = host.local?.board
+  const arrows = { horizontal: '↔', vertical: '↕' }
   const legend = $derived(
-    $touchControls.map(({ action, label, kind }) => ({
+    $touchControls.map(({ action, label, kind, axis }) => ({
       label,
-      face: kind === 'stick' ? '◎' : ($touchFaces[action] ?? initial($t(label))),
+      face: kind === 'stick' ? (axis ? arrows[axis] : '◎') : ($touchFaces[action] ?? initial($t(label))),
     })),
   )
   const player = $derived($board ? $pending?.index : $selected)
@@ -139,7 +140,22 @@
     {@const label = $t(hint.label)}
     <span class="hint">
       {#if hint.face && !$waiting}
-        <kbd class="face" aria-hidden={hint.face === '◎' || label.startsWith(`${hint.face} · `)}>{hint.face}</kbd>
+        {@const arrow = hint.face === arrows.horizontal || hint.face === arrows.vertical}
+        <kbd class="face" aria-hidden={arrow || hint.face === '◎' || label.startsWith(`${hint.face} · `)}>
+          {#if arrow}
+            <svg viewBox="0 0 24 24" width="1.15em" height="1.15em" aria-hidden="true">
+              <path
+                transform={hint.face === arrows.vertical ? 'rotate(90 12 12)' : undefined}
+                d="M3 12h18M7.5 7.5 3 12l4.5 4.5M16.5 7.5 21 12l-4.5 4.5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          {:else}{hint.face}{/if}
+        </kbd>
       {:else if hint.face && index > 0}
         <span>·</span>
       {/if}
@@ -149,7 +165,7 @@
           {@const picture = padPicture(input.picture)}
           <span class="picture" role="img" aria-label={$t(picture?.word ?? '')}>{@html picture?.svg}</span>
         {:else if 'cap' in input}
-          <kbd>{input.cap}</kbd>
+          <kbd class:axis={input.axis}>{input.cap}</kbd>
         {:else}
           <span class="words">{$t(input.word)}</span>
         {/if}
@@ -475,6 +491,11 @@
     text-align: center;
     border: 1px solid #8a8a9a;
     border-radius: 6px;
+  }
+  kbd.axis {
+    max-width: 14em;
+    white-space: normal;
+    text-wrap: balance;
   }
   .line .words {
     color: #c8c8d4;

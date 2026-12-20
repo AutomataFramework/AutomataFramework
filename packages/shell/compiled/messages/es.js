@@ -8,6 +8,8 @@
 /** @typedef {{}} Anybutton1Inputs */
 /** @typedef {{}} Anykey1Inputs */
 /** @typedef {{}} ArrowsInputs */
+/** @typedef {{}} Arrowshorizontal1Inputs */
+/** @typedef {{}} Arrowsvertical1Inputs */
 /** @typedef {{ save: NonNullable<unknown> }} Askdelete1Inputs */
 /** @typedef {{}} Askdeletebody2Inputs */
 /** @typedef {{ save: NonNullable<unknown> }} Askearlier1Inputs */
@@ -326,6 +328,8 @@
 /** @typedef {{ n: NonNullable<unknown> }} Startingin1Inputs */
 /** @typedef {{}} StayInputs */
 /** @typedef {{ left: NonNullable<unknown>, right: NonNullable<unknown>, up: NonNullable<unknown>, down: NonNullable<unknown> }} Stickkeys1Inputs */
+/** @typedef {{ left: NonNullable<unknown>, right: NonNullable<unknown> }} Stickkeyshorizontal2Inputs */
+/** @typedef {{ up: NonNullable<unknown>, down: NonNullable<unknown> }} Stickkeysvertical2Inputs */
 /** @typedef {{}} Stopsaving1Inputs */
 /** @typedef {{ action: NonNullable<unknown>, other: NonNullable<unknown> }} SwappedInputs */
 /** @typedef {{}} Tabrefused1Inputs */
@@ -391,6 +395,14 @@ export const anykey1 = /** @type {(inputs: Anykey1Inputs) => LocalizedString} */
 
 export const arrows = /** @type {(inputs: ArrowsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Flechas`)
+};
+
+export const arrowshorizontal1 = /** @type {(inputs: Arrowshorizontal1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Flechas izquierda y derecha`)
+};
+
+export const arrowsvertical1 = /** @type {(inputs: Arrowsvertical1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Flechas arriba y abajo`)
 };
 
 export const askdelete1 = /** @type {(inputs: Askdelete1Inputs) => LocalizedString} */ (i) => {
@@ -1663,6 +1675,14 @@ export const stay = /** @type {(inputs: StayInputs) => LocalizedString} */ () =>
 
 export const stickkeys1 = /** @type {(inputs: Stickkeys1Inputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Izquierda ${i?.left}, derecha ${i?.right}, arriba ${i?.up}, abajo ${i?.down}`)
+};
+
+export const stickkeyshorizontal2 = /** @type {(inputs: Stickkeyshorizontal2Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Izquierda ${i?.left}, derecha ${i?.right}`)
+};
+
+export const stickkeysvertical2 = /** @type {(inputs: Stickkeysvertical2Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Arriba ${i?.up}, abajo ${i?.down}`)
 };
 
 export const stopsaving1 = /** @type {(inputs: Stopsaving1Inputs) => LocalizedString} */ () => {

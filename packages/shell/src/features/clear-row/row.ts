@@ -31,3 +31,18 @@ export function slotPlace(slot: Rect, picture: Rect, others: Rect[]): Rect | und
   }
   return undefined
 }
+
+// Whole-pixel translations keep replay icons sharp. Round away from the blocker only if the row still fits.
+function horizontalShift(anchor: Rect, placed: Rect, picture: Rect, others: Rect[]) {
+  const shift = placed.left - anchor.left
+  const rounded = shift < 0 ? Math.floor(shift) : Math.ceil(shift)
+  const snapped = { ...placed, left: anchor.left + rounded, right: anchor.right + rounded }
+  if (snapped.left < picture.left || snapped.right > picture.right) return shift
+  return others.every((other) => gapBetween(snapped, other) >= gridPx) ? rounded : shift
+}
+
+export function slotTranslation(anchor: Rect, picture: Rect, others: Rect[]) {
+  const placed = slotPlace(anchor, picture, others)
+  if (!placed) return ''
+  return `${horizontalShift(anchor, placed, picture, others)}px ${placed.top - anchor.top}px`
+}

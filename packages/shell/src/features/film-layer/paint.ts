@@ -94,8 +94,9 @@ function glow(pen: Pen, rect: DOMRect, style: CSSStyleDeclaration, density: numb
   path.rect(rect.left - offset - pad, rect.top - pad, rect.width + pad * 2, rect.height + pad * 2)
   path.rect(rect.left - offset + spread, rect.top + spread, rect.width - 2 * spread, rect.height - 2 * spread)
   pen.shadowColor = color
-  // WebKit caps the CSS inset blur before rasterizing.
-  const limit = /AppleWebKit/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent) ? 128 : Infinity
+  // Only Apple ports of WebKit cap the CSS inset blur. Linux WebKit paints the full radius.
+  const webkit = /AppleWebKit/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent)
+  const limit = webkit && /^(Mac|iPhone|iPad|iPod)/.test(navigator.platform) ? 128 : Infinity
   pen.shadowBlur = Math.min(limit, blur) * density
   pen.shadowOffsetX = offset * density
   pen.fillStyle = 'black'

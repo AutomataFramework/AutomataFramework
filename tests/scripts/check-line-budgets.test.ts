@@ -486,3 +486,28 @@ test('3d/built-scene budget', () => {
   expect(over(plant(250, '3d/src/features/built-scene'))).toEqual([])
   expect(over(plant(251, '3d/src/features/built-scene'))).toEqual(['3d/built-scene'])
 })
+
+test('build-3d/light-occlusion budget', () => {
+  expect(over(plant(250, 'build-3d/src/features/light-occlusion'))).toEqual([])
+  expect(over(plant(251, 'build-3d/src/features/light-occlusion'))).toEqual(['build-3d/light-occlusion'])
+})
+
+test('build-3d/light-sky budget', () => {
+  expect(over(plant(200, 'build-3d/src/features/light-sky'))).toEqual([])
+  expect(over(plant(201, 'build-3d/src/features/light-sky'))).toEqual(['build-3d/light-sky'])
+})
+
+test('build-3d/light-trace budget', () => {
+  expect(over(plant(300, 'build-3d/src/features/light-trace'))).toEqual([])
+  expect(over(plant(301, 'build-3d/src/features/light-trace'))).toEqual(['build-3d/light-trace'])
+})
+
+test('build-3d/light-probes budget', () => {
+  expect(over(plant(200, 'build-3d/src/features/light-probes'))).toEqual([])
+  expect(over(plant(201, 'build-3d/src/features/light-probes'))).toEqual(['build-3d/light-probes'])
+})
+
+test('3d/light-field budget', () => {
+  expect(over(plant(200, '3d/src/features/light-field'))).toEqual([])
+  expect(over(plant(201, '3d/src/features/light-field'))).toEqual(['3d/light-field'])
+})

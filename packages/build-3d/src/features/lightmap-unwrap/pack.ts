@@ -45,7 +45,7 @@ export function unwrapLightmaps3D(spans: Span[], far: readonly string[] = []) {
     const pieces = spans
       .filter((span) => span.region === region)
       .map(measure)
-      .toSorted((a, b) => b.height - a.height || (a.id < b.id ? -1 : 1))
+      .toSorted((a, b) => b.height - a.height || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
     let density = far.includes(region) ? 8 : 16
     let charts = shelves(pieces, density)
     while (!charts) {

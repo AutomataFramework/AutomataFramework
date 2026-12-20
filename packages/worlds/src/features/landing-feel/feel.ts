@@ -1,0 +1,42 @@
+import { clamp, playSound, rumble, ticksFromSeconds, ticksPerSecond, type Vector3D } from '@automataframework/core'
+import { bodyPosition3D, bodyVelocity3D, capsuleFeet3D, type FloatingCapsule3D } from '@automataframework/physics'
+
+export type LandingFeel3D = { distance: number; puffs: { position3D: Vector3D; tick: number }[] }
+export function createLandingFeel3D(): LandingFeel3D {
+  return { distance: 0, puffs: [] }
+}
+
+export function updateLandingFeel3D(
+  feel: LandingFeel3D,
+  capsule: FloatingCapsule3D,
+  tick: number,
+  appearedAt: number,
+  { stride = 0.8, speed = 5, sprint = 1.5, hardLanding = 9 } = {},
+): void {
+  feel.puffs = feel.puffs.filter((puff) => tick - puff.tick < ticksFromSeconds(0.4))
+  const { landed, ground, grounded } = capsule
+  if (appearedAt === tick) {
+    feel.distance = 0
+    feel.puffs.push({ position3D: capsuleFeet3D(capsule), tick })
+  }
+  if (landed?.tick === tick) {
+    const { position3D, drop } = landed
+    feel.puffs.push({ position3D: { ...position3D }, tick })
+    playSound('land-' + landed.ground, { position3D, volume: clamp(drop / 4, 0.3, 1) })
+    if (landed.speed >= hardLanding) rumble(clamp((landed.speed - hardLanding) / hardLanding, 0.2, 1), 200)
+  }
+  if (feel.puffs.length > 8) feel.puffs.splice(0, feel.puffs.length - 8)
+  if (!grounded || !ground || stride <= 0) return
+  const { x, z } = bodyVelocity3D(capsule.id)
+  const pace = Math.sqrt(x * x + z * z)
+  if (pace <= 0.5) return
+  feel.distance += pace / ticksPerSecond
+  const steps = Math.floor(feel.distance / stride + 1e-12)
+  feel.distance = Math.max(0, feel.distance - steps * stride)
+  for (let index = 0; index < Math.min(steps, 256); index++) {
+    playSound('step-' + ground, {
+      position3D: bodyPosition3D(capsule.id),
+      volume: clamp(pace / (speed * sprint), 0.3, 1),
+    })
+  }
+}

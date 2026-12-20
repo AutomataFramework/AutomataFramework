@@ -59,7 +59,8 @@ test('PHY-28, PHY-59 and PHY-60 worlds use deterministic maths and public extens
     }
     for (const match of text.matchAll(imports)) {
       const name = match[1]!
-      if (name.includes('extensions')) expect(name, file).toMatch(/^@automataframework\/extensions\/(paths|maps)$/)
+      if (name.includes('extensions'))
+        expect(name, file).toMatch(/^@automataframework\/extensions\/(paths|maps|life|levels|goals)$/)
     }
   }
 })

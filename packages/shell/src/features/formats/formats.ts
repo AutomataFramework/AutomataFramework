@@ -172,10 +172,11 @@ export const screenSchema = z.looseObject({
 
 const where = z.enum(['top-left', 'top', 'top-right', 'bottom-left', 'bottom', 'bottom-right'])
 const total = z.union([z.number().int().min(1), z.string().min(1)]).optional()
+const hudIcon = z.enum(['heart', 'star', 'circle', 'flag'])
 const hudItem = z.object({
   gaps: z.record(z.string(), z.string().min(1)).optional(),
   choices: z.array(word).optional(),
-  icon: z.enum(['heart', 'star', 'circle', 'flag']).optional(),
+  icon: hudIcon.optional(),
   /** A path into the game's state, such as `game.score`. A bar reads a number from 0 to 1. */
   shows: z.string().min(1),
   label: word,
@@ -197,11 +198,18 @@ export const hudSchema = z.looseObject({
         /** That many pictures filled and, with `of` (a number, or a path into the state), the rest as outlines. */
         hudItem.extend({
           type: z.literal('count'),
-          icon: z.enum(['heart', 'star', 'circle']),
+          icon: hudIcon,
           of: total,
         }),
       ])
       .superRefine((chip, context) => {
+        if (chip.icon !== undefined && chip.type !== 'text' && chip.type !== 'count')
+          context.addIssue({
+            code: 'custom',
+            path: ['icon'],
+            message: 'needs a text or count item',
+            params: { fix: 'Move "icon" to a text or count item or remove it.' },
+          })
         if (chip.type === 'text' && chip.as === 'words') return
         for (const key of ['gaps', 'choices'] as const)
           if (chip[key] !== undefined)

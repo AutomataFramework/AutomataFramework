@@ -54,6 +54,19 @@ export async function compare({ paint, browser }: { paint: string; browser: stri
       delta: Math.max(...edges(actual).map((at, index) => Math.abs(at - reference[index]!))),
     }
   })
+  // A missing flag is too small to trip the full-frame threshold.
+  const flag = document.querySelector('.words-chip .picture')!.getBoundingClientRect()
+  let changed = 0
+  for (let y = Math.floor(flag.top); y < flag.bottom; y++)
+    for (let x = Math.floor(flag.left); x < flag.right; x++) {
+      const offset = 4 * (y * actual.width + x)
+      if (Math.abs(actual.data[offset]! - expected.data[offset]!) > 64) changed++
+    }
   const pixels = actual.width * actual.height
-  return { fraction: over16 / pixels, strong: over64 / pixels, parts }
+  return {
+    flagDifference: changed / (flag.width * flag.height),
+    fraction: over16 / pixels,
+    strong: over64 / pixels,
+    parts,
+  }
 }

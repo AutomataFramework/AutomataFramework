@@ -17,6 +17,7 @@ test('G31, G38, G45: the saved Spanish frame matches the replay above the bar', 
       ...file,
       items: [
         { type: 'text', shows: 'game.seconds', label: 'time', where: 'top-left' },
+        { type: 'text', as: 'words', shows: 'game.goal', label: 'goal', icon: 'flag', where: 'bottom-left' },
         { type: 'count', shows: 'game.seconds', of: 4, icon: 'star', label: 'stars', where: 'top' },
         { type: 'bar', shows: 'game.health', of: 100, label: 'stars', where: 'top-left' },
         { type: 'bar', shows: 'game.health', of: 100, label: 'stars', where: 'top-left', temporary: true },
@@ -43,7 +44,7 @@ test('G31, G38, G45: the saved Spanish frame matches the replay above the bar', 
     )
 
     await page.clock.install()
-    await open(page, copy.url, '?feedback&film')
+    await open(page, copy.url, '?feedback&film&task=baker')
     await page.evaluate(() => {
       window['__automata'].send('skip')
       window['__automata'].send('new-game')
@@ -79,7 +80,9 @@ test('G31, G38, G45: the saved Spanish frame matches the replay above the bar', 
       return readFileSync(await (await download).path())
     }
     const saved = await picture()
-    await page.locator('.hud .sr-only').evaluate((label) => (label.textContent = 'HIDDEN SENTINEL'))
+    await page.locator('.hud .sr-only').evaluateAll((labels) => {
+      for (const label of labels) label.textContent = 'HIDDEN SENTINEL'
+    })
     expect((await picture()).equals(saved)).toBe(true)
     expect(await state()).toEqual(before)
     await page.addStyleTag({ content: '[data-film="out"]{visibility:hidden!important}' })
@@ -87,8 +90,13 @@ test('G31, G38, G45: the saved Spanish frame matches the replay above the bar', 
     const screenshot = await page.screenshot({ clip: clip! })
     writeFileSync(testInfo.outputPath('browser.png'), screenshot)
     writeFileSync(testInfo.outputPath('saved.png'), saved)
-    const { fraction, strong, parts } = await page.evaluate(compare, { paint: png(saved), browser: png(screenshot) })
-    expect(parts).toHaveLength(7)
+    const { flagDifference, fraction, strong, parts } = await page.evaluate(compare, {
+      paint: png(saved),
+      browser: png(screenshot),
+    })
+    await expect(page.locator('.words-chip')).toHaveText('Ayuda al panadero')
+    expect(flagDifference).toBeLessThan(0.1)
+    expect(parts).toHaveLength(8)
     for (const part of parts) expect(part.delta, part.name).toBeLessThanOrEqual(2)
     expect(strong).toBeLessThan(0.0025)
     expect(fraction).toBeLessThan(browserName === 'webkit' ? 0.0092 : 0.0081)

@@ -69,10 +69,12 @@ test('G17 G19: a goal appears, changes once and widens beside the score', async 
     await expect(chip).toHaveCount(0)
     const top = async () => (await page.locator('.chip.text').first().boundingBox())!.y
     const initial = await top()
+    const searches = () => page.evaluate(() => window['__automata'].view().searches)
+    const initialSearches = await searches()
     await page.clock.runFor(700)
     await expect(status).toHaveText('Goal: Buy bread')
     expect(await top()).toBeLessThan(initial)
-    const searches = () => page.evaluate(() => window['__automata'].view().searches)
+    await expect.poll(searches).toBeGreaterThan(initialSearches)
     const before = await searches()
     const width = (await chip.boundingBox())!.width
     await status.evaluate((element) => {
@@ -85,7 +87,7 @@ test('G17 G19: a goal appears, changes once and widens beside the score', async 
       })
     })
     await page.clock.runFor(1200)
-    expect(await searches()).toBeGreaterThan(before)
+    await expect.poll(searches).toBeGreaterThan(before)
     expect((await chip.boundingBox())!.width).toBeGreaterThan(width)
     expect(await page.evaluate(() => Reflect.get(window, 'changes'))).toEqual(['Goal: Help the baker'])
   } finally {

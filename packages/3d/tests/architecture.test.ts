@@ -19,7 +19,7 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(30)
+  expect(parted['3d']).toHaveLength(34)
   expect(layerProblems(source, layers)).toEqual([])
 })
 test('3D-4 no dependency on the 2D renderer', () => {
@@ -46,15 +46,60 @@ test('3D-5 no cost to games using other packages', () => {
 })
 const feature = (file: string) => relative(source, file).split(sep)[1] ?? ''
 
-test('3D-6 the scene entry and every pure feature stay within the pure layers through look-input', () => {
-  const pure = layers.slice(0, 14)
-  expect(pure.at(-1)).toBe('look-input')
+const sceneParts = new Set([
+  'maths',
+  'two-bone',
+  'scene-schema',
+  'scene-resolve',
+  'glb',
+  'gltf-meshes',
+  'gltf-splats',
+  'gltf-skins',
+  'gltf-clips',
+  'scene-check',
+  'bone-names',
+  'rig',
+  'camera',
+  'grid',
+  'camera-settings',
+  'controls',
+  'camera-angles',
+  'look-input',
+])
+const bakeParts = new Set<string>()
+const drawingParts = new Set([
+  'backend',
+  'backend-webgpu',
+  'backend-webgl2',
+  'backend-open',
+  'surfaces',
+  'mesh-surface',
+  'splat-surface',
+  'look',
+  'plain-look',
+  'automata-look',
+  'shapes',
+  'assets',
+  'draw',
+  'stage',
+  'run',
+])
+test('3D-6 and FIG-8 entry points stay inside their named layers', () => {
+  expect([...sceneParts, ...bakeParts, ...drawingParts].toSorted()).toEqual(layers.toSorted())
   for (const file of files(source)) {
-    if (file !== join(source, 'scene.ts') && !pure.includes(feature(file))) continue
-    expect(read(file)).not.toMatch(/\b(?:document|window|navigator)\b|GPU|WebGL/)
+    const part = feature(file)
+    const scene = file === join(source, 'scene.ts') || sceneParts.has(part)
+    const bake = file === join(source, 'bake.ts') || bakeParts.has(part)
+    if (scene || bake) expect(read(file)).not.toMatch(/\b(?:document|window|navigator)\b|GPU|WebGL/)
     for (const name of imports(file)) {
-      if (name.startsWith('.')) expect(pure).toContain(feature(resolve(dirname(file), name)))
-      else expect(['@automataframework/core', 'zod']).toContain(name)
+      if (name.startsWith('.')) {
+        const target = feature(resolve(dirname(file), name))
+        expect(
+          sceneParts.has(target) || (bake && bakeParts.has(target)) || (!scene && !bake && drawingParts.has(target)),
+          file + ' imports ' + name,
+        ).toBe(true)
+      } else if (name.startsWith('node:')) expect(bakeParts.has(part)).toBe(true)
+      else if (scene) expect(['@automataframework/core', 'zod']).toContain(name)
     }
   }
 })

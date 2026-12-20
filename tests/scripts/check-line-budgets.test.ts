@@ -324,3 +324,7 @@ test('mouse and look input have independent budgets', () => {
   expect(over(plant(151, 'core/src/features/mouse-input'))).toEqual(['core/mouse-input'])
   expect(over(plant(121, '3d/src/features/look-input'))).toEqual(['3d/look-input'])
 })
+
+test('FIG-8 catches an oversized rig', () => {
+  expect(over(plant(201, '3d/src/features/rig'))).toEqual(['3d/rig'])
+})

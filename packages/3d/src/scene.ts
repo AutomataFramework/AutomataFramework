@@ -39,3 +39,7 @@ export {
   compassTurned3D,
 } from './features/camera-angles/angles.ts'
 export { readLook3D, lookTurns3D, type LookInput3D } from './features/look-input/look.ts'
+export { readSkin3D, type Skin3D, type SkinModel3D } from './features/gltf-skins/read.ts'
+export { readClips3D, type RawClip3D } from './features/gltf-clips/read.ts'
+export { boneNames3D, humanoidBoneNames3D, type BoneNames3D } from './features/bone-names/names.ts'
+export { rig3D, readRig3D, remapJoints3D, type RigJoint3D, type Rig3D } from './features/rig/rig.ts'

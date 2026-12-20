@@ -405,5 +405,17 @@
   "emptySlot": "Nada equipado",
   "worn": "Equipado",
   "itemCount": "{name} ×{count}",
-  "statChange": "{name} {from} → {to}"
+  "statChange": "{name} {from} → {to}",
+  "talkNext": "Próximo",
+  "choiceClosed": "Indisponível",
+  "speakerSays": "{speaker}: {words}",
+  "subtitles": "Legendas",
+  "subtitleSize": "Tamanho das legendas",
+  "subtitleBackground": "Fundo das legendas",
+  "subtitleBackgroundNone": "Nenhum",
+  "subtitleBackgroundDim": "Escuro",
+  "subtitleBackgroundSolid": "Sólido",
+  "subtitleSample": "É assim que uma legenda aparece.",
+  "subtitleSampleSpeaker": "Guia",
+  "narrateGame": "Ler o texto do jogo em voz alta"
 }

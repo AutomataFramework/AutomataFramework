@@ -62,7 +62,12 @@
           "label": "soundMarks",
           "setting": "soundMarks"
         },
-        { "type": "switch", "id": "captions", "label": "captions", "setting": "captions" },
+        {
+          "type": "switch",
+          "id": "captions",
+          "label": "captions",
+          "setting": "captions"
+        },
         {
           "type": "switch",
           "id": "narrate",
@@ -74,6 +79,36 @@
           "id": "sound-cues",
           "label": "soundCues",
           "setting": "soundCues"
+        },
+        {
+          "type": "switch",
+          "id": "subtitles",
+          "label": "subtitles",
+          "setting": "subtitles"
+        },
+        {
+          "type": "steps",
+          "id": "subtitle-size",
+          "label": "subtitleSize",
+          "setting": "subtitleSize",
+          "levels": ["sizeSmall", "textNormal", "sizeBig"]
+        },
+        {
+          "type": "steps",
+          "id": "subtitle-background",
+          "label": "subtitleBackground",
+          "setting": "subtitleBackground",
+          "levels": ["subtitleBackgroundNone", "subtitleBackgroundDim", "subtitleBackgroundSolid"]
+        },
+        {
+          "type": "list",
+          "from": "subtitles"
+        },
+        {
+          "type": "switch",
+          "id": "narrate-game",
+          "label": "narrateGame",
+          "setting": "narrateGame"
         }
       ]
     },

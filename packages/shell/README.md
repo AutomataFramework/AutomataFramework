@@ -384,3 +384,17 @@ Release in the middle to cancel. Add `?touch` to keep touch controls visible on 
 
 Local play slows to a quarter speed while choosing. Set `wheel.play` to `hold` to pause
 or set `wheel.speed` to a percentage for slow play. Online play keeps running.
+
+## Dialogue and subtitles
+
+Keep open dialogue in `state.game.talks.open`, indexed by player. For another location set
+`"talks": "game.story.talks"` in the page file. Each entry carries the speaker and line message names,
+plus optional choices with `words` and `open`. The shell sends `talk.next` or `talk.choose` with a
+zero-based `index` to the game. Implement `Game.holds` for players whose controls should stop.
+Pause and Resume preserve the current line.
+
+For speech outside a conversation, emit `line` feedback with `speaker`, `words`, `at` and `ticks`.
+An empty speaker omits the prefix. Spoken subtitles default on. Cue captions follow `captions`
+and last 240 drawn ticks. Both use `subtitleSize` and `subtitleBackground` (0, 1 or 2, default 1).
+Use a list row with `"from": "subtitles"` to preview them. The `narrateGame` switch controls
+game speech and initially follows the saved menu narration preference.

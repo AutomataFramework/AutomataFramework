@@ -45,6 +45,10 @@ export type Settings = {
   /** The player has been told this device has no graphics card the game can use: once is enough. */
   gpuNoted: boolean
   /** Read menus aloud: each screen's title and each part as it takes the focus. */
+  subtitles: boolean
+  subtitleSize: 0 | 1 | 2
+  subtitleBackground: 0 | 1 | 2
+  narrateGame: boolean
   narrate: boolean
   /** Show sounds as words: a game's cues as a line of words on the screen. */
   soundMarks: boolean
@@ -145,6 +149,10 @@ const fits: { [Key in SettingName]: (value: unknown) => boolean } = {
   languageBefore: (v) => typeof v === 'string',
   flashSeen: (v) => typeof v === 'boolean',
   gpuNoted: (v) => typeof v === 'boolean',
+  subtitles: (v) => typeof v === 'boolean',
+  narrateGame: (v) => typeof v === 'boolean',
+  subtitleSize: (v) => levelOf(v, 2),
+  subtitleBackground: (v) => levelOf(v, 2),
   narrate: (v) => typeof v === 'boolean',
   soundMarks: (v) => typeof v === 'boolean',
   captions: (v) => typeof v === 'boolean',
@@ -225,6 +233,10 @@ export function createSettings(
     flashSeen: false,
     gpuNoted: false,
     narrate: false,
+    narrateGame: false,
+    subtitles: true,
+    subtitleSize: 1,
+    subtitleBackground: 1,
     soundMarks: false,
     captions: false,
     soundCues: false,
@@ -242,6 +254,7 @@ export function createSettings(
       // A player with settings from before the language question already has their language.
       current.languagePicked = true
       // Bigger text had a fourth step, cut because it broke the layout; a player who chose it gets the biggest left.
+      if (saved.narrateGame === undefined) saved.narrateGame = saved.narrate
       if (saved.textSize === 3) saved.textSize = 2
       for (const name of Object.keys(base) as SettingName[]) {
         if (fits[name](saved[name])) (current as Record<string, unknown>)[name] = saved[name]

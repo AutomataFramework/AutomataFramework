@@ -46,6 +46,7 @@ import { createParts } from '../parts/parts.ts'
 import { lists } from '../startup/startup.ts'
 import { createSafeStart } from '../startup/safe-start.ts'
 import { createPauseHolders, followSound } from '../pause-holders/holders.ts'
+import { storyPort } from '../story-port/story.ts'
 import { wireGame } from '../game-port/game.ts'
 import { commandFeed } from '../play-input/commands.ts'
 import { createGameScreens } from '../select-menu/screens.ts'
@@ -371,13 +372,14 @@ async function begin<GameState>(
   })
 
   const selects = new Map(ofKind<SelectFile>('select').map((file) => [file.id, file]))
+  const story = storyPort()
   const gameScreens = createGameScreens({
     holders,
     allowed: (): boolean => navigator.view.get().kind === 'play' && !session.state().outcome,
     tabs: (id) => selects.get(id)?.tabs.length ?? 0,
   })
   const navigator = createNavigator({
-    game: gameScreens,
+    game: { ...gameScreens, talk: story.talk },
     motion: () => settings.get('motion'),
     local,
     online,
@@ -418,6 +420,7 @@ async function begin<GameState>(
     game,
     page,
     session,
+    story,
     screens: gameScreens,
     feed,
     view: navigator.view,
@@ -428,9 +431,7 @@ async function begin<GameState>(
     tick: () => session.state().tick,
     refreshHud: navigator.refreshHud,
     emit: (lines) => setup.events.emit('feedback', lines),
-    captions(cues) {
-      if (settings.get('captions')) for (const cue of cues) access.show(words.word(cue.words), cue.side)
-    },
+    captions: () => access.captions(),
     mute(on) {
       access.clear()
       sound.hidden(on || document.hidden)

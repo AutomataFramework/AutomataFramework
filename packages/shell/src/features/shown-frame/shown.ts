@@ -1,5 +1,4 @@
 import { takeFeedback, takeSounds, type Context, type Feedback, ticksPerSecond } from '@automataframework/core'
-import { takeCues } from '@automataframework/core/browser'
 import type { HudWindow } from '../hud-show/show.ts'
 import { atom } from 'nanostores'
 
@@ -10,7 +9,7 @@ export function createShownFrame(parts: {
   tick(): number
   refreshHud(): void
   emit(lines: Feedback[]): void
-  captions(cues: ReturnType<typeof takeCues>): void
+  captions(): void
   mute(on: boolean): void
 }) {
   const drawnTick = atom(0)
@@ -81,7 +80,7 @@ export function createShownFrame(parts: {
     film() {
       takeSounds(parts.own)
       parts.emit(takeFeedback(parts.own))
-      parts.captions(takeCues(parts.own))
+      parts.captions()
       for (const [fire, due] of waits)
         if (parts.tick() >= due) {
           waits.delete(fire)

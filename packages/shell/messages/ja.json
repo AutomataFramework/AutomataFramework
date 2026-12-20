@@ -405,5 +405,17 @@
   "emptySlot": "装備なし",
   "worn": "装備中",
   "itemCount": "{name} ×{count}",
-  "statChange": "{name} {from} → {to}"
+  "statChange": "{name} {from} → {to}",
+  "talkNext": "次へ",
+  "choiceClosed": "選べません",
+  "speakerSays": "{speaker}：{words}",
+  "subtitles": "字幕",
+  "subtitleSize": "字幕の大きさ",
+  "subtitleBackground": "字幕の背景",
+  "subtitleBackgroundNone": "なし",
+  "subtitleBackgroundDim": "半透明",
+  "subtitleBackgroundSolid": "不透明",
+  "subtitleSample": "字幕はこのように表示されます。",
+  "subtitleSampleSpeaker": "ガイド",
+  "narrateGame": "ゲームの文章を読み上げる"
 }

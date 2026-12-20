@@ -30,7 +30,7 @@ export function createNavigator(options: NavigationOptions) {
   const hud = atom<Hud | undefined>(undefined)
   const count = navigationCount(options, view)
   let playing = false
-  const gameKeys = () => playing && !options.game.open.get()
+  const gameKeys = () => playing && !options.game.open.get() && options.game.talk.get() === null
   let failed = false
   let keyboard = false
   const timed = createTimedScreen()

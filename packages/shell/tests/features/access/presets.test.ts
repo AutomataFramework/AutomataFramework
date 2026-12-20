@@ -31,6 +31,10 @@ const start: Settings = {
   flashSeen: true,
   gpuNoted: false,
   narrate: false,
+  narrateGame: false,
+  subtitles: true,
+  subtitleSize: 1,
+  subtitleBackground: 1,
   soundMarks: false,
   captions: false,
   soundCues: false,
@@ -180,4 +184,9 @@ test('Help with buttons on the arc as drawn: each box shape draws its own bigges
     })
     expect(off.touch).toEqual([])
   }
+})
+
+test('C52 C55: hearing enables subtitles and seeing enables both voices', () => {
+  expect(apply({ ...start, subtitles: false }, 'hearing', true).subtitles).toBe(true)
+  expect(apply(start, 'seeing', true)).toMatchObject({ narrate: true, narrateGame: true })
 })

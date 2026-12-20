@@ -562,3 +562,34 @@ test('12: a round played at 70% Game speed plays back to the same hash', async (
     await round.close()
   }
 })
+
+test('C56: recorded talk commands advance a read-only box to the same outcome', async ({ page, game }) => {
+  await open(page, game, '?story')
+  await page.evaluate(() => {
+    const api = window['__automata']
+    api.send('skip')
+    api.send('new-game')
+  })
+  await screenIs(page, 'play')
+  await page.evaluate(
+    (runs) => window['__automata'].feedRuns(runs),
+    [
+      [1, [{ down: ['use'], sticks: {} }]],
+      [80, [still]],
+      [1, [{ ...still, commands: [{ name: 'talk.next' }] }]],
+      [80, [still]],
+      [1, [{ ...still, commands: [{ name: 'talk.choose', params: { index: 1 } }] }]],
+      [95, [to(300, 160)]],
+      [60, [to(420, 250)]],
+      [400, [to(520, 90)]],
+    ],
+  )
+  await screenIs(page, 'win')
+  await page.evaluate(() => window['__automata'].send('watch-replay'))
+  const box = page.locator('.dialogue')
+  await expect(box).toContainText('The bridge')
+  await expect(box.locator('button')).toHaveCount(0)
+  await expect(box).toContainText('Bring bread')
+  await expect(box.locator('button')).toHaveCount(0)
+  await tickIs(page, (now) => now.tick === now.last && now.same === true)
+})

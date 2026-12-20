@@ -405,5 +405,17 @@
   "emptySlot": "Nothing worn",
   "worn": "Worn",
   "itemCount": "{name} ×{count}",
-  "statChange": "{name} {from} → {to}"
+  "statChange": "{name} {from} → {to}",
+  "talkNext": "Next",
+  "choiceClosed": "Not available",
+  "speakerSays": "{speaker}: {words}",
+  "subtitles": "Subtitles",
+  "subtitleSize": "Subtitle size",
+  "subtitleBackground": "Subtitle background",
+  "subtitleBackgroundNone": "None",
+  "subtitleBackgroundDim": "Dim",
+  "subtitleBackgroundSolid": "Solid",
+  "subtitleSample": "This is how a subtitle looks.",
+  "subtitleSampleSpeaker": "Guide",
+  "narrateGame": "Read game text out loud"
 }

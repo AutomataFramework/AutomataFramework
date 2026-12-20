@@ -1,4 +1,4 @@
-import type { Feedback, Heard } from '@automataframework/core'
+import type { CueSide, Feedback, Heard } from '@automataframework/core'
 import mittImport, { type Emitter, type EventType } from 'mitt'
 
 // mitt's types describe a CommonJS default export; its ES module's default is the function itself.
@@ -6,6 +6,8 @@ const mitt = mittImport as unknown as <EventMap extends Record<EventType, unknow
 
 /** What the shell says happened, with what each carries. */
 export type ShellEvents = {
+  say: { words: string; kind: 'game' | 'talk' }
+  cue: { words: string; side: CueSide | undefined }
   heard: Heard[]
   feedback: Feedback[]
   win: undefined
@@ -37,3 +39,11 @@ export function createEvents(): Events {
   own.on('*', (type, value) => events.emit(type, value as never))
   return own
 }
+
+export const hudSignals =
+  (events: Events) =>
+  (...names: string[]) =>
+    events.emit(
+      'feedback',
+      names.map((name) => ({ type: 'hud', name })),
+    )

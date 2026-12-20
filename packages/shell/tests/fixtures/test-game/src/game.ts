@@ -10,6 +10,8 @@ import {
   addVersionStep,
   buzz,
   checkpoint,
+  feedback,
+  wasPressed,
   playersJoined,
   playersLeft,
   popup,
@@ -18,7 +20,6 @@ import {
   clamp,
   clearFiredRules,
   content,
-  commandRunner,
   createRuleManager,
   createRuleMemory,
   cue,
@@ -58,6 +59,9 @@ type Level = { stars: [number, number][]; seconds: number }
 /** `episode` is the one played; `carried` is the stars caught in the episodes before it, handed on by `carry`. */
 type TestGameState = {
   rules?: RuleMemory
+  talks?: {
+    open: Record<number, { speaker: string; words: string; line: number; choices?: { open: boolean; words: string }[] }>
+  }
   memory?: RuleMemory
   deaths?: number
   health?: number
@@ -266,6 +270,7 @@ function pack() {
   return rules
 }
 // Only ?rules adds facts to the saved state. The usual test game's recordings keep their hashes.
+const story = new URLSearchParams(globalThis.location?.search).has('story')
 const rules = new URLSearchParams(globalThis.location?.search).has('rules') ? createRuleManager() : undefined
 rules?.registerTrigger('use')
 rules?.addRule({
@@ -281,9 +286,22 @@ const recording = (globalThis as { localRecording?: { start: Start; runs: [numbe
 export const game: Game<TestGameState> = {
   // Version 2: the stars and the players moved from the store into the world (the step above).
   version: 2,
-  ...(inventory
-    ? { command: commandRunner<TestGameState>(inventory, (state) => ({ memory: state.game.rules! })) }
-    : {}),
+  holds: (state, seat) => !!state.game.talks?.open[seat],
+  command(state, command, seat) {
+    if (inventory && state.game.rules)
+      return inventory.command(state.game.rules, command, { tick: state.tick, player: seat })
+    const open = state.game.talks?.open
+    const talk = open?.[seat]
+    if (!talk || !open) return
+    if (command.name === 'talk.next') {
+      talk.line++
+      talk.words = new URLSearchParams(globalThis.location?.search).has('long') ? 'directions' : 'delivery'
+      talk.choices = [
+        { words: 'bread', open: false },
+        { words: 'goal', open: true },
+      ]
+    } else if (command.name === 'talk.choose' && command.params?.index === 1) delete open[seat]
+  },
   init(start) {
     if (recording) Object.assign(recording, { start: structuredClone(start), runs: [] })
     if (rules) clearFiredRules()
@@ -301,6 +319,22 @@ export const game: Game<TestGameState> = {
     }
   },
   update(state, inputs) {
+    if (state.tick === 10 && 'pairTalk' in globalThis) {
+      const line = { speaker: 'stars', words: 'bridge', line: 0 }
+      state.store.setKey('talks', { open: { 0: line, 1: { ...line, words: 'delivery' } } })
+    }
+    if (story) {
+      if (state.tick === 5) {
+        if (new URLSearchParams(globalThis.location?.search).has('quiet')) {
+          notice('goal')
+          feedback({ type: 'sign', words: 'baker', at: state.tick, ticks: 100 })
+        }
+        cue('starCaught', { side: 'left' })
+        feedback({ type: 'line', speaker: 'stars', words: 'bridge', at: state.tick, ticks: 240 })
+      }
+      if (wasPressed('use') && !state.game.talks)
+        state.store.setKey('talks', { open: { 0: { speaker: 'stars', words: 'bridge', line: 0 } } })
+    }
     const hit = globalThis as { testHealth?: number }
     if (hit.testHealth !== undefined) {
       state.store.setKey('health', hit.testHealth)

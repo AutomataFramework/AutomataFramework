@@ -2,7 +2,7 @@ import { expect, type Locator } from '@playwright/test'
 import { ratio } from './contrast.ts'
 
 /** Compare the lightest and darkest painted pixels inside the piece, excluding its outer corners. */
-async function painted(piece: Locator) {
+export async function painted(piece: Locator) {
   const image = await piece.screenshot({ scale: 'css' })
   const pair = await piece.evaluate(async (_, data) => {
     const picture = new Image()

@@ -405,5 +405,17 @@
   "emptySlot": "Sin equipar",
   "worn": "Equipado",
   "itemCount": "{name} ×{count}",
-  "statChange": "{name} {from} → {to}"
+  "statChange": "{name} {from} → {to}",
+  "talkNext": "Siguiente",
+  "choiceClosed": "No disponible",
+  "speakerSays": "{speaker}: {words}",
+  "subtitles": "Subtítulos",
+  "subtitleSize": "Tamaño de subtítulos",
+  "subtitleBackground": "Fondo de subtítulos",
+  "subtitleBackgroundNone": "Ninguno",
+  "subtitleBackgroundDim": "Tenue",
+  "subtitleBackgroundSolid": "Sólido",
+  "subtitleSample": "Así se ve un subtítulo.",
+  "subtitleSampleSpeaker": "Guía",
+  "narrateGame": "Leer el texto del juego en voz alta"
 }

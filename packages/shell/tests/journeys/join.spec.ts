@@ -215,3 +215,25 @@ test('A touch joins, readies, hints on an open place and holds to leave', async 
     await game.close()
   }
 })
+
+test('C48 C102: one couch box moves from P1 to P2', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.assign(window, { pairTalk: true })
+  })
+  const game = await localGame(page)
+  try {
+    await page.getByRole('button', { name: 'Multiplayer' }).click()
+    await pad(page, 0)
+    await page.keyboard.press('Space')
+    await pad(page, 0)
+    await screenIs(page, 'play')
+    const box = page.locator('.dialogue')
+    await expect(box.locator('.mark')).toHaveText('Player 1')
+    await box.locator('.next').click()
+    await box.locator('.answers button').last().click()
+    await expect(box.locator('.mark')).toHaveText('Player 2')
+    await expect(box).toContainText('Bring bread')
+  } finally {
+    await game.close()
+  }
+})

@@ -169,6 +169,10 @@ test('settings written by the shell before Nano Stores (main ea60b9d) read back 
     flashSeen: false,
     gpuNoted: false,
     narrate: false,
+    narrateGame: false,
+    subtitles: true,
+    subtitleSize: 1,
+    subtitleBackground: 1,
     soundMarks: false,
     captions: false,
     soundCues: false,
@@ -380,4 +384,12 @@ test('H10: HUD mode starts dynamic and stays on after reload', () => {
   load().set('hudMode', 1)
   expect(load().get('hudMode')).toBe(1)
   expect(fitsSetting('hudMode', 2)).toBe(false)
+})
+
+test('C52 C55: game speech inherits a legacy preference until explicitly disabled', () => {
+  const store = memory({ 'automata:g:settings': JSON.stringify({ narrate: true }) })
+  const read = () => createSettings(store, 'g', ['en'], asks())
+  expect(read().all()).toMatchObject({ narrateGame: true, subtitles: true, subtitleSize: 1, subtitleBackground: 1 })
+  read().set('narrateGame', false)
+  expect(read().all()).toMatchObject({ narrate: true, narrateGame: false })
 })

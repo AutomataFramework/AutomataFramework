@@ -13,6 +13,7 @@
   import ControlRows from '../controls-screen/ControlRows.svelte'
   import Layouts from '../controls-screen/Layouts.svelte'
   import TapSwitch from '../controls-screen/TapSwitch.svelte'
+  import Subtitle from '../subtitles/Subtitle.svelte'
   import AccessRows from '../access-rows/AccessRows.svelte'
 
   let { item }: { item: Extract<Item, { type: 'list' }> } = $props()
@@ -72,6 +73,10 @@
   <Layouts />
 {:else if item.from === 'tap'}
   <TapSwitch />
+{:else if item.from === 'subtitles'}
+  <div class="rounded-[8px] bg-[#1c2b3a] p-[8px]">
+    <Subtitle words={$t('speakerSays', { speaker: $t('subtitleSampleSpeaker'), words: $t('subtitleSample') })} />
+  </div>
 {:else if item.from === 'presets' || item.from === 'palettes'}
   <AccessRows from={item.from} {turned} />
 {:else if item.from === 'touch'}

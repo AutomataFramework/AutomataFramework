@@ -37,6 +37,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Cannotkeepsaves2Inputs */
 /** @typedef {{}} CaptionsInputs */
 /** @typedef {{}} Checkpointreached1Inputs */
+/** @typedef {{}} Choiceclosed1Inputs */
 /** @typedef {{}} ChosenInputs */
 /** @typedef {{}} Clickleft1Inputs */
 /** @typedef {{}} Clickmiddle1Inputs */
@@ -184,6 +185,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Mutebutton1Inputs */
 /** @typedef {{ n: NonNullable<unknown> }} Nplaying1Inputs */
 /** @typedef {{}} NarrateInputs */
+/** @typedef {{}} Narrategame1Inputs */
 /** @typedef {{ n: NonNullable<unknown> }} Needplayers1Inputs */
 /** @typedef {{}} Newgame1Inputs */
 /** @typedef {{}} Newversion1Inputs */
@@ -359,6 +361,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ name: NonNullable<unknown>, side: NonNullable<unknown> }} Soundfrom1Inputs */
 /** @typedef {{}} Soundmarks1Inputs */
 /** @typedef {{ name: NonNullable<unknown>, count: NonNullable<unknown> }} Soundmore1Inputs */
+/** @typedef {{ speaker: NonNullable<unknown>, words: NonNullable<unknown> }} Speakersays1Inputs */
 /** @typedef {{}} Speedfast1Inputs */
 /** @typedef {{}} Speednormal1Inputs */
 /** @typedef {{}} Speedslow1Inputs */
@@ -371,11 +374,20 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ left: NonNullable<unknown>, right: NonNullable<unknown> }} Stickkeyshorizontal2Inputs */
 /** @typedef {{ up: NonNullable<unknown>, down: NonNullable<unknown> }} Stickkeysvertical2Inputs */
 /** @typedef {{}} Stopsaving1Inputs */
+/** @typedef {{}} Subtitlebackground1Inputs */
+/** @typedef {{}} Subtitlebackgrounddim2Inputs */
+/** @typedef {{}} Subtitlebackgroundnone2Inputs */
+/** @typedef {{}} Subtitlebackgroundsolid2Inputs */
+/** @typedef {{}} Subtitlesample1Inputs */
+/** @typedef {{}} Subtitlesamplespeaker2Inputs */
+/** @typedef {{}} Subtitlesize1Inputs */
+/** @typedef {{}} SubtitlesInputs */
 /** @typedef {{ action: NonNullable<unknown>, other: NonNullable<unknown> }} SwappedInputs */
 /** @typedef {{}} Tabrefused1Inputs */
 /** @typedef {{}} TakeInputs */
 /** @typedef {{}} Takeover1Inputs */
 /** @typedef {{}} Takereadyback2Inputs */
+/** @typedef {{}} Talknext1Inputs */
 /** @typedef {{}} Tapanywhere1Inputs */
 /** @typedef {{}} Tapitagain2Inputs */
 /** @typedef {{}} Taptojoin2Inputs */
@@ -926,6 +938,21 @@ const checkpointreached1 = /** @type {((inputs?: Checkpointreached1Inputs, optio
 	return __en.checkpointreached1(inputs)
 });
 export { checkpointreached1 as "checkpointReached" }
+/**
+* | output |
+* | --- |
+* | "Not available" |
+*
+* @param {Choiceclosed1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const choiceclosed1 = /** @type {((inputs?: Choiceclosed1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Choiceclosed1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.choiceclosed1(inputs)
+	return __en.choiceclosed1(inputs)
+});
+export { choiceclosed1 as "choiceClosed" }
 /**
 * | output |
 * | --- |
@@ -3099,6 +3126,21 @@ export const narrate = /** @type {((inputs?: NarrateInputs, options?: { locale?:
 	if (locale === "es") return __es.narrate(inputs)
 	return __en.narrate(inputs)
 });
+/**
+* | output |
+* | --- |
+* | "Read game text out loud" |
+*
+* @param {Narrategame1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const narrategame1 = /** @type {((inputs?: Narrategame1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Narrategame1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.narrategame1(inputs)
+	return __en.narrategame1(inputs)
+});
+export { narrategame1 as "narrateGame" }
 /**
 * | output |
 * | --- |
@@ -5701,6 +5743,21 @@ export { soundmore1 as "soundMore" }
 /**
 * | output |
 * | --- |
+* | "{speaker}: {words}" |
+*
+* @param {Speakersays1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const speakersays1 = /** @type {((inputs: Speakersays1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Speakersays1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.speakersays1(inputs)
+	return __en.speakersays1(inputs)
+});
+export { speakersays1 as "speakerSays" }
+/**
+* | output |
+* | --- |
 * | "Fast" |
 *
 * @param {Speedfast1Inputs} inputs
@@ -5879,6 +5936,125 @@ export { stopsaving1 as "stopSaving" }
 /**
 * | output |
 * | --- |
+* | "Subtitle background" |
+*
+* @param {Subtitlebackground1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const subtitlebackground1 = /** @type {((inputs?: Subtitlebackground1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Subtitlebackground1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.subtitlebackground1(inputs)
+	return __en.subtitlebackground1(inputs)
+});
+export { subtitlebackground1 as "subtitleBackground" }
+/**
+* | output |
+* | --- |
+* | "Dim" |
+*
+* @param {Subtitlebackgrounddim2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const subtitlebackgrounddim2 = /** @type {((inputs?: Subtitlebackgrounddim2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Subtitlebackgrounddim2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.subtitlebackgrounddim2(inputs)
+	return __en.subtitlebackgrounddim2(inputs)
+});
+export { subtitlebackgrounddim2 as "subtitleBackgroundDim" }
+/**
+* | output |
+* | --- |
+* | "None" |
+*
+* @param {Subtitlebackgroundnone2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const subtitlebackgroundnone2 = /** @type {((inputs?: Subtitlebackgroundnone2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Subtitlebackgroundnone2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.subtitlebackgroundnone2(inputs)
+	return __en.subtitlebackgroundnone2(inputs)
+});
+export { subtitlebackgroundnone2 as "subtitleBackgroundNone" }
+/**
+* | output |
+* | --- |
+* | "Solid" |
+*
+* @param {Subtitlebackgroundsolid2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const subtitlebackgroundsolid2 = /** @type {((inputs?: Subtitlebackgroundsolid2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Subtitlebackgroundsolid2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.subtitlebackgroundsolid2(inputs)
+	return __en.subtitlebackgroundsolid2(inputs)
+});
+export { subtitlebackgroundsolid2 as "subtitleBackgroundSolid" }
+/**
+* | output |
+* | --- |
+* | "This is how a subtitle looks." |
+*
+* @param {Subtitlesample1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const subtitlesample1 = /** @type {((inputs?: Subtitlesample1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Subtitlesample1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.subtitlesample1(inputs)
+	return __en.subtitlesample1(inputs)
+});
+export { subtitlesample1 as "subtitleSample" }
+/**
+* | output |
+* | --- |
+* | "Guide" |
+*
+* @param {Subtitlesamplespeaker2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const subtitlesamplespeaker2 = /** @type {((inputs?: Subtitlesamplespeaker2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Subtitlesamplespeaker2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.subtitlesamplespeaker2(inputs)
+	return __en.subtitlesamplespeaker2(inputs)
+});
+export { subtitlesamplespeaker2 as "subtitleSampleSpeaker" }
+/**
+* | output |
+* | --- |
+* | "Subtitle size" |
+*
+* @param {Subtitlesize1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const subtitlesize1 = /** @type {((inputs?: Subtitlesize1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Subtitlesize1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.subtitlesize1(inputs)
+	return __en.subtitlesize1(inputs)
+});
+export { subtitlesize1 as "subtitleSize" }
+/**
+* | output |
+* | --- |
+* | "Subtitles" |
+*
+* @param {SubtitlesInputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+export const subtitles = /** @type {((inputs?: SubtitlesInputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<SubtitlesInputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.subtitles(inputs)
+	return __en.subtitles(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "{action} and {other} swapped." |
 *
 * @param {SwappedInputs} inputs
@@ -5949,6 +6125,21 @@ const takereadyback2 = /** @type {((inputs?: Takereadyback2Inputs, options?: { l
 	return __en.takereadyback2(inputs)
 });
 export { takereadyback2 as "takeReadyBack" }
+/**
+* | output |
+* | --- |
+* | "Next" |
+*
+* @param {Talknext1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const talknext1 = /** @type {((inputs?: Talknext1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Talknext1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.talknext1(inputs)
+	return __en.talknext1(inputs)
+});
+export { talknext1 as "talkNext" }
 /**
 * | output |
 * | --- |

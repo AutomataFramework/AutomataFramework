@@ -12,6 +12,7 @@ export const slideOf = (device: Device): Slide => (device === 'keys' || device =
 export type FocusKind = 'open' | 'closed' | 'slider' | 'other'
 /** Where the player is, as far as the controls go. */
 export type Place =
+  | { kind: 'talk'; choices: boolean }
   | { kind: 'play' }
   | { kind: 'join'; key: string }
   | { kind: 'replay' }
@@ -37,6 +38,7 @@ export const asksFirst = (seen: Marks, languages: number, page: Partial<PageFile
 /** The place the player is now, read from what the shell shows. */
 export function placeOf(now: {
   view: View
+  talk?: { choices: boolean } | null
   capturing: string | null
   dialog: boolean
   startsInPlay: boolean
@@ -53,6 +55,7 @@ export function placeOf(now: {
   if (now.capturing !== null) return { kind: 'remap' }
   if (now.saving && view.kind === 'replay') return { kind: 'saving' }
   if (now.dialog || view.kind === 'ask') return { kind: 'menu', back: true, focus: 'other' }
+  if (view.kind === 'play' && now.talk) return { kind: 'talk', choices: now.talk.choices }
   if (view.kind === 'play' || view.kind === 'replay') return { kind: view.kind }
   // Before the first screen (under "Click to try"), what comes first: a question, else the first screen.
   if (view.kind === 'none')
@@ -84,6 +87,13 @@ export function hintsFor(
   touch: readonly { label: string; face: string }[] = [],
 ): Hint[] {
   const pad = slide === 'pad'
+  if (place.kind === 'talk')
+    return [
+      {
+        label: place.choices ? 'hintChoose' : 'talkNext',
+        inputs: pad ? drawn('button:0') : slide === 'desk' ? caps('Enter') : [],
+      },
+    ]
   if (place.kind === 'join')
     return [
       { label: 'ready', inputs: pad ? drawn('button:0') : slide === 'desk' ? caps(place.key) : [] },

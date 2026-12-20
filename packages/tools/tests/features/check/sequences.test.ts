@@ -118,3 +118,33 @@ test('Check speaker messages in spoken steps', async () => {
     said: `public/content/board.json, line 9: The speaker "unknownGuide" is not in the game's messages. Add the speaker's name to messages/en.json.`,
   })
 })
+
+test('CUT-3 check camera steps in a sequence', async () => {
+  const cameraMove = { type: 'call', name: 'camera.move', params: { object: 'dock', seconds: 1.5 } }
+  expect((await check({ steps: [cameraMove] })).code).toBe(0)
+  expect(await check({ steps: [{ ...cameraMove, params: { ...cameraMove.params, seconds: 0 } }] })).toEqual({
+    code: 1,
+    said: 'public/content/board.json, line 11: "seconds" is invalid. Use more than 0 seconds.',
+  })
+})
+
+test('CUT-3 camera mistakes point to their own fields', async () => {
+  const around3D = { x: 0, y: 1, z: 2 }
+  const steps = [
+    { type: 'call', name: 'camera.cut', params: { object: 'dock', fieldOfView: 121 } },
+    { type: 'call', name: 'camera.orbit', params: { degrees: 0, around3D, seconds: 2 } },
+    { type: 'call', name: 'camera.rail', params: { rail: 'track', from: -1, seconds: 2 } },
+    { type: 'call', name: 'camera.blend', params: { camera: 'yard', seconds: 601 } },
+    { type: 'call', name: 'camera.reset', params: { extra: true } },
+    { type: 'call', name: 'camera.cut', params: {} },
+  ]
+  const { said } = await check({ steps })
+  expect(said.split('\n')).toEqual([
+    'public/content/board.json, line 11: "fieldOfView" is invalid. Use at most 120 degrees.',
+    'public/content/board.json, line 18: "degrees" is invalid. Use a nonzero angle from -720 to 720 degrees.',
+    'public/content/board.json, line 32: "from" is invalid. Use a place from 0 onwards.',
+    'public/content/board.json, line 41: "seconds" is invalid. Use at most 600 seconds.',
+    'public/content/board.json, line 48: "extra" is unknown. Remove "extra".',
+    'public/content/board.json, line 54: The camera shot is invalid. Give either "object" or both "position3D" and "target3D".',
+  ])
+})

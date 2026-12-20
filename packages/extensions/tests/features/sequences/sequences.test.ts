@@ -27,7 +27,6 @@ import {
   sequenceHolds,
   sequenceProblems,
   sequenceSchema,
-  frameworkStepParams,
   type SequenceFile,
 } from '../../../src/entries/sequences.ts'
 import { createTalker, createTalks, dialogueSchema, spokenTicks } from '../../../src/entries/talk.ts'
@@ -246,38 +245,63 @@ test('C25 skip at every ferry tick leaves the same facts, items, log and places'
 test('C25 only a held player can send sequences.skip', () => {
   const { runner, data, manager } = setup({ ...scene, steps: [wait] })
   runner.start(clock, data.sequences, 'board', { player: 1 })
+  takeFeedback()
   for (const player of [0, 1]) {
     expect(manager.command(data.memory, { name: 'sequences.skip' }, { ...clock, subject: data, player })).toBe(true)
     expect(sequenceHolds(data.sequences, 1)).toBe(player === 0)
+    expect(takeFeedback()).toEqual(player === 0 ? [] : [{ type: 'hud', name: 'sequences.skipped', player }])
   }
 })
 test('C26 framework steps reserve camera names, resume and finish', () => {
-  const name = 'camera.pan'
-  expect(() => setup().runner.registerStep(name, () => 'done')).toThrow('reserved')
-  frameworkStepParams[name] = z.strictObject({ times: z.int() })
-  try {
-    const { runner, data, update, read } = setup({ ...scene, steps: [{ ...call, name }] })
-    runner.registerStep(
-      name,
-      (_, params, own) => {
-        own.left = Number(own.left ?? params.times) - 1
-        return own.left ? 'running' : 'done'
-      },
-      undefined,
-      { finish: ({ memory }, _, own) => setFlag(memory, 'finished', own.left === 2) },
-    )
-    runner.start(clock, data.sequences, 'board')
-    update(0)
-    const copy = JSON.parse(JSON.stringify(data))
-    update(1, copy)
-    expect(copy.sequences.runs[0].own).toEqual([{ left: 1 }])
-    update(2, copy)
-    expect(copy.sequences.runs).toEqual([])
-    runner.skip(clock, data.sequences, () => read(data))
-    expect(flagOf(data.memory, 'finished')).toBe(true)
-  } finally {
-    delete frameworkStepParams[name]
-  }
+  const name = 'camera.move'
+  const shot = { object: 'dock', seconds: 3 }
+  const { runner, data, update, read } = setup({ ...scene, steps: [{ ...call, name, params: shot }] })
+  expect(() => runner.registerStep('camera.pan', () => 'done')).toThrow(
+    'The step name "camera.pan" is reserved for the framework.',
+  )
+  runner.registerStep(
+    name,
+    (_, params, own) => {
+      own.left = Number(own.left ?? params.seconds) - 1
+      return own.left ? 'running' : 'done'
+    },
+    undefined,
+    { finish: ({ memory }, _, own) => setFlag(memory, 'finished', own.left === 2) },
+  )
+  runner.start(clock, data.sequences, 'board')
+  update(0)
+  const copy = JSON.parse(JSON.stringify(data))
+  update(1, copy)
+  expect(copy.sequences.runs[0].own).toEqual([{ left: 1 }])
+  update(2, copy)
+  expect(copy.sequences.runs).toEqual([])
+  runner.skip(clock, data.sequences, () => read(data))
+  expect(flagOf(data.memory, 'finished')).toBe(true)
+})
+test('CUT-3 the camera duration has the same fix at load and start', () => {
+  const params = { object: 'dock', seconds: 1 }
+  const file = { ...scene, steps: [{ ...call, name: 'camera.move', params }] }
+  const { runner, data } = setup(file)
+  runner.registerStep('camera.move', () => 'done')
+  params.seconds = 0
+  const message = new Error('"seconds" is invalid. Use more than 0 seconds.')
+  expect(() => setup(file)).toThrow(message)
+  expect(() => runner.start(clock, data.sequences, 'board')).toThrow(message)
+})
+test('CUT-4 reading the skip event leaves the state hash unchanged', () => {
+  const { game, runner } = ferry()
+  const state = recordPlay(game, start).push(input)
+  const subject = state.game
+  const skip = () => runner.skip(state, subject.sequences, () => ({ subject, memory: subject.memory }))
+  takeFeedback()
+  expect(skip()).toBe(true)
+  const hash = hashState(state)
+  expect(takeFeedback().filter((event) => event.type === 'hud' && event.name === 'sequences.skipped')).toEqual([
+    { type: 'hud', name: 'sequences.skipped', player: 0 },
+  ])
+  expect(hashState(state)).toBe(hash)
+  expect(skip()).toBe(false)
+  expect(takeFeedback()).toEqual([])
 })
 test('C27 cards wait for the player and words emit one line until spokenTicks', () => {
   const { runner, data, update, read, talker } = setup({
@@ -377,7 +401,7 @@ test('A finished parallel branch stays finished after save, condition release an
   }
 })
 
-test('Default skip selects player zero and logs skipped words without feedback', () => {
+test('Default skip selects player zero and logs skipped words without a line event', () => {
   const { runner, data, read, manager } = setup({
     ...scene,
     steps: [{ type: 'say', speaker: 'guide', words: 'hello' }],
@@ -388,7 +412,7 @@ test('Default skip selects player zero and logs skipped words without feedback',
   expect(sequenceHolds(data.sequences, 0)).toBe(false)
   expect(sequenceHolds(data.sequences, 1)).toBe(true)
   expect(data.talks.log).toEqual([['guide', 'hello']])
-  expect(takeFeedback()).toEqual([])
+  expect(takeFeedback()).toEqual([{ type: 'hud', name: 'sequences.skipped', player: 0 }])
   runner.start(clock, data.sequences, 'board', { player: 0 })
   manager.run(data.memory, [{ type: 'custom', name: 'sequences.skip' }], { ...clock, subject: data })
   expect(data.sequences.runs.map((run) => run.player)).toEqual([1])

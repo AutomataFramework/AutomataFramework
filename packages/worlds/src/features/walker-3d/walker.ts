@@ -6,8 +6,8 @@ import {
   length3D,
   lerp,
   normalize3D,
-  secondsFromTicks,
   subtract3D,
+  ticksPerSecond,
 } from '@automataframework/core'
 import { type Blockers, type Walk, createWalk, requestRoute } from '@automataframework/extensions/paths'
 import type { Walker } from '@automataframework/extensions/sequences'
@@ -56,17 +56,21 @@ function edgeOf(map: PathMap3D, walk: Walk) {
 
 /** Supply the sequencer's walker for a speed in metres per second. */
 export function walkerFor3D(actor: Walker3D, map: PathMap3D, blockers: Blockers, speed: number): Walker {
+  if (actor.walk.goal < 0) {
+    // A skip can finish several moves before the next tick.
+    if (actor.from2D) settleWalker3D(actor, map)
+    actor.from2D = { ...actor.flat2D }
+  }
   const { flat2D, walk } = actor
-  if (walk.goal < 0) actor.from2D = { ...flat2D }
-  const current = walk.places[walk.index]
+  const current = walk.places[walk.index] ?? walk.index
   // A changed route can have a different scale on its first edge.
-  if (current !== undefined && walk.version !== blockers.version && at(flat2D, map.positions2D[current]!))
+  if (walk.goal >= 0 && walk.version !== blockers.version && at(flat2D, map.positions2D[current]!))
     requestRoute(map, blockers, walk, current, walk.goal)
   const edge = edgeOf(map, walk)
   let step = 0
   if (edge) {
     const metres = length3D(subtract3D(edge.end3D, edge.start3D))
-    step = metres ? (speed * secondsFromTicks(1) * edge.length) / metres : edge.length
+    step = metres ? (speed * edge.length) / (metres * ticksPerSecond) : edge.length
   }
   return { map, blockers, walk, position2D: flat2D, speed: step }
 }

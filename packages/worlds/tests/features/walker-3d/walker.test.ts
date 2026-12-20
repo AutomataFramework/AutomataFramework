@@ -14,10 +14,12 @@ const paths: PathsFile = {
       { id: 'foot', position2D: { x: 0, y: 0 } },
       { id: 'bend', position2D: { x: 15, y: 0 } },
       { id: 'top', position2D: { x: 15, y: 8 } },
+      { id: 'roof', position2D: { x: 15, y: 12 } },
     ],
     edges: [
       { from: 'foot', to: 'bend', cost: 1, blocker: 'gate' },
       { from: 'bend', to: 'top', cost: 1 },
+      { from: 'top', to: 'roof', cost: 1 },
     ],
   },
 }
@@ -25,6 +27,7 @@ const map = createPathMap3D(paths, [
   { x: 0, y: 0, z: 0 },
   { x: 6, y: 4.5, z: -0 },
   { x: 6, y: 4.5, z: 8 },
+  { x: 6, y: 8.5, z: 8 },
 ])
 const move = { type: 'move', who: 'guide', to: 'bend' } as const
 type Steps = SequenceFile['steps']
@@ -91,19 +94,37 @@ test('CUT-21 skipping on every tick leaves both walkers as they finish naturally
       ],
     },
   ]
-  for (const steps of [moves.slice(0, 2), moves]) {
-    const watched = scene(steps, 30)
-    while (watched.sequences.runs.length && watched.clock.tick < 100) watched.advance()
-    expect(watched.sequences.runs).toHaveLength(0)
-    for (let tick = 1; tick <= watched.clock.tick; tick++) {
-      const skipped = scene(steps, 30)
-      for (let before = 1; before < tick; before++) skipped.advance()
-      skipped.advance(true)
-      expect(skipped.sequences.runs).toHaveLength(0)
-      expect(skipped.guide).toEqual(watched.guide)
-      expect(skipped.guest).toEqual(watched.guest)
-    }
+  expectSkipParity(moves.slice(0, 2))
+  expectSkipParity(moves)
+})
+
+for (const to of ['top', 'roof']) {
+  test(`CUT-21 a bent walk keeps its facing through a skipped move from top to ${to}`, () => {
+    expectSkipParity([
+      { ...move, to: 'top' },
+      { ...move, to },
+    ])
+  })
+}
+
+function expectSkipParity(steps: Steps) {
+  const watched = scene(steps, 30)
+  while (watched.sequences.runs.length && watched.clock.tick < 100) watched.advance()
+  expect(watched.sequences.runs).toHaveLength(0)
+  for (let tick = 1; tick <= watched.clock.tick; tick++) {
+    const skipped = scene(steps, 30)
+    for (let before = 1; before < tick; before++) skipped.advance()
+    skipped.advance(true)
+    expect(skipped.sequences.runs).toHaveLength(0)
+    expect(skipped.guide).toEqual(watched.guide)
+    expect(skipped.guest).toEqual(watched.guest)
   }
+}
+
+test('CUT-20 converts speed without rounding the tick duration first', () => {
+  const { guide, advance, blockers } = scene([move], 111)
+  advance()
+  expect(walkerFor3D(guide, map, blockers, 111).speed).toBe(3.7)
 })
 
 function gateTrace(closed: boolean) {
@@ -117,13 +138,11 @@ function gateTrace(closed: boolean) {
   }
   setBlocker(blockers, 'gate', false)
   advance()
-  if (closed) expect(guide.position3D).toEqual(map.positions3D[0]!)
-  advance()
-  expect(guide.position3D.x).toBeCloseTo(closed ? 0.025 : 0.125, 12)
+  expect(guide.position3D.x).toBeCloseTo(closed ? 0.025 : 0.1, 12)
   return Bun.hash(JSON.stringify([trace, guide]))
 }
 
-test('CUT-23 a closed gate waits and opening plans before walking deterministically', () => {
+test('CUT-23 a closed gate waits and walking resumes on the first tick after opening', () => {
   for (const closed of [true, false]) expect(gateTrace(closed)).toBe(gateTrace(closed))
 })
 

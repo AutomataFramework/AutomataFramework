@@ -57,5 +57,17 @@
   "charm": "Amuleto",
   "charmStar": "Estrella",
   "charmBoot": "Bota",
-  "power": "Poder"
+  "power": "Poder",
+  "coins": "Monedas",
+  "ore": "Mineral",
+  "axe": "Hacha",
+  "smith": "Herrería",
+  "forge": "Fragua",
+  "arm": "Brazo fuerte",
+  "reach": "Largo alcance",
+  "hands": "Manos rápidas",
+  "eye": "Ojo atento",
+  "step": "Paso ligero",
+  "steady": "Pulso firme",
+  "firstSkill": "Aprendiz veloz"
 }

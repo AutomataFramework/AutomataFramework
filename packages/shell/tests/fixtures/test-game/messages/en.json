@@ -57,5 +57,17 @@
   "charm": "Charm",
   "charmStar": "Star",
   "charmBoot": "Boot",
-  "power": "Power"
+  "power": "Power",
+  "coins": "Coins",
+  "ore": "Ore",
+  "axe": "Axe",
+  "smith": "Smith",
+  "forge": "Forge",
+  "arm": "Strong arm",
+  "reach": "Long reach",
+  "hands": "Quick hands",
+  "eye": "Keen eye",
+  "step": "Light step",
+  "steady": "Steady aim",
+  "firstSkill": "Quick study"
 }

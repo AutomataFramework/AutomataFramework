@@ -366,3 +366,19 @@ the pack in `items`. Set `wheel.items` to that pack and optionally limit `wheel.
 The wheel offers the first eight matching held items in file order.
 Inventory closes the detail card when the last copy leaves the pack, including after an online update.
 Select an equipment slot to compare each candidate with the current stats before swapping.
+
+## Skills, Stats, shops and crafting
+
+```ts
+import { skillsUi } from '@automataframework/extensions/ui/skills'
+import { statsUi } from '@automataframework/extensions/ui/stats'
+import { tradeUi } from '@automataframework/extensions/ui/trade'
+
+startGame(game, { extensions: [items, skills, stats, trade], ui: [skillsUi, statsUi, tradeUi] })
+```
+
+Point the Select tabs at the skills and stats files. Register the skill, stat, shop and recipe
+actions on the game’s rule manager. Use a repeatable rule for each visit to a shop or workbench.
+Its `shop.open` or `recipes.open` action takes the file id. The local game pauses while the screen
+is open. Send player commands to the same manager so the next tick records purchases and unlocks.
+See the [example files](../shell/tests/lib/market.ts) and [game](../shell/tests/fixtures/test-game/src/game.ts).

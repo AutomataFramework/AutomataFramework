@@ -2,6 +2,8 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{}} AccessibilityInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Achievementearned1Inputs */
+/** @typedef {{}} Achievementhidden1Inputs */
+/** @typedef {{}} AchievementsInputs */
 /** @typedef {{ action: NonNullable<unknown> }} Actionback1Inputs */
 /** @typedef {{}} Addkey1Inputs */
 /** @typedef {{}} Addtohome2Inputs */
@@ -30,6 +32,7 @@
 /** @typedef {{}} BackgroundInputs */
 /** @typedef {{ name: NonNullable<unknown>, percent: NonNullable<unknown> }} Barat1Inputs */
 /** @typedef {{}} BiggerInputs */
+/** @typedef {{}} BuyInputs */
 /** @typedef {{}} BuzzInputs */
 /** @typedef {{}} CancelInputs */
 /** @typedef {{}} Cannotkeepsaves2Inputs */
@@ -53,6 +56,8 @@
 /** @typedef {{}} CopyInputs */
 /** @typedef {{}} Copysaved1Inputs */
 /** @typedef {{ count: NonNullable<unknown>, most: NonNullable<unknown> }} Countof1Inputs */
+/** @typedef {{}} CraftInputs */
+/** @typedef {{}} CraftingInputs */
 /** @typedef {{}} CreditsInputs */
 /** @typedef {{}} Creditsfaster1Inputs */
 /** @typedef {{ count: NonNullable<unknown> }} DeathsInputs */
@@ -103,6 +108,7 @@
 /** @typedef {{}} Graphicslow1Inputs */
 /** @typedef {{}} Graphicsmedium1Inputs */
 /** @typedef {{}} Halvedbylessmotion3Inputs */
+/** @typedef {{ have: NonNullable<unknown>, need: NonNullable<unknown> }} Haveof1Inputs */
 /** @typedef {{}} Hearingandspeech2Inputs */
 /** @typedef {{}} Helpbuttons1Inputs */
 /** @typedef {{}} Helpbuttonssays2Inputs */
@@ -136,6 +142,7 @@
 /** @typedef {{}} Hudmodealways2Inputs */
 /** @typedef {{}} Hudmodedynamic2Inputs */
 /** @typedef {{}} Importsave1Inputs */
+/** @typedef {{ count: NonNullable<unknown> }} Instock1Inputs */
 /** @typedef {{}} Inuse1Inputs */
 /** @typedef {{}} InventoryInputs */
 /** @typedef {{ name: NonNullable<unknown>, count: NonNullable<unknown> }} Itemcount1Inputs */
@@ -206,6 +213,8 @@
 /** @typedef {{ name: NonNullable<unknown> }} Nextepisodeis2Inputs */
 /** @typedef {{}} Nextlayout1Inputs */
 /** @typedef {{}} Nomoreepisodes2Inputs */
+/** @typedef {{}} Noroom1Inputs */
+/** @typedef {{ name: NonNullable<unknown> }} Notenough1Inputs */
 /** @typedef {{}} Notnow1Inputs */
 /** @typedef {{}} Notready1Inputs */
 /** @typedef {{}} Notsavedbody2Inputs */
@@ -342,10 +351,12 @@
 /** @typedef {{}} Seethecode2Inputs */
 /** @typedef {{}} SeeingInputs */
 /** @typedef {{}} Selectmenu1Inputs */
+/** @typedef {{}} SellInputs */
 /** @typedef {{}} SettingsInputs */
 /** @typedef {{}} Shakestrength1Inputs */
 /** @typedef {{}} ShareInputs */
 /** @typedef {{}} Shareaction1Inputs */
+/** @typedef {{}} ShopInputs */
 /** @typedef {{}} Sideahead1Inputs */
 /** @typedef {{}} Sidebehind1Inputs */
 /** @typedef {{}} Sidedown1Inputs */
@@ -360,10 +371,18 @@
 /** @typedef {{}} Sizebiggest1Inputs */
 /** @typedef {{}} Sizenormal1Inputs */
 /** @typedef {{}} Sizesmall1Inputs */
+/** @typedef {{ count: NonNullable<unknown>, name: NonNullable<unknown> }} Skillcost1Inputs */
+/** @typedef {{}} Skilllocked1Inputs */
+/** @typedef {{ name: NonNullable<unknown> }} Skillneeds1Inputs */
+/** @typedef {{}} Skillpoints1Inputs */
+/** @typedef {{}} Skillready1Inputs */
+/** @typedef {{}} Skillunlock1Inputs */
+/** @typedef {{}} Skillunlocked1Inputs */
 /** @typedef {{}} SkillsInputs */
 /** @typedef {{}} SkipInputs */
 /** @typedef {{ number: NonNullable<unknown> }} SlotInputs */
 /** @typedef {{}} SmallerInputs */
+/** @typedef {{}} Soldout1Inputs */
 /** @typedef {{}} SoundInputs */
 /** @typedef {{}} Soundabove1Inputs */
 /** @typedef {{}} Soundbelow1Inputs */
@@ -433,6 +452,7 @@
 /** @typedef {{}} WornInputs */
 /** @typedef {{}} YesInputs */
 /** @typedef {{}} YouInputs */
+/** @typedef {{ count: NonNullable<unknown> }} Youhave1Inputs */
 /** @typedef {{}} Yourbuttons1Inputs */
 /** @typedef {{}} Yourkeys1Inputs */
 
@@ -443,6 +463,14 @@ export const accessibility = /** @type {(inputs: AccessibilityInputs) => Localiz
 
 export const achievementearned1 = /** @type {(inputs: Achievementearned1Inputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Achievement: ${i?.name}`)
+};
+
+export const achievementhidden1 = /** @type {(inputs: Achievementhidden1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Hidden achievement`)
+};
+
+export const achievements = /** @type {(inputs: AchievementsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Achievements`)
 };
 
 export const actionback1 = /** @type {(inputs: Actionback1Inputs) => LocalizedString} */ (i) => {
@@ -557,6 +585,10 @@ export const bigger = /** @type {(inputs: BiggerInputs) => LocalizedString} */ (
 	return /** @type {LocalizedString} */ (`Bigger`)
 };
 
+export const buy = /** @type {(inputs: BuyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Buy`)
+};
+
 export const buzz = /** @type {(inputs: BuzzInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Phone buzz`)
 };
@@ -647,6 +679,14 @@ export const copysaved1 = /** @type {(inputs: Copysaved1Inputs) => LocalizedStri
 
 export const countof1 = /** @type {(inputs: Countof1Inputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`${i?.count} of ${i?.most}`)
+};
+
+export const craft = /** @type {(inputs: CraftInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Make`)
+};
+
+export const crafting = /** @type {(inputs: CraftingInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Crafting`)
 };
 
 export const credits = /** @type {(inputs: CreditsInputs) => LocalizedString} */ () => {
@@ -849,6 +889,10 @@ export const halvedbylessmotion3 = /** @type {(inputs: Halvedbylessmotion3Inputs
 	return /** @type {LocalizedString} */ (`Halved while Less motion is Less`)
 };
 
+export const haveof1 = /** @type {(inputs: Haveof1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.have} / ${i?.need}`)
+};
+
 export const hearingandspeech2 = /** @type {(inputs: Hearingandspeech2Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Hearing and speech`)
 };
@@ -979,6 +1023,10 @@ export const hudmodedynamic2 = /** @type {(inputs: Hudmodedynamic2Inputs) => Loc
 
 export const importsave1 = /** @type {(inputs: Importsave1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Bring in a save`)
+};
+
+export const instock1 = /** @type {(inputs: Instock1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.count} left`)
 };
 
 export const inuse1 = /** @type {(inputs: Inuse1Inputs) => LocalizedString} */ () => {
@@ -1259,6 +1307,14 @@ export const nextlayout1 = /** @type {(inputs: Nextlayout1Inputs) => LocalizedSt
 
 export const nomoreepisodes2 = /** @type {(inputs: Nomoreepisodes2Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`That's every episode for now. Thanks for playing!`)
+};
+
+export const noroom1 = /** @type {(inputs: Noroom1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`No room for more`)
+};
+
+export const notenough1 = /** @type {(inputs: Notenough1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Not enough ${i?.name}`)
 };
 
 export const notnow1 = /** @type {(inputs: Notnow1Inputs) => LocalizedString} */ () => {
@@ -1805,6 +1861,10 @@ export const selectmenu1 = /** @type {(inputs: Selectmenu1Inputs) => LocalizedSt
 	return /** @type {LocalizedString} */ (`Select`)
 };
 
+export const sell = /** @type {(inputs: SellInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Sell`)
+};
+
 export const settings = /** @type {(inputs: SettingsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Settings`)
 };
@@ -1819,6 +1879,10 @@ export const share = /** @type {(inputs: ShareInputs) => LocalizedString} */ () 
 
 export const shareaction1 = /** @type {(inputs: Shareaction1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Share`)
+};
+
+export const shop = /** @type {(inputs: ShopInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Shop`)
 };
 
 export const sideahead1 = /** @type {(inputs: Sideahead1Inputs) => LocalizedString} */ () => {
@@ -1877,6 +1941,34 @@ export const sizesmall1 = /** @type {(inputs: Sizesmall1Inputs) => LocalizedStri
 	return /** @type {LocalizedString} */ (`Small`)
 };
 
+export const skillcost1 = /** @type {(inputs: Skillcost1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Cost: ${i?.count} ${i?.name}`)
+};
+
+export const skilllocked1 = /** @type {(inputs: Skilllocked1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Locked`)
+};
+
+export const skillneeds1 = /** @type {(inputs: Skillneeds1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Needs: ${i?.name}`)
+};
+
+export const skillpoints1 = /** @type {(inputs: Skillpoints1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Skill points`)
+};
+
+export const skillready1 = /** @type {(inputs: Skillready1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Ready`)
+};
+
+export const skillunlock1 = /** @type {(inputs: Skillunlock1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Unlock`)
+};
+
+export const skillunlocked1 = /** @type {(inputs: Skillunlocked1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Unlocked`)
+};
+
 export const skills = /** @type {(inputs: SkillsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Skills`)
 };
@@ -1891,6 +1983,10 @@ export const slot = /** @type {(inputs: SlotInputs) => LocalizedString} */ (i) =
 
 export const smaller = /** @type {(inputs: SmallerInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Smaller`)
+};
+
+export const soldout1 = /** @type {(inputs: Soldout1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Sold out`)
 };
 
 export const sound = /** @type {(inputs: SoundInputs) => LocalizedString} */ () => {
@@ -2167,6 +2263,10 @@ export const yes = /** @type {(inputs: YesInputs) => LocalizedString} */ () => {
 
 export const you = /** @type {(inputs: YouInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`You`)
+};
+
+export const youhave1 = /** @type {(inputs: Youhave1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`You have ${i?.count}`)
 };
 
 export const yourbuttons1 = /** @type {(inputs: Yourbuttons1Inputs) => LocalizedString} */ () => {

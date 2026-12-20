@@ -4,11 +4,9 @@ import type { Show } from '../formats/formats.ts'
 export type { Show }
 export type HudPieceProps = { item: Record<string, unknown>; value: string; show: Show }
 export type OverlayProps = { visible?: boolean; id: string; show: Show }
-export type ScreenProps = { screen: GameScreen }
+export type ScreenProps = { screen: GameScreen; short?: boolean; bar?: HTMLElement | undefined }
 export type TabProps = ScreenProps & {
   narrow?: boolean
-  short?: boolean
-  bar?: HTMLElement | undefined
   tab: Record<string, unknown>
 }
 export type HudPiece = { component: Component<HudPieceProps>; show: Show }

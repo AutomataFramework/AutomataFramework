@@ -20,13 +20,24 @@
     count = $state(0),
     at = $state(0)
   let bar = $state<HTMLElement>()
-  const custom = $derived(tab?.type === 'inventory' || tab?.type === 'equipment')
+  const custom = $derived(!tab || ['inventory', 'equipment', 'skills', 'stats'].includes(tab.type))
   const short = $derived(height <= 260)
   let list = $state<HTMLElement>()
   const phone = $derived(width < 600 && height > 260)
   const journal = $derived(String(tab?.type) === 'journal')
   const wholeRows = $derived(tab && !custom && !journal)
-  const title = $derived(file ? (phone ? labels[$selected] : $t('selectMenu')) : $t(screen.type))
+  const title = $derived(
+    file
+      ? phone
+        ? labels[$selected]
+        : $t('selectMenu')
+      : $t(
+          String(
+            (game.file(screen.type === 'shop' ? 'shop' : 'recipes', screen.id) as { name?: string } | undefined)
+              ?.name ?? screen.type,
+          ),
+        ),
+  )
   const rows = $derived(Math.max(1, Math.floor((space - 10) / 54)))
   let previous: HTMLElement | null = null
   function measure(node: HTMLElement) {
@@ -75,7 +86,7 @@
     class:book={journal}
     class={['min-h-0 w-full max-w-[960px] h-full flex flex-col bg-page', !phone && 'max-h-[640px] rounded-2xl']}
   >
-    {#if !custom || !short}<header
+    {#if !custom || (tab && !short && (phone || !['skills', 'stats'].includes(tab.type)))}<header
         class:short={short && journal}
         class="flex items-center gap-1 px-[10px] min-h-[44px]"
       >
@@ -91,7 +102,10 @@
       data-tab-bar
       bind:this={bar}
       class:outer={journal || labels.length >= 6}
-      class={['flex items-center gap-1 shrink-0', phone ? 'order-1 p-1 justify-evenly' : 'px-[10px] justify-between']}
+      class={[
+        'flex items-center gap-1 shrink-0',
+        phone && file ? 'order-1 p-1 justify-evenly' : 'px-[10px] justify-between',
+      ]}
     >
       {#if file}<TabStrip
           {labels}
@@ -118,7 +132,7 @@
             {#if Tab}<Tab {screen} {tab} {bar} {short} narrow={short} />{/if}
           {:else}
             {@const Screen = ui.screens.get(screen.type)}
-            {#if Screen}<Screen {screen} />{/if}
+            {#if Screen}<Screen {screen} {bar} {short} />{/if}
           {/if}
         </div>
       {/key}
@@ -144,6 +158,8 @@
     font-size: 1em;
   }
   button {
+    display: grid;
+    place-items: center;
     width: 44px;
     height: 44px;
     flex: none;

@@ -410,3 +410,8 @@ buttons or `[` and `]` change Select tabs. Back closes a found item's card first
 
 An overlay with `persistent: true` stays mounted across menus. Use its `visible` prop to draw
 only during unobstructed play. This lets the tip prompt keep its queue while the player reads.
+
+The [market example](tests/lib/market.ts) runs at `/market/` in the playable preview.
+Press I to unlock Strong arm and check Stats for the achievement. Press E to buy ore
+from the smith and F to make an axe at the forge. Close each screen with Escape or ×.
+The touch buttons open the same screens.

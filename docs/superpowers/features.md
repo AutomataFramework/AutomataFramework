@@ -311,6 +311,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A newcomer can follow the files, commands and functions in the guides | `packages/tools/tests/features/check/starter-skills.test.ts` | "everything a skill or the guide names is really there" |
 | Making a game never writes over a folder with things in it | `packages/create-automata/tests/create.test.ts` | "it never writes over a folder that has things in it" |
 | With no name, making a game asks for one, and with no terminal says how at once | `packages/create-automata/tests/cli.test.ts` | "with no name and no terminal it fails at once in plain words, and asks nothing" |
+| Compare the keeper’s surfaces and replay the walk | `packages/sample-3d/tests/journeys/figure.spec.ts` | "G3D-13 and G3D-14 keeper surfaces agree and the recording replays in Node" |
 | Walk the quay in Lantern Yard | `packages/sample-3d/tests/journeys/walk.spec.ts` | "G3D-8 walk the quay and look around" |
 | Pick 3D at the prompt or pass `--3d` and check the game | `packages/create-automata/tests/cli.test.ts` | "3D-47 the flag skips the question and the terminal accepts 3D" |
 | Make a 2D game by default in a script | `packages/create-automata/tests/cli.test.ts` | "with no terminal it makes a 2D game and asks nothing; --2d says the same with no question" |

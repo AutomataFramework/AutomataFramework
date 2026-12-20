@@ -119,9 +119,11 @@ test('G22: almost vertical pad, scroll and touch pushes each leave the held righ
   pad.axes = [0, 0]
   scroll(1, -40)
   tick()
+  scroll(2, -40)
+  tick()
   reader.touch('move', [0.03, -1])
   tick()
-  expect(recording.finish().runs).toEqual([[3, [{ down: [], sticks: { move: [1, 0] } }]]])
+  expect(recording.finish().runs).toEqual([[4, [{ down: [], sticks: { move: [1, 0] } }]]])
 })
 
 test('G22: a vertical stick measures the dead zone and scroll threshold on its own axis', () => {

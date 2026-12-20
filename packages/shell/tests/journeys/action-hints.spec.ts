@@ -16,7 +16,6 @@ import {
   pressBy,
   backBy,
   screenIs,
-  standInPopup,
   test,
 } from '../lib/fixture.ts'
 
@@ -76,9 +75,11 @@ test('10a criterion 9: standing by the chest, its marker and its button show; a 
   try {
     await play(page, copy.url, '?things=1')
     const marker = page.locator('.automata-shell .action-hints .marker')
-    const look = page.locator('.automata-shell .action-hints').getByRole('button', { name: 'Look', exact: true })
-    // With nothing in reach the bar draws nothing at all, not even an empty layer over the game.
-    const hints = page.locator('.automata-shell .action-hints')
+    const look = page
+      .locator('.automata-shell .action-hints:not(.measure)')
+      .getByRole('button', { name: 'Look', exact: true })
+    // Only the hidden touch measure can remain outside reach.
+    const hints = page.locator('.automata-shell .action-hints:not(.measure)')
     await expect(hints).toHaveCount(0)
     // The chest stands at 200, 178; the square walks there.
     await walk(page, 200, 178, 60)
@@ -189,7 +190,7 @@ for (const way of ways)
 
 const markers = (page: Page) => page.locator('.automata-shell .action-hints .marker')
 const ring = (page: Page, name: string) =>
-  page.locator('.automata-shell .action-hints').getByRole('button', { name, exact: true })
+  page.locator('.automata-shell .action-hints:not(.measure)').getByRole('button', { name, exact: true })
 /** The thing the buttons are for now: the bar names it. */
 const barThing = (page: Page) => bar(page).getAttribute('aria-label')
 
@@ -501,7 +502,7 @@ test('10a criterion 11: with Less motion on the ring still fills, and nothing el
     await ticks(page, 12)
     await expect.poll(async () => Number(await fill.getAttribute('stroke-dashoffset'))).toBeLessThan(88)
     const moving = await page.evaluate(() => {
-      const hints = document.querySelector('.automata-shell .action-hints') as HTMLElement
+      const hints = document.querySelector('.automata-shell .action-hints:not(.measure)') as HTMLElement
       const parts = [hints, ...hints.querySelectorAll<HTMLElement>('*')]
       return {
         animations: hints.getAnimations({ subtree: true }).length,
@@ -523,7 +524,7 @@ test('10a criterion 11: with Less motion on the ring still fills, and nothing el
 const measured = (page: Page): Promise<string[]> =>
   page.evaluate(() => {
     const shell = document.querySelector('.automata-shell') as HTMLElement
-    const safe = (shell.querySelector('.action-hints') as HTMLElement).getBoundingClientRect()
+    const safe = (shell.querySelector('.action-hints:not(.measure)') as HTMLElement).getBoundingClientRect()
     // oxlint-disable-next-line unicorn/consistent-function-scoping -- runs in the page, so it is written in here
     const shown = (part: Element): boolean => {
       const style = getComputedStyle(part)
@@ -780,13 +781,16 @@ for (const height of [183, 212])
     try {
       await page.setViewportSize({ width: 640, height })
       await keepSettings(page, { languagePicked: true, flashSeen: true, gpuNoted: true })
-      await standInPopup(page)
-      await open(page, copy.url, '?helpersBoard', 'left')
+      await play(page, copy.url, '?helpersBoard&feedback')
+      // Start the five seconds in play. A slow first paint can use them up on the menu.
+      await page.evaluate(() => {
+        const game = window as unknown as { ownEvents: { emit(name: 'popup', message: { word: string }): void } }
+        game.ownEvents.emit('popup', {
+          word: 'This device has no graphics card the game can use, so it may run slowly.',
+        })
+      })
       const popup = page.locator('.automata-shell .popup')
       await expect(popup).toHaveCount(1)
-      await send(page, 'skip')
-      await send(page, 'new-game')
-      await screenIs(page, 'play')
       await expect(popup).toBeVisible()
       await walk(page, 276, 254, 85)
       await expect(markers(page)).toHaveCount(2)
@@ -795,7 +799,7 @@ for (const height of [183, 212])
         await expect(bar(page).locator('.next')).toBeVisible()
         await expect(page.locator('.action-hints .hop')).toBeVisible()
       } else await expect(page.locator('.hint-touch .marker-hit')).toHaveCount(2)
-      const hints = page.locator('.action-hints')
+      const hints = page.locator('.action-hints:not(.measure)')
       expect(await hints.boundingBox()).toMatchObject({ width: 640, height })
       await info.attach('In reach', { body: await page.screenshot(), contentType: 'image/png' })
       expect(await popup.isVisible()).toBe(false)
@@ -813,3 +817,130 @@ for (const height of [183, 212])
       await copy.close()
     }
   })
+
+const clearView = (page: Page) => page.evaluate(() => window['__automata'].view().uncovered)
+
+for (const language of ['en', 'es'])
+  for (const textSize of [0, 2])
+    test(`G9–G14: fixed touch slots and clear view, ${language}, text ${textSize}`, async ({ page, served }, info) => {
+      test.skip(info.project.name === 'computer', 'Touch slots')
+      const copy = await withUse(served.built)
+      try {
+        await keepSettings(page, { language, languagePicked: true, textSize })
+        await play(page, copy.url, '?things=5')
+        const probe = page.locator('.act-measure')
+        await expect(probe).toHaveCSS('visibility', 'hidden')
+        await expect(probe).toHaveAttribute('tabindex', '-1')
+        await expect(probe).toHaveAttribute('aria-hidden', 'true')
+        const viewports = [
+          [1280, 720],
+          [360, 640],
+          [640, 212],
+          [640, 183],
+        ] as const
+        // oxlint-disable no-await-in-loop -- turn the same game before and after walking into reach
+        const before = []
+        for (const [width, height] of viewports) {
+          await page.setViewportSize({ width, height })
+          await frames(page, 6)
+          before.push(await clearView(page))
+        }
+        await walk(page, 200, 178, 60)
+        for (const [index, [width, height]] of viewports.entries()) {
+          await page.setViewportSize({ width, height })
+          await frames(page, 6)
+          expect(await clearView(page)).toEqual(before[index])
+          const visible = bar(page).locator('.act:visible')
+          await expect(visible).toHaveCount(height === 183 ? 1 : 2)
+          const result = await page.evaluate(() => {
+            const root = document
+            const rect = (selector: string) => root.querySelector(selector)!.getBoundingClientRect()
+            const { origin, scale, uncovered } = window['__automata'].view()
+            const box = rect('[data-automata=box]')
+            const x = box.left + origin[0],
+              y = box.top + origin[1]
+            const buttons = Array.from(document.querySelectorAll('.bar button:not([aria-hidden=true])'), (element) => {
+              const { width: across, height: high, left, right, top, bottom } = element.getBoundingClientRect()
+              return {
+                width: across,
+                height: high,
+                left,
+                top,
+                gap: Math.max(
+                  left - x - uncovered.right * scale,
+                  x + uncovered.left * scale - right,
+                  top - y - uncovered.bottom * scale,
+                  y + uncovered.top * scale - bottom,
+                ),
+              }
+            })
+            return {
+              buttons,
+              measure: rect('.act-measure').height,
+              pauseGap: rect('.pad.main').top - rect('.pausebtn').bottom,
+            }
+          })
+          expect(result.pauseGap).toBeGreaterThanOrEqual(8)
+          expect(result.measure).toBeGreaterThanOrEqual(48)
+          if (width >= 900 || textSize === 2) expect(result.measure).toBeGreaterThan(48)
+          else expect(result.measure).toBe(48)
+          for (const pill of result.buttons) {
+            expect(pill.width).toBeGreaterThanOrEqual(88)
+            expect(pill.width).toBeLessThanOrEqual(120)
+            expect(pill.height).toBeCloseTo(result.measure, 1)
+            expect(pill.gap).toBeGreaterThanOrEqual(0)
+          }
+          const axis = width > height ? 'left' : 'top'
+          expect(result.buttons[0]![axis]).toBeGreaterThan(result.buttons.at(-1)![axis])
+          const picture = await page.screenshot({ scale: 'css' })
+          const name = `row-${info.project.name}-${width}-${height}-${language}-${textSize}`
+          await info.attach(name, { body: picture, contentType: 'image/png' })
+          if (process.env['B7_SHOTS']) writeFileSync(`${process.env['B7_SHOTS']}/${name}.png`, picture)
+          if (index === 0) {
+            for (const first of [2, 4, 0]) {
+              await bar(page).locator('.more').tap()
+              await expect(bar(page).locator('.act').nth(first)).toHaveClass(/lit/)
+              await expect(visible).toHaveCount(first === 4 ? 1 : 2)
+              await settled(page)
+            }
+          }
+        }
+        // oxlint-enable no-await-in-loop
+        await page.keyboard.press('ArrowLeft')
+        await expect(probe).toHaveCount(0)
+        await expect(bar(page).locator('.next')).toBeVisible()
+      } finally {
+        await copy.close()
+      }
+    })
+
+test('G10, G14: one, two and five actions share their slots and leave the same room', async ({
+  page,
+  served,
+}, info) => {
+  test.skip(info.project.name === 'computer', 'Touch slots')
+  const copy = await withUse(served.built)
+  try {
+    await page.setViewportSize({ width: 1280, height: 720 })
+    const positions = []
+    // oxlint-disable no-await-in-loop -- compare three versions of the same chest
+    for (const count of [1, 2, 5]) {
+      await play(page, copy.url, `?things=${count}`)
+      const before = await clearView(page)
+      await walk(page, 200, 178, 60)
+      await expect(bar(page).locator('.act:visible')).toHaveCount(Math.min(2, count))
+      await expect(bar(page).locator('.more:visible')).toHaveCount(count > 2 ? 1 : 0)
+      expect(await clearView(page)).toEqual(before)
+      positions.push(
+        await bar(page)
+          .locator('.act:visible')
+          .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON())),
+      )
+    }
+    // oxlint-enable no-await-in-loop
+    expect(positions[0]).toEqual(positions[2]!.slice(0, 1))
+    expect(positions[1]).toEqual(positions[2])
+  } finally {
+    await copy.close()
+  }
+})

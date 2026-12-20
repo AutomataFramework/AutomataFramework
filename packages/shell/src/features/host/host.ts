@@ -1,6 +1,7 @@
+import type { ActionRow } from '../hint-row/row.ts'
 import type { Events } from '../bus/bus.ts'
 import type { PauseHolders } from '../pause-holders/holders.ts'
-import type { Context, Command, State, RuleMemory } from '@automataframework/core'
+import type { Action, Context, Command, State, RuleMemory } from '@automataframework/core'
 import type { MapStore, ReadableAtom, WritableAtom } from 'nanostores'
 import type { Credits, Hud, Screen } from '../formats/formats.ts'
 import type { Look } from '../theme/default.ts'
@@ -32,10 +33,11 @@ export type SaveRow = {
 
 /** One row of the controls list: what it does, and the key that does it now. */
 export type ControlRow = {
+  axis?: Action['axis']
   id: string
   label: string
   kind: 'button' | 'stick'
-  /** A button's key; a stick's four keys after a swap, or empty while it is on the four arrows. */
+  /** A button's key; a stick's direction labels, or empty while it is on the four arrows. */
   key: string
   /** A button's keys, up to three, as their caps read. */
   keys: string[]
@@ -50,7 +52,7 @@ export type ControlRow = {
 /** A box's top left corner, in px. */
 type Corner = { left: number; top: number }
 /** One on-screen control: the action it does, and where it sits. */
-type TouchControl = { action: string; label: string; kind: 'button' | 'stick'; place: TouchPlace }
+type TouchControl = { axis: Action['axis']; action: string; label: string; kind: 'button' | 'stick'; place: TouchPlace }
 
 export type GameScreen = { type: 'select' | 'shop' | 'crafting'; id: string; player: number }
 
@@ -196,6 +198,7 @@ export type Host = {
   sideways: { asking: ReadableAtom<boolean>; playUpright(): void }
   /** The screen has more than one pixel per point, so the Graphics levels draw differently and its row shows. */
   sharpScreen: boolean
+  actionRow: { update(): void; read(): ActionRow | undefined }
   placedHud(element: HTMLElement): void
   picture: HTMLElement
   events: Events

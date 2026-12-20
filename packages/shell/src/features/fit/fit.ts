@@ -31,6 +31,8 @@ export function fitAboveBar(box: HTMLElement, stage: Stage, safe: SafeBox, thumb
     stage.fit(box.clientWidth, room, { ...keep, height: keep.height - thumbs })
     if (stage.view().scale < full) stage.fit(box.clientWidth, room, keep)
   }
+  // The two rows need 48px + 44px and 1.2em of spacing at the largest text size.
+  box.style.setProperty('--save-layout', room - safe.top < 120 ? 'flex' : 'grid')
   box.style.setProperty('--replay-height', `${room}px`)
   box.style.setProperty('--replay-top', `${room + gap}px`)
 }
@@ -55,8 +57,8 @@ export function fitStage(
   const thumbs = (): number =>
     touch?.shown.get() && box.clientHeight > box.clientWidth ? thumbRoom(touch.drawn.get(), safeBox.get()) : 0
   const update = (): void => {
-    const controls = touch?.shown.get() && !box.querySelector('.replay-bar') ? touch.drawn.get() : []
-    uncovered.update(safeBox.get(), stage.view().canvas, controls)
+    const shown = touch?.shown.get() && !box.querySelector('.replay-bar')
+    uncovered.update(safeBox.get(), stage.view().canvas, shown && touch ? touch.drawn.get() : [], !!shown)
   }
   const fit = (): void => {
     if (box.querySelector('.film-bar')) return
@@ -76,6 +78,7 @@ export function fitStage(
     }
   }
   return {
+    actionRow: { update, read: uncovered.row },
     fit,
     clearHud(): void {
       uncovered.clearHud()

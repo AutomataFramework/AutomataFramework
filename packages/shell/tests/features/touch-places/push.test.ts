@@ -7,3 +7,9 @@ test('a stick reads nothing near its middle and at most a full push at its edge'
   const [x, y] = stickPush(100, 100, 50)
   expect(Math.hypot(x, y)).toBeCloseTo(1)
 })
+
+test('G27: measure the push and dead zone along the stick axis before clamping', () => {
+  expect(stickPush(50, 100, 50, 'horizontal')).toEqual([1, 0])
+  expect(stickPush(100, -25, 50, 'vertical')).toEqual([0, -0.5])
+  expect(stickPush(8, 100, 50, 'horizontal')).toEqual([0, 0])
+})

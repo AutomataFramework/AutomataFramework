@@ -1,4 +1,5 @@
 <script lang="ts">
+  import HintButton from '../hint-button/HintButton.svelte'
   import { getContext } from 'svelte'
   import { type Hint, nextHoldTicks } from '@automataframework/core'
   import type { Host } from '../host/host.ts'
@@ -54,14 +55,29 @@
       tap = step.tap
       send(step.press, host.touchInput)
     }
-    if (!box) return
-    const { safe, pads, controls: boxes, chips, widths, more, next, hold } = measure(box)
+    if (!box) {
+      if (place?.hidden.length) {
+        for (const pad of document.querySelectorAll<HTMLElement>('.touch .pad')) pad.style.visibility = ''
+        place = undefined
+      }
+      return
+    }
+    const { safe, pads, controls: boxes, chips, widths, next, hold } = measure(box)
     const picture = { left: 0, top: 0, right: safe.width, bottom: safe.height }
     const spots = markerSpots(reach, now.toPage, safe, ringSize, picture, chips)
     const rings = spots.map((spot) => around(spot, ringSize / 2))
     const hits = touch ? hitBoxes(spots, ringSize, picture) : rings
     const others = [...chips, ...rings, ...(touch ? hits : [])]
-    place = barPlace({ box: safe, controls: boxes, others, touch, widths, lit: reach.litHere, more, next })
+    place = barPlace({
+      box: safe,
+      controls: boxes,
+      others,
+      touch,
+      widths,
+      lit: reach.litHere,
+      row: host.actionRow.read(),
+      next,
+    })
     const blocked = [...chips, ...place.buttons]
     if (place.extra) blocked.push(place.extra)
     const holds = touch ? [] : holdsPlace(spots, reach.litThing, ringSize, hold, picture, blocked)
@@ -89,12 +105,21 @@
   /** The first hint past the group shown, round to the first: what "..." lights. */
   const pastGroup = (): Hint | undefined =>
     place ? (thing?.hints[place.from + place.count] ?? thing?.hints[0]) : undefined
+  function observe(node: HTMLElement) {
+    const observer = new ResizeObserver(host.actionRow.update)
+    observer.observe(node.closest('.act-measure')!)
+    return {
+      destroy() {
+        observer.disconnect()
+      },
+    }
+  }
   const hand =
-    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11m0-1.5a1.5 1.5 0 0 1 3 0V12m0-1a1.5 1.5 0 0 1 3 0v4.5A5.5 5.5 0 0 1 12.5 21h-1a5.5 5.5 0 0 1-4.6-2.5L4.5 14.8a1.5 1.5 0 0 1 2.5-1.6L9 15"/></svg>'
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11m0-1.5a1.5 1.5 0 0 1 3 0V12m0-1a1.5 1.5 0 0 1 3 0v4.5A5.5 5.5 0 0 1 12.5 21h-1a5.5 5.5 0 0 1-4.6-2.5L4.5 14.8a1.5 1.5 0 0 1 2.5-1.6L9 15"/></svg>'
 </script>
 
 <!-- The words a screen reader hears stay mounted, empty, so their first words are read when a thing shows; they are
-     not drawn. The rest is nothing at all while no thing is in reach (no-hud.spec.ts: nothing over the game). -->
+     not drawn. Only the hidden touch measure remains beside them when nothing is in reach. -->
 <p class="hint-words sr-only" aria-live="polite">{spoken(reach, $t, heard)}</p>
 {#if list.length > 0}<div class={['action-hints', touch && 'hint-touch']} bind:this={box}>
     {#each reach.things as one, index (`${one.at.x},${one.at.y}`)}
@@ -117,10 +142,10 @@
         {#each thing.hints as one, index (index)}
           {@const shown = place && index >= place.from && index < place.from + place.count}
           {@const lit = index === reach.litHere}
-          <button
+          <HintButton
             class={['act', lit && 'lit']}
-            style={at(shown ? place?.buttons[index - (place?.from ?? 0)] : undefined)}
-            style:min-height="{touch ? touchHeight : keyHeight}px"
+            style={at(shown ? place?.buttons[index - (place?.from ?? 0)] : undefined) +
+              `;min-height:${touch ? touchHeight : keyHeight}px`}
             tabindex={shown ? undefined : -1}
             aria-hidden={shown ? undefined : true}
             aria-pressed={!touch ? lit : undefined}
@@ -131,34 +156,41 @@
           >
             {#if one.hold !== undefined}
               <span class="ringed"
-                ><Ring share={one.hold} size={34} />{#if touch}{@html hand}{:else if lit}<Face
+                ><Ring share={one.hold} size={touch ? 26 : 34} />{#if touch}{@html hand}{:else if lit}<Face
                     face={faceFor('use')}
                   />{/if}</span
-              ><small>{$t('hintHold')}</small>
+              >{#if !touch}<small>{$t('hintHold')}</small>{/if}
             {:else if lit && !touch}<Face face={faceFor('use')} />{/if}
-            <span>{$t(one.label)}</span>
-          </button>
+            <span class="label">{$t(one.label)}</span>
+          </HintButton>
         {/each}
         {#if touch}
-          <button
+          <HintButton
             class="more"
-            style={at(place?.extra)}
-            style:min-height="{touchHeight}px"
+            style={at(place?.extra) + `;min-height:${touchHeight}px`}
             aria-label={$t('more')}
             onpointerdown={() => aim(pastGroup(), false)}
             onpointerup={lift}
             ><svg width="28" height="8" viewBox="0 0 28 8" fill="currentColor" aria-hidden="true"
               ><circle cx="4" cy="4" r="3.5" /><circle cx="14" cy="4" r="3.5" /><circle cx="24" cy="4" r="3.5" /></svg
-            ></button
+            ></HintButton
           >
         {:else if list.length > 1}
-          <button class="next" style={at(place?.extra)} onclick={() => send('next', host.touchInput)}
-            ><Face face={faceFor('next')} />{$t('hintNext')}</button
+          <HintButton class="next" style={at(place?.extra)} onclick={() => send('next', host.touchInput)}
+            ><Face face={faceFor('next')} />{$t('hintNext')}</HintButton
           >
         {/if}
       </div>
     {/if}
   </div>{/if}
+
+{#if touch && $controls.some((control) => control.id === 'use')}
+  <div class="action-hints hint-touch measure" aria-hidden="true">
+    <HintButton class="act act-measure" aria-hidden="true" tabindex={-1} style="min-height:{touchHeight}px"
+      ><span use:observe>Ww<br />Ww</span></HintButton
+    >
+  </div>
+{/if}
 
 <style>
   /* Drawn in the page, no picture or font file: the pills by the thumb (board 1 of the mockup). */
@@ -166,55 +198,6 @@
     position: absolute;
     inset: var(--safe-top, 0px) var(--safe-right, 0px) var(--safe-bottom, 0px) var(--safe-left, 0px);
     pointer-events: none;
-  }
-  button {
-    position: absolute;
-    width: max-content;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0;
-    padding: 0 14px 0 6px;
-    border: 0;
-    border-radius: 999px;
-    background: var(--page);
-    color: var(--words);
-    font: inherit;
-    font-weight: 700;
-    white-space: nowrap;
-    pointer-events: auto;
-    touch-action: none;
-    cursor: pointer;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
-  }
-  .act:not(.lit) {
-    padding-left: 14px;
-    background: var(--line);
-    box-shadow: none;
-  }
-  .hint-touch .act,
-  .more {
-    min-width: 88px;
-    justify-content: center;
-    padding: 0 18px;
-    background: var(--page);
-    outline: 2px solid var(--words);
-    box-shadow: none;
-  }
-  @container (max-height: 260px) {
-    .hint-touch .act {
-      padding-inline: 14px;
-    }
-  }
-  .more {
-    color: var(--muted);
-  }
-  .next {
-    min-height: 32px;
-    padding: 2px 10px 2px 6px;
-    font-size: 0.8em;
-    font-weight: 600;
-    color: var(--muted);
   }
   small {
     font-size: 0.8em;
@@ -228,6 +211,14 @@
     place-items: center;
     width: 34px;
     height: 34px;
+  }
+  .hint-touch .ringed {
+    width: 26px;
+    height: 26px;
+    margin-inline: -12px -5px;
+  }
+  .hint-touch .ringed + .label {
+    margin-right: -10px;
   }
   .sr-only {
     position: absolute;

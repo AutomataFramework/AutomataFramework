@@ -306,6 +306,14 @@
   padding: 0 20px;
   right: 0;
 }
+.automata-shell .film-buttons > .chip:only-of-type {
+  grid-column: 2;
+}
+@container (min-width:600px) {
+  .automata-shell .film-buttons {
+    display: var(--save-layout, grid);
+  }
+}
 @container (min-width:900px) {
   .automata-shell .film-buttons {
     display: flex;

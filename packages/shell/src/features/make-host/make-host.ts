@@ -15,8 +15,7 @@ import type { SettingName, Settings } from '../settings/settings.ts'
 import type { Look } from '../theme/default.ts'
 import type { Languages } from '../languages/languages.ts'
 import type { createTouchState } from '../touch-controls/state.ts'
-
-const arrowKeys = 'ArrowLeft,ArrowRight,ArrowUp,ArrowDown'
+import { stickLabel } from '../remap/stick-label.ts'
 
 type SettingsApi = {
   store: ReadableAtom<Settings>
@@ -79,6 +78,7 @@ export function makeHost(parts: {
   fullscreen: Host['fullscreen']
   sideways: Host['sideways']
   sharpScreen: boolean
+  actionRow: Host['actionRow']
   placedHud: Host['placedHud']
   picture: HTMLElement
   canBuzz: boolean
@@ -162,16 +162,14 @@ export function makeHost(parts: {
       actions.map((action) => {
         const keys = all.bindings[local?.keySet() ?? 0]?.keys[action.id] ?? []
         const key = keys[0]
-        // A stick on the four arrows says "Arrows"; once a swap gives it another key, it says which key goes which way.
-        const [left, right, up, down] = keys.map((one) => (one ? keyName(one) : '–'))
-        const stickKeys = keys.join() === arrowKeys ? '' : parts.words.word('stickKeys', { left, right, up, down })
         const pad = all.bindings[player]?.pad[action.id]?.[0]
         const mouse = (!seats.length || seats[player]?.mouse) && all.bindings[0]?.mouse?.[action.id]?.[0]
         return {
           id: action.id,
           label: action.label,
           kind: action.kind,
-          key: action.kind === 'stick' ? stickKeys : key ? keyName(key) : '–',
+          axis: action.axis,
+          key: action.kind === 'stick' ? stickLabel(action, keys, parts.words.word) : key ? keyName(key) : '–',
           keys: action.kind === 'stick' ? [] : keys.map(keyName),
           pad: pad ? inputWord(pad) : '–',
           padInput: pad ?? '',
@@ -231,6 +229,7 @@ export function makeHost(parts: {
     sharpScreen: parts.sharpScreen,
     events: parts.events,
     picture: parts.picture,
+    actionRow: parts.actionRow,
     placedHud: parts.placedHud,
     canBuzz: parts.canBuzz,
     replay: parts.viewer,

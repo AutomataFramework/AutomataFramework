@@ -1,4 +1,4 @@
-import { cue, hitFlash, fade, signpost } from '@automataframework/core'
+import { death, shake, cue, hitFlash, fade, signpost } from '@automataframework/core'
 import '@fontsource/opendyslexic/400.css'
 import '@fontsource/opendyslexic/700.css'
 import { events, startGame, playerColours } from '@automataframework/shell'
@@ -7,9 +7,19 @@ import { helpersHash } from './helpers-agree.ts'
 import { withThings } from './things.ts'
 
 useColours(() => playerColours.get())
-if (new URLSearchParams(location.search).has('film')) {
+const repeat = new URLSearchParams(location.search).has('repeat')
+if (repeat || new URLSearchParams(location.search).has('film')) {
   const update = game.update
   game.update = (state, inputs) => {
+    if (repeat && state.tick === 24) {
+      signpost('first', 25)
+      death(25)
+      cue('starCaught')
+    }
+    if (repeat && state.tick === 29) {
+      shake(1)
+      hitFlash(0.8)
+    }
     if (state.tick === 89) {
       state.store.setKey('health', 40)
       signpost('bridge', 90)

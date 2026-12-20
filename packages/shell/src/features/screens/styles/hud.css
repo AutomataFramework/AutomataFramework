@@ -14,6 +14,9 @@
   pointer-events: none;
 }
 @container (max-height: 260px) {
+  .automata-shell .hud:has(~ .touch) .pausebtn {
+    top: 5px;
+  }
   /* In the short arc the main button reaches under Pause. Keep the save disc beside it. */
   .automata-shell .saving.by-pause {
     top: calc(var(--safe-top, 0px) + 8px);

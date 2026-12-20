@@ -316,6 +316,7 @@ for (const viewport of [
         const sign = page.locator('.film-saved')
         await expect(sign).toHaveText('Imagen guardada en este dispositivo: Pantalla completa')
         const seen = await sign.evaluate((shown) => ({
+          choice: document.querySelector('.save-choice')!.getBoundingClientRect().toJSON() as DOMRect,
           sign: shown.getBoundingClientRect().toJSON() as DOMRect,
           game: document.querySelector('.automata-shell')?.getBoundingClientRect().toJSON() as DOMRect,
           buttons: [
@@ -328,6 +329,7 @@ for (const viewport of [
             Number(getComputedStyle(shown).zIndex) >
             (Number(getComputedStyle(document.querySelector('.automata-shell .replay-bar') as Element).zIndex) || 0),
         }))
+        expect(seen.choice.bottom).toBeLessThanOrEqual(seen.bar.top)
         if (seen.sign.bottom > seen.bar.top && seen.sign.top < seen.bar.bottom)
           expect(seen.over, 'the sign reaches the replay bar, so it must show over it').toBe(true)
         expect(seen.sign.left).toBeGreaterThanOrEqual(seen.game.left)

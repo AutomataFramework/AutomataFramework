@@ -92,6 +92,25 @@ test('G31, G38, G45: the saved Spanish frame matches the replay above the bar', 
     for (const part of parts) expect(part.delta, part.name).toBeLessThanOrEqual(2)
     expect(strong).toBeLessThan(0.0025)
     expect(fraction).toBeLessThan(browserName === 'webkit' ? 0.0092 : 0.0081)
+    const japanese = '山の向こうに見える橋を渡って森の奥まで進みましょう'.repeat(3)
+    const painted = await page.evaluateHandle((message) => {
+      const sign = document.querySelector('.signpost > span')!
+      sign.textContent = message
+      const lines: { words: string; y: number }[] = []
+      const prototype = CanvasRenderingContext2D.prototype
+      prototype.fillText = new Proxy(prototype.fillText, {
+        apply(target, pen, args) {
+          if (!pen.canvas.isConnected && message.includes(args[0])) lines.push({ words: args[0], y: args[2] })
+          return Reflect.apply(target, pen, args)
+        },
+      })
+      return lines
+    }, japanese)
+    await picture()
+    const lines = await painted.jsonValue()
+    expect(lines.map((line) => line.words).join('')).toBe(japanese)
+    expect(lines.length).toBeGreaterThan(1)
+    expect(new Set(lines.map((line) => line.y)).size).toBe(lines.length)
   } finally {
     await copy.close()
   }
@@ -266,6 +285,112 @@ test('G32, G33, G40–G42: a portrait picture includes the edges and counter, Ga
     expect(await page.evaluate(() => window['__automata'].view().scale)).toBe(2)
     const grown = await picture()
     expect([grown.readUInt32BE(16), grown.readUInt32BE(20)]).toEqual([1280, 720])
+  } finally {
+    await copy.close()
+  }
+})
+
+test('G37, G39: a live hit leaves no trace on the next film, and Stop restores the earlier sign and death', async ({
+  page,
+  served,
+}) => {
+  test.setTimeout(120000)
+  const copy = await ownCopy(served.built)
+  try {
+    setRoundSeconds(copy.dir, 3)
+    await page.setViewportSize({ width: 640, height: 480 })
+    await page.addInitScript(() =>
+      localStorage.setItem(
+        'automata:test-game:settings',
+        JSON.stringify({
+          language: 'en',
+          languagePicked: true,
+          flashSeen: true,
+          gpuNoted: true,
+          captions: true,
+          hitFlash: true,
+          motion: 0,
+        }),
+      ),
+    )
+    await open(page, copy.url, '?repeat&feedback')
+    await page.evaluate(() => {
+      window['__automata'].send('skip')
+      window['__automata'].send('new-game')
+    })
+    await screenIs(page, 'lose')
+    const first = page.waitForEvent('download')
+    const results = await page.evaluateHandle(() => {
+      const game = window as unknown as {
+        ownEvents: { on(name: string, fn: (items: { type: string }[]) => void): void }
+      }
+      const result = { frames: [] as string[], moving: [] as boolean[], live: false, clean: false, stopped: false }
+      let started = false
+      game.ownEvents.on('feedback', (items) => {
+        if (started || !items.some((item) => item.type === 'shake')) return
+        started = true
+        const hit = performance.now()
+        queueMicrotask(() => {
+          document.querySelector<HTMLButtonElement>('.replay-bar .play')!.click()
+          requestAnimationFrame(() => {
+            result.live =
+              performance.now() - hit < 300 &&
+              !!document.querySelector('.caption') &&
+              !!document.querySelector('.hit-flash') &&
+              !!document.querySelector('canvas')!.style.translate
+            document.querySelector<HTMLButtonElement>('.film-video')!.click()
+          })
+        })
+      })
+      const prototype = CanvasRenderingContext2D.prototype
+      // The full frame fill starts the next tick. Read the previous finished canvas before it is overwritten.
+      prototype.fillRect = new Proxy(prototype.fillRect, {
+        apply(target, pen, args) {
+          if (
+            !pen.canvas.isConnected &&
+            args[2] === pen.canvas.width &&
+            args[3] === pen.canvas.height &&
+            document.querySelector('.filming')
+          ) {
+            const tick = window['__automata'].state().tick
+            if (tick === 1)
+              result.clean =
+                !document.querySelector('.caption,.hit-flash,.hit-dark,.signpost') &&
+                !document.querySelector('canvas')!.style.translate
+            if (tick === 32) result.moving.push(!!document.querySelector('canvas')!.style.translate)
+            if ([2, 33, 100].includes(tick)) result.frames.push(pen.canvas.toDataURL())
+            if (tick === 100 && result.frames.length === 9) {
+              result.stopped = document.querySelector('.signpost')?.textContent?.includes('first') === false
+              document.querySelector<HTMLButtonElement>('.film-bar .stop')!.click()
+            }
+          }
+          return Reflect.apply(target, pen, args)
+        },
+      })
+      window['__automata'].send('watch-replay')
+      return result
+    })
+    await first
+    await expect(page.locator('.signpost')).toContainText('first')
+    const dark = page.locator('.hit-dark')
+    await expect(dark).toBeVisible()
+    const opacity = await dark.evaluate((node) => node.style.opacity)
+    const camera = page.locator('.film-video')
+    const second = page.waitForEvent('download')
+    await camera.click()
+    await second
+    const saved = await results.jsonValue()
+    expect(saved.live).toBe(true)
+    expect(saved.clean).toBe(true)
+    expect(saved.moving).toEqual([true, true])
+    expect(saved.frames).toHaveLength(6)
+    expect(saved.frames.slice(0, 3)).toEqual(saved.frames.slice(3))
+    await camera.click()
+    await expect(page.locator('.film-bar')).toBeVisible()
+    await expect(page.locator('.film-bar')).toHaveCount(0, { timeout: 30000 })
+    expect(await results.evaluate((value) => value.stopped)).toBe(true)
+    await expect(page.locator('.signpost')).toContainText('first')
+    await expect(dark).toHaveCSS('opacity', opacity)
   } finally {
     await copy.close()
   }

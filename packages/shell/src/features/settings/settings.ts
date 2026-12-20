@@ -1,4 +1,4 @@
-import type { Bindings, KeyValue } from '@automataframework/core'
+import type { Action, Bindings, KeyValue } from '@automataframework/core'
 import { type PersistentStore, persistentAtom, setPersistentEngine } from '@nanostores/persistent'
 import type { ReadableAtom } from 'nanostores'
 
@@ -189,6 +189,7 @@ export function createSettings(
   asks: Asks,
   bindings: Bindings[] = [],
   layouts: (layout: string) => Bindings[] | undefined = () => undefined,
+  actions: Action[] = [],
 ) {
   const key = `automata:${gameId}:settings`
   const first = languages[0] ?? 'en'
@@ -243,6 +244,13 @@ export function createSettings(
       if (!languages.includes(current.languageBefore)) current.languageBefore = ''
       // Bindings from another version of the controls file are only kept when there is one for each player.
       if (current.bindings.length !== base.bindings.length) current.bindings = base.bindings
+      for (const { id, axis } of actions) {
+        if (!axis) continue
+        for (const { keys } of current.bindings) {
+          const kept = keys[id]
+          if (kept?.length === 4) keys[id] = axis === 'horizontal' ? kept.slice(0, 2) : kept.slice(2)
+        }
+      }
       // Bindings kept from before the mouse take the controls file's mouse inputs.
       current.bindings = current.bindings.map((own, player) =>
         own.mouse === undefined ? { ...own, mouse: base.bindings[player]?.mouse ?? {} } : own,

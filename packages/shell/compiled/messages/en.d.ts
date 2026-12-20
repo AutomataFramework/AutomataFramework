@@ -6,6 +6,8 @@
 /** @typedef {{}} Anybutton1Inputs */
 /** @typedef {{}} Anykey1Inputs */
 /** @typedef {{}} ArrowsInputs */
+/** @typedef {{}} Arrowshorizontal1Inputs */
+/** @typedef {{}} Arrowsvertical1Inputs */
 /** @typedef {{ save: NonNullable<unknown> }} Askdelete1Inputs */
 /** @typedef {{}} Askdeletebody2Inputs */
 /** @typedef {{ save: NonNullable<unknown> }} Askearlier1Inputs */
@@ -283,6 +285,7 @@
 /** @typedef {{}} Savepicture1Inputs */
 /** @typedef {{}} Savetoonew2Inputs */
 /** @typedef {{}} Savevideo1Inputs */
+/** @typedef {{}} Savewhat1Inputs */
 /** @typedef {{}} Savewholescreen2Inputs */
 /** @typedef {{}} Saveyourgame2Inputs */
 /** @typedef {{}} Savedplace1Inputs */
@@ -321,6 +324,8 @@
 /** @typedef {{ n: NonNullable<unknown> }} Startingin1Inputs */
 /** @typedef {{}} StayInputs */
 /** @typedef {{ left: NonNullable<unknown>, right: NonNullable<unknown>, up: NonNullable<unknown>, down: NonNullable<unknown> }} Stickkeys1Inputs */
+/** @typedef {{ left: NonNullable<unknown>, right: NonNullable<unknown> }} Stickkeyshorizontal2Inputs */
+/** @typedef {{ up: NonNullable<unknown>, down: NonNullable<unknown> }} Stickkeysvertical2Inputs */
 /** @typedef {{}} Stopsaving1Inputs */
 /** @typedef {{ action: NonNullable<unknown>, other: NonNullable<unknown> }} SwappedInputs */
 /** @typedef {{}} Tabrefused1Inputs */
@@ -361,6 +366,8 @@ export const allback1: (inputs: Allback1Inputs) => LocalizedString;
 export const anybutton1: (inputs: Anybutton1Inputs) => LocalizedString;
 export const anykey1: (inputs: Anykey1Inputs) => LocalizedString;
 export const arrows: (inputs: ArrowsInputs) => LocalizedString;
+export const arrowshorizontal1: (inputs: Arrowshorizontal1Inputs) => LocalizedString;
+export const arrowsvertical1: (inputs: Arrowsvertical1Inputs) => LocalizedString;
 export const askdelete1: (inputs: Askdelete1Inputs) => LocalizedString;
 export const askdeletebody2: (inputs: Askdeletebody2Inputs) => LocalizedString;
 export const askearlier1: (inputs: Askearlier1Inputs) => LocalizedString;
@@ -638,6 +645,7 @@ export const saveoverit2: (inputs: Saveoverit2Inputs) => LocalizedString;
 export const savepicture1: (inputs: Savepicture1Inputs) => LocalizedString;
 export const savetoonew2: (inputs: Savetoonew2Inputs) => LocalizedString;
 export const savevideo1: (inputs: Savevideo1Inputs) => LocalizedString;
+export const savewhat1: (inputs: Savewhat1Inputs) => LocalizedString;
 export const savewholescreen2: (inputs: Savewholescreen2Inputs) => LocalizedString;
 export const saveyourgame2: (inputs: Saveyourgame2Inputs) => LocalizedString;
 export const savedplace1: (inputs: Savedplace1Inputs) => LocalizedString;
@@ -676,6 +684,8 @@ export const startrefused1: (inputs: Startrefused1Inputs) => LocalizedString;
 export const startingin1: (inputs: Startingin1Inputs) => LocalizedString;
 export const stay: (inputs: StayInputs) => LocalizedString;
 export const stickkeys1: (inputs: Stickkeys1Inputs) => LocalizedString;
+export const stickkeyshorizontal2: (inputs: Stickkeyshorizontal2Inputs) => LocalizedString;
+export const stickkeysvertical2: (inputs: Stickkeysvertical2Inputs) => LocalizedString;
 export const stopsaving1: (inputs: Stopsaving1Inputs) => LocalizedString;
 export const swapped: (inputs: SwappedInputs) => LocalizedString;
 export const tabrefused1: (inputs: Tabrefused1Inputs) => LocalizedString;
@@ -719,6 +729,8 @@ export type Allback1Inputs = {};
 export type Anybutton1Inputs = {};
 export type Anykey1Inputs = {};
 export type ArrowsInputs = {};
+export type Arrowshorizontal1Inputs = {};
+export type Arrowsvertical1Inputs = {};
 export type Askdelete1Inputs = {
     save: NonNullable<unknown>;
 };
@@ -1087,6 +1099,7 @@ export type Saveoverit2Inputs = {};
 export type Savepicture1Inputs = {};
 export type Savetoonew2Inputs = {};
 export type Savevideo1Inputs = {};
+export type Savewhat1Inputs = {};
 export type Savewholescreen2Inputs = {};
 export type Saveyourgame2Inputs = {};
 export type Savedplace1Inputs = {};
@@ -1137,6 +1150,14 @@ export type StayInputs = {};
 export type Stickkeys1Inputs = {
     left: NonNullable<unknown>;
     right: NonNullable<unknown>;
+    up: NonNullable<unknown>;
+    down: NonNullable<unknown>;
+};
+export type Stickkeyshorizontal2Inputs = {
+    left: NonNullable<unknown>;
+    right: NonNullable<unknown>;
+};
+export type Stickkeysvertical2Inputs = {
     up: NonNullable<unknown>;
     down: NonNullable<unknown>;
 };

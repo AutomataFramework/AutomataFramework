@@ -7,7 +7,7 @@
   const icons = $derived($stageWidth < 900 && width > Math.floor($stageWidth / 2 - 24))
 </script>
 
-<div class="save-choice" class:icons>
+<div class="save-choice" class:icons role="group" aria-label={$t('saveWhat')}>
   <span class="measure" aria-hidden="true" bind:offsetWidth={width}>{$t('saveWholeScreen')} {$t('saveGameOnly')}</span>
   {#each [false, true] as game (game)}
     {@const label = $t(game ? 'saveGameOnly' : 'saveWholeScreen')}

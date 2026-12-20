@@ -73,7 +73,7 @@ export function irradianceAt3D(
     nearest.push({ index, distance })
     nearest.sort((a, b) => a.distance - b.distance)
     if (nearest.length > 8) nearest.pop()
-    if (distance === 0) {
+    if (distance <= 1e-12) {
       nearest.length = 1
       break
     }
@@ -85,7 +85,7 @@ export function irradianceAt3D(
     const colour = [0, 0, 0]
     let total = 0
     for (const { index, distance } of nearest) {
-      const weight = 1 / (distance || 1)
+      const weight = nearest.length === 1 ? 1 : 1 / distance
       total += weight
       const start = (index * field.sunKeys.length + slot) * 27
       for (let item = 0; item < 27; item++) {

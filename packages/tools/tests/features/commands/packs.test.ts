@@ -168,4 +168,13 @@ test('RST-2 environment light rebakes built geometry through CLI and MCP', async
   expect((await mcp(cwd, 'environment_light', { id: 'yard' })).error).toBe(false)
   expect(readFileSync(path)).toEqual(first)
   expect(readFileSync(join(folder, 'shell.glb'))).toEqual(Buffer.from(shell))
+  const manifest = join(cwd, 'public/automata.json')
+  const outside = join(cwd, 'outside.json')
+  writeFileSync(outside, readFileSync(manifest))
+  rmSync(manifest)
+  symlinkSync(outside, manifest)
+  expect(await cli(cwd, ['environment', 'light'])).toEqual({
+    code: 1,
+    said: 'Build the sector geometry before baking light.',
+  })
 })

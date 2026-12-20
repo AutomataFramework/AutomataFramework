@@ -26,9 +26,11 @@ export const environmentLight = {
     const built = join(root, 'built')
     try {
       if (!lstatSync(root).isDirectory() || !lstatSync(built).isDirectory()) return missing()
+      const manifest = join(root, 'automata.json')
+      if (!id && !lstatSync(manifest).isFile()) return missing()
       const ids: string[] = id
         ? [id]
-        : JSON.parse(readFileSync(join(root, 'automata.json'), 'utf8'))
+        : JSON.parse(readFileSync(manifest, 'utf8'))
             .content.filter((entry: { kind: string }) => entry.kind === 'sectors3D')
             .map((entry: { id: string }) => entry.id)
       if (!ids.length) return missing()

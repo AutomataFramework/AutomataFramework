@@ -45,7 +45,7 @@ export function bakeSky(scene: BuiltScene3D, cast: Occlusion3D) {
         point.y += (target.y - point.y) * 1e-5
         point.z += (target.z - point.z) * 1e-5
       }
-      const sample = skyAt3D(cast, along(point, vertex3D(normals, index), 1e-6))
+      const sample = skyAt3D(cast, along(point, vertex3D(normals, index), 1e-5))
       sky[offset] = sample.sky
       bentNormals.set(sample.bentNormals, offset++ * 2)
     }

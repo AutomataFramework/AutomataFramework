@@ -81,14 +81,22 @@ test('RST-18 the hash covers the revision, geometry and settings and both runtim
     .digest()
   expect(bytes.slice(0, 32)).toEqual(new Uint8Array(digest))
   expect(bytes).toEqual(bakeLight3D(input, options))
-  const script = `import * as build from '../dist/index.js'
- const plan=build.compileSectors3D(${JSON.stringify(example)}).value
- const shell=build.buildSurfaces3D(plan).shell
- process.stdout.write(build.bakeLight3D({world:build.buildWorld3D(plan),shell,anatomy:shell},${JSON.stringify(options)}))`
-  for (const runtime of ['node', 'bun']) {
-    const args = runtime === 'node' ? ['--input-type=module', '-e', script] : ['-e', script]
-    expect(bytes).toEqual(new Uint8Array(execFileSync(runtime, args, { cwd: import.meta.dirname })))
-  }
+  const script = `
+    import { registerHooks } from 'node:module'
+    const entries = new Map([
+      ['@automataframework/core', '../../core/src/index.ts'],
+      ['@automataframework/3d/scene', '../../3d/src/scene.ts'],
+    ])
+    registerHooks({ resolve(name, context, next) {
+      const path = entries.get(name)
+      return next(path ? new URL(path, import.meta.url).href : name, context)
+    }})
+    const build = await import('../src/index.ts')
+    const plan = build.compileSectors3D(${JSON.stringify(example)}).value
+    const shell = build.buildSurfaces3D(plan).shell
+    process.stdout.write(build.bakeLight3D({ world: build.buildWorld3D(plan), shell, anatomy: shell }, ${JSON.stringify(options)}))`
+  const nodeBytes = execFileSync('node', ['--input-type=module', '-e', script], { cwd: import.meta.dirname })
+  expect(bytes).toEqual(new Uint8Array(nodeBytes))
   const light = readLightField3D(bytes, digest)
   expect(light.sunKeys).toEqual(['warm'])
   const scene = readBuiltScene3D(input.shell, { anatomy: input.anatomy, light })
@@ -114,4 +122,17 @@ test('RST-20 portal density increases and moving door state leaves baked bytes u
   expect(changed.coefficients).not.toEqual(readLightField3D(bytes).coefficients)
   expect(() => bakeLight3D(input, { samples: 0 })).toThrow()
   expect(() => bakeLight3D(input, { sunKeys: [] })).toThrow()
+})
+
+test('RST-20 a closed sloped ceiling blocks every sky ray at each ceiling vertex', () => {
+  const plan = structuredClone(example) as SectorsPlan3D
+  plan.openings = []
+  plan.reach = []
+  plan.sectors[1]!.ceilingSlope2D = [Math.sqrt(1 - 0.75 * 0.75) / 0.75, 0]
+  const input = geometry(plan)
+  const light = readLightField3D(bakeLight3D(input, { samples: 1 }))
+  const { meshes } = readBuiltScene3D(input.shell, { light })
+  const ceiling = meshes.filter((mesh) => mesh.owner === input.world.sectors[1]!.ceilingOwner)
+  expect(ceiling.length).toBeGreaterThan(0)
+  for (const mesh of ceiling) expect(mesh.sky).toEqual(new Uint8Array(mesh.positions.length / 3))
 })

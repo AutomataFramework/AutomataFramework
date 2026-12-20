@@ -66,6 +66,7 @@ export function commentBody(link: string, sha: string): string {
     '',
     `[Play the 3D game the starter makes](${base}/starter-3d/)`,
     '',
+    `[See the pose solver](${base}/pose/)`,
     `[Watch the falling boxes](${base}/physics/)`,
     '',
     `Built from \`${sha.slice(0, 7)}\`. The link stays the same and plays the newest push.`,
@@ -147,6 +148,15 @@ export async function buildStarter(to: string, template: 'template' | 'template-
   }
 }
 
+export async function buildPose(to: string) {
+  const { bundle } = await import('../tests/lib/bundle.ts')
+  const { files } = await import('../packages/3d/tests/fixtures/pose/files.ts')
+  const fixture = join(import.meta.dirname, '../packages/3d/tests/fixtures/pose')
+  await bundle(join(fixture, 'browser.ts'), to)
+  cpSync(join(fixture, 'index.html'), join(to, 'index.html'))
+  for (const [name, data] of files()) writeFileSync(join(to, name), data)
+}
+
 export async function buildPhysics(to: string) {
   const { bundle } = await import('../tests/lib/bundle.ts')
   const fixture = join(import.meta.dirname, '../packages/physics/tests/fixtures/falling-boxes')
@@ -206,6 +216,7 @@ async function build(to: string): Promise<void> {
   addMap(town)
   setRoundSeconds(town)
   await buildStarter(join(to, 'starter'))
+  await buildPose(join(to, 'pose'))
   await buildPhysics(join(to, 'physics'))
   await build3D(to)
   console.log(`Built the test game into ${to}, and the starter's game into ${to}/starter`)

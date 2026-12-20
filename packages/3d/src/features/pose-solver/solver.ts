@@ -1,0 +1,113 @@
+import { springToward, ticksPerSecond, type WorldQuery3D, type Spring } from '@automataframework/core'
+import { decompose3D, type Rig3D } from '../rig/rig.ts'
+import type { PoseLayer3D } from '../pose/pose.ts'
+import {
+  append,
+  product,
+  inverse,
+  vector,
+  type Frame,
+  type Chain,
+  type PoseSolverSettings3D,
+  type PoseSolverState3D,
+  type PoseIntent3D,
+} from '../pose-intent/intent.ts'
+import { plantFeet } from '../pose-feet/feet.ts'
+import { reachArm, gripHand } from '../pose-reach/reach.ts'
+import { look } from '../pose-look/look.ts'
+export {
+  createPoseSolver3D,
+  type PoseSolverSettings3D,
+  type PoseSolverState3D,
+  type PoseIntent3D,
+} from '../pose-intent/intent.ts'
+
+function landmarks(rig: Rig3D) {
+  const names = new Map(rig.joints.map((joint, index) => [joint.name, index]))
+  function limb(side: string, part: string, end: string): Chain | undefined {
+    const upper = names.get('upper' + part + side),
+      lower = names.get('lower' + part + side),
+      tip = names.get(end + side)
+    if (upper !== undefined && lower !== undefined && tip !== undefined) return [upper, lower, tip]
+  }
+  return {
+    hips: names.get('hips'),
+    head: names.get('head'),
+    neck: names.get('neck'),
+    legs: [limb('Left', 'Leg', 'foot'), limb('Right', 'Leg', 'foot')].filter((chain) => chain !== undefined),
+    left: limb('Left', 'Arm', 'hand'),
+    right: limb('Right', 'Arm', 'hand'),
+  }
+}
+const cache = new WeakMap<Rig3D, ReturnType<typeof landmarks>>()
+function ease(spring: Spring, on: boolean) {
+  return springToward(spring, on ? 1 : 0, { speed: 3, bounce: 0 }, 1 / ticksPerSecond).value
+}
+function newSpring() {
+  return { value: 0, velocity: 0 }
+}
+export function poseSolverLayer3D(
+  intent: PoseIntent3D,
+  query: WorldQuery3D,
+  state: PoseSolverState3D,
+  settings: PoseSolverSettings3D = {},
+): PoseLayer3D {
+  return (local, rig, root) => {
+    const parts = cache.get(rig) ?? landmarks(rig)
+    cache.set(rig, parts)
+    const parent = (index: number) => rig.joints[index]!.parent
+    const rotation = (index: number) => ({ ...vector(local.rotations, index * 4), w: local.rotations[index * 4 + 3]! })
+    const world: Frame['world'] = (index) =>
+      index < 0
+        ? root
+        : append(
+            world(parent(index)),
+            vector(local.positions, index * 3),
+            rotation(index),
+            vector(local.scales, index * 3),
+          )
+    const orientation = (index: number) => decompose3D(world(index))!.rotation3D
+    const turn: Frame['turn'] = (index, target, weight) => {
+      const from = rotation(index)
+      const to = product(inverse(orientation(parent(index))), target)
+      const sign = from.x * to.x + from.y * to.y + from.z * to.z + from.w * to.w < 0 ? -1 : 1
+      const values = (['x', 'y', 'z', 'w'] as const).map((key) => from[key] * (1 - weight) + sign * weight * to[key])
+      const length = Math.sqrt(values.reduce((sum, value) => sum + value * value, 0))
+      local.rotations.splice(index * 4, 4, ...values.map((value) => value / length))
+    }
+    const frame: Frame = {
+      world,
+      parent,
+      turn,
+      bones([upper, lower], change, weight) {
+        const second = product(change.lower, orientation(lower))
+        turn(upper, product(change.upper, orientation(upper)), weight)
+        turn(lower, second, weight)
+      },
+    }
+    if (parts.legs.length) plantFeet(frame, parts.legs, parts.hips, local, intent, state, query, settings, ease)
+    const grips: Array<() => void> = []
+    for (const side of ['left', 'right'] as const) {
+      const chain = parts[side]
+      if (!chain) continue
+      const reach = intent.reach?.hand === side ? intent.reach : undefined
+      if (reach) {
+        const arm = (state.arms[side] ??= { weight: newSpring(), grip: newSpring(), reach })
+        arm.reach = { ...reach, target3D: { ...reach.target3D } }
+        if (reach.grip3D) arm.turn = { ...reach.grip3D }
+      }
+      const arm = state.arms[side]
+      if (!arm) continue
+      reachArm(frame, rig, chain, arm.reach.target3D, ease(arm.weight, !!reach))
+      const weight = ease(arm.grip, !!reach?.grip3D)
+      const grip = arm.turn
+      if (grip) grips.push(() => gripHand(frame, chain, grip, weight))
+    }
+    if (parts.head !== undefined) {
+      if (intent.lookAt3D) state.lookAt3D = { ...intent.lookAt3D }
+      if (state.lookAt3D)
+        look(frame, parts.head, parts.neck, state.lookAt3D, ease((state.look ??= newSpring()), !!intent.lookAt3D))
+    }
+    for (const grip of grips) grip()
+  }
+}

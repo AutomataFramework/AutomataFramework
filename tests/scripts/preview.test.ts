@@ -7,6 +7,7 @@ import {
   bodyWithLink,
   build3D,
   buildStarter,
+  buildPose,
   buildPhysics,
   commentBody,
   marker,
@@ -169,3 +170,10 @@ test('3D-49 both 3D links lead to builds with relative imports', async () => {
   expect(readFileSync(join(root, 'starter-3d/index.html'), 'utf8')).toContain('src="./assets/')
   expect(existsSync(join(root, 'starter-3d/automata.json'))).toBe(true)
 }, 60_000)
+
+test('the pose preview ships the full figure and its module', async () => {
+  expect(commentBody('https://preview.example/', '1234567')).toContain('https://preview.example/pose/')
+  const to = join(mkdtempSync(join(tmpdir(), 'preview-pose-')), 'pose')
+  await buildPose(to)
+  for (const file of ['index.html', 'main.js', 'hero.json', 'bendy.glb']) expect(existsSync(join(to, file))).toBe(true)
+})

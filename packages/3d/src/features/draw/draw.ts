@@ -1,4 +1,4 @@
-import { loadModels3D } from '../assets/load.ts'
+import { loadModels3D, type PreparedModel3D } from '../assets/load.ts'
 import { type OpenStage, partOf } from '@automataframework/core'
 import { type Shot3D, defaultShot3D } from '../camera/camera.ts'
 import { type GraphicsBackend3D, type Batch3D } from '../backend/backend.ts'
@@ -7,7 +7,8 @@ import { multiply3D, type Matrix4 } from '../maths/matrix.ts'
 import { type Placement3D, type Light3D, channels3D } from '../surfaces/surfaces.ts'
 import { meshSurface3D } from '../mesh-surface/mesh.ts'
 import { shapes3D } from '../shapes/shapes.ts'
-type Shape = keyof typeof shapes3D | { asset: string; world?: Matrix4 }
+type Shape =
+  keyof typeof shapes3D | { asset: string; world?: Matrix4; surface?: PreparedModel3D['preferred'] | undefined }
 const key = Symbol()
 const sunlight = { sunDirection3D: { x: 0.42, y: 0.82, z: 0.38 }, ambient: 0.38 }
 function commands() {
@@ -52,8 +53,10 @@ const origin = { x: 0, y: 0, z: 0 }
 export function drawScene3D(scene: ResolvedScene3D) {
   for (const [index, item] of scene.objects.entries()) {
     if (!item.visible || !item.model) continue
-    if (item.surface === 'splat') throw new Error(item.model + ' has no splats in it.')
-    queue({ asset: item.model, world: item.world.slice() }, { position3D: origin, owner: index + 1 })
+    queue(
+      { asset: item.model, surface: item.surface, world: item.world.slice() },
+      { position3D: origin, owner: index + 1 },
+    )
   }
 }
 // Parent scales and child rotations can shear a mesh. Transform its normals by the inverse transpose.
@@ -75,7 +78,7 @@ function worldUniforms(world: Matrix4, projection: Matrix4, uniforms: Matrix4) {
 export function drawing3D(backend: GraphicsBackend3D) {
   const surface = meshSurface3D(backend)
   const geometry = new Map<Shape, Batch3D['geometry']>()
-  let models = new Map<string, Batch3D['geometry'][]>()
+  let models = new Map<string, PreparedModel3D>()
   const pool: Batch3D[] = []
   const draws: Batch3D[] = []
   const drawing = commands()
@@ -102,8 +105,18 @@ export function drawing3D(backend: GraphicsBackend3D) {
           draws.push(batch)
         }
         if (typeof shape !== 'string') {
-          const parts = models.get(shape.asset)
-          if (!parts) throw new Error('List ' + shape.asset + ' as a model3D asset in automata.json.')
+          const model = models.get(shape.asset)
+          if (!model) throw new Error('List ' + shape.asset + ' as a model3D asset in automata.json.')
+          const requested = shape.surface ?? model.preferred
+          const parts = model[requested]
+          if (!parts)
+            throw new Error(
+              shape.asset +
+                (requested === 'splat' ? ' has no splats in it.' : ' has no triangle mesh.') +
+                ' Set the surface to "' +
+                model.preferred +
+                '".',
+            )
           for (const part of parts) submit(part)
           count('model3D')
           continue

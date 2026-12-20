@@ -4,12 +4,14 @@ import type { GraphicsBackend3D, Geometry3D } from '../backend/backend.ts'
 import type { meshSurface3D } from '../mesh-surface/mesh.ts'
 import { readModel3D } from '../gltf-splats/read.ts'
 
+type SurfaceName = 'mesh' | 'splat'
+export type PreparedModel3D = { preferred: SurfaceName; mesh?: Geometry3D[]; splat?: Geometry3D[] }
 export async function loadModels3D(
   backend: GraphicsBackend3D,
   surface: ReturnType<typeof meshSurface3D>,
   { manifest, read }: Pick<Parameters<OpenStage>[0], 'read' | 'manifest'>,
 ) {
-  const models = new Map<string, Geometry3D[]>()
+  const models = new Map<string, PreparedModel3D>()
   let splats: ReturnType<typeof splatSurface3D> | undefined
   for (const asset of manifest.assets) {
     if (asset.kind !== 'model3D') continue
@@ -20,18 +22,36 @@ export async function loadModels3D(
       .catch(() => {
         throw new Error(asset.path + ' is missing. Add the file or correct its path in automata.json.')
       })
-    const model = readModel3D(asset, new Uint8Array(bytes))
+    const data = new Uint8Array(bytes)
+    const preferred = asset.surface ?? (asset.role === 'figure' ? 'splat' : 'mesh')
+    const prepared: PreparedModel3D = { preferred }
+    const model = readModel3D(asset, data)
     if (!model.ok) {
       const { message, fix } = model.problems[0]!
       throw new Error(message + ' ' + fix)
     }
-    if ('splats' in model.value) {
-      splats ??= splatSurface3D(backend)
-      models.set(asset.id, model.value.splats.map(splats.prepareModel))
-      continue
+    const primary = model.value
+    async function upload(value: typeof primary) {
+      if ('splats' in value) {
+        splats ??= splatSurface3D(backend)
+        prepared.splat = value.splats.map(splats.prepareModel)
+      } else prepared.mesh = await surface.prepareModel(value, asset.path)
     }
     // oxlint-disable-next-line no-await-in-loop
-    models.set(asset.id, await surface.prepareModel(model.value, asset.path))
+    await upload(primary)
+    // Scene overrides can select the other primitive family at draw time.
+    const other = preferred === 'mesh' ? 'splat' : 'mesh'
+    const available = primary.source.meshes.some((mesh) =>
+      mesh.primitives.some((primitive) =>
+        other === 'mesh' ? primitive.mode === 4 : primitive.mode === 0 && primitive.extensions?.KHR_gaussian_splatting,
+      ),
+    )
+    if (available) {
+      const alternate = readModel3D({ ...asset, surface: other }, data)
+      // oxlint-disable-next-line no-await-in-loop
+      if (alternate.ok) await upload(alternate.value)
+    }
+    models.set(asset.id, prepared)
   }
   return models
 }

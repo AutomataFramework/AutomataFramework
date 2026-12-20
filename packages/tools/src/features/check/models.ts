@@ -81,7 +81,8 @@ export async function scenesFor(cwd: string) {
         const parsed = parseJson(texts.get(entry.path) ?? '')
         if (parsed.ok) check.locate(content.files[entry.id] as object, parsed.lineOf)
       }
-      return check.problems(content)
+      const input = { ...content, readModelBytes: (path: string) => readFileSync(join(cwd, 'public', path)) }
+      return check.problems(input)
     },
   }
 }

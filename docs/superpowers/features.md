@@ -30,6 +30,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Add the Home Screen tags and web manifest | `packages/tools/tests/features/check/home-screen.test.ts` | "G48: check gives the missing Home Screen lines for either setting" |
 | Remove the Home Screen setup after dropping both settings | `packages/tools/tests/features/check/home-screen.test.ts` | "G48: check points to each leftover tag and file when both settings go" |
 | Match the web manifest to the game | `packages/tools/tests/features/check/home-screen.test.ts` | "G48: check locates mismatched orientation and display with replacements" |
+| Draw an extension during play and open its tab and screen | `packages/shell/tests/journeys/extensions.spec.ts` | "E24 · an extension draws a HUD piece, overlay, Select tab and game screen" |
 | Require full screen with an external controls strip | `packages/shell/tests/journeys/full-gate.spec.ts` | "G54 · the outside strip shares the full-screen target" |
 | Return to the menu after leaving full screen | `packages/shell/tests/journeys/full-gate.spec.ts` | "G55 · leaving over a menu restores the menu" |
 | Offer the Home Screen tip after the startup warnings | `packages/shell/tests/journeys/full-gate.spec.ts` | "G56 G60 · iPhone Safari asks last and only once" |

@@ -2,7 +2,8 @@
 // none of the runtime packages' code is in it: a game installs each one. The splash moves are anime.js's (owner,
 // 2026-12-01), so GSAP is gone: nothing imports it and its licence text is nowhere in the file.
 import { describe, expect, test } from 'bun:test'
-import { mkdtempSync, readFileSync, readdirSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { copyFileSync, mkdtempSync, readFileSync, readdirSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -26,6 +27,22 @@ describe('the built shell', async () => {
     const specs = [...read(file).matchAll(/^(?:import|export) .*?["']([^"']+)["'];?$/gm)].map((m) => m[1] ?? '')
     return specs.flatMap((spec) => (spec.startsWith('./') ? packagesOf(spec.slice(2), seen) : [spec]))
   }
+
+  test('E27 · Node resolves the kit without loading browser components', () => {
+    const cwd = join(outDir, '..')
+    copyFileSync(join(shell, 'package.json'), join(cwd, 'package.json'))
+    symlinkSync(join(shell, 'node_modules'), join(cwd, 'node_modules'), 'dir')
+    // The unit suite runs before the workspace build. Resolve core to its Node-safe source.
+    const script = `
+      import { registerHooks } from 'node:module'
+      registerHooks({ resolve(name, context, next) {
+        return next(name === '@automataframework/core' ? ${JSON.stringify(join(shell, '../core/src/index.ts'))} : name, context)
+      } })
+      const kit = await import('@automataframework/shell/kit')
+      console.log(kit.sidesFrom2D().top)
+    `
+    expect(execFileSync('node', ['--input-type=module', '-e', script], { cwd, encoding: 'utf8' }).trim()).toBe('1')
+  })
 
   test('installing and importing the shell does not require rooms', () => {
     const manifest = JSON.parse(readFileSync(join(shell, 'package.json'), 'utf8'))

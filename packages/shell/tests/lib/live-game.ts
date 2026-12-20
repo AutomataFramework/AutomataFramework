@@ -38,6 +38,7 @@ export async function devGame(): Promise<{ dir: string; url: string; close(): Pr
     resolve: {
       alias: [
         ...debugAliases,
+        { find: '@automataframework/shell/kit', replacement: at('shell/src/kit.ts') },
         { find: /^@automataframework\/core\/browser$/, replacement: at('core/src/browser.ts') },
         { find: /^@automataframework\/core$/, replacement: at('core/src/index.ts') },
         { find: /^@automataframework\/2d$/, replacement: at('2d/src/index.ts') },

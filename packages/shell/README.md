@@ -3,6 +3,24 @@
 The game shell: the splash, the menus, pause, the end screens and the HUD around a game, drawn from its content
 files. Formats may change.
 
+## Drawing an extension
+
+List the extension name in `automata.json` and pass its descriptor and matching UI together.
+For example, the [test game](tests/fixtures/test-game/src/extension.ts) registers a compass, a
+Routes tab, an atlas screen and two overlay buttons.
+
+```ts
+startGame(game, { extensions: [atlas], ui: [atlasUi] })
+```
+
+A `ShellExtension` maps HUD and Select types to `hudItems` and `tabs`. A HUD piece receives the
+parsed item, its value and its show rule. The default position is top left. A tab receives its
+file entry and the open screen. Register game screens by their opening name in `screens`.
+Each overlay receives its ID and show rule during play and replay.
+
+Use `shellKindsWith([atlas])` from `@automataframework/shell/kinds` to validate the same files
+without a page. Omit both options for a game with no extensions.
+
 ## Turning a touch device
 
 Set `"orientations": "landscape"` or `"orientations": "portrait"` in `public/automata.json` to ask

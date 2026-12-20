@@ -184,6 +184,7 @@ test("the shell has all feature rows, in the table's order", () => {
     'shell/access-rows',
     'shell/screens',
     'shell/select-menu',
+    'shell/extension-overlays',
     'shell/play-overlays',
     'shell/root',
     'shell/flow',
@@ -214,6 +215,8 @@ test("the shell has all feature rows, in the table's order", () => {
     'shell/room-loader',
     'shell/full-gate',
     'shell/first-steps',
+    'shell/kit',
+    'shell/extension-start',
     'shell/start',
   ])
 })

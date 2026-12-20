@@ -14,6 +14,17 @@ to keep Retry out of deaths and transitions. Maps needs both levels and life. Br
 Trade needs items. Import helpers from the subpath named for each feature.
 The Node-safe `/catalog` entry lists descriptors for tools. There is no root entry.
 
+## Writing UI
+
+Keep the descriptor usable in Node. Give the UI the same name and pass it in
+`startGame(game, { extensions: [atlas], ui: [atlasUi] })`. The game must also
+list `"atlas"` in the manifest. See the [test extension](../shell/tests/fixtures/test-game/src/extension.ts).
+
+UI components import only from `@automataframework/shell/kit`. Use `getHost()` inside a
+component to read the game and send commands. Use `class={classes.title}` or a class
+defined in the component’s own style block. The shell scans its own files for Tailwind
+utilities. The kit exposes its geometry helpers in Node and its Svelte components in a page.
+
 ## Paths
 
 ### Finding a route on a grid or graph

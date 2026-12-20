@@ -24,6 +24,11 @@
       "types": "./dist/vite.d.ts",
       "import": "./dist/vite.js"
     },
+    "./kit": {
+      "types": "./dist/kit.d.ts",
+      "node": "./dist/kit-node.js",
+      "import": "./dist/kit.js"
+    },
     "./kinds": {
       "types": "./dist/kinds.d.ts",
       "import": "./dist/kinds.js"

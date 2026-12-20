@@ -54,7 +54,7 @@ type Corner = { left: number; top: number }
 /** One on-screen control: the action it does, and where it sits. */
 type TouchControl = { axis: Action['axis']; action: string; label: string; kind: 'button' | 'stick'; place: TouchPlace }
 
-export type GameScreen = { type: 'select' | 'shop' | 'crafting'; id: string; player: number }
+export type GameScreen = { type: string; id: string; player: number }
 
 /** What the game's own screens and HUD pieces read and ask (a port; the play session is its adapter). */
 export type GamePort = {
@@ -65,6 +65,7 @@ export type GamePort = {
   file(kind: string, id: string): unknown
   /** Sends a command. In a held local game it runs at once. Otherwise it rides the next input. */
   command(name: string, params?: Command['params'], player?: number): void
+  selected: ReadableAtom<number>
   /** The game screen that shows now. */
   open: ReadableAtom<GameScreen | null>
   /** How many steps Back would undo in the open game screen: 0 with none open, 1 for the screen, 2 with a card. */
@@ -73,6 +74,7 @@ export type GamePort = {
   show(screen: GameScreen): boolean
   /** One step back: a card or a question closed, else the screen itself. */
   back(): void
+  pickTab(index: number): void
   /** The tab before (-1) or after (1) the open one. Nothing on a shop or a crafting screen, or with none open. */
   tab(step: 1 | -1): void
   /** Closes whatever is open, at once. */
@@ -85,6 +87,7 @@ export type GamePort = {
  * Svelte's context under `host`. Its stores are Nano Stores, which Svelte reads with `$`.
  */
 export type Host = {
+  ui: import('./extensions.ts').ShellUi
   game: GamePort
   device: ReadableAtom<import('../device/device.ts').Device>
   readPath(path: string): string

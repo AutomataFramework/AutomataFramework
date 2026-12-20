@@ -4,6 +4,7 @@ import '@fontsource/opendyslexic/700.css'
 import { events, startGame, playerColours } from '@automataframework/shell'
 import { game, useColours } from './game.ts'
 import { helpersHash } from './helpers-agree.ts'
+import { extensionOptions } from './extension.ts'
 import { withThings } from './things.ts'
 
 useColours(() => playerColours.get())
@@ -84,6 +85,8 @@ if (strip) {
 // `?things=N` adds things to use by the square's start (step 10a): see `things.ts`.
 const { events: ownEvents } = startGame(withThings(game, location.search), {
   ...(new URLSearchParams(location.search).has('plainName') ? { messages: {} } : {}),
+  ...(new URLSearchParams(location.search).has('uiOnly') ? { ui: extensionOptions.ui } : {}),
+  ...(new URLSearchParams(location.search).has('extension') ? extensionOptions : {}),
   ...(edition ? { edition } : {}),
   ...(inside ? { root: inside } : {}),
   ...(strip ? { strip } : {}),

@@ -2,22 +2,41 @@ import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { type Manifest, type Problem, type Result } from '@automataframework/core'
+import {
+  type Content,
+  type LinkCheck,
+  type Manifest,
+  parseJson,
+  type Problem,
+  type Result,
+} from '@automataframework/core'
 
 type Asset = Manifest['assets'][number]
 type Reader = (asset: Asset, bytes: Uint8Array) => Result<unknown>
-async function readerFor(cwd: string): Promise<Reader | undefined> {
+type SceneModule = { readModel3D: Reader; sceneKinds3D: Record<string, import('zod').ZodType>; sceneCheck3D: LinkCheck }
+async function readerFor(cwd: string): Promise<SceneModule | undefined> {
   const name = '@automataframework/3d'
   const folders = createRequire(join(cwd, 'package.json')).resolve.paths(name) ?? []
   const entry = folders
     .flatMap((folder) => ['dist/scene.js', 'src/scene.ts'].map((path) => join(folder, name, path)))
     .find((path) => existsSync(path))
-  if (entry) return (await import(pathToFileURL(entry).href)).readModel3D
+  if (entry) return import(pathToFileURL(entry).href)
 }
 export async function modelProblems(cwd: string, value: Manifest, lineOf: (path: (string | number)[]) => number) {
   const problems: Problem[] = []
-  if (!Array.isArray(value?.assets) || !value.assets.some((asset) => asset?.kind === 'model3D')) return problems
-  const read = await readerFor(cwd)
+  const scene = Array.isArray(value?.content) ? value.content.findIndex((entry) => entry?.kind === 'scene3D') : -1
+  const models = Array.isArray(value?.assets) && value.assets.some((asset) => asset?.kind === 'model3D')
+  if (scene < 0 && !models) return problems
+  const reader = await readerFor(cwd)
+  if (scene >= 0 && !reader?.sceneKinds3D)
+    problems.push({
+      file: 'automata.json',
+      line: lineOf(['content', scene, 'kind']),
+      message: 'This game lists a scene3D file.',
+      fix: 'Add @automataframework/3d beside the game.',
+    })
+  if (!models) return problems
+  const read = reader?.readModel3D
   for (const [index, asset] of value.assets.entries()) {
     if (asset?.kind !== 'model3D' || typeof asset.path !== 'string' || typeof asset.id !== 'string') continue
     const location = { file: 'automata.json', line: lineOf(['assets', index, 'path']) }
@@ -44,4 +63,25 @@ export async function modelProblems(cwd: string, value: Manifest, lineOf: (path:
     if (!result.ok) for (const problem of result.problems) problems.push({ ...problem, ...location })
   }
   return problems
+}
+
+export async function scenesFor(cwd: string) {
+  const reader = await readerFor(cwd)
+  const texts = new Map<string, string>()
+  return {
+    kinds: reader?.sceneKinds3D ?? {},
+    inspect(path: string, text: string) {
+      if (reader) texts.set(path, text)
+    },
+    problems(content: Content) {
+      const check = reader?.sceneCheck3D
+      if (!check) return []
+      for (const entry of content.manifest.content) {
+        if (entry.kind !== check.kind) continue
+        const parsed = parseJson(texts.get(entry.path) ?? '')
+        if (parsed.ok) check.locate(content.files[entry.id] as object, parsed.lineOf)
+      }
+      return check.problems(content)
+    },
+  }
 }

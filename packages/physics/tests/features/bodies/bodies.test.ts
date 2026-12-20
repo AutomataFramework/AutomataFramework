@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test'
+import { expect, spyOn, test } from 'bun:test'
 import { release, serialize } from '@automataframework/core'
 import {
   addBody3D,
@@ -14,6 +14,7 @@ import {
   type BodyDescription3D,
   type SavedPhysics3D,
 } from '../../../src/index.ts'
+import { liveWorld } from '../../../src/features/world/world.ts'
 import { fallingBox, point } from '../../lib/physics.ts'
 
 const engine = await loadPhysics3D()
@@ -24,10 +25,16 @@ test('reading reuses targets, edits invalidate snapshots, and disabling the floo
       const target = point(0)
       const rotation = { ...target, w: 1 }
       const saved = () => serialize(box.state).physics as SavedPhysics3D
+      const takeSnapshot = spyOn(liveWorld().world, 'takeSnapshot')
       const before = saved()
-      expect(saved().bodies).toBe(before.bodies)
+      const again = saved()
+      expect(again).toEqual(before)
+      expect(again.bodies).not.toBe(before.bodies)
+      expect(takeSnapshot).toHaveBeenCalledTimes(1)
       placeBody3D('box', point(4), rotation)
       expect(saved().snapshot).not.toBe(before.snapshot)
+      expect(takeSnapshot).toHaveBeenCalledTimes(2)
+      takeSnapshot.mockRestore()
       expect(bodyPosition3D('box', target)).toBe(target)
       expect(target.y).toBe(4)
       expect(bodyRotation3D('box', rotation)).toBe(rotation)

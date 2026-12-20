@@ -6,3 +6,20 @@ export { cell3D } from './features/grid/grid.ts'
 export { readGlb3D, type Model3D, type Mesh3D } from './features/gltf-meshes/model.ts'
 export { readModel3D, readSplats3D, type Splats3D } from './features/gltf-splats/read.ts'
 export { twoBone3D } from './features/two-bone/two-bone.ts'
+export {
+  scene3D,
+  sceneKind3D,
+  sceneKinds3D,
+  type Scene3D,
+  type SceneObject3D,
+  type SceneChange3D,
+} from './features/scene-schema/schema.ts'
+export {
+  resolveScene3D,
+  openScene3D,
+  changeObject3D,
+  type ResolvedScene3D,
+  type SceneState3D,
+} from './features/scene-resolve/resolve.ts'
+export { writeScene3D } from './features/scene-resolve/write.ts'
+export { sceneCheck3D } from './features/scene-check/check.ts'

@@ -121,3 +121,7 @@ names and suggests a spelling. Use `low` on a bar or give a count its total with
 With `talk` listed in `automata.json`, `automata check` checks dialogue cards, routes,
 choice counts and references to messages and speakers. It also checks the target of
 `talk.start` and the file and card named by `talk.open` in rules.
+
+List `sequences`, `talk` and `paths` in `automata.json` to check sequence files. The checker
+validates destinations, dialogue cards, message keys, skip restrictions and item grants.
+It also reports missing extensions at custom actions inside dialogue lines, choices and sequence steps.

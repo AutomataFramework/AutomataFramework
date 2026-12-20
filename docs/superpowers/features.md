@@ -16,6 +16,9 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Hold controls while commands still run | `packages/core/tests/features/game/holds.test.ts` | "A hold hides controls from gameplay and drawing while commands and recordings keep the originals" |
 | Resume a choice from a save and replay the conversation | `packages/extensions/tests/features/talk/talk.test.ts` | "A choice and its closing command survive save, load and replay with raw controls" |
 | Correct a late choice online | `packages/extensions/tests/features/talk/talk.test.ts` | "Late talk commands converge to the on-time confirmed hash" |
+| Save a ferry crossing mid-step and replay it | `packages/extensions/tests/features/sequences/sequences.test.ts` | "C21 save every tick and replay the ferry to the same hash" |
+| Skip the crossing without losing the ticket or dialogue | `packages/extensions/tests/features/sequences/sequences.test.ts` | "C25 skip at every ferry tick leaves the same facts, items, log and places" |
+| Check the extension needed for a gift | `packages/tools/tests/features/check/sequences.test.ts` | "A give step needs items listed" |
 | Resume online while the second player holds a button | `packages/shell/tests/features/online-port/holds.test.ts` | "A second player’s held button survives a recovery frame through both wire schemas" |
 | Draw an extension during play and open its tab and screen | `packages/shell/tests/journeys/extensions.spec.ts` | "E24 · an extension draws a HUD piece, overlay, Select tab and game screen" |
 | Replay a trip recorded before the move | `packages/extensions/tests/features/maps/baseline.test.ts` | "E11: the trip recorded on 466e9a72 replays unchanged" |

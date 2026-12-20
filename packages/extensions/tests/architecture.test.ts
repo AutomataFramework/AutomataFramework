@@ -24,6 +24,7 @@ const features = [
   'maps-check',
   'talk',
   'talk-check',
+  'sequences-check',
   'sequences',
   'journal',
   'tips',

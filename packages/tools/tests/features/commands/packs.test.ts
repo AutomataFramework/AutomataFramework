@@ -140,3 +140,32 @@ test('RST-2 environment check reads the same plans without writing through CLI a
   writeFileSync(join(folder, 'yard.json'), JSON.stringify({ ...JSON.parse(source), openings: [] }))
   expect((await mcp(cwd, 'environment_check', { id: 'yard' })).said).toContain('walking route')
 })
+
+test('RST-2 environment light rebakes built geometry through CLI and MCP', async () => {
+  const cwd = game()
+  const modules = join(cwd, 'node_modules/@automataframework')
+  mkdirSync(modules)
+  symlinkSync(join(import.meta.dirname, '../../../../build-3d'), join(modules, 'build-3d'))
+  const folder = join(cwd, 'public/built/yard')
+  mkdirSync(folder, { recursive: true })
+  expect(await cli(cwd, ['environment', 'light', 'yard'])).toEqual({
+    code: 1,
+    said: 'Build the sector geometry before baking light.',
+  })
+  const { buildSurfaces3D, buildWorld3D, compileSectors3D } = await import('../../../../build-3d/src/index.ts')
+  const source = readFileSync(join(import.meta.dirname, '../../../../../docs/examples/sectors3D.json'), 'utf8')
+  const plan = compileSectors3D(JSON.parse(source))
+  if (!plan.ok) throw Error()
+  const shell = buildSurfaces3D(plan.value).shell
+  writeFileSync(join(folder, 'shell.glb'), shell)
+  writeFileSync(join(folder, 'world.json'), JSON.stringify(buildWorld3D(plan.value, ['door'])))
+  writeFileSync(join(cwd, 'public/automata.json'), JSON.stringify({ content: [{ kind: 'sectors3D', id: 'yard' }] }))
+  expect(await cli(cwd, ['environment', 'light'])).toEqual({ code: 0, said: 'Baked light for yard.' })
+  const path = join(folder, 'light.bin')
+  const first = readFileSync(path)
+  expect(first.toString('ascii', 32, 36)).toBe('LITE')
+  rmSync(path)
+  expect((await mcp(cwd, 'environment_light', { id: 'yard' })).error).toBe(false)
+  expect(readFileSync(path)).toEqual(first)
+  expect(readFileSync(join(folder, 'shell.glb'))).toEqual(Buffer.from(shell))
+})

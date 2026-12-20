@@ -1,3 +1,4 @@
+import { environmentLight } from './light.ts'
 import { environmentCheck } from './environment.ts'
 import { join } from 'node:path'
 import type { Result } from '@automataframework/core'
@@ -61,4 +62,5 @@ export const commands3D = [
     },
   },
   environmentCheck,
+  environmentLight,
 ]

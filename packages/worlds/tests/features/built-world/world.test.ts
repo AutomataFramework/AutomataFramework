@@ -196,3 +196,28 @@ test('RST-19 a floating capsule climbs the step without jumping', () => {
     expect(bodyPosition3D('player').y).toBeGreaterThan(2)
   })
 })
+
+test('RST-19 a closed door blocks the route around a courtyard hole until opened', () =>
+  isolated(() => {
+    startPhysics3D(engine)
+    const plan = structuredClone(example) as SectorsPlan3D
+    plan.sectors[0]!.holes2D = [
+      [
+        [3, 2],
+        [3, 4],
+        [5, 4],
+        [5, 2],
+      ],
+    ]
+    const result = compileSectors3D(plan)
+    if (!result.ok) throw Error(JSON.stringify(result.problems))
+    const world = readBuiltWorld3D(buildWorld3D(result.value, ['door']), buildColliders3D(result.value))
+    openBuiltWorld3D(world)
+    const { map, blockers } = world
+    const actor = createWalker3D(map, 'yard')
+    walkerFor3D(actor, map, blockers, 3)
+    const route = () => requestRoute(map, blockers, actor.walk, map.places.get('yard')!, map.places.get('hall')!)
+    expect(route()).toBe(false)
+    setPortal3D(blockers, 'door', false)
+    expect(route()).toBe(true)
+  }))

@@ -49,3 +49,30 @@ at figure edges, divided by 255. A missing edge gives zero.
 The still score counts the fraction of pixels that change at least once over 30 draws at offset zero. The
 slide score averages 30 comparisons at offsets 1 through 30 against the preceding image shifted right one
 pixel. Only overlapping columns count. Both scores compare RGB, like the saved pictures.
+
+## Baked light
+
+With the [courtyard plan](../../docs/examples/sectors3D.json) built in `public/built/yard/`, run
+`automata environment light yard` to replace only `light.bin`. Omit the id to bake each listed sector plan.
+The command reads `world.json`, `shell.glb` and optional static `anatomy.glb`. Keep moving parts out of both meshes.
+
+```ts
+import { bakeLight3D, lightHash3D } from '@automataframework/build-3d'
+import { irradianceAt3D, readBuiltScene3D, readLightField3D } from '@automataframework/3d/scene'
+
+const input = { world, shell }
+const options = { seed: 7, samples: 64, spacing: 2 }
+const bytes = bakeLight3D(input, options)
+const light = readLightField3D(bytes, lightHash3D(input, options))
+const scene = readBuiltScene3D(shell, { light })
+const rgb = irradianceAt3D(light, { x: 3, y: 1, z: 3 }, { x: 0, y: 1, z: 0 }, { from: 'day', to: 'dusk', mix: 0.5 })
+```
+
+Spacing is in metres and halves near portals. Supply up to four `sunKeys` with a name, direction toward the sun,
+linear RGB colour and sky colour. Static `lamps` take a position3D, linear RGB colour and optional spherical radius.
+
+Version 1 starts with SHA-256 of the UTF-8 revision, shell bytes, optional anatomy bytes and UTF-8 JSON of the
+resolved settings in schema order. After `LITE`, four little-endian unsigned 32-bit integers give the version,
+expanded vertex count, probe count and key count. Each key has a one-byte length and UTF-8 name. Float32 positions
+come first, then 27 float32 values per probe per key in probe, key, harmonic, RGB order, all little-endian.
+Sky bytes and signed octahedral normal pairs follow in shell then anatomy order. Readers ignore trailing sections.

@@ -525,8 +525,8 @@ needs a wide touch screen and full screen on every device can use these fields.
 
 `orientations` accepts `"landscape"`, `"portrait"` or `"both"`. `fullscreen` accepts `"required"` or
 `"optional"`. When omitted, `loadGame` supplies `"both"` and `"optional"` on the loaded manifest. An
-unknown value stops loading. These fields describe the game. The shell’s turn and full-screen prompts
-are separate work.
+unknown value stops loading. Use `Manifest` for the file you write and `LoadedManifest` for the result with
+both defaults filled in. The [shell](../shell/README.md#turning-a-touch-device) handles orientation changes.
 
 If you write either field, even with its default value, add the [Home Screen tags and web manifest](../tools/README.md#home-screen).
 Leave both fields out to keep the starter’s page unchanged.

@@ -194,6 +194,7 @@ export type Host = {
   parts: Parts
   /** Full screen: whether the browser allows it, and whether it is on. */
   fullscreen: { can: boolean; on: ReadableAtom<boolean> }
+  turn: ReturnType<typeof import('../turn/turn.ts').watchTurn>
   /** "Turn your phone sideways": showing or not, and the player's "Play upright anyway". */
   sideways: { asking: ReadableAtom<boolean>; playUpright(): void }
   /** The screen has more than one pixel per point, so the Graphics levels draw differently and its row shows. */

@@ -104,6 +104,12 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Ask to turn the device | `packages/shell/tests/journeys/turn.spec.ts` | "G50 · turning restores menu focus and holds play for sixty frames" |
+| Lock the way where the browser allows | `packages/shell/tests/journeys/turn.spec.ts` | "G51 · full screen locks once, unlocks on exit and falls back after refusal" |
+| Fit the still phone and translated words | `packages/shell/tests/journeys/turn.spec.ts` | "G52 · still phone and Bigger text 2 fit" |
+| Play as held for this visit | `packages/shell/tests/journeys/turn.spec.ts` | "G53 · dismiss before startup" |
+| Keep the other player playing during a turn | `packages/shell/tests/journeys/online.spec.ts` | "two browsers share a room and replay a confirmed match" |
+| Pause a replay and discard a video on turning | `packages/shell/tests/journeys/save-replay.spec.ts` | "G59 · turning pauses a replay and cancels a video without a download" |
 | Save the whole screen or the game alone | `packages/shell/tests/journeys/film-layer.spec.ts` | "G32, G33, G40–G42: a portrait picture includes the edges and counter, Game only persists and grows sharp pixels" |
 | Save a picture without moving the replay | `packages/shell/tests/journeys/film-layer.spec.ts` | "G31, G38, G45: the saved Spanish frame matches the replay above the bar" |
 | Grow a pixel-art game's saved file | `packages/shell/tests/features/film/shown.test.ts` | "G41: pixel art grows in whole steps, capped at 1920, and only video crops odd sizes" |

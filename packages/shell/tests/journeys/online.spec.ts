@@ -1,3 +1,4 @@
+import { hold, orientation } from '../lib/turn.ts'
 import { required, leave } from '../lib/fullscreen.ts'
 import type { Page } from '@playwright/test'
 import { startRoomServer } from '../../../rooms/src/index.ts'
@@ -30,6 +31,7 @@ test('O11 and O15 · two browsers share a room and replay a confirmed match', as
   if (info.project.name !== 'computer') await required(a, 'inside')
   let offset = 0
   const server = await startRoomServer({ port: 0, delayMs: 100, now: () => Date.now() + offset })
+  if (info.project.name !== 'computer') await orientation(a, 'landscape', 'required')
   const game = await localGame(a, 2, 'en', 0, 'http://127.0.0.1:' + server.port)
   const b = await browser.newPage()
   const both = (job: (page: Page) => Promise<unknown>) => Promise.all([job(a), job(b)])
@@ -79,6 +81,13 @@ test('O11 and O15 · two browsers share a room and replay a confirmed match', as
     await steady()
     await both((page) => screenIs(page, 'play'))
     if (!computer) {
+      await hold(a, 'portrait')
+      await expect(a.getByRole('alertdialog')).toBeVisible()
+      await expect.poll(async () => (await players(b)).length).toBe(1)
+      const playing = await b.evaluate(() => window['__automata'].state().tick)
+      await expect.poll(() => b.evaluate(() => window['__automata'].state().tick)).toBeGreaterThan(playing + 5)
+      await hold(a, 'landscape')
+      await expect.poll(async () => (await players(b)).length).toBe(2)
       await leave(a)
       const back = a.getByRole('button', { name: 'Back to full screen' })
       await expect(back).toBeVisible()
@@ -86,6 +95,11 @@ test('O11 and O15 · two browsers share a room and replay a confirmed match', as
       const tick = () => b.evaluate(() => window['__automata'].state().tick)
       const heldAt = await tick()
       await expect.poll(tick).toBeGreaterThan(heldAt + 5)
+      await hold(a, 'portrait')
+      await expect(a.getByRole('alertdialog')).toBeVisible()
+      await hold(a, 'landscape')
+      await expect(back).toBeVisible()
+      expect((await players(b)).length).toBe(1)
       await back.click()
       await expect.poll(async () => (await players(b)).length).toBe(2)
       return

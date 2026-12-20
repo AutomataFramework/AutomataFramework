@@ -25,6 +25,10 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Hover over ramps and steps with a floating capsule | `packages/physics/tests/features/floating-capsule/hover.test.ts` | "PHY-31 slope follows the ramp and the nearest ray chooses the upper step" |
 | Accelerate, sprint and steer a capsule | `packages/physics/tests/features/movement/movement.test.ts` | "PHY-36 accelerate, stop, sprint and steer in the air" |
 | Walk and jump through the capsule course | `packages/physics/tests/journeys/capsule.spec.ts` | "PHY-41 walk and jump by stick and replay the capsule course" |
+| Walk through a 3D world and open its map | `packages/worlds/tests/journeys/world.spec.ts` | "PHY-79 walk the quay to the gate and open the harbour map" |
+| Craft solid 3D pieces | `packages/worlds/tests/features/solid-parts/craft.test.ts` | "PHY-63 solid faces, hulls and decorative parts" |
+| Route through a 3D gate | `packages/worlds/tests/features/world-questions/questions.test.ts` | "PHY-73 the quay route uses the paths search through the gate" |
+| Travel from a 3D sector on the map | `packages/worlds/tests/features/round-trips/map.test.ts` | "PHY-77 map places are graph sectors and preserve travel" |
 | Watch the boxes fall and settle in the physics preview | `packages/physics/tests/journeys/physics.spec.ts` | "falling boxes settle on the floor and keep their owners" |
 | Choose which bodies and layers a cast can hit | `packages/physics/tests/features/queries/queries.test.ts` | "rays and balls hit the nearest solid surface by layer and body" |
 | Find the sensors around a point | `packages/physics/tests/features/queries/queries.test.ts` | "areas list each containing sensor once in name order" |

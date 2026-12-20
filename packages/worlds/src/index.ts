@@ -15,3 +15,4 @@ export { compileEnvironment3D } from './features/environment-compile/compile.ts'
 export const worldKinds3D = { environment3D: environmentSchema3D }
 export const worldComponents3D: Record<string, ZodType> = {}
 export const worldLinks3D: readonly LinkCheck[] = [environmentCheck3D]
+export { worldQuestions3D } from './features/world-questions/questions.ts'

@@ -44,8 +44,8 @@ function routes({ id: world, sectors, portals, map }: Environment3D) {
         kind: 'map',
         paths: paths.id,
         legend: map.legend,
-        places: sectors.flatMap(({ id, name, legend, position3D }) =>
-          name ? [{ id, name, legend, position2D: toMap2D(plane, position3D) }] : [],
+        places: sectors.flatMap(({ id, name, legend, travel, position3D }) =>
+          name ? [{ id, name, legend, ...(travel ? { travel } : {}), position2D: toMap2D(plane, position3D) }] : [],
         ),
       })
     : null

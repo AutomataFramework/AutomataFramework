@@ -1,3 +1,4 @@
+import { required, leave } from '../lib/fullscreen.ts'
 import type { Page } from '@playwright/test'
 import { startRoomServer } from '../../../rooms/src/index.ts'
 import { test, expect, open, players, screenIs, frames, padPress, padStandIn } from '../lib/fixture.ts'
@@ -26,6 +27,7 @@ async function agree(first: Page, second: Page, after: number) {
 
 test('O11 and O15 · two browsers share a room and replay a confirmed match', async ({ page: a, browser }, info) => {
   test.setTimeout(150000)
+  if (info.project.name !== 'computer') await required(a, 'inside')
   let offset = 0
   const server = await startRoomServer({ port: 0, delayMs: 100, now: () => Date.now() + offset })
   const game = await localGame(a, 2, 'en', 0, 'http://127.0.0.1:' + server.port)
@@ -76,7 +78,18 @@ test('O11 and O15 · two browsers share a room and replay a confirmed match', as
     await expect(a.locator('.count')).toContainText('Starting in')
     await steady()
     await both((page) => screenIs(page, 'play'))
-    if (!computer) return
+    if (!computer) {
+      await leave(a)
+      const back = a.getByRole('button', { name: 'Back to full screen' })
+      await expect(back).toBeVisible()
+      await expect.poll(async () => (await players(b)).length).toBe(1)
+      const tick = () => b.evaluate(() => window['__automata'].state().tick)
+      const heldAt = await tick()
+      await expect.poll(tick).toBeGreaterThan(heldAt + 5)
+      await back.click()
+      await expect.poll(async () => (await players(b)).length).toBe(2)
+      return
+    }
     const positions = await players(a)
     await both((page) =>
       page.evaluate(() => {

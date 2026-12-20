@@ -85,3 +85,7 @@ Use `"portrait"` for a portrait game and `"any"` when `orientations` is `"both"`
 Keep `"display": "fullscreen"` even when full screen is optional in the browser.
 If you remove both settings, remove both tags and the web manifest too. The starter needs none of them.
 Run `automata check` to see the file, line and fix for each missing, leftover or mismatched setting.
+
+For a game in a subfolder, keep the relative link shown above. Vite also rewrites `/manifest.webmanifest`
+using the configured `base` when the file is in `public`. Chrome can flag the Apple tag as deprecated.
+Keep it for Safari and add `<meta name="mobile-web-app-capable" content="yes">` for Chrome.

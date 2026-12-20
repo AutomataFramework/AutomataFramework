@@ -121,7 +121,7 @@ export function setInputs(inputs: Inputs): void {
   own.before = own.now
   own.now = inputs
   own.presses = inputs.map((input, player) => {
-    if (!input || input.away) return {}
+    if (!input || input.away || input.turned) return {}
     const kept = { ...own.presses[player] }
     for (const [action, press] of Object.entries(kept)) kept[action] = { ...press, age: press.age + 1 }
     const before = own.before[player]?.down ?? []

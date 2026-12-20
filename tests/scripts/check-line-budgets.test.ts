@@ -199,6 +199,8 @@ test("the shell has all feature rows, in the table's order", () => {
     'shell/facade',
     'shell/load-files',
     'shell/room-loader',
+    'shell/full-gate',
+    'shell/first-steps',
     'shell/start',
   ])
 })

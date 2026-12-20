@@ -43,6 +43,7 @@ export function createApi<GameState>(own: Context, feed: ReturnType<typeof creat
     started: false,
     /** True while the game waits, dimmed, for "Click to try" (`pressToStart` in its page file). */
     waiting: false,
+    device: () => ({ turn: false, gate: false, back: false }),
     state: () => (state ? serialize(state) : state) as State<GameState>,
     stats: () => ({
       ticks: state?.tick ?? 0,

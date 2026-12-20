@@ -16,6 +16,13 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Add the Home Screen tags and web manifest | `packages/tools/tests/features/check/home-screen.test.ts` | "G48: check gives the missing Home Screen lines for either setting" |
 | Remove the Home Screen setup after dropping both settings | `packages/tools/tests/features/check/home-screen.test.ts` | "G48: check points to each leftover tag and file when both settings go" |
 | Match the web manifest to the game | `packages/tools/tests/features/check/home-screen.test.ts` | "G48: check locates mismatched orientation and display with replacements" |
+| Require full screen with an external controls strip | `packages/shell/tests/journeys/full-gate.spec.ts` | "G54 · the outside strip shares the full-screen target" |
+| Return to the menu after leaving full screen | `packages/shell/tests/journeys/full-gate.spec.ts` | "G55 · leaving over a menu restores the menu" |
+| Offer the Home Screen tip after the startup warnings | `packages/shell/tests/journeys/full-gate.spec.ts` | "G56 G60 · iPhone Safari asks last and only once" |
+| Play after a refused request | `packages/shell/tests/journeys/full-gate.spec.ts` | "G57 · refused gamepad entry continues for the visit" |
+| Keep the other player moving under a full-screen card | `packages/shell/tests/journeys/online.spec.ts` | "O11 and O15 · two browsers share a room and replay a confirmed match" |
+| Pause replay and cancel filming on exit | `packages/shell/tests/journeys/save-replay.spec.ts` | "G59 · leaving full screen pauses a replay and cancels a video without a download" |
+| Skip the gate during development | `packages/shell/tests/journeys/live-content.spec.ts` | "G60 · development skips required full screen with one note" |
 
 ## Stats, maps and directional feedback
 

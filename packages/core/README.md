@@ -619,3 +619,6 @@ beginning; effects asked for are dropped, not played late.
 
 A game can speak any of the framework's six languages. The steps are in the README of `@automataframework/tools`,
 under "Adding a language", where `automata check` says what is missing.
+
+A connected player blocked by a device card sends `turned: true` with empty controls. The round continues,
+and the player leaves and rejoins the active players as the card opens and closes.

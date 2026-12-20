@@ -5,6 +5,7 @@
 /** @typedef {{}} AchievementsInputs */
 /** @typedef {{ action: NonNullable<unknown> }} Actionback1Inputs */
 /** @typedef {{}} Addkey1Inputs */
+/** @typedef {{}} Addpin1Inputs */
 /** @typedef {{}} Addtohome2Inputs */
 /** @typedef {{}} Allback1Inputs */
 /** @typedef {{}} Allkinds1Inputs */
@@ -25,6 +26,7 @@
 /** @typedef {{}} Askmainmenuyes3Inputs */
 /** @typedef {{ save: NonNullable<unknown> }} Asksaveover2Inputs */
 /** @typedef {{}} Asksaveoverbody3Inputs */
+/** @typedef {{ place: NonNullable<unknown> }} Asktravel1Inputs */
 /** @typedef {{}} AutosaveInputs */
 /** @typedef {{}} BackInputs */
 /** @typedef {{}} Backtogame2Inputs */
@@ -80,6 +82,8 @@
 /** @typedef {{}} EquipInputs */
 /** @typedef {{}} EquipmentInputs */
 /** @typedef {{}} Exportsave1Inputs */
+/** @typedef {{}} Findme1Inputs */
+/** @typedef {{}} Fitmap1Inputs */
 /** @typedef {{}} Flashingbody1Inputs */
 /** @typedef {{}} Flashingok1Inputs */
 /** @typedef {{}} Flashingtitle1Inputs */
@@ -312,6 +316,7 @@
 /** @typedef {{}} Readyask1Inputs */
 /** @typedef {{ a: NonNullable<unknown>, b: NonNullable<unknown> }} Readycount1Inputs */
 /** @typedef {{}} Readymadelayouts2Inputs */
+/** @typedef {{}} Removepin1Inputs */
 /** @typedef {{}} ReplayInputs */
 /** @typedef {{ now: NonNullable<unknown>, all: NonNullable<unknown> }} Replayat1Inputs */
 /** @typedef {{}} ResumeInputs */
@@ -441,6 +446,8 @@
 /** @typedef {{}} TodayInputs */
 /** @typedef {{}} Toofewplayers2Inputs */
 /** @typedef {{}} Touchopacity1Inputs */
+/** @typedef {{}} Travelhere1Inputs */
+/** @typedef {{}} Travellocked1Inputs */
 /** @typedef {{}} Tryagain1Inputs */
 /** @typedef {{}} Turncannot1Inputs */
 /** @typedef {{}} Turnsideways1Inputs */
@@ -463,12 +470,15 @@
 /** @typedef {{ count: NonNullable<unknown> }} Youhave1Inputs */
 /** @typedef {{}} Yourbuttons1Inputs */
 /** @typedef {{}} Yourkeys1Inputs */
+/** @typedef {{}} Zoomin1Inputs */
+/** @typedef {{}} Zoomout1Inputs */
 export const accessibility: (inputs: AccessibilityInputs) => LocalizedString;
 export const achievementearned1: (inputs: Achievementearned1Inputs) => LocalizedString;
 export const achievementhidden1: (inputs: Achievementhidden1Inputs) => LocalizedString;
 export const achievements: (inputs: AchievementsInputs) => LocalizedString;
 export const actionback1: (inputs: Actionback1Inputs) => LocalizedString;
 export const addkey1: (inputs: Addkey1Inputs) => LocalizedString;
+export const addpin1: (inputs: Addpin1Inputs) => LocalizedString;
 export const addtohome2: (inputs: Addtohome2Inputs) => LocalizedString;
 export const allback1: (inputs: Allback1Inputs) => LocalizedString;
 export const allkinds1: (inputs: Allkinds1Inputs) => LocalizedString;
@@ -489,6 +499,7 @@ export const askmainmenubody3: (inputs: Askmainmenubody3Inputs) => LocalizedStri
 export const askmainmenuyes3: (inputs: Askmainmenuyes3Inputs) => LocalizedString;
 export const asksaveover2: (inputs: Asksaveover2Inputs) => LocalizedString;
 export const asksaveoverbody3: (inputs: Asksaveoverbody3Inputs) => LocalizedString;
+export const asktravel1: (inputs: Asktravel1Inputs) => LocalizedString;
 export const autosave: (inputs: AutosaveInputs) => LocalizedString;
 export const back: (inputs: BackInputs) => LocalizedString;
 export const backtogame2: (inputs: Backtogame2Inputs) => LocalizedString;
@@ -544,6 +555,8 @@ export const episodenotinedition3: (inputs: Episodenotinedition3Inputs) => Local
 export const equip: (inputs: EquipInputs) => LocalizedString;
 export const equipment: (inputs: EquipmentInputs) => LocalizedString;
 export const exportsave1: (inputs: Exportsave1Inputs) => LocalizedString;
+export const findme1: (inputs: Findme1Inputs) => LocalizedString;
+export const fitmap1: (inputs: Fitmap1Inputs) => LocalizedString;
 export const flashingbody1: (inputs: Flashingbody1Inputs) => LocalizedString;
 export const flashingok1: (inputs: Flashingok1Inputs) => LocalizedString;
 export const flashingtitle1: (inputs: Flashingtitle1Inputs) => LocalizedString;
@@ -776,6 +789,7 @@ export const ready: (inputs: ReadyInputs) => LocalizedString;
 export const readyask1: (inputs: Readyask1Inputs) => LocalizedString;
 export const readycount1: (inputs: Readycount1Inputs) => LocalizedString;
 export const readymadelayouts2: (inputs: Readymadelayouts2Inputs) => LocalizedString;
+export const removepin1: (inputs: Removepin1Inputs) => LocalizedString;
 export const replay: (inputs: ReplayInputs) => LocalizedString;
 export const replayat1: (inputs: Replayat1Inputs) => LocalizedString;
 export const resume: (inputs: ResumeInputs) => LocalizedString;
@@ -905,6 +919,8 @@ export const tipsnone1: (inputs: Tipsnone1Inputs) => LocalizedString;
 export const today: (inputs: TodayInputs) => LocalizedString;
 export const toofewplayers2: (inputs: Toofewplayers2Inputs) => LocalizedString;
 export const touchopacity1: (inputs: Touchopacity1Inputs) => LocalizedString;
+export const travelhere1: (inputs: Travelhere1Inputs) => LocalizedString;
+export const travellocked1: (inputs: Travellocked1Inputs) => LocalizedString;
 export const tryagain1: (inputs: Tryagain1Inputs) => LocalizedString;
 export const turncannot1: (inputs: Turncannot1Inputs) => LocalizedString;
 export const turnsideways1: (inputs: Turnsideways1Inputs) => LocalizedString;
@@ -927,6 +943,8 @@ export const you: (inputs: YouInputs) => LocalizedString;
 export const youhave1: (inputs: Youhave1Inputs) => LocalizedString;
 export const yourbuttons1: (inputs: Yourbuttons1Inputs) => LocalizedString;
 export const yourkeys1: (inputs: Yourkeys1Inputs) => LocalizedString;
+export const zoomin1: (inputs: Zoomin1Inputs) => LocalizedString;
+export const zoomout1: (inputs: Zoomout1Inputs) => LocalizedString;
 export type LocalizedString = import("../runtime.js").LocalizedString;
 export type AccessibilityInputs = {};
 export type Achievementearned1Inputs = {
@@ -938,6 +956,7 @@ export type Actionback1Inputs = {
     action: NonNullable<unknown>;
 };
 export type Addkey1Inputs = {};
+export type Addpin1Inputs = {};
 export type Addtohome2Inputs = {};
 export type Allback1Inputs = {};
 export type Allkinds1Inputs = {};
@@ -968,6 +987,9 @@ export type Asksaveover2Inputs = {
     save: NonNullable<unknown>;
 };
 export type Asksaveoverbody3Inputs = {};
+export type Asktravel1Inputs = {
+    place: NonNullable<unknown>;
+};
 export type AutosaveInputs = {};
 export type BackInputs = {};
 export type Backtogame2Inputs = {};
@@ -1033,6 +1055,8 @@ export type Episodenotinedition3Inputs = {};
 export type EquipInputs = {};
 export type EquipmentInputs = {};
 export type Exportsave1Inputs = {};
+export type Findme1Inputs = {};
+export type Fitmap1Inputs = {};
 export type Flashingbody1Inputs = {};
 export type Flashingok1Inputs = {};
 export type Flashingtitle1Inputs = {};
@@ -1349,6 +1373,7 @@ export type Readycount1Inputs = {
     b: NonNullable<unknown>;
 };
 export type Readymadelayouts2Inputs = {};
+export type Removepin1Inputs = {};
 export type ReplayInputs = {};
 export type Replayat1Inputs = {
     now: NonNullable<unknown>;
@@ -1537,6 +1562,8 @@ export type Tipsnone1Inputs = {};
 export type TodayInputs = {};
 export type Toofewplayers2Inputs = {};
 export type Touchopacity1Inputs = {};
+export type Travelhere1Inputs = {};
+export type Travellocked1Inputs = {};
 export type Tryagain1Inputs = {};
 export type Turncannot1Inputs = {};
 export type Turnsideways1Inputs = {};
@@ -1563,3 +1590,5 @@ export type Youhave1Inputs = {
 };
 export type Yourbuttons1Inputs = {};
 export type Yourkeys1Inputs = {};
+export type Zoomin1Inputs = {};
+export type Zoomout1Inputs = {};

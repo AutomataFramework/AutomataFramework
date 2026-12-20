@@ -411,7 +411,11 @@ export const creditsSchema = z.looseObject({
 
 export type Screen = z.infer<typeof screenSchema>
 export type Item = Screen['items'][number]
-export type Hud = z.infer<typeof hudSchema>
+export type Chip = z.infer<typeof chipSchema>
+type Wayfinding = Pick<Chip, 'where' | 'player' | 'show'> &
+  ({ type: 'goal'; goals: string } | { type: 'minimap'; map: string })
+export type Hud = Pick<z.infer<typeof hudSchema>, 'format' | 'id' | 'kind'> &
+  Record<string, unknown> & { items: (Chip | Wayfinding)[] }
 export type Flow = z.infer<typeof flowSchema>
 export type Theme = z.infer<typeof themeSchema>
 export type Credits = z.infer<typeof creditsSchema>

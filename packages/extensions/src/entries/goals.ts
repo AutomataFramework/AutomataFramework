@@ -9,7 +9,7 @@ export const goals: Extension = {
   check,
   name: 'goals',
   shows: { on: ['goal.changed'] },
-  hudItems: { goal: z.looseObject({ type: z.literal('goal') }) },
+  hudItems: { goal: z.looseObject({ type: z.literal('goal'), goals: z.string().min(1) }) },
   prefixes: ['goals.'],
   kinds: { goals: goalsSchema },
   actions,

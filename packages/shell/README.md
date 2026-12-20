@@ -108,6 +108,24 @@ The first action sits nearest the thumb. Tap **…** for the next pair, or the n
 on short screens. If the row cannot fit, it covers the corner controls and reserves no extra space.
 Keys and gamepads keep their own row with **Next**.
 
+## Goals and the minimap
+
+With the goals and maps extensions and their UI entries enabled, add these items beside ordinary HUD chips.
+
+```json
+[
+  { "type": "goal", "where": "top", "goals": "quest" },
+  { "type": "minimap", "where": "top-left", "map": "town" }
+]
+```
+
+The first open required goal appears for four seconds after a goal change, resume or peek.
+The minimap appears during movement and for three seconds after movement, discovery, a goal change or a peek.
+Use `"show": { "when": ["always"] }` to keep either visible. Add a Select tab with
+`{ "type": "map", "id": "map", "map": "town" }` so pressing the minimap opens it.
+Emit player and goal markers each tick in world coordinates. The shell projects goal flags onto the play area
+and points toward goals beyond its edges.
+
 ## Temporary HUD bars
 
 A bar reads a share from 0 to 1, or divides its value by `of`, a number or another state path.

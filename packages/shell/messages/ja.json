@@ -463,5 +463,14 @@
   "achievementHidden": "隠し実績",
   "skillCost": "コスト：{count} {name}",
   "shop": "店",
-  "crafting": "製作"
+  "crafting": "製作",
+  "zoomIn": "拡大",
+  "zoomOut": "縮小",
+  "findMe": "現在地",
+  "fitMap": "全体表示",
+  "addPin": "ピンを追加",
+  "removePin": "ピンを消す",
+  "travelHere": "ここへ移動",
+  "askTravel": "{place}へ移動しますか？",
+  "travelLocked": "まだ開いていません"
 }

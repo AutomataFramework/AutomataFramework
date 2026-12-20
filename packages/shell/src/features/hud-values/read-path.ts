@@ -1,4 +1,6 @@
-import type { Hud } from '../formats/formats.ts'
+import type { Hud, Chip } from '../formats/formats.ts'
+
+export const isChip = (item: { type: string }): item is Chip => ['text', 'bar', 'count', 'icon'].includes(item.type)
 
 /** The value at a path into the game's state, such as `game.score`, as text. */
 export function readPath(state: unknown, path: string): string {
@@ -21,7 +23,8 @@ function scalar(state: unknown, path: string): string | number {
  */
 export function valuesOf(items: readonly Hud['items'][number][], state: unknown): string[] {
   return items.map((item) => {
-    const value = typeof item.shows === 'string' ? readPath(state, item.shows) : ''
+    if (!isChip(item)) return ''
+    const value = readPath(state, item.shows)
     if (item.type === 'text' && item.as === 'words' && value && item.gaps) {
       const gaps = Object.entries(item.gaps).map(([key, path]) => [key, scalar(state, path)])
       return JSON.stringify([value, Object.fromEntries(gaps)])
@@ -35,6 +38,7 @@ export function valuesOf(items: readonly Hud['items'][number][], state: unknown)
 
 /** True when an item reads the game's store: what it shows, or a count or bar's `of` path. */
 export const readsGame = (item: Hud['items'][number]): boolean =>
+  isChip(item) &&
   [
     item.shows,
     ...Object.values(item.gaps ?? {}),

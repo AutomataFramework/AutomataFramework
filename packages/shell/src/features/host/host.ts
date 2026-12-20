@@ -223,7 +223,11 @@ export type Host = {
   /** Hands an on-screen control's push to the game: a button held or let go, a stick's direction. */
   touchInput(action: string, value: boolean | [number, number]): void
   /** Step 10a: the game's own context (its hints, how long `next` is held), its newest tick, and how it is shown now. */
-  hints: { own: Context; tick(): number; view(): { scale: number; canvas: Corner; view: Corner } }
+  hints: {
+    own: Context
+    tick(): number
+    view(): { scale: number; canvas: Corner; view: Corner; uncovered?: Corner & { right: number; bottom: number } }
+  }
   credits(): Credits | undefined
   /** The Accessibility presets, cues shown as words, and putting the controls back. */
   access: Access

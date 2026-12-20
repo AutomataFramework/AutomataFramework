@@ -463,5 +463,14 @@
   "achievementHidden": "隐藏成就",
   "skillCost": "费用：{count} {name}",
   "shop": "商店",
-  "crafting": "制作"
+  "crafting": "制作",
+  "zoomIn": "放大",
+  "zoomOut": "缩小",
+  "findMe": "我的位置",
+  "fitMap": "显示全图",
+  "addPin": "添加标记",
+  "removePin": "移除标记",
+  "travelHere": "前往这里",
+  "askTravel": "前往{place}？",
+  "travelLocked": "尚未开放"
 }

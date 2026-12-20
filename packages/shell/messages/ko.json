@@ -463,5 +463,14 @@
   "achievementHidden": "숨겨진 업적",
   "skillCost": "비용: {count} {name}",
   "shop": "상점",
-  "crafting": "제작"
+  "crafting": "제작",
+  "zoomIn": "확대",
+  "zoomOut": "축소",
+  "findMe": "내 위치",
+  "fitMap": "지도 맞춤",
+  "addPin": "핀 추가",
+  "removePin": "핀 삭제",
+  "travelHere": "여기로 이동",
+  "askTravel": "{place}로 이동할까요?",
+  "travelLocked": "아직 열리지 않음"
 }

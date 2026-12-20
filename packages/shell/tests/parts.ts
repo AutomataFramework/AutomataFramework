@@ -99,6 +99,7 @@ export const parts: Part[] = [
   { name: 'sound-badge', budget: 120, features: ['sound-badge'] },
   { name: 'heard-sounds', budget: 100, features: ['heard-sounds'] },
   { name: 'sound-marks', budget: 120, features: ['sound-marks'] },
+  { name: 'goal-marks', budget: 150, features: ['goal-marks'] },
 
   { name: 'hud-slots', budget: 60, features: ['hud-slots'] },
   { name: 'hud-words', budget: 80, features: ['hud-words'] },

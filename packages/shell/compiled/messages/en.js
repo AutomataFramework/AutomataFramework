@@ -6,6 +6,7 @@
 /** @typedef {{}} AchievementsInputs */
 /** @typedef {{ action: NonNullable<unknown> }} Actionback1Inputs */
 /** @typedef {{}} Addkey1Inputs */
+/** @typedef {{}} Addpin1Inputs */
 /** @typedef {{}} Addtohome2Inputs */
 /** @typedef {{}} Allback1Inputs */
 /** @typedef {{}} Allkinds1Inputs */
@@ -26,6 +27,7 @@
 /** @typedef {{}} Askmainmenuyes3Inputs */
 /** @typedef {{ save: NonNullable<unknown> }} Asksaveover2Inputs */
 /** @typedef {{}} Asksaveoverbody3Inputs */
+/** @typedef {{ place: NonNullable<unknown> }} Asktravel1Inputs */
 /** @typedef {{}} AutosaveInputs */
 /** @typedef {{}} BackInputs */
 /** @typedef {{}} Backtogame2Inputs */
@@ -81,6 +83,8 @@
 /** @typedef {{}} EquipInputs */
 /** @typedef {{}} EquipmentInputs */
 /** @typedef {{}} Exportsave1Inputs */
+/** @typedef {{}} Findme1Inputs */
+/** @typedef {{}} Fitmap1Inputs */
 /** @typedef {{}} Flashingbody1Inputs */
 /** @typedef {{}} Flashingok1Inputs */
 /** @typedef {{}} Flashingtitle1Inputs */
@@ -313,6 +317,7 @@
 /** @typedef {{}} Readyask1Inputs */
 /** @typedef {{ a: NonNullable<unknown>, b: NonNullable<unknown> }} Readycount1Inputs */
 /** @typedef {{}} Readymadelayouts2Inputs */
+/** @typedef {{}} Removepin1Inputs */
 /** @typedef {{}} ReplayInputs */
 /** @typedef {{ now: NonNullable<unknown>, all: NonNullable<unknown> }} Replayat1Inputs */
 /** @typedef {{}} ResumeInputs */
@@ -442,6 +447,8 @@
 /** @typedef {{}} TodayInputs */
 /** @typedef {{}} Toofewplayers2Inputs */
 /** @typedef {{}} Touchopacity1Inputs */
+/** @typedef {{}} Travelhere1Inputs */
+/** @typedef {{}} Travellocked1Inputs */
 /** @typedef {{}} Tryagain1Inputs */
 /** @typedef {{}} Turncannot1Inputs */
 /** @typedef {{}} Turnsideways1Inputs */
@@ -464,6 +471,8 @@
 /** @typedef {{ count: NonNullable<unknown> }} Youhave1Inputs */
 /** @typedef {{}} Yourbuttons1Inputs */
 /** @typedef {{}} Yourkeys1Inputs */
+/** @typedef {{}} Zoomin1Inputs */
+/** @typedef {{}} Zoomout1Inputs */
 
 
 export const accessibility = /** @type {(inputs: AccessibilityInputs) => LocalizedString} */ () => {
@@ -488,6 +497,10 @@ export const actionback1 = /** @type {(inputs: Actionback1Inputs) => LocalizedSt
 
 export const addkey1 = /** @type {(inputs: Addkey1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Add a key`)
+};
+
+export const addpin1 = /** @type {(inputs: Addpin1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Add a pin`)
 };
 
 export const addtohome2 = /** @type {(inputs: Addtohome2Inputs) => LocalizedString} */ () => {
@@ -568,6 +581,10 @@ export const asksaveover2 = /** @type {(inputs: Asksaveover2Inputs) => Localized
 
 export const asksaveoverbody3 = /** @type {(inputs: Asksaveoverbody3Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`What is in it now will be gone.`)
+};
+
+export const asktravel1 = /** @type {(inputs: Asktravel1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Travel to ${i?.place}?`)
 };
 
 export const autosave = /** @type {(inputs: AutosaveInputs) => LocalizedString} */ () => {
@@ -788,6 +805,14 @@ export const equipment = /** @type {(inputs: EquipmentInputs) => LocalizedString
 
 export const exportsave1 = /** @type {(inputs: Exportsave1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Save a copy to this device`)
+};
+
+export const findme1 = /** @type {(inputs: Findme1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Find me`)
+};
+
+export const fitmap1 = /** @type {(inputs: Fitmap1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Fit map`)
 };
 
 export const flashingbody1 = /** @type {(inputs: Flashingbody1Inputs) => LocalizedString} */ () => {
@@ -1718,6 +1743,10 @@ export const readymadelayouts2 = /** @type {(inputs: Readymadelayouts2Inputs) =>
 	return /** @type {LocalizedString} */ (`Ready-made layouts`)
 };
 
+export const removepin1 = /** @type {(inputs: Removepin1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Remove pin`)
+};
+
 export const replay = /** @type {(inputs: ReplayInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Replay`)
 };
@@ -2234,6 +2263,14 @@ export const touchopacity1 = /** @type {(inputs: Touchopacity1Inputs) => Localiz
 	return /** @type {LocalizedString} */ (`How much the buttons show`)
 };
 
+export const travelhere1 = /** @type {(inputs: Travelhere1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Travel here`)
+};
+
+export const travellocked1 = /** @type {(inputs: Travellocked1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Not open yet`)
+};
+
 export const tryagain1 = /** @type {(inputs: Tryagain1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Try again`)
 };
@@ -2320,4 +2357,12 @@ export const yourbuttons1 = /** @type {(inputs: Yourbuttons1Inputs) => Localized
 
 export const yourkeys1 = /** @type {(inputs: Yourkeys1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Your keys`)
+};
+
+export const zoomin1 = /** @type {(inputs: Zoomin1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zoom in`)
+};
+
+export const zoomout1 = /** @type {(inputs: Zoomout1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Zoom out`)
 };

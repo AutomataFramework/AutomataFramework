@@ -37,6 +37,10 @@ test("core's content part has its own budget apart from the rest of core", () =>
   expect(over(plant(131, 'extensions/src/features/ui-whole-rows'))).toEqual(['extensions/ui-whole-rows'])
   expect(over(plant(121, 'extensions/src/features/ui-skill-card'))).toEqual(['extensions/ui-skill-card'])
   expect(over(plant(251, 'extensions/src/features/ui-skill-tree'))).toEqual(['extensions/ui-skill-tree'])
+  expect(over(plant(101, 'extensions/src/features/ui-goal-line'))).toEqual(['extensions/ui-goal-line'])
+  expect(over(plant(61, 'extensions/src/features/ui-map-geometry'))).toEqual(['extensions/ui-map-geometry'])
+  expect(over(plant(201, 'extensions/src/features/ui-minimap'))).toEqual(['extensions/ui-minimap'])
+  expect(over(plant(301, 'extensions/src/features/ui-map-screen'))).toEqual(['extensions/ui-map-screen'])
   expect(over(plant(251, 'extensions/src/features/ui-shop'))).toEqual(['extensions/ui-shop'])
   expect(over(plant(201, 'extensions/src/features/ui-crafting'))).toEqual(['extensions/ui-crafting'])
   expect(over(plant(151, 'extensions/src/features/ui-stats-screen'))).toEqual(['extensions/ui-stats-screen'])
@@ -178,6 +182,7 @@ test("the shell has all feature rows, in the table's order", () => {
     'shell/sound-badge',
     'shell/heard-sounds',
     'shell/sound-marks',
+    'shell/goal-marks',
 
     'shell/hud-slots',
     'shell/hud-words',

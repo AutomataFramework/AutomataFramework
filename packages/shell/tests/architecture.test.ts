@@ -72,6 +72,7 @@ const layers = [
   'sound-badge',
   'heard-sounds',
   'sound-marks',
+  'goal-marks',
 
   'hud-slots',
   'hud-words',

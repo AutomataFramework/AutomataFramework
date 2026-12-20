@@ -205,6 +205,13 @@ and `statCount` returns null. Call `earn(file, memory, id)` or register `stats.e
 `registerStatActions(rules, file)`. The first call sets `achievement.<id>` and queues an
 `achievementEarned` notice. A repeated call returns false. Check the flag with `earned`.
 
+Import `goalsUi` from `@automataframework/extensions/ui/goals` and `mapsUi` from
+`@automataframework/extensions/ui/maps`. Pass them in `ui` alongside the headless
+`extensions: [life, levels, paths, goals, maps]`. The HUD reads the player's rule memory.
+The Map tab lists only found places. Drag to pan, zoom or find the player. Choose an empty spot to add
+a pin, choose a pin to remove it, or choose an open gate and confirm travel. Legend filters last for the
+page session. Pins live in rule memory and follow saves. The preview's `/map/` route demonstrates both HUD items.
+
 A `map` file names a `picture`, a `paths` file or both. Each place names an entry in the legend.
 Call `updateMap(file, memory, position2D)` each tick to discover places within reach. Use `findPlace`
 to reveal one explicitly. Read discoveries with `placeFound` and pins with `mapPins`. A map holds

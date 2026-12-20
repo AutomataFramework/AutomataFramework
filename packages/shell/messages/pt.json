@@ -463,5 +463,14 @@
   "achievementHidden": "Conquista oculta",
   "skillCost": "Custo: {count} {name}",
   "shop": "Loja",
-  "crafting": "Criação"
+  "crafting": "Criação",
+  "zoomIn": "Ampliar",
+  "zoomOut": "Reduzir",
+  "findMe": "Me localizar",
+  "fitMap": "Ajustar mapa",
+  "addPin": "Adicionar marcador",
+  "removePin": "Remover marcador",
+  "travelHere": "Viajar para cá",
+  "askTravel": "Viajar para {place}?",
+  "travelLocked": "Ainda não abriu"
 }

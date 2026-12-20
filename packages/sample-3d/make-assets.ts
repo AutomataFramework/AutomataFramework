@@ -63,7 +63,7 @@ function splats(points: number[], radius: number, colour: number[]) {
   ])
 }
 
-function chime() {
+function chime(frequency: number) {
   const rate = 16000
   const samples = rate / 4
   const wave = Buffer.alloc(44 + samples * 2)
@@ -80,7 +80,7 @@ function chime() {
   wave.write('data', 36)
   wave.writeUInt32LE(samples * 2, 40)
   for (let index = 0; index < samples; index++) {
-    const phase = (2 * Math.PI * 660 * index) / rate
+    const phase = (2 * Math.PI * frequency * index) / rate
     wave.writeInt16LE(Math.round(6000 * (1 - index / samples) * Math.sin(phase)), 44 + index * 2)
   }
   return wave
@@ -89,7 +89,17 @@ function chime() {
 export function makeAssets(root = join(import.meta.dirname, 'public')) {
   const folder = join(root, 'models')
   mkdirSync(join(root, 'sounds'), { recursive: true })
-  writeFileSync(join(root, 'sounds/checkpoint.wav'), chime())
+  for (const [name, frequency] of Object.entries({
+    checkpoint: 660,
+    quay: 523,
+    hall: 659,
+    yard: 784,
+    step: 110,
+    call: 247,
+    gate: 165,
+    dawn: 988,
+  }))
+    writeFileSync(join(root, 'sounds', name + '.wav'), chime(frequency))
   mkdirSync(folder, { recursive: true })
   for (const name of ['oak', 'pine', 'sky']) {
     const points: number[] = []

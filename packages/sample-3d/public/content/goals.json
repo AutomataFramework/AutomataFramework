@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "goals",
+  "kind": "goals",
+  "goals": [
+    {
+      "id": "quay",
+      "words": "quay"
+    },
+    {
+      "id": "hall",
+      "words": "hall"
+    },
+    {
+      "id": "yard",
+      "words": "yard"
+    },
+    {
+      "id": "dawn",
+      "words": "dawn",
+      "needs": ["quay", "hall", "yard"],
+      "final": true
+    }
+  ]
+}

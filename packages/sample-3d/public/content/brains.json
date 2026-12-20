@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "id": "brains",
+  "kind": "brain",
+  "near": {
+    "steps": 3,
+    "stepSize": 1
+  },
+  "dayTicks": 1440,
+  "schedule": [
+    {
+      "from": 0,
+      "want": "patrol"
+    }
+  ],
+  "wants": [
+    {
+      "id": "patrol",
+      "score": 0,
+      "tree": {
+        "type": "sequence",
+        "children": [
+          {
+            "type": "action",
+            "name": "walk-to-3d",
+            "params": {
+              "place": "gate"
+            }
+          },
+          {
+            "type": "action",
+            "name": "walk-to-3d",
+            "params": {
+              "place": "yard"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

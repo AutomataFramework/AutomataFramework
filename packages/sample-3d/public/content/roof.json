@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "id": "roof",
+  "kind": "places",
+  "doors": [
+    {
+      "id": "summit",
+      "to": "levels",
+      "arrive": "ascent",
+      "position2D": {
+        "x": 80,
+        "y": -48
+      }
+    }
+  ],
+  "checkpoints": [],
+  "signs": []
+}

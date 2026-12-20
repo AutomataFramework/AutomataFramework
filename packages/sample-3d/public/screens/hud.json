@@ -2,5 +2,12 @@
   "format": 1,
   "id": "hud",
   "kind": "hud",
-  "items": []
+  "items": [
+    {
+      "type": "text",
+      "shows": "game.count",
+      "label": "lanterns",
+      "where": "top-left"
+    }
+  ]
 }

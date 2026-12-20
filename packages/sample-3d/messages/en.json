@@ -1,9 +1,15 @@
 {
   "title": "Lantern Yard",
-  "howToPlay": "Walk along the quay to the lantern.",
+  "howToPlay": "Hold Act by each lantern, then climb the stairs.",
   "quay": "Quay",
   "hall": "Hall",
   "yard": "Yard",
   "stairs": "Stairs",
-  "places": "Places"
+  "places": "Places",
+  "lanterns": "Lanterns",
+  "light": "Light it",
+  "lit": "Lit",
+  "watchman": "Watchman",
+  "stop": "Stop!",
+  "dawn": "Dawn"
 }

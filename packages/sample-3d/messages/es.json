@@ -1,9 +1,15 @@
 {
   "title": "Patio de los faroles",
-  "howToPlay": "Camina por el muelle hasta el farol.",
+  "howToPlay": "Mantén Act junto a cada farol y sube las escaleras.",
   "quay": "Muelle",
   "hall": "Salón",
   "yard": "Patio",
   "stairs": "Escaleras",
-  "places": "Lugares"
+  "places": "Lugares",
+  "lanterns": "Faroles",
+  "light": "Luz",
+  "lit": "Listo",
+  "watchman": "Guardia",
+  "stop": "¡Alto!",
+  "dawn": "Alba"
 }

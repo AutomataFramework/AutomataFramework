@@ -101,6 +101,68 @@
           "sound": "checkpoint"
         }
       }
+    },
+    {
+      "id": "ascent",
+      "position3D": {
+        "x": 0,
+        "y": 2,
+        "z": -28
+      },
+      "region": {
+        "shape": "box",
+        "size3D": {
+          "x": 10,
+          "y": 5,
+          "z": 1
+        }
+      },
+      "components": {
+        "area3D": {
+          "kind": "door",
+          "to": "roof",
+          "arrive": "summit"
+        }
+      }
+    },
+    {
+      "id": "finish",
+      "position3D": {
+        "x": 0,
+        "y": 2,
+        "z": -53
+      },
+      "region": {
+        "shape": "box",
+        "size3D": {
+          "x": 10,
+          "y": 5,
+          "z": 1
+        }
+      },
+      "components": {
+        "area3D": {
+          "kind": "win",
+          "goal": "dawn"
+        }
+      }
+    },
+    {
+      "id": "summit",
+      "position3D": {
+        "x": 0,
+        "y": 2,
+        "z": -46
+      },
+      "components": {
+        "start3D": {}
+      },
+      "rotation3D": {
+        "x": 0,
+        "y": 1,
+        "z": 0,
+        "w": 0
+      }
     }
   ]
 }

@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "id": "rules",
+  "kind": "rules",
+  "rules": [
+    {
+      "id": "unlock",
+      "trigger": "light",
+      "when": [
+        {
+          "type": "flag",
+          "name": "goal.quay.done",
+          "value": true
+        },
+        {
+          "type": "flag",
+          "name": "goal.hall.done",
+          "value": true
+        },
+        {
+          "type": "flag",
+          "name": "goal.yard.done",
+          "value": true
+        }
+      ],
+      "then": [
+        {
+          "type": "setFlag",
+          "name": "open",
+          "value": true
+        }
+      ],
+      "repeat": "once"
+    }
+  ]
+}

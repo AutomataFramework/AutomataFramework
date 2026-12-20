@@ -1,9 +1,15 @@
 {
   "title": "등불 마당",
-  "howToPlay": "부두를 따라 등불까지 걸어가세요.",
+  "howToPlay": "등불 옆에서 Act를 길게 누르고 계단을 오르세요.",
   "quay": "부두",
   "hall": "홀",
   "yard": "마당",
   "stairs": "계단",
-  "places": "장소"
+  "places": "장소",
+  "lanterns": "등불",
+  "light": "켜기",
+  "lit": "켜짐",
+  "watchman": "경비원",
+  "stop": "멈춰!",
+  "dawn": "새벽"
 }

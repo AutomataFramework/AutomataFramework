@@ -47,9 +47,13 @@ test('no art, sound, font or words file sits under packages/', () => {
   const root = join(import.meta.dir, '..')
   const files = walk(join(root, 'packages')).map((p) => relative(root, p).split('\\').join('/'))
   // The sample build leaves its ignored output beside the sources. A forced git add still fails here.
-  const generated = 'packages/sample-3d/public/sounds/checkpoint.wav'
-  const tracked = execFileSync('git', ['ls-files', generated], { cwd: root, encoding: 'utf8' })
-  expect(contentProblems(files.filter((file) => file !== generated || tracked !== ''))).toEqual([])
+  const folder = 'packages/sample-3d/public/sounds/'
+  const generated = new Set(
+    ['checkpoint', 'quay', 'hall', 'yard', 'step', 'call', 'gate', 'dawn'].map((name) => folder + name + '.wav'),
+  )
+  const tracked = execFileSync('git', ['ls-files', folder], { cwd: root, encoding: 'utf8' })
+  expect(tracked).toBe('')
+  expect(contentProblems(files.filter((file) => !generated.has(file)))).toEqual([])
 })
 
 test('planted files are caught, and the shell words are let through', () => {

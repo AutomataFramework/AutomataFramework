@@ -1,9 +1,15 @@
 {
   "title": "灯笼庭院",
-  "howToPlay": "沿着码头走到灯笼旁。",
+  "howToPlay": "在灯笼旁长按Act，然后上楼。",
   "quay": "码头",
   "hall": "大厅",
   "yard": "庭院",
   "stairs": "楼梯",
-  "places": "地点"
+  "places": "地点",
+  "lanterns": "灯笼",
+  "light": "点亮",
+  "lit": "已亮",
+  "watchman": "守卫",
+  "stop": "站住！",
+  "dawn": "黎明"
 }

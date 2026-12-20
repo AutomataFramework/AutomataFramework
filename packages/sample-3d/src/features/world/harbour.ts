@@ -1,3 +1,4 @@
+import { createBlockers } from '@automataframework/extensions/paths'
 import { resolveScene3D, type Scene3D } from '@automataframework/3d/scene'
 import { content, createRuleMemory } from '@automataframework/core'
 import { compileEnvironment3D, type Environment3D } from '@automataframework/worlds'
@@ -28,6 +29,7 @@ export function enter(engine: PhysicsEngine3D, settings: Settings, world: Harbou
   startPhysics3D(engine, settings.physics)
   addSceneBodies3D(world.scene)
   return {
+    blockers: createBlockers(world.paths),
     life: createLife(1, { level: 'levels', position2D: { x: 0, y: 3 } }),
     levels: createLevels('levels'),
     memory: createRuleMemory(),

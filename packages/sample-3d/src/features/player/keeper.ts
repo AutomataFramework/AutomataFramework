@@ -2,6 +2,8 @@ import { stick, clampLength2D, wasPressed, isDown } from '@automataframework/cor
 import { moveDirection3D } from '@automataframework/3d/scene'
 import {
   addFloatingCapsule3D,
+  placeBody3D,
+  setBodyVelocity3D,
   worldQuery3D,
   moveFloatingCapsule3D,
   updateFloatingCapsule3D,
@@ -27,4 +29,16 @@ export function walk(capsule: FloatingCapsule3D, yaw: number, tick: number, sett
     tick,
     settings.movement.movement,
   )
+}
+
+export function returnToCheckpoint(play: WorldPlay3D, capsule: FloatingCapsule3D, tick: number) {
+  placeBody3D(capsule.id, play.respawn3D!)
+  setBodyVelocity3D(capsule.id, { x: 0, y: 0, z: 0 })
+  play.appearedAt = tick
+  play.fallAt = null
+  capsule.grounded = false
+  capsule.steadyFrames = 0
+  capsule.ground = null
+  capsule.landed = null
+  if ('motion' in capsule) delete capsule.motion
 }

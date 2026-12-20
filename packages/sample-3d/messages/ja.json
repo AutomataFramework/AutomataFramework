@@ -1,9 +1,15 @@
 {
   "title": "灯りの中庭",
-  "howToPlay": "岸壁を歩いてランタンまで行こう。",
+  "howToPlay": "灯りのそばでActを長押しし、階段を上ろう。",
   "quay": "岸壁",
   "hall": "広間",
   "yard": "中庭",
   "stairs": "階段",
-  "places": "場所"
+  "places": "場所",
+  "lanterns": "灯り",
+  "light": "ともす",
+  "lit": "点灯",
+  "watchman": "番人",
+  "stop": "待て！",
+  "dawn": "夜明け"
 }

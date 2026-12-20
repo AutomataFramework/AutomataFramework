@@ -31,7 +31,7 @@
             "y": 0.68,
             "z": 0.55
           },
-          "color": "#ffb858"
+          "color": "#956354"
         },
         {
           "shape": "box",
@@ -609,6 +609,40 @@
             "x": 0,
             "y": 0,
             "z": 5
+          }
+        }
+      ]
+    },
+    {
+      "id": "terrace",
+      "position3D": {
+        "x": 0,
+        "y": 0,
+        "z": -50
+      },
+      "size3D": {
+        "x": 10,
+        "y": 5,
+        "z": 14
+      },
+      "floor": "stone",
+      "pieces": [
+        {
+          "id": "roof-west",
+          "piece": "mooring",
+          "position3D": {
+            "x": -3,
+            "y": 0,
+            "z": -3
+          }
+        },
+        {
+          "id": "roof-east",
+          "piece": "mooring",
+          "position3D": {
+            "x": 3,
+            "y": 0,
+            "z": -3
           }
         }
       ]

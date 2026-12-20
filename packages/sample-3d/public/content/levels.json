@@ -2,7 +2,17 @@
   "format": 1,
   "id": "levels",
   "kind": "places",
-  "doors": [],
+  "doors": [
+    {
+      "id": "ascent",
+      "to": "roof",
+      "arrive": "summit",
+      "position2D": {
+        "x": 80,
+        "y": 96
+      }
+    }
+  ],
   "checkpoints": [
     {
       "id": "landing",

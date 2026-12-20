@@ -75,6 +75,26 @@
       "id": "levels",
       "kind": "places",
       "path": "content/levels.json"
+    },
+    {
+      "id": "roof",
+      "kind": "places",
+      "path": "content/roof.json"
+    },
+    {
+      "id": "goals",
+      "kind": "goals",
+      "path": "content/goals.json"
+    },
+    {
+      "id": "brains",
+      "kind": "brain",
+      "path": "content/brains.json"
+    },
+    {
+      "id": "rules",
+      "kind": "rules",
+      "path": "content/rules.json"
     }
   ],
   "assets": [
@@ -103,6 +123,41 @@
       "id": "checkpoint",
       "kind": "sound",
       "path": "sounds/checkpoint.wav"
+    },
+    {
+      "id": "quay",
+      "kind": "sound",
+      "path": "sounds/quay.wav"
+    },
+    {
+      "id": "hall",
+      "kind": "sound",
+      "path": "sounds/hall.wav"
+    },
+    {
+      "id": "yard",
+      "kind": "sound",
+      "path": "sounds/yard.wav"
+    },
+    {
+      "id": "step",
+      "kind": "sound",
+      "path": "sounds/step.wav"
+    },
+    {
+      "id": "call",
+      "kind": "sound",
+      "path": "sounds/call.wav"
+    },
+    {
+      "id": "gate",
+      "kind": "sound",
+      "path": "sounds/gate.wav"
+    },
+    {
+      "id": "dawn",
+      "kind": "sound",
+      "path": "sounds/dawn.wav"
     }
   ],
   "extensions": ["life", "levels", "goals", "paths", "brains", "maps"]

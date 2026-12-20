@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "play-17",
+  "game": "lantern-yard",
+  "build": "1",
+  "seed": 17,
+  "players": 1,
+  "runs": [
+    [
+      477,
+      [
+        {
+          "down": ["act"],
+          "sticks": {
+            "move": [0, -1]
+          }
+        }
+      ]
+    ]
+  ],
+  "end": {
+    "tick": 477,
+    "hash": "df6b04fb323459b2"
+  }
+}

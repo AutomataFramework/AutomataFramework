@@ -1,9 +1,15 @@
 {
   "title": "Pátio das lanternas",
-  "howToPlay": "Caminhe pelo cais até a lanterna.",
+  "howToPlay": "Segure Act perto de cada lampião e suba as escadas.",
   "quay": "Cais",
   "hall": "Salão",
   "yard": "Pátio",
   "stairs": "Escadas",
-  "places": "Locais"
+  "places": "Locais",
+  "lanterns": "Lampiões",
+  "light": "Acender",
+  "lit": "Aceso",
+  "watchman": "Guarda",
+  "stop": "Pare!",
+  "dawn": "Aurora"
 }

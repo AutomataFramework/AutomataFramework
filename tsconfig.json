@@ -24,5 +24,10 @@
     }
   },
   "include": ["scripts", "tests", "packages"],
-  "exclude": ["packages/create-automata/template", "packages/shell/tests/fixtures/test-game", "**/dist"]
+  "exclude": [
+    "packages/create-automata/template",
+    "packages/create-automata/template-3d/vite.config.ts",
+    "packages/shell/tests/fixtures/test-game",
+    "**/dist"
+  ]
 }

@@ -14,6 +14,7 @@ export const budgets: Record<string, number> = {
   art: 700,
   'create-automata/src': 300,
   'create-automata/template': 700,
+  'create-automata/template-3d': 700,
 }
 
 const extensionParts: Part[] = [

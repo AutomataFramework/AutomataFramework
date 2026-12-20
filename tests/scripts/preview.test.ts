@@ -5,6 +5,7 @@ import { join, relative } from 'node:path'
 import {
   bodyMarker,
   bodyWithLink,
+  build3D,
   buildStarter,
   buildPhysics,
   commentBody,
@@ -165,3 +166,15 @@ describe('the preview workflow', () => {
     expect(workflow).toContain('run: node scripts/preview.ts body')
   })
 })
+
+test('3D-49 both 3D links lead to builds with relative imports', async () => {
+  const body = commentBody('https://preview.example/', '1234567')
+  const root = mkdtempSync(join(tmpdir(), 'preview-3d-'))
+  await build3D(root)
+  expect(body).toContain('(https://preview.example/3d/)')
+  expect(body).toContain('(https://preview.example/starter-3d/)')
+  expect(readFileSync(join(root, '3d/index.html'), 'utf8')).toContain("import './main.js'")
+  expect(existsSync(join(root, '3d/main.js'))).toBe(true)
+  expect(readFileSync(join(root, 'starter-3d/index.html'), 'utf8')).toContain('src="./assets/')
+  expect(existsSync(join(root, 'starter-3d/automata.json'))).toBe(true)
+}, 60_000)

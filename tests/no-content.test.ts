@@ -18,6 +18,7 @@ const allowed = new Set([
   'packages/shell/messages/zh.json',
   'packages/shell/messages/ko.json',
   'packages/create-automata/template/messages/en.json',
+  'packages/create-automata/template-3d/messages/en.json',
 ])
 const allowedFolders = ['packages/shell/compiled/', 'packages/shell/fonts/', 'packages/shell/tests/fixtures/test-game/']
 
@@ -44,6 +45,7 @@ test('no art, sound, font or words file sits under packages/', () => {
 
 test('planted files are caught, and the shell words are let through', () => {
   const planted = [
+    'packages/create-automata/template-3d/hero.png',
     'packages/core/src/hero.png',
     'packages/2d/sound/jump.ogg',
     'packages/tools/fonts/a.woff2',
@@ -52,6 +54,7 @@ test('planted files are caught, and the shell words are let through', () => {
     'packages/shell/messages/en.json',
     'packages/shell/messages/es.json',
     'packages/create-automata/template/messages/en.json',
+    'packages/create-automata/template-3d/messages/en.json',
     'packages/shell/compiled/messages/en.js',
     'packages/shell/fonts/noto-sans-latin.woff2',
     'packages/shell/messages/pt.json',
@@ -59,5 +62,5 @@ test('planted files are caught, and the shell words are let through', () => {
     'packages/shell/src/hero.png',
     'packages/core/src/index.ts',
   ]
-  expect(contentProblems(planted)).toEqual([...planted.slice(0, 5), 'packages/shell/src/hero.png'])
+  expect(contentProblems(planted)).toEqual([...planted.slice(0, 6), 'packages/shell/src/hero.png'])
 })

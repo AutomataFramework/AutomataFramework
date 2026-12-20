@@ -1,0 +1,79 @@
+import { boneNames3D } from '../bone-names/names.ts'
+import type { Skin3D } from '../gltf-skins/read.ts'
+import type { Model3D } from '../gltf-meshes/model.ts'
+import { ModelError } from '../glb/read.ts'
+
+export type RigNames3D = { names: 'humanoid' | 'own'; joints?: Record<string, string> }
+export type BakeOptions3D = { seed: number; count: number; density: { face: number; hands: number }; names: RigNames3D }
+function generator(seed: number) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0
+    let value = Math.imul(seed ^ (seed >>> 15), seed | 1)
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61)
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296
+  }
+}
+function factors(skin: Skin3D, { names, density }: BakeOptions3D) {
+  const resolve = boneNames3D(names.names, names.joints)
+  return skin.joints.map((_, index) => {
+    while (index >= 0) {
+      const joint = skin.joints[index]!
+      const name = resolve(joint.name)
+      if (name === 'head') return density.face
+      if (name === 'handLeft' || name === 'handRight') return density.hands
+      index = joint.parent
+    }
+    return 1
+  })
+}
+type Triangle = { part: number; corners: number[]; normal: number[]; factor: number; end: number }
+export function triangles(model: Model3D, skin: Skin3D | undefined, options: BakeOptions3D) {
+  const regions = skin ? factors(skin, options) : []
+  const result: Triangle[] = []
+  let total = 0
+  const order = model.source.meshes.flatMap((mesh) => mesh.primitives.map((primitive) => primitive.attributes))
+  const parts = model.meshes
+    .map((mesh, part) => ({ part, slot: order.indexOf(mesh.attributes) }))
+    .toSorted((a, b) => a.slot - b.slot)
+  for (const { part } of parts) {
+    const { positions, indices } = model.meshes[part]!
+    const weights = skin?.primitives[part]
+    function density(index: number) {
+      if (!weights) return 1
+      let value = 0
+      for (let slot = index * 4; slot < index * 4 + 4; slot++)
+        value += weights.weights[slot]! * regions[weights.joints[slot]!]!
+      return value
+    }
+    for (let start = 0; start < indices.length; start += 3) {
+      const corners = indices.slice(start, start + 3)
+      const edge = (corner: number, axis: number) =>
+        positions[3 * corners[corner]! + axis]! - positions[3 * corners[0]! + axis]!
+      const cross = (a: number, b: number) => edge(1, a) * edge(2, b) - edge(1, b) * edge(2, a)
+      const x = cross(1, 2),
+        y = cross(2, 0),
+        z = cross(0, 1)
+      const length = Math.sqrt(x * x + y * y + z * z)
+      if (!length) continue
+      const factor = corners.reduce((sum, index) => sum + density(index), 0) / 3
+      total += (length / 2) * factor
+      result.push({ part, corners, normal: [x / length, y / length, z / length], factor, end: total })
+    }
+  }
+  if (!total) throw new ModelError('has no triangles with area')
+  return { result, total }
+}
+export function* samples(model: Model3D, skin: Skin3D | undefined, options: BakeOptions3D) {
+  const { result, total } = triangles(model, skin, options)
+  const random = generator(options.seed)
+  let slot = 0
+  for (let index = 0; index < options.count; index++) {
+    const place = ((index + random()) / options.count) * total
+    while (slot < result.length - 1 && result[slot]!.end <= place) slot++
+    const root = Math.sqrt(random()),
+      third = random()
+    const triangle = result[slot]!
+    const size = 1.274 * Math.sqrt(total / (options.count * triangle.factor * Math.PI))
+    yield { ...triangle, size, shares: [1 - root, root * (1 - third), root * third] }
+  }
+}

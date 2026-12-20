@@ -1,0 +1,103 @@
+import { type Game, type Manifest, motionLevel, stick, wasPressed } from '@automataframework/core'
+import {
+  addBody3D,
+  addFloatingCapsule3D,
+  bodyPosition3D,
+  bodyVelocity3D,
+  capsuleFeet3D,
+  moveFloatingCapsule3D,
+  startPhysics3D,
+  updateFloatingCapsule3D,
+  worldQuery3D,
+  type FloatingCapsule3D,
+  type PhysicsEngine3D,
+} from '../../../../physics/src/index.ts'
+import { camera3D, clear3D, drawBox3D, drawCapsule3D } from '../../../src/index.ts'
+import {
+  cameras3D,
+  createOrbitCamera3D,
+  moveDirection3D,
+  readLook3D,
+  orbitShot3D,
+  updateOrbitCamera3D,
+  type OrbitCamera3D,
+} from '../../../src/scene.ts'
+
+export const manifest: Manifest = {
+  format: 1,
+  id: 'orbit-room',
+  name: 'Orbit room',
+  size: [480, 360],
+  languages: ['en'],
+  start: 'play',
+  content: [],
+  assets: [],
+}
+const settings = cameras3D({ shoulder: { headHeight: 1.1 } })
+function box(id: string, x: number, y: number, z: number, width: number, height: number, depth: number, color: string) {
+  return {
+    id,
+    position3D: { x, y, z },
+    size3D: { x: width, y: height, z: depth },
+    color,
+    tags: id === 'pillar' ? ['keep'] : [],
+  }
+}
+export const room = [
+  box('floor', 0, -0.5, 0, 16, 1, 16, '#467c80'),
+  box('north', 0, 2, -8, 16, 4, 1, '#ae6546'),
+  box('south', 0, 2, 8, 16, 4, 1, '#bd8058'),
+  box('west', -8, 2, 0, 1, 4, 16, '#50698e'),
+  box('east', 8, 2, 0, 1, 4, 16, '#825677'),
+  box('pillar', -3, 2, 0, 1, 4, 1, '#f7bc57'),
+]
+export function orbitRoom(engine: PhysicsEngine3D): Game<{ camera: OrbitCamera3D; capsule: FloatingCapsule3D }> {
+  return {
+    init() {
+      startPhysics3D(engine)
+      for (const { id, position3D, size3D } of room)
+        addBody3D(id, { type: 'fixed', shapes: [{ shape: 'box', size3D, ground: id }] }, position3D)
+      return {
+        camera: createOrbitCamera3D(settings),
+        capsule: addFloatingCapsule3D('player', { x: 0, y: 1.1, z: 0 }),
+      }
+    },
+    update(state) {
+      const { camera, capsule } = state.game
+      const [x, y] = stick('move')
+      updateFloatingCapsule3D(capsule)
+      moveFloatingCapsule3D(
+        capsule,
+        { direction3D: moveDirection3D({ x, y }, camera.yaw), jumpHeld: false, jumpPressed: false, sprint: false },
+        state.tick,
+      )
+      const target = {
+        body: capsule.id,
+        position3D: capsuleFeet3D(capsule),
+        velocity3D: bodyVelocity3D(capsule.id),
+        facing3D: capsule.facing3D,
+        grounded: capsule.grounded,
+        landed: capsule.landed?.speed ?? 0,
+      }
+      updateOrbitCamera3D(
+        camera,
+        { look: readLook3D(), recenter: wasPressed('recenter'), target },
+        worldQuery3D(),
+        state.tick,
+        settings,
+      )
+      return state
+    },
+    draw({ game: { camera } }) {
+      clear3D('#25344c')
+      camera3D(orbitShot3D(camera, settings, motionLevel()))
+      for (const { position3D, size3D, color } of room) drawBox3D({ position3D, scale3D: size3D, color })
+      drawCapsule3D({
+        position3D: bodyPosition3D('player'),
+        scale3D: { x: 0.6, y: 0.6, z: 0.6 },
+        color: '#fff5d4',
+        owner: 7,
+      })
+    },
+  }
+}

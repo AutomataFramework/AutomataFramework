@@ -12,6 +12,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | --- | --- | --- |
 | Slow stick and drag turns over visible aim targets | `packages/3d/tests/features/aim-help/aim.test.ts` | "CAM-34 stronger aim help takes longer to cross a target" |
 | Follow the capsule with the shoulder camera | `packages/3d/tests/features/shoulder.spec.ts` | "CAM-26 walk the camera yard" |
+| Circle the capsule with the orbit camera | `packages/3d/tests/features/orbit.spec.ts` | "CAM-72 circle the capsule" |
 | Turn with stick, drag and mouse look input | `packages/3d/tests/features/look-input/look.test.ts` | "only the stick eases and all three channels flip vertically" |
 | Use the same camera settings in code and JSON | `packages/3d/tests/features/camera-settings/settings.test.ts` | "settings in code and JSON agree and nested fields default independently" |
 | View the blockout on WebGL2 and WebGPU | `packages/3d/tests/features/blockout.spec.ts` | "3D-9 and 3D-10 blockout on" |

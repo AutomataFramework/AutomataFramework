@@ -58,3 +58,5 @@ export { areaAt3D, regionDepth3D, modeAt3D } from './features/light-areas/areas.
 export const effectCheck3D = makeEffectCheck3D(areaAt3D)
 export { type AimTarget3D, cameraCommand3D } from './features/aim-help/aim.ts'
 export { aimTargets3D, cameraComponents3D } from './features/camera-scene/targets.ts'
+export { orbitCamera3D, createOrbitCamera3D, updateOrbitCamera3D } from './features/orbit-camera/orbit.ts'
+export { orbitShot3D, type OrbitCamera3D, type OrbitSettings3D } from './features/orbit-camera/orbit.ts'

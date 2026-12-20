@@ -17,8 +17,10 @@ import type { Shot3D } from '../camera/camera.ts'
 import { compassTurned3D, forward3D, shorterTurn3D, yaw3D } from '../camera-angles/angles.ts'
 import { updateFeel3D } from '../camera-feel/feel.ts'
 import { cameras3D, type CameraTarget3D } from '../camera-settings/settings.ts'
+import { fadeSweep3D } from '../fade-sweep/sweep.ts'
 import { lookTurns3D, type LookInput3D } from '../look-input/look.ts'
 import { springArm3D, type SpringArm3D } from '../spring-arm/arm.ts'
+import { updateWallFades3D, type WallFades3D } from '../wall-fade/fade.ts'
 
 function scale3D({ x, y, z }: Vector3D, factor: number) {
   return { x: x * factor, y: y * factor, z: z * factor }
@@ -31,6 +33,7 @@ type Input = {
   look: LookInput3D
   recenter: boolean
   target: CameraTarget3D
+  fadeable?: readonly string[]
   widen?: number
   aimTargets?: AimTarget3D[]
 }
@@ -54,6 +57,8 @@ export function createShoulderCamera3D({ shoulder }: typeof defaults = defaults)
     leadZ: spring(),
     widen: spring(),
     dip: spring(),
+    holds: {} as WallFades3D,
+    fades: {} as WallFades3D,
   }
 }
 
@@ -152,9 +157,11 @@ export function updateShoulderCamera3D(
   turn(camera, input, tick, settings, query)
   follow(camera, input.target, settings)
   const backward = scale3D(forward3D(camera.yaw, camera.pitch), -1)
-  springArm3D(camera, camera.pivot3D, backward, input.target, query, settings.shoulder)
+  springArm3D(camera, camera.pivot3D, backward, input.target, query, settings.shoulder, input.fadeable)
   updateFeel3D(camera, input.target, input.widen ?? 0, settings.shoulder)
   compassTurned3D(camera, camera.yaw)
+  const { position3D } = shoulderShot3D(camera, settings)
+  updateWallFades3D(camera, fadeSweep3D(query, input, position3D, settings.shoulder))
 }
 
 export function shoulderShot3D(camera: ShoulderCamera3D, settings = defaults, motion: 0 | 1 | 2 = 0): Shot3D {

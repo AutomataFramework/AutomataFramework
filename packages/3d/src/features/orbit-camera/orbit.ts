@@ -11,8 +11,9 @@ import type { Shot3D } from '../camera/camera.ts'
 import { compassTurned3D, forward3D, shorterTurn3D, yaw3D } from '../camera-angles/angles.ts'
 import { cameraSweep3D } from '../camera-collision/sweep.ts'
 import { cameras3D, type CameraSettings3D, type CameraTarget3D } from '../camera-settings/settings.ts'
+import { fadeSweep3D } from '../fade-sweep/sweep.ts'
 import { lookTurns3D, type LookInput3D } from '../look-input/look.ts'
-import { wallFade3D, noFadeableBodies, type WallFades3D } from '../wall-fade/fade.ts'
+import { updateWallFades3D, type WallFades3D } from '../wall-fade/fade.ts'
 
 const defaults = cameras3D()
 const seconds = secondsFromTicks(1)
@@ -139,26 +140,24 @@ export function updateOrbitCamera3D(
   turn(camera, input, query, tick, settings)
   compassTurned3D(camera, camera.yaw)
   const { arm, pivot3D } = camera
-  const { fadeable = noFadeableBodies } = input
   const skip = [input.target.body]
   let length = settings.orbit.distance
   const wanted = position(camera, length)
   for (let skipped = 0; skipped <= 4; skipped++) {
     const { hit, distance } = cameraSweep3D(query, pivot3D, wanted, armRadius, { mask: armMask, skip }, armLeast)
     if (!hit) break
-    if (skipped === 4 || !fadeable.includes(hit.body)) {
+    if (skipped === 4 || !input.fadeable?.includes(hit.body)) {
       length = distance
       break
     }
     skip.push(hit.body)
   }
-  if (skip.length > 1 || Object.keys(camera.fades).length)
-    Object.assign(camera, wallFade3D(camera.fades, skip.slice(1), camera))
   if (arm.value < length) springToward(arm, length, { speed: 3, bounce: 0 }, seconds)
   if (arm.value >= length) {
     arm.value = length
     arm.velocity = 0
   }
+  updateWallFades3D(camera, fadeSweep3D(query, input, position(camera, arm.value), settings.shoulder))
 }
 
 export function orbitShot3D(camera: OrbitCamera3D, settings = defaults, _motion: 0 | 1 | 2 = 0): Shot3D {

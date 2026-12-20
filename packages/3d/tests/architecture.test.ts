@@ -19,14 +19,15 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(72)
+  expect(parted['3d']).toHaveLength(73)
   expect(layers[layers.indexOf('stage') - 1]).toBe('frame-hooks')
   expect(layers.slice(layers.indexOf('spring-arm'), layers.indexOf('camera-scene') + 1)).toEqual([
     'spring-arm',
     'aim-help',
     'camera-feel',
-    'shoulder-camera',
     'wall-fade',
+    'fade-sweep',
+    'shoulder-camera',
     'orbit-camera',
     'camera-scene',
   ])
@@ -102,8 +103,9 @@ const sceneParts = new Set([
   'spring-arm',
   'aim-help',
   'camera-feel',
-  'shoulder-camera',
   'wall-fade',
+  'fade-sweep',
+  'shoulder-camera',
   'orbit-camera',
   'camera-scene',
   'effect-schema',
@@ -190,8 +192,9 @@ const cameraParts = new Set([
   'spring-arm',
   'aim-help',
   'camera-feel',
-  'shoulder-camera',
   'wall-fade',
+  'fade-sweep',
+  'shoulder-camera',
   'orbit-camera',
   'rail',
   'rail-camera',

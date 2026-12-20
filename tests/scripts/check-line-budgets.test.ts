@@ -353,6 +353,8 @@ test('camera collision and the spring arm have independent budgets', () => {
   expect(over(plant(201, '3d/src/features/aim-help'))).toEqual(['3d/aim-help'])
   expect(over(plant(150, '3d/src/features/camera-scene'))).toEqual([])
   expect(over(plant(151, '3d/src/features/camera-scene'))).toEqual(['3d/camera-scene'])
+  expect(over(plant(80, '3d/src/features/fade-sweep'))).toEqual([])
+  expect(over(plant(81, '3d/src/features/fade-sweep'))).toEqual(['3d/fade-sweep'])
   expect(over(plant(300, '3d/src/features/shoulder-camera'))).toEqual([])
   expect(over(plant(301, '3d/src/features/shoulder-camera'))).toEqual(['3d/shoulder-camera'])
   expect(over(plant(120, '3d/src/features/wall-fade'))).toEqual([])

@@ -1,13 +1,18 @@
 import { expect, test } from 'bun:test'
-import { createContext, provide, ticksFromSeconds } from '@automataframework/core'
+import { createContext, hashState, newState, provide, ticksFromSeconds } from '@automataframework/core'
 import { drawPuff3D } from '../../../src/index.ts'
 import { drawing3D } from '../../../src/features/draw/draw.ts'
 import { referenceBackend3D } from '../../lib/reference-backend.ts'
 
-test('dust spreads and shrinks before disappearing', () => {
+test('PHY-50 dust spreads, shrinks and disappears without changing the game hash', () => {
   provide(createContext(), () => {
+    const state = newState(
+      { init: () => ({ position3D: { x: 2, y: 1, z: 0 } }), update: (current) => current },
+      { seed: 17, players: 1 },
+    )
+    const before = hashState(state)
     const { drawing } = drawing3D(referenceBackend3D())
-    const at = { x: 2, y: 1, z: 0 }
+    const at = state.game.position3D
     drawPuff3D(at, 0)
     const count = drawing.count
     expect(count).toBeGreaterThan(2)
@@ -18,5 +23,6 @@ test('dust spreads and shrinks before disappearing', () => {
     expect(later.scale3D!.x).toBeLessThan(first.scale3D!.x)
     drawPuff3D(at, ticksFromSeconds(0.4))
     expect(drawing.count).toBe(count * 2)
+    expect(hashState(state)).toBe(before)
   })
 })

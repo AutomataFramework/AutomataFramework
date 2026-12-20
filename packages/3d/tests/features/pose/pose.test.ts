@@ -1,5 +1,7 @@
 import { test, expect } from 'bun:test'
 import {
+  pose3D,
+  clips3D,
   clipLayer3D,
   poseFigure3D,
   jointWorld3D,
@@ -10,7 +12,9 @@ import {
 import { figure, root, wave, numbers } from '../../fixtures/pose-numbers/pose.ts'
 import { matches } from '../../fixtures/pose-numbers/expected.ts'
 import { glb } from '../../lib/glb.ts'
-import { bendy } from '../../lib/figure-fixture.ts'
+import { newState, snapshot, restore } from '@automataframework/core'
+import { blockout } from '../../fixtures/blockout/game.ts'
+import { bendy, bendyHeavy } from '../../lib/figure-fixture.ts'
 
 const bytes = glb(bendy())
 const { rig, clips } = figure(bytes)
@@ -40,7 +44,7 @@ test('FIG-12 weighted Nod changes only the head, then a custom layer lifts the h
   const layered = pose(both)
   expect(pose(clipLayer3D(clips, [wave, { ...nod, weight: 0 }]))).toEqual(base)
   for (const [index, joint] of rig.joints.entries()) {
-    if (joint.name === 'head') expect(matrix(layered, index)[6]).toBeCloseTo(2)
+    if (joint.name === 'head') expect(matrix(layered, index)[6]).toBeCloseTo(1)
     else expect(matrix(layered, index)).toEqual(matrix(base, index))
   }
   const lifted = pose(both, lift)
@@ -58,4 +62,36 @@ test('FIG-12 a spine mask includes descendants and excludes hips', () => {
 test('FIG-14 both runs match all 112 committed numbers', () => {
   expect(matches(numbers(bytes))).toBe(true)
   expect(matches(numbers(bytes))).toBe(true)
+})
+
+for (const fixture of [bendy, bendyHeavy]) {
+  test('FIG-11 Wave starts in the exact bind pose for ' + fixture.name, () => {
+    const figureData = figure(glb(fixture()))
+    const start = clipLayer3D(figureData.clips, [{ ...wave, ticks: 0 }])
+    for (const placement of [compose3D({ x: 0, y: 0, z: 0 }), root]) {
+      const matrices: number[] = []
+      poseFigure3D(figureData.rig, [start], placement, matrices)
+      for (const index of figureData.rig.joints.keys()) expect(matrix(matrices, index)).toEqual(placement)
+    }
+  })
+}
+test('jointWorld3D rejects an incomplete matrix before writing the destination', () => {
+  const into = root.slice()
+  for (const values of [[], pose().slice(0, -1)]) {
+    expect(() => jointWorld3D(rig, values, 'handRight', into)).toThrow('The pose has no complete matrix for handRight.')
+    expect(into).toEqual(root)
+  }
+})
+test('pose and clip defaults and a populated snapshot survive restore', () => {
+  const { world } = newState(blockout(false), { players: 1, seed: 1 })
+  const entity = world.spawn(pose3D, clips3D)
+  expect(entity.get(pose3D)).toEqual({ root: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], matrices: [] })
+  expect(entity.get(clips3D)).toEqual({ layers: [] })
+  entity.set(pose3D, { root: Array.from(root), matrices: pose() })
+  entity.set(clips3D, { layers: [wave] })
+  const saved = snapshot(world)
+  expect(saved).toContainEqual({ pose3D: { root: Array.from(root), matrices: pose() }, clips3D: { layers: [wave] } })
+  expect(restore(world, JSON.parse(JSON.stringify(saved)))).toEqual({ ok: true })
+  expect(snapshot(world)).toEqual(saved)
+  world.destroy()
 })

@@ -65,6 +65,7 @@ export function poseFigure3D(rig: Rig3D, layers: readonly PoseLayer3D[], root: M
 export function jointWorld3D(rig: Rig3D, matrices: readonly number[], joint: string, into: Matrix4): Matrix4 {
   const index = rig.joints.findIndex((entry) => entry.name === joint)
   if (index < 0) throw new Error('Unknown rig joint ' + joint)
+  if (matrices.length < (index + 1) * 16) throw new Error('The pose has no complete matrix for ' + joint + '.')
   into.set(matrices.slice(index * 16, index * 16 + 16))
   return multiply3D(into, rig.joints[index]!.bind, into)
 }

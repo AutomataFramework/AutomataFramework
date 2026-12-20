@@ -2,6 +2,7 @@ import {
   type GraphicsBackend3D,
   type Program3D,
   type Geometry3D,
+  type Texture3D,
   type SurfaceFrame3D,
   pack3D,
   write3D,
@@ -45,7 +46,7 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext): GraphicsBacke
   const spare = graphics.createFramebuffer()
   const programs = new Map<Program3D, WebGLProgram>()
   const buffers = new Map<Geometry3D, WebGLBuffer>()
-  const textures = new Set<WebGLTexture>()
+  const textures = new Map<Texture3D, WebGLTexture>()
   const attachments: WebGLTexture[] = []
   let width = 0,
     height = 0
@@ -89,12 +90,14 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext): GraphicsBacke
     const location = graphics.getUniformLocation(linked, 'data[0]')
     for (const { geometry, uniforms } of draws) {
       graphics.bindBuffer(graphics.ARRAY_BUFFER, buffers.get(geometry)!)
-      for (const index of [0, 1]) {
+      if (geometry.texture) graphics.bindTexture(texture, textures.get(geometry.texture)!)
+      const stride = writing ? 6 : 11
+      for (const [index, offset] of (writing ? [0, 3] : [0, 3, 6, 8]).entries()) {
         graphics.enableVertexAttribArray(index)
-        graphics.vertexAttribPointer(index, 3, graphics.FLOAT, false, 24, index * 12)
+        graphics.vertexAttribPointer(index, index === 2 ? 2 : 3, graphics.FLOAT, false, stride * 4, offset * 4)
       }
       if (location) graphics.uniform4fv(location, uniforms)
-      graphics.drawArrays(writing ? graphics.POINTS : graphics.TRIANGLES, 0, geometry.vertices.length / 6)
+      graphics.drawArrays(writing ? graphics.POINTS : graphics.TRIANGLES, 0, geometry.vertices.length / stride)
     }
   }
   function screen(program: Program3D) {
@@ -140,7 +143,7 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext): GraphicsBacke
     createProgram,
     createTexture(source) {
       const made = graphics.createTexture()!
-      textures.add(made)
+      textures.set(source, made)
       graphics.bindTexture(texture, made)
       graphics.texImage2D(
         texture,
@@ -154,6 +157,8 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext): GraphicsBacke
         source.bytes,
       )
       graphics.texParameteri(texture, graphics.TEXTURE_MIN_FILTER, graphics.LINEAR)
+      graphics.texParameteri(texture, graphics.TEXTURE_WRAP_S, source.wrapS ?? graphics.REPEAT)
+      graphics.texParameteri(texture, graphics.TEXTURE_WRAP_T, source.wrapT ?? graphics.REPEAT)
       return source
     },
     resize,
@@ -188,7 +193,7 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext): GraphicsBacke
     release() {
       for (const buffer of buffers.values()) graphics.deleteBuffer(buffer)
       for (const program of programs.values()) graphics.deleteProgram(program)
-      for (const target of [...textures, ...attachments]) graphics.deleteTexture(target)
+      for (const target of [...textures.values(), ...attachments]) graphics.deleteTexture(target)
       graphics.deleteFramebuffer(surfaces)
       graphics.deleteFramebuffer(spare)
     },

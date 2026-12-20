@@ -64,6 +64,8 @@ export function commentBody(link: string, sha: string): string {
     '',
     `[Explore the 3D blockout](${base}/3d/)`,
     '',
+    `[Play the 3D sample game](${base}/sample-3d/)`,
+    '',
     `[Play the 3D game the starter makes](${base}/starter-3d/)`,
     '',
     `[Watch the falling boxes](${base}/physics/)`,
@@ -189,7 +191,18 @@ export async function build3D(to: string) {
 </script>
 `,
   )
+  await buildSample(to)
   await buildStarter(join(to, 'starter-3d'), 'template-3d')
+}
+
+export async function buildSample(to: string) {
+  const { buildGame, oneAtATime } = await import('../packages/shell/tests/lib/test-game.ts')
+  const { makeAssets } = await import('../packages/sample-3d/make-assets.ts')
+  const root = join(import.meta.dirname, '../packages/sample-3d')
+  await oneAtATime(join(root, 'node_modules/.automata-build-lock'), async () => {
+    makeAssets()
+    await buildGame(root, resolve(to, 'sample-3d'), join(root, 'vite.config.ts'))
+  })
 }
 
 async function build(to: string): Promise<void> {

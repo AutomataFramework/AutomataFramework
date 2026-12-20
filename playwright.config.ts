@@ -29,6 +29,7 @@ export default defineConfig({
         '**/3d/tests/features/{stage,shoulder,touch-look}.spec.ts',
         '**/3d/tests/journeys/pose-numbers.spec.ts',
         '**/worlds/tests/journeys/*.spec.ts',
+        '**/sample-3d/tests/journeys/*.spec.ts',
         '**/physics/tests/journeys/{physics,capsule}.spec.ts',
         '**/shell/tests/journeys/{turn,online,join,join-controls,shell,settings,access,inputs,presets,cues,page,full-gate,menus,top-bar,controls-banner,remap-extras,layouts,device-sections,touch-editor,back,splash,palettes,letters,saves,save-cards,earlier-save,sound,touch-forgiving,small-screens,languages,menus-help,replay,save-replay,film-layer,game-speed,drop-downs,loading-tip,preload,episode-files,fill-the-screen,uncovered-view,action-hints,feel,extensions,items,market,wayfind,journal,difficulty,hud-count,hud-show,hud-words,game-pieces,safe-start,notice-page,notice-page-sizes-1,notice-page-sizes-2}.spec.ts',
         // Core's sound runs on WebKit too: Safari wakes sound, ramps a gain and sets a speed in its own way (step 6).
@@ -44,6 +45,7 @@ export default defineConfig({
         '**/3d/tests/features/{stage,shoulder,touch-look}.spec.ts',
         '**/3d/tests/journeys/pose-numbers.spec.ts',
         '**/worlds/tests/journeys/*.spec.ts',
+        '**/sample-3d/tests/journeys/*.spec.ts',
         '**/physics/tests/journeys/{physics,capsule}.spec.ts',
         '**/shell/tests/journeys/{turn,online,join,join-controls,shell,settings,access,inputs,presets,cues,page,full-gate,menus,things,top-bar,controls-banner,remap-extras,layouts,device-sections,touch-editor,back,splash,palettes,letters,saves,save-cards,earlier-save,sound,touch-forgiving,small-screens,languages,menus-help,replay,save-replay,film-layer,game-speed,drop-downs,debug-window,loading-tip,live-content,preload,episode-files,fill-the-screen,uncovered-view,action-hints,feel,extensions,items,market,wayfind,journal,difficulty,hud-count,hud-show,hud-words,game-pieces,helpers-agree,safe-start,notice-page,notice-page-sizes-1,notice-page-sizes-2,notice-page-boards}.spec.ts',
         '**/3d/tests/features/blockout.spec.ts',

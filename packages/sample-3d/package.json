@@ -1,0 +1,22 @@
+{
+  "name": "@automataframework/sample-3d",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node make-assets.ts && vite",
+    "build": "node make-assets.ts && vite build",
+    "check": "automata check"
+  },
+  "dependencies": {
+    "@automataframework/3d": "workspace:*",
+    "@automataframework/core": "workspace:*",
+    "@automataframework/extensions": "workspace:*",
+    "@automataframework/physics": "workspace:*",
+    "@automataframework/shell": "workspace:*",
+    "@automataframework/worlds": "workspace:*"
+  },
+  "devDependencies": {
+    "vite": "8.4.0",
+    "@automataframework/tools": "workspace:*"
+  }
+}

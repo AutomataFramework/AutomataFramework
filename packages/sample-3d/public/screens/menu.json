@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "id": "menu",
+  "kind": "screen",
+  "title": "title",
+  "items": [
+    {
+      "type": "text",
+      "words": "howToPlay"
+    },
+    {
+      "type": "button",
+      "id": "continue",
+      "label": "continue",
+      "does": "continue",
+      "main": true,
+      "when": "has-save"
+    },
+    {
+      "type": "button",
+      "id": "new-game",
+      "label": "newGame",
+      "does": "new-game",
+      "main": true
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "id": "levels",
+  "kind": "places",
+  "doors": [],
+  "checkpoints": [
+    {
+      "id": "landing",
+      "position2D": {
+        "x": 80,
+        "y": 328
+      }
+    },
+    {
+      "id": "refuge",
+      "position2D": {
+        "x": 80,
+        "y": 208
+      }
+    }
+  ],
+  "signs": []
+}

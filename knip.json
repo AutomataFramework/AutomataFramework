@@ -11,6 +11,10 @@
       "ignore": ["tests/fixtures/**"],
       "ignoreDependencies": ["@fontsource/*", "@inlang/plugin-message-format", "tailwindcss"]
     },
+    "packages/sample-3d": {
+      "entry": ["src/main.ts", "make-assets.ts", "vite.config.ts", "tests/**/*.test.ts", "tests/**/*.spec.ts"],
+      "project": ["src/**/*.ts", "tests/**/*.ts", "make-assets.ts", "vite.config.ts"]
+    },
     "packages/worlds": {
       "entry": [
         "src/{index,play}.ts",

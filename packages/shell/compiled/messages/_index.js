@@ -326,6 +326,13 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Shakestrength1Inputs */
 /** @typedef {{}} ShareInputs */
 /** @typedef {{}} Shareaction1Inputs */
+/** @typedef {{}} Sideahead1Inputs */
+/** @typedef {{}} Sidebehind1Inputs */
+/** @typedef {{}} Sidedown1Inputs */
+/** @typedef {{}} Sideleft1Inputs */
+/** @typedef {{}} Sideright1Inputs */
+/** @typedef {{ a: NonNullable<unknown>, b: NonNullable<unknown> }} Sidetwo1Inputs */
+/** @typedef {{}} Sideup1Inputs */
 /** @typedef {{}} SignInputs */
 /** @typedef {{}} Singleplayer1Inputs */
 /** @typedef {{}} Sitsout1Inputs */
@@ -338,7 +345,13 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ number: NonNullable<unknown> }} SlotInputs */
 /** @typedef {{}} SmallerInputs */
 /** @typedef {{}} SoundInputs */
+/** @typedef {{}} Soundabove1Inputs */
+/** @typedef {{}} Soundbelow1Inputs */
+/** @typedef {{}} Soundclose1Inputs */
 /** @typedef {{}} Soundcues1Inputs */
+/** @typedef {{ name: NonNullable<unknown>, side: NonNullable<unknown> }} Soundfrom1Inputs */
+/** @typedef {{}} Soundmarks1Inputs */
+/** @typedef {{ name: NonNullable<unknown>, count: NonNullable<unknown> }} Soundmore1Inputs */
 /** @typedef {{}} Speedfast1Inputs */
 /** @typedef {{}} Speednormal1Inputs */
 /** @typedef {{}} Speedslow1Inputs */
@@ -5190,6 +5203,111 @@ export { shareaction1 as "shareAction" }
 /**
 * | output |
 * | --- |
+* | "ahead" |
+*
+* @param {Sideahead1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const sideahead1 = /** @type {((inputs?: Sideahead1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sideahead1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.sideahead1(inputs)
+	return __en.sideahead1(inputs)
+});
+export { sideahead1 as "sideAhead" }
+/**
+* | output |
+* | --- |
+* | "behind" |
+*
+* @param {Sidebehind1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const sidebehind1 = /** @type {((inputs?: Sidebehind1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sidebehind1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.sidebehind1(inputs)
+	return __en.sidebehind1(inputs)
+});
+export { sidebehind1 as "sideBehind" }
+/**
+* | output |
+* | --- |
+* | "down" |
+*
+* @param {Sidedown1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const sidedown1 = /** @type {((inputs?: Sidedown1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sidedown1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.sidedown1(inputs)
+	return __en.sidedown1(inputs)
+});
+export { sidedown1 as "sideDown" }
+/**
+* | output |
+* | --- |
+* | "left" |
+*
+* @param {Sideleft1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const sideleft1 = /** @type {((inputs?: Sideleft1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sideleft1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.sideleft1(inputs)
+	return __en.sideleft1(inputs)
+});
+export { sideleft1 as "sideLeft" }
+/**
+* | output |
+* | --- |
+* | "right" |
+*
+* @param {Sideright1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const sideright1 = /** @type {((inputs?: Sideright1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sideright1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.sideright1(inputs)
+	return __en.sideright1(inputs)
+});
+export { sideright1 as "sideRight" }
+/**
+* | output |
+* | --- |
+* | "{a} and {b}" |
+*
+* @param {Sidetwo1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const sidetwo1 = /** @type {((inputs: Sidetwo1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sidetwo1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.sidetwo1(inputs)
+	return __en.sidetwo1(inputs)
+});
+export { sidetwo1 as "sideTwo" }
+/**
+* | output |
+* | --- |
+* | "up" |
+*
+* @param {Sideup1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const sideup1 = /** @type {((inputs?: Sideup1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Sideup1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.sideup1(inputs)
+	return __en.sideup1(inputs)
+});
+export { sideup1 as "sideUp" }
+/**
+* | output |
+* | --- |
 * | "Sign" |
 *
 * @param {SignInputs} inputs
@@ -5364,6 +5482,51 @@ export const sound = /** @type {((inputs?: SoundInputs, options?: { locale?: "en
 /**
 * | output |
 * | --- |
+* | "above" |
+*
+* @param {Soundabove1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const soundabove1 = /** @type {((inputs?: Soundabove1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Soundabove1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.soundabove1(inputs)
+	return __en.soundabove1(inputs)
+});
+export { soundabove1 as "soundAbove" }
+/**
+* | output |
+* | --- |
+* | "below" |
+*
+* @param {Soundbelow1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const soundbelow1 = /** @type {((inputs?: Soundbelow1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Soundbelow1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.soundbelow1(inputs)
+	return __en.soundbelow1(inputs)
+});
+export { soundbelow1 as "soundBelow" }
+/**
+* | output |
+* | --- |
+* | "very close" |
+*
+* @param {Soundclose1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const soundclose1 = /** @type {((inputs?: Soundclose1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Soundclose1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.soundclose1(inputs)
+	return __en.soundclose1(inputs)
+});
+export { soundclose1 as "soundClose" }
+/**
+* | output |
+* | --- |
 * | "Helper sounds" |
 *
 * @param {Soundcues1Inputs} inputs
@@ -5376,6 +5539,51 @@ const soundcues1 = /** @type {((inputs?: Soundcues1Inputs, options?: { locale?: 
 	return __en.soundcues1(inputs)
 });
 export { soundcues1 as "soundCues" }
+/**
+* | output |
+* | --- |
+* | "{name}, {side}" |
+*
+* @param {Soundfrom1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const soundfrom1 = /** @type {((inputs: Soundfrom1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Soundfrom1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.soundfrom1(inputs)
+	return __en.soundfrom1(inputs)
+});
+export { soundfrom1 as "soundFrom" }
+/**
+* | output |
+* | --- |
+* | "Sound marks" |
+*
+* @param {Soundmarks1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const soundmarks1 = /** @type {((inputs?: Soundmarks1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Soundmarks1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.soundmarks1(inputs)
+	return __en.soundmarks1(inputs)
+});
+export { soundmarks1 as "soundMarks" }
+/**
+* | output |
+* | --- |
+* | "{name} +{count}" |
+*
+* @param {Soundmore1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const soundmore1 = /** @type {((inputs: Soundmore1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Soundmore1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.soundmore1(inputs)
+	return __en.soundmore1(inputs)
+});
+export { soundmore1 as "soundMore" }
 /**
 * | output |
 * | --- |

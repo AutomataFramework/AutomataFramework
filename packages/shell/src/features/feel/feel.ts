@@ -1,6 +1,7 @@
 import type { Feedback } from '@automataframework/core'
 import type { Settings } from '../settings/settings.ts'
 
+import { sidesFrom2D } from '../edge-pointer/edge-pointer.ts'
 type Options = Pick<Settings, 'shakeStrength' | 'hitFlash' | 'motion'>
 
 /** Shake and flash run on the display clock. Death follows the game's tick, including pauses. */
@@ -8,6 +9,7 @@ export function createFeel() {
   let trauma = 0
   let shaken = 0
   let flashed = -Infinity
+  let sides = sidesFrom2D()
   let peak = 0
   let death: Extract<Feedback, { type: 'death' }> | undefined
   const remaining = (now: number) => Math.max(0, trauma - (now - shaken) / 500)
@@ -21,6 +23,7 @@ export function createFeel() {
           shaken = now
         }
         if (item.type === 'flash') {
+          sides = sidesFrom2D(item.from2D)
           if (now - flashed >= 1000 / 3) {
             flashed = now
             peak = item.strength
@@ -38,6 +41,7 @@ export function createFeel() {
       return {
         x: distance * Math.cos(angle),
         y: distance * Math.sin(angle),
+        sides,
         flash: peak * fade * light,
         band: peak < 0.5 ? 4 : 9,
         edge: fade * light,

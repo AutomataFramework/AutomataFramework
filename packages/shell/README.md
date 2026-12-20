@@ -76,7 +76,15 @@ place these rows together in Settings.
 A `flash` can carry `from2D`, the direction toward the attacker. A `hit` carries the target's
 `position2D` and can mark a defeat. The page file accepts `loadingArt` with a default `picture`,
 a `levels` table of picture ids and an optional `level` state path. The lookup tries the saved
-level first, then the episode, then the default. These fields do not add a visible overlay.
+level first, then the episode, then the default. Use dedicated image assets for loading art.
+The stage skips those assets so a missing picture never holds up play. Loading words and a ready
+picture appear after 300 ms.
+
+Hit flash also controls the directional arc and hit marks. The arc stays solid for at least 0.6 seconds
+even at None. A defeat draws a burst. Add a switch with `setting` and `label` set to `soundMarks`
+under Accessibility to show marked sounds around the player. It starts off and Help hearing enables it.
+The shell reads each new name and side aloud when narration is on. A diamond with a toothed wing
+and an exclamation mark means danger. A plus count groups nearby sounds.
 
 ## Finding room to draw
 

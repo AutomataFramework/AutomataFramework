@@ -382,5 +382,18 @@
   "resumeIn": "{count}초 후 재개",
   "creditsFaster": "길게 눌러 빨리 보기",
   "sign": "표지판",
-  "checkpointReached": "체크포인트에 도달했습니다"
+  "checkpointReached": "체크포인트에 도달했습니다",
+  "soundMarks": "소리 표시",
+  "sideLeft": "왼쪽",
+  "sideRight": "오른쪽",
+  "sideUp": "위",
+  "sideDown": "아래",
+  "sideAhead": "앞",
+  "sideBehind": "뒤",
+  "sideTwo": "{a} 및 {b}",
+  "soundAbove": "위쪽",
+  "soundBelow": "아래쪽",
+  "soundClose": "매우 가까움",
+  "soundMore": "{name} +{count}",
+  "soundFrom": "{name}, {side}"
 }

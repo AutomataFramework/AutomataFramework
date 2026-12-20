@@ -382,5 +382,18 @@
   "resumeIn": "再開まであと{count}秒",
   "creditsFaster": "長押しで早送り",
   "sign": "看板",
-  "checkpointReached": "チェックポイントに到達しました"
+  "checkpointReached": "チェックポイントに到達しました",
+  "soundMarks": "音のマーク",
+  "sideLeft": "左",
+  "sideRight": "右",
+  "sideUp": "上",
+  "sideDown": "下",
+  "sideAhead": "前方",
+  "sideBehind": "後方",
+  "sideTwo": "{a}と{b}",
+  "soundAbove": "上方",
+  "soundBelow": "下方",
+  "soundClose": "すぐ近く",
+  "soundMore": "{name} +{count}",
+  "soundFrom": "{name}、{side}"
 }

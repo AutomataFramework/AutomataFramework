@@ -324,6 +324,13 @@
 /** @typedef {{}} Shakestrength1Inputs */
 /** @typedef {{}} ShareInputs */
 /** @typedef {{}} Shareaction1Inputs */
+/** @typedef {{}} Sideahead1Inputs */
+/** @typedef {{}} Sidebehind1Inputs */
+/** @typedef {{}} Sidedown1Inputs */
+/** @typedef {{}} Sideleft1Inputs */
+/** @typedef {{}} Sideright1Inputs */
+/** @typedef {{ a: NonNullable<unknown>, b: NonNullable<unknown> }} Sidetwo1Inputs */
+/** @typedef {{}} Sideup1Inputs */
 /** @typedef {{}} SignInputs */
 /** @typedef {{}} Singleplayer1Inputs */
 /** @typedef {{}} Sitsout1Inputs */
@@ -336,7 +343,13 @@
 /** @typedef {{ number: NonNullable<unknown> }} SlotInputs */
 /** @typedef {{}} SmallerInputs */
 /** @typedef {{}} SoundInputs */
+/** @typedef {{}} Soundabove1Inputs */
+/** @typedef {{}} Soundbelow1Inputs */
+/** @typedef {{}} Soundclose1Inputs */
 /** @typedef {{}} Soundcues1Inputs */
+/** @typedef {{ name: NonNullable<unknown>, side: NonNullable<unknown> }} Soundfrom1Inputs */
+/** @typedef {{}} Soundmarks1Inputs */
+/** @typedef {{ name: NonNullable<unknown>, count: NonNullable<unknown> }} Soundmore1Inputs */
 /** @typedef {{}} Speedfast1Inputs */
 /** @typedef {{}} Speednormal1Inputs */
 /** @typedef {{}} Speedslow1Inputs */
@@ -1681,6 +1694,34 @@ export const shareaction1 = /** @type {(inputs: Shareaction1Inputs) => Localized
 	return /** @type {LocalizedString} */ (`Share`)
 };
 
+export const sideahead1 = /** @type {(inputs: Sideahead1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`ahead`)
+};
+
+export const sidebehind1 = /** @type {(inputs: Sidebehind1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`behind`)
+};
+
+export const sidedown1 = /** @type {(inputs: Sidedown1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`down`)
+};
+
+export const sideleft1 = /** @type {(inputs: Sideleft1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`left`)
+};
+
+export const sideright1 = /** @type {(inputs: Sideright1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`right`)
+};
+
+export const sidetwo1 = /** @type {(inputs: Sidetwo1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.a} and ${i?.b}`)
+};
+
+export const sideup1 = /** @type {(inputs: Sideup1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`up`)
+};
+
 export const sign = /** @type {(inputs: SignInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Sign`)
 };
@@ -1729,8 +1770,32 @@ export const sound = /** @type {(inputs: SoundInputs) => LocalizedString} */ () 
 	return /** @type {LocalizedString} */ (`Sound`)
 };
 
+export const soundabove1 = /** @type {(inputs: Soundabove1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`above`)
+};
+
+export const soundbelow1 = /** @type {(inputs: Soundbelow1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`below`)
+};
+
+export const soundclose1 = /** @type {(inputs: Soundclose1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`very close`)
+};
+
 export const soundcues1 = /** @type {(inputs: Soundcues1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Helper sounds`)
+};
+
+export const soundfrom1 = /** @type {(inputs: Soundfrom1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.name}, ${i?.side}`)
+};
+
+export const soundmarks1 = /** @type {(inputs: Soundmarks1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Sound marks`)
+};
+
+export const soundmore1 = /** @type {(inputs: Soundmore1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.name} +${i?.count}`)
 };
 
 export const speedfast1 = /** @type {(inputs: Speedfast1Inputs) => LocalizedString} */ () => {

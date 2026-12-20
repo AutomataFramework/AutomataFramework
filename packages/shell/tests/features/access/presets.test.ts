@@ -31,6 +31,7 @@ const start: Settings = {
   flashSeen: true,
   gpuNoted: false,
   narrate: false,
+  soundMarks: false,
   captions: false,
   soundCues: false,
   presets: [],
@@ -78,6 +79,7 @@ test('without the font, Help seeing leaves the letters alone: no switch, and not
 
 test('Help hearing shows sounds as words; Help with buttons taps instead of holds and makes the buttons biggest', () => {
   const hearing = apply(start, 'hearing', true)
+  expect(hearing.soundMarks).toBe(true)
   expect([hearing.captions, hearing.presets]).toEqual([true, ['hearing']])
   const buttons = apply(hearing, 'buttons', true)
   expect(buttons.bindings[0]?.tap).toEqual(['jump'])

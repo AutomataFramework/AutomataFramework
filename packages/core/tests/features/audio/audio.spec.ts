@@ -437,7 +437,15 @@ test('B66: a looping marked sound renews its mark on each audible tick without r
     await audio.load('water', wav(1))
     const tick = (x: number) => {
       listenFrom2D({ x: 0, y: 0 }, 200)
-      playSound('water', { loop: true, mark: 'stream', position2D: { x, y: 0 }, reach: { near: 100, far: 300 } })
+      playSound('water', {
+        loop: true,
+        mark: 'stream',
+        markKind: 'bell',
+        danger: true,
+        lift: 'above',
+        position2D: { x, y: 0 },
+        reach: { near: 100, far: 300 },
+      })
       return audio.playQueued()
     }
     const marks = Array.from({ length: 300 }, () => tick(-200))
@@ -446,14 +454,18 @@ test('B66: a looping marked sound renews its mark on each audible tick without r
   const mark = {
     id: 'water',
     mark: 'stream',
+    markKind: 'bell',
+    danger: true,
+    lift: 'above',
     position2D: { x: -200, y: 0 },
     pan: -0.8,
     gain: 0.5,
+    near: false,
     seconds: expect.closeTo(1, 2),
   }
   expect(result.marks).toEqual(Array.from({ length: 300 }, () => [mark]))
   expect(result.silent).toEqual([])
-  expect(result.again).toEqual([{ ...mark, position2D: { x: 0, y: 0 }, pan: 0, gain: 1 }])
+  expect(result.again).toEqual([{ ...mark, near: true, position2D: { x: 0, y: 0 }, pan: 0, gain: 1 }])
   expect(result.started).toBe(1)
 })
 

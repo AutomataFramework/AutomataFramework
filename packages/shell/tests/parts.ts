@@ -90,6 +90,13 @@ export const parts: Part[] = [
   { name: 'hud-count', budget: 100, features: ['hud-count'] },
   { name: 'clear-row', budget: 100, features: ['clear-row'] },
   { name: 'hud-bar', budget: 120, features: ['hud-bar'] },
+  { name: 'hit-marks', budget: 120, features: ['hit-marks'] },
+  { name: 'ring-room', budget: 120, features: ['ring-room'] },
+  { name: 'ring-layout', budget: 120, features: ['ring-layout'] },
+  { name: 'sound-badge', budget: 120, features: ['sound-badge'] },
+  { name: 'heard-sounds', budget: 100, features: ['heard-sounds'] },
+  { name: 'sound-marks', budget: 120, features: ['sound-marks'] },
+
   { name: 'hud-slots', budget: 60, features: ['hud-slots'] },
   { name: 'hud-words', budget: 80, features: ['hud-words'] },
   { name: 'notice-lane', budget: 150, features: ['notice-lane'] },

@@ -2,12 +2,22 @@ import { type Context, context, partOf } from '../context/context.ts'
 import { type Vector2D, distance2D } from '../maths/vector-2d.ts'
 import { clamp } from '../maths/numbers.ts'
 
-export type Listener2D = { position2D: Vector2D; width: number }
-export type Heard = { id: string; mark: string; position2D: Vector2D; pan: number; gain: number; seconds: number }
+import type { SoundOptions } from './queue.ts'
+export type Listener2D = { position2D: Vector2D; width: number; facing?: number }
+export type Heard = Pick<SoundOptions, 'markKind' | 'danger' | 'lift'> & {
+  near: boolean
+  facing?: number
+  id: string
+  mark: string
+  position2D: Vector2D
+  pan: number
+  gain: number
+  seconds: number
+}
 const key = Symbol('listener')
 const listenerOf = (own: Context) => partOf(key, (): { current?: Listener2D } => ({}), own)
-export function listenFrom2D(position2D: Vector2D, width: number): void {
-  listenerOf(context()).current = { position2D: { ...position2D }, width }
+export function listenFrom2D(position2D: Vector2D, width: number, facing?: number): void {
+  listenerOf(context()).current = { position2D: { ...position2D }, width, ...(facing !== undefined && { facing }) }
 }
 export function takeListener2D(own: Context = context()): Listener2D | undefined {
   const view = listenerOf(own)

@@ -1,7 +1,7 @@
 // Step 9 criterion 10 (row 9-t, board 3): the loading screen shows one tip under the bar, from the game's own words in
 // the player's language, once the page file is read; a tip adds no wait, and a game with no tips looks as it did.
 import type { Page } from '@playwright/test'
-import { answerStartup, expect, framed, screenIs, test } from '../lib/fixture.ts'
+import { changeFile, answerStartup, expect, framed, screenIs, test } from '../lib/fixture.ts'
 import { builtWithSix, closeSix, shellWords } from '../lib/six-languages.ts'
 
 const english = ['Stars near the edges are worth the trip.', 'You can pause any time.']
@@ -111,3 +111,39 @@ test('a Spanish player at the biggest text, on an English device: the whole scre
   expect(sizes[1]).toBeGreaterThan(sizes[0] ?? 0)
   await copy.close()
 })
+
+for (const late of [false, true])
+  test('B54 B55: loading art is optional behind the tip, late ' + late, async ({ page, served }) => {
+    const copy = await framed(
+      served.built,
+      { loadingTips: ['tipPause'], loadingArt: { picture: 'town' } },
+      { start: 'own' },
+    )
+    changeFile(copy.dir, 'automata.json', (file) => ({
+      ...file,
+      assets: [...(file['assets'] as unknown[]), { id: 'town', path: 'town.svg', kind: 'image' }],
+    }))
+    const release = await holdSounds(page)
+    const picture = Promise.withResolvers<void>()
+    await page.route('**/town.svg', async (route) => {
+      if (late) await picture.promise
+      await route.fulfill({
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="white"/></svg>',
+      })
+    })
+    try {
+      await page.goto(copy.url, { waitUntil: 'domcontentloaded' })
+      const art = page.locator('.automata-loading img')
+      await expect(page.locator('.loading .tip')).toBeVisible()
+      await expect(art).toHaveCSS('opacity', late ? '0' : '1')
+      await expect(page.locator('.loading')).toHaveCSS('background-color', 'rgb(0, 0, 0)')
+      await expect(page.locator('.tip')).toHaveCSS('color', 'rgb(255, 255, 255)')
+      release()
+      await expect(page.locator('.automata-loading')).toHaveCount(0)
+    } finally {
+      picture.resolve()
+      release()
+      await copy.close()
+    }
+  })

@@ -8,6 +8,9 @@ export type SoundOptions = {
   position2D?: Vector2D
   reach?: { near: number; far: number }
   mark?: string
+  markKind?: 'steps' | 'door' | 'bell' | 'voice' | 'pickup' | 'beast'
+  danger?: boolean
+  lift?: 'above' | 'below'
   volume?: number
   bus?: 'effects' | 'music' | 'background'
   loop?: boolean

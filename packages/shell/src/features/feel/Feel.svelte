@@ -23,6 +23,11 @@
     playing: boolean
   } = $props()
   const tint = 'radial-gradient(ellipse at 50% 55%, rgba(0,0,0,.38) 38%, color-mix(in srgb, var(--bad) 62%, #000) 118%)'
+  function edges({ top, right, bottom, left }: ReturnType<typeof feel.frame>['sides']) {
+    return [top, right, bottom, left]
+      .map((weight) => 'color-mix(in srgb, #d1242f ' + weight * 100 + '%, transparent)')
+      .join(' ')
+  }
   let feel = createFeel()
   let frame = $state<ReturnType<typeof feel.frame>>()
 
@@ -64,19 +69,12 @@
 {#if playing && frame?.flash}
   <div
     use:filmed
+    class:hit-edge={!!settings.contrast}
     class="hit-flash absolute inset-0 -z-1"
     style:opacity={frame.flash}
-    style:box-shadow="inset 0 0 16cqmin 5.6cqmin var(--bad)"
+    style:border="{frame.band}px solid"
+    style:border-color={edges(frame.sides)}
   ></div>
-  {#if settings.contrast}
-    <div
-      use:filmed
-      class="hit-edge absolute inset-0 -z-1"
-      style:opacity={frame.edge}
-      style:border="{frame.band}px solid var(--bad)"
-      style:box-shadow="inset 0 0 0 2px {settings.contrast === 2 ? '#000' : '#fff'}"
-    ></div>
-  {/if}
 {/if}
 {#if playing && frame?.dark}
   <div use:filmed class="hit-dark absolute inset-0 -z-1" style:opacity={frame.dark} style:background={tint}></div>

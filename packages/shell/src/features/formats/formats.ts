@@ -24,6 +24,7 @@ export const settingNames = [
   'hitFlash',
   'rumbleStrength',
   'narrate',
+  'soundMarks',
   'captions',
   'soundCues',
   'touchOpacity',

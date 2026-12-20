@@ -3,14 +3,12 @@ import {
   type Context,
   type Controls,
   type Game,
-  type Result,
   type State,
   createContext,
   createFeed,
   createSaves,
   defaultBindings,
   editionOf,
-  episodeLoaded,
   loadEpisode,
   hashState,
   provide,
@@ -30,6 +28,7 @@ import { createAccess } from '../access/access.ts'
 import { type Credits, type PageFile, type Theme, pauseWhenAway } from '../formats/formats.ts'
 import { createFlow } from '../flow/flow.ts'
 import { createGraphics, levelsDiffer, pixelRatioCap } from '../graphics/graphics.ts'
+import { loadingPictures } from '../loading-art/loading-art.ts'
 import { createLoading, pickTip } from '../loading/loading.ts'
 import { showLoading } from '../loading/show.ts'
 import { watchTurn } from '../turn/turn.ts'
@@ -86,6 +85,7 @@ import { followHud } from '../host/hud.ts'
 import { extensionStart, type ExtensionOptions } from '../extension-start/extensions.ts'
 import { makeHost } from '../make-host/make-host.ts'
 import { createFilm } from '../film/film.ts'
+import { episodeReader } from '../load-files/episode.ts'
 import { type Files, loadFiles, openBox, readBlob, readText, say } from '../load-files/page.ts'
 
 const pads = (): (Gamepad | null)[] => Array.from(globalThis.navigator.getGamepads?.() ?? [])
@@ -219,7 +219,8 @@ async function begin<GameState>(
     languages.pack,
   )
   const page: Partial<PageFile> = ofKind<PageFile>('page')[0] ?? {}
-  // From here a loading screen speaks the player's language, at their text size, with one of the game's tips.
+  const pictures = loadingPictures(page, manifest)
+  loading.art.set(pictures.path())
   const dress = (wait: ReturnType<typeof createLoading>, tip = pickTip(page.loadingTips)): void => {
     if (tip) wait.tip.set(words.word(tip))
     wait.word.set(words.word('loading'))
@@ -244,7 +245,7 @@ async function begin<GameState>(
   const browser = quietBrowser(box, document, { waitForPress: waitingForPress })
   const readAsset = (path: string): Promise<Blob> => readBlob(path).finally(() => loading.done(path))
   const stage = await provide(setup.own, () =>
-    openStage2D({ manifest, pixelArt: look.pixelArt, parent: box, read: readAsset }),
+    openStage2D({ manifest: pictures.stage, pixelArt: look.pixelArt, parent: box, read: readAsset }),
   )
   const layout = fitStage(box, stage, root === document.body, setup.api)
   const { fit, thumbs, safeBox, actionRow, placedHud, clearHud } = layout
@@ -253,13 +254,12 @@ async function begin<GameState>(
     coarse: globalThis.matchMedia?.('(pointer: coarse)').matches === true,
   })
   graphics.level.subscribe((level) => stage.limitPixelRatio(pixelRatioCap(level)))
-  // Only seconds of play count: loading and menus are no measure of how the game runs.
+  // Only seconds of play count: loading and menus are no measure of the game’s speed.
   setInterval(() => {
     if (navigator.view.get().kind === 'play' && !document.hidden) graphics.second(provide(setup.own, frameStats).fps)
   }, 1000)
   setup.api.graphics = () => ({ level: graphics.level.get(), resolution: stage.resolution() })
 
-  // With `?debug`, each group and set of the game's systems is timed from the first one that runs.
   const systemTimes = wantsDebug(location.search)
     ? provide(setup.own, () => timeSystems(() => performance.now()))
     : undefined
@@ -282,7 +282,6 @@ async function begin<GameState>(
   const players = atom(local?.most ?? Math.max(1, bindings.length))
   // A round is kept only for a game with a button that watches it.
   const keepsRounds = lists(screens.values(), (item) => item.type === 'button' && item.does === 'watch-replay')
-  const quietReads = new Set<string>()
   const holders = createPauseHolders()
   const place = () => (online?.play.state ? online.play.lobby?.place : undefined)
   const feed = commandFeed(setup.feed, { own: setup.own, holders, place })
@@ -301,33 +300,12 @@ async function begin<GameState>(
     loaded: (now) => void (setup.api.loaded = hashState(now as State<unknown>)),
     episodes,
     keepsRounds,
-    // Another episode's files, read when it is played: behind the loading screen (none for a read under 300 ms), or
-    // quietly while the menu makes its likely pick ready. A file that cannot be read is said as any file's mistake.
-    async readEpisode(episode, quietly = false) {
-      const readIt = (): Promise<Result<void>> => loadEpisode(readText, episode, setup.own)
-      if (quietly) {
-        quietReads.add(episode)
-        return readIt().finally(() => quietReads.delete(episode))
-      }
-      if (episodeLoaded(episode, setup.own)) return readIt()
-      const wait = createLoading()
+    readEpisode: episodeReader(setup.own, root, box, holder, (wait, episode, save) => {
+      wait.art.set(pictures.path(episode, save))
       dress(wait)
-      const over = document.createElement('div')
-      over.style.cssText = holder.style.cssText
-      box.append(over)
-      const screen = showLoading(over, wait)
-      // A press during a quiet read shares it; if that read failed, the press reads once more for itself.
-      const shared = quietReads.has(episode)
-      let done = await readIt()
-      if (!done.ok && shared) done = await readIt()
-      void unmount(screen)
-      over.remove()
-      if (!done.ok) say(root, done.problems)
-      return done
-    },
+    }),
   })
   const viewer = createViewer(() => navigator.replayClosed())
-  // With `?debug`, the game state's changes are kept once the game has begun.
   const changes = wantsDebug(location.search)
     ? provide(setup.own, () => recordChanges(() => session.state().tick))
     : undefined
@@ -338,6 +316,7 @@ async function begin<GameState>(
     read: readBlob,
     arrived: (path) => loading.done(path),
     canBuzz: page.buzz !== false,
+    heard: (items) => setup.events.emit('heard', items),
     feedback: (items) => setup.events.emit('feedback', items),
     popup: parts.say,
   })

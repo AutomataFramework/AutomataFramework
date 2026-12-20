@@ -323,6 +323,13 @@
 /** @typedef {{}} Shakestrength1Inputs */
 /** @typedef {{}} ShareInputs */
 /** @typedef {{}} Shareaction1Inputs */
+/** @typedef {{}} Sideahead1Inputs */
+/** @typedef {{}} Sidebehind1Inputs */
+/** @typedef {{}} Sidedown1Inputs */
+/** @typedef {{}} Sideleft1Inputs */
+/** @typedef {{}} Sideright1Inputs */
+/** @typedef {{ a: NonNullable<unknown>, b: NonNullable<unknown> }} Sidetwo1Inputs */
+/** @typedef {{}} Sideup1Inputs */
 /** @typedef {{}} SignInputs */
 /** @typedef {{}} Singleplayer1Inputs */
 /** @typedef {{}} Sitsout1Inputs */
@@ -335,7 +342,13 @@
 /** @typedef {{ number: NonNullable<unknown> }} SlotInputs */
 /** @typedef {{}} SmallerInputs */
 /** @typedef {{}} SoundInputs */
+/** @typedef {{}} Soundabove1Inputs */
+/** @typedef {{}} Soundbelow1Inputs */
+/** @typedef {{}} Soundclose1Inputs */
 /** @typedef {{}} Soundcues1Inputs */
+/** @typedef {{ name: NonNullable<unknown>, side: NonNullable<unknown> }} Soundfrom1Inputs */
+/** @typedef {{}} Soundmarks1Inputs */
+/** @typedef {{ name: NonNullable<unknown>, count: NonNullable<unknown> }} Soundmore1Inputs */
 /** @typedef {{}} Speedfast1Inputs */
 /** @typedef {{}} Speednormal1Inputs */
 /** @typedef {{}} Speedslow1Inputs */
@@ -706,6 +719,13 @@ export const settings: (inputs: SettingsInputs) => LocalizedString;
 export const shakestrength1: (inputs: Shakestrength1Inputs) => LocalizedString;
 export const share: (inputs: ShareInputs) => LocalizedString;
 export const shareaction1: (inputs: Shareaction1Inputs) => LocalizedString;
+export const sideahead1: (inputs: Sideahead1Inputs) => LocalizedString;
+export const sidebehind1: (inputs: Sidebehind1Inputs) => LocalizedString;
+export const sidedown1: (inputs: Sidedown1Inputs) => LocalizedString;
+export const sideleft1: (inputs: Sideleft1Inputs) => LocalizedString;
+export const sideright1: (inputs: Sideright1Inputs) => LocalizedString;
+export const sidetwo1: (inputs: Sidetwo1Inputs) => LocalizedString;
+export const sideup1: (inputs: Sideup1Inputs) => LocalizedString;
 export const sign: (inputs: SignInputs) => LocalizedString;
 export const singleplayer1: (inputs: Singleplayer1Inputs) => LocalizedString;
 export const sitsout1: (inputs: Sitsout1Inputs) => LocalizedString;
@@ -718,7 +738,13 @@ export const skip: (inputs: SkipInputs) => LocalizedString;
 export const slot: (inputs: SlotInputs) => LocalizedString;
 export const smaller: (inputs: SmallerInputs) => LocalizedString;
 export const sound: (inputs: SoundInputs) => LocalizedString;
+export const soundabove1: (inputs: Soundabove1Inputs) => LocalizedString;
+export const soundbelow1: (inputs: Soundbelow1Inputs) => LocalizedString;
+export const soundclose1: (inputs: Soundclose1Inputs) => LocalizedString;
 export const soundcues1: (inputs: Soundcues1Inputs) => LocalizedString;
+export const soundfrom1: (inputs: Soundfrom1Inputs) => LocalizedString;
+export const soundmarks1: (inputs: Soundmarks1Inputs) => LocalizedString;
+export const soundmore1: (inputs: Soundmore1Inputs) => LocalizedString;
 export const speedfast1: (inputs: Speedfast1Inputs) => LocalizedString;
 export const speednormal1: (inputs: Speednormal1Inputs) => LocalizedString;
 export const speedslow1: (inputs: Speedslow1Inputs) => LocalizedString;
@@ -1197,6 +1223,16 @@ export type SettingsInputs = {};
 export type Shakestrength1Inputs = {};
 export type ShareInputs = {};
 export type Shareaction1Inputs = {};
+export type Sideahead1Inputs = {};
+export type Sidebehind1Inputs = {};
+export type Sidedown1Inputs = {};
+export type Sideleft1Inputs = {};
+export type Sideright1Inputs = {};
+export type Sidetwo1Inputs = {
+    a: NonNullable<unknown>;
+    b: NonNullable<unknown>;
+};
+export type Sideup1Inputs = {};
 export type SignInputs = {};
 export type Singleplayer1Inputs = {};
 export type Sitsout1Inputs = {};
@@ -1211,7 +1247,19 @@ export type SlotInputs = {
 };
 export type SmallerInputs = {};
 export type SoundInputs = {};
+export type Soundabove1Inputs = {};
+export type Soundbelow1Inputs = {};
+export type Soundclose1Inputs = {};
 export type Soundcues1Inputs = {};
+export type Soundfrom1Inputs = {
+    name: NonNullable<unknown>;
+    side: NonNullable<unknown>;
+};
+export type Soundmarks1Inputs = {};
+export type Soundmore1Inputs = {
+    name: NonNullable<unknown>;
+    count: NonNullable<unknown>;
+};
 export type Speedfast1Inputs = {};
 export type Speednormal1Inputs = {};
 export type Speedslow1Inputs = {};

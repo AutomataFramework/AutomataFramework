@@ -91,7 +91,19 @@ export function createAudio() {
     const volume = (options.volume ?? 1) * gain
     const heard =
       position2D && mark && volume > 0
-        ? { id, mark, position2D, pan, gain: volume, seconds: clamp(buffer.duration, 0.4, 3) }
+        ? {
+            id,
+            mark,
+            position2D,
+            pan,
+            gain: volume,
+            near: !!listener && gain === 1,
+            ...(options.markKind && { markKind: options.markKind }),
+            ...(options.danger !== undefined && { danger: options.danger }),
+            ...(options.lift && { lift: options.lift }),
+            ...(listener?.facing !== undefined && { facing: listener.facing }),
+            seconds: clamp(buffer.duration, 0.4, 3),
+          }
         : undefined
     const existing = loop && looping.get(id)
     if (existing) {

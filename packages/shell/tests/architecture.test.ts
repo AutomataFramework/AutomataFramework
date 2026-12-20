@@ -63,6 +63,13 @@ const layers = [
   'hud-count',
   'clear-row',
   'hud-bar',
+  'hit-marks',
+  'ring-room',
+  'ring-layout',
+  'sound-badge',
+  'heard-sounds',
+  'sound-marks',
+
   'hud-slots',
   'hud-words',
   'notice-lane',

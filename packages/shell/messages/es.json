@@ -382,5 +382,18 @@
   "resumeIn": "Seguimos en {count}",
   "creditsFaster": "Mantén pulsado para acelerar",
   "sign": "Letrero",
-  "checkpointReached": "Punto de control alcanzado"
+  "checkpointReached": "Punto de control alcanzado",
+  "soundMarks": "Marcas de sonido",
+  "sideLeft": "izquierda",
+  "sideRight": "derecha",
+  "sideUp": "arriba",
+  "sideDown": "abajo",
+  "sideAhead": "delante",
+  "sideBehind": "detrás",
+  "sideTwo": "{a} y {b}",
+  "soundAbove": "por encima",
+  "soundBelow": "por debajo",
+  "soundClose": "muy cerca",
+  "soundMore": "{name} +{count}",
+  "soundFrom": "{name}, {side}"
 }

@@ -12,6 +12,7 @@ import {
   playersJoined,
   playersLeft,
   popup,
+  notice,
   marker,
   clamp,
   clearFiredRules,
@@ -121,7 +122,12 @@ function music(state: State<TestGameState>): void {
   if (isDown('placed')) {
     listenFrom2D({ x: 0, y: 0 }, 200)
     if (state.tick === 30 || state.tick === 90)
-      playSound('point', { position2D: { x: state.tick === 30 ? -100 : 100, y: 0 }, pitch: 0 })
+      playSound('point', {
+        mark: 'point',
+        markKind: 'pickup',
+        position2D: { x: state.tick === 30 ? -100 : 100, y: 0 },
+        pitch: 0,
+      })
     return
   }
   playMusic(state.game.episode === 'two' ? 'music-two' : 'music')
@@ -136,7 +142,11 @@ function music(state: State<TestGameState>): void {
  * touches the state.
  */
 function soundTests(): void {
-  const tests = globalThis as { soundBurst?: number; asksEachStep?: number; steps?: number }
+  const tests = globalThis as { soundBurst?: number; asksEachStep?: number; steps?: number; showNotice?: boolean }
+  if (tests.showNotice) {
+    tests.showNotice = false
+    notice('stars', { icon: 'star' })
+  }
   tests.steps = (tests.steps ?? 0) + 1
   if ((tests.soundBurst ?? 0) > 0 && tests.steps % 4 === 0) {
     tests.soundBurst = (tests.soundBurst ?? 0) - 1

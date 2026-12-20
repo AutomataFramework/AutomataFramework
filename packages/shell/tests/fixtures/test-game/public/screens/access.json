@@ -58,10 +58,11 @@
       "items": [
         {
           "type": "switch",
-          "id": "captions",
-          "label": "captions",
-          "setting": "captions"
+          "id": "sound-marks",
+          "label": "soundMarks",
+          "setting": "soundMarks"
         },
+        { "type": "switch", "id": "captions", "label": "captions", "setting": "captions" },
         {
           "type": "switch",
           "id": "narrate",

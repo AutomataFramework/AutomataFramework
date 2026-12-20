@@ -382,5 +382,18 @@
   "resumeIn": "Retomando em {count}",
   "creditsFaster": "Segure para acelerar",
   "sign": "Placa",
-  "checkpointReached": "Ponto de controle alcançado"
+  "checkpointReached": "Ponto de controle alcançado",
+  "soundMarks": "Marcas de som",
+  "sideLeft": "esquerda",
+  "sideRight": "direita",
+  "sideUp": "cima",
+  "sideDown": "baixo",
+  "sideAhead": "à frente",
+  "sideBehind": "atrás",
+  "sideTwo": "{a} e {b}",
+  "soundAbove": "acima",
+  "soundBelow": "abaixo",
+  "soundClose": "muito perto",
+  "soundMore": "{name} +{count}",
+  "soundFrom": "{name}, {side}"
 }

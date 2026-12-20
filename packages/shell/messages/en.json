@@ -382,5 +382,18 @@
   "resumeIn": "Resuming in {count}",
   "creditsFaster": "Hold to speed up",
   "sign": "Sign",
-  "checkpointReached": "Checkpoint reached"
+  "checkpointReached": "Checkpoint reached",
+  "soundMarks": "Sound marks",
+  "sideLeft": "left",
+  "sideRight": "right",
+  "sideUp": "up",
+  "sideDown": "down",
+  "sideAhead": "ahead",
+  "sideBehind": "behind",
+  "sideTwo": "{a} and {b}",
+  "soundAbove": "above",
+  "soundBelow": "below",
+  "soundClose": "very close",
+  "soundMore": "{name} +{count}",
+  "soundFrom": "{name}, {side}"
 }

@@ -38,6 +38,7 @@
 @source '../../loading/*.svelte';
 @source '../../access/*.svelte';
 @source '../../touch-controls/*.svelte';
+@source '../../access-rows/*.svelte';
 @source '../../controls-screen/*.svelte';
 @source '../../player-controls/*.svelte';
 @source '../../saves-screen/*.svelte';

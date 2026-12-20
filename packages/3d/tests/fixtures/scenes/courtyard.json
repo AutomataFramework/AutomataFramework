@@ -1,0 +1,94 @@
+{
+  "format": 1,
+  "id": "courtyard",
+  "kind": "scene3D",
+  "prefabs": {
+    "lamp": {
+      "objects": [
+        {
+          "id": "post",
+          "model": "crate"
+        },
+        {
+          "id": "bulb",
+          "parent": "post",
+          "position3D": {
+            "x": 0,
+            "y": 2,
+            "z": 0
+          },
+          "scale3D": {
+            "x": 0.4,
+            "y": 0.4,
+            "z": 0.4
+          },
+          "model": "crate"
+        }
+      ]
+    }
+  },
+  "objects": [
+    {
+      "id": "floor",
+      "scale3D": {
+        "x": 2,
+        "y": 1,
+        "z": 2
+      }
+    },
+    {
+      "id": "box",
+      "parent": "floor",
+      "position3D": {
+        "x": 0.5,
+        "y": 0,
+        "z": 0
+      },
+      "rotation3D": {
+        "x": 0,
+        "y": 0.3826834,
+        "z": 0,
+        "w": 0.9238795
+      },
+      "model": "crate"
+    },
+    {
+      "id": "east",
+      "position3D": {
+        "x": 3,
+        "y": 0,
+        "z": 0
+      },
+      "prefab": "lamp",
+      "overrides": {
+        "bulb": {
+          "position3D": {
+            "x": 0,
+            "y": 2.2,
+            "z": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "west",
+      "position3D": {
+        "x": -3,
+        "y": 0,
+        "z": 0
+      },
+      "prefab": "lamp"
+    },
+    {
+      "id": "doorway",
+      "region": {
+        "shape": "box",
+        "size3D": {
+          "x": 1.2,
+          "y": 2,
+          "z": 0.4
+        }
+      }
+    }
+  ]
+}

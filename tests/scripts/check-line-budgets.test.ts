@@ -456,3 +456,33 @@ test('sector compiler parts have separate budgets', () => {
   expect(over(plant(301, 'build-3d/src/features/plan-compile'))).toEqual(['build-3d/plan-compile'])
   expect(over(plant(201, 'build-3d/src/features/plan-check'))).toEqual(['build-3d/plan-check'])
 })
+
+test('build-3d/lightmap-unwrap budget', () => {
+  expect(over(plant(250, 'build-3d/src/features/lightmap-unwrap'))).toEqual([])
+  expect(over(plant(251, 'build-3d/src/features/lightmap-unwrap'))).toEqual(['build-3d/lightmap-unwrap'])
+})
+
+test('build-3d/surfaces budget', () => {
+  expect(over(plant(300, 'build-3d/src/features/surfaces'))).toEqual([])
+  expect(over(plant(301, 'build-3d/src/features/surfaces'))).toEqual(['build-3d/surfaces'])
+})
+
+test('build-3d/colliders budget', () => {
+  expect(over(plant(200, 'build-3d/src/features/colliders'))).toEqual([])
+  expect(over(plant(201, 'build-3d/src/features/colliders'))).toEqual(['build-3d/colliders'])
+})
+
+test('build-3d/nav budget', () => {
+  expect(over(plant(200, 'build-3d/src/features/nav'))).toEqual([])
+  expect(over(plant(201, 'build-3d/src/features/nav'))).toEqual(['build-3d/nav'])
+})
+
+test('worlds/built-world budget', () => {
+  expect(over(plant(250, 'worlds/src/features/built-world'))).toEqual([])
+  expect(over(plant(251, 'worlds/src/features/built-world'))).toEqual(['worlds/built-world'])
+})
+
+test('3d/built-scene budget', () => {
+  expect(over(plant(250, '3d/src/features/built-scene'))).toEqual([])
+  expect(over(plant(251, '3d/src/features/built-scene'))).toEqual(['3d/built-scene'])
+})

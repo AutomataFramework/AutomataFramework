@@ -2,17 +2,7 @@ import type { FadedFrame3D, SurfaceFrame3D, Targets3D } from '../backend/backend
 import type { Matrix4 } from '../maths/matrix.ts'
 export type { Shot3D } from '../camera/camera.ts'
 
-export type BuiltMesh3D = {
-  positions: Float32Array
-  normals: Float32Array
-  tangents: Float32Array
-  uv: Float32Array
-  lightmapUV: Float32Array
-  sky: Uint8Array
-  bentNormals: Int8Array
-  owner: number
-}
-export type BuiltScene3D = { meshes: readonly BuiltMesh3D[] }
+export type { BuiltMesh3D, BuiltScene3D } from '../built-scene/types.ts'
 export type QualityTier3D = 1 | 2 | 3
 
 /** Batches are borrowed from the stage until its next draw. */

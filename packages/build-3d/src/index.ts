@@ -23,3 +23,7 @@ export {
   type Triangle2D,
 } from './features/plan-geometry/geometry.ts'
 export { compileSectors3D, checkSectors3D, type CompiledSectors3D } from './features/plan-check/check.ts'
+export { unwrapLightmaps3D } from './features/lightmap-unwrap/pack.ts'
+export { surfaceSpans3D, buildSurfaces3D } from './features/surfaces/spans.ts'
+export { buildColliders3D } from './features/colliders/build.ts'
+export { buildWorld3D } from './features/nav/world.ts'

@@ -15,8 +15,12 @@ const levels = new Map([
   ['plan-geometry', 1],
   ['plan-compile', 2],
   ['plan-check', 3],
-  ['commands', 4],
-  ['index.ts', 5],
+  ['lightmap-unwrap', 4],
+  ['surfaces', 5],
+  ['colliders', 6],
+  ['nav', 7],
+  ['commands', 8],
+  ['index.ts', 9],
 ])
 const owner = (file: string) => file.replace(/^features\//, '').split('/')[0]!
 
@@ -32,6 +36,10 @@ test('build-3d has independent codecs below pictures, inspection and commands', 
       'plan-geometry',
       'plan-compile',
       'plan-check',
+      'lightmap-unwrap',
+      'surfaces',
+      'colliders',
+      'nav',
       'commands',
     ]),
   ).toEqual([])

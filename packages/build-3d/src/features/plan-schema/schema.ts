@@ -91,7 +91,14 @@ export const sectorsSchema3D = z
       .optional(),
     decals: z
       .array(
-        z.strictObject({ id, picture: id, on, at2D: point, size2D: z.tuple([number.positive(), number.positive()]) }),
+        z.strictObject({
+          id,
+          picture: id,
+          turn: number.finite().optional(),
+          on,
+          at2D: point,
+          size2D: z.tuple([number.positive(), number.positive()]),
+        }),
       )
       .optional(),
     stations: z

@@ -81,6 +81,7 @@ import { createTouchState } from '../touch-controls/state.ts'
 import { type Messages, createWords, pageWords } from '../words/words.ts'
 import { type Api, createApi } from '../api/api.ts'
 import type { ChangeContent } from '../live/live.ts'
+import { extensionStart, type ExtensionOptions } from '../extension-start/extensions.ts'
 import { makeHost } from '../make-host/make-host.ts'
 import { createFilm } from '../film/film.ts'
 import { type Files, loadFiles, openBox, readBlob, readText, say } from '../load-files/page.ts'
@@ -94,7 +95,7 @@ const lists = (screens: Iterable<Screen>, wanted: (item: Row) => boolean): boole
   return [...screens].some((screen) => inside(screen.items))
 }
 
-export type StartOptions = {
+export type StartOptions = ExtensionOptions & {
   /** Where the game goes. The whole page by default. */
   root?: HTMLElement
   /**
@@ -118,6 +119,7 @@ export function startGame<GameState>(
   game: Game<GameState>,
   options: StartOptions = {},
 ): { events: Events; changeContent: ChangeContent } {
+  const extension = extensionStart(options)
   const root = options.root ?? document.body
   const feed = createFeed()
   const events = createEvents()
@@ -125,7 +127,7 @@ export function startGame<GameState>(
   const own = createContext()
   const { api, setState } = createApi<GameState>(own, feed, events)
   Object.assign(window, { __automata: api })
-  const setup = { own, feed, events, api, setState, safe: createSafeStart() }
+  const setup = { extension, own, feed, events, api, setState, safe: createSafeStart() }
   begin(game, root, options, setup).catch((error: unknown) => {
     setup.safe.failed()
     say(root, [
@@ -145,6 +147,7 @@ async function begin<GameState>(
   root: HTMLElement,
   options: StartOptions,
   setup: {
+    extension: ReturnType<typeof extensionStart>
     safe: ReturnType<typeof createSafeStart>
     own: Context
     feed: ReturnType<typeof createFeed>
@@ -166,7 +169,7 @@ async function begin<GameState>(
   const read = loading.track((path: string) =>
     readText(path).then((text) => (path === 'automata.json' ? (firstList = text) : text)),
   )
-  const loaded = await loadFiles(read, setup.own)
+  const loaded = await loadFiles(read, setup.own, setup.extension.load)
   if (!loaded.ok) return say(root, loaded.problems)
   const { manifest, ofKind, flow: flowFile, screens, huds, episodes: episodesFile }: Files = loaded.value
   const version = game.version ?? 1
@@ -474,6 +477,7 @@ async function begin<GameState>(
     word: (name, inputs) => words.word(name, inputs),
   })
   const host = makeHost({
+    ui: setup.extension.ui,
     game: port,
     drawnTick: shown.drawnTick,
     device: currentDevice.device,

@@ -155,6 +155,7 @@ export const parts: Part[] = [
   { name: 'access-rows', budget: 80, features: ['access-rows'] },
   { name: 'screens', budget: 600, features: ['screens'] },
   { name: 'select-menu', budget: 200, features: ['select-menu'] },
+  { name: 'extension-overlays', budget: 60, features: ['extension-overlays'] },
   { name: 'play-overlays', budget: 80, features: ['play-overlays'] },
   { name: 'root', budget: 350, features: ['root'] },
   { name: 'flow', budget: 300, features: ['flow', 'next-episode'] },
@@ -204,5 +205,7 @@ export const parts: Part[] = [
   { name: 'room-loader', budget: 100, features: ['room-loader'] },
   { name: 'full-gate', budget: 150, features: ['full-gate'] },
   { name: 'first-steps', budget: 80, features: ['first-steps'] },
+  { name: 'kit', budget: 60, features: ['kit'] },
+  { name: 'extension-start', budget: 80, features: ['extension-start'] },
   { name: 'start', budget: 700, features: ['start'] },
 ]

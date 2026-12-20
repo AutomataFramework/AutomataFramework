@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getContext, onMount, type ComponentProps } from 'svelte'
   import type { Feedback } from '@automataframework/core'
+  import ExtensionOverlays from '../extension-overlays/ExtensionOverlays.svelte'
   import Feel from '../feel/Feel.svelte'
   import Captions from '../access/Captions.svelte'
   import FrameCounter from '../frame-counter/FrameCounter.svelte'
@@ -70,5 +71,6 @@
   words={visible && sign ? $t(sign.words) : ''}
 />
 {#if $settings.frameCounter}<FrameCounter {stats} />{/if}
+{#if view.kind === 'play' || view.kind === 'replay'}<ExtensionOverlays />{/if}
 <Captions captions={host.access.captions} />
 <ResumeCount count={view.kind === 'play' ? $counting : null} />

@@ -71,10 +71,11 @@ export async function buildGame(root: string, outDir: string, configFile?: strin
     configFile: configFile ?? false,
     ...(configFile ? {} : { base: './' }),
     logLevel: 'silent',
-    plugins: [tailwindcss(), svelte(), ...(configFile ? [] : [automata()])],
+    plugins: [tailwindcss(), ...(configFile ? [] : [svelte(), automata()])],
     resolve: {
       alias: [
         ...debugAliases,
+        { find: '@automataframework/shell/kit', replacement: at('shell/src/kit.ts') },
         { find: /^@automataframework\/core\/browser$/, replacement: at('core/src/browser.ts') },
         { find: /^@automataframework\/core$/, replacement: at('core/src/index.ts') },
         { find: /^@automataframework\/2d$/, replacement: at('2d/src/index.ts') },

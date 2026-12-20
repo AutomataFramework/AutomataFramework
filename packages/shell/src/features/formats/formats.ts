@@ -183,46 +183,66 @@ const hudItem = z.object({
   where,
   player: z.number().int().min(0).optional(),
 })
-/** The `hud` content kind. Formats may change. */
-export const hudSchema = z.looseObject({
-  format: z.literal(1),
-  id,
-  kind: z.literal('hud'),
-  items: z.array(
-    z
-      .discriminatedUnion('type', [
-        hudItem.extend({ type: z.literal('icon') }),
-        hudItem.extend({ type: z.literal('bar'), of: total, temporary: z.literal(true).optional() }),
-        /** A time in ticks, a localized number or a message name. */
-        hudItem.extend({ type: z.literal('text'), as: z.enum(['time', 'number', 'words']).optional() }),
-        /** That many pictures filled and, with `of` (a number, or a path into the state), the rest as outlines. */
-        hudItem.extend({
-          type: z.literal('count'),
-          icon: hudIcon,
-          of: total,
-        }),
-      ])
-      .superRefine((chip, context) => {
-        if (chip.icon !== undefined && chip.type !== 'text' && chip.type !== 'count')
-          context.addIssue({
-            code: 'custom',
-            path: ['icon'],
-            message: 'needs a text or count item',
-            params: { fix: 'Move "icon" to a text or count item or remove it.' },
-          })
-        if (chip.type === 'text' && chip.as === 'words') return
-        for (const key of ['gaps', 'choices'] as const)
-          if (chip[key] !== undefined)
-            context.addIssue({
-              code: 'custom',
-              path: [key],
-              message: 'needs a text item with "as": "words"',
-              params: { fix: 'Use "as": "words" on a text item or remove "' + key + '".' },
-            })
-      }),
-  ),
-})
-
+const chipSchema = z
+  .discriminatedUnion('type', [
+    hudItem.extend({ type: z.literal('icon') }),
+    hudItem.extend({ type: z.literal('bar'), of: total, temporary: z.literal(true).optional() }),
+    /** A time in ticks, a localized number or a message name. */
+    hudItem.extend({ type: z.literal('text'), as: z.enum(['time', 'number', 'words']).optional() }),
+    /** That many pictures filled and, with `of` (a number, or a path into the state), the rest as outlines. */
+    hudItem.extend({
+      type: z.literal('count'),
+      icon: hudIcon,
+      of: total,
+    }),
+  ])
+  .superRefine((chip, context) => {
+    if (chip.icon !== undefined && chip.type !== 'text' && chip.type !== 'count')
+      context.addIssue({
+        code: 'custom',
+        path: ['icon'],
+        message: 'needs a text or count item',
+        params: { fix: 'Move "icon" to a text or count item or remove it.' },
+      })
+    if (chip.type === 'text' && chip.as === 'words') return
+    for (const key of ['gaps', 'choices'] as const)
+      if (chip[key] !== undefined)
+        context.addIssue({
+          code: 'custom',
+          path: [key],
+          message: 'needs a text item with "as": "words"',
+          params: { fix: 'Use "as": "words" on a text item or remove "' + key + '".' },
+        })
+  })
+export function withTypes<Base extends ZodType, Added extends Readonly<Record<string, ZodType>>>(
+  base: Base,
+  added: Added,
+) {
+  if (!Object.keys(added).length) return base
+  return z.transform((value: unknown, context): z.output<Base | Added[keyof Added]> => {
+    const type = value && typeof value === 'object' && 'type' in value ? value.type : undefined
+    const schema = typeof type === 'string' && Object.hasOwn(added, type) ? added[type] : base
+    const result = (schema ?? base).safeParse(value)
+    if (result.success) return result.data as z.output<Base | Added[keyof Added]>
+    for (const issue of result.error.issues)
+      context.addIssue({
+        code: 'custom',
+        path: issue.path,
+        message: issue.message,
+        ...('params' in issue ? { params: issue.params } : {}),
+      })
+    return z.NEVER
+  })
+}
+export function hudSchemaWith<Items extends Readonly<Record<string, ZodType>>>(items: Items) {
+  return z.looseObject({
+    format: z.literal(1),
+    id,
+    kind: z.literal('hud'),
+    items: z.array(withTypes(chipSchema, items)),
+  })
+}
+export const hudSchema = hudSchemaWith({})
 const server = z.string().refine((address) => {
   const url = URL.parse(address)
   if (!url || !/^(ws|http)s?:\/\//.test(address) || url.username || url.password) return false

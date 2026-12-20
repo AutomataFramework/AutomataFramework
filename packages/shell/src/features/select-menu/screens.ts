@@ -47,6 +47,11 @@ export function createGameScreens(parts: {
       machine.push(stack, 'card', undefined)
       depth.set(2)
     },
+    pickTab(index: number) {
+      const screen = open.get()
+      if (screen?.type === 'select' && stack.length === 2 && index >= 0 && index < parts.tabs(screen.id))
+        selected.set(index)
+    },
     tab(step: 1 | -1) {
       const screen = open.get()
       if (screen?.type !== 'select' || stack.length !== 2) return

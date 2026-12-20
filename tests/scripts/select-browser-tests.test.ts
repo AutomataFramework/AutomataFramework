@@ -158,7 +158,7 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     expect(sorted('core')).toEqual(['2d', 'core', 'extensions', 'shell', 'tools'])
     expect(sorted('2d')).toEqual(['2d', 'extensions', 'shell', 'tools'])
     expect(sorted('shell')).toEqual(['extensions', 'shell', 'tools'])
-    expect(sorted('extensions')).toEqual(['extensions', 'tools'])
+    expect(sorted('extensions')).toEqual(['extensions', 'shell', 'tools'])
     expect(sorted('create-automata')).toEqual(['create-automata', 'tools'])
     expect(sorted('tools')).toEqual(['tools'])
     expect(sorted('art')).toEqual(['art'])

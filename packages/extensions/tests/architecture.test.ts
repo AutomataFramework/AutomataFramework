@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { catalog } from '../src/entries/catalog.ts'
 import { expect, test } from 'bun:test'
-import { readdirSync, readFileSync } from 'node:fs'
+import { globSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { layerProblems } from '../../../tests/lib/layers.ts'
 
@@ -32,10 +32,17 @@ const layers = [...features, ...features.map((name) => 'ui-' + name), 'entries']
 
 test('extensions import only lower layers and use the shell through its kit', () => {
   expect(layerProblems(source, layers)).toEqual([])
-  for (const file of readdirSync(source, { recursive: true, encoding: 'utf8' })) {
-    if (!/\.(ts|svelte)$/.test(file)) continue
-    const text = readFileSync(join(source, file), 'utf8')
-    expect(text).not.toMatch(/@automataframework\/shell(?!\/kit['"])/)
+  const root = join(source, '..')
+  const files = globSync('**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts,svelte}', {
+    cwd: root,
+    exclude: ['node_modules/**', 'dist/**'],
+  })
+  for (const file of files) {
+    const text = readFileSync(join(root, file), 'utf8')
+    for (const [, path] of text.matchAll(/\b(?:from|import|require)\s*(?:\(\s*)?['"`]([^'"`]+)['"`]/g)) {
+      if (path?.startsWith('@automataframework/shell')) expect(path, file).toBe('@automataframework/shell/kit')
+      expect(path, file).not.toMatch(/^(?:\.\.\/)+shell\//)
+    }
   }
 })
 

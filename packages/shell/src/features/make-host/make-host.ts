@@ -39,6 +39,7 @@ export function makeHost(parts: {
   actions: Action[]
   saves: ReturnType<typeof createSaves>
   device: Host['device']
+  ui: Host['ui']
   game: Host['game']
   drawnTick: Host['drawnTick']
   session: Pick<
@@ -114,6 +115,7 @@ export function makeHost(parts: {
     device: parts.device,
     readPath: (path) => readPath(parts.session.state(), path),
     round: parts.session.round,
+    ui: parts.ui,
     game: parts.game,
     drawnTick: parts.drawnTick,
     counting: parts.navigator.counting,

@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "kind": "figure3D",
+  "id": "automata-boy-splat",
+  "model": "automata-boy-body",
+  "rig": {
+    "names": "humanoid"
+  },
+  "clips": [],
+  "bake": {
+    "seed": 1,
+    "count": 20000,
+    "density": {
+      "face": 4,
+      "hands": 3
+    }
+  },
+  "surface": "splat"
+}

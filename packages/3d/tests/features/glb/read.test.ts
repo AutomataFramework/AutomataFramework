@@ -59,10 +59,10 @@ test('3D-16 bind pose ignores mesh translation and retains joints, weights and c
   expect(clip.name).toBe('rise')
   expect(model.accessor(clip.samplers[0]!.output)).toEqual([0, 0, 0, 0, 2, 0])
 })
-test('figure defaults to splats and an explicit mesh wins', () => {
+test('figure defaults to mesh and an explicit splat wins', () => {
   const asset = { id: 'crate', path: 'crate.glb', kind: 'model3D', role: 'figure' } as const
-  expect(readModel3D(asset, glb()).ok).toBe(false)
-  expect(readModel3D({ ...asset, surface: 'mesh' }, glb()).ok).toBe(true)
+  expect(readModel3D(asset, glb()).ok).toBe(true)
+  expect(readModel3D({ ...asset, surface: 'splat' }, glb()).ok).toBe(false)
 })
 test('refuses unsupported encodings and bad references before upload', () => {
   const cases = [

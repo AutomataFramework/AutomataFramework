@@ -74,7 +74,8 @@ for (const backend of ['webgl2', 'webgpu'])
     await occlusion(1)
     data = files()
     await start()
-    expect((await draw(2, 0)).mask === masks[1]).toBe(true)
+    expect((await draw(2, 0)).mask === masks[0]).toBe(true)
+    data = files('splat')
     data.delete('bendy.splat.glb')
     const message =
       'hero has "surface": "splat", but bendy.splat.glb is not there. Run `automata bake`, or set "surface": "mesh" in hero.json.'

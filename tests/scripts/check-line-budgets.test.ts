@@ -440,3 +440,12 @@ test('RST-1 tools keep 3,000 lines across six parts and 60 for command packs', (
     expect(over(plant(budget + 1, folder))).toEqual([name])
   }
 })
+
+test('the figure example counts only source up to 120 lines', () => {
+  const folder = 'examples-3d/figure'
+  const root = plant(120, folder + '/src')
+  plant(121, folder + '/tests', root)
+  plant(121, folder + '/public', root)
+  expect(over(root)).toEqual([])
+  expect(over(plant(121, folder + '/src', root))).toEqual([folder])
+})

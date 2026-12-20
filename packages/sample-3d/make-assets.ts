@@ -238,13 +238,13 @@ function chime() {
   return wave
 }
 
-export function makeAssets(root = join(import.meta.dirname, 'public')) {
+export function makeAssets(root = join(import.meta.dirname, 'public'), bake = baker().bakeModel3D) {
   const folder = join(root, 'models')
   mkdirSync(join(root, 'sounds'), { recursive: true })
   writeFileSync(join(root, 'sounds/checkpoint.wav'), chime())
   mkdirSync(folder, { recursive: true })
   const bytes = keeperModel()
-  const baked = checked(baker().bakeModel3D('keeper.glb', bytes, { ...keeper.bake, names: { names: 'humanoid' } }))
+  const baked = checked(bake('keeper.glb', bytes, { ...keeper.bake, names: { names: 'humanoid' } }))
   writeFileSync(join(folder, 'keeper.glb'), bytes)
   writeFileSync(join(folder, 'keeper.splat.glb'), baked)
   for (const name of ['oak', 'pine', 'sky']) {

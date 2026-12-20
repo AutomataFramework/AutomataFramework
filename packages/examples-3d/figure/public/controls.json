@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "id": "figure",
+  "players": [{}],
+  "actions": [
+    { "id": "surface", "label": "Surface", "kind": "button", "keys": ["KeyV"], "pad": ["button:0"] },
+    { "id": "view", "label": "View", "kind": "button", "keys": ["Space", "KeyR"], "pad": ["button:3"] }
+  ],
+  "touchLook": { "drag": "look-drag", "doubleTap": "recenter" }
+}

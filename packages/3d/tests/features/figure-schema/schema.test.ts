@@ -8,7 +8,7 @@ const schema = figureKinds3D.figure3D
 test('FIG-15 JSON and code have the same figure and defaults', () => {
   expect(schema.parse(data)).toEqual(bendyFigure)
   expect(schema.parse({ ...data, surface: undefined })).toMatchObject({
-    surface: 'splat',
+    surface: 'mesh',
     bake: { count: 20000, seed: 1, density: { face: 4, hands: 3 } },
     rig: { names: 'humanoid' },
   })

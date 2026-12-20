@@ -92,6 +92,21 @@ importers:
         specifier: 1.1.1
         version: 1.1.1
 
+  packages/examples-3d:
+    dependencies:
+      '@automataframework/3d':
+        specifier: workspace:*
+        version: link:../3d
+      '@automataframework/base-3d':
+        specifier: workspace:*
+        version: link:../base-3d
+      '@automataframework/core':
+        specifier: workspace:*
+        version: link:../core
+      '@automataframework/shell':
+        specifier: workspace:*
+        version: link:../shell
+
   packages/extensions:
     dependencies:
       '@automataframework/core':

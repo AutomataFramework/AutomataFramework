@@ -1,0 +1,11 @@
+{
+  "name": "@automataframework/examples-3d",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@automataframework/3d": "workspace:*",
+    "@automataframework/base-3d": "workspace:*",
+    "@automataframework/core": "workspace:*",
+    "@automataframework/shell": "workspace:*"
+  }
+}

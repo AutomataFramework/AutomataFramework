@@ -62,7 +62,17 @@ function points({ source, accessor }: Omit<Model3D, 'meshes'>, primitive: Primit
           weights: read('WEIGHTS_0', 'VEC4', [5126, 5121, 5123]),
         }
       : {}
-  return { count: indices?.length ?? count, positions, rotations, scales, opacity, colours, matrix, ...skin }
+  return {
+    ...(source.asset.generator === 'automata bake' ? { baked: true } : {}),
+    count: indices?.length ?? count,
+    positions,
+    rotations,
+    scales,
+    opacity,
+    colours,
+    matrix,
+    ...skin,
+  }
 }
 export type Splats3D = NonNullable<ReturnType<typeof points>>
 export function readSplats3D(file: string, bytes: Uint8Array) {
@@ -78,7 +88,7 @@ export function readModel3D(asset: Manifest['assets'][number], bytes: Uint8Array
   const problem = result.problems[0]!
   if (problem.message === asset.path + (splat ? ' has no splats in it.' : ' has no triangle mesh.')) {
     problem.fix =
-      (splat ? 'Bake it into splats, or set "surface": "mesh"' : 'Export triangles, or set "surface": "splat"') +
+      (splat ? 'Run `automata bake`, or set "surface": "mesh"' : 'Export triangles, or set "surface": "splat"') +
       ' for ' +
       asset.id +
       ' in automata.json.'

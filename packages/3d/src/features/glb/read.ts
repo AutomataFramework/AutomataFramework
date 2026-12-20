@@ -13,7 +13,7 @@ const primitive = z.looseObject({
   extensions,
 })
 const schema = z.looseObject({
-  asset: z.object({ version: z.string() }),
+  asset: z.object({ version: z.string(), generator: z.string().optional() }),
   extensionsRequired: z.array(z.string()).default([]),
   buffers: z.array(z.object({ byteLength: index, uri: z.string().optional() })).default([]),
   bufferViews: z

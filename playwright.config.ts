@@ -28,7 +28,7 @@ export default defineConfig({
       testMatch: [
         '**/3d/tests/features/{stage,shoulder,touch-look}.spec.ts',
         '**/3d/tests/journeys/pose-numbers.spec.ts',
-        '**/3d/tests/journeys/figure.spec.ts',
+        '**/3d/tests/journeys/{figure,baked-figure}.spec.ts',
         '**/worlds/tests/journeys/*.spec.ts',
         '**/sample-3d/tests/journeys/*.spec.ts',
         '**/physics/tests/journeys/{physics,capsule}.spec.ts',
@@ -45,7 +45,7 @@ export default defineConfig({
       testMatch: [
         '**/3d/tests/features/{stage,shoulder,touch-look}.spec.ts',
         '**/3d/tests/journeys/pose-numbers.spec.ts',
-        '**/3d/tests/journeys/figure.spec.ts',
+        '**/3d/tests/journeys/{figure,baked-figure}.spec.ts',
         '**/worlds/tests/journeys/*.spec.ts',
         '**/sample-3d/tests/journeys/*.spec.ts',
         '**/physics/tests/journeys/{physics,capsule}.spec.ts',

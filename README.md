@@ -1,7 +1,8 @@
 # AutomataFramework
 
-A small, agent-first framework for web games. Work focuses on the core game systems. 3D is planned after
-the core work and an audit. Existing 2D packages remain available, with further 2D work on hold.
+A small, agent-first framework for web games. Its [3D package](packages/3d/README.md) plays animation clips
+on meshes and splats. Run `npx automata bake` in a game to generate splats from its models.
+Existing 2D packages remain available, with further 2D work on hold.
 
 Public packages are available on npm under the `preview` tag, including [@automataframework/core](https://www.npmjs.com/package/@automataframework/core).
 Follow along at https://automataframework.com.

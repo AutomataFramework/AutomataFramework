@@ -1,3 +1,4 @@
+import { processModels, type BakeRequest, type Baker } from './bake.ts'
 import { worldsFor } from './worlds.ts'
 import { physicsFor } from './physics.ts'
 import type { ZodType } from 'zod'
@@ -16,7 +17,7 @@ import {
 
 type Asset = Manifest['assets'][number]
 type Reader = (asset: Asset, bytes: Uint8Array) => Result<unknown>
-type SceneModule = {
+export type SceneModule = {
   sceneKind3D(options: { components: Record<string, ZodType> }): ZodType
   resolveScene3D(scene: unknown): unknown
   readModel3D: Reader
@@ -36,17 +37,21 @@ type SceneModule = {
   ): Promise<Result<ReadonlyMap<string, unknown>>>
   giveFigures3D?(figures: ReadonlyMap<string, unknown>): void
 }
-export async function readerFor(cwd: string): Promise<SceneModule | undefined> {
+async function moduleFor<Entry extends 'scene' | 'bake'>(
+  cwd: string,
+  entryName: Entry,
+): Promise<{ scene: SceneModule; bake: Baker }[Entry] | undefined> {
   const name = '@automataframework/3d'
   const folders = createRequire(join(cwd, 'package.json')).resolve.paths(name) ?? []
   const entries = import.meta.url.endsWith('.ts')
-    ? ['src/scene.ts', 'dist/scene.js']
-    : ['dist/scene.js', 'src/scene.ts']
+    ? [`src/${entryName}.ts`, `dist/${entryName}.js`]
+    : [`dist/${entryName}.js`, `src/${entryName}.ts`]
   const entry = folders
     .flatMap((folder) => entries.map((path) => join(folder, name, path)))
     .find((path) => existsSync(path))
   if (entry) return import(pathToFileURL(entry).href)
 }
+export const readerFor = (cwd: string) => moduleFor(cwd, 'scene')
 export async function cameraKindsFor(cwd: string): Promise<Record<string, ZodType>> {
   const schema = (await readerFor(cwd))?.camerasKind3D
   return schema ? { cameras3D: schema } : {}
@@ -124,12 +129,20 @@ export async function modelProblems(cwd: string, value: Manifest, lineOf: (path:
       continue
     }
     const result = read(asset, bytes)
+    if (
+      reader?.figureModelProblems3D &&
+      !result.ok &&
+      result.problems[0]?.message === asset.path + ' has no splats in it.' &&
+      read({ ...asset, surface: 'mesh' }, bytes).ok
+    )
+      continue
     if (!result.ok) for (const problem of result.problems) problems.push({ ...problem, ...location })
   }
   return problems
 }
 
-export async function scenesFor(cwd: string) {
+export async function scenesFor(cwd: string, request?: BakeRequest) {
+  const baker = await moduleFor(cwd, 'bake')
   const reader = await readerFor(cwd)
   const physics = await physicsFor(cwd)
   const worlds = await worldsFor(cwd)
@@ -162,6 +175,15 @@ export async function scenesFor(cwd: string) {
       if (checks.length) texts.set(path, text)
     },
     problems(content: Content) {
+      if (request && (!baker || !reader?.figureModelProblems3D))
+        return [
+          {
+            file: 'automata.json',
+            line: 1,
+            message: 'Baking needs the 3D package.',
+            fix: 'Install @automataframework/3d with bake support.',
+          },
+        ]
       if (!checks.length) return []
       const settings = content.manifest.content.find((entry) => entry.kind === 'physics3D')
       const layers = settings ? (content.files[settings.id] as { layers: string[] }).layers : ['world']
@@ -185,7 +207,8 @@ export async function scenesFor(cwd: string) {
         }
       }
       const input = { ...content, readModelBytes: (path: string) => readFileSync(join(cwd, 'public', path)) }
-      if (reader?.figureModelProblems3D)
+      if (reader?.figureModelProblems3D && baker) problems.push(...processModels(cwd, content, reader, baker, request))
+      else if (reader?.figureModelProblems3D)
         problems.push(
           ...reader.figureModelProblems3D({
             ...content,

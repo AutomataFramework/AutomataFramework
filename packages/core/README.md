@@ -627,3 +627,15 @@ under "Adding a language", where `automata check` says what is missing.
 
 A connected player blocked by a device card sends `turned: true` with empty controls. The round continues,
 and the player leaves and rejoins the active players as the card opens and closes.
+
+## Loading extensions
+
+List each extension once in `automata.json`, for example `"extensions": ["weather"]`.
+Pass the matching objects to `loadGame(read, context, { extensions: [weather] })`.
+Leaving the list out gives an empty list. The loader reports mismatches and missing
+dependencies before reading content files.
+
+An `Extension` names its dependencies in `needs`, its file schemas in `kinds` and its
+cross-file checks in `links`. Each game keeps its own schemas and checks. Use
+`kindsOf(extensions)` and `actionCatalog(extensions)` to inspect the selected kinds
+and action names.

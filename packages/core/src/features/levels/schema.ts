@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { Problem } from '../../lib/result.ts'
 import type { Content } from '../content/load.ts'
-import type { Path } from '../content/locate.ts'
+import type { Path } from '../extensions/extensions.ts'
 
 const name = z
   .string()

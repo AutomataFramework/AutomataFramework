@@ -6,6 +6,14 @@ test that is not in its file. A new journey gets a row in the pull request that 
 
 Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnpm test`.
 
+## Game extensions
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| Load a game without opting into any extensions | `packages/core/tests/features/manifest/manifest.test.ts` | "E5: a game without extensions loads an empty list" |
+| Find a missing, repeated or unlisted extension before loading files | `packages/core/tests/features/extensions/extensions.test.ts` | "E6: mismatched extensions point to the name or list before reading content" |
+| Check extension content as it changes | `packages/core/tests/features/extensions/extensions.test.ts` | "extension schemas and every link check run on load and live edits" |
+
 ## Screen settings in the game manifest
 
 | Journey | Test file | Test |

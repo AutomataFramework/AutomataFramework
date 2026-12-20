@@ -1,0 +1,33 @@
+import { life } from './life.ts'
+import { levels } from './levels.ts'
+import { goals } from './goals.ts'
+import { paths } from './paths.ts'
+import { brains } from './brains.ts'
+import { items } from './items.ts'
+import { skills } from './skills.ts'
+import { trade } from './trade.ts'
+import { stats } from './stats.ts'
+import { maps } from './maps.ts'
+import { talk } from './talk.ts'
+import { sequences } from './sequences.ts'
+import { journal } from './journal.ts'
+import { tips } from './tips.ts'
+import { difficulty } from './difficulty.ts'
+
+export const catalog = [
+  life,
+  levels,
+  goals,
+  paths,
+  brains,
+  items,
+  skills,
+  trade,
+  stats,
+  maps,
+  talk,
+  sequences,
+  journal,
+  tips,
+  difficulty,
+]

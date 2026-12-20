@@ -16,12 +16,33 @@ export const budgets: Record<string, number> = {
   'create-automata/template': 700,
 }
 
+const extensionParts: Part[] = [
+  { name: 'life', budget: 250, features: ['life'] },
+  { name: 'levels', budget: 350, features: ['levels'] },
+  { name: 'goals', budget: 200, features: ['goals'] },
+  { name: 'items', budget: 300, features: ['items'] },
+  { name: 'skills', budget: 150, features: ['skills'] },
+  { name: 'trade', budget: 300, features: ['trade'] },
+  { name: 'stats', budget: 150, features: ['stats'] },
+  { name: 'paths-schema', budget: 150, features: ['paths-schema'] },
+  { name: 'maps', budget: 250, features: ['maps'] },
+  { name: 'paths', budget: 300, features: ['paths'] },
+  { name: 'brains', budget: 400, features: ['brains'] },
+  { name: 'paths-check', budget: 80, features: ['paths-check'] },
+  { name: 'trade-check', budget: 80, features: ['trade-check'] },
+  { name: 'skills-check', budget: 60, features: ['skills-check'] },
+  { name: 'maps-check', budget: 60, features: ['maps-check'] },
+  { name: 'rest', budget: 250, features: [] },
+]
+
 /**
  * Core's parts. Split for step 9 (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do not ask
  * me"): game kinds, plain-word mistakes, live changes and episodes took core to 3562 of 3500, so content files are a
  * part of their own. The last part, `rest`, holds every other feature and keeps core's old budget less 500.
  */
 const coreParts: Part[] = [
+  { name: 'manifest', budget: 80, features: ['manifest'] },
+  { name: 'extensions', budget: 100, features: ['extensions'] },
   { name: 'content', budget: 800, features: ['content'] },
   // Split for step 10 (the same rule): the save before the newest and why a save cannot be read took `rest` to 3010 of
   // 3000, so the saves are a part of their own and `rest` keeps the rest less 400.
@@ -50,7 +71,7 @@ const coreParts: Part[] = [
 ]
 
 /** Folder (under `packages/`) to its parts, for a package counted part by part. */
-export const parted: Record<string, Part[]> = { core: coreParts, shell: parts }
+export const parted: Record<string, Part[]> = { core: coreParts, extensions: extensionParts, shell: parts }
 
 const counted = /\.(ts|svelte|js|json|html|yml)$/
 

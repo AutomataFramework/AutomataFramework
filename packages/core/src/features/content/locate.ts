@@ -1,4 +1,4 @@
-export type Path = (string | number)[]
+import type { Path } from '../extensions/extensions.ts'
 export type Parsed =
   { ok: true; value: unknown; lineOf(path: Path): number } | { ok: false; line: number; message: string }
 

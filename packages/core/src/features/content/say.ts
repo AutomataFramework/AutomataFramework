@@ -1,6 +1,6 @@
 import type { core } from 'zod'
 import type { Problem } from '../../lib/result.ts'
-import type { Path } from './locate.ts'
+import type { Path } from '../extensions/extensions.ts'
 import { problem } from './problems.ts'
 
 /** A kind's shape as plain JSON Schema, read only for its `properties`, `items` and `examples`. */
@@ -181,6 +181,7 @@ function sayOne(issue: Issue, where: Where): Problem {
       // The framework's own refinements (episodes, flow, controls) keep the sentences they write today.
       const at = path.length === 0 ? 'the file' : `"${path.join('.')}"`
       const fix = issue.params?.['fix']
+      if (issue.params?.sentence && typeof fix === 'string') return said(issue.message, fix)
       if (typeof fix === 'string') return said(`${at} ${issue.message}.`, fix)
       return said(`${at} is not right: ${issue.message}.`, `Change ${at} in ${where.file}.`)
     }

@@ -2,29 +2,26 @@ import type { ZodType } from 'zod'
 import { type Problem, type Result, fail, ok } from '../../lib/result.ts'
 import { type Context, context } from '../context/context.ts'
 import { type Kinds, frameworkKind, readKinds } from './kinds.ts'
-import { type Path, parseJson } from './locate.ts'
-import { type LoadedManifest, envelopeSchema, manifestSchema } from './manifest.ts'
+import { type Extension, type LinkCheck, extensionProblems, kindsOf, type Path } from '../extensions/extensions.ts'
+import { parseJson } from './locate.ts'
+import { type LoadedManifest, envelopeSchema, manifestSchema } from '../manifest/manifest.ts'
 import { problem } from './problems.ts'
 import { notReadable, sayAll } from './say.ts'
 
 export type Read = (path: string) => Promise<string>
 export type Content = { manifest: LoadedManifest; files: Record<string, unknown> }
 /**
+ * `extensions`: the descriptors matching the names in automata.json.
  * `kinds`: the framework kinds the caller has (core's own and the shell's), checked beside the game's own. `later`:
  * files that name an episode are read only when `loadEpisode` asks for that episode.
  */
-export type LoadOptions = { later?: boolean; kinds?: Record<string, ZodType> }
+export type LoadOptions = { extensions?: readonly Extension[]; later?: boolean; kinds?: Record<string, ZodType> }
 /** One file as `automata.json` lists it. */
 export type Entry = LoadedManifest['content'][number]
 
-type LinkCheck = {
-  kind: string
-  locate(file: object, lineOf: (path: Path) => number): void
-  problems(content: Content): Problem[]
-}
 /** What one game has loaded, kept in its context, so two games on one page each read and check their own. */
 type Loaded = Content & {
-  links: LinkCheck | undefined
+  links: readonly LinkCheck[]
   kinds: Kinds
   /** Each episode's read, once begun: a second ask shares it. A failed read is forgotten, so it can be asked again. */
   episodes: Map<string, Promise<Result<void>>>
@@ -40,7 +37,13 @@ const loadedIn = (own: Context): Loaded | undefined => own.parts.get(key) as Loa
  * The one way a file's text is checked (Pipes and Filters): read it, check its first three lines and that they match
  * `automata.json`, then its kind's shape. A game's own kind leaves the first three lines out of its schema.
  */
-export function checkFile(text: string, entry: Entry, kinds: Kinds, links?: LinkCheck): Result<unknown> {
+export function checkFile(
+  text: string,
+  entry: Entry,
+  kinds: Kinds,
+  checks: LinkCheck | readonly LinkCheck[] = [],
+): Result<unknown> {
+  const links = 'kind' in checks ? [checks] : checks
   const parsed = parseJson(text)
   if (!parsed.ok) return fail([notReadable(entry.path, parsed.line)])
   const where = { file: entry.path, kind: entry.kind, value: parsed.value, lineOf: parsed.lineOf }
@@ -61,7 +64,8 @@ export function checkFile(text: string, entry: Entry, kinds: Kinds, links?: Link
   const { format: _format, id: _id, kind: _kind, ...rest } = envelope.data
   const checked = kind.check.safeParse(kind.own ? rest : parsed.value)
   if (!checked.success) return fail(sayAll(checked.error.issues, { ...where, shape: kind.shape }))
-  if (entry.kind === links?.kind && checked.data instanceof Object) links.locate(checked.data, parsed.lineOf)
+  if (checked.data instanceof Object)
+    for (const link of links) if (entry.kind === link.kind) link.locate(checked.data, parsed.lineOf)
   return ok(kind.own ? parsed.value : checked.data)
 }
 
@@ -71,7 +75,7 @@ async function readEntry(
   entry: Entry,
   kinds: Kinds,
   listedLine: number,
-  links?: LinkCheck,
+  links: readonly LinkCheck[],
 ): Promise<Result<unknown>> {
   let text: string
   try {
@@ -182,14 +186,17 @@ export async function loadGame(
   read: Read,
   into: Context = context(),
   options: LoadOptions = {},
-  links?: LinkCheck,
+  builtIn: readonly LinkCheck[] = [],
 ): Promise<Result<Content>> {
   const top = await readManifest(read)
   if (!top.ok) return top
   const { manifest, lineOf } = top.value
-  const listed = listProblems(manifest, lineOf)
+  const extensions = options.extensions ?? []
+  const listed = extensionProblems(manifest.extensions, extensions, (index) => lineOf(['extensions', index]))
+  listed.push(...listProblems(manifest, lineOf))
   if (listed.length > 0) return fail(listed)
-  const framework = options.kinds ?? {}
+  const links = [...builtIn, ...extensions.flatMap((one) => one.links ?? [])]
+  const framework = { ...options.kinds, ...kindsOf(extensions) }
   const own = await readKinds(read, manifest.kinds ?? [], (index, field) => lineOf(['kinds', index, field]), framework)
   if (!own.ok) return own
   const kinds: Kinds = {
@@ -205,7 +212,7 @@ export async function loadGame(
     if (file.ok) files[entry.id] = file.value
     else problems.push(...file.problems)
   }
-  if (links) problems.push(...links.problems({ manifest, files }))
+  for (const link of links) problems.push(...link.problems({ manifest, files }))
   problems.push(...episodeProblems(manifest, files, lineOf))
   if (problems.length > 0) return fail(problems)
   const episodesIn = new Set(
@@ -243,8 +250,8 @@ export function loadEpisode(read: Read, episode: string, own: Context = context(
       if (file.ok) got[entry.id] = file.value
       else problems.push(...file.problems)
     }
-    if (loaded.links)
-      problems.push(...loaded.links.problems({ manifest: loaded.manifest, files: { ...loaded.files, ...got } }))
+    for (const link of loaded.links)
+      problems.push(...link.problems({ manifest: loaded.manifest, files: { ...loaded.files, ...got } }))
     if (problems.length > 0) {
       loaded.episodes.delete(episode)
       return fail(problems)
@@ -274,8 +281,8 @@ export function replaceContent(id: string, text: string, own: Context = context(
     ])
   const checked = checkFile(text, entry, loaded.kinds, loaded.links)
   if (!checked.ok) return checked
-  if (entry.kind === loaded.links?.kind) {
-    const problems = loaded.links.problems({
+  for (const link of loaded.links) {
+    const problems = link.problems({
       manifest: loaded.manifest,
       files: { ...loaded.files, [id]: checked.value },
     })

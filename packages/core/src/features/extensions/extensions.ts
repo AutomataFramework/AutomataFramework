@@ -1,0 +1,68 @@
+import type { ZodType } from 'zod'
+import type { Problem } from '../../lib/result.ts'
+import type { Manifest, LoadedManifest } from '../manifest/manifest.ts'
+
+export type Path = (string | number)[]
+/** One opt-in set of game pieces. Plain data and pure functions: no page, no Svelte, nothing kept between games. */
+export type Extension = {
+  name: string
+  needs?: readonly string[]
+  kinds?: Readonly<Record<string, ZodType>>
+  links?: readonly LinkCheck[]
+  actions?: Readonly<Record<string, ZodType>>
+  prefixes?: readonly string[]
+  facts?: readonly string[]
+  hudItems?: Readonly<Record<string, ZodType>>
+  tabs?: Readonly<Record<string, ZodType>>
+  shows?: { on?: readonly string[]; when?: readonly string[] }
+  check?: {
+    files?(files: readonly ListedFile[], manifest: Manifest): PlacedProblem[]
+    action?(name: string, params: Record<string, unknown>, files: readonly ListedFile[]): PlacedProblem[]
+    words?(file: ListedFile): Iterable<string>
+  }
+}
+export type ListedFile = { path: string; kind: string; value: unknown }
+export type PlacedProblem = { file: string; path: Path; message: string; fix: string }
+
+/** A check across files, with the lines it found. */
+export type LinkCheck = {
+  kind: string
+  locate(file: object, lineOf: (path: Path) => number): void
+  problems(content: { manifest: LoadedManifest; files: Record<string, unknown> }): Problem[]
+}
+
+export function kindsOf(extensions: readonly Extension[]): Record<string, ZodType> {
+  const kinds = new Map<string, ZodType>()
+  for (const extension of extensions)
+    for (const [name, schema] of Object.entries(extension.kinds ?? {})) {
+      if (kinds.has(name)) throw new Error(`Two extensions define the "${name}" kind.`)
+      kinds.set(name, schema)
+    }
+  return Object.fromEntries(kinds)
+}
+
+const add = (name: string) => `Add "${name}" to "extensions" in automata.json.`
+
+export function extensionProblems(
+  listed: readonly string[],
+  given: readonly Extension[],
+  lineOf: (index: number) => number,
+): Problem[] {
+  const problems: Problem[] = []
+  function report(index: number, message: string, fix: string) {
+    problems.push({ file: 'automata.json', line: lineOf(index), message, fix })
+  }
+  for (const [index, name] of listed.entries()) {
+    const extension = given.find((one) => one.name === name)
+    if (!extension) report(index, `"${name}" was listed but not supplied.`, `Pass "${name}" to loadGame in extensions.`)
+    for (const need of extension?.needs ?? [])
+      if (!listed.includes(need)) report(index, `"${name}" needs "${need}".`, add(need))
+  }
+  for (const [index, { name }] of given.entries()) {
+    const at = listed.indexOf(name)
+    if (at < 0) report(at, `"${name}" was supplied but not listed.`, add(name))
+    else if (given.findIndex((one) => one.name === name) !== index)
+      report(at, `"${name}" was supplied twice.`, 'Pass each extension once.')
+  }
+  return problems
+}

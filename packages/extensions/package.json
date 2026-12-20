@@ -1,0 +1,111 @@
+{
+  "name": "@automataframework/extensions",
+  "version": "0.0.1",
+  "description": "Opt-in game extensions for AutomataFramework.",
+  "license": "MIT",
+  "author": "McThayDT",
+  "homepage": "https://automataframework.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AutomataFramework/AutomataFramework.git",
+    "directory": "packages/extensions"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./life": {
+      "types": "./dist/entries/life.d.ts",
+      "import": "./dist/entries/life.js"
+    },
+    "./levels": {
+      "types": "./dist/entries/levels.d.ts",
+      "import": "./dist/entries/levels.js"
+    },
+    "./goals": {
+      "types": "./dist/entries/goals.d.ts",
+      "import": "./dist/entries/goals.js"
+    },
+    "./paths": {
+      "types": "./dist/entries/paths.d.ts",
+      "import": "./dist/entries/paths.js"
+    },
+    "./brains": {
+      "types": "./dist/entries/brains.d.ts",
+      "import": "./dist/entries/brains.js"
+    },
+    "./items": {
+      "types": "./dist/entries/items.d.ts",
+      "import": "./dist/entries/items.js"
+    },
+    "./skills": {
+      "types": "./dist/entries/skills.d.ts",
+      "import": "./dist/entries/skills.js"
+    },
+    "./trade": {
+      "types": "./dist/entries/trade.d.ts",
+      "import": "./dist/entries/trade.js"
+    },
+    "./stats": {
+      "types": "./dist/entries/stats.d.ts",
+      "import": "./dist/entries/stats.js"
+    },
+    "./maps": {
+      "types": "./dist/entries/maps.d.ts",
+      "import": "./dist/entries/maps.js"
+    },
+    "./talk": {
+      "types": "./dist/entries/talk.d.ts",
+      "import": "./dist/entries/talk.js"
+    },
+    "./sequences": {
+      "types": "./dist/entries/sequences.d.ts",
+      "import": "./dist/entries/sequences.js"
+    },
+    "./journal": {
+      "types": "./dist/entries/journal.d.ts",
+      "import": "./dist/entries/journal.js"
+    },
+    "./tips": {
+      "types": "./dist/entries/tips.d.ts",
+      "import": "./dist/entries/tips.js"
+    },
+    "./difficulty": {
+      "types": "./dist/entries/difficulty.d.ts",
+      "import": "./dist/entries/difficulty.js"
+    },
+    "./ui/*": {
+      "types": "./dist/entries/ui/*.d.ts",
+      "import": "./dist/entries/ui/*.js"
+    },
+    "./catalog": {
+      "types": "./dist/entries/catalog.d.ts",
+      "import": "./dist/entries/catalog.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@automataframework/core": "workspace:*",
+    "zod": "4.6.6"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "peerDependencies": {
+    "@automataframework/shell": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@automataframework/shell": {
+      "optional": true
+    }
+  }
+}

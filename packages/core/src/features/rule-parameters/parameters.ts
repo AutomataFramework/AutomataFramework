@@ -1,3 +1,4 @@
+import type { Extension } from '../extensions/extensions.ts'
 import { z } from 'zod'
 import { distance } from '../content/say.ts'
 
@@ -56,10 +57,24 @@ export const reservedActionPrefixes = [
   'map.',
 ] as const
 
+export function actionCatalog(extensions: readonly Extension[]): {
+  shapes: Readonly<Record<string, z.ZodType>>
+  prefixes: readonly string[]
+  nearest(name: string): string | undefined
+} {
+  const shapes = Object.fromEntries(extensions.flatMap((one) => Object.entries(one.actions ?? {})))
+  const prefixes = extensions.flatMap((one) => one.prefixes ?? [])
+  return { shapes, prefixes, nearest: (name: string) => nearest(name, prefixes, shapes) }
+}
+
 export function nearestFrameworkAction(name: string): string | undefined {
-  const prefix = reservedActionPrefixes.find((part) => name.startsWith(part))
+  return nearest(name, reservedActionPrefixes, frameworkActionParams)
+}
+
+function nearest(name: string, prefixes: readonly string[], shapes: object): string | undefined {
+  const prefix = prefixes.find((part) => name.startsWith(part))
   if (!prefix) return undefined
-  return Object.keys(frameworkActionParams)
+  return Object.keys(shapes)
     .filter((action) => action.startsWith(prefix))
     .toSorted((one, two) => distance(name, one) - distance(name, two))[0]
 }

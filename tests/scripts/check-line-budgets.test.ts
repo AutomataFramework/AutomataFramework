@@ -214,3 +214,31 @@ test("the shell has all feature rows, in the table's order", () => {
     'shell/start',
   ])
 })
+
+test('extensions keep separate budgets for features, checks and entries', () => {
+  expect(over(plant(81, 'core/src/features/manifest'))).toEqual(['core/manifest'])
+  expect(over(plant(101, 'core/src/features/extensions'))).toEqual(['core/extensions'])
+  const limits = {
+    life: 250,
+    levels: 350,
+    goals: 200,
+    items: 300,
+    skills: 150,
+    trade: 300,
+    stats: 150,
+    'paths-schema': 150,
+    maps: 250,
+    paths: 300,
+    brains: 400,
+    'paths-check': 80,
+    'trade-check': 80,
+    'skills-check': 60,
+    'maps-check': 60,
+  }
+  for (const [name, limit] of Object.entries(limits)) {
+    const folder = 'extensions/src/features/' + name
+    expect(over(plant(limit, folder))).toEqual([])
+    expect(over(plant(limit + 1, folder))).toEqual(['extensions/' + name])
+  }
+  expect(over(plant(251, 'extensions/src/entries'))).toEqual(['extensions/rest'])
+})

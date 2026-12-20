@@ -137,6 +137,7 @@ export { registerWalkAction } from './features/brains/walk.ts'
 export type { BrainRunner } from './features/brains/brains.ts'
 export { mind, createBrainRunner, hourOf, withinSteps } from './features/brains/brains.ts'
 export {
+  actionCatalog,
   frameworkActionParams,
   reservedActionPrefixes,
   nearestFrameworkAction,
@@ -190,8 +191,10 @@ export const coreKinds = {
  * (listed in `automata.json`).
  */
 export const loadGame = (read: Read, into?: Context, options: LoadOptions = {}): Promise<Result<Content>> =>
-  loadWith(read, into, { ...options, kinds: { ...coreKinds, ...options.kinds, places: placesSchema } }, placeProblems)
-export type { Manifest } from './features/content/manifest.ts'
+  loadWith(read, into, { ...options, kinds: { ...coreKinds, ...options.kinds, places: placesSchema } }, [placeProblems])
+export type { Manifest, LoadedManifest } from './features/manifest/manifest.ts'
+export type { Extension, LinkCheck, Path, ListedFile, PlacedProblem } from './features/extensions/extensions.ts'
+export { kindsOf, extensionProblems } from './features/extensions/extensions.ts'
 export { addUpgrade, upgrade } from './features/upgrade/upgrade.ts'
 export type { Seat } from './features/input/seats.ts'
 export { createFeed } from './features/input/feed.ts'

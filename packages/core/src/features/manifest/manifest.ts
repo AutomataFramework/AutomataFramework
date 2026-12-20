@@ -15,6 +15,19 @@ export const manifestSchema = z.object({
   orientations: z.enum(['landscape', 'portrait', 'both']).default('both'),
   /** Whether the game asks to enter full screen before play. */
   fullscreen: z.enum(['required', 'optional']).default('optional'),
+  extensions: z
+    .array(id)
+    .superRefine((names, context) => {
+      for (const [index, name] of names.entries())
+        if (names.indexOf(name) !== index)
+          context.addIssue({
+            code: 'custom',
+            path: [index],
+            message: `"${name}" is listed twice.`,
+            params: { fix: 'List each extension once.', sentence: true },
+          })
+    })
+    .default([]),
   languages: z.array(z.string().min(2)).min(1),
   start: z.enum(['menu', 'play']),
   /** The game's own kinds of file, each with its shape as a JSON Schema file under `content/kinds/`. */

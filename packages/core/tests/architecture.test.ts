@@ -7,6 +7,8 @@ const layers = [
   'timers',
   'state-machine',
   'context',
+  'manifest',
+  'extensions',
   'content',
   'world',
   'game',

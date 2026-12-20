@@ -1,3 +1,4 @@
+import { scenesFor } from '../check/models.ts'
 import { type Extension, kindsOf } from '@automataframework/core'
 import { extensionsFor, fileProblems } from '../check/extensions.ts'
 import { readFile } from 'node:fs/promises'
@@ -36,7 +37,8 @@ export async function gate(cwd: string): Promise<Gate> {
   // A game's own files live in its `public/` folder, so they are in the built game too.
   // The shell's kinds, read beside the game, are checked here as the running game checks them.
   const { extensions, problems, inspect } = await extensionsFor(cwd)
-  const kinds = await shellKindsFor(cwd, extensions)
+  const scenes = await scenesFor(cwd)
+  const kinds = { ...(await shellKindsFor(cwd, extensions)), ...scenes.kinds }
   const known = new Set([...Object.keys(coreKinds), ...Object.keys(kinds), ...Object.keys(kindsOf(extensions))])
   const loaded = problems.length
     ? undefined
@@ -44,11 +46,13 @@ export async function gate(cwd: string): Promise<Gate> {
         async (path) => {
           const text = await readFile(join(cwd, 'public', path), 'utf8')
           inspect(path, text)
+          scenes.inspect(path, text)
           return text
         },
         undefined,
         { kinds, extensions },
       )
+  if (loaded?.ok) problems.push(...scenes.problems(loaded.value))
   const keys = scanFolder(cwd)
   return loaded?.ok && !problems.length
     ? { extensions, problems: [], keys, manifest: loaded.value.manifest, known }

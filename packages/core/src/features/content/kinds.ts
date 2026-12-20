@@ -90,7 +90,7 @@ export async function readKinds(
       at(`The kind "${kind}" is listed twice.`, 'List each kind once.', 'kind')
       continue
     }
-    if (Object.hasOwn(framework, kind)) {
+    if (Object.hasOwn(framework, kind) || ['dialogue', 'sequence', 'found', 'tips', 'difficulty'].includes(kind)) {
       at(`"${kind}" is a kind the framework already has.`, 'Give your kind another name.', 'kind')
       continue
     }

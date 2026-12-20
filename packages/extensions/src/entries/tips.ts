@@ -1,3 +1,1 @@
-import type { Extension } from '@automataframework/core'
-
-export const tips: Extension = { name: 'tips' }
+export * from '../features/tips/entry.ts'

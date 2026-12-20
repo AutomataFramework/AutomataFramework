@@ -3,7 +3,7 @@ import { parameter, values } from '../../lib/check.ts'
 import { fileIssues, type FileIssue } from '../../lib/file-issues.ts'
 import type { DialogueFile } from '../talk/schema.ts'
 import type { PathsFile } from '../paths-schema/schema.ts'
-import { messageCheck } from '../talk-check/check.ts'
+import { messageCheck } from '../story-check/check.ts'
 import { leaves, sequenceSchema, type SequenceFile } from './schema.ts'
 
 type About = { dialogue?: readonly DialogueFile[]; paths?: readonly PathsFile[]; items?: readonly string[] }

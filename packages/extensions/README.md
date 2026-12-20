@@ -298,3 +298,29 @@ and `sequences.skip`. Only skip accepts a player command.
 Supply a walker for `move` and a talker and talks for `say`. A card requires a player decision
 and prevents skipping. For `give`, list `items` and register its actions. Register each named
 `call` before starting and provide a `finish` function for effects a skip must preserve.
+
+## Journal, tips and difficulty
+
+List each extension you use in `automata.json` and pass the matching exports from
+`@automataframework/extensions/journal`, `/tips` or `/difficulty` to `loadGame`.
+
+- Register `registerJournalActions(manager, [found])` for `journal.find` with `{ found: found.id, id: 'shell' }`.
+  The first find queues a notice. Read `foundThings(found, memory)` in file order and `foundCount(found, memory)`.
+  A Select tab can use `{ "type": "journal", "id": "book", "found": "beach", "talk": true }`.
+- Register `registerTipActions(manager, [hints], { actions: ['use'] })` for `tips.show` with
+  `{ tips: hints.id, id: 'talk' }`. Include `{button}` in the message for a tip with an action.
+  Code-only games can pass a `messages` map alongside `actions` to check the text at registration.
+- Register `registerDifficultyActions(manager, levels)` and send
+  `{ name: 'difficulty.set', params: { level: 'hard' } }` through player commands.
+  List levels from easiest to hardest. The default has quality zero, including in old saves.
+
+For a code-only game, these helpers take the same objects as the content files.
+
+```ts
+import { createRuleMemory } from '@automataframework/core'
+import { showTip, type TipsFile } from '@automataframework/extensions/tips'
+
+const hints: TipsFile = { format: 1, kind: 'tips', id: 'help', tips: [{ id: 'rest', words: 'takeASeat' }] }
+const memory = createRuleMemory()
+showTip(hints, memory, 'rest', { tick: 5 })
+```

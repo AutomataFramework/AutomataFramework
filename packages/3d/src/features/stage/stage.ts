@@ -15,7 +15,9 @@ import { type Projected3D, focalLength3D, projection3D, project3D, projectWithDe
 import type { Targets3D } from '../backend/backend.ts'
 import { openBackend3D } from '../backend-open/open.ts'
 import { drawing3D } from '../draw/draw.ts'
-import { present3D } from './present.ts'
+import { chooseLook3D, cell3D, program3D, type Look3D } from '../look/look.ts'
+import { plainLook3D } from '../plain-look/plain.ts'
+import { automataLook3D } from '../automata-look/automata.ts'
 
 export type Stage3D = Stage & {
   project3D(point: Vector3D): Projected3D
@@ -23,15 +25,20 @@ export type Stage3D = Stage & {
   rendererName3D(): 'webgpu' | 'webgl2'
   release(): void
 }
-export function openStage3D({ now = () => performance.now() }: { now?: () => number } = {}) {
+export function openStage3D({
+  looks = [],
+  now = () => performance.now(),
+}: { looks?: readonly Look3D[]; now?: () => number } = {}) {
   return async function open(options: Parameters<OpenStage>[0]): Promise<Stage3D> {
     const own = context()
     const { parent, manifest } = options
     const { size, grows = 'both' } = manifest
     const [width, height] = size
     const canvas = options.canvas ?? document.createElement('canvas')
+    const look = chooseLook3D(manifest.look3D, [automataLook3D, plainLook3D, ...looks])
+    canvas.style.imageRendering = look.grid ? 'pixelated' : 'auto'
     const backend = await openBackend3D(canvas)
-    const present = backend.createProgram(present3D)
+    const present = backend.createProgram(program3D(look))
     const { begin, drawing, render, load } = provide(own, () => drawing3D(backend))
     await load(options).catch((error: unknown) => {
       backend.release()
@@ -53,8 +60,18 @@ export function openStage3D({ now = () => performance.now() }: { now?: () => num
       const area = { width: across, height: down }
       shown = viewOf({ size, grows, box: area, keep: keep ?? { ...area, left: 0, top: 0 }, wholeSteps: false })
       const at = shown.canvas
-      ratio = Math.min(cap, globalThis.devicePixelRatio || 1)
-      backend.resize(Math.max(1, Math.round(at.width * ratio)), Math.max(1, Math.round(at.height * ratio)))
+      const device = globalThis.devicePixelRatio || 1
+      ratio = look.grid ? device / cell3D(shown.scale * height * device, look.grid) : Math.min(cap, device)
+      const pixels = look.grid ? Math.ceil : Math.round
+      const columns = Math.max(1, pixels(at.width * ratio))
+      const rows = Math.max(1, pixels(at.height * ratio))
+      backend.resize(columns, rows)
+      if (look.grid) {
+        at.width = columns / ratio
+        at.height = rows / ratio
+        shown.view.right = shown.view.left + at.width / shown.scale
+        shown.view.bottom = shown.view.top + at.height / shown.scale
+      }
       if (!options.canvas) Object.assign(canvas.style, { left: at.left + 'px', top: at.top + 'px' })
       Object.assign(canvas.style, { width: at.width + 'px', height: at.height + 'px' })
     }
@@ -125,7 +142,15 @@ export function openStage3D({ now = () => performance.now() }: { now?: () => num
         focalLength = focalLength3D(height, drawing.shot.fieldOfView)
         matrix = projection3D(drawing.shot, size, view)
         render(backend.name === 'webgl2' ? projection3D(drawing.shot, size, view, true) : matrix, counter.count)
-        backend.drawLook(present, { near: drawing.shot.near ?? 0.1, far: drawing.shot.far ?? 400 })
+        const frame = {
+          width: canvas.width,
+          height: canvas.height,
+          near: drawing.shot.near ?? 0.1,
+          far: drawing.shot.far ?? 400,
+        }
+        const values = look.uniforms?.(frame)
+        if (values && values.length > 64) throw new RangeError('A 3D look can supply at most 64 floats.')
+        backend.drawLook(present, { ...frame, values })
         counter.time('renderMs', now() - submitted)
         counter.frameDone()
       },

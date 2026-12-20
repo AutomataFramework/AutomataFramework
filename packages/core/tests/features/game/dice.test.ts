@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { type State, chance, newState, random, randomInteger, randomPick } from '../../../src/index.ts'
+import { type State, chance, newState, random, randomInteger, randomPick, seededRandom } from '../../../src/index.ts'
 
 const fresh = (seed = 42): State<unknown> => newState({ init: () => ({}), update: (own) => own }, { players: 1, seed })
 
@@ -53,4 +53,11 @@ test('each dice call draws random exactly once, whatever it is given', () => {
       call(state)
       expect([name, seed, state.seed]).toEqual([name, seed, afterOneDraw(seed)])
     }
+})
+
+test('seed 7 preserves the original sound stream', () => {
+  expect(Array.from({ length: 8 }, seededRandom(7))).toEqual([
+    0.011704753153026104, 0.06195825757458806, 0.97690763277933, 0.6990287057124078, 0.5214452685322613,
+    0.4055216880515218, 0.4662326325196773, 0.23992518591694534,
+  ])
 })

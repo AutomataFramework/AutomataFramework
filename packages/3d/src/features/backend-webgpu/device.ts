@@ -1,5 +1,6 @@
 import {
   type GraphicsBackend3D,
+  type LookUniforms3D,
   type Program3D,
   type Geometry3D,
   type Texture3D,
@@ -42,7 +43,21 @@ function pipeline(device: GPUDevice, program: Program3D) {
   const targets: GPUColorTargetState[] = [{ format: colourFormat }]
   if (surfaces) targets.push({ format: ownerFormat })
   return device.createRenderPipeline({
-    layout: 'auto',
+    layout:
+      program.pass === 'present'
+        ? device.createPipelineLayout({
+            bindGroupLayouts: [
+              device.createBindGroupLayout({
+                entries: [
+                  { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'float' } },
+                  { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'depth' } },
+                  { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'uint' } },
+                  { binding: 3, visibility: GPUShaderStage.FRAGMENT, buffer: {} },
+                ],
+              }),
+            ],
+          })
+        : 'auto',
     vertex: { module, buffers: surfaces ? [layout] : [] },
     fragment: { module, targets },
     primitive: { topology: splat ? 'triangle-strip' : writing ? 'point-list' : 'triangle-list' },
@@ -134,7 +149,12 @@ export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice): G
     pass.end()
     device.queue.submit([encoder.finish()])
   }
-  function screen(program: Program3D) {
+  const data = new Float32Array(68)
+  const frameBuffer = device.createBuffer({
+    size: data.byteLength,
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+  })
+  function screen(program: Program3D, frame?: LookUniforms3D) {
     const packing = program.pass === 'pack'
     const encoder = device.createCommandEncoder()
     const pass = encoder.beginRenderPass({
@@ -142,13 +162,20 @@ export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice): G
     })
     const selected = programs.get(program)!
     pass.setPipeline(selected)
-    pass.setBindGroup(
-      0,
-      device.createBindGroup({
-        layout: selected.getBindGroupLayout(0),
-        entries: [{ binding: 0, resource: (packing ? depth : colour).createView() }],
-      }),
-    )
+    const entries: GPUBindGroupEntry[] = [{ binding: 0, resource: (packing ? depth : colour).createView() }]
+    if (frame) {
+      new Int32Array(data.buffer, 0, 2).set([width, height])
+      data.set([frame.near, frame.far], 2)
+      data.fill(0, 4)
+      if (frame.values) data.set(frame.values, 4)
+      device.queue.writeBuffer(frameBuffer, 0, data)
+      entries.push(
+        { binding: 1, resource: depth.createView() },
+        { binding: 2, resource: owner.createView() },
+        { binding: 3, resource: { buffer: frameBuffer } },
+      )
+    }
+    pass.setBindGroup(0, device.createBindGroup({ layout: selected.getBindGroupLayout(0), entries }))
     pass.draw(3)
     pass.end()
     device.queue.submit([encoder.finish()])
@@ -246,4 +273,5 @@ export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice): G
 // The DOM library supplies the device types but omits these runtime namespaces.
 declare const GPUTextureUsage: Record<'RENDER_ATTACHMENT' | 'COPY_SRC' | 'TEXTURE_BINDING' | 'COPY_DST', number>
 declare const GPUBufferUsage: Record<'VERTEX' | 'COPY_DST' | 'UNIFORM' | 'MAP_READ', number>
+declare const GPUShaderStage: Record<'FRAGMENT', number>
 declare const GPUMapMode: { READ: number }

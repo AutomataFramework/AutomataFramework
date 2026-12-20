@@ -5,6 +5,7 @@ import {
   add3D,
   clamp,
   dot3D,
+  length2D,
   normalize3D,
   secondsFromTicks,
   springToward,
@@ -60,15 +61,20 @@ export function moveDirection3D(push: Vector2D, yaw: number, into?: Vector3D): V
 function turn(camera: ShoulderCamera3D, input: Input, tick: number, { look, shoulder }: typeof defaults) {
   const { stick, drag, mouse } = lookTurns3D(camera.speed, input.look, look, seconds)
   const { pitchLow, pitchHigh, restPitch, recenterSeconds } = shoulder
-  if (stick.x || stick.y || drag.x || drag.y || mouse.x || mouse.y) {
-    camera.center = null
-    camera.yaw = shorterTurn3D(0, camera.yaw + stick.x + drag.x + mouse.x)
-    camera.pitch = clamp(camera.pitch + stick.y + drag.y + mouse.y, pitchLow, pitchHigh)
-  } else if (input.recenter) {
+  const active = length2D(input.look.stick) > look.deadZone || drag.x || drag.y || mouse.x || mouse.y
+  if (active) camera.center = null
+  else if (input.recenter) {
+    camera.speed.x = camera.speed.y = 0
     camera.center = { start: tick, yaw: camera.yaw, pitch: camera.pitch, end: yaw3D(input.target.facing3D) }
   }
   const center = camera.center
-  if (!center) return
+  if (!center) {
+    if (stick.x || stick.y || active) {
+      camera.yaw = shorterTurn3D(0, camera.yaw + stick.x + drag.x + mouse.x)
+      camera.pitch = clamp(camera.pitch + stick.y + drag.y + mouse.y, pitchLow, pitchHigh)
+    }
+    return
+  }
   const share = (tick - center.start + 1) / Math.max(1, ticksFromSeconds(recenterSeconds))
   const smooth = share * share * (3 - 2 * share)
   camera.yaw = share >= 1 ? center.end : shorterTurn3D(0, center.yaw + shorterTurn3D(center.yaw, center.end) * smooth)

@@ -90,6 +90,22 @@ test('CAM-17 recenter takes the shorter arc and finishes exactly on tick 18 unle
   }
 })
 
+test('CAM-17 recenter stops stick coast immediately and a new push cancels it', () => {
+  const { camera, look, run } = rig()
+  look.stick.x = 1
+  run(12)
+  const yaw = camera.yaw
+  look.stick.x = 0.15
+  run(1, true)
+  expect(camera.center?.yaw).toBe(yaw)
+  expect(camera.speed.x).toBe(0)
+  run(7)
+  look.stick.x = -1
+  run()
+  expect(camera.center).toBeNull()
+  expect(camera.speed.x).toBeLessThan(0)
+})
+
 test('CAM-18 to CAM-20 middle box, air band and bounded lead', () => {
   const { camera, target, run } = rig()
   run()

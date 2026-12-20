@@ -111,6 +111,11 @@ test('3D-47 the flag skips the question and the terminal accepts 3D', async () =
       'look-mouse',
       'recenter',
     ])
+    for (const folderName of ['.agents', '.claude']) {
+      expect(readFileSync(join(folder, folderName, 'skills/build-a-piece/SKILL.md'), 'utf8')).toContain(
+        'name: build-a-piece',
+      )
+    }
     expect(dependencies['@automataframework/3d']).toBe(dependencies['@automataframework/core'])
     // oxlint-disable-next-line no-await-in-loop -- check each generated game
     expect((await cli(folder, ['check'])).code).toBe(0)

@@ -22,10 +22,10 @@ test('CAM-22 and CAM-24 yard replay, save, rollback and motion levels agree', as
   const game = cameraYard(await loadPhysics3D())
   const inputs = Array.from({ length: 600 }, (_, index): PlayerInput[] => [
     {
-      down: index === 240 ? ['recenter'] : [],
+      down: index === 240 || index === 590 ? ['recenter'] : [],
       sticks: {
-        move: [0, index < 160 ? -1 : 0],
-        look: [index >= 160 && index < 200 ? 1 : 0, 0],
+        move: [0, index < 160 ? -1 : index >= 575 ? 1 : 0],
+        look: [(index >= 160 && index < 200) || (index >= 580 && index < 590) ? 1 : 0, 0],
         'look-drag': [0, index === 215 ? 0.1 : 0],
         'look-mouse': [index === 220 ? -1 : 0, 0],
       },
@@ -41,17 +41,24 @@ test('CAM-22 and CAM-24 yard replay, save, rollback and motion levels agree', as
         const hashes = inputs.map((frame) => {
           const state = recording.push(frame)
           shoulderShot3D(state.game.camera, undefined, motionLevel())
-          if (state.tick === 300 || state.tick === 592) saves.push(structuredClone(serialize(state)))
+          if (state.tick === 300 || state.tick === 584 || state.tick === 592)
+            saves.push(structuredClone(serialize(state)))
           return hashState(state)
         })
         const play = recording.finish()
         expect(replayPlay(game, play).same).toBe(true)
-        expect(saves).toHaveLength(2)
+        expect(saves).toHaveLength(3)
+        expect(saves[1]!.game.camera.speed.x).toBeGreaterThan(0)
+        expect(saves[2]!.game.camera.center).not.toBeNull()
+        expect(saves[2]!.game.camera.leadZ.velocity).not.toBe(0)
         for (const saved of saves) {
           const loaded = restoreState<ReturnType<typeof game.init>>(JSON.parse(JSON.stringify(saved)))
           if (!loaded.ok) throw new Error(loaded.missing)
           let state = loaded.state
-          for (const frame of inputs.slice(state.tick)) state = step(game, state, frame)
+          for (const frame of inputs.slice(state.tick)) {
+            state = step(game, state, frame)
+            if (state.tick === saved.tick + 8) expect(hashState(state)).toBe(hashes[state.tick - 1]!)
+          }
           expect(hashState(state)).toBe(play.end.hash)
         }
         return hashes

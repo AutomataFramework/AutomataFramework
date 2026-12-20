@@ -76,3 +76,17 @@ test('a button key held from play through a pause made by a click or the pad, re
   reader.forget()
   expect(read()?.down).toEqual(['change'])
 })
+
+test('keys polled inside a game screen wait for release, including directions', () => {
+  const { reader, key, read } = standIn()
+  key('ArrowRight', true)
+  key('Enter', true)
+  read()
+  reader.forget('game-screen')
+  expect(read()).toEqual({ down: [], sticks: {} })
+  key('ArrowRight', false)
+  key('Enter', false)
+  key('ArrowRight', true)
+  key('Enter', true)
+  expect(read()).toEqual({ down: ['change'], sticks: { move: [1, 0] } })
+})

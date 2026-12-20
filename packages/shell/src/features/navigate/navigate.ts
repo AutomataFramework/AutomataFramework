@@ -8,7 +8,7 @@ import { nextEpisodeName } from '../flow/flow.ts'
 import { createTimedScreen, takesFocus } from '../flow/timed.ts'
 import type { Hud, Screen } from '../formats/formats.ts'
 import type { View } from '../host/host.ts'
-import { readsGame, valuesOf } from '../hud/read-path.ts'
+import { readsGame, valuesOf } from '../hud-values/read-path.ts'
 import { debugShowing } from '../play/session.ts'
 import type { PadCommand } from '../remap/pad.ts'
 
@@ -31,6 +31,7 @@ export function createNavigator(options: NavigationOptions) {
   const hud = atom<Hud | undefined>(undefined)
   const count = navigationCount(options, view)
   let playing = false
+  const gameKeys = () => playing && !options.game.open.get()
   let failed = false
   let keyboard = false
   const timed = createTimedScreen()
@@ -104,7 +105,7 @@ export function createNavigator(options: NavigationOptions) {
       }
     }
     local?.setPlaying(playing && !failed)
-    session.reader?.inPlay(playing && !failed && !options.game.open.get())
+    session.reader?.inPlay(gameKeys() && !failed)
     cancelAnimationFrame(focusDue)
     focusAtOpen = document.activeElement
     const focuses = takesFocus({ keyboard, byTime, touchScreen: options.touchScreen() })
@@ -325,7 +326,7 @@ export function createNavigator(options: NavigationOptions) {
   const gone = new Set<number>()
   function padFrame(): void {
     // In play a held direction is the game's: the screens' repeat waits from the moment play stops.
-    if (playing) options.pads.rest()
+    if (gameKeys()) options.pads.rest()
     const { commands, button } = options.pads.poll()
     if (options.game.holders.held.get().includes('turn')) return void (commands.includes('press') && padPress('press'))
     const board = local?.poll()
@@ -346,7 +347,7 @@ export function createNavigator(options: NavigationOptions) {
     }
     // The right stick scrolls a long list on the screens; in play it is the game's.
     const pixels = options.pads.scroll()
-    if (pixels !== 0 && !playing) padScroll(pixels)
+    if (pixels !== 0 && !gameKeys()) padScroll(pixels)
     if (commands.length > 0) options.touch.shown.set(false)
     const reader = session.reader
     if (!playing || !reader || options.online?.play.state) return
@@ -381,7 +382,7 @@ export function createNavigator(options: NavigationOptions) {
     /** How many times the HUD's values were set: only when one of them changed. */
     hudSets: (): number => hudSets,
     /** How many steps of the flow Back would undo (a question counts, and so does a replay). */
-    depth: (): number => rooms.depth + flow.depth() + Number(view.get().kind === 'replay'),
+    depth: (): number => rooms.depth + Math.max(flow.depth(), Number(playing)) + Number(view.get().kind === 'replay'),
     replayClosed,
     /** Starts the game's loop; the game steps only while the player is playing. */
     run(): { pause(): void; resume(): void } {

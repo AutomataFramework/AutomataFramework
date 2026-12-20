@@ -14,8 +14,8 @@ export function spaceSlots(hud: HTMLElement, placedHud: (element: HTMLElement) =
   const sizes = new ResizeObserver((entries) => {
     for (const slot of slots) slot.style.translate = ''
     const picture = hud.getBoundingClientRect()
-    const others = [...hud.querySelectorAll(replay ? '.pausebtn' : '.top-left .chip, .pausebtn')].map((chip) =>
-      chip.getBoundingClientRect(),
+    const others = [...hud.querySelectorAll(replay ? '.pausebtn' : '.top-left .chip, .pausebtn, .select-pair')].map(
+      (chip) => chip.getBoundingClientRect(),
     )
     for (const chip of hud.querySelectorAll('.chip:not(.temporary)'))
       if (!observed.has(chip)) {

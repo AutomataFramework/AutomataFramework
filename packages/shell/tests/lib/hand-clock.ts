@@ -17,6 +17,7 @@ export function handClock(): Clock & { run(ms: number): void; to(at: number): vo
     now = end
   }
   return {
+    now: () => now,
     wait(ms, fire) {
       const one = { at: now + ms, fire }
       waits.push(one)

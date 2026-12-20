@@ -65,6 +65,8 @@ export type GamePort = {
   file(kind: string, id: string): unknown
   /** Sends a command. In a held local game it runs at once. Otherwise it rides the next input. */
   command(name: string, params?: Command['params'], player?: number): void
+  select(): { id: string } | undefined
+  card(): void
   selected: ReadableAtom<number>
   /** The game screen that shows now. */
   open: ReadableAtom<GameScreen | null>

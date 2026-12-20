@@ -4,7 +4,7 @@
 import { expect, test } from 'bun:test'
 import { countLook, countOf } from '../../../src/features/hud-count/count.ts'
 import { chipName, chipText } from '../../../src/features/hud/chip.ts'
-import { readsGame, valuesOf } from '../../../src/features/hud/read-path.ts'
+import { readsGame, valuesOf } from '../../../src/features/hud-values/read-path.ts'
 import { createWords } from '../../../src/features/words/words.ts'
 import * as shell from '../../../compiled/messages.js'
 

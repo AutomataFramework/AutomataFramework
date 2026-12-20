@@ -1,6 +1,7 @@
 /* eslint-disable */
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{}} AccessibilityInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Achievementearned1Inputs */
 /** @typedef {{ action: NonNullable<unknown> }} Actionback1Inputs */
 /** @typedef {{}} Addkey1Inputs */
 /** @typedef {{}} Addtohome2Inputs */
@@ -66,6 +67,7 @@
 /** @typedef {{}} Episodecomingsoon2Inputs */
 /** @typedef {{}} Episodedone1Inputs */
 /** @typedef {{}} Episodenotinedition3Inputs */
+/** @typedef {{}} EquipmentInputs */
 /** @typedef {{}} Exportsave1Inputs */
 /** @typedef {{}} Flashingbody1Inputs */
 /** @typedef {{}} Flashingok1Inputs */
@@ -82,6 +84,7 @@
 /** @typedef {{}} Gamespeed1Inputs */
 /** @typedef {{}} Getnewversion2Inputs */
 /** @typedef {{}} Goon1Inputs */
+/** @typedef {{}} Goalnew1Inputs */
 /** @typedef {{}} GraphicsInputs */
 /** @typedef {{}} Graphicsauto1Inputs */
 /** @typedef {{}} Graphicshigh1Inputs */
@@ -109,6 +112,7 @@
 /** @typedef {{}} Hintpause1Inputs */
 /** @typedef {{}} Hintplaypause2Inputs */
 /** @typedef {{}} Hintscreenbuttons2Inputs */
+/** @typedef {{}} Hintselect1Inputs */
 /** @typedef {{}} Hintskip1Inputs */
 /** @typedef {{}} Hintspeed1Inputs */
 /** @typedef {{}} Hinttapabutton3Inputs */
@@ -121,6 +125,7 @@
 /** @typedef {{}} Hudmodedynamic2Inputs */
 /** @typedef {{}} Importsave1Inputs */
 /** @typedef {{}} Inuse1Inputs */
+/** @typedef {{}} InventoryInputs */
 /** @typedef {{}} Joinotherway2Inputs */
 /** @typedef {{}} Joinroom1Inputs */
 /** @typedef {{}} Keepit1Inputs */
@@ -150,6 +155,7 @@
 /** @typedef {{}} Lostlineshort2Inputs */
 /** @typedef {{}} Mainmenu1Inputs */
 /** @typedef {{}} Makeroom1Inputs */
+/** @typedef {{}} MapInputs */
 /** @typedef {{}} MasterInputs */
 /** @typedef {{}} Matchgoeson2Inputs */
 /** @typedef {{}} Mayrunslowly2Inputs */
@@ -183,6 +189,7 @@
 /** @typedef {{}} Notready1Inputs */
 /** @typedef {{}} Notsavedbody2Inputs */
 /** @typedef {{}} Nothingsaved1Inputs */
+/** @typedef {{ words: NonNullable<unknown>, count: NonNullable<unknown> }} Noticecount1Inputs */
 /** @typedef {{ action: NonNullable<unknown>, input: NonNullable<unknown> }} Nowon1Inputs */
 /** @typedef {{ layout: NonNullable<unknown> }} Nowusing1Inputs */
 /** @typedef {{}} OffInputs */
@@ -279,6 +286,7 @@
 /** @typedef {{}} Roomopen1Inputs */
 /** @typedef {{}} Roomsays1Inputs */
 /** @typedef {{ action: NonNullable<unknown> }} Rowback1Inputs */
+/** @typedef {{ at: NonNullable<unknown>, count: NonNullable<unknown> }} Rowposition1Inputs */
 /** @typedef {{}} RumbleInputs */
 /** @typedef {{}} Rumblestrength1Inputs */
 /** @typedef {{}} Safestart1Inputs */
@@ -311,6 +319,7 @@
 /** @typedef {{ name: NonNullable<unknown> }} Sectionopen1Inputs */
 /** @typedef {{}} Seethecode2Inputs */
 /** @typedef {{}} SeeingInputs */
+/** @typedef {{}} Selectmenu1Inputs */
 /** @typedef {{}} SettingsInputs */
 /** @typedef {{}} Shakestrength1Inputs */
 /** @typedef {{}} ShareInputs */
@@ -322,6 +331,7 @@
 /** @typedef {{}} Sizebiggest1Inputs */
 /** @typedef {{}} Sizenormal1Inputs */
 /** @typedef {{}} Sizesmall1Inputs */
+/** @typedef {{}} SkillsInputs */
 /** @typedef {{}} SkipInputs */
 /** @typedef {{ number: NonNullable<unknown> }} SlotInputs */
 /** @typedef {{}} SmallerInputs */
@@ -332,6 +342,7 @@
 /** @typedef {{}} Speedslow1Inputs */
 /** @typedef {{}} Startrefused1Inputs */
 /** @typedef {{ n: NonNullable<unknown> }} Startingin1Inputs */
+/** @typedef {{}} StatsInputs */
 /** @typedef {{}} StayInputs */
 /** @typedef {{ left: NonNullable<unknown>, right: NonNullable<unknown>, up: NonNullable<unknown>, down: NonNullable<unknown> }} Stickkeys1Inputs */
 /** @typedef {{ left: NonNullable<unknown>, right: NonNullable<unknown> }} Stickkeyshorizontal2Inputs */
@@ -376,6 +387,10 @@
 
 export const accessibility = /** @type {(inputs: AccessibilityInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Accesibilidad`)
+};
+
+export const achievementearned1 = /** @type {(inputs: Achievementearned1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Logro: ${i?.name}`)
 };
 
 export const actionback1 = /** @type {(inputs: Actionback1Inputs) => LocalizedString} */ (i) => {
@@ -638,6 +653,10 @@ export const episodenotinedition3 = /** @type {(inputs: Episodenotinedition3Inpu
 	return /** @type {LocalizedString} */ (`No está en tu edición.`)
 };
 
+export const equipment = /** @type {(inputs: EquipmentInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Equipo`)
+};
+
 export const exportsave1 = /** @type {(inputs: Exportsave1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Guardar una copia en este dispositivo`)
 };
@@ -700,6 +719,10 @@ export const getnewversion2 = /** @type {(inputs: Getnewversion2Inputs) => Local
 
 export const goon1 = /** @type {(inputs: Goon1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Seguir`)
+};
+
+export const goalnew1 = /** @type {(inputs: Goalnew1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nuevo objetivo`)
 };
 
 export const graphics = /** @type {(inputs: GraphicsInputs) => LocalizedString} */ () => {
@@ -810,6 +833,10 @@ export const hintscreenbuttons2 = /** @type {(inputs: Hintscreenbuttons2Inputs) 
 	return /** @type {LocalizedString} */ (`Usa los botones de la pantalla`)
 };
 
+export const hintselect1 = /** @type {(inputs: Hintselect1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Mochila`)
+};
+
 export const hintskip1 = /** @type {(inputs: Hintskip1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Saltar`)
 };
@@ -856,6 +883,10 @@ export const importsave1 = /** @type {(inputs: Importsave1Inputs) => LocalizedSt
 
 export const inuse1 = /** @type {(inputs: Inuse1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`En uso`)
+};
+
+export const inventory = /** @type {(inputs: InventoryInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Inventario`)
 };
 
 export const joinotherway2 = /** @type {(inputs: Joinotherway2Inputs) => LocalizedString} */ () => {
@@ -972,6 +1003,10 @@ export const mainmenu1 = /** @type {(inputs: Mainmenu1Inputs) => LocalizedString
 
 export const makeroom1 = /** @type {(inputs: Makeroom1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Crear una sala`)
+};
+
+export const map = /** @type {(inputs: MapInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Mapa`)
 };
 
 export const master = /** @type {(inputs: MasterInputs) => LocalizedString} */ () => {
@@ -1104,6 +1139,10 @@ export const notsavedbody2 = /** @type {(inputs: Notsavedbody2Inputs) => Localiz
 
 export const nothingsaved1 = /** @type {(inputs: Nothingsaved1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Todavía no hay nada guardado.`)
+};
+
+export const noticecount1 = /** @type {(inputs: Noticecount1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.words} ×${i?.count}`)
 };
 
 export const nowon1 = /** @type {(inputs: Nowon1Inputs) => LocalizedString} */ (i) => {
@@ -1490,6 +1529,10 @@ export const rowback1 = /** @type {(inputs: Rowback1Inputs) => LocalizedString} 
 	return /** @type {LocalizedString} */ (`Dejar ${i?.action} como estaba`)
 };
 
+export const rowposition1 = /** @type {(inputs: Rowposition1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Fila ${i?.at} de ${i?.count}`)
+};
+
 export const rumble = /** @type {(inputs: RumbleInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Vibración del mando`)
 };
@@ -1618,6 +1661,10 @@ export const seeing = /** @type {(inputs: SeeingInputs) => LocalizedString} */ (
 	return /** @type {LocalizedString} */ (`Vista`)
 };
 
+export const selectmenu1 = /** @type {(inputs: Selectmenu1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Mochila`)
+};
+
 export const settings = /** @type {(inputs: SettingsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Ajustes`)
 };
@@ -1662,6 +1709,10 @@ export const sizesmall1 = /** @type {(inputs: Sizesmall1Inputs) => LocalizedStri
 	return /** @type {LocalizedString} */ (`Pequeño`)
 };
 
+export const skills = /** @type {(inputs: SkillsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Habilidades`)
+};
+
 export const skip = /** @type {(inputs: SkipInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Toca o pulsa una tecla para saltar`)
 };
@@ -1700,6 +1751,10 @@ export const startrefused1 = /** @type {(inputs: Startrefused1Inputs) => Localiz
 
 export const startingin1 = /** @type {(inputs: Startingin1Inputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Empieza en ${i?.n}`)
+};
+
+export const stats = /** @type {(inputs: StatsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Estadísticas`)
 };
 
 export const stay = /** @type {(inputs: StayInputs) => LocalizedString} */ () => {

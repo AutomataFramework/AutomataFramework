@@ -12,6 +12,7 @@ import {
   playersJoined,
   playersLeft,
   popup,
+  marker,
   clamp,
   clearFiredRules,
   content,
@@ -165,6 +166,7 @@ function move(state: State<TestGameState>): void {
       at.x = clamp(at.x, 0, picture.width - size)
       at.y = clamp(at.y, 0, picture.height - size)
     }
+    if (who.number === 0) marker({ kind: 'player', position2D: { x: at.x + size / 2, y: at.y + size / 2 } })
     if (isDown('jump', who.number)) who.jumping += 1
   })
 }

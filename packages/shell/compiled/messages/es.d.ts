@@ -1,5 +1,6 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{}} AccessibilityInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Achievementearned1Inputs */
 /** @typedef {{ action: NonNullable<unknown> }} Actionback1Inputs */
 /** @typedef {{}} Addkey1Inputs */
 /** @typedef {{}} Addtohome2Inputs */
@@ -65,6 +66,7 @@
 /** @typedef {{}} Episodecomingsoon2Inputs */
 /** @typedef {{}} Episodedone1Inputs */
 /** @typedef {{}} Episodenotinedition3Inputs */
+/** @typedef {{}} EquipmentInputs */
 /** @typedef {{}} Exportsave1Inputs */
 /** @typedef {{}} Flashingbody1Inputs */
 /** @typedef {{}} Flashingok1Inputs */
@@ -81,6 +83,7 @@
 /** @typedef {{}} Gamespeed1Inputs */
 /** @typedef {{}} Getnewversion2Inputs */
 /** @typedef {{}} Goon1Inputs */
+/** @typedef {{}} Goalnew1Inputs */
 /** @typedef {{}} GraphicsInputs */
 /** @typedef {{}} Graphicsauto1Inputs */
 /** @typedef {{}} Graphicshigh1Inputs */
@@ -108,6 +111,7 @@
 /** @typedef {{}} Hintpause1Inputs */
 /** @typedef {{}} Hintplaypause2Inputs */
 /** @typedef {{}} Hintscreenbuttons2Inputs */
+/** @typedef {{}} Hintselect1Inputs */
 /** @typedef {{}} Hintskip1Inputs */
 /** @typedef {{}} Hintspeed1Inputs */
 /** @typedef {{}} Hinttapabutton3Inputs */
@@ -120,6 +124,7 @@
 /** @typedef {{}} Hudmodedynamic2Inputs */
 /** @typedef {{}} Importsave1Inputs */
 /** @typedef {{}} Inuse1Inputs */
+/** @typedef {{}} InventoryInputs */
 /** @typedef {{}} Joinotherway2Inputs */
 /** @typedef {{}} Joinroom1Inputs */
 /** @typedef {{}} Keepit1Inputs */
@@ -149,6 +154,7 @@
 /** @typedef {{}} Lostlineshort2Inputs */
 /** @typedef {{}} Mainmenu1Inputs */
 /** @typedef {{}} Makeroom1Inputs */
+/** @typedef {{}} MapInputs */
 /** @typedef {{}} MasterInputs */
 /** @typedef {{}} Matchgoeson2Inputs */
 /** @typedef {{}} Mayrunslowly2Inputs */
@@ -182,6 +188,7 @@
 /** @typedef {{}} Notready1Inputs */
 /** @typedef {{}} Notsavedbody2Inputs */
 /** @typedef {{}} Nothingsaved1Inputs */
+/** @typedef {{ words: NonNullable<unknown>, count: NonNullable<unknown> }} Noticecount1Inputs */
 /** @typedef {{ action: NonNullable<unknown>, input: NonNullable<unknown> }} Nowon1Inputs */
 /** @typedef {{ layout: NonNullable<unknown> }} Nowusing1Inputs */
 /** @typedef {{}} OffInputs */
@@ -278,6 +285,7 @@
 /** @typedef {{}} Roomopen1Inputs */
 /** @typedef {{}} Roomsays1Inputs */
 /** @typedef {{ action: NonNullable<unknown> }} Rowback1Inputs */
+/** @typedef {{ at: NonNullable<unknown>, count: NonNullable<unknown> }} Rowposition1Inputs */
 /** @typedef {{}} RumbleInputs */
 /** @typedef {{}} Rumblestrength1Inputs */
 /** @typedef {{}} Safestart1Inputs */
@@ -310,6 +318,7 @@
 /** @typedef {{ name: NonNullable<unknown> }} Sectionopen1Inputs */
 /** @typedef {{}} Seethecode2Inputs */
 /** @typedef {{}} SeeingInputs */
+/** @typedef {{}} Selectmenu1Inputs */
 /** @typedef {{}} SettingsInputs */
 /** @typedef {{}} Shakestrength1Inputs */
 /** @typedef {{}} ShareInputs */
@@ -321,6 +330,7 @@
 /** @typedef {{}} Sizebiggest1Inputs */
 /** @typedef {{}} Sizenormal1Inputs */
 /** @typedef {{}} Sizesmall1Inputs */
+/** @typedef {{}} SkillsInputs */
 /** @typedef {{}} SkipInputs */
 /** @typedef {{ number: NonNullable<unknown> }} SlotInputs */
 /** @typedef {{}} SmallerInputs */
@@ -331,6 +341,7 @@
 /** @typedef {{}} Speedslow1Inputs */
 /** @typedef {{}} Startrefused1Inputs */
 /** @typedef {{ n: NonNullable<unknown> }} Startingin1Inputs */
+/** @typedef {{}} StatsInputs */
 /** @typedef {{}} StayInputs */
 /** @typedef {{ left: NonNullable<unknown>, right: NonNullable<unknown>, up: NonNullable<unknown>, down: NonNullable<unknown> }} Stickkeys1Inputs */
 /** @typedef {{ left: NonNullable<unknown>, right: NonNullable<unknown> }} Stickkeyshorizontal2Inputs */
@@ -372,6 +383,7 @@
 /** @typedef {{}} Yourbuttons1Inputs */
 /** @typedef {{}} Yourkeys1Inputs */
 export const accessibility: (inputs: AccessibilityInputs) => LocalizedString;
+export const achievementearned1: (inputs: Achievementearned1Inputs) => LocalizedString;
 export const actionback1: (inputs: Actionback1Inputs) => LocalizedString;
 export const addkey1: (inputs: Addkey1Inputs) => LocalizedString;
 export const addtohome2: (inputs: Addtohome2Inputs) => LocalizedString;
@@ -437,6 +449,7 @@ export const empty: (inputs: EmptyInputs) => LocalizedString;
 export const episodecomingsoon2: (inputs: Episodecomingsoon2Inputs) => LocalizedString;
 export const episodedone1: (inputs: Episodedone1Inputs) => LocalizedString;
 export const episodenotinedition3: (inputs: Episodenotinedition3Inputs) => LocalizedString;
+export const equipment: (inputs: EquipmentInputs) => LocalizedString;
 export const exportsave1: (inputs: Exportsave1Inputs) => LocalizedString;
 export const flashingbody1: (inputs: Flashingbody1Inputs) => LocalizedString;
 export const flashingok1: (inputs: Flashingok1Inputs) => LocalizedString;
@@ -453,6 +466,7 @@ export const gamemenu1: (inputs: Gamemenu1Inputs) => LocalizedString;
 export const gamespeed1: (inputs: Gamespeed1Inputs) => LocalizedString;
 export const getnewversion2: (inputs: Getnewversion2Inputs) => LocalizedString;
 export const goon1: (inputs: Goon1Inputs) => LocalizedString;
+export const goalnew1: (inputs: Goalnew1Inputs) => LocalizedString;
 export const graphics: (inputs: GraphicsInputs) => LocalizedString;
 export const graphicsauto1: (inputs: Graphicsauto1Inputs) => LocalizedString;
 export const graphicshigh1: (inputs: Graphicshigh1Inputs) => LocalizedString;
@@ -480,6 +494,7 @@ export const hintor1: (inputs: Hintor1Inputs) => LocalizedString;
 export const hintpause1: (inputs: Hintpause1Inputs) => LocalizedString;
 export const hintplaypause2: (inputs: Hintplaypause2Inputs) => LocalizedString;
 export const hintscreenbuttons2: (inputs: Hintscreenbuttons2Inputs) => LocalizedString;
+export const hintselect1: (inputs: Hintselect1Inputs) => LocalizedString;
 export const hintskip1: (inputs: Hintskip1Inputs) => LocalizedString;
 export const hintspeed1: (inputs: Hintspeed1Inputs) => LocalizedString;
 export const hinttapabutton3: (inputs: Hinttapabutton3Inputs) => LocalizedString;
@@ -492,6 +507,7 @@ export const hudmodealways2: (inputs: Hudmodealways2Inputs) => LocalizedString;
 export const hudmodedynamic2: (inputs: Hudmodedynamic2Inputs) => LocalizedString;
 export const importsave1: (inputs: Importsave1Inputs) => LocalizedString;
 export const inuse1: (inputs: Inuse1Inputs) => LocalizedString;
+export const inventory: (inputs: InventoryInputs) => LocalizedString;
 export const joinotherway2: (inputs: Joinotherway2Inputs) => LocalizedString;
 export const joinroom1: (inputs: Joinroom1Inputs) => LocalizedString;
 export const keepit1: (inputs: Keepit1Inputs) => LocalizedString;
@@ -521,6 +537,7 @@ export const lose: (inputs: LoseInputs) => LocalizedString;
 export const lostlineshort2: (inputs: Lostlineshort2Inputs) => LocalizedString;
 export const mainmenu1: (inputs: Mainmenu1Inputs) => LocalizedString;
 export const makeroom1: (inputs: Makeroom1Inputs) => LocalizedString;
+export const map: (inputs: MapInputs) => LocalizedString;
 export const master: (inputs: MasterInputs) => LocalizedString;
 export const matchgoeson2: (inputs: Matchgoeson2Inputs) => LocalizedString;
 export const mayrunslowly2: (inputs: Mayrunslowly2Inputs) => LocalizedString;
@@ -554,6 +571,7 @@ export const notnow1: (inputs: Notnow1Inputs) => LocalizedString;
 export const notready1: (inputs: Notready1Inputs) => LocalizedString;
 export const notsavedbody2: (inputs: Notsavedbody2Inputs) => LocalizedString;
 export const nothingsaved1: (inputs: Nothingsaved1Inputs) => LocalizedString;
+export const noticecount1: (inputs: Noticecount1Inputs) => LocalizedString;
 export const nowon1: (inputs: Nowon1Inputs) => LocalizedString;
 export const nowusing1: (inputs: Nowusing1Inputs) => LocalizedString;
 export const off: (inputs: OffInputs) => LocalizedString;
@@ -650,6 +668,7 @@ export const roomcode1: (inputs: Roomcode1Inputs) => LocalizedString;
 export const roomopen1: (inputs: Roomopen1Inputs) => LocalizedString;
 export const roomsays1: (inputs: Roomsays1Inputs) => LocalizedString;
 export const rowback1: (inputs: Rowback1Inputs) => LocalizedString;
+export const rowposition1: (inputs: Rowposition1Inputs) => LocalizedString;
 export const rumble: (inputs: RumbleInputs) => LocalizedString;
 export const rumblestrength1: (inputs: Rumblestrength1Inputs) => LocalizedString;
 export const safestart1: (inputs: Safestart1Inputs) => LocalizedString;
@@ -682,6 +701,7 @@ export const sectionclosed1: (inputs: Sectionclosed1Inputs) => LocalizedString;
 export const sectionopen1: (inputs: Sectionopen1Inputs) => LocalizedString;
 export const seethecode2: (inputs: Seethecode2Inputs) => LocalizedString;
 export const seeing: (inputs: SeeingInputs) => LocalizedString;
+export const selectmenu1: (inputs: Selectmenu1Inputs) => LocalizedString;
 export const settings: (inputs: SettingsInputs) => LocalizedString;
 export const shakestrength1: (inputs: Shakestrength1Inputs) => LocalizedString;
 export const share: (inputs: ShareInputs) => LocalizedString;
@@ -693,6 +713,7 @@ export const sizebig1: (inputs: Sizebig1Inputs) => LocalizedString;
 export const sizebiggest1: (inputs: Sizebiggest1Inputs) => LocalizedString;
 export const sizenormal1: (inputs: Sizenormal1Inputs) => LocalizedString;
 export const sizesmall1: (inputs: Sizesmall1Inputs) => LocalizedString;
+export const skills: (inputs: SkillsInputs) => LocalizedString;
 export const skip: (inputs: SkipInputs) => LocalizedString;
 export const slot: (inputs: SlotInputs) => LocalizedString;
 export const smaller: (inputs: SmallerInputs) => LocalizedString;
@@ -703,6 +724,7 @@ export const speednormal1: (inputs: Speednormal1Inputs) => LocalizedString;
 export const speedslow1: (inputs: Speedslow1Inputs) => LocalizedString;
 export const startrefused1: (inputs: Startrefused1Inputs) => LocalizedString;
 export const startingin1: (inputs: Startingin1Inputs) => LocalizedString;
+export const stats: (inputs: StatsInputs) => LocalizedString;
 export const stay: (inputs: StayInputs) => LocalizedString;
 export const stickkeys1: (inputs: Stickkeys1Inputs) => LocalizedString;
 export const stickkeyshorizontal2: (inputs: Stickkeyshorizontal2Inputs) => LocalizedString;
@@ -745,6 +767,9 @@ export const yourbuttons1: (inputs: Yourbuttons1Inputs) => LocalizedString;
 export const yourkeys1: (inputs: Yourkeys1Inputs) => LocalizedString;
 export type LocalizedString = import("../runtime.js").LocalizedString;
 export type AccessibilityInputs = {};
+export type Achievementearned1Inputs = {
+    name: NonNullable<unknown>;
+};
 export type Actionback1Inputs = {
     action: NonNullable<unknown>;
 };
@@ -832,6 +857,7 @@ export type EmptyInputs = {};
 export type Episodecomingsoon2Inputs = {};
 export type Episodedone1Inputs = {};
 export type Episodenotinedition3Inputs = {};
+export type EquipmentInputs = {};
 export type Exportsave1Inputs = {};
 export type Flashingbody1Inputs = {};
 export type Flashingok1Inputs = {};
@@ -851,6 +877,7 @@ export type Gamemenu1Inputs = {};
 export type Gamespeed1Inputs = {};
 export type Getnewversion2Inputs = {};
 export type Goon1Inputs = {};
+export type Goalnew1Inputs = {};
 export type GraphicsInputs = {};
 export type Graphicsauto1Inputs = {};
 export type Graphicshigh1Inputs = {};
@@ -878,6 +905,7 @@ export type Hintor1Inputs = {};
 export type Hintpause1Inputs = {};
 export type Hintplaypause2Inputs = {};
 export type Hintscreenbuttons2Inputs = {};
+export type Hintselect1Inputs = {};
 export type Hintskip1Inputs = {};
 export type Hintspeed1Inputs = {};
 export type Hinttapabutton3Inputs = {};
@@ -893,6 +921,7 @@ export type Hudmodealways2Inputs = {};
 export type Hudmodedynamic2Inputs = {};
 export type Importsave1Inputs = {};
 export type Inuse1Inputs = {};
+export type InventoryInputs = {};
 export type Joinotherway2Inputs = {};
 export type Joinroom1Inputs = {};
 export type Keepit1Inputs = {};
@@ -934,6 +963,7 @@ export type LoseInputs = {};
 export type Lostlineshort2Inputs = {};
 export type Mainmenu1Inputs = {};
 export type Makeroom1Inputs = {};
+export type MapInputs = {};
 export type MasterInputs = {};
 export type Matchgoeson2Inputs = {};
 export type Mayrunslowly2Inputs = {};
@@ -973,6 +1003,10 @@ export type Notnow1Inputs = {};
 export type Notready1Inputs = {};
 export type Notsavedbody2Inputs = {};
 export type Nothingsaved1Inputs = {};
+export type Noticecount1Inputs = {
+    words: NonNullable<unknown>;
+    count: NonNullable<unknown>;
+};
 export type Nowon1Inputs = {
     action: NonNullable<unknown>;
     input: NonNullable<unknown>;
@@ -1116,6 +1150,10 @@ export type Roomsays1Inputs = {};
 export type Rowback1Inputs = {
     action: NonNullable<unknown>;
 };
+export type Rowposition1Inputs = {
+    at: NonNullable<unknown>;
+    count: NonNullable<unknown>;
+};
 export type RumbleInputs = {};
 export type Rumblestrength1Inputs = {};
 export type Safestart1Inputs = {};
@@ -1154,6 +1192,7 @@ export type Sectionopen1Inputs = {
 };
 export type Seethecode2Inputs = {};
 export type SeeingInputs = {};
+export type Selectmenu1Inputs = {};
 export type SettingsInputs = {};
 export type Shakestrength1Inputs = {};
 export type ShareInputs = {};
@@ -1165,6 +1204,7 @@ export type Sizebig1Inputs = {};
 export type Sizebiggest1Inputs = {};
 export type Sizenormal1Inputs = {};
 export type Sizesmall1Inputs = {};
+export type SkillsInputs = {};
 export type SkipInputs = {};
 export type SlotInputs = {
     number: NonNullable<unknown>;
@@ -1179,6 +1219,7 @@ export type Startrefused1Inputs = {};
 export type Startingin1Inputs = {
     n: NonNullable<unknown>;
 };
+export type StatsInputs = {};
 export type StayInputs = {};
 export type Stickkeys1Inputs = {
     left: NonNullable<unknown>;

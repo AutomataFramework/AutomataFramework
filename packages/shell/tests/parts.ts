@@ -72,8 +72,10 @@ export const parts: Part[] = [
   // Split for step 9 (spec "The shell's parts"): the loading screen and its tip are a part of their own above `pieces`.
   // Split out of `pieces` for step 10a's notice page (owner, 2026-12-09 14:23 UTC: split, never raise): the modals'
   // priority stack and the dialog's full-screen look took `pieces` to 467 of 450, so the stack is a part of its own.
+  { name: 'position-dots', budget: 60, features: ['position-dots'] },
   { name: 'modals', budget: 100, features: ['modals'] },
   { name: 'progress', budget: 50, features: ['progress'] },
+  { name: 'notice-room', budget: 100, features: ['notice-room'] },
   { name: 'notices', budget: 180, features: ['notices'] },
   { name: 'pieces', budget: 450, features: ['parts', 'error'] },
   { name: 'loading-art', budget: 80, features: ['loading-art'] },
@@ -90,6 +92,9 @@ export const parts: Part[] = [
   { name: 'hud-bar', budget: 120, features: ['hud-bar'] },
   { name: 'hud-slots', budget: 60, features: ['hud-slots'] },
   { name: 'hud-words', budget: 80, features: ['hud-words'] },
+  { name: 'notice-lane', budget: 150, features: ['notice-lane'] },
+  { name: 'hud-values', budget: 80, features: ['hud-values'] },
+  { name: 'select-button', budget: 100, features: ['select-button'] },
   { name: 'hud', budget: 200, features: ['hud'] },
   // New for step 9 (spec "The shell's parts"): a changed content file taken live (the plugin and the game's port).
   { name: 'live', budget: 200, features: ['live'] },
@@ -155,6 +160,7 @@ export const parts: Part[] = [
   { name: 'resume-count', budget: 100, features: ['resume-count'] },
   { name: 'access-rows', budget: 80, features: ['access-rows'] },
   { name: 'screens', budget: 600, features: ['screens'] },
+  { name: 'tab-strip', budget: 100, features: ['tab-strip'] },
   { name: 'select-menu', budget: 200, features: ['select-menu'] },
   { name: 'extension-overlays', budget: 60, features: ['extension-overlays'] },
   { name: 'play-overlays', budget: 80, features: ['play-overlays'] },

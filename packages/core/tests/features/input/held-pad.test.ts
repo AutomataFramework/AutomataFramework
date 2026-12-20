@@ -73,3 +73,19 @@ test('the stick and the d-pad held as play starts still move: only button presse
   reader.forget()
   expect(reader.read()[0]?.sticks.move).toEqual([1, 0])
 })
+
+test('a game screen keeps held d-pad and stick movement until each returns to rest', () => {
+  const { reader, pad, hold } = standIn()
+  hold(13, true)
+  pad.axes[0] = 1
+  reader.forget('game-screen')
+  expect(reader.read()[0]?.sticks).toEqual({})
+  hold(13, false)
+  reader.read()
+  hold(13, true)
+  expect(reader.read()[0]?.sticks.move).toEqual([0, 1])
+  pad.axes[0] = 0
+  reader.read()
+  pad.axes[0] = 1
+  expect(reader.read()[0]?.sticks.move).toEqual([1, 0])
+})

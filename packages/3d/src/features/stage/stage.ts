@@ -32,7 +32,11 @@ export function openStage3D({ now = () => performance.now() }: { now?: () => num
     const canvas = options.canvas ?? document.createElement('canvas')
     const backend = await openBackend3D(canvas)
     const present = backend.createProgram(present3D)
-    const { begin, drawing, render } = provide(own, () => drawing3D(backend))
+    const { begin, drawing, render, load } = provide(own, () => drawing3D(backend))
+    await load(options).catch((error: unknown) => {
+      backend.release()
+      throw error
+    })
     const counter = createStats(now)
     if (!options.canvas) {
       canvas.style.position = 'absolute'

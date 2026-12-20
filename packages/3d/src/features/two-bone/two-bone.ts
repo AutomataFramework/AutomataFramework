@@ -51,8 +51,8 @@ export function twoBone3D(root3D: Vector3D, joint3D: Vector3D, tip3D: Vector3D, 
   if (distance <= minimum) {
     if (second > first) along = -first
   } else if (distance < first + second) {
-    const ratio = (reach * reach + (first - second) * (first + second)) / (2 * reach * first)
-    const angle = arcCosine(clamp(ratio, -1, 1))
+    const ratio = clamp((reach * reach + (first - second) * (first + second)) / (2 * reach * first), -1, 1)
+    const angle = arcCosine(ratio)
     along = first * ratio
     height = first * sine(angle)
   }

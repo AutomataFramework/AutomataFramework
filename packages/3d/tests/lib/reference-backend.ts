@@ -23,10 +23,10 @@ function rasterize({ width, height, owner, colour, depth }: Targets3D, { geometr
       normal: transform3D(normalMatrix, vector(index + 3), 0),
     }
   }
-  for (let start = 0; start < vertices.length; start += 18) {
+  for (let start = 0; start < vertices.length; start += 33) {
     const first = vertex(start),
-      second = vertex(start + 6),
-      third = vertex(start + 12)
+      second = vertex(start + 11),
+      third = vertex(start + 22)
     const across = second.x - first.x,
       down = second.y - first.y
     const right = third.x - first.x,

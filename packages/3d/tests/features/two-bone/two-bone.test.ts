@@ -16,7 +16,7 @@ function solve(offset: Vector3D, end = tip, direction = pole) {
   const lower = transform3D(compose3D(zero, rotations.lower), subtract3D(end, joint))
   expect(length3D(upper)).toBeCloseTo(1, 6)
   expect(length3D(lower)).toBeCloseTo(length3D(subtract3D(end, joint)), 6)
-  return { upper, reach: add3D(upper, lower) }
+  return { rotations, upper, reach: add3D(upper, lower) }
 }
 
 test('PHY-81 and PHY-83 replay 200 fixed reaches and bend toward the pole', () => {
@@ -55,4 +55,16 @@ test('reversing the pole reverses the bend for unequal bones', () => {
 
 test('preserves the small sideways component near a half turn', () => {
   expect(solve({ x: -4, y: 1e-8, z: 0 }).upper.y).toBeCloseTo(2.5e-9, 12)
+})
+
+test('parallel, antiparallel and zero poles give finite unit rotations and reach the target', () => {
+  const offset = { x: 0.5, y: -1, z: 0.5 }
+  for (const direction of [offset, subtract3D(zero, offset), zero]) {
+    const { rotations, reach } = solve(offset, tip, direction)
+    for (const rotation of [rotations.upper, rotations.lower]) {
+      expect(Object.values(rotation).every(Number.isFinite)).toBe(true)
+      expect(dot3D(rotation, rotation) + rotation.w * rotation.w).toBeCloseTo(1, 12)
+    }
+    expect(length3D(subtract3D(reach, offset))).toBeLessThan(1e-6)
+  }
 })

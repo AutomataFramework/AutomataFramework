@@ -144,8 +144,6 @@ test('CAM-81 walk behind a fading wall', async ({ context }, info) => {
       })
       await info.attach([info.project.name, backend, mode, label].join('-'), { body, contentType: 'image/png' })
     }
-    expect((await advance(0)).backend).toBe(backend)
-    await shot('solid')
     await page.keyboard.down('KeyD')
     const { weights } = await advance(120)
     const start = weights.findIndex((weight) => weight < 1)
@@ -157,7 +155,12 @@ test('CAM-81 walk behind a fading wall', async ({ context }, info) => {
     await page.reload()
     await page.waitForFunction(() => !!window.walk)
     await page.keyboard.down('KeyD')
-    expect((await advance(start + 6)).weights.at(-1)).toBe(0.5)
+    // The first entry in weights is tick one, so start ticks precede the first partial weight.
+    const solid = await advance(start)
+    expect(solid.backend).toBe(backend)
+    expect(solid.weights.at(-1)).toBe(1)
+    await shot('solid')
+    expect((await advance(6)).weights.at(-1)).toBe(0.5)
     await shot('half')
     expect((await advance(16)).weights.at(-1)).toBe(0)
     await shot('gone')

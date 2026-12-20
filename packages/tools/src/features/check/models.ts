@@ -39,6 +39,23 @@ export async function modelProblems(cwd: string, value: Manifest, lineOf: (path:
   const problems: Problem[] = []
   const scene = Array.isArray(value?.content) ? value.content.findIndex((entry) => entry?.kind === 'scene3D') : -1
   const models = Array.isArray(value?.assets) && value.assets.some((asset) => asset?.kind === 'model3D')
+  if (typeof value?.look3D === 'string') {
+    const path = join(cwd, 'package.json')
+    const parsed = existsSync(path) ? parseJson(readFileSync(path, 'utf8')) : undefined
+    const dependencies = parsed?.ok
+      ? (parsed.value as { dependencies?: Record<string, unknown> } | null)?.dependencies
+      : undefined
+    const required = ['@automataframework/3d']
+    if (!['plain', 'automata'].includes(value.look3D)) required.push(value.look3D)
+    for (const name of new Set(required))
+      if (typeof dependencies?.[name] !== 'string')
+        problems.push({
+          file: 'automata.json',
+          line: lineOf(['look3D']),
+          message: `The look "${value.look3D}" needs ${name}.`,
+          fix: `Add ${name} to dependencies in package.json.`,
+        })
+  }
   if (scene < 0 && !models) return problems
   const reader = await readerFor(cwd)
   if (scene >= 0 && !reader?.sceneKinds3D)

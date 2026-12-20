@@ -12,6 +12,7 @@ export const manifestSchema = z.object({
   /** The part of the world always seen, whole on every screen, in the game's own pixels. */
   size: z.tuple([z.number().int().positive(), z.number().int().positive()]),
   /** Which ways a screen of another shape shows more of the world: `both` when left out; `none` keeps one screen. */
+  look3D: z.string().min(1).optional(),
   grows: z.enum(['both', 'wider', 'taller', 'none']).optional(),
   /** Which ways a touch device may be held. */
   orientations: z.enum(['landscape', 'portrait', 'both']).default('both'),

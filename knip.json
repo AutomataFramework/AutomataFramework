@@ -11,6 +11,10 @@
       "ignore": ["tests/fixtures/**"],
       "ignoreDependencies": ["@fontsource/*", "@inlang/plugin-message-format", "tailwindcss"]
     },
+    "packages/physics": {
+      "entry": ["src/{index,kinds}.ts", "tests/**/*.test.ts"],
+      "project": ["src/**/*.ts", "tests/**/*.ts"]
+    },
     "packages/3d": {
       "entry": [
         "src/{index,scene}.ts",

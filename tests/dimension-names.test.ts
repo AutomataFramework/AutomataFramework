@@ -26,16 +26,21 @@ const dimensionFree: Record<string, string> = {
 
 /** Words for things with a 2D and a 3D form. A name holding one of them, outside a dimension's package, says which. */
 const bothForms = new Set([
+  'area',
   'body',
   'camera',
+  'capsule',
   'circle',
   'collider',
   'label',
   'light',
   'line',
   'mesh',
+  'physics',
+  'pose',
   'position',
   'rect',
+  'region',
   'rotation',
   'shape',
   'sprite',
@@ -89,7 +94,7 @@ export function nameProblems(folder: string, names: string[]): string[] {
 
 test('every name a package gives a game says 2D or 3D when it could be either', () => {
   const problems = readdirSync(packages).flatMap((folder) => {
-    return ['index.ts', 'scene.ts'].flatMap((entry) => {
+    return ['index.ts', 'scene.ts', 'kinds.ts', 'play.ts'].flatMap((entry) => {
       const index = join(packages, folder, 'src', entry)
       return existsSync(index) ? nameProblems(folder, exportsOf(readFileSync(index, 'utf8'))) : []
     })
@@ -117,5 +122,12 @@ test('the check refuses bare names and lets explicit and dimension-free ones thr
     'F',
     'a',
     'c',
+  ])
+})
+
+test('physics names say which dimension', () => {
+  expect(nameProblems('physics', ['addBody', 'startPhysics', 'addBody3D'])).toEqual([
+    '@automataframework/physics gives "addBody", and a body can be 2D or 3D: end its name in 2D or 3D.',
+    '@automataframework/physics gives "startPhysics", and a physics can be 2D or 3D: end its name in 2D or 3D.',
   ])
 })

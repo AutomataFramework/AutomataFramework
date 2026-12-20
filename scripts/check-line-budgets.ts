@@ -80,6 +80,7 @@ const extensionParts: Part[] = [
  * part of their own. The last part, `rest`, holds every other feature and keeps core's old budget less 500.
  */
 const coreParts: Part[] = [
+  { name: 'angles', budget: 80, features: ['angles'] },
   { name: 'stage', budget: 220, features: ['stage'] },
   { name: 'manifest', budget: 80, features: ['manifest'] },
   { name: 'extensions', budget: 100, features: ['extensions'] },
@@ -101,6 +102,24 @@ const coreParts: Part[] = [
 
 /** Folder (under `packages/`) to its parts, for a package counted part by part. */
 export const parted: Record<string, Part[]> = {
+  physics: [
+    { name: 'units', budget: 60, features: ['units'] },
+    { name: 'layers', budget: 60, features: ['layers'] },
+    { name: 'shapes', budget: 150, features: ['shapes'] },
+    { name: 'settings', budget: 80, features: ['settings'] },
+    { name: 'movement-settings', budget: 120, features: ['movement-settings'] },
+    { name: 'snapshot', budget: 60, features: ['snapshot'] },
+    { name: 'engine', budget: 60, features: ['engine'] },
+    { name: 'world', budget: 200, features: ['world'] },
+    { name: 'bodies', budget: 250, features: ['bodies'] },
+    { name: 'touches', budget: 120, features: ['touches'] },
+    { name: 'part', budget: 100, features: ['part'] },
+    { name: 'queries', budget: 200, features: ['queries'] },
+    { name: 'scene-bodies', budget: 150, features: ['scene-bodies'] },
+    { name: 'floating-capsule', budget: 250, features: ['floating-capsule'] },
+    { name: 'movement', budget: 300, features: ['movement'] },
+    { name: 'rest', budget: 60, features: [] },
+  ],
   '3d': [
     { name: 'maths', budget: 250, features: ['maths'] },
     { name: 'scene-schema', budget: 200, features: ['scene-schema'] },

@@ -211,3 +211,5 @@ export {
 } from './features/stage/fit.ts'
 export type { Stage, OpenStage } from './features/stage/stage.ts'
 export { type Vector3D, add3D, subtract3D, dot3D, cross3D, length3D, normalize3D } from './features/maths/vector-3d.ts'
+export { sine, cosine, arcCosine, angleOf } from './features/angles/angles.ts'
+export type { WorldHit3D, WorldAsk3D, WorldQuery3D } from './features/world-query/world-query.ts'

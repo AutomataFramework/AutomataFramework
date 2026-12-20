@@ -173,6 +173,7 @@ export const parts: Part[] = [
   { name: 'subtitles', budget: 150, features: ['subtitles'] },
   { name: 'screens', budget: 600, features: ['screens'] },
   { name: 'tab-strip', budget: 100, features: ['tab-strip'] },
+  { name: 'select-stack', budget: 80, features: ['select-stack'] },
   { name: 'select-menu', budget: 200, features: ['select-menu'] },
   { name: 'extension-overlays', budget: 60, features: ['extension-overlays'] },
   { name: 'dialogue-box', budget: 220, features: ['dialogue-box'] },
@@ -204,6 +205,7 @@ export const parts: Part[] = [
   { name: 'navigation-options', budget: 100, features: ['navigation-options'] },
   { name: 'room-navigation', budget: 150, features: ['room-navigation'] },
   { name: 'navigate', budget: 450, features: ['navigate'] },
+  { name: 'wheel-input', budget: 80, features: ['wheel-input'] },
   { name: 'story-port', budget: 100, features: ['story-port'] },
   { name: 'game-port', budget: 120, features: ['game-port'] },
   // Split for step 8's debug window (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do not

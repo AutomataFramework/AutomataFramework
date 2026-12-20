@@ -10,6 +10,9 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Filter and use items, swap equipment and pick from the wheel | `packages/shell/tests/journeys/items.spec.ts` | "B36–B40 and B78 · Inventory, Equipment and Quick items ${play}" |
+| Keep filters and item actions separate with large Spanish text | `packages/shell/tests/journeys/items.spec.ts` | "B40 · Spanish large type keeps the grid, card and gear controls apart" |
+| Hide Quick items during replay | `packages/shell/tests/journeys/items.spec.ts` | "B37 · eight quick items have separate targets and disappear during replay" |
 | Open Select, switch tabs and move through whole rows with touch, keys and a pad | `packages/shell/tests/journeys/extensions.spec.ts` | "V-1 · Select controls, focus and whole rows in ${language} at size ${textSize}" |
 | Keep counted notices clear of the player | `packages/shell/tests/features/parts/room.test.ts` | "B76 · the top lane gives way to a side, never below the player" |
 | Pause a blocked notice and retain stale items in the log | `packages/shell/tests/features/parts/parts.test.ts` | "B34 and B76 · counts restart, blocked time is free and stale items stay in the log" |
@@ -108,7 +111,7 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | Keep a notice’s icon, count and fills across a correction | `packages/shell/tests/features/game-port/port.test.ts` | "B62: local and corrected online notices reach the page once with every field" |
 | Load the game's Select file | `packages/shell/tests/features/game-port/port.test.ts` | "B65: the page loads a Select file through the same kinds as check" |
 | Validate commands on both sides of the room connection | `packages/shell/tests/features/online-port/port.test.ts` | "B6: relay and shell accept at most four bounded flat commands in both directions" |
-| Keep the online match running while one player holds Select | `packages/shell/tests/journeys/held-online.spec.ts` | "an online Select hold idles one player while the peer keeps moving" |
+| Keep online play running and release the grid when the last copy is dropped | `packages/shell/tests/journeys/held-online.spec.ts` | "an online Select hold idles one player while the peer keeps moving" |
 | Check that Select files live in public/screens/ | `packages/tools/tests/features/check/layout.test.ts` | "B65: check accepts Select in screens and names the fix in content" |
 | Explain how to fix a zero notice count | `packages/tools/tests/features/check/rules.test.ts` | "B7: check names the file and line of a zero notice count and suggests a positive count" |
 | Renew a looping sound mark while it is audible | `packages/core/tests/features/audio/audio.spec.ts` | "B66: a looping marked sound renews its mark on each audible tick without restarting" |

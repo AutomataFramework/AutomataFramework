@@ -30,6 +30,23 @@ test("core's content part has its own budget apart from the rest of core", () =>
   expect(over(plant(351, 'extensions/src/features/levels'))).toEqual(['extensions/levels'])
   expect(over(plant(81, 'shell/src/features/retry-point'))).toEqual(['shell/retry-point'])
   expect(over(plant(201, 'extensions/src/features/goals'))).toEqual(['extensions/goals'])
+  expect(over(plant(101, 'extensions/src/features/ui-item-tile'))).toEqual(['extensions/ui-item-tile'])
+  expect(over(plant(81, 'extensions/src/features/ui-wheel-place'))).toEqual(['extensions/ui-wheel-place'])
+  expect(over(plant(101, 'extensions/src/features/ui-quick-items'))).toEqual(['extensions/ui-quick-items'])
+  expect(over(plant(201, 'extensions/src/features/ui-item-wheel'))).toEqual(['extensions/ui-item-wheel'])
+  expect(over(plant(251, 'extensions/src/features/ui-inventory'))).toEqual(['extensions/ui-inventory'])
+  expect(over(plant(121, 'extensions/src/features/ui-gear-card'))).toEqual(['extensions/ui-gear-card'])
+  expect(over(plant(81, 'extensions/src/features/ui-gear-list'))).toEqual(['extensions/ui-gear-list'])
+  expect(over(plant(201, 'extensions/src/features/ui-equipment'))).toEqual(['extensions/ui-equipment'])
+  expect(over(plant(41, 'extensions/src/features/ui-items'))).toEqual(['extensions/ui-items'])
+  expect(over(plant(41, 'extensions/src/features/ui-tip-room'))).toEqual(['extensions/ui-tip-room'])
+  expect(over(plant(51, 'extensions/src/features/ui-tip-words'))).toEqual(['extensions/ui-tip-words'])
+  expect(over(plant(101, 'extensions/src/features/ui-journal-goals'))).toEqual(['extensions/ui-journal-goals'])
+  expect(over(plant(151, 'extensions/src/features/ui-journal-found'))).toEqual(['extensions/ui-journal-found'])
+  expect(over(plant(121, 'extensions/src/features/ui-journal-talk'))).toEqual(['extensions/ui-journal-talk'])
+  expect(over(plant(81, 'extensions/src/features/ui-journal-tips'))).toEqual(['extensions/ui-journal-tips'])
+  expect(over(plant(121, 'extensions/src/features/ui-journal'))).toEqual(['extensions/ui-journal'])
+  expect(over(plant(121, 'extensions/src/features/ui-tip-prompt'))).toEqual(['extensions/ui-tip-prompt'])
   expect(over(plant(301, 'extensions/src/features/items'))).toEqual(['extensions/items'])
   expect(over(plant(151, 'extensions/src/features/skills'))).toEqual(['extensions/skills'])
   expect(over(plant(301, 'extensions/src/features/trade'))).toEqual(['extensions/trade'])
@@ -202,6 +219,7 @@ test("the shell has all feature rows, in the table's order", () => {
     'shell/subtitles',
     'shell/screens',
     'shell/tab-strip',
+    'shell/select-stack',
     'shell/select-menu',
     'shell/extension-overlays',
     'shell/dialogue-box',
@@ -222,6 +240,7 @@ test("the shell has all feature rows, in the table's order", () => {
     'shell/navigation-options',
     'shell/room-navigation',
     'shell/navigate',
+    'shell/wheel-input',
     'shell/story-port',
     'shell/game-port',
     'shell/debug-frame',

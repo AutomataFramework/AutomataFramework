@@ -1,13 +1,14 @@
-import { wheelControl } from '../story-port/wheel.ts'
+import { badgeClock } from '../hud-show/show.ts'
+import { wheelInput } from '../wheel-input/wheel.ts'
 import { ruleMemory } from '../story-port/memory.ts'
 import { storyPort, storyAt } from '../story-port/story.ts'
 import { type Context, type Game, type State, content, provide, runCommandsNow } from '@automataframework/core'
-import type { Events } from '../bus/bus.ts'
+import { type Events, hudSignals } from '../bus/bus.ts'
 import type { PageFile } from '../formats/formats.ts'
 import type { SelectFile } from '../game-formats/formats.ts'
 import type { GamePort, View } from '../host/host.ts'
 import type { ReadableAtom } from 'nanostores'
-import type { createGameScreens } from '../select-menu/screens.ts'
+import type { createGameScreens } from '../select-stack/screens.ts'
 import type { commandFeed } from '../play-input/commands.ts'
 import type { Session } from '../play/session.ts'
 export function wireGame<GameState>(parts: {
@@ -30,24 +31,21 @@ export function wireGame<GameState>(parts: {
   const online = () => !!session.online?.play.state
   const localPlayer = () => session.online?.play.lobby?.place ?? 0
   const owner = () => screens.open.get()?.player ?? localPlayer()
-  const signal = (...names: string[]) =>
-    parts.events.emit(
-      'feedback',
-      names.map((name) => ({ type: 'hud', name })),
-    )
+  const signal = hudSignals(parts.events)
   let peeking = false
   let pressed = new Set<number>()
-  const { wheel, speed } = wheelControl(feed, screens, signal)
+  const wheel = wheelInput(feed, screens.holders, online, localPlayer, parts.select, () => signal('wheel'))
   view.listen((current, previous) => {
     if (current.kind === 'play' && previous?.kind === 'screen' && previous.paused) signal('resume', 'hud.peek')
     if (playing()) return
     story.clear()
     screens.close()
-    wheel()
+    wheel.finish(false)
     peeking = false
     pressed.clear()
   })
   screens.open.listen((screen, previous) => {
+    if (screen) wheel.finish(false)
     if (!screen && playing()) signal(...(previous?.type === 'select' ? ['resume', 'hud.peek'] : ['resume']))
     session.reader?.inPlay(playing() && !screen && !story.talk.get())
     if (!screen) session.reader?.forget('game-screen')
@@ -83,8 +81,8 @@ export function wireGame<GameState>(parts: {
     if (peek && !peeking) signal('hud.peek')
     peeking = peek
     pressed = down
-    if (picked !== undefined && !screens.open.get()) wheel(picked, file?.wheel)
-    else wheel()
+    if (story.held.get()) wheel.finish(false)
+    else if (!screens.open.get()) wheel.read(picked, inputs)
   })
   return {
     ...screens,
@@ -101,7 +99,9 @@ export function wireGame<GameState>(parts: {
         story.draw(parts.game, session.state(), parts.page.talks, online() ? localPlayer() : undefined)
       if (!online() && playing() && session.reader && parts.select()) feed.frame(session.reader.read)
     },
-    speed,
+    badgeShare: badgeClock(parts.events),
+    wheel,
+    speed: wheel.speed,
     memory(player = owner()) {
       return ruleMemory(session.state(), parts.page.ruleMemory, player)
     },

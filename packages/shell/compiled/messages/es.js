@@ -6,6 +6,7 @@
 /** @typedef {{}} Addkey1Inputs */
 /** @typedef {{}} Addtohome2Inputs */
 /** @typedef {{}} Allback1Inputs */
+/** @typedef {{}} Allkinds1Inputs */
 /** @typedef {{}} Anybutton1Inputs */
 /** @typedef {{}} Anykey1Inputs */
 /** @typedef {{}} ArrowsInputs */
@@ -65,9 +66,11 @@
 /** @typedef {{}} Earliersavekept2Inputs */
 /** @typedef {{}} EffectsInputs */
 /** @typedef {{}} EmptyInputs */
+/** @typedef {{}} Emptyslot1Inputs */
 /** @typedef {{}} Episodecomingsoon2Inputs */
 /** @typedef {{}} Episodedone1Inputs */
 /** @typedef {{}} Episodenotinedition3Inputs */
+/** @typedef {{}} EquipInputs */
 /** @typedef {{}} EquipmentInputs */
 /** @typedef {{}} Exportsave1Inputs */
 /** @typedef {{}} Flashingbody1Inputs */
@@ -135,6 +138,9 @@
 /** @typedef {{}} Importsave1Inputs */
 /** @typedef {{}} Inuse1Inputs */
 /** @typedef {{}} InventoryInputs */
+/** @typedef {{ name: NonNullable<unknown>, count: NonNullable<unknown> }} Itemcount1Inputs */
+/** @typedef {{}} Itemdrop1Inputs */
+/** @typedef {{}} Itemuse1Inputs */
 /** @typedef {{}} Joinotherway2Inputs */
 /** @typedef {{}} Joinroom1Inputs */
 /** @typedef {{}} JournalInputs */
@@ -283,6 +289,7 @@
 /** @typedef {{}} Putback1Inputs */
 /** @typedef {{}} Putcontrolsback2Inputs */
 /** @typedef {{}} Quickhelp1Inputs */
+/** @typedef {{}} Quickitems1Inputs */
 /** @typedef {{}} Readablefont1Inputs */
 /** @typedef {{}} ReadyInputs */
 /** @typedef {{}} Readyask1Inputs */
@@ -371,6 +378,7 @@
 /** @typedef {{}} Speedslow1Inputs */
 /** @typedef {{}} Startrefused1Inputs */
 /** @typedef {{ n: NonNullable<unknown> }} Startingin1Inputs */
+/** @typedef {{ name: NonNullable<unknown>, from: NonNullable<unknown>, to: NonNullable<unknown> }} Statchange1Inputs */
 /** @typedef {{}} StatsInputs */
 /** @typedef {{}} StayInputs */
 /** @typedef {{ left: NonNullable<unknown>, right: NonNullable<unknown>, up: NonNullable<unknown>, down: NonNullable<unknown> }} Stickkeys1Inputs */
@@ -412,6 +420,7 @@
 /** @typedef {{}} Turnsidewaysbody2Inputs */
 /** @typedef {{}} Turntolandscape2Inputs */
 /** @typedef {{}} Turntoportrait2Inputs */
+/** @typedef {{}} UnequipInputs */
 /** @typedef {{}} UnpluggedInputs */
 /** @typedef {{}} Uselayout1Inputs */
 /** @typedef {{}} Videosavedhere2Inputs */
@@ -421,6 +430,7 @@
 /** @typedef {{}} Watchreplay1Inputs */
 /** @typedef {{}} Whoisplaying2Inputs */
 /** @typedef {{}} WinInputs */
+/** @typedef {{}} WornInputs */
 /** @typedef {{}} YesInputs */
 /** @typedef {{}} YouInputs */
 /** @typedef {{}} Yourbuttons1Inputs */
@@ -449,6 +459,10 @@ export const addtohome2 = /** @type {(inputs: Addtohome2Inputs) => LocalizedStri
 
 export const allback1 = /** @type {(inputs: Allback1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Todos los controles vuelven a estar como al principio.`)
+};
+
+export const allkinds1 = /** @type {(inputs: Allkinds1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Todo`)
 };
 
 export const anybutton1 = /** @type {(inputs: Anybutton1Inputs) => LocalizedString} */ () => {
@@ -687,6 +701,10 @@ export const empty = /** @type {(inputs: EmptyInputs) => LocalizedString} */ () 
 	return /** @type {LocalizedString} */ (`Vacía`)
 };
 
+export const emptyslot1 = /** @type {(inputs: Emptyslot1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Sin equipar`)
+};
+
 export const episodecomingsoon2 = /** @type {(inputs: Episodecomingsoon2Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Muy pronto. ¡Vuelve más tarde!`)
 };
@@ -697,6 +715,10 @@ export const episodedone1 = /** @type {(inputs: Episodedone1Inputs) => Localized
 
 export const episodenotinedition3 = /** @type {(inputs: Episodenotinedition3Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`No está en tu edición.`)
+};
+
+export const equip = /** @type {(inputs: EquipInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Equipar`)
 };
 
 export const equipment = /** @type {(inputs: EquipmentInputs) => LocalizedString} */ () => {
@@ -965,6 +987,18 @@ export const inuse1 = /** @type {(inputs: Inuse1Inputs) => LocalizedString} */ (
 
 export const inventory = /** @type {(inputs: InventoryInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Inventario`)
+};
+
+export const itemcount1 = /** @type {(inputs: Itemcount1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.name} ×${i?.count}`)
+};
+
+export const itemdrop1 = /** @type {(inputs: Itemdrop1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Soltar`)
+};
+
+export const itemuse1 = /** @type {(inputs: Itemuse1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Usar`)
 };
 
 export const joinotherway2 = /** @type {(inputs: Joinotherway2Inputs) => LocalizedString} */ () => {
@@ -1559,6 +1593,10 @@ export const quickhelp1 = /** @type {(inputs: Quickhelp1Inputs) => LocalizedStri
 	return /** @type {LocalizedString} */ (`Ayuda rápida`)
 };
 
+export const quickitems1 = /** @type {(inputs: Quickitems1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Objetos rápidos`)
+};
+
 export const readablefont1 = /** @type {(inputs: Readablefont1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Letras para la dislexia`)
 };
@@ -1911,6 +1949,10 @@ export const startingin1 = /** @type {(inputs: Startingin1Inputs) => LocalizedSt
 	return /** @type {LocalizedString} */ (`Empieza en ${i?.n}`)
 };
 
+export const statchange1 = /** @type {(inputs: Statchange1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.name} ${i?.from} → ${i?.to}`)
+};
+
 export const stats = /** @type {(inputs: StatsInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Estadísticas`)
 };
@@ -2075,6 +2117,10 @@ export const turntoportrait2 = /** @type {(inputs: Turntoportrait2Inputs) => Loc
 	return /** @type {LocalizedString} */ (`Gira el dispositivo en vertical`)
 };
 
+export const unequip = /** @type {(inputs: UnequipInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Quitar`)
+};
+
 export const unplugged = /** @type {(inputs: UnpluggedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Desconectado`)
 };
@@ -2109,6 +2155,10 @@ export const whoisplaying2 = /** @type {(inputs: Whoisplaying2Inputs) => Localiz
 
 export const win = /** @type {(inputs: WinInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`¡Lo lograste!`)
+};
+
+export const worn = /** @type {(inputs: WornInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Equipado`)
 };
 
 export const yes = /** @type {(inputs: YesInputs) => LocalizedString} */ () => {

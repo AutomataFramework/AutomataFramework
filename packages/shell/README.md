@@ -375,6 +375,18 @@ save is finished. It starts at the first open episode and saves the new cycle be
 A flow state with `"screen": "new-game-plus"` needs a `"new-game-plus"` event in its `on` map
 pointing to play. The screen format also accepts `"when": "can-plus"` on a button.
 
+## Quick items
+
+The [items example](tests/lib/pack.ts) runs at `/items/` in the playable preview.
+Press I for Inventory and Equipment. Hold Q or the left shoulder button, aim with the mouse
+or stick and release to use an item. On touch, tap Quick items and drag to a slice.
+Release in the middle to cancel. The button shows the first matching item during play.
+Its count fades after three seconds unless the HUD is set to Always on.
+The button and wheel stay hidden during replay. Add `?touch` to keep touch controls visible on a computer.
+
+Local play slows to a quarter speed while choosing. Set `wheel.play` to `hold` to pause
+or set `wheel.speed` to a percentage for slow play. Online play keeps running.
+
 ## Dialogue and subtitles
 
 Keep open dialogue in `state.game.talks.open`, indexed by player. For another location set

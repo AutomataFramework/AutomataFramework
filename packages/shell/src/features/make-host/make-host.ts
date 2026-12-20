@@ -213,6 +213,7 @@ export function makeHost(parts: {
     tapping: computed(settings.store, (all) => tappable && (all.bindings[0]?.tap.length ?? 0) > 0),
     setTapping: (on) => settings.set('bindings', setTap(settings.get('bindings') as Bindings[], actions, on)),
     touchControls: touch.controls,
+    touchShown: touch.shown,
     touchDrawn: touch.drawn,
     touchFaces: map<Record<string, string>>({}),
     touchStick: parts.touchStick ?? 'fixed',

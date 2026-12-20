@@ -1,3 +1,4 @@
+import { giveItem, registerItemActions, type ItemsFile } from '@automataframework/extensions/items'
 import { startJournal, teachJump } from './journal.ts'
 import { clear2D, drawCircle2D, drawRect2D, drawSet2D, drawText2D, shape2D, view2D } from '@automataframework/2d'
 import {
@@ -58,6 +59,7 @@ export function useColours(read: typeof colours) {
 type Level = { stars: [number, number][]; seconds: number }
 /** `episode` is the one played; `carried` is the stars caught in the episodes before it, handed on by `carry`. */
 type TestGameState = {
+  rules?: RuleMemory
   talks?: {
     open: Record<number, { speaker: string; words: string; line: number; choices?: { open: boolean; words: string }[] }>
   }
@@ -254,6 +256,20 @@ function drawPlayers(state: State<TestGameState>): void {
   drawText2D(`${state.game.score}`, 12, 340, { size: 14, color: '#ffffff' })
 }
 
+export const showPack =
+  globalThis.location?.pathname.endsWith('/items/') || new URLSearchParams(globalThis.location?.search).has('pack')
+const inventory = showPack ? createRuleManager() : undefined
+let registered = false
+function pack() {
+  const file = content<ItemsFile>('items')
+  if (inventory && !registered) {
+    registerItemActions(inventory, file)
+    registered = true
+  }
+  const rules = createRuleMemory()
+  for (const item of file.items) giveItem(file, rules, item.id, item.stack)
+  return rules
+}
 // Only ?rules adds facts to the saved state. The usual test game's recordings keep their hashes.
 const story = new URLSearchParams(globalThis.location?.search).has('story')
 const rules = new URLSearchParams(globalThis.location?.search).has('rules') ? createRuleManager() : undefined
@@ -273,6 +289,8 @@ export const game: Game<TestGameState> = {
   version: 2,
   holds: (state, seat) => !!state.game.talks?.open[seat],
   command(state, command, seat) {
+    if (inventory && state.game.rules && (command.name.startsWith('items.') || command.name.startsWith('equipment.')))
+      return inventory.command(state.game.rules, command, { tick: state.tick, player: seat })
     const open = state.game.talks?.open
     const talk = open?.[seat]
     if (!talk || !open) return
@@ -291,6 +309,7 @@ export const game: Game<TestGameState> = {
     const level = content<Level>(start.episode === 'two' ? 'level-2' : 'level')
     return {
       ...('ownEvents' in globalThis ? { health: 100 } : {}),
+      ...(inventory ? { rules: pack() } : {}),
       ...(new URLSearchParams(globalThis.location?.search).has('journal') ? startJournal() : {}),
       ...(rules ? { memory: createRuleMemory() } : {}),
       episode: start.episode ?? 'one',

@@ -1,6 +1,7 @@
 .automata-shell .game-screen {
   inset: var(--safe-top, 0px) var(--safe-right, 0px) var(--safe-bottom, 0px) var(--safe-left, 0px);
-  .card .scroll-bar {
+  .card > .scroll-bar,
+  .book .card .scroll-bar {
     display: none;
   }
 
@@ -23,21 +24,21 @@
         center/contain no-repeat;
     }
   }
-  .short:has(button) {
+  .book > header.short:has(button) {
     position: absolute;
     top: 4px;
     right: 0;
     z-index: 1;
     display: flex;
   }
-  .short:has(button) .mark,
-  .short:has(button) h1 {
+  .book > header.short:has(button) .mark,
+  .book > header.short:has(button) h1 {
     display: none;
   }
-  .short:has(button) + .outer {
+  .book > header.short:has(button) + .outer {
     padding-right: 60px;
   }
-  .short {
+  .book > header.short {
     display: none;
   }
   .outer,

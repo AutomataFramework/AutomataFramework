@@ -100,3 +100,20 @@ export function showClocks(pieces?: ReadonlyMap<string, { show: Show }>) {
   }
   return Object.assign(advance, { windows, restore })
 }
+
+export function badgeClock(events: import('../bus/bus.ts').Events) {
+  const pending = new Map<string, Line>()
+  events.on('feedback', (lines) => {
+    for (const line of lines)
+      if (line.type === 'hud' && defaults.badge.on.includes(line.name)) pending.set(line.name, line)
+  })
+  let clock = showClocks(),
+    last = -1
+  return (value: string, tick: number, motion: 0 | 1 | 2, mode: 0 | 1, show: Show) => {
+    if (tick < last) clock = showClocks()
+    last = tick
+    const share = clock([{ type: 'badge', show }], [value], [...pending.values()], tick, mode, motion)
+    pending.clear()
+    return share[0] ?? 0
+  }
+}

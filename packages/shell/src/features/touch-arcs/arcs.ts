@@ -61,3 +61,11 @@ export function onArc({ main, inner, outer, from, to }: Arc): [number, number][]
   }
   return [[main, main], ...rings.map(at)]
 }
+export const shortButtons: [number, number][] = [
+  [52, 56],
+  [130, 38],
+  [186, 81],
+  [140, 141],
+  [255, 38],
+  [255, 126],
+]

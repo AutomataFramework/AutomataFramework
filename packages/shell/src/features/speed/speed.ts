@@ -12,11 +12,12 @@ const replaySpeeds: Record<ReplaySpeed, number> = { slow: 0.5, normal: 1, fast: 
 export function speedOf(now: {
   replay: ReplaySpeed | null
   gameSpeed: number
+  wheel?: number
   slow: number
   lessMotion: boolean
   debug: number
 }): number {
   const base = now.replay === null ? now.gameSpeed / 100 : replaySpeeds[now.replay]
-  const speed = base * (now.lessMotion ? 1 : now.slow) * now.debug
+  const speed = base * (now.wheel ?? 1) * (now.lessMotion ? 1 : now.slow) * now.debug
   return clamp(speed, 0.01, 10)
 }

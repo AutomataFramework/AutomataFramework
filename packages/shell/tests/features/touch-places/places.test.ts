@@ -228,22 +228,21 @@ test('a kept layout that is the arc as drawn follows the box shape; one a player
 // example's short frame a bigger arc reaches Pause, and sideways the outer ring reaches the top at the biggest size.
 // There the first sizes are shown, never smaller. The bigger sizes the owner approved are the drawn arcs above.
 const heldSmaller = [
-  '1, 640 by 212, +1: 1',
+  '1, 640 by 212, +2: 1.25',
   '2, 360 by 640, +1: 1',
   '2, 360 by 640, +2: 1',
   '2, 360 by 699, +1: 1',
   '2, 360 by 699, +2: 1',
   '2, 390 by 844, +1: 1',
   '2, 390 by 844, +2: 1',
-  '2, 640 by 212, +1: 1',
+  '2, 640 by 212, +2: 1.25',
   '3, 360 by 640, +1: 1',
   '3, 360 by 640, +2: 1',
   '3, 360 by 699, +1: 1',
   '3, 360 by 699, +2: 1',
   '3, 390 by 844, +1: 1',
   '3, 390 by 844, +2: 1',
-  '3, 640 by 212, +1: 1',
-  '3, 640 by 212, +2: 1',
+  '3, 640 by 212, +2: 1.25',
   '4, 360 by 640, +1: 1',
   '4, 360 by 640, +2: 1',
   '4, 360 by 699, +1: 1',
@@ -254,10 +253,8 @@ const heldSmaller = [
   '4, 640 by 360, +2: 1.25',
   '4, 780 by 339, +2: 1.25',
   '4, 686 by 339, +2: 1.25',
-  '4, 640 by 212, +1: 1',
-  '4, 640 by 212, +2: 1',
-  '4, 760 by 240, +1: 1',
-  '4, 760 by 240, +2: 1',
+  '4, 640 by 212, +2: 1.25',
+  '4, 760 by 240, +2: 1.25',
   '4, 700 by 260, +2: 1.25',
   '5, 360 by 640, +1: 1',
   '5, 360 by 640, +2: 1',
@@ -269,10 +266,8 @@ const heldSmaller = [
   '5, 640 by 360, +2: 1.25',
   '5, 780 by 339, +2: 1.25',
   '5, 686 by 339, +2: 1.25',
-  '5, 640 by 212, +1: 1',
-  '5, 640 by 212, +2: 1',
-  '5, 760 by 240, +1: 1',
-  '5, 760 by 240, +2: 1',
+  '5, 640 by 212, +2: 1.25',
+  '5, 760 by 240, +2: 1.25',
   '5, 700 by 260, +2: 1.25',
   '6, 360 by 640, +1: 1',
   '6, 360 by 640, +2: 1',
@@ -284,10 +279,8 @@ const heldSmaller = [
   '6, 640 by 360, +2: 1.25',
   '6, 780 by 339, +2: 1.25',
   '6, 686 by 339, +2: 1.25',
-  '6, 640 by 212, +1: 1',
-  '6, 640 by 212, +2: 1',
-  '6, 760 by 240, +1: 1',
-  '6, 760 by 240, +2: 1',
+  '6, 640 by 212, +2: 1.25',
+  '6, 760 by 240, +2: 1.25',
   '6, 700 by 260, +2: 1.25',
 ]
 
@@ -339,6 +332,19 @@ test('upright, Jump and Run start below the layout editor panel (its top two thi
 
 test('the buttons sit on an arc round the main button: three on an inner ring, two farther out between them', () => {
   for (const shape of ['upright', 'sideways', 'short'] as const) {
+    if (shape === 'short') {
+      expect(
+        firstPlaces(withButtons(6), shape)
+          .slice(1, 5)
+          .map(({ across, up, size }) => [across, up, size * 80]),
+      ).toEqual([
+        [52, 56, 80],
+        [130, 38, 60],
+        [186, 81, 60],
+        [140, 141, 60],
+      ])
+      continue
+    }
     const [main, ...others] = firstPlaces(withButtons(6), shape).slice(1)
     const middle = { x: main?.across ?? 0, y: main?.up ?? 0 }
     const away = others.map((one) => Math.round(distance2D({ x: one.across, y: one.up }, middle)))

@@ -35,6 +35,14 @@ const features = [
 ]
 const layers = [
   ...features,
+  'ui-item-tile',
+  'ui-wheel-place',
+  'ui-quick-items',
+  'ui-item-wheel',
+  'ui-inventory',
+  'ui-gear-card',
+  'ui-gear-list',
+  'ui-equipment',
   'ui-tip-room',
   'ui-tip-words',
   'ui-journal-goals',

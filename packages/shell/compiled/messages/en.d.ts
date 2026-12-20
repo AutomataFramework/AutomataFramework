@@ -5,6 +5,7 @@
 /** @typedef {{}} Addkey1Inputs */
 /** @typedef {{}} Addtohome2Inputs */
 /** @typedef {{}} Allback1Inputs */
+/** @typedef {{}} Allkinds1Inputs */
 /** @typedef {{}} Anybutton1Inputs */
 /** @typedef {{}} Anykey1Inputs */
 /** @typedef {{}} ArrowsInputs */
@@ -64,9 +65,11 @@
 /** @typedef {{}} Earliersavekept2Inputs */
 /** @typedef {{}} EffectsInputs */
 /** @typedef {{}} EmptyInputs */
+/** @typedef {{}} Emptyslot1Inputs */
 /** @typedef {{}} Episodecomingsoon2Inputs */
 /** @typedef {{}} Episodedone1Inputs */
 /** @typedef {{}} Episodenotinedition3Inputs */
+/** @typedef {{}} EquipInputs */
 /** @typedef {{}} EquipmentInputs */
 /** @typedef {{}} Exportsave1Inputs */
 /** @typedef {{}} Flashingbody1Inputs */
@@ -134,6 +137,9 @@
 /** @typedef {{}} Importsave1Inputs */
 /** @typedef {{}} Inuse1Inputs */
 /** @typedef {{}} InventoryInputs */
+/** @typedef {{ name: NonNullable<unknown>, count: NonNullable<unknown> }} Itemcount1Inputs */
+/** @typedef {{}} Itemdrop1Inputs */
+/** @typedef {{}} Itemuse1Inputs */
 /** @typedef {{}} Joinotherway2Inputs */
 /** @typedef {{}} Joinroom1Inputs */
 /** @typedef {{}} JournalInputs */
@@ -282,6 +288,7 @@
 /** @typedef {{}} Putback1Inputs */
 /** @typedef {{}} Putcontrolsback2Inputs */
 /** @typedef {{}} Quickhelp1Inputs */
+/** @typedef {{}} Quickitems1Inputs */
 /** @typedef {{}} Readablefont1Inputs */
 /** @typedef {{}} ReadyInputs */
 /** @typedef {{}} Readyask1Inputs */
@@ -370,6 +377,7 @@
 /** @typedef {{}} Speedslow1Inputs */
 /** @typedef {{}} Startrefused1Inputs */
 /** @typedef {{ n: NonNullable<unknown> }} Startingin1Inputs */
+/** @typedef {{ name: NonNullable<unknown>, from: NonNullable<unknown>, to: NonNullable<unknown> }} Statchange1Inputs */
 /** @typedef {{}} StatsInputs */
 /** @typedef {{}} StayInputs */
 /** @typedef {{ left: NonNullable<unknown>, right: NonNullable<unknown>, up: NonNullable<unknown>, down: NonNullable<unknown> }} Stickkeys1Inputs */
@@ -411,6 +419,7 @@
 /** @typedef {{}} Turnsidewaysbody2Inputs */
 /** @typedef {{}} Turntolandscape2Inputs */
 /** @typedef {{}} Turntoportrait2Inputs */
+/** @typedef {{}} UnequipInputs */
 /** @typedef {{}} UnpluggedInputs */
 /** @typedef {{}} Uselayout1Inputs */
 /** @typedef {{}} Videosavedhere2Inputs */
@@ -420,6 +429,7 @@
 /** @typedef {{}} Watchreplay1Inputs */
 /** @typedef {{}} Whoisplaying2Inputs */
 /** @typedef {{}} WinInputs */
+/** @typedef {{}} WornInputs */
 /** @typedef {{}} YesInputs */
 /** @typedef {{}} YouInputs */
 /** @typedef {{}} Yourbuttons1Inputs */
@@ -430,6 +440,7 @@ export const actionback1: (inputs: Actionback1Inputs) => LocalizedString;
 export const addkey1: (inputs: Addkey1Inputs) => LocalizedString;
 export const addtohome2: (inputs: Addtohome2Inputs) => LocalizedString;
 export const allback1: (inputs: Allback1Inputs) => LocalizedString;
+export const allkinds1: (inputs: Allkinds1Inputs) => LocalizedString;
 export const anybutton1: (inputs: Anybutton1Inputs) => LocalizedString;
 export const anykey1: (inputs: Anykey1Inputs) => LocalizedString;
 export const arrows: (inputs: ArrowsInputs) => LocalizedString;
@@ -489,9 +500,11 @@ export const done: (inputs: DoneInputs) => LocalizedString;
 export const earliersavekept2: (inputs: Earliersavekept2Inputs) => LocalizedString;
 export const effects: (inputs: EffectsInputs) => LocalizedString;
 export const empty: (inputs: EmptyInputs) => LocalizedString;
+export const emptyslot1: (inputs: Emptyslot1Inputs) => LocalizedString;
 export const episodecomingsoon2: (inputs: Episodecomingsoon2Inputs) => LocalizedString;
 export const episodedone1: (inputs: Episodedone1Inputs) => LocalizedString;
 export const episodenotinedition3: (inputs: Episodenotinedition3Inputs) => LocalizedString;
+export const equip: (inputs: EquipInputs) => LocalizedString;
 export const equipment: (inputs: EquipmentInputs) => LocalizedString;
 export const exportsave1: (inputs: Exportsave1Inputs) => LocalizedString;
 export const flashingbody1: (inputs: Flashingbody1Inputs) => LocalizedString;
@@ -559,6 +572,9 @@ export const hudmodedynamic2: (inputs: Hudmodedynamic2Inputs) => LocalizedString
 export const importsave1: (inputs: Importsave1Inputs) => LocalizedString;
 export const inuse1: (inputs: Inuse1Inputs) => LocalizedString;
 export const inventory: (inputs: InventoryInputs) => LocalizedString;
+export const itemcount1: (inputs: Itemcount1Inputs) => LocalizedString;
+export const itemdrop1: (inputs: Itemdrop1Inputs) => LocalizedString;
+export const itemuse1: (inputs: Itemuse1Inputs) => LocalizedString;
 export const joinotherway2: (inputs: Joinotherway2Inputs) => LocalizedString;
 export const joinroom1: (inputs: Joinroom1Inputs) => LocalizedString;
 export const journal: (inputs: JournalInputs) => LocalizedString;
@@ -707,6 +723,7 @@ export const previouslayout1: (inputs: Previouslayout1Inputs) => LocalizedString
 export const putback1: (inputs: Putback1Inputs) => LocalizedString;
 export const putcontrolsback2: (inputs: Putcontrolsback2Inputs) => LocalizedString;
 export const quickhelp1: (inputs: Quickhelp1Inputs) => LocalizedString;
+export const quickitems1: (inputs: Quickitems1Inputs) => LocalizedString;
 export const readablefont1: (inputs: Readablefont1Inputs) => LocalizedString;
 export const ready: (inputs: ReadyInputs) => LocalizedString;
 export const readyask1: (inputs: Readyask1Inputs) => LocalizedString;
@@ -795,6 +812,7 @@ export const speednormal1: (inputs: Speednormal1Inputs) => LocalizedString;
 export const speedslow1: (inputs: Speedslow1Inputs) => LocalizedString;
 export const startrefused1: (inputs: Startrefused1Inputs) => LocalizedString;
 export const startingin1: (inputs: Startingin1Inputs) => LocalizedString;
+export const statchange1: (inputs: Statchange1Inputs) => LocalizedString;
 export const stats: (inputs: StatsInputs) => LocalizedString;
 export const stay: (inputs: StayInputs) => LocalizedString;
 export const stickkeys1: (inputs: Stickkeys1Inputs) => LocalizedString;
@@ -836,6 +854,7 @@ export const turnsideways1: (inputs: Turnsideways1Inputs) => LocalizedString;
 export const turnsidewaysbody2: (inputs: Turnsidewaysbody2Inputs) => LocalizedString;
 export const turntolandscape2: (inputs: Turntolandscape2Inputs) => LocalizedString;
 export const turntoportrait2: (inputs: Turntoportrait2Inputs) => LocalizedString;
+export const unequip: (inputs: UnequipInputs) => LocalizedString;
 export const unplugged: (inputs: UnpluggedInputs) => LocalizedString;
 export const uselayout1: (inputs: Uselayout1Inputs) => LocalizedString;
 export const videosavedhere2: (inputs: Videosavedhere2Inputs) => LocalizedString;
@@ -845,6 +864,7 @@ export const watchagain1: (inputs: Watchagain1Inputs) => LocalizedString;
 export const watchreplay1: (inputs: Watchreplay1Inputs) => LocalizedString;
 export const whoisplaying2: (inputs: Whoisplaying2Inputs) => LocalizedString;
 export const win: (inputs: WinInputs) => LocalizedString;
+export const worn: (inputs: WornInputs) => LocalizedString;
 export const yes: (inputs: YesInputs) => LocalizedString;
 export const you: (inputs: YouInputs) => LocalizedString;
 export const yourbuttons1: (inputs: Yourbuttons1Inputs) => LocalizedString;
@@ -860,6 +880,7 @@ export type Actionback1Inputs = {
 export type Addkey1Inputs = {};
 export type Addtohome2Inputs = {};
 export type Allback1Inputs = {};
+export type Allkinds1Inputs = {};
 export type Anybutton1Inputs = {};
 export type Anykey1Inputs = {};
 export type ArrowsInputs = {};
@@ -939,9 +960,11 @@ export type DoneInputs = {};
 export type Earliersavekept2Inputs = {};
 export type EffectsInputs = {};
 export type EmptyInputs = {};
+export type Emptyslot1Inputs = {};
 export type Episodecomingsoon2Inputs = {};
 export type Episodedone1Inputs = {};
 export type Episodenotinedition3Inputs = {};
+export type EquipInputs = {};
 export type EquipmentInputs = {};
 export type Exportsave1Inputs = {};
 export type Flashingbody1Inputs = {};
@@ -1020,6 +1043,12 @@ export type Hudmodedynamic2Inputs = {};
 export type Importsave1Inputs = {};
 export type Inuse1Inputs = {};
 export type InventoryInputs = {};
+export type Itemcount1Inputs = {
+    name: NonNullable<unknown>;
+    count: NonNullable<unknown>;
+};
+export type Itemdrop1Inputs = {};
+export type Itemuse1Inputs = {};
 export type Joinotherway2Inputs = {};
 export type Joinroom1Inputs = {};
 export type JournalInputs = {};
@@ -1224,6 +1253,7 @@ export type Previouslayout1Inputs = {};
 export type Putback1Inputs = {};
 export type Putcontrolsback2Inputs = {};
 export type Quickhelp1Inputs = {};
+export type Quickitems1Inputs = {};
 export type Readablefont1Inputs = {};
 export type ReadyInputs = {};
 export type Readyask1Inputs = {};
@@ -1349,6 +1379,11 @@ export type Startrefused1Inputs = {};
 export type Startingin1Inputs = {
     n: NonNullable<unknown>;
 };
+export type Statchange1Inputs = {
+    name: NonNullable<unknown>;
+    from: NonNullable<unknown>;
+    to: NonNullable<unknown>;
+};
 export type StatsInputs = {};
 export type StayInputs = {};
 export type Stickkeys1Inputs = {
@@ -1406,6 +1441,7 @@ export type Turnsideways1Inputs = {};
 export type Turnsidewaysbody2Inputs = {};
 export type Turntolandscape2Inputs = {};
 export type Turntoportrait2Inputs = {};
+export type UnequipInputs = {};
 export type UnpluggedInputs = {};
 export type Uselayout1Inputs = {};
 export type Videosavedhere2Inputs = {};
@@ -1417,6 +1453,7 @@ export type Watchagain1Inputs = {};
 export type Watchreplay1Inputs = {};
 export type Whoisplaying2Inputs = {};
 export type WinInputs = {};
+export type WornInputs = {};
 export type YesInputs = {};
 export type YouInputs = {};
 export type Yourbuttons1Inputs = {};

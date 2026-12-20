@@ -349,3 +349,20 @@ Leave out a key to hide that section. Leave out the tab to hide the Journal.
 Write `{button}` in a tip with an action. The prompt and Journal use the current binding.
 See the [playable test game](../shell/tests/fixtures/test-game/src/journal.ts) and its
 [Select file and journeys](../shell/tests/journeys/journal.spec.ts).
+
+## Inventory and equipment
+
+```ts
+import { items, registerItemActions } from '@automataframework/extensions/items'
+import { itemsUi } from '@automataframework/extensions/ui/items'
+
+registerItemActions(manager, pack)
+startGame(game, { extensions: [items], ui: [itemsUi] })
+```
+
+List `items` in the manifest and use `commandRunner` with the same manager and rule memory.
+Point the play screen’s `select` at a Select file. Its `inventory` and `equipment` tabs each name
+the pack in `items`. Set `wheel.items` to that pack and optionally limit `wheel.kinds`.
+The wheel offers the first eight matching held items in file order.
+Inventory closes the detail card when the last copy leaves the pack, including after an online update.
+Select an equipment slot to compare each candidate with the current stats before swapping.

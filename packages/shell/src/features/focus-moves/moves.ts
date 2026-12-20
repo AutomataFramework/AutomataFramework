@@ -15,12 +15,17 @@ export function focusMoves(root: () => HTMLElement | undefined, navigated: (move
     focus(all[now < 0 ? 0 : (now + step + all.length) % all.length])
   }
   // A pop-up's buttons come last, so the d-pad and the arrows reach "Get it now" and its close button too.
-  const focusable = (): HTMLElement[] =>
-    [
+  const focusable = (): HTMLElement[] => {
+    const dialog = root()?.querySelector('.game-screen [role=dialog]')
+    const controls = [
       ...(root()?.querySelectorAll<HTMLElement>(
         '.view button:not([disabled]), .view input, .view [role=button][tabindex], .touch.editing button, .popups button',
       ) ?? []),
     ].filter(available)
+    // A read-only Journal detail uses Back and Close outside the card.
+    const actions = dialog && controls.filter((node) => dialog.contains(node))
+    return actions?.length ? actions : controls
+  }
   /** Moves the focus for the player, so the part it lands on ticks. */
   function focus(part: HTMLElement | undefined): void {
     if (!part) return
@@ -31,7 +36,7 @@ export function focusMoves(root: () => HTMLElement | undefined, navigated: (move
   function moveFocus(step: 1 | -1, vertical = false): void {
     const active = document.activeElement
     const journal = active?.closest('.journal')
-    if (vertical && journal) {
+    if (vertical && journal && !active?.closest('.journal [role=dialog]')) {
       const lines = journal.querySelector<HTMLElement>('.lines')
       const first = lines && [...lines.querySelectorAll<HTMLButtonElement>('button:not([disabled])')].find(available)
       if (lines && !first && lines.scrollHeight > lines.clientHeight) {

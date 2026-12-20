@@ -117,6 +117,7 @@
   })
   // Chromium can send a touch just outside the stick to its button. Check where the finger actually landed.
   function landed(event: PointerEvent): void {
+    if (host.game.wheel.player.get() !== undefined) return
     const pressed = event.target instanceof Element ? event.target.closest(pressable) : null
     if (editing || !box || event.pointerType !== 'touch' || (pressed && !pressed.matches('button.pad.stick'))) return
     const r = box.getBoundingClientRect()

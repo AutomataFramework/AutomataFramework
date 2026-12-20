@@ -2,8 +2,10 @@ import { hudEvent, hudWhile, death, shake, cue, hitFlash, fade, signpost } from 
 import '@fontsource/opendyslexic/400.css'
 import '@fontsource/opendyslexic/700.css'
 import { events, startGame, playerColours } from '@automataframework/shell'
-import { game, useColours } from './game.ts'
+import { game, useColours, showPack } from './game.ts'
 import { helpersHash } from './helpers-agree.ts'
+import { items } from '@automataframework/extensions/items'
+import { itemsUi } from '@automataframework/extensions/ui/items'
 import { goals } from '@automataframework/extensions/goals'
 import { journal } from '@automataframework/extensions/journal'
 import { tips } from '@automataframework/extensions/tips'
@@ -101,6 +103,7 @@ const { events: ownEvents } = startGame(withThings(game, location.search), {
   ...(new URLSearchParams(location.search).has('plainName') ? { messages: {} } : {}),
   ...(new URLSearchParams(location.search).has('uiOnly') ? { ui: extensionOptions.ui } : {}),
   ...(new URLSearchParams(location.search).has('extension') ? extensionOptions : {}),
+  ...(showPack ? { extensions: [items], ui: [itemsUi] } : {}),
   ...(new URLSearchParams(location.search).has('journal') ? journalOptions : {}),
   ...(edition ? { edition } : {}),
   ...(inside ? { root: inside } : {}),

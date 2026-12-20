@@ -115,6 +115,7 @@ export const parts: Part[] = [
   { name: 'languages', budget: 200, features: ['languages'] },
   // `touch` and `controls` were one part (700), split for step 6's touch (owner card D2, 2026-12-09 02:22 UTC).
   // 450 -> 460: the controls' places come from their own box's height, not the page's (owner's overnight go, 2026-12-09).
+  { name: 'floating-stick', budget: 50, features: ['floating-stick'] },
   { name: 'touch', budget: 460, features: ['touch-controls'] },
   { name: 'capture', budget: 200, features: ['capture'] },
   { name: 'controls', budget: 400, features: ['controls-screen'] },

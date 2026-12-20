@@ -6,7 +6,7 @@
   import type { Host } from '../host/host.ts'
   import { easeOf, fadeTo } from '../theme/moves.ts'
   import { fadeAfterMs, strengthOf } from './fade.ts'
-  import { nearbyControl, stickPlace, stickTakes } from './floating.ts'
+  import { nearbyControl, stickPlace, stickTakes } from '../floating-stick/floating.ts'
   import { pxOf, sizeLevel } from '../touch-places/places.ts'
   import type { Spot } from '../touch-places/nearest.ts'
   import { stickPush } from '../touch-places/push.ts'
@@ -66,10 +66,13 @@
     if (box) fadeTo(box, strength)
   })
 
-  function stickAt(event: PointerEvent, action: string): void {
-    const part = event.currentTarget as HTMLElement
-    const r = part.getBoundingClientRect()
-    const push = stickPush(event.clientX - (r.left + r.width / 2), event.clientY - (r.top + r.height / 2), r.width / 2)
+  function stickAt(
+    event: PointerEvent,
+    action: string,
+    middle = middleOf((event.currentTarget as HTMLElement).getBoundingClientRect()),
+  ): void {
+    const axis = $touchDrawn.find((control) => control.action === action)?.axis
+    const push = stickPush(event.clientX - middle.x, event.clientY - middle.y, middle.radius, axis)
     pushes[action] = push
     host.touchInput(action, push)
   }
@@ -143,10 +146,12 @@
     const pad = pads().find((one) => one.classList.contains('stick'))
     const r = box?.getBoundingClientRect()
     if (control?.kind !== 'stick' || !pad || !r) return
-    const middle = floatAt ? { x: r.left + floatAt[0], y: r.top + floatAt[1] } : middleOf(pad.getBoundingClientRect())
-    const push = stickPush(event.clientX - middle.x, event.clientY - middle.y, pad.offsetWidth / 2)
-    pushes[control.action] = push
-    host.touchInput(control.action, push)
+    const middle = middleOf(pad.getBoundingClientRect())
+    if (floatAt) {
+      middle.x = r.left + floatAt[0]
+      middle.y = r.top + floatAt[1]
+    }
+    stickAt(event, control.action, middle)
   }
   /** A finger lifted or cancelled lets go of what it held; the page left behind (not a part of it) lets go of all. */
   function lifted(event: Event): void {
@@ -215,6 +220,22 @@
     >
       {#if control.kind === 'stick'}
         <b style:transform="translate({push[0] * px * 0.3}px, {push[1] * px * 0.3}px)"></b>
+        {#if control.axis}
+          {@const heads = 'M17 40 9 50 17 60 M83 40 91 50 83 60'}
+          <svg
+            aria-hidden="true"
+            class="absolute inset-0 size-full pointer-events-none"
+            viewBox="0 0 100 100"
+            fill="none"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <g transform={control.axis === 'vertical' ? 'rotate(90 50 50)' : undefined}>
+              <path d={heads} stroke="black" stroke-width="7" />
+              <path d={heads} stroke="white" stroke-width="3.4" />
+            </g>
+          </svg>
+        {/if}
       {:else}
         <span
           aria-hidden="true"

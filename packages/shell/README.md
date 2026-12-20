@@ -133,6 +133,12 @@ arrows to read the remaining hints.
 
 For example, with a stick labelled Move and a button labelled Jump, the touch strip pairs the
 stick symbol with Move and the button face with Jump.
+
+For a horizontal stick, set `"axis": "horizontal", "keys": ["KeyA", "KeyD"]` on the Move action.
+Controls and the keyboard strip show “Left A, right D”. A vertical stick takes up then down.
+The touch legend shows the two directions. Dragging past the ring along that axis gives full
+movement even when your thumb drifts sideways. Swapping a button onto a stick key updates
+both labels. Reset either action to restore the pair.
 It uses the game's translated labels and leaves out buttons with `"touch": false`. If a label still
 won't fit its ring at the smaller size, the ring shows the first letter and the strip keeps the full name.
 

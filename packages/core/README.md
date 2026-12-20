@@ -40,6 +40,7 @@ In `config/controls.json`, set `axis` on a stick to restrict movement. For examp
 | omitted | left, right, up, down | `[x, y]` |
 
 `stickDirections(action)` gives this order for the action, each player's keys and each layout's keys.
+When a four-way stick gains an axis, the shell keeps the player's two keys for that axis.
 Use `[]` to leave a stick without keys. A button cannot have an `axis`.
 
 The reader ignores movement outside the axis on each input before choosing which push to record.

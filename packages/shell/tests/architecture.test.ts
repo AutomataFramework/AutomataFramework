@@ -71,6 +71,7 @@ const layers = [
   'action-hints',
   'letters',
   'languages',
+  'floating-stick',
   'touch-controls',
   'capture',
   'controls-screen',

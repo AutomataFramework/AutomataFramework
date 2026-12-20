@@ -25,6 +25,9 @@ export function restoreState<GameState>(
 ): { ok: true; state: State<GameState> } | { ok: false; missing: string } {
   const { entities, ...rest } = saved
   const own = context()
+  own.seen = []
+  own.seenBefore = []
+  own.masked = []
   own.presses = []
   own.pending.clear()
   delete own.recorded

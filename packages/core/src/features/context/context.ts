@@ -30,6 +30,9 @@ export type Inputs = PlayerInput[]
 export type Context = {
   now: Inputs
   before: Inputs
+  seen: Inputs
+  seenBefore: Inputs
+  masked: string[][]
   /** Held commands awaiting recording, then the prefixes to skip on that one input. */
   pending: Map<number, Command[]>
   recorded?: { inputs: Inputs; counts: number[] }
@@ -62,6 +65,9 @@ export function createContext(): Context {
   const made: Context = {
     now: [],
     before: [],
+    seen: [],
+    seenBefore: [],
+    masked: [],
     pending: new Map(),
     presses: [],
     checkpoint: false,
@@ -110,6 +116,9 @@ export function reset(target: Context = current): void {
   delete target.recorded
   delete target.joined
   delete target.left
+  target.seen = []
+  target.seenBefore = []
+  target.masked = []
   target.presses = []
   target.checkpoint = false
   target.slowMotion = 1

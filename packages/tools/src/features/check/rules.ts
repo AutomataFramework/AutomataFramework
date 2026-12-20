@@ -19,7 +19,19 @@ export function ruleProblems(
   const first = new Map<string, string>()
   const problems: Problem[] = []
   for (const file of files) {
-    if (file.kind !== 'rules') continue
+    if (file.kind !== 'rules') {
+      let parsed: ReturnType<typeof parseJson> | undefined
+      for (const extension of extensions)
+        for (const { path, action } of extension.check?.customActions?.(file) ?? []) {
+          parsed ??= parseJson(file.text)
+          if (!parsed.ok) continue
+          const { lineOf } = parsed
+          checkAction(action, files, extensions, catalog, (field, message, fix) => {
+            problems.push({ file: file.path, line: lineOf([...path, ...field]), message, fix })
+          })
+        }
+      continue
+    }
     const parsed = parseJson(file.text)
     if (!parsed.ok) continue
     for (const [index, rule] of (file.value as RulesFile).rules.entries()) {
@@ -55,7 +67,7 @@ export function ruleProblems(
 }
 
 function checkAction(
-  action: Extract<RuleAction, { type: 'custom' }>,
+  action: Pick<Extract<RuleAction, { type: 'custom' }>, 'name' | 'params'>,
   files: Loaded[],
   extensions: readonly Extension[],
   catalog: ReturnType<typeof actionCatalog>,

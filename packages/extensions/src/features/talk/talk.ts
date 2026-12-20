@@ -1,0 +1,162 @@
+import {
+  type RuleManager,
+  type RuleMemory,
+  type RuleEvent,
+  type Ticking,
+  feedback,
+  flagOf,
+  setFlag,
+} from '@automataframework/core'
+import { type DialogueFile, type Card, actions, talkProblems } from './schema.ts'
+
+export type TalkChoice = { words: string; open: boolean }
+export type OpenTalk = {
+  file: string
+  card: string
+  line: number
+  speaker: string
+  words: string
+  choices?: TalkChoice[]
+}
+export type TalkLogLine = [speaker: string, words: string, chosen?: true]
+export type Talks = { open: Record<string, OpenTalk>; log: TalkLogLine[] }
+export const createTalks = (): Talks => ({ open: {}, log: [] })
+export const talkLogMost = 300
+export const spokenTicks = 180
+export type Who<Subject> = { player?: number; subject?: Subject }
+export const talkHolds = (talks: Talks, player: number) => Object.hasOwn(talks.open, player)
+export type Talker<Subject = undefined> = ReturnType<typeof createTalker<Subject>>
+type Entry = { file: string; card: Card }
+const seen = ({ file, card }: Entry) => `talk.${file}.${card.id}.seen`
+function log(talks: Talks, line: TalkLogLine) {
+  talks.log.push(line)
+  if (talks.log.length > talkLogMost) talks.log.shift()
+}
+
+function say(
+  state: Ticking,
+  talks: Talks,
+  { speaker = '', words, ticks = spokenTicks }: { speaker?: string; words: string; ticks?: number },
+) {
+  log(talks, [speaker, words])
+  feedback({ type: 'line', speaker, words, ticks, at: state.tick })
+}
+
+export function createTalker<Subject = undefined>(manager: RuleManager<Subject>, files: readonly DialogueFile[]) {
+  const [problem] = talkProblems(files)
+  if (problem) throw new Error(problem)
+  const cards = files
+    .flatMap(({ id, cards: rows }) => rows.map((card) => ({ file: id, card })))
+    .toSorted(
+      ({ card: a }, { card: b }) =>
+        (b.when?.length ?? 0) - (a.when?.length ?? 0) || (b.priority ?? 0) - (a.priority ?? 0),
+    )
+  const find = (file: string, id: string) => cards.find((entry) => entry.file === file && entry.card.id === id)
+  function turn(state: Ticking, talks: Talks, memory: RuleMemory, who: Who<Subject> = {}) {
+    const player = who.player ?? 0
+    const options = { ...who, player, tick: state.tick, trigger: 'talk' }
+    const current = talks.open[player]
+    const entry = current && find(current.file, current.card)
+    const passes = (row: Pick<Card, 'when'>) => manager.test(memory, row.when ?? [], options)
+    function refresh(open: OpenTalk, line: Card['lines'][number]) {
+      if (line.choices) open.choices = line.choices.map((choice) => ({ words: choice.words, open: passes(choice) }))
+    }
+    function show(target: Entry, position = 0) {
+      const { card, file } = target
+      const line = card.lines[position]!
+      const open: OpenTalk = { file, card: card.id, line: position, speaker: line.speaker ?? '', words: line.words }
+      talks.open[player] = open
+      if (position === 0) setFlag(memory, seen(target), true)
+      log(talks, [open.speaker, open.words])
+      if (line.then) manager.run(memory, line.then, options)
+      refresh(open, line)
+      return true
+    }
+    function advance(index?: number) {
+      if (!current || !entry) return false
+      const { card, file } = entry
+      const line = card.lines[current.line]!
+      if (index !== undefined) {
+        const choice = line.choices?.[index]
+        if (!choice || !passes(choice)) return false
+        log(talks, ['', choice.words, true])
+        if (choice.then) manager.run(memory, choice.then, options)
+        if (choice.goto) return show(find(file, choice.goto)!)
+      } else if (line.choices) return false
+      if (current.line + 1 < card.lines.length) return show(entry, current.line + 1)
+      if (card.goto) return show(find(file, card.goto)!)
+      delete talks.open[player]
+      return true
+    }
+    return {
+      advance,
+      begin(target?: Entry) {
+        return !current && !!target && show(target)
+      },
+      start(about: string) {
+        return !current && this.begin(cards.find(({ card }) => card.about === about && passes(card)))
+      },
+      update() {
+        if (current && entry) refresh(current, entry.card.lines[current.line]!)
+        else if (!current)
+          this.begin(
+            cards.find((item) => item.card.opens === 'auto' && !flagOf(memory, seen(item)) && passes(item.card)),
+          )
+      },
+    }
+  }
+  function start(state: Ticking, talks: Talks, memory: RuleMemory, about: string, who?: Who<Subject>) {
+    return turn(state, talks, memory, who).start(about)
+  }
+  function openCard(state: Ticking, talks: Talks, memory: RuleMemory, file: string, card: string, who?: Who<Subject>) {
+    return turn(state, talks, memory, who).begin(find(file, card))
+  }
+  function registerActions(read: (event: RuleEvent<Subject>) => Talks) {
+    manager.registerCondition('talk.open', (event) => talkHolds(read(event), event.player ?? 0))
+    manager.registerAction(
+      'talk.start',
+      (event, params) => start(event, read(event), event.memory, String(params.about), event),
+      actions['talk.start'],
+    )
+    manager.registerAction(
+      'talk.open',
+      (event, params) => openCard(event, read(event), event.memory, String(params.file), String(params.card), event),
+      actions['talk.open'],
+    )
+    manager.registerAction(
+      'talk.say',
+      (event, params) => say(event, read(event), params as Parameters<typeof say>[2]),
+      actions['talk.say'],
+    )
+    manager.registerAction(
+      'talk.next',
+      (event) => turn(event, read(event), event.memory, event).advance(),
+      actions['talk.next'],
+      { player: true },
+    )
+    manager.registerAction(
+      'talk.choose',
+      (event, params) => turn(event, read(event), event.memory, event).advance(Number(params.index)),
+      actions['talk.choose'],
+      { player: true },
+    )
+  }
+  return {
+    start,
+    open: openCard,
+    say,
+    registerActions,
+    next(state: Ticking, talks: Talks, memory: RuleMemory, who?: Who<Subject>) {
+      return turn(state, talks, memory, who).advance()
+    },
+    choose(state: Ticking, talks: Talks, memory: RuleMemory, index: number, who?: Who<Subject>) {
+      return turn(state, talks, memory, who).advance(index)
+    },
+    update(state: Ticking, talks: Talks, memory: RuleMemory, who?: Who<Subject>) {
+      turn(state, talks, memory, who).update()
+    },
+    close(talks: Talks, player = 0) {
+      delete talks.open[player]
+    },
+  }
+}

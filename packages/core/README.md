@@ -434,3 +434,14 @@ Call `hudEvent('pickup')` once when a player collects something. Call `hudWhile(
 each tick in combat. Pass a player number as the second argument to target only that player's
 HUD items. Both calls write presentation feedback outside saved state. List custom names in
 the page file's `hudNames`.
+
+## Holding a player's controls
+
+Return true from `game.holds(state, player)` to hide buttons and sticks from gameplay and drawing.
+The game samples holds before commands each tick. Commands still run, including the one that ends
+a hold. Sticks resume next tick. Release a held button for a tick before pressing it again.
+Recordings keep the original controls.
+
+Use `manager.run(memory, actions, { tick, player, trigger })` to run a list in order without firing
+a rule. Validate authored lists with `ruleAction`. Spoken lines arrive through `takeFeedback()` as
+`line` requests with speaker and word message keys, a start tick and a duration in ticks.

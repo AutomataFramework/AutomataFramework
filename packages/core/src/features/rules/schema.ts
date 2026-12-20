@@ -30,7 +30,7 @@ export const condition = z
       issue(['atLeast'], 'exceeds the maximum count', 'Make "atLeast" no greater than "atMost".')
   })
 
-const action = z.discriminatedUnion('type', [
+export const ruleAction = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('notice'),
     words: name,
@@ -59,7 +59,7 @@ export const ruleSchema = z
     trigger: name,
     when: z.array(condition),
     // oxlint-disable-next-line no-thenable -- a rule’s "then" is an action list, never a function
-    then: z.array(action),
+    then: z.array(ruleAction),
     priority: z.number().optional(),
     repeat: z.enum(['once', 'always', 'cooldown']).optional(),
     cooldownTicks: z.int().positive().optional(),
@@ -96,6 +96,6 @@ export const rulesSchema = z
   })
 
 export type RuleCondition = z.infer<typeof condition>
-export type RuleAction = z.infer<typeof action>
+export type RuleAction = z.infer<typeof ruleAction>
 export type Rule = z.infer<typeof ruleSchema>
 export type RulesFile = z.infer<typeof rulesSchema>

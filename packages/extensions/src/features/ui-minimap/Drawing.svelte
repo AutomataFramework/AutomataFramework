@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getHost } from '@automataframework/shell/kit'
-  import { clamp, type Vector2D } from '@automataframework/core'
+  import { pathSize, projection } from '../ui-map-geometry/geometry.ts'
+  import type { Vector2D } from '@automataframework/core'
   import type { MapFile } from '../maps/schema.ts'
   import type { PathsFile } from '../paths-schema/schema.ts'
   import { placeFound, mapPins } from '../maps/maps.ts'
@@ -12,9 +13,10 @@
     center?: Vector2D | undefined
     hidden?: string[]
     choose?: (point: Vector2D, place?: Place, slot?: number) => void
+    selected?: string | undefined
     revision?: number
   }
-  let { file, player, zoom = 1, center, hidden = [], choose, revision = 0 }: Props = $props()
+  let { file, player, zoom = 1, center, hidden = [], choose, selected, revision = 0 }: Props = $props()
   const { game, assetUrl, parts, drawnTick, t } = getHost()
   const { markers } = parts
   const paths = $derived(file.paths ? (game.file('paths', file.paths) as PathsFile) : undefined)
@@ -24,14 +26,7 @@
     naturalHeight = $state(0)
   const picture = $derived(file.picture ? assetUrl(file.picture) : undefined)
   const size = $derived(
-    file.size ??
-      (naturalWidth ? { width: naturalWidth, height: naturalHeight } : undefined) ??
-      (grid
-        ? { width: grid.rows[0]!.length * grid.cellSize, height: grid.rows.length * grid.cellSize }
-        : {
-            width: Math.max(1, ...Array.from(nodes.values(), (one) => one.x)),
-            height: Math.max(1, ...Array.from(nodes.values(), (one) => one.y)),
-          }),
+    file.size ?? (naturalWidth ? { width: naturalWidth, height: naturalHeight } : undefined) ?? pathSize(grid, nodes),
   )
   const contents = $derived.by(() => {
     void $drawnTick
@@ -44,29 +39,16 @@
   })
   let width = $state(0),
     height = $state(0)
-  const inset = $derived(choose ? 24 : 6)
-  const scale = $derived(
-    clamp(Math.min((width - 2 * inset) / size.width, (height - 2 * inset) / size.height), 0.001, Infinity) * zoom,
-  )
-  const origin = $derived(center ?? { x: size.width / 2, y: size.height / 2 })
-  const left = $derived(width / 2 - origin.x * scale),
-    top = $derived(height / 2 - origin.y * scale)
+  const map = $derived(projection(width, height, size, choose ? 24 : 6, zoom, center))
   export function world(x: number, y: number) {
-    return { x: (x - left) / scale, y: (y - top) / scale }
-  }
-  function at({ x, y }: Vector2D) {
-    const a = left + x * scale,
-      b = top + y * scale
-    return a < inset - 0.01 || b < inset - 0.01 || a > width - inset + 0.01 || b > height - inset + 0.01
-      ? 'display:none'
-      : 'left:' + a + 'px;top:' + b + 'px'
+    return map.world(x, y)
   }
 </script>
 
 <div class="drawing" bind:clientWidth={width} bind:clientHeight={height} class:mini={!choose}>
   <img hidden alt="" src={picture} bind:naturalWidth bind:naturalHeight />
   <svg aria-hidden="true" width="100%" height="100%">
-    <g transform="translate({left} {top}) scale({scale})">
+    <g transform={map.transform}>
       {#if file.picture}<image href={picture} width={size.width} height={size.height} />
       {:else if grid}
         {#each grid.rows as row, y}{#each [...row] as cell, x}{#if cell === '.'}<rect
@@ -87,31 +69,46 @@
   {#each contents.places as place}
     {@const icon = file.legend.find((one) => one.id === place.legend)!.icon}
     {#if choose}<button
-        style={at(place.position2D)}
+        style={map.at(place.position2D)}
+        aria-pressed={selected === place.id}
         aria-label={$t(place.name)}
         onclick={() => choose?.(place.position2D, place)}
         ><img width="24" height="24" alt="" src={assetUrl(icon)} /></button
       >
-    {:else}<i style={at(place.position2D)}></i>{/if}
+    {:else}<i style={map.at(place.position2D)}></i>{/if}
   {/each}
   {#each contents.pins as pin}
     {#if choose}<button
         class="pin"
-        style={at(pin.position2D)}
+        style={map.at(pin.position2D)}
         aria-label={$t('removePin')}
         onclick={() => choose?.(pin.position2D, undefined, pin.slot)}>♦</button
       >
-    {:else}<i class="pin" style={at(pin.position2D)}></i>{/if}
+    {:else}<i class="pin" style={map.at(pin.position2D)}></i>{/if}
   {/each}
   {#each $markers as marker}
-    <b class:goal={marker.kind === 'goal'} style={at(marker.position2D)}>{marker.kind === 'goal' ? '⚑' : '➤'}</b>
+    {#if marker.kind === 'goal'}
+      {@const flag = map.flag(marker.position2D)}
+      <b class="goal" style={flag.style} aria-hidden="true"
+        ><svg viewBox="-20 -20 40 40" width="100%" height="100%" stroke="#161a22" stroke-width="2" fill="#ffcf35">
+          {#if flag.rotation !== undefined}<path
+              data-pointer
+              transform="rotate({flag.rotation})"
+              d="M10 -8L19 0L10 8Z"
+            />{/if}
+          <path d="M-6 10V-9H9L5 -2L9 5H-6Z" />
+        </svg></b
+      >
+    {:else}<b style={map.at(marker.position2D)}>➤</b>{/if}
   {/each}
 </div>
 
 <style>
   .drawing {
     position: absolute;
-    inset: 0 0 0 var(--tools, 0);
+    inset: var(--viewport, 0);
+    overflow: hidden;
+    isolation: isolate;
     background: #24313c;
     pointer-events: none;
     fill: #687c90;
@@ -150,12 +147,13 @@
     -webkit-text-stroke: 1px white;
   }
   .goal {
-    color: #ffcf35;
-    -webkit-text-stroke: 1px black;
+    width: 40px;
+  }
+  button[aria-pressed='true'] {
+    box-shadow: inset 0 0 0 3px #4080ff;
   }
   .mini :is(b, i) {
     width: 10px;
-
     font-size: 12px;
     line-height: 1;
     border-width: 1px;

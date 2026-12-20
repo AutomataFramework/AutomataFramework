@@ -21,8 +21,49 @@ for (const language of ['en', 'es']) {
         async function shoot(width: number, height: number) {
           await page.setViewportSize({ width, height })
           await frames(page, 4)
+          if (name === 'mini-goalout' || name === 'mini-press') await expect(arrow).toBeVisible()
+          if (name.startsWith('map-')) {
+            const overlaps = await screen.evaluate((root) => {
+              const controls = Array.from(
+                root.querySelectorAll('nav button,article button,header button,aside button'),
+                (one) => one.getBoundingClientRect(),
+              )
+              return [...root.querySelectorAll('.drawing button')]
+                .filter((one) => {
+                  const box = one.getBoundingClientRect()
+                  return (
+                    box.width &&
+                    controls.some(
+                      (other) =>
+                        box.left < other.right &&
+                        box.right > other.left &&
+                        box.top < other.bottom &&
+                        box.bottom > other.top,
+                    )
+                  )
+                })
+                .map((one) => one.getAttribute('aria-label'))
+            })
+            expect(overlaps).toEqual([])
+          }
+          if (name === 'map-zoom') {
+            const flag = screen.locator('.drawing .goal')
+            await expect(flag.locator('[data-pointer]')).toBeVisible()
+            expect(
+              await flag.evaluate((one) => {
+                const bounds = one.parentElement!.getBoundingClientRect()
+                const box = one.getBoundingClientRect()
+                return (
+                  box.left >= bounds.left &&
+                  box.top >= bounds.top &&
+                  box.right <= bounds.right &&
+                  box.bottom <= bounds.bottom
+                )
+              }),
+            ).toBe(true)
+          }
           await page.screenshot({
-            path: `${process.env['WAYFIND_SHOTS'] ?? info.outputDir}/${name}-${width}x${height}-${language}.png`,
+            path: `${process.env['WAYFIND_SHOTS'] ?? info.outputDir}/${name}-${width}x${height}-${es ? 'es-t2-most-dyslexia' : language}.png`,
             scale: 'css',
           })
         }
@@ -119,7 +160,7 @@ for (const language of ['en', 'es']) {
     }
   })
 }
-test('B48 B49 · always-on map shows a saved pin and an in-view flag', async ({ page, served }) => {
+test('B48 B49 · always-on map shows a saved pin and an in-view flag', async ({ page, served }, info) => {
   const copy = await framed(served.built, {})
   try {
     addMap(copy.dir, true)
@@ -128,6 +169,11 @@ test('B48 B49 · always-on map shows a saved pin and an in-view flag', async ({ 
     await page.waitForFunction(() => window['__automata'].state().tick > 200)
     await expect(page.locator('.goal-mark')).toBeVisible()
     await expect(page.locator('.direction')).toHaveCount(0)
+    const { width, height } = page.viewportSize()!
+    await page.screenshot({
+      path: `${process.env['WAYFIND_SHOTS'] ?? info.outputDir}/goal-inview-${width}x${height}-en.png`,
+      scale: 'css',
+    })
     const mini = page.locator('.hud .slot button')
     await expect(mini.locator('..')).toHaveCSS('opacity', '1')
     await mini.click()

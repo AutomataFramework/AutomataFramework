@@ -9,15 +9,18 @@
   import { canTravel, placeFound, mapPins } from '../maps/maps.ts'
   import Drawing from '../ui-minimap/Drawing.svelte'
   let { tab, screen, short }: TabProps = $props()
-  const { game, t, parts, assetUrl } = getHost()
+  const { game, t, parts, assetUrl, drawnTick } = getHost()
   const { playerPosition } = parts
   const { depth } = game
   const file = $derived(game.file('map', String(tab.map)) as MapFile)
   const player = $derived(screen.player)
-  const memory = $derived(game.memory(player))
-  const kinds = $derived(
-    file.legend.filter((kind) => file.places.some((one) => one.legend === kind.id && placeFound(file, memory, one.id))),
-  )
+  const memory = () => game.memory(player)
+  const kinds = $derived.by(() => {
+    void $drawnTick
+    return file.legend.filter((kind) =>
+      file.places.some((one) => one.legend === kind.id && placeFound(file, memory(), one.id)),
+    )
+  })
   const saved = filters.get(game) ?? new Map<string, string[]>()
   filters.set(game, saved)
   let hidden = $state<string[]>([])
@@ -34,9 +37,8 @@
     slot?: number | undefined
   }>()
   const place = $derived(selection?.place)
-  const travel = $derived(
-    place && canTravel(file, memory, place.id, createRuleManager(), { tick: game.state().tick, player }),
-  )
+  const rules = createRuleManager()
+  const travel = $derived(place && canTravel(file, memory(), place.id, rules, { tick: $drawnTick, player }))
   const asking = $derived($depth > 1 && place)
   function choose(point: Vector2D, target?: MapFile['places'][number], slot?: number) {
     selection = { point, place: target, slot }
@@ -87,7 +89,7 @@
           )
       }}
     ></button>
-    <Drawing bind:this={drawing} {file} {player} {hidden} {center} {zoom} {choose} {revision} />
+    <Drawing bind:this={drawing} selected={place?.id} {file} {player} {hidden} {center} {zoom} {choose} {revision} />
     <nav>
       <button
         aria-label={$t('findMe')}
@@ -117,13 +119,13 @@
         <strong>{$t(place.name)}</strong>
         {#if place.travel}
           <button class="primary" disabled={!travel} onclick={game.card}
-            >{$t('travelHere')}{#if !travel}<small>{$t('travelLocked')}</small>{/if}</button
+            >{!travel ? '🔒 ' : ''}{$t('travelHere')}{#if !travel}<br /><small>{$t('travelLocked')}</small>{/if}</button
           >
         {/if}
       {:else if selection.slot !== undefined}
         <button onclick={() => command('unpin', { slot: selection!.slot! })}>{$t('removePin')}</button>
       {:else}
-        <button disabled={mapPins(file, memory).length >= 8} onclick={() => command('pin', { ...selection!.point })}
+        <button disabled={mapPins(file, memory()).length >= 8} onclick={() => command('pin', { ...selection!.point })}
           >{$t('addPin')}</button
         >
       {/if}
@@ -137,7 +139,7 @@
           onclick={() => {
             hidden = on ? [...hidden, kind.id] : hidden.filter((id) => id !== kind.id)
             saved.set(file.id, hidden)
-          }}><img alt="" src={assetUrl(kind.icon)} />{on ? '✓' : '−'} {$t(kind.label)}</button
+          }}><img width="18" alt="" src={assetUrl(kind.icon)} />{on ? '✓' : '−'} {$t(kind.label)}</button
         >
       {/each}
     </aside>
@@ -159,8 +161,8 @@
 
 <style>
   .atlas {
-    position: relative;
     display: flex;
+    flex-direction: column;
     height: 100%;
     padding: 6px;
     gap: 6px;
@@ -168,6 +170,8 @@
   section {
     position: relative;
     flex: 1;
+    background: #24313c;
+    --viewport: 0 56px 0 0;
     overflow: hidden;
     border-radius: 8px;
     border: 1px solid;
@@ -193,7 +197,7 @@
   }
   .surface {
     position: absolute;
-    inset: 0 0 0 var(--tools, 0);
+    inset: var(--viewport);
     touch-action: none;
     cursor: grab;
   }
@@ -203,29 +207,27 @@
   nav,
   aside,
   article {
-    position: absolute;
     display: flex;
     gap: 4px;
     flex-wrap: wrap;
   }
   nav {
+    position: absolute;
     right: 6px;
+    width: 44px;
     bottom: 6px;
     flex-direction: column;
   }
   aside,
   article {
-    left: 12px;
-    max-width: calc(100% - 78px);
     max-height: 46%;
     overflow: auto;
     align-items: center;
   }
   aside {
-    top: 12px;
+    order: -1;
   }
   img {
-    width: 18px;
     display: inline;
     vertical-align: middle;
   }
@@ -237,13 +239,11 @@
     text-decoration: line-through;
   }
   article {
-    bottom: 12px;
+    border: 1px solid;
     padding: 4px;
     line-height: 1.1;
   }
-  small {
-    display: block;
-  }
+
   .primary:enabled {
     background: var(--words);
     color: var(--page);
@@ -266,17 +266,19 @@
     grid-column: 1/-1;
   }
   .short :is(article, aside) {
-    position: static;
+    order: 1;
     width: 42%;
     max-height: 100%;
     align-content: flex-start;
   }
+  .short {
+    flex-direction: row;
+  }
   .short section {
-    --tools: 102px;
+    --viewport: 0 0 0 102px;
   }
   .short nav {
     left: 5px;
-    right: auto;
     width: 92px;
     flex-direction: row;
   }

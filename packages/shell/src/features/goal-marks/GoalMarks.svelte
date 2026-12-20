@@ -13,20 +13,26 @@
     height = $state(0)
   const marks = $derived.by(() => {
     const goals = $markers.filter((one) => one.kind === 'goal')
-    if (!stage || !goals.length || width < 44 || height < 44) return []
+    if (!stage || !goals.length || !width || !height) return []
     const bounds = stage.getBoundingClientRect()
     const { canvas, view, scale, uncovered } = hints.view()
     const project = ({ x, y }: Vector2D) => ({
       x: canvas.left + (x - view.left) * scale,
       y: canvas.top + (y - view.top) * scale,
     })
-    const visible = { left: bounds.left + 20, top: bounds.top + 20, width: width - 40, height: height - 40 }
+    const margin = Math.min(28, width / 2, height / 2)
+    const visible = {
+      left: bounds.left + margin,
+      top: bounds.top + margin,
+      width: width - margin * 2,
+      height: height - margin * 2,
+    }
     const start = uncovered && project({ x: uncovered.left, y: uncovered.top })
     const end = uncovered && project({ x: uncovered.right, y: uncovered.bottom })
-    const left = Math.max(visible.left, (start?.x ?? bounds.left) + 20)
-    const top = Math.max(visible.top, (start?.y ?? bounds.top) + 20)
-    const right = Math.min(bounds.right, end?.x ?? bounds.right) - 20
-    const bottom = Math.min(bounds.bottom, end?.y ?? bounds.bottom) - 20
+    const left = Math.max(visible.left, (start?.x ?? bounds.left) + margin)
+    const top = Math.max(visible.top, (start?.y ?? bounds.top) + margin)
+    const right = Math.min(bounds.right, end?.x ?? bounds.right) - margin
+    const bottom = Math.min(bounds.bottom, end?.y ?? bounds.bottom) - margin
     const safe = right > left && bottom > top ? { left, top, width: right - left, height: bottom - top } : visible
     const player = $playerPosition
       ? project($playerPosition)
@@ -47,28 +53,60 @@
         direct.inside && taken.every((other) => clear(box(to.x, to.y, 40), other))
           ? direct
           : edgePoint2D(safe, from, to)
-      const vertical = Math.abs(edge.x - safe.left) < 0.01 || Math.abs(edge.x - safe.left - safe.width) < 0.01
-      for (let step = 0; step <= (edge.inside ? 0 : Math.max(width, height)); step += 4) {
-        for (const offset of [step, -step]) {
-          const x = edge.x + (vertical ? 0 : offset),
-            y = edge.y + (vertical ? offset : 0)
-          if (
-            !edge.inside &&
-            (x < safe.left - 0.01 ||
-              y < safe.top - 0.01 ||
-              x > safe.left + safe.width + 0.01 ||
-              y > safe.top + safe.height + 0.01)
-          )
-            continue
-          const area = box(x, y, 40)
-          if (!taken.every((other) => clear(area, other))) continue
-          taken.push(area)
-          return [{ x: x - bounds.left, y: y - bounds.top, inside: edge.inside, angle: Math.atan2(to.y - y, to.x - x) }]
+      let best = { x: edge.x, y: edge.y }
+      let least = Infinity
+      for (const { x, y } of candidates(edge, safe)) {
+        const area = box(x, y, 40)
+        if (!taken.every((other) => clear(area, other))) {
+          const padded = box(x, y, 56)
+          let overlap = 0
+          for (const other of taken) {
+            const across = Math.min(other.right, padded.right) - Math.max(other.left, padded.left)
+            const down = Math.min(other.bottom, padded.bottom) - Math.max(other.top, padded.top)
+            if (across > 0 && down > 0) overlap += across * down
+          }
+          if (overlap < least) {
+            least = overlap
+            best = { x, y }
+          }
+          continue
         }
+        least = 0
+        best = { x, y }
+        break
       }
-      return []
+      if (edge.inside && least > 0) return []
+      taken.push(box(best.x, best.y, 40))
+      return [
+        {
+          x: best.x - bounds.left,
+          y: best.y - bounds.top,
+          inside: edge.inside,
+          angle: Math.atan2(to.y - best.y, to.x - best.x),
+        },
+      ]
     })
   })
+
+  // Walk both ways around the perimeter, starting at the ray intersection.
+  function* candidates(edge: ReturnType<typeof edgePoint2D>, safe: Parameters<typeof edgePoint2D>[0]) {
+    yield edge
+    if (edge.inside) return
+    const { left, top, width: across, height: down } = safe
+    const x = edge.x - left,
+      y = edge.y - top
+    const length = 2 * (across + down)
+    const start = y < 0.01 ? x : across - x < 0.01 ? across + y : down - y < 0.01 ? 2 * across + down - x : length - y
+    for (let step = 4; step <= length / 2; step += 4) {
+      for (const offset of [step, -step]) {
+        const distance = (start + offset + length) % length
+        yield {
+          x: left + clamp(Math.min(distance, 2 * across + down - distance), 0, across),
+          y: top + clamp(Math.min(distance - across, length - distance), 0, down),
+        }
+      }
+    }
+  }
 </script>
 
 <div bind:this={stage} bind:clientWidth={width} bind:clientHeight={height} aria-hidden="true">

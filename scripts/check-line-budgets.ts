@@ -21,6 +21,7 @@ const extensionParts: Part[] = [
   { name: 'ui-crafting', budget: 200, features: ['ui-crafting'] },
   { name: 'ui-shop', budget: 250, features: ['ui-shop'] },
   { name: 'ui-map-screen', budget: 300, features: ['ui-map-screen'] },
+  { name: 'ui-map-geometry', budget: 60, features: ['ui-map-geometry'] },
   { name: 'ui-minimap', budget: 200, features: ['ui-minimap'] },
   { name: 'ui-goal-line', budget: 100, features: ['ui-goal-line'] },
   { name: 'ui-skill-card', budget: 120, features: ['ui-skill-card'] },

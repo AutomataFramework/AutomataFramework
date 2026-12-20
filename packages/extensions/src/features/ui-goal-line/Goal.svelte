@@ -20,7 +20,11 @@
   let line = $state<HTMLElement>()
   $effect(() => {
     const player = $playerPosition
-    if (!line || !player) return
+    if (!line) return
+    if (!player) {
+      line.style.visibility = ''
+      return
+    }
     const node = line
     function fit() {
       const { canvas, scale, view } = hints.view()

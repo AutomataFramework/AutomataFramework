@@ -26,9 +26,15 @@ const settings = readEffects3D({
     kind: 'effects3D',
     lightings: {
       daylight: { mode: 'retro', level: 0.8, sun: 0.5, direction3D: { x: 0, y: 0, z: 1 }, tint: '#ffd492' },
+      gallery: { mode: 'modern', ambient: 0.035 },
+      dark: { mode: 'modern', ambient: 0 },
       shade: { mode: 'retro', level: 0.32, sun: 0, tint: '#96caff' },
     },
-    materials: { neon: { color: '#ffdc82', glow: 1 } },
+    lamps: {
+      red: { color: '#ff0000', radius: 6, strength: 1.5 },
+      blue: { color: '#0000ff', radius: 6, strength: 1.5 },
+    },
+    materials: { enamel: { color: '#cfedff', glow: 0.24, shine: 0.4 }, neon: { color: '#ffdc82', glow: 1 } },
   },
 })
 export const lighting: SceneLighting3D = {
@@ -42,7 +48,23 @@ export const lighting: SceneLighting3D = {
     region: { shape: 'box', size3D: { x: 6, y: 8, z: 10 } },
   })),
 }
-export function game(position: () => number): Game<number> {
+export function modernRoom(dark = false): SceneLighting3D {
+  return {
+    areas: [lighting.areas[0]!, { ...lighting.areas[1]!, lighting: settings.lightings[dark ? 'dark' : 'gallery']! }],
+    lamps: ['red', 'blue'].map((name, index) => ({
+      name,
+      path: name,
+      lamp: settings.lamps[name]!,
+      on: !dark,
+      position3D: { x: index ? 4.5 : 1.2, y: 2, z: 1 },
+      direction3D: { x: 0, y: 0, z: -1 },
+    })),
+  }
+}
+export function game(position: () => number, mode = 'retro'): Game<number> {
+  const room = mode === 'retro' ? lighting : modernRoom(mode === 'dark')
+  if (mode === 'single') room.lamps[1]!.on = false
+  const material = mode === 'retro' ? undefined : 'enamel'
   return {
     init(_, world) {
       spawnFigure3D(world, 'hero')
@@ -55,10 +77,10 @@ export function game(position: () => number): Game<number> {
       stepFigures3D(world)
       clear3D('#131a30')
       camera3D({ position3D: { x: 0, y: 2.5, z: 6.6 }, target3D: { x: 0, y: 1.35, z: 0 } })
-      beautify3D({ settings, lighting, tick: 0 })
+      beautify3D({ settings, lighting: room, tick: 0 })
       for (const side of [-1, 1]) {
         const x = side * 3
-        box(x, 2, -2, 6, 4, 0.25, '#abbed4', side < 0 ? 11 : 12)
+        box(x, 2, -2, 6, 4, 0.25, '#abbed4', side < 0 ? 11 : 12, material)
         box(x, -0.12, 0, 6, 0.24, 5, '#657993', 13)
         box(x, 3.95, -1.8, 6, 0.32, 0.6, '#334466', 14)
         box(x, 0.18, -1.8, 6, 0.36, 0.4, '#334466', 14)
@@ -70,6 +92,7 @@ export function game(position: () => number): Game<number> {
           position3D: { x: side * 4, y: 1.57, z: -0.6 },
           scale3D: { x: 0.6, y: 0.6, z: 0.6 },
           owner: side < 0 ? 21 : 22,
+          ...(material && { material }),
         })
       }
       drawFigure3D('hero', hero.get(pose3D)!, { owner: 31 })

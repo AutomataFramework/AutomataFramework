@@ -5,6 +5,7 @@ import {
   type Geometry3D,
   type Texture3D,
   type SurfaceFrame3D,
+  drawMode3D,
   pack3D,
   write3D,
   unpack3D,
@@ -99,7 +100,12 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext): GraphicsBacke
       const linked = programs.get(active)!
       graphics.useProgram(linked)
       if (writing) graphics.uniform2f(graphics.getUniformLocation(linked, 'size'), width, height)
-      else graphics.uniform4fv(graphics.getUniformLocation(linked, 'data[0]'), uniforms)
+      else {
+        graphics.uniform4fv(graphics.getUniformLocation(linked, 'data[0]'), uniforms, 0, 64)
+        const mode = drawMode3D(uniforms)[0]!
+        graphics.uniform1i(graphics.getUniformLocation(linked, 'mode'), mode)
+        if (mode) graphics.uniform4fv(graphics.getUniformLocation(linked, 'lamps[0]'), uniforms, 64)
+      }
       if (joints) {
         graphics.uniform4fv(graphics.getUniformLocation(linked, 'jointRows[0]'), joints)
         graphics.bindBuffer(graphics.ARRAY_BUFFER, skins.get(geometry)!)

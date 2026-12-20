@@ -3,7 +3,7 @@ import { clamp, normalize3D } from '@automataframework/core'
 import { z as schema } from 'zod'
 import type { Vector3D } from '@automataframework/core'
 import type { Quaternion3D, Matrix4 } from '../maths/matrix.ts'
-import type { Geometry3D, Batch3D, Program3D } from '../backend/backend.ts'
+import type { ModernUniforms3D, Geometry3D, Batch3D, Program3D } from '../backend/backend.ts'
 export type Placement3D = {
   position3D: Vector3D
   rotation3D?: Quaternion3D
@@ -13,12 +13,19 @@ export type Placement3D = {
   owner?: number
 }
 export type Light3D = { sunDirection3D: Vector3D; ambient: number }
-export type DrawLight3D = Light3D & { sun?: number; glow?: number; tint?: readonly [number, number, number] }
+export type DrawLight3D = Light3D & {
+  modern?: ModernUniforms3D
+  sun?: number
+  glow?: number
+  tint?: readonly [number, number, number]
+}
 export type LightSlot3D = (
   position3D: Vector3D,
   figure: boolean,
   material: string | undefined,
   frame: Light3D,
+  quality: 1 | 2 | 3,
+  reach: number,
 ) => DrawLight3D
 export type Surface3D = {
   name: 'mesh' | 'splat'

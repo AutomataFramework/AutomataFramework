@@ -19,7 +19,7 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(62)
+  expect(parted['3d']).toHaveLength(63)
   expect(layers.slice(layers.indexOf('spring-arm'), layers.indexOf('camera-scene') + 1)).toEqual([
     'spring-arm',
     'aim-help',
@@ -102,6 +102,7 @@ const sceneParts = new Set([
   'effect-check',
   'light-areas',
   'retro-light',
+  'modern-light',
 ])
 const bakeParts = new Set(['png', 'bake-sample', 'bake-splats', 'glb-write', 'bake'])
 const drawingParts = new Set([
@@ -191,10 +192,10 @@ const cameraParts = new Set([
 test('CAM-3 and BFY-16 light areas and camera calculations have no platform trig or shared mutable state', () => {
   const problems: string[] = []
   for (const file of files(source).filter(
-    (path) => cameraParts.has(feature(path)) || ['light-areas', 'retro-light'].includes(feature(path)),
+    (path) => cameraParts.has(feature(path)) || ['light-areas', 'retro-light', 'modern-light'].includes(feature(path)),
   )) {
     const code = read(file)
-    if (feature(file) !== 'camera-angles')
+    if (feature(file) !== 'camera-angles' && feature(file) !== 'modern-light')
       expect(
         imports(file).includes('@automataframework/core') && /\b(?:sine|cosine|angleOf|arcCosine)\b/.test(code),
       ).toBe(false)
@@ -210,7 +211,7 @@ test('CAM-3 and BFY-16 light areas and camera calculations have no platform trig
       )
       if (
         writes ||
-        (['light-areas', 'retro-light'].includes(feature(file)) &&
+        (['light-areas', 'retro-light', 'modern-light'].includes(feature(file)) &&
           /\b(?:Date|performance|Math\.random)\b/.test(line)) ||
         /^(?:export )?(?:let|var)\b|\bMath\.(?:sin|cos|tan|atan2|acos|asin|exp|pow|hypot)\b/.test(line)
       )
@@ -236,4 +237,12 @@ test('BAKE-10 bake sums use only portable Math operations', () => {
       for (const [, member] of read(file).matchAll(/\bMath\s*\.\s*(\w+)/g))
         expect(['sqrt', 'floor', 'fround', 'imul', 'PI'], file).toContain(member!)
     }
+})
+test('BFY-35 lighting modes never import each other', () => {
+  for (const [part, forbidden] of [
+    ['modern-light', 'retro-light'],
+    ['retro-light', 'modern-light'],
+  ] as const)
+    for (const file of files(join(source, 'features', part)))
+      for (const name of imports(file)) expect(feature(resolve(dirname(file), name))).not.toBe(forbidden)
 })

@@ -189,6 +189,7 @@ export const parted: Record<string, Part[]> = {
     { name: 'effect-check', budget: 150, features: ['effect-check'] },
     { name: 'light-areas', budget: 120, features: ['light-areas'] },
     { name: 'retro-light', budget: 100, features: ['retro-light'] },
+    { name: 'modern-light', budget: 150, features: ['modern-light'] },
     { name: 'png', budget: 200, features: ['png'] },
     { name: 'bake-sample', budget: 200, features: ['bake-sample'] },
     { name: 'bake-splats', budget: 200, features: ['bake-splats'] },

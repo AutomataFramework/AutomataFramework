@@ -6,6 +6,7 @@ import {
   type Geometry3D,
   type Texture3D,
   type SurfaceFrame3D,
+  drawFloats3D,
   pack3D,
   write3D,
   unpack3D,
@@ -127,7 +128,7 @@ export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice): G
       const selected = programs.get(active)!
       pass.setPipeline(selected)
       const buffer = (uniforms[index] ??= device.createBuffer({
-        size: 160,
+        size: drawFloats3D * 4,
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
       }))
       device.queue.writeBuffer(buffer, 0, draw.uniforms)

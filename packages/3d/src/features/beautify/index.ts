@@ -1,9 +1,13 @@
-import type { EffectSettings3D } from '../effect-settings/settings.ts'
+import { motionLevel } from '@automataframework/core'
+import { areaAt3D } from '../light-areas/areas.ts'
+import { lampsFor3D, lampValues3D } from '../modern-light/index.ts'
+import { effectQuality3D, type EffectSettings3D } from '../effect-settings/settings.ts'
 import { retroLight3D } from '../retro-light/index.ts'
 import { setLighting3D } from '../draw/draw.ts'
 
 export function beautify3D({
   settings,
+  tick,
   lighting = { areas: [], lamps: [] },
 }: {
   settings: EffectSettings3D
@@ -12,7 +16,27 @@ export function beautify3D({
   levelChange?: { from: string; ticks: number }
   tick: number
 }) {
-  setLighting3D((position3D, figure, material, frame) => {
+  const motion = motionLevel()
+  setLighting3D((position3D, figure, material, frame, quality, reach) => {
+    const area = areaAt3D(lighting, position3D)
+    const finish = material && Object.hasOwn(settings.materials, material) ? settings.materials[material] : undefined
+    if (area?.lighting.mode === 'modern') {
+      const { ambient, sun, sunColor, direction3D } = area.lighting
+      const { lamps, shine } = effectQuality3D[quality]
+      const color = finish?.color
+      return {
+        ambient,
+        sunDirection3D: direction3D,
+        sun,
+        glow: finish?.glow ?? 0,
+        tint: [color?.red ?? 1, color?.green ?? 1, color?.blue ?? 1],
+        modern: {
+          sunlight: [sunColor.red, sunColor.green, sunColor.blue],
+          shine: shine ? (finish?.shine ?? 0) : 0,
+          lamps: lampValues3D(lampsFor3D(lighting, area, position3D, reach, lamps), tick, motion),
+        },
+      }
+    }
     const light = retroLight3D(
       lighting,
       position3D,
@@ -25,7 +49,7 @@ export function beautify3D({
       },
       figure,
     )
-    const finish = material && Object.hasOwn(settings.materials, material) ? settings.materials[material] : undefined
+
     const { red, green, blue } = light.tint
     return {
       ambient: light.level,

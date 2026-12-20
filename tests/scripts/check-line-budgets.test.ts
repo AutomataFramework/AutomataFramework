@@ -364,6 +364,7 @@ test('each scene effects part has its own budget', () => {
     ['effect-check', 150],
     ['light-areas', 120],
     ['retro-light', 100],
+    ['modern-light', 150],
   ] as const) {
     expect(over(plant(budget, '3d/src/features/' + name))).toEqual([])
     expect(over(plant(budget + 1, '3d/src/features/' + name))).toEqual(['3d/' + name])

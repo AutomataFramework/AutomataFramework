@@ -3,7 +3,7 @@ import { rooms, game } from './rooms.ts'
 async function start(look3D: string) {
   let x = -1.7
   const stage = await run3D(
-    game(() => x),
+    game(() => x, new URLSearchParams(location.search).get('room') ?? 'retro'),
     { manifest: { ...rooms, look3D } },
   )
   stage.pause()

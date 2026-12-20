@@ -1,4 +1,4 @@
-import { retroLit } from './reference-lights.ts'
+import { shade } from './reference-lights.ts'
 import { referenceLook } from './reference-looks.ts'
 import { cross3D, dot3D, normalize3D } from '@automataframework/core'
 import type { GraphicsBackend3D, Targets3D, Batch3D } from '../../src/features/backend/backend.ts'
@@ -95,8 +95,11 @@ function ellipses({ width, height, colour, owner, depth }: Targets3D, { geometry
     const axis = dot3D(shortest, shortest) ? shortest : cross3D(vector(6), vector(9))
     const direction = normalize3D(transform3D(uniforms.subarray(16), axis, 0))
     const sign = axes[1]!.x * axes[2]!.y > axes[1]!.y * axes[2]!.x ? -1 : 1
-    const light = { x: uniforms[36]!, y: uniforms[37]!, z: uniforms[38]! }
-    const lit = retroLit(uniforms[39]!, uniforms[28]!, sign * dot3D(direction, light), uniforms[29]!)
+    const { lit, color } = shade(
+      uniforms,
+      { x: sign * direction.x, y: sign * direction.y, z: sign * direction.z },
+      vector(0),
+    )
     // Interpolate local coordinates over the two triangles after subpixel snapping.
     const horizontalRadius = 1.18 * Math.sqrt(xx)
     const shear = (1.18 * xy) / Math.sqrt(xx)
@@ -123,7 +126,9 @@ function ellipses({ width, height, colour, owner, depth }: Targets3D, { geometry
         owner[index] = uniforms[35]!
         depth[index] = distance
         for (let channel = 0; channel < 3; channel++)
-          colour[index * 4 + channel] = Math.round(255 * uniforms[32 + channel]! * vertices[start + 12 + channel]!)
+          colour[index * 4 + channel] = Math.round(
+            255 * color[channel]! * uniforms[32 + channel]! * vertices[start + 12 + channel]!,
+          )
         colour[index * 4 + 3] = Math.round(255 * lit)
       }
   }
@@ -132,8 +137,7 @@ function ellipses({ width, height, colour, owner, depth }: Targets3D, { geometry
 function rasterize({ width, height, owner, colour, depth }: Targets3D, { geometry, uniforms }: Batch3D) {
   const vertices = geometry.vertices
   const normalMatrix = uniforms.subarray(16, 32)
-  const light = { x: uniforms[36]!, y: uniforms[37]!, z: uniforms[38]! }
-  const ambient = uniforms[39]!
+
   function vector(index: number) {
     return { x: vertices[index]!, y: vertices[index + 1]!, z: vertices[index + 2]! }
   }
@@ -185,7 +189,7 @@ function rasterize({ width, height, owner, colour, depth }: Targets3D, { geometr
           middle * second.weight * second.normal[axis] +
           last * third.weight * third.normal[axis]
         const normal = normalize3D({ x: component('x'), y: component('y'), z: component('z') })
-        const lit = retroLit(ambient, uniforms[28]!, dot3D(normal, light), uniforms[29]!)
+
         depth[index] = distance
         owner[index] = uniforms[35]!
         const weight = head * first.weight + middle * second.weight + last * third.weight
@@ -194,9 +198,11 @@ function rasterize({ width, height, owner, colour, depth }: Targets3D, { geometr
             middle * second.weight * vertices[start + 11 + offset]! +
             last * third.weight * vertices[start + 22 + offset]!) /
           weight
+        const { lit, color } = shade(uniforms, normal, { x: interpolate(0), y: interpolate(1), z: interpolate(2) })
         for (let channel = 0; channel < 3; channel++)
           colour[index * 4 + channel] = Math.round(
-            uniforms[32 + channel]! *
+            color[channel]! *
+              uniforms[32 + channel]! *
               interpolate(8 + channel) *
               sample(geometry.texture, interpolate(6), interpolate(7), channel),
           )

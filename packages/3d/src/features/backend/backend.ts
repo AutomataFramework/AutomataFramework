@@ -23,6 +23,28 @@ export type Geometry3D = GeometryDescription3D
 export type Program3D = ProgramSource3D
 export type Texture3D = TextureSource3D
 export type LookUniforms3D = { near: number; far: number; values?: Float32Array | undefined }
+// The first ten vectors retain the original surface layout. Four hold the world matrix,
+// then sun RGB and mode (u32), eye and shine, and three vectors per lamp.
+export const drawFloats3D = 112
+export function drawMode3D(uniforms: Float32Array) {
+  return new Uint32Array(uniforms.buffer, uniforms.byteOffset + 59 * 4, 1)
+}
+export function geometryRadius3D() {
+  const cache = new WeakMap<Geometry3D, number>()
+  return (geometry: Geometry3D) => {
+    const saved = cache.get(geometry)
+    if (saved !== undefined) return saved
+    const { vertices, program } = geometry
+    let squared = 0
+    for (let index = 0; index < vertices.length; index += program?.pass === 'splat' ? 16 : 11) {
+      squared = Math.max(squared, vertices[index]! ** 2 + vertices[index + 1]! ** 2 + vertices[index + 2]! ** 2)
+    }
+    const radius = Math.sqrt(squared)
+    cache.set(geometry, radius)
+    return radius
+  }
+}
+export type ModernUniforms3D = { lamps: Float32Array; sunlight: number[]; shine: number }
 export type Batch3D = {
   geometry: Geometry3D
   joints?: Float32Array<ArrayBuffer> | undefined

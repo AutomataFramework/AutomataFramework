@@ -1,10 +1,10 @@
 import { loadModels3D, modelStore3D, type PreparedModel3D } from '../assets/load.ts'
 import { type OpenStage, partOf } from '@automataframework/core'
 import { type Shot3D, defaultShot3D } from '../camera/camera.ts'
-import { type GraphicsBackend3D, type Batch3D } from '../backend/backend.ts'
+import { drawFloats3D, drawMode3D, geometryRadius3D, type GraphicsBackend3D, type Batch3D } from '../backend/backend.ts'
 import type { ResolvedScene3D } from '../scene-resolve/resolve.ts'
-import { multiply3D, type Matrix4 } from '../maths/matrix.ts'
-import { type Placement3D, type Light3D, type LightSlot3D, channels3D } from '../surfaces/surfaces.ts'
+import { compose3D, multiply3D, type Matrix4 } from '../maths/matrix.ts'
+import { type Placement3D, type DrawLight3D, type Light3D, type LightSlot3D, channels3D } from '../surfaces/surfaces.ts'
 import { meshSurface3D } from '../mesh-surface/mesh.ts'
 import { shapes3D } from '../shapes/shapes.ts'
 type Shape =
@@ -99,6 +99,7 @@ function worldUniforms(world: Matrix4, projection: Matrix4, uniforms: Matrix4) {
 }
 export function drawing3D(backend: GraphicsBackend3D) {
   const surface = meshSurface3D(backend)
+  const radius = geometryRadius3D()
   const geometry = new Map<Shape, Batch3D['geometry']>()
   const models = modelStore3D(backend)
   const pool: Batch3D[] = []
@@ -121,21 +122,45 @@ export function drawing3D(backend: GraphicsBackend3D) {
       for (let index = 0; index < drawing.count; index++) {
         const { shape, placement } = drawing.pool[index]!
         const figure = typeof shape !== 'string' && 'root' in shape
-        const light =
-          drawing.slot?.(figure ? shape.root : placement.position3D, figure, placement.material, drawing.light) ??
-          drawing.light
-        function submit(prepared: Batch3D['geometry']) {
-          const batch = (pool[draws.length] ??= { geometry: prepared, uniforms: new Float32Array(40) })
-          batch.geometry = prepared
-          batch.joints = typeof shape !== 'string' && 'joints' in shape ? shape.joints : undefined
-          surface.draw(batch, placement, projection, light, index + 1)
-          if (typeof shape !== 'string' && 'world' in shape && shape.world)
-            worldUniforms(shape.world, projection, batch.uniforms)
-          draws.push(batch)
+        const world = typeof shape !== 'string' && 'world' in shape ? shape.world : undefined
+        function submit(parts: Batch3D['geometry'][]) {
+          const scale = placement.scale3D
+          const stretch = world
+            ? Math.sqrt(world.subarray(0, 12).reduce((sum, value) => sum + value * value, 0))
+            : scale
+              ? Math.max(Math.abs(scale.x), Math.abs(scale.y), Math.abs(scale.z))
+              : 1
+          const light: DrawLight3D =
+            drawing.slot?.(
+              figure ? shape.root : placement.position3D,
+              figure,
+              placement.material,
+              drawing.light,
+              drawing.quality,
+              stretch * parts.reduce((reach, part) => Math.max(reach, radius(part)), 0),
+            ) ?? drawing.light
+          for (const prepared of parts) {
+            const batch = (pool[draws.length] ??= { geometry: prepared, uniforms: new Float32Array(drawFloats3D) })
+            batch.geometry = prepared
+            batch.joints = typeof shape !== 'string' && 'joints' in shape ? shape.joints : undefined
+            surface.draw(batch, placement, projection, light, index + 1)
+            if (world) worldUniforms(world, projection, batch.uniforms)
+            const { uniforms } = batch
+            drawMode3D(uniforms)[0] = light.modern ? 1 : 0
+            if (light.modern) {
+              const { x, y, z } = drawing.shot.position3D
+              if (world) uniforms.set(world, 40)
+              else compose3D(placement.position3D, placement.rotation3D, placement.scale3D, uniforms.subarray(40, 56))
+              uniforms.set(light.modern.sunlight, 56)
+              uniforms.set([x, y, z, light.modern.shine], 60)
+              uniforms.set(light.modern.lamps, 64)
+            }
+            draws.push(batch)
+          }
         }
         if (typeof shape !== 'string') {
           if ('parts' in shape) {
-            for (const part of shape.parts) submit(part)
+            submit(shape.parts)
             count('figure3D')
             continue
           }
@@ -151,7 +176,7 @@ export function drawing3D(backend: GraphicsBackend3D) {
                 model.preferred +
                 '".',
             )
-          for (const part of parts) submit(part)
+          submit(parts)
           count('model3D')
           continue
         }
@@ -160,7 +185,7 @@ export function drawing3D(backend: GraphicsBackend3D) {
           prepared = surface.prepare(shapes3D[shape]())
           geometry.set(shape, prepared)
         }
-        submit(prepared)
+        submit([prepared])
         count(shape)
       }
       backend.drawSurfaces({ program: surface.program, background: channels3D(drawing.background), draws })

@@ -1,0 +1,154 @@
+import { expect, test, spyOn } from 'bun:test'
+import { takeSounds, takeCheckpoint, takeFeedback, serialize, restoreState } from '@automataframework/core'
+import * as lifePiece from '@automataframework/extensions/life'
+import { updateLevels } from '@automataframework/extensions/levels'
+import { finalDone, goalStatus } from '@automataframework/extensions/goals'
+import { bodyPosition3D, bodyVelocity3D, placeBody3D, worldQuery3D, touches3D } from '@automataframework/physics'
+import { fairGrow3D } from '../../../src/index.ts'
+import { appearAt3D, updateWorldPlay3D } from '../../../src/play.ts'
+import { goals } from '../../fixtures/play-room/game.ts'
+import { run } from '../../fixtures/play-room/run.ts'
+
+const position = () => bodyPosition3D('player')
+test('PHY-43 a fall returns on tick 36 with sixty protected ticks', () => {
+  run((room) => {
+    const { play, life, capsule, state, advance, enter } = room
+    enter('flag')
+    placeBody3D('player', { x: 9, y: -2, z: 0 })
+    advance(35)
+    expect(position().y).toBeLessThan(-2)
+    advance(1)
+    expect(position().x).toBe(0)
+    expect(position().y).toBeCloseTo(1.1, 2)
+    expect(life.deaths).toBe(0)
+    expect(play.appearedAt).toBe(state.tick - 1)
+    advance(1, 'spikes')
+    const landing = { position3D: position(), tick: state.tick, drop: 4, speed: 10, ground: 'stone' }
+    for (let offset = 1; offset <= 60; offset++) {
+      capsule.landed = { ...landing, tick: play.appearedAt + offset }
+      updateWorldPlay3D(play, { tick: capsule.landed.tick }, { ...room, goals })
+      expect(life.health.now).toBe(offset === 60 ? 5 : 6)
+      expect(!!capsule.landed).toBe(offset === 60)
+    }
+  })
+})
+test('PHY-44 the smaller gravity wins and normal jumps return outside', () => {
+  run(({ advance, enter, capsule }) => {
+    function jump() {
+      advance(6)
+      advance(1, 'jump')
+      let peak = 0
+      for (let index = 0; index < 150; index++) {
+        advance(1)
+        peak = Math.max(peak, position().y - 1.1)
+      }
+      return peak
+    }
+    const normal = jump()
+    enter('light')
+    expect(jump()).toBeGreaterThan(2 * normal)
+    placeBody3D('player', { x: -3.5, y: 1.1, z: -2 })
+    advance(2)
+    expect(capsule).toMatchObject({ gravityScale: 0.2 })
+    enter('flag')
+    expect(jump()).toBeCloseTo(normal, 2)
+  })
+})
+test('PHY-45 danger and death use the life extension', () => {
+  const hurt = spyOn(lifePiece, 'hurt'),
+    kill = spyOn(lifePiece, 'kill')
+  try {
+    run(({ life, enter, advance }) => {
+      enter('spikes')
+      advance(59)
+      expect(life.health.now).toBe(5)
+      expect(hurt).toHaveBeenCalledTimes(60)
+      advance(1)
+      expect(life.health.now).toBe(4)
+      enter('pit')
+      expect(kill).toHaveBeenCalledTimes(1)
+      expect(life.deaths).toBe(1)
+    })
+  } finally {
+    hurt.mockRestore()
+    kill.mockRestore()
+  }
+})
+test('PHY-46 a new checkpoint marks a save and sounds only once', () => {
+  run(({ enter, life, advance }) => {
+    enter('flag')
+    expect(takeCheckpoint()).toBe(true)
+    expect(takeSounds()).toMatchObject([{ id: 'checkpoint', options: { position3D: { x: 0, z: 0 } } }])
+    advance(5)
+    enter('light')
+    enter('flag')
+    expect(takeCheckpoint()).toBe(false)
+    expect(takeSounds()).toEqual([])
+    enter('second')
+    expect(takeCheckpoint()).toBe(true)
+    expect(life.respawn.position2D).toEqual({ x: 1, y: -5 })
+  })
+})
+test('PHY-47 the level transition owns the door cooldown', () => {
+  run(({ enter, levels, state, advance }) => {
+    enter('exit')
+    expect(levels.queue).toHaveLength(1)
+    updateLevels(state, levels)
+    advance(42)
+    updateLevels(state, levels)
+    enter('flag')
+    enter('exit')
+    expect(levels.queue).toHaveLength(0)
+    advance(56)
+    enter('flag')
+    enter('exit')
+    expect(levels.queue).toHaveLength(1)
+  })
+})
+test('PHY-48 starts face the camera and require solid ground', () => {
+  run(({ scene, capsule, play, advance }) => {
+    const appear = (name: string) => appearAt3D(play, capsule, scene, name, worldQuery3D(), 0, { x: 3, y: 8, z: 0 })
+    expect(appear('start')).toBe(true)
+    expect(capsule.facing3D).toEqual({ x: 1, y: 0, z: 0 })
+    expect(position().y).toBeCloseTo(1.1)
+    expect(bodyVelocity3D('player').y).toBe(0)
+    advance(4)
+    expect(capsule.grounded).toBe(true)
+    expect(capsule.landed).toBeNull()
+    const before = position()
+    expect(appear('void')).toBe(false)
+    expect(position()).toEqual(before)
+  })
+})
+test('PHY-49 completed goals survive loading without a second event', () => {
+  run(({ enter, memory, state }) => {
+    enter('roof')
+    expect(goalStatus(goals, memory, 'reach')).toBe('done')
+    enter('escape')
+    expect(finalDone(goals, memory)).toBe(true)
+    const loaded = restoreState(JSON.parse(JSON.stringify(serialize(state))))
+    expect(loaded.ok).toBe(true)
+    if (!loaded.ok) return
+    const restored = loaded.state.game as typeof state.game
+    state.game = restored
+    expect(finalDone(goals, restored.memory)).toBe(true)
+    takeFeedback()
+    enter('roof')
+    enter('escape')
+    expect(takeFeedback()).toEqual([])
+  })
+})
+test('PHY-51 fair sensors spare a capsule brushing the drawn edge', () => {
+  run(({ advance, life, scene }) => {
+    const spikes = scene.objects.find((item) => item.id === 'spikes')!
+    expect(fairGrow3D(spikes)).toBe(0.9)
+    expect(fairGrow3D(scene.objects.find((item) => item.id === 'flag')!)).toBe(1.1)
+    expect(fairGrow3D({ ...spikes, components: { area3D: { kind: 'danger', amount: 1, fair: 2 } } })).toBe(2)
+    placeBody3D('player', { x: -0.22, y: 1.1, z: -2 })
+    advance(2)
+    expect(life.health.now).toBe(6)
+    placeBody3D('player', { x: -0.26, y: 1.1, z: -2 })
+    advance(1)
+    expect(touches3D()).toContainEqual({ area: 'spikes', body: 'player', phase: 'enter' })
+  })
+})

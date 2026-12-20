@@ -1,13 +1,11 @@
 # Base figure sources
 
-The owner used third-party AI software to generate both 3D figures. Both rigs use UE5 joint names.
+The owner used a third-party AI 3D generator to create both figures. Both rigs use UE5 joint names.
 
-On 2026-12-20, McThayDT confirmed that the licence permits commercial use and public redistribution
-of the prepared figures in this package. In response to the redistribution question, the owner wrote
+On 2026-12-20, McThayDT confirmed in writing:
 
-> I confirm commercial clearance
+> I confirm the generator's licence permits commercial use, public redistribution in `@automataframework/base-3d`, and removing the embedded provenance block under K3.
 
-On 2026-12-20, McThayDT also approved removal of the embedded provenance block under K3.
 Each entry in `automataBase3D` records `"origin": "generated"`.
 
 ## Original files

@@ -5,6 +5,10 @@ with real base figures, a four-layer environment builder, a character authoring 
 runtime, and two first-class looks: **Vintage** and **Modern**. It is one unified spec, ready for an independent
 design review and the owner's approval. No code is written before both.
 
+**Approved.** The independent design review passed on its third round, and on 2026-12-20 the owner approved this
+spec and every default in [Decisions for the owner](#decisions-for-the-owner). The gates that K12, K14, K17 and
+K24 set inside units still stand.
+
 Base: `main` at `f809dab60f39d2c1b6bc733536bfbd88a9fe19eb`. It builds on the audited
 [M1](2026-12-20-step-15-3d-stage-surfaces-look-scene-design.md),
 [M2](2026-12-20-step-15a-m2-figures-and-bake-design.md),
@@ -210,11 +214,21 @@ files together take 6 minutes or less on the CI runner, the path trace included,
 an example report the real time (RST-86).
 
 **Browser tests build their own made files, in a Playwright `globalSetup`.** It is wired in
-`playwright.config.ts`, so `.github/workflows/ci.yml` is not edited. It builds only the examples whose tests the
-current shard selected, read from the list of tests Playwright was given, and it uses one fixed test bake profile:
-the same seed, a low fixed sample count and a coarse probe grid, so it is the same bytes on every run. It is
-capped at 60 seconds a shard and fails in one sentence over that. The profile is for tests only. The preview
-build and a game's own build never use it.
+`playwright.config.ts`, so `.github/workflows/ci.yml` is not edited. It uses one fixed test bake profile: the same
+seed, a low fixed sample count and a coarse probe grid, so it is the same bytes on every run. The profile is for
+tests only. The preview build and a game's own build never use it.
+
+- **It builds only what was selected.** It reads the list of tests Playwright was given and builds the examples
+  those tests open, and no others.
+- **It skips what is fresh.** An example whose `public/built/` already matches its manifest for the test profile
+  is not built again.
+- **It runs once for each Playwright invocation.** A shard runs Playwright twice, for its `piece.txt` list and
+  for its `alone.txt` list. Each run is capped at 60 seconds, so a shard spends 120 seconds at most, and the
+  second run mostly skips. A run over its cap fails in one sentence that names the slowest example.
+- **A local full run stays inside the cap the same way.** It selects every example, so its first cold run is the
+  largest build there is; the test profile keeps that inside 60 seconds, and RST-86 measures exactly that case.
+  Every later run skips what is fresh. If the examples outgrow it, the profile is made coarser. The cap is not
+  raised and the setup never builds an example that no selected test opens.
 
 **If the path trace cannot fit that budget,** the way out is fixed here so nobody invents one. Only `light.bin` is
 then committed, beside its manifest, in a folder of its own, `public/light/`, which the build reads in place of
@@ -890,13 +904,16 @@ proceduralLayer3D(entity: Entity, figure: Figure3D, ground: GroundQuery3D): Pose
   reset and settled for 30 silent steps. The game's hash is the same with cloth on, off or reset (RST-39).
 
 **Both surfaces, and the bake's format 2.** `authorFigure3D` binds every garment and hair vertex to four cloth
-particles with four weights, in its `cloth-bind` part, stored in the figure's files beside the joints. A baked
+particles with four weights, in its `cloth-bind` part, stored in the figure's files beside the joints as two
+custom glTF attributes. glTF asks that a custom attribute's name start with an underscore, so they are
+`_CLOTH_PARTICLES` and `_CLOTH_WEIGHTS`, with `_CLOTH_TRIANGLE` on a splat. `glb-write` writes them, `gltf-skins`
+reads them, and `figures` hands them to the look. A baked
 splat needs the same binding, and format 1 of the bake does not carry it. So the bake gains **format 2**:
 
 - `bake-splats` records, for each splat, the triangle it was sampled from and its three barycentric weights. It
   blends that triangle's cloth bindings exactly as it already blends joints: the four heaviest particles, made to
   sum to one with the deterministic sums.
-- `gltf-splats` writes and reads the two new attributes and the triangle index.
+- `gltf-splats` reads the two attributes and the triangle index. `glb-write` writes them.
 - **`automata bake` writes format 1 when the figure has no cloth binding, and format 2 only when it has one.** So
   the base figures' bakes and every existing bake test keep their exact bytes, and `base-3d` is not re-prepared.
 - A format 1 bake of a figure that has a garment still draws, with no cloth, and `automata check` says so:
@@ -914,6 +931,9 @@ look's own vertex layout that carries the binding:
 **Cloth is not drawn under the plain look or M1's old Automata look.** There a clothed figure is drawn by M1's
 surfaces in its fitted rest shape, moving with its joints only. A mesh figure and a splat figure of the same
 recipe follow the same cloth under Vintage and under Modern (RST-43, RST-88).
+
+`figure-splats` and `skinned-splats` reuse M1's exported splat sorting and packing as they are. Each adds only its
+own vertex layout, the cloth read and its shader pair in WGSL and GLSL, which is what lets each fit in 250 lines.
 
 ### Two looks, kept apart
 
@@ -1061,7 +1081,7 @@ the ones before it deliver, so it is the same or smaller, and RST-48 asserts the
 | Tier | Passes at half size or more | Smaller passes | Compute groups |
 |---|---|---|---|
 | Low | forward with fog, water and tone mapping; present with FXAA and upscale; one hook pass (fade or photo). **3** | none. Exposure comes from the scene's light areas | none |
-| Medium | forward; the colour copy; clear things and water; temporal anti-aliasing; composite; one hook pass. **6** | bloom at 3 levels, 6 passes; screen-space god rays, 1; exposure reduction, 1. **8** | light clusters; one spare. **2** |
+| Medium | forward; the colour copy; clear things and water; temporal anti-aliasing; composite; one hook pass. **6** | bloom at 3 levels, 6 passes; screen-space god rays, 1; exposure reduction, 1. **8** | light clusters; the sky's lookup tables from Phase 2, refreshed only when the sun or the weather moves. **2** |
 | High | forward; ambient occlusion with contact shadows at half size; reflections; the colour copy; clear things and water; temporal upscale; composite; fade hook; photo hook or one shot effect; one spare. **10** | bloom at 4 levels, 8 passes, with flare and the exposure histogram folded into the chain; occlusion blur, 2; reflection resolve, 1; cloud apply, 1. **12** | light clusters; the single-pass depth pyramid; froxel fog with quarter-size clouds and the sky's lookup tables; probe global illumination; culling; particles. **6** |
 
 The groups that make those sets true on a phone:
@@ -1089,7 +1109,7 @@ Ultra has no phone to protect and may stack them inside its own caps.
 `rgba8unorm`, with lights in a fixed list of four instead of clusters. Everything that needs a float target, a
 compute pass or storage buffers is WebGPU only, and the capability matrix names each one. Optional WebGPU
 features are probed, never assumed: `timestamp-query` for pass times (CPU frame times stand in without it), and
-indirect multi-draw for meshlets (Ultra only, with instanced draws standing in).
+`indirect-first-instance` for indirect draws of meshlets (Ultra only, with instanced draws standing in).
 
 **The capability matrix.** Every feature of the stack, its tier and its phase. "yes" means on; a number is a
 count or a size; "baked" means computed by `environment light`; "-" means off at that tier.
@@ -1516,10 +1536,13 @@ Every row's sum stays inside the budget on `main`, and no budget in this table c
 | `3d/backend-webgpu` | 281 (257) of 300 | 0 | nothing: `backend-native` builds its members from the device and context the opener holds |
 | `3d/backend-webgl2` | 255 (299) of 300 | 0 | nothing, for the same reason. It has one line free after #409, so no reset line may land in it |
 | `3d/webgpu-pipeline` (new in #409) | (74) of 100 | 0 | the reset's passes live in the look packages |
-| `3d/backend-open` | 23 of 60 | 14 | it attaches `native()` and `account` to the backend it opens, and asks for the optional WebGPU features an adapter offers in `requestDevice()`: `timestamp-query`, and indirect multi-draw where offered |
+| `3d/backend-open` | 23 of 60 | 14 | it attaches `native()` and `account` to the backend it opens, and asks for the optional WebGPU features an adapter offers in `requestDevice()`: `timestamp-query` and `indirect-first-instance` |
 | `3d/draw` | 170 (187) of 200 | 6 | it hands a pipeline its draw list; the types move to `draw-list` |
 | `3d/bake-splats` | 81 of 200 | 30 | each splat's triangle, barycentric weights and blended cloth binding |
-| `3d/gltf-splats` | 87 of 150 | 25 | writing and reading the two attributes and the triangle index |
+| `3d/gltf-splats` | 87 of 150 | 25 | reading the two cloth attributes and the triangle index |
+| `3d/glb-write` | 114 of 200 | 20 | writing the `_CLOTH_*` attributes on meshes and splats |
+| `3d/gltf-skins` | 100 of 200 | 15 | reading the `_CLOTH_*` attributes of a skinned mesh |
+| `3d/figures` | 92 of 200 | 15 | carrying a figure's cloth binding to the look that draws it |
 | `3d/splat-surface`, `3d/mesh-surface` | 144 (150) of 300, 121 (127) of 250 | 0 | nothing. Cloth is drawn by the looks' own figure parts, so M1's surfaces and layouts stay as they are |
 | `3d/bake` | 110 of 200 | 10 | format 2 only when a binding is present, and the format 1 sentence |
 | `3d/wall-fade` | 2 (28) of 120 | 40 | the fade list fed by `fade-sweep`, by owner |
@@ -1816,7 +1839,7 @@ marked both, software WebGPU. Browser tests read targets as numbers; none takes 
     exposure histogram inside it; occlusion blur, 2. 10. Compute: light clusters. 1. Shadows: 3 cascades.
 
   **Each later phase adds only these, and the test's list grows with it:** Phase 2, god rays at Medium (8
-  smaller), cloud apply at High (11 smaller), and the one volumes group with the sky's tables (2 compute at
+  smaller) and the sky's lookup tables as Medium's second compute group (2 compute at Medium), cloud apply at High (11 smaller), and the one volumes group with the sky's tables (2 compute at
   High). Phase 3, the reflections pass (9) and its resolve (12 smaller), the single-pass depth pyramid and probe
   global illumination (4 compute). Phase 4, culling (5 compute). Phase 6, contact shadows inside the occlusion
   pass, and the 1 local shadow atlas at High. Phase 7, temporal upscale in place of temporal anti-aliasing,
@@ -1942,9 +1965,12 @@ marked both, software WebGPU. Browser tests read targets as numbers; none takes 
 - **RST-86.** Node and browser: no file under `public/built/` or `intake/` is tracked by git anywhere in the
   repository. `scripts/preview.ts build` makes every example's built files, and the job fails when that takes
   more than 6 minutes on the CI runner. Browser tests get theirs from a Playwright `globalSetup` wired in
-  `playwright.config.ts`, with no edit under `.github/`: it builds only the examples the shard's test list
-  selects, with the fixed test bake profile, writes the same bytes on two runs, and fails over 60 seconds a
-  shard. The unit's report gives both times. If the way out is taken, the tracked file is
+  `playwright.config.ts`, with no edit under `.github/`. It runs once for each Playwright invocation, so twice
+  a shard, builds only the examples the given test list opens, skips an example whose built files match its
+  manifest, uses the fixed test bake profile, and writes the same bytes on two runs. It fails over 60 seconds a
+  run, so a shard spends 120 seconds at most. A cold local run of every example is measured against the same 60
+  seconds, and a second run builds nothing. The unit's report gives the times.
+  If the way out is taken, the tracked file is
   `public/light/light.bin` with its manifest, and nothing else is tracked there.
 - **RST-87.** Node and browser: no two lightmap charts overlap, every chart has its two-texel gutter, and the
   atlas is the same bytes on two machines. On `/sectors/`, a crate against a lit wall and the wall beside it
@@ -2035,7 +2061,18 @@ marked both, software WebGPU. Browser tests read targets as numbers; none takes 
 
 ## Decisions for the owner
 
-Each is reversible before its unit is built. "Owner" marks the ten to confirm: K2, K3, K4, K6, K9, K12, K14, K17, K21 and K24.
+Each is reversible before its unit is built. "Owner" marks the ten that were the owner's to
+confirm: K2, K3, K4, K6, K9, K12, K14, K17, K21 and K24.
+
+**The owner's answer, 2026-12-20: every default is approved.** That is K2's two heights, K3's wording with no
+generator named, K4's own JPEG decoder, K6's split of `tools`, K9's one look a frame, and K21 as written, with
+the platform decode kept behind `Io.browser`. Four of the ten keep a gate of their own inside their units, and
+this approval does not stand in for any of them:
+
+- **K12:** each prop source still needs its written clearance and a stated spend before it is used.
+- **K14:** the settings row still needs its mockup approved at real device sizes.
+- **K17:** each measurement gate still needs the two real phones, or is written "not measured".
+- **K24:** each set of target pictures is still approved when shown, before R2-4 and before R5-7.
 
 | # | Decision | Why | To overrule |
 |---|---|---|---|

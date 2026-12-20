@@ -4,6 +4,8 @@ import { layerProblems } from '../../../tests/lib/layers.ts'
 // Lowest first: a feature may import only the ones before it.
 const layers = [
   'maths',
+  'angles',
+  'world-query',
   'timers',
   'state-machine',
   'context',

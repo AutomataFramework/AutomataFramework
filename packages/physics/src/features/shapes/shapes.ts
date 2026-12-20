@@ -1,0 +1,41 @@
+import { z } from 'zod'
+
+const positive = z.number().positive()
+const vector = z.strictObject({ x: z.number(), y: z.number(), z: z.number() })
+const properties = Object.freeze({
+  position3D: vector.optional(),
+  rotation3D: vector.extend({ w: z.number() }).optional(),
+  layer: z.string().min(1).optional(),
+  mask: z.array(z.string().min(1)).optional(),
+  sensor: z.boolean().optional(),
+  friction: z.number().nonnegative().optional(),
+  bounce: z.number().nonnegative().optional(),
+  density: positive.optional(),
+  ground: z.string().min(1).optional(),
+})
+export const shapeSchema3D = z
+  .discriminatedUnion('shape', [
+    z.strictObject({
+      ...properties,
+      shape: z.literal('box'),
+      size3D: z.strictObject({ x: positive, y: positive, z: positive }),
+    }),
+    z.strictObject({ ...properties, shape: z.literal('sphere'), radius: positive }),
+    z.strictObject({ ...properties, shape: z.literal('capsule'), radius: positive, height: positive }),
+    z.strictObject({ ...properties, shape: z.literal('cylinder'), radius: positive, height: positive }),
+    z.strictObject({ ...properties, shape: z.literal('hull'), points3D: z.array(vector).min(4).max(64) }),
+  ])
+  .refine(
+    (shape) => shape.shape !== 'capsule' || shape.height >= 2 * shape.radius,
+    'Make the capsule at least as tall as its diameter.',
+  )
+
+export const bodySchema3D = z.strictObject({
+  type: z.enum(['fixed', 'dynamic', 'kinematic']),
+  shapes: z.array(shapeSchema3D).min(1),
+  velocity3D: vector.optional(),
+  lockRotation: z.boolean().optional(),
+  gravityScale: z.number().optional(),
+})
+export type BodyDescription3D = z.infer<typeof bodySchema3D>
+export type ShapeDescription3D = z.infer<typeof shapeSchema3D>

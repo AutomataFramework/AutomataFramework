@@ -1,0 +1,43 @@
+{
+  "name": "@automataframework/physics",
+  "version": "0.0.1",
+  "description": "Deterministic 3D physics for Automata games.",
+  "license": "MIT",
+  "author": "McThayDT",
+  "homepage": "https://automataframework.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AutomataFramework/AutomataFramework.git",
+    "directory": "packages/physics"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./kinds": {
+      "types": "./dist/kinds.d.ts",
+      "import": "./dist/kinds.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "@automataframework/3d": "workspace:*",
+    "@dimforge/rapier3d-deterministic-compat": "0.21.0",
+    "@automataframework/core": "workspace:*",
+    "zod": "4.6.6"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

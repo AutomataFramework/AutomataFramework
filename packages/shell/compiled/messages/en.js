@@ -3,6 +3,7 @@
 /** @typedef {{}} AccessibilityInputs */
 /** @typedef {{ action: NonNullable<unknown> }} Actionback1Inputs */
 /** @typedef {{}} Addkey1Inputs */
+/** @typedef {{}} Addtohome2Inputs */
 /** @typedef {{}} Allback1Inputs */
 /** @typedef {{}} Anybutton1Inputs */
 /** @typedef {{}} Anykey1Inputs */
@@ -72,6 +73,10 @@
 /** @typedef {{}} Framecounter1Inputs */
 /** @typedef {{ fps: NonNullable<unknown>, lowest: NonNullable<unknown> }} Framesnow1Inputs */
 /** @typedef {{}} FullscreenInputs */
+/** @typedef {{}} Fullscreenback1Inputs */
+/** @typedef {{}} Fullscreenclick1Inputs */
+/** @typedef {{}} Fullscreenleft1Inputs */
+/** @typedef {{}} Fullscreentap1Inputs */
 /** @typedef {{}} Gamefull1Inputs */
 /** @typedef {{}} Gamemenu1Inputs */
 /** @typedef {{}} Gamespeed1Inputs */
@@ -306,6 +311,7 @@
 /** @typedef {{}} SettingsInputs */
 /** @typedef {{}} Shakestrength1Inputs */
 /** @typedef {{}} ShareInputs */
+/** @typedef {{}} Shareaction1Inputs */
 /** @typedef {{}} SignInputs */
 /** @typedef {{}} Singleplayer1Inputs */
 /** @typedef {{}} Sitsout1Inputs */
@@ -372,6 +378,10 @@ export const actionback1 = /** @type {(inputs: Actionback1Inputs) => LocalizedSt
 
 export const addkey1 = /** @type {(inputs: Addkey1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Add a key`)
+};
+
+export const addtohome2 = /** @type {(inputs: Addtohome2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`To play in full screen, tap Share, then Add to Home Screen. The game starts fresh there.`)
 };
 
 export const allback1 = /** @type {(inputs: Allback1Inputs) => LocalizedString} */ () => {
@@ -648,6 +658,22 @@ export const framesnow1 = /** @type {(inputs: Framesnow1Inputs) => LocalizedStri
 
 export const fullscreen = /** @type {(inputs: FullscreenInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Full screen`)
+};
+
+export const fullscreenback1 = /** @type {(inputs: Fullscreenback1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Back to full screen`)
+};
+
+export const fullscreenclick1 = /** @type {(inputs: Fullscreenclick1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Click to play in full screen`)
+};
+
+export const fullscreenleft1 = /** @type {(inputs: Fullscreenleft1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This game plays in full screen`)
+};
+
+export const fullscreentap1 = /** @type {(inputs: Fullscreentap1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Tap to play in full screen`)
 };
 
 export const gamefull1 = /** @type {(inputs: Gamefull1Inputs) => LocalizedString} */ () => {
@@ -1583,6 +1609,10 @@ export const shakestrength1 = /** @type {(inputs: Shakestrength1Inputs) => Local
 };
 
 export const share = /** @type {(inputs: ShareInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Share`)
+};
+
+export const shareaction1 = /** @type {(inputs: Shareaction1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Share`)
 };
 

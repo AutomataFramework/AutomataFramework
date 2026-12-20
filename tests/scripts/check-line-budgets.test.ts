@@ -112,6 +112,7 @@ test("the shell has all feature rows, in the table's order", () => {
     'shell/hint-row',
     'shell/touch-drop',
     'shell/page',
+    'shell/press-to-start',
     'shell/input',
     'shell/rumble',
     'shell/sound',
@@ -208,6 +209,8 @@ test("the shell has all feature rows, in the table's order", () => {
     'shell/facade',
     'shell/load-files',
     'shell/room-loader',
+    'shell/full-gate',
+    'shell/first-steps',
     'shell/start',
   ])
 })

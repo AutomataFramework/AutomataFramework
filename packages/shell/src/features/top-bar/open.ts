@@ -1,9 +1,8 @@
-import { createFullscreen, fullscreenPart } from '../page/fullscreen.ts'
-import { openTopBar } from './top-bar.ts'
+import { openTopBar, type TopBarParts } from './top-bar.ts'
 export function placeTopBar(
   root: HTMLElement,
   box: HTMLElement,
-  strip: HTMLElement | undefined,
+  pageFullscreen: TopBarParts['fullscreen'],
   topBar: { source?: string | undefined } | undefined,
   settings: {
     get(key: 'mute'): boolean
@@ -15,7 +14,6 @@ export function placeTopBar(
   let barHeight = 0
   if (topBar) {
     // The bar's Full screen takes the bar with the game (and a strip placed outside it), so Mute and the way back stay.
-    const pageFullscreen = createFullscreen(fullscreenPart(root, strip))
     const bar = openTopBar({
       root,
       source: topBar.source,

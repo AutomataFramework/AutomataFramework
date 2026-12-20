@@ -1,3 +1,4 @@
+import { required, leave } from '../lib/fullscreen.ts'
 // Step 8, criterion 11a: a replay saved as a video, or one moment of it as a picture (board 4b, placement A: a film
 // camera and a camera beside the cross). The test game's round runs out on its lose card (6 s, a walk), the
 // replay opens, and each button is pressed by touch, keys or a pad. The files are caught as the browser's downloads
@@ -432,5 +433,38 @@ test('B27: a round replays to its hash and both placed sounds are centred in its
     }
   } finally {
     await copy.close()
+  }
+})
+
+test('G59 · leaving full screen pauses a replay and cancels a video without a download', async ({ page, served }) => {
+  await required(page, 'inside')
+  const round = await openReplay(page, served.built)
+  try {
+    await leave(page)
+    const card = page.getByRole('dialog')
+    await expect(card).toBeVisible()
+    const tick = async () => (await replay(page))!.tick
+    const before = await tick()
+    await page.keyboard.press('ArrowRight')
+    await page.waitForTimeout(250)
+    expect(await tick()).toBe(before)
+    await card.getByRole('button', { name: 'Back to full screen' }).click()
+    await expect.poll(tick).toBeGreaterThan(before)
+    if (!(await canEncode(page))) return
+    const downloads: Download[] = []
+    page.on('download', (download) => downloads.push(download))
+    await pressSave(page, 'touch', 'Save the video')
+    await expect(page.locator('.film-bar')).toBeVisible()
+    await leave(page)
+    await expect(card).toBeVisible()
+    await expect(page.locator('.film-bar')).toHaveCount(0)
+    const stopped = await tick()
+    await page.waitForTimeout(250)
+    expect(await tick()).toBe(stopped)
+    await card.getByRole('button', { name: 'Back to full screen' }).click()
+    await expect.poll(tick).toBeGreaterThan(stopped)
+    expect(downloads).toHaveLength(0)
+  } finally {
+    await round.close()
   }
 })

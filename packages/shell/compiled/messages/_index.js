@@ -5,6 +5,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} AccessibilityInputs */
 /** @typedef {{ action: NonNullable<unknown> }} Actionback1Inputs */
 /** @typedef {{}} Addkey1Inputs */
+/** @typedef {{}} Addtohome2Inputs */
 /** @typedef {{}} Allback1Inputs */
 /** @typedef {{}} Anybutton1Inputs */
 /** @typedef {{}} Anykey1Inputs */
@@ -74,6 +75,10 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Framecounter1Inputs */
 /** @typedef {{ fps: NonNullable<unknown>, lowest: NonNullable<unknown> }} Framesnow1Inputs */
 /** @typedef {{}} FullscreenInputs */
+/** @typedef {{}} Fullscreenback1Inputs */
+/** @typedef {{}} Fullscreenclick1Inputs */
+/** @typedef {{}} Fullscreenleft1Inputs */
+/** @typedef {{}} Fullscreentap1Inputs */
 /** @typedef {{}} Gamefull1Inputs */
 /** @typedef {{}} Gamemenu1Inputs */
 /** @typedef {{}} Gamespeed1Inputs */
@@ -308,6 +313,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} SettingsInputs */
 /** @typedef {{}} Shakestrength1Inputs */
 /** @typedef {{}} ShareInputs */
+/** @typedef {{}} Shareaction1Inputs */
 /** @typedef {{}} SignInputs */
 /** @typedef {{}} Singleplayer1Inputs */
 /** @typedef {{}} Sitsout1Inputs */
@@ -408,6 +414,21 @@ const addkey1 = /** @type {((inputs?: Addkey1Inputs, options?: { locale?: "en" |
 	return __en.addkey1(inputs)
 });
 export { addkey1 as "addKey" }
+/**
+* | output |
+* | --- |
+* | "To play in full screen, tap Share, then Add to Home Screen. The game starts fresh there." |
+*
+* @param {Addtohome2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const addtohome2 = /** @type {((inputs?: Addtohome2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Addtohome2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.addtohome2(inputs)
+	return __en.addtohome2(inputs)
+});
+export { addtohome2 as "addToHome" }
 /**
 * | output |
 * | --- |
@@ -1422,6 +1443,66 @@ export const fullscreen = /** @type {((inputs?: FullscreenInputs, options?: { lo
 	if (locale === "es") return __es.fullscreen(inputs)
 	return __en.fullscreen(inputs)
 });
+/**
+* | output |
+* | --- |
+* | "Back to full screen" |
+*
+* @param {Fullscreenback1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const fullscreenback1 = /** @type {((inputs?: Fullscreenback1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Fullscreenback1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.fullscreenback1(inputs)
+	return __en.fullscreenback1(inputs)
+});
+export { fullscreenback1 as "fullscreenBack" }
+/**
+* | output |
+* | --- |
+* | "Click to play in full screen" |
+*
+* @param {Fullscreenclick1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const fullscreenclick1 = /** @type {((inputs?: Fullscreenclick1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Fullscreenclick1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.fullscreenclick1(inputs)
+	return __en.fullscreenclick1(inputs)
+});
+export { fullscreenclick1 as "fullscreenClick" }
+/**
+* | output |
+* | --- |
+* | "This game plays in full screen" |
+*
+* @param {Fullscreenleft1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const fullscreenleft1 = /** @type {((inputs?: Fullscreenleft1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Fullscreenleft1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.fullscreenleft1(inputs)
+	return __en.fullscreenleft1(inputs)
+});
+export { fullscreenleft1 as "fullscreenLeft" }
+/**
+* | output |
+* | --- |
+* | "Tap to play in full screen" |
+*
+* @param {Fullscreentap1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const fullscreentap1 = /** @type {((inputs?: Fullscreentap1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Fullscreentap1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.fullscreentap1(inputs)
+	return __en.fullscreentap1(inputs)
+});
+export { fullscreentap1 as "fullscreenTap" }
 /**
 * | output |
 * | --- |
@@ -4897,6 +4978,21 @@ export const share = /** @type {((inputs?: ShareInputs, options?: { locale?: "en
 	if (locale === "es") return __es.share(inputs)
 	return __en.share(inputs)
 });
+/**
+* | output |
+* | --- |
+* | "Share" |
+*
+* @param {Shareaction1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const shareaction1 = /** @type {((inputs?: Shareaction1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Shareaction1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.shareaction1(inputs)
+	return __en.shareaction1(inputs)
+});
+export { shareaction1 as "shareAction" }
 /**
 * | output |
 * | --- |

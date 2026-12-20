@@ -128,6 +128,8 @@ const layers = [
   'make-host',
   'load-files',
   'room-loader',
+  'full-gate',
+  'first-steps',
   'start',
 ]
 

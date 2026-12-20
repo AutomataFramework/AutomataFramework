@@ -40,7 +40,8 @@ export const parts: Part[] = [
   // Split out of `touch` for step 10c (critic C's I1; "if it goes over budget split it", owner 2026-12-09 14:23 UTC):
   // where a control the editor moves is kept, so it is drawn under the finger when the layout is shown smaller.
   { name: 'touch-drop', budget: 100, features: ['touch-drop'] },
-  { name: 'page', budget: 550, features: ['graphics', 'page', 'top-bar', 'press-to-start'] },
+  { name: 'page', budget: 550, features: ['graphics', 'page', 'top-bar'] },
+  { name: 'press-to-start', budget: 80, features: ['press-to-start'] },
   { name: 'input', budget: 600, features: ['remap', 'device'] },
   { name: 'rumble', budget: 100, features: ['rumble'] },
   // Split out of `page` for step 6's sound (owner card D2, 2026-12-09 02:22 UTC).
@@ -198,5 +199,7 @@ export const parts: Part[] = [
   { name: 'facade', budget: 250, features: ['make-host'] },
   { name: 'load-files', budget: 150, features: ['load-files'] },
   { name: 'room-loader', budget: 100, features: ['room-loader'] },
+  { name: 'full-gate', budget: 150, features: ['full-gate'] },
+  { name: 'first-steps', budget: 80, features: ['first-steps'] },
   { name: 'start', budget: 700, features: ['start'] },
 ]

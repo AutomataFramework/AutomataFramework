@@ -212,6 +212,7 @@ async function begin<GameState>(
     browserAsks(),
     controls ? defaultBindings(controls) : [],
     (layout) => layoutsBindings(controls, layout),
+    controls?.actions,
   )
   const languages = openLanguages(settings, setup.api)
   const look = languages.look(lookOf(theme))
@@ -262,7 +263,8 @@ async function begin<GameState>(
   const stage = await provide(setup.own, () =>
     openStage2D({ manifest, pixelArt: look.pixelArt, parent: box, read: readAsset }),
   )
-  const { fit, thumbs, safeBox, placedHud, clearHud } = fitStage(box, stage, root === document.body, setup.api)
+  const layout = fitStage(box, stage, root === document.body, setup.api)
+  const { fit, thumbs, safeBox, actionRow, placedHud, clearHud } = layout
   const graphics = createGraphics({
     setting: () => settings.get('graphics'),
     coarse: globalThis.matchMedia?.('(pointer: coarse)').matches === true,
@@ -476,6 +478,7 @@ async function begin<GameState>(
     events: setup.events,
     look,
     picture: stage.canvas,
+    actionRow,
     placedHud,
     lookAt: (palette) => languages.look(lookOf(theme, palette)),
     readableFont,

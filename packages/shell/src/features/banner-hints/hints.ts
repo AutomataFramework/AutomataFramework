@@ -24,7 +24,7 @@ export type Place =
 type Marks = { languagePicked: boolean; flashSeen: boolean }
 
 /** One way to give a hint's action: a pad picture, the text on a key cap, or a message name. */
-export type HintInput = { picture: string } | { cap: string } | { word: string }
+export type HintInput = { picture: string } | { cap: string; axis?: boolean } | { word: string }
 /** `label` is a message name; an empty `inputs` is a hint that is only its words. */
 export type Hint = { label: string; inputs: HintInput[]; face?: string }
 
@@ -63,7 +63,11 @@ export function placeOf(now: {
 
 /** A row's key as the Controls screen and the strip both show it; a stick on the four arrows is the word `arrows`. */
 export const keyInput = (row: ControlRow): HintInput =>
-  row.kind === 'stick' && row.key === '' ? { word: 'arrows' } : { cap: row.key }
+  row.kind === 'stick' && row.key === ''
+    ? { word: 'arrows' }
+    : row.axis
+      ? { cap: row.key, axis: true }
+      : { cap: row.key }
 
 /** A row's pad input as a picture; with none, the row's own words ("Pad 9", "Left stick up"), "–" when it has none. */
 const padInput = (row: ControlRow): HintInput =>

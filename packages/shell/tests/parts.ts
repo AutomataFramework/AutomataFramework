@@ -36,6 +36,7 @@ export const parts: Part[] = [
   // New for step 10c (spec "The shell's parts"): where the touch controls sit, measured from the safe box's corners,
   // moved out of `touch`, which would not hold the change. Low in the list, so `access`'s "Help with buttons" may use it.
   { name: 'touch-places', budget: 200, features: ['touch-places'] },
+  { name: 'hint-row', budget: 50, features: ['hint-row'] },
   // Split out of `touch` for step 10c (critic C's I1; "if it goes over budget split it", owner 2026-12-09 14:23 UTC):
   // where a control the editor moves is kept, so it is drawn under the finger when the layout is shown smaller.
   { name: 'touch-drop', budget: 100, features: ['touch-drop'] },
@@ -49,6 +50,7 @@ export const parts: Part[] = [
   // Split out of `screens` for step 8 (owner, 2026-12-09 14:23 UTC: "Everywhere, if it goes over budget split it, do
   // not ask me"): the drop-downs took `screens` to 631 of 600, so the rules for which rows show are a part of their own.
   { name: 'shows', budget: 100, features: ['shows'] },
+  { name: 'speech', budget: 100, features: ['speech'] },
   { name: 'access', budget: 450, features: ['access'] },
   { name: 'feel', budget: 150, features: ['feel'] },
   { name: 'level-fade', budget: 80, features: ['level-fade'] },
@@ -108,6 +110,7 @@ export const parts: Part[] = [
   { name: 'hint-list', budget: 150, features: ['hint-list'] },
   { name: 'hint-markers', budget: 100, features: ['hint-markers'] },
   { name: 'hint-look', budget: 200, features: ['hint-look'] },
+  { name: 'hint-button', budget: 150, features: ['hint-button'] },
   { name: 'hints', budget: 250, features: ['action-hints'] },
   // New for step 7 (owner card D3, 2026-12-09 05:04 UTC): the language a player picks, its words and its letters.
   // The letters, split out of `languages` (200 -> two parts of 200; the fetching of words and fonts measured 311 lines
@@ -116,6 +119,7 @@ export const parts: Part[] = [
   { name: 'languages', budget: 200, features: ['languages'] },
   // `touch` and `controls` were one part (700), split for step 6's touch (owner card D2, 2026-12-09 02:22 UTC).
   // 450 -> 460: the controls' places come from their own box's height, not the page's (owner's overnight go, 2026-12-09).
+  { name: 'floating-stick', budget: 50, features: ['floating-stick'] },
   { name: 'touch', budget: 460, features: ['touch-controls'] },
   { name: 'capture', budget: 200, features: ['capture'] },
   { name: 'controls', budget: 400, features: ['controls-screen'] },
@@ -140,6 +144,7 @@ export const parts: Part[] = [
   { name: 'focus-moves', budget: 80, features: ['focus-moves'] },
   { name: 'credits', budget: 150, features: ['credits'] },
   { name: 'resume-count', budget: 100, features: ['resume-count'] },
+  { name: 'access-rows', budget: 80, features: ['access-rows'] },
   { name: 'screens', budget: 600, features: ['screens'] },
   { name: 'select-menu', budget: 200, features: ['select-menu'] },
   { name: 'play-overlays', budget: 80, features: ['play-overlays'] },
@@ -159,6 +164,7 @@ export const parts: Part[] = [
   { name: 'pointer', budget: 100, features: ['pointer'] },
   { name: 'play-input', budget: 80, features: ['play-input'] },
   { name: 'retry-point', budget: 80, features: ['retry-point'] },
+  { name: 'episode-run', budget: 100, features: ['episode-run'] },
   { name: 'play', budget: 350, features: ['play'] },
   // Split out of `navigate` for step 10 (as above): the shell's own question, asked before a load, a save over, a
   // delete, a leave and a damaged save's earlier one.

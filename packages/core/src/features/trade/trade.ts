@@ -3,7 +3,7 @@ import { feedback } from '../haptics/feedback.ts'
 import { type ItemsFile, giveItem, itemOf, itemsProblems, takeItem } from '../items/items.ts'
 import { type RuleManager, createRuleManager } from '../rules/manager.ts'
 import { type RuleMemory, addQuality, itemCountOf, qualityOf } from '../rules/memory.ts'
-import { frameworkActionParams } from '../rules/parameters.ts'
+import { frameworkActionParams } from '../rule-parameters/parameters.ts'
 import { type ShopFile, type RecipesFile, tradeProblems } from './schema.ts'
 
 export type Bought = 'bought' | 'closed' | 'unknown' | 'no-money' | 'no-stock' | 'no-room'

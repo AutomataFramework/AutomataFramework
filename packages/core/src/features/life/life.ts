@@ -1,7 +1,7 @@
 import { death, hitFlash, rumble, shake } from '../haptics/feedback.ts'
 import type { Vector2D } from '../maths/vector-2d.ts'
 import type { RuleEvent, RuleManager } from '../rules/manager.ts'
-import { frameworkActionParams } from '../rules/parameters.ts'
+import { frameworkActionParams } from '../rule-parameters/parameters.ts'
 import { type Ticking, ticksFromSeconds, ticksPerSecond } from '../timers/timers.ts'
 import { trait } from '../world/traits.ts'
 

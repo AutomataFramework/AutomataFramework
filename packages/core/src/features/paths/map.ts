@@ -1,7 +1,7 @@
 import type { Vector2D } from '../maths/vector-2d.ts'
 import type { PathsFile } from '../paths-schema/schema.ts'
 import type { RuleEvent, RuleManager } from '../rules/manager.ts'
-import { frameworkActionParams } from '../rules/parameters.ts'
+import { frameworkActionParams } from '../rule-parameters/parameters.ts'
 import { type Graph, prepareGraph } from './graph.ts'
 import { centreOf2D, gridEstimate, gridNeighbours } from './grid.ts'
 import { findRoute, type Route } from './search.ts'

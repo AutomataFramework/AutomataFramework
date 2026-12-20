@@ -9,6 +9,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Anybutton1Inputs */
 /** @typedef {{}} Anykey1Inputs */
 /** @typedef {{}} ArrowsInputs */
+/** @typedef {{}} Arrowshorizontal1Inputs */
+/** @typedef {{}} Arrowsvertical1Inputs */
 /** @typedef {{ save: NonNullable<unknown> }} Askdelete1Inputs */
 /** @typedef {{}} Askdeletebody2Inputs */
 /** @typedef {{ save: NonNullable<unknown> }} Askearlier1Inputs */
@@ -322,6 +324,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ n: NonNullable<unknown> }} Startingin1Inputs */
 /** @typedef {{}} StayInputs */
 /** @typedef {{ left: NonNullable<unknown>, right: NonNullable<unknown>, up: NonNullable<unknown>, down: NonNullable<unknown> }} Stickkeys1Inputs */
+/** @typedef {{ left: NonNullable<unknown>, right: NonNullable<unknown> }} Stickkeyshorizontal2Inputs */
+/** @typedef {{ up: NonNullable<unknown>, down: NonNullable<unknown> }} Stickkeysvertical2Inputs */
 /** @typedef {{}} Stopsaving1Inputs */
 /** @typedef {{ action: NonNullable<unknown>, other: NonNullable<unknown> }} SwappedInputs */
 /** @typedef {{}} Tabrefused1Inputs */
@@ -463,6 +467,36 @@ export const arrows = /** @type {((inputs?: ArrowsInputs, options?: { locale?: "
 	if (locale === "es") return __es.arrows(inputs)
 	return __en.arrows(inputs)
 });
+/**
+* | output |
+* | --- |
+* | "Left and right arrows" |
+*
+* @param {Arrowshorizontal1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const arrowshorizontal1 = /** @type {((inputs?: Arrowshorizontal1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Arrowshorizontal1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.arrowshorizontal1(inputs)
+	return __en.arrowshorizontal1(inputs)
+});
+export { arrowshorizontal1 as "arrowsHorizontal" }
+/**
+* | output |
+* | --- |
+* | "Up and down arrows" |
+*
+* @param {Arrowsvertical1Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const arrowsvertical1 = /** @type {((inputs?: Arrowsvertical1Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Arrowsvertical1Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.arrowsvertical1(inputs)
+	return __en.arrowsvertical1(inputs)
+});
+export { arrowsvertical1 as "arrowsVertical" }
 /**
 * | output |
 * | --- |
@@ -5097,6 +5131,36 @@ const stickkeys1 = /** @type {((inputs: Stickkeys1Inputs, options?: { locale?: "
 	return __en.stickkeys1(inputs)
 });
 export { stickkeys1 as "stickKeys" }
+/**
+* | output |
+* | --- |
+* | "Left {left}, right {right}" |
+*
+* @param {Stickkeyshorizontal2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const stickkeyshorizontal2 = /** @type {((inputs: Stickkeyshorizontal2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Stickkeyshorizontal2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.stickkeyshorizontal2(inputs)
+	return __en.stickkeyshorizontal2(inputs)
+});
+export { stickkeyshorizontal2 as "stickKeysHorizontal" }
+/**
+* | output |
+* | --- |
+* | "Up {up}, down {down}" |
+*
+* @param {Stickkeysvertical2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const stickkeysvertical2 = /** @type {((inputs: Stickkeysvertical2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Stickkeysvertical2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.stickkeysvertical2(inputs)
+	return __en.stickkeysvertical2(inputs)
+});
+export { stickkeysvertical2 as "stickKeysVertical" }
 /**
 * | output |
 * | --- |

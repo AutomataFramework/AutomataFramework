@@ -2,7 +2,7 @@ import { clamp } from '../maths/numbers.ts'
 import { z } from 'zod'
 import { fileIssues, iconIssues, requireValid } from '../../lib/file-issues.ts'
 import type { RuleManager } from '../rules/manager.ts'
-import { frameworkActionParams } from '../rules/parameters.ts'
+import { frameworkActionParams } from '../rule-parameters/parameters.ts'
 import { type RuleMemory, addItem, removeItem, itemCountOf, addQuality, flagOf, setFlag } from '../rules/memory.ts'
 
 const identifier = z.string().min(1)

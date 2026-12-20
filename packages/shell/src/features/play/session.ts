@@ -1,19 +1,14 @@
 import {
   type Bindings,
   type Controls,
-  type Edition,
-  type Episodes,
   type Result,
-  type Start,
   type Game,
   type Context,
   type State,
   type Seat,
   createFeed,
   createSaves,
-  isOpen,
   newState,
-  nextAfter,
   provide,
   runReload,
   step,
@@ -29,7 +24,7 @@ import { takePicture } from '../save-picture/picture.ts'
 import { keepRounds } from '../round/round.ts'
 import { playInput } from '../play-input/input.ts'
 import { retryPoint } from '../retry-point/retry.ts'
-import { firstOpen } from '../preload/guess.ts'
+import { createEpisodeRun, type EpisodeOptions } from '../episode-run/run.ts'
 
 export { debugShowing } from '../pointer/pointer.ts'
 
@@ -46,31 +41,29 @@ type Stage = {
 }
 
 /** The screens decide when to play. The session owns the game state, inputs, saves and loop. */
-export function createSession<GameState>(options: {
-  online?: import('../room-session/session.ts').RoomSession<GameState> | undefined
-  game: Game<GameState>
-  /** The game's own context: its inputs, its world and its renderer. */
-  own: Context
-  stage: Stage
-  controls: Controls | undefined
-  /** The reader keeps this one list; a remap changes what is in it, so the next tick already reads the new keys. */
-  bindings: Bindings[]
-  saves: ReturnType<typeof createSaves>
-  seats?(): readonly Seat[]
-  feed: ReturnType<typeof createFeed>
-  events: Events
-  setState(state: State<GameState>): void
-  /** Told each time a save is loaded into the game. */
-  loaded(state: State<GameState>): void
-  /** For a game in episodes: its episodes file and the edition this build plays. */
-  episodes?: { file: Episodes; edition: Edition } | undefined
-  /** Draws the frame with `draw` and gives back its picture for a save; the stage's own canvas, read at once, by default. */
-  picture?(draw: () => void): string | undefined
-  /** One of the game's screens has a `watch-replay` button: only then is each round kept. */
-  keepsRounds?: boolean
-  /** Reads an episode's files if they are not read yet (`loadEpisode`), behind the loading screen; none: all are read. */
-  readEpisode?(episode: string, quietly?: boolean): Promise<Result<void>>
-}) {
+export function createSession<GameState>(
+  options: EpisodeOptions & {
+    online?: import('../room-session/session.ts').RoomSession<GameState> | undefined
+    game: Game<GameState>
+    /** The game's own context: its inputs, its world and its renderer. */
+    own: Context
+    stage: Stage
+    controls: Controls | undefined
+    /** The reader keeps this one list; a remap changes what is in it, so the next tick already reads the new keys. */
+    bindings: Bindings[]
+    saves: ReturnType<typeof createSaves>
+    seats?(): readonly Seat[]
+    feed: ReturnType<typeof createFeed>
+    events: Events
+    setState(state: State<GameState>): void
+    /** Told each time a save is loaded into the game. */
+    loaded(state: State<GameState>): void
+    /** Draws the frame with `draw` and gives back its picture for a save; the stage's own canvas, read at once, by default. */
+    picture?(draw: () => void): string | undefined
+    /** One of the game's screens has a `watch-replay` button: only then is each round kept. */
+    keepsRounds?: boolean
+  },
+) {
   const { game, own, stage, bindings, saves, feed, events, online } = options
   const retry = retryPoint(game, own, saves)
   const seats = options.seats?.()
@@ -80,28 +73,13 @@ export function createSession<GameState>(options: {
     options.setState(next)
     return next
   }
-  // A game in episodes knows which one is played and what the one before handed on. Both travel with the save, so a
-  // playthrough in one slot never takes another's carry.
-  const run = options.episodes
-  const firstEpisode = firstOpen(run)
-  let episode = firstEpisode
-  let carried: unknown
+  const run = createEpisodeRun(options)
   // A file changed live waits here for the next step of play; a new state, read from the new file, needs none.
   let reloadDue = false
   const begin = (seed: number): State<GameState> => {
     reloadDue = false
-    const start: Start = { players: players(), seed }
-    if (seats) start.here = seats.flatMap((seat, index) => (seat ? [index] : []))
-    if (episode !== undefined) start.episode = episode
-    if (carried !== undefined) start.carried = structuredClone(carried)
+    const start = run.start(players(), seed, seats)
     return set(provide(own, () => newState(game, start)))
-  }
-  // True while the episode about to be played is read: the loop steps nothing until its state is made.
-  let reading = false
-  const readOf = async (which: string | undefined, quietly = false): Promise<Result<void>> => {
-    if (which === undefined || !options.readEpisode) return { ok: true, value: undefined }
-    reading = !quietly
-    return options.readEpisode(which, quietly).finally(() => void (reading = false))
   }
   // The menu's likely pick made ready before its press (9-p b), only before any play: its state is `current` already.
   // `slot` is the save it was read from. Play takes it away; dropped, the menu's own game comes back (critic B, R1).
@@ -116,10 +94,6 @@ export function createSession<GameState>(options: {
   const unready = (): void => void (ready && ([ready, current] = [undefined, begin(1)]))
   // A damaged save with an earlier one counts, by that save's time: Continue then offers it (step 10).
   const newest = (): string | undefined => saves.playable().toSorted((a, b) => b.savedAt - a.savedAt)[0]?.slot
-  const nextOpen = () => {
-    const next = run && episode !== undefined ? nextAfter(run.file, episode) : undefined
-    return next && run && isOpen(run.edition, next) ? next : undefined
-  }
 
   let current = begin(1)
   const rounds = keepRounds({
@@ -163,7 +137,7 @@ export function createSession<GameState>(options: {
   function write(slot: string): boolean {
     const shot = picture(() => provide(own, () => stage.draw(game, current)))
     const about = {
-      ...(run ? { ...(episode === undefined ? {} : { episode }), carried } : {}),
+      ...run.about(),
       played,
       ...(options.seats ? { seats: savedSeats(current, options.seats()) } : {}),
       ...(shot === undefined ? {} : { picture: shot }),
@@ -230,7 +204,8 @@ export function createSession<GameState>(options: {
     takeChanges,
     newGame(): void {
       retry.start()
-      ;[episode, carried, played] = [firstEpisode, undefined, 0]
+      run.restart()
+      played = 0
       current = take() && !seats ? current : begin(newSeed())
       rounds.begin()
       playSaved.set(true)
@@ -246,25 +221,15 @@ export function createSession<GameState>(options: {
       rounds.begin()
       if (restored) save()
     },
-    /** The episode being played, for a game in episodes. */
-    episode: (): string | undefined => episode,
-    /** True when the episode after this one is open in this edition. */
-    canPlayNext: (): boolean => nextOpen() !== undefined,
-    /**
-     * Starts the next episode with what the won one hands on (`Game.carry`), and autosaves at once, so
-     * Continue comes back to it, once its files are read. False when the next one is not open here or cannot be read.
-     */
-    async nextEpisode(): Promise<boolean> {
-      const next = nextOpen()
-      if (!next || !(await readOf(next.id)).ok) return false
-      carried = game.carry ? structuredClone(game.carry(current)) : undefined
-      retry.start()
-      episode = next.id
-      current = begin(newSeed())
-      rounds.begin()
-      save()
-      return true
-    },
+    ...run.controls(
+      () => (game.carry ? structuredClone(game.carry(current)) : undefined),
+      retry.start,
+      () => {
+        current = begin(newSeed())
+        rounds.begin()
+        save()
+      },
+    ),
     /** The slot of the newest save, if there is one. */
     newestSave: newest,
     /** The menu's likely pick made ready, its files read quietly first; only before any play (9-p b, `ready`). */
@@ -272,8 +237,8 @@ export function createSession<GameState>(options: {
       const slot = pick === 'continue' ? newest() : undefined
       if (started || (pick === 'continue' && slot === undefined)) return
       unready()
-      const its = slot === undefined || !run ? firstEpisode : (saves.aboutOf(slot).episode ?? firstEpisode)
-      if (!(await readOf(run ? its : undefined, true)).ok || started) return
+      const its = run.episodeOf(slot === undefined || !options.episodes ? undefined : saves.aboutOf(slot))
+      if (!(await run.readOf(its, true)).ok || started) return
       const made = slot === undefined ? { ok: true, value: begin(newSeed()) } : provide(own, () => saves.read(slot))
       if (made.ok) [current, ready] = [set(made.value as State<GameState>), { slot }]
     },
@@ -296,14 +261,13 @@ export function createSession<GameState>(options: {
     /** Loads a slot into the game (its world, episode and carry too), its episode's files read first; else the problem. */
     async load(which: string): Promise<Result<true>> {
       const about = saves.aboutOf(which)
-      const files = await readOf(run ? (about.episode ?? firstEpisode) : undefined)
+      const files = await run.readOf(run.episodeOf(about))
       if (!files.ok) return files
       const read = take(which) ? { ok: true as const, value: current } : provide(own, () => saves.read(which))
       if (!read.ok) return read
       retry.start(which)
       played = about.played ?? 0
-      episode = run ? (about.episode ?? firstEpisode) : undefined
-      carried = about.carried
+      run.load(about)
       current = set(read.value as State<GameState>)
       rounds.begin()
       playSaved.set(true)
@@ -329,7 +293,7 @@ export function createSession<GameState>(options: {
             if (online.play.state) current = set(online.play.state)
             return
           }
-          if (online?.play.dialog || reading || !hooks.playing()) return hooks.replay()
+          if (online?.play.dialog || run.reading() || !hooks.playing()) return hooks.replay()
           const begun = performance.now()
           advance()
           stage.timeUpdate(performance.now() - begun)

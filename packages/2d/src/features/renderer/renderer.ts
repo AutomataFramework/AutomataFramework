@@ -124,7 +124,8 @@ export const setUncovered = (view: View): void => {
  * A temporary bar may overlap the rectangle. It shows for two seconds after its last change
  * and stays visible while its value is at or below 25%. The bar appearing alone does not move
  * the rectangle. Standing chips and slots still count when they resize while the bar is visible.
- * Touch action buttons may also overlap until G-1b adds their row.
+ * On touch, a game with `use` reserves its action row even with nothing in reach,
+ * except when the row covers the corner controls.
  */
 export const uncoveredView2D = (): View => {
   const live = started()

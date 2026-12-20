@@ -20,7 +20,7 @@ import {
   takeSlowMotion,
   takeSounds,
 } from '@automataframework/core'
-import { takeCues } from '@automataframework/core/browser'
+import { drainCues } from '../access/access.ts'
 import { atom } from 'nanostores'
 import type { Hud } from '../formats/formats.ts'
 import type { ReplayPort } from '../replay/viewer.ts'
@@ -121,7 +121,7 @@ export function keepRounds<GameState>(options: {
         },
         drain(keep: boolean): Ask[] {
           const sounds = takeSounds(own)
-          const cues = takeCues(own)
+          const cues = drainCues(own)
           const items = takeFeedback(own)
           takeBuzzes(own)
           takePopups(own)

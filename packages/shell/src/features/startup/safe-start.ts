@@ -9,7 +9,19 @@ export type StartPage = {
   reload(): void
 }
 
-const reading = ['language', 'textSize', 'contrast', 'palette', 'motion', 'readableFont', 'narrate']
+const reading = [
+  'language',
+  'textSize',
+  'contrast',
+  'palette',
+  'motion',
+  'readableFont',
+  'narrate',
+  'narrateGame',
+  'subtitles',
+  'subtitleSize',
+  'subtitleBackground',
+]
 
 function attempt<Value>(run: () => Value): Value | null {
   try {

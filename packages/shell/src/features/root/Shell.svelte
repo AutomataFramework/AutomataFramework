@@ -50,16 +50,14 @@
     touchShown: Readable<boolean>
     stats: () => { fps: number; lowest: number }
   } = $props()
-  // The host never changes for the life of the page, so reading it once is right.
   // svelte-ignore state_referenced_locally
   setContext('host', host)
   // svelte-ignore state_referenced_locally
   const { settings, capturing, t, turn } = host
   // svelte-ignore state_referenced_locally
-  const { open } = host.game
-  const gameKeys = $derived($view.kind === 'play' && !$open)
+  const { open, talk, held } = host.game
+  const gameKeys = $derived($view.kind === 'play' && !$open && $talk === null)
   const turning = turn.asking
-  // The look's colours follow the palette at once (a palette is a Decorator over the theme), the game's players too.
   const look = $derived(host.lookAt($settings.palette))
   $effect(() => showPlayers(look))
   const vars = $derived(
@@ -213,7 +211,7 @@
       return
     }
     host.settleFocus()
-    if (gameKeys || ($open && command === 'start')) return void (command === 'start' && host.send('pause'))
+    if (gameKeys || (($open || $talk) && command === 'start')) return void (command === 'start' && host.send('pause'))
     if (onSplash()) return host.send('skip')
     if (command === 'back') return goBack()
     if (command === 'start') return host.send('resume')
@@ -249,7 +247,7 @@
   let pendingScroll = 0
   /** The right stick on a screen: scrolls its list of parts, if the list is longer than its card. */
   export function padScroll(pixels: number): void {
-    if ($turning || modal || ($view.kind !== 'screen' && !$open)) return
+    if ($turning || modal || ($view.kind !== 'screen' && !$open && !$talk)) return
     const list = root?.querySelector<HTMLElement>('.view .items')
     if ($open) {
       pendingScroll += pixels
@@ -284,12 +282,12 @@
   <div
     class="layer isolate absolute inset-0 font-main text-words text-[length:calc(17px*var(--ts))] @min-[900px]:text-[length:calc(21px*var(--ts))] @min-[1200px]:text-[length:calc(22px*var(--ts))]"
   >
-    {#if gameKeys}
+    {#if $view.kind === 'play' && !$open}
       {#key $hud}
-        {#if $hud || host.game.select()}<Hud hud={$hud} values={hudValues} players={$players} />{/if}
+        {#if $hud || $held || $talk || host.game.select()}<Hud hud={$hud} values={hudValues} players={$players} />{/if}
       {/key}
-      {#if $touchShown}<TouchControls />{/if}
-      <ActionHints touch={$touchShown} />
+      {#if !$held && $touchShown}<TouchControls />{/if}
+      {#if !$held}<ActionHints touch={$touchShown} />{/if}
     {:else if $view.kind === 'replay'}
       <!-- A replay: the HUD shows what it showed, with a cross where pause was, and the bar under the picture. -->
       {#if $hud}<Hud hud={$hud} values={hudValues} players={$players} replaying />{/if}
@@ -334,7 +332,9 @@
     <SavingSign overScreen={$view.kind !== 'play'} underPause={$view.kind === 'play' && $touchShown} />
     <NoticeLane showing={gameKeys && !modal} />
     <Popups parts={host.parts} {t} look={host.look} />
-    <div style="display:contents" aria-hidden={$filming ? true : undefined}><PlayOverlays {stats} view={$view} /></div>
+    <div style="display:contents" aria-hidden={$filming ? true : undefined}>
+      <PlayOverlays under={!!modal || $turning} {stats} view={$view} />
+    </div>
     {#if $turning}
       <Turn
         landscape={turn.way === 'landscape'}

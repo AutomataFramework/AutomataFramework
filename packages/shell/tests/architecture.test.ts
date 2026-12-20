@@ -6,6 +6,7 @@ import { parts } from './parts.ts'
 
 /** The shell's features, lowest first. Ordered so each part in `parts.ts` is a run of neighbours. */
 const layers = [
+  'setting-names',
   'formats',
   'game-formats',
   'words',
@@ -115,10 +116,14 @@ const layers = [
   'credits',
   'resume-count',
   'access-rows',
+  'subtitle-room',
+  'subtitles',
   'screens',
   'tab-strip',
   'select-menu',
   'extension-overlays',
+  'dialogue-box',
+  'story-overlays',
   'play-overlays',
   'root',
   'flow',
@@ -136,6 +141,7 @@ const layers = [
   'navigation-options',
   'room-navigation',
   'navigate',
+  'story-port',
   'game-port',
   'debug-frame',
   'debug-rows',

@@ -1,6 +1,3 @@
-// The controls banner: a strip under the game, for a game shown on a web page such as an example, that says how to
-// play with the device in the player's hands on the screen they are on. It sits outside the game's box, so it never
-// covers the game, and its height is fixed, so the game never resizes while it runs.
 import { mount } from 'svelte'
 import { type ReadableAtom, atom, computed } from 'nanostores'
 import type { Device } from '../device/device.ts'
@@ -74,10 +71,12 @@ export function openControlsBanner(parts: {
       host.settings,
       host.focusKind,
       host.film.saving,
+      host.game.talk,
       resized,
     ],
-    (view, capturing, dialog, sideways, turning, canSkip, settings, focus, saving) =>
+    (view, capturing, dialog, sideways, turning, canSkip, settings, focus, saving, talk) =>
       placeOf({
+        talk: talk && { choices: !!talk.talk.choices },
         view,
         capturing,
         dialog: dialog !== null || sideways || turning,

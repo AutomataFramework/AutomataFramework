@@ -1,3 +1,5 @@
+import { settingNames } from '../setting-names/names.ts'
+export { settingNames } from '../setting-names/names.ts'
 import { type ZodType, z } from 'zod'
 
 export const id = z.string().regex(/^[a-z][a-z0-9-]*$/, 'use small letters, numbers and dashes, starting with a letter')
@@ -5,32 +7,6 @@ export const id = z.string().regex(/^[a-z][a-z0-9-]*$/, 'use small letters, numb
 export const word = z.string().min(1)
 const event = z.string().regex(/^[a-z][a-z0-9-]*$/, 'use small letters, numbers and dashes, starting with a letter')
 
-/** The settings a slider, steps or switch may change. Each is a key of `Settings`. */
-export const settingNames = [
-  'language',
-  'master',
-  'music',
-  'effects',
-  'background',
-  'mute',
-  'textSize',
-  'contrast',
-  'hudMode',
-  'motion',
-  'frameCounter',
-  'graphics',
-  'buzz',
-  'shakeStrength',
-  'hitFlash',
-  'rumbleStrength',
-  'narrate',
-  'soundMarks',
-  'captions',
-  'soundCues',
-  'touchOpacity',
-  'gameSpeed',
-  'readableFont',
-] as const
 const setting = z.enum(settingNames)
 /** Each slider's lowest value, its step, and whether it reads as "70%". A setting not here runs 0 to 100 in fives. */
 export const sliderRanges: Partial<
@@ -76,6 +52,8 @@ const image = z.object({ type: z.literal('image'), asset: id, when: onlyWith })
 const slider = z.object({ type: z.literal('slider'), id, label: word, setting, when: onlyWith })
 /** How many levels each stepped setting has, from 0. A steps row names one word for each. */
 const stepCounts: Partial<Record<(typeof settingNames)[number], number>> = {
+  subtitleSize: 3,
+  subtitleBackground: 3,
   textSize: 3,
   contrast: 3,
   hudMode: 2,
@@ -120,7 +98,18 @@ const list = z
      * `touch` is the panel that moves and resizes the on-screen controls; `presets` the Accessibility presets;
      * `palettes` the colour-blind palettes; `layouts` the layout picker; `tap` the "Tap instead of hold" switch.
      */
-    from: z.enum(['saves', 'languages', 'controls', 'credits', 'touch', 'presets', 'palettes', 'layouts', 'tap']),
+    from: z.enum([
+      'saves',
+      'languages',
+      'controls',
+      'credits',
+      'touch',
+      'presets',
+      'palettes',
+      'layouts',
+      'tap',
+      'subtitles',
+    ]),
     /** For `saves`: what each save's small line says before its time, such as the room and the stars. */
     details: z.array(detail).optional(),
     /** For `saves`: `save` makes it "Save your game", Save 1 to 3 to save into; without it a save is picked to play. */
@@ -405,6 +394,7 @@ const pageSchema = z.strictObject({
   /** On unless false. On a device with a mouse, play pauses when the game's window is left (its `blur`). */
   pauseWhenAway: z.boolean().optional(),
   /** Off unless given. The names of the game's own words; the loading screen shows one of them, picked at random. */
+  talks: z.string().min(1).optional(),
   ruleMemory: z.string().min(1).optional(),
   loadingTips: z.array(z.string()).optional(),
 })

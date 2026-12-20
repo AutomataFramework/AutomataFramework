@@ -34,6 +34,7 @@
 /** @typedef {{}} Cannotkeepsaves2Inputs */
 /** @typedef {{}} CaptionsInputs */
 /** @typedef {{}} Checkpointreached1Inputs */
+/** @typedef {{}} Choiceclosed1Inputs */
 /** @typedef {{}} ChosenInputs */
 /** @typedef {{}} Clickleft1Inputs */
 /** @typedef {{}} Clickmiddle1Inputs */
@@ -176,6 +177,7 @@
 /** @typedef {{}} Mutebutton1Inputs */
 /** @typedef {{ n: NonNullable<unknown> }} Nplaying1Inputs */
 /** @typedef {{}} NarrateInputs */
+/** @typedef {{}} Narrategame1Inputs */
 /** @typedef {{ n: NonNullable<unknown> }} Needplayers1Inputs */
 /** @typedef {{}} Newgame1Inputs */
 /** @typedef {{}} Newversion1Inputs */
@@ -350,6 +352,7 @@
 /** @typedef {{ name: NonNullable<unknown>, side: NonNullable<unknown> }} Soundfrom1Inputs */
 /** @typedef {{}} Soundmarks1Inputs */
 /** @typedef {{ name: NonNullable<unknown>, count: NonNullable<unknown> }} Soundmore1Inputs */
+/** @typedef {{ speaker: NonNullable<unknown>, words: NonNullable<unknown> }} Speakersays1Inputs */
 /** @typedef {{}} Speedfast1Inputs */
 /** @typedef {{}} Speednormal1Inputs */
 /** @typedef {{}} Speedslow1Inputs */
@@ -361,11 +364,20 @@
 /** @typedef {{ left: NonNullable<unknown>, right: NonNullable<unknown> }} Stickkeyshorizontal2Inputs */
 /** @typedef {{ up: NonNullable<unknown>, down: NonNullable<unknown> }} Stickkeysvertical2Inputs */
 /** @typedef {{}} Stopsaving1Inputs */
+/** @typedef {{}} Subtitlebackground1Inputs */
+/** @typedef {{}} Subtitlebackgrounddim2Inputs */
+/** @typedef {{}} Subtitlebackgroundnone2Inputs */
+/** @typedef {{}} Subtitlebackgroundsolid2Inputs */
+/** @typedef {{}} Subtitlesample1Inputs */
+/** @typedef {{}} Subtitlesamplespeaker2Inputs */
+/** @typedef {{}} Subtitlesize1Inputs */
+/** @typedef {{}} SubtitlesInputs */
 /** @typedef {{ action: NonNullable<unknown>, other: NonNullable<unknown> }} SwappedInputs */
 /** @typedef {{}} Tabrefused1Inputs */
 /** @typedef {{}} TakeInputs */
 /** @typedef {{}} Takeover1Inputs */
 /** @typedef {{}} Takereadyback2Inputs */
+/** @typedef {{}} Talknext1Inputs */
 /** @typedef {{}} Tapanywhere1Inputs */
 /** @typedef {{}} Tapitagain2Inputs */
 /** @typedef {{}} Taptojoin2Inputs */
@@ -532,6 +544,10 @@ export const captions = /** @type {(inputs: CaptionsInputs) => LocalizedString} 
 
 export const checkpointreached1 = /** @type {(inputs: Checkpointreached1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Checkpoint reached`)
+};
+
+export const choiceclosed1 = /** @type {(inputs: Choiceclosed1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Not available`)
 };
 
 export const chosen = /** @type {(inputs: ChosenInputs) => LocalizedString} */ () => {
@@ -1100,6 +1116,10 @@ export const nplaying1 = /** @type {(inputs: Nplaying1Inputs) => LocalizedString
 
 export const narrate = /** @type {(inputs: NarrateInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Read menus out loud`)
+};
+
+export const narrategame1 = /** @type {(inputs: Narrategame1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Read game text out loud`)
 };
 
 export const needplayers1 = /** @type {(inputs: Needplayers1Inputs) => LocalizedString} */ (i) => {
@@ -1798,6 +1818,10 @@ export const soundmore1 = /** @type {(inputs: Soundmore1Inputs) => LocalizedStri
 	return /** @type {LocalizedString} */ (`${i?.name} +${i?.count}`)
 };
 
+export const speakersays1 = /** @type {(inputs: Speakersays1Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.speaker}: ${i?.words}`)
+};
+
 export const speedfast1 = /** @type {(inputs: Speedfast1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Fast`)
 };
@@ -1842,6 +1866,38 @@ export const stopsaving1 = /** @type {(inputs: Stopsaving1Inputs) => LocalizedSt
 	return /** @type {LocalizedString} */ (`Stop`)
 };
 
+export const subtitlebackground1 = /** @type {(inputs: Subtitlebackground1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Subtitle background`)
+};
+
+export const subtitlebackgrounddim2 = /** @type {(inputs: Subtitlebackgrounddim2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Dim`)
+};
+
+export const subtitlebackgroundnone2 = /** @type {(inputs: Subtitlebackgroundnone2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`None`)
+};
+
+export const subtitlebackgroundsolid2 = /** @type {(inputs: Subtitlebackgroundsolid2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Solid`)
+};
+
+export const subtitlesample1 = /** @type {(inputs: Subtitlesample1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`This is how a subtitle looks.`)
+};
+
+export const subtitlesamplespeaker2 = /** @type {(inputs: Subtitlesamplespeaker2Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Guide`)
+};
+
+export const subtitlesize1 = /** @type {(inputs: Subtitlesize1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Subtitle size`)
+};
+
+export const subtitles = /** @type {(inputs: SubtitlesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Subtitles`)
+};
+
 export const swapped = /** @type {(inputs: SwappedInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`${i?.action} and ${i?.other} swapped.`)
 };
@@ -1860,6 +1916,10 @@ export const takeover1 = /** @type {(inputs: Takeover1Inputs) => LocalizedString
 
 export const takereadyback2 = /** @type {(inputs: Takereadyback2Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Take Ready back`)
+};
+
+export const talknext1 = /** @type {(inputs: Talknext1Inputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Next`)
 };
 
 export const tapanywhere1 = /** @type {(inputs: Tapanywhere1Inputs) => LocalizedString} */ () => {

@@ -49,7 +49,10 @@
 @source '../../theme/classes.ts';
 @source '../../parts/*.svelte';
 @source '../../loading/*.svelte';
-@source '../../access/*.svelte';
+@source '../../story-overlays/*.svelte';
+@source '../../dialogue-box/*.svelte';
+@source '../../subtitles/*.svelte';
+@source '../../play-overlays/*.svelte';
 @source '../../touch-controls/*.svelte';
 @source '../../access-rows/*.svelte';
 @source '../../controls-screen/*.svelte';

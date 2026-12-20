@@ -5,7 +5,7 @@
   import { shortBoxHeight } from '../touch-arcs/arcs.ts'
   import { placeNotice, priority } from '../notice-room/room.ts'
   let { showing }: { showing: boolean } = $props()
-  const { parts, t, hints, access } = getContext<Host>('host')
+  const { parts, t, hints, events } = getContext<Host>('host')
   const { popups, playerPosition, ring: currentRing } = parts
   const queue = $derived(
     $popups.filter((item) => item.count !== undefined).toSorted((a, b) => priority(a.word) - priority(b.word)),
@@ -76,7 +76,7 @@
         spoken.set(item.id, name)
       }
       ring?.draw(layout)
-      if (heard.length) access.say(heard.join(' '))
+      if (heard.length) events.emit('say', { words: heard.join(' '), kind: 'game' })
     }
     $effect(draw)
     const resized = new ResizeObserver(draw)

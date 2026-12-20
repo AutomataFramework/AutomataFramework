@@ -1,3 +1,5 @@
+import { storyPort } from '../../../src/features/story-port/story.ts'
+import type { State } from '@automataframework/core'
 import { expect, test } from 'bun:test'
 import { atom } from 'nanostores'
 import {
@@ -274,5 +276,67 @@ test('debug hold alone leaves frame input buffered and preserves live input on s
   expect(feed.next(() => [{ down: ['down'], sticks: { move: [1, 0] } }])).toEqual([
     { down: ['down'], sticks: { move: [1, 0] } },
   ])
+  release(own)
+})
+
+test('C48: show the lowest local talk and exclude remote holds and presses', () => {
+  const story = storyPort()
+  const state = newStateForTalk()
+  const game = { holds: () => true }
+  story.draw(game, state, 'game.story')
+  expect(story.talk.get()?.player).toBe(0)
+  delete state.game.story.open[0]
+  story.draw(game, state, 'game.story')
+  expect(story.talk.get()?.player).toBe(1)
+  story.draw(game, state, 'game.story', 0)
+  expect(story.talk.get()).toBeNull()
+  story.watch(
+    [
+      { down: ['use'], sticks: {} },
+      { down: ['use'], sticks: {} },
+    ],
+    0,
+  )
+  expect(story.pressed('use', 1)).toBe(false)
+  expect(story.pressed('use', 0)).toBe(true)
+  expect(story.pressed('use', 0)).toBe(false)
+})
+
+function newStateForTalk() {
+  const open: Record<number, { words: string }> = { 0: { words: 'first' }, 1: { words: 'second' } }
+  const game = { story: { open } }
+  return { game, players: [{ id: 1 }, { id: 0 }] } as State<typeof game>
+}
+
+test('C49: a story hold refuses Select by command and by key until a fresh press', () => {
+  const own = createContext()
+  let held = true
+  const game: Game<Record<string, never>> = { init: () => ({}), update: (state) => state, holds: () => held }
+  const state = provide(own, () => newState(game, { players: 1, seed: 1 }))
+  const holders = createPauseHolders()
+  const feed = commandFeed(createFeed(), { own, holders })
+  const port = wireGame({
+    own,
+    game,
+    feed,
+    events: createEvents(),
+    view: atom<View>({ kind: 'play' }),
+    page: {},
+    screens: createGameScreens({ holders, allowed: () => true, tabs: () => 1 }),
+    session: { state: () => state, reader: undefined, online: undefined, playSaved: atom(true) },
+    select: () => ({ ...select, tabs: [...select.tabs] }),
+  })
+  const key = [{ ...idle, down: ['select'] }]
+  port.frame()
+  expect(port.show({ type: 'select', id: 'pack', player: 0 })).toBe(false)
+  feed.next(() => key)
+  expect(port.open.get()).toBeNull()
+  held = false
+  port.frame()
+  feed.next(() => key)
+  expect(port.open.get()).toBeNull()
+  feed.next(() => [idle])
+  feed.next(() => key)
+  expect(port.open.get()?.type).toBe('select')
   release(own)
 })

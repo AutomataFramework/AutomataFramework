@@ -59,12 +59,13 @@ const presets: Record<PresetName, Part[]> = {
   seeing: [
     plain('textSize', ({ now }) => max(now.textSize, 2) as Settings['textSize']),
     plain('contrast', ({ now }) => max(now.contrast, 1) as Settings['contrast']),
+    plain('narrateGame', () => true),
     plain('narrate', () => true),
     plain('soundCues', () => true),
     // Only where the game has the font: a switch the player cannot see is never turned on.
     plain('readableFont', ({ now, readable }) => readable || now.readableFont),
   ],
-  hearing: [plain('soundMarks', () => true), plain('captions', () => true)],
+  hearing: [plain('subtitles', () => true), plain('soundMarks', () => true), plain('captions', () => true)],
   buttons: [tap, plain('touch', ({ places, actions }) => biggest(places, actions))],
 }
 

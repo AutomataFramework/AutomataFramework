@@ -395,5 +395,17 @@
   "soundBelow": "下方",
   "soundClose": "很近",
   "soundMore": "{name} +{count}",
-  "soundFrom": "{name}、{side}"
+  "soundFrom": "{name}、{side}",
+  "talkNext": "下一步",
+  "choiceClosed": "不可用",
+  "speakerSays": "{speaker}：{words}",
+  "subtitles": "字幕",
+  "subtitleSize": "字幕大小",
+  "subtitleBackground": "字幕背景",
+  "subtitleBackgroundNone": "无",
+  "subtitleBackgroundDim": "半透明",
+  "subtitleBackgroundSolid": "不透明",
+  "subtitleSample": "字幕会这样显示。",
+  "subtitleSampleSpeaker": "向导",
+  "narrateGame": "朗读游戏文本"
 }

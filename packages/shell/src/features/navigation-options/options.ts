@@ -12,7 +12,7 @@ import type { Session } from '../play/session.ts'
 import type { Local } from '../local-input/local.ts'
 import type { GamePort, View } from '../host/host.ts'
 export type NavigationOptions = {
-  game: Pick<GamePort, 'open' | 'holders'>
+  game: Pick<GamePort, 'open' | 'holders' | 'talk'>
   online?: import('../room-session/session.ts').RoomSession | undefined
   local?: Local | undefined
 

@@ -313,6 +313,16 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 | A finger on the game that the browser cancels stops walking the square (phone, tablet) | `packages/shell/tests/journeys/inputs.spec.ts` | "a finger on the game that the browser takes back (a cancel, not a lift) stops walking the square" |
 | A finger on the game when the page loses focus stops walking the square (phone, tablet) | `packages/shell/tests/journeys/inputs.spec.ts` | "a finger on the game when the page loses focus stops walking the square" |
 | Every Accessibility preset works by touch, pad or keys alone, can be changed after, is kept and goes back off | `packages/shell/tests/journeys/presets.spec.ts` | "every Accessibility preset by ${way} alone works, can be changed after, is kept, and goes back off" |
+| Watch recorded dialogue without taking focus | `packages/shell/tests/journeys/replay.spec.ts` | "C56: recorded talk commands advance a read-only box to the same outcome" |
+| Scroll dialogue with the right stick | `packages/shell/tests/journeys/cues.spec.ts` | "C84 C94: right stick scrolls the short dialogue without moving choices or Pause" |
+| Take turns in couch dialogue | `packages/shell/tests/journeys/join.spec.ts` | "C48 C102: one couch box moves from P1 to P2" |
+| Keep room dialogue local | `packages/shell/tests/journeys/online.spec.ts` | "C48: each room member sees only their own talk" |
+| Keep speech and captions on the game clock | `packages/shell/tests/journeys/cues.spec.ts` | "C51 C86 C99: game speech reads the speaker once and subtitles survive a ten second pause" |
+| Advance a dialogue once per press and focus a closed choice | `packages/shell/tests/journeys/cues.spec.ts` | "C44 C82 story commands by ${way}" |
+| Keep dialogue and subtitle previews readable at each contrast | `packages/shell/tests/journeys/cues.spec.ts` | "C52 C57: subtitle sample, live words and choices at contrast ${contrast}, level ${level}" |
+| Wait for room above the pads and below the HUD | `packages/shell/tests/journeys/cues.spec.ts` | "C93: Small waits for space and returns at the same size when the box grows" |
+| Give priority to menu speech and keep the newest talk | `packages/shell/tests/features/speech/speech.test.ts` | "C54: speech keeps the newest talk, bounds game lines and ignores cancelled callbacks" |
+| Draw only the first local talk | `packages/shell/tests/features/game-port/port.test.ts` | "C48: show the lowest local talk and exclude remote holds and presses" |
 | Menus are read out loud, in the language chosen | `packages/shell/tests/journeys/cues.spec.ts` | "with Read menus out loud, each screen title and each part with the focus is said, in the language chosen" |
 | A game cue is shown as words, played as a sound and said, each only when on | `packages/shell/tests/journeys/cues.spec.ts` | "a caught star is shown as words, played as a sound and said, each only when it is turned on" |
 | With every cue off, a game cue shows, plays and says nothing | `packages/shell/tests/journeys/cues.spec.ts` | "with every cue turned off, a caught star shows no words, plays no sound and says nothing" |

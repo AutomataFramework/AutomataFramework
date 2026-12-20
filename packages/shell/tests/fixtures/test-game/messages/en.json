@@ -5,6 +5,7 @@
   "loaves": "Bring {count} loaves",
   "bread": "Buy bread",
   "delivery": "Bring bread to the village market",
+  "directions": "The bridge is out. Take the hill path to the east. At the old mill, turn left and follow the river until you see the lights of the market. Ask the baker for a basket of bread and carry it back to the boat before sunset.",
   "bridge": "The bridge is out. Take the hill path to the east.",
   "gameName": "Test Game",
   "stars": "Stars",

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getContext, onMount } from 'svelte'
-  import { clamp, type Feedback, type Vector2D } from '@automataframework/core'
+  import type { Feedback } from '@automataframework/core'
+  import { hitPoint } from './point.ts'
   import type { Host } from '../host/host.ts'
   const { events, settings, parts, hints, drawnTick, film } = getContext<Host>('host')
   const { playerPosition } = parts
@@ -9,13 +10,6 @@
   let marks = $state<Mark[]>([])
   let time = $state(0)
   let stage: HTMLElement
-  function point(hit: Vector2D | undefined, player: Vector2D | undefined) {
-    const box = stage.getBoundingClientRect()
-    const position = hit ?? player
-    const page = position && hints.toPage(position)
-    const at = page ? { x: page.x - box.left, y: page.y - box.top } : { x: box.width / 2, y: box.height / 2 }
-    return hit ? at : { x: clamp(at.x, 44, box.width - 44), y: clamp(at.y, 44, box.height - 44) }
-  }
   onMount(() => {
     let timer = 0
     function draw() {
@@ -44,7 +38,7 @@
 
 <div class="absolute inset-0 pointer-events-none" aria-hidden="true" bind:this={stage}>
   {#each marks as mark}
-    {@const at = point(mark.hit?.position2D, $playerPosition)}
+    {@const at = hitPoint(mark.hit, $playerPosition, stage.getBoundingClientRect(), hints.toPage)}
     <svg
       width="88"
       height="88"

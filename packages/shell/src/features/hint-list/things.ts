@@ -8,11 +8,13 @@ type Thing = { at: Hint['at']; name: string | undefined; first: number; hints: H
 /** The things in reach and which hint is lit: its place in the whole list, its thing, and its place in that thing. */
 export type Reach = { things: Thing[]; lit: number; litThing: number; litHere: number }
 
+export const placeKey = (at: Hint['at']): string => `${at.x},${at.y}`
+
 /** The things in the list, in the game's order (hints with the same place are one thing), and which is lit. */
 export function thingsOf(list: Hint[]): Reach {
   const things: Thing[] = []
   for (const [index, one] of list.entries()) {
-    const same = things.find((thing) => thing.at.x === one.at.x && thing.at.y === one.at.y)
+    const same = things.find((thing) => placeKey(thing.at) === placeKey(one.at))
     if (same) same.hints.push(one)
     else things.push({ at: one.at, name: one.thing, first: index, hints: [one] })
   }
@@ -34,7 +36,7 @@ export type Named = { at: string; first: number; moved: boolean } | undefined
 export function named(reach: Reach, before: Named): Named {
   const thing = reach.things[reach.litThing]
   if (!thing) return undefined
-  const at = `${thing.at.x},${thing.at.y}`
+  const at = placeKey(thing.at)
   if (at !== before?.at) return { at, first: reach.litHere, moved: false }
   return before.moved || reach.litHere === before.first ? before : { ...before, moved: true }
 }

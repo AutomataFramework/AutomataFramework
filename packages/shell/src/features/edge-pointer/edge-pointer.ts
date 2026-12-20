@@ -15,15 +15,17 @@ export function sidesFrom2D(from2D?: Vector2D) {
 export function edgePoint2D(
   box: { left: number; top: number; width: number; height: number },
   from: Vector2D,
-  to: Vector2D,
+  to: Vector2D & { visible?: boolean },
 ) {
   const { left, top, width, height } = box
-  const x = to.x - from.x
+  // An off-camera target can project inside a letterboxed page. Extend its ray to the edge.
+  const x = to.visible === false && to.x === from.x && to.y === from.y ? 1 : to.x - from.x
   const y = to.y - from.y
   const angle = Math.atan2(y, x)
   const right = left + width
   const bottom = top + height
-  if (to.x >= left && to.x <= right && to.y >= top && to.y <= bottom) return { ...to, angle, inside: true }
+  if (to.visible !== false && to.x >= left && to.x <= right && to.y >= top && to.y <= bottom)
+    return { ...to, angle, inside: true }
   const across = x === 0 ? Infinity : ((x > 0 ? right : left) - from.x) / x
   const down = y === 0 ? Infinity : ((y > 0 ? bottom : top) - from.y) / y
   const share = Math.min(across, down)

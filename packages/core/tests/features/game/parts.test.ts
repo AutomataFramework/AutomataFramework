@@ -3,6 +3,8 @@ import {
   type Game,
   context,
   createContext,
+  createRollbackSession,
+  isDown,
   newState,
   provide,
   registerPart,
@@ -145,4 +147,69 @@ test('a failed stop still releases the remaining parts and context resources', (
   expect(stopped).toEqual(['second'])
   expect(own.parts.size).toBe(0)
   release(own)
+})
+
+test('a failed stop still resets inputs, pending commands, presses and the world', () => {
+  const own = createContext()
+  own.now = [{ down: ['jump'], sticks: {} }]
+  own.pending.set(0, [{ name: 'use' }])
+  own.presses = [{ jump: { age: 0, taken: false } }]
+  const entity = own.world.spawn()
+  expect(own.world.entities).toContain(entity)
+  provide(own, () =>
+    registerPart({
+      stop() {
+        throw new Error('stop failed')
+      },
+    }),
+  )
+  expect(() => reset(own)).toThrow(AggregateError)
+  expect(own.now).toEqual([])
+  expect(own.pending.size).toBe(0)
+  expect(own.presses).toEqual([])
+  expect(own.world.entities).not.toContain(entity)
+  release(own)
+})
+
+const idleInput = () => ({ down: [], sticks: {} })
+
+test('late input restores the part at the corrected tick before replaying its steps', () => {
+  let value = 0
+  const loads: number[] = []
+  const game: Game<{}> = {
+    init() {
+      registerPart({
+        step() {
+          value += isDown('jump', 1) ? 10 : 1
+        },
+        save(state) {
+          state.physics = value
+        },
+        load(state) {
+          value = Number(state.physics)
+          loads.push(value)
+        },
+      })
+      return {}
+    },
+    update: (state) => state,
+  }
+  const session = createRollbackSession(game, { ...start, players: 2 }, { place: 0 })
+  try {
+    for (let tick = 0; tick < 5; tick++) session.advance(idleInput)
+    expect(value).toBe(5)
+    session.receive({
+      type: 'inputs',
+      place: 1,
+      from: 2,
+      at: 0,
+      list: [{ down: ['jump'], sticks: {} }, idleInput(), idleInput()],
+    })
+    session.advance(idleInput)
+    expect(session.rollbacks).toBe(1)
+    expect(loads).toEqual([2])
+    expect(serialize(session.state).physics).toBe(session.state.tick + 9)
+  } finally {
+    release(session.context)
+  }
 })

@@ -111,20 +111,23 @@ export function provide<Value>(next: Context, work: () => Value): Value {
 
 /** Starts the context over: no inputs, and an empty world. Every new game does this. */
 export function reset(target: Context = current): void {
-  target.clearParts?.()
-  target.now = []
-  target.before = []
-  target.pending.clear()
-  delete target.recorded
-  delete target.joined
-  delete target.left
-  target.seen = []
-  target.seenBefore = []
-  target.masked = []
-  target.presses = []
-  target.checkpoint = false
-  target.slowMotion = 1
-  worlds.get(target)?.made()?.reset()
+  try {
+    target.clearParts?.()
+  } finally {
+    target.now = []
+    target.before = []
+    target.pending.clear()
+    delete target.recorded
+    delete target.joined
+    delete target.left
+    target.seen = []
+    target.seenBefore = []
+    target.masked = []
+    target.presses = []
+    target.checkpoint = false
+    target.slowMotion = 1
+    worlds.get(target)?.made()?.reset()
+  }
 }
 
 /** Gives the context's world back to Koota. Call it when a game that made its own context is done. */

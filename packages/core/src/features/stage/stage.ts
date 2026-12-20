@@ -20,7 +20,7 @@ export type Stage = {
   stats(): FrameStats
   rendererName(): string
   connect?(touch: (action: string, value: boolean | [number, number]) => void): void
-  toPage(place: Vector2D): Vector2D & { visible: boolean }
+  toPage: (place: Vector2D) => Vector2D & { visible: boolean }
 }
 
 export type OpenStage = (options: {

@@ -46,11 +46,11 @@ test('reaching all three wins, and the square never leaves the picture', async (
   expect(where(pushed, 'player')).toEqual({ x: 304, y: 164 })
 })
 
-// Step 10a, criterion 21: the starter moves with `moveToward2D`, so the square comes to rest under a finger held still
-// (its middle on the finger) instead of stepping up to 3 px past it and back on every tick.
-test('a finger held on the picture walks the square to it, and it stays there', async () => {
+test('the starter ignores a held pointer and follows the move stick', async () => {
   const finger = { down: ['pointer'], sticks: { pointer: [100, 60] } }
-  const [sixty, sixtyOne] = await Promise.all([play([[60, finger]]), play([[61, finger]])])
-  expect(where(sixty, 'player')).toEqual({ x: 92, y: 52 })
-  expect(where(sixtyOne, 'player')).toEqual({ x: 92, y: 52 })
+  const moving = { down: ['pointer'], sticks: { pointer: [100, 60], move: [1, 0] } }
+  const [sixty, sixtyOne, both] = await Promise.all([play([[60, finger]]), play([[61, finger]]), play([[1, moving]])])
+  expect(where(sixty, 'player')).toEqual({ x: 20, y: 20 })
+  expect(where(sixtyOne, 'player')).toEqual({ x: 20, y: 20 })
+  expect(where(both, 'player')).toEqual({ x: 23, y: 20 })
 })

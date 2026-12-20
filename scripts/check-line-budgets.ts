@@ -138,6 +138,8 @@ export const parted: Record<string, Part[]> = {
     { name: 'controls', budget: 60, features: ['controls'] },
     { name: 'camera-angles', budget: 80, features: ['camera-angles'] },
     { name: 'look-input', budget: 120, features: ['look-input'] },
+    { name: 'camera-collision', budget: 100, features: ['camera-collision'] },
+    { name: 'spring-arm', budget: 120, features: ['spring-arm'] },
     { name: 'backend', budget: 150, features: ['backend'] },
     { name: 'backend-webgpu', budget: 300, features: ['backend-webgpu'] },
     { name: 'backend-webgl2', budget: 300, features: ['backend-webgl2'] },

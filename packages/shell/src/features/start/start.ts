@@ -431,7 +431,7 @@ async function begin<GameState>(
       currentDevice.poll()
       sound.frame()
       if (!turning.get()) port.frame()
-      shown.drawnTick.set(host.hints.tick())
+      if (!shown.clock.filming()) shown.refreshHud()
     },
   })
   const port = wireGame({

@@ -26,7 +26,7 @@ export function followHud(
   function draw() {
     const kind = game.view.get().kind
     if (kind !== 'play' && kind !== 'replay') return
-    const tick = hints.tick()
+    const tick = drawnTick.get()
     if (tick < last) reset()
     if (tick !== last) {
       const player = takeMarkers(hints.own).find((marker) => marker.kind === 'player')
@@ -52,5 +52,23 @@ export function followHud(
     draw()
   })
   settings.listen(draw)
-  drawnTick.listen(draw)
+  let keptPlace: string | undefined
+  host.film.shown?.holds({
+    refresh() {
+      if (last !== drawnTick.get() || lines.length) draw()
+    },
+    keep() {
+      keptPlace = place
+      const windows = advance.windows(drawnTick.get())
+      reset()
+      return windows
+    },
+    restore(windows) {
+      reset()
+      last = drawnTick.get()
+      place = keptPlace
+      keptPlace = undefined
+      hudShares.set(advance.restore(windows, last, game.hudValues.get(), settings.get().motion))
+    },
+  })
 }

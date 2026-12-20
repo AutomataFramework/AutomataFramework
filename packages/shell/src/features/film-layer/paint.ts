@@ -172,15 +172,24 @@ function effect(pen: Pen, node: Element, rect: DOMRect, style: CSSStyleDeclarati
   pen.fillStyle = shade
   pen.fillRect(-1, -1, 2, 2)
 }
-export function paintLayer(root: Element, pen: Pen, frame: DOMRect, density: number, video: boolean) {
-  pen.save()
-  pen.setTransform(density, 0, 0, density, -frame.left * density, -frame.top * density)
-  function visit(node: Element) {
+export function paintLayer(root: Element, output: Pen, frame: DOMRect, density: number, video: boolean) {
+  output.save()
+  output.setTransform(density, 0, 0, density, -frame.left * density, -frame.top * density)
+  let layer: Pen | undefined
+  function visit(node: Element, target: Pen) {
     if (node.matches('.sr-only,[data-film="out"]') || (video && node.matches('[data-film="still"]'))) return
     const style = getComputedStyle(node)
     if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return
-    pen.save()
-    pen.globalAlpha *= Number(style.opacity)
+    // CSS applies opacity once to the finished chip, including overlapping text, fill and border.
+    const group = style.opacity !== '1' && node.matches('.hud .chip')
+    const pen = group ? (layer ??= document.createElement('canvas').getContext('2d')!) : target
+    target.save()
+    target.globalAlpha *= Number(style.opacity)
+    if (group) {
+      pen.canvas.width = target.canvas.width
+      pen.canvas.height = target.canvas.height
+      pen.setTransform(target.getTransform())
+    }
     if (node instanceof SVGGeometryElement) vector(pen, node, style)
     else {
       if (node instanceof HTMLElement) box(pen, node, style, density)
@@ -190,18 +199,22 @@ export function paintLayer(root: Element, pen: Pen, frame: DOMRect, density: num
       }
       for (const child of node.childNodes) {
         if (child instanceof Text && child.data.trim()) words(pen, child, style)
-        else if (child instanceof Element) visit(child)
+        else if (child instanceof Element) visit(child, pen)
       }
     }
-    pen.restore()
+    if (group) {
+      target.resetTransform()
+      target.drawImage(pen.canvas, 0, 0)
+    }
+    target.restore()
   }
   const children = [...root.children].flatMap((node) =>
     getComputedStyle(node).display === 'contents' ? Array.from(node.children) : [node],
   )
   const debug = root.closest('[data-automata=box]')?.querySelector('.automata-debug')
   if (debug) children.push(debug)
-  for (const child of children.toSorted((left, right) => order(left) - order(right))) visit(child)
-  pen.restore()
+  for (const child of children.toSorted((left, right) => order(left) - order(right))) visit(child, output)
+  output.restore()
 }
 
 const order = (node: Element) => (node.querySelector('.signpost') ? -1 : Number(getComputedStyle(node).zIndex) || 0)

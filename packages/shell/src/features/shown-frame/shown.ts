@@ -1,6 +1,9 @@
 import { takeFeedback, takeSounds, type Context, type Feedback, ticksPerSecond } from '@automataframework/core'
 import { takeCues } from '@automataframework/core/browser'
+import type { HudWindow } from '../hud-show/show.ts'
 import { atom } from 'nanostores'
+
+type HudHolder = { keep(): HudWindow[]; restore(lines: HudWindow[]): void; refresh(): void }
 
 export function createShownFrame(parts: {
   own: Context
@@ -13,6 +16,8 @@ export function createShownFrame(parts: {
   const drawnTick = atom(0)
   const waits = new Map<() => void, number>()
   const holders = new Set<() => Feedback[]>()
+  let hud: HudHolder | undefined
+  let windows: HudWindow[] = []
   let kept: Feedback[] = []
   let first: number | undefined
   const clock = {
@@ -29,14 +34,25 @@ export function createShownFrame(parts: {
       }
     },
   }
-  const draw = () => {
-    parts.refreshHud()
+  function refreshHud() {
     drawnTick.set(parts.tick())
+    hud?.refresh()
+  }
+  function draw() {
+    parts.refreshHud()
+    refreshHud()
   }
   return {
     clock,
     drawnTick,
-    holds(read: () => Feedback[]) {
+    refreshHud,
+    holds(read: (() => Feedback[]) | HudHolder) {
+      if (typeof read !== 'function') {
+        hud = read
+        return () => {
+          hud = undefined
+        }
+      }
       holders.add(read)
       return () => {
         holders.delete(read)
@@ -44,6 +60,7 @@ export function createShownFrame(parts: {
     },
     keep(start: number) {
       kept = [...holders].flatMap((read) => read())
+      windows = hud?.keep() ?? []
       first = start
       parts.mute(true)
     },
@@ -56,6 +73,8 @@ export function createShownFrame(parts: {
       waits.clear()
       parts.mute(false)
       draw()
+      hud?.restore(windows)
+      windows = []
       parts.emit(kept)
       kept = []
     },

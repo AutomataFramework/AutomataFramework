@@ -1,0 +1,7 @@
+{
+  "format": 1,
+  "id": "physics",
+  "kind": "physics3D",
+  "gravity3D": { "x": 0, "y": 0, "z": 0 },
+  "layers": ["world", "characters", "things", "areas"]
+}

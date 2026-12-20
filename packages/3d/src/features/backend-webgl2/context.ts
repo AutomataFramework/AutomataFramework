@@ -1,5 +1,6 @@
 import {
   type GraphicsBackend3D,
+  type LookUniforms3D,
   type Program3D,
   type Geometry3D,
   type Texture3D,
@@ -50,7 +51,7 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext): GraphicsBacke
   const attachments: WebGLTexture[] = []
   let width = 0,
     height = 0
-  let colour: WebGLTexture, depth: WebGLTexture
+  let colour: WebGLTexture, labelsTarget: WebGLTexture, depth: WebGLTexture
   graphics.disable(graphics.DITHER)
   graphics.disable(graphics.BLEND)
   function allocate(format: number, slot: number) {
@@ -117,13 +118,29 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext): GraphicsBacke
       graphics.drawArrays(writing ? graphics.POINTS : graphics.TRIANGLES, 0, geometry.vertices.length / stride)
     }
   }
-  function screen(program: Program3D) {
+  function screen(program: Program3D, frame?: LookUniforms3D) {
     const packing = program.pass === 'pack'
     graphics.bindFramebuffer(framebuffer, packing ? spare : null)
     graphics.disable(graphics.DEPTH_TEST)
     for (const index of [0, 1, 2, 3]) graphics.disableVertexAttribArray(index)
     const linked = programs.get(program)!
     graphics.useProgram(linked)
+    if (frame) {
+      const location = (name: string) => graphics.getUniformLocation(linked, name)
+      graphics.activeTexture(graphics.TEXTURE1)
+      graphics.bindTexture(texture, depth)
+      graphics.uniform1i(location('depthTarget'), 1)
+      graphics.activeTexture(graphics.TEXTURE2)
+      graphics.bindTexture(texture, labelsTarget)
+      graphics.uniform1i(location('ownerTarget'), 2)
+      graphics.activeTexture(graphics.TEXTURE0)
+      graphics.uniform2i(location('frame.size'), width, height)
+      graphics.uniform1f(location('frame.near'), frame.near)
+      graphics.uniform1f(location('frame.far'), frame.far)
+      const values = new Float32Array(64)
+      if (frame.values) values.set(frame.values)
+      graphics.uniform4fv(location('frame.values[0]'), values)
+    }
     graphics.bindTexture(texture, packing ? depth : colour)
     graphics.drawArrays(graphics.TRIANGLES, 0, 3)
   }
@@ -147,7 +164,7 @@ export function webgl2Backend3D(graphics: WebGL2RenderingContext): GraphicsBacke
     for (const target of attachments.splice(0)) graphics.deleteTexture(target)
     graphics.bindFramebuffer(framebuffer, surfaces)
     colour = allocate(graphics.RGBA8, first)
-    allocate(graphics.R16UI, second)
+    labelsTarget = allocate(graphics.R16UI, second)
     depth = allocate(graphics.DEPTH_COMPONENT24, graphics.DEPTH_ATTACHMENT)
     graphics.drawBuffers([first, second])
     graphics.bindFramebuffer(framebuffer, spare)

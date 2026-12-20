@@ -60,3 +60,19 @@ test('FIG-6 reversed splat skin maps to the mesh rig by name', () => {
   if (result.ok) throw new Error('accepted unknown joint')
   expect(result.problems[0]!.message).toContain('tail')
 })
+
+test('dependent nonzero columns cannot define a rest rotation', () => {
+  const mesh = model()
+  mesh.source.nodes[2]!.matrix = [1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
+  const result = readRig3D(mesh, file)
+  if (result.ok) throw new Error('accepted singular rest transform')
+  expect(result.problems[0]!.message).toContain('singular transform on hips')
+})
+test('animated ancestors with empty names identify the node by index', () => {
+  const mesh = model()
+  mesh.source.nodes[1]!.name = ''
+  mesh.source.animations[0]!.channels[0]!.target.node = 1
+  const result = readRig3D(mesh, file)
+  if (result.ok) throw new Error('accepted animated ancestor')
+  expect(result.problems[0]!.message).toContain('animates 1 above hips')
+})

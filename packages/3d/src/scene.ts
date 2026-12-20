@@ -43,3 +43,5 @@ export { readSkin3D, type Skin3D, type SkinModel3D } from './features/gltf-skins
 export { readClips3D, type RawClip3D } from './features/gltf-clips/read.ts'
 export { boneNames3D, humanoidBoneNames3D, type BoneNames3D } from './features/bone-names/names.ts'
 export { rig3D, readRig3D, remapJoints3D, type RigJoint3D, type Rig3D } from './features/rig/rig.ts'
+export { cameraSweep3D } from './features/camera-collision/sweep.ts'
+export { springArm3D, type SpringArm3D } from './features/spring-arm/arm.ts'

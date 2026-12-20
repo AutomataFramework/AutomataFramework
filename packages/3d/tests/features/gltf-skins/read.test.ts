@@ -1,7 +1,7 @@
 import { test, expect } from 'bun:test'
-import { readGlb3D, readSkin3D, readRig3D, compose3D } from '../../../src/scene.ts'
+import { readSplats3D, readGlb3D, readSkin3D, readRig3D, compose3D } from '../../../src/scene.ts'
 import { bendy, bendyHeavy, bendyHeavyMoving, bendyFull, bendyFull87, checked } from '../../lib/figure-fixture.ts'
-import { glb } from '../../lib/glb.ts'
+import { glb, splatFile } from '../../lib/glb.ts'
 
 const file = 'hero.glb'
 const model = () => checked(readGlb3D(file, glb(bendy())))
@@ -95,4 +95,27 @@ test('fixture variants retain the weighted skeleton and extra joints for prepara
     expect(Buffer.from(mesh.meshes[0]!.material.texture!.bytes).readUInt32BE(16)).toBe(size)
     expect(readRig3D(mesh, file).ok).toBe(total <= 64)
   }
+})
+
+test('editing skin indices leaves the cached accessor intact', () => {
+  const mesh = model()
+  checked(readSkin3D(mesh, file)).primitives[0]!.joints[0] = 6
+  expect(mesh.accessor(mesh.meshes[0]!.attributes.JOINTS_0!)[0]).toBe(0)
+})
+
+test('dual surfaces read their own skins independently', () => {
+  const { source, binary, attributes } = splatFile(Array(24).fill(0), false, true, true)
+  const triangles = source.meshes[0]!.primitives.slice(0, -1)
+  for (const primitive of triangles) {
+    primitive.attributes.JOINTS_0 = attributes.JOINTS_0!
+    primitive.attributes.WEIGHTS_0 = attributes.WEIGHTS_0!
+  }
+  const meshes = [{ primitives: triangles }, { primitives: source.meshes[0]!.primitives.slice(-1) }]
+  const nodes = [{ mesh: 0, skin: 0 }, { mesh: 1, skin: 1 }, ...['a', 'b', 'c', 'd'].map((name) => ({ name }))]
+  const skins = [{ joints: [2, 3, 4, 5] }, { joints: [5, 4, 3, 2] }]
+  const bytes = glb({ source: { ...source, meshes, nodes, skins }, binary })
+  const mesh = checked(readGlb3D(file, bytes))
+  const splats = checked(readSplats3D(file, bytes))
+  expect(checked(readSkin3D(mesh, file)).joints[0]!.name).toBe('a')
+  expect(checked(readSkin3D(splats, file)).joints[0]!.name).toBe('d')
 })

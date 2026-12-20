@@ -30,7 +30,11 @@ export function readSkin3D(model: SkinModel3D, file: string): Result<Skin3D> {
     pending.push(...node.children)
     if (node.mesh === undefined) continue
     for (const primitive of source.meshes[node.mesh]!.primitives) {
-      if (primitive.mode !== 4 && !primitive.extensions?.KHR_gaussian_splatting) continue
+      const selected =
+        'meshes' in model
+          ? primitive.mode === 4
+          : primitive.mode === 0 && Boolean(primitive.extensions?.KHR_gaussian_splatting)
+      if (!selected) continue
       skins.add(node.skin)
       if (primitive.attributes.JOINTS_1 !== undefined || primitive.attributes.WEIGHTS_1 !== undefined)
         return fail('uses more than four joints per point', 'Limit each point to four joint weights.')
@@ -90,7 +94,7 @@ export function readSkin3D(model: SkinModel3D, file: string): Result<Skin3D> {
         )
       for (let offset = 0; offset < 4; offset++) weights[start + offset] = values[start + offset]! / sum
     }
-    primitives.push({ joints: points, weights })
+    primitives.push({ joints: points.slice(), weights })
   }
   return { ok: true, value: { joints, primitives } }
 }

@@ -1,10 +1,11 @@
 import { run3D, openBackend3D } from '../../../src/index.ts'
-import { present3D } from '../../../src/features/stage/present.ts'
+import { program3D } from '../../../src/features/look/look.ts'
+import { plainLook3D } from '../../../src/index.ts'
 import { blockout, manifest } from './game.ts'
 import { compare, reference } from '../../lib/fixture.ts'
 
 async function start(offset = 0) {
-  const stage = await run3D(blockout(false, offset), { manifest })
+  const stage = await run3D(blockout(false, offset), { manifest: { ...manifest, look3D: 'plain' } })
   stage.limitPixelRatio(1)
   stage.fit(...manifest.size)
   stage.drawNow()
@@ -25,7 +26,7 @@ async function roundTrip() {
     owner: new Uint16Array([1, 255, 256, 3444, 65535, 0]),
     depth: new Float32Array([0, 0.1, 0.25, 0.5, 0.9, 1]),
   })
-  backend.drawLook(backend.createProgram(present3D), { near: 0.1, far: 400 })
+  backend.drawLook(backend.createProgram(program3D(plainLook3D)), { near: 0.1, far: 400 })
   const pixels = await backend.readFrame()
   const targets = await backend.readTargets()
   backend.release()

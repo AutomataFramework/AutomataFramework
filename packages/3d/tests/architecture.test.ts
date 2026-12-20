@@ -19,7 +19,7 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(34)
+  expect(parted['3d']).toHaveLength(36)
   expect(layerProblems(source, layers)).toEqual([])
 })
 test('3D-4 no dependency on the 2D renderer', () => {
@@ -65,6 +65,8 @@ const sceneParts = new Set([
   'controls',
   'camera-angles',
   'look-input',
+  'camera-collision',
+  'spring-arm',
 ])
 const bakeParts = new Set<string>()
 const drawingParts = new Set([

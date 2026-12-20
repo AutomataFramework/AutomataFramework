@@ -17,7 +17,7 @@ export function readClips3D(
 ): Result<RawClip3D[]> {
   const clips: RawClip3D[] = []
   for (const [clipIndex, animation] of source.animations.entries()) {
-    const name = typeof animation.name === 'string' ? animation.name : 'clip ' + (clipIndex + 1)
+    const name = typeof animation.name === 'string' && animation.name ? animation.name : 'clip ' + (clipIndex + 1)
     const fail = (reason: string, fix = 'Export the clip with sampled keys.'): Result<RawClip3D[]> => ({
       ok: false,
       problems: [{ file, line: 1, message: file + ' clip ' + name + ' ' + reason + '.', fix }],

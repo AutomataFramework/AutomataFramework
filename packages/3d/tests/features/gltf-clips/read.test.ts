@@ -35,3 +35,9 @@ test('FIG-3 unsupported channels and bad keys give one repair', () => {
     expect(result.problems[0]!.fix).toBeTruthy()
   }
 })
+
+test('empty animation names fall back to the clip number', () => {
+  const model = checked(readGlb3D(file, glb(bendy())))
+  model.source.animations[1]!.name = ''
+  expect(checked(readClips3D(model, file))[1]!.name).toBe('clip 2')
+})

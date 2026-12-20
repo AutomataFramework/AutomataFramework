@@ -52,8 +52,9 @@ function rest(matrix: Matrix4) {
     second = vector(matrix, 4),
     third = vector(matrix, 8)
   const scales = [length3D(first), length3D(second), length3D(third)]
-  if (scales.includes(0)) return
-  if (dot3D(first, cross3D(second, third)) < 0) scales[0] = -scales[0]!
+  const determinant = dot3D(first, cross3D(second, third))
+  if (!determinant) return
+  if (determinant < 0) scales[0] = -scales[0]!
   const at = (row: number, column: number) => matrix[4 * column + row]! / scales[column]!
   const trace = at(0, 0) + at(1, 1) + at(2, 2)
   const turn = [0, 0, 0, 0]
@@ -119,7 +120,7 @@ export function readRig3D(model: SkinModel3D, file: string, names = boneNames3D(
     for (const ancestor of ancestors) {
       const plain = nodes[ancestor]!
       if (animated.has(ancestor))
-        return failure(file, 'animates ' + (plain.name ?? ancestor) + ' above ' + name, 'Move its keys to a joint.')
+        return failure(file, 'animates ' + (plain.name || ancestor) + ' above ' + name, 'Move its keys to a joint.')
       matrix = multiply3D(local(plain), matrix)
     }
     const transform = rest(matrix),

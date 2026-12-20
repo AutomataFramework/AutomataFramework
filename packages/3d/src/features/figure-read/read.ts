@@ -10,6 +10,7 @@ export type Figure3D = {
   id: string
   surface: 'mesh' | 'splat'
   model: string
+  names?: ReturnType<typeof boneNames3D>
   rig: Rig3D
   clips: ReadonlyMap<string, Clip3D>
 }
@@ -49,12 +50,12 @@ export function readFigure3D(
       clips.set(name, { ...bound.value, name, loop })
     }
   }
-  return { ok: true, value: { id, surface, model, rig: rig.value, clips } }
+  return { ok: true, value: { id, surface, model, names, rig: rig.value, clips } }
 }
 const unreadable = (path: string) =>
   failure(path, `Could not read ${path}.`, 'Check the file and its path in automata.json.')
 export async function loadFigures3D(
-  manifest: LoadedManifest,
+  manifest: Pick<LoadedManifest, 'assets' | 'content'>,
   read: (path: string) => Promise<Uint8Array>,
 ): Promise<Result<Figures3D>> {
   const figures = new Map<string, Figure3D>()

@@ -19,7 +19,7 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(43)
+  expect(parted['3d']).toHaveLength(46)
   expect(layerProblems(source, layers)).toEqual([])
 })
 test('3D-4 no dependency on the 2D renderer', () => {
@@ -77,9 +77,11 @@ const sceneParts = new Set([
 const bakeParts = new Set<string>()
 const drawingParts = new Set([
   'backend',
+  'webgpu-skin',
   'backend-webgpu',
   'backend-webgl2',
   'backend-open',
+  'skin-shaders',
   'surfaces',
   'mesh-surface',
   'splat-surface',
@@ -89,6 +91,7 @@ const drawingParts = new Set([
   'shapes',
   'assets',
   'draw',
+  'figures',
   'stage',
   'run',
 ])

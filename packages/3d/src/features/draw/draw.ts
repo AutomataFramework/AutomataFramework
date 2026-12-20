@@ -8,7 +8,9 @@ import { type Placement3D, type Light3D, channels3D } from '../surfaces/surfaces
 import { meshSurface3D } from '../mesh-surface/mesh.ts'
 import { shapes3D } from '../shapes/shapes.ts'
 type Shape =
-  keyof typeof shapes3D | { asset: string; world?: Matrix4; surface?: PreparedModel3D['preferred'] | undefined }
+  | keyof typeof shapes3D
+  | { parts: Batch3D['geometry'][]; joints: Float32Array<ArrayBuffer> }
+  | { asset: string; world?: Matrix4; surface?: PreparedModel3D['preferred'] | undefined }
 const key = Symbol()
 const sunlight = { sunDirection3D: { x: 0.42, y: 0.82, z: 0.38 }, ambient: 0.38 }
 function commands() {
@@ -48,6 +50,9 @@ export const drawBox3D = (placement: Placement3D) => queue('box', placement)
 export const drawPlane3D = (placement: Placement3D) => queue('plane', placement)
 export const drawCapsule3D = (placement: Placement3D) => queue('capsule', placement)
 
+export function queueFigure3D(parts: Batch3D['geometry'][], joints: Float32Array<ArrayBuffer>, placement: Placement3D) {
+  queue({ parts, joints }, placement)
+}
 export const drawModel3D = (asset: string, placement: Placement3D) => queue({ asset }, placement)
 const origin = { x: 0, y: 0, z: 0 }
 export function drawScene3D(scene: ResolvedScene3D) {
@@ -100,11 +105,18 @@ export function drawing3D(backend: GraphicsBackend3D) {
         function submit(prepared: Batch3D['geometry']) {
           const batch = (pool[draws.length] ??= { geometry: prepared, uniforms: new Float32Array(40) })
           batch.geometry = prepared
+          batch.joints = typeof shape !== 'string' && 'joints' in shape ? shape.joints : undefined
           surface.draw(batch, placement, projection, drawing.light, index + 1)
-          if (typeof shape !== 'string' && shape.world) worldUniforms(shape.world, projection, batch.uniforms)
+          if (typeof shape !== 'string' && 'world' in shape && shape.world)
+            worldUniforms(shape.world, projection, batch.uniforms)
           draws.push(batch)
         }
         if (typeof shape !== 'string') {
+          if ('parts' in shape) {
+            for (const part of shape.parts) submit(part)
+            count('figure3D')
+            continue
+          }
           const model = models.get(shape.asset)
           if (!model) throw new Error('List ' + shape.asset + ' as a model3D asset in automata.json.')
           const requested = shape.surface ?? model.preferred

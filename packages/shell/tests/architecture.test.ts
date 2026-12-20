@@ -127,6 +127,7 @@ const layers = [
   'dialogue-box',
   'story-overlays',
   'play-overlays',
+  'root-input',
   'root',
   'flow',
   'next-episode',

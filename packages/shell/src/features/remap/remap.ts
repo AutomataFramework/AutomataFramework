@@ -263,7 +263,9 @@ export function createStickWatch(firm = 0.6, resting = 0.25) {
 
 export function allTap(all: Bindings[], actions: Action[]): boolean {
   const tappable = actions.filter((action) => action.canTap)
-  return tappable.length > 0 && all.every((own) => tappable.every((action) => own.tap.includes(action.id)))
+  return (
+    all.length > 0 && tappable.length > 0 && all.every((own) => tappable.every((action) => own.tap.includes(action.id)))
+  )
 }
 
 export function setTapFor(all: Bindings[], action: string, on: boolean, player: number): Bindings[] {

@@ -1,8 +1,7 @@
 <script lang="ts">
-  import { getHost, RowNote } from '@automataframework/shell/kit'
+  import { classes, getHost, RowNote } from '@automataframework/shell/kit'
   const { game, online, t } = getHost()
-  const difficulty = game.difficulty!
-  const { level, file } = difficulty
+  const { level, file, pick } = game.difficulty!
   const locked = !!online?.play.state
 </script>
 
@@ -10,16 +9,17 @@
   <strong>{$t('difficulty')}</strong>
   {#each file.levels as choice (choice.id)}
     <button
+      class={classes.insetFocus}
       role="radio"
       aria-label={[$t(choice.name), choice.says ? $t(choice.says) : ''].join(' ').trim()}
       aria-checked={$level === choice.id}
       aria-disabled={locked}
       aria-describedby={locked ? 'difficulty-online' : undefined}
       onclick={() => {
-        if (!locked) difficulty.pick(choice.id)
+        if (!locked) pick(choice.id)
       }}
     >
-      <span aria-hidden="true" style="font-family:sans-serif;font-size:1.3em">{$level === choice.id ? '◉' : '○'}</span>
+      <span aria-hidden="true" class="mark"></span>
       <span
         ><strong>{$t(choice.name)}</strong>{#if choice.says}<small>{$t(choice.says)}</small>{/if}</span
       >
@@ -49,20 +49,22 @@
     border: 2px solid transparent;
     border-radius: 0.55em;
   }
-  button[aria-checked='true'] {
+  button[aria-checked='true'][aria-disabled='false'] {
     background: var(--primary);
     color: var(--primary-words);
   }
   button[aria-disabled='true'] {
-    background: transparent;
-    color: inherit;
     opacity: 0.78;
     border: 2px dashed currentColor;
-    cursor: default;
   }
-  button:focus-visible {
-    outline: 3px solid var(--button-words);
-    outline-offset: 1px;
+  .mark {
+    flex: 0 0 20px;
+    height: 20px;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+  }
+  [aria-checked='true'] .mark {
+    background: radial-gradient(circle, currentColor 5px, transparent 6px);
   }
   small {
     display: block;

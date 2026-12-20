@@ -65,6 +65,7 @@
   "safeStartAgain": "Tentar de novo como está",
   "player": "Jogador {number}",
   "padGone": "{player}: o controle foi desconectado. Conecte de novo ou jogue com toque ou teclado.",
+  "holdTapAction": "{action}: tocar em vez de segurar",
   "holdTap": "Tocar em vez de segurar",
   "moveButtons": "Mover os botões da tela",
   "pressKey": "Aperte uma tecla…",

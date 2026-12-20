@@ -1,8 +1,9 @@
 .save-dots {
   display: none;
 }
-@container (max-height: 220px) and (min-width: 520px) {
+@container (max-height: 195px) and (min-width: 520px) {
   .automata-shell .save-list {
+    --save-paging: 1;
     width: min(96%, 36em) !important;
     height: 100%;
     gap: 0 !important;

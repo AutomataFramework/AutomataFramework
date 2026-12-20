@@ -134,6 +134,7 @@
 /** @typedef {{ thing: NonNullable<unknown>, actions: NonNullable<unknown> }} Hintthing1Inputs */
 /** @typedef {{}} Hitflash1Inputs */
 /** @typedef {{}} Holdtap1Inputs */
+/** @typedef {{ action: NonNullable<unknown> }} Holdtapaction2Inputs */
 /** @typedef {{}} Holdtoleave2Inputs */
 /** @typedef {{}} Hudmode1Inputs */
 /** @typedef {{}} Hudmodealways2Inputs */
@@ -978,6 +979,10 @@ export const hitflash1 = /** @type {(inputs: Hitflash1Inputs) => LocalizedString
 
 export const holdtap1 = /** @type {(inputs: Holdtap1Inputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Tap instead of hold`)
+};
+
+export const holdtapaction2 = /** @type {(inputs: Holdtapaction2Inputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`${i?.action}: tap instead of hold`)
 };
 
 export const holdtoleave2 = /** @type {(inputs: Holdtoleave2Inputs) => LocalizedString} */ () => {

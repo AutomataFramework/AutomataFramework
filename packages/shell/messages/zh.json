@@ -65,6 +65,7 @@
   "safeStartAgain": "保持现在的设置再试一次",
   "player": "玩家 {number}",
   "padGone": "{player}：手柄断开了。请重新连接，或用触屏或键盘来玩。",
+  "holdTapAction": "{action}：用轻点代替按住",
   "holdTap": "用轻点代替按住",
   "moveButtons": "移动屏幕上的按钮",
   "pressKey": "请按一个键…",

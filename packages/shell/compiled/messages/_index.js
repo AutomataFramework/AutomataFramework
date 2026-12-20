@@ -136,6 +136,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ thing: NonNullable<unknown>, actions: NonNullable<unknown> }} Hintthing1Inputs */
 /** @typedef {{}} Hitflash1Inputs */
 /** @typedef {{}} Holdtap1Inputs */
+/** @typedef {{ action: NonNullable<unknown> }} Holdtapaction2Inputs */
 /** @typedef {{}} Holdtoleave2Inputs */
 /** @typedef {{}} Hudmode1Inputs */
 /** @typedef {{}} Hudmodealways2Inputs */
@@ -2430,6 +2431,21 @@ const holdtap1 = /** @type {((inputs?: Holdtap1Inputs, options?: { locale?: "en"
 	return __en.holdtap1(inputs)
 });
 export { holdtap1 as "holdTap" }
+/**
+* | output |
+* | --- |
+* | "{action}: tap instead of hold" |
+*
+* @param {Holdtapaction2Inputs} inputs
+* @param {{ locale?: "en" | "es" }} options
+* @returns {LocalizedString}
+*/
+const holdtapaction2 = /** @type {((inputs: Holdtapaction2Inputs, options?: { locale?: "en" | "es" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Holdtapaction2Inputs, { locale?: "en" | "es" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "es") return __es.holdtapaction2(inputs)
+	return __en.holdtapaction2(inputs)
+});
+export { holdtapaction2 as "holdTapAction" }
 /**
 * | output |
 * | --- |

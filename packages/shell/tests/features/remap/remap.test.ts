@@ -13,6 +13,8 @@ import {
   mouseWord,
   padName,
   resetAction,
+  allTap,
+  setTapFor,
   setTap,
   stickWayWord,
 } from '../../../src/features/remap/remap.ts'
@@ -99,6 +101,15 @@ test('tap instead of hold sets only the actions that allow it, for every player'
     { id: 'jump', label: 'jump', kind: 'button' as const, keys: [], pad: [], canTap: true },
     { id: 'fire', label: 'fire', kind: 'button' as const, keys: [], pad: [] },
   ]
+  expect(allTap([], actions)).toBe(false)
+  expect(allTap(two, [])).toBe(false)
+  const one = setTapFor(two, 'jump', true, 1)
+  expect(one.map((own) => own.tap)).toEqual([[], ['jump']])
+  expect(allTap(one, actions)).toBe(false)
+  const both = setTapFor(one, 'jump', true, 0)
+  expect(allTap(both, actions)).toBe(true)
+  expect(setTapFor(both, 'jump', false, 0)).toEqual(one)
+  expect(two.map((own) => own.tap)).toEqual([[], []])
   expect(setTap(two, actions, true).map((b) => b.tap)).toEqual([['jump'], ['jump']])
   expect(setTap(two, actions, false).map((b) => b.tap)).toEqual([[], []])
 })

@@ -133,6 +133,7 @@
 /** @typedef {{ thing: NonNullable<unknown>, actions: NonNullable<unknown> }} Hintthing1Inputs */
 /** @typedef {{}} Hitflash1Inputs */
 /** @typedef {{}} Holdtap1Inputs */
+/** @typedef {{ action: NonNullable<unknown> }} Holdtapaction2Inputs */
 /** @typedef {{}} Holdtoleave2Inputs */
 /** @typedef {{}} Hudmode1Inputs */
 /** @typedef {{}} Hudmodealways2Inputs */
@@ -575,6 +576,7 @@ export const hinttapabutton3: (inputs: Hinttapabutton3Inputs) => LocalizedString
 export const hintthing1: (inputs: Hintthing1Inputs) => LocalizedString;
 export const hitflash1: (inputs: Hitflash1Inputs) => LocalizedString;
 export const holdtap1: (inputs: Holdtap1Inputs) => LocalizedString;
+export const holdtapaction2: (inputs: Holdtapaction2Inputs) => LocalizedString;
 export const holdtoleave2: (inputs: Holdtoleave2Inputs) => LocalizedString;
 export const hudmode1: (inputs: Hudmode1Inputs) => LocalizedString;
 export const hudmodealways2: (inputs: Hudmodealways2Inputs) => LocalizedString;
@@ -1053,6 +1055,9 @@ export type Hintthing1Inputs = {
 };
 export type Hitflash1Inputs = {};
 export type Holdtap1Inputs = {};
+export type Holdtapaction2Inputs = {
+    action: NonNullable<unknown>;
+};
 export type Holdtoleave2Inputs = {};
 export type Hudmode1Inputs = {};
 export type Hudmodealways2Inputs = {};

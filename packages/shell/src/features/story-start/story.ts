@@ -27,6 +27,7 @@ export function wireStory<GameState>(parts: {
   const remembered = () => (valid(settings.get('difficulty')) ? settings.get('difficulty') : file.default)
   const level = atom(remembered())
   const current = () => read(file, ruleMemory(session.state(), parts.path, 0))
+  const active = () => running && !session.state().outcome
   function apply(id: string) {
     const command = { name: 'difficulty.set', params: { level: id } }
     provide(parts.own, () => runCommandsNow(parts.game, session.state(), 0, [command]))
@@ -47,16 +48,16 @@ export function wireStory<GameState>(parts: {
     pick(id) {
       if (online() || !valid(id)) return
       settings.set('difficulty', id)
-      if (running && !session.state().outcome) {
+      if (active()) {
         apply(id)
         session.playSaved.set(false)
       }
-      level.set(running ? current() : id)
+      level.set(active() ? current() : id)
     },
   }
   function show(view: View) {
     if (view.kind === 'play') running = !online()
-    if (view.kind === 'screen') level.set(online() ? file!.default : running ? current() : remembered())
+    if (view.kind === 'screen') level.set(online() ? file!.default : active() ? current() : remembered())
   }
   return { screen, port, show }
 }

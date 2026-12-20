@@ -65,6 +65,7 @@
   "safeStartAgain": "Volver a intentar tal cual",
   "player": "Jugador {number}",
   "padGone": "{player}: el mando se desconectó. Vuelve a conectarlo, o juega con toques o teclas.",
+  "holdTapAction": "{action}: tocar en vez de mantener",
   "holdTap": "Tocar en vez de mantener",
   "moveButtons": "Mover los botones en pantalla",
   "pressKey": "Pulsa una tecla…",

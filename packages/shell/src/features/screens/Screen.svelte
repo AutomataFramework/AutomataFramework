@@ -131,7 +131,7 @@
   function fade(node: HTMLElement): void {
     if (saves) {
       const cards = node.querySelectorAll('.save-row')
-      count = cards.length
+      count = getComputedStyle(node).getPropertyValue('--save-paging') ? cards.length : 0
       position = Math.min(count - 1, Math.round(node.scrollTop / (node.clientHeight || 1)))
     }
     if (menu && node.scrollHeight - node.clientHeight > 1) pairs = true

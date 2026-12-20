@@ -149,6 +149,8 @@ test('5, 6: "Your saves" lists the Autosave first, each card with its picture, d
   for (const name of ['Delete Autosave', 'Delete Save 2', 'Delete Save 1'])
     // oxlint-disable-next-line no-await-in-loop -- one bin at a time
     await expect(page.getByRole('button', { name, exact: true })).toHaveCount(1)
+  // The opening animation scales the whole screen, including the 48 px delete targets.
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
   for (const bin of await bins.all()) {
     // oxlint-disable-next-line no-await-in-loop -- one bin at a time
     const box = await bin.boundingBox()

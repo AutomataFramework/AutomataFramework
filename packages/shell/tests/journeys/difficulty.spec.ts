@@ -76,6 +76,14 @@ for (const language of ['en', 'es']) {
       await playing(page)
       const rows = page.getByRole('radio')
       await expect(rows.nth(2)).toBeChecked()
+      await settled(page)
+      const marks = await rows.locator('span.mark').evaluateAll((elements) =>
+        elements.map((el) => {
+          const mark = el as HTMLElement
+          return [mark.offsetWidth, mark.offsetHeight, mark.nextElementSibling!.getBoundingClientRect().left]
+        }),
+      )
+      expect(marks).toEqual(Array.from({ length: 3 }, () => [20, 20, marks[0]![2]]))
       await shots(page, language, 'difficulty')
       const tick = await page.evaluate(() => window['__automata'].state().tick)
       await pressBy(
@@ -146,8 +154,10 @@ for (const language of six) {
       await send(page, 'load')
       await screenIs(page, 'saves')
       const cards = page.locator('.save')
-      await expect(cards.first()).toContainText(shellWords(language).newGamePlusCount!.replace('{count}', '2'))
-      await expect(cards.nth(1)).toContainText(shellWords(language).newGamePlus!)
+      await expect(cards.first().locator('strong')).toContainText(
+        shellWords(language).newGamePlusCount!.replace('{count}', '2'),
+      )
+      await expect(cards.nth(1).locator('strong')).toContainText(shellWords(language).newGamePlus!)
       await page.setViewportSize({ width: 640, height: 183 })
       await settled(page)
       await expect(page.locator('.save-dots [role=img]')).toBeVisible()
@@ -166,6 +176,15 @@ for (const language of six) {
       ).toBe(true)
       await expect(cards.first()).toBeInViewport({ ratio: 1 })
       await expect(cards.nth(1)).not.toBeInViewport()
+      await page.setViewportSize({ width: 640, height: 212 })
+      await expect(page.locator('.save-dots')).toBeHidden()
+      await page.setViewportSize({ width: 360, height: 640 })
+      await settled(page)
+      const name = cards.first().locator('.lbl')
+      await name.evaluate((el) => {
+        el.textContent = 'W'.repeat(48)
+      })
+      expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
     } finally {
       await copy.close()
     }

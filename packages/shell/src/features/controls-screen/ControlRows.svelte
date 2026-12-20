@@ -83,7 +83,7 @@
         <button
           class="switch tap {ui.insetFocus} flex w-full flex-wrap items-center justify-between min-h-[44px] gap-3 bg-page text-words px-5 rounded-[.4em] text-[.85em]"
           role="switch"
-          aria-label="{$t(row.label)}, {$t('holdTap')}"
+          aria-label={$t('holdTapAction', { action: $t(row.label) })}
           aria-checked={on}
           onclick={() => host.setTap(row.id, !on, player)}
         >

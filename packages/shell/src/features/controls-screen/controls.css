@@ -26,6 +26,7 @@
   }
   .automata-shell .bind .key {
     font-size: 0.85em;
+    text-align: center;
   }
 }
 @container (max-height:220px) and (min-width:520px) {
@@ -56,16 +57,28 @@
   }
   .screen:has(.bind, .difficulty) .items > .item,
   .difficulty button,
-  .difficulty .row-note,
   .bind .tap {
     scroll-snap-align: start;
   }
-  .screen:not(.personal) .items:has(.bind) > .bind,
-  .screen:not(.personal) .items:has(.bind) > .item {
+  .screen:not(.personal) .items > .bind:has(.tap) {
     min-height: 100%;
   }
   .screen .difficulty button {
     min-height: calc(100cqh - 64px);
+  }
+  .screen .difficulty button[aria-disabled='true'] {
+    min-height: calc(100cqh - 108px);
+  }
+  .screen .difficulty .row-note {
+    position: sticky;
+    bottom: 0;
+    box-shadow: 0 5px var(--button);
+    background: var(--button);
+    min-height: 44px;
+    margin: 0;
+    align-items: center;
+    font-size: 0.8em;
+    line-height: 1.1;
   }
   .screen .difficulty {
     padding: 0.35em;

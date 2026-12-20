@@ -65,6 +65,7 @@
   "safeStartAgain": "今の設定のままもう一度試す",
   "player": "プレイヤー {number}",
   "padGone": "{player}：コントローラーが外れました。つなぎ直すか、タッチかキーボードで遊んでください。",
+  "holdTapAction": "{action}：長押しのかわりにタップ",
   "holdTap": "長押しのかわりにタップ",
   "moveButtons": "画面のボタンを動かす",
   "pressKey": "キーを押してください…",

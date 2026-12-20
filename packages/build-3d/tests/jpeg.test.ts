@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { decodeJpeg, writePng } from '../src/index.ts'
-import { jpeg, modes, type Unsupported } from './fixture.ts'
+import { greyScan, jpeg, modes, type Unsupported } from './fixture.ts'
 
 const expected = {
   grey: 'e174a5f4ada0418abaec2cc41d2a03faa4c5bb66a06ddfa9787b0738014ba834',
@@ -57,4 +57,11 @@ test('RST-91 Node and Bun produce identical pixels and PNG bytes', () => {
   const run = () => execFileSync('node', ['--input-type=module', '-e', source], { cwd: import.meta.dir })
   expect(run()).toEqual(Buffer.concat(results))
   expect(run()).toEqual(Buffer.concat(results))
+})
+
+test('a stuffed FF byte is entropy and the next block still decodes', () => {
+  // Four DC differences (0, 0, +255, -255), each followed by a two-bit end-of-block code.
+  const entropy = Uint8Array.of(0, 8, 0xff, 0, 0x20, 0)
+  const { pixels } = decodeJpeg(greyScan(32, 8, entropy))
+  expect([0, 8, 16, 24].map((x) => pixels[4 * x])).toEqual([128, 128, 255, 128])
 })

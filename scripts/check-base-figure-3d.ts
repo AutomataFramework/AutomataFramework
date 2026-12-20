@@ -1,30 +1,18 @@
-import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
-import { registerHooks } from 'node:module'
 import { basename } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import type { Model3D, Skin3D } from '@automataframework/3d/scene'
+import { scene, restHeight, bakeProblems3D } from './base-figure/figure.ts'
+import { checkTextures } from './base-figure/textures.ts'
 
-const hook = registerHooks({
-  resolve(name, context, next) {
-    // Mirror the workspace aliases for plain Node before the first package build.
-    if (name === '@automataframework/3d/scene' || name === '@automataframework/3d/bake')
-      return next(new URL('../packages/3d/src/' + name.split('/').at(-1) + '.ts', import.meta.url).href, context)
-    if (name === '@automataframework/core')
-      return next(new URL('../packages/core/src/index.ts', import.meta.url).href, context)
-    return next(name, context)
-  },
-})
-const { readGlb3D, readSkin3D, boneNames3D, humanoidBoneNames3D } = await import('@automataframework/3d/scene')
-const { bakeProblems3D } = await import('@automataframework/3d/bake')
-hook.deregister()
+const { readGlb3D, readSkin3D, readRig3D, boneNames3D, humanoidBoneNames3D } = scene
 
 function report(message: string) {
   console.error(message)
   process.exitCode = 1
 }
 
-function checkSkin({ joints, primitives }: Skin3D) {
+function checkSkin(model: Model3D, skin: Skin3D, file: string) {
+  const { joints, primitives } = skin
   if (joints.length !== 63) report('The figure has ' + joints.length + ' joints and needs exactly 63.')
   const weighted = new Set<number>()
   for (const part of primitives)
@@ -37,14 +25,29 @@ function checkSkin({ joints, primitives }: Skin3D) {
   const names = new Set(joints.map((joint) => resolve(joint.name)))
   const missing = [...new Set(Object.values(humanoidBoneNames3D))].filter((name) => !names.has(name))
   if (missing.length) report('The figure lacks these landmarks: ' + missing.join(', ') + '.')
+  if (joints.length !== 63) return
+  const rig = readRig3D(model, file, boneNames3D('own'))
+  if (!rig.ok) return report(rig.problems[0]!.message)
+  const height = restHeight(model, skin, rig.value)
+  // Allow the same float32 rounding as the rest-pose vertex check at either endpoint.
+  if (!(height >= 1.2 - 1 / 65536 && height <= 2.2 + 1 / 65536))
+    report('The figure must stand between 1.2 and 2.2 metres in its rest pose.')
 }
 
 function checkMetadata(bytes: Buffer, model: Model3D) {
+  let marked = false
   const fields = new Set<string>()
   const document = JSON.parse(bytes.toString('utf8', 20, 20 + bytes.readUInt32LE(12)), (key, value) => {
     if (['extras', 'copyright', 'generator'].includes(key)) fields.add(key)
+    if (
+      key === 'name' &&
+      typeof value === 'string' &&
+      /generator|generated|(?:text|image)[ _-]?to[ _-]?3d|studio/i.test(value)
+    )
+      marked = true
     return value
   })
+  if (marked) report('Replace the generator mark in a name with its role.')
   for (const key of fields) report('The figure contains ' + key + ' metadata.')
   const { source, meshes } = model
   const used = new Set(source.skins.flatMap((skin) => skin.joints))
@@ -82,17 +85,13 @@ function check(file: string) {
     }
     return report(result.problems[0]!.message)
   }
+  if (result.value.source.images.some((image) => image.mimeType !== 'image/png'))
+    return report('Save every figure texture as a PNG before checking it.')
   const skin = readSkin3D(result.value, name)
-  if (skin.ok) checkSkin(skin.value)
+  if (skin.ok) checkSkin(result.value, skin.value, name)
   else report(skin.problems[0]!.message)
   checkMetadata(bytes, result.value)
-  const inspect = spawnSync(
-    process.execPath,
-    [fileURLToPath(new URL('./prepare-base-figure-3d.ts', import.meta.url)), '--inspect-textures'],
-    { input: bytes, encoding: 'utf8' },
-  )
-  if (inspect.status !== 0) report(inspect.stderr.trim() || 'The figure texture could not be read.')
-  for (const message of inspect.stdout.trim().split('\n')) if (message) report(message)
+  checkTextures(result.value, report)
   const path = file.replace(/\.glb$/i, '.splat.glb')
   const baked = existsSync(path) ? readFileSync(path) : undefined
   for (const problem of bakeProblems3D(name, bytes, baked, {

@@ -36,6 +36,7 @@
 @source '../../hud-bar/*.svelte';
 @source '../../hud-words/*.svelte';
 @source '../../slider/*.svelte';
+@source '../../turn-card/*.svelte';
 @source '../../root/*.svelte';
 @source '../../theme/classes.ts';
 @source '../../parts/*.svelte';

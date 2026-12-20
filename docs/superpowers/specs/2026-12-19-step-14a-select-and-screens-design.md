@@ -13,6 +13,15 @@ touch to an open game screen, with the split that makes room for it. Ten smaller
 units. Two seams asked for by step 14b's pre-spec audit are taken: no sequence holds the ticks, and the tab strip
 is a low part of its own.
 
+**Revised, 2026-12-19, after the owner approved the mockups (rev 8).** Three things changed, and this revision
+folds each in. The owner approved the step 14a mockups, rev 4 through rev 8, with thirteen new criteria, B72 to
+B84. They are in [What the approved mockups changed](#what-the-approved-mockups-changed), which holds wherever an
+older sentence in this spec disagrees with it. The owner chose one package for the game pieces,
+`@automataframework/extensions`, so every piece this step adds beyond core's own primitives is built there. And
+the fixed table that said when each HUD piece shows is replaced by `"show"` rules in `hud.json`. Both are
+specified in the [extensions and HUD spec](2026-12-19-extensions-and-aaa-hud-design.md). At `main` 4887a744 the
+units K-0 to K-4 are merged, so "nothing is built" above is true of the screens only.
+
 Sources: `docs/superpowers/roadmap-details.md` rows 14a, 14-select, 14-notice, 14-inv, 14-equip, 14-skilltree,
 14-shop, 14-stats, 14-goal, 14-map, 14-hits, 14-sounddir and 14-load; `docs/queue.md` item 4;
 `docs/owner-rules.md` lines of 2026-12-01 16:34 UTC and 2026-12-02 02:58 UTC (patterns of three kinds), 2026-12-08
@@ -54,7 +63,8 @@ overruling it would change.
 
 1. **Menu actions in a replay, a rollback and online.** `PlayerInput` gains an optional `commands` list. Core runs
    each command at the start of the next stepped tick through a registered rule action.
-2. **Select tabs on small phones.** An icon tab strip. Under 480 px of width it becomes one drop-down.
+2. **Select tabs.** Icon tabs at every width, along the bottom on a phone. The drop-down is gone. The owner
+   reversed the first answer with rev 4 of the mockups.
 3. **Pause in an online match.** Select opens over live play online. Only local play is held by the pause holders.
 4. **Loading art.** One picture for the whole page, and a picture a level may name in its place. It shows only on a
    real load (the start of the page, and an episode's files being read). It fades in and never makes a load longer.
@@ -76,7 +86,7 @@ Five combined public examples replace one example per row, for step 14a only, as
 
 | Row | Built here |
 |---|---|
-| 14-select | Pause stays the shell's menu. A separate Select menu holds the game's screens as tabs, with its own action, a pad button and a touch button. The pause holders. The rule every HUD piece follows to show only when it matters |
+| 14-select | Pause stays the shell's menu. A separate Select menu holds the game's screens as tabs, with its own action, a pad button and a touch button. The pause holders. Every HUD piece shows only when it matters, by the `"show"` rules of the [extensions and HUD spec](2026-12-19-extensions-and-aaa-hud-design.md#the-hud-that-shows-by-data-and-events) |
 | 14-notice | a notice with an icon, the same kind added up ("Coin ×3"), fired from a rule or from code |
 | 14-inv | the `items` kind, giving, taking and counting items with no screen, the Inventory tab with a tab for each kind of item, and the quick wheel |
 | 14-equip | named slots, wearing and taking off, each stat's change shown before a swap, the Equipment tab |
@@ -106,7 +116,7 @@ Five combined public examples replace one example per row, for step 14a only, as
 |---|---|---|
 | Command | design | a `Command` on `PlayerInput.commands`. A menu press, a wheel pick and a map pin are each one, run by a registered rule action |
 | Observer | design | the shell's bus carries `feedback` and the new `heard` to the parts that draw. Each screen reads the game's store and draws again when a fact changes |
-| Strategy | design | the rule that says when a HUD piece shows, one row of a table for each piece. The tab strip or the drop-down, by width. The wheel's `slow` or `hold` |
+| Strategy | design | the one show rule every HUD piece follows, each with its own `"show"` data. The wheel's `slow` or `hold` |
 | Composite | design | the Select menu and each tab answer the same three calls (`open`, `back` and `close`), so a tab with tabs of its own (Inventory's kinds, the Journal in step 14b) nests with no special case |
 | State, with Pushdown Automata | game | what is open inside Select is a stack on core's `stateMachine`: a tab, then an item's card, then a question. Back pops one |
 | Blackboard | game | the one `RuleMemory` every screen reads and every command writes |
@@ -856,7 +866,8 @@ In `formats.ts` and the new `game-formats`. Every addition is optional, so every
 - `page`: `loadingArt`, described under [Loading art](#loading-art).
 - `flow` state: `select`, the id of a `select` file, only on the state that plays.
 - `hud` item `{ "type": "goal", "where": "top", "goals": "town-goals" }`.
-- `hud` item `{ "type": "minimap", "where": "top-right", "map": "town-map" }`, with an optional `"always": true`.
+- `hud` item `{ "type": "minimap", "where": "top-right", "map": "town-map" }`, with an optional `"show"`, as every
+  HUD item has.
 - `settingNames` gains `soundMarks`.
 
 The `select` kind is the shell's. `formats` sits below `game-formats` in the layer list, so `formats.ts` cannot
@@ -924,10 +935,12 @@ under it, and it holds `select`.
   while the game has an outcome.
 - **Closing.** The `select` action again, Back, Escape, a pad's B, or the menu's own close button. Start closes
   Select and opens Pause.
-- **Tabs.** This is decision 2. The new part `tab-strip` draws them. At 480 px of width or more, the tabs are a
-  strip of icons, each with its word under it, and the open tab's is marked by more than colour. Under 480 px the
-  strip is one drop-down, built on the `fold` part's drop-down, that names the open tab and lists the rest. A
-  pad's shoulder buttons and the `[` and `]` keys step through the tabs either way. `tab-strip` knows nothing of
+- **Tabs.** This is decision 2, as reversed. The new part `tab-strip` draws them as icons at every width. On a
+  computer and in a short box the strip is at the top, each icon with its word, and the panel's title stays
+  "Select". On a phone the strip is a bar along the bottom that shares its row with Close, the icons have no
+  words, and the title names the open tab. The open tab is marked by more than colour. Every tab is whole and in
+  sight, and what shares the tabs' row gives way first. A pad's shoulder buttons and the `[` and `]` keys step
+  through the tabs. `tab-strip` knows nothing of
   Select: it takes the tabs (an id, a word and an icon each), the open id and what to call on a pick. It sits low
   in the layer list, so Inventory's tabs for each kind of item use it one level down, and step 14b's Journal uses
   it with no change here.
@@ -1059,33 +1072,33 @@ made there.
 
 ### The clean screen
 
-Every HUD piece shows only when it matters. One pure rule decides it, in
-`packages/shell/src/features/context-show/`.
+Every HUD piece shows only when it matters. The fixed table this section held, and its planned `context-show` part,
+are replaced by a `"show"` rule on each item of `hud.json`, driven by what holds in the game and by what happens in
+it. The shape, the names, the one pure rule (`showNext` in the shell's `hud-show` part), the defaults, the
+`hud.peek` event, the player's HUD mode setting, and how the rule meets `uncoveredView2D()` and a saved video are
+all in the [extensions and HUD
+spec](2026-12-19-extensions-and-aaa-hud-design.md#the-hud-that-shows-by-data-and-events). This step's pieces take
+these rows of its defaults.
 
-```ts
-export type ShowState = { pinned: boolean; changedAt: number }
-/** True while the piece is pinned, or for `stayTicks` after its last change. `tick` is the game's newest tick. */
-export const contextShows = (state: ShowState, tick: number, stayTicks: number): boolean
-/** One row for each HUD piece: how long it stays after a change. */
-export const stayTicks = { bar: 120, goal: 240, minimap: 180, hitMark: 18 } as const
-```
-
-Time is the game's tick (`host.hints.tick()`), as in step 14, so a piece holds still on pause and runs slower at a
-lower Game speed. With Less motion a piece appears and goes with no fade.
-
-| Piece | Pinned while | A change is | Stays |
+| Piece | Shows while | Shows after | Stays |
 |---|---|---|---|
-| temporary bar (step 14) | it is red | its value changed | 2 s |
-| goal line | never | the first open goal changed, or play resumed from Pause, Select or a game screen | 4 s |
-| goal marker and edge arrow | the game asks for a `goal` marker this tick | none | while asked |
-| minimap | a `goal` marker is out of view, or the item says `"always": true` | the `player` marker moved | 3 s |
-| hit mark | never | a `hit` line | 0.3 s |
-| sound mark | its sound plays | none | while it plays |
+| a bar | `combat`, `low` (25% or less) | `change`, `hit`, `heal` | 3 s |
+| goal line | never at rest | `goal.changed`, `resume`, `hud.peek` | 4 s |
+| goal marker and edge pointer | the game asks for a `goal` marker this tick | none | while asked |
+| minimap | never at rest, even with a goal out of view | `move`, `discover`, `goal.changed`, `hud.peek` | 3 s |
+| a counter (`count`, `icon`, `text`) | always, by default | none | while play shows |
+| the Quick items button's count badge | never at rest | `change`, `use`, `wheel`, `hud.peek` | 3 s |
+| the action buttons | `reach` | none | while in reach |
+| hit arc and hit mark | never | a `hit` line | the arc 0.6 s, the mark 0.3 s |
+| sound ring | never | a heard sound | while it plays |
 | notice | never | a `notice` | 5 s, the pop-ups' rule |
-| Select button | play shows on a touch screen | none | while play shows |
 
-The Select button and the pause button are controls, not readouts, so they stay. A new HUD piece in a later step
-adds one row here and one number to `stayTicks`.
+A game that wants a piece kept writes `"show": { "when": ["always"] }` on it, which replaces the old
+`"always": true` on a minimap. Time is the game's tick, so a piece holds still on Pause and runs slower at a lower
+Game speed. The Select button, the Quick items button and the pause button are controls, not readouts, so they
+stay. Coming back from Pause or Select also fires `hud.peek`. With the player's HUD mode at Always on, bars,
+the goal line, the minimap and the count badge stay too, and the
+last three rows still show only on their events.
 
 ### The parts that draw
 
@@ -1095,22 +1108,23 @@ adds one row here and one number to `stayTicks`.
   The list's clock, `parts/clock.ts`, moves with it to `notices/clock.ts`. Its other users change their import in
   the same unit: `saves-screen/sign.ts`, `flow/timed.ts` and the tests' `hand-clock.ts`. All three sit above
   `notices`.
-- **`tab-strip`**: the icon strip and its one drop-down under 480 px, described under
-  [Pause and Select](#pause-and-select).
-- **`select-button`**: the touch button for Select, drawn by the HUD. A tap sends `select`. A hold of 0.3 s opens
-  the quick wheel under the thumb.
+- **`tab-strip`**: the icon strip at every width, described under [Pause and Select](#pause-and-select).
+- **`select-button`**: the touch button for Select, drawn by the HUD, with its own grid glyph. A tap sends
+  `select`. It has no hold. The wheel has a button of its own, Quick items, by the stick. In a short box Pause
+  and Select are one joined control.
 - **`item-tile`**: one item's picture, name and count, shared by Inventory, the wheel, Equipment, the shop and
   crafting. A tile is a 44 px target at least.
 - **`inventory`**: a tab for each kind of item, the items held, and a card for the chosen item with its words,
   Use and Drop. Use sends `items.use` and Drop sends `items.drop`. Use shows only for an item with a `slot` or
   `use`.
 - **`item-wheel`**: up to 8 held items of the kinds the `select` file's `wheel` names, in file order. It opens
-  while the `wheel` action is held, or from the Select button's hold. A stick's direction, the mouse or a dragged
-  finger lights a slice. Letting go sends `items.use` for the lit item, and letting go in the middle sends nothing.
-  While it is open, play runs at 25% (`"play": "slow"`, the number being `speed`) or is held (`"play": "hold"`).
-  The slowing is one more factor in `speedOf`. Less motion does not skip it, since it gives time to choose. Online
-  the wheel opens over live play at full speed. While the wheel is open, that player's input to the game is idle,
-  so the stick that picks does not also walk. The wheel has no tabs.
+  while the `wheel` action is held, or from the Quick items button. A stick's direction, the mouse or a dragged
+  finger lights a slice. On touch a tap on Quick items opens it and it stays open. Letting go sends `items.use` for
+  the lit item, and letting go in the middle sends nothing. While it is open, play runs at 25% (`"play": "slow"`,
+  the number being `speed`) or is held (`"play": "hold"`). The slowing is one more factor in `speedOf`. Less motion
+  does not skip it, since it gives time to choose. Online the wheel opens over live play at full speed. While the
+  wheel is open, that player's input to the game is idle, so the stick that picks does not also walk. The wheel has
+  no tabs.
 - **`equipment`**: each slot with what is worn. Choosing a slot lists the held items that fit. Each row shows
   `equipChange` before the swap: the stat's name, its value now and its value after, marked by a sign as well as a
   colour. Equip sends `equipment.equip` and Take off sends `equipment.unequip`.
@@ -1140,11 +1154,13 @@ adds one row here and one number to `stayTicks`.
 - **`edge-pointer`**: pure geometry for the three parts that point. `edgePoint2D(box, from, to)` answers the place
   on the box's edge toward `to`, the arrow's angle and whether `to` is inside the box. `sidesFrom2D(from2D)`
   answers how strongly each of the four sides lights for a direction, from 0 to 1.
-- **`hit-marks`**: a mark at each `hit` line's place for 0.3 s, and a different one for a defeat. Step 14's `feel`
-  part draws the red edge and now weights each side by `sidesFrom2D`. Both follow Hit flash and Less motion: half
-  the opacity at Less, nothing at None or with Hit flash off. The sounds still play.
-- **`sound-marks`**: with the Sound marks setting on, each `Heard` draws a mark for its `seconds`: at the sound's
-  own place when that is in view, else at the edge with an arrow. At most 4 show, and a repeat of the same mark
+- **`hit-marks`**: a mark at each `hit` line's place for 0.3 s, a different one for a defeat, and an arc at the
+  player on the side a hit came from. Step 14's `feel` part draws a thin red band on that side of the screen,
+  weighting each side by `sidesFrom2D`. The arc's rules are under
+  [Hits](#hits). With Hit flash off nothing is drawn. The sounds still play.
+- **`sound-marks`**: with the Sound marks setting on, each `Heard` draws a mark for its `seconds` on a ring round
+  the player, at the sound's bearing. The ring's rules are under [The sound ring](#the-sound-ring). At most 4
+  show, and a repeat of the same mark
   from the same side renews the one that shows, which is how a looping sound's mark stays while the mixer keeps
   answering it. The mark's word is read aloud once with its side. The setting is a
   switch row a game lists under Accessibility, off by default, and the Help hearing preset turns it on. A cue's
@@ -1171,7 +1187,7 @@ This is decision 6. A thing in the world opens them, through a rule the game wri
 }
 ```
 
-The shop has two lists, Buy and Sell, drawn as a drop-down each on a small phone and side by side where there is
+The shop has two lists, Buy and Sell, behind one switch on a small phone and side by side where there is
 room. Each row is an item tile with its price, and for Buy the stock left. The money held shows at the top. A row
 the player cannot take is dimmed and says why in one line: not enough money, sold out, or no room. It still takes
 the focus so the line is read aloud. Buy sends `shop.buy` and Sell sends `shop.sell`. The screen reads the memory
@@ -1217,7 +1233,6 @@ five are written with the unit that uses them and checked by the existing fit te
 |---|---|---|
 | `selectMenu` | Select | the menu's name, the Select button |
 | `hintSelect` | Select | the controls strip |
-| `sections` | Sections | the tabs' drop-down on a small phone |
 | `inventory` | Inventory | tab |
 | `equipment` | Equipment | tab |
 | `skills` | Skills | tab |
@@ -1259,8 +1274,218 @@ five are written with the unit that uses them and checked by the existing fit te
 | `mapNotFound` | Not found yet | the map |
 | `soundMarks` | Sound marks | Accessibility |
 
+The approved mockups change this table. `sections`, `mapShow` and `mapNotFound` are removed. `haveOf` becomes
+`{have} / {need}`, `statChange` becomes `{name} {from} → {to}`, and `skillCost` is shown as `★ {count}`. The new
+keys are in [Words the mockups added](#words-the-mockups-added).
+
 No key is in `packages/shell/messages/en.json` at 4dcf4d82. An example's own words (an item's name, a shop's name,
 a goal's words) live in that example's `messages/`.
+
+## What the approved mockups changed
+
+The owner approved the step 14a mockups on 2026-12-19, at rev 8. Revs 4 to 8 changed the direction this spec
+first drew. Where a sentence above disagrees with this section, this section holds. Its criteria are B72 to B84.
+
+### Where each piece lives
+
+Core keeps only its own primitives. Everything else of this step is in `@automataframework/extensions`, which a
+game lists in `automata.json` and imports. The seams are in the
+[extensions and HUD spec](2026-12-19-extensions-and-aaa-hud-design.md#the-extensions-package).
+
+| Piece | Package | Folder |
+|---|---|---|
+| commands, `notice`, `marker`, the feedback lines, sound placed in 2D and the ring's facts | core | as built by K-0 and K-4 |
+| `items` and equipment, `skills`, `trade`, `stats`, `maps` | extensions | `src/features/<name>/`, moved by EX-1 |
+| `tab-strip`, `select-menu`, `select-button`, `notices`, `hud-show`, `position-dots`, `edge-pointer`, `goal-marks`, `hit-marks`, `sound-marks`, `loading-art`, `game-port`, `pause-holders`, `focus-moves` | shell | `src/features/<name>/` |
+| `item-tile`, `inventory`, `item-wheel`, `equipment` | extensions, `/ui/items` | `src/features/ui-<name>/` |
+| `skill-tree` | extensions, `/ui/skills` | `src/features/ui-skill-tree/` |
+| `shop`, `crafting` | extensions, `/ui/trade` | `src/features/ui-shop/`, `ui-crafting/` |
+| `stats-screen` | extensions, `/ui/stats` | `src/features/ui-stats-screen/` |
+| `goal-line` | extensions, `/ui/goals` | `src/features/ui-goal-line/` |
+| `minimap`, `map-screen` | extensions, `/ui/maps` | `src/features/ui-minimap/`, `ui-map-screen/` |
+
+A shell part stays in the shell when it draws something core itself writes: a hit, a heard sound, a `goal`
+marker, a notice. A part moves when it reads one extension's facts. `position-dots` is new, with a budget of 60,
+just above `scroll-bar`. Each `ui-` folder keeps the budget its part has in the [Shell](#shell) table. The Select
+file's five tab types and the `goal` and `minimap` HUD item types are added by the extensions that own them,
+through `selectSchemaWith` and `hudSchemaWith`.
+
+### Select, Pause and the tabs
+
+- Icon tabs at every width. On a phone the Select tabs are a bar along the bottom that shares its row with
+  Close, and the title names the open tab. On a computer the title is "Select" above a strip of icons with
+  words. Six 44 px tabs need 296 px with their gaps, which fits at 360 px. Under 320 px the gaps shrink first.
+- Select has a grid glyph of its own. The wheel has its own Quick items button by the stick, with a count badge.
+- In a short box Pause and Select are one joined control: one outline, a divider and two 44 px targets, 89 by
+  44 px in all, 8 px from the top and the right. The top-left chip row stops 8 px short of it at every text
+  size.
+- "Mochila" is the Spanish word for Select (`selectMenu`, `hintSelect`). "Menú" stays Pause's word.
+- Back sits beside a left-aligned title on the game's own screens, and only when there is a step back.
+- Nothing of the HUD, and no ring, shows behind Select. The online red edge is drawn over the Select frame at
+  the box's own edge, so it shows on a phone, where the frame fills the box.
+
+### Lists, rows and cards
+
+- A list shows whole rows and a scroll bar. Nothing fades at an edge and no sliver of a next row shows. Scroll
+  padding is 10 px, measured to the row's box. A scroll bar has a thumb, sits 4 px inside its panel, and words
+  keep 8 px from it.
+- In a short box a row is 44 px and one line, with its button as its end piece. A row that cannot be used says
+  why where its button would be. No row is stretched, and spare height stays at the bottom.
+- Type is never set smaller to fit. What gives way is, in order: what the player has enough of (the picture and
+  tick, then not drawn), a worn mark's word, then the button's and the gaps' room, 8 px at the least.
+- Wherever one row is in sight of several, the list shows position dots: one dot a row, five at most, the row in
+  sight the large one, with the spoken name "Row {at} of {count}". The dots are not a control.
+- No card scrolls inside itself. A card that cannot show two whole lines of its words beside its button stacks
+  the button under them.
+- In a short box the inventory's filters are one picker button in the tab row ("All ▾"), and nothing unseen
+  takes focus.
+- A focus ring reaches 5.5 px past its box and keeps 4 px or more from any clip.
+- A count badge is 12 px type or more. It is a piece of its own shape, 8 px from every other piece, measured to
+  its own outline. A wheel item's badge stays inside the wheel.
+- The open wheel is placed 8 px or more clear of the player and of the pads. A piece it would cover is dimmed
+  and switched off while it is open.
+
+### Chips, notices and name tags
+
+- Words end 8 px or more before the side of a status chip, a notice and a sound's name tag. Above and below the
+  letters a chip keeps 5 px, a notice 3 px and a name tag 3 px. The owner approved these compact heights:
+  8 px all round was tried and took names from the ring.
+- The goal chip is never narrower than its longest word and its padding.
+- Notices are a dark lane with a light rim and no close button, so they no longer look like the status chips.
+  The adding-up rule, the limit of three and the 5 s stay. In a short box one shows at a time.
+- Only a notice may wait, and only behind another notice. The order is goal change, achievement, item. An item
+  notice that has waited 5 s behind another is added to its like or dropped, and the log keeps it. A goal change
+  and an achievement never go stale.
+- A notice with none ahead of it is given room. It first drops its small line, then wraps. Then room is made in
+  this order. (1) The ring's guide line is not drawn. (2) The ring shrinks, keeping every wing's length in
+  pixels and every name tag, or the shrink is not taken. (3) The notice takes the top row. (4) The notice takes
+  any free place that is not across the player or under them: beside them, or wholly above their head.
+- As that last step, and only on a cramped short screen, an item notice may show its picture and count alone,
+  as `[icon] ×3`, beside the player. Its full name is read aloud and kept in the log. A goal change and an
+  achievement have no short form.
+- Nothing ever covers the player. If no allowed place exists the notice waits with its 5 s clock paused, and
+  shows as soon as a place is free.
+- The player's box is a keep-out piece for every HUD family, by 8 px. In a short box the goal line lives in the
+  top row, or gives way to the pointer and 3 s of words.
+
+### The skill tree
+
+- The tree clips at whole nodes, with a scroll bar on each side that has more. The chosen node is always whole.
+  Where every row and column is in sight there is no window and no scroll bar.
+- A skill's badge, its cost as "★ 2" or its tick, sits inside the skill's top right corner, 2 px or more inside
+  the box, in 12 px type or more. It adds no height and is 8 px or more below the tab strip. The picture sits at
+  the lower left and is 16 px or more.
+- The focus ring goes round the whole skill and never crosses a badge's words: its stroke keeps 2 px or more
+  from every glyph of a badge.
+- In a short box the points move to the top row, as the star and the number. Two skills in one column keep
+  16 px between them. The tree gives a column to the card before the card loses a line of its words.
+
+### The goal, the map and loading
+
+- The goal is a gold flag everywhere: on its chip, on the goal and on the pointer at the edge.
+- The minimap can be pressed. A tap opens Select on the Map tab.
+- The full map pans and zooms, with Zoom in, Zoom out and find-me buttons. The legend is chips on the map. A
+  kind with nothing found is not listed, and the flag is never cut at the edge. "Not found yet" and "Show" go.
+- Loading words sit on a band at the bottom of the picture. A tip line is allowed.
+- A shop's Buy and Sell are one switch and its stock is in words. A recipe's part reads "5 / 2", have and need,
+  and recipes that can be made come first. A stat's change reads "2 → 5 ▲ +3". Counts on the Stats tab are plain
+  numbers, not tiles that look pressable.
+
+### Hits
+
+- A hit draws a thin red band on the side it came from and an arc at the player, red on a white rim.
+- The arc is at full opacity at every Less motion level and held 0.6 s or more. At Normal it fades out after the
+  hold. At Less it has no fade and no glide, and only the red at the screen's edge is halved. At None it has no
+  fade, no glide and no red at the screen's edge. This replaces "nothing at None".
+- With Hit flash off nothing is drawn.
+- The arc's core is Normal's red at every contrast level. A defeat is a burst.
+
+### The sound ring
+
+The ring replaces marks at the screen's edge. Each heard sound is a mark on a ring round the player, at the
+sound's bearing, whether or not its place is in view. The limit of four, the renewal by a repeat, the read-aloud
+and the one Sound marks setting stay. No size option and no separate switch for name tags is added.
+
+Core's `audio` carries five more facts for it.
+
+```ts
+export type SoundOptions = {
+  // ...as today, and:
+  /** The icon a mark shows. A sound with none shows sound waves. */
+  markKind?: 'steps' | 'door' | 'bell' | 'voice' | 'pickup' | 'beast'
+  /** A danger. A flag beside the kind, so a danger mark still shows what it is. */
+  danger?: boolean
+}
+export type Heard = {
+  // ...as today, with `markKind` and `danger` carried from the options, and:
+  /** True inside the sound's `reach.near`. */
+  near: boolean
+  /** For a 3D-looking game: the sound is above or below the listener. */
+  lift?: 'above' | 'below'
+}
+export type Listener2D = {
+  position2D: Vector2D
+  width: number
+  /** The camera's facing, for a 3D-looking game. */
+  facing?: number
+}
+```
+
+`audio` is 468 of 550 and takes these in about 20 lines.
+
+- A mark is an icon in a disc with one or two wings along the ring. A wing has three lengths by loudness: 10%,
+  20% and 32% of the ring's smaller radius.
+- Two neighbours keep 6 px or more between their drawn ends and share the span between them. When one is a
+  danger, it takes its length first. A stub under 4 px is not drawn, or under 9 px for a danger, the least that
+  carries a tooth. Every mark keeps one wing. A name may take one of its mark's wings, never the last.
+- A danger mark is a diamond with teeth that holds its kind's icon, with a light "!" bubble beside it. It is
+  never red and never gold, and reads in greyscale and in every palette. No other mark has teeth or the bubble.
+- A name tag stands 4 to 16 px from its badge, on the side away from the player, 8 px clear of every other
+  piece. With no place there it may stand to 32 px from the badge, or to 16 px past the tip of the mark's longer
+  wing. Names are placed in this order: danger, a mark with "+", very close, loudest. A name that finds no place
+  is not drawn, and the mark is still read aloud.
+- A mark that stands for more sounds shows "+" and always has its tag, "{name} +{count}" with the loudest
+  sound's name (`soundMore`).
+- In a 3D-looking game the top of the ring is ahead and the bottom is behind. An "ahead" bar is always drawn,
+  over the marks, so a mark on the lower half reads as behind without its name.
+- The icon's disc is 30 px, then 35 and 39 px at the two bigger text sizes. A short box caps it at 32 px.
+- The ring keeps 8 px from every piece and from the player, 6 px from the box's edge and 8 px outside the hit
+  arc. It cannot be pressed or focused.
+- A ring shrunk for a notice sets its wings from the size it had before, so every wing keeps its length in
+  pixels. A size at which a wing would be shorter, would drop under its floor, or a name tag would be lost is
+  not taken.
+
+### Contrast and the pads
+
+- Most contrast never lowers a contrast. Every pair of drawn colours measures at Most contrast what it measures
+  at Normal or more. Yellow marks the open tab, the main button and the focus ring. A chosen row, node or pin
+  has a white double line. HUD chips are white with a black line, and notices are black with a white line of
+  1.5 px. A notice's words keep 4.5:1 at More and at Most.
+- The shell's setting is "More contrast" and its levels are Normal, More and Most. This spec says "Most
+  contrast" for the top level.
+- In a short box the touch pads use one layout, shared with step 14b. A is 80 px with its centre 52 px in and
+  56 px up from the bottom right corner. B, X and Y are 60 px at 130 and 38, 186 and 81, and 140 and 141. Every
+  pad keeps 8 px or more from every other and 6 px or more from the box's edge.
+
+### Words the mockups added
+
+| Key | English | Used by |
+|---|---|---|
+| `worn` | Worn | Equipment |
+| `inStock` | {count} in stock, with plural forms | shop |
+| `mapZoomIn`, `mapZoomOut`, `mapFindMe` | Zoom in, Zoom out, Find me | the map |
+| `mapGo`, `mapStay` | Go, Stay | the map's travel question |
+| `skillReady` | Ready | Skills |
+| `back` | Back | a game screen, if the shell has none |
+| `goalNew` | New goal | the goal's notice |
+| `rowOf` | Row {at} of {count} | position dots, read aloud |
+| `soundFrom` | {name}, {side} | the ring, read aloud |
+| `sideLeft`, `sideRight`, `sideUp`, `sideDown`, `sideAhead`, `sideBehind` | left, right, up, down, ahead, behind | the ring |
+| `sideTwo` | {a} and {b} | the ring |
+| `soundAbove`, `soundBelow`, `soundClose` | above, below, very close | the ring |
+| `soundMore` | {name} +{count} | a mark that stands for more sounds |
+
+All Spanish in the mockups is a draft, for fit only.
 
 ## Line budgets
 
@@ -1278,6 +1503,12 @@ features before it in the list, which is `layers.indexOf(to) < layers.indexOf(fr
 lists in this section and the two real lists at 4dcf4d82. It found that each list here is the real one with only
 the `+` names added, that each new part sits where its "Sits" cell says, and that every import named in this
 section's tables goes down: 16 in core and 116 in the shell, counting the one `feel` gains.
+
+**After the extensions spec.** The tables below were written before the owner chose the extensions package. They
+still give each part's budget and what it imports. [Where each piece lives](#where-each-piece-lives) says which
+package each part is built in, and no budget below is raised by the move. Core's `items`, `skills`, `trade`,
+`stats` and `maps` rows move to `packages/extensions` at the same budgets. A shell part that draws one feature's
+screen is a `ui-` folder there, at the same budget, and is not added to the shell's layer list.
 
 ### Core
 
@@ -1328,17 +1559,17 @@ New shell parts, lowest first. Each is one feature folder of the same name.
 | `game-formats` | after `formats` | 200 | `formats` |
 | `pause-holders` | after `bus` | 60 | none |
 | `edge-pointer` | after `safe-box` | 80 | none |
-| `context-show` | after `shows` | 80 | none |
+| `hud-show` | after `shows` | 120, set by the extensions and HUD spec's unit HUD-1 | none |
 | `notices` | after `progress`, before `parts` | 180 | `theme` |
 | `loading-art` | after `error`, before `loading` | 80 | `formats` |
 | `hit-marks` | after `hud-bar` | 120 | `bus`, `settings`, `theme`, `edge-pointer`, `host` |
-| `sound-marks` | after `hit-marks` | 120 | `bus`, `settings`, `theme`, `edge-pointer`, `context-show`, `host` |
-| `goal-line` | after `sound-marks` | 100 | `formats`, `context-show`, `host`, `theme` |
+| `sound-marks` | after `hit-marks` | 120 | `bus`, `settings`, `theme`, `edge-pointer`, `hud-show`, `host` |
+| `goal-line` | after `sound-marks` | 100 | `formats`, `hud-show`, `host`, `theme` |
 | `goal-marks` | after `goal-line` | 150 | `edge-pointer`, `host`, `theme` |
-| `minimap` | after `goal-marks` | 200 | `formats`, `goal-marks`, `context-show`, `host`, `theme` |
+| `minimap` | after `goal-marks` | 200 | `formats`, `goal-marks`, `hud-show`, `host`, `theme` |
 | `select-button` | after `minimap`, before `hud` | 100 | `host`, `theme`, `touch-places` |
 | `focus-moves` | after `lobby`, before `credits` | 80 | `lobby` |
-| `tab-strip` | after `screens` | 100 | `fold`, `theme` |
+| `tab-strip` | after `screens` | 100 | `theme` |
 | `item-tile` | after `tab-strip` | 100 | `host`, `theme` |
 | `item-wheel` | after `item-tile` | 200 | `item-tile`, `game-formats`, `host`, `theme`, `remap` |
 | `inventory` | after `item-wheel` | 250 | `tab-strip`, `item-tile`, `scroll-bar`, `screens`, `host`, `theme` |
@@ -1366,7 +1597,7 @@ The shell's whole layer list after this step. A new name has a `+` before it. Th
 ```text
 formats, +game-formats, words, bus, +pause-holders, online-port, online-play, settings, seats, player-chip, theme,
 safe-box, +edge-pointer, touch-arcs, touch-places, touch-drop, graphics, page, top-bar, press-to-start, remap,
-device, rumble, sound, shows, +context-show, access, scroll-bar, modals, progress, +notices, parts, error,
+device, rumble, sound, shows, +hud-show, access, scroll-bar, modals, progress, +notices, parts, error,
 +loading-art, loading, local-input, room-session, host, frame-counter, startup, hud-count, clear-row, hud-bar,
 +hit-marks, +sound-marks, +goal-line, +goal-marks, +minimap, +select-button, hud, live, card-place, live-card,
 pad-pictures, banner-hints, hint-pages, controls-banner, strip, hint-place, hint-hold, hint-list, hint-markers,
@@ -1387,7 +1618,7 @@ Existing shell features that gain an import. Each goes down the list above.
 | `flow` | `notices` |
 | `loading` | `loading-art` |
 | `host` | `pause-holders` |
-| `hud` | `context-show`, `goal-line`, `minimap`, `select-button` |
+| `hud` | `hud-show`, `goal-line`, `minimap`, `select-button` |
 | `play-overlays` | `hit-marks`, `sound-marks`, `goal-marks`, `item-wheel` |
 | `root` | `focus-moves`, `select-menu` |
 | `navigation-options` | `host` |
@@ -1435,36 +1666,50 @@ spec puts it after `access`, which is above `edge-pointer`. It is counted when i
 
 ## Mockups before any new UI
 
+**Approved.** The owner approved rev 8 of these mockups on 2026-12-19: 502 boards, none with a problem, after
+revs 4 to 7 each answered a review. The seventeen surfaces are ticked below, with items 14 and 15 reworded and
+three added. A later change to a surface follows the owner's 2026-12-19 rule: about 15 to 30 boards to agree a
+direction, with small overlaps logged as build notes and fixed once in code and tests.
+
 The design lane named in `AGENTS.md` draws each surface at real device sizes and the owner approves it before its
 unit starts: 360 by 640, 640 by 360 with the game's box at 640 by 212, the short frames 640 by 212 and 640 by
 183, 810 by 1080, 1080 by 810 and 1280 by 720. Each is drawn touch first, then with keys and a gamepad where the
 surface differs, in English and in the longest of the six languages, at the biggest text size, and beside a full
 set of on-screen game buttons.
 
-- [ ] 1. The Select menu's frame: the icon tab strip, and the one drop-down under 480 px.
-- [ ] 2. The Select button beside the pause button, and the clean screen: the same moment with nothing showing
+- [x] 1. The Select menu's frame: the icon tab strip at every width, along the bottom on a phone.
+- [x] 2. The Select button beside the pause button, and the clean screen: the same moment with nothing showing
       and with each HUD piece showing.
-- [ ] 3. Notices: one with an icon, one added up to "Coin ×3", three at once, beside the touch controls.
-- [ ] 4. Inventory: the tabs for each kind of item, the tiles, an item's card with Use and Drop, and nothing held.
-- [ ] 5. The quick wheel with 2, 5 and 8 items, by stick, mouse and finger, with no tabs.
-- [ ] 6. Equipment: the slots, the list for a slot, and a swap with each stat's change.
-- [ ] 7. The skill tree: locked, open and unlocked nodes, a node's card, and a tree wider than a small phone.
-- [ ] 8. The shop: Buy and Sell, a price, the stock, the money held, and a row that cannot be bought with its
+- [x] 3. Notices: one with an icon, one added up to "Coin ×3", three at once, beside the touch controls.
+- [x] 4. Inventory: the tabs for each kind of item, the tiles, an item's card with Use and Drop, and nothing held.
+- [x] 5. The quick wheel with 2, 5 and 8 items, by stick, mouse and finger, with no tabs.
+- [x] 6. Equipment: the slots, the list for a slot, and a swap with each stat's change.
+- [x] 7. The skill tree: locked, open and unlocked nodes, a node's card, and a tree wider than a small phone.
+- [x] 8. The shop: Buy and Sell, a price, the stock, the money held, and a row that cannot be bought with its
       reason.
-- [ ] 9. Crafting: a recipe that can be made and one with an ingredient missing.
-- [ ] 10. Stats and achievements: counts, an earned achievement, one not earned and a hidden one.
-- [ ] 11. The goal line, the marker on the goal and the arrow at the edge.
-- [ ] 12. The minimap in a HUD corner, on the small phone and on the short frames.
-- [ ] 13. The full map: found places, the legend, the filters, pins, and the fast travel question.
-- [ ] 14. Hit direction and hit marks: the red edge from one side, a hit mark, a defeat mark, at Less and None and
-      with More contrast.
-- [ ] 15. Sound marks at the edge and at a place in view, and the Sound marks row under Accessibility.
-- [ ] 16. Loading art: the page's picture and a level's, with the tip over each, and the moment before it fades
+- [x] 9. Crafting: a recipe that can be made and one with an ingredient missing.
+- [x] 10. Stats and achievements: counts, an earned achievement, one not earned and a hidden one.
+- [x] 11. The goal line, the marker on the goal and the arrow at the edge.
+- [x] 12. The minimap in a HUD corner, on the small phone and on the short frames.
+- [x] 13. The full map: found places, the legend, the filters, pins, and the fast travel question.
+- [x] 14. Hit direction and hit marks: the red band from one side and the arc at the player, a hit mark, a defeat
+      mark; at Less motion Normal, Less and None; with Hit flash off; and at Most contrast. The still arc is held
+      0.6 s at every level.
+- [x] 15. The sound ring round the player in place of marks at the edge: one, four and more than four sounds, a
+      very close one, above and below, behind (3D), with a name tag and without, a danger mark with its kind's
+      icon and its "!" bubble, with the pad layout of a short box; and the Sound marks row under Accessibility.
+- [x] 16. Loading art: the page's picture and a level's, with the tip over each, and the moment before it fades
       in.
-- [ ] 17. The five example pages, each with the top bar, Click or Tap to try and the controls strip.
+- [x] 17. The five example pages, each with the top bar, Click or Tap to try and the controls strip.
+- [x] 18. Notices: three at once, one in a short box with the others waiting, the lane 5 s on (stale item notices
+      let go), a notice given room beside the ring, the ring shrunk for a notice beside the same ring before it,
+      and an item notice in its short form beside the player.
+- [x] 19. Position dots wherever one row is in sight of several.
+- [x] 20. The touch pads of a short box with the Quick items button and its count badge.
 
-The mockup also settles four points this spec leaves to it: the icon of each tab, the word on the Select button,
-how a sound mark looks at a place in view, and where the wheel sits when the Select button is near a corner.
+The mockups settled the four points this spec left to them. Each tab has its icon. The Select button has a grid
+glyph and no word. A sound is a mark on the ring whether or not its place is in view. The wheel opens 8 px or more
+clear of the player and of the pads, from its own Quick items button.
 
 ## The examples
 
@@ -1502,18 +1747,21 @@ Step 14's H-1 is merged at 4dcf4d82, so no unit waits for it. V-5 still waits fo
 | K-2 | Framework: core, tools | K-1 | `skills` and `trade`, the `skills`, `shop` and `recipes` kinds, their actions and checks, the `screen` line, which `trade` writes through `haptics` | B14 to B18 |
 | K-3 | Framework: core, tools | K-0 | `stats`, `maps`, `marker`, the `stats` and `map` kinds, their actions and checks | B19 to B24 |
 | K-4 | Framework: core, shell | K-0 | sound placed in 2D, the listener, `Heard`, also for a looping marked sound each time it is asked for again; `hitFlash`'s direction and `hitMark`; `edge-pointer`; `loadingArtFor` and the page file's `loadingArt` | B25 to B29, B66 |
-| M-14a | mockup, design lane | this spec | the seventeen surfaces above, and the owner's approval | the owner's word |
-| V-1 | Framework: shell | K-0, M-14a | `tab-strip`; `select-menu`'s frame and `GameScreens.svelte`; the input seam in `Shell.svelte` and `navigate.ts`, and `followBack`'s depth; `select-button`, `context-show`, the notice's look | B30 to B35, B67 to B70 |
-| V-2 | Framework: shell | K-1, V-1 | `item-tile`, `inventory`, `item-wheel`, `equipment` | B36 to B40 |
-| V-3 | Framework: shell | K-2, K-3, V-2 | `skill-tree`, `shop`, `crafting`, `stats-screen` | B41 to B45 |
-| V-4 | Framework: shell | K-3, K-4, V-1 | `goal-line`, which shows the first open goal that is not optional; `goal-marks`, `minimap`, `map-screen`; the HUD's `isChip` and its two new items | B46 to B50, B71 |
-| V-5 | Framework: shell | K-4, M-14a, step 14's U-1 | `hit-marks`, the red edge's sides, `sound-marks`, which a looping sound's `Heard` renews, the Sound marks setting, the loading picture | B51 to B55 |
+| M-14a | mockup, design lane | this spec | the twenty surfaces above. Approved by the owner on 2026-12-19, rev 8 | done |
+| V-1 | Framework: shell | K-0, M-14a | `tab-strip`; `select-menu`'s frame and `GameScreens.svelte`; the input seam in `Shell.svelte` and `navigate.ts`, and `followBack`'s depth; `select-button` and the joined control; the notice's look, lane and room; `position-dots`. `hud-show` is HUD-1's and is merged first | B30 to B35, B67 to B70, B76, B77, B79, B83, B84 |
+| V-2 | Framework: extensions, shell | K-1, V-1 | `item-tile`, `inventory`, `item-wheel` with the Quick items button, `equipment`; the short-box pad layout | B36 to B40, B78 |
+| V-3 | Framework: extensions | K-2, K-3, V-2 | `skill-tree`, `shop`, `crafting`, `stats-screen` | B41 to B45, B80 |
+| V-4 | Framework: extensions, shell | K-3, K-4, V-1 | `goal-line`, which shows the first open goal that is not optional; `goal-marks`, `minimap`, `map-screen`; the HUD's `isChip` and its two new items | B46 to B50, B71 |
+| V-5 | Framework: shell | K-4, M-14a, step 14's U-1 | `hit-marks`, the red edge's sides, `sound-marks`, which a looping sound's `Heard` renews, the Sound marks setting, the loading picture; the ring's five facts in core's `audio` | B51 to B55, B72 to B75, B81, B82 |
 | X-1 to X-5 | Examples | the units each uses, published as preview packages | the five examples, one pull request each | B56 to B58 |
 | S-1 to S-5 | Site | its example merged | the five preview rows | B59 |
 
-K-1, K-3, K-4 and M-14a can run beside one another once K-0 is merged. Each unit ends with the feature map, the
-READMEs of the packages it changed, and the roadmap and queue rows brought up to date. Step 14a is done when every
-unit is merged and the owner has approved the real screenshots.
+K-0 to K-4 and M-14a are done. The V units wait on the [extensions and HUD
+spec](2026-12-19-extensions-and-aaa-hud-design.md#units)'s EX-1, EX-2 and HUD-1, which move K-1 to K-3's features
+into `packages/extensions`, give the shell its seams and replace the fixed show table. V-1 and V-5 then run beside
+one another, and V-2 to V-4 follow V-1. Each unit ends with the feature map, the READMEs of the packages it
+changed, and the roadmap and queue rows brought up to date. Step 14a is done when every unit is merged and the
+owner has approved the real screenshots.
 
 ## Acceptance criteria
 
@@ -1538,7 +1786,8 @@ Each is a named test, a measured number or a picture a reviewer reads.
 - B8. Local play steps only while no holder holds. With `select` and `debug` both held, letting `debug` go steps
   no tick. Setting a holder twice and letting it go once frees it. `free('debug')` is true while `debug` alone
   holds and false while `select` holds too. `pauseHolderNames` has no name for a sequence.
-- B9. Every existing journey and golden picture passes unchanged. `bun scripts/check-line-budgets.ts` shows
+- B9. Every existing journey and golden picture passes unchanged, but for the pop-up list's pictures, which the
+  owner approved again with the dark notice lane. `bun scripts/check-line-budgets.ts` shows
   `core/rest` at 1800 or under and `shell/pieces` under 445.
 
 **Items and equipment (K-1)**
@@ -1595,21 +1844,23 @@ Each is a named test, a measured number or a picture a reviewer reads.
   ways to close it closes it. A browser journey does it by touch, keys and gamepad.
 - B31. With Select open in local play, the game's tick does not change. In an online match the tick keeps
   counting, the player with Select open sends idle inputs, and the other player moves on the first one's screen.
-- B32. At 479 px of width the tabs are one drop-down. At 480 px they are a strip. Each of the five tabs is
-  reached by touch, by keys and by a pad's shoulder buttons in both. `tab-strip` draws both and imports no shell
-  feature but `fold` and `theme`.
+- B32. The tabs are icons at every width: at 320, 360, 479, 480 and 1280 px no drop-down is drawn. On a phone
+  the strip is along the bottom and the title names the open tab. On a computer the title is "Select". Under
+  320 px the bar's gaps shrink before any tab does, and every tab stays a 44 px target. Each tab is reached by
+  touch, by keys and by a pad's shoulder buttons. `tab-strip` imports no shell feature but `theme`.
 - B33. Start with Select open leaves Pause showing and `select` not held. Select does not open in a replay.
 - B34. A notice that adds up reads "Coin ×3" and leaves 5 s after the last one. A fourth notice removes the
   oldest. No notice overlaps an on-screen control at any tested size.
-- B35. `contextShows` is true while pinned, true 1 tick before `stayTicks` have passed and false when they have.
-  Select and the notices match the approved mockup at each size, in the six languages, at each text size.
+- B35. Each HUD piece of this step follows the show rule, proved by the extensions and HUD spec's criteria H1 to
+  H16. Select and the notices match the approved mockup at each size, in the six languages, at each text size.
 
 **Inventory, wheel and equipment (V-2)**
 
 - B36. The Inventory tab lists the items held under each kind and under All. Use and Drop each change the count
   shown at once, in a held game.
-- B37. The wheel opens while its action is held, and from a 0.3 s hold on the Select button. A stick, the mouse
-  and a dragged finger each pick. Letting go in the middle sends no command.
+- B37. The wheel opens while its action is held, and from a tap on the Quick items button, after which it stays
+  open. A hold on the Select button opens nothing. A stick, the mouse and a dragged finger each pick. Letting go
+  in the middle sends no command.
 - B38. With the wheel open the measured tick rate is 15 a second at Game speed 100%, and 0 with `"play": "hold"`.
   Online it stays 60.
 - B39. A swap in Equipment shows each stat's change before it is made, and the values after match `equipChange`.
@@ -1628,12 +1879,14 @@ Each is a named test, a measured number or a picture a reviewer reads.
 
 **Goal, minimap and map (V-4)**
 
-- B46. The goal line shows when the first open goal changes and for 4 s after play resumes, then goes. It is read
+- B46. The goal line shows for 4 s when the first open goal changes, after play resumes and after a peek, then
+  goes. It is read
   aloud once for each change.
 - B47. A goal marker in view sits on its place. Out of view, the arrow sits on the safe box's edge and points to
   it within 2 degrees.
-- B48. The minimap shows while the player moves and for 3 s after, stays while a goal is out of view, and with
-  `"always": true` never goes.
+- B48. The minimap shows while the player moves and for 3 s after, and for 3 s after a place is found, the goal
+  changes and a peek. At rest it is hidden, even with a goal out of view. With
+  `"show": { "when": ["always"] }` it never goes. A tap on it opens Select on the Map tab.
 - B49. The Map tab draws no place that is not found. A filter hides its legend entry's places. A pin set there is
   on the minimap and in the save.
 - B50. Travel here asks first, closes the menu on Yes and arrives through the level fade. A browser journey does
@@ -1641,11 +1894,13 @@ Each is a named test, a measured number or a picture a reviewer reads.
 
 **Hits, sound marks and loading art (V-5)**
 
-- B51. A hit from the left draws the left edge at least twice as bright as the right. With Less motion at Less
-  both are half, and at None, or with Hit flash off, nothing is drawn and the sound still plays.
+- B51. A hit from the left draws the band on the left edge at least twice as bright as the right, and the arc at
+  the player on its left. With Less motion at Less the red at the screen's edge is half. At None no red is drawn
+  at the edge. The arc is as B73 says at every level. With Hit flash off nothing is drawn (B72). The sound still
+  plays.
 - B52. A hit mark shows for 0.3 s at the hit's place, and a defeat mark differs from it by shape.
-- B53. With Sound marks off no mark is drawn. With it on, a marked sound out of view draws a mark at the edge
-  toward it for as long as it plays, and at most 4 show.
+- B53. With Sound marks off no mark is drawn. With it on, a marked sound draws a mark on the ring round the
+  player, at the sound's bearing, for as long as it plays, in view or out of it, and at most 4 show (B74, B75).
 - B54. The loading picture never shows before 300 ms. A load that takes 150 ms shows nothing. With the picture's
   file held back, the load ends at the time it ends with no `loadingArt`, within 50 ms.
 - B55. The tip over each picture passes the contrast rule the theme tests already use. Each part matches its
@@ -1691,6 +1946,54 @@ Each is a named test, a measured number or a picture a reviewer reads.
   optional. A HUD file with a `goal` and a `minimap` item beside the four chip types passes `pnpm typecheck`,
   every chip's value and read-aloud name is as before, and `shell/hud` is 200 or under.
 
+**What the approved mockups added (rev 4 to rev 8)**
+
+- B72. Hit flash off. With Hit flash off, a hit draws no arc, no band and no red edge at any Less motion level.
+- B73. The still arc. A hit's arc at the player is at full opacity for 0.6 s or more at Less motion Normal, Less
+  and None. At Less and None it has no fade and no glide. At None no red is drawn at the screen's edge. Its rim
+  against its core, and the arc against its ground, measure 3:1 or more on the drawn pixels at every level, and
+  Most contrast does not lower either.
+- B74. The sound ring. A heard sound with Sound marks on draws a mark on the ring at the sound's bearing, not at
+  the screen's edge. The ring keeps 8 px from every piece and from the player, 6 px from the box's edge and 8 px
+  outside the hit arc. It is never red or gold, cannot be pressed or focused, and shows four marks at most. No
+  sound is dropped.
+- B75. Ring marks. Two marks keep 6 px or more between their drawn ink. Every mark keeps one wing or more. A
+  danger wing is 9 px or longer and carries a tooth, and no other mark has teeth. A mark that stands for more
+  sounds shows "+" and always has the tag "{name} +{count}".
+- B76. Stale notices and room. An item notice that has waited 5 s behind another notice is added to a notice of
+  the same thing or dropped, and the log keeps it. A goal change and an achievement never go stale. A notice
+  with no notice ahead of it is given room in this order: the ring's guide line is not drawn; the ring shrinks;
+  the notice takes the top row; the notice takes any free place that is not across the player or under them,
+  where an item notice may show its picture and count alone, with its full name read aloud and in the log. No
+  notice ever lies across the player or under them. If no allowed place exists the notice waits with its 5 s
+  clock paused and the log keeps it. It never goes stale for lack of room.
+- B77. Position dots. A list that shows one row of several draws one dot a row, five at most, the row in sight
+  the large one, with the spoken name "Row {at} of {count}". The dots are not a control.
+- B78. The pad layout. In a short box the four pads and the stick keep 8 px or more from each other and 6 px or
+  more from the box's edge, at the places this spec gives, the same in step 14b.
+- B79. Type size. No row sets its name smaller than the chosen text size to fit.
+- B80. The skill tree's room. In every box the chosen skill's focus ring keeps 4 px or more from any edge that
+  cuts it and from the tab strip, and every badge is whole. A badge is inside its skill's top right corner and
+  8 px or more below the tab strip. No focus ring runs across a badge's words: its stroke keeps 2 px or more
+  from every glyph of a badge.
+- B81. Danger shows its kind. Every danger mark on the ring shows the icon of its sound's kind, or the sound
+  waves when the game gives none, inside the diamond, and the "!" bubble beside it. No other mark carries the
+  bubble. Both read in greyscale and in every palette.
+- B82. A ring shrunk for a notice. While the ring is shrunk every wing is as long, in pixels, as it was at the
+  ring's full size, no wing is under its floor, and every name tag the full ring had is drawn. A size that
+  cannot keep all three is not used.
+- B83. Words in chips, notices and name tags. Every line of words in a status chip, a notice and a sound's name
+  tag ends 8 px or more before the side of its piece. Above and below, letters keep 5 px in a chip and 3 px in a
+  notice and a name tag. The goal chip is as wide as its longest word and its padding, or wider.
+- B84. Most contrast never lowers a contrast. For every board, each contrast pair measured on the drawn pixels
+  at Most contrast is not under the same pair on the same board at Normal.
+
+The rules of rev 4 that came with no number are each checked under one of these or under a criterion they
+changed. Icon tabs at every width and the phone's bottom bar are B32. The joined Select and Pause control, at 89
+by 44 px with 44 px targets, is checked with B30 and B78. Rows of 44 px with their dots are B77 and B79. Whole
+rows with a scroll bar and no fade are checked with B40 and B45, where a list in a short box shows no fade and
+no sliver of a next row.
+
 ## Verification
 
 Framework, from the repository root (Node 24, pnpm 10, Bun), for every unit:
@@ -1717,6 +2020,12 @@ proves them. Examples and Site run their own roots' checks. A check that could n
 The owner's word of 2026-12-19 was "go with recommendations until I wake up". Every call below was made under it.
 None is the owner's own choice yet. The owner may keep or overrule each one, and nothing is built until the
 mockups are approved, so overruling any of them costs a change to this spec and no code.
+
+**Since then.** The owner approved rev 8 of the mockups on 2026-12-19. Two calls below are overruled
+by that approval, and the rest stand. Answer 2a (a drop-down under 480 px) is replaced by icon tabs at every
+width. The written call that a 0.3 s hold on the Select button opens the wheel is replaced by the Quick items
+button. The owner also chose the extensions package and the `"show"` rules, which the
+[extensions and HUD spec](2026-12-19-extensions-and-aaa-hud-design.md) records.
 
 ### The six pre-spec answers
 
@@ -1826,5 +2135,10 @@ mockups are approved, so overruling any of them costs a change to this spec and 
 - **Stereo panning differs by device.** A phone's one speaker shows no side. Sound marks are the answer for that
   player, and criterion B26 is tested in a browser with two channels.
 - **Words in five languages are drafts** until a native read. The fit tests catch a word that leaves its row.
+- **This step now stands on three units of another spec.** EX-1, EX-2 and HUD-1 come first. A change to a seam in
+  their review changes where a V unit puts its files, not what it draws.
+- **The ring and the notice lane share one small space.** A short box holds the player, the ring, the pads and a
+  notice. The make-room order is fixed and B76 and B82 test it, but a seventh language's longer words may leave
+  more name tags not drawn. None may be a mark with "+".
 - **Five examples carry twelve rows.** Each readme lists its rows with the step that shows each, and the harness
   case has a step for every row.

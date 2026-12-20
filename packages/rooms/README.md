@@ -5,6 +5,10 @@ The relay checks message shape, rate, size and tick bounds. It never runs the ga
 an input or a Memento is true. The lowest connected place with a running game supplies the recovery frame.
 The relay keeps rooms in memory, writes no game data and logs no addresses.
 
+When a touch player needs to turn their device, the shell sends an empty input with `turned: true`.
+The game sees that player as away for those ticks. Their connection stays open, so their next ordinary
+input brings them back. Only the relay can mark a connection lost.
+
 ## Play locally
 
 From the repository root with Node 24, run `node packages/rooms/src/serve.ts`. The server listens on

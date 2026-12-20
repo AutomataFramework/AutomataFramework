@@ -32,6 +32,7 @@ import { createFlow } from '../flow/flow.ts'
 import { createGraphics, levelsDiffer, pixelRatioCap } from '../graphics/graphics.ts'
 import { createLoading, pickTip } from '../loading/loading.ts'
 import { showLoading } from '../loading/show.ts'
+import { watchTurn } from '../turn/turn.ts'
 import { inFrame, quietBrowser } from '../page/gestures.ts'
 import { createFullscreen, fullscreenPart } from '../page/fullscreen.ts'
 import { deviceCanBuzz } from '../page/buzz.ts'
@@ -265,23 +266,20 @@ async function begin<GameState>(
   const systemTimes = wantsDebug(location.search)
     ? provide(setup.own, () => timeSystems(() => performance.now()))
     : undefined
+  const fullscreen = manifest.fullscreen === 'required' ? pageFullscreen : createFullscreen(box)
+  setup.events.on('send', (event) => event === 'fullscreen' && fullscreen.toggle())
+  const turn = watchTurn(manifest.orientations, fullscreen.on)
+  const turning = computed([turn.asking, gate.back], (asking, back) => asking || back)
   const bindings: Bindings[] = structuredClone(settings.get('bindings'))
   const local =
     flowFile.players && flowFile.players.most > 1
       ? localInput(flowFile.players, actions, bindings, pads, () => performance.now())
       : undefined
   const address = ofKind<Address>('online')[0]
+  const rooms = address && local ? await import('../room-session/session.ts') : undefined
   const online =
-    address && local
-      ? (await import('../room-session/session.ts')).roomSession(
-          game,
-          setup.own,
-          manifest.id,
-          local,
-          parts,
-          address,
-          gate.back,
-        )
+    rooms && local && address
+      ? rooms.roomSession(game, setup.own, manifest.id, local, parts, address, turning)
       : undefined
   if (online) Object.assign(setup.api, { online: online.inspect })
   const players = atom(local?.most ?? Math.max(1, bindings.length))
@@ -356,11 +354,13 @@ async function begin<GameState>(
   })
   setup.events.on('popup', ({ word, player }) => parts.say(word, undefined, undefined, player))
 
-  const fullscreen = manifest.fullscreen === 'required' ? pageFullscreen : createFullscreen(box)
-  setup.events.on('send', (event) => event === 'fullscreen' && fullscreen.toggle())
-  // Under "Click to try" nothing is asked yet, the turn-sideways card included.
-  const sideways = watchSideways(manifest, page.turnSideways !== false, true)
-  setup.api.device = () => ({ turn: sideways.asking.get(), gate: gate.gate && waitingForPress, back: gate.back.get() })
+  const named = Object.hasOwn(JSON.parse(firstList), 'orientations')
+  const sideways = watchSideways(manifest, !named && page.turnSideways !== false, true)
+  setup.api.device = () => ({
+    turn: turn.asking.get() || sideways.asking.get(),
+    gate: gate.gate && waitingForPress,
+    back: gate.back.get(),
+  })
   // What lands on the controls banner is not a use of a device, nor a waiting action's new key.
   const banner = page.controlsBanner === true ? bannerHolder() : undefined
   const onStrip = (event: Event): boolean => banner?.onStrip(event) === true
@@ -433,7 +433,7 @@ async function begin<GameState>(
       setup.api.ready = true
       currentDevice.poll()
       sound.frame()
-      if (!gate.back.get()) port.frame()
+      if (!turning.get()) port.frame()
       shown.drawnTick.set(host.hints.tick())
     },
   })
@@ -511,11 +511,12 @@ async function begin<GameState>(
     parts,
     fullscreen,
     sideways,
+    turn,
     sharpScreen: levelsDiffer(window.devicePixelRatio || 1),
     canBuzz: page.buzz !== false && deviceCanBuzz(),
     film: (where) => createFilm({ shown, game, session, stage, viewer, settings, sound, where, name: manifest.id }),
   })
-  gate.back.listen((on) => {
+  turning.subscribe((on) => {
     holders.set('turn', on)
     if (on) host.film.stop()
   })
@@ -535,6 +536,7 @@ async function begin<GameState>(
   if (banner)
     openControlsBanner({
       ...banner,
+      turning,
       root,
       into: options.strip,
       box,
@@ -543,7 +545,7 @@ async function begin<GameState>(
       device: currentDevice.device,
       view: navigator.view,
       flowBack: () => flow.handles('back'),
-      game: { page, manifest },
+      game: { page: named ? { ...page, turnSideways: false } : page, manifest },
     })
   navigator.setPadPress((command) => shell.padPress(command))
   navigator.setPadScroll((pixels) => shell.padScroll(pixels))
@@ -563,10 +565,7 @@ async function begin<GameState>(
   setup.api.hud = () => ({ values: navigator.hudValues.get(), sets: navigator.hudSets() })
   // Game speed counts only in a game that offers its slider; any other runs at 100%.
   const offersSpeed = lists(screens.values(), (item) => 'setting' in item && item.setting === 'gameSpeed')
-  Object.assign(
-    setup.api,
-    wireReplay({ navigator, session, viewer, settings, fit, clearHud, turning: gate.back, offersSpeed }),
-  )
+  Object.assign(setup.api, wireReplay({ navigator, session, viewer, settings, fit, clearHud, turning, offersSpeed }))
   await sound.loaded
   loading.finish()
   unmount(loadingScreen)
@@ -607,6 +606,7 @@ async function begin<GameState>(
   await firstSteps({
     safe: setup.safe.step(parts.ask, { box, device: currentDevice.device }),
     sideways,
+    turn,
     languages: manifest.languages,
     settings,
     events: setup.events,

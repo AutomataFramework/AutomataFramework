@@ -76,6 +76,7 @@ export function makeHost(parts: {
   assetUrl(id: string): string | undefined
   parts: Parts
   fullscreen: Host['fullscreen']
+  turn: Host['turn']
   sideways: Host['sideways']
   sharpScreen: boolean
   actionRow: Host['actionRow']
@@ -225,6 +226,7 @@ export function makeHost(parts: {
     assetUrl: parts.assetUrl,
     parts: parts.parts,
     fullscreen: parts.fullscreen,
+    turn: parts.turn,
     sideways: parts.sideways,
     sharpScreen: parts.sharpScreen,
     events: parts.events,

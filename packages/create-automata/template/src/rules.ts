@@ -6,8 +6,6 @@ import {
   clampLength2D,
   content,
   distance2D,
-  isDown,
-  moveToward2D,
   position2D,
   scale2D,
   stick,
@@ -19,18 +17,12 @@ import { type Level, type Progress, goal, player } from './things.ts'
 const right = 320 - 16
 const bottom = 180 - 16
 
-/** The white square walks to a finger held on the screen, or along the arrow keys or a stick. */
+/** The white square moves with the arrow keys or a stick. */
 export function move(state: State<Progress>): void {
   state.world.query(position2D, player).updateEach(([at]) => {
-    if (isDown('pointer')) {
-      // 3 pixels a tick toward the finger (the square's middle under it), stopping there.
-      const [x, y] = stick('pointer')
-      moveToward2D(at, { x: x - 8, y: y - 8 }, 3, at)
-    } else {
-      // 3 pixels a tick along the stick; two arrow keys at once go no faster than one.
-      const [x, y] = stick('move')
-      add2D(at, scale2D(clampLength2D({ x, y }, 1), 3), at)
-    }
+    // 3 pixels a tick along the stick; two arrow keys at once go no faster than one.
+    const [x, y] = stick('move')
+    add2D(at, scale2D(clampLength2D({ x, y }, 1), 3), at)
     at.x = clamp(at.x, 0, right)
     at.y = clamp(at.y, 0, bottom)
   })

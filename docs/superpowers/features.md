@@ -6,6 +6,15 @@ test that is not in its file. A new journey gets a row in the pull request that 
 
 Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnpm test`.
 
+## 3D physics
+
+| Journey | Test file | Test |
+| --- | --- | --- |
+| Watch the boxes fall and settle in the physics preview | `packages/physics/tests/journeys/physics.spec.ts` | "falling boxes settle on the floor and keep their owners" |
+| Choose which bodies and layers a cast can hit | `packages/physics/tests/features/queries/queries.test.ts` | "rays and balls hit the nearest solid surface by layer and body" |
+| Find the sensors around a point | `packages/physics/tests/features/queries/queries.test.ts` | "areas list each containing sensor once in name order" |
+| Ask the world what surface lies below after loading a save | `packages/physics/tests/features/queries/queries.test.ts` | "restoring keeps surface names and isolates the live snapshot from damaged or edited saves" |
+
 ## Game extensions
 
 | Journey | Test file | Test |

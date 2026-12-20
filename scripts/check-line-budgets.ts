@@ -154,6 +154,8 @@ export const parted: Record<string, Part[]> = {
     { name: 'scene-check', budget: 150, features: ['scene-check'] },
     { name: 'bone-names', budget: 120, features: ['bone-names'] },
     { name: 'rig', budget: 200, features: ['rig'] },
+    { name: 'clips', budget: 200, features: ['clips'] },
+    { name: 'pose', budget: 250, features: ['pose'] },
     { name: 'camera', budget: 200, features: ['camera'] },
     { name: 'grid', budget: 60, features: ['grid'] },
     { name: 'camera-settings', budget: 250, features: ['camera-settings'] },

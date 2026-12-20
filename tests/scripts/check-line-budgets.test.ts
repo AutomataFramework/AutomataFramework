@@ -367,3 +367,13 @@ test('each scene effects part has its own budget', () => {
     expect(over(plant(budget + 1, '3d/src/features/' + name))).toEqual(['3d/' + name])
   }
 })
+
+test('clips and pose have separate line budgets', () => {
+  for (const [part, budget] of [
+    ['clips', 200],
+    ['pose', 250],
+  ] as const) {
+    expect(over(plant(budget, '3d/src/features/' + part))).toEqual([])
+    expect(over(plant(budget + 1, '3d/src/features/' + part))).toEqual(['3d/' + part])
+  }
+})

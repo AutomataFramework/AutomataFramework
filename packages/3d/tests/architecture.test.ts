@@ -19,7 +19,7 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(46)
+  expect(parted['3d']).toHaveLength(48)
   expect(layers.slice(layers.indexOf('spring-arm'), layers.indexOf('camera-scene') + 1)).toEqual([
     'spring-arm',
     'aim-help',
@@ -69,6 +69,8 @@ const sceneParts = new Set([
   'scene-check',
   'bone-names',
   'rig',
+  'clips',
+  'pose',
   'camera',
   'grid',
   'camera-settings',
@@ -196,4 +198,14 @@ test('CAM-3 and BFY-16 light areas and camera calculations have no platform trig
     }
   }
   expect(problems).toEqual([])
+})
+
+test('FIG-13 pose arithmetic and its transitive maths imports stay exact', () => {
+  const parts = new Set(['rig', 'clips', 'pose'])
+  const reachable = new Set(files(source).filter((file) => parts.has(feature(file))))
+  for (const file of reachable) {
+    if (parts.has(feature(file)) || feature(file) === 'maths')
+      expect(read(file), relative(source, file)).not.toMatch(/\bMath\s*\.\s*(?!(?:sqrt|floor)\b)\w+/)
+    for (const name of imports(file)) if (name.startsWith('.')) reachable.add(resolve(dirname(file), name))
+  }
 })

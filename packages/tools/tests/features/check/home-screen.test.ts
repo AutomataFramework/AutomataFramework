@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { unlinkSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { cli, templateGame } from '../../lib/tools.ts'
 
@@ -9,13 +9,14 @@ const tags = `${link}\n${apple}`
 const web = 'public/manifest.webmanifest'
 const ready = { code: 0, said: 'All good. The game is ready to play.' }
 
-async function check(settings: object, head = '', manifest?: string) {
+async function check(settings: object, head: string | null = '', manifest?: string) {
   const folder = templateGame()
   const game = join(folder, 'public/automata.json')
   const original = JSON.parse(readFileSync(game, 'utf8')) as object
   writeFileSync(game, JSON.stringify({ ...settings, ...original }, null, 2))
   const page = join(folder, 'index.html')
-  if (head) writeFileSync(page, readFileSync(page, 'utf8').replace('<head>', `<head>\n${head}`))
+  if (head === null) unlinkSync(page)
+  else if (head) writeFileSync(page, readFileSync(page, 'utf8').replace('<head>', `<head>\n${head}`))
   if (manifest !== undefined) writeFileSync(join(folder, web), manifest)
   return cli(folder, ['check'])
 }
@@ -115,4 +116,14 @@ test('G48: check requires both web manifest settings even when both page tags ar
     `${web}, line 1: The Home Screen "orientation" does not match the game. Set "orientation": "any".`,
   )
   expect(result.said).not.toContain('index.html')
+})
+
+test('G48: leftover detection stops at the end of the head', async () => {
+  expect(await check({}, `</head><body>${tags}`)).toEqual(ready)
+})
+
+test('G48: a missing page is distinct from a missing tag', async () => {
+  const result = await check({ fullscreen: 'required' }, null)
+  expect(result.said).toContain('index.html, line 1: The game page is missing.')
+  expect(result.said).not.toContain('The page needs Home Screen tags.')
 })

@@ -61,7 +61,15 @@ export function homeScreenProblems(cwd: string, text: string): Problem[] {
   const game = source.value as Manifest
   const enabled = game.orientations !== undefined || game.fullscreen !== undefined
   const index = join(cwd, page)
-  const problems = pageProblems(existsSync(index) ? readFileSync(index, 'utf8') : '', enabled)
+  const hasPage = existsSync(index)
+  const problems = hasPage ? pageProblems(readFileSync(index, 'utf8'), enabled) : []
+  if (enabled && !hasPage)
+    problems.push({
+      file: page,
+      line: 1,
+      message: 'The game page is missing.',
+      fix: 'Create index.html with the Home Screen tags inside <head>.',
+    })
   const path = join(cwd, web)
   if (!enabled) {
     if (existsSync(path)) problems.push({ file: web, line: 1, message: unused, fix: `Remove ${web}.` })

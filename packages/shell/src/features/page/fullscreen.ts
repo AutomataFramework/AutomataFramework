@@ -1,6 +1,10 @@
 import { atom } from 'nanostores'
 
-type Doc = Document & { webkitFullscreenEnabled?: boolean; webkitFullscreenElement?: Element | null }
+type Doc = Document & {
+  webkitExitFullscreen?(): void
+  webkitFullscreenEnabled?: boolean
+  webkitFullscreenElement?: Element | null
+}
 type Box = HTMLElement & { webkitRequestFullscreen?(): void }
 
 /**
@@ -19,15 +23,32 @@ export function createFullscreen(box: Box, doc: Doc = document) {
   const current = (): boolean => (doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null) !== null
   const on = atom(current())
   for (const type of ['fullscreenchange', 'webkitfullscreenchange']) doc.addEventListener(type, () => on.set(current()))
+  async function enter(): Promise<boolean> {
+    if (!can || current()) return current()
+    try {
+      if (box.requestFullscreen) await box.requestFullscreen({ navigationUI: 'hide' })
+      else {
+        // Legacy WebKit reports entry later by event. A denied request must never hold startup.
+        if (!box.webkitRequestFullscreen) return false
+        box.webkitRequestFullscreen()
+        return true
+      }
+    } catch {
+      return false
+    }
+    on.set(current())
+    return current()
+  }
   return {
+    enter,
     can,
     on,
     /** Goes full screen, or back. Called from the button press itself, which browsers require. */
     toggle(): void {
       if (!can) return
-      if (current()) void (doc.exitFullscreen?.() ?? Promise.resolve()).catch(() => {})
-      else if (box.requestFullscreen) void box.requestFullscreen({ navigationUI: 'hide' }).catch(() => {})
-      else box.webkitRequestFullscreen?.()
+      if (!current()) void enter()
+      else if (doc.exitFullscreen) void doc.exitFullscreen().catch(() => {})
+      else doc.webkitExitFullscreen?.()
     },
   }
 }

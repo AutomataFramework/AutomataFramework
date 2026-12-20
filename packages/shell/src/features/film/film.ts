@@ -152,6 +152,7 @@ export function createFilm<GameState>(parts: {
       saving.set({ done: 0, all: port.last - port.first })
       try {
         const made = await film(port)
+        if (stopped) return
         if (made) await parts.where.saveFile(made, fileName(parts.name, now(), 'mp4'))
         if (made) say('video')
       } catch (error) {

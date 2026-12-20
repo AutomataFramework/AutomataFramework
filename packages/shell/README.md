@@ -223,3 +223,14 @@ whose rows show is not shown.
 
 Fold a screen that has more than about eight rows, or that grows with the game (one row for each action, for
 example). Accessibility and Controls fold; Settings, Sound, Language, Colours, the saves and the menus do not.
+
+## Required full screen
+
+Set `"fullscreen": "required"` in `public/automata.json` and add the [Home Screen files](../tools/README.md#home-screen).
+One tap, click, Enter or Space starts the game in full screen, including when the page sets `pressToStart`.
+For an embedded game, give the frame `allow="fullscreen"`. A refused or unavailable request lets play continue.
+During development the shell skips the gate and writes a console note.
+
+Leaving full screen pauses local play or a running replay until the player returns. It cancels a video in progress.
+An online round continues with the player marked away. On iPhone Safari the shell offers a one-time Home Screen
+tip before the first game if no save exists. The installed game starts fresh because it has its own storage.

@@ -14,7 +14,8 @@ const idle: PlayerInput = { down: [], sticks: {} }
 const away: PlayerInput = { ...idle, away: true }
 
 /** The relay owns presence. A controller can only supply actions. */
-export function actions({ down, sticks, early, commands }: PlayerInput): PlayerInput {
+export function actions({ down, sticks, early, commands, turned }: PlayerInput): PlayerInput {
+  if (turned) return { down: [], sticks: {}, turned }
   const names = Object.keys(sticks)
   // Two sticks may refer to the same tuple. Keep that relationship when copying them.
   if (names.length > 1 || commands) {

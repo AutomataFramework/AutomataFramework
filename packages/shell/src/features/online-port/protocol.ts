@@ -18,6 +18,7 @@ const command = z.strictObject({
   params: params.exactOptional(),
 })
 const actions = z.strictObject({
+  turned: z.literal(true).exactOptional(),
   commands: z.array(command).max(4).exactOptional(),
   down: z.array(action).max(limits.actions),
   sticks: z.record(action, z.tuple([axis, axis])),

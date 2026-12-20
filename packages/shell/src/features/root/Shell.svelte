@@ -75,6 +75,7 @@
   }
   /** What waits for an answer over everything: a dialog, else the turn-sideways prompt. */
   const modal = $derived($dialog ?? ($sideways ? turnIt : null))
+  const returning = $derived(modal?.title === 'fullscreenLeft' && !modal.body)
   const answerModal = (id: string): void => ($dialog ? host.parts.answer(id) : host.sideways.playUpright())
   const escapeModal = (): void => ($dialog ? host.parts.escape() : host.sideways.playUpright())
   const levels = $derived(levelStyle({ ...$settings, readableFont: $settings.readableFont && host.readableFont }))
@@ -273,13 +274,15 @@
       <!-- A replay: the HUD shows what it showed, with a cross where pause was, and the bar under the picture. -->
       {#if $hud}<Hud hud={$hud} values={hudValues} players={$players} replaying />{/if}
       {#if !modal && $filming}<SavingBar />{:else if !modal}<SaveButtons /><ReplayBar />{/if}
-    {:else if !modal && ($view.kind === 'screen' || $view.kind === 'ask')}
-      <!-- Under a dialog the screen is not drawn: one question at a time, and nothing of it shows around the card. -->
+    {:else if (!modal || returning) && ($view.kind === 'screen' || $view.kind === 'ask')}
+      <!-- Preserve menu position while the full-screen card hides it. -->
       {@const screen = $view.kind === 'screen' ? $view.screen : asking($view.word)}
       {#if editing}<TouchControls editing />{/if}
       <div
+        inert={returning}
         class={[
           'view absolute inset-0 pb-(--popups)',
+          returning && 'invisible',
           screen.layout === 'splash'
             ? 'splashing block pointer-events-auto'
             : screen.layout === 'panel'
@@ -300,7 +303,7 @@
       <!-- A full dialog is a page of its own: it fills the box, with no dimmed game and no room kept for pop-ups. -->
       <div
         class="modal absolute inset-0 z-3 [container-type:size] flex justify-center pointer-events-auto {modal.full
-          ? 'items-stretch'
+          ? 'items-stretch bg-page'
           : 'pb-(--popups) items-end @min-[600px]:items-center'}"
       >
         {#if !modal.full}<div class="scrim absolute inset-0 bg-(--scrim)" use:enter={'scrim'}></div>{/if}

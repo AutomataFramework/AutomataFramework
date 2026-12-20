@@ -192,5 +192,7 @@ export const parts: Part[] = [
   { name: 'facade', budget: 250, features: ['make-host'] },
   { name: 'load-files', budget: 150, features: ['load-files'] },
   { name: 'room-loader', budget: 100, features: ['room-loader'] },
+  { name: 'full-gate', budget: 150, features: ['full-gate'] },
+  { name: 'first-steps', budget: 80, features: ['first-steps'] },
   { name: 'start', budget: 700, features: ['start'] },
 ]

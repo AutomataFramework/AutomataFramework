@@ -13,7 +13,15 @@ class Plain {
 }
 
 /** A stand-in round of `ticks` ticks from tick 100, a canvas, an encoder, and where the files go. */
-function standIn(options: { sandboxed?: boolean; ticks?: number; stopAfter?: number; stopAudioAfter?: number } = {}) {
+function standIn(
+  options: {
+    sandboxed?: boolean
+    ticks?: number
+    stopAfter?: number
+    stopAtFinish?: boolean
+    stopAudioAfter?: number
+  } = {},
+) {
   const ticks = options.ticks ?? 90
   let tick = 0
   const drawn: number[] = []
@@ -54,7 +62,9 @@ function standIn(options: { sandboxed?: boolean; ticks?: number; stopAfter?: num
       async cancel(): Promise<void> {
         cancelled += 1
       }
-      async finalize(): Promise<void> {}
+      async finalize(): Promise<void> {
+        if (options.stopAtFinish) film.stop()
+      }
     },
     Mp4OutputFormat: Plain,
     BufferTarget: Plain,
@@ -216,4 +226,11 @@ test('Stop between audio buffers cancels the export before the next codec frame'
   } finally {
     Object.assign(globalThis, originals)
   }
+})
+
+test('a turn during finalization discards the completed bytes', async () => {
+  const { film, saved } = standIn({ stopAtFinish: true })
+  await film.saveVideo()
+  expect(saved).toEqual([])
+  expect(film.saved.get()).toBeNull()
 })

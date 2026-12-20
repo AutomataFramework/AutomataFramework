@@ -340,3 +340,13 @@ test('camera collision and the spring arm have independent budgets', () => {
 test('effects schema has its own budget', () => {
   expect(over(plant(251, '3d/src/features/effect-schema'))).toEqual(['3d/effect-schema'])
 })
+
+test('clips and pose have separate line budgets', () => {
+  for (const [part, budget] of [
+    ['clips', 200],
+    ['pose', 250],
+  ] as const) {
+    expect(over(plant(budget, '3d/src/features/' + part))).toEqual([])
+    expect(over(plant(budget + 1, '3d/src/features/' + part))).toEqual(['3d/' + part])
+  }
+})

@@ -48,3 +48,6 @@ export { springArm3D, type SpringArm3D } from './features/spring-arm/arm.ts'
 
 export { effects3D, effectKinds3D, type EffectFile3D } from './features/effect-schema/schema.ts'
 export { readEffects3D, type EffectSettings3D, effectQuality3D } from './features/effect-settings/settings.ts'
+export { bindClip3D, type Clip3D, type ClipTrack3D } from './features/clips/clips.ts'
+export { pose3D, clips3D, poseFigure3D, clipLayer3D, jointWorld3D } from './features/pose/pose.ts'
+export type { LocalPose3D, PoseLayer3D, ClipLayer3D } from './features/pose/pose.ts'

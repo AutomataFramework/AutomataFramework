@@ -117,6 +117,7 @@ test('the 3D entry and built 2D game include no physics modules', () => {
     for(const output of [drawing.output,game.output]){
       const modules=output.flatMap(chunk=>chunk.moduleIds??[])
       if(!modules.length) throw Error('Empty bundle')
+      if(output === game.output && modules.some(id=>id.includes('/3d/src/features/'))) throw Error('CAM-24: 3D module in the 2D game')
       console.log(JSON.stringify(modules))
     }
   `,

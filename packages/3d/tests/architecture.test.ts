@@ -19,7 +19,12 @@ function imports(path: string) {
   )
 }
 test('3D-1 and 3D-2 each part uses only earlier features', () => {
-  expect(parted['3d']).toHaveLength(39)
+  expect(parted['3d']).toHaveLength(41)
+  expect(layers.slice(layers.indexOf('spring-arm'), layers.indexOf('shoulder-camera') + 1)).toEqual([
+    'spring-arm',
+    'camera-feel',
+    'shoulder-camera',
+  ])
   expect(layers.indexOf('effects')).toBe(layers.indexOf('draw') + 1)
   expect(imports(join(source, 'features/effects/landing.ts')).filter((name) => name.startsWith('.'))).toEqual([
     '../draw/draw.ts',
@@ -70,6 +75,8 @@ const sceneParts = new Set([
   'look-input',
   'camera-collision',
   'spring-arm',
+  'camera-feel',
+  'shoulder-camera',
   'effect-schema',
   'effect-settings',
 ])
@@ -171,7 +178,7 @@ test('CAM-3 camera calculations have no platform trig or shared mutable state', 
           `\\b${name}(?:\\.(?:set|add|delete|clear|push|pop|shift|unshift|splice|sort|reverse|fill)\\(|(?:\\[.+?\\]|\\.\\w+)\\s*=(?!=))`,
         ).test(line),
       )
-      if (writes || /^(?:export )?(?:let|var)\b|\bMath\.(?:sin|cos|tan|atan2|acos|asin|exp|pow|hypot)\s*\(/.test(line))
+      if (writes || /^(?:export )?(?:let|var)\b|\bMath\.(?:sin|cos|tan|atan2|acos|asin|exp|pow|hypot)\b/.test(line))
         problems.push(`${relative(source, file)}:${index + 1} ${line}`)
     }
   }

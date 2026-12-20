@@ -68,6 +68,7 @@ export function commentBody(link: string, sha: string): string {
     '',
     `[Watch the falling boxes](${base}/physics/)`,
     '',
+    `[Play the camera yard](${base}/camera/)`,
     `[Play the capsule course](${base}/capsule/)`,
     '',
     `Built from \`${sha.slice(0, 7)}\`. The link stays the same and plays the newest push.`,
@@ -158,6 +159,9 @@ export async function buildPhysics(to: string, course: 'falling-boxes' | 'capsul
 
 export async function build3D(to: string) {
   const { bundle } = await import('../tests/lib/bundle.ts')
+  const yard = join(import.meta.dirname, '../packages/3d/tests/fixtures/camera-yard')
+  await bundle(join(yard, 'browser.ts'), join(to, 'camera'))
+  cpSync(join(yard, 'index.html'), join(to, 'camera/index.html'))
   const blockout = join(to, '3d')
   await bundle(join(import.meta.dirname, '../packages/3d/tests/fixtures/blockout/browser.ts'), blockout)
   writeFileSync(

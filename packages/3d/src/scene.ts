@@ -48,3 +48,5 @@ export { springArm3D, type SpringArm3D } from './features/spring-arm/arm.ts'
 
 export { effects3D, effectKinds3D, type EffectFile3D } from './features/effect-schema/schema.ts'
 export { readEffects3D, type EffectSettings3D, effectQuality3D } from './features/effect-settings/settings.ts'
+export { createShoulderCamera3D, updateShoulderCamera3D } from './features/shoulder-camera/shoulder.ts'
+export { shoulderShot3D, moveDirection3D, type ShoulderCamera3D } from './features/shoulder-camera/shoulder.ts'

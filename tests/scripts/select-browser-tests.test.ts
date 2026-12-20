@@ -48,6 +48,7 @@ const pairs: Pair[] = files.flatMap((file) => {
   else if (file === '3d/tests/features/blockout.spec.ts') projects.push('computer')
   else if (
     file === '3d/tests/features/stage.spec.ts' ||
+    file === 'physics/tests/journeys/physics.spec.ts' ||
     file.startsWith('shell/tests/journeys/') ||
     file === 'tools/tests/journeys/newcomer.spec.ts'
   )
@@ -90,6 +91,7 @@ test('the test list really holds specs from every package, so the cases below me
     '3d',
     'art',
     'core',
+    'physics',
     'shell',
     'tools',
   ])
@@ -111,8 +113,14 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     expect(manifest.pairs).toEqual([...specsOf('2d'), ...specsOf('shell'), ...specsOf('tools')].toSorted())
   })
 
-  test('a 3d source change selects only the 3d browser specs', () => {
-    expect(select(input(['packages/3d/src/index.ts'])).pairs).toEqual(specsOf('3d'))
+  test('a 3d source change selects the 3d and physics browser specs', () => {
+    expect(select(input(['packages/3d/src/index.ts'])).pairs).toEqual(
+      [...specsOf('3d'), ...specsOf('physics')].toSorted(),
+    )
+  })
+
+  test('physics changes select only physics journeys', () => {
+    expect(select(input(['packages/physics/src/index.ts'])).pairs).toEqual(specsOf('physics'))
   })
 
   test('a core src file gives everything but art', () => {

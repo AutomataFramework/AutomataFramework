@@ -67,7 +67,9 @@ export function addBody3D(id: string, description: BodyDescription3D, position3D
   live.bodies.set(id, body.handle)
   shapes.forEach((shape, index) => {
     const collider = live.world.createCollider(shape, body)
-    live.colliders.set(colliderId(id, index), collider.handle)
+    const key = colliderId(id, index)
+    live.colliders.set(key, collider.handle)
+    live.grounds.set(key, data.shapes[index]!.ground ?? 'default')
   })
   delete live.saved
 }
@@ -76,13 +78,18 @@ function bodyOf(id: string) {
   const live = liveWorld()
   const handle = live.bodies.get(id)
   if (handle === undefined) throw new Error(`Add body "${id}" before using it.`)
-  return live.world.getRigidBody(handle)
+  const body = live.world.getRigidBody(handle)
+  if (!body) throw new Error(`Body "${id}" is missing from the physics world.`)
+  return body
 }
 
 export function removeBody3D(id: string) {
   const live = liveWorld()
   const body = bodyOf(id)
-  for (let index = 0; index < body.numColliders(); index++) live.colliders.delete(colliderId(id, index))
+  for (let index = 0; index < body.numColliders(); index++) {
+    live.colliders.delete(colliderId(id, index))
+    live.grounds.delete(colliderId(id, index))
+  }
   live.world.removeRigidBody(body)
   live.bodies.delete(id)
   delete live.saved

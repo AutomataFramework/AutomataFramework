@@ -13,8 +13,7 @@
     },
     "packages/worlds": {
       "entry": ["src/{index,play}.ts", "tests/**/*.test.ts"],
-      "project": ["src/**/*.ts", "tests/**/*.ts"],
-      "ignoreDependencies": ["@automataframework/3d"]
+      "project": ["src/**/*.ts", "tests/**/*.ts"]
     },
     "packages/physics": {
       "entry": ["src/{index,kinds}.ts", "tests/**/*.test.ts"],

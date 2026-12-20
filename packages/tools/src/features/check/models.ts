@@ -39,6 +39,16 @@ export async function cameraKindsFor(cwd: string): Promise<Record<string, ZodTyp
 }
 export async function modelProblems(cwd: string, value: Manifest, lineOf: (path: (string | number)[]) => number) {
   const problems: Problem[] = []
+  const environment = Array.isArray(value?.content)
+    ? value.content.findIndex((entry) => entry?.kind === 'environment3D')
+    : -1
+  if (environment >= 0 && !(await worldsFor(cwd))?.worldKinds3D.environment3D)
+    problems.push({
+      file: 'automata.json',
+      line: lineOf(['content', environment, 'kind']),
+      message: 'This game lists an environment3D file.',
+      fix: 'Add @automataframework/worlds beside the game.',
+    })
   const scene = Array.isArray(value?.content) ? value.content.findIndex((entry) => entry?.kind === 'scene3D') : -1
   const models = Array.isArray(value?.assets) && value.assets.some((asset) => asset?.kind === 'model3D')
   if (typeof value?.look3D === 'string') {

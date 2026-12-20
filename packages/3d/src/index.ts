@@ -1,3 +1,4 @@
+export { addModel3D } from './features/assets/load.ts'
 export type { Stage3D } from './features/stage/stage.ts'
 export { openStage3D } from './features/stage/stage.ts'
 export { run3D } from './features/run/run.ts'

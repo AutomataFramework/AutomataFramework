@@ -11,7 +11,7 @@ import {
   type WorldQuery3D,
 } from '@automataframework/core'
 import type { Shot3D } from '../camera/camera.ts'
-import { forward3D, pitch3D, yaw3D } from '../camera-angles/angles.ts'
+import { forward3D, pitch3D, shorterTurn3D, yaw3D } from '../camera-angles/angles.ts'
 import { cameraSweep3D } from '../camera-collision/sweep.ts'
 import { cameras3D } from '../camera-settings/settings.ts'
 
@@ -48,18 +48,18 @@ export function flyPhotoCamera3D(
   seconds: number,
   anchor3D: Vector3D,
   query: WorldQuery3D | null,
-  { look: { stickSpeed, flipVertical }, shoulder: { armRadius, armMask } } = defaults,
+  { look: { stickSpeed, flipVertical }, shoulder: { armRadius, armMask }, photo: { radius, speed } } = defaults,
 ) {
-  camera.yaw += look.x * stickSpeed.x * seconds
+  camera.yaw = shorterTurn3D(0, camera.yaw + look.x * stickSpeed.x * seconds)
   camera.pitch = clamp(camera.pitch + look.y * stickSpeed.y * seconds * (flipVertical ? 1 : -1), -90, 90)
   const { x, z } = normalize3D(forward3D(camera.yaw))
   const push = { x: -z * move.x - x * move.y, y: rise, z: x * move.x - z * move.y }
   const shot = camera.shot
   const from = shot.position3D
-  const wanted = add3D(from, scaled(push, 3 * seconds))
+  const wanted = add3D(from, scaled(push, speed * seconds))
   const offset = subtract3D(wanted, anchor3D)
   const reach = length3D(offset)
-  const bounded = reach > 6 ? add3D(anchor3D, scaled(offset, 6 / reach)) : wanted
+  const bounded = reach > radius ? add3D(anchor3D, scaled(offset, radius / reach)) : wanted
   const { hit, distance } = cameraSweep3D(query, from, bounded, armRadius, { mask: armMask })
   shot.position3D = hit ? add3D(from, scaled(normalize3D(subtract3D(bounded, from)), distance)) : bounded
   if (look.x || look.y) {

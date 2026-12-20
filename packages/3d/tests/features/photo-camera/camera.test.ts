@@ -28,6 +28,14 @@ test('CAM-82 flight starts at the game shot and moves along flat forward and up'
   expect(photoShot3D(camera).position3D.y).toBe(6)
   expect(pitched.position3D.y).toBe(3)
 })
+test('CAM-82 and CAM-83 flight uses the configured speed and radius', () => {
+  const camera = createPhotoCamera3D(shot)
+  const settings = cameras3D({ photo: { radius: 10, speed: 5 } })
+  flyPhotoCamera3D(camera, forward, 1, anchor, null, settings)
+  expect(photoShot3D(camera).position3D.z).toBe(-3)
+  flyPhotoCamera3D(camera, forward, 2, anchor, null, settings)
+  expect(photoShot3D(camera).position3D.z).toBe(-10)
+})
 test('CAM-82 look uses both configured stick speeds', () => {
   const camera = createPhotoCamera3D(shot)
   flyPhotoCamera3D(
@@ -56,6 +64,7 @@ test('CAM-83 a thousand pushes slide around the six metre boundary', () => {
       anchor,
       null,
     )
+    expect(Math.abs(camera.yaw)).toBeLessThanOrEqual(180)
     const after = photoShot3D(camera).position3D
     expect(length3D(subtract3D(after, anchor))).toBeLessThanOrEqual(6 + 1e-12)
     if (!index) {

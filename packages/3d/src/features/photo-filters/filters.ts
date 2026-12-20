@@ -38,7 +38,7 @@ export function exposureScale3D(exposure: number) {
 export function applyPhotoFilter3D([red, green, blue, lit]: Row, filter: string, exposure = 0): Row {
   const scale = exposureScale3D(exposure)
   const [first, second, third] = photoFilter3D(filter)
-  const channel = ([r, g, b, bias]: Row) =>
-    clamp(r * clamp(red * scale) + g * clamp(green * scale) + b * clamp(blue * scale) + bias)
+  const channel = ([redWeight, greenWeight, blueWeight, bias]: Row) =>
+    clamp(redWeight * clamp(red * scale) + greenWeight * clamp(green * scale) + blueWeight * clamp(blue * scale) + bias)
   return [channel(first), channel(second), channel(third), clamp(lit * scale)]
 }

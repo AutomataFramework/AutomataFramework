@@ -1,7 +1,7 @@
 import { clamp } from '@automataframework/core'
 
 /** Draw outside the list's mask, in the 10 px already reserved for its focus rings. The browser may
- * hide its own bar on touch screens. Only short lists replace it, so tall lists keep a draggable bar. */
+ * hide its own bar on touch screens. Game screens always show the thumb. Other tall lists keep the native bar. */
 export function scrollBar(list: HTMLElement, measure: (list: HTMLElement) => void) {
   const track = document.createElement('div')
   track.className = 'scroll-bar'
@@ -14,11 +14,12 @@ export function scrollBar(list: HTMLElement, measure: (list: HTMLElement) => voi
 
   function check(): void {
     const height = list.clientHeight
-    const short = height <= 16 * Number.parseFloat(getComputedStyle(list).fontSize)
-    list.style.scrollbarWidth = short ? 'none' : ''
+    const custom =
+      list.hasAttribute('data-whole-rows') || height <= 16 * Number.parseFloat(getComputedStyle(list).fontSize)
+    list.style.scrollbarWidth = custom ? 'none' : ''
     measure(list)
     const overflow = list.scrollHeight - height
-    track.hidden = !short || height === 0 || overflow <= 1
+    track.hidden = !custom || height === 0 || overflow <= 1
     if (track.hidden) return
     track.style.top = `${list.offsetTop}px`
     track.style.left = `${list.offsetLeft + list.offsetWidth - 4}px`

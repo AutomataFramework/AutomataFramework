@@ -1,0 +1,133 @@
+<script lang="ts">
+  import { getContext, tick } from 'svelte'
+  import type { Host, GameScreen } from '../host/host.ts'
+  import type { SelectFile } from '../game-formats/formats.ts'
+  import TabStrip from '../tab-strip/TabStrip.svelte'
+  import PositionDots from '../position-dots/PositionDots.svelte'
+  import PlayerChip from '../player-chip/PlayerChip.svelte'
+  import { scrollBar } from '../scroll-bar/scroll-bar.ts'
+  import { insetFocus } from '../theme/classes.ts'
+  let { screen }: { screen: GameScreen } = $props()
+  const host = getContext<Host>('host')
+  const { game, ui, t } = host
+  const { selected, depth } = game
+  const file = $derived(screen.type === 'select' ? (game.file('select', screen.id) as SelectFile) : undefined)
+  const tab = $derived(file?.tabs[$selected])
+  const labels = $derived(file?.tabs.map((item) => $t(item.label ?? item.type)) ?? [])
+  let width = $state(0),
+    height = $state(0),
+    space = $state(0),
+    count = $state(0),
+    at = $state(0)
+  let list = $state<HTMLElement>()
+  const phone = $derived(width < 600 && height > 260)
+  const title = $derived(file ? (phone ? labels[$selected] : $t('selectMenu')) : $t(screen.type))
+  const rows = $derived(Math.max(1, Math.floor((space - 10) / 54)))
+  let previous: HTMLElement | null = null
+  function measure(node: HTMLElement) {
+    count = node.children.length
+    at = Math.round(node.scrollTop / 54)
+  }
+  function keys(event: KeyboardEvent) {
+    if (event.key === '[' || event.key === ']') game.tab(event.key === '[' ? -1 : 1)
+  }
+  $effect(() => {
+    const card = $depth > 1
+    const name = labels[$selected] ?? title
+    if (card) previous = document.activeElement as HTMLElement
+    void tick().then(() => {
+      if (!list?.isConnected) return
+      const panel = card ? list.querySelector<HTMLElement>('[role=dialog]') : null
+      const first = (panel ?? list).querySelector<HTMLElement>('button:not(:disabled),input')
+      const target = !card && previous?.isConnected ? previous : (first ?? panel ?? list)
+      target.focus()
+      if (!card) previous = null
+      host.access.say(card ? (panel ?? list).innerText : (name ?? ''))
+    })
+  })
+</script>
+
+<div
+  class="view game-screen absolute z-2 bg-(--scrim) pointer-events-auto grid place-items-center"
+  bind:clientWidth={width}
+  bind:clientHeight={height}
+  role="dialog"
+  aria-label={title}
+  onkeydown={keys}
+  tabindex="-1"
+>
+  <section class={['w-full max-w-[960px] h-full flex flex-col bg-page', !phone && 'max-h-[640px] rounded-2xl']}>
+    <header class="flex items-center gap-1 px-[10px] min-h-[44px]">
+      {#if $depth > 1}<button class={insetFocus} onclick={game.back} aria-label={$t('back')}>‹</button>{/if}
+      {#if host.local}<PlayerChip
+          player={screen.player}
+          shape={host.look.playerMarks[screen.player] ?? 'circle'}
+          label={$t('player', { number: screen.player + 1 })}
+        />{/if}
+      <h1 class="font-bold">{title}</h1>
+    </header>
+    <div
+      class={['flex items-center gap-1 shrink-0', phone ? 'order-1 p-1 justify-evenly' : 'px-[10px] justify-between']}
+    >
+      {#if file}<TabStrip
+          {labels}
+          icons={file.tabs.map((item) => item.type)}
+          selected={$selected}
+          pick={game.pickTab}
+          compact={phone}
+        />{/if}
+      <button class={insetFocus} aria-label={$t('close')} onclick={game.close}>×</button>
+    </div>
+    <div class="relative flex-1 min-h-0" bind:clientHeight={space}>
+      {#key tab ?? screen}
+        <div
+          class="items overflow-auto snap-y snap-mandatory scroll-p-[10px] p-[10px] pr-5 mr-1 outline-none"
+          data-whole-rows
+          tabindex="-1"
+          bind:this={list}
+          use:scrollBar={measure}
+          style:height={rows * 54 + 10 + 'px'}
+        >
+          {#if tab}
+            {@const Tab = ui.tabs.get(tab.type)}
+            {#if Tab}<Tab {screen} {tab} />{/if}
+          {:else}
+            {@const Screen = ui.screens.get(screen.type)}
+            {#if Screen}<Screen {screen} />{/if}
+          {/if}
+        </div>
+      {/key}
+      {#if count > rows}
+        <span
+          class="absolute right-[9px] top-0 pointer-events-none flex flex-col justify-between leading-[22px]"
+          style:height={rows * 54 + 10 + 'px'}
+          aria-hidden="true"><span>{at ? '⌃' : ''}</span><span>{at + rows < count ? '⌄' : ''}</span></span
+        >
+        {#if rows === 1}<PositionDots {count} selected={at} />{/if}
+      {/if}
+    </div>
+  </section>
+</div>
+
+<style>
+  .game-screen {
+    inset: var(--safe-top, 0px) var(--safe-right, 0px) var(--safe-bottom, 0px) var(--safe-left, 0px);
+  }
+  h1 {
+    margin: 0;
+    font-size: 1em;
+  }
+  button {
+    width: 44px;
+    height: 44px;
+    flex: none;
+  }
+  .items > :global(*) {
+    scroll-snap-align: start;
+    height: 44px;
+    margin: 0;
+  }
+  .items > :global(* + *) {
+    margin-top: 10px;
+  }
+</style>

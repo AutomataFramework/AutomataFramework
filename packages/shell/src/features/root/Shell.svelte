@@ -17,6 +17,7 @@
   import PlayOverlays from '../play-overlays/PlayOverlays.svelte'
   import Dialog from '../parts/Dialog.svelte'
   import { focusMoves } from '../focus-moves/moves.ts'
+  import NoticeLane from '../notice-lane/NoticeLane.svelte'
   import Popups from '../parts/Popups.svelte'
   import type { Dialog as DialogFile } from '../parts/parts.ts'
   import SavingSign from '../saves-screen/SavingSign.svelte'
@@ -54,6 +55,9 @@
   setContext('host', host)
   // svelte-ignore state_referenced_locally
   const { settings, capturing, t, turn } = host
+  // svelte-ignore state_referenced_locally
+  const { open } = host.game
+  const gameKeys = $derived($view.kind === 'play' && !$open)
   const turning = turn.asking
   // The look's colours follow the palette at once (a palette is a Decorator over the theme), the game's players too.
   const look = $derived(host.lookAt($settings.palette))
@@ -101,7 +105,7 @@
       return true
     }
     // In play the arrows are the game's; while an action waits for its new key, the arrow is that key.
-    if ($view.kind === 'play' || $capturing !== null || onSplash() || slides(document.activeElement, key)) return false
+    if (gameKeys || $capturing !== null || onSplash() || slides(document.activeElement, key)) return false
     if ((key === 'ArrowLeft' || key === 'ArrowRight') && alongRow(key === 'ArrowLeft' ? -1 : 1)) return true
     moveFocus(key === 'ArrowUp' || key === 'ArrowLeft' ? -1 : 1, key === 'ArrowUp' || key === 'ArrowDown')
     return true
@@ -150,7 +154,7 @@
     requestAnimationFrame(noteFocus)
     if ($view.kind === 'replay' && !modal) return replayCommand(keyCommand(event.key), event)
     // The computer's own repeat still steps a slider's value; everywhere else the shell's beat repeats the arrow.
-    if (event.repeat && event.key.startsWith('Arrow') && $view.kind !== 'play')
+    if (event.repeat && event.key.startsWith('Arrow') && !gameKeys)
       return void (slides(event.target as Element, event.key) || event.preventDefault())
     if (modal) {
       if (event.key === 'Escape') escapeModal()
@@ -165,21 +169,17 @@
       return
     }
     // While an action waits for its new key, the next key is its key; Escape leaves it as it was.
-    if ($capturing !== null && $view.kind !== 'play') return
+    if ($capturing !== null && !gameKeys) return
     host.settleFocus()
     // On the splash any key skips it, wherever the focus is.
     if (onSplash()) {
       if (event.key !== 'Tab') host.send('skip')
       return
     }
-    if (event.key === 'Escape') {
-      if (host.game.open.get()) return host.game.back()
-      host.send($view.kind === 'play' ? 'pause' : 'back')
-      return
-    }
+    if (event.key === 'Escape') return goBack()
     // Tab moves the focus itself, after this: the part it lands on ticks.
-    if (event.key === 'Tab' && $view.kind !== 'play') host.access.navigated()
-    if ($view.kind === 'play' || !event.key.startsWith('Arrow')) return
+    if (event.key === 'Tab' && !gameKeys) host.access.navigated()
+    if (gameKeys || !event.key.startsWith('Arrow')) return
     if (!arrow(event.key)) return
     event.preventDefault()
     holdArrow(event)
@@ -199,6 +199,7 @@
       }
       return replayCommand(padCommand(command))
     }
+    if (!modal && (command === 'slower' || command === 'faster')) return host.game.tab(command === 'slower' ? -1 : 1)
     if (['slower', 'faster', 'video', 'picture'].includes(command)) return
     if (modal) {
       if (command === 'back') return escapeModal()
@@ -212,12 +213,9 @@
       return
     }
     host.settleFocus()
-    if ($view.kind === 'play') {
-      if (command === 'start') host.send('pause')
-      return
-    }
+    if (gameKeys || ($open && command === 'start')) return void (command === 'start' && host.send('pause'))
     if (onSplash()) return host.send('skip')
-    if (command === 'back') return host.send('back')
+    if (command === 'back') return goBack()
     if (command === 'start') return host.send('resume')
     const active = document.activeElement
     const range = active instanceof HTMLInputElement && active.type === 'range' ? active : undefined
@@ -245,13 +243,20 @@
       return host.reportControls({ word: 'leftAsItWas' })
     }
     if ($view.kind === 'replay') return replayCommand('close')
-    if (host.game.open.get()) return host.game.back()
+    if ($open) return host.game.back()
     host.send($view.kind === 'play' ? 'pause' : 'back')
   }
+  let pendingScroll = 0
   /** The right stick on a screen: scrolls its list of parts, if the list is longer than its card. */
   export function padScroll(pixels: number): void {
-    if ($turning || modal || $view.kind !== 'screen') return
-    root?.querySelector<HTMLElement>('.view .items')?.scrollBy({ top: pixels, behavior: 'instant' })
+    if ($turning || modal || ($view.kind !== 'screen' && !$open)) return
+    const list = root?.querySelector<HTMLElement>('.view .items')
+    if ($open) {
+      pendingScroll += pixels
+      pixels = Math.trunc(pendingScroll / 54) * 54
+      pendingScroll -= pixels
+    }
+    if (pixels) list?.scrollBy({ top: pixels, behavior: 'instant' })
   }
   const editing = $derived(
     $view.kind === 'screen' && $view.screen.items.some((item) => item.type === 'list' && item.from === 'touch'),
@@ -279,9 +284,9 @@
   <div
     class="layer isolate absolute inset-0 font-main text-words text-[length:calc(17px*var(--ts))] @min-[900px]:text-[length:calc(21px*var(--ts))] @min-[1200px]:text-[length:calc(22px*var(--ts))]"
   >
-    {#if $view.kind === 'play'}
+    {#if gameKeys}
       {#key $hud}
-        {#if $hud}<Hud hud={$hud} values={hudValues} players={$players} />{/if}
+        {#if $hud || host.game.select()}<Hud hud={$hud} values={hudValues} players={$players} />{/if}
       {/key}
       {#if $touchShown}<TouchControls />{/if}
       <ActionHints touch={$touchShown} />
@@ -327,6 +332,7 @@
       </div>
     {/if}
     <SavingSign overScreen={$view.kind !== 'play'} underPause={$view.kind === 'play' && $touchShown} />
+    <NoticeLane showing={gameKeys && !modal} />
     <Popups parts={host.parts} {t} look={host.look} />
     <div style="display:contents" aria-hidden={$filming ? true : undefined}><PlayOverlays {stats} view={$view} /></div>
     {#if $turning}

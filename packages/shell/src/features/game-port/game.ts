@@ -21,11 +21,10 @@ export function wireGame<GameState>(parts: {
   select(): SelectFile | undefined
 }): GamePort & { frame(): void; speed(): number } {
   const { own, session, screens, feed, view } = parts
-  const { holders, open } = screens
   const playing = () => view.get().kind === 'play'
   const online = () => !!session.online?.play.state
   const localPlayer = () => session.online?.play.lobby?.place ?? 0
-  const owner = () => open.get()?.player ?? localPlayer()
+  const owner = () => screens.open.get()?.player ?? localPlayer()
   const signal = (...names: string[]) =>
     parts.events.emit(
       'feedback',
@@ -39,7 +38,7 @@ export function wireGame<GameState>(parts: {
     if (!spinning && options) signal('wheel')
     spinning = !!options
     feed.wheel(player)
-    holders.set('wheel', options?.play === 'hold')
+    screens.holders.set('wheel', options?.play === 'hold')
     wheelSpeed = options && options.play !== 'hold' ? (options.speed ?? 25) / 100 : 1
   }
   view.listen((current, previous) => {
@@ -50,7 +49,7 @@ export function wireGame<GameState>(parts: {
     peeking = false
     pressed.clear()
   })
-  open.listen((screen, previous) => {
+  screens.open.listen((screen, previous) => {
     if (!screen && playing()) signal(...(previous?.type === 'select' ? ['resume', 'hud.peek'] : ['resume']))
     session.reader?.inPlay(playing() && !screen)
     if (!screen) session.reader?.forget()
@@ -76,8 +75,8 @@ export function wireGame<GameState>(parts: {
       if (file && input.down.includes('select')) {
         down.add(player)
         if (!pressed.has(player)) {
-          if (open.get()?.type === 'select') screens.close()
-          else if (!open.get()) screens.show({ type: 'select', id: file.id, player })
+          if (screens.open.get()?.type === 'select') screens.close()
+          else if (!screens.open.get()) screens.show({ type: 'select', id: file.id, player })
         }
       }
       if (file?.wheel && input.down.includes('wheel')) picked ??= player
@@ -85,11 +84,12 @@ export function wireGame<GameState>(parts: {
     if (peek && !peeking) signal('hud.peek')
     peeking = peek
     pressed = down
-    if (picked !== undefined && !open.get()) wheel(picked, file?.wheel)
+    if (picked !== undefined && !screens.open.get()) wheel(picked, file?.wheel)
     else wheel()
   })
   return {
     ...screens,
+    select: parts.select,
     state: session.state,
     frame: () => {
       if (!online() && playing() && session.reader && parts.select()) feed.frame(session.reader.read)
@@ -112,7 +112,7 @@ export function wireGame<GameState>(parts: {
     command(name, params, player = owner()) {
       if (!playing() || session.state().outcome) return
       const command = params ? { name, params } : { name }
-      if (online() || holders.free()) return feed.enqueue(player, command)
+      if (online() || screens.holders.free()) return feed.enqueue(player, command)
       provide(own, () => runCommandsNow(parts.game, session.state(), player, [command]))
       session.playSaved.set(false)
     },

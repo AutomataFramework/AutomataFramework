@@ -1,6 +1,8 @@
+import { checkSelectContrast } from '../lib/select-contrast.ts'
+import { keep } from '../lib/notice-page.ts'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { changeFile, expect, framed, open, test } from '../lib/fixture.ts'
+import { changeFile, expect, framed, open, test, padPress, padStandIn, frames, padHold } from '../lib/fixture.ts'
 
 test('E21 · startGame rejects unmatched UI before requesting the manifest', async ({ page, served }) => {
   const manifests: string[] = []
@@ -98,3 +100,159 @@ test('H13 · a compass can override the extension visibility rule without leavin
     await copy.close()
   }
 })
+
+for (const [language, textSize] of [
+  ['en', 0],
+  ['es', 2],
+  ['en', 2],
+  ['es', 0],
+] as const) {
+  test(`V-1 · Select controls, focus and whole rows in ${language} at size ${textSize}`, async ({
+    page,
+    served,
+  }, info) => {
+    const copy = await framed(served.built, {})
+    try {
+      await padStandIn(page)
+      await keep(page, { language, textSize, flashSeen: true })
+      changeFile(copy.dir, 'automata.json', (file) => ({
+        ...file,
+        extensions: ['atlas'],
+        content: [...(file.content as unknown[]), { id: 'guide', kind: 'select', path: 'guide.json' }],
+      }))
+      changeFile(copy.dir, 'screens/flow.json', (file) => {
+        const screens = file.screens as Record<string, Record<string, unknown>>
+        screens.play!.select = 'guide'
+        return file
+      })
+      changeFile(copy.dir, 'config/controls.json', (file) => ({
+        ...file,
+        actions: [
+          ...(file.actions as unknown[]),
+          { id: 'select', label: 'goal', kind: 'button', keys: ['KeyI'], pad: ['button:8'] },
+        ],
+      }))
+      writeFileSync(
+        join(copy.dir, 'guide.json'),
+        JSON.stringify({
+          format: 1,
+          kind: 'select',
+          id: 'guide',
+          tabs: [
+            { type: 'routes', id: 'river', label: 'stars' },
+            { type: 'routes', id: 'hill', label: 'goal' },
+          ],
+        }),
+      )
+      await open(page, copy.url, '?extension')
+      const pair = page.locator('.select-pair')
+      const menu = page.locator('.game-screen')
+      const rows = menu.locator('.items button')
+      const tick = () => page.evaluate(() => window['__automata'].state().tick)
+      for (const [width, height] of [
+        [360, 640],
+        [640, 183],
+        [640, 212],
+        [320, 640],
+        [479, 640],
+        [480, 640],
+        [1280, 720],
+      ] as const) {
+        // oxlint-disable-next-line no-await-in-loop -- resize the same running game in order
+        await test.step(String(width) + ' by ' + height, async () => {
+          await page.setViewportSize({ width, height })
+          await frames(page)
+          await expect(pair).toBeVisible()
+          if (height <= 212) expect(await pair.boundingBox()).toMatchObject({ width: 89, height: 44 })
+          if (height === 183) {
+            await page.getByText('Collect').click()
+            await expect(page.locator('.lane .message')).toBeVisible()
+            await checkSelectContrast(page.locator('.lane .message'))
+            await checkSelectContrast(pair.locator('button').first())
+          }
+          await page.screenshot({ path: info.outputPath('play-' + width + '-' + height + '.png') })
+          if (info.project.use.hasTouch) await pair.locator('button').first().tap()
+          else await pair.locator('button').first().click()
+          await expect(rows.first()).toBeFocused()
+          await expect(rows.first()).toBeInViewport({ ratio: 1 })
+          if (height === 183) await expect(menu.locator('[role=img]')).toBeVisible()
+          await expect(page.locator('.hud,.touch,.action-hints')).toHaveCount(0)
+          await expect(menu.locator('.tabs svg')).toHaveCount(2)
+          await expect(menu.locator('.scroll-bar')).toBeVisible()
+          await expect(menu.locator('h1')).toHaveText(
+            width < 600
+              ? ((await menu.locator('.tabs button').first().getAttribute('aria-label')) ?? '')
+              : language === 'es'
+                ? 'Mochila'
+                : 'Select',
+          )
+          if (height === 183 || width === 360 || width === 1280) {
+            await checkSelectContrast(menu.locator('.tabs [aria-pressed=true]'))
+            await checkSelectContrast(rows.first())
+          }
+          await page.screenshot({ path: info.outputPath('menu-' + width + '-' + height + '.png') })
+          if (width === 360) await menu.locator('button[aria-label]:not([aria-pressed])').last().click()
+          else await page.keyboard.press('Escape')
+          await expect(menu).toHaveCount(0)
+        })
+      }
+      await page.keyboard.down('i')
+      await expect(menu).toBeVisible()
+      await page.keyboard.up('i')
+      await frames(page)
+      await page.keyboard.down('i')
+      await expect(menu).toHaveCount(0)
+      await page.keyboard.up('i')
+      await frames(page)
+      await padPress(page, 8)
+      await expect(rows.first()).toBeFocused()
+      const held = await tick()
+      await page.keyboard.press('Tab')
+      await expect(rows.nth(1)).toBeFocused()
+      await page.keyboard.press('Shift+Tab')
+      await page.keyboard.press('ArrowDown')
+      await expect(rows.nth(1)).toBeFocused()
+      await padPress(page, 13)
+      await expect(rows.nth(2)).toBeFocused()
+      await padPress(page, 0)
+      await expect(page.getByText('Route details')).toBeVisible()
+      await padPress(page, 1)
+      await expect(rows.nth(2)).toBeFocused()
+      await padHold(page, 13, true)
+      await expect
+        .poll(() => rows.evaluateAll((all) => all.findIndex((row) => row === document.activeElement)))
+        .toBeGreaterThan(3)
+      await padHold(page, 13, false)
+      await padPress(page, 5)
+      await expect(rows.first()).toHaveText('Routes hill')
+      await page.keyboard.press('[')
+      await expect(rows.first()).toHaveText('Routes river')
+      await page.evaluate(() => Object.assign(navigator.getGamepads()[0]!.axes, { 3: 1 }))
+      await expect.poll(() => menu.locator('.items').evaluate((node) => node.scrollTop)).toBeGreaterThan(0)
+      await page.evaluate(() => Object.assign(navigator.getGamepads()[0]!.axes, { 3: 0 }))
+      expect(await tick()).toBe(held)
+      await padPress(page, 1)
+      await expect(menu).toHaveCount(0)
+      await padPress(page, 8)
+      await expect(menu).toBeVisible()
+      await rows.first().click()
+      await expect(page.getByText('Route details')).toBeVisible()
+      await page.goBack()
+      await expect(page.getByText('Route details')).toHaveCount(0)
+      await expect(menu).toBeVisible()
+      await page.goBack()
+      await expect(menu).toHaveCount(0)
+      await page.goBack()
+      await expect(page.locator('.screen')).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(pair).toBeVisible()
+      await padPress(page, 8)
+      await expect(menu).toBeVisible()
+      await padPress(page, 9)
+      await expect(menu).toHaveCount(0)
+      await expect(page.locator('.screen')).toBeVisible()
+    } finally {
+      await copy.close()
+    }
+  })
+}

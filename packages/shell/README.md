@@ -18,6 +18,19 @@ parsed item, its value and its show rule. The default position is top left. A ta
 file entry and the open screen. Register game screens by their opening name in `screens`.
 Each overlay receives its ID and show rule during play and replay.
 
+Set the play screen’s `select` field to a Select file ID. Bind the `select` action in the
+controls file, for example to `KeyI` and `button:8`. The grid beside Pause opens the same
+menu. Brackets and the shoulder buttons change tabs. Local play stops while Select is
+open. Online play continues with idle input from the menu owner.
+
+Render one direct child per row inside a tab. The shell supplies the scrolling list,
+44 px rows, position dots and focus movement. Call `game.card()` to add a Back step.
+The [Routes panel](tests/fixtures/test-game/src/Panel.svelte) shows the pattern.
+
+Use core’s `notice` for a counted pickup. Matching notices add up and stay for five
+seconds after the last pickup. Short screens show one at a time. Publish a player
+marker each tick so the shell can keep the lane clear of the player.
+
 Use `shellKindsWith([atlas])` from `@automataframework/shell/kinds` to validate the same files
 without a page. Omit both options for a game with no extensions.
 

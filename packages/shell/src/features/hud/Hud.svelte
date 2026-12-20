@@ -6,6 +6,7 @@
   import type { Hud } from '../formats/formats.ts'
   import type { Host } from '../host/host.ts'
   import { spaceSlots } from '../hud-slots/slots.ts'
+  import SelectButton from '../select-button/SelectButton.svelte'
   import PlayerChip from '../player-chip/PlayerChip.svelte'
   import Temporary from '../hud-bar/Temporary.svelte'
   import HudBar from '../hud-bar/HudBar.svelte'
@@ -21,7 +22,7 @@
     values,
     players = 1,
     replaying = false,
-  }: { hud: Hud; values: Readable<string[]>; players?: number; replaying?: boolean } = $props()
+  }: { hud: Hud | undefined; values: Readable<string[]>; players?: number; replaying?: boolean } = $props()
   const host = getContext<Host>('host')
   let width = $state(0)
   let height = $state(0)
@@ -37,7 +38,7 @@
   const { saving: filming } = host.film
   const places = ['top-left', 'top', 'top-right', 'bottom-left', 'bottom', 'bottom-right'] as const
   const at = (where: string) =>
-    hud.items
+    (hud?.items ?? [])
       .map((item, index) => ({ item, index }))
       .filter(
         (one) =>
@@ -119,14 +120,16 @@
       {/each}
     </div>
   {/each}
-  <!-- Hide the cross but keep its box so the HUD stays in place while filming. -->
-  <button
-    data-film="out"
-    class={['chip pausebtn', replaying && 'cross']}
-    aria-label={$t(replaying ? 'close' : 'pause')}
-    use:shape={{ corner: host.look.corners.small }}
-    onclick={() => (replaying ? host.replay.command('close') : host.send('pause'))}
-  >
-    <i></i><i></i>
-  </button>
+  {#if !replaying && host.game.select()}<SelectButton />{:else}
+    <!-- Hide the cross but keep its box so the HUD stays in place while filming. -->
+    <button
+      data-film="out"
+      class={['chip pausebtn', replaying && 'cross']}
+      aria-label={$t(replaying ? 'close' : 'pause')}
+      use:shape={{ corner: host.look.corners.small }}
+      onclick={() => (replaying ? host.replay.command('close') : host.send('pause'))}
+    >
+      <i></i><i></i>
+    </button>
+  {/if}
 </div>

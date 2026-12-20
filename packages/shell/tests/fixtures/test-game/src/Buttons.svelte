@@ -1,12 +1,13 @@
 <script lang="ts">
   import { getHost, type OverlayProps } from '@automataframework/shell/kit'
   let { id }: OverlayProps = $props()
-  const { game } = getHost()
+  const { game, parts } = getHost()
 </script>
 
 <div>
   <button onclick={() => game.show({ type: 'select', id: 'guide', player: 0 })}>Open routes</button>
   <button onclick={() => game.show({ type: id, id: 'world', player: 0 })}>Open atlas</button>
+  {#if game.select()}<button onclick={() => parts.say({ word: 'stars', icon: 'star', count: 3 })}>Collect</button>{/if}
 </div>
 
 <style>

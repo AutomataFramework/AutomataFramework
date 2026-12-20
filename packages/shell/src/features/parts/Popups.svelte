@@ -18,6 +18,7 @@
   const { popups, network } = parts
   // Controls come, go and move under a pop-up, so its place is found again whenever the page changes round it (Observer).
   // A screen keeps `--popups` free below.
+  const plain = $derived($popups.filter((item) => item.count === undefined))
   const around = '.touch .pad, .hud .slot[class*=bottom] .chip, .replay-bar'
   // The list clips its rows, so protect its visible area and the controls outside it, including Back.
   const kept = '.touch .pad, .hud .chip, .replay-bar, .view .screen > :is(header, .notice, .items, .pinned, button)'
@@ -94,7 +95,7 @@
   <PlayerChip {player} shape={look.playerMarks[player] ?? 'circle'} label={$t('player', { number: player + 1 })} />
 {/snippet}
 <div data-film="still" class="popups {ui.popups} {beside}" role="status" aria-live="polite" {@attach placed}>
-  {#each $network ? [...$popups, $network] : $popups as popup (popup.id)}
+  {#each $network ? [...plain, $network] : plain as popup (popup.id)}
     <div
       data-notice={popup.word}
       class="popup {ui.popup}"

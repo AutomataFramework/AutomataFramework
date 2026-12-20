@@ -18,12 +18,18 @@ function pipeline(device: GPUDevice, program: Program3D) {
   const writing = program.pass === 'write'
   const surfaces = writing || program.pass === 'mesh'
   const layout: GPUVertexBufferLayout = {
-    arrayStride: 24,
+    arrayStride: writing ? 24 : 44,
     attributes: [
       { shaderLocation: 0, offset: 0, format: 'float32x3' },
       { shaderLocation: 1, offset: 12, format: 'float32x3' },
     ],
   }
+  if (!writing)
+    layout.attributes = [
+      ...layout.attributes,
+      { shaderLocation: 2, offset: 24, format: 'float32x2' },
+      { shaderLocation: 3, offset: 32, format: 'float32x3' },
+    ]
   const targets: GPUColorTargetState[] = [{ format: colourFormat }]
   if (surfaces) targets.push({ format: ownerFormat })
   return device.createRenderPipeline({
@@ -43,6 +49,7 @@ function attachment(texture: GPUTexture, clearValue: GPUColor = [0, 0, 0, 0]): G
   return { view: texture.createView(), loadOp: 'clear', storeOp: 'store', clearValue }
 }
 
+const wrap = (mode?: number) => (mode === 33071 ? 'clamp-to-edge' : mode === 33648 ? 'mirror-repeat' : 'repeat')
 export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice): GraphicsBackend3D {
   const { canvas } = context
   const { RENDER_ATTACHMENT, COPY_SRC, TEXTURE_BINDING, COPY_DST } = GPUTextureUsage
@@ -50,6 +57,7 @@ export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice): G
   const programs = new Map<Program3D, GPURenderPipeline>()
   const buffers = new Map<Geometry3D, GPUBuffer>()
   const textures = new Map<Texture3D, GPUTexture>()
+  const samplers = new Map<Texture3D, GPUSampler>()
   const uniforms: GPUBuffer[] = []
   let width = 0,
     height = 0
@@ -95,15 +103,22 @@ export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice): G
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
       }))
       device.queue.writeBuffer(buffer, 0, draw.uniforms)
+      const texture = draw.geometry.texture
+      const entries: GPUBindGroupEntry[] = [{ binding: 0, resource: { buffer } }]
+      if (texture)
+        entries.push(
+          { binding: 1, resource: textures.get(texture)!.createView() },
+          { binding: 2, resource: samplers.get(texture)! },
+        )
       pass.setBindGroup(
         0,
         device.createBindGroup({
           layout: selected.getBindGroupLayout(0),
-          entries: [{ binding: 0, resource: { buffer } }],
+          entries,
         }),
       )
       pass.setVertexBuffer(0, buffers.get(draw.geometry)!)
-      pass.draw(draw.geometry.vertices.length / 6)
+      pass.draw(draw.geometry.vertices.length / (program.pass === 'write' ? 6 : 11))
     }
     pass.end()
     device.queue.submit([encoder.finish()])
@@ -175,6 +190,15 @@ export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice): G
       ])
       const handle = { ...source }
       textures.set(handle, texture)
+      samplers.set(
+        handle,
+        device.createSampler({
+          magFilter: 'linear',
+          minFilter: 'linear',
+          addressModeU: wrap(source.wrapS),
+          addressModeV: wrap(source.wrapT),
+        }),
+      )
       return handle
     },
     resize,
@@ -201,6 +225,7 @@ export function webgpuBackend3D(context: GPUCanvasContext, device: GPUDevice): G
     release() {
       for (const texture of textures.values()) texture.destroy()
       textures.clear()
+      samplers.clear()
       context.unconfigure()
       device.destroy()
     },

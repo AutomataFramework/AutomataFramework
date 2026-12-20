@@ -66,7 +66,7 @@ const scope = '@automataframework/'
  */
 export const writtenReach: Record<string, string[]> = {
   '3d': ['core', 'shell'],
-  tools: ['2d', 'shell', 'create-automata', 'extensions'],
+  tools: ['2d', '3d', 'shell', 'create-automata', 'extensions'],
   // The shell points game authors to the UI entry for each missing piece.
   shell: ['extensions'],
 }

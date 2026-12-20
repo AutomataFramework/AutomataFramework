@@ -92,7 +92,11 @@ for (const [name, profile] of [
       playwright,
     }, info) => {
       const { browserName, ...options } = profile
-      const browser = await playwright[browserName].launch()
+      const browser = await playwright[browserName].launch(
+        browserName === 'chromium' && process.env.AUTOMATA_CHROMIUM
+          ? { executablePath: process.env.AUTOMATA_CHROMIUM }
+          : {},
+      )
       try {
         const page = await browser.newPage(options)
         await open(page, server.url)

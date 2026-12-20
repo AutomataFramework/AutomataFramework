@@ -1,4 +1,4 @@
-import { type Ask, takeSounds } from '../audio/queue.ts'
+import { type Ask, takeSounds } from '../audio/position.ts'
 import { type Cue, takeCues } from '../cues/cues.ts'
 import { type Feedback, takeFeedback } from '../haptics/feedback.ts'
 import { takeBuzzes } from '../haptics/buzz.ts'

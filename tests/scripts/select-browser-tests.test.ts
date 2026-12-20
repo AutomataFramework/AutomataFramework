@@ -113,8 +113,10 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
     )
   })
 
-  test('a 3d source change selects only the 3d browser specs', () => {
-    expect(select(input(['packages/3d/src/index.ts'])).pairs).toEqual(specsOf('3d'))
+  test('a 3d source change selects the 3d and tools browser specs', () => {
+    expect(select(input(['packages/3d/src/index.ts'])).pairs).toEqual(
+      [...specsOf('3d'), ...specsOf('tools')].toSorted(),
+    )
   })
 
   test('a core src file gives everything but art', () => {
@@ -167,11 +169,12 @@ describe('sized: a change runs the specs that reach it (AC1)', () => {
   test('the reach table: who reaches each package', () => {
     const reach = reachedBy(packages)
     const sorted = (name: string) => [...(reach.get(name) ?? [])].toSorted()
-    expect(sorted('core')).toEqual(['2d', '3d', 'core', 'extensions', 'shell', 'tools'])
-    expect(sorted('3d')).toEqual(['3d'])
-    expect(sorted('2d')).toEqual(['2d', '3d', 'extensions', 'shell', 'tools'])
-    expect(sorted('shell')).toEqual(['3d', 'extensions', 'shell', 'tools'])
-    expect(sorted('extensions')).toEqual(['3d', 'extensions', 'shell', 'tools'])
+    expect(sorted('core')).toEqual(['2d', '3d', 'core', 'extensions', 'physics', 'shell', 'tools'])
+    expect(sorted('3d')).toEqual(['3d', 'physics', 'tools'])
+    expect(sorted('physics')).toEqual(['physics'])
+    expect(sorted('2d')).toEqual(['2d', '3d', 'extensions', 'physics', 'shell', 'tools'])
+    expect(sorted('shell')).toEqual(['3d', 'extensions', 'physics', 'shell', 'tools'])
+    expect(sorted('extensions')).toEqual(['3d', 'extensions', 'physics', 'shell', 'tools'])
     expect(sorted('create-automata')).toEqual(['create-automata', 'tools'])
     expect(sorted('tools')).toEqual(['tools'])
     expect(sorted('art')).toEqual(['art'])

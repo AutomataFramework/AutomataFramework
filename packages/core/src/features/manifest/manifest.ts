@@ -34,7 +34,15 @@ export const manifestSchema = z.object({
   kinds: z.array(z.object({ kind: id, path: z.string().min(1) })).optional(),
   /** `episode`: the file is read when that episode is played, for a game loaded with `later`. */
   content: z.array(z.object({ id, kind: id, path: z.string().min(1), episode: id.optional() })),
-  assets: z.array(z.object({ id, kind: z.enum(['image', 'sound', 'font']), path: z.string().min(1) })),
+  assets: z.array(
+    z.object({
+      id,
+      kind: z.enum(['image', 'sound', 'font', 'model3D']),
+      surface: z.enum(['mesh', 'splat']).optional(),
+      role: z.enum(['figure', 'piece']).optional(),
+      path: z.string().min(1),
+    }),
+  ),
 })
 // Games may leave the screen settings out. A loaded game always has both values.
 export type Manifest = z.input<typeof manifestSchema>

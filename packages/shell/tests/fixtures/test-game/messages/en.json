@@ -1,5 +1,10 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
+  "goal": "Goal",
+  "baker": "Help the baker",
+  "loaves": "Bring {count} loaves",
+  "bread": "Buy bread",
+  "delivery": "Bring bread to the village market",
   "bridge": "The bridge is out. Take the hill path to the east.",
   "gameName": "Test Game",
   "stars": "Stars",

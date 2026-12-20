@@ -96,6 +96,12 @@ Browser tests (`*.spec.ts`) run with `pnpm test:browser`; the rest run with `pnp
 
 | Journey | Test file | Test |
 | --- | --- | --- |
+| Show a HUD word in the player’s language | `packages/shell/tests/journeys/hud-words.spec.ts` | "G15 G16 G19 G21: the HUD and title change language without changing the state hash" |
+| Fill a HUD word’s gaps | `packages/shell/tests/journeys/hud-words.spec.ts` | "G15 G16 G19 G21: the HUD and title change language without changing the state hash" |
+| Name the game in the player’s language on the top bar | `packages/shell/tests/journeys/hud-words.spec.ts` | "G15 G16 G19 G21: the HUD and title change language without changing the state hash" |
+| Make room for a changing goal | `packages/shell/tests/journeys/hud-words.spec.ts` | "G17 G19: a goal appears, changes once and widens beside the score" |
+| Wrap a translated instruction beside Pause | `packages/shell/tests/journeys/hud-words.spec.ts` | "G20: Spanish goal clears Pause at contrast ${contrast} palette ${palette}" |
+| Check a HUD word in every language | `packages/tools/tests/features/check/hud-count.test.ts` | "G18: check each HUD choice in every listed language at its own line" |
 | Save the whole screen or the game alone | `packages/shell/tests/journeys/film-layer.spec.ts` | "G32, G33, G40–G42: a portrait picture includes the edges and counter, Game only persists and grows sharp pixels" |
 | Save a picture without moving the replay | `packages/shell/tests/journeys/film-layer.spec.ts` | "G31, G38, G45: the saved Spanish frame matches the replay above the bar" |
 | Grow a pixel-art game's saved file | `packages/shell/tests/features/film/shown.test.ts` | "G41: pixel art grows in whole steps, capped at 1920, and only video crops odd sizes" |

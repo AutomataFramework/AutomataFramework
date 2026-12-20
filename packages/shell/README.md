@@ -246,3 +246,30 @@ During development the shell skips the gate and writes a console note.
 Leaving full screen pauses local play or a running replay until the player returns. It cancels a video in progress.
 An online round continues with the player marked away. On iPhone Safari the shell offers a one-time Home Screen
 tip before the first game if no save exists. The installed game starts fresh because it has its own storage.
+
+## Translated HUD text
+
+Keep the message name in game state. For example, set `game.goal` to `bringBread` and
+write `"bringBread": "Bring {count} loaves"` in the English messages.
+
+```json
+{
+  "type": "text",
+  "label": "goal",
+  "where": "top-left",
+  "shows": "game.goal",
+  "as": "words",
+  "gaps": { "count": "game.loaves" },
+  "choices": ["bringBread", "goHome"],
+  "icon": "flag"
+}
+```
+
+The chip formats numbers in the player's language and inserts other values as text.
+An empty goal leaves room for other chips. An unknown name appears as written.
+An optional `choices` list lets the checker verify translations and warns once per unexpected name during play.
+
+Any text chip can use `heart`, `star`, `circle` or `flag` in place of its visible label.
+Screen readers still hear the label and value. With `"icon": "flag"`, start with a verb, as in *Buy bread*.
+Keep instructions short enough for two lines at Bigger text 2. The top bar follows the same language
+choice and uses the name in `automata.json` when the game has no `gameName` message.

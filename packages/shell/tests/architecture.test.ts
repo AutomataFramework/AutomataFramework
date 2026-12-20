@@ -59,6 +59,7 @@ const layers = [
   'clear-row',
   'hud-bar',
   'hud-slots',
+  'hud-words',
   'hud',
   'live',
   'card-place',

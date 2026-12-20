@@ -22,3 +22,19 @@ test('A28: bars accept a fraction, a fixed total or a changing total from the ga
   expect(valuesOf([bar, { ...bar, of: 2 }, path], { now: 0.5, game: { max: 4 } })).toEqual(['0.5', '0.25', '0.125'])
   expect(valuesOf([path], { now: 0.5, game: { max: 0 } })).toEqual(['0'])
 })
+
+test('G16: a game gap refreshes even when the message name stays the same', () => {
+  const item = {
+    type: 'text',
+    where: 'top',
+    label: 'goal',
+    shows: 'task',
+    as: 'words',
+    gaps: { count: 'game.amount' },
+  } as const
+  expect(readsGame(item)).toBe(true)
+  const values = (amount: number | string) => valuesOf([item], { task: 'bring', game: { amount } })
+  expect(values(12500)).not.toEqual(values('12500'))
+  expect(values(12500)).not.toEqual(values(12501))
+  expect(valuesOf([item], { task: '' })).toEqual([''])
+})

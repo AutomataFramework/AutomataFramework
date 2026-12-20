@@ -173,6 +173,9 @@ export const screenSchema = z.looseObject({
 const where = z.enum(['top-left', 'top', 'top-right', 'bottom-left', 'bottom', 'bottom-right'])
 const total = z.union([z.number().int().min(1), z.string().min(1)]).optional()
 const hudItem = z.object({
+  gaps: z.record(z.string(), z.string().min(1)).optional(),
+  choices: z.array(word).optional(),
+  icon: z.enum(['heart', 'star', 'circle', 'flag']).optional(),
   /** A path into the game's state, such as `game.score`. A bar reads a number from 0 to 1. */
   shows: z.string().min(1),
   label: word,
@@ -185,18 +188,30 @@ export const hudSchema = z.looseObject({
   id,
   kind: z.literal('hud'),
   items: z.array(
-    z.discriminatedUnion('type', [
-      hudItem.extend({ type: z.literal('icon') }),
-      hudItem.extend({ type: z.literal('bar'), of: total, temporary: z.literal(true).optional() }),
-      /** `as`: the value is ticks shown as time (`1:05`), or a number in the player's language (`12,500`). */
-      hudItem.extend({ type: z.literal('text'), as: z.enum(['time', 'number']).optional() }),
-      /** That many pictures filled and, with `of` (a number, or a path into the state), the rest as outlines. */
-      hudItem.extend({
-        type: z.literal('count'),
-        icon: z.enum(['heart', 'star', 'circle']),
-        of: total,
+    z
+      .discriminatedUnion('type', [
+        hudItem.extend({ type: z.literal('icon') }),
+        hudItem.extend({ type: z.literal('bar'), of: total, temporary: z.literal(true).optional() }),
+        /** A time in ticks, a localized number or a message name. */
+        hudItem.extend({ type: z.literal('text'), as: z.enum(['time', 'number', 'words']).optional() }),
+        /** That many pictures filled and, with `of` (a number, or a path into the state), the rest as outlines. */
+        hudItem.extend({
+          type: z.literal('count'),
+          icon: z.enum(['heart', 'star', 'circle']),
+          of: total,
+        }),
+      ])
+      .superRefine((chip, context) => {
+        if (chip.type === 'text' && chip.as === 'words') return
+        for (const key of ['gaps', 'choices'] as const)
+          if (chip[key] !== undefined)
+            context.addIssue({
+              code: 'custom',
+              path: [key],
+              message: 'needs a text item with "as": "words"',
+              params: { fix: 'Use "as": "words" on a text item or remove "' + key + '".' },
+            })
       }),
-    ]),
   ),
 })
 

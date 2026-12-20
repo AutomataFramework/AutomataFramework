@@ -15,7 +15,7 @@ export type TopBarParts = {
   }
   muted: { get(): boolean; subscribe(listener: (on: boolean) => void): () => void }
   setMuted(on: boolean): void
-  /** A shell word in the language chosen now. */
+  /** Look in the game’s words, then the shell’s, then plain text such as the manifest name. */
   word(name: string): string
   /** Called when the language changes, so the words follow. */
   languageChanged(listener: () => void): () => void

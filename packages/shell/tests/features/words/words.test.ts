@@ -65,6 +65,8 @@ test('a word with no Spanish shows the English, and a name nobody wrote shows th
   expect(words.word('gameName')).toBe('My Game')
   expect(words.word('nothing')).toBe('nothing')
   expect(words.has('nothing')).toBe(false)
+  expect(words.word('constructor')).toBe('constructor')
+  expect(words.has('toString')).toBe(false)
 })
 
 test('the compiled shell words are the ones the words files now say', async () => {

@@ -29,3 +29,16 @@ test('a text item may show its value as time or as a number; one without `as` re
   expect(hud({ ...at, type: 'text' }).data?.items[0]).toEqual({ ...at, type: 'text' })
   for (const type of ['icon', 'bar']) expect(hud({ ...at, type }).success).toBe(true)
 })
+
+test('G18: only words accept paths and choices, and any text accepts a picture', () => {
+  const fields = { gaps: { count: 'game.count' }, choices: ['bring'] }
+  for (const type of ['text', 'icon', 'count', 'bar']) {
+    const item = { ...at, type, icon: 'heart' }
+    for (const key of ['gaps', 'choices'] as const) expect(hud({ ...item, [key]: fields[key] }).success).toBe(false)
+  }
+  for (const icon of ['heart', 'star', 'circle', 'flag']) {
+    const item = { ...at, type: 'text', icon }
+    expect(hud(item).success).toBe(true)
+    expect(hud({ ...item, as: 'words', ...fields }).success).toBe(true)
+  }
+})

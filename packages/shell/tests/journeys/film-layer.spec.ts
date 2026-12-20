@@ -128,6 +128,7 @@ test('G34–G36, G39, G41, G43, G46: each filmed tick has its own HUD and effect
       ...file,
       items: [
         { type: 'text', shows: 'game.seconds', label: 'time', where: 'top' },
+        { type: 'text', as: 'words', shows: 'game.goal', label: 'goal', where: 'bottom-left' },
         { type: 'bar', shows: 'game.health', of: 100, label: 'stars', where: 'top-left', temporary: true },
       ],
     }))
@@ -138,7 +139,7 @@ test('G34–G36, G39, G41, G43, G46: each filmed tick has its own HUD and effect
         JSON.stringify({ captions: true, language: 'en', languagePicked: true, flashSeen: true, gpuNoted: true }),
       ),
     )
-    await open(page, copy.url, '?feedback&film')
+    await open(page, copy.url, '?feedback&film&task=changing')
     await page.evaluate(() => {
       window['__automata'].send('skip')
       window['__automata'].send('new-game')
@@ -152,6 +153,7 @@ test('G34–G36, G39, G41, G43, G46: each filmed tick has its own HUD and effect
     const records = await page.evaluateHandle(() => {
       const ticks: {
         tick: number
+        goal: string | null
         seconds: string
         caption: boolean
         temporary: boolean
@@ -170,12 +172,14 @@ test('G34–G36, G39, G41, G43, G46: each filmed tick has its own HUD and effect
           ) {
             ticks.push({
               tick: window['__automata'].state().tick,
+              goal: document.querySelector('.words-chip b')?.textContent ?? null,
               seconds: document.querySelector('.hud .text b')!.textContent!,
               caption: !!document.querySelector('.caption'),
               temporary: !!document.querySelector('.temporary'),
               sign: !!document.querySelector('.signpost'),
               silent:
                 !!document.querySelector('.hud[aria-hidden=true]') &&
+                document.querySelector('.bottom-left [role=status]')?.textContent === '' &&
                 !!document.querySelector('[aria-hidden=true] .captions'),
             })
           }
@@ -207,6 +211,9 @@ test('G34–G36, G39, G41, G43, G46: each filmed tick has its own HUD and effect
     expect(frames.every((frame) => frame.silent)).toBe(true)
     expect(frames.filter((frame) => frame.caption)).toHaveLength(240)
     expect(frames.filter((frame) => frame.temporary)).toHaveLength(120)
+    expect(frames[0]?.goal).toBeNull()
+    expect(frames[45]?.goal).toBe('Buy bread')
+    expect(frames[100]?.goal).toBe('Help the baker')
     expect(frames[0]?.sign).toBe(false)
     expect(frames[90]?.sign).toBe(true)
     expect(frames[20]?.seconds).not.toEqual(frames[200]?.seconds)

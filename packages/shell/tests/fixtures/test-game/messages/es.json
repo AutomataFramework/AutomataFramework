@@ -1,5 +1,10 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
+  "goal": "Meta",
+  "baker": "Ayuda al panadero",
+  "loaves": "Trae {count} panes",
+  "bread": "Compra pan",
+  "delivery": "Lleva el pan al mercado del pueblo",
   "bridge": "El puente está roto. Toma el camino de la colina hacia el este.",
   "gameName": "Juego de prueba",
   "stars": "Estrellas",
